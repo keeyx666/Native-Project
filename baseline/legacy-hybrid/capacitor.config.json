@@ -1,0 +1,6 @@
+{
+  "appId": "com.x.keeyx",
+  "appName": "KeeyX",
+  "webDir": "www",
+  "android": { "allowMixedContent": true }
+}
