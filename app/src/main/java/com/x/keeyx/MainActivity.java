@@ -135,12 +135,17 @@ public final class MainActivity extends Activity {
             {"Klub & Liga", "Klub, kompetisi, jadwal, dan klasemen"},
             {"Transfer & Keuangan", "Pasar transfer, kontrak, anggaran, dan riwayat"},
             {"Musik & Audio", "Pemutar, auto-next, volume, popup, dan audio latar"},
-            {"Pengaturan", "Bahasa Indonesia/English dan preferensi (tema klub sudah tersedia)"}
+            {"Pengaturan", "Tema, reset tampilan, dan info aplikasi • ketuk untuk membuka"}
         };
         for (String[] module : modules) {
             LinearLayout item = panel();
             item.addView(text(module[0], 15, TEXT, true));
             item.addView(text(module[1], 12, MUTED, false), margin(0, 4, 0, 0));
+            if ("Pengaturan".equals(module[0])) {
+                item.setOnClickListener(v -> showSettingsScreen());
+            } else {
+                item.addView(text("Belum tersedia — masih dalam pengerjaan", 11, MUTED, false), margin(0, 4, 0, 0));
+            }
             page.addView(item, margin(0, 0, 0, 8));
         }
         page.addView(text("Status: fondasi native dan alur impor/ekspor save sudah dibuat. Ini belum merupakan pengganti lengkap APK KeeyX lama.", 11, MUTED, false), margin(2, 12, 2, 0));
@@ -694,6 +699,54 @@ public final class MainActivity extends Activity {
         LINE = p.line;
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
+    }
+
+    /** Pengaturan native awal: tema, reset tampilan, info aplikasi. Bahasa, audio, dan PRO belum dipindahkan. */
+    private void showSettingsScreen() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(18), dp(20), dp(18), dp(24));
+        scroll.addView(page);
+        page.addView(text("PENGATURAN", 12, ACCENT, true));
+        Button back = actionButton("Kembali ke Beranda");
+        back.setOnClickListener(v -> { setContentView(buildRoot()); refreshSaveSummary(); });
+        page.addView(back, margin(0, 10, 0, 14));
+
+        LinearLayout themeBox = panel();
+        themeBox.addView(text("Tema & warna klub", 16, TEXT, true));
+        themeBox.addView(text("Pilih warna tampilan. Otomatis mengikuti klub di save.", 12, MUTED, false), margin(0, 4, 0, 10));
+        Button openTheme = actionButton("Buka pemilih tema");
+        openTheme.setOnClickListener(v -> showThemeScreen());
+        themeBox.addView(openTheme, matchWrap());
+        Button resetTheme = actionButton("Reset semua pilihan warna");
+        resetTheme.setOnClickListener(v -> new AlertDialog.Builder(this)
+                .setTitle("Reset tema")
+                .setMessage("Semua pilihan warna klub dihapus dan tampilan kembali otomatis. Save tidak diubah.")
+                .setPositiveButton("Reset", (d, w) -> {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(PREF_THEME_PICKS).apply();
+                    applyTheme();
+                    showSettingsScreen();
+                    Toast.makeText(this, "Pilihan warna direset.", Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton("Batal", null)
+                .show());
+        LinearLayout.LayoutParams resetParams = matchWrap();
+        resetParams.topMargin = dp(8);
+        themeBox.addView(resetTheme, resetParams);
+        page.addView(themeBox, margin(0, 0, 0, 12));
+
+        LinearLayout about = panel();
+        about.addView(text("Tentang aplikasi", 16, TEXT, true));
+        String version = "tidak diketahui";
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) { }
+        about.addView(text("KeeyX Native • versi " + version, 13, TEXT, false), margin(0, 6, 0, 4));
+        about.addView(text("Belum dipindahkan ke native: bahasa Indonesia/English, audio & musik, VIP/PRO, dan pembaruan. Fitur itu menyusul bertahap.", 12, MUTED, false));
+        page.addView(about, margin(0, 0, 0, 12));
+        setContentView(scroll);
     }
 
     /** Pemilih warna tema (Pengaturan > Warna tema di baseline): Otomatis, warna klub, warna lain. */
