@@ -1,0 +1,55 @@
+name: Atur Promo (bebas)
+# Isi: jumlah hari (contoh 45 atau 3650), atau tanggal (contoh 2030-12-31), atau 0 untuk mematikan promo.
+# Workflow ini mengubah index.html. Setelah selesai, jalankan "Build APK" supaya APK ikut berubah.
+on:
+  workflow_dispatch:
+    inputs:
+      sampai:
+        description: "Jumlah hari (45), tanggal (2030-12-31), atau 0 = matikan promo"
+        required: true
+        default: "14"
+        type: string
+permissions:
+  contents: write
+jobs:
+  promo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Atur tanggal akhir promo di index.html
+        env:
+          SAMPAI: ${{ inputs.sampai }}
+        run: |
+          set -euo pipefail
+          V="$(printf '%s' "$SAMPAI" | tr -d '[:space:]')"
+          if [ "$V" = "0" ]; then
+            D="2000-01-01"
+          elif [[ "$V" =~ ^[0-9]{1,5}$ ]]; then
+            D="$(TZ=Asia/Jakarta date -d "+$((10#$V)) days" +%Y-%m-%d)"
+          elif [[ "$V" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]] && date -d "$V" >/dev/null 2>&1; then
+            D="$V"
+          else
+            echo "::error::Isi dengan jumlah hari, tanggal YYYY-MM-DD, atau 0"; exit 1
+          fi
+          END="${D}T23:59:59+07:00"
+
+          END="$END" python3 - <<'PY'
+          import os, re, sys
+          s = open("index.html", encoding="utf-8", newline="").read()
+          pat = re.compile(r"(window\.__PROMO_END=new Date\(')[^']*('\))")
+          if len(pat.findall(s)) != 1:
+              sys.exit("::error::Penanda window.__PROMO_END tidak ditemukan tepat satu kali di index.html")
+          s = pat.sub(lambda m: m.group(1) + os.environ["END"] + m.group(2), s)
+          open("index.html", "w", encoding="utf-8", newline="").write(s)
+          PY
+
+          echo "Promo berakhir: $END" | tee -a "$GITHUB_STEP_SUMMARY"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html
+          if git diff --cached --quiet; then
+            echo "Tanggal sudah sama."
+          else
+            git commit -m "Atur promo sampai $END"
+            git push
+          fi

@@ -1,0 +1,43 @@
+name: Buat Kode Pro
+on:
+  workflow_dispatch:
+    inputs:
+      device_id:
+        description: 'ID perangkat dari aplikasi (contoh: F65E-B765-D85C-575E-29C8). Kosongkan jika memilih kode universal.'
+        required: false
+        default: ''
+      universal:
+        description: 'Kode universal (berlaku di SEMUA HP, bisa disebar orang)'
+        type: boolean
+        default: false
+jobs:
+  kode:
+    runs-on: ubuntu-latest
+    env:
+      KEY: ${{ secrets.PRO_PRIVATE_KEY }}
+      DEV: ${{ inputs.device_id }}
+      UNI: ${{ inputs.universal }}
+    steps:
+      - name: Buat kode
+        run: |
+          [ -n "$KEY" ] || { echo "::error::Secret PRO_PRIVATE_KEY belum dibuat di Settings > Secrets and variables > Actions"; exit 1; }
+          if [ "$UNI" = "true" ]; then
+            TARGET='*'
+          else
+            TARGET=$(printf '%s' "$DEV" | tr 'a-z' 'A-Z' | tr -d '[:space:]')
+            [[ "$TARGET" =~ ^[0-9A-F]{4}(-[0-9A-F]{4}){4}$ ]] || { echo "::error::ID perangkat harus berbentuk XXXX-XXXX-XXXX-XXXX-XXXX"; exit 1; }
+          fi
+          printf '%s\n' "$KEY" > /tmp/k.pem
+          CODE=$(printf 'KEEYX-PRO|%s' "$TARGET" | openssl dgst -sha256 -sign /tmp/k.pem | base64 -w0 | tr '+/' '-_' | tr -d '=')
+          rm -f /tmp/k.pem
+          [ -n "$CODE" ] || { echo "::error::Gagal menandatangani. Cek isi secret PRO_PRIVATE_KEY"; exit 1; }
+          {
+            echo "### Kode Pro untuk: $TARGET"
+            echo
+            echo '```'
+            echo "$CODE"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Untuk: $TARGET"
+          echo "KODE:"
+          echo "$CODE"
