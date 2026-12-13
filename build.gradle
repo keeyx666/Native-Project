@@ -1,24 +1,3 @@
 plugins {
-    id 'com.android.application'
-}
-
-def kxVersionCode = (project.findProperty('appVersionCode') ?: '10000').toString().toInteger()
-def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.0').toString()
-
-android {
-    namespace 'com.x.keeyx'
-    compileSdk 35
-
-    defaultConfig {
-        applicationId 'com.x.keeyx'
-        minSdk 26
-        targetSdk 35
-        versionCode = kxVersionCode
-        versionName = kxVersionName
-    }
-
-    compileOptions {
-        sourceCompatibility JavaVersion.VERSION_17
-        targetCompatibility JavaVersion.VERSION_17
-    }
+    id 'com.android.application' version '8.7.3' apply false
 }
