@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+def kxVersionCode = (project.findProperty('appVersionCode') ?: '10000').toString().toInteger()
+def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.0').toString()
+
 android {
     namespace 'com.x.keeyx'
     compileSdk 35
@@ -10,8 +13,8 @@ android {
         applicationId 'com.x.keeyx'
         minSdk 26
         targetSdk 35
-        versionCode (project.findProperty('appVersionCode') ?: '10000').toString().toInteger()
-        versionName (project.findProperty('appVersionName') ?: '1.0.0').toString()
+        versionCode = kxVersionCode
+        versionName = kxVersionName
     }
 
     compileOptions {
