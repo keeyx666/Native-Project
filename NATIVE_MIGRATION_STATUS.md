@@ -3,7 +3,7 @@
 Status: **partial implementation; not a full-native release**.
 
 ## What was changed in this phase
-1. Added `SaveFileCodec.java` in package `com.x.keeyx`.
+1. Added `SaveFileCodec.java` in package `com.x.keeyx2`.
    - Reads gzip-compressed `.imlsave` files and plain JSON payloads.
    - Validates `format`, `schema`, table columns, and row widths.
    - Applies a 64 MiB decompressed-size ceiling.
@@ -234,7 +234,7 @@ Limitations remain: this is a contract overview, not contract negotiation parity
 - Kartu modul pada dashboard sekarang dapat ditekan dan diarahkan ke layar native awal yang memang sudah tersedia: daftar/editor dasar pemain, skuad/formasi, klub/liga, pasar transfer, kontrak, dan pengaturan.
 - Status Musik & Audio tetap dinyatakan belum terintegrasi; kartu menampilkan pemberitahuan yang jujur dan tidak berpura-pura membuka pemutar yang belum ada.
 - Ringkasan status dashboard diperbarui agar tidak lagi menampilkan seluruh modul yang sudah memiliki layar awal sebagai “Belum tersedia”.
-- `applicationId` disetel ke `com.x.keeyx.nativeapp`, `minSdk` tetap 26, dan versi default menjadi 1.0.1 untuk target update aplikasi yang sudah terpasang.
+- `applicationId` disetel ke `com.x.keeyx2.nativeapp`, `minSdk` tetap 26, dan versi default menjadi 1.0.1 untuk target update aplikasi yang sudah terpasang.
 - Ditambahkan workflow `build-native-update.yml` untuk release signing menggunakan GitHub Secrets `KEYSTORE_BASE64` dan `KEYSTORE_PASSWORD` serta verifikasi APK.
 - Workflow memberikan password ke proses Gradle melalui environment saat proses signing; nilai rahasia tidak ditulis ke source.
 

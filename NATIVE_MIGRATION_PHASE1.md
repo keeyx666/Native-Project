@@ -1,7 +1,7 @@
 # KeeyX Native — Fondasi Android (belum rilis)
 
 ## Yang dibuat pada tahap ini
-- Proyek Android Gradle mandiri dengan namespace/applicationId `com.x.keeyx`.
+- Proyek Android Gradle mandiri dengan namespace/applicationId `com.x.keeyx2`.
 - `MainActivity` Android Java sebagai launcher, bukan Capacitor `BridgeActivity`.
 - Manifest dan tema Android native.
 - Workflow GitHub Actions `build-native.yml` untuk menghasilkan artefak `KeeyX.apk`.
