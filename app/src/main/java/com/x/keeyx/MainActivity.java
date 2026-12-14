@@ -130,25 +130,36 @@ public final class MainActivity extends Activity {
 
         page.addView(text("MODUL MIGRASI BERIKUTNYA", 11, MUTED, true), margin(2, 0, 0, 10));
         String[][] modules = {
-            {"Pemain & Editor", "Daftar pemain dan pengeditan atribut"},
-            {"Skuad & Taktik", "Formasi, susunan pemain, dan rencana pertandingan"},
-            {"Klub & Liga", "Klub, kompetisi, jadwal, dan klasemen"},
-            {"Transfer & Keuangan", "Pasar transfer, kontrak, anggaran, dan riwayat"},
-            {"Musik & Audio", "Pemutar, auto-next, volume, popup, dan audio latar"},
-            {"Pengaturan", "Tema, reset tampilan, dan info aplikasi • ketuk untuk membuka"}
+            {"Pemain & Editor", "Daftar pemain • editor dasar OVR dan nomor punggung", "Pemain"},
+            {"Skuad & Taktik", "Susunan pemain • slot • kapten • titik formasi", "Skuad"},
+            {"Klub & Liga", "Klub aktif • peserta liga • jadwal • klasemen", "Liga"},
+            {"Transfer & Keuangan", "Pasar pemain dan ringkasan keuangan dari save", "Transfer"},
+            {"Kontrak Pemain", "Ringkasan kontrak dan data gaji tersimpan", "Kontrak"},
+            {"Musik & Audio", "Pemutar, auto-next, volume, popup, dan audio latar", "Audio"},
+            {"Pengaturan", "Tema klub, reset tampilan, dan info aplikasi", "Pengaturan"}
         };
         for (String[] module : modules) {
             LinearLayout item = panel();
             item.addView(text(module[0], 15, TEXT, true));
             item.addView(text(module[1], 12, MUTED, false), margin(0, 4, 0, 0));
-            if ("Pengaturan".equals(module[0])) {
-                item.setOnClickListener(v -> showSettingsScreen());
-            } else {
-                item.addView(text("Belum tersedia — masih dalam pengerjaan", 11, MUTED, false), margin(0, 4, 0, 0));
+            String stateLabel;
+            switch (module[2]) {
+                case "Pemain": stateLabel = "Buka modul native • editor dasar"; item.setOnClickListener(v -> showPlayerList()); break;
+                case "Skuad": stateLabel = "Buka modul native • pengelolaan skuad"; item.setOnClickListener(v -> showSquadScreen()); break;
+                case "Liga": stateLabel = "Buka modul native • data liga"; item.setOnClickListener(v -> showClubLeagueScreen()); break;
+                case "Transfer": stateLabel = "Buka modul native • transfer"; item.setOnClickListener(v -> showTransferScreen()); break;
+                case "Kontrak": stateLabel = "Buka modul native • ringkasan kontrak"; item.setOnClickListener(v -> showContractScreen()); break;
+                case "Pengaturan": stateLabel = "Buka pengaturan native"; item.setOnClickListener(v -> showSettingsScreen()); break;
+                default:
+                    stateLabel = "Belum terintegrasi ke native • fitur audio lama belum dipindahkan";
+                    item.setOnClickListener(v -> Toast.makeText(this, "Modul Musik & Audio masih dalam migrasi native.", Toast.LENGTH_LONG).show());
+                    break;
             }
+            item.addView(text(stateLabel, 11, ACCENT, true), margin(0, 5, 0, 0));
+            item.setClickable(true);
             page.addView(item, margin(0, 0, 0, 8));
         }
-        page.addView(text("Status: fondasi native dan alur impor/ekspor save sudah dibuat. Ini belum merupakan pengganti lengkap APK KeeyX lama.", 11, MUTED, false), margin(2, 12, 2, 0));
+        page.addView(text("Status migrasi: layar native awal untuk pemain, skuad, klub/liga, transfer, keuangan, kontrak, tema, dan save manager sudah tersedia. Musik/audio dan kesetaraan penuh dengan APK lama masih belum selesai.", 11, MUTED, false), margin(2, 12, 2, 0));
         return scroll;
     }
 
