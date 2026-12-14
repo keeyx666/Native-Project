@@ -19,6 +19,22 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Ekstrak ProyekKeeyX.zip (semua file proyek ada di dalam zip)
+        shell: bash
+        run: |
+          ZIP=""
+          for z in ProyekKeeyX.zip proyek.zip; do
+            if [ -f "$z" ]; then ZIP="$z"; break; fi
+          done
+          [ -n "$ZIP" ] || { echo "::error::ProyekKeeyX.zip tidak ditemukan di akar repo"; ls -la; exit 1; }
+          rm -rf _proyek && mkdir _proyek
+          unzip -oq "$ZIP" -d _proyek
+          GRADLE=$(find _proyek -type f -name settings.gradle -not -path '*/__MACOSX/*' | awk -F/ '{print NF" "$0}' | sort -n | head -1 | cut -d' ' -f2-)
+          [ -n "$GRADLE" ] || { echo "::error::settings.gradle tidak ada di dalam $ZIP"; unzip -l "$ZIP"; exit 1; }
+          cp -a "$(dirname "$GRADLE")"/. .
+          rm -rf _proyek
+          ls -la
+
       - name: Validate update identity and signing secrets
         shell: bash
         env:
