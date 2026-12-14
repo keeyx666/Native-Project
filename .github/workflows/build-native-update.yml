@@ -22,37 +22,33 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
-      - name: Validate version and signing secrets
+      - name: Validate version and select new signing key
+        id: signing
         shell: bash
         env:
-          VERSION_NAME_INPUT: ${{ inputs.version_name || '1.0.1' }}
-          VERSION_CODE_INPUT: ${{ inputs.version_code || '10001' }}
+          VERSION_NAME: ${{ inputs.version_name }}
+          VERSION_CODE: ${{ inputs.version_code }}
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          VERSION_NAME="${VERSION_NAME_INPUT:-1.0.1}"
-          VERSION_CODE="${VERSION_CODE_INPUT:-10001}"
-          if [[ ! "$VERSION_CODE" =~ ^[1-9][0-9]{0,8}$ ]]; then
-            echo "::error::version_code harus angka 1-9 digit tanpa spasi. Nilai yang diterima: '${VERSION_CODE}'"
+          [[ "$VERSION_CODE" =~ ^[1-9][0-9]{0,8}$ ]] || { echo "VERSION_CODE harus angka positif."; exit 1; }
+          [[ "$VERSION_NAME" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$ ]] || { echo "VERSION_NAME tidak valid."; exit 1; }
+          count=0
+          for value in "$KEYSTORE_BASE64" "$KEYSTORE_PASSWORD" "$KEY_ALIAS" "$KEY_PASSWORD"; do
+            [[ -n "$value" ]] && count=$((count + 1))
+          done
+          if [[ "$count" -eq 0 ]]; then
+            echo "mode=bootstrap" >> "$GITHUB_OUTPUT"
+            echo "Signing key baru akan dibuat satu kali untuk KeeyX." 
+          elif [[ "$count" -eq 4 ]]; then
+            echo "mode=existing" >> "$GITHUB_OUTPUT"
+          else
+            echo "GitHub Secrets signing terisi sebagian. Hapus semua secret key lama (KEYSTORE_BASE64, KEYSTORE_PASSWORD, KEY_ALIAS, KEY_PASSWORD), lalu jalankan ulang untuk membuat key baru." >&2
             exit 1
           fi
-          if [[ ! "$VERSION_NAME" =~ ^[0-9A-Za-z][0-9A-Za-z._+-]{0,31}$ ]]; then
-            echo "::error::version_name tidak valid: '${VERSION_NAME}'"
-            exit 1
-          fi
-          missing=()
-          [[ -n "$KEYSTORE_BASE64" ]] || missing+=(KEYSTORE_BASE64)
-          [[ -n "$KEYSTORE_PASSWORD" ]] || missing+=(KEYSTORE_PASSWORD)
-          [[ -n "$KEY_ALIAS" ]] || missing+=(KEY_ALIAS)
-          [[ -n "$KEY_PASSWORD" ]] || missing+=(KEY_PASSWORD)
-          if (( ${#missing[@]} > 0 )); then
-            printf '::error::GitHub Actions Secrets belum lengkap: %s\n' "${missing[*]}"
-            exit 1
-          fi
-          echo "Validated Android version ${VERSION_NAME} (${VERSION_CODE})."
 
       - name: Checkout
         uses: actions/checkout@v4
@@ -89,32 +85,89 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install required Android platform and build tools
+      # Use the SDK already provisioned on the GitHub-hosted runner.
+      # Do not invoke android-actions/setup-android with its legacy `tools` package.
+      - name: Set up Android SDK (modern command-line packages only)
         shell: bash
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          [ -d "$SDK" ] || { echo "::error::Android SDK tidak ditemukan di $SDK"; exit 1; }
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          mkdir -p "$SDK/licenses"
+          printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n' > "$SDK/licenses/android-sdk-license"
+          SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ]; then
+            for candidate in "$SDK/cmdline-tools/latest/bin/sdkmanager" "$SDK/cmdline-tools/16.0/bin/sdkmanager"; do
+              if [ -x "$candidate" ]; then SDKM="$candidate"; break; fi
+            done
+          fi
+          [ -n "$SDKM" ] || { echo "::error::sdkmanager tidak ditemukan pada Android SDK runner"; exit 1; }
+          "$SDKM" --sdk_root="$SDK" --licenses < /dev/null || true
+          "$SDKM" --sdk_root="$SDK" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" < /dev/null
+          test -d "$SDK/platform-tools"
+          test -d "$SDK/platforms/android-35"
+          test -d "$SDK/build-tools/35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Restore signing keystore
+      - name: Restore existing signing keystore
+        if: steps.signing.outputs.mode == 'existing'
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           umask 077
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/keeyx-release.jks"
           keytool -list -keystore "$RUNNER_TEMP/keeyx-release.jks" -storepass "$KEYSTORE_PASSWORD" -alias "$KEY_ALIAS" >/dev/null
+          {
+            echo "KEYSTORE_FILE=$RUNNER_TEMP/keeyx-release.jks"
+            echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "KEY_ALIAS=$KEY_ALIAS"
+            echo "KEY_PASSWORD=$KEY_PASSWORD"
+          } >> "$GITHUB_ENV"
+
+      - name: Generate NEW KeeyX signing key (first run only)
+        if: steps.signing.outputs.mode == 'bootstrap'
+        shell: bash
+        run: |
+          set -euo pipefail
+          umask 077
+          STORE_PASS="$(openssl rand -hex 24)"
+          KEY_PASS="$(openssl rand -hex 24)"
+          ALIAS="keeyx-release"
+          keytool -genkeypair -v \
+            -keystore "$RUNNER_TEMP/keeyx-release.jks" \
+            -storetype JKS \
+            -storepass "$STORE_PASS" \
+            -keypass "$KEY_PASS" \
+            -alias "$ALIAS" \
+            -keyalg RSA -keysize 4096 -validity 10000 \
+            -dname "CN=KeeyX Release, OU=Android, O=KeeyX, L=Indonesia, ST=Central Java, C=ID" \
+            >/dev/null 2>&1
+          echo "KEYSTORE_FILE=$RUNNER_TEMP/keeyx-release.jks" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$STORE_PASS" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASS" >> "$GITHUB_ENV"
+          mkdir -p signing-setup
+          cp "$RUNNER_TEMP/keeyx-release.jks" signing-setup/KeeyX-new-release-key.jks
+          {
+            echo "KEY_ALIAS=$ALIAS"
+            echo "KEYSTORE_PASSWORD=$STORE_PASS"
+            echo "KEY_PASSWORD=$KEY_PASS"
+            echo "KEYSTORE_BASE64=$(base64 -w0 "$RUNNER_TEMP/keeyx-release.jks")"
+          } > signing-setup/GITHUB-SECRETS.txt
+          chmod 600 signing-setup/*
 
       - name: Install backend dependencies
         working-directory: backend
@@ -134,9 +187,9 @@ jobs:
           APP_VERSION_NAME: ${{ inputs.version_name }}
           APP_VERSION_CODE: ${{ inputs.version_code }}
           KEEYX_KEYSTORE_FILE: ${{ runner.temp }}/keeyx-release.jks
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ env.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ env.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ env.KEY_PASSWORD }}
         run: gradle --no-daemon testDebugUnitTest -PappVersionName="$APP_VERSION_NAME" -PappVersionCode="$APP_VERSION_CODE"
 
       - name: Build signed release APK
@@ -144,9 +197,9 @@ jobs:
           APP_VERSION_NAME: ${{ inputs.version_name }}
           APP_VERSION_CODE: ${{ inputs.version_code }}
           KEEYX_KEYSTORE_FILE: ${{ runner.temp }}/keeyx-release.jks
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          KEYSTORE_PASSWORD: ${{ env.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ env.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ env.KEY_PASSWORD }}
         run: gradle --no-daemon assembleRelease -PappVersionName="$APP_VERSION_NAME" -PappVersionCode="$APP_VERSION_CODE"
 
       - name: Verify signed APK
@@ -172,3 +225,12 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload NEW signing key setup (first run only)
+        if: steps.signing.outputs.mode == 'bootstrap'
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-NEW-SIGNING-KEY-SETUP-PRIVATE
+          path: signing-setup/*
+          if-no-files-found: error
+          retention-days: 1
