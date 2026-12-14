@@ -14,7 +14,7 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 /**
- * Native codec for KeeyX 73ml .imlsave files.
+ * Native codec for KeeyX .Xsave career files and legacy 73ml-save payloads.
  *
  * The untouched JSON source is retained so an import/export cycle that does not
  * edit the save does not rewrite numeric values or metadata unnecessarily.
@@ -29,11 +29,13 @@ public final class SaveFileCodec {
     public static final class SaveDocument {
         private final JSONObject data;
         private final String originalJson;
+        private final JSONObject careerEnvelope;
         private boolean dirty;
 
-        private SaveDocument(JSONObject data, String originalJson) {
+        private SaveDocument(JSONObject data, String originalJson, JSONObject careerEnvelope) {
             this.data = data;
             this.originalJson = originalJson;
+            this.careerEnvelope = careerEnvelope;
             this.dirty = false;
         }
 
@@ -71,8 +73,25 @@ public final class SaveFileCodec {
             dirty = true;
         }
 
-        private String jsonForExport() {
-            return !dirty && originalJson != null ? originalJson : data.toString();
+        private String jsonForExport() throws JSONException {
+            if (!dirty && originalJson != null) return originalJson;
+            if (careerEnvelope != null) {
+                JSONObject career = careerEnvelope.optJSONObject("career");
+                if (career == null) throw new JSONException("Bagian career tidak ditemukan");
+                career.put("sourceSave", data);
+                return careerEnvelope.toString();
+            }
+
+            // A modified legacy 73ml-save is upgraded to the current .Xsave
+            // envelope. Untouched legacy imports still round-trip byte-for-byte
+            // through originalJson above; only an explicitly dirty save migrates.
+            JSONObject career = new JSONObject();
+            career.put("sourceSave", data);
+            JSONObject envelope = new JSONObject();
+            envelope.put("format", "keeyx-career-save");
+            envelope.put("schema", 1);
+            envelope.put("career", career);
+            return envelope.toString();
         }
     }
 
@@ -81,8 +100,18 @@ public final class SaveFileCodec {
         byte[] bytes = readBounded(input, MAX_UNCOMPRESSED_BYTES);
         String json = new String(bytes, StandardCharsets.UTF_8);
         JSONObject root = new JSONObject(json);
+        if ("keeyx-career-save".equals(root.optString("format"))) {
+            JSONObject career = root.optJSONObject("career");
+            JSONObject sourceSave = career == null ? null : career.optJSONObject("sourceSave");
+            if (sourceSave == null) {
+                throw new JSONException("File .Xsave tidak memiliki career.sourceSave");
+            }
+            validate(sourceSave);
+            return new SaveDocument(sourceSave, json, root);
+        }
+        // Backward compatibility: legacy 73ml-save payloads can still be imported.
         validate(root);
-        return new SaveDocument(root, json);
+        return new SaveDocument(root, json, null);
     }
 
     public static void write(SaveDocument document, OutputStream output)

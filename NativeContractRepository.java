@@ -4,12 +4,9 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-/**
- * Native read/preview model for player contracts and renewal talks.
- * It intentionally does not accept or commit offers: the original game has
- * coupled renewal state, payroll caps and market/relationship side effects.
- */
+/** Native contract lookup, renewal preview and atomic renewal commit. */
 public final class NativeContractRepository {
+    private final SaveFileCodec.SaveDocument document;
     private final JSONObject tables;
     private final JSONObject finance;
     private final JSONObject worldPlayers;
@@ -20,6 +17,7 @@ public final class NativeContractRepository {
     public NativeContractRepository(SaveFileCodec.SaveDocument document)
             throws JSONException {
         if (document == null) throw new IllegalArgumentException("SaveDocument kosong");
+        this.document = document;
         JSONObject root = document.getData();
         JSONObject meta = root.optJSONObject("meta");
         this.tables = root.optJSONObject("tables");
@@ -132,6 +130,99 @@ public final class NativeContractRepository {
         out.put("committed", false);
         out.put("warning", "Estimasi saja. Belum mengubah kontrak, gaji, payroll, budget, atau riwayat negosiasi.");
         return out;
+    }
+
+    /**
+     * Commits a renewal atomically: cloned save structures are validated and
+     * updated before they replace the live document. Wage units are preserved
+     * exactly as stored by the source save.
+     */
+    public JSONObject commitRenewal(String cardId, double proposedWeeklyWage,
+                                    int proposedYears) throws JSONException {
+        JSONObject preview = previewRenewal(cardId, proposedWeeklyWage, proposedYears);
+        String worldPlayerId = findWorldPlayerIdByCard(cardId);
+        if (worldPlayerId.length() == 0)
+            throw new JSONException("Pemain dunia untuk kartu ini tidak ditemukan");
+
+        JSONObject nextData = new JSONObject(document.getData().toString());
+        JSONObject meta = nextData.optJSONObject("meta");
+        JSONObject tablesCopy = nextData.optJSONObject("tables");
+        if (meta == null || tablesCopy == null)
+            throw new JSONException("Struktur save tidak lengkap");
+        JSONObject nextWorld = new JSONObject(meta.getString("iml_world_v1"));
+        JSONObject nextFinance = new JSONObject(meta.getString("iml_finance_v1"));
+        JSONObject players = nextWorld.optJSONObject("players");
+        JSONObject clubs = nextWorld.optJSONObject("clubs");
+        JSONObject player = players == null ? null : players.optJSONObject(worldPlayerId);
+        if (player == null || clubs == null)
+            throw new JSONException("Data pemain/klub berubah; muat ulang save");
+
+        long clubId = player.optLong("club", -1);
+        JSONObject club = clubs.optJSONObject(String.valueOf(clubId));
+        if (club == null) throw new JSONException("Klub pemain tidak ditemukan");
+        double oldWage = player.optDouble("wage", 0);
+        double payroll = club.optDouble("payroll", 0);
+        double wageCap = club.optDouble("wage_cap", 0);
+        double nextPayroll = payroll - oldWage + proposedWeeklyWage;
+        if (nextPayroll < 0) nextPayroll = proposedWeeklyWage;
+        if (wageCap > 0 && nextPayroll > wageCap)
+            throw new JSONException("Batas payroll klub terlampaui");
+
+        JSONObject gameplayers = tablesCopy.optJSONObject("gameplayers");
+        JSONArray rows = gameplayers == null ? null : gameplayers.optJSONArray("rows");
+        if (rows == null) throw new JSONException("Data kartu pemain tidak ditemukan");
+        boolean cardFound = false;
+        for (int i = 0; i < rows.length(); i++) {
+            JSONArray row = rows.optJSONArray(i);
+            if (row == null || row.length() < 3
+                    || !cardId.equals(String.valueOf(row.opt(0)))) continue;
+            JSONObject cardData = parseObject(row.optString(2, ""));
+            JSONObject contract = cardData.optJSONObject("_iml_contract");
+            if (contract == null) contract = new JSONObject();
+            int contractEnd = nextWorld.optInt("season", 0) + proposedYears;
+            contract.put("wage", proposedWeeklyWage);
+            contract.put("until", contractEnd);
+            cardData.put("_iml_contract", contract);
+            row.put(2, cardData.toString());
+            cardFound = true;
+            break;
+        }
+        if (!cardFound) throw new JSONException("Baris kartu pemain tidak ditemukan");
+
+        int contractEnd = nextWorld.optInt("season", 0) + proposedYears;
+        player.put("wage", proposedWeeklyWage);
+        player.put("until", contractEnd);
+        club.put("payroll", nextPayroll);
+
+        JSONObject talks = nextFinance.optJSONObject("renewal_talks");
+        if (talks == null) { talks = new JSONObject(); nextFinance.put("renewal_talks", talks); }
+        JSONArray history = talks.optJSONArray(cardId);
+        if (history == null) { history = new JSONArray(); talks.put(cardId, history); }
+        JSONObject record = new JSONObject();
+        record.put("kind", "renewal");
+        record.put("card_id", cardId);
+        record.put("world_player_id", worldPlayerId);
+        record.put("club_id", clubId);
+        record.put("old_weekly_wage", oldWage);
+        record.put("new_weekly_wage", proposedWeeklyWage);
+        record.put("contract_until", contractEnd);
+        record.put("season", nextWorld.optInt("season", 0));
+        record.put("committed", true);
+        history.put(record);
+
+        meta.put("iml_world_v1", nextWorld.toString());
+        meta.put("iml_finance_v1", nextFinance.toString());
+        nextData.put("meta", meta);
+        nextData.put("tables", tablesCopy);
+        document.getData().put("meta", meta);
+        document.getData().put("tables", tablesCopy);
+        document.markDirty();
+
+        JSONObject result = new JSONObject(record.toString());
+        result.put("payroll_before", payroll);
+        result.put("payroll_after", nextPayroll);
+        result.put("preview_wage_delta", preview.optDouble("weekly_wage_delta", 0));
+        return result;
     }
 
     private JSONObject findWorldPlayerByCard(String card) {

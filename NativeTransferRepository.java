@@ -20,6 +20,7 @@ import java.util.Locale;
  * queues and history as one atomic operation.
  */
 public final class NativeTransferRepository {
+    private final SaveFileCodec.SaveDocument document;
     private final JSONObject world;
     private final JSONObject worldPlayers;
     private final JSONObject worldClubs;
@@ -33,6 +34,7 @@ public final class NativeTransferRepository {
         if (document == null) throw new IllegalArgumentException("SaveDocument kosong");
         JSONObject meta = document.getData().optJSONObject("meta");
         if (meta == null) throw new JSONException("Metadata save tidak ditemukan");
+        this.document = document;
         this.world = new JSONObject(meta.getString("iml_world_v1"));
         this.finance = new JSONObject(meta.getString("iml_finance_v1"));
         this.worldPlayers = world.optJSONObject("players");
@@ -133,7 +135,7 @@ public final class NativeTransferRepository {
         out.put("buys_count", objectSize(window.optJSONObject("buys")));
         out.put("sells_count", objectSize(window.optJSONObject("sells")));
         out.put("world_season", world.optInt("season", 0));
-        out.put("read_only", true);
+        out.put("read_only", false);
         return out;
     }
 
@@ -202,6 +204,152 @@ public final class NativeTransferRepository {
         proposal.put("committed", false);
         proposal.put("warning", "Proposal saja; belum mengubah save, kepemilikan pemain, kontrak, payroll, budget, antrean jendela transfer, atau riwayat.");
         return proposal;
+    }
+
+    /**
+     * Signs a player who is currently unattached. Free-agent recruitment has
+     * no transfer fee; salary, contract, club payroll, ownership, window
+     * counters, history and matching player-card contract are committed by
+     * the same atomic path as a normal transfer.
+     */
+    public JSONObject signFreeAgent(String worldPlayerId, long buyingClubId,
+                                    double weeklyWage, int contractYears)
+            throws JSONException {
+        if (worldPlayerId == null || worldPlayerId.trim().length() == 0)
+            throw new IllegalArgumentException("ID pemain kosong");
+        JSONObject player = worldPlayers.optJSONObject(worldPlayerId);
+        if (player == null) throw new JSONException("Pemain dunia tidak ditemukan");
+        if (player.optLong("club", -1) != 0
+                || !"free".equalsIgnoreCase(player.optString("status", ""))) {
+            throw new JSONException("Pemain bukan free agent yang tersedia");
+        }
+        JSONObject result = commitTransfer(worldPlayerId, buyingClubId,
+                0.0, weeklyWage, contractYears);
+        result.put("kind", "free_agent_signing");
+        result.put("transfer_fee", 0.0);
+        return result;
+    }
+
+    /** Commits a validated transfer as one atomic save-document mutation. */
+    public JSONObject commitTransfer(String worldPlayerId, long buyingClubId,
+                                     double transferFee, double weeklyWage,
+                                     int contractYears) throws JSONException {
+        JSONObject preview = previewOffer(worldPlayerId, buyingClubId,
+                transferFee, weeklyWage, contractYears);
+        if (!preview.optBoolean("club_budget_sufficient"))
+            throw new JSONException("Anggaran klub tujuan tidak mencukupi");
+        if (!preview.optBoolean("wage_cap_sufficient"))
+            throw new JSONException("Batas payroll klub tujuan terlampaui");
+
+        JSONObject nextData = new JSONObject(document.getData().toString());
+        JSONObject nextMeta = nextData.optJSONObject("meta");
+        if (nextMeta == null) throw new JSONException("Metadata save tidak ditemukan");
+        JSONObject nextWorld = new JSONObject(nextMeta.getString("iml_world_v1"));
+        JSONObject players = nextWorld.optJSONObject("players");
+        JSONObject clubs = nextWorld.optJSONObject("clubs");
+        JSONObject player = players == null ? null : players.optJSONObject(worldPlayerId);
+        if (player == null || clubs == null)
+            throw new JSONException("Data transfer berubah; muat ulang save");
+
+        long fromId = player.optLong("club", -1);
+        JSONObject fromClub = fromId == 0 ? null : clubs.optJSONObject(String.valueOf(fromId));
+        JSONObject toClub = clubs.optJSONObject(String.valueOf(buyingClubId));
+        if (toClub == null || fromId == buyingClubId)
+            throw new JSONException("Klub tujuan tidak valid atau pemain sudah berada di klub tersebut");
+        if (fromId != 0 && fromClub == null) throw new JSONException("Klub asal tidak ditemukan");
+
+        double oldWage = player.optDouble("wage", 0);
+        double buyerBudget = toClub.optDouble("budget", 0);
+        double buyerPayroll = toClub.optDouble("payroll", 0);
+        double wageCap = toClub.optDouble("wage_cap", 0);
+        if (buyerBudget < transferFee || (wageCap > 0 && buyerPayroll + weeklyWage > wageCap))
+            throw new JSONException("Kondisi anggaran berubah; periksa ulang penawaran");
+
+        toClub.put("budget", buyerBudget - transferFee);
+        toClub.put("payroll", buyerPayroll + weeklyWage);
+        if (fromClub != null) {
+            fromClub.put("budget", fromClub.optDouble("budget", 0) + transferFee);
+            fromClub.put("payroll", Math.max(0, fromClub.optDouble("payroll", 0) - oldWage));
+        }
+
+        int contractEnd = nextWorld.optInt("season", 0) + contractYears;
+        player.put("club", buyingClubId);
+        player.put("wage", weeklyWage);
+        player.put("until", contractEnd);
+        player.put("status", "active");
+        String date = transferDate(nextWorld);
+        player.put("moved", date);
+
+        JSONObject nextWindow = nextWorld.optJSONObject("w2");
+        if (nextWindow == null) { nextWindow = new JSONObject(); nextWorld.put("w2", nextWindow); }
+        incrementWindowCount(nextWindow, "buys", worldPlayerId);
+        if (fromId != 0) incrementWindowCount(nextWindow, "sells", worldPlayerId);
+
+        JSONArray nextLog = nextWorld.optJSONArray("log");
+        if (nextLog == null) { nextLog = new JSONArray(); nextWorld.put("log", nextLog); }
+        JSONObject entry = new JSONObject();
+        entry.put("season", nextWorld.optInt("season", 0));
+        entry.put("kind", "transfer");
+        entry.put("id", worldPlayerId);
+        entry.put("name", player.optString("name", ""));
+        entry.put("club", buyingClubId);
+        entry.put("from", fromId);
+        entry.put("fee", transferFee);
+        entry.put("date", date);
+        nextLog.put(entry);
+
+        // Update the matching card contract when the save contains that card row.
+        JSONObject tables = nextData.optJSONObject("tables");
+        JSONObject gameplayers = tables == null ? null : tables.optJSONObject("gameplayers");
+        JSONArray rows = gameplayers == null ? null : gameplayers.optJSONArray("rows");
+        Object card = player.opt("card");
+        boolean cardUpdated = false;
+        if (rows != null && card != null && card != JSONObject.NULL) {
+            for (int i = 0; i < rows.length(); i++) {
+                JSONArray row = rows.optJSONArray(i);
+                if (row == null || row.length() < 3
+                        || !String.valueOf(card).equals(String.valueOf(row.opt(0)))) continue;
+                JSONObject cardData = parseObject(row.optString(2, ""));
+                JSONObject contract = cardData.optJSONObject("_iml_contract");
+                if (contract == null) contract = new JSONObject();
+                contract.put("wage", weeklyWage);
+                contract.put("until", contractEnd);
+                cardData.put("_iml_contract", contract);
+                row.put(2, cardData.toString());
+                cardUpdated = true;
+                break;
+            }
+        }
+
+        // Commit only after all cloned structures have been updated successfully.
+        nextMeta.put("iml_world_v1", nextWorld.toString());
+        document.getData().put("meta", nextMeta);
+        if (tables != null) document.getData().put("tables", tables);
+        document.markDirty();
+
+        JSONObject result = new JSONObject(entry.toString());
+        result.put("committed", true);
+        result.put("card_contract_updated", cardUpdated);
+        result.put("buyer_budget_after", toClub.optDouble("budget", 0));
+        result.put("buyer_payroll_after", toClub.optDouble("payroll", 0));
+        return result;
+    }
+
+    private static void incrementWindowCount(JSONObject window, String key, String playerId)
+            throws JSONException {
+        JSONObject counts = window.optJSONObject(key);
+        if (counts == null) { counts = new JSONObject(); window.put(key, counts); }
+        counts.put(playerId, counts.optInt(playerId, 0) + 1);
+    }
+
+    private static String transferDate(JSONObject world) {
+        JSONObject calendar = world.optJSONObject("cal");
+        return calendar == null ? "" : calendar.optString("date", "");
+    }
+
+    private static JSONObject parseObject(String json) {
+        try { return new JSONObject(json); }
+        catch (Exception ignored) { return new JSONObject(); }
     }
 
     public JSONObject getWorldPlayer(String worldPlayerId) throws JSONException {
