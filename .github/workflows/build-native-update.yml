@@ -13,6 +13,16 @@ on:
         required: true
         default: '10001'
         type: string
+      data_url:
+        description: Link zip/rar data pack (https). Kosongkan untuk memakai variable KEEYX_DATA_URL
+        required: false
+        default: ''
+        type: string
+      komentator_url:
+        description: Link zip/rar data komentator (https). Kosongkan untuk memakai variable KEEYX_KOMENTATOR_URL
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -185,6 +195,15 @@ jobs:
 
       - name: Build signed release APK
         env:
+          KEEYX_DATA_URL: ${{ inputs.data_url || vars.KEEYX_DATA_URL }}
+          KEEYX_KOMENTATOR_URL: ${{ inputs.komentator_url || vars.KEEYX_KOMENTATOR_URL }}
+          KEEYX_DATA_URL_ALT: ${{ vars.KEEYX_DATA_URL_ALT }}
+          KEEYX_KOMENTATOR_URL_ALT: ${{ vars.KEEYX_KOMENTATOR_URL_ALT }}
+          # Password arsip komentator (opsional). Isi di Settings > Secrets and variables > Actions > Secrets.
+          KEEYX_KOMENTATOR_PASSWORD: ${{ secrets.KEEYX_KOMENTATOR_PASSWORD }}
+          KEEYX_DATA_PASSWORD: ${{ secrets.KEEYX_DATA_PASSWORD }}
+          # Kunci publik Kode VIP tambahan (opsional, Variables). Kunci lama sudah tertanam di aplikasi.
+          KEEYX_PRO_PUBLIC_KEY: ${{ vars.KEEYX_PRO_PUBLIC_KEY }}
           APP_VERSION_NAME: ${{ inputs.version_name }}
           APP_VERSION_CODE: ${{ inputs.version_code }}
           KEEYX_KEYSTORE_FILE: ${{ runner.temp }}/keeyx-release.jks
@@ -209,6 +228,16 @@ jobs:
           sha256sum artifacts/KeeyX.apk > artifacts/KeeyX.apk.sha256
           printf '%s\n' "$APP_VERSION_NAME" > artifacts/version.txt
 
+      # Peta de-obfuscate R8 (untuk membaca laporan crash). SIMPAN PRIVAT, jangan sebar bersama APK.
+      - name: Stage R8 mapping (private)
+        shell: bash
+        run: |
+          mkdir -p mapping
+          MAP=app/build/outputs/mapping/release/mapping.txt
+          if [ -s "$MAP" ]; then cp "$MAP" "mapping/mapping-${APP_VERSION_NAME:-release}.txt"; else echo "mapping.txt tidak ada (minify nonaktif?)"; fi
+        env:
+          APP_VERSION_NAME: ${{ inputs.version_name }}
+
       - name: Upload signed update artifact
         uses: actions/upload-artifact@v4
         with:
@@ -216,6 +245,14 @@ jobs:
           path: artifacts/*
           if-no-files-found: error
           retention-days: 30
+
+      - name: Upload R8 mapping (private, for crash de-obfuscation)
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-R8-mapping-PRIVATE-${{ inputs.version_name }}-${{ github.run_number }}
+          path: mapping/*
+          if-no-files-found: ignore
+          retention-days: 90
 
       - name: Upload NEW signing key setup (first run only)
         if: steps.signing.outputs.mode == 'bootstrap'

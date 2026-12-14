@@ -9,6 +9,17 @@ on:
   pull_request:
     branches: [main, master]
   workflow_dispatch:
+    inputs:
+      data_url:
+        description: Link zip/rar data pack (https). Kosongkan untuk memakai variable KEEYX_DATA_URL
+        required: false
+        default: ''
+        type: string
+      komentator_url:
+        description: Link zip/rar data komentator (https). Kosongkan untuk memakai variable KEEYX_KOMENTATOR_URL
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -97,6 +108,16 @@ jobs:
         run: gradle --no-daemon testDebugUnitTest
 
       - name: Build debug APK
+        env:
+          KEEYX_DATA_URL: ${{ inputs.data_url || vars.KEEYX_DATA_URL }}
+          KEEYX_KOMENTATOR_URL: ${{ inputs.komentator_url || vars.KEEYX_KOMENTATOR_URL }}
+          KEEYX_DATA_URL_ALT: ${{ vars.KEEYX_DATA_URL_ALT }}
+          KEEYX_KOMENTATOR_URL_ALT: ${{ vars.KEEYX_KOMENTATOR_URL_ALT }}
+          # Password arsip komentator (opsional). Isi di Settings > Secrets and variables > Actions > Secrets.
+          KEEYX_KOMENTATOR_PASSWORD: ${{ secrets.KEEYX_KOMENTATOR_PASSWORD }}
+          KEEYX_DATA_PASSWORD: ${{ secrets.KEEYX_DATA_PASSWORD }}
+          # Kunci publik Kode VIP tambahan (opsional, Variables). Kunci lama sudah tertanam di aplikasi.
+          KEEYX_PRO_PUBLIC_KEY: ${{ vars.KEEYX_PRO_PUBLIC_KEY }}
         run: gradle --no-daemon assembleDebug
 
       - name: Stage APK
