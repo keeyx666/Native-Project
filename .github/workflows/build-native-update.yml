@@ -26,7 +26,7 @@ jobs:
           KS_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
-          grep -Fq "applicationId 'com.x.keeyx.nativeapp'" app/build.gradle || { echo "::error::applicationId bukan com.x.keeyx.nativeapp"; exit 1; }
+          grep -Fq "applicationId 'com.x.keeyx'" app/build.gradle || { echo "::error::applicationId bukan com.x.keeyx"; exit 1; }
           grep -Eq 'minSdk[[:space:]]+26' app/build.gradle || { echo "::error::minSdk bukan 26"; exit 1; }
           test -n "$KS_B64" || { echo "::error::GitHub Secret KEYSTORE_BASE64 belum diatur"; exit 1; }
           test -n "$KS_PASSWORD" || { echo "::error::GitHub Secret KEYSTORE_PASSWORD belum diatur"; exit 1; }
@@ -115,11 +115,12 @@ jobs:
           fi
 
           "$APKSIGNER" verify --verbose --print-certs "$SIGNED"
+          cp "$SIGNED" "$OUT_DIR/KeeyX.apk"
           echo "::notice::APK sudah ditandatangani dan diverifikasi. Cocokkan SHA-256 sertifikat dengan APK KeeyX yang terpasang sebelum update."
 
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: KeeyX-Native-Update-${{ inputs.version }}
-          path: app/build/outputs/apk/release/app-release.apk
+          path: app/build/outputs/apk/release/KeeyX.apk
           if-no-files-found: error
