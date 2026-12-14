@@ -2,19 +2,29 @@ plugins {
     id 'com.android.application'
 }
 
-def kxVersionCode = (project.findProperty('appVersionCode') ?: '10000').toString().toInteger()
-def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.0').toString()
+def kxVersionCode = (project.findProperty('appVersionCode') ?: '10001').toString().toInteger()
+def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.1').toString()
 
 android {
     namespace 'com.x.keeyx'
     compileSdk 35
 
     defaultConfig {
+        // Package ID dipertahankan agar APK ini dapat menjadi update KeeyX Native yang terpasang.
         applicationId 'com.x.keeyx.nativeapp'
         minSdk 26
         targetSdk 35
-        versionCode = kxVersionCode
-        versionName = kxVersionName
+        versionCode kxVersionCode
+        versionName kxVersionName
+    }
+
+    // Release sengaja dihasilkan unsigned; workflow menandatangani dengan keystore
+    // persisten dari GitHub Secrets agar signing tidak bergantung pada debug key.
+    buildTypes {
+        debug { }
+        release {
+            minifyEnabled false
+        }
     }
 
     compileOptions {
