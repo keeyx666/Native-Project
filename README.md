@@ -1,12 +1,3 @@
-
-## Instalasi terpisah (tidak menimpa aplikasi lama)
-
-Build ini memakai `applicationId` **`com.x.keeyx.nativeapp`**, sedangkan `namespace`
-kode tetap `com.x.keeyx`. Karena ID aplikasi berbeda, APK ini dipasang sebagai
-aplikasi terpisah dan tidak menggantikan instalasi KeeyX lama (`com.x.keeyx`).
-Nama yang tampil di Android adalah **KeeyX Native**. Minimum Android tetap API 26
-(Android 8.0).
-
 # KeeyX Native Android (checkpoint)
 
 Proyek Android Java mandiri. Folder `app/` adalah source APK Native aktif.
@@ -25,3 +16,7 @@ Ini checkpoint migrasi, bukan rilis final. Native save manager dan beberapa laya
 
 ## Keamanan
 Jangan commit keystore produksi, password, token pembayaran, atau private key. Simpan rahasia hanya di GitHub Actions Secrets / server yang sesuai.
+
+## Build update KeeyX Native
+
+Gunakan workflow **Build KeeyX Native Update** di GitHub Actions. Tambahkan repository secrets `KEYSTORE_BASE64` dan `KEYSTORE_PASSWORD` terlebih dahulu. Workflow menghasilkan release APK versi default 1.0.1 dengan application ID `com.x.keeyx.nativeapp`, lalu menandatangani APK menggunakan keystore persisten. Bandingkan SHA-256 sertifikat APK hasil build dengan sertifikat APK yang terpasang sebelum menginstal agar update tanpa uninstall dapat dilakukan.

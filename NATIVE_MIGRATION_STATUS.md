@@ -228,3 +228,12 @@ Limitations: finance and transfer screens are read-only. Transfer commits, contr
 - Static checks rerun after the change: Android manifest and theme XML parse; all 10 Java source files have balanced brace/parenthesis counts; the new action and screen method are present.
 
 Limitations remain: this is a contract overview, not contract negotiation parity. The current app still lacks the complete original KeeyX UI, music/audio integration, settings/language/theme parity, and full feature regression. Android compilation and device testing remain blocked in this environment because Gradle and Android SDK are not installed. No APK is claimed.
+
+## Checkpoint 14 Desember 2026 — Identitas update dan pipeline release
+
+- `applicationId` dikunci ke `com.x.keeyx.nativeapp` agar tidak membuat aplikasi kedua saat dipasang di atas KeeyX Native yang memakai ID tersebut.
+- Default versi proyek dinaikkan ke `1.0.1` / versionCode `10001`.
+- Ditambahkan `.github/workflows/build-native-update.yml`: memvalidasi dua GitHub Secrets, membangun release APK unsigned, menandatangani dengan keystore PKCS12 yang disimpan sebagai secret, memverifikasi APK, dan mengunggah artefak.
+- Signing dilakukan oleh `apksigner` di workflow; Gradle tidak menyimpan password dan tidak mengandalkan debug keystore.
+
+Batasan yang tetap berlaku: sertifikat harus dibandingkan dengan APK KeeyX Native yang sedang terpasang sebelum instalasi update. Workflow belum dijalankan dari repositori pengguna pada checkpoint ini. Migrasi fitur belum selesai: musik/audio, bahasa, PRO/VIP, dan beberapa operasi edit/transaksi masih belum memiliki parity penuh. Tidak ada klaim APK berhasil dibangun atau diuji pada perangkat.
