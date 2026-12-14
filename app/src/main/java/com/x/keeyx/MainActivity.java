@@ -615,8 +615,10 @@ public final class MainActivity extends Activity {
             NativePlayerEditorRepository editor = new NativePlayerEditorRepository(activeSave);
             JSONObject player = editor.getPlayer(card);
             if (player == null) throw new IllegalStateException("Pemain tidak ditemukan");
-            JSONArray params = player.optJSONArray("parameters");
-            if (params == null) params = new JSONArray();
+            JSONArray loadedParams = player.optJSONArray("parameters");
+            if (loadedParams == null) loadedParams = new JSONArray();
+            // Keep the array reference effectively final for the editor click listeners.
+            final JSONArray params = loadedParams;
             String name = player.optString("name", "Pemain");
             int overall = player.optInt("_overall", 0);
             int number = player.optInt("uniform_number", 0);
