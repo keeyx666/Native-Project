@@ -47,6 +47,16 @@ jobs:
           test -n "$KS_B64" || { echo "::error::GitHub Secret KEYSTORE_BASE64 belum diatur"; exit 1; }
           test -n "$KS_PASSWORD" || { echo "::error::GitHub Secret KEYSTORE_PASSWORD belum diatur"; exit 1; }
 
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Run backend and native source contract tests
+        run: |
+          cd backend
+          npm test
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
@@ -57,6 +67,9 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Run Android JVM unit tests
+        run: gradle --no-daemon testDebugUnitTest
 
       - name: Prepare persistent signing key
         shell: bash
