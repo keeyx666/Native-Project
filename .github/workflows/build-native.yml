@@ -28,6 +28,9 @@ jobs:
           test -f app/build.gradle
           test -f app/src/main/AndroidManifest.xml
           test -f app/src/main/java/com/x/keeyx/MainActivity.java
+          test -f app/src/main/java/com/x/keeyx/MusicPlaybackService.java
+          grep -q "applicationId 'com.x.keeyx2'" app/build.gradle
+          grep -q "package com.x.keeyx2;" app/src/main/java/com/x/keeyx/MusicPlaybackService.java
           test -f app/src/main/java/com/x/keeyx/NativeFinanceRepository.java
           test -f app/src/main/java/com/x/keeyx/NativeTransferRepository.java
           test -f app/src/main/java/com/x/keeyx/NativeContractRepository.java
