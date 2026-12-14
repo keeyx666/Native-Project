@@ -11,6 +11,7 @@ import android.os.Bundle;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -617,42 +618,79 @@ public final class MainActivity extends Activity {
     }
 
     private void showPlayerEditor(String card, String playerName, int currentOverall, int currentNumber) {
-        LinearLayout form = new LinearLayout(this);
-        form.setOrientation(LinearLayout.VERTICAL);
-        form.setPadding(dp(20), dp(8), dp(20), 0);
-        TextView overallLabel = text("Overall (0–150)", 12, MUTED, true);
-        form.addView(overallLabel);
-        EditText overallInput = new EditText(this);
-        overallInput.setSingleLine(true);
-        overallInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        overallInput.setText(String.valueOf(currentOverall));
-        form.addView(overallInput);
-        TextView numberLabel = text("Nomor punggung (0–99)", 12, MUTED, true);
-        LinearLayout.LayoutParams labelParams = margin(0, 10, 0, 0);
-        form.addView(numberLabel, labelParams);
-        EditText numberInput = new EditText(this);
-        numberInput.setSingleLine(true);
-        numberInput.setInputType(InputType.TYPE_CLASS_NUMBER);
-        numberInput.setText(String.valueOf(currentNumber));
-        form.addView(numberInput);
+        try {
+            NativePlayerEditorRepository editor = new NativePlayerEditorRepository(activeSave);
+            JSONObject player = editor.getPlayer(card);
+            if (player == null) throw new IllegalStateException("Data pemain tidak ditemukan.");
+            JSONArray params = player.optJSONArray("parameters");
+            if (params == null) throw new IllegalStateException("Atribut pemain tidak tersedia.");
 
-        new AlertDialog.Builder(this)
-                .setTitle(playerName == null || playerName.trim().isEmpty() ? "Edit Pemain" : playerName)
-                .setView(form)
-                .setNegativeButton("Batal", null)
-                .setPositiveButton("Simpan", (dialog, which) -> {
-                    try {
-                        int overall = Integer.parseInt(overallInput.getText().toString().trim());
-                        int number = Integer.parseInt(numberInput.getText().toString().trim());
-                        NativePlayerEditorRepository editor = new NativePlayerEditorRepository(activeSave);
-                        editor.setOverall(card, overall);
-                        editor.setUniformNumber(card, number);
-                        Toast.makeText(this, "Perubahan pemain tersimpan di memori save. Ekspor save untuk menyimpan file.", Toast.LENGTH_LONG).show();
-                        showPlayerList();
-                    } catch (Exception error) {
-                        Toast.makeText(this, "Perubahan gagal: " + safeMessage(error), Toast.LENGTH_LONG).show();
-                    }
-                }).show();
+            LinearLayout form = new LinearLayout(this);
+            form.setOrientation(LinearLayout.VERTICAL);
+            form.setPadding(dp(20), dp(8), dp(20), dp(4));
+            ScrollView editorScroll = new ScrollView(this);
+            editorScroll.setFillViewport(false);
+            editorScroll.addView(form);
+
+            EditText overallInput = editorField(form, "Overall (0–150)", currentOverall);
+            EditText numberInput = editorField(form, "Nomor punggung (0–99)", currentNumber);
+            EditText positionInput = editorField(form, "ID posisi (0–12)", params.optInt(NativePlayerEditorRepository.PARAM_POSITION, 0));
+            EditText heightInput = editorField(form, "Tinggi badan (cm)", params.optInt(NativePlayerEditorRepository.PARAM_HEIGHT_CM, 180));
+            EditText weightInput = editorField(form, "Berat badan (kg)", params.optInt(NativePlayerEditorRepository.PARAM_WEIGHT_KG, 75));
+            EditText footInput = editorField(form, "Kaki dominan (0 = kiri, 1 = kanan)", params.optInt(NativePlayerEditorRepository.PARAM_DOMINANT_FOOT, 1));
+            CheckBox lockedInput = new CheckBox(this);
+            lockedInput.setText("Kunci pemain (is_lock)");
+            lockedInput.setTextColor(TEXT);
+            lockedInput.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            lockedInput.setChecked("YES".equalsIgnoreCase(player.optString("is_lock", "NO")));
+            form.addView(lockedInput, margin(0, 10, 0, 0));
+            form.addView(text("Perubahan disimpan ke data save aktif. Ekspor save dari beranda untuk menulis file .imlsave.", 11, MUTED, false), margin(0, 10, 0, 0));
+
+            new AlertDialog.Builder(this)
+                    .setTitle(playerName == null || playerName.trim().isEmpty() ? "Edit Pemain" : playerName)
+                    .setView(editorScroll)
+                    .setNegativeButton("Batal", null)
+                    .setPositiveButton("Simpan", (dialog, which) -> {
+                        try {
+                            int overall = parseEditorValue(overallInput, "Overall");
+                            int number = parseEditorValue(numberInput, "Nomor punggung");
+                            int position = parseEditorValue(positionInput, "ID posisi");
+                            int height = parseEditorValue(heightInput, "Tinggi badan");
+                            int weight = parseEditorValue(weightInput, "Berat badan");
+                            int foot = parseEditorValue(footInput, "Kaki dominan");
+                            NativePlayerEditorRepository repo = new NativePlayerEditorRepository(activeSave);
+                            repo.setOverall(card, overall);
+                            repo.setUniformNumber(card, number);
+                            repo.setPosition(card, position);
+                            repo.setPhysicalProfile(card, height, weight, foot);
+                            repo.setLocked(card, lockedInput.isChecked());
+                            Toast.makeText(this, "Profil pemain diperbarui di memori save. Ekspor save untuk menyimpan file.", Toast.LENGTH_LONG).show();
+                            showPlayerList();
+                        } catch (Exception error) {
+                            Toast.makeText(this, "Perubahan gagal: " + safeMessage(error), Toast.LENGTH_LONG).show();
+                        }
+                    }).show();
+        } catch (Exception error) {
+            Toast.makeText(this, "Editor pemain tidak dapat dibuka: " + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private EditText editorField(LinearLayout parent, String label, int value) {
+        parent.addView(text(label, 12, MUTED, true), margin(0, 8, 0, 2));
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setText(String.valueOf(value));
+        input.setTextColor(TEXT);
+        input.setHintTextColor(MUTED);
+        parent.addView(input, matchWrap());
+        return input;
+    }
+
+    private int parseEditorValue(EditText input, String label) {
+        String raw = input.getText() == null ? "" : input.getText().toString().trim();
+        if (raw.isEmpty()) throw new IllegalArgumentException(label + " wajib diisi.");
+        return Integer.parseInt(raw);
     }
 
     // ------------------------------------------------------------------ Tema klub
