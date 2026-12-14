@@ -168,6 +168,17 @@ public final class NativePlayerEditorRepository {
         write(card, p);
     }
 
+    /** Update the display name stored in the original player JSON payload. */
+    public void setName(String card, String name) throws JSONException {
+        if (name == null || name.trim().isEmpty())
+            throw new IllegalArgumentException("Nama pemain wajib diisi");
+        if (name.trim().length() > 64)
+            throw new IllegalArgumentException("Nama pemain maksimal 64 karakter");
+        JSONObject player = readRequired(card);
+        player.put("name", name.trim());
+        write(card, player);
+    }
+
     public void setOverall(String card, int overall) throws JSONException {
         requireRange(overall, 0, 150, "Overall");
         JSONObject p = readRequired(card);

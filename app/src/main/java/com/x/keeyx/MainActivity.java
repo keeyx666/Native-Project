@@ -632,9 +632,17 @@ public final class MainActivity extends Activity {
             editorScroll.setFillViewport(false);
             editorScroll.addView(form);
 
+            EditText nameInput = editorTextField(form, "Nama pemain", player.optString("name", playerName == null ? "" : playerName));
             EditText overallInput = editorField(form, "Overall (0–150)", currentOverall);
             EditText numberInput = editorField(form, "Nomor punggung (0–99)", currentNumber);
-            EditText positionInput = editorField(form, "ID posisi (0–12)", params.optInt(NativePlayerEditorRepository.PARAM_POSITION, 0));
+            String[] positionIds = new String[13];
+            for (int i = 0; i < positionIds.length; i++) positionIds[i] = "Posisi ID " + i;
+            android.widget.Spinner positionInput = new android.widget.Spinner(this);
+            positionInput.setAdapter(new android.widget.ArrayAdapter<String>(this,
+                    android.R.layout.simple_spinner_dropdown_item, positionIds));
+            positionInput.setSelection(Math.max(0, Math.min(12, params.optInt(NativePlayerEditorRepository.PARAM_POSITION, 0))));
+            form.addView(text("Posisi pemain", 12, MUTED, true), margin(0, 8, 0, 2));
+            form.addView(positionInput, matchWrap());
             EditText heightInput = editorField(form, "Tinggi badan (cm)", params.optInt(NativePlayerEditorRepository.PARAM_HEIGHT_CM, 180));
             EditText weightInput = editorField(form, "Berat badan (kg)", params.optInt(NativePlayerEditorRepository.PARAM_WEIGHT_KG, 75));
             EditText footInput = editorField(form, "Kaki dominan (0 = kiri, 1 = kanan)", params.optInt(NativePlayerEditorRepository.PARAM_DOMINANT_FOOT, 1));
@@ -654,11 +662,14 @@ public final class MainActivity extends Activity {
                         try {
                             int overall = parseEditorValue(overallInput, "Overall");
                             int number = parseEditorValue(numberInput, "Nomor punggung");
-                            int position = parseEditorValue(positionInput, "ID posisi");
+                            int position = positionInput.getSelectedItemPosition();
+                            String playerNameValue = nameInput.getText() == null ? "" : nameInput.getText().toString().trim();
+                            if (playerNameValue.isEmpty()) throw new IllegalArgumentException("Nama pemain wajib diisi.");
                             int height = parseEditorValue(heightInput, "Tinggi badan");
                             int weight = parseEditorValue(weightInput, "Berat badan");
                             int foot = parseEditorValue(footInput, "Kaki dominan");
                             NativePlayerEditorRepository repo = new NativePlayerEditorRepository(activeSave);
+                            repo.setName(card, playerNameValue);
                             repo.setOverall(card, overall);
                             repo.setUniformNumber(card, number);
                             repo.setPosition(card, position);
@@ -673,6 +684,18 @@ public final class MainActivity extends Activity {
         } catch (Exception error) {
             Toast.makeText(this, "Editor pemain tidak dapat dibuka: " + safeMessage(error), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private EditText editorTextField(LinearLayout parent, String label, String value) {
+        parent.addView(text(label, 12, MUTED, true), margin(0, 8, 0, 2));
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        input.setText(value == null ? "" : value);
+        input.setTextColor(TEXT);
+        input.setHintTextColor(MUTED);
+        parent.addView(input, matchWrap());
+        return input;
     }
 
     private EditText editorField(LinearLayout parent, String label, int value) {
