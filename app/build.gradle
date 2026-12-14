@@ -11,7 +11,7 @@ android {
 
     defaultConfig {
         // Package ID dipertahankan agar APK ini dapat menjadi update KeeyX Native yang terpasang.
-        applicationId 'com.x.keeyx.nativeapp'
+        applicationId 'com.x.keeyx'
         minSdk 26
         targetSdk 35
         versionCode kxVersionCode
