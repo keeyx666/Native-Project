@@ -20,3 +20,9 @@ Jangan commit keystore produksi, password, token pembayaran, atau private key. S
 ## Build update KeeyX Native
 
 Gunakan workflow **Build KeeyX Native Update** di GitHub Actions. Tambahkan repository secrets `KEYSTORE_BASE64` dan `KEYSTORE_PASSWORD` terlebih dahulu. Workflow menghasilkan release APK versi default 1.0.1 dengan application ID `com.x.keeyx.nativeapp`, lalu menandatangani APK menggunakan keystore persisten. Bandingkan SHA-256 sertifikat APK hasil build dengan sertifikat APK yang terpasang sebelum menginstal agar update tanpa uninstall dapat dilakukan.
+
+
+## Identitas Android
+- Application ID / package: `com.x.keeyx`
+- Nama file APK release: `KeeyX.apk`
+- Minimum Android: 8.0 (API 26)
