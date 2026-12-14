@@ -17,6 +17,8 @@ import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.text.InputType;
 import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.content.ClipData;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -42,6 +44,7 @@ public final class MainActivity extends Activity {
     private static final String PREF_LAST_TEAM = "kx_last_team"; // klub terakhir, sama fungsinya dengan kx_last
     private static final int REQUEST_OPEN_SAVE = 4101;
     private static final int REQUEST_EXPORT_SAVE = 4102;
+    private static final int REQUEST_MUSIC_FILES = 4103;
 
     private TextView saveStatus;
     private TextView saveDetails;
@@ -121,12 +124,15 @@ public final class MainActivity extends Activity {
         themeParams.topMargin = dp(8);
         theme.setOnClickListener(v -> showThemeScreen());
         savePanel.addView(theme, themeParams);
+        Button music = actionButton("Musik & Audio Native");
+        music.setOnClickListener(v -> showMusicScreen());
+        page.addView(music, margin(0, 0, 0, 16));
         page.addView(savePanel, margin(0, 0, 0, 16));
 
         LinearLayout info = panel();
         info.addView(text("MIGRASI ANDROID NATIVE", 11, ACCENT, true));
         info.addView(text("KeeyX berjalan melalui Activity Android Java", 17, TEXT, true), margin(0, 8, 0, 5));
-        info.addView(text("Pengelolaan file save kini terhubung ke Android Storage Access Framework dan codec .imlsave native. Layar pemain, skuad, klub/liga, transfer dan keuangan kini memiliki alur native awal. Tema warna klub sudah native. Audio, pengaturan lain, dan kesetaraan fitur penuh masih dalam pengerjaan.", 12, MUTED, false));
+        info.addView(text("Pengelolaan file save kini terhubung ke Android Storage Access Framework dan codec .imlsave native. Layar pemain, skuad, klub/liga, transfer dan keuangan kini memiliki alur native awal. Tema warna klub sudah native. Pemutar audio native awal sudah tersedia; popup melayang dan kesetaraan fitur penuh masih dalam pengerjaan.", 12, MUTED, false));
         page.addView(info, margin(0, 0, 0, 16));
 
         page.addView(text("MODUL MIGRASI BERIKUTNYA", 11, MUTED, true), margin(2, 0, 0, 10));
@@ -151,20 +157,36 @@ public final class MainActivity extends Activity {
                 case "Transfer": stateLabel = "Buka modul native • transfer"; item.setOnClickListener(v -> showTransferScreen()); break;
                 case "Kontrak": stateLabel = "Buka modul native • ringkasan kontrak"; item.setOnClickListener(v -> showContractScreen()); break;
                 case "Pengaturan": stateLabel = "Buka pengaturan native"; item.setOnClickListener(v -> showSettingsScreen()); break;
-                default:
-                    stateLabel = "Belum terintegrasi ke native • fitur audio lama belum dipindahkan";
-                    item.setOnClickListener(v -> Toast.makeText(this, "Modul Musik & Audio masih dalam migrasi native.", Toast.LENGTH_LONG).show());
-                    break;
+                case "Audio": stateLabel = "Pemutar native • playlist • kontrol notifikasi"; item.setOnClickListener(v -> showMusicScreen()); break;
+                default: stateLabel = "Dalam pengerjaan"; break;
             }
             item.addView(text(stateLabel, 11, ACCENT, true), margin(0, 5, 0, 0));
             item.setClickable(true);
             page.addView(item, margin(0, 0, 0, 8));
         }
-        page.addView(text("Status migrasi: layar native awal untuk pemain, skuad, klub/liga, transfer, keuangan, kontrak, tema, dan save manager sudah tersedia. Musik/audio dan kesetaraan penuh dengan APK lama masih belum selesai.", 11, MUTED, false), margin(2, 12, 2, 0));
+        page.addView(text("Status migrasi: layar native awal untuk pemain, skuad, klub/liga, transfer, keuangan, kontrak, tema, dan save manager sudah tersedia. Popup musik melayang, pengaturan audio lanjutan, dan kesetaraan penuh dengan APK lama masih belum selesai.", 11, MUTED, false), margin(2, 12, 2, 0));
         return scroll;
     }
 
 
+
+    private void showMusicScreen() {
+        ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
+        LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(dp(18),dp(20),dp(18),dp(24)); scroll.addView(page);
+        page.addView(text("MUSIK & AUDIO NATIVE",12,ACCENT,true));
+        Button back=actionButton("Kembali ke Beranda"); back.setOnClickListener(v->{setContentView(buildRoot());refreshSaveSummary();}); page.addView(back,margin(0,10,0,14));
+        LinearLayout box=panel(); box.addView(text("Pemutar musik Android",17,TEXT,true));
+        box.addView(text("Pilih beberapa file audio. Musik dapat terus diputar saat aplikasi berada di latar belakang; kontrol tersedia melalui notifikasi Android.",12,MUTED,false),margin(0,5,0,12));
+        Button choose=actionButton("Pilih File Musik"); choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(i,REQUEST_MUSIC_FILES);}); box.addView(choose,matchWrap());
+        Button play=actionButton("Putar / Lanjutkan");play.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_PLAY));box.addView(play,margin(0,8,0,0));
+        Button pause=actionButton("Jeda");pause.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_PAUSE));box.addView(pause,margin(0,8,0,0));
+        Button next=actionButton("Lagu Berikutnya");next.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_NEXT));box.addView(next,margin(0,8,0,0));
+        Button prev=actionButton("Lagu Sebelumnya");prev.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_PREV));box.addView(prev,margin(0,8,0,0));
+        Button stop=actionButton("Hentikan Pemutar");stop.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_STOP));box.addView(stop,margin(0,8,0,0));
+        box.addView(text("Volume",13,TEXT,true),margin(0,14,0,4));
+        SeekBar volume=new SeekBar(this);volume.setMax(100);volume.setProgress(getSharedPreferences("keeyx_native_music",0).getInt("volume",80));volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int value,boolean user){if(user)MusicPlaybackService.setVolume(MainActivity.this,value);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});box.addView(volume,matchWrap());
+        page.addView(box,matchWrap());page.addView(text("Catatan: versi ini sudah memakai MediaPlayer Android dan notifikasi kontrol. Popup mengambang seperti versi lama serta sinkronisasi penuh dengan playlist lama belum dipindahkan.",11,MUTED,false),margin(2,12,2,0));setContentView(scroll);
+    }
 
     private void showFinanceScreen() {
         if (activeSave == null) {
@@ -913,10 +935,26 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (resultCode != RESULT_OK || data == null || data.getData() == null) return;
+        if (resultCode != RESULT_OK || data == null) return;
+        if (requestCode == REQUEST_MUSIC_FILES) { importMusicUris(data); return; }
+        if (data.getData() == null) return;
         Uri uri = data.getData();
         if (requestCode == REQUEST_OPEN_SAVE) importSave(uri);
         else if (requestCode == REQUEST_EXPORT_SAVE) exportSave(uri);
+    }
+
+    private void importMusicUris(Intent data) {
+        java.util.ArrayList<String> uris = new java.util.ArrayList<>();
+        try {
+            if (data.getClipData() != null) {
+                ClipData clip=data.getClipData();
+                for(int i=0;i<clip.getItemCount();i++){Uri u=clip.getItemAt(i).getUri();getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);uris.add(u.toString());}
+            } else if(data.getData()!=null){Uri u=data.getData();getContentResolver().takePersistableUriPermission(u,Intent.FLAG_GRANT_READ_URI_PERMISSION);uris.add(u.toString());}
+            if(uris.isEmpty()){Toast.makeText(this,"Tidak ada file audio dipilih.",Toast.LENGTH_SHORT).show();return;}
+            Intent service=new Intent(this,MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE).putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS,uris);
+            if(android.os.Build.VERSION.SDK_INT>=26)startForegroundService(service);else startService(service);
+            Toast.makeText(this,uris.size()+" file audio dimuat.",Toast.LENGTH_SHORT).show();
+        } catch(Exception e){Toast.makeText(this,"Gagal memuat audio: "+safeMessage(e),Toast.LENGTH_LONG).show();}
     }
 
     private void importSave(Uri uri) {
