@@ -78,14 +78,35 @@ jobs:
 
       - name: Verify package, version and signing certificate
         shell: bash
-        env:
-          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          APK=app/build/outputs/apk/release/app-release.apk
-          test -f "$APK"
-          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort | tail -1)
-          "$APKSIGNER" verify --print-certs "$APK"
-          echo "APK dibuat. Cocokkan SHA-256 sertifikat di atas dengan sertifikat APK yang sekarang terpasang sebelum update."
+          set -Eeuo pipefail
+          APK="app/build/outputs/apk/release/app-release.apk"
+          if [[ ! -f "$APK" ]]; then
+            echo "::error::APK release tidak ditemukan: $APK"
+            find app/build/outputs -maxdepth 5 -type f -print || true
+            exit 1
+          fi
+
+          SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}"
+          if [[ -z "$SDK_DIR" || ! -d "$SDK_DIR/build-tools" ]]; then
+            echo "::error::Folder Android SDK/build-tools tidak ditemukan. ANDROID_HOME=${ANDROID_HOME:-kosong}; ANDROID_SDK_ROOT=${ANDROID_SDK_ROOT:-kosong}"
+            exit 1
+          fi
+
+          APKSIGNER="$(find "$SDK_DIR/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
+          if [[ -z "$APKSIGNER" || ! -x "$APKSIGNER" ]]; then
+            echo "::error::apksigner tidak ditemukan di $SDK_DIR/build-tools"
+            find "$SDK_DIR/build-tools" -maxdepth 2 -type f -name apksigner -print || true
+            exit 1
+          fi
+
+          echo "Menggunakan apksigner: $APKSIGNER"
+          echo "Memverifikasi APK: $APK"
+          if ! "$APKSIGNER" verify --verbose --print-certs "$APK"; then
+            echo "::error::Verifikasi tanda tangan APK gagal. Lihat pesan apksigner di atas."
+            exit 1
+          fi
+          echo "::notice::APK berhasil diverifikasi. Cocokkan SHA-256 sertifikat dengan APK KeeyX yang terpasang sebelum update."
 
       - name: Publish APK artifact
         uses: actions/upload-artifact@v4
