@@ -1,7 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <application
         android:allowBackup="false"
-        android:label="KeeyX Native"
+        android:label="KeeyX"
         android:icon="@drawable/keeyx_icon"
         android:theme="@style/KeeyXTheme"
         android:supportsRtl="true">
