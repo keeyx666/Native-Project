@@ -4,9 +4,14 @@ plugins {
 
 def kxVersionCode = (project.findProperty('appVersionCode') ?: '10001').toString().toInteger()
 def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.1').toString()
+// Public client configuration only. Never put backend private keys or payment secrets here.
+def kxApiBaseUrl = (project.findProperty('keeyxApiBaseUrl') ?: System.getenv('KEEYX_API_BASE_URL') ?: '').toString().trim()
+def kxVipPublicKey = (project.findProperty('keeyxVipPublicKeyBase64') ?: System.getenv('KEEYX_VIP_PUBLIC_KEY_BASE64') ?: '').toString().trim()
+def asBuildConfigString = { String value -> '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"' }
 
 android {
     namespace 'com.x.keeyx2'
+    buildFeatures { buildConfig true }
     compileSdk 35
 
     defaultConfig {
@@ -16,6 +21,8 @@ android {
         targetSdk 35
         versionCode kxVersionCode
         versionName kxVersionName
+        buildConfigField 'String', 'KEEYX_API_BASE_URL', asBuildConfigString(kxApiBaseUrl)
+        buildConfigField 'String', 'KEEYX_VIP_PUBLIC_KEY_BASE64', asBuildConfigString(kxVipPublicKey)
     }
 
     // Release sengaja dihasilkan unsigned; workflow menandatangani dengan keystore
@@ -31,4 +38,10 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    testImplementation 'junit:junit:4.13.2'
+    // Use the real JSON implementation for local JVM tests; Android runtime uses platform org.json.
+    testImplementation 'org.json:json:20240303'
 }
