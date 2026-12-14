@@ -39,6 +39,7 @@ jobs:
           test -f app/src/main/java/com/x/keeyx/ThemeData.java
           test -f app/src/main/java/com/x/keeyx/ThemeManager.java
           grep -Eq 'minSdk[[:space:]]+26' app/build.gradle
+          grep -Fq "applicationId 'com.x.keeyx.nativeapp'" app/build.gradle
           if grep -R -n -E 'WebView|BridgeActivity|JavascriptInterface' app/src/main; then
             echo "WebView/JavaScript bridge is not allowed in the native app source set."
             exit 1
