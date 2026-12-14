@@ -66,7 +66,12 @@ jobs:
           GRADLE=$(find _proyek -type f -name settings.gradle -not -path '*/__MACOSX/*' | awk -F/ '{print NF" "$0}' | sort -n | head -1 | cut -d' ' -f2-)
           [ -n "$GRADLE" ] || { echo "::error::settings.gradle tidak ada di dalam $ZIP"; unzip -l "$ZIP"; exit 1; }
           cp -a "$(dirname "$GRADLE")"/. .
+          # Remove a stale duplicate Gradle script left by older repository uploads.
+          # The canonical Android module configuration is app/build.gradle only.
+          rm -f app/app-build.gradle
           rm -rf _proyek
+          test -f app/build.gradle
+          test ! -e app/app-build.gradle
           ls -la
 
       - name: Set up Java 17
