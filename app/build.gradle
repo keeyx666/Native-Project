@@ -6,12 +6,12 @@ def kxVersionCode = (project.findProperty('appVersionCode') ?: '10001').toString
 def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.1').toString()
 
 android {
-    namespace 'com.x.keeyx'
+    namespace 'com.x.keeyx2'
     compileSdk 35
 
     defaultConfig {
         // Package ID dipertahankan agar APK ini dapat menjadi update KeeyX Native yang terpasang.
-        applicationId 'com.x.keeyx'
+        applicationId 'com.x.keeyx2'
         minSdk 26
         targetSdk 35
         versionCode kxVersionCode
