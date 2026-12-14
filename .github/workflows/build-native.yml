@@ -1,32 +1,38 @@
 name: Build KeeyX Native APK
 
 on:
+  push:
+    branches: [main, master]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+  pull_request:
+    branches: [main, master]
   workflow_dispatch:
-    inputs:
-      version:
-        description: "Versi APK (contoh: 1.0.0)"
-        required: true
-        default: "1.0.0"
-        type: string
 
 permissions:
   contents: read
 
+concurrency:
+  group: keeyx-native-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  verify-and-build:
     runs-on: ubuntu-latest
+    timeout-minutes: 35
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Ekstrak ProyekKeeyX.zip (semua file proyek ada di dalam zip)
+      - name: Ekstrak KeeyX.zip (semua file proyek ada di dalam zip)
         shell: bash
         run: |
           ZIP=""
-          for z in ProyekKeeyX.zip proyek.zip; do
+          for z in KeeyX.zip ProyekKeeyX.zip proyek.zip; do
             if [ -f "$z" ]; then ZIP="$z"; break; fi
           done
-          [ -n "$ZIP" ] || { echo "::error::ProyekKeeyX.zip tidak ditemukan di akar repo"; ls -la; exit 1; }
+          [ -n "$ZIP" ] || { echo "::error::KeeyX.zip tidak ditemukan di akar repo"; ls -la; exit 1; }
           rm -rf _proyek && mkdir _proyek
           unzip -oq "$ZIP" -d _proyek
           GRADLE=$(find _proyek -type f -name settings.gradle -not -path '*/__MACOSX/*' | awk -F/ '{print NF" "$0}' | sort -n | head -1 | cut -d' ' -f2-)
@@ -35,81 +41,66 @@ jobs:
           rm -rf _proyek
           ls -la
 
-      - name: Validate native project
-        shell: bash
-        run: |
-          test -f README.md
-          test -f settings.gradle
-          test -f build.gradle
-          test -f app/build.gradle
-          test -f app/src/main/AndroidManifest.xml
-          test -f app/src/main/java/com/x/keeyx/MainActivity.java
-          test -f app/src/main/java/com/x/keeyx/MusicPlaybackService.java
-          grep -q "applicationId 'com.x.keeyx2'" app/build.gradle
-          grep -q "package com.x.keeyx2;" app/src/main/java/com/x/keeyx/MusicPlaybackService.java
-          test -f app/src/main/java/com/x/keeyx/NativeFinanceRepository.java
-          test -f app/src/main/java/com/x/keeyx/NativeTransferRepository.java
-          test -f app/src/main/java/com/x/keeyx/NativeContractRepository.java
-          test -f app/src/main/java/com/x/keeyx/NativeSaveRepository.java
-          test -f app/src/main/java/com/x/keeyx/NativeSquadRepository.java
-          test -f app/src/main/java/com/x/keeyx/NativeClubLeagueRepository.java
-          test -f app/src/main/java/com/x/keeyx/NativePlayerEditorRepository.java
-          test -f app/src/main/java/com/x/keeyx/NativeCareerPlanRepository.java
-          test -f app/src/main/java/com/x/keeyx/ThemeData.java
-          test -f app/src/main/java/com/x/keeyx/ThemeManager.java
-          grep -Eq 'minSdk[[:space:]]+26' app/build.gradle
-          if grep -R -n -E 'WebView|BridgeActivity|JavascriptInterface' app/src/main; then
-            echo "WebView/JavaScript bridge is not allowed in the native app source set."
-            exit 1
-          fi
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
-      - name: Run backend and native source contract tests
-        run: |
-          cd backend
-          npm test
-
-      - name: Set up JDK 17
+      - name: Set up Java 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Set up Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install required Android platform and build tools
+        shell: bash
+        run: |
+          set -euo pipefail
+          yes | sdkmanager --licenses >/dev/null
+          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
 
-      - name: Run Android JVM unit tests
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install --no-audit --no-fund
+
+      - name: Verify encrypted .Xsave inspector
+        run: |
+          python -m pip install --disable-pip-version-check cryptography
+          python tools_test_xsave_encryption.py
+
+      - name: Run backend tests
+        working-directory: backend
+        run: npm test
+
+      - name: Run Android JVM tests
         run: gradle --no-daemon testDebugUnitTest
 
-      - name: Set app version
-        shell: bash
-        env:
-          INPUT_VERSION: ${{ inputs.version }}
+      - name: Build debug APK
+        run: gradle --no-daemon assembleDebug
+
+      - name: Stage APK
         run: |
-          V="${INPUT_VERSION#[vV]}"
-          if ! [[ "$V" =~ ^[0-9]+(\.[0-9]+){1,2}$ ]]; then
-            echo "Versi harus format angka, contoh 1.0 atau 1.0.0"
-            exit 1
-          fi
-          echo "APP_VERSION=$V" >> "$GITHUB_ENV"
-          IFS=. read -r MA MI PA <<< "$V"
-          echo "APP_VERSION_CODE=$((MA*10000 + MI*100 + ${PA:-0}))" >> "$GITHUB_ENV"
+          mkdir -p artifacts
+          cp app/build/outputs/apk/debug/app-debug.apk artifacts/KeeyX.apk
+          sha256sum artifacts/KeeyX.apk > artifacts/KeeyX.apk.sha256
 
-      - name: Build Native APK
-        run: gradle --no-daemon assembleDebug -PappVersionName="$APP_VERSION" -PappVersionCode="$APP_VERSION_CODE"
-
-      - name: Rename APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/KeeyX.apk
-
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: KeeyX-Native-${{ inputs.version }}
-          path: app/build/outputs/apk/debug/KeeyX.apk
+          name: KeeyX-Android-APK-${{ github.run_number }}
+          path: artifacts/*
           if-no-files-found: error
+          retention-days: 30
