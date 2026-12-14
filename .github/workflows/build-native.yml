@@ -57,15 +57,33 @@ jobs:
         with:
           node-version: '20'
 
-      - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install required Android platform and build tools
+      # Use the SDK already provisioned on the GitHub-hosted runner.
+      # Do not invoke android-actions/setup-android with its legacy `tools` package.
+      - name: Set up Android SDK (modern command-line packages only)
         shell: bash
         run: |
           set -euo pipefail
-          yes | sdkmanager --licenses >/dev/null
-          sdkmanager --install "platforms;android-35" "build-tools;35.0.0" "platform-tools"
+          SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
+          [ -d "$SDK" ] || { echo "::error::Android SDK tidak ditemukan di $SDK"; exit 1; }
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          mkdir -p "$SDK/licenses"
+          printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n' > "$SDK/licenses/android-sdk-license"
+          SDKM="$(command -v sdkmanager || true)"
+          if [ -z "$SDKM" ]; then
+            for candidate in "$SDK/cmdline-tools/latest/bin/sdkmanager" "$SDK/cmdline-tools/16.0/bin/sdkmanager"; do
+              if [ -x "$candidate" ]; then SDKM="$candidate"; break; fi
+            done
+          fi
+          [ -n "$SDKM" ] || { echo "::error::sdkmanager tidak ditemukan pada Android SDK runner"; exit 1; }
+          "$SDKM" --sdk_root="$SDK" --licenses < /dev/null || true
+          "$SDKM" --sdk_root="$SDK" --install \
+            "platform-tools" \
+            "platforms;android-35" \
+            "build-tools;35.0.0" < /dev/null
+          test -d "$SDK/platform-tools"
+          test -d "$SDK/platforms/android-35"
+          test -d "$SDK/build-tools/35.0.0"
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
