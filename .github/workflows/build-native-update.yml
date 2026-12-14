@@ -66,6 +66,8 @@ jobs:
           GRADLE=$(find _proyek -type f -name settings.gradle -not -path '*/__MACOSX/*' | awk -F/ '{print NF" "$0}' | sort -n | head -1 | cut -d' ' -f2-)
           [ -n "$GRADLE" ] || { echo "::error::settings.gradle tidak ada di dalam $ZIP"; unzip -l "$ZIP"; exit 1; }
           cp -a "$(dirname "$GRADLE")"/. .
+          # Remove stale Android config left by older direct-to-repository uploads.
+          rm -f app/app-build.gradle
           rm -rf _proyek
           ls -la
 
@@ -85,31 +87,19 @@ jobs:
         with:
           node-version: '20'
 
-      # Use the SDK already provisioned on the GitHub-hosted runner.
-      # Do not invoke android-actions/setup-android with its legacy `tools` package.
-      - name: Set up Android SDK (modern command-line packages only)
+      - name: Set up Android SDK (SDK bawaan runner, lisensi non-interaktif)
         shell: bash
         run: |
-          set -euo pipefail
+          set -eu
           SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/lib/android/sdk}}"
           [ -d "$SDK" ] || { echo "::error::Android SDK tidak ditemukan di $SDK"; exit 1; }
           echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
           mkdir -p "$SDK/licenses"
           printf '\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n' > "$SDK/licenses/android-sdk-license"
-          SDKM="$(command -v sdkmanager || true)"
-          if [ -z "$SDKM" ]; then
-            for candidate in "$SDK/cmdline-tools/latest/bin/sdkmanager" "$SDK/cmdline-tools/16.0/bin/sdkmanager"; do
-              if [ -x "$candidate" ]; then SDKM="$candidate"; break; fi
-            done
-          fi
-          [ -n "$SDKM" ] || { echo "::error::sdkmanager tidak ditemukan pada Android SDK runner"; exit 1; }
-          "$SDKM" --sdk_root="$SDK" --licenses < /dev/null || true
-          "$SDKM" --sdk_root="$SDK" --install \
-            "platform-tools" \
-            "platforms;android-35" \
-            "build-tools;35.0.0" < /dev/null
-          test -d "$SDK/platform-tools"
+          SDKM="$(command -v sdkmanager || find "$SDK" -type f -name sdkmanager | head -n1)"
+          [ -n "$SDKM" ] || { echo "::error::sdkmanager tidak ditemukan"; exit 1; }
+          "$SDKM" --sdk_root="$SDK" --install "platform-tools" "platforms;android-35" "build-tools;35.0.0" < /dev/null
           test -d "$SDK/platforms/android-35"
           test -d "$SDK/build-tools/35.0.0"
 
