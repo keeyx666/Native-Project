@@ -413,50 +413,25 @@ public final class MainActivity extends Activity {
             page.setPadding(dp(18), dp(20), dp(18), dp(24));
             scroll.addView(page);
             page.addView(text("DAFTAR PEMAIN", 12, ACCENT, true));
-            page.addView(text(repository.getPlayerCount() + " pemain ditemukan", 18, TEXT, true), margin(0, 8, 0, 6));
+            page.addView(text(repository.getPlayerCount() + " pemain ditemukan", 18, TEXT, true), margin(0, 8, 0, 12));
             Button back = actionButton("Kembali ke Beranda");
             back.setOnClickListener(v -> { setContentView(buildRoot()); refreshSaveSummary(); });
             page.addView(back, margin(0, 0, 0, 12));
-            EditText searchInput = new EditText(this);
-            searchInput.setSingleLine(true);
-            searchInput.setTextColor(TEXT);
-            searchInput.setHintTextColor(MUTED);
-            searchInput.setHint("Ketik nama pemain untuk mencari...");
-            searchInput.setCompoundDrawablePadding(dp(8));
-            searchInput.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
-            page.addView(searchInput, margin(0, 0, 0, 8));
-            TextView resultCount = text("", 11, MUTED, false);
-            page.addView(resultCount, margin(0, 0, 0, 8));
-            LinearLayout results = new LinearLayout(this);
-            results.setOrientation(LinearLayout.VERTICAL);
-            page.addView(results, matchWrap());
             java.util.List<NativeSaveRepository.PlayerRecord> players = repository.getPlayers();
-            Runnable renderResults = () -> {
-                results.removeAllViews();
-                String query = searchInput.getText() == null ? "" : searchInput.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
-                int shown = 0;
-                for (NativeSaveRepository.PlayerRecord player : players) {
-                    String name = player.name == null ? "" : player.name;
-                    if (!query.isEmpty() && !name.toLowerCase(java.util.Locale.ROOT).contains(query)) continue;
-                    if (shown >= 250) break;
-                    LinearLayout item = panel();
-                    item.addView(text(name.trim().isEmpty() ? "Pemain tanpa nama" : name, 14, TEXT, true));
-                    item.addView(text("OVR " + player.overall + " • Card " + player.card,
-                            11, MUTED, false), margin(0, 4, 0, 0));
-                    int uniformNumber = player.getDataCopy().optInt("uniform_number", 0);
-                    item.setOnClickListener(v -> showPlayerEditor(player.card, player.name, player.overall, uniformNumber));
-                    results.addView(item, margin(0, 0, 0, 7));
-                    shown++;
-                }
-                resultCount.setText(shown + " hasil" + (shown == 250 ? " • batas tampilan 250" : ""));
-                if (shown == 0) results.addView(text("Tidak ada pemain dengan nama tersebut di save ini.", 12, MUTED, false), margin(0, 8, 0, 8));
-            };
-            searchInput.addTextChangedListener(new android.text.TextWatcher() {
-                @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-                @Override public void onTextChanged(CharSequence s, int start, int before, int count) { renderResults.run(); }
-                @Override public void afterTextChanged(android.text.Editable e) { }
-            });
-            renderResults.run();
+            int limit = Math.min(players.size(), 250);
+            for (int i = 0; i < limit; i++) {
+                NativeSaveRepository.PlayerRecord player = players.get(i);
+                LinearLayout item = panel();
+                item.addView(text(player.name == null || player.name.trim().isEmpty() ? "Pemain tanpa nama" : player.name,
+                        14, TEXT, true));
+                item.addView(text("OVR " + player.overall + " • Card " + player.card,
+                        11, MUTED, false), margin(0, 4, 0, 0));
+                int uniformNumber = player.getDataCopy().optInt("uniform_number", 0);
+                item.setOnClickListener(v -> showPlayerEditor(player.card, player.name, player.overall,
+                        uniformNumber));
+                page.addView(item, margin(0, 0, 0, 7));
+            }
+            if (players.size() > limit) page.addView(text("Menampilkan " + limit + " pemain pertama.", 11, MUTED, false));
             setContentView(scroll);
         } catch (Exception error) {
             Toast.makeText(this, "Gagal membaca pemain: " + safeMessage(error), Toast.LENGTH_LONG).show();
