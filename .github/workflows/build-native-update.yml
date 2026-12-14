@@ -73,6 +73,8 @@ jobs:
           echo "APP_VERSION_CODE=$CODE" >> "$GITHUB_ENV"
 
       - name: Build release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           gradle --no-daemon assembleRelease \
             -PappVersionName="$APP_VERSION" \
