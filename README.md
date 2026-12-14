@@ -1,3 +1,12 @@
+
+## Instalasi terpisah (tidak menimpa aplikasi lama)
+
+Build ini memakai `applicationId` **`com.x.keeyx.nativeapp`**, sedangkan `namespace`
+kode tetap `com.x.keeyx`. Karena ID aplikasi berbeda, APK ini dipasang sebagai
+aplikasi terpisah dan tidak menggantikan instalasi KeeyX lama (`com.x.keeyx`).
+Nama yang tampil di Android adalah **KeeyX Native**. Minimum Android tetap API 26
+(Android 8.0).
+
 # KeeyX Native Android (checkpoint)
 
 Proyek Android Java mandiri. Folder `app/` adalah source APK Native aktif.
