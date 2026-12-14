@@ -606,166 +606,42 @@ public final class MainActivity extends Activity {
     }
 
     private void showPlayerEditor(String card, String playerName, int currentOverall, int currentNumber) {
-        showPlayerProfile(card, "overview");
-    }
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(8), dp(20), 0);
+        TextView overallLabel = text("Overall (0–150)", 12, MUTED, true);
+        form.addView(overallLabel);
+        EditText overallInput = new EditText(this);
+        overallInput.setSingleLine(true);
+        overallInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        overallInput.setText(String.valueOf(currentOverall));
+        form.addView(overallInput);
+        TextView numberLabel = text("Nomor punggung (0–99)", 12, MUTED, true);
+        LinearLayout.LayoutParams labelParams = margin(0, 10, 0, 0);
+        form.addView(numberLabel, labelParams);
+        EditText numberInput = new EditText(this);
+        numberInput.setSingleLine(true);
+        numberInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+        numberInput.setText(String.valueOf(currentNumber));
+        form.addView(numberInput);
 
-    private void showPlayerProfile(String card, String tab) {
-        if (activeSave == null) return;
-        try {
-            NativePlayerEditorRepository editor = new NativePlayerEditorRepository(activeSave);
-            JSONObject player = editor.getPlayer(card);
-            if (player == null) throw new IllegalStateException("Pemain tidak ditemukan");
-            JSONArray loadedParams = player.optJSONArray("parameters");
-            if (loadedParams == null) loadedParams = new JSONArray();
-            // Keep the array reference effectively final for the editor click listeners.
-            final JSONArray params = loadedParams;
-            String name = player.optString("name", "Pemain");
-            int overall = player.optInt("_overall", 0);
-            int number = player.optInt("uniform_number", 0);
-            ScrollView scroll = new ScrollView(this);
-            scroll.setBackgroundColor(BG);
-            LinearLayout page = new LinearLayout(this);
-            page.setOrientation(LinearLayout.VERTICAL);
-            page.setPadding(dp(16), dp(18), dp(16), dp(28));
-            scroll.addView(page);
-
-            LinearLayout header = panel();
-            header.addView(text("PLAYER DETAILS", 11, ACCENT, true));
-            header.addView(text(name, 24, TEXT, true), margin(0, 6, 0, 2));
-            header.addView(text("OVR " + overall + "   •   No. " + number + "   •   " + card, 11, MUTED, false));
-            page.addView(header, margin(0, 0, 0, 10));
-            Button back = actionButton("‹  Kembali ke daftar pemain");
-            back.setOnClickListener(v -> showPlayerList());
-            page.addView(back, margin(0, 0, 0, 10));
-
-            LinearLayout tabs = new LinearLayout(this);
-            tabs.setOrientation(LinearLayout.HORIZONTAL);
-            String[][] tabItems = {{"overview", "Overview"}, {"rating", "Rating"}, {"position", "Position"}, {"skills", "Skills"}, {"style", "Style"}};
-            for (String[] item : tabItems) {
-                Button b = actionButton(item[1]);
-                b.setTextSize(11);
-                b.setAlpha(tab.equals(item[0]) ? 1f : 0.62f);
-                LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(0, dp(44), 1f);
-                bp.setMargins(dp(2), 0, dp(2), dp(10));
-                b.setOnClickListener(v -> showPlayerProfile(card, item[0]));
-                tabs.addView(b, bp);
-            }
-            page.addView(tabs);
-
-            if ("overview".equals(tab)) {
-                LinearLayout summary = panel();
-                summary.addView(text("PLAYER SUMMARY", 11, ACCENT, true));
-                summary.addView(text("OVR  " + overall, 30, TEXT, true), margin(0, 6, 0, 4));
-                summary.addView(text("Kaki dominan: " + (params.optInt(43, 0) == 1 ? "Kiri" : "Kanan")
-                        + "   •   Tinggi: " + params.optInt(47, 0) + " cm   •   Berat: " + params.optInt(48, 0) + " kg", 12, MUTED, false));
-                summary.addView(text("Posisi utama: " + positionName(params.optInt(0, 0)), 13, TEXT, true), margin(0, 10, 0, 0));
-                page.addView(summary, margin(0, 0, 0, 9));
-                addPlayerStatPanel(page, "Rating radar", new int[]{14,17,20,21,34,35}, new String[]{"Awareness", "Dribbling", "Finishing", "Low pass", "Speed", "Physical"}, params);
-                addPlayerStatPanel(page, "Kondisi & data", new int[]{33,38,39,40,37,28}, new String[]{"Form", "Acceleration", "Jumping", "Stamina", "Kicking power", "Curl"}, params);
-                Button edit = actionButton("Edit ringkasan pemain");
-                edit.setOnClickListener(v -> showPlayerBasicEdit(card, name, overall, number));
-                page.addView(edit, margin(0, 8, 0, 0));
-            } else if ("rating".equals(tab)) {
-                addPlayerStatPanel(page, "Attack", new int[]{14,17,18,19,20,27,28}, new String[]{"Attacking awareness", "Dribbling", "Ball control", "Tight possession", "Finishing", "Set pieces", "Curl"}, params);
-                addPlayerStatPanel(page, "Passing", new int[]{21,22}, new String[]{"Low pass", "Lofted pass"}, params);
-                addPlayerStatPanel(page, "Defending", new int[]{15,24,25,26}, new String[]{"Defensive awareness", "Tackling", "Aggression", "Defensive engagement"}, params);
-                addPlayerStatPanel(page, "Physical", new int[]{34,38,35,36,37,39,40}, new String[]{"Speed", "Acceleration", "Physical contact", "Balance", "Kicking power", "Jumping", "Stamina"}, params);
-                Button edit = actionButton("Edit atribut pemain");
-                edit.setOnClickListener(v -> showPlayerAttributeEdit(card, params));
-                page.addView(edit, margin(0, 8, 0, 0));
-            } else if ("position".equals(tab)) {
-                LinearLayout pos = panel();
-                pos.addView(text("POSITION FIT", 11, ACCENT, true));
-                pos.addView(text("Posisi terdaftar: " + positionName(params.optInt(0, 0)), 16, TEXT, true), margin(0, 8, 0, 8));
-                String[] positions = {"GK","CB","LB","RB","DMF","CMF","AMF","LMF","RMF","LWF","RWF","SS","CF"};
-                for (int i=0;i<positions.length;i++) {
-                    int fit = params.optInt(i+1, 0);
-                    pos.addView(text(positions[i] + "   •   " + (fit==2?"Natural":fit==1?"Playable":"Poor"), 13, fit==2?ACCENT:TEXT, true), margin(0, 3, 0, 3));
-                }
-                page.addView(pos);
-                Button edit = actionButton("Edit posisi utama");
-                edit.setOnClickListener(v -> showPlayerPositionEdit(card, params.optInt(0,0)));
-                page.addView(edit, margin(0, 8, 0, 0));
-            } else if ("skills".equals(tab)) {
-                LinearLayout skills = panel();
-                skills.addView(text("PLAYER SKILLS", 11, ACCENT, true));
-                JSONArray list = player.optJSONArray("_skills");
-                if (list == null || list.length()==0) skills.addView(text("Belum ada data skill pada save ini.", 13, MUTED, false), margin(0, 8, 0, 0));
-                else for (int i=0;i<list.length();i++) skills.addView(text("◆  " + list.optString(i), 13, TEXT, true), margin(0, 7, 0, 0));
-                page.addView(skills);
-            } else {
-                LinearLayout style = panel();
-                style.addView(text("PLAYER STYLE", 11, ACCENT, true));
-                JSONArray styles = player.optJSONArray("play_style");
-                style.addView(text("Attack: " + (styles==null?"—":styles.optInt(0,0)), 14, TEXT, true), margin(0, 10, 0, 0));
-                style.addView(text("Defending: " + (styles==null?"—":styles.optInt(1,0)), 14, TEXT, true), margin(0, 6, 0, 0));
-                style.addView(text("Kaki dominan: " + (params.optInt(43,0)==1?"Kiri":"Kanan"), 13, MUTED, false), margin(0, 10, 0, 0));
-                page.addView(style);
-                Button edit = actionButton("Edit profil fisik");
-                edit.setOnClickListener(v -> showPlayerPhysicalEdit(card, params));
-                page.addView(edit, margin(0, 8, 0, 0));
-            }
-            setContentView(scroll);
-        } catch (Exception error) {
-            Toast.makeText(this, "Gagal membuka detail pemain: " + safeMessage(error), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void addPlayerStatPanel(LinearLayout page, String title, int[] indexes, String[] labels, JSONArray params) {
-        LinearLayout box = panel();
-        box.addView(text(title, 11, ACCENT, true));
-        for (int i=0;i<indexes.length;i++) {
-            int value = params.optInt(indexes[i], 0);
-            LinearLayout row = new LinearLayout(this);
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            TextView label = text(labels[i], 12, MUTED, false);
-            row.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
-            row.addView(text(String.valueOf(value), 13, value>=85?ACCENT:TEXT, true));
-            box.addView(row, margin(0, 8, 0, 0));
-        }
-        page.addView(box, margin(0, 0, 0, 9));
-    }
-
-    private String positionName(int id) {
-        String[] names = {"GK","CB","LB","RB","DMF","CMF","AMF","LMF","RMF","LWF","RWF","SS","CF"};
-        return id>=0 && id<names.length ? names[id] : "—";
-    }
-
-    private void showPlayerBasicEdit(String card, String name, int overall, int number) {
-        LinearLayout form = new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(dp(18),dp(8),dp(18),0);
-        EditText o = new EditText(this); o.setInputType(InputType.TYPE_CLASS_NUMBER); o.setText(String.valueOf(overall));
-        EditText n = new EditText(this); n.setInputType(InputType.TYPE_CLASS_NUMBER); n.setText(String.valueOf(number));
-        form.addView(text("Overall (0–150)",12,MUTED,true)); form.addView(o);
-        form.addView(text("Nomor punggung (0–99)",12,MUTED,true)); form.addView(n);
-        new AlertDialog.Builder(this).setTitle("Edit " + name).setView(form).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
-            try { NativePlayerEditorRepository repo=new NativePlayerEditorRepository(activeSave); repo.setOverall(card,Integer.parseInt(o.getText().toString())); repo.setUniformNumber(card,Integer.parseInt(n.getText().toString())); Toast.makeText(this,"Ringkasan pemain diperbarui. Ekspor save untuk menyimpan file.",Toast.LENGTH_LONG).show(); showPlayerProfile(card,"overview"); }
-            catch(Exception e){Toast.makeText(this,"Gagal menyimpan: "+safeMessage(e),Toast.LENGTH_LONG).show();}
-        }).show();
-    }
-
-    private void showPlayerAttributeEdit(String card, JSONArray params) {
-        final int[] ids={14,17,18,20,21,22,34,35,37,38,40};
-        final String[] labels={"Attacking awareness","Dribbling","Ball control","Finishing","Low pass","Lofted pass","Speed","Physical contact","Kicking power","Acceleration","Stamina"};
-        LinearLayout form=new LinearLayout(this); form.setOrientation(LinearLayout.VERTICAL); form.setPadding(dp(18),dp(6),dp(18),0);
-        EditText[] fields=new EditText[ids.length];
-        for(int i=0;i<ids.length;i++){form.addView(text(labels[i]+" (0–120)",11,MUTED,true)); fields[i]=new EditText(this); fields[i].setSingleLine(true); fields[i].setInputType(InputType.TYPE_CLASS_NUMBER); fields[i].setText(String.valueOf(params.optInt(ids[i],0))); form.addView(fields[i]);}
-        ScrollView sc=new ScrollView(this); sc.addView(form);
-        new AlertDialog.Builder(this).setTitle("Edit atribut").setView(sc).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,w)->{
-            try{int[] values=new int[ids.length];for(int i=0;i<ids.length;i++)values[i]=Integer.parseInt(fields[i].getText().toString());new NativePlayerEditorRepository(activeSave).setAttributes(card,ids,values);Toast.makeText(this,"Atribut diperbarui. Ekspor save untuk menyimpan file.",Toast.LENGTH_LONG).show();showPlayerProfile(card,"rating");}
-            catch(Exception e){Toast.makeText(this,"Gagal menyimpan: "+safeMessage(e),Toast.LENGTH_LONG).show();}
-        }).show();
-    }
-
-    private void showPlayerPositionEdit(String card, int current) {
-        String[] names={"GK","CB","LB","RB","DMF","CMF","AMF","LMF","RMF","LWF","RWF","SS","CF"};
-        new AlertDialog.Builder(this).setTitle("Pilih posisi utama").setSingleChoiceItems(names,current,(d,w)->{try{new NativePlayerEditorRepository(activeSave).setPosition(card,w);d.dismiss();showPlayerProfile(card,"position");}catch(Exception e){Toast.makeText(this,safeMessage(e),Toast.LENGTH_LONG).show();}}).setNegativeButton("Batal",null).show();
-    }
-
-    private void showPlayerPhysicalEdit(String card, JSONArray params) {
-        LinearLayout form=new LinearLayout(this);form.setOrientation(LinearLayout.VERTICAL);form.setPadding(dp(18),dp(8),dp(18),0);
-        EditText h=new EditText(this),w=new EditText(this);h.setInputType(InputType.TYPE_CLASS_NUMBER);w.setInputType(InputType.TYPE_CLASS_NUMBER);h.setText(String.valueOf(params.optInt(47,175)));w.setText(String.valueOf(params.optInt(48,70)));
-        form.addView(text("Tinggi (100–230 cm)",12,MUTED,true));form.addView(h);form.addView(text("Berat (40–150 kg)",12,MUTED,true));form.addView(w);
-        new AlertDialog.Builder(this).setTitle("Profil fisik").setView(form).setNegativeButton("Batal",null).setPositiveButton("Simpan",(d,x)->{try{new NativePlayerEditorRepository(activeSave).setPhysicalProfile(card,Integer.parseInt(h.getText().toString()),Integer.parseInt(w.getText().toString()),params.optInt(43,0));showPlayerProfile(card,"style");}catch(Exception e){Toast.makeText(this,"Gagal menyimpan: "+safeMessage(e),Toast.LENGTH_LONG).show();}}).show();
+        new AlertDialog.Builder(this)
+                .setTitle(playerName == null || playerName.trim().isEmpty() ? "Edit Pemain" : playerName)
+                .setView(form)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Simpan", (dialog, which) -> {
+                    try {
+                        int overall = Integer.parseInt(overallInput.getText().toString().trim());
+                        int number = Integer.parseInt(numberInput.getText().toString().trim());
+                        NativePlayerEditorRepository editor = new NativePlayerEditorRepository(activeSave);
+                        editor.setOverall(card, overall);
+                        editor.setUniformNumber(card, number);
+                        Toast.makeText(this, "Perubahan pemain tersimpan di memori save. Ekspor save untuk menyimpan file.", Toast.LENGTH_LONG).show();
+                        showPlayerList();
+                    } catch (Exception error) {
+                        Toast.makeText(this, "Perubahan gagal: " + safeMessage(error), Toast.LENGTH_LONG).show();
+                    }
+                }).show();
     }
 
     // ------------------------------------------------------------------ Tema klub
