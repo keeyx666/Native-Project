@@ -98,7 +98,7 @@ jobs:
       - name: Verify encrypted .Xsave inspector
         run: |
           python -m pip install --disable-pip-version-check cryptography
-          python tools_test_xsave_encryption.py
+          python tools/scripts/test_xsave_encryption.py
 
       - name: Run backend tests
         working-directory: backend
