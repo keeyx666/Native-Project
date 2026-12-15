@@ -1,4 +1,4 @@
-package com.x.keeyx;
+package com.keey.x;
 
 import android.content.Context;
 import android.graphics.Canvas;

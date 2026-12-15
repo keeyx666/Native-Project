@@ -1,0 +1,8 @@
+{
+  "_schema": "keeyx.club-assets.v1",
+  "_source": "FootyLogos.com",
+  "_season": "",
+  "_rights_review": "pending",
+  "_note": "Add only club-ID mappings for assets whose intended use is authorized. Paths are relative to app/src/main/assets/ and must be PNG, JPG, JPEG, or WEBP.",
+  "_mappings": {}
+}

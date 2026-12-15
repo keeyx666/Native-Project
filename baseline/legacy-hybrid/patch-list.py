@@ -3,7 +3,7 @@ native-list.js ke www/index.html. Dijalankan dari akar repo, SETELAH patch-prodl
 dan sebelum JS diperkecil."""
 import shutil
 
-JAVA = "android/app/src/main/java/com/x/keeyx"
+JAVA = "android/app/src/main/java/com/keey/x"
 shutil.copy("NativeList.java", JAVA)
 
 p = JAVA + "/MainActivity.java"

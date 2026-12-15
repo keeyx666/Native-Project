@@ -1,0 +1,548 @@
+{
+ "_schema": "keeyx.footylogos-slugs.v1",
+ "_source": "https://www.footylogos.com (slug diverifikasi dari halaman kompetisi/paket FootyLogos)",
+ "_note": "Peta ID klub save -> slug FootyLogos. Logo diunduh di perangkat saat dibutuhkan dan disimpan di cache aplikasi; file logo tidak dibundel di APK.",
+ "slugs": {
+  "100": [
+   "manchester-united"
+  ],
+  "101": [
+   "arsenal"
+  ],
+  "102": [
+   "chelsea"
+  ],
+  "103": [
+   "liverpool-fc"
+  ],
+  "104": [
+   "leeds-united"
+  ],
+  "105": [
+   "west-ham-united"
+  ],
+  "106": [
+   "newcastle-united"
+  ],
+  "107": [
+   "aston-villa"
+  ],
+  "108": [
+   "fc-barcelona"
+  ],
+  "109": [
+   "real-madrid"
+  ],
+  "110": [
+   "valencia-cf"
+  ],
+  "111": [
+   "deportivo-la-coruna"
+  ],
+  "112": [
+   "as-monaco"
+  ],
+  "113": [
+   "olympique-de-marseille-om"
+  ],
+  "114": [
+   "paris-saint-germain-psg"
+  ],
+  "116": [
+   "ajax"
+  ],
+  "117": [
+   "feyenoord"
+  ],
+  "118": [
+   "psv-eindhoven"
+  ],
+  "119": [
+   "inter-milan"
+  ],
+  "120": [
+   "juventus"
+  ],
+  "121": [
+   "ac-milan"
+  ],
+  "122": [
+   "lazio"
+  ],
+  "123": [
+   "parma"
+  ],
+  "124": [
+   "fiorentina"
+  ],
+  "125": [
+   "roma"
+  ],
+  "126": [
+   "borussia-dortmund"
+  ],
+  "127": [
+   "bayern-munich"
+  ],
+  "128": [
+   "bayer-leverkusen"
+  ],
+  "130": [
+   "galatasaray"
+  ],
+  "172": [
+   "atletico-madrid"
+  ],
+  "173": [
+   "manchester-city"
+  ],
+  "176": [
+   "blackburn-rovers"
+  ],
+  "177": [
+   "everton"
+  ],
+  "178": [
+   "fulham"
+  ],
+  "179": [
+   "tottenham-hotspur"
+  ],
+  "180": [
+   "aj-auxerre"
+  ],
+  "181": [
+   "olympique-lyonnais"
+  ],
+  "182": [
+   "rc-lens"
+  ],
+  "186": [
+   "bologna"
+  ],
+  "190": [
+   "udinese"
+  ],
+  "191": [
+   "sl-benfica"
+  ],
+  "192": [
+   "fc-porto"
+  ],
+  "193": [
+   "sporting-cp"
+  ],
+  "194": [
+   "real-betis-balompie"
+  ],
+  "195": [
+   "celta-vigo"
+  ],
+  "196": [
+   "real-sociedad"
+  ],
+  "197": [
+   "fenerbahce"
+  ],
+  "201": [
+   "birmingham-city"
+  ],
+  "202": [
+   "bolton-wanderers"
+  ],
+  "203": [
+   "charlton-athletic"
+  ],
+  "205": [
+   "middlesbrough"
+  ],
+  "207": [
+   "southampton"
+  ],
+  "208": [
+   "wolverhampton-wanderers"
+  ],
+  "211": [
+   "ea-guingamp"
+  ],
+  "212": [
+   "le-mans-fc"
+  ],
+  "213": [
+   "losc-lille"
+  ],
+  "215": [
+   "montpellier"
+  ],
+  "216": [
+   "fc-nantes"
+  ],
+  "217": [
+   "ogc-nice"
+  ],
+  "218": [
+   "stade-rennais"
+  ],
+  "219": [
+   "fc-sochaux"
+  ],
+  "221": [
+   "toulouse-fc"
+  ],
+  "226": [
+   "eintracht-frankfurt"
+  ],
+  "234": [
+   "atalanta"
+  ],
+  "235": [
+   "empoli-fc"
+  ],
+  "237": [
+   "modena-fc"
+  ],
+  "238": [
+   "palermo-fc"
+  ],
+  "240": [
+   "uc-sampdoria"
+  ],
+  "242": [
+   "az-alkmaar"
+  ],
+  "250": [
+   "fc-twente"
+  ],
+  "258": [
+   "athletic-club-bilbao"
+  ],
+  "259": [
+   "rcd-espanyol-barcelona"
+  ],
+  "260": [
+   "malaga-cf"
+  ],
+  "261": [
+   "rcd-mallorca"
+  ],
+  "263": [
+   "osasuna"
+  ],
+  "264": [
+   "racing-santander"
+  ],
+  "265": [
+   "sevilla-fc"
+  ],
+  "266": [
+   "real-valladolid"
+  ],
+  "267": [
+   "villarreal-cf"
+  ],
+  "273": [
+   "besiktas"
+  ],
+  "317": [
+   "ascoli"
+  ],
+  "320": [
+   "cagliari"
+  ],
+  "323": [
+   "genoa"
+  ],
+  "327": [
+   "napoli"
+  ],
+  "333": [
+   "torino"
+  ],
+  "336": [
+   "hellas-verona"
+  ],
+  "337": [
+   "l-r-vicenza"
+  ],
+  "357": [
+   "ud-almeria"
+  ],
+  "359": [
+   "cordoba"
+  ],
+  "361": [
+   "elche-cf"
+  ],
+  "362": [
+   "getafe-cf"
+  ],
+  "363": [
+   "sporting-gijon"
+  ],
+  "364": [
+   "las-palmas"
+  ],
+  "366": [
+   "levante-ud"
+  ],
+  "370": [
+   "rayo-vallecano"
+  ],
+  "377": [
+   "brighton-and-hove-albion"
+  ],
+  "378": [
+   "burnley"
+  ],
+  "379": [
+   "cardiff-city"
+  ],
+  "382": [
+   "crystal-palace"
+  ],
+  "383": [
+   "derby-county"
+  ],
+  "386": [
+   "ipswich-town"
+  ],
+  "387": [
+   "millwall"
+  ],
+  "388": [
+   "norwich-city"
+  ],
+  "389": [
+   "nottingham-forest"
+  ],
+  "395": [
+   "stoke-city"
+  ],
+  "396": [
+   "sunderland"
+  ],
+  "398": [
+   "watford"
+  ],
+  "399": [
+   "west-bromwich-albion"
+  ],
+  "403": [
+   "angers-sco"
+  ],
+  "407": [
+   "clermont-foot"
+  ],
+  "412": [
+   "laval"
+  ],
+  "413": [
+   "le-havre-ac"
+  ],
+  "414": [
+   "fc-lorient"
+  ],
+  "415": [
+   "nancy-lorraine"
+  ],
+  "418": [
+   "as-saint-etienne"
+  ],
+  "420": [
+   "troyes"
+  ],
+  "1327": [
+   "queens-park-rangers"
+  ],
+  "1328": [
+   "dijon-fco"
+  ],
+  "1329": [
+   "stade-brestois-29"
+  ],
+  "1330": [
+   "stade-de-reims"
+  ],
+  "1362": [
+   "cesena-fc"
+  ],
+  "1589": [
+   "hull-city"
+  ],
+  "1760": [
+   "bristol-city"
+  ],
+  "1765": [
+   "granada"
+  ],
+  "1804": [
+   "vitoria-sc"
+  ],
+  "1909": [
+   "swansea-city"
+  ],
+  "1919": [
+   "sassuolo"
+  ],
+  "1945": [
+   "trabzonspor"
+  ],
+  "1974": [
+   "sc-braga"
+  ],
+  "2187": [
+   "girona-fc"
+  ],
+  "2320": [
+   "padova"
+  ],
+  "2517": [
+   "juve-stabia"
+  ],
+  "2523": [
+   "ce-sabadell"
+  ],
+  "4071": [
+   "afc-bournemouth"
+  ],
+  "4123": [
+   "fc-metz"
+  ],
+  "4141": [
+   "us-avellino"
+  ],
+  "4145": [
+   "deportivo-alaves"
+  ],
+  "4146": [
+   "sd-eibar"
+  ],
+  "4147": [
+   "cd-tenerife"
+  ],
+  "4180": [
+   "brentford"
+  ],
+  "4183": [
+   "coventry-city"
+  ],
+  "4192": [
+   "preston-north-end"
+  ],
+  "4194": [
+   "sheffield-united"
+  ],
+  "4201": [
+   "boulogne"
+  ],
+  "4206": [
+   "usl-dunkerque"
+  ],
+  "4211": [
+   "paris-fc"
+  ],
+  "4212": [
+   "red-star-fc"
+  ],
+  "4213": [
+   "rc-strasbourg-alsace"
+  ],
+  "4218": [
+   "carrarese-calcio"
+  ],
+  "4219": [
+   "como-1907"
+  ],
+  "4220": [
+   "cremonese"
+  ],
+  "4228": [
+   "fc-suditrol",
+   "fc-sudtirol"
+  ],
+  "4229": [
+   "venezia-fc"
+  ],
+  "4230": [
+   "virtus-entella"
+  ],
+  "4232": [
+   "benevento"
+  ],
+  "4233": [
+   "us-catanzaro"
+  ],
+  "4234": [
+   "frosinone-calcio"
+  ],
+  "4237": [
+   "lecce"
+  ],
+  "4241": [
+   "pisa"
+  ],
+  "4247": [
+   "burgos-cf"
+  ],
+  "4249": [
+   "celta-vigo"
+  ],
+  "4260": [
+   "real-oviedo"
+  ],
+  "4272": [
+   "cd-leganes"
+  ],
+  "4276": [
+   "real-sociedad"
+  ],
+  "4302": [
+   "albacete-balompie"
+  ],
+  "4308": [
+   "cadiz-cf"
+  ],
+  "4365": [
+   "portsmouth"
+  ],
+  "4370": [
+   "grenoble-foot-38"
+  ],
+  "4372": [
+   "rodez-af"
+  ],
+  "4377": [
+   "arezzo"
+  ],
+  "4379": [
+   "mantova-1911"
+  ],
+  "4395": [
+   "cd-castellon"
+  ],
+  "4914": [
+   "ac-monza"
+  ],
+  "4988": [
+   "cd-eldense"
+  ],
+  "5099": [
+   "pau-fc"
+  ],
+  "5624": [
+   "lincoln-city"
+  ],
+  "5644": [
+   "fc-andorra"
+  ],
+  "5685": [
+   "fc-annecy"
+  ],
+  "5895": [
+   "ceuta"
+  ],
+  "6069": [
+   "wrexham-afc"
+  ]
+ }
+}

@@ -1,0 +1,440 @@
+package com.keey.x;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.app.Dialog;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.graphics.Typeface;
+import android.view.Gravity;
+import android.view.InputDevice;
+import android.view.KeyEvent;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+
+/**
+ * Layar main langsung (tahap 2). Kamera mengikuti bola; logika PlayMatch 60 tick/detik, gambar ikut refresh layar.
+ * Sentuh: stik mengambang di separuh kiri; tombol TEMBAK / OPER / GANTI di kanan.
+ * Gamepad: stik kiri/D-pad gerak, A oper, B tembak (bertahan: tekel), LB ganti, RB lari, Start jeda.
+ */
+public final class PlayMatchView extends View {
+    public interface Callback {
+        void finished(PlayMatch game);
+        void quit(PlayMatch game);
+    }
+
+    final PlayMatch game;
+    private final String homeName, awayName;
+    private final boolean mineIsHome, lite;
+    private final Callback cb;
+    private boolean paused, ended;
+    private long lastNs;
+    private float acc;
+
+    private float scale, camX, camY, hudH;
+    private final Paint line = new Paint(Paint.ANTI_ALIAS_FLAG), fill = new Paint(), dot = new Paint(Paint.ANTI_ALIAS_FLAG),
+            text = new Paint(Paint.ANTI_ALIAS_FLAG), hud = new Paint(Paint.ANTI_ALIAS_FLAG), shade = new Paint(Paint.ANTI_ALIAS_FLAG),
+            ctl = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF r = new RectF();
+    private final GoalFx fx = new GoalFx();
+    private int seenGoal;
+    private long fxStart;
+
+    // sentuh
+    private int stickId = -1;
+    private float stickCx, stickCy, stickX, stickY;
+    private boolean gamepadMode;
+    private float btnShootX, btnShootY, btnPassX, btnPassY, btnSwX, btnSwY, btnR;
+
+    static final int MINE = LiveMatchView.HOME, MINE_GK = LiveMatchView.HOME_GK, CPU = LiveMatchView.AWAY, CPU_GK = LiveMatchView.AWAY_GK;
+
+    public PlayMatchView(Context c, PlayMatch game, String homeName, String awayName, boolean mineIsHome, Callback cb) {
+        super(c);
+        this.game = game;
+        this.homeName = homeName;
+        this.awayName = awayName;
+        this.mineIsHome = mineIsHome;
+        this.cb = cb;
+        this.lite = KxPerf.lite(c);
+        setFocusable(true);
+        setFocusableInTouchMode(true);
+        line.setStyle(Paint.Style.STROKE);
+        line.setColor(0xCCFFFFFF);
+        text.setColor(Color.WHITE);
+        text.setTextAlign(Paint.Align.CENTER);
+        text.setTypeface(Typeface.DEFAULT_BOLD);
+        hud.setColor(Color.WHITE);
+        hud.setTypeface(Typeface.DEFAULT_BOLD);
+        shade.setColor(0xB0000000);
+        ctl.setTypeface(Typeface.DEFAULT_BOLD);
+        ctl.setTextAlign(Paint.Align.CENTER);
+        camX = game.bx;
+        camY = game.by;
+    }
+
+    public void togglePause() { paused = !paused; lastNs = 0; invalidate(); }
+
+    public boolean isPaused() { return paused; }
+
+    @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
+        super.onSizeChanged(w, h, ow, oh);
+        hudH = h * 0.1f;
+        // lanskap: terlihat ±90 × 36 m mengikuti bola; potret: lebar ±45 m
+        scale = w >= h ? Math.max((h - hudH) / 45f, w / 90f) : w / 45f;
+        text.setTextSize(Math.max(11f, scale * 1.3f));
+        hud.setTextSize(Math.max(14f, hudH * 0.38f));
+        btnR = Math.max(28f, Math.min(w, h) * 0.085f);
+        btnShootX = w - btnR * 1.5f;
+        btnShootY = h - btnR * 1.6f;
+        btnPassX = btnShootX - btnR * 2.3f;
+        btnPassY = h - btnR * 1.1f;
+        btnSwX = btnShootX - btnR * 0.4f;
+        btnSwY = btnShootY - btnR * 2.3f;
+        ctl.setTextSize(btnR * 0.36f);
+    }
+
+    private float sx(float mx) { return getWidth() / 2f + (mx - camX) * scale; }
+
+    private float sy(float my) { return hudH + (getHeight() - hudH) / 2f + (my - camY) * scale; }
+
+    @Override protected void onDraw(Canvas c) {
+        long now = System.nanoTime();
+        if (!paused && !game.finished) {
+            if (lastNs != 0) {
+                acc += Math.min(0.25f, (now - lastNs) / 1e9f);
+                int steps = 0;
+                while (acc >= PlayMatch.DT && steps < 30) { game.step(); acc -= PlayMatch.DT; steps++; }
+            }
+            lastNs = now;
+        }
+        float a = Math.min(1f, acc / PlayMatch.DT);
+        float bx = LiveMatchView.lerp(game.pbx, game.bx, a), by = LiveMatchView.lerp(game.pby, game.by, a);
+
+        // kamera mengikuti bola dengan halus
+        float visW = getWidth() / scale, visH = (getHeight() - hudH) / scale;
+        float wantX = clamp(bx, visW / 2 - 4f, PlayMatch.LEN + 4f - visW / 2);
+        float wantY = visH >= PlayMatch.WID + 4f ? PlayMatch.WID / 2 : clamp(by, visH / 2 - 2f, PlayMatch.WID + 2f - visH / 2);
+        if (visW >= PlayMatch.LEN + 8f) wantX = PlayMatch.LEN / 2;
+        camX += (wantX - camX) * 0.12f;
+        camY += (wantY - camY) * 0.12f;
+
+        drawPitch(c);
+
+        float rad = Math.max(scale * 0.85f, 6f);
+        for (int i = 0; i < PlayMatch.N; i++) {
+            float x = sx(LiveMatchView.lerp(game.px[i], game.x[i], a)), y = sy(LiveMatchView.lerp(game.py[i], game.y[i], a));
+            boolean mine = i < 11;
+            dot.setColor(game.keeper[i] ? (mine ? MINE_GK : CPU_GK) : (mine ? MINE : CPU));
+            c.drawCircle(x, y, rad, dot);
+            if (i == game.controlled) {
+                line.setStrokeWidth(Math.max(2f, rad * 0.25f));
+                line.setColor(0xFFFFD54F);
+                c.drawCircle(x, y, rad * 1.5f, line);
+                line.setColor(0xCCFFFFFF);
+                // penunjuk arah
+                dot.setColor(0xFFFFD54F);
+                c.drawCircle(x + game.fx[i] * rad * 2.1f, y + game.fy[i] * rad * 2.1f, rad * 0.3f, dot);
+                c.drawText(game.label[i], x, y - rad * 2.0f, text);
+                // bar stamina pemain yang dikendalikan (hijau → kuning → merah)
+                float fat = Math.min(1f, game.fatigue(i) / 0.25f);
+                float bw = rad * 2.6f, bh = Math.max(3f, rad * 0.28f), bx0 = x - bw / 2f, by0 = y + rad * 1.9f;
+                dot.setColor(0x88000000);
+                c.drawRect(bx0, by0, bx0 + bw, by0 + bh, dot);
+                dot.setColor(fat < 0.5f ? 0xFF3ECF8E : fat < 0.8f ? 0xFFFFB454 : 0xFFFF6B6B);
+                c.drawRect(bx0, by0, bx0 + bw * (1f - fat), by0 + bh, dot);
+            } else if (i == game.owner && !lite) {
+                c.drawText(game.label[i], x, y - rad * 1.8f, text);
+            }
+        }
+        dot.setColor(Color.WHITE);
+        c.drawCircle(sx(bx), sy(by), rad * 0.5f, dot);
+
+        drawHud(c);
+        if (game.goalSeq != seenGoal) startGoalFx(now);
+        if (fxStart != 0) {
+            float t = (now - fxStart) / 1e9f / 3.0f;
+            if (t >= 1f || game.stoppage <= 0f) fxStart = 0; else fx.draw(c, t, getWidth(), getHeight(), 0, hudH, getWidth(), getHeight() - hudH, hud);
+        }
+        if (!gamepadMode) drawControls(c);
+        if (paused) {
+            hud.setTextAlign(Paint.Align.CENTER);
+            c.drawText(Lang.t("JEDA"), getWidth() / 2f, getHeight() / 2f, hud);
+        }
+
+        if (game.finished && !ended) {
+            ended = true;
+            postDelayed(() -> cb.finished(game), 1500);
+        }
+        if (!paused && !game.finished || fxStart != 0) KxPerf.nextFrame(this, true);
+    }
+
+    private void startGoalFx(long now) {
+        seenGoal = game.goalSeq;
+        int sc = game.lastScorer;
+        if (sc < 0) return;
+        boolean mine = sc < 11;
+        String assist = game.lastAssist >= 0 ? "  ·  assist " + game.nameOf(game.lastAssist) : "";
+        fx.start(game.nameOf(sc), game.minute() + "'" + assist, game.scored[sc], mine ? MINE : CPU, mine ? MINE_GK : CPU_GK,
+                lite, 3.0f, game.goalSeq * 7919L + sc);
+        fxStart = now;
+    }
+
+    private void drawPitch(Canvas c) {
+        c.drawColor(0xFF0B1220);
+        float l = sx(0), t = sy(0), rr = sx(PlayMatch.LEN), b = sy(PlayMatch.WID), pw = rr - l, ph = b - t;
+        int stripes = lite ? 1 : 10;
+        for (int i = 0; i < stripes; i++) {
+            fill.setColor(i % 2 == 0 ? 0xFF2E7D32 : 0xFF2A7330);
+            c.drawRect(l + pw * i / stripes, t, l + pw * (i + 1) / stripes, b, fill);
+        }
+        line.setStrokeWidth(Math.max(2f, scale * 0.15f));
+        c.drawRect(l, t, rr, b, line);
+        c.drawLine((l + rr) / 2, t, (l + rr) / 2, b, line);
+        c.drawCircle((l + rr) / 2, (t + b) / 2, 9.15f * scale, line);
+        float boxW = 16.5f * scale, boxH = 40.3f * scale, sixW = 5.5f * scale, sixH = 18.3f * scale, goalH = 7.32f * scale, goalD = 1.5f * scale;
+        float cy = (t + b) / 2;
+        c.drawRect(l, cy - boxH / 2, l + boxW, cy + boxH / 2, line);
+        c.drawRect(rr - boxW, cy - boxH / 2, rr, cy + boxH / 2, line);
+        c.drawRect(l, cy - sixH / 2, l + sixW, cy + sixH / 2, line);
+        c.drawRect(rr - sixW, cy - sixH / 2, rr, cy + sixH / 2, line);
+        c.drawRect(l - goalD, cy - goalH / 2, l, cy + goalH / 2, line);
+        c.drawRect(rr, cy - goalH / 2, rr + goalD, cy + goalH / 2, line);
+    }
+
+    private String shownRaw, shown;
+    private String tacticLabel;
+
+    private void drawHud(Canvas c) {
+        int w = getWidth();
+        r.set(w * 0.2f, hudH * 0.1f, w * 0.8f, hudH * 0.92f);
+        c.drawRoundRect(r, hudH * 0.2f, hudH * 0.2f, shade);
+        int hg = mineIsHome ? game.score[0] : game.score[1], ag = mineIsHome ? game.score[1] : game.score[0];
+        hud.setTextAlign(Paint.Align.CENTER);
+        float keep = hud.getTextSize();
+        c.drawText(hg + "  -  " + ag, w / 2f, hudH * 0.64f, hud);
+        hud.setTextSize(keep * 0.72f);
+        hud.setTextAlign(Paint.Align.RIGHT);
+        c.drawText(homeName, w / 2f - keep * 2.2f, hudH * 0.62f, hud);
+        hud.setTextAlign(Paint.Align.LEFT);
+        c.drawText(awayName, w / 2f + keep * 2.2f, hudH * 0.62f, hud);
+        hud.setTextAlign(Paint.Align.RIGHT);
+        c.drawText(game.finished ? "FT" : game.minute() + "'", w * 0.78f, hudH * 0.88f, hud);
+        if (tacticLabel == null) tacticLabel = game.tactics.formation + " · " + Lang.t(game.tactics.style);
+        hud.setTextAlign(Paint.Align.LEFT);
+        c.drawText(tacticLabel + (game.subsMade > 0 ? "  ⇄" + game.subsMade : ""), w * 0.22f, hudH * 0.88f, hud);
+        if (game.event != null && game.clock - game.eventAt < 2.5f) {
+            if (game.event != shownRaw) { shownRaw = game.event; shown = Lang.t(game.event); }
+            hud.setTextAlign(Paint.Align.CENTER);
+            r.set(w * 0.25f, hudH * 1.1f, w * 0.75f, hudH * 1.7f);
+            c.drawRoundRect(r, hudH * 0.15f, hudH * 0.15f, shade);
+            c.drawText(shown, w / 2f, hudH * 1.52f, hud);
+        }
+        hud.setTextSize(keep);
+    }
+
+    private void drawControls(Canvas c) {
+        if (stickId >= 0) {
+            ctl.setColor(0x33FFFFFF);
+            c.drawCircle(stickCx, stickCy, btnR * 1.5f, ctl);
+            ctl.setColor(0x88FFFFFF);
+            c.drawCircle(stickCx + stickX * btnR * 1.5f, stickCy + stickY * btnR * 1.5f, btnR * 0.6f, ctl);
+        } else {
+            ctl.setColor(0x22FFFFFF);
+            c.drawCircle(btnR * 2.2f, getHeight() - btnR * 2.2f, btnR * 1.5f, ctl);
+        }
+        boolean attack = game.owner < 11; // lawan pegang bola → tombol bertahan
+        button(c, btnShootX, btnShootY, btnR, attack ? "TEMBAK" : "TEKEL", 0x99E53935);
+        button(c, btnPassX, btnPassY, btnR * 0.82f, attack ? "OPER" : "GANTI", 0x991E88E5);
+        button(c, btnSwX, btnSwY, btnR * 0.72f, "LARI", inputSprint ? 0xCCFFB300 : 0x66FFB300);
+    }
+
+    private final java.util.HashMap<String, String> btnText = new java.util.HashMap<>();
+
+    private void button(Canvas c, float x, float y, float rr, String label, int color) {
+        ctl.setColor(color);
+        c.drawCircle(x, y, rr, ctl);
+        ctl.setColor(Color.WHITE);
+        String t = btnText.get(label);
+        if (t == null) { t = Lang.t(label); btnText.put(label, t); }
+        c.drawText(t, x, y + ctl.getTextSize() * 0.35f, ctl);
+    }
+
+    private boolean inputSprint;
+    private int sprintId = -1;
+
+    private boolean hit(float x, float y, float cx, float cy, float rr) {
+        float dx = x - cx, dy = y - cy;
+        return dx * dx + dy * dy <= rr * rr * 1.3f;
+    }
+
+    @Override public boolean onTouchEvent(MotionEvent e) {
+        gamepadMode = false;
+        int act = e.getActionMasked();
+        int idx = e.getActionIndex();
+        if (act == MotionEvent.ACTION_DOWN || act == MotionEvent.ACTION_POINTER_DOWN) {
+            float x = e.getX(idx), y = e.getY(idx);
+            int id = e.getPointerId(idx);
+            if (hit(x, y, btnShootX, btnShootY, btnR)) game.pressShoot();
+            else if (hit(x, y, btnPassX, btnPassY, btnR * 0.82f)) {
+                if (game.owner == game.controlled) game.pressPass(); else game.pressSwitch();
+            } else if (hit(x, y, btnSwX, btnSwY, btnR * 0.72f)) { sprintId = id; inputSprint = true; game.inSprint = true; }
+            else if (x < getWidth() * 0.5f && stickId < 0) { stickId = id; stickCx = x; stickCy = y; stickX = stickY = 0; }
+        } else if (act == MotionEvent.ACTION_MOVE) {
+            for (int i = 0; i < e.getPointerCount(); i++) {
+                if (e.getPointerId(i) != stickId) continue;
+                float dx = (e.getX(i) - stickCx) / (btnR * 1.5f), dy = (e.getY(i) - stickCy) / (btnR * 1.5f);
+                float m = (float) Math.sqrt(dx * dx + dy * dy);
+                if (m > 1f) { dx /= m; dy /= m; }
+                stickX = dx;
+                stickY = dy;
+                game.setStick(dx, dy);
+            }
+        } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_POINTER_UP || act == MotionEvent.ACTION_CANCEL) {
+            int id = act == MotionEvent.ACTION_CANCEL ? -2 : e.getPointerId(idx);
+            if (id == stickId || id == -2) { stickId = -1; stickX = stickY = 0; game.setStick(0, 0); }
+            if (id == sprintId || id == -2) { sprintId = -1; inputSprint = false; game.inSprint = false; }
+        }
+        invalidate();
+        return true;
+    }
+
+    // ------------------------------------------------------------------ gamepad
+
+    private float padX, padY, hatX, hatY;
+
+    @Override public boolean onGenericMotionEvent(MotionEvent e) {
+        if ((e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK && e.getAction() == MotionEvent.ACTION_MOVE) {
+            gamepadMode = true;
+            padX = dead(e.getAxisValue(MotionEvent.AXIS_X));
+            padY = dead(e.getAxisValue(MotionEvent.AXIS_Y));
+            hatX = e.getAxisValue(MotionEvent.AXIS_HAT_X);
+            hatY = e.getAxisValue(MotionEvent.AXIS_HAT_Y);
+            game.setStick(padX != 0 || padY != 0 ? padX : hatX, padX != 0 || padY != 0 ? padY : hatY);
+            return true;
+        }
+        return super.onGenericMotionEvent(e);
+    }
+
+    static float dead(float v) { return Math.abs(v) < 0.18f ? 0f : v; }
+
+    private boolean up, down, left, right;
+
+    private void dpad() {
+        game.setStick((right ? 1 : 0) - (left ? 1 : 0), (down ? 1 : 0) - (up ? 1 : 0));
+    }
+
+    /** Dipanggil dari dialog untuk ACTION_DOWN dan ACTION_UP. */
+    boolean key(int code, boolean isDown) {
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_UP: gamepadMode = true; up = isDown; dpad(); return true;
+            case KeyEvent.KEYCODE_DPAD_DOWN: gamepadMode = true; down = isDown; dpad(); return true;
+            case KeyEvent.KEYCODE_DPAD_LEFT: gamepadMode = true; left = isDown; dpad(); return true;
+            case KeyEvent.KEYCODE_DPAD_RIGHT: gamepadMode = true; right = isDown; dpad(); return true;
+            case KeyEvent.KEYCODE_BUTTON_R1: gamepadMode = true; game.inSprint = isDown; return true;
+            default: break;
+        }
+        if (!isDown) return false;
+        switch (code) {
+            case KeyEvent.KEYCODE_BUTTON_A:
+                gamepadMode = true;
+                if (game.owner == game.controlled) game.pressPass(); else game.pressSwitch();
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_B:
+            case KeyEvent.KEYCODE_BUTTON_X:
+                gamepadMode = true;
+                game.pressShoot();
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_L1:
+                gamepadMode = true;
+                game.pressSwitch();
+                return true;
+            case KeyEvent.KEYCODE_BUTTON_START:
+                togglePause();
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    static float clamp(float v, float lo, float hi) { return lo > hi ? (lo + hi) / 2 : v < lo ? lo : v > hi ? hi : v; }
+
+    // ------------------------------------------------------------------ dialog
+
+    public static Dialog show(final Activity a, final PlayMatch game, String homeName, String awayName, boolean mineIsHome,
+                              final Callback cb) {
+        final Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        final boolean[] done = {false};
+        final Callback once = new Callback() {
+            @Override public void finished(PlayMatch g) {
+                if (done[0]) return;
+                done[0] = true;
+                if (d.isShowing()) d.dismiss();
+                cb.finished(g);
+            }
+
+            @Override public void quit(PlayMatch g) {
+                if (done[0]) return;
+                done[0] = true;
+                if (d.isShowing()) d.dismiss();
+                cb.quit(g);
+            }
+        };
+        final PlayMatchView v = new PlayMatchView(a, game, homeName, awayName, mineIsHome, once);
+        FrameLayout root = new FrameLayout(a);
+        root.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        LinearLayout bar = new LinearLayout(a);
+        bar.setOrientation(LinearLayout.HORIZONTAL);
+        final Button pause = new Button(a);
+        pause.setText(Lang.t("Jeda"));
+        pause.setAllCaps(false);
+        pause.setAlpha(0.8f);
+        final Button exit = new Button(a);
+        exit.setText(Lang.t("Keluar"));
+        exit.setAllCaps(false);
+        exit.setAlpha(0.8f);
+        final Runnable askQuit = () -> {
+            if (!v.isPaused()) v.togglePause();
+            pause.setText(Lang.t("Lanjut"));
+            new KxDialog(a)
+                    .setTitle(Lang.t("Keluar dari laga?"))
+                    .setMessage(Lang.t("Hasil laga ini akan dihitung KeeyX."))
+                    .setPositiveButton(Lang.t("Keluar"), (x, w) -> once.quit(game))
+                    .setNegativeButton(Lang.t("Lanjut main"), null)
+                    .show();
+        };
+        pause.setOnClickListener(x -> { v.togglePause(); pause.setText(Lang.t(v.isPaused() ? "Lanjut" : "Jeda")); });
+        exit.setOnClickListener(x -> askQuit.run());
+        bar.addView(pause);
+        bar.addView(exit);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        lp.gravity = Gravity.TOP | Gravity.START;
+        root.addView(bar, lp);
+        root.setKeepScreenOn(true); // layar tetap menyala selama laga
+        d.setContentView(root);
+        d.setOnKeyListener((dlg, code, e) -> {
+            boolean isDown = e.getAction() == KeyEvent.ACTION_DOWN;
+            if (code == KeyEvent.KEYCODE_BACK || code == KeyEvent.KEYCODE_BUTTON_SELECT) {
+                if (isDown) askQuit.run();
+                return true;
+            }
+            boolean h = v.key(code, isDown);
+            pause.setText(Lang.t(v.isPaused() ? "Lanjut" : "Jeda"));
+            return h;
+        });
+        d.setCancelable(false);
+        d.show();
+        v.requestFocus();
+        return d;
+    }
+
+    @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); KxJank.acquire(getContext()); }
+
+    @Override protected void onDetachedFromWindow() { KxJank.release(); super.onDetachedFromWindow(); }
+}

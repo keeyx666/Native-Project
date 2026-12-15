@@ -1,0 +1,221 @@
+package com.keey.x;
+
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
+import android.net.Uri;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
+
+/**
+ * Lagu yang sedang diputar: judul, artis, sampul album dan lirik. Satu sumber untuk kartu musik,
+ * kaset, lirik dan popup overlay. Berlaku untuk lagu offline (SAF/file) maupun Audius.
+ * Pemanggil cukup memanggil {@link #poll} secara berkala di thread UI.
+ */
+public final class MusicNow {
+    private static final String PREF = "keeyx_native_music";
+
+    public static final class Snap {
+        public volatile String uri = "", title = "", artist = "";
+        public volatile Bitmap art;
+        public volatile Lrc lrc;
+        public volatile boolean lyricsLoading;
+    }
+
+    private static final Snap S = new Snap();
+    private static String loadedUri = null;
+    private static int gen;
+
+    private MusicNow() { }
+
+    /** Dipanggil di thread UI setelah judul/sampul selesai dimuat (dipakai notifikasi). */
+    static volatile Runnable listener;
+
+    public static boolean lyricsOn(Context c) {
+        return c.getApplicationContext().getSharedPreferences(PREF, 0).getBoolean("lyrics_on", true);
+    }
+
+    public static synchronized void setLyricsOn(Context c, boolean on) {
+        c.getApplicationContext().getSharedPreferences(PREF, 0).edit().putBoolean("lyrics_on", on).apply();
+        loadedUri = null; // muat ulang lagu sekarang dengan pengaturan baru
+    }
+
+    public static synchronized Snap poll(Context ctx) {
+        Context c = ctx.getApplicationContext();
+        SharedPreferences p = c.getSharedPreferences(PREF, 0);
+        String uri = currentUri(p);
+        if (!uri.equals(loadedUri)) {
+            loadedUri = uri;
+            final int g = ++gen;
+            S.uri = uri; S.art = null; S.lrc = null; S.artist = "";
+            S.title = cleanName(p.getString("ui_title", ""));
+            S.lyricsLoading = false;
+            if (uri.length() > 0) {
+                final String fallback = S.title;
+                S.lyricsLoading = true;
+                new Thread(() -> resolve(c, uri, fallback, g), "KeeyX-NowPlaying").start();
+            }
+        } else if (S.title.length() == 0) {
+            S.title = cleanName(p.getString("ui_title", ""));
+        }
+        return S;
+    }
+
+    private static String lastRaw = null, lastCur = "";
+    private static int lastIdx = -1;
+
+    private static String currentUri(SharedPreferences p) {
+        String raw = p.getString("queue_json", "[]");
+        int idx = p.getInt("queue_index", 0);
+        // Playlist besar: jangan urai JSON tiap 350 ms bila antrean dan indeks tidak berubah.
+        if (raw != null && raw.equals(lastRaw) && idx == lastIdx) return lastCur;
+        String cur = "";
+        try {
+            JSONArray q = new JSONArray(raw);
+            if (q.length() > 0) cur = q.optString(Math.max(0, Math.min(idx, q.length() - 1)), "");
+        } catch (org.json.JSONException e) {
+            cur = "";
+        }
+        lastRaw = raw; lastIdx = idx; lastCur = cur;
+        return cur;
+    }
+
+    static String cleanName(String n) {
+        if (n == null) return "";
+        n = n.trim();
+        int dot = n.lastIndexOf('.');
+        if (dot > 0 && n.length() - dot <= 5) n = n.substring(0, dot);
+        return n.replace('_', ' ').trim();
+    }
+
+    private static boolean current(int g) { synchronized (MusicNow.class) { return g == gen; } }
+
+    private static void resolve(Context c, String uriText, String fallbackTitle, int g) {
+        String title = fallbackTitle, artist = "";
+        Bitmap art = null;
+        int durationSec = 0;
+        try {
+            Uri uri = Uri.parse(uriText);
+            if ("https".equalsIgnoreCase(uri.getScheme())) {
+                String[] parts = AudiusApi.fragmentParts(uri.getFragment());
+                if (parts[0].length() > 0) title = parts[0];
+                artist = parts[1];
+                if (parts[2].startsWith("https://")) art = downloadImage(parts[2]);
+            } else {
+                MediaMetadataRetriever r = new MediaMetadataRetriever();
+                try {
+                    r.setDataSource(c, uri);
+                    String t = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_TITLE);
+                    String a = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_ARTIST);
+                    String d = r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION);
+                    if (t != null && t.trim().length() > 0) title = t.trim();
+                    if (a != null) artist = a.trim();
+                    if (d != null) { try { durationSec = (int) (Long.parseLong(d) / 1000); } catch (NumberFormatException ignored) { } }
+                    byte[] b = r.getEmbeddedPicture();
+                    if (b != null && b.length > 0) art = decode(b);
+                } finally {
+                    try { r.release(); } catch (Exception ignored) { }
+                }
+            }
+        } catch (Exception ignored) { }
+        synchronized (MusicNow.class) {
+            if (g != gen) return;
+            S.title = title; S.artist = artist; S.art = art;
+        }
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            Runnable r = listener;
+            if (r != null && current(g)) r.run();
+        });
+        Lrc lrc = null;
+        try { if (lyricsOn(c)) lrc = fetchLyrics(title, artist, durationSec); } catch (Exception ignored) { }
+        synchronized (MusicNow.class) {
+            if (g != gen) return;
+            S.lrc = lrc; S.lyricsLoading = false;
+        }
+    }
+
+    private static Bitmap decode(byte[] bytes) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inJustDecodeBounds = true;
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
+        o.inSampleSize = 1;
+        while (o.outWidth / o.inSampleSize > 640 || o.outHeight / o.inSampleSize > 640) o.inSampleSize *= 2;
+        o.inJustDecodeBounds = false;
+        return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
+    }
+
+    private static Bitmap downloadImage(String url) {
+        HttpURLConnection h = null;
+        try {
+            h = (HttpURLConnection) new URL(url).openConnection();
+            h.setConnectTimeout(8000); h.setReadTimeout(10000);
+            if (h.getResponseCode() != 200) return null;
+            try (InputStream in = h.getInputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n, total = 0;
+                while ((n = in.read(buf)) > 0) { total += n; if (total > 4_000_000) return null; out.write(buf, 0, n); }
+                return decode(out.toByteArray());
+            }
+        } catch (Exception e) {
+            return null;
+        } finally {
+            if (h != null) h.disconnect();
+        }
+    }
+
+    // ---- Lirik dari LRCLIB (https://lrclib.net) ----
+    private static String http(String url) throws Exception {
+        HttpURLConnection h = (HttpURLConnection) new URL(url).openConnection();
+        try {
+            h.setConnectTimeout(8000); h.setReadTimeout(10000);
+            h.setRequestProperty("User-Agent", "KeeyX/" + BuildConfig.VERSION_NAME);
+            if (h.getResponseCode() != 200) return null;
+            try (InputStream in = h.getInputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[8192];
+                int n, total = 0;
+                while ((n = in.read(buf)) > 0) { total += n; if (total > 1_000_000) return null; out.write(buf, 0, n); }
+                return out.toString("UTF-8");
+            }
+        } finally {
+            h.disconnect();
+        }
+    }
+
+    private static Lrc fetchLyrics(String title, String artist, int durationSec) throws Exception {
+        if (title == null || title.trim().length() == 0) return null;
+        String t = URLEncoder.encode(title, "UTF-8"), a = URLEncoder.encode(artist == null ? "" : artist, "UTF-8");
+        String body = null;
+        if (artist != null && artist.length() > 0) {
+            body = http("https://lrclib.net/api/get?track_name=" + t + "&artist_name=" + a + (durationSec > 0 ? "&duration=" + durationSec : ""));
+            if (body != null) {
+                JSONObject o = new JSONObject(body);
+                Lrc l = Lrc.parse(o.optString("syncedLyrics", ""), o.optString("plainLyrics", ""));
+                if (l != null) return l;
+            }
+        }
+        body = http("https://lrclib.net/api/search?q=" + URLEncoder.encode((artist == null || artist.length() == 0 ? "" : artist + " ") + title, "UTF-8"));
+        if (body == null) return null;
+        JSONArray arr = new JSONArray(body);
+        Lrc plain = null;
+        for (int i = 0; i < arr.length() && i < 8; i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            Lrc l = Lrc.parse(o.optString("syncedLyrics", ""), o.optString("plainLyrics", ""));
+            if (l == null) continue;
+            if (l.synced) return l;
+            if (plain == null) plain = l;
+        }
+        return plain;
+    }
+}

@@ -1,0 +1,193 @@
+package com.keey.x;
+
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
+import android.graphics.RectF;
+import android.view.View;
+
+/** Ikon garis vektor (grid 24×24) untuk navigasi bergaya game. Tanpa aset gambar. */
+public final class KxIconView extends View {
+    private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path path = new Path();
+    private final RectF r = new RectF();
+    private String name;
+
+    public KxIconView(Context c, String name, int color) {
+        super(c);
+        this.name = name == null ? "" : name;
+        stroke.setStyle(Paint.Style.STROKE);
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeJoin(Paint.Join.ROUND);
+        fill.setStyle(Paint.Style.FILL);
+        setColor(color);
+    }
+
+    public void setColor(int color) {
+        stroke.setColor(color);
+        fill.setColor(color);
+        invalidate();
+    }
+
+    public void setIcon(String name) {
+        this.name = name == null ? "" : name;
+        invalidate();
+    }
+
+    @Override protected void onDraw(Canvas c) {
+        float s = Math.min(getWidth(), getHeight()) / 24f;
+        if (s <= 0) return;
+        c.save();
+        c.translate((getWidth() - 24 * s) / 2f, (getHeight() - 24 * s) / 2f);
+        c.scale(s, s);
+        stroke.setStrokeWidth(1.8f);
+        path.reset();
+        switch (name) {
+            case "home":
+                path.moveTo(3.5f, 11f); path.lineTo(12f, 4f); path.lineTo(20.5f, 11f);
+                c.drawPath(path, stroke);
+                path.reset();
+                path.moveTo(6f, 9.5f); path.lineTo(6f, 20f); path.lineTo(18f, 20f); path.lineTo(18f, 9.5f);
+                c.drawPath(path, stroke);
+                r.set(10f, 14f, 14f, 20f); c.drawRect(r, stroke);
+                break;
+            case "club":
+                path.moveTo(12f, 3f); path.lineTo(19.5f, 5.5f); path.lineTo(19.5f, 11.5f);
+                path.cubicTo(19.5f, 16f, 16.5f, 19.2f, 12f, 21f);
+                path.cubicTo(7.5f, 19.2f, 4.5f, 16f, 4.5f, 11.5f); path.lineTo(4.5f, 5.5f); path.close();
+                c.drawPath(path, stroke);
+                c.drawLine(12f, 7f, 12f, 17f, stroke);
+                c.drawLine(8f, 11f, 16f, 11f, stroke);
+                break;
+            case "transfer":
+                c.drawLine(4f, 8f, 18f, 8f, stroke);
+                path.moveTo(14.5f, 4.5f); path.lineTo(18f, 8f); path.lineTo(14.5f, 11.5f);
+                c.drawPath(path, stroke); path.reset();
+                c.drawLine(20f, 16f, 6f, 16f, stroke);
+                path.moveTo(9.5f, 12.5f); path.lineTo(6f, 16f); path.lineTo(9.5f, 19.5f);
+                c.drawPath(path, stroke);
+                break;
+            case "dev":
+                r.set(2.5f, 8.5f, 6f, 15.5f); c.drawRoundRect(r, 1f, 1f, stroke);
+                r.set(18f, 8.5f, 21.5f, 15.5f); c.drawRoundRect(r, 1f, 1f, stroke);
+                r.set(6f, 6.5f, 8.5f, 17.5f); c.drawRoundRect(r, 1f, 1f, stroke);
+                r.set(15.5f, 6.5f, 18f, 17.5f); c.drawRoundRect(r, 1f, 1f, stroke);
+                c.drawLine(8.5f, 12f, 15.5f, 12f, stroke);
+                break;
+            case "finance":
+                c.drawLine(3.5f, 20.5f, 20.5f, 20.5f, stroke);
+                r.set(5f, 13f, 8f, 20.5f); c.drawRect(r, stroke);
+                r.set(10.5f, 9f, 13.5f, 20.5f); c.drawRect(r, stroke);
+                r.set(16f, 5f, 19f, 20.5f); c.drawRect(r, stroke);
+                break;
+            case "coach":
+                r.set(6.5f, 2.5f, 17.5f, 21.5f); c.drawRoundRect(r, 2.5f, 2.5f, stroke);
+                c.drawCircle(12f, 9.5f, 2.6f, stroke);
+                path.moveTo(8.2f, 17.5f); path.cubicTo(9f, 14.5f, 15f, 14.5f, 15.8f, 17.5f);
+                c.drawPath(path, stroke);
+                break;
+            case "season":
+            case "trophy":
+                path.moveTo(7f, 4f); path.lineTo(17f, 4f); path.lineTo(17f, 9f);
+                path.cubicTo(17f, 12.5f, 14.8f, 14.5f, 12f, 14.5f);
+                path.cubicTo(9.2f, 14.5f, 7f, 12.5f, 7f, 9f); path.close();
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(7f, 6f); path.lineTo(4f, 6f); path.cubicTo(4f, 9f, 5.5f, 10.5f, 7.4f, 10.8f);
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(17f, 6f); path.lineTo(20f, 6f); path.cubicTo(20f, 9f, 18.5f, 10.5f, 16.6f, 10.8f);
+                c.drawPath(path, stroke);
+                c.drawLine(12f, 14.5f, 12f, 18f, stroke);
+                r.set(8f, 18f, 16f, 20.8f); c.drawRect(r, stroke);
+                break;
+            case "editor":
+                path.moveTo(4f, 20f); path.lineTo(5f, 15.5f); path.lineTo(15.5f, 5f); path.lineTo(19f, 8.5f);
+                path.lineTo(8.5f, 19f); path.close();
+                c.drawPath(path, stroke);
+                c.drawLine(13.5f, 7f, 17f, 10.5f, stroke);
+                break;
+            case "settings": {
+                c.drawCircle(12f, 12f, 3f, stroke);
+                for (int i = 0; i < 8; i++) {
+                    double ang = Math.PI * i / 4.0;
+                    float x1 = 12f + (float) Math.cos(ang) * 6.2f, y1 = 12f + (float) Math.sin(ang) * 6.2f;
+                    float x2 = 12f + (float) Math.cos(ang) * 8.8f, y2 = 12f + (float) Math.sin(ang) * 8.8f;
+                    c.drawLine(x1, y1, x2, y2, stroke);
+                }
+                c.drawCircle(12f, 12f, 6.2f, stroke);
+                break;
+            }
+            case "rotate":
+                r.set(8f, 3f, 16f, 15f); c.drawRoundRect(r, 1.5f, 1.5f, stroke);
+                r.set(5f, 15.5f, 19f, 21f); c.drawRoundRect(r, 1.5f, 1.5f, stroke);
+                path.moveTo(19.5f, 6f); path.cubicTo(21f, 8f, 21f, 10.5f, 19.5f, 12.5f);
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(18f, 11.8f); path.lineTo(19.5f, 12.5f); path.lineTo(20.2f, 11f);
+                c.drawPath(path, stroke);
+                break;
+            case "export":
+                c.drawLine(12f, 3.5f, 12f, 14.5f, stroke);
+                path.moveTo(7.5f, 10f); path.lineTo(12f, 14.5f); path.lineTo(16.5f, 10f);
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(4f, 15f); path.lineTo(4f, 20f); path.lineTo(20f, 20f); path.lineTo(20f, 15f);
+                c.drawPath(path, stroke);
+                break;
+            case "open":
+                path.moveTo(3.5f, 6f); path.lineTo(9.5f, 6f); path.lineTo(11.5f, 8f); path.lineTo(20.5f, 8f);
+                path.lineTo(20.5f, 19f); path.lineTo(3.5f, 19f); path.close();
+                c.drawPath(path, stroke);
+                break;
+            case "back":
+                path.moveTo(15f, 4.5f); path.lineTo(7.5f, 12f); path.lineTo(15f, 19.5f);
+                c.drawPath(path, stroke);
+                break;
+            case "music":
+                c.drawCircle(12f, 12f, 8.5f, stroke);
+                c.drawCircle(12f, 12f, 2.4f, fill);
+                c.drawCircle(12f, 12f, 5f, stroke);
+                break;
+            case "menu":
+                for (int i = 0; i < 3; i++) for (int j = 0; j < 3; j++) c.drawCircle(6f + i * 6f, 6f + j * 6f, 1.5f, fill);
+                break;
+            case "coin":
+                c.drawCircle(12f, 12f, 8.5f, stroke);
+                path.moveTo(15f, 8.3f); path.cubicTo(11f, 6.2f, 8f, 8.5f, 8f, 12f);
+                path.cubicTo(8f, 15.5f, 11f, 17.8f, 15f, 15.7f);
+                c.drawPath(path, stroke);
+                c.drawLine(7f, 10.8f, 12.5f, 10.8f, stroke);
+                c.drawLine(7f, 13.2f, 12.5f, 13.2f, stroke);
+                break;
+            case "save":
+                path.moveTo(4f, 4f); path.lineTo(16.5f, 4f); path.lineTo(20f, 7.5f); path.lineTo(20f, 20f);
+                path.lineTo(4f, 20f); path.close();
+                c.drawPath(path, stroke);
+                r.set(8f, 4f, 15f, 9f); c.drawRect(r, stroke);
+                r.set(7f, 13f, 17f, 20f); c.drawRect(r, stroke);
+                break;
+            case "calendar":
+                r.set(3.5f, 5.5f, 20.5f, 20.5f); c.drawRoundRect(r, 1.5f, 1.5f, stroke);
+                c.drawLine(3.5f, 10f, 20.5f, 10f, stroke);
+                c.drawLine(8f, 3.5f, 8f, 7f, stroke);
+                c.drawLine(16f, 3.5f, 16f, 7f, stroke);
+                break;
+            case "star":
+                path.moveTo(12f, 3.5f); path.lineTo(14.6f, 9f); path.lineTo(20.5f, 9.6f); path.lineTo(16f, 13.6f);
+                path.lineTo(17.3f, 19.5f); path.lineTo(12f, 16.5f); path.lineTo(6.7f, 19.5f); path.lineTo(8f, 13.6f);
+                path.lineTo(3.5f, 9.6f); path.lineTo(9.4f, 9f); path.close();
+                c.drawPath(path, stroke);
+                break;
+            case "pitch":
+                r.set(4f, 3f, 20f, 21f); c.drawRect(r, stroke);
+                c.drawLine(4f, 12f, 20f, 12f, stroke);
+                c.drawCircle(12f, 12f, 3f, stroke);
+                r.set(8.5f, 3f, 15.5f, 6.5f); c.drawRect(r, stroke);
+                r.set(8.5f, 17.5f, 15.5f, 21f); c.drawRect(r, stroke);
+                break;
+            default:
+                c.drawCircle(12f, 12f, 3f, fill);
+                break;
+        }
+        c.restore();
+    }
+}

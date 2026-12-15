@@ -1,0 +1,2250 @@
+package com.keey.x;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.Intent;
+import android.content.Context;
+import android.graphics.Color;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.media.MediaMetadataRetriever;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
+import android.os.Bundle;
+import android.view.Gravity;
+import android.view.animation.Animation;
+import android.view.animation.LinearInterpolator;
+import android.view.animation.RotateAnimation;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ImageView;
+import android.widget.CheckBox;
+import android.widget.EditText;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ListView;
+import android.widget.ArrayAdapter;
+import android.text.InputType;
+import android.text.TextWatcher;
+import android.text.Editable;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.content.ClipData;
+import android.widget.TextView;
+import android.widget.Toast;
+import android.widget.FrameLayout;
+import android.widget.PopupWindow;
+import android.graphics.drawable.ColorDrawable;
+import android.os.Handler;
+import android.os.Looper;
+
+import org.json.JSONObject;
+import org.json.JSONArray;
+
+
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.io.IOException;
+import java.io.OutputStream;
+
+/** Native Android entry point. The native workflow supports .Xsave import/export. */
+public final class MainActivity extends Activity {
+    @Override protected void attachBaseContext(Context newBase) {
+        super.attachBaseContext(KeeyXLocale.wrap(newBase));
+        CrashLog.install(newBase);
+    }
+    // Warna mengikuti tema klub (ThemeManager). Nilai awal = tampilan bawaan KeeyX native.
+    private char[] pendingXsavePassword;
+    private int BG = ThemeManager.defaultPalette().bg;
+    private int PANEL = ThemeManager.defaultPalette().card;
+    private int TEXT = ThemeManager.defaultPalette().tx;
+    private int MUTED = ThemeManager.defaultPalette().mut;
+    private int ACCENT = ThemeManager.defaultPalette().ac;
+    private int ACCENT2 = ThemeManager.defaultPalette().ac2;
+    private int LINE = ThemeManager.defaultPalette().line;
+    private static final String PREFS = "keeyx_prefs";
+    private static final String PREF_THEME_PICKS = "kx_thc";   // JSON {idKlub: "#rrggbb"}, sama dengan baseline
+    private static final String PREF_LAST_TEAM = "kx_last_team"; // klub terakhir, sama fungsinya dengan kx_last
+    private static final int REQUEST_OPEN_SAVE = 4101;
+    private static final int REQUEST_EXPORT_SAVE = 4102;
+    private static final int REQUEST_MUSIC_FILES = 4103;
+    private static final int REQUEST_LEGACY_PLAYLIST = 4104;
+    private static final int REQUEST_MOD_TREE = 4105;
+    private static final int REQUEST_MOD_ZIP = 4106;
+    private static final int REQUEST_PACK_DATA = 4107;
+    private static final int REQUEST_PACK_KOMENTATOR = 4108;
+
+    private SaveFileCodec.SaveDocument activeSave;
+    // Floating in-app music control: deliberately stays inside the app window (no overlay permission).
+    private View floatingMusicButton;
+    private PopupWindow floatingMusicPopup;
+    private TextView floatingMusicTitle, floatingMusicState, floatingMusicPlay, floatingMusicMode;
+    private ImageView floatingMusicArtwork;
+    private String floatingArtworkUri = "";
+    private Object floatingArtShown;
+    private TextView floatingMusicLyric;
+    private int floatingArtworkRequest = 0;
+    private SeekBar floatingMusicVolume;
+    private Animation floatingDiscAnimation;
+    private final Handler floatingMusicHandler = new Handler(Looper.getMainLooper());
+    private final Runnable floatingMusicSync = new Runnable() {
+        @Override public void run() {
+            if (isFinishing() || isDestroyed()) return;
+            syncFloatingMusicUi();
+            floatingMusicHandler.postDelayed(this, 850);
+        }
+    };
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        applyTheme();
+        GameShell.applySavedOrientation(this);
+        shell = new GameShell(new GameShell.Host() {
+            @Override public Activity activity() { return MainActivity.this; }
+            @Override public SaveFileCodec.SaveDocument save() { return activeSave; }
+            @Override public int[] colors() { return new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE}; }
+            @Override public void installRoot(View root) {
+                installingRoot = true;
+                try { setContentView(root); } finally { installingRoot = false; }
+            }
+            @Override public void openSave() { openSavePicker(); }
+            @Override public void exportSave() { exportSavePicker(); }
+        });
+        screens = new GameScreens(new GameScreens.Host() {
+            @Override public Activity activity() { return MainActivity.this; }
+            @Override public SaveFileCodec.SaveDocument save() { return activeSave; }
+            @Override public void legacy(String key) { openModuleByKey(key); }
+            @Override public CareerScreens career() { return MainActivity.this.career(); }
+            @Override public void openSave() { openSavePicker(); }
+            @Override public void exportSave() { exportSavePicker(); }
+            @Override public void changePassword() { changeXsavePassword(); }
+            @Override public void pickModTree() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, android.provider.DocumentsContract.buildDocumentUri(
+                        "com.android.externalstorage.documents", PesModInstaller.PORT_PATCH_DOC));
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                startActivityForResult(i, REQUEST_MOD_TREE);
+            }
+            @Override public void transferBuy(String id, String name, boolean free) { showTransferCommitDialog(id, name, free); }
+            @Override public void transferSell(String id, String name, long clubId, double fee) { showSellPlayerDialog(id, name, clubId, fee); }
+            @Override public void languagePicker() { showLanguagePicker(); }
+            @Override public void authNotConfigured() { showAuthNotConfigured(); }
+            @Override public void vipPayments() { showVipPaymentScreen(); }
+            @Override public View walletView() { return buildWalletView(true); }
+            @Override public void pickMusicFiles() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("audio/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                startActivityForResult(i, REQUEST_MUSIC_FILES);
+            }
+            @Override public void pickPlaylistJson() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("application/json");
+                startActivityForResult(i, REQUEST_LEGACY_PLAYLIST);
+            }
+            @Override public void pickDataPack(DataPackManager.Pack pack) { pickDataPackFile(pack); }
+            @Override public String clubColor() { long t = currentTeamId(); return t < 0 ? "" : pickedColor(t); }
+            @Override public void setClubColor(String hex) {
+                long t = currentTeamId();
+                if (t < 0) return;
+                savePickedColor(t, hex == null ? "" : hex);
+                applyTheme();
+            }
+            @Override public void pickModZip() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
+                startActivityForResult(i, REQUEST_MOD_ZIP);
+            }
+        }, shell);
+        shell.setRenderer(screens);
+        VipStatus.setVipScreenOpener(() -> shell.open("settings", "VIP"));
+        shell.open("home", null);
+        installFloatingMusicControl();
+        KxFps.apply(this);
+        // Intro KeeyX.Corp hanya saat app baru dibuka; dialog (Data Pack, laporan crash) menunggu intro selesai.
+        Runnable afterIntro = () -> {
+            if (isFinishing()) return;
+            WhatsNew.showIfNew(this);
+            DataPackManager.promptIfNeeded(this, () -> pickDataPackFile(DataPackManager.Pack.KOMENTATOR));
+        };
+        // Laporan crash sesi sebelumnya ditampilkan LEBIH DULU (sebelum intro), supaya tetap bisa dibaca
+        // walau aplikasi tertutup lagi di akhir intro.
+        CrashLog.showIfAny(this);
+        if (state == null) KxSplash.show(this, afterIntro); else afterIntro.run();
+    }
+
+    private GameShell shell;
+    private GameScreens screens;
+    private boolean installingRoot;
+    private CareerScreens career;
+
+    private CareerScreens career() {
+        if (career == null) {
+            career = new CareerScreens(new CareerScreens.Host() {
+                @Override public Activity activity() { return MainActivity.this; }
+                @Override public SaveFileCodec.SaveDocument save() { return activeSave; }
+                @Override public int[] colors() { return new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE}; }
+                @Override public void goHome() { showHome(); }
+                @Override public void openModule(String module) { openModuleByKey(module); }
+                @Override public void loadDocument(SaveFileCodec.SaveDocument document) { loadSaveDocument(document); }
+                @Override public void refreshCurrent() { if (shell != null) shell.refresh(); }
+                @Override public boolean embedded() { return shell != null; }
+            });
+        }
+        return career;
+    }
+
+    private void showHome() {
+        if (shell != null) shell.open("home", null);
+    }
+
+    /**
+     * Semua layar (baru maupun lama) tampil di dalam kerangka game: rail/tab/bilah atas tetap ada,
+     * hanya area konten yang berganti.
+     */
+    @Override public void setContentView(View view) {
+        if (shell != null && !installingRoot && view != null && view != shell.root()) {
+            if (career != null && !CareerScreens.TAG.equals(view.getTag())) career.clearBack();
+            shell.showExternal(view);
+            return;
+        }
+        super.setContentView(view);
+    }
+
+    @Override public void onConfigurationChanged(android.content.res.Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        if (shell != null) shell.onConfigurationChanged();
+    }
+
+    @Override public void onBackPressed() {
+        if (career != null && career.handleBack()) return;
+        if (shell != null && shell.handleBack()) return;
+        super.onBackPressed();
+    }
+
+    /** Membuka modul berdasarkan kunci (dipakai layar karier & tab kerangka game). */
+    private void openModuleByKey(String key) {
+        switch (key) {
+            case "players": if (shell != null) shell.open("editor", "Pemain"); else career().showPlayers(); break;
+            case "pitch": if (shell != null) shell.open("club", "Skuad"); else career().showPitch(); break;
+            case "squad": if (shell != null) shell.open("editor", "Formasi"); else showSquadScreen(); break;
+            case "league": showClubLeagueScreen(); break;
+            case "money": career().showMoney(); break;
+            case "finance": if (shell != null) shell.open("finance", "Riwayat"); else showFinanceScreen(); break;
+            case "transfer": showTransferScreen(); break;
+            case "contract": showContractScreen(); break;
+            case "coach": career().showCoach(); break;
+            case "history": career().showHistory(); break;
+            case "music": showMusicScreen(); break;
+            case "theme": showThemeScreen(); break;
+            case "settings": showSettingsScreen(); break;
+            case "account": showAccountScreen(); break;
+            case "wallet": showWalletScreen(); break;
+            case "vip": if (shell != null) shell.open("settings", "VIP"); break;
+            default: showHome(); break;
+        }
+    }
+
+    /** Account screen deliberately fails closed until real provider and backend configuration exists. */
+    private void showAccountScreen() {
+        NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
+        NativeAccountSessionStore sessions = new NativeAccountSessionStore(this, clock);
+        boolean signedIn = sessions.hasValidSession();
+        String accountId = signedIn ? sessions.currentAccountId() : null;
+
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(18), dp(20), dp(18), dp(24));
+        scroll.addView(page);
+
+        page.addView(text("AKUN KEEYX", 12, ACCENT, true));
+        Button back = actionButton("Kembali ke Beranda");
+        back.setOnClickListener(v -> { showHome(); });
+        page.addView(back, margin(0, 10, 0, 14));
+
+        LinearLayout accountPanel = panel();
+        accountPanel.addView(text("STATUS AKUN", 11, ACCENT, true));
+        accountPanel.addView(text(signedIn ? "Sesi lokal terdeteksi" : "Belum login", 18, TEXT, true), margin(0, 8, 0, 4));
+        accountPanel.addView(text(signedIn ? ("ID akun: " + accountId) : "Login Google dan email OTP belum aktif karena konfigurasi backend belum tersedia.", 12, MUTED, false));
+        page.addView(accountPanel, margin(0, 0, 0, 12));
+
+        LinearLayout vipPanel = panel();
+        vipPanel.addView(text("KEEY X VIP", 11, ACCENT, true));
+        vipPanel.addView(text("Status: Terkunci / belum diverifikasi server", 16, TEXT, true), margin(0, 8, 0, 4));
+        vipPanel.addView(text("Status VIP tidak dapat diaktifkan dari file save atau data lokal. Server KeeyX dan kunci verifikasi resmi harus tersedia.", 12, MUTED, false));
+        page.addView(vipPanel, margin(0, 0, 0, 12));
+
+        Button google = actionButton("Login dengan Google");
+        google.setOnClickListener(v -> showAuthNotConfigured());
+        page.addView(google, margin(0, 0, 0, 8));
+        Button email = actionButton("Login dengan Email / OTP");
+        email.setOnClickListener(v -> showAuthNotConfigured());
+        page.addView(email, margin(0, 0, 0, 8));
+
+        Button payments = actionButton("Paket VIP & Pembayaran Indonesia");
+        payments.setOnClickListener(v -> showVipPaymentScreen());
+        page.addView(payments, margin(0, 8, 0, 8));
+
+        if (signedIn) {
+            Button logout = actionButton("Keluar dari Akun");
+            logout.setOnClickListener(v -> {
+                sessions.clear();
+                Toast.makeText(this, "Sesi lokal dibersihkan. Status VIP tetap terkunci sampai diverifikasi server.", Toast.LENGTH_LONG).show();
+                showAccountScreen();
+            });
+            page.addView(logout, margin(0, 8, 0, 0));
+        }
+        page.addView(text("Catatan: layar ini belum mengirim permintaan login. Aktivasi login memerlukan Google Identity SDK, endpoint backend HTTPS, dan layanan email OTP resmi.", 11, MUTED, false), margin(2, 14, 2, 0));
+        setContentView(scroll);
+    }
+
+    /** Native wallet screen; all balance and transaction data comes from the authenticated server. */
+    private void showWalletScreen() { setContentView(buildWalletView(false)); }
+
+    /** Isi dompet; embedded=true dipakai di dalam tab Pengaturan > Wallet (tanpa tombol kembali). */
+    private View buildWalletView(boolean embedded) {
+        NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
+        NativeAccountSessionStore sessions = new NativeAccountSessionStore(this, clock);
+        NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
+        boolean signedIn = sessions.hasValidSession();
+        ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
+        LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(dp(18), dp(20), dp(18), dp(24)); scroll.addView(page);
+        page.addView(text("KEEY X WALLET • INDONESIA", 12, ACCENT, true));
+        if (!embedded) { Button back = actionButton("Kembali ke Beranda"); back.setOnClickListener(v -> { showHome(); }); page.addView(back, margin(0, 10, 0, 14)); }
+        LinearLayout balancePanel = panel(); balancePanel.addView(text("SALDO KEEYX", 11, ACCENT, true));
+        TextView balance = text("Rp—", 27, TEXT, true); balancePanel.addView(balance, margin(0, 8, 0, 3));
+        TextView walletNote = text(!signedIn ? "Login diperlukan untuk melihat saldo." : (!config.hasApiEndpoint() ? "Backend HTTPS belum dikonfigurasi." : "Saldo ditampilkan dari server KeeyX."), 12, MUTED, false); balancePanel.addView(walletNote);
+        page.addView(balancePanel, margin(0, 0, 0, 12));
+        EditText amountInput = new EditText(this); amountInput.setSingleLine(true); amountInput.setInputType(InputType.TYPE_CLASS_NUMBER); amountInput.setHint("Nominal top-up (Rp10.000–Rp5.000.000)"); amountInput.setTextColor(TEXT); amountInput.setHintTextColor(MUTED); amountInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+        page.addView(amountInput, margin(0, 0, 0, 8));
+        Button topup = actionButton("Top-up melalui Midtrans"); topup.setEnabled(signedIn && config.hasApiEndpoint()); topup.setAlpha(topup.isEnabled()?1f:0.55f); page.addView(topup, margin(0, 0, 0, 8));
+        final String[] latestTopupId = {null};
+        Button check = actionButton("Periksa Status Top-up Terakhir"); check.setEnabled(false); check.setAlpha(0.55f); page.addView(check, margin(0, 0, 0, 8));
+        TextView status = text("Belum ada top-up yang dipilih.", 12, MUTED, false); page.addView(status, margin(0, 0, 0, 10));
+        Button refresh = actionButton("Muat Saldo & Riwayat"); refresh.setEnabled(signedIn && config.hasApiEndpoint()); refresh.setAlpha(refresh.isEnabled()?1f:0.55f); page.addView(refresh, margin(0, 0, 0, 8));
+        TextView history = text("Riwayat wallet belum dimuat.", 12, MUTED, false); page.addView(history, margin(0, 0, 0, 10));
+
+        LinearLayout vipPanel = panel();
+        vipPanel.addView(text("BELI VIP DENGAN SALDO WALLET", 11, ACCENT, true));
+        vipPanel.addView(text("Pilih paket. Harga dan kelayakan pembelian tetap divalidasi oleh server.", 12, MUTED, false), margin(0, 6, 0, 10));
+        String[][] walletVipPlans = {
+            {"7 Hari", "vip-7d", "Rp50.000"}, {"14 Hari", "vip-14d", "Rp100.000"},
+            {"30 Hari", "vip-30d", "Rp200.000"}, {"90 Hari", "vip-90d", "Rp500.000"},
+            {"120 Hari", "vip-120d", "Rp650.000"}, {"180 Hari", "vip-180d", "Rp900.000"},
+            {"1 Tahun", "vip-365d", "Rp1.500.000"}
+        };
+        for (String[] plan : walletVipPlans) {
+            Button purchase = actionButton("Beli VIP " + plan[0] + " • " + plan[2]);
+            boolean purchaseEnabled = signedIn && config.hasApiEndpoint();
+            purchase.setEnabled(purchaseEnabled); purchase.setAlpha(purchaseEnabled ? 1f : 0.55f);
+            purchase.setOnClickListener(v -> {
+                new KxDialog(this)
+                    .setTitle("Konfirmasi pembelian VIP")
+                    .setMessage("Beli paket " + plan[0] + " seharga " + plan[2] + " menggunakan saldo KeeyX Wallet?\n\nSaldo akan dipotong hanya jika server mengonfirmasi transaksi berhasil.")
+                    .setNegativeButton("Batal", (dialog, which) -> dialog.dismiss())
+                    .setPositiveButton("Konfirmasi", (dialog, which) -> {
+                        String token = sessions.accessToken();
+                        if (token == null || token.trim().isEmpty()) { status.setText("Sesi akun berakhir. Login kembali."); return; }
+                        purchase.setEnabled(false); purchase.setText("Memproses pembelian...");
+                        new Thread(() -> {
+                            try {
+                                NativeWalletApiClient.VipPurchase result = new NativeWalletApiClient(config.apiBaseUrl).purchaseVipWithWallet(token, plan[1]);
+                                NativeWalletVipStatusSync.Result vipStatus = NativeWalletVipStatusSync.Result.unavailable();
+                                if (config.isVipConfigured()) {
+                                    NativeVipApiClient vipApi = new NativeVipApiClient(config.vipEntitlementEndpoint());
+                                    NativeVipRsaSignatureVerifier verifier = new NativeVipRsaSignatureVerifier(config.vipPublicKeyBase64);
+                                    NativeWalletVipStatusSync sync = new NativeWalletVipStatusSync(
+                                            new NativeWalletVipStatusSync.Session() {
+                                                @Override public String accountId() { return sessions.currentAccountId(); }
+                                                @Override public String accessToken() { return sessions.currentAccessToken(); }
+                                            }, vipApi::fetch, clock, verifier);
+                                    vipStatus = sync.refresh();
+                                }
+                                final NativeWalletVipStatusSync.Result verifiedStatus = vipStatus;
+                                runOnUiThread(() -> {
+                                    purchase.setEnabled(true); purchase.setText("Beli VIP " + plan[0] + " • " + plan[2]);
+                                    balance.setText("Rp" + String.format(java.util.Locale.US, "%,d", result.balance));
+                                    if (verifiedStatus.state == NativeWalletVipStatusSync.State.ACTIVE) {
+                                        String expiryLabel = new java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(verifiedStatus.expiresAtEpochSeconds * 1000L));
+                                        status.setText("Pembelian " + result.id + " berhasil. Status VIP terverifikasi aktif sampai " + expiryLabel + ".");
+                                        walletNote.setText("Status VIP diverifikasi melalui tanda tangan server.");
+                                        Toast.makeText(this, "Pembelian berhasil dan VIP terverifikasi aktif.", Toast.LENGTH_LONG).show();
+                                    } else if (verifiedStatus.state == NativeWalletVipStatusSync.State.INACTIVE) {
+                                        status.setText("Pembelian " + result.id + " berhasil, tetapi server melaporkan VIP belum aktif. Periksa kembali status akun.");
+                                        walletNote.setText("Pembayaran tercatat; status VIP belum aktif menurut server.");
+                                        Toast.makeText(this, "Pembelian tercatat. Status VIP belum aktif.", Toast.LENGTH_LONG).show();
+                                    } else {
+                                        status.setText("Pembelian " + result.id + " berhasil. Status VIP belum dapat diverifikasi; periksa kembali saat koneksi tersedia.");
+                                        walletNote.setText("Pembelian berhasil, tetapi sinkronisasi status VIP belum tersedia.");
+                                        Toast.makeText(this, "Pembelian berhasil; status VIP menunggu verifikasi server.", Toast.LENGTH_LONG).show();
+                                    }
+                                    refresh.performClick();
+                                });
+                            } catch (Exception failure) {
+                                runOnUiThread(() -> {
+                                    purchase.setEnabled(true); purchase.setText("Coba Beli Lagi • " + plan[0]);
+                                    status.setText(failure.getMessage() == null ? "Pembelian VIP belum berhasil." : failure.getMessage());
+                                });
+                            }
+                        }, "keeyx-wallet-vip-purchase").start();
+                    }).show();
+            });
+            vipPanel.addView(purchase, margin(0, 0, 0, 7));
+        }
+        if (!signedIn || !config.hasApiEndpoint()) {
+            vipPanel.addView(text("Login dan backend HTTPS diperlukan untuk membeli VIP.", 11, MUTED, false), margin(0, 4, 0, 0));
+        }
+        page.addView(vipPanel, margin(0, 0, 0, 12));
+        page.addView(text("Top-up menggunakan Rupiah melalui Midtrans. Saldo hanya bertambah setelah server memverifikasi pembayaran. Saldo merupakan kredit internal aplikasi, bukan uang tunai dan tidak dapat ditarik ke rekening.", 11, MUTED, false), margin(2, 8, 2, 0));
+        topup.setOnClickListener(v -> {
+            String token=sessions.accessToken(); if(token==null){status.setText("Login kembali untuk melanjutkan.");return;}
+            String raw=amountInput.getText().toString().replace(",","").replace(".","").trim(); long amount; try{amount=Long.parseLong(raw);}catch(Exception e){status.setText("Masukkan nominal angka yang valid.");return;}
+            topup.setEnabled(false); topup.setText("Membuat top-up...");
+            new Thread(() -> { try { NativeWalletApiClient.Topup t=new NativeWalletApiClient(config.apiBaseUrl).createTopup(token,amount); runOnUiThread(() -> {topup.setEnabled(true);topup.setText("Top-up melalui Midtrans");latestTopupId[0]=t.id;check.setEnabled(true);check.setAlpha(1f);status.setText("Top-up "+t.id+" • Menunggu pembayaran.");try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(t.checkoutUrl)));}catch(Exception ex){status.setText("Order dibuat, tetapi halaman pembayaran tidak dapat dibuka.");}}); } catch(Exception e){runOnUiThread(() -> {topup.setEnabled(true);topup.setText("Coba Top-up Lagi");status.setText(e.getMessage()==null?"Top-up gagal.":e.getMessage());});} },"keeyx-wallet-topup").start();
+        });
+        check.setOnClickListener(v -> {String token=sessions.accessToken();String id=latestTopupId[0];if(token==null||id==null){status.setText("Login kembali atau buat top-up terlebih dahulu.");return;}check.setEnabled(false);new Thread(() -> {try{NativeWalletApiClient.Topup t=new NativeWalletApiClient(config.apiBaseUrl).getTopupStatus(token,id);String label="paid".equalsIgnoreCase(t.status)?"Berhasil":"failed".equalsIgnoreCase(t.status)?"Gagal/kedaluwarsa":"Menunggu pembayaran";runOnUiThread(() -> {status.setText("Top-up "+t.id+" • "+label);check.setEnabled(true);});}catch(Exception e){runOnUiThread(() -> {status.setText(e.getMessage()==null?"Status belum tersedia.":e.getMessage());check.setEnabled(true);});}},"keeyx-wallet-status").start();});
+        refresh.setOnClickListener(v -> {String token=sessions.accessToken();if(token==null){walletNote.setText("Sesi akun berakhir. Login kembali.");return;}refresh.setEnabled(false);refresh.setText("Memuat...");new Thread(() -> {try{NativeWalletApiClient api=new NativeWalletApiClient(config.apiBaseUrl);NativeWalletApiClient.Wallet w=api.getWallet(token);NativeWalletApiClient.Transaction[] rows=api.getTransactions(token);StringBuilder out=new StringBuilder();if(rows.length==0)out.append("Belum ada transaksi wallet.");for(NativeWalletApiClient.Transaction x:rows){if(x==null)continue;out.append(x.type.equals("credit")?"+":"-").append("Rp").append(String.format(java.util.Locale.US,"%,d",x.amount)).append(" • ").append(x.description).append("\n");}String h=out.toString();runOnUiThread(() -> {balance.setText("Rp"+String.format(java.util.Locale.US,"%,d",w.balance));history.setText(h);walletNote.setText("Saldo berhasil diperbarui dari server.");refresh.setEnabled(true);refresh.setText("Muat Ulang Saldo & Riwayat");});}catch(Exception e){runOnUiThread(() -> {walletNote.setText(e.getMessage()==null?"Gagal memuat wallet.":e.getMessage());refresh.setEnabled(true);refresh.setText("Coba Muat Lagi");});}},"keeyx-wallet-load").start();});
+        if(signedIn && config.hasApiEndpoint()) refresh.performClick();
+        return scroll;
+    }
+
+    /** Indonesia-first VIP checkout. Network work always runs away from the UI thread. */
+    private void showVipPaymentScreen() {
+        NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
+        NativeAccountSessionStore sessions = new NativeAccountSessionStore(this, clock);
+        boolean signedIn = sessions.hasValidSession();
+        NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
+
+        ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
+        LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(18), dp(20), dp(18), dp(24)); scroll.addView(page);
+        page.addView(text("PAKET VIP KEEYX • INDONESIA", 12, ACCENT, true));
+        Button back = actionButton("Kembali ke Akun"); back.setOnClickListener(v -> showAccountScreen());
+        page.addView(back, margin(0, 10, 0, 14));
+        page.addView(text("Pembayaran menggunakan Rupiah (IDR) melalui checkout Midtrans. Metode yang tampil mengikuti aktivasi merchant.", 12, MUTED, false), margin(0, 0, 0, 12));
+
+        if (!signedIn) {
+            LinearLayout notice = panel();
+            notice.addView(text("Login diperlukan", 16, TEXT, true));
+            notice.addView(text("Masuk ke akun KeeyX terlebih dahulu sebelum membuat order. Login belum aktif sampai backend autentikasi dikonfigurasi.", 12, MUTED, false), margin(0, 6, 0, 0));
+            page.addView(notice, margin(0, 0, 0, 12));
+        } else if (!config.hasApiEndpoint()) {
+            page.addView(text("Backend pembayaran belum dikonfigurasi. Checkout dinonaktifkan dengan aman.", 13, MUTED, false), margin(0, 0, 0, 12));
+        }
+
+        String[][] plans = {
+            {"7 Hari", "vip-7d", "Rp50.000"}, {"14 Hari", "vip-14d", "Rp100.000"},
+            {"30 Hari", "vip-30d", "Rp200.000"}, {"90 Hari", "vip-90d", "Rp500.000"},
+            {"120 Hari", "vip-120d", "Rp650.000"}, {"180 Hari", "vip-180d", "Rp900.000"},
+            {"1 Tahun", "vip-365d", "Rp1.500.000"}
+        };
+        final String[] latestOrderId = {null};
+        Button checkStatus = actionButton("Periksa Status Pembayaran Terakhir");
+        checkStatus.setEnabled(false); checkStatus.setAlpha(0.55f);
+        TextView paymentStatus = text("Status: belum ada order yang dipilih.", 12, MUTED, false);
+        for (String[] plan : plans) {
+            LinearLayout card = panel();
+            card.addView(text(plan[0], 16, TEXT, true));
+            card.addView(text(plan[2], 14, ACCENT, true), margin(0, 4, 0, 8));
+            Button buy = actionButton(signedIn && config.hasApiEndpoint() ? "Lanjut ke Pembayaran" : "Belum Tersedia");
+            buy.setEnabled(signedIn && config.hasApiEndpoint());
+            buy.setAlpha(buy.isEnabled() ? 1f : 0.55f);
+            buy.setOnClickListener(v -> {
+                String token = sessions.accessToken();
+                if (token == null || token.trim().isEmpty()) { Toast.makeText(this, "Sesi akun tidak valid. Silakan login kembali.", Toast.LENGTH_LONG).show(); return; }
+                buy.setEnabled(false); buy.setText("Membuat order...");
+                new Thread(() -> {
+                    try {
+                        NativeMidtransPaymentApiClient client = new NativeMidtransPaymentApiClient(config.apiBaseUrl);
+                        NativeMidtransPaymentApiClient.Order order = client.createOrder(token, plan[1]);
+                        runOnUiThread(() -> {
+                            buy.setEnabled(true); buy.setText("Lanjut ke Pembayaran");
+                            try {
+                                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(order.checkoutUrl));
+                                latestOrderId[0] = order.id;
+                                checkStatus.setEnabled(true); checkStatus.setAlpha(1f);
+                                paymentStatus.setText("Order " + order.id + " • Menunggu pembayaran. Kembali ke sini lalu periksa status.");
+                                startActivity(intent);
+                                Toast.makeText(this, "Checkout dibuat. Selesaikan pembayaran di Midtrans.", Toast.LENGTH_LONG).show();
+                            } catch (Exception openFailure) {
+                                Toast.makeText(this, "Checkout dibuat, tetapi browser tidak dapat dibuka.", Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    } catch (Exception failure) {
+                        runOnUiThread(() -> { buy.setEnabled(true); buy.setText("Coba Lagi");
+                            Toast.makeText(this, failure.getMessage() == null ? "Checkout gagal." : failure.getMessage(), Toast.LENGTH_LONG).show(); });
+                    }
+                }, "keeyx-payment-order").start();
+            });
+            card.addView(buy, matchWrap()); page.addView(card, margin(0, 0, 0, 9));
+        }
+
+        Button history = actionButton("Muat Riwayat Pembayaran");
+        history.setEnabled(signedIn && config.hasApiEndpoint()); history.setAlpha(history.isEnabled()?1f:0.55f);
+        page.addView(history, margin(0, 8, 0, 8));
+        TextView historyResult = text("Riwayat belum dimuat.", 12, MUTED, false); page.addView(historyResult, margin(0, 0, 0, 8));
+        page.addView(checkStatus, margin(0, 0, 0, 10));
+        page.addView(paymentStatus, margin(0, 0, 0, 8));
+        checkStatus.setOnClickListener(v -> {
+            String token = sessions.accessToken(); String orderId = latestOrderId[0];
+            if (token == null || orderId == null) { paymentStatus.setText("Login kembali atau buat order terlebih dahulu."); return; }
+            checkStatus.setEnabled(false); checkStatus.setText("Memeriksa...");
+            new Thread(() -> {
+                try {
+                    NativeMidtransPaymentApiClient.HistoryItem item = new NativeMidtransPaymentApiClient(config.apiBaseUrl).getOrderStatus(token, orderId);
+                    String label = paymentStatusLabel(item.status);
+                    runOnUiThread(() -> { paymentStatus.setText("Order " + item.id + " • " + label); checkStatus.setEnabled(true); checkStatus.setText("Periksa Ulang Status Pembayaran"); });
+                } catch (Exception failure) {
+                    runOnUiThread(() -> { paymentStatus.setText(failure.getMessage() == null ? "Status belum dapat diperiksa." : failure.getMessage()); checkStatus.setEnabled(true); checkStatus.setText("Coba Periksa Lagi"); });
+                }
+            }, "keeyx-payment-status").start();
+        });
+        history.setOnClickListener(v -> {
+            String token=sessions.accessToken(); if(token==null){historyResult.setText("Sesi akun tidak valid. Login kembali.");return;}
+            history.setEnabled(false); history.setText("Memuat...");
+            new Thread(() -> {
+                try {
+                    NativeMidtransPaymentApiClient.HistoryItem[] rows = new NativeMidtransPaymentApiClient(config.apiBaseUrl).getHistory(token);
+                    StringBuilder out = new StringBuilder();
+                    if(rows.length>0 && rows[0]!=null) { latestOrderId[0]=rows[0].id; runOnUiThread(() -> { checkStatus.setEnabled(true); checkStatus.setAlpha(1f); paymentStatus.setText("Order terakhir: " + rows[0].id + " • " + paymentStatusLabel(rows[0].status)); }); }
+                    if(rows.length==0) out.append("Belum ada transaksi.");
+                    for(NativeMidtransPaymentApiClient.HistoryItem row:rows){if(row==null)continue;
+                        out.append(row.planId).append(" • Rp").append(String.format(java.util.Locale.US,"%,d",row.amount)).append(" • ").append(row.status).append("\n");}
+                    String result=out.toString(); runOnUiThread(() -> {historyResult.setText(result);history.setEnabled(true);history.setText("Muat Ulang Riwayat");});
+                } catch(Exception failure){runOnUiThread(() -> {historyResult.setText(failure.getMessage()==null?"Gagal memuat riwayat.":failure.getMessage());history.setEnabled(true);history.setText("Coba Muat Riwayat Lagi");});}
+            }, "keeyx-payment-history").start();
+        });
+        page.addView(text("Status pembayaran dan aktivasi VIP ditentukan server setelah notifikasi Midtrans diverifikasi. Jangan menutup transaksi hanya berdasarkan halaman kembali dari checkout.", 11, MUTED, false), margin(2, 12, 2, 0));
+        setContentView(scroll);
+    }
+
+    private static String paymentStatusLabel(String status) {
+        if ("paid".equalsIgnoreCase(status)) return "Pembayaran berhasil • VIP diproses server";
+        if ("failed".equalsIgnoreCase(status)) return "Pembayaran gagal atau kedaluwarsa";
+        if ("pending".equalsIgnoreCase(status)) return "Menunggu pembayaran";
+        return "Status: " + (status == null ? "tidak diketahui" : status);
+    }
+
+    private void showAuthNotConfigured() {
+        new KxDialog(this)
+                .setTitle("Autentikasi belum dikonfigurasi")
+                .setMessage("Login belum dapat dijalankan. KeeyX masih memerlukan Google Identity SDK, endpoint backend HTTPS, serta layanan verifikasi email OTP. Tidak ada akun atau sesi yang dibuat oleh tombol ini.")
+                .setPositiveButton("Mengerti", null)
+                .show();
+    }
+
+    private void installFloatingMusicControl() {
+        try {
+            android.view.ViewGroup decor = (android.view.ViewGroup) getWindow().getDecorView();
+            if (floatingMusicButton != null && floatingMusicButton.getParent() != null) return;
+            TextView bubble = new TextView(this);
+            bubble.setText("♫"); bubble.setTextColor(Color.WHITE); bubble.setTextSize(24f);
+            bubble.setGravity(Gravity.CENTER);
+            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{0xFFE45B78, 0xFF8D2345});
+            bg.setShape(GradientDrawable.OVAL); bg.setStroke(dp(2), 0x99FFFFFF);
+            bubble.setBackground(bg); bubble.setElevation(dp(9)); bubble.setContentDescription("KeeyX floating music controls");
+            final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.BOTTOM | Gravity.END);
+            // Di atas bilah navigasi KeeyX (potret, 70 dp) DAN bilah sistem Android (gesture/tombol).
+            final boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            final int base = land ? dp(16) : dp(84);
+            lp.setMargins(0, 0, dp(16), base);
+            decor.addView(bubble, lp);
+            bubble.post(() -> {
+                try {
+                    android.view.WindowInsets in = decor.getRootWindowInsets();
+                    int sys = in == null ? 0 : in.getSystemWindowInsetBottom();
+                    int side = in == null ? 0 : in.getSystemWindowInsetRight();
+                    lp.bottomMargin = base + sys;
+                    lp.rightMargin = dp(16) + side;
+                    bubble.setLayoutParams(lp);
+                } catch (RuntimeException ignored) { }
+            });
+            bubble.setOnClickListener(v -> toggleFloatingMusicPopup());
+            floatingMusicButton = bubble;
+        } catch (RuntimeException ignored) { }
+    }
+
+    private void toggleFloatingMusicPopup() {
+        if (floatingMusicPopup != null && floatingMusicPopup.isShowing()) { floatingMusicPopup.dismiss(); return; }
+        LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setPadding(dp(16), dp(15), dp(16), dp(13));
+        GradientDrawable panelBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{PANEL, blendColor(PANEL, ACCENT, 0.16f)});
+        panelBg.setCornerRadius(dp(14)); panelBg.setStroke(dp(1), blendColor(ACCENT, Color.WHITE, 0.35f));
+        panel.setBackground(panelBg);
+
+        LinearLayout header = new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
+        floatingMusicArtwork = new ImageView(this);
+        floatingMusicArtwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        floatingMusicArtwork.setImageResource(com.keey.x.R.drawable.keeyx_icon);
+        GradientDrawable artworkFrame = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF3A1024, 0xFFB52F58});
+        artworkFrame.setCornerRadius(dp(12)); artworkFrame.setStroke(dp(2), 0x99FFFFFF);
+        floatingMusicArtwork.setBackground(artworkFrame); floatingMusicArtwork.setClipToOutline(true);
+        floatingMusicArtwork.setElevation(dp(4));
+        LinearLayout.LayoutParams discLp = new LinearLayout.LayoutParams(dp(54), dp(54));
+        discLp.setMargins(0, 0, dp(12), 0); header.addView(floatingMusicArtwork, discLp);
+
+        LinearLayout labels = new LinearLayout(this); labels.setOrientation(LinearLayout.VERTICAL);
+        floatingMusicTitle = text("KeeyX Music", 15, TEXT, true);
+        floatingMusicTitle.setSingleLine(true); floatingMusicTitle.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labels.addView(floatingMusicTitle);
+        floatingMusicState = text("Playlist kosong", 11, MUTED, false);
+        labels.addView(floatingMusicState, margin(0, 4, 0, 0));
+        floatingMusicLyric = text("", 11, ACCENT, false);
+        floatingMusicLyric.setSingleLine(true); floatingMusicLyric.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        labels.addView(floatingMusicLyric, margin(0, 4, 0, 0));
+        header.addView(labels, new LinearLayout.LayoutParams(0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1));
+        panel.addView(header, margin(0, 0, 0, 14));
+
+        View separator = new View(this); separator.setBackgroundColor(blendColor(LINE, ACCENT, 0.25f));
+        panel.addView(separator, new LinearLayout.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, dp(1)));
+
+        LinearLayout controls = new LinearLayout(this); controls.setGravity(Gravity.CENTER); controls.setOrientation(LinearLayout.HORIZONTAL);
+        Button prev = actionButton("|◀"); prev.setOnClickListener(v -> MusicPlaybackService.command(this, MusicPlaybackService.ACTION_PREV));
+        controls.addView(prev, new LinearLayout.LayoutParams(0, dp(44), 1));
+        floatingMusicPlay = text("▶", 21, TEXT, true); floatingMusicPlay.setGravity(Gravity.CENTER);
+        floatingMusicPlay.setOnClickListener(v -> { String state = musicPrefs().getString("ui_state", "Paused"); MusicPlaybackService.command(this, "Playing".equals(state) ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY); });
+        controls.addView(floatingMusicPlay, new LinearLayout.LayoutParams(0, dp(44), 1));
+        Button next = actionButton("▶|"); next.setOnClickListener(v -> MusicPlaybackService.command(this, MusicPlaybackService.ACTION_NEXT));
+        controls.addView(next, new LinearLayout.LayoutParams(0, dp(44), 1));
+        panel.addView(controls, margin(0, dp(7), 0, 0));
+
+        LinearLayout row = new LinearLayout(this); row.setGravity(Gravity.CENTER_VERTICAL);
+        floatingMusicMode = actionButton("Normal"); floatingMusicMode.setOnClickListener(v -> {
+            int n = (musicPrefs().getInt("play_mode", 0) + 1) % 3;
+            MusicPlaybackService.setPlayMode(this, n); syncFloatingMusicUi();
+        });
+        row.addView(floatingMusicMode, new LinearLayout.LayoutParams(0, dp(40), 1));
+        Button stop = actionButton("Stop"); stop.setOnClickListener(v -> MusicPlaybackService.command(this, MusicPlaybackService.ACTION_STOP));
+        LinearLayout.LayoutParams stopLp = new LinearLayout.LayoutParams(0, dp(40), 1); stopLp.setMargins(dp(8), 0, 0, 0);
+        row.addView(stop, stopLp); panel.addView(row, margin(0, dp(8), 0, 0));
+
+        LinearLayout volumeRow = new LinearLayout(this); volumeRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView volumeLabel = text("VOL", 10, MUTED, true); volumeRow.addView(volumeLabel, new LinearLayout.LayoutParams(dp(32), dp(30)));
+        floatingMusicVolume = new SeekBar(this); floatingMusicVolume.setMax(100); floatingMusicVolume.setProgress(musicPrefs().getInt("volume", 80));
+        floatingMusicVolume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar b, int value, boolean user) { if (user) MusicPlaybackService.setVolume(MainActivity.this, value); }
+            public void onStartTrackingTouch(SeekBar b) { }
+            public void onStopTrackingTouch(SeekBar b) { }
+        });
+        volumeRow.addView(floatingMusicVolume, new LinearLayout.LayoutParams(0, dp(34), 1));
+        panel.addView(volumeRow, margin(0, dp(7), 0, 0));
+
+        floatingMusicPopup = new PopupWindow(panel, dp(304), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        floatingMusicPopup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        floatingMusicPopup.setOutsideTouchable(true); floatingMusicPopup.setElevation(dp(16));
+        floatingMusicPopup.setOnDismissListener(() -> { stopFloatingDiscAnimation(); floatingMusicPopup = null; floatingArtShown = null; floatingMusicLyric = null; });
+        floatingMusicPopup.showAtLocation(getWindow().getDecorView(), Gravity.BOTTOM | Gravity.END, dp(16), dp(150));
+        syncFloatingMusicUi();
+    }
+
+    private int blendColor(int from, int to, float amount) {
+        float a = Math.max(0f, Math.min(1f, amount));
+        return Color.rgb((int)(Color.red(from) * (1-a) + Color.red(to) * a),
+                (int)(Color.green(from) * (1-a) + Color.green(to) * a),
+                (int)(Color.blue(from) * (1-a) + Color.blue(to) * a));
+    }
+
+    private void stopFloatingDiscAnimation() {
+        if (floatingMusicArtwork != null) floatingMusicArtwork.clearAnimation();
+        floatingDiscAnimation = null;
+    }
+
+    private void updateFloatingDiscAnimation(boolean playing) {
+        if (floatingMusicArtwork == null) return;
+        if (!playing) { stopFloatingDiscAnimation(); return; }
+        if (floatingDiscAnimation == null) {
+            RotateAnimation spin = new RotateAnimation(0f, 360f, Animation.RELATIVE_TO_SELF, 0.5f,
+                    Animation.RELATIVE_TO_SELF, 0.5f);
+            spin.setDuration(4200); spin.setRepeatCount(Animation.INFINITE); spin.setInterpolator(new LinearInterpolator());
+            floatingDiscAnimation = spin;
+        }
+        if (floatingMusicArtwork.getAnimation() == null) floatingMusicArtwork.startAnimation(floatingDiscAnimation);
+    }
+
+    private android.content.SharedPreferences musicPrefs() { return getSharedPreferences("keeyx_native_music", MODE_PRIVATE); }
+
+    private void syncFloatingMusicUi() {
+        if (floatingMusicButton == null) installFloatingMusicControl();
+        android.content.SharedPreferences p = musicPrefs();
+        String title = p.getString("ui_title", "Belum ada lagu");
+        String state = p.getString("ui_state", "Paused");
+        int count = p.getInt("ui_queue_size", 0), mode = p.getInt("play_mode",0);
+        if (floatingMusicTitle != null) floatingMusicTitle.setText(title);
+        updateFloatingMusicArtwork(p);
+        if (floatingMusicState != null) floatingMusicState.setText(count == 0 ? "Playlist kosong" : (state + "  •  " + count + " lagu"));
+        if (floatingMusicPlay != null) floatingMusicPlay.setText("Playing".equals(state) ? "Ⅱ" : "▶");
+        if (floatingMusicMode != null) floatingMusicMode.setText(MusicPlaybackService.playModeLabel(mode));
+        updateFloatingDiscAnimation("Playing".equals(state));
+        if (floatingMusicVolume != null && !floatingMusicVolume.isPressed()) floatingMusicVolume.setProgress(p.getInt("volume",80));
+    }
+
+    /** Sampul, judul/artis dan baris lirik popup, dari {@link MusicNow} (lagu offline maupun Audius). */
+    private void updateFloatingMusicArtwork(android.content.SharedPreferences prefs) {
+        MusicNow.Snap s = MusicNow.poll(this);
+        boolean has = prefs.getInt("ui_queue_size", 0) > 0 && s.uri.length() > 0;
+        if (floatingMusicTitle != null && has && s.title.length() > 0)
+            floatingMusicTitle.setText(s.artist.length() > 0 ? s.artist + " – " + s.title : s.title);
+        if (floatingMusicArtwork != null) {
+            Object want = (has && s.art != null) ? s.art : "fallback";
+            if (want != floatingArtShown) {
+                floatingArtShown = want;
+                if (want instanceof Bitmap) floatingMusicArtwork.setImageBitmap((Bitmap) want);
+                else floatingMusicArtwork.setImageResource(com.keey.x.R.drawable.keeyx_icon);
+            }
+        }
+        if (floatingMusicLyric != null) {
+            String line = "";
+            Lrc l = has ? s.lrc : null;
+            if (l != null && l.synced) {
+                int pos = MusicPlaybackService.positionMs();
+                int i = pos < 0 ? -1 : l.indexAt(pos);
+                if (i >= 0 && l.line(i).length() > 0) line = "♪ " + l.line(i);
+            } else if (has && l == null && s.lyricsLoading) line = "Mencari lirik…";
+            if (!line.contentEquals(floatingMusicLyric.getText())) floatingMusicLyric.setText(line);
+        }
+    }
+
+    // ------------------------------------------------------------------ autosave sesi
+
+    private static final String AUTOSAVE_PREFS = "kx_autosave";
+    private static final long AUTOSAVE_INTERVAL_MS = 45_000L;
+    private int lastAutosavedChange = -1;
+    private final Handler autosaveHandler = new Handler(Looper.getMainLooper());
+    private final Runnable autosaveTick = new Runnable() {
+        @Override public void run() {
+            if (isFinishing() || isDestroyed()) return;
+            autosaveNow();
+            autosaveHandler.postDelayed(this, AUTOSAVE_INTERVAL_MS);
+        }
+    };
+
+    private File autosaveFile() {
+        File dir = new File(getFilesDir(), "autosave");
+        if (!dir.exists() && !dir.mkdirs()) return null;
+        return new File(dir, "session.json.gz");
+    }
+
+    /** Tulis save aktif ke penyimpanan privat bila ada perubahan yang belum diekspor dan belum diautosave. */
+    private void autosaveNow() {
+        SaveFileCodec.SaveDocument d = activeSave;
+        if (d == null || !d.hasUnexportedChanges() || d.changeCount() == lastAutosavedChange) return;
+        try {
+            File target = autosaveFile();
+            if (target == null) return;
+            byte[] bytes = SaveFileCodec.toGzipBytes(d);
+            File tmp = new File(target.getParentFile(), "session.tmp");
+            try (FileOutputStream out = new FileOutputStream(tmp)) {
+                out.write(bytes);
+                out.getFD().sync();
+            }
+            if (!tmp.renameTo(target)) {
+                //noinspection ResultOfMethodCallIgnored
+                target.delete();
+                if (!tmp.renameTo(target)) throw new IOException("Autosave gagal diganti");
+            }
+            getSharedPreferences(AUTOSAVE_PREFS, 0).edit().putLong("at", System.currentTimeMillis()).apply();
+            lastAutosavedChange = d.changeCount();
+        } catch (Exception ignored) {
+            // Autosave tidak boleh mengganggu pemakaian; ekspor manual tetap jalur utama.
+        }
+    }
+
+    private void clearAutosave() {
+        try {
+            File f = autosaveFile();
+            if (f != null && f.exists()) //noinspection ResultOfMethodCallIgnored
+                f.delete();
+        } catch (RuntimeException ignored) { }
+        getSharedPreferences(AUTOSAVE_PREFS, 0).edit().clear().apply();
+        lastAutosavedChange = -1;
+    }
+
+    private void offerAutosaveRestore() {
+        if (isFinishing() || isDestroyed() || activeSave != null) return;
+        File f = autosaveFile();
+        if (f == null || !f.isFile() || f.length() == 0) return;
+        long at = getSharedPreferences(AUTOSAVE_PREFS, 0).getLong("at", f.lastModified());
+        String when = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
+                .format(new java.util.Date(at));
+        new KxDialog(this)
+                .setTitle(uiLabel("Pulihkan sesi terakhir?"))
+                .setMessage(uiLabel("Ada perubahan yang belum diekspor, disimpan otomatis pada ") + when
+                        + uiLabel(". Pulihkan agar tidak hilang? File .Xsave asli tidak diubah."))
+                .setPositiveButton(uiLabel("Pulihkan"), (d, w) -> restoreAutosave())
+                .setNeutralButton(uiLabel("Nanti"), null)
+                .setNegativeButton(uiLabel("Buang"), (d, w) -> clearAutosave())
+                .show();
+    }
+
+    private void restoreAutosave() {
+        File f = autosaveFile();
+        if (f == null || !f.isFile()) return;
+        try (FileInputStream in = new FileInputStream(f)) {
+            SaveFileCodec.SaveDocument doc = SaveFileCodec.read(in);
+            doc.markDirty();
+            loadSaveDocument(doc);
+            lastAutosavedChange = doc.changeCount();
+            Toast.makeText(this, uiLabel("Sesi terakhir dipulihkan. Ekspor untuk menyimpan ke file .Xsave."), Toast.LENGTH_LONG).show();
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Gagal memulihkan sesi: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    @Override protected void onPostCreate(Bundle state) {
+        super.onPostCreate(state);
+        if (state == null) getWindow().getDecorView().post(this::offerAutosaveRestore);
+    }
+
+    @Override protected void onStop() {
+        autosaveNow();
+        super.onStop();
+    }
+
+    @Override protected void onResume() { super.onResume(); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
+    @Override protected void onPause() { autosaveHandler.removeCallbacks(autosaveTick); floatingMusicHandler.removeCallbacks(floatingMusicSync); super.onPause(); }
+    @Override protected void onDestroy() { floatingMusicHandler.removeCallbacksAndMessages(null); if(floatingMusicPopup!=null){floatingMusicPopup.dismiss();floatingMusicPopup=null;} try { if(floatingMusicButton!=null && floatingMusicButton.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup)floatingMusicButton.getParent()).removeView(floatingMusicButton); } catch(RuntimeException ignored){} super.onDestroy(); }
+
+    private void showMusicScreen() {
+        ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
+        LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(dp(18),dp(20),dp(18),dp(24)); scroll.addView(page);
+        page.addView(text(getString(R.string.music_screen_title),12,ACCENT,true));
+        Button back=actionButton(getString(R.string.music_back_home)); back.setOnClickListener(v->{showHome();}); page.addView(back,margin(0,10,0,14));
+        LinearLayout box=panel(); box.addView(text(getString(R.string.music_player_title),17,TEXT,true));
+        box.addView(text(getString(R.string.music_player_description),12,MUTED,false),margin(0,5,0,12));
+        Button choose=actionButton(getString(R.string.music_choose_files)); choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(i,REQUEST_MUSIC_FILES);}); box.addView(choose,matchWrap());
+        Button legacyImport=actionButton(uiLabel("Import Playlist Backup (.json)"));
+        legacyImport.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,REQUEST_LEGACY_PLAYLIST);});
+        box.addView(legacyImport,margin(0,8,0,0));
+        Button play=actionButton(getString(R.string.music_play_resume));play.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_PLAY));box.addView(play,margin(0,8,0,0));
+        Button pause=actionButton(getString(R.string.music_pause_button));pause.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_PAUSE));box.addView(pause,margin(0,8,0,0));
+        Button next=actionButton(getString(R.string.music_next_track));next.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_NEXT));box.addView(next,margin(0,8,0,0));
+        Button prev=actionButton(getString(R.string.music_previous_track));prev.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_PREV));box.addView(prev,margin(0,8,0,0));
+        Button mode=actionButton("Mode putar: "+MusicPlaybackService.playModeLabel(MusicPlaybackService.getPlayMode(this)));mode.setOnClickListener(v->{int newMode=(MusicPlaybackService.getPlayMode(this)+1)%3;MusicPlaybackService.setPlayMode(this,newMode);mode.setText("Mode putar: "+MusicPlaybackService.playModeLabel(newMode));});box.addView(mode,margin(0,8,0,0));
+        Button stop=actionButton(getString(R.string.music_stop_player));stop.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_STOP));box.addView(stop,margin(0,8,0,0));
+        box.addView(text(getString(R.string.music_volume),13,TEXT,true),margin(0,14,0,4));
+        SeekBar volume=new SeekBar(this);volume.setMax(100);volume.setProgress(getSharedPreferences("keeyx_native_music",0).getInt("volume",80));volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int value,boolean user){if(user)MusicPlaybackService.setVolume(MainActivity.this,value);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});box.addView(volume,matchWrap());
+        page.addView(box,matchWrap());
+        // Timer tidur (port dari sleepSet() pemutar lama): musik dijeda otomatis.
+        LinearLayout sleep=panel(); sleep.addView(text("Timer tidur",15,TEXT,true));
+        long sleepAt=MusicPlaybackService.sleepAt(this);
+        TextView sleepState=text(sleepAt>0?"Aktif • musik dijeda pukul "+new java.text.SimpleDateFormat("HH:mm",java.util.Locale.getDefault()).format(new java.util.Date(sleepAt)):"Tidak aktif",12,MUTED,false);
+        sleep.addView(sleepState,margin(0,4,0,8));
+        LinearLayout sleepRow=new LinearLayout(this);
+        int[] mins={15,30,45,60,90};
+        for(int k=0;k<mins.length;k++){final int m=mins[k];Button b=actionButton(m+"m");b.setTextSize(12);b.setPadding(dp(2),dp(2),dp(2),dp(2));
+            b.setOnClickListener(v->{MusicPlaybackService.setSleepTimer(this,m);Toast.makeText(this,"Musik akan dijeda dalam "+m+" menit",Toast.LENGTH_SHORT).show();showMusicScreen();});
+            LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(0,dp(42),1f);if(k>0)sl.leftMargin=dp(6);sleepRow.addView(b,sl);}
+        sleep.addView(sleepRow);
+        Button sleepOff=actionButton("Matikan timer");sleepOff.setOnClickListener(v->{MusicPlaybackService.setSleepTimer(this,0);Toast.makeText(this,"Timer tidur dimatikan",Toast.LENGTH_SHORT).show();showMusicScreen();});
+        sleep.addView(sleepOff,margin(0,8,0,0));
+        page.addView(sleep,margin(0,12,0,0));
+        page.addView(text(getString(R.string.music_note),11,MUTED,false),margin(2,12,2,0));setContentView(scroll);
+    }
+
+    private void showFinanceScreen() {
+        if (activeSave == null) {
+            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            NativeFinanceRepository repo = new NativeFinanceRepository(activeSave);
+            JSONObject overview = repo.getOverview();
+            ScrollView scroll = new ScrollView(this);
+            scroll.setBackgroundColor(BG);
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.setPadding(dp(18), dp(20), dp(18), dp(24));
+            scroll.addView(page);
+            page.addView(text("KEUANGAN", 12, ACCENT, true));
+            Button back = actionButton(getString(R.string.back_home));
+            back.setOnClickListener(v -> { showHome(); });
+            page.addView(back, margin(0, 10, 0, 14));
+            addClubInfo(page, "Budget tersimpan", formatAmount(overview.optDouble("budget", 0)));
+            addClubInfo(page, "Budget awal", formatAmount(overview.optDouble("start", 0)));
+            addClubInfo(page, "Pendapatan mingguan", formatAmount(overview.optDouble("weekly_revenue", 0)));
+            addClubInfo(page, "Alokasi gaji", formatAmount(overview.optDouble("wage_allocation", 0)));
+            addClubInfo(page, "Biaya operasional", formatAmount(overview.optDouble("operations", 0)));
+            addClubInfo(page, "Jumlah transaksi", String.valueOf(overview.optInt("ledger_entries", 0)));
+            page.addView(text("RIWAYAT TERBARU", 11, ACCENT, true), margin(0, 12, 0, 8));
+            JSONArray ledger = repo.getRecentLedger(30);
+            for (int i = 0; i < ledger.length(); i++) {
+                JSONObject item = ledger.optJSONObject(i);
+                if (item == null) continue;
+                String kind = item.optString("kind", "Transaksi");
+                String amount = formatAmount(item.optDouble("amount", 0));
+                String date = item.optString("date", item.optString("time", ""));
+                page.addView(clubRow(kind + " • " + amount, date), margin(0, 0, 0, 5));
+            }
+            page.addView(text("Data hanya dibaca dari save. Belum ada transaksi yang diubah oleh layar ini.", 10, MUTED, false), margin(0, 10, 0, 0));
+            setContentView(scroll);
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Data keuangan tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showTransferScreen() {
+        if (activeSave == null) {
+            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            NativeTransferRepository repo = new NativeTransferRepository(activeSave);
+            JSONObject window = repo.getWindowStatus();
+            ScrollView scroll = new ScrollView(this);
+            scroll.setBackgroundColor(BG);
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.setPadding(dp(18), dp(20), dp(18), dp(24));
+            scroll.addView(page);
+            page.addView(text("PASAR TRANSFER", 12, ACCENT, true));
+            Button back = actionButton(getString(R.string.back_home));
+            back.setOnClickListener(v -> { showHome(); });
+            page.addView(back, margin(0, 10, 0, 14));
+            addClubInfo(page, "Musim", String.valueOf(window.optInt("world_season", 0)));
+            addClubInfo(page, "Jendela transfer", window.optString("window_id", "Tidak tersedia"));
+            addClubInfo(page, "Batas jendela", window.optString("to", "Tidak tersedia"));
+            addClubInfo(page, "Antrean beli / jual", window.optInt("buys_count", 0) + " / " + window.optInt("sells_count", 0));
+
+            page.addView(text("CARI PEMAIN", 11, ACCENT, true), margin(0, 14, 0, 6));
+            EditText search = editorTextField(page, "Nama atau posisi", "");
+            Button searchButton = actionButton("Cari pemain di pasar");
+            page.addView(searchButton, margin(0, 6, 0, 8));
+            LinearLayout results = new LinearLayout(this);
+            results.setOrientation(LinearLayout.VERTICAL);
+            page.addView(results, matchWrap());
+            searchButton.setOnClickListener(v -> {
+                try {
+                    results.removeAllViews();
+                    JSONArray found = repo.searchPlayers(search.getText().toString(), 50);
+                    for (int i = 0; i < found.length(); i++) {
+                        JSONObject player = found.optJSONObject(i);
+                        if (player == null) continue;
+                        String id = player.optString("world_player_id", "");
+                        String name = player.optString("name", "Pemain");
+                        String detail = player.optString("position", "") + " • OVR " + player.optInt("overall", 0)
+                                + " • Klub ID " + player.optLong("club_id", -1);
+                        Button item = actionButton(name + " • " + detail);
+                        item.setOnClickListener(x -> showTransferCommitDialog(id, name,
+                                player.optLong("club_id", -1) == 0));
+                        results.addView(item, margin(0, 0, 0, 5));
+                    }
+                    if (found.length() == 0) results.addView(text("Tidak ada pemain yang cocok.", 12, MUTED, false));
+                } catch (Exception e) {
+                    Toast.makeText(this, safeMessage(e), Toast.LENGTH_LONG).show();
+                }
+            });
+
+            page.addView(text("JUAL PEMAIN KLUB AKTIF", 11, ACCENT, true), margin(0, 14, 0, 8));
+            // Keep the transfer market usable even when an imported save has
+            // world data but no complete career/league state metadata.
+            try {
+                long activeClubId = new NativeClubLeagueRepository(activeSave).getCurrentClubId();
+                if (activeClubId <= 0) {
+                    page.addView(text("Klub aktif belum tersedia pada save ini.", 11, MUTED, false));
+                } else {
+                    JSONArray ownedPlayers = repo.listClubPlayers(activeClubId);
+                    for (int i = 0; i < ownedPlayers.length(); i++) {
+                        JSONObject player = ownedPlayers.optJSONObject(i);
+                        if (player == null) continue;
+                        String id = player.optString("world_player_id", "");
+                        String name = player.optString("name", "Pemain");
+                        Button sell = actionButton("Jual • " + name + " • "
+                                + player.optString("position", "") + " • OVR "
+                                + player.optInt("overall", 0));
+                        sell.setOnClickListener(v -> showSellPlayerDialog(id, name, activeClubId, player.optDouble("value", 0)));
+                        page.addView(sell, margin(0, 0, 0, 5));
+                    }
+                    if (ownedPlayers.length() == 0) {
+                        page.addView(text("Tidak ada pemain klub aktif yang dapat ditampilkan.", 11, MUTED, false));
+                    }
+                }
+            } catch (Exception clubStateError) {
+                page.addView(text("Daftar jual pemain tidak tersedia: "
+                        + safeMessage(clubStateError), 11, MUTED, false));
+            }
+
+            page.addView(text("FREE AGENT", 11, ACCENT, true), margin(0, 14, 0, 8));
+            JSONArray freeAgents = repo.listFreeAgents(100);
+            for (int i = 0; i < freeAgents.length(); i++) {
+                JSONObject player = freeAgents.optJSONObject(i);
+                if (player == null) continue;
+                String id = player.optString("world_player_id", "");
+                String name = player.optString("name", "Pemain");
+                Button item = actionButton(name + " • " + player.optString("position", "")
+                        + " • OVR " + player.optInt("overall", 0) + " • Rekrut");
+                item.setOnClickListener(v -> showTransferCommitDialog(id, name, true));
+                page.addView(item, margin(0, 0, 0, 5));
+            }
+            page.addView(text("RIWAYAT TRANSFER", 11, ACCENT, true), margin(0, 14, 0, 8));
+            JSONArray history = repo.getTransferHistory(30);
+            for (int i = 0; i < history.length(); i++) {
+                JSONObject item = history.optJSONObject(i);
+                if (item == null) continue;
+                page.addView(clubRow(item.optString("name", item.optString("player", "Transfer tercatat")),
+                        "Fee: " + item.optString("fee", "0") + " • " + item.optString("date", item.optString("season", "Riwayat tersimpan"))), margin(0, 0, 0, 5));
+            }
+            page.addView(text("Transaksi yang berhasil akan mengubah kepemilikan pemain, kontrak, payroll, anggaran klub, antrean jendela, dan riwayat pada save aktif. Ekspor .Xsave untuk menyimpan perubahan ke file.", 10, MUTED, false), margin(0, 12, 0, 0));
+            setContentView(scroll);
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Pasar transfer tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showTransferCommitDialog(String playerId, String playerName, boolean freeAgent) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(8), dp(20), dp(4));
+        EditText clubId = editorField(form, "ID klub tujuan", 1);
+        EditText fee = editorField(form, "Biaya transfer (0 untuk free agent)", 0);
+        EditText wage = editorField(form, "Gaji mingguan", 1);
+        EditText years = editorField(form, "Durasi kontrak (tahun)", 2);
+        if (freeAgent) fee.setText("0");
+        new KxDialog(this).setTitle("Rekrut " + playerName).setView(form)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Konfirmasi transaksi", (dialog, which) -> {
+                    try {
+                        long target = Long.parseLong(clubId.getText().toString().trim());
+                        double transferFee = Double.parseDouble(fee.getText().toString().trim());
+                        double weeklyWage = Double.parseDouble(wage.getText().toString().trim());
+                        int contractYears = Integer.parseInt(years.getText().toString().trim());
+                        NativeTransferRepository repository = new NativeTransferRepository(activeSave);
+                        JSONObject result = freeAgent
+                                ? repository.signFreeAgent(playerId, target, weeklyWage, contractYears)
+                                : repository.commitTransfer(playerId, target, transferFee, weeklyWage, contractYears);
+                        if (!result.optBoolean("committed")) throw new IllegalStateException("Transaksi belum tersimpan.");
+                        Toast.makeText(this, "Transaksi berhasil. Ekspor .Xsave untuk menyimpan file.", Toast.LENGTH_LONG).show();
+                        if (shell != null) shell.open("transfer", "Pasar"); else showTransferScreen();
+                    } catch (Exception error) {
+                        Toast.makeText(this, "Transaksi ditolak: " + safeMessage(error), Toast.LENGTH_LONG).show();
+                    }
+                }).show();
+    }
+
+    private void showSellPlayerDialog(String playerId, String playerName, long sellerClubId, double suggestedFee) {
+        LinearLayout form = new LinearLayout(this);
+        form.setOrientation(LinearLayout.VERTICAL);
+        form.setPadding(dp(20), dp(8), dp(20), dp(4));
+        EditText clubId = editorField(form, "ID klub pembeli", 1);
+        EditText fee = editorField(form, suggestedFee > 0
+                ? "Harga jual (referensi nilai pasar)" : "Harga jual (wajib lebih dari 0)",
+                suggestedFee > 0 ? (int) Math.ceil(suggestedFee) : 0);
+        fee.setInputType(InputType.TYPE_CLASS_NUMBER | InputType.TYPE_NUMBER_FLAG_DECIMAL);
+        EditText wage = editorField(form, "Gaji mingguan di klub baru", 1);
+        EditText years = editorField(form, "Durasi kontrak (tahun)", 2);
+        new KxDialog(this).setTitle("Jual " + playerName).setView(form)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Konfirmasi penjualan", (dialog, which) -> {
+                    try {
+                        long buyer = Long.parseLong(clubId.getText().toString().trim());
+                        String feeText = fee.getText() == null ? "" : fee.getText().toString().trim();
+                        if (feeText.isEmpty()) throw new IllegalArgumentException("Harga jual wajib diisi.");
+                        double transferFee = Double.parseDouble(feeText);
+                        if (!Double.isFinite(transferFee) || transferFee <= 0)
+                            throw new IllegalArgumentException("Harga jual harus lebih dari 0. Isi harga jual terlebih dahulu.");
+                        double weeklyWage = Double.parseDouble(wage.getText().toString().trim());
+                        int contractYears = Integer.parseInt(years.getText().toString().trim());
+                        NativeTransferRepository repository = new NativeTransferRepository(activeSave);
+                        JSONObject result = repository.sellPlayer(playerId, sellerClubId, buyer,
+                                transferFee, weeklyWage, contractYears);
+                        if (!result.optBoolean("committed"))
+                            throw new IllegalStateException("Penjualan belum tersimpan.");
+                        Toast.makeText(this, "Pemain berhasil dijual. Ekspor .Xsave untuk menyimpan file.",
+                                Toast.LENGTH_LONG).show();
+                        if (shell != null) shell.open("transfer", "Pasar"); else showTransferScreen();
+                    } catch (Exception error) {
+                        Toast.makeText(this, "Penjualan ditolak: " + safeMessage(error),
+                                Toast.LENGTH_LONG).show();
+                    }
+                }).show();
+    }
+
+    private void showContractScreen() {
+        if (activeSave == null) {
+            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            NativeContractRepository repo = new NativeContractRepository(activeSave);
+            JSONArray contracts = repo.listSquadContracts();
+            ScrollView scroll = new ScrollView(this);
+            scroll.setBackgroundColor(BG);
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.setPadding(dp(18), dp(20), dp(18), dp(24));
+            scroll.addView(page);
+            page.addView(text("KONTRAK PEMAIN", 12, ACCENT, true));
+            Button back = actionButton(getString(R.string.back_home));
+            back.setOnClickListener(v -> { showHome(); });
+            page.addView(back, margin(0, 10, 0, 14));
+            page.addView(text(contracts.length() + " data kontrak terbaca", 13, MUTED, false), margin(0, 0, 0, 10));
+            for (int i = 0; i < contracts.length(); i++) {
+                JSONObject item = contracts.optJSONObject(i);
+                if (item == null) continue;
+                JSONObject contract = item.optJSONObject("contract");
+                String name = item.optString("player_name", "Pemain tanpa nama");
+                String wage = contract != null && contract.has("wage")
+                        ? formatAmount(contract.optDouble("wage", 0))
+                        : item.isNull("world_wage") ? "Tidak tersedia"
+                        : formatAmount(item.optDouble("world_wage", 0));
+                String until = contract != null ? contract.optString("until", "")
+                        : item.optString("world_until", "");
+                page.addView(clubRow(name + " • " + wage, "ID " + item.optString("card_id", "")
+                        + (until.isEmpty() ? "" : " • Hingga " + until)), margin(0, 0, 0, 6));
+            }
+            page.addView(text("Tampilan baca saja. Negosiasi/perpanjangan belum mengubah data kontrak atau payroll save.",
+                    10, MUTED, false), margin(0, 12, 0, 0));
+            setContentView(scroll);
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Data kontrak tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private String formatAmount(double amount) {
+        return String.format(java.util.Locale.US, "%.2f", amount);
+    }
+
+    private void showClubLeagueScreen() {
+        if (activeSave == null) {
+            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            NativeClubLeagueRepository repo = new NativeClubLeagueRepository(activeSave);
+            ScrollView scroll = new ScrollView(this);
+            scroll.setBackgroundColor(BG);
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.setPadding(dp(18), dp(20), dp(18), dp(24));
+            scroll.addView(page);
+            page.addView(text("KLUB & LIGA", 12, ACCENT, true));
+            Button back = actionButton(getString(R.string.back_home));
+            back.setOnClickListener(v -> { showHome(); });
+            page.addView(back, margin(0, 10, 0, 14));
+
+            JSONObject current = repo.getCurrentClub();
+            JSONObject competition = null;
+            long competitionId = repo.getCompetitionId();
+            if (current == null) {
+                addClubInfo(page, "Klub aktif tidak ditemukan", "ID klub: " + repo.getCurrentClubId());
+            } else {
+                addClubInfo(page, current.optString("name", "Klub " + repo.getCurrentClubId()),
+                        "ID " + repo.getCurrentClubId() + " • Musim " + repo.getSeason()
+                                + " • Fixture " + repo.getCurrentFixture());
+            }
+            addClubInfo(page, "Kompetisi", "Competition ID: " + competitionId);
+
+            java.util.List<JSONObject> clubs = repo.getLeagueClubs(competitionId);
+            addClubInfo(page, "Peserta liga", clubs.size() + " klub terdaftar");
+            for (JSONObject club : clubs) {
+                String clubName = club.optString("name", "Klub " + club.optLong("club_id"));
+                String extra = "ID " + club.optLong("club_id");
+                page.addView(clubRow(clubName, extra), margin(0, 0, 0, 6));
+            }
+
+            JSONObject next = repo.getNextScheduledFixture();
+            if (next == null) {
+                addClubInfo(page, "Jadwal berikutnya", "Tidak ada fixture mendatang yang belum tercatat.");
+            } else {
+                StringBuilder detail = new StringBuilder("Fixture ").append(next.optInt("fixture", -1));
+                if (next.has("date")) detail.append(" • ").append(next.optString("date"));
+                if (next.has("round")) detail.append(" • ").append(next.optString("round"));
+                addClubInfo(page, "Jadwal berikutnya", detail.toString());
+                JSONArray matches = next.optJSONArray("matches");
+                if (matches != null) {
+                    for (int i = 0; i < matches.length(); i++) {
+                        JSONObject match = matches.optJSONObject(i);
+                        if (match == null) continue;
+                        JSONObject home = repo.getClub(match.optLong("home_team_id", -1));
+                        JSONObject away = repo.getClub(match.optLong("away_team_id", -1));
+                        String hn = home == null ? "Home " + match.optLong("home_team_id") : home.optString("name", "Home");
+                        String an = away == null ? "Away " + match.optLong("away_team_id") : away.optString("name", "Away");
+                        page.addView(clubRow(hn + " vs " + an, "Pertandingan " + (i + 1)), margin(0, 0, 0, 6));
+                    }
+                }
+            }
+
+            java.util.List<JSONObject> table = repo.getRecordedStandings(competitionId);
+            addClubInfo(page, "Klasemen", table.size() + " klub • dihitung dari hasil pertandingan yang tercatat");
+            LinearLayout heading = new LinearLayout(this);
+            heading.setPadding(dp(10), dp(8), dp(10), dp(8));
+            heading.setBackgroundColor(PANEL);
+            heading.addView(text("#  Klub", 11, ACCENT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            heading.addView(text("M  SG  P", 11, ACCENT, true));
+            page.addView(heading, margin(0, 0, 0, 5));
+            for (JSONObject row : table) {
+                String name = row.optInt("rank") + ".  " + row.optString("name");
+                String stats = row.optInt("played") + "  " + row.optInt("gd") + "  " + row.optInt("points");
+                LinearLayout line = new LinearLayout(this);
+                line.setGravity(Gravity.CENTER_VERTICAL);
+                line.setPadding(dp(10), dp(10), dp(10), dp(10));
+                line.addView(text(name, 12, TEXT, row.optLong("club_id") == repo.getCurrentClubId()),
+                        new LinearLayout.LayoutParams(0, -2, 1f));
+                line.addView(text(stats, 11, MUTED, true));
+                page.addView(line, margin(0, 0, 0, 3));
+            }
+            page.addView(text("Klasemen ini merupakan hasil perhitungan dari hasil pertandingan yang tersimpan; bukan prediksi atau klasemen live.",
+                    10, MUTED, false), margin(0, 10, 0, 0));
+            setContentView(scroll);
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Data klub/liga tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void addClubInfo(LinearLayout parent, String title, String detail) {
+        LinearLayout card = panel();
+        card.addView(text(title, 15, TEXT, true));
+        card.addView(text(detail, 11, MUTED, false), margin(0, 4, 0, 0));
+        parent.addView(card, margin(0, 0, 0, 8));
+    }
+
+    private View clubRow(String title, String subtitle) {
+        LinearLayout row = panel();
+        row.addView(text(title, 13, TEXT, true));
+        row.addView(text(subtitle, 10, MUTED, false), margin(0, 3, 0, 0));
+        return row;
+    }
+
+    private void showPlayerList() {
+        if (activeSave != null) { career().showPlayers(); return; }
+        if (activeSave == null) {
+            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            NativeSaveRepository repository = new NativeSaveRepository(activeSave);
+            ScrollView scroll = new ScrollView(this);
+            scroll.setBackgroundColor(BG);
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.setPadding(dp(18), dp(20), dp(18), dp(24));
+            scroll.addView(page);
+            page.addView(text("DAFTAR PEMAIN", 12, ACCENT, true));
+            page.addView(text(repository.getPlayerCount() + " pemain ditemukan", 18, TEXT, true), margin(0, 8, 0, 12));
+            Button back = actionButton(getString(R.string.back_home));
+            back.setOnClickListener(v -> { showHome(); });
+            page.addView(back, margin(0, 0, 0, 12));
+            java.util.List<NativeSaveRepository.PlayerRecord> players = repository.getPlayers();
+            // Render every player in the active save; do not silently truncate at 250.
+            for (int i = 0; i < players.size(); i++) {
+                NativeSaveRepository.PlayerRecord player = players.get(i);
+                LinearLayout item = panel();
+                String displayName = player.name == null || player.name.trim().isEmpty()
+                        ? "Nama belum tersedia • Card " + player.card : player.name;
+                item.addView(text(displayName, 14, TEXT, true));
+                JSONObject playerData = player.getDataCopy();
+                JSONArray playerParams = playerData.optJSONArray("parameters");
+                int positionId = playerParams == null ? 0 : playerParams.optInt(NativePlayerEditorRepository.PARAM_POSITION, 0);
+                int uniformNumber = playerData.optInt("uniform_number", 0);
+                item.addView(text("OVR " + player.overall + " • "
+                                + (uniformNumber > 0 ? "#" + uniformNumber + " • " : "")
+                                + "Posisi ID " + positionId + " • Card " + player.card,
+                        11, MUTED, false), margin(0, 4, 0, 0));
+                item.setOnClickListener(v -> showPlayerEditor(player.card, player.name, player.overall,
+                        uniformNumber));
+                page.addView(item, margin(0, 0, 0, 7));
+            }
+            page.addView(text("Seluruh " + players.size() + " pemain ditampilkan dari save aktif.", 11, MUTED, false), margin(0, 8, 0, 0));
+            setContentView(scroll);
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Gagal membaca pemain: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showSquadScreen() {
+        if (activeSave == null) {
+            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            NativeSquadRepository squad = new NativeSquadRepository(activeSave);
+            NativeSaveRepository playersRepository = new NativeSaveRepository(activeSave);
+            ScrollView scroll = new ScrollView(this);
+            scroll.setBackgroundColor(BG);
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.setPadding(dp(18), dp(20), dp(18), dp(24));
+            scroll.addView(page);
+            page.addView(text("SKUAD & FORMASI", 12, ACCENT, true));
+            page.addView(text(squad.getSquadName().isEmpty() ? "Skuad utama" : squad.getSquadName(),
+                    19, TEXT, true), margin(0, 7, 0, 4));
+            page.addView(text(squad.getPlayerCount() + " pemain terdaftar", 12, MUTED, false), margin(0, 0, 0, 12));
+            if (shell == null) {
+                Button back = actionButton(getString(R.string.back_home));
+                back.setOnClickListener(v -> { showHome(); });
+                page.addView(back, margin(0, 0, 0, 12));
+            }
+
+            int formationCount = squad.getFormationCount();
+            page.addView(text("FORMASI TERSIMPAN: " + formationCount, 11, ACCENT, true), margin(0, 0, 0, 7));
+            for (int fi = 0; fi < formationCount; fi++) {
+                final int formationIndex = fi;
+                LinearLayout formationCard = panel();
+                formationCard.addView(text("Preset formasi " + (fi + 1), 14, TEXT, true));
+                formationCard.addView(text(squad.getFormationSummary(fi), 11, MUTED, false), margin(0, 5, 0, 8));
+                LinearLayout formationActions = new LinearLayout(this);
+                Button offensive = actionButton("Edit ofensif");
+                offensive.setTextSize(11);
+                offensive.setOnClickListener(v -> showFormationPointPicker(formationIndex, false));
+                formationActions.addView(offensive, new LinearLayout.LayoutParams(0, dp(44), 1f));
+                Button defensive = actionButton("Edit defensif");
+                defensive.setTextSize(11);
+                LinearLayout.LayoutParams defensiveLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+                defensiveLp.leftMargin = dp(8);
+                defensive.setOnClickListener(v -> showFormationPointPicker(formationIndex, true));
+                formationActions.addView(defensive, defensiveLp);
+                formationCard.addView(formationActions);
+                page.addView(formationCard, margin(0, 0, 0, 7));
+            }
+
+            int captainIndex = -1;
+            for (int i = 0; i < squad.getPlayerCount(); i++) {
+                JSONObject entry = squad.getPlayerEntryCopy(i);
+                JSONObject id = entry.optJSONObject("gameplayer_id");
+                if (id == null) continue;
+                long gameId = id.optLong("id", Long.MIN_VALUE);
+                long serial = id.optLong("serial", Long.MIN_VALUE);
+                int slot = squad.getSlotForPlayer(i);
+                NativeSaveRepository.PlayerRecord record = playersRepository.getPlayerByGameplayerId(gameId, serial);
+                String name = record == null || record.name == null || record.name.trim().isEmpty()
+                        ? "Pemain " + (i + 1) : record.name;
+                int number = entry.optInt("uniform_number", 0);
+                if (i == squad.getCaptainPlayerListIndex()) captainIndex = i;
+                LinearLayout card = panel();
+                String slotName = slot == NativeSquadRepository.RESERVE_SLOT ? "Cadangan / tidak dipasang"
+                        : slot < 11 ? "Starter • posisi " + (slot + 1) : "Cadangan • slot " + (slot - 10);
+                card.addView(text((number > 0 ? "#" + number + "  " : "") + name, 14, TEXT, true));
+                card.addView(text(slotName + (i == squad.getCaptainPlayerListIndex() ? " • KAPTEN" : ""), 11, MUTED, false), margin(0, 4, 0, 8));
+                LinearLayout actions = new LinearLayout(this);
+                actions.setOrientation(LinearLayout.HORIZONTAL);
+                Button assign = actionButton("Atur slot");
+                assign.setTextSize(11);
+                assign.setOnClickListener(v -> showSquadSlotPicker(gameId, serial));
+                actions.addView(assign, new LinearLayout.LayoutParams(0, dp(44), 1f));
+                Button reserve = actionButton("Cadangkan");
+                reserve.setTextSize(11);
+                LinearLayout.LayoutParams reserveLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+                reserveLp.leftMargin = dp(6);
+                reserve.setOnClickListener(v -> {
+                    try { squad.movePlayerToReserve(gameId, serial); Toast.makeText(this, uiLabel("Pemain dipindahkan ke cadangan."), Toast.LENGTH_SHORT).show(); showSquadScreen(); }
+                    catch (Exception e) { Toast.makeText(this, safeMessage(e), Toast.LENGTH_LONG).show(); }
+                });
+                actions.addView(reserve, reserveLp);
+                Button captain = actionButton("Kapten");
+                captain.setTextSize(11);
+                LinearLayout.LayoutParams captainLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
+                captainLp.leftMargin = dp(6);
+                captain.setOnClickListener(v -> {
+                    try { squad.setCaptain(gameId, serial); Toast.makeText(this, uiLabel("Kapten diperbarui."), Toast.LENGTH_SHORT).show(); showSquadScreen(); }
+                    catch (Exception e) { Toast.makeText(this, safeMessage(e), Toast.LENGTH_LONG).show(); }
+                });
+                actions.addView(captain, captainLp);
+                card.addView(actions);
+                page.addView(card, margin(0, 0, 0, 7));
+            }
+            if (captainIndex < 0) page.addView(text("Kapten belum ditentukan.", 11, MUTED, false));
+            page.addView(text("Perubahan tersimpan di memori save. Gunakan Ekspor Save dari Beranda untuk menyimpan file.",
+                    11, MUTED, false), margin(0, 12, 0, 0));
+            setContentView(scroll);
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Gagal membaca skuad: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showFormationPointPicker(int formationIndex, boolean defensive) {
+        try {
+            NativeSquadRepository repo = new NativeSquadRepository(activeSave);
+            int count = repo.getFormationPointCount(formationIndex, defensive);
+            if (count == 0) {
+                Toast.makeText(this, uiLabel("Titik formasi tidak tersedia."), Toast.LENGTH_SHORT).show();
+                return;
+            }
+            String[] labels = new String[count];
+            for (int i = 0; i < count; i++) {
+                JSONObject point = repo.getFormationPoint(formationIndex, defensive, i);
+                labels[i] = "Pemain " + (i + 1) + "  •  X " + point.optInt("position_x")
+                        + " / Y " + point.optInt("position_y");
+            }
+            new KxDialog(this)
+                    .setTitle(defensive ? "Titik formasi defensif" : "Titik formasi ofensif")
+                    .setItems(labels, (dialog, which) -> showFormationPointEditor(formationIndex, defensive, which))
+                    .show();
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Gagal membaca titik formasi: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showFormationPointEditor(int formationIndex, boolean defensive, int pointIndex) {
+        try {
+            NativeSquadRepository repo = new NativeSquadRepository(activeSave);
+            JSONObject point = repo.getFormationPoint(formationIndex, defensive, pointIndex);
+            LinearLayout form = new LinearLayout(this);
+            form.setOrientation(LinearLayout.VERTICAL);
+            form.setPadding(dp(20), dp(8), dp(20), 0);
+            form.addView(text("Koordinat X (0–100)", 12, MUTED, true));
+            EditText xInput = new EditText(this);
+            xInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+            xInput.setSingleLine(true);
+            xInput.setText(String.valueOf(point.optInt("position_x", 50)));
+            form.addView(xInput);
+            form.addView(text("Koordinat Y (0–100)", 12, MUTED, true), margin(0, 8, 0, 0));
+            EditText yInput = new EditText(this);
+            yInput.setInputType(InputType.TYPE_CLASS_NUMBER);
+            yInput.setSingleLine(true);
+            yInput.setText(String.valueOf(point.optInt("position_y", 50)));
+            form.addView(yInput);
+            new KxDialog(this)
+                    .setTitle(uiLabel("Edit titik pemain ") + (pointIndex + 1))
+                    .setView(form)
+                    .setNegativeButton(getString(R.string.cancel), null)
+                    .setPositiveButton(uiLabel("Simpan"), (dialog, which) -> {
+                        try {
+                            int x = Integer.parseInt(xInput.getText().toString().trim());
+                            int y = Integer.parseInt(yInput.getText().toString().trim());
+                            new NativeSquadRepository(activeSave).setFormationPosition(
+                                    formationIndex, defensive, pointIndex, x, y);
+                            Toast.makeText(this, uiLabel("Koordinat formasi diperbarui."), Toast.LENGTH_SHORT).show();
+                            showSquadScreen();
+                        } catch (Exception error) {
+                            Toast.makeText(this, uiLabel("Gagal menyimpan titik: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+                        }
+                    }).show();
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Titik formasi tidak dapat dibuka: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showSquadSlotPicker(long gameplayerId, long serial) {
+        final String[] labels = new String[23];
+        for (int i = 0; i < 11; i++) labels[i] = "Starter " + (i + 1);
+        for (int i = 11; i < 23; i++) labels[i] = "Cadangan " + (i - 10);
+        new KxDialog(this)
+                .setTitle(uiLabel("Pilih posisi skuad"))
+                .setItems(labels, (dialog, which) -> {
+                    try {
+                        NativeSquadRepository repo = new NativeSquadRepository(activeSave);
+                        repo.assignPlayerToSlot(gameplayerId, serial, which);
+                        Toast.makeText(this, uiLabel("Susunan skuad diperbarui."), Toast.LENGTH_SHORT).show();
+                        showSquadScreen();
+                    } catch (Exception error) {
+                        Toast.makeText(this, uiLabel("Gagal mengatur slot: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+                    }
+                }).show();
+    }
+
+    private void showPlayerEditor(String card, String playerName, int currentOverall, int currentNumber) {
+        try {
+            NativePlayerEditorRepository editor = new NativePlayerEditorRepository(activeSave, PlayerEditorAccessPolicy.Mode.OFFLINE);
+            JSONObject player = editor.getPlayer(card);
+            if (player == null) throw new IllegalStateException("Data pemain tidak ditemukan.");
+            JSONArray params = player.optJSONArray("parameters");
+            if (params == null) throw new IllegalStateException("Atribut pemain tidak tersedia.");
+
+            LinearLayout form = new LinearLayout(this);
+            form.setOrientation(LinearLayout.VERTICAL);
+            form.setPadding(dp(20), dp(8), dp(20), dp(4));
+            ScrollView editorScroll = new ScrollView(this);
+            editorScroll.setFillViewport(false);
+            editorScroll.addView(form);
+
+            EditText nameInput = editorTextField(form, "Nama pemain", player.optString("name", playerName == null ? "" : playerName));
+            EditText overallInput = editorField(form, "Overall (0–150)", currentOverall);
+            EditText numberInput = editorField(form, "Nomor punggung (0–99)", currentNumber);
+            String[] positionIds = new String[13];
+            for (int i = 0; i < positionIds.length; i++) positionIds[i] = "Posisi ID " + i;
+            android.widget.Spinner positionInput = new android.widget.Spinner(this);
+            positionInput.setAdapter(new android.widget.ArrayAdapter<String>(this,
+                    android.R.layout.simple_spinner_dropdown_item, positionIds));
+            positionInput.setSelection(Math.max(0, Math.min(12, params.optInt(NativePlayerEditorRepository.PARAM_POSITION, 0))));
+            form.addView(text("Posisi pemain", 12, MUTED, true), margin(0, 8, 0, 2));
+            form.addView(positionInput, matchWrap());
+            EditText heightInput = editorField(form, "Tinggi badan (cm)", params.optInt(NativePlayerEditorRepository.PARAM_HEIGHT_CM, 180));
+            EditText weightInput = editorField(form, "Berat badan (kg)", params.optInt(NativePlayerEditorRepository.PARAM_WEIGHT_KG, 75));
+            EditText footInput = editorField(form, "Kaki dominan (0 = kiri, 1 = kanan)", params.optInt(NativePlayerEditorRepository.PARAM_DOMINANT_FOOT, 1));
+            // Expose the existing source-backed editor attributes without guessing
+            // semantic labels for parameter slots whose mapping is not documented.
+            java.util.ArrayList<Integer> editableIndexes = new java.util.ArrayList<>();
+            java.util.ArrayList<EditText> editableInputs = new java.util.ArrayList<>();
+            form.addView(text("ATRIBUT PEMAIN (indeks data asli)", 12, ACCENT, true), margin(0, 12, 0, 4));
+            for (int parameterIndex = NativePlayerEditorRepository.PARAM_ATTRIBUTE_FIRST;
+                 parameterIndex <= NativePlayerEditorRepository.PARAM_ATTRIBUTE_LAST; parameterIndex++) {
+                if (parameterIndex == NativePlayerEditorRepository.PARAM_FORM || parameterIndex >= params.length()) continue;
+                editableIndexes.add(parameterIndex);
+                editableInputs.add(editorField(form, "Atribut " + parameterIndex + " (0–120)", params.optInt(parameterIndex, 0)));
+            }
+            CheckBox lockedInput = new CheckBox(this);
+            lockedInput.setText("Kunci pemain (is_lock)");
+            lockedInput.setTextColor(TEXT);
+            lockedInput.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            lockedInput.setChecked("YES".equalsIgnoreCase(player.optString("is_lock", "NO")));
+            form.addView(lockedInput, margin(0, 10, 0, 0));
+            form.addView(text("Perubahan disimpan ke data save aktif. Ekspor save dari beranda untuk menulis file .Xsave.", 11, MUTED, false), margin(0, 10, 0, 0));
+
+            new KxDialog(this)
+                    .setTitle(playerName == null || playerName.trim().isEmpty() ? "Edit Pemain" : playerName)
+                    .setView(editorScroll)
+                    .setNegativeButton(getString(R.string.cancel), null)
+                    .setPositiveButton(uiLabel("Simpan"), (dialog, which) -> {
+                        try {
+                            int overall = parseEditorValue(overallInput, "Overall");
+                            int number = parseEditorValue(numberInput, "Nomor punggung");
+                            int position = positionInput.getSelectedItemPosition();
+                            String playerNameValue = nameInput.getText() == null ? "" : nameInput.getText().toString().trim();
+                            if (playerNameValue.isEmpty()) throw new IllegalArgumentException("Nama pemain wajib diisi.");
+                            int height = parseEditorValue(heightInput, "Tinggi badan");
+                            int weight = parseEditorValue(weightInput, "Berat badan");
+                            int foot = parseEditorValue(footInput, "Kaki dominan");
+                            int[] attributeIndexes = new int[editableIndexes.size()];
+                            int[] attributeValues = new int[editableInputs.size()];
+                            for (int i = 0; i < editableInputs.size(); i++) {
+                                attributeIndexes[i] = editableIndexes.get(i);
+                                attributeValues[i] = parseEditorValue(editableInputs.get(i), "Atribut " + attributeIndexes[i]);
+                                if (attributeValues[i] < 0 || attributeValues[i] > 120)
+                                    throw new IllegalArgumentException("Atribut harus 0–120.");
+                            }
+                            NativePlayerEditorRepository repo = new NativePlayerEditorRepository(activeSave, PlayerEditorAccessPolicy.Mode.OFFLINE);
+                            repo.setName(card, playerNameValue);
+                            repo.setOverall(card, overall);
+                            repo.setUniformNumber(card, number);
+                            repo.setPosition(card, position);
+                            repo.setPhysicalProfile(card, height, weight, foot);
+                            repo.setAttributes(card, attributeIndexes, attributeValues);
+                            repo.setLocked(card, lockedInput.isChecked());
+                            Toast.makeText(this, uiLabel("Profil pemain diperbarui di memori save. Ekspor save untuk menyimpan file."), Toast.LENGTH_LONG).show();
+                            showPlayerList();
+                        } catch (Exception error) {
+                            Toast.makeText(this, uiLabel("Perubahan gagal: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+                        }
+                    }).show();
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Editor pemain tidak dapat dibuka: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private EditText editorTextField(LinearLayout parent, String label, String value) {
+        parent.addView(text(label, 12, MUTED, true), margin(0, 8, 0, 2));
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
+        input.setText(value == null ? "" : value);
+        input.setTextColor(TEXT);
+        input.setHintTextColor(MUTED);
+        parent.addView(input, matchWrap());
+        return input;
+    }
+
+    private EditText editorField(LinearLayout parent, String label, int value) {
+        parent.addView(text(label, 12, MUTED, true), margin(0, 8, 0, 2));
+        EditText input = new EditText(this);
+        input.setSingleLine(true);
+        input.setInputType(InputType.TYPE_CLASS_NUMBER);
+        input.setText(String.valueOf(value));
+        input.setTextColor(TEXT);
+        input.setHintTextColor(MUTED);
+        parent.addView(input, matchWrap());
+        return input;
+    }
+
+    private int parseEditorValue(EditText input, String label) {
+        String raw = input.getText() == null ? "" : input.getText().toString().trim();
+        if (raw.isEmpty()) throw new IllegalArgumentException(label + " wajib diisi.");
+        return Integer.parseInt(raw);
+    }
+
+    // ------------------------------------------------------------------ Tema klub
+
+    /** Klub aktif: summary.team dari save (sama seperti baseline), cadangan klub terakhir yang diingat. */
+    private long currentTeamId() {
+        if (activeSave != null) {
+            try {
+                JSONObject summary = activeSave.getSummary();
+                if (summary != null && summary.has("team")) {
+                    long id = summary.optLong("team", -1);
+                    if (id >= 0) {
+                        getSharedPreferences(PREFS, MODE_PRIVATE).edit().putLong(PREF_LAST_TEAM, id).apply();
+                        return id;
+                    }
+                }
+            } catch (Exception ignored) { }
+        }
+        return getSharedPreferences(PREFS, MODE_PRIVATE).getLong(PREF_LAST_TEAM, -1);
+    }
+
+    private JSONObject themePicks() {
+        try {
+            return new JSONObject(getSharedPreferences(PREFS, MODE_PRIVATE).getString(PREF_THEME_PICKS, "{}"));
+        } catch (Exception e) {
+            return new JSONObject();
+        }
+    }
+
+    private String pickedColor(long team) {
+        String v = themePicks().optString(String.valueOf(team), "");
+        return ThemeManager.isHex(v) ? v.toLowerCase(java.util.Locale.ROOT) : "";
+    }
+
+    private void savePickedColor(long team, String hexOrEmpty) {
+        try {
+            JSONObject picks = themePicks();
+            if (hexOrEmpty == null || hexOrEmpty.isEmpty()) picks.remove(String.valueOf(team));
+            else picks.put(String.valueOf(team), hexOrEmpty);
+            getSharedPreferences(PREFS, MODE_PRIVATE).edit().putString(PREF_THEME_PICKS, picks.toString()).apply();
+        } catch (Exception ignored) { }
+    }
+
+    /** Hitung palet untuk klub aktif lalu pasang ke warna aplikasi dan bar sistem. */
+    private void applyTheme() {
+        long team = currentTeamId();
+        ThemeManager.Palette p = team < 0 ? ThemeManager.defaultPalette()
+                : ThemeManager.forClub(team, pickedColor(team));
+        BG = p.bg;
+        PANEL = p.card;
+        TEXT = p.tx;
+        MUTED = p.mut;
+        ACCENT = p.ac;
+        ACCENT2 = p.ac2;
+        LINE = p.line;
+        getWindow().setStatusBarColor(BG);
+        getWindow().setNavigationBarColor(BG);
+    }
+
+    /** Pengaturan native awal: tema, reset tampilan, info aplikasi. Bahasa, audio, dan PRO belum dipindahkan. */
+    private void showSettingsScreen() {
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(18), dp(20), dp(18), dp(24));
+        scroll.addView(page);
+        page.addView(text(getString(R.string.settings_title), 12, ACCENT, true));
+        Button back = actionButton(getString(R.string.back_home));
+        back.setOnClickListener(v -> { showHome(); });
+        page.addView(back, margin(0, 10, 0, 14));
+
+        LinearLayout languageBox = panel();
+        languageBox.addView(text(getString(R.string.language_title), 16, TEXT, true));
+        languageBox.addView(text(getString(R.string.language_description), 12, MUTED, false), margin(0, 4, 0, 10));
+        Button chooseLanguage = actionButton(getString(R.string.choose_language) + " • " + KeeyXLocale.displayName(KeeyXLocale.getTag(this)));
+        chooseLanguage.setOnClickListener(v -> showLanguagePicker());
+        languageBox.addView(chooseLanguage, matchWrap());
+        page.addView(languageBox, margin(0, 0, 0, 12));
+
+        LinearLayout themeBox = panel();
+        themeBox.addView(text(getString(R.string.theme_title), 16, TEXT, true));
+        themeBox.addView(text(getString(R.string.theme_description), 12, MUTED, false), margin(0, 4, 0, 10));
+        Button openTheme = actionButton(getString(R.string.open_theme_picker));
+        openTheme.setOnClickListener(v -> showThemeScreen());
+        themeBox.addView(openTheme, matchWrap());
+        Button resetTheme = actionButton(getString(R.string.reset_theme));
+        resetTheme.setOnClickListener(v -> new KxDialog(this)
+                .setTitle(getString(R.string.reset_theme_title))
+                .setMessage(getString(R.string.reset_theme_message))
+                .setPositiveButton(getString(R.string.reset), (d, w) -> {
+                    getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(PREF_THEME_PICKS).apply();
+                    applyTheme();
+                    showSettingsScreen();
+                    Toast.makeText(this, getString(R.string.theme_reset_done), Toast.LENGTH_SHORT).show();
+                })
+                .setNegativeButton(getString(R.string.cancel), null)
+                .show());
+        LinearLayout.LayoutParams resetParams = matchWrap();
+        resetParams.topMargin = dp(8);
+        themeBox.addView(resetTheme, resetParams);
+        page.addView(themeBox, margin(0, 0, 0, 12));
+
+        LinearLayout about = panel();
+        about.addView(text(getString(R.string.about_title), 16, TEXT, true));
+        String version = "tidak diketahui";
+        try {
+            version = getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+        } catch (Exception ignored) { }
+        about.addView(text(getString(R.string.app_version, version), 13, TEXT, false), margin(0, 6, 0, 4));
+        about.addView(text(getString(R.string.about_migration_note), 12, MUTED, false));
+        page.addView(about, margin(0, 0, 0, 12));
+        setContentView(scroll);
+    }
+
+    private void showLanguagePicker() {
+        final String[] tags = KeeyXLocale.availableTags();
+        final java.util.ArrayList<String> allLabels = new java.util.ArrayList<>();
+        allLabels.add(getString(R.string.system_default));
+        for (String tag : tags) allLabels.add(KeeyXLocale.displayName(tag));
+
+        LinearLayout content = new LinearLayout(this);
+        content.setOrientation(LinearLayout.VERTICAL);
+        content.setPadding(dp(18), dp(8), dp(18), dp(4));
+        EditText search = new EditText(this);
+        search.setSingleLine(true);
+        search.setHint(getString(R.string.search_language_hint));
+        content.addView(search, new LinearLayout.LayoutParams(-1, dp(48)));
+        ListView list = new ListView(this);
+        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1,
+                new java.util.ArrayList<>(allLabels));
+        list.setAdapter(adapter);
+        content.addView(list, new LinearLayout.LayoutParams(-1, dp(420)));
+
+        AlertDialog dialog = new KxDialog(this)
+                .setTitle(getString(R.string.language_title))
+                .setView(content)
+                .setNegativeButton(getString(R.string.cancel), null)
+                .create();
+        list.setOnItemClickListener((parent, view, position, id) -> {
+            String selected = adapter.getItem(position);
+            int originalIndex = allLabels.indexOf(selected);
+            KeeyXLocale.setTag(this, originalIndex <= 0 ? "" : tags[originalIndex - 1]);
+            dialog.dismiss();
+            Toast.makeText(this, getString(R.string.language_saved), Toast.LENGTH_LONG).show();
+            recreate();
+        });
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
+                String query = s.toString().trim().toLowerCase(java.util.Locale.ROOT);
+                adapter.clear();
+                for (String label : allLabels) {
+                    if (query.isEmpty() || label.toLowerCase(java.util.Locale.ROOT).contains(query)) adapter.add(label);
+                }
+                adapter.notifyDataSetChanged();
+            }
+            @Override public void afterTextChanged(Editable e) { }
+        });
+        dialog.show();
+    }
+
+    /** Pemilih warna tema (Pengaturan > Warna tema di baseline): Otomatis, warna klub, warna lain. */
+    private void showThemeScreen() {
+        final long team = currentTeamId();
+        ScrollView scroll = new ScrollView(this);
+        scroll.setBackgroundColor(BG);
+        LinearLayout page = new LinearLayout(this);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setPadding(dp(18), dp(20), dp(18), dp(24));
+        scroll.addView(page);
+        page.addView(text("TEMA", 12, ACCENT, true));
+        Button back = actionButton(getString(R.string.back_home));
+        back.setOnClickListener(v -> { showHome(); });
+        page.addView(back, margin(0, 10, 0, 14));
+
+        if (team < 0) {
+            LinearLayout box = panel();
+            box.addView(text("Warna tema", 17, TEXT, true));
+            box.addView(text("Impor save terlebih dahulu. Warna tema mengikuti klub di dalam save dan disimpan per klub.", 12, MUTED, false), margin(0, 6, 0, 0));
+            page.addView(box, margin(0, 0, 0, 12));
+            setContentView(scroll);
+            return;
+        }
+
+        String picked = pickedColor(team);
+        LinearLayout box = panel();
+        box.addView(text("Warna tema", 17, TEXT, true));
+        box.addView(text("Mengubah warna seluruh tampilan: latar, kartu, dan garis. Disimpan untuk klub ini (ID " + team + ").", 12, MUTED, false), margin(0, 6, 0, 10));
+        box.addView(text(picked.isEmpty() ? "Sekarang: Otomatis (warna klub)" : "Sekarang: " + picked.toUpperCase(java.util.Locale.ROOT), 13, TEXT, true));
+        page.addView(box, margin(0, 0, 0, 12));
+
+        Button auto = actionButton("Otomatis — ikut warna logo klub");
+        auto.setOnClickListener(v -> { savePickedColor(team, ""); applyTheme(); showThemeScreen(); });
+        page.addView(auto, margin(0, 0, 0, 12));
+
+        java.util.List<String> clubColors = ThemeManager.clubSwatches(team);
+        if (clubColors.isEmpty()) {
+            page.addView(text("Klub ini belum punya tabel warna. Gunakan warna lain di bawah.", 12, MUTED, false), margin(2, 0, 0, 10));
+        } else {
+            page.addView(text("WARNA KLUB", 11, MUTED, true), margin(2, 0, 0, 8));
+            page.addView(swatchRow(team, clubColors, picked), margin(0, 0, 0, 12));
+        }
+        page.addView(text("WARNA LAIN", 11, MUTED, true), margin(2, 0, 0, 8));
+        page.addView(swatchRow(team, ThemeManager.otherSwatches(team), picked), margin(0, 0, 0, 12));
+        setContentView(scroll);
+    }
+
+    private View swatchRow(long team, java.util.List<String> colors, String picked) {
+        HorizontalScrollView holder = new HorizontalScrollView(this);
+        holder.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        for (String c : colors) {
+            View dot = new View(this);
+            GradientDrawable d = new GradientDrawable();
+            d.setShape(GradientDrawable.OVAL);
+            d.setColor(ThemeManager.hex(c));
+            boolean on = c.equalsIgnoreCase(picked);
+            d.setStroke(dp(on ? 3 : 1), on ? TEXT : LINE);
+            dot.setBackground(d);
+            dot.setContentDescription(c);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
+            lp.setMargins(0, 0, dp(12), 0);
+            dot.setOnClickListener(v -> { savePickedColor(team, c); applyTheme(); showThemeScreen(); });
+            row.addView(dot, lp);
+        }
+        holder.addView(row);
+        return holder;
+    }
+
+    /** Arsip Data Pack (.zip/.rar) dari HP. Semua jenis file ditampilkan; isi dicek saat impor. */
+    private void pickDataPackFile(DataPackManager.Pack pack) {
+        try {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("*/*");
+            startActivityForResult(i, pack == DataPackManager.Pack.DATA ? REQUEST_PACK_DATA : REQUEST_PACK_KOMENTATOR);
+        } catch (RuntimeException e) {
+            Toast.makeText(this, Lang.t("Pemilih file tidak tersedia"), Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void openSavePicker() {
+        Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        // Ekstensi file bukan penanda MIME yang andal. Biarkan codec mengenali isi lewat
+        // magic byte / format JSON, bukan menyaring berdasarkan label MIME penyedia.
+        intent.setType("*/*");
+        startActivityForResult(intent, REQUEST_OPEN_SAVE);
+    }
+
+    private void changeXsavePassword() {
+        if (activeSave == null) {
+            Toast.makeText(this, uiLabel("Buka file .Xsave terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        LinearLayout fields = new LinearLayout(this);
+        fields.setOrientation(LinearLayout.VERTICAL);
+        fields.setPadding(dp(20), dp(8), dp(20), 0);
+        EditText newPassword = new EditText(this);
+        newPassword.setSingleLine(true);
+        newPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        newPassword.setHint(uiLabel("Kata sandi baru (minimal 8 karakter)"));
+        EditText confirmPassword = new EditText(this);
+        confirmPassword.setSingleLine(true);
+        confirmPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        confirmPassword.setHint(uiLabel("Ulangi kata sandi baru"));
+        fields.addView(newPassword);
+        fields.addView(confirmPassword);
+        new KxDialog(this)
+                .setTitle(uiLabel("Ganti Password .Xsave"))
+                .setMessage(uiLabel("Save aktif akan diekspor ulang dengan kata sandi baru. File lama tidak berubah; ganti file lama secara manual setelah memastikan file baru berhasil dibuka."))
+                .setView(fields)
+                .setNegativeButton(uiLabel("Batal"), (d, w) -> { })
+                .setPositiveButton(uiLabel("Lanjut"), (d, w) -> {
+                    String first = newPassword.getText().toString();
+                    String second = confirmPassword.getText().toString();
+                    if (first.length() < 8) {
+                        Toast.makeText(this, uiLabel("Kata sandi minimal 8 karakter."), Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if (!first.equals(second)) {
+                        Toast.makeText(this, uiLabel("Konfirmasi kata sandi tidak cocok."), Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    pendingXsavePassword = first.toCharArray();
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/octet-stream");
+                    intent.putExtra(Intent.EXTRA_TITLE, "KeeyX-save-updated.Xsave");
+                    startActivityForResult(intent, REQUEST_EXPORT_SAVE);
+                })
+                .show();
+    }
+
+    private void exportSavePicker() {
+        if (activeSave == null) {
+            Toast.makeText(this, uiLabel("Buka file save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        EditText password = new EditText(this);
+        password.setSingleLine(true);
+        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        password.setHint("Minimal 8 karakter");
+        new KxDialog(this)
+                .setTitle(uiLabel("Lindungi file .Xsave"))
+                .setMessage(uiLabel("Buat kata sandi untuk mengenkripsi save. Gunakan kata sandi yang sama saat membuka di HP lain. KeeyX tidak dapat memulihkan kata sandi yang hilang."))
+                .setView(password)
+                .setNegativeButton(uiLabel("Batal"), (d, w) -> { })
+                .setPositiveButton(uiLabel("Lanjut Ekspor"), (d, w) -> {
+                    String value = password.getText().toString();
+                    if (value.length() < 8) {
+                        Toast.makeText(this, uiLabel("Kata sandi minimal 8 karakter."), Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    pendingXsavePassword = value.toCharArray();
+                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    intent.addCategory(Intent.CATEGORY_OPENABLE);
+                    intent.setType("application/octet-stream");
+                    intent.putExtra(Intent.EXTRA_TITLE, "KeeyX-save.Xsave");
+                    startActivityForResult(intent, REQUEST_EXPORT_SAVE);
+                })
+                .show();
+    }
+
+    @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (resultCode != RESULT_OK || data == null) {
+            if (requestCode == REQUEST_EXPORT_SAVE && pendingXsavePassword != null) {
+                java.util.Arrays.fill(pendingXsavePassword, '\0');
+                pendingXsavePassword = null;
+            }
+            return;
+        }
+        if (requestCode == REQUEST_MUSIC_FILES) { importMusicUris(data); return; }
+        if (requestCode == REQUEST_LEGACY_PLAYLIST) { importLegacyPlaylist(data.getData()); return; }
+        if (data.getData() == null) return;
+        Uri uri = data.getData();
+        if (requestCode == REQUEST_MOD_TREE) { if (screens != null) screens.onModTree(uri); return; }
+        if (requestCode == REQUEST_MOD_ZIP) { if (screens != null) screens.onModZip(uri); return; }
+        if (requestCode == REQUEST_PACK_DATA || requestCode == REQUEST_PACK_KOMENTATOR) {
+            if (screens != null) screens.onDataPackFile(requestCode == REQUEST_PACK_DATA
+                    ? DataPackManager.Pack.DATA : DataPackManager.Pack.KOMENTATOR, uri);
+            return;
+        }
+        if (requestCode == REQUEST_OPEN_SAVE) importSave(uri);
+        else if (requestCode == REQUEST_EXPORT_SAVE) exportSave(uri);
+    }
+
+    private void importLegacyPlaylist(Uri source) {
+        java.io.File musicDir = new java.io.File(getFilesDir(), "music-import");
+        java.util.ArrayList<String> imported = new java.util.ArrayList<>();
+        try {
+            if (!musicDir.exists() && !musicDir.mkdirs()) throw new IOException("Folder musik tidak dapat dibuat");
+            JSONObject backup;
+            try (InputStream in = getContentResolver().openInputStream(source)) {
+                if (in == null) throw new IOException("Backup tidak dapat dibuka");
+                byte[] bytes = readLegacyBackupBytes(in);
+                backup = new JSONObject(new String(bytes, java.nio.charset.StandardCharsets.UTF_8));
+            }
+            if (!"KeeyXLegacyPlaylist".equals(backup.optString("format")) || backup.optInt("version") != 1)
+                throw new IOException("Format backup playlist tidak dikenali");
+            JSONArray tracks = backup.optJSONArray("songs");
+            if (tracks == null) throw new IOException("Daftar lagu tidak ditemukan");
+            for (int i = 0; i < tracks.length(); i++) {
+                JSONObject track = tracks.optJSONObject(i);
+                if (track == null || track.optString("data").isEmpty()) continue;
+                byte[] audio = android.util.Base64.decode(track.getString("data"), android.util.Base64.DEFAULT);
+                if (audio.length == 0) continue;
+                String ext = track.optString("ext", ".audio").replaceAll("[^A-Za-z0-9.]", "");
+                if (!ext.startsWith(".")) ext = ".audio";
+                java.io.File out = new java.io.File(musicDir, String.format(java.util.Locale.US, "%04d_%s%s", i + 1,
+                    track.optString("id", "track").replaceAll("[^A-Za-z0-9_-]", "_"), ext));
+                try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) { fos.write(audio); fos.getFD().sync(); }
+                imported.add(Uri.fromFile(out).toString());
+            }
+            if (imported.isEmpty()) throw new IOException("Tidak ada audio offline yang dapat diimpor");
+            Intent service = new Intent(this, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE)
+                .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, imported);
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+            Toast.makeText(this, uiLabel(imported.size() + " lagu berhasil diimpor dari backup."), Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, uiLabel("Gagal mengimpor backup: ") + safeMessage(e), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void importMusicUris(Intent data) {
+        java.util.ArrayList<String> uris = new java.util.ArrayList<>();
+        int rejected = 0;
+        final int grantFlags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        try {
+            java.util.ArrayList<Uri> selected = new java.util.ArrayList<>();
+            if (data.getClipData() != null) {
+                ClipData clip = data.getClipData();
+                for (int i = 0; i < clip.getItemCount(); i++) selected.add(clip.getItemAt(i).getUri());
+            } else if (data.getData() != null) selected.add(data.getData());
+            for (Uri u : selected) {
+                try {
+                    if ((data.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0) {
+                        getContentResolver().takePersistableUriPermission(u, grantFlags & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    }
+                    try (InputStream probe = getContentResolver().openInputStream(u)) {
+                        if (probe == null) throw new IOException("Input stream tidak tersedia");
+                    }
+                    uris.add(u.toString());
+                } catch (Exception inaccessible) { rejected++; }
+            }
+            if (uris.isEmpty()) {
+                Toast.makeText(this, uiLabel("Tidak ada file audio yang dapat diakses. Pilih ulang file yang izinnya tersedia."), Toast.LENGTH_LONG).show();
+                return;
+            }
+            Intent service = new Intent(this, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE).putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, uris);
+            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+            String message = uris.size() + " file audio dimuat.";
+            if (rejected > 0) message += " " + rejected + " file dilewati karena izin tidak tersedia.";
+            Toast.makeText(this, uiLabel(message), Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(this, uiLabel("Gagal memuat audio: ") + safeMessage(e), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void importSave(Uri uri) {
+        try (InputStream input = getContentResolver().openInputStream(uri)) {
+            if (input == null) throw new IllegalStateException("File tidak dapat dibuka.");
+            byte[] bytes = readSaveBytes(input);
+            if (SaveFileCodec.isEncrypted(bytes)) {
+                EditText password = new EditText(this);
+                password.setSingleLine(true);
+                password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+                password.setHint(uiLabel("Kata sandi .Xsave"));
+                new KxDialog(this)
+                        .setTitle(uiLabel("Buka .Xsave terlindungi"))
+                        .setMessage(uiLabel("Masukkan kata sandi yang digunakan saat ekspor."))
+                        .setView(password)
+                        .setNegativeButton(uiLabel("Batal"), (d, w) -> { })
+                        .setPositiveButton(uiLabel("Buka"), (d, w) -> {
+                            final char[] pass = password.getText().toString().toCharArray();
+                            final AlertDialog busy = busyDialog("Membuka save…");
+                            new Thread(() -> {
+                                try {
+                                    final SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes), pass);
+                                    runOnUiThread(() -> { busy.dismiss(); loadSaveDocument(doc); });
+                                } catch (Exception error) {
+                                    runOnUiThread(() -> { busy.dismiss(); Toast.makeText(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
+                                } finally {
+                                    java.util.Arrays.fill(pass, '\0');
+                                }
+                            }, "keeyx-open").start();
+                        }).show();
+            } else {
+                throw new java.io.IOException("Format save ini tidak didukung. Gunakan file .Xsave dari KeeyX.");
+            }
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private byte[] readLegacyBackupBytes(InputStream input) throws java.io.IOException {
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[64 * 1024]; int count;
+        while ((count = input.read(buffer)) != -1) {
+            if (output.size() + count > 1024L * 1024L * 1024L) throw new IOException("Backup playlist melebihi batas 1 GB.");
+            output.write(buffer, 0, count);
+        }
+        return output.toByteArray();
+    }
+
+    private byte[] readSaveBytes(InputStream input) throws java.io.IOException {
+        java.io.ByteArrayOutputStream output = new java.io.ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            if (output.size() + count > 64 * 1024 * 1024 + 1024) {
+                throw new java.io.IOException("Ukuran file save melebihi batas aman.");
+            }
+            output.write(buffer, 0, count);
+        }
+        return output.toByteArray();
+    }
+
+    private void loadSaveDocument(SaveFileCodec.SaveDocument loaded) {
+        try {
+            NativeSaveRepository repository = new NativeSaveRepository(loaded);
+            activeSave = loaded;
+            int players = repository.getPlayerCount();
+            int rows = repository.getTotalRows();
+            int schema = repository.getSchemaVersion();
+            applyTheme();
+            showHome();
+            Toast.makeText(this, uiLabel("Save berhasil diimpor.") + " • " + players + " pemain • schema " + schema
+                    + " • " + rows + " baris", Toast.LENGTH_SHORT).show();
+        } catch (Exception error) {
+            Toast.makeText(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void exportSave(Uri uri) {
+        char[] pass = pendingXsavePassword;
+        pendingXsavePassword = null;
+        if (pass == null || pass.length < 8) {
+            Toast.makeText(this, uiLabel("Kata sandi ekspor tidak tersedia. Ulangi ekspor."), Toast.LENGTH_LONG).show();
+            return;
+        }
+        final SaveFileCodec.SaveDocument doc = activeSave;
+        final AlertDialog busy = busyDialog("Mengenkripsi & menyimpan…");
+        new Thread(() -> {
+            try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
+                if (output == null) throw new IllegalStateException("Lokasi ekspor tidak dapat dibuka.");
+                SaveFileCodec.write(doc, output, pass);
+                runOnUiThread(() -> {
+                    busy.dismiss();
+                    doc.markExported();
+                    clearAutosave();
+                    if (shell != null) shell.refreshStatus();
+                    Toast.makeText(this, uiLabel("Save terenkripsi berhasil diekspor."), Toast.LENGTH_SHORT).show();
+                });
+            } catch (Exception error) {
+                runOnUiThread(() -> { busy.dismiss(); Toast.makeText(this, uiLabel("Gagal ekspor save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
+            } finally {
+                java.util.Arrays.fill(pass, '\0');
+            }
+        }, "keeyx-export").start();
+    }
+
+    /** Dialog tunggu sederhana (tidak bisa dibatalkan) untuk kerja berat di thread latar. */
+    private AlertDialog busyDialog(String message) {
+        android.widget.ProgressBar bar = new android.widget.ProgressBar(this);
+        bar.setIndeterminate(true);
+        bar.setPadding(0, 32, 0, 32);
+        return new KxDialog(this).setTitle(uiLabel(message)).setView(bar).setCancelable(false).show();
+    }
+
+    private void refreshSaveSummary() {
+        if (shell != null) shell.refreshStatus();
+    }
+
+    private String safeMessage(Exception error) {
+        String message = error.getMessage();
+        if (message == null || message.trim().isEmpty()) return getString(R.string.error_invalid_data);
+        String m = message.toLowerCase(java.util.Locale.ROOT);
+        if (m.contains("savedocument") || m.contains("save tidak lengkap") || m.contains("tabel save tidak ditemukan")) return getString(R.string.error_save_missing);
+        if (m.contains("kategori kosong")) return getString(R.string.error_category_missing);
+        if (m.contains("pemain tidak ditemukan") || m.contains("pemain tidak tersedia")) return getString(R.string.error_player_missing);
+        if (m.contains("squad kosong") || m.contains("tabel squads kosong")) return getString(R.string.error_squad_missing);
+        if (m.contains("parameter") || m.contains("indeks") || m.contains("atribut")) return getString(R.string.error_parameter_invalid);
+        if (m.contains("nama pemain wajib")) return getString(R.string.error_player_name_required);
+        if (m.contains("nama pemain maksimal")) return getString(R.string.error_player_name_too_long);
+        if (m.contains("data keuangan tidak ditemukan")) return getString(R.string.error_finance_missing);
+        if (m.contains("kontrak") || m.contains("gaji mingguan") || m.contains("durasi harus")) return getString(R.string.error_contract_invalid);
+        if (m.contains("tidak ditemukan") || m.contains("tidak lengkap") || m.contains("tidak valid") || m.contains("kosong")) return getString(R.string.error_invalid_data);
+        return message;
+    }
+
+    /** Translates fixed native UI labels; dynamic/player/save data is intentionally untouched. */
+    /** Looks up fixed UI copy from Android resources; dynamic save/player data is never translated. */
+    private String uiLabel(String value) {
+        if (value == null) return null;
+        switch (value) {
+            case "SAVE MANAGER": return getString(R.string.ui_pengelola_save);
+            case "Kelola file permainan": return getString(R.string.ui_kelola_file_permainan);
+            case "Buka / Impor Save": return getString(R.string.ui_buka_impor_save);
+            case "Ekspor Save (.Xsave)": return getString(R.string.ui_ekspor_save_xsave);
+            case "Lihat Daftar Pemain Native": return getString(R.string.ui_lihat_daftar_pemain_native);
+            case "Klub, Liga, Jadwal & Klasemen Native": return getString(R.string.ui_klub_liga_jadwal_klasemen_native);
+            case "Kelola Skuad & Formasi Native": return getString(R.string.ui_kelola_skuad_formasi_native);
+            case "Keuangan & Riwayat Native": return getString(R.string.ui_keuangan_riwayat_native);
+            case "Pasar Transfer Native": return getString(R.string.ui_pasar_transfer_native);
+            case "Kontrak Pemain Native": return getString(R.string.ui_kontrak_pemain_native);
+            case "Tema & Warna Klub Native": return getString(R.string.ui_tema_warna_klub_native);
+            case "Musik & Audio Native": return getString(R.string.ui_musik_audio_native);
+            case "DAFTAR PEMAIN": return getString(R.string.ui_daftar_pemain);
+            case "SKUAD & FORMASI": return getString(R.string.ui_skuad_formasi);
+            case "Pilih posisi skuad": return getString(R.string.ui_pilih_posisi_skuad);
+            case "Edit Pemain": return getString(R.string.ui_edit_pemain);
+            case "Atur slot": return getString(R.string.ui_atur_slot);
+            case "Cadangkan": return getString(R.string.ui_cadangkan);
+            case "Kapten": return getString(R.string.ui_kapten);
+            case "Edit ofensif": return getString(R.string.ui_edit_ofensif);
+            case "Edit defensif": return getString(R.string.ui_edit_defensif);
+            case "Impor save terlebih dahulu.": return getString(R.string.ui_impor_save_terlebih_dahulu);
+            case "Data keuangan tidak dapat dibaca: ": return getString(R.string.ui_data_keuangan_tidak_dapat_dibaca);
+            case "Pasar transfer tidak dapat dibaca: ": return getString(R.string.ui_pasar_transfer_tidak_dapat_dibaca);
+            case "Data kontrak tidak dapat dibaca: ": return getString(R.string.ui_data_kontrak_tidak_dapat_dibaca);
+            case "Data klub/liga tidak dapat dibaca: ": return getString(R.string.ui_data_klub_liga_tidak_dapat_dibaca);
+            case "Gagal membaca pemain: ": return getString(R.string.ui_gagal_membaca_pemain);
+            case "Pemain dipindahkan ke cadangan.": return getString(R.string.ui_pemain_dipindahkan_ke_cadangan);
+            case "Kapten diperbarui.": return getString(R.string.ui_kapten_diperbarui);
+            case "Gagal membaca skuad: ": return getString(R.string.ui_gagal_membaca_skuad);
+            case "Titik formasi tidak tersedia.": return getString(R.string.ui_titik_formasi_tidak_tersedia);
+            case "Titik formasi defensif": return getString(R.string.ui_titik_formasi_defensif);
+            case "Titik formasi ofensif": return getString(R.string.ui_titik_formasi_ofensif);
+            case "Simpan": return getString(R.string.ui_simpan);
+            case "Koordinat formasi diperbarui.": return getString(R.string.ui_koordinat_formasi_diperbarui);
+            case "Gagal menyimpan titik: ": return getString(R.string.ui_gagal_menyimpan_titik);
+            case "Susunan skuad diperbarui.": return getString(R.string.ui_susunan_skuad_diperbarui);
+            case "Edit pemain": return getString(R.string.ui_edit_pemain_2);
+            case "Profil pemain diperbarui di memori save. Ekspor save untuk menyimpan file.": return getString(R.string.ui_profil_pemain_diperbarui_di_memori_save_ek);
+            case "Perubahan gagal: ": return getString(R.string.ui_perubahan_gagal);
+            case "Buka file save terlebih dahulu.": return getString(R.string.ui_buka_file_save_terlebih_dahulu);
+            case "Tidak ada file audio dipilih.": return getString(R.string.ui_tidak_ada_file_audio_dipilih);
+            case " file audio dimuat.": return getString(R.string.ui_file_audio_dimuat);
+            case "Gagal memuat audio: ": return getString(R.string.ui_gagal_memuat_audio);
+            case "Save berhasil dibuka": return getString(R.string.ui_save_berhasil_dibuka);
+            case "Belum ada save yang dibuka.": return getString(R.string.ui_belum_ada_save_yang_dibuka);
+            case "Impor file .Xsave untuk membaca data save.": return getString(R.string.ui_impor_file_xsave_untuk_membaca_data_save);
+            case "Save berhasil diimpor.": return getString(R.string.ui_save_berhasil_diimpor);
+            case "Gagal membuka save: ": return getString(R.string.ui_gagal_membuka_save);
+            case "Save berhasil diekspor.": return getString(R.string.ui_save_berhasil_diekspor);
+            case "Gagal ekspor save: ": return getString(R.string.ui_gagal_ekspor_save);
+            case "KEUANGAN": return getString(R.string.ui_dashboard_finance);
+            case "PASAR TRANSFER": return getString(R.string.ui_transfer_market);
+            case "FREE AGENT": return getString(R.string.ui_free_agent);
+            case "RIWAYAT TRANSFER": return getString(R.string.ui_transfer_history);
+            case "KONTRAK PEMAIN": return getString(R.string.ui_player_contract);
+            case "KLUB & LIGA": return getString(R.string.ui_club_league);
+            case "TEMA": return getString(R.string.ui_theme);
+            case "Budget tersimpan": return getString(R.string.ui_saved_budget);
+            case "Budget awal": return getString(R.string.ui_initial_budget);
+            case "Pendapatan mingguan": return getString(R.string.ui_weekly_income);
+            case "Alokasi gaji": return getString(R.string.ui_wage_allocation);
+            case "Biaya operasional": return getString(R.string.ui_operating_cost);
+            case "Jumlah transaksi": return getString(R.string.ui_transaction_count);
+            case "RIWAYAT TERBARU": return getString(R.string.ui_recent_history);
+            case "Musim": return getString(R.string.ui_season);
+            case "Jendela transfer": return getString(R.string.ui_transfer_window);
+            case "Batas jendela": return getString(R.string.ui_window_deadline);
+            case "Preset formasi ": return getString(R.string.ui_roster_preset);
+            case "Posisi pemain": return getString(R.string.ui_player_position);
+            case "Warna tema": return getString(R.string.ui_theme_color);
+            case "Otomatis — ikut warna logo klub": return getString(R.string.ui_auto_club_color);
+            case "WARNA KLUB": return getString(R.string.ui_club_colors);
+            case "WARNA LAIN": return getString(R.string.ui_other_colors);
+            case "Mode baca saja: proposal transfer belum mengubah kepemilikan, kontrak, payroll, budget, atau riwayat save.": return getString(R.string.ui_read_only_transfer);
+            case "Tampilan baca saja. Negosiasi/perpanjangan belum mengubah data kontrak atau payroll save.": return getString(R.string.ui_read_only_contract);
+            case "Data hanya dibaca dari save. Belum ada transaksi yang diubah oleh layar ini.": return getString(R.string.ui_read_only_finance);
+            case "Klasemen ini merupakan hasil perhitungan dari hasil pertandingan yang tersimpan; bukan prediksi atau klasemen live.": return getString(R.string.ui_read_only_standings);
+            case "Edit titik pemain ": return getString(R.string.ui_player_edit_point);
+
+            default: return value;
+        }
+    }
+
+    private Button actionButton(String label) {
+        Button button = new Button(this);
+        button.setText(uiLabel(label));
+        button.setAllCaps(false);
+        button.setTextColor(ThemeManager.onColor(ACCENT));
+        button.setTextSize(14);
+        button.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(ACCENT);
+        bg.setCornerRadius(dp(12));
+        button.setBackground(bg);
+        button.setPadding(dp(12), dp(8), dp(12), dp(8));
+        return button;
+    }
+
+    private LinearLayout panel() {
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(16), dp(15), dp(16), dp(15));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(PANEL);
+        bg.setStroke(dp(1), LINE);
+        bg.setCornerRadius(dp(14));
+        box.setBackground(bg);
+        return box;
+    }
+    private TextView text(String value, int sp, int color, boolean bold) {
+        TextView t = new TextView(this);
+        t.setText(uiLabel(value));
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        return t;
+    }
+    private LinearLayout.LayoutParams margin(int l, int top, int r, int bottom) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(dp(l), dp(top), dp(r), dp(bottom));
+        return p;
+    }
+    private LinearLayout.LayoutParams matchWrap() {
+        return new LinearLayout.LayoutParams(-1, -2);
+    }
+    private int dp(float value) { return (int) (value * getResources().getDisplayMetrics().density + 0.5f); }
+}

@@ -1,0 +1,788 @@
+import http from 'node:http';
+import { randomBytes, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import { OAuth2Client } from 'google-auth-library';
+import nodemailer from 'nodemailer';
+import pg from 'pg';
+import { collectStorageReport } from '../ops/storage-report.mjs';
+import { readBackupStatusStore } from '../ops/backup-status-store.mjs';
+import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
+import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
+
+const { Pool } = pg;
+const env = process.env;
+const required = ['DATABASE_URL', 'GOOGLE_WEB_CLIENT_ID', 'OTP_HMAC_SECRET', 'VIP_RSA_PRIVATE_KEY_PATH', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'];
+const missing = required.filter(k => !env[k]);
+if (missing.length) { console.error(`Missing required environment: ${missing.join(', ')}`); process.exit(1); }
+if (Buffer.from(env.OTP_HMAC_SECRET).length < 32) throw new Error('OTP_HMAC_SECRET must be at least 32 bytes');
+if (env.PAYMENT_WEBHOOK_SECRET && Buffer.from(env.PAYMENT_WEBHOOK_SECRET).length < 32) throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 32 bytes');
+const pool = new Pool({ connectionString: env.DATABASE_URL, ssl: env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true }, max: 10, idleTimeoutMillis: 30000 });
+const google = new OAuth2Client(env.GOOGLE_WEB_CLIENT_ID);
+const mailer = nodemailer.createTransport({ host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === 'true', auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } });
+const vipPrivateKey = await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8');
+const accessTtl = clampInt(env.ACCESS_TOKEN_TTL_SECONDS, 900, 300, 3600);
+const refreshDays = clampInt(env.REFRESH_TOKEN_TTL_DAYS, 30, 1, 90);
+const otpTtl = clampInt(env.OTP_TTL_SECONDS, 300, 120, 600);
+const otpMax = clampInt(env.OTP_MAX_ATTEMPTS, 5, 3, 8);
+const server = http.createServer((req, res) => void route(req, res));
+server.headersTimeout = 10000; server.requestTimeout = 15000; server.maxRequestsPerSocket = 100;
+server.listen(Number(env.PORT || 8080), '0.0.0.0', () => console.log(`KeeyX API listening on ${env.PORT || 8080}`));
+
+async function route(req, res) {
+  setHeaders(res);
+  if (req.method === 'OPTIONS') { res.writeHead(204).end(); return; }
+  if (req.method === 'GET' && ['/admin','/admin/','/admin/admin.css','/admin/admin.js'].includes(req.url)) {
+    const asset = req.url.endsWith('.css') ? ['../admin/admin.css','text/css; charset=utf-8'] : req.url.endsWith('.js') ? ['../admin/admin.js','text/javascript; charset=utf-8'] : ['../admin/index.html','text/html; charset=utf-8'];
+    try {
+      const content = await readFile(new URL(asset[0], import.meta.url));
+      res.setHeader('Content-Type', asset[1]);
+      res.setHeader('Cache-Control', 'no-store');
+      res.setHeader('Content-Security-Policy', "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data:; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
+      res.setHeader('X-Frame-Options','DENY');
+      res.writeHead(200).end(content); return;
+    } catch { send(res, 404, { error: 'not_found' }); return; }
+  }
+  if (req.method === 'GET' && req.url === '/healthz') { send(res, 200, { status: 'ok' }); return; }
+    if (req.method === 'POST' && req.url === '/v1/admin/mfa/setup') return await adminMfaSetup(req, res);
+  if (req.method === 'POST' && req.url === '/v1/admin/mfa/confirm') return await adminMfaConfirm(req, res);
+  if (req.method === 'GET' && req.url === '/v1/admin/overview') return await adminOverview(req, res);
+  if (req.method === 'GET' && req.url === '/v1/admin/backup/storage') return await adminBackupStorage(req, res);
+  if (req.method === 'GET' && req.url === '/v1/admin/backup/status') return await adminBackupStatus(req, res);
+  if (req.method === 'GET' && req.url === '/v1/admin/backup/alerts') return await adminBackupAlerts(req, res);
+  if (req.method === 'GET' && req.url.startsWith('/v1/admin/security/events')) return await adminSecurityEvents(req, res);
+  if (req.method === 'GET' && req.url === '/v1/admin/security/alerts') return await adminSecurityAlerts(req,res);
+  if (req.method === 'PUT' && req.url === '/v1/admin/security/alerts/config') return await updateAdminSecurityAlertConfig(req,res);
+  if (req.method === 'GET' && req.url === '/v1/admin/security/incidents') return await adminSecurityIncidents(req,res);
+  const incidentMatch = req.method === 'POST' && req.url.match(/^\/v1\/admin\/security\/incidents\/(\d+)\/(acknowledge|resolve)$/);
+  if (incidentMatch) return await updateAdminSecurityIncident(req,res,Number(incidentMatch[1]),incidentMatch[2]);
+  if (req.method === 'GET' && req.url === '/v1/admin/staff') return await adminStaffList(req, res);
+  if (req.method === 'PUT' && req.url === '/v1/admin/staff') return await adminStaffUpdate(req, res);
+    if (req.method === 'GET' && req.url === '/v1/admin/orders') return await adminOrders(req, res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/admin/accounts')) return await adminAccounts(req, res);
+    if (req.method === 'GET' && req.url === '/v1/admin/catalog') return await adminCatalog(req, res);
+    if (req.method === 'PUT' && req.url === '/v1/admin/catalog') return await updateAdminCatalog(req, res);
+    if (req.method === 'GET' && req.url === '/v1/admin/promotions') return await adminPromotions(req, res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/admin/audit')) return await adminAuditLog(req, res);
+    if (req.method === 'GET' && req.url === '/v1/admin/approvals') return await adminApprovals(req, res);
+    const approveMatch = req.method === 'POST' && req.url.match(/^\/v1\/admin\/approvals\/([0-9a-f-]{36})\/approve$/i);
+    if (approveMatch) return await approveAdminAction(req, res, approveMatch[1]);
+    if (req.method === 'POST' && req.url === '/v1/admin/promotions') return await saveAdminPromotion(req, res);
+    const adminVipMatch = req.method === 'POST' && req.url.match(/^\/v1\/admin\/accounts\/([0-9a-f-]{36})\/vip$/i);
+    if (adminVipMatch) return await adminSetVip(req, res, adminVipMatch[1]);
+  try {
+    if (req.method === 'POST' && req.url === '/v1/payments/midtrans/webhook') return await midtransWebhook(req, res);
+    if (req.method === 'POST' && req.url === '/v1/wallet/topups') return await createWalletTopup(req, res);
+    if (req.method === 'GET' && req.url === '/v1/wallet') return await getWallet(req, res);
+    if (req.method === 'GET' && req.url === '/v1/wallet/transactions') return await listWalletTransactions(req, res);
+    if (req.method === 'POST' && req.url === '/v1/wallet/vip-purchases') return await createWalletVipPurchase(req, res);
+    const walletStatusMatch = req.method === 'GET' && req.url.match(/^\/v1\/wallet\/topups\/([A-Za-z0-9-]{1,64})\/status$/);
+    if (walletStatusMatch) return await getWalletTopupStatus(req, res, walletStatusMatch[1]);
+    if (req.method === 'POST' && req.url === '/v1/payments/webhook') return await paymentWebhook(req, res);
+    if (req.method === 'POST' && req.url === '/v1/payments/paypal/webhook') return await paypalWebhook(req, res);
+    if (req.method === 'POST' && req.url === '/v1/payments/paypal/capture') return await capturePaypalOrder(req, res);
+    if (req.method === 'GET' && req.url === '/v1/payments/catalog') return send(res, 200, { currency: 'IDR', plans: await paymentPlans() });
+    if (req.method === 'POST' && req.url === '/v1/payments/orders') return await createPaymentOrder(req, res);
+    if (req.method === 'GET' && req.url === '/v1/payments/orders') return await listPaymentOrders(req, res);
+    const paymentStatusMatch = req.method === 'GET' && req.url.match(/^\/v1\/payments\/orders\/([A-Za-z0-9-]{1,64})\/status$/);
+    if (paymentStatusMatch) return await getPaymentOrderStatus(req, res, paymentStatusMatch[1]);
+    if (req.method === 'POST' && req.url === '/v1/auth/session') return await googleSession(req, res);
+    if (req.method === 'POST' && req.url === '/v1/auth/email/otp/request') return await otpRequest(req, res);
+    if (req.method === 'POST' && req.url === '/v1/auth/email/otp/verify') return await otpVerify(req, res);
+    if (req.method === 'POST' && req.url === '/v1/auth/refresh') return await refresh(req, res);
+    if (req.method === 'POST' && req.url === '/v1/auth/logout') return await logout(req, res);
+    if (req.method === 'GET' && req.url === '/v1/me/entitlement') return await entitlement(req, res);
+    if (req.method === 'POST' && req.url === '/v1/competitive/save/validate') return await validateCompetitiveSave(req, res);
+    send(res, 404, { error: 'not_found' });
+  } catch (e) {
+    console.error('request_failed', { path: req.url, name: e?.name || 'Error' });
+    send(res, 500, { error: 'server_error' });
+  }
+}
+
+const PAYMENT_PLANS = Object.freeze([
+  { id: 'vip-7d', days: 7, amount: 50000 },
+  { id: 'vip-14d', days: 14, amount: 100000 },
+  { id: 'vip-30d', days: 30, amount: 200000 },
+  { id: 'vip-90d', days: 90, amount: 500000 },
+  { id: 'vip-120d', days: 120, amount: 650000 },
+  { id: 'vip-180d', days: 180, amount: 900000 },
+  { id: 'vip-365d', days: 365, amount: 1500000 }
+]);
+function paypalConfigured() {
+  return !!(env.PAYPAL_CLIENT_ID && env.PAYPAL_CLIENT_SECRET && env.PAYPAL_WEBHOOK_ID &&
+    validHttpsUrl(env.PAYPAL_RETURN_URL) && validHttpsUrl(env.PAYPAL_CANCEL_URL) &&
+    PAYMENT_PLANS.every(p => validUsd(env[`PAYPAL_PRICE_${p.id.replaceAll('-', '_').toUpperCase()}`])));
+}
+function paypalBaseUrl() {
+  return env.PAYPAL_ENV === 'live' ? 'https://api-m.paypal.com' : 'https://api-m.sandbox.paypal.com';
+}
+function paypalPrice(plan) { return env[`PAYPAL_PRICE_${plan.id.replaceAll('-', '_').toUpperCase()}`]; }
+function midtransConfigured() {
+  return !!(env.MIDTRANS_SERVER_KEY && env.MIDTRANS_CLIENT_KEY && ['sandbox','production'].includes(env.MIDTRANS_ENV || 'sandbox'));
+}
+function midtransSnapBaseUrl() {
+  return env.MIDTRANS_ENV === 'production' ? 'https://app.midtrans.com' : 'https://app.sandbox.midtrans.com';
+}
+function midtransCoreBaseUrl() {
+  return env.MIDTRANS_ENV === 'production' ? 'https://api.midtrans.com' : 'https://api.sandbox.midtrans.com';
+}
+async function paymentPlans() {
+  const q = await pool.query(`SELECT c.plan_id,c.days,c.amount,p.enabled,p.discount_percent,p.starts_at,p.ends_at FROM vip_catalog c LEFT JOIN vip_promotions p ON p.plan_id=c.plan_id AND p.enabled=true AND now() BETWEEN p.starts_at AND p.ends_at ORDER BY c.days`);
+  return q.rows.map(r => ({ id:r.plan_id, days:r.days, amount:Math.max(1, Math.round(Number(r.amount)*(1-(Number(r.discount_percent||0)/100)))), currency:'IDR', providers:{midtrans:midtransConfigured()?{enabled:true,environment:env.MIDTRANS_ENV||'sandbox'}:{enabled:false}} }));
+}
+async function getVipPlan(id) { const q=await pool.query(`SELECT c.plan_id AS id,c.days,GREATEST(1,round(c.amount*(1-coalesce(p.discount_percent,0)::numeric/100)))::bigint AS amount FROM vip_catalog c LEFT JOIN vip_promotions p ON p.plan_id=c.plan_id AND p.enabled=true AND now() BETWEEN p.starts_at AND p.ends_at WHERE c.plan_id=$1`,[id]); return q.rows[0] ? {...q.rows[0],days:Number(q.rows[0].days),amount:Number(q.rows[0].amount)} : null; }
+async function createPaymentOrder(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured', checkout_available: false });
+  const b = await body(req); const plan = await getVipPlan(b.plan_id);
+  if (!plan) return send(res, 400, { error: 'invalid_plan' });
+  const q = await pool.query(`INSERT INTO payment_orders(account_id,plan_id,amount,currency,status,provider) VALUES($1,$2,$3,'IDR','pending','midtrans') RETURNING id,plan_id,amount,currency,status,created_at`, [account.id, plan.id, plan.amount]);
+  const local = q.rows[0];
+  try {
+    const snap = await midtransRequest('/snap/v1/transactions', {
+      method: 'POST',
+      headers: { 'Idempotency-Key': `keeyx-${local.id}` },
+      body: JSON.stringify({
+        transaction_details: { order_id: local.id, gross_amount: plan.amount },
+        item_details: [{ id: plan.id, price: plan.amount, quantity: 1, name: `KeeyX VIP ${plan.days} hari` }],
+        customer_details: { email: account.email },
+        callbacks: { finish: env.MIDTRANS_FINISH_URL || undefined }
+      })
+    });
+    if (!isString(snap.token, 4096) || !validHttpsUrl(snap.redirect_url)) throw new Error('Midtrans did not return a valid Snap checkout');
+    await pool.query('UPDATE payment_orders SET midtrans_order_id=$2 WHERE id=$1', [local.id, local.id]);
+    send(res, 201, { order: local, provider: 'midtrans', currency: 'IDR', snap_token: snap.token, checkout_url: snap.redirect_url, checkout_available: true });
+  } catch (e) {
+    await pool.query(`UPDATE payment_orders SET status='failed' WHERE id=$1 AND status='pending'`, [local.id]);
+    throw e;
+  }
+}
+async function midtransRequest(path, options = {}) {
+  if (!midtransConfigured()) throw new Error('Midtrans is not configured');
+  const auth = Buffer.from(`${env.MIDTRANS_SERVER_KEY}:`).toString('base64');
+  const base = path.startsWith('/snap/') ? midtransSnapBaseUrl() : midtransCoreBaseUrl();
+  const response = await fetch(`${base}${path}`, { ...options, headers: { Authorization: `Basic ${auth}`, 'Content-Type': 'application/json', Accept: 'application/json', ...(options.headers || {}) }, signal: AbortSignal.timeout(15000) });
+  const data = await safeJson(response);
+  if (!response.ok) throw new Error(`Midtrans API returned HTTP ${response.status}`);
+  return data;
+}
+async function midtransWebhook(req, res) {
+  if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured' });
+  const b = await body(req);
+  if (!isString(b.order_id, 64) || !isString(b.status_code, 8) || !isString(b.gross_amount, 32) || !isString(b.signature_key, 256)) return send(res, 400, { error: 'invalid_notification' });
+  const expected = createHash('sha512').update(`${b.order_id}${b.status_code}${b.gross_amount}${env.MIDTRANS_SERVER_KEY}`).digest('hex');
+  const supplied = Buffer.from(b.signature_key, 'hex'); const wanted = Buffer.from(expected, 'hex');
+  if (supplied.length !== wanted.length || !timingSafeEqual(supplied, wanted)) return send(res, 401, { error: 'invalid_notification_signature' });
+  const walletQ = await pool.query(`SELECT id,amount,currency,status,provider_order_id FROM wallet_topups WHERE provider_order_id=$1 AND provider='midtrans'`, [b.order_id]);
+  if (walletQ.rows[0]) return await settleWalletTopupFromProvider(walletQ.rows[0], res);
+  const localQ = await pool.query(`SELECT id,amount,currency,status,provider FROM payment_orders WHERE id=$1 AND provider='midtrans'`, [b.order_id]);
+  const local = localQ.rows[0]; if (!local) return send(res, 404, { error: 'order_not_found' });
+  const status = await midtransRequest(`/v2/${encodeURIComponent(local.id)}/status`);
+  if (status.status_code !== '200' || status.order_id !== local.id || Number(status.gross_amount) !== Number(local.amount) || status.currency !== 'IDR') return send(res, 409, { error: 'order_mismatch' });
+  const eventId = `${status.transaction_id || local.id}:${status.transaction_status || 'unknown'}:${status.fraud_status || ''}`;
+  const settled = status.transaction_status === 'settlement' || (status.transaction_status === 'capture' && status.fraud_status === 'accept');
+  const failed = ['deny','cancel','expire','failure'].includes(status.transaction_status);
+  if (!settled && !failed) return send(res, 200, { received: true, pending: true });
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const locked = await c.query('SELECT * FROM payment_orders WHERE id=$1 FOR UPDATE', [local.id]); const order = locked.rows[0];
+    if (!order || order.provider !== 'midtrans' || Number(order.amount) !== Number(status.gross_amount) || order.currency !== 'IDR') throw new Error('Midtrans order validation failed');
+    if (order.status === 'paid') { await c.query('COMMIT'); return send(res, 200, { received: true, duplicate: true }); }
+    const ev = await c.query(`INSERT INTO payment_events(provider,provider_event_id,order_id,payload_hash) VALUES('midtrans',$1,$2,$3) ON CONFLICT(provider,provider_event_id) DO NOTHING RETURNING id`, [eventId, order.id, sha(JSON.stringify(status))]);
+    if (!ev.rowCount) { await c.query('COMMIT'); return send(res, 200, { received: true, duplicate: true }); }
+    if (settled) {
+      const plan = await getVipPlan(order.plan_id); if (!plan) throw new Error('Unknown stored VIP plan');
+      const a = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [order.account_id]);
+      const expiry = Math.max(epoch(), Number(a.rows[0]?.vip_expires_at || 0)) + plan.days * 86400;
+      await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [order.account_id, expiry]);
+      await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [order.id, status.transaction_id || null]);
+    } else {
+      await c.query(`UPDATE payment_orders SET status='failed',provider_reference=$2 WHERE id=$1 AND status='pending'`, [order.id, status.transaction_id || null]);
+    }
+    await c.query('COMMIT'); send(res, 200, { received: true, paid: settled });
+  } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+}
+
+
+async function createWalletTopup(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured', checkout_available: false });
+  const b = await body(req); const amount = Number(b.amount);
+  if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 5000000) return send(res, 400, { error: 'invalid_amount', min: 10000, max: 5000000, currency: 'IDR' });
+  const pending = await pool.query(`SELECT count(*)::int AS count FROM wallet_topups WHERE account_id=$1 AND status='pending' AND created_at > now() - interval '24 hours'`, [account.id]);
+  if (pending.rows[0].count >= 3) return send(res, 429, { error: 'too_many_pending_topups' });
+  const inserted = await pool.query(`INSERT INTO wallet_topups(account_id,amount,currency,status,provider) VALUES($1,$2,'IDR','pending','midtrans') RETURNING id,amount,currency,status,created_at`, [account.id, amount]);
+  const local = inserted.rows[0]; const providerOrderId = `kxw-${local.id}`;
+  try {
+    const snap = await midtransRequest('/snap/v1/transactions', { method: 'POST', headers: { 'Idempotency-Key': `keeyx-wallet-${local.id}` }, body: JSON.stringify({ transaction_details: { order_id: providerOrderId, gross_amount: amount }, item_details: [{ id: 'wallet-topup', price: amount, quantity: 1, name: 'KeeyX Wallet Top-up' }], customer_details: { email: account.email } }) });
+    if (!isString(snap.token, 4096) || !validHttpsUrl(snap.redirect_url)) throw new Error('Midtrans did not return a valid Snap checkout');
+    await pool.query('UPDATE wallet_topups SET provider_order_id=$2 WHERE id=$1', [local.id, providerOrderId]);
+    send(res, 201, { topup: { ...local, id: local.id }, provider: 'midtrans', checkout_url: snap.redirect_url, snap_token: snap.token, checkout_available: true });
+  } catch (e) { await pool.query(`UPDATE wallet_topups SET status='failed' WHERE id=$1 AND status='pending'`, [local.id]); throw e; }
+}
+async function createWalletVipPurchase(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const key = req.headers['idempotency-key'];
+  if (typeof key !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(key)) return send(res, 400, { error: 'idempotency_key_required' });
+  const b = await body(req); const plan = await getVipPlan(b.plan_id);
+  if (!plan) return send(res, 400, { error: 'invalid_plan' });
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query(`INSERT INTO wallet_vip_purchases(account_id,idempotency_key,plan_id,amount,currency,status) VALUES($1,$2,$3,$4,'IDR','pending') ON CONFLICT(account_id,idempotency_key) DO NOTHING`, [account.id, key, plan.id, plan.amount]);
+    const selected = await c.query('SELECT * FROM wallet_vip_purchases WHERE account_id=$1 AND idempotency_key=$2 FOR UPDATE', [account.id, key]);
+    const purchase = selected.rows[0];
+    if (!purchase || purchase.plan_id !== plan.id || Number(purchase.amount) !== plan.amount) { await c.query('ROLLBACK'); return send(res, 409, { error: 'idempotency_key_conflict' }); }
+    if (purchase.status === 'paid') {
+      const wallet = await c.query('SELECT balance FROM wallet_accounts WHERE account_id=$1', [account.id]);
+      await c.query('COMMIT');
+      return send(res, 200, { purchase: publicWalletVipPurchase(purchase), balance: Number(wallet.rows[0]?.balance || 0), currency: 'IDR', replayed: true });
+    }
+    if (purchase.status !== 'pending') { await c.query('COMMIT'); return send(res, 409, { error: 'purchase_not_pending' }); }
+    await c.query(`INSERT INTO wallet_accounts(account_id,balance) VALUES($1,0) ON CONFLICT(account_id) DO NOTHING`, [account.id]);
+    const wallet = await c.query('SELECT balance FROM wallet_accounts WHERE account_id=$1 FOR UPDATE', [account.id]);
+    if (Number(wallet.rows[0].balance) < plan.amount) {
+      await c.query(`UPDATE wallet_vip_purchases SET status='failed' WHERE id=$1 AND status='pending'`, [purchase.id]);
+      await c.query('COMMIT');
+      return send(res, 409, { error: 'insufficient_balance', required: plan.amount, balance: Number(wallet.rows[0].balance), currency: 'IDR' });
+    }
+    const accountRow = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [account.id]);
+    if (!accountRow.rows[0]) throw new Error('Account not found');
+    const expiry = Math.max(epoch(), Number(accountRow.rows[0].vip_expires_at || 0)) + plan.days * 86400;
+    await c.query('UPDATE wallet_accounts SET balance=balance-$2,updated_at=now() WHERE account_id=$1', [account.id, plan.amount]);
+    await c.query(`INSERT INTO wallet_ledger(account_id,vip_purchase_id,entry_type,amount,currency,description) VALUES($1,$2,'debit',$3,'IDR',$4)`, [account.id, purchase.id, plan.amount, `KeeyX VIP ${plan.days} hari`]);
+    await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [account.id, expiry]);
+    await c.query(`UPDATE wallet_vip_purchases SET status='paid',vip_expires_at=$2,paid_at=now() WHERE id=$1`, [purchase.id, expiry]);
+    const updatedWallet = await c.query('SELECT balance FROM wallet_accounts WHERE account_id=$1', [account.id]);
+    await c.query('COMMIT');
+    return send(res, 200, { purchase: { ...publicWalletVipPurchase(purchase), status: 'paid', vip_expires_at: expiry }, balance: Number(updatedWallet.rows[0].balance), currency: 'IDR', replayed: false });
+  } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+}
+function publicWalletVipPurchase(p) { return { id: p.id, plan_id: p.plan_id, amount: Number(p.amount), currency: p.currency, status: p.status, vip_expires_at: p.vip_expires_at || null, created_at: p.created_at, paid_at: p.paid_at || null }; }
+
+async function getWallet(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const q = await pool.query(`SELECT balance,updated_at FROM wallet_accounts WHERE account_id=$1`, [account.id]);
+  const row = q.rows[0] || { balance: '0', updated_at: null };
+  send(res, 200, { balance: Number(row.balance), currency: 'IDR', updated_at: row.updated_at });
+}
+async function listWalletTransactions(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const q = await pool.query(`SELECT id,topup_id,entry_type,amount,currency,description,created_at FROM wallet_ledger WHERE account_id=$1 ORDER BY created_at DESC LIMIT 100`, [account.id]);
+  send(res, 200, { transactions: q.rows.map(x => ({ ...x, amount: Number(x.amount) })), currency: 'IDR' });
+}
+async function getWalletTopupStatus(req, res, id) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const q = await pool.query(`SELECT id,amount,currency,status,provider_order_id,created_at,paid_at FROM wallet_topups WHERE id=$1 AND account_id=$2`, [id, account.id]);
+  const topup = q.rows[0]; if (!topup) return send(res, 404, { error: 'topup_not_found' });
+  if (topup.status !== 'pending') return send(res, 200, { topup: publicTopup(topup) });
+  if (!midtransConfigured() || !topup.provider_order_id) return send(res, 503, { error: 'midtrans_not_configured' });
+  const status = await midtransRequest(`/v2/${encodeURIComponent(topup.provider_order_id)}/status`);
+  if (status.status_code !== '200' || status.order_id !== topup.provider_order_id || Number(status.gross_amount) !== Number(topup.amount) || status.currency !== 'IDR') return send(res, 409, { error: 'order_mismatch' });
+  const settled = status.transaction_status === 'settlement' || (status.transaction_status === 'capture' && status.fraud_status === 'accept');
+  const failed = ['deny','cancel','expire','failure'].includes(status.transaction_status);
+  if (settled || failed) await applyWalletTopupSettlement({ topupId: topup.id, providerStatus: status, settled });
+  const refreshed = await pool.query(`SELECT id,amount,currency,status,created_at,paid_at FROM wallet_topups WHERE id=$1 AND account_id=$2`, [id, account.id]);
+  send(res, 200, { topup: publicTopup(refreshed.rows[0]), provider_status: status.transaction_status || 'pending' });
+}
+async function settleWalletTopupFromProvider(local, res) {
+  const status = await midtransRequest(`/v2/${encodeURIComponent(local.provider_order_id)}/status`);
+  if (status.status_code !== '200' || status.order_id !== local.provider_order_id || Number(status.gross_amount) !== Number(local.amount) || status.currency !== 'IDR') return send(res, 409, { error: 'order_mismatch' });
+  const settled = status.transaction_status === 'settlement' || (status.transaction_status === 'capture' && status.fraud_status === 'accept');
+  const failed = ['deny','cancel','expire','failure'].includes(status.transaction_status);
+  if (settled || failed) await applyWalletTopupSettlement({ topupId: local.id, providerStatus: status, settled });
+  send(res, 200, { received: true, wallet_topup: true, paid: settled, pending: !settled && !failed });
+}
+async function applyWalletTopupSettlement({ topupId, providerStatus, settled }) {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const locked = await c.query('SELECT * FROM wallet_topups WHERE id=$1 FOR UPDATE', [topupId]); const topup = locked.rows[0];
+    if (!topup) throw new Error('Wallet top-up not found');
+    if (topup.status !== 'pending') { await c.query('COMMIT'); return; }
+    if (settled) {
+      await c.query(`INSERT INTO wallet_accounts(account_id,balance) VALUES($1,0) ON CONFLICT(account_id) DO NOTHING`, [topup.account_id]);
+      await c.query(`UPDATE wallet_accounts SET balance=balance+$2,updated_at=now() WHERE account_id=$1`, [topup.account_id, topup.amount]);
+      await c.query(`INSERT INTO wallet_ledger(account_id,topup_id,entry_type,amount,currency,description) VALUES($1,$2,'credit',$3,'IDR','Verified Midtrans wallet top-up') ON CONFLICT(topup_id) DO NOTHING`, [topup.account_id, topup.id, topup.amount]);
+      await c.query(`UPDATE wallet_topups SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [topup.id, providerStatus.transaction_id || null]);
+    } else {
+      await c.query(`UPDATE wallet_topups SET status='failed',provider_reference=$2 WHERE id=$1 AND status='pending'`, [topup.id, providerStatus.transaction_id || null]);
+    }
+    await c.query('COMMIT');
+  } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+}
+function publicTopup(t) { return { id: t.id, amount: Number(t.amount), currency: t.currency, status: t.status, created_at: t.created_at, paid_at: t.paid_at || null }; }
+
+async function getPaymentOrderStatus(req, res, orderId) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured' });
+  const found = await pool.query(`SELECT id,plan_id,amount,currency,status,provider,created_at,paid_at FROM payment_orders WHERE id=$1 AND account_id=$2 LIMIT 1`, [orderId, account.id]);
+  const order = found.rows[0]; if (!order) return send(res, 404, { error: 'order_not_found' });
+  if (order.provider !== 'midtrans') return send(res, 409, { error: 'unsupported_payment_provider' });
+  if (order.status === 'paid' || order.status === 'failed') return send(res, 200, { order: publicPaymentStatus(order), provider_status: order.status });
+  const status = await midtransRequest(`/v2/${encodeURIComponent(order.id)}/status`);
+  if (status.status_code !== '200' || status.order_id !== order.id || Number(status.gross_amount) !== Number(order.amount) || status.currency !== 'IDR') return send(res, 409, { error: 'order_mismatch' });
+  const settled = status.transaction_status === 'settlement' || (status.transaction_status === 'capture' && status.fraud_status === 'accept');
+  const failed = ['deny','cancel','expire','failure'].includes(status.transaction_status);
+  if (settled || failed) {
+    const eventId = `${status.transaction_id || order.id}:${status.transaction_status || 'unknown'}:${status.fraud_status || ''}`;
+    const c = await pool.connect();
+    try {
+      await c.query('BEGIN');
+      const locked = await c.query('SELECT * FROM payment_orders WHERE id=$1 AND account_id=$2 FOR UPDATE', [order.id, account.id]);
+      const current = locked.rows[0];
+      if (!current || current.provider !== 'midtrans' || Number(current.amount) !== Number(status.gross_amount) || current.currency !== 'IDR') throw new Error('Midtrans order validation failed');
+      if (current.status === 'pending') {
+        await c.query(`INSERT INTO payment_events(provider,provider_event_id,order_id,payload_hash) VALUES('midtrans',$1,$2,$3) ON CONFLICT(provider,provider_event_id) DO NOTHING`, [eventId, current.id, sha(JSON.stringify(status))]);
+        if (settled) {
+          const plan = await getVipPlan(current.plan_id); if (!plan) throw new Error('Unknown stored VIP plan');
+          const a = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [current.account_id]);
+          const expiry = Math.max(epoch(), Number(a.rows[0]?.vip_expires_at || 0)) + plan.days * 86400;
+          await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [current.account_id, expiry]);
+          await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [current.id, status.transaction_id || null]);
+        } else {
+          await c.query(`UPDATE payment_orders SET status='failed',provider_reference=$2 WHERE id=$1 AND status='pending'`, [current.id, status.transaction_id || null]);
+        }
+      }
+      await c.query('COMMIT');
+    } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+  }
+  const refreshed = await pool.query(`SELECT id,plan_id,amount,currency,status,created_at,paid_at FROM payment_orders WHERE id=$1 AND account_id=$2`, [order.id, account.id]);
+  send(res, 200, { order: publicPaymentStatus(refreshed.rows[0]), provider_status: status.transaction_status || 'pending' });
+}
+function publicPaymentStatus(order) {
+  return { id: order.id, plan_id: order.plan_id, amount: Number(order.amount), currency: order.currency, status: order.status, created_at: order.created_at, paid_at: order.paid_at || null };
+}
+
+async function listPaymentOrders(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const q = await pool.query(`SELECT id,plan_id,amount,currency,status,created_at,paid_at FROM payment_orders WHERE account_id=$1 ORDER BY created_at DESC LIMIT 50`, [account.id]);
+  send(res, 200, { orders: q.rows });
+}
+let paypalTokenCache = null;
+async function paypalAccessToken() {
+  if (!paypalConfigured()) throw new Error('PayPal is not configured');
+  if (paypalTokenCache && paypalTokenCache.expiresAt > Date.now() + 60000) return paypalTokenCache.value;
+  const basic = Buffer.from(`${env.PAYPAL_CLIENT_ID}:${env.PAYPAL_CLIENT_SECRET}`).toString('base64');
+  const response = await fetch(`${paypalBaseUrl()}/v1/oauth2/token`, { method: 'POST', headers: { Authorization: `Basic ${basic}`, 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'grant_type=client_credentials', signal: AbortSignal.timeout(10000) });
+  const data = await safeJson(response);
+  if (!response.ok || !isString(data.access_token, 8192)) throw new Error('PayPal OAuth token request failed');
+  paypalTokenCache = { value: data.access_token, expiresAt: Date.now() + Math.max(60, Number(data.expires_in || 300)) * 1000 };
+  return paypalTokenCache.value;
+}
+async function paypalRequest(path, token, options = {}) {
+  const response = await fetch(`${paypalBaseUrl()}${path}`, { ...options, headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json', ...(options.headers || {}) }, signal: AbortSignal.timeout(15000) });
+  const data = await safeJson(response);
+  if (!response.ok) { const e = new Error(`PayPal API returned HTTP ${response.status}`); e.paypalStatus = response.status; throw e; }
+  return data;
+}
+async function safeJson(response) { try { return await response.json(); } catch { return {}; } }
+async function capturePaypalOrder(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  if (!paypalConfigured()) return send(res, 503, { error: 'paypal_not_configured' });
+  const b = await body(req); if (!isString(b.order_id, 64)) return send(res, 400, { error: 'invalid_order' });
+  const q = await pool.query(`SELECT id,paypal_order_id,paypal_amount,paypal_currency,status FROM payment_orders WHERE id=$1 AND account_id=$2`, [b.order_id, account.id]);
+  const local = q.rows[0]; if (!local || !local.paypal_order_id) return send(res, 404, { error: 'order_not_found' });
+  if (local.status === 'paid') return send(res, 200, { paid: true, already_paid: true });
+  const token = await paypalAccessToken();
+  const captured = await paypalRequest(`/v2/checkout/orders/${encodeURIComponent(local.paypal_order_id)}/capture`, token, { method: 'POST', headers: { 'PayPal-Request-Id': `keeyx-capture-${local.id}` }, body: '{}' });
+  if (captured.status !== 'COMPLETED') return send(res, 409, { error: 'payment_not_completed', provider_status: captured.status || 'UNKNOWN' });
+  const purchase = (captured.purchase_units || []).find(x => x.custom_id === local.id || x.reference_id === local.id);
+  const capture = purchase?.payments?.captures?.find(x => x.status === 'COMPLETED');
+  if (!purchase || !capture || !sameMoney(capture.amount, local.paypal_amount, local.paypal_currency)) return send(res, 409, { error: 'paypal_amount_mismatch' });
+  await finalizePaypalPayment({ orderId: local.id, eventId: `capture:${capture.id}`, captureId: capture.id, amount: capture.amount });
+  send(res, 200, { paid: true, order_id: local.id });
+}
+async function paypalWebhook(req, res) {
+  if (!paypalConfigured()) return send(res, 503, { error: 'paypal_not_configured' });
+  const raw = await rawBody(req); let event; try { event = JSON.parse(raw.toString('utf8')); } catch { return send(res, 400, { error: 'invalid_payload' }); }
+  const h = req.headers;
+  const transmissionId = h['paypal-transmission-id'], transmissionTime = h['paypal-transmission-time'], certUrl = h['paypal-cert-url'], authAlgo = h['paypal-auth-algo'], transmissionSig = h['paypal-transmission-sig'];
+  if (![transmissionId, transmissionTime, certUrl, authAlgo, transmissionSig].every(x => typeof x === 'string' && x.length <= 2048)) return send(res, 401, { error: 'invalid_webhook_headers' });
+  const token = await paypalAccessToken();
+  const verification = await paypalRequest('/v1/notifications/verify-webhook-signature', token, { method: 'POST', body: JSON.stringify({ auth_algo: authAlgo, cert_url: certUrl, transmission_id: transmissionId, transmission_sig: transmissionSig, transmission_time: transmissionTime, webhook_id: env.PAYPAL_WEBHOOK_ID, webhook_event: event }) });
+  if (verification.verification_status !== 'SUCCESS') return send(res, 401, { error: 'webhook_signature_invalid' });
+  if (event.event_type !== 'PAYMENT.CAPTURE.COMPLETED') return send(res, 200, { received: true, ignored: true });
+  const resource = event.resource || {}; const orderId = resource.supplementary_data?.related_ids?.order_id;
+  const captureId = resource.id; if (!isString(orderId, 128) || !isString(captureId, 128) || !isString(event.id, 128)) return send(res, 400, { error: 'invalid_capture_event' });
+  const localQ = await pool.query('SELECT id,paypal_amount,paypal_currency FROM payment_orders WHERE paypal_order_id=$1 AND provider=$2', [orderId, 'paypal']);
+  const local = localQ.rows[0]; if (!local) return send(res, 404, { error: 'order_not_found' });
+  if (!sameMoney(resource.amount, local.paypal_amount, local.paypal_currency)) return send(res, 409, { error: 'paypal_amount_mismatch' });
+  const details = await paypalRequest(`/v2/checkout/orders/${encodeURIComponent(orderId)}`, token);
+  const purchase = (details.purchase_units || []).find(x => x.custom_id === local.id || x.reference_id === local.id);
+  if (details.status !== 'COMPLETED' || !purchase || !sameMoney(purchase.amount, local.paypal_amount, local.paypal_currency)) return send(res, 409, { error: 'paypal_order_not_completed' });
+  await finalizePaypalPayment({ orderId: local.id, eventId: event.id, captureId, amount: resource.amount });
+  send(res, 200, { received: true });
+}
+async function finalizePaypalPayment({ orderId, eventId, captureId, amount }) {
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const q = await c.query('SELECT * FROM payment_orders WHERE id=$1 FOR UPDATE', [orderId]); const order = q.rows[0];
+    if (!order) throw new Error('PayPal order disappeared');
+    if (order.status === 'paid') { await c.query('COMMIT'); return; }
+    if (order.provider !== 'paypal' || !sameMoney(amount, order.paypal_amount, order.paypal_currency)) throw new Error('PayPal order validation failed');
+    const ev = await c.query(`INSERT INTO payment_events(provider,provider_event_id,order_id,payload_hash) VALUES('paypal',$1,$2,$3) ON CONFLICT(provider,provider_event_id) DO NOTHING RETURNING id`, [eventId, order.id, sha(JSON.stringify({ eventId, captureId, amount }))]);
+    if (!ev.rowCount) { await c.query('COMMIT'); return; }
+    const plan = await getVipPlan(order.plan_id); if (!plan) throw new Error('Unknown stored VIP plan');
+    const a = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [order.account_id]);
+    const start = Math.max(epoch(), Number(a.rows[0]?.vip_expires_at || 0)); const expiry = start + plan.days * 86400;
+    await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [order.account_id, expiry]);
+    await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paypal_capture_id=$2,paid_at=now() WHERE id=$1`, [order.id, captureId]);
+    await c.query('COMMIT');
+  } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+}
+function sameMoney(actual, expectedValue, expectedCurrency) {
+  return !!actual && actual.currency_code === expectedCurrency && typeof actual.value === 'string' && actual.value === expectedValue;
+}
+function validUsd(v) { return typeof v === 'string' && /^\d{1,7}\.\d{2}$/.test(v) && Number(v) > 0; }
+function validHttpsUrl(v) { try { const u = new URL(v); return u.protocol === 'https:' && !u.username && !u.password; } catch { return false; } }
+
+async function paymentWebhook(req, res) {
+  if (!env.PAYMENT_WEBHOOK_SECRET) return send(res, 503, { error: 'payment_provider_not_configured' });
+  const raw = await rawBody(req); const timestamp = req.headers['x-keeyx-timestamp']; const signature = req.headers['x-keeyx-signature'];
+  if (typeof timestamp !== 'string' || !/^\d{10}$/.test(timestamp) || Math.abs(epoch() - Number(timestamp)) > 300 || typeof signature !== 'string' || !/^[a-f0-9]{64}$/i.test(signature)) return send(res, 401, { error: 'invalid_webhook_signature' });
+  const expected = createHmac('sha256', env.PAYMENT_WEBHOOK_SECRET).update(`${timestamp}.`).update(raw).digest();
+  const supplied = Buffer.from(signature, 'hex'); if (supplied.length !== expected.length || !timingSafeEqual(supplied, expected)) return send(res, 401, { error: 'invalid_webhook_signature' });
+  let event; try { event = JSON.parse(raw); } catch { return send(res, 400, { error: 'invalid_payload' }); }
+  if (!isString(event.event_id, 200) || !isString(event.order_id, 64) || !['paid','failed'].includes(event.status) || !Number.isSafeInteger(event.amount) || event.amount < 1 || event.currency !== 'IDR') return send(res, 400, { error: 'invalid_payload' });
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const prior = await c.query('SELECT id FROM payment_events WHERE provider=$1 AND provider_event_id=$2', ['generic', event.event_id]);
+    if (prior.rowCount) { await c.query('COMMIT'); return send(res, 200, { received: true, duplicate: true }); }
+    const q = await c.query('SELECT * FROM payment_orders WHERE id=$1 FOR UPDATE', [event.order_id]); const order = q.rows[0];
+    if (!order || order.provider !== 'generic' || Number(order.amount) !== event.amount || order.currency !== event.currency) { await c.query('ROLLBACK'); return send(res, 409, { error: 'order_mismatch' }); }
+    if (order.status === 'paid') { await c.query('ROLLBACK'); return send(res, 409, { error: 'order_already_paid' }); }
+    await c.query('INSERT INTO payment_events(provider,provider_event_id,order_id,payload_hash) VALUES($1,$2,$3,$4)', ['generic', event.event_id, order.id, sha(raw)]);
+    if (event.status === 'paid') {
+      const plan = await getVipPlan(order.plan_id); if (!plan) throw new Error('unknown stored payment plan');
+      const a = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [order.account_id]);
+      const start = Math.max(epoch(), Number(a.rows[0]?.vip_expires_at || 0)); const expiry = start + plan.days * 86400;
+      await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [order.account_id, expiry]);
+      await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [order.id, isString(event.provider_reference, 200) ? event.provider_reference : null]);
+    } else {
+      await c.query(`UPDATE payment_orders SET status='failed',provider_reference=$2 WHERE id=$1`, [order.id, isString(event.provider_reference, 200) ? event.provider_reference : null]);
+    }
+    await c.query('COMMIT'); send(res, 200, { received: true });
+  } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+}
+
+async function requireAdmin(req, res, minimumRole='viewer', allowMfaSetup=false) {
+  const ip = String(req.socket?.remoteAddress || 'unknown').slice(0,128);
+  const ipKey = createHmac('sha256', env.OTP_HMAC_SECRET).update(ip).digest('hex');
+  const rate = await pool.query(`INSERT INTO admin_rate_limits(bucket_key,window_started,count) VALUES($1,date_trunc('minute',now()),1) ON CONFLICT(bucket_key) DO UPDATE SET count=CASE WHEN admin_rate_limits.window_started < date_trunc('minute',now()) THEN 1 ELSE admin_rate_limits.count+1 END,window_started=CASE WHEN admin_rate_limits.window_started < date_trunc('minute',now()) THEN date_trunc('minute',now()) ELSE admin_rate_limits.window_started END RETURNING count`, [ipKey]);
+  if (Number(rate.rows[0]?.count || 0) > 60) { await recordSecurityEvent(null,'admin.rate_limited','warning',ipKey,{}); send(res,429,{error:'admin_rate_limited',retry_after_seconds:60}); return null; }
+  const account = await authenticatedAccount(req); if (!account) { await recordSecurityEvent(null,'admin.auth_failed','warning',ipKey,{}); send(res, 401, { error: 'unauthorized' }); return null; }
+  const allow = new Set((env.ADMIN_EMAILS || '').split(',').map(x => x.trim().toLowerCase()).filter(Boolean));
+  if (!allow.size) { send(res, 503, { error: 'admin_allowlist_not_configured' }); return null; }
+  const q = await pool.query('SELECT email FROM accounts WHERE id=$1', [account.id]);
+  const email=q.rows[0]?.email?.toLowerCase();
+  if (!email || !allow.has(email)) { await recordSecurityEvent(account.id,'admin.allowlist_denied','warning',ipKey,{}); send(res, 403, { error: 'admin_forbidden' }); return null; }
+  const roles = parseAdminRoles(); let role=roles.get(email);
+  const staff = await pool.query('SELECT role,active FROM admin_staff WHERE account_id=$1',[account.id]);
+  if (staff.rows[0]) { if (!staff.rows[0].active) { await recordSecurityEvent(account.id,'admin.disabled_staff_attempt','critical',ipKey,{}); send(res,403,{error:'admin_staff_disabled'}); return null; } role=staff.rows[0].role; }
+  const rank={viewer:1,auditor:2,operator:3,approver:4,owner:5};
+  if (!role || !(rank[role]>=rank[minimumRole])) { await recordSecurityEvent(account.id,'admin.role_denied','warning',ipKey,{required:minimumRole,actual:role||null}); send(res,403,{error:'admin_role_insufficient'}); return null; }
+  const sec=await pool.query('SELECT totp_enabled,totp_secret_enc FROM admin_security WHERE account_id=$1',[account.id]);
+  if (allowMfaSetup && sec.rows[0]?.totp_enabled) { send(res,409,{error:'mfa_already_enabled'}); return null; }
+  if (!allowMfaSetup && (!sec.rows[0]?.totp_enabled || !verifyAdminTotp(account.id,sec.rows[0].totp_secret_enc,req.headers['x-keeyx-admin-totp']))) { await recordSecurityEvent(account.id,'admin.mfa_denied','critical',ipKey,{}); send(res,403,{error:'admin_mfa_required'}); return null; }
+  await recordSecurityEvent(account.id,'admin.access_granted','info',ipKey,{role});
+  return {...account,email,role};
+}
+function parseAdminRoles(){
+  const out=new Map(); for(const item of (env.ADMIN_ROLE_MAP||'').split(',')){const [email,role]=item.trim().toLowerCase().split(':');if(email&&['viewer','auditor','operator','approver','owner'].includes(role))out.set(email,role);} return out;
+}
+function adminMfaKey(){const key=Buffer.from(env.ADMIN_MFA_ENCRYPTION_KEY||'','hex');if(key.length!==32)throw new Error('ADMIN_MFA_ENCRYPTION_KEY must be 64 hex chars');return key;}
+function encryptAdminSecret(secret){const iv=randomBytes(12),cipher=createCipheriv('aes-256-gcm',adminMfaKey(),iv);const data=Buffer.concat([cipher.update(secret,'utf8'),cipher.final()]);return Buffer.concat([iv,cipher.getAuthTag(),data]).toString('base64');}
+function decryptAdminSecret(value){const b=Buffer.from(value,'base64');if(b.length<29)throw new Error('invalid encrypted MFA secret');const decipher=createDecipheriv('aes-256-gcm',adminMfaKey(),b.subarray(0,12));decipher.setAuthTag(b.subarray(12,28));return Buffer.concat([decipher.update(b.subarray(28)),decipher.final()]).toString('utf8');}
+function base32Encode(buf){const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits=0,value=0,out='';for(const byte of buf){value=(value<<8)|byte;bits+=8;while(bits>=5){out+=chars[(value>>>(bits-5))&31];bits-=5;}}if(bits)out+=chars[(value<<(5-bits))&31];return out;}
+function base32Decode(s){const chars='ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';let bits=0,value=0,out=[];for(const ch of s.replace(/=+$/,'').toUpperCase()){const n=chars.indexOf(ch);if(n<0)throw new Error('invalid base32');value=(value<<5)|n;bits+=5;if(bits>=8){out.push((value>>>(bits-8))&255);bits-=8;}}return Buffer.from(out);}
+function totp(secret,step=Math.floor(Date.now()/30000)){const key=base32Decode(secret),msg=Buffer.alloc(8);msg.writeBigUInt64BE(BigInt(step));const h=createHmac('sha1',key).update(msg).digest(),o=h[h.length-1]&15;return String((h.readUInt32BE(o)&0x7fffffff)%1000000).padStart(6,'0');}
+function verifyTotp(secret,code){if(typeof code!=='string'||!/^\d{6}$/.test(code))return false;for(let d=-1;d<=1;d++){const a=Buffer.from(totp(secret,Math.floor(Date.now()/30000)+d)),b=Buffer.from(code);if(a.length===b.length&&timingSafeEqual(a,b))return true;}return false;}
+async function verifyAdminTotp(accountId,encrypted,code){if(!encrypted)return false;try{return verifyTotp(decryptAdminSecret(encrypted),code);}catch{return false;}}
+
+async function adminBackupStatus(req, res) {
+  const admin = await requireAdmin(req, res, 'auditor');
+  if (!admin) return;
+  try {
+    const status = await readBackupStatusStore(env.BACKUP_STATUS_FILE || './data/backup-status.json');
+    await auditAdmin(admin.id, 'backup.status.viewed', 'backup_status', null, { event_count: status.recent_events.length });
+    send(res, 200, { status });
+  } catch (error) {
+    console.error('Admin backup status read failed:', error.message);
+    send(res, 503, { error: 'backup_status_unavailable' });
+  }
+}
+
+async function adminBackupAlerts(req, res) {
+  const admin = await requireAdmin(req, res, 'auditor');
+  if (!admin) return;
+  try {
+    const alerts = await readBackupAlertQueue(env);
+    await auditAdmin(admin.id, 'backup.alerts.viewed', 'backup_alerts', null, alerts.summary);
+    send(res, 200, { alerts });
+  } catch (error) {
+    console.error('Admin backup alerts read failed:', error.message);
+    send(res, 503, { error: 'backup_alerts_unavailable' });
+  }
+}
+
+async function adminBackupStorage(req, res) {
+  const admin = await requireAdmin(req, res, 'auditor');
+  if (!admin) return;
+  try {
+    const report = await collectStorageReport(env);
+    await auditAdmin(admin.id, 'backup.storage.viewed', 'backup_storage', null, { backup_count: report.local.backup_count, capacity_status: report.metrics.capacity_status });
+    send(res, 200, { report });
+  } catch (error) {
+    console.error('Admin backup storage report failed:', error.message);
+    send(res, 503, { error: 'backup_storage_report_unavailable' });
+  }
+}
+
+async function adminMfaSetup(req,res){const admin=await requireAdmin(req,res,'owner',true);if(!admin)return;const secret=base32Encode(randomBytes(20));await pool.query(`INSERT INTO admin_security(account_id,totp_secret_enc,totp_enabled,updated_at) VALUES($1,$2,false,now()) ON CONFLICT(account_id) DO UPDATE SET totp_secret_enc=EXCLUDED.totp_secret_enc,totp_enabled=false,updated_at=now() WHERE admin_security.totp_enabled=false`,[admin.id,encryptAdminSecret(secret)]);await auditAdmin(admin.id,'admin.mfa.setup_started','admin',admin.id,{});send(res,200,{secret,otpauth_url:`otpauth://totp/KeeyX:${encodeURIComponent(admin.email)}?secret=${secret}&issuer=KeeyX&algorithm=SHA1&digits=6&period=30`});}
+async function adminMfaConfirm(req,res){const admin=await requireAdmin(req,res,'owner',true);if(!admin)return;const b=await body(req);const q=await pool.query('SELECT totp_secret_enc FROM admin_security WHERE account_id=$1',[admin.id]);if(!q.rows[0]?.totp_secret_enc)return send(res,409,{error:'mfa_setup_required'});if(!verifyTotp(decryptAdminSecret(q.rows[0].totp_secret_enc),b.code))return send(res,400,{error:'invalid_totp'});await pool.query('UPDATE admin_security SET totp_enabled=true,updated_at=now() WHERE account_id=$1',[admin.id]);await auditAdmin(admin.id,'admin.mfa.enabled','admin',admin.id,{});send(res,200,{enabled:true});}
+
+async function recordSecurityEvent(accountId,event,severity,ipKey,details={}) {
+  const inserted=await pool.query(`INSERT INTO admin_security_events(account_id,event,severity,ip_hash,details) VALUES($1,$2,$3,$4,$5::jsonb) RETURNING id,created_at`,[accountId,event,severity,ipKey,JSON.stringify(details)]);
+  if(severity==='warning'||severity==='critical') {
+    const config=await pool.query('SELECT severity,threshold,window_minutes,enabled FROM admin_alert_config WHERE severity=$1',[severity]);
+    const c=config.rows[0];
+    if(c?.enabled) {
+      const count=await pool.query(`SELECT count(*)::int AS n FROM admin_security_events WHERE severity=$1 AND created_at>now()-($2::text||' minutes')::interval`,[severity,c.window_minutes]);
+      if(Number(count.rows[0]?.n||0)>=Number(c.threshold)) {
+        const dedupe=`${severity}:${Math.floor(Date.now()/(Number(c.window_minutes)*60000))}`;
+        const incident=await pool.query(`INSERT INTO admin_security_incidents(fingerprint,severity,title,summary,event_count,status,first_event_at,last_event_at) VALUES($1,$2,$3,$4,$5,'open',$6,$6) ON CONFLICT(fingerprint) DO UPDATE SET event_count=admin_security_incidents.event_count+1,last_event_at=EXCLUDED.last_event_at,status=CASE WHEN admin_security_incidents.status='resolved' THEN 'open' ELSE admin_security_incidents.status END,resolved_by=CASE WHEN admin_security_incidents.status='resolved' THEN NULL ELSE admin_security_incidents.resolved_by END,resolved_at=CASE WHEN admin_security_incidents.status='resolved' THEN NULL ELSE admin_security_incidents.resolved_at END,updated_at=now() RETURNING id`,[dedupe,severity,severity==='critical'?'Peringatan keamanan kritis':'Aktivitas keamanan meningkat',`Ambang ${c.threshold} kejadian dalam ${c.window_minutes} menit tercapai.`,Number(count.rows[0].n),inserted.rows[0].created_at]);
+        await pool.query(`INSERT INTO admin_alert_outbox(incident_id,recipient_email,subject,body) SELECT $1,trim(x),$2,$3 FROM unnest(string_to_array(coalesce($4,''),',')) x WHERE trim(x)<>'' ON CONFLICT DO NOTHING`,[incident.rows[0].id,`KeeyX security alert: ${severity}`,`Insiden #${incident.rows[0].id}: ${event}. Total kejadian dalam jendela: ${count.rows[0].n}. Buka Admin Security Alert Center untuk tindak lanjut.`,env.ADMIN_ALERT_EMAILS||'']);
+      }
+    }
+  }
+}
+async function adminSecurityEvents(req,res) {
+  const admin=await requireAdmin(req,res,'auditor'); if(!admin)return;
+  const url=new URL(req.url,'http://localhost');
+  const limit=Math.min(100,Math.max(1,Number(url.searchParams.get('limit')||50)));
+  const q=await pool.query(`SELECT e.id,e.event,e.severity,e.details,e.created_at,a.email AS account_email FROM admin_security_events e LEFT JOIN accounts a ON a.id=e.account_id ORDER BY e.created_at DESC LIMIT $1`,[limit]);
+  const summary=await pool.query(`SELECT severity,count(*)::int AS count FROM admin_security_events WHERE created_at>now()-interval '24 hours' GROUP BY severity`);
+  send(res,200,{events:q.rows,summary:summary.rows});
+}
+
+async function adminSecurityAlerts(req,res){const admin=await requireAdmin(req,res,'auditor');if(!admin)return;const cfg=await pool.query('SELECT severity,threshold,window_minutes,enabled,updated_at FROM admin_alert_config ORDER BY severity');const pending=await pool.query(`SELECT count(*)::int AS count FROM admin_alert_outbox WHERE status='pending'`);send(res,200,{config:cfg.rows,pending_notifications:pending.rows[0]?.count||0});}
+async function updateAdminSecurityAlertConfig(req,res){const admin=await requireAdmin(req,res,'owner');if(!admin)return;const b=await body(req);if(!Array.isArray(b.rules)||b.rules.length!==2)return send(res,400,{error:'two_severity_rules_required'});for(const r of b.rules){if(!['warning','critical'].includes(r.severity)||!Number.isInteger(r.threshold)||r.threshold<2||r.threshold>1000||!Number.isInteger(r.window_minutes)||r.window_minutes<1||r.window_minutes>1440||typeof r.enabled!=='boolean')return send(res,400,{error:'invalid_alert_rule'});}const c=await pool.connect();try{await c.query('BEGIN');for(const r of b.rules)await c.query(`INSERT INTO admin_alert_config(severity,threshold,window_minutes,enabled,updated_by,updated_at) VALUES($1,$2,$3,$4,$5,now()) ON CONFLICT(severity) DO UPDATE SET threshold=EXCLUDED.threshold,window_minutes=EXCLUDED.window_minutes,enabled=EXCLUDED.enabled,updated_by=EXCLUDED.updated_by,updated_at=now()`,[r.severity,r.threshold,r.window_minutes,r.enabled,admin.id]);await c.query('COMMIT');await auditAdmin(admin.id,'security.alert_config.updated','security',null,{rules:b.rules});send(res,200,{updated:true});}catch(e){await c.query('ROLLBACK');throw e;}finally{c.release();}}
+async function adminSecurityIncidents(req,res){const admin=await requireAdmin(req,res,'auditor');if(!admin)return;const q=await pool.query(`SELECT i.*,a.email AS acknowledged_by_email FROM admin_security_incidents i LEFT JOIN accounts a ON a.id=i.acknowledged_by ORDER BY CASE i.status WHEN 'open' THEN 0 WHEN 'acknowledged' THEN 1 ELSE 2 END,i.last_event_at DESC LIMIT 100`);send(res,200,{incidents:q.rows});}
+async function updateAdminSecurityIncident(req,res,id,action){const admin=await requireAdmin(req,res,'operator');if(!admin)return;const status=action==='acknowledge'?'acknowledged':'resolved';const q=await pool.query(`UPDATE admin_security_incidents SET status=$2,acknowledged_by=CASE WHEN $2='acknowledged' THEN $3 ELSE acknowledged_by END,acknowledged_at=CASE WHEN $2='acknowledged' THEN now() ELSE acknowledged_at END,resolved_by=CASE WHEN $2='resolved' THEN $3 ELSE resolved_by END,resolved_at=CASE WHEN $2='resolved' THEN now() ELSE resolved_at END,updated_at=now() WHERE id=$1 AND status<> 'resolved' RETURNING id,status`,[id,status,admin.id]);if(!q.rowCount)return send(res,404,{error:'incident_not_found_or_resolved'});await auditAdmin(admin.id,`security.incident.${action}`,'security_incident',String(id),{});send(res,200,{incident:q.rows[0]});}
+async function drainAdminAlertOutbox(){if(!env.ADMIN_ALERT_EMAILS)return;const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query(`SELECT id,recipient_email,subject,body FROM admin_alert_outbox WHERE status='pending' AND attempts<5 ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED`);for(const row of q.rows){try{await mailer.sendMail({from:env.SMTP_FROM,to:row.recipient_email,subject:row.subject,text:row.body});await c.query(`UPDATE admin_alert_outbox SET status='sent',sent_at=now(),last_error=NULL WHERE id=$1`,[row.id]);}catch(e){await c.query(`UPDATE admin_alert_outbox SET attempts=attempts+1,last_error=$2,status=CASE WHEN attempts+1>=5 THEN 'failed' ELSE 'pending' END WHERE id=$1`,[row.id,String(e?.message||'mail_failed').slice(0,300)]);}}await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');console.error('admin_alert_delivery_failed',e?.name||'Error');}finally{c.release();}}
+setInterval(()=>void drainAdminAlertOutbox(),30000).unref();
+
+async function auditAdmin(adminId, action, targetType, targetId, details={}) {
+  await pool.query(`INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details) VALUES($1,$2,$3,$4,$5::jsonb)`, [adminId,action,targetType,targetId,JSON.stringify(details)]);
+}
+async function adminStaffList(req,res) {
+  const admin=await requireAdmin(req,res,'owner'); if(!admin)return;
+  const allowed=[...(env.ADMIN_EMAILS||'').split(',')].map(x=>x.trim().toLowerCase()).filter(Boolean);
+  const q=await pool.query(`SELECT a.id AS account_id,a.email,s.role,s.active,s.updated_at
+    FROM accounts a LEFT JOIN admin_staff s ON s.account_id=a.id WHERE lower(a.email)=ANY($1::text[]) ORDER BY a.email`,[allowed]);
+  const envRoles=parseAdminRoles(); const rows=q.rows.map(x=>({...x,role:x.role||(envRoles.get(x.email)||'viewer'),active:x.active??true}));
+  send(res,200,{staff:rows});
+}
+async function adminStaffUpdate(req,res) {
+  const admin=await requireAdmin(req,res,'owner'); if(!admin)return;
+  const b=await body(req); const email=String(b.email||'').trim().toLowerCase();
+  const roles=['viewer','auditor','operator','approver','owner'];
+  if(!/^\S+@\S+\.\S+$/.test(email)||!['set','disable'].includes(b.action)||(b.action==='set'&&!roles.includes(b.role))) return send(res,400,{error:'invalid_staff_change'});
+  const allow=new Set((env.ADMIN_EMAILS||'').split(',').map(x=>x.trim().toLowerCase()).filter(Boolean));
+  if(!allow.has(email)) return send(res,403,{error:'staff_must_be_server_allowlisted'});
+  const target=await pool.query('SELECT id,email FROM accounts WHERE lower(email)=$1',[email]);
+  if(!target.rowCount) return send(res,404,{error:'staff_account_not_found'});
+  if(target.rows[0].id===admin.id && (b.action==='disable'||b.role!=='owner')) return send(res,409,{error:'cannot_demote_or_disable_self'});
+  const c=await pool.connect();
+  try {
+    await c.query('BEGIN');
+    if(b.action==='disable') await c.query(`INSERT INTO admin_staff(account_id,email,role,active,created_by,updated_by) VALUES($1,$2,$3,false,$4,$4) ON CONFLICT(account_id) DO UPDATE SET active=false,updated_by=EXCLUDED.updated_by,updated_at=now()`,[target.rows[0].id,email,'viewer',admin.id]);
+    else await c.query(`INSERT INTO admin_staff(account_id,email,role,active,created_by,updated_by) VALUES($1,$2,$3,true,$4,$4) ON CONFLICT(account_id) DO UPDATE SET role=EXCLUDED.role,active=true,updated_by=EXCLUDED.updated_by,updated_at=now()`,[target.rows[0].id,email,b.role,admin.id]);
+    await c.query(`INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details) VALUES($1,$2,'admin',$3,$4::jsonb)`,[admin.id,b.action==='disable'?'admin.staff.disabled':'admin.staff.role_updated',target.rows[0].id,JSON.stringify({email,role:b.role||null})]);
+    await c.query('COMMIT'); send(res,200,{updated:true,email,active:b.action!=='disable',role:b.action==='set'?b.role:null});
+  } catch(e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+}
+
+async function adminOverview(req,res) {
+  const admin=await requireAdmin(req,res,'viewer'); if(!admin)return;
+  const q=await pool.query(`SELECT (SELECT count(*) FROM accounts)::int AS accounts,(SELECT count(*) FROM accounts WHERE vip_active=true AND vip_expires_at>extract(epoch from now()))::int AS active_vip,(SELECT count(*) FROM payment_orders WHERE status='pending')::int AS pending_orders,(SELECT count(*) FROM payment_orders WHERE status='paid')::int AS paid_orders,(SELECT coalesce(sum(amount),0) FROM payment_orders WHERE status='paid')::bigint AS paid_idr,(SELECT count(*) FROM wallet_topups WHERE status='pending')::int AS pending_topups`);
+  send(res,200,{overview:q.rows[0]});
+}
+async function adminOrders(req,res) {
+  const admin=await requireAdmin(req,res,'viewer'); if(!admin)return;
+  const url=new URL(req.url,'http://localhost'); const status=url.searchParams.get('status');
+  if(status && !['pending','paid','failed'].includes(status)) return send(res,400,{error:'invalid_status'});
+  const q=await pool.query(`SELECT p.id,p.account_id,a.email,p.plan_id,p.amount,p.currency,p.status,p.provider,p.created_at,p.paid_at FROM payment_orders p JOIN accounts a ON a.id=p.account_id WHERE ($1::text IS NULL OR p.status=$1) ORDER BY p.created_at DESC LIMIT 200`,[status||null]);
+  send(res,200,{orders:q.rows.map(x=>({...x,amount:Number(x.amount)}))});
+}
+async function adminAccounts(req,res) {
+  const admin=await requireAdmin(req,res,'viewer'); if(!admin)return;
+  const url=new URL(req.url,'http://localhost'); const email=(url.searchParams.get('email')||'').trim().toLowerCase();
+  if(email.length<3 || email.length>254) return send(res,400,{error:'email_query_required'});
+  const q=await pool.query(`SELECT id,email,created_at,vip_active,vip_expires_at FROM accounts WHERE lower(email) LIKE $1 ORDER BY created_at DESC LIMIT 50`,[`%${email.replace(/[\\%_]/g,'\\$&')}%`]);
+  send(res,200,{accounts:q.rows.map(a=>({...a,vip_active:!!a.vip_active && Number(a.vip_expires_at)>epoch()}))});
+}
+async function adminCatalog(req,res) {
+  const admin=await requireAdmin(req,res,'viewer'); if(!admin)return;
+  const q=await pool.query(`SELECT c.plan_id,c.days,c.amount,p.id AS promotion_id,p.discount_percent,p.enabled,p.starts_at,p.ends_at FROM vip_catalog c LEFT JOIN vip_promotions p ON p.plan_id=c.plan_id ORDER BY c.days`);
+  send(res,200,{currency:'IDR',plans:q.rows.map(x=>({...x,amount:Number(x.amount)}))});
+}
+async function updateAdminCatalog(req,res) {
+  const admin=await requireAdmin(req,res,'operator'); if(!admin)return;
+  const b=await body(req); if(!Array.isArray(b.plans)||b.plans.length!==PAYMENT_PLANS.length)return send(res,400,{error:'invalid_catalog'});
+  for(const item of b.plans){ const base=PAYMENT_PLANS.find(p=>p.id===item.id); if(!base||item.days!==base.days||!Number.isSafeInteger(item.amount)||item.amount<1000||item.amount>100000000)return send(res,400,{error:'invalid_plan'}); }
+  const c=await pool.connect();
+  try { await c.query('BEGIN'); for(const item of b.plans){ await c.query('UPDATE vip_catalog SET amount=$2,updated_at=now() WHERE plan_id=$1',[item.id,item.amount]); } await c.query('COMMIT'); await auditAdmin(admin.id,'catalog.update','vip_catalog',null,{count:b.plans.length}); send(res,200,{updated:true,plans:await paymentPlans()}); }
+  catch(e){await c.query('ROLLBACK');throw e;} finally{c.release();}
+}
+async function adminPromotions(req,res) {
+  const admin=await requireAdmin(req,res,'viewer'); if(!admin)return;
+  const q=await pool.query('SELECT id,plan_id,discount_percent,enabled,starts_at,ends_at,updated_at FROM vip_promotions ORDER BY updated_at DESC LIMIT 100'); send(res,200,{promotions:q.rows});
+}
+async function saveAdminPromotion(req,res) {
+  const admin=await requireAdmin(req,res,'operator'); if(!admin)return;
+  const b=await body(req); const plan=PAYMENT_PLANS.find(p=>p.id===b.plan_id);
+  const discount=Number(b.discount_percent); const start=new Date(b.starts_at); const end=new Date(b.ends_at);
+  if(!plan||!Number.isInteger(discount)||discount<0||discount>80||!Number.isFinite(start.getTime())||!Number.isFinite(end.getTime())||end<=start||typeof b.enabled!=='boolean')return send(res,400,{error:'invalid_promotion'});
+  const q=await pool.query(`INSERT INTO vip_promotions(plan_id,discount_percent,enabled,starts_at,ends_at,updated_by,updated_at) VALUES($1,$2,$3,$4,$5,$6,now()) ON CONFLICT(plan_id) DO UPDATE SET discount_percent=EXCLUDED.discount_percent,enabled=EXCLUDED.enabled,starts_at=EXCLUDED.starts_at,ends_at=EXCLUDED.ends_at,updated_by=EXCLUDED.updated_by,updated_at=now() RETURNING *`,[plan.id,discount,b.enabled,start.toISOString(),end.toISOString(),admin.id]);
+  await auditAdmin(admin.id,'promotion.upsert','vip_plan',plan.id,{discount_percent:discount,enabled:b.enabled}); send(res,200,{promotion:q.rows[0]});
+}
+async function adminAuditLog(req,res) {
+  const admin=await requireAdmin(req,res,'auditor'); if(!admin)return;
+  const url=new URL(req.url,'http://localhost');
+  const limit=Math.min(100,Math.max(1,Number(url.searchParams.get('limit')||50)));
+  const q=await pool.query(`SELECT l.id,l.action,l.target_type,l.target_id,l.details,l.created_at,a.email AS admin_email FROM admin_audit_log l JOIN accounts a ON a.id=l.admin_account_id ORDER BY l.created_at DESC LIMIT $1`,[limit]);
+  send(res,200,{entries:q.rows});
+}
+async function adminApprovals(req,res) {
+  const admin=await requireAdmin(req,res,'approver'); if(!admin)return;
+  const q=await pool.query(`SELECT p.id,p.action,p.target_account_id,p.reason,p.expires_at,p.status,p.requested_at,a.email AS requested_by FROM admin_action_approvals p JOIN accounts a ON a.id=p.requested_by ORDER BY p.requested_at DESC LIMIT 100`);
+  send(res,200,{approvals:q.rows});
+}
+async function adminSetVip(req,res,accountId) {
+  const admin=await requireAdmin(req,res,'approver'); if(!admin)return;
+  const b=await body(req); if(!['grant','revoke'].includes(b.action)||!isString(b.reason,300))return send(res,400,{error:'invalid_admin_vip_action'});
+  const expiry=b.action==='grant'?Number(b.expires_at):0;
+  if(b.action==='grant'&&(!Number.isSafeInteger(expiry)||expiry<=epoch()||expiry>epoch()+3660*86400))return send(res,400,{error:'invalid_expiry'});
+  const target=await pool.query('SELECT id FROM accounts WHERE id=$1',[accountId]); if(!target.rowCount)return send(res,404,{error:'account_not_found'});
+  const pending=await pool.query(`INSERT INTO admin_action_approvals(requested_by,action,target_account_id,reason,expires_at) VALUES($1,$2,$3,$4,$5) RETURNING id,status,requested_at`,[admin.id,b.action,accountId,b.reason,expiry]);
+  await auditAdmin(admin.id,'vip.approval_requested','account',accountId,{approval_id:pending.rows[0].id,action:b.action,reason:b.reason});
+  send(res,202,{approval_required:true,approval:pending.rows[0]});
+}
+async function approveAdminAction(req,res,approvalId) {
+  const admin=await requireAdmin(req,res,'approver'); if(!admin)return;
+  const c=await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const q=await c.query('SELECT * FROM admin_action_approvals WHERE id=$1 FOR UPDATE',[approvalId]); const item=q.rows[0];
+    if(!item){await c.query('ROLLBACK');return send(res,404,{error:'approval_not_found'});}
+    if(item.status!=='pending'){await c.query('ROLLBACK');return send(res,409,{error:'approval_not_pending'});}
+    if(item.requested_by===admin.id){await c.query('ROLLBACK');return send(res,403,{error:'independent_approver_required'});}
+    const account=await c.query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',[item.target_account_id]);
+    if(!account.rowCount){await c.query('UPDATE admin_action_approvals SET status=' + "'rejected'" + ',decided_by=$2,decided_at=now() WHERE id=$1',[approvalId,admin.id]);await c.query('COMMIT');return send(res,404,{error:'account_not_found'});}
+    await c.query('UPDATE accounts SET vip_active=$2,vip_expires_at=$3 WHERE id=$1',[item.target_account_id,item.action==='grant',Number(item.expires_at||0)]);
+    await c.query(`UPDATE admin_action_approvals SET status='approved',decided_by=$2,decided_at=now() WHERE id=$1`,[approvalId,admin.id]);
+    await c.query(`INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details) VALUES($1,'vip.change_approved','account',$2,$3::jsonb)`,[admin.id,item.target_account_id,JSON.stringify({approval_id:approvalId,requested_by:item.requested_by,action:item.action,reason:item.reason,expires_at:item.expires_at})]);
+    await c.query('COMMIT');send(res,200,{approved:true,action:item.action});
+  } catch(e){await c.query('ROLLBACK');throw e;} finally{c.release();}
+}
+
+
+async function googleSession(req, res) {
+  const b = await body(req); if (b.provider !== 'google' || !isString(b.identity_token, 16000)) return send(res, 400, { error: 'invalid_request' });
+  let ticket; try { ticket = await google.verifyIdToken({ idToken: b.identity_token, audience: env.GOOGLE_WEB_CLIENT_ID }); } catch { return send(res, 401, { error: 'identity_rejected' }); }
+  const p = ticket.getPayload(); if (!p?.sub || !p.email || p.email_verified !== true) return send(res, 401, { error: 'identity_rejected' });
+  const c = await pool.connect(); try { await c.query('BEGIN');
+    const q = await c.query(`INSERT INTO accounts(email,google_subject) VALUES($1,$2) ON CONFLICT(google_subject) DO UPDATE SET email=COALESCE(accounts.email,EXCLUDED.email) RETURNING id`, [p.email.toLowerCase(), p.sub]);
+    const grant = await issueSession(c, q.rows[0].id); await c.query('COMMIT'); send(res, 200, grant);
+  } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+}
+async function otpRequest(req, res) {
+  const b = await body(req); const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+  if (!validEmail(email)) return send(res, 400, { error: 'invalid_email' });
+  const recent = await pool.query(`SELECT count(*)::int AS n FROM otp_challenges WHERE email=$1 AND created_at > now()-interval '1 hour'`, [email]);
+  if (recent.rows[0].n >= 5) return send(res, 429, { error: 'rate_limited' });
+  const code = String(randomInt(0, 1000000)).padStart(6, '0'); const id = randomUUID(); const expires = epoch() + otpTtl;
+  const digest = otpDigest(id, email, code);
+  await pool.query('INSERT INTO otp_challenges(id,email,code_hmac,expires_at) VALUES($1,$2,$3,$4)', [id, email, digest, expires]);
+  try { await mailer.sendMail({ from: env.SMTP_FROM, to: email, subject: 'Kode verifikasi KeeyX', text: `Kode verifikasi KeeyX: ${code}\nBerlaku ${Math.floor(otpTtl/60)} menit. Jangan bagikan kode ini.` }); }
+  catch { await pool.query('DELETE FROM otp_challenges WHERE id=$1', [id]); return send(res, 503, { error: 'delivery_unavailable' }); }
+  send(res, 200, { challenge_id: id, expires_at: expires });
+}
+async function otpVerify(req, res) {
+  const b = await body(req); if (!isString(b.challenge_id, 256) || !/^\d{6,8}$/.test(b.code || '')) return send(res, 400, { error: 'invalid_request' });
+  const c = await pool.connect(); try { await c.query('BEGIN');
+    const q = await c.query('SELECT * FROM otp_challenges WHERE id=$1 FOR UPDATE', [b.challenge_id]); const ch = q.rows[0];
+    if (!ch || ch.consumed_at || Number(ch.expires_at) < epoch() || ch.attempts >= otpMax) { await c.query('ROLLBACK'); return send(res, 401, { error: 'challenge_invalid' }); }
+    const expected = Buffer.from(ch.code_hmac); const actual = Buffer.from(otpDigest(ch.id, ch.email, b.code));
+    if (expected.length !== actual.length || !timingSafeEqual(expected, actual)) { await c.query('UPDATE otp_challenges SET attempts=attempts+1 WHERE id=$1', [ch.id]); await c.query('COMMIT'); return send(res, 401, { error: 'code_invalid' }); }
+    await c.query('UPDATE otp_challenges SET consumed_at=now() WHERE id=$1', [ch.id]);
+    const a = await c.query('INSERT INTO accounts(email) VALUES($1) ON CONFLICT(email) DO UPDATE SET email=EXCLUDED.email RETURNING id', [ch.email]);
+    const grant = await issueSession(c, a.rows[0].id); await c.query('COMMIT'); send(res, 200, grant);
+  } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+}
+async function refresh(req, res) {
+  const b = await body(req); if (!isString(b.refresh_token, 8192)) return send(res, 400, { error: 'invalid_request' });
+  const hash = sha(b.refresh_token); const c = await pool.connect(); try { await c.query('BEGIN');
+    const q = await c.query('SELECT * FROM sessions WHERE refresh_hash=$1 FOR UPDATE', [hash]); const s = q.rows[0];
+    if (!s || s.revoked_at || Number(s.refresh_expires_at) < epoch()) { await c.query('ROLLBACK'); return send(res, 401, { error: 'refresh_rejected' }); }
+    await c.query('UPDATE sessions SET revoked_at=now() WHERE id=$1', [s.id]); const grant = await issueSession(c, s.account_id); await c.query('COMMIT'); send(res, 200, grant);
+  } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
+}
+async function logout(req, res) {
+  const b = await body(req); const auth = bearer(req); const tokens = [auth, b.access_token, b.refresh_token].filter(x => isString(x, 8192));
+  if (!tokens.length) return send(res, 400, { error: 'token_required' });
+  await pool.query('UPDATE sessions SET revoked_at=now() WHERE access_hash=ANY($1::text[]) OR refresh_hash=ANY($1::text[])', [tokens.map(sha)]);
+  send(res, 200, { revoked: true });
+}
+
+async function validateCompetitiveSave(req, res) {
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res, 401, { error: 'unauthorized' });
+  const b = await body(req);
+  if (!isString(b.roster_version, 64) || !isString(b.roster_sha256, 64) || !/^[0-9a-f]{64}$/.test(b.roster_sha256) || typeof b.player_editor_used !== 'boolean') {
+    return send(res, 400, { error: 'invalid_validation_request' });
+  }
+  const baselineQ = await pool.query(`SELECT roster_version,roster_sha256,active FROM competitive_roster_baselines WHERE roster_version=$1 AND active=true LIMIT 1`, [b.roster_version]);
+  const result = evaluateCompetitiveSave({ rosterVersion: b.roster_version, submittedDigest: b.roster_sha256, baseline: baselineQ.rows[0] || null, playerEditorUsed: b.player_editor_used, serverVerifiedRoster: false });
+  await pool.query(`INSERT INTO competitive_save_validation_events(account_id,roster_version,submitted_sha256,eligible,reason) VALUES($1,$2,$3,$4,$5)`, [account.id, b.roster_version, b.roster_sha256, result.eligible, result.reason]);
+  return send(res, 200, { eligible: result.eligible, reason: result.reason, roster_version: b.roster_version, validated_at: new Date().toISOString() });
+}
+
+async function entitlement(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const q = await pool.query('SELECT vip_active,vip_expires_at FROM accounts WHERE id=$1', [account.id]); const row = q.rows[0];
+  const active = !!row?.vip_active && Number(row.vip_expires_at) > epoch(); const expiry = Math.max(1, Number(row?.vip_expires_at || 1));
+  const payload = `keeyx-vip-v1\n${account.id}\n${active ? 'true' : 'false'}\n${expiry}`;
+  const signer = createSign('RSA-SHA256'); signer.update(payload, 'utf8'); signer.end();
+  send(res, 200, { account_id: account.id, active, expires_at: expiry, signature: signer.sign(vipPrivateKey, 'base64') });
+}
+async function authenticatedAccount(req) {
+  const token = bearer(req); if (!token || token.length > 8192) return null;
+  const q = await pool.query(`SELECT a.id FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.access_hash=$1 AND s.revoked_at IS NULL AND s.access_expires_at>$2 LIMIT 1`, [sha(token), epoch()]);
+  return q.rows[0] || null;
+}
+async function issueSession(client, accountId) {
+  const access = randomToken(), refreshToken = randomToken(); const now = epoch(); const expires = now + accessTtl; const refreshExpiry = now + refreshDays*86400;
+  await client.query(`INSERT INTO sessions(account_id,access_hash,refresh_hash,access_expires_at,refresh_expires_at) VALUES($1,$2,$3,$4,$5)`, [accountId, sha(access), sha(refreshToken), expires, refreshExpiry]);
+  return { account_id: accountId, access_token: access, refresh_token: refreshToken, expires_at: expires };
+}
+function otpDigest(id,email,code){return createHmac('sha256',env.OTP_HMAC_SECRET).update(`${id}\n${email}\n${code}`).digest('hex');}
+function setHeaders(res){res.setHeader('Content-Type','application/json; charset=utf-8');res.setHeader('Cache-Control','no-store');res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('Referrer-Policy','no-referrer');res.setHeader('Vary','Origin');}
+function send(res,status,obj){res.writeHead(status).end(JSON.stringify(obj));}
+async function rawBody(req){const chunks=[];let size=0;for await(const chunk of req){size+=chunk.length;if(size>20000)throw new Error('body too large');chunks.push(chunk);}return Buffer.concat(chunks);}
+async function body(req){const raw=await rawBody(req);try{return JSON.parse(raw.toString('utf8')||'{}');}catch{return {};}}
+function bearer(req){const h=req.headers.authorization||'';return h.startsWith('Bearer ')?h.slice(7):null;}
+function randomToken(){return randomBytes(32).toString('base64url');}
+function randomUUID(){return randomBytes(16).toString('hex');}
+function randomInt(min,max){return randomBytes(4).readUInt32BE(0)%(max-min)+min;}
+function sha(v){return createHash('sha256').update(v).digest('hex');}
+function epoch(){return Math.floor(Date.now()/1000);}
+function isString(v,max){return typeof v==='string'&&v.length>0&&v.length<=max&&!/[\r\n]/.test(v);}
+function validEmail(v){return v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
+function clampInt(v,def,min,max){const n=Number(v??def);return Number.isInteger(n)&&n>=min&&n<=max?n:def;}
+process.on('SIGTERM',()=>{server.close(()=>pool.end().finally(()=>process.exit(0)));});

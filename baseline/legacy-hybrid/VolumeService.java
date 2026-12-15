@@ -1,4 +1,4 @@
-package com.x.keeyx;
+package com.keey.x;
 
 import android.animation.ValueAnimator;
 import android.app.Notification;

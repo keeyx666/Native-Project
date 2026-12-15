@@ -4,7 +4,7 @@ SETELAH patch-toast.py (anchor AndroidToast) dan sebelum JS diperkecil. native-p
 data-nmu dilewati) disalin ulang oleh patch-prodlg.py."""
 import shutil
 
-JAVA = "android/app/src/main/java/com/x/keeyx"
+JAVA = "android/app/src/main/java/com/keey/x"
 shutil.copy("NativeMenu.java", JAVA)
 
 p = JAVA + "/MainActivity.java"

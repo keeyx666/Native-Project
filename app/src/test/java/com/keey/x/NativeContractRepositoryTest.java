@@ -1,0 +1,73 @@
+package com.keey.x;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.Assert.*;
+
+public class NativeContractRepositoryTest {
+    private SaveFileCodec.SaveDocument fixture(double wageCap) throws Exception {
+        JSONObject player = new JSONObject().put("id", "9").put("name", "Test Player")
+                .put("club", 1).put("card", 99).put("wage", 10).put("until", 14);
+        JSONObject club = new JSONObject().put("name", "Club")
+                .put("budget", 100).put("payroll", 50).put("wage_cap", wageCap);
+        JSONObject world = new JSONObject().put("season", 10)
+                .put("players", new JSONObject().put("9", player))
+                .put("clubs", new JSONObject().put("1", club));
+        JSONObject cardData = new JSONObject().put("_iml_contract",
+                new JSONObject().put("wage", 10).put("until", 14));
+        JSONObject table = new JSONObject().put("cols", new JSONArray()
+                .put("id").put("serial").put("json").put("source").put("acquired_at"))
+                .put("rows", new JSONArray().put(new JSONArray()
+                        .put(99).put(1).put(cardData.toString()).put("test").put("2030-01-01")));
+        JSONObject finance = new JSONObject().put("budget", 1000)
+                .put("relationships", new JSONObject());
+        JSONObject meta = new JSONObject().put("iml_world_v1", world.toString())
+                .put("iml_finance_v1", finance.toString());
+        JSONObject root = new JSONObject().put("format", "73ml-save").put("schema", 1)
+                .put("meta", meta).put("tables", new JSONObject().put("gameplayers", table));
+        return SaveFileCodec.read(new ByteArrayInputStream(
+                root.toString().getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test public void commitsRenewalToWorldCardPayrollAndHistory() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(100);
+        NativeContractRepository repo = new NativeContractRepository(doc);
+        JSONObject result = repo.commitRenewal("99", 15, 3);
+        assertTrue(result.getBoolean("committed"));
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
+        assertEquals(15.0, world.getJSONObject("players").getJSONObject("9").getDouble("wage"), 0.001);
+        assertEquals(13, world.getJSONObject("players").getJSONObject("9").getInt("until"));
+        assertEquals(55.0, world.getJSONObject("clubs").getJSONObject("1").getDouble("payroll"), 0.001);
+        JSONObject card = new JSONObject(doc.getData().getJSONObject("tables")
+                .getJSONObject("gameplayers").getJSONArray("rows").getJSONArray(0).getString(2));
+        assertEquals(15.0, card.getJSONObject("_iml_contract").getDouble("wage"), 0.001);
+        JSONObject finance = new JSONObject(meta.getString("iml_finance_v1"));
+        assertEquals(1, finance.getJSONObject("renewal_talks").getJSONArray("99").length());
+        java.io.ByteArrayOutputStream saved = new java.io.ByteArrayOutputStream();
+        SaveFileCodec.write(doc, saved, "Contract-Test-2026".toCharArray());
+        byte[] encrypted = saved.toByteArray();
+        assertTrue(SaveFileCodec.isEncrypted(encrypted));
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
+                new ByteArrayInputStream(encrypted), "Contract-Test-2026".toCharArray());
+        JSONObject reopenedContract = new NativeContractRepository(reopened)
+                .getContractByCard("99").getJSONObject("contract");
+        assertEquals(15.0, reopenedContract.optDouble("wage"), 0.001);
+    }
+
+    @Test public void rejectsRenewalOverWageCapWithoutMutatingSave() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(52);
+        String before = doc.getData().toString();
+        try {
+            new NativeContractRepository(doc).commitRenewal("99", 15, 3);
+            fail("Expected wage cap rejection");
+        } catch (org.json.JSONException expected) {
+            assertEquals(before, doc.getData().toString());
+        }
+    }
+}

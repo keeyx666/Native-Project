@@ -1,0 +1,11 @@
+import { readFile } from 'node:fs/promises';
+import pg from 'pg';
+if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
+const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL, ssl: process.env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true } });
+try {
+  for (const file of ['001_initial.sql', '002_payments.sql', '003_paypal.sql', '004_midtrans.sql', '005_wallet.sql', '006_wallet_vip_purchase.sql', '007_admin_console.sql', '008_admin_approvals.sql', '009_admin_mfa_roles.sql', '010_admin_staff.sql', '011_admin_security_monitoring.sql', '012_admin_security_alerts.sql', '013_competitive_roster_baselines.sql', '014_competitive_save_validation_events.sql', '015_competitive_validation_fail_closed.sql', '016_player_identity_catalog.sql', '017_career_identity_events.sql']) {
+    const sql = await readFile(new URL(`../migrations/${file}`, import.meta.url), 'utf8');
+    await pool.query(sql);
+    console.log(`Applied ${file}`);
+  }
+} finally { await pool.end(); }

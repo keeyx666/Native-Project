@@ -1,0 +1,424 @@
+package com.keey.x;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioDeviceCallback;
+import android.media.AudioDeviceInfo;
+import android.os.Handler;
+import android.os.Looper;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.media.MediaMetadata;
+import android.media.session.MediaSession;
+import android.media.session.PlaybackState;
+import android.net.Uri;
+import android.os.Build;
+import android.os.IBinder;
+import android.provider.OpenableColumns;
+import android.database.Cursor;
+import android.content.ContentResolver;
+import java.io.IOException;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.Random;
+import org.json.JSONArray;
+import org.json.JSONException;
+
+/** Pemutar musik Android native: MediaPlayer, playlist SAF, notifikasi dan kontrol latar belakang. */
+public final class MusicPlaybackService extends Service {
+    public static final String ACTION_QUEUE="com.keey.x.music.QUEUE", ACTION_PLAY="com.keey.x.music.PLAY", ACTION_PAUSE="com.keey.x.music.PAUSE", ACTION_NEXT="com.keey.x.music.NEXT", ACTION_PREV="com.keey.x.music.PREV", ACTION_STOP="com.keey.x.music.STOP", ACTION_EQ="com.keey.x.music.EQ";
+    private static volatile boolean RUNNING;
+    private static volatile MusicPlaybackService INSTANCE;
+    /** Posisi putar saat ini (ms) atau -1 bila tak tersedia. */
+    public static int positionMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getCurrentPosition();}catch(Exception ignored){}return -1;}
+    public static boolean isRunning(){return RUNNING;}
+    private MusicEqualizer fx;
+    public static final String EXTRA_URIS="uris", EXTRA_INDEX="index", EXTRA_MODE="mode";
+    /** Timer tidur: jeda musik otomatis setelah N menit (0 = matikan timer). */
+    public static final String ACTION_SLEEP="com.keey.x.music.SLEEP", EXTRA_MINUTES="minutes";
+    private final Runnable sleepStop=new Runnable(){@Override public void run(){
+        getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
+        if(destroyed)return;
+        playbackRequested=false;resumeOnFocusGain=false;
+        if(player!=null){try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}}
+        abandonFocus();persistPlaybackState();notifyState();
+    }};
+    public static final int MODE_NORMAL=0, MODE_SHUFFLE=1, MODE_REPEAT=2;
+    private static final String CHANNEL="keeyx_music", PREF="keeyx_native_music";
+    private final ArrayList<Uri> queue=new ArrayList<>();
+    private final ArrayList<String> names=new ArrayList<>();
+    // Shuffle bag: each track is selected once per cycle before the bag is refilled.
+    private final ArrayList<Integer> shuffleBag=new ArrayList<>();
+    private MediaPlayer player;
+    private int index=0, volume=80, playMode=MODE_NORMAL;
+    private boolean prepared=false;
+    private AudioManager audio;
+    private MediaSession mediaSession;
+    private AudioFocusRequest focusRequest;
+    private final AudioManager.OnAudioFocusChangeListener focusListener=this::onAudioFocusChange;
+    private AudioDeviceCallback outputDeviceCallback;
+    private boolean resumeOnFocusGain=false;
+    private boolean playbackRequested=false;
+    private boolean hasAudioFocus=false;
+    // Prevent duplicate requests while Android is still processing delayed focus gain.
+    private boolean focusRequestPending=false;
+    private boolean audioDucked=false;
+    // Blocks late callbacks from reviving a service during teardown.
+    private volatile boolean destroyed=false;
+    private int consecutiveTrackFailures=0;
+    private int restorePositionMs=0;
+    private final Handler stateHandler=new Handler(Looper.getMainLooper());
+    private final Runnable checkpointRunnable=new Runnable(){@Override public void run(){if(destroyed)return;persistPlaybackState();if(!destroyed&&player!=null&&prepared&&player.isPlaying())stateHandler.postDelayed(this,5000);}};
+
+    @Override public void onCreate(){
+        super.onCreate();RUNNING=true;INSTANCE=this;audio=(AudioManager)getSystemService(AUDIO_SERVICE);
+        mediaSession=new MediaSession(this,"KeeyXMusic");
+        mediaSession.setCallback(new MediaSession.Callback(){
+            @Override public void onPlay(){command(MusicPlaybackService.this,ACTION_PLAY);}
+            @Override public void onPause(){command(MusicPlaybackService.this,ACTION_PAUSE);}
+            @Override public void onSkipToNext(){command(MusicPlaybackService.this,ACTION_NEXT);}
+            @Override public void onSkipToPrevious(){command(MusicPlaybackService.this,ACTION_PREV);}
+            @Override public void onStop(){command(MusicPlaybackService.this,ACTION_STOP);}
+        });
+        mediaSession.setActive(true);
+        MusicNow.listener=()->{if(!destroyed&&player!=null&&!queue.isEmpty())notifyState();};
+        volume=getSharedPreferences(PREF,0).getInt("volume",80);playMode=getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);if(playMode<MODE_NORMAL||playMode>MODE_REPEAT)playMode=MODE_NORMAL;restorePlaybackState();createChannel();
+        // Restore playlist and position as paused: never start audio unexpectedly after process death.
+        // Biarkan Android memilih rute media (speaker/kabel/Bluetooth). Saat perangkat
+        // output berubah, sinkronkan ulang level volume tanpa memaksa speakerphone.
+        if(Build.VERSION.SDK_INT>=23&&audio!=null){
+            outputDeviceCallback=new AudioDeviceCallback(){
+                @Override public void onAudioDevicesAdded(AudioDeviceInfo[] added){refreshOutputAfterRouteChange();}
+                @Override public void onAudioDevicesRemoved(AudioDeviceInfo[] removed){refreshOutputAfterRouteChange();}
+            };
+            audio.registerAudioDeviceCallback(outputDeviceCallback,new Handler(Looper.getMainLooper()));
+        }
+    }
+    private void refreshOutputAfterRouteChange(){
+        if(destroyed||player==null||!prepared)return;
+        try{applyPlayerVolume();notifyState();}catch(IllegalStateException ignored){}
+    }
+    @Override public int onStartCommand(Intent in,int flags,int id){
+        if(destroyed)return START_NOT_STICKY;
+        if(in==null){
+            // Android recreated the service after process pressure. Restore the saved queue
+            // in a paused state; never resume audio without an explicit user Play action.
+            playbackRequested=false;resumeOnFocusGain=false;
+            if(!queue.isEmpty()){
+                startForeground(41,buildNotification());
+                if(player==null)playCurrent();
+            }
+            return START_NOT_STICKY;
+        }
+        String a=in.getAction();
+        if(ACTION_SLEEP.equals(a)){
+            int minutes=Math.max(0,Math.min(600,in.getIntExtra(EXTRA_MINUTES,0)));
+            stateHandler.removeCallbacks(sleepStop);
+            if(minutes>0){
+                getSharedPreferences(PREF,0).edit().putLong("sleep_at",System.currentTimeMillis()+minutes*60000L).apply();
+                stateHandler.postDelayed(sleepStop,minutes*60000L);
+            }else getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
+            return START_NOT_STICKY;
+        }
+        if(ACTION_QUEUE.equals(a)){ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(hasReadableAccess(u)){queue.add(u);names.add(resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();stopForeground(true);stopSelf();}}
+        else if(ACTION_PLAY.equals(a)){
+            if(queue.isEmpty()){
+                playbackRequested=false;
+                android.widget.Toast.makeText(this,"Playlist Native kosong atau izin file lagu sudah tidak tersedia. Pilih ulang file melalui Choose Music Files.",android.widget.Toast.LENGTH_LONG).show();
+                persistPlaybackState();
+                notifyState();
+                return START_NOT_STICKY;
+            }
+            playbackRequested=true;
+            if(player==null)playCurrent();
+            else if(prepared){if(requestFocus())startIfReady();else notifyState();}
+        }
+        else if(ACTION_PAUSE.equals(a)){playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
+        else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
+        else if(ACTION_EQ.equals(a)){if(fx!=null)fx.apply(this);}
+        else if("VOLUME".equals(a)){volume=Math.max(0,Math.min(100,in.getIntExtra("volume",volume)));getSharedPreferences(PREF,0).edit().putInt("volume",volume).apply();if(player!=null)applyPlayerVolume();notifyState();}
+        return START_NOT_STICKY;}
+    private void playCurrent(){
+        if(destroyed)return;
+        releasePlayer();
+        if(queue.isEmpty())return;
+        final MediaPlayer candidate=new MediaPlayer();
+        player=candidate;prepared=false;
+        fx=MusicEqualizer.attach(this,candidate.getAudioSessionId());
+        try{
+            candidate.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            // Keep the CPU available during background playback and release the wake lock
+            // automatically when MediaPlayer is released.
+            candidate.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
+            Uri src=queue.get(index);if("https".equalsIgnoreCase(src.getScheme()))src=src.buildUpon().fragment(null).build();
+            candidate.setDataSource(this,src);
+            candidate.setOnPreparedListener(mp->{
+                if(destroyed||mp!=player)return;
+                prepared=true;consecutiveTrackFailures=0;
+                mp.setVolume(AudioVolumePolicy.left(volume,audioDucked),AudioVolumePolicy.right(volume,audioDucked));
+                if(restorePositionMs>0){int seek=restorePositionMs;restorePositionMs=0;try{mp.seekTo(Math.min(seek,Math.max(0,mp.getDuration()-1000)));}catch(IllegalStateException ignored){}}
+                persistPlaybackState();
+                if(playbackRequested){if(requestFocus())startIfReady();else notifyState();}else notifyState();
+            });
+            candidate.setOnCompletionListener(mp->{
+                if(destroyed||mp!=player)return;
+                restorePositionMs=0;
+                if(PlaybackModePolicy.shouldAdvanceAfterCompletion(playMode,index,queue.size())){
+                    next();
+                }else{
+                    // Mode Normal selesai setelah lagu terakhir; jangan diam-diam kembali ke lagu pertama.
+                    playbackRequested=false;restorePositionMs=0;
+                    abandonFocus();persistPlaybackState();notifyState();
+                }
+            });
+            candidate.setOnErrorListener((mp,what,extra)->{if(!destroyed&&mp==player)skipFailedTrack();return true;});
+            candidate.prepareAsync();
+            startForeground(41,buildNotification());
+        }catch(IOException|SecurityException|IllegalStateException e){
+            if(candidate==player)skipFailedTrack();
+        }
+    }
+    private void skipFailedTrack(){
+        if(destroyed)return;
+        releasePlayer();
+        consecutiveTrackFailures++;
+        if(!playbackRequested||queue.isEmpty()||consecutiveTrackFailures>=queue.size()){
+            playbackRequested=false;abandonFocus();stopForeground(true);notifyState();return;
+        }
+        if(playMode==MODE_SHUFFLE&&queue.size()>1){
+            index=takeShuffleIndex();
+        }else if(PlaybackModePolicy.shouldAdvanceAfterFailure(playMode,index,queue.size())){
+            index=(index+1)%queue.size();
+        }else{
+            playbackRequested=false;restorePositionMs=0;
+            abandonFocus();persistPlaybackState();notifyState();return;
+        }
+        playCurrent();
+    }
+    private void startIfReady(){if(destroyed||player==null||!prepared||!playbackRequested||!hasAudioFocus)return;try{if(!player.isPlaying())player.start();stateHandler.removeCallbacks(checkpointRunnable);stateHandler.postDelayed(checkpointRunnable,5000);persistPlaybackState();notifyState();}catch(IllegalStateException ignored){}}
+    private void rebuildShuffleBag(){
+        shuffleBag.clear();
+        shuffleBag.addAll(ShuffleQueuePolicy.createBag(queue.size(),index,new Random()));
+    }
+    private int takeShuffleIndex(){
+        if(queue.size()<=1)return index;
+        if(shuffleBag.isEmpty())rebuildShuffleBag();
+        return ShuffleQueuePolicy.takeNext(shuffleBag,queue.size(),index,new Random());
+    }
+    private void next(){
+        if(queue.isEmpty())return;
+        persistPlaybackState();consecutiveTrackFailures=0;
+        if(!PlaybackModePolicy.shouldAdvanceManually(playMode,index,queue.size())){
+            // Normal mode ends at the final item even when Next is pressed manually.
+            playbackRequested=false;restorePositionMs=0;
+            if(player!=null&&prepared){try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}}
+            abandonFocus();persistPlaybackState();notifyState();return;
+        }
+        if(playMode==MODE_SHUFFLE&&queue.size()>1)index=takeShuffleIndex();
+        else index=(index+1)%queue.size();
+        restorePositionMs=0;persistPlaybackState();playCurrent();
+    }
+    private void previous(){
+        if(queue.isEmpty())return;
+        persistPlaybackState();consecutiveTrackFailures=0;
+        int target=PlaybackModePolicy.previousIndex(playMode,index,queue.size());
+        if(target<0)return;
+        if(target==index&&playMode==MODE_NORMAL){
+            // Previous at the first track restarts it instead of wrapping to the end.
+            restorePositionMs=0;
+            if(player!=null&&prepared){try{player.seekTo(0);if(playbackRequested&&requestFocus())startIfReady();else notifyState();}catch(IllegalStateException ignored){}}
+            else playCurrent();
+            persistPlaybackState();return;
+        }
+        index=target;
+        // Keep shuffle's selected item out of the remaining bag.
+        if(playMode==MODE_SHUFFLE&&queue.size()>1){
+            for(int i=shuffleBag.size()-1;i>=0;i--)if(shuffleBag.get(i)==index)shuffleBag.remove(i);
+            if(shuffleBag.isEmpty())rebuildShuffleBag();
+        }
+        restorePositionMs=0;persistPlaybackState();playCurrent();
+    }
+    public static void setSleepTimer(android.content.Context c,int minutes){Intent i=new Intent(c,MusicPlaybackService.class).setAction(ACTION_SLEEP).putExtra(EXTRA_MINUTES,minutes);c.startService(i);}
+    /** Waktu (epoch ms) timer tidur berakhir, atau 0 bila tidak aktif. */
+    public static long sleepAt(android.content.Context c){long at=c.getSharedPreferences(PREF,0).getLong("sleep_at",0L);return at>System.currentTimeMillis()?at:0L;}
+    public static void command(android.content.Context c,String action){Intent i=new Intent(c,MusicPlaybackService.class).setAction(action);c.startService(i);}
+    public static void setPlayMode(android.content.Context c,int mode){Intent i=new Intent(c,MusicPlaybackService.class).setAction("MODE").putExtra(EXTRA_MODE,mode);c.startService(i);}
+    public static int getPlayMode(android.content.Context c){int m=c.getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);return m<MODE_NORMAL||m>MODE_REPEAT?MODE_NORMAL:m;}
+    public static String playModeLabel(int mode){switch(mode){case MODE_SHUFFLE:return "Acak lagu";case MODE_REPEAT:return "Ulang playlist";default:return "Normal";}}
+    private void applyPlayerVolume(){
+        if(player==null||!prepared)return;
+        try{player.setVolume(AudioVolumePolicy.left(volume,audioDucked),AudioVolumePolicy.right(volume,audioDucked));}catch(IllegalStateException ignored){}
+    }
+    private void onAudioFocusChange(int change){
+        if(destroyed)return;
+        if(change==AudioManager.AUDIOFOCUS_GAIN){
+            focusRequestPending=false;
+            // A delayed gain can arrive after the user has paused or stopped.
+            // Do not retain focus for an idle player and never restart it implicitly.
+            if(!playbackRequested){abandonFocus();notifyState();return;}
+            hasAudioFocus=true;
+            audioDucked=false;
+            // Gain may arrive before MediaPlayer finishes preparing; onPrepared
+            // will observe playbackRequested and start with the granted focus.
+            resumeOnFocusGain=false;
+            if(player!=null&&prepared){
+                applyPlayerVolume();
+                startIfReady();
+            }else notifyState();
+            return;
+        }
+        if(change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT){audioDucked=false;applyPlayerVolume();hasAudioFocus=false;resumeOnFocusGain=playbackRequested;if(player!=null&&prepared&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}notifyState();}return;}
+        if(change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK){audioDucked=true;applyPlayerVolume();return;}
+        if(change==AudioManager.AUDIOFOCUS_LOSS){audioDucked=false;applyPlayerVolume();hasAudioFocus=false;resumeOnFocusGain=false;playbackRequested=false;if(player!=null&&prepared&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}notifyState();}}
+    }
+    /** Release focus only when playback has reached a terminal stopped state. */
+    private void abandonFocus(){
+        if(audio!=null){
+            try{
+                if(Build.VERSION.SDK_INT>=26&&focusRequest!=null)audio.abandonAudioFocusRequest(focusRequest);
+                else audio.abandonAudioFocus(focusListener);
+            }catch(RuntimeException ignored){}
+        }
+        hasAudioFocus=false;audioDucked=false;resumeOnFocusGain=false;focusRequestPending=false;
+    }
+    private boolean requestFocus(){
+        if(destroyed||audio==null)return false;
+        // A delayed request is already registered with Android. Do not issue a
+        // second request when MediaPlayer finishes preparing before focus arrives.
+        if(focusRequestPending)return false;
+        final int result;
+        if(Build.VERSION.SDK_INT>=26){
+            if(focusRequest==null){AudioAttributes attrs=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();focusRequest=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs).setOnAudioFocusChangeListener(focusListener).setWillPauseWhenDucked(true).setAcceptsDelayedFocusGain(true).build();}
+            result=audio.requestAudioFocus(focusRequest);
+        }else{result=audio.requestAudioFocus(focusListener,AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN);}
+        hasAudioFocus=result==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        if(result==AudioManager.AUDIOFOCUS_REQUEST_DELAYED){
+            focusRequestPending=true;
+            resumeOnFocusGain=true;
+        }else if(result!=AudioManager.AUDIOFOCUS_REQUEST_GRANTED){
+            focusRequestPending=false;
+        }
+        return hasAudioFocus;
+    }
+    private void releasePlayer(){stateHandler.removeCallbacks(checkpointRunnable);if(fx!=null){fx.release();fx=null;}if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
+    private android.content.Context localizedContext(){return KeeyXLocale.wrap(this);}
+    private void createChannel(){if(Build.VERSION.SDK_INT>=26){android.content.Context ctx=localizedContext();NotificationChannel c=new NotificationChannel(CHANNEL,ctx.getString(R.string.music_channel_name),NotificationManager.IMPORTANCE_LOW);c.setDescription(ctx.getString(R.string.music_channel_description));((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).createNotificationChannel(c);}}
+    private PendingIntent action(String a,int request){Intent i=new Intent(this,MusicPlaybackService.class).setAction(a);return PendingIntent.getService(this,request,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
+    private Notification buildNotification(){
+        android.content.Context ctx=localizedContext();boolean playing=safeIsPlaying();
+        String title=queue.isEmpty()?ctx.getString(R.string.music_channel_name):names.get(index);
+        String state=playing?"Playing":(prepared?"Paused":"Preparing");
+        String modeLabel=playModeLabel(playMode);
+        String statusLine=state+" • "+modeLabel;
+        MusicNow.Snap now=MusicNow.poll(this);
+        boolean same=!queue.isEmpty()&&queue.get(index).toString().equals(now.uri);
+        android.graphics.Bitmap art=same?now.art:null;
+        String artist=same&&now.artist.length()>0?now.artist:"KeeyX Playlist";
+        updateMediaSession(playing,title,artist,art);
+        Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(ctx);
+        b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title).setContentText(statusLine).setOngoing(playing).setOnlyAlertOnce(true)
+            .addAction(android.R.drawable.ic_media_previous,ctx.getString(R.string.music_previous),action(ACTION_PREV,1))
+            .addAction(playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,ctx.getString(playing?R.string.music_pause:R.string.music_play),action(playing?ACTION_PAUSE:ACTION_PLAY,2))
+            .addAction(android.R.drawable.ic_media_next,ctx.getString(R.string.music_next),action(ACTION_NEXT,3))
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel,ctx.getString(R.string.music_stop_player),action(ACTION_STOP,5));
+        if(Build.VERSION.SDK_INT>=21&&mediaSession!=null){
+            b.setStyle(new Notification.MediaStyle().setMediaSession(mediaSession.getSessionToken()).setShowActionsInCompactView(0,1,2));
+        }
+        if(art!=null)b.setLargeIcon(art);
+        Intent open=new Intent(this,MainActivity.class);PendingIntent pi=PendingIntent.getActivity(this,4,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);b.setContentIntent(pi);return b.build();
+    }
+    private void updateMediaSession(boolean playing,String title,String artist,android.graphics.Bitmap art){
+        if(mediaSession==null)return;
+        try{
+            MediaMetadata.Builder meta=new MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE,title)
+                .putString(MediaMetadata.METADATA_KEY_ARTIST,artist)
+                .putString(MediaMetadata.METADATA_KEY_ALBUM,"Mode: "+playModeLabel(playMode))
+                .putLong(MediaMetadata.METADATA_KEY_DURATION,player!=null&&prepared?Math.max(0,player.getDuration()):0);
+            if(art!=null)meta.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART,art);
+            mediaSession.setMetadata(meta.build());
+            long actions=PlaybackState.ACTION_PLAY|PlaybackState.ACTION_PAUSE|PlaybackState.ACTION_PLAY_PAUSE|PlaybackState.ACTION_SKIP_TO_NEXT|PlaybackState.ACTION_SKIP_TO_PREVIOUS|PlaybackState.ACTION_STOP;
+            int state=playing?PlaybackState.STATE_PLAYING:(prepared?PlaybackState.STATE_PAUSED:PlaybackState.STATE_BUFFERING);
+            long position=player!=null&&prepared?Math.max(0,player.getCurrentPosition()):restorePositionMs;
+            mediaSession.setPlaybackState(new PlaybackState.Builder().setActions(actions).setState(state,position,playing?1f:0f).build());
+        }catch(RuntimeException ignored){}
+    }
+    private void notifyState(){persistPlaybackState();((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(41,buildNotification());}
+    private boolean hasReadableAccess(Uri uri){
+        try {
+            if ("https".equalsIgnoreCase(uri.getScheme())) return AudiusApi.isAllowedHost(uri.getScheme(), uri.getHost());
+            if ("file".equalsIgnoreCase(uri.getScheme())) {
+                java.io.File file = new java.io.File(uri.getPath()).getCanonicalFile();
+                java.io.File root = new java.io.File(getFilesDir(), "music-import").getCanonicalFile();
+                return file.getPath().startsWith(root.getPath() + java.io.File.separator) && file.isFile() && file.canRead();
+            }
+            boolean persisted=false;
+            for(android.content.UriPermission permission:getContentResolver().getPersistedUriPermissions()){
+                if(uri.equals(permission.getUri())&&permission.isReadPermission()){persisted=true;break;}
+            }
+            if(!persisted)return false;
+            try(android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(uri,"r")){return fd!=null;}
+        }catch(Exception denied){return false;}
+    }
+    private String resolveName(Uri uri){if("https".equalsIgnoreCase(uri.getScheme())){String t=AudiusApi.titleFromFragment(uri.getFragment());return t==null?"Audius":t;}String n=uri.getLastPathSegment();try(Cursor c=getContentResolver().query(uri,null,null,null,null)){if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(col>=0)n=c.getString(col);}}catch(Exception ignored){}return n==null?"Audio":n;}
+    public static void setVolume(android.content.Context c,int v){c.getSharedPreferences(PREF,0).edit().putInt("volume",Math.max(0,Math.min(100,v))).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("VOLUME").putExtra("volume",v);c.startService(i);}
+    private void persistPlaybackState(){
+        try{
+            JSONArray arr=new JSONArray();for(Uri u:queue)arr.put(u.toString());
+            int pos=restorePositionMs;
+            if(player!=null&&prepared){try{pos=player.getCurrentPosition();}catch(IllegalStateException ignored){}}
+            boolean playingNow=playbackRequested&&player!=null&&prepared&&safeIsPlaying();
+            String currentTitle=queue.isEmpty()?"Belum ada lagu":names.get(Math.max(0,Math.min(index,names.size()-1)));
+            getSharedPreferences(PREF,0).edit().putString("queue_json",arr.toString())
+                .putInt("queue_index",index).putInt("position_ms",Math.max(0,pos))
+                .putString("shuffle_bag",shuffleBagJson().toString())
+                .putBoolean("was_playing",playingNow)
+                .putString("ui_title",currentTitle).putString("ui_state",playingNow?"Playing":(prepared||player==null?"Paused":"Preparing"))
+                .putInt("ui_queue_size",queue.size()).putInt("play_mode",playMode)
+                .apply();
+        }catch(Exception ignored){}
+    }
+    private JSONArray shuffleBagJson(){JSONArray a=new JSONArray();for(Integer v:shuffleBag)a.put(v);return a;}
+    private void restoreShuffleBag(android.content.SharedPreferences sp){
+        shuffleBag.clear();
+        try{JSONArray a=new JSONArray(sp.getString("shuffle_bag","[]"));for(int i=0;i<a.length();i++){int v=a.optInt(i,-1);if(v>=0&&v<queue.size()&&v!=index&&!shuffleBag.contains(v))shuffleBag.add(v);}}
+        catch(JSONException ignored){}
+        if(playMode==MODE_SHUFFLE&&queue.size()>1&&shuffleBag.isEmpty())rebuildShuffleBag();
+    }
+    private boolean safeIsPlaying(){try{return player!=null&&player.isPlaying();}catch(IllegalStateException e){return false;}}
+    private void restorePlaybackState(){
+        android.content.SharedPreferences sp=getSharedPreferences(PREF,0);
+        try{JSONArray arr=new JSONArray(sp.getString("queue_json","[]"));for(int i=0;i<arr.length();i++){Uri u=Uri.parse(arr.getString(i));if(hasReadableAccess(u)){queue.add(u);names.add(resolveName(u));}}}
+        catch(JSONException ignored){queue.clear();names.clear();}
+        index=queue.isEmpty()?0:Math.max(0,Math.min(sp.getInt("queue_index",0),queue.size()-1));
+        restoreShuffleBag(sp);
+        if(queue.size()!=safeStoredQueueSize(sp))persistPlaybackState();
+        restorePositionMs=Math.max(0,sp.getInt("position_ms",0));
+        playbackRequested=false;resumeOnFocusGain=false;
+    }
+    private int safeStoredQueueSize(android.content.SharedPreferences sp){try{return new JSONArray(sp.getString("queue_json","[]")).length();}catch(JSONException e){return 0;}}
+    @Override public IBinder onBind(Intent i){return null;}
+    @Override public void onDestroy(){MusicNow.listener=null;
+        // Mark teardown first: callbacks racing with release must become no-ops.
+        destroyed=true;
+        stateHandler.removeCallbacksAndMessages(null);
+        getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
+        persistPlaybackState();playbackRequested=false;resumeOnFocusGain=false;
+        releasePlayer();
+        if(mediaSession!=null){try{mediaSession.setActive(false);mediaSession.release();}catch(RuntimeException ignored){}mediaSession=null;}
+        if(audio!=null&&Build.VERSION.SDK_INT>=23&&outputDeviceCallback!=null){
+            try{audio.unregisterAudioDeviceCallback(outputDeviceCallback);}catch(IllegalArgumentException ignored){}
+            outputDeviceCallback=null;
+        }
+        // Use the same idempotent cleanup path as Pause/Stop/playlist completion.
+        // This also clears delayed-focus and ducking flags during service teardown.
+        abandonFocus();
+        focusRequest=null;
+        RUNNING=false;if(INSTANCE==this)INSTANCE=null;super.onDestroy();
+    }
+}

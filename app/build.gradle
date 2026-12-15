@@ -1,36 +1,89 @@
+import java.util.Base64
+
 plugins {
     id 'com.android.application'
 }
 
-def kxVersionCode = (project.findProperty('appVersionCode') ?: '10001').toString().toInteger()
-def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.1').toString()
+def kxVersionCode = (project.findProperty('appVersionCode') ?: '10004').toString().toInteger()
+def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.0').toString()
 // Public client configuration only. Never put backend private keys or payment secrets here.
 def kxApiBaseUrl = (project.findProperty('keeyxApiBaseUrl') ?: System.getenv('KEEYX_API_BASE_URL') ?: '').toString().trim()
 def kxVipPublicKey = (project.findProperty('keeyxVipPublicKeyBase64') ?: System.getenv('KEEYX_VIP_PUBLIC_KEY_BASE64') ?: '').toString().trim()
+def kxDataUrl = (project.findProperty('keeyxDataUrl') ?: System.getenv('KEEYX_DATA_URL') ?: 'https://www.mediafire.com/file_premium/yg58ye0u2r4gmr7/content.rar/file').toString().trim()
+// Kunci publik tambahan untuk Kode VIP offline (Base64 DER, boleh beberapa dipisah koma). Kunci lama sudah ada di kode.
+def kxProPublicKey = (project.findProperty('keeyxProPublicKey') ?: System.getenv('KEEYX_PRO_PUBLIC_KEY') ?: '').toString().trim()
+def kxKomentatorUrl = (project.findProperty('keeyxKomentatorUrl') ?: System.getenv('KEEYX_KOMENTATOR_URL') ?: 'https://www.mediafire.com/file/zma1h2w4p2izsrc/COMENTARY.zip/file?dkey=zma1h2w4p2izsrc').toString().trim()
+// Link cadangan (alternatif) per pack; dicoba otomatis bila link utama gagal.
+def kxDataUrlAlt = (project.findProperty('keeyxDataUrlAlt') ?: System.getenv('KEEYX_DATA_URL_ALT') ?: 'https://gofile.io/d/7Wj9CugW').toString().trim()
+def kxKomentatorUrlAlt = (project.findProperty('keeyxKomentatorUrlAlt') ?: System.getenv('KEEYX_KOMENTATOR_URL_ALT') ?: 'https://gofile.io/d/lTDKwawr').toString().trim()
 def asBuildConfigString = { String value -> '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"' }
+// Link disimpan di APK dalam bentuk Base64, bukan teks biasa.
+def b64 = { String value -> value.isEmpty() ? '' : Base64.getEncoder().encodeToString(value.getBytes('UTF-8')) }
+// Password arsip dari GitHub Secret; diacak (XOR + Base64) sebelum masuk APK. Ini penyamaran, bukan enkripsi:
+// kebalikannya ada di DataPackManager.deobf. Jangan pernah menulis password asli di repo.
+def kxKomentatorPassword = (project.findProperty('keeyxKomentatorPassword') ?: System.getenv('KEEYX_KOMENTATOR_PASSWORD') ?: '').toString()
+def kxDataPassword = (project.findProperty('keeyxDataPassword') ?: System.getenv('KEEYX_DATA_PASSWORD') ?: '').toString()
+def kxModPassword = (project.findProperty('keeyxModPassword') ?: System.getenv('KEEYX_MOD_PASSWORD') ?: '').toString()
+// Beta test: label "Beta" di aplikasi. Rilis final: -PkeeyxBeta=false atau variable KEEYX_BETA=false (versi tetap 1.0.0).
+def kxBeta = (project.findProperty('keeyxBeta') ?: System.getenv('KEEYX_BETA') ?: 'true').toString().trim().equalsIgnoreCase('true')
+def kxObf = { String value ->
+    if (value == null || value.isEmpty()) return ''
+    byte[] key = 'com.keey.x/kx-pack'.getBytes('UTF-8')
+    byte[] raw = value.getBytes('UTF-8')
+    byte[] out = new byte[raw.length]
+    for (int i = 0; i < raw.length; i++) {
+        out[i] = (byte) ((raw[i] ^ key[i % key.length]) & 0xFF)
+    }
+    return Base64.getEncoder().encodeToString(out)
+}
 
 android {
-    namespace 'com.x.keeyx2'
+    namespace 'com.keey.x'
     buildFeatures { buildConfig true }
     compileSdk 35
 
     defaultConfig {
         // Package ID dipertahankan agar APK ini dapat menjadi update KeeyX Native yang terpasang.
-        applicationId 'com.x.keeyx2'
+        applicationId 'com.keey.x'
         minSdk 26
         targetSdk 35
         versionCode kxVersionCode
         versionName kxVersionName
         buildConfigField 'String', 'KEEYX_API_BASE_URL', asBuildConfigString(kxApiBaseUrl)
         buildConfigField 'String', 'KEEYX_VIP_PUBLIC_KEY_BASE64', asBuildConfigString(kxVipPublicKey)
+        buildConfigField 'String', 'KEEYX_DATA_URL_B64', asBuildConfigString(b64(kxDataUrl))
+        buildConfigField 'String', 'KEEYX_KOMENTATOR_URL_B64', asBuildConfigString(b64(kxKomentatorUrl))
+        buildConfigField 'String', 'KEEYX_DATA_URL_ALT_B64', asBuildConfigString(b64(kxDataUrlAlt))
+        buildConfigField 'String', 'KEEYX_KOMENTATOR_URL_ALT_B64', asBuildConfigString(b64(kxKomentatorUrlAlt))
+        buildConfigField 'String', 'KEEYX_KOMENTATOR_PW_OBF', asBuildConfigString(kxObf(kxKomentatorPassword))
+        buildConfigField 'String', 'KEEYX_PRO_PUBLIC_KEY_BASE64', asBuildConfigString(kxProPublicKey)
+        buildConfigField 'String', 'KEEYX_DATA_PW_OBF', asBuildConfigString(kxObf(kxDataPassword))
+        buildConfigField 'String', 'KEEYX_MOD_PW_OBF', asBuildConfigString(kxObf(kxModPassword))
+        buildConfigField 'boolean', 'KEEYX_BETA', kxBeta ? 'true' : 'false'
     }
 
-    // Release sengaja dihasilkan unsigned; workflow menandatangani dengan keystore
-    // persisten dari GitHub Secrets agar signing tidak bergantung pada debug key.
-    buildTypes {
-        debug { }
+    // Release ditandatangani hanya dengan keystore persisten dari CI secrets.
+    // Tidak ada keystore atau password yang disimpan di repository.
+    signingConfigs {
         release {
-            minifyEnabled false
+            storeFile file(System.getenv('KEEYX_KEYSTORE_FILE') ?: 'missing-keystore.jks')
+            storePassword System.getenv('KEYSTORE_PASSWORD') ?: ''
+            keyAlias System.getenv('KEY_ALIAS') ?: ''
+            keyPassword System.getenv('KEY_PASSWORD') ?: ''
+        }
+    }
+
+    buildTypes {
+        debug {
+            // Debug tetap mudah dibaca untuk pengembangan.
+        }
+        release {
+            signingConfig signingConfigs.release
+            // Kemas rapat: R8 menyamarkan nama kelas/metode, membuang kode & resource tak terpakai,
+            // dan menghapus log. Membuat APK jauh lebih sulit dibongkar (bukan mustahil).
+            minifyEnabled true
+            shrinkResources true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 
@@ -44,4 +97,8 @@ dependencies {
     testImplementation 'junit:junit:4.13.2'
     // Use the real JSON implementation for local JVM tests; Android runtime uses platform org.json.
     testImplementation 'org.json:json:20240303'
+    // Pembaca arsip .rar untuk data pack (zip sudah didukung bawaan Java/Android).
+    implementation 'com.github.junrar:junrar:7.5.5'
+    // Pembaca zip terenkripsi (password) untuk data pack.
+    implementation 'net.lingala.zip4j:zip4j:2.11.5'
 }

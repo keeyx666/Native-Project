@@ -3,7 +3,7 @@ dan sisipkan native-settings.js ke www/index.html. Dijalankan dari akar repo (te
 SETELAH patch ProBridge (anchor AndroidPro) dan sebelum JS diperkecil."""
 import shutil
 
-JAVA = "android/app/src/main/java/com/x/keeyx"
+JAVA = "android/app/src/main/java/com/keey/x"
 
 # 1) berkas Java
 shutil.copy("SettingsPanel.java", JAVA)

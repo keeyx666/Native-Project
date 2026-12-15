@@ -2,7 +2,7 @@
 native-promo.js ke www/index.html. Dijalankan dari akar repo, SETELAH patch-pitch.py (anchor AndroidPitch) dan sebelum JS diperkecil."""
 import shutil
 
-JAVA = "android/app/src/main/java/com/x/keeyx"
+JAVA = "android/app/src/main/java/com/keey/x"
 shutil.copy("NativePromo.java", JAVA)
 
 p = JAVA + "/MainActivity.java"

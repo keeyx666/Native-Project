@@ -2,7 +2,7 @@
 Dijalankan dari akar proyek (tempat folder android/ berada)."""
 import os, shutil
 
-JAVA = "android/app/src/main/java/com/x/keeyx"
+JAVA = "android/app/src/main/java/com/keey/x"
 RES = "android/app/src/main/res"
 
 # 1) berkas Java + resource

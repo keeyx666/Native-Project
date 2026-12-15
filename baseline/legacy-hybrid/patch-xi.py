@@ -3,7 +3,7 @@ native-xi.js ke www/index.html. Dijalankan dari akar repo, SETELAH patch-list.py
 dan sebelum JS diperkecil."""
 import shutil
 
-JAVA = "android/app/src/main/java/com/x/keeyx"
+JAVA = "android/app/src/main/java/com/keey/x"
 shutil.copy("NativeXi.java", JAVA)
 
 p = JAVA + "/MainActivity.java"

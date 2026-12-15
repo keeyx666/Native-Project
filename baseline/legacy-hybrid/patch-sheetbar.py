@@ -3,7 +3,7 @@ native-sheetbar.js ke www/index.html. Dijalankan dari akar repo, SETELAH patch-t
 dan sebelum JS diperkecil."""
 import shutil
 
-JAVA = "android/app/src/main/java/com/x/keeyx"
+JAVA = "android/app/src/main/java/com/keey/x"
 shutil.copy("NativeSheetBar.java", JAVA)
 
 p = JAVA + "/MainActivity.java"

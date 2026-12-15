@@ -1,0 +1,13 @@
+<resources>
+    <!-- Android 12+: layar pembuka sistem gelap (tanpa kilatan putih) sebelum intro KeeyX.Corp -->
+    <style name="KeeyXTheme" parent="android:style/Theme.Material.NoActionBar">
+        <item name="android:fontFamily">sans</item>
+        <item name="android:windowLightStatusBar">false</item>
+        <item name="android:statusBarColor">#10131B</item>
+        <item name="android:navigationBarColor">#10131B</item>
+        <item name="android:windowBackground">#10131B</item>
+        <item name="android:colorAccent">#5AA2FF</item>
+        <item name="android:windowSplashScreenBackground">#05070D</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/keeyx_icon</item>
+    </style>
+</resources>

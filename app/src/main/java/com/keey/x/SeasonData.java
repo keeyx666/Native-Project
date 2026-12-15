@@ -1,0 +1,566 @@
+package com.keey.x;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.regex.Pattern;
+
+/**
+ * Data musim dari save (hanya baca): klasemen, jadwal & hasil, laga berikutnya, performa,
+ * pencetak gol/assist, liga lain, dan fase liga Eropa.
+ *
+ * Sumber: my_league_state_v1 (liga sendiri), iml_news_leagues_v1 (liga lain),
+ * iml_europe_v1 (Eropa) dan iml_world_* (nama klub & pemain). Aturan klasemen sama dengan
+ * tableFrom() di editor lama: poin, selisih gol, gol memasukkan.
+ */
+public final class SeasonData {
+    public static final String[][] LEAGUES = {
+            {"113", "Premier League", "Inggris"}, {"900308", "EFL Championship", "Inggris"},
+            {"119", "La Liga", "Spanyol"}, {"900309", "La Liga 2", "Spanyol"},
+            {"116", "Serie A", "Italia"}, {"900310", "Serie B", "Italia"},
+            {"900307", "Bundesliga", "Jerman · Belanda · Portugal · Turki"},
+            {"122", "Ligue 1", "Prancis"}, {"343", "Ligue 2", "Prancis"}};
+    private static final Map<String, String> LEAGUE_ZH = new HashMap<>();
+    static {
+        LEAGUE_ZH.put("英超", "Premier League"); LEAGUE_ZH.put("英冠", "EFL Championship");
+        LEAGUE_ZH.put("西甲", "La Liga"); LEAGUE_ZH.put("西乙", "La Liga 2");
+        LEAGUE_ZH.put("意甲", "Serie A"); LEAGUE_ZH.put("意乙", "Serie B");
+        LEAGUE_ZH.put("德甲", "Bundesliga"); LEAGUE_ZH.put("法甲", "Ligue 1"); LEAGUE_ZH.put("法乙", "Ligue 2");
+    }
+    /** Kode warna kit di ujung nama klub world (mis. "Bilbao BR", "Sunderland RWB"). */
+    private static final Pattern KIT_SUFFIX = Pattern.compile("\\s+[RBWYGNAVO]{1,3}(?=(\\s+II)?$)");
+
+    public static final class Row {
+        public long id;
+        public int p, w, d, l, gf, ga, pts;
+        public String form = "";
+        public int gd() { return gf - ga; }
+    }
+
+    public static final class Match {
+        public int round;
+        public long home, away;
+        public int hg = -1, ag = -1;
+        public String date = "";
+        public String label = "";
+        public boolean played() { return hg >= 0 && ag >= 0; }
+        /** Hasil dari sudut pandang tim: 'M', 'S', 'K' atau 0 bila belum dimainkan. */
+        public char resultFor(long team) {
+            if (!played()) return 0;
+            int f = team == home ? hg : ag, a = team == home ? ag : hg;
+            return f > a ? 'M' : f == a ? 'S' : 'K';
+        }
+    }
+
+    public static final class Scorer {
+        public String key, name;
+        public long team;
+        public int goals, assists;
+        public boolean mine;
+    }
+
+    private final NativeCareerRepository repo;
+    private Map<Long, String> clubNames;
+    private Map<Long, Long> clubLeague;
+    private Map<String, String[]> worldPlayers;
+
+    public SeasonData(NativeCareerRepository repo) { this.repo = repo; }
+
+    private static final java.util.WeakHashMap<NativeCareerRepository, Object[]> CACHE = new java.util.WeakHashMap<>();
+
+    /**
+     * Instans bersama per save: peta klub/pemain dunia tidak dibangun ulang di setiap layar
+     * (penting untuk HP kentang). Dibuat ulang otomatis setiap kali save berubah.
+     */
+    public static synchronized SeasonData of(NativeCareerRepository repo) {
+        int version = repo.document() == null ? 0 : repo.document().changeCount();
+        Object[] hit = CACHE.get(repo);
+        if (hit != null && (Integer) hit[0] == version) return (SeasonData) hit[1];
+        SeasonData fresh = new SeasonData(repo);
+        CACHE.put(repo, new Object[]{version, fresh});
+        return fresh;
+    }
+
+    // ------------------------------------------------------------------ ringkasan
+
+    public JSONObject summary() { return repo.summary(); }
+    public long myTeam() { return summary().optLong("team", -1); }
+    public long competition() { return summary().optLong("comp", -1); }
+    public int season() { return summary().optInt("season", 0); }
+    public int rounds() { return summary().optInt("rounds", 38); }
+    public String date() { return summary().optString("date", ""); }
+
+    /** Tahun berakhirnya musim ke-n (kontrak "until"): musim 1 berakhir Juni 2027 pada save standar. */
+    public int seasonEndYear(int seasonNumber) {
+        String d = date();
+        int year, month;
+        try { year = Integer.parseInt(d.substring(0, 4)); month = Integer.parseInt(d.substring(5, 7)); }
+        catch (Exception e) { return 2026 + seasonNumber; }
+        int startYear = month >= 7 ? year : year - 1;
+        int y0 = startYear - season();
+        return y0 + seasonNumber + 1;
+    }
+
+    // ------------------------------------------------------------------ nama
+
+    public static String cleanClubName(String raw) {
+        if (raw == null) return "";
+        String s = raw.trim();
+        String stripped = KIT_SUFFIX.matcher(s).replaceAll("");
+        return stripped.isEmpty() ? s : stripped.trim();
+    }
+
+    private void loadWorld() {
+        if (clubNames != null) return;
+        clubNames = new HashMap<>();
+        clubLeague = new HashMap<>();
+        worldPlayers = new HashMap<>();
+        List<String> keys = new ArrayList<>();
+        JSONObject meta = repo.metaKeysHolder();
+        Iterator<String> it = meta.keys();
+        while (it.hasNext()) {
+            String k = it.next();
+            if (k.equals("iml_world_v1") || k.startsWith("iml_world_lg_")) keys.add(k);
+        }
+        // Dunia utama terakhir supaya namanya yang dipakai bila ada duplikat.
+        Collections.sort(keys, (x, y) -> x.equals("iml_world_v1") ? 1 : y.equals("iml_world_v1") ? -1 : x.compareTo(y));
+        for (String k : keys) {
+            JSONObject w;
+            try { w = repo.metaObject(k); } catch (JSONException e) { continue; }
+            if (w == null) continue;
+            long comp = w.optLong("competition", -1);
+            if (comp < 0 && k.startsWith("iml_world_lg_")) {
+                try { comp = Long.parseLong(k.substring("iml_world_lg_".length())); } catch (NumberFormatException ignored) { }
+            }
+            JSONObject clubs = w.optJSONObject("clubs");
+            if (clubs != null) {
+                Iterator<String> ci = clubs.keys();
+                while (ci.hasNext()) {
+                    String id = ci.next();
+                    JSONObject c = clubs.optJSONObject(id);
+                    if (c == null) continue;
+                    try {
+                        long cid = Long.parseLong(id);
+                        clubNames.put(cid, cleanClubName(c.optString("name", "")));
+                        if (comp > 0) clubLeague.put(cid, comp);
+                    } catch (NumberFormatException ignored) { }
+                }
+            }
+            JSONObject players = w.optJSONObject("players");
+            if (players != null) {
+                Iterator<String> pi = players.keys();
+                while (pi.hasNext()) {
+                    String pid = pi.next();
+                    JSONObject p = players.optJSONObject(pid);
+                    if (p == null) continue;
+                    worldPlayers.put(pid, new String[]{p.optString("name", ""), p.optString("club", ""),
+                            p.optString("pos", ""), p.optString("card", "")});
+                }
+            }
+        }
+    }
+
+    public String clubName(long id) {
+        String real = ClubNames.real(id);
+        if (real != null) return real;
+        loadWorld();
+        String n = clubNames.get(id);
+        if (n == null || n.isEmpty()) {
+            if (id == myTeam()) {
+                String own = cleanClubName(summary().optString("team_name", ""));
+                if (!own.isEmpty()) return own;
+            }
+            return "Klub #" + id;
+        }
+        return n;
+    }
+
+    public long leagueOfClub(long id) {
+        loadWorld();
+        Long l = clubLeague.get(id);
+        return l == null ? -1 : l;
+    }
+
+    public static String leagueName(long comp) {
+        for (String[] l : LEAGUES) if (l[0].equals(String.valueOf(comp))) return l[1];
+        return comp > 0 ? "Liga " + comp : "Liga";
+    }
+
+    public static String leagueCountry(long comp) {
+        for (String[] l : LEAGUES) if (l[0].equals(String.valueOf(comp))) return l[2];
+        return "";
+    }
+
+    public String myLeagueName() {
+        String raw = summary().optString("league_name", "");
+        String zh = LEAGUE_ZH.get(raw);
+        long comp = competition();
+        for (String[] l : LEAGUES) if (l[0].equals(String.valueOf(comp))) return l[1];
+        return zh != null ? zh : raw;
+    }
+
+    public String playerName(String pid) {
+        loadWorld();
+        String[] p = worldPlayers.get(pid);
+        return p == null || p[0].isEmpty() ? null : p[0];
+    }
+
+    // ------------------------------------------------------------------ liga
+
+    /** Status liga sendiri musim ini (my_league_state_v1). */
+    public JSONObject myState() {
+        try {
+            JSONObject st = repo.metaObject("my_league_state_v1");
+            return st != null && st.optJSONArray("schedule_v2") != null ? st : null;
+        } catch (JSONException e) { return null; }
+    }
+
+    /** Status liga lain musim ini (iml_news_leagues_v1.leagues[comp]). */
+    public JSONObject otherState(long comp) {
+        if (comp == competition()) return myState();
+        try {
+            JSONObject n = repo.metaObject("iml_news_leagues_v1");
+            JSONObject leagues = n == null ? null : n.optJSONObject("leagues");
+            return leagues == null ? null : leagues.optJSONObject(String.valueOf(comp));
+        } catch (JSONException e) { return null; }
+    }
+
+    /** Liga yang datanya ada (urutan katalog). */
+    public List<Long> availableLeagues() {
+        List<Long> out = new ArrayList<>();
+        for (String[] l : LEAGUES) {
+            long id = Long.parseLong(l[0]);
+            if (otherState(id) != null) out.add(id);
+        }
+        return out;
+    }
+
+    public List<Long> members(JSONObject state, long comp) {
+        List<Long> out = new ArrayList<>();
+        JSONObject m = state == null ? null : state.optJSONObject("members");
+        JSONArray arr = m == null ? null : m.optJSONArray(String.valueOf(comp));
+        if (arr == null) {
+            try {
+                JSONObject lm = repo.metaObject("iml_league_members_v1");
+                JSONObject mm = lm == null ? null : lm.optJSONObject("members");
+                arr = mm == null ? null : mm.optJSONArray(String.valueOf(comp));
+            } catch (JSONException ignored) { }
+        }
+        if (arr != null) for (int i = 0; i < arr.length(); i++) out.add(arr.optLong(i));
+        if (out.isEmpty() && state != null) {
+            JSONArray sch = state.optJSONArray("schedule_v2");
+            JSONObject f = sch == null ? null : sch.optJSONObject(0);
+            JSONArray ml = f == null ? null : f.optJSONArray("match_list");
+            if (ml != null) for (int i = 0; i < ml.length(); i++) {
+                JSONObject x = ml.optJSONObject(i);
+                if (x == null) continue;
+                out.add(x.optLong("home_team_id"));
+                out.add(x.optLong("away_team_id"));
+            }
+        }
+        return out;
+    }
+
+    /** Hasil laga yang sudah dimainkan per putaran (urutan putaran naik). */
+    public static Map<Integer, JSONArray> playedRounds(JSONObject state) {
+        Map<Integer, JSONArray> out = new java.util.TreeMap<>();
+        JSONObject played = state == null ? null : state.optJSONObject("played");
+        if (played == null) return out;
+        Iterator<String> it = played.keys();
+        while (it.hasNext()) {
+            String r = it.next();
+            JSONObject o = played.optJSONObject(r);
+            JSONArray ms = o == null ? null : o.optJSONArray("matches");
+            if (ms == null) continue;
+            try { out.put(Integer.parseInt(r), ms); } catch (NumberFormatException ignored) { }
+        }
+        return out;
+    }
+
+    /**
+     * Peringkat tim sendiri untuk semua layar: klasemen langsung bila sudah bertanding,
+     * sebelum itu peringkat dari save (klasemen 0 poin hanya urut abjad). 0 = tidak diketahui.
+     */
+    public int displayRank() {
+        JSONObject st = myState();
+        if (st != null) {
+            List<Row> rows = standings(st, competition());
+            for (int i = 0; i < rows.size(); i++) {
+                Row r = rows.get(i);
+                if (r.id == myTeam() && r.p > 0) return i + 1;
+            }
+        }
+        return summary().optInt("rank", 0);
+    }
+
+    public List<Row> standings(JSONObject state, long comp) {
+        Map<Long, Row> t = new LinkedHashMap<>();
+        for (long id : members(state, comp)) if (!t.containsKey(id)) { Row r = new Row(); r.id = id; t.put(id, r); }
+        for (Map.Entry<Integer, JSONArray> e : playedRounds(state).entrySet()) {
+            JSONArray ms = e.getValue();
+            for (int i = 0; i < ms.length(); i++) {
+                JSONObject m = ms.optJSONObject(i);
+                if (m == null) continue;
+                long h = m.optLong("home_team_id"), a = m.optLong("away_team_id");
+                int hg = m.optInt("home_goals"), ag = m.optInt("away_goals");
+                add(t, h, hg, ag);
+                add(t, a, ag, hg);
+            }
+        }
+        List<Row> rows = new ArrayList<>(t.values());
+        Collections.sort(rows, (x, y) -> {
+            if (y.pts != x.pts) return y.pts - x.pts;
+            if (y.gd() != x.gd()) return y.gd() - x.gd();
+            if (y.gf != x.gf) return y.gf - x.gf;
+            return clubName(x.id).compareToIgnoreCase(clubName(y.id));
+        });
+        return rows;
+    }
+
+    private static void add(Map<Long, Row> t, long id, int gf, int ga) {
+        Row r = t.get(id);
+        if (r == null) { r = new Row(); r.id = id; t.put(id, r); }
+        r.p++; r.gf += gf; r.ga += ga;
+        char res;
+        if (gf > ga) { r.w++; r.pts += 3; res = 'M'; }
+        else if (gf == ga) { r.d++; r.pts++; res = 'S'; }
+        else { r.l++; res = 'K'; }
+        r.form = (r.form + res);
+        if (r.form.length() > 5) r.form = r.form.substring(r.form.length() - 5);
+    }
+
+    /** Semua laga liga (jadwal + hasil) untuk satu putaran. */
+    public List<Match> round(JSONObject state, int round) {
+        List<Match> out = new ArrayList<>();
+        if (state == null) return out;
+        JSONArray played = playedRounds(state).get(round);
+        JSONArray sch = state.optJSONArray("schedule_v2");
+        JSONArray base = null;
+        if (sch != null) for (int i = 0; i < sch.length(); i++) {
+            JSONObject f = sch.optJSONObject(i);
+            if (f != null && f.optInt("fixture") == round) { base = f.optJSONArray("match_list"); break; }
+        }
+        JSONArray src = played != null ? played : base;
+        if (src == null) return out;
+        for (int i = 0; i < src.length(); i++) {
+            JSONObject m = src.optJSONObject(i);
+            if (m == null) continue;
+            Match x = new Match();
+            x.round = round;
+            x.home = m.optLong("home_team_id");
+            x.away = m.optLong("away_team_id");
+            if (played != null) { x.hg = m.optInt("home_goals"); x.ag = m.optInt("away_goals"); }
+            out.add(x);
+        }
+        return out;
+    }
+
+    public int totalRounds(JSONObject state) {
+        JSONArray sch = state == null ? null : state.optJSONArray("schedule_v2");
+        return sch == null ? 0 : sch.length();
+    }
+
+    /** Putaran berikut yang belum dimainkan (1-based). */
+    public int currentRound(JSONObject state) {
+        if (state == null) return 1;
+        int fx = state.optInt("fixture", 1);
+        Map<Integer, JSONArray> p = playedRounds(state);
+        while (p.containsKey(fx)) fx++;
+        return Math.max(1, fx);
+    }
+
+    public List<Match> teamMatches(JSONObject state, long team) {
+        List<Match> out = new ArrayList<>();
+        int n = totalRounds(state);
+        for (int r = 1; r <= n; r++) {
+            for (Match m : round(state, r)) if (m.home == team || m.away == team) { out.add(m); break; }
+        }
+        return out;
+    }
+
+    public Match nextMatch() {
+        JSONObject st = myState();
+        long me = myTeam();
+        for (Match m : teamMatches(st, me)) if (!m.played()) return m;
+        return null;
+    }
+
+    /** Performa terakhir (lama → baru), maks n laga. */
+    public String form(long team, int n) {
+        StringBuilder b = new StringBuilder();
+        for (Match m : teamMatches(myState(), team)) {
+            char r = m.resultFor(team);
+            if (r != 0) b.append(r);
+        }
+        String s = b.toString();
+        return s.length() > n ? s.substring(s.length() - n) : s;
+    }
+
+    /** Pencetak gol / assist musim ini di liga sendiri. */
+    public List<Scorer> scorers(boolean assists, int limit) throws JSONException {
+        Map<String, Scorer> map = new HashMap<>();
+        JSONObject st = myState();
+        JSONObject played = st == null ? null : st.optJSONObject("played");
+        long me = myTeam();
+        Map<String, String> ownNames = new HashMap<>();
+        for (int i = 0; i < repo.playerCount(); i++) ownNames.put(repo.cardAt(i), repo.displayName(i));
+        if (played != null) {
+            Iterator<String> it = played.keys();
+            while (it.hasNext()) {
+                JSONObject r = played.optJSONObject(it.next());
+                if (r == null) continue;
+                JSONObject um = r.optJSONObject("user_match");
+                if (um != null) {
+                    countOwn(map, um.optJSONArray("goals"), true, me, ownNames);
+                    countOwn(map, um.optJSONArray("assists"), false, me, ownNames);
+                }
+                JSONArray cpu = r.optJSONArray("cpu_player_stats");
+                if (cpu != null) for (int i = 0; i < cpu.length(); i++) {
+                    JSONObject s = cpu.optJSONObject(i);
+                    if (s == null) continue;
+                    String pid = String.valueOf(s.opt("player_id"));
+                    String key = "p" + pid;
+                    Scorer sc = map.get(key);
+                    if (sc == null) {
+                        sc = new Scorer();
+                        sc.key = key;
+                        String nm = playerName(pid);
+                        sc.name = nm == null ? "#" + pid : nm;
+                        sc.team = s.optLong("team_id");
+                        map.put(key, sc);
+                    }
+                    sc.goals += s.optInt("goal");
+                    sc.assists += s.optInt("assist");
+                }
+            }
+        }
+        List<Scorer> list = new ArrayList<>();
+        for (Scorer s : map.values()) if ((assists ? s.assists : s.goals) > 0) list.add(s);
+        Collections.sort(list, (x, y) -> {
+            int a = assists ? y.assists - x.assists : y.goals - x.goals;
+            if (a != 0) return a;
+            int b = assists ? y.goals - x.goals : y.assists - x.assists;
+            return b != 0 ? b : x.name.compareToIgnoreCase(y.name);
+        });
+        return list.size() > limit ? new ArrayList<>(list.subList(0, limit)) : list;
+    }
+
+    private static void countOwn(Map<String, Scorer> map, JSONArray arr, boolean goal, long me, Map<String, String> names) {
+        if (arr == null) return;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONArray pair = arr.optJSONArray(i);
+            String card = pair != null ? String.valueOf(pair.opt(0)) : String.valueOf(arr.opt(i));
+            String key = "c" + card;
+            Scorer s = map.get(key);
+            if (s == null) {
+                s = new Scorer();
+                s.key = key;
+                String n = names.get(card);
+                s.name = n == null ? "#" + card : n;
+                s.team = me;
+                s.mine = true;
+                map.put(key, s);
+            }
+            if (goal) s.goals++; else s.assists++;
+        }
+    }
+
+    // ------------------------------------------------------------------ Eropa
+
+    public JSONObject europeComp(String key) {
+        try {
+            JSONObject e = repo.metaObject("iml_europe_v1");
+            JSONObject cur = e == null ? null : e.optJSONObject("cur");
+            JSONObject comps = cur == null ? null : cur.optJSONObject("comps");
+            return comps == null ? null : comps.optJSONObject(key);
+        } catch (JSONException ex) { return null; }
+    }
+
+    public static String europeName(String key) {
+        switch (key) {
+            case "ucl": return "Liga Champions";
+            case "uel": return "Liga Europa";
+            case "uecl": return "Liga Konferensi";
+            default: return key.toUpperCase(Locale.ROOT);
+        }
+    }
+
+    public List<String> europeKeys() {
+        List<String> out = new ArrayList<>();
+        try {
+            JSONObject e = repo.metaObject("iml_europe_v1");
+            JSONObject cur = e == null ? null : e.optJSONObject("cur");
+            JSONObject comps = cur == null ? null : cur.optJSONObject("comps");
+            if (comps != null) {
+                Iterator<String> it = comps.keys();
+                while (it.hasNext()) out.add(it.next());
+            }
+        } catch (JSONException ignored) { }
+        Collections.sort(out, (a, b) -> rankEurope(a) - rankEurope(b));
+        return out;
+    }
+
+    private static int rankEurope(String k) { return "ucl".equals(k) ? 0 : "uel".equals(k) ? 1 : 2; }
+
+    public List<Match> europeMatches(String key) {
+        List<Match> out = new ArrayList<>();
+        JSONObject c = europeComp(key);
+        JSONArray ms = c == null ? null : c.optJSONArray("matches");
+        if (ms == null) return out;
+        for (int i = 0; i < ms.length(); i++) {
+            JSONObject m = ms.optJSONObject(i);
+            if (m == null) continue;
+            Match x = new Match();
+            x.round = m.optInt("md", 0);
+            x.home = m.optLong("home");
+            x.away = m.optLong("away");
+            if (!m.isNull("hg") && m.has("hg")) x.hg = m.optInt("hg", -1);
+            if (!m.isNull("ag") && m.has("ag")) x.ag = m.optInt("ag", -1);
+            x.date = m.optString("date", "");
+            x.label = m.optString("id", "");
+            out.add(x);
+        }
+        return out;
+    }
+
+    public List<Row> europeTable(String key) {
+        Map<Long, Row> t = new LinkedHashMap<>();
+        JSONObject c = europeComp(key);
+        JSONArray order = c == null ? null : c.optJSONArray("order");
+        if (order != null) for (int i = 0; i < order.length(); i++) {
+            Row r = new Row(); r.id = order.optLong(i); t.put(r.id, r);
+        }
+        for (Match m : europeMatches(key)) {
+            if (!m.played() || !m.label.contains("-L")) continue;
+            add(t, m.home, m.hg, m.ag);
+            add(t, m.away, m.ag, m.hg);
+        }
+        List<Row> rows = new ArrayList<>(t.values());
+        Collections.sort(rows, (x, y) -> {
+            if (y.pts != x.pts) return y.pts - x.pts;
+            if (y.gd() != x.gd()) return y.gd() - x.gd();
+            return y.gf - x.gf;
+        });
+        return rows;
+    }
+
+    public String europeOrigin(String key, long team) {
+        JSONObject c = europeComp(key);
+        JSONObject o = c == null ? null : c.optJSONObject("origin");
+        String raw = o == null ? "" : o.optString(String.valueOf(team), "");
+        if (raw.isEmpty()) return "";
+        for (Map.Entry<String, String> e : LEAGUE_ZH.entrySet()) {
+            if (raw.startsWith(e.getKey())) return e.getValue() + " " + raw.substring(e.getKey().length()).replace("第", "#");
+        }
+        return raw;
+    }
+}

@@ -1,0 +1,114 @@
+# KeeyX Native Migration Status — 14 December 2026
+
+## Current build target
+- Android package ID: `com.keey.x`
+- App label: `KeeyX`
+- Minimum Android: API 26 (Android 8)
+- Build: GitHub Actions workflow `Build KeeyX Native APK` (`.github/workflows/build-native.yml`)
+
+## Implemented native foundation
+- Android Java `Activity` launcher and native Android Views.
+- `.Xsave` import/export (with legacy `.imlsave` import compatibility) through Android Storage Access Framework and `SaveFileCodec`.
+- Native save repositories for player data, squad, club/league, finance, transfer and contract data.
+- Basic native player list/editor and native finance/transfer read screens.
+- Native theme data/manager.
+- Native music service using Android `MediaPlayer`, persistent URI permissions, playlist queue, previous/next, notification controls, background playback, audio focus and saved volume. Volume changes are now applied to the active player as well as persisted.
+
+## Not yet complete / not certified
+- Full parity with the original KeeyX application is not achieved.
+- A native floating music popup is present with playback controls, mode selector, volume control, track title/status, and album-art fallback; artwork extraction is integrated for readable local audio URIs. Shuffle/playlist mode logic and notification/media-session controls have source-level implementations. Sleep timer, online Audius integration, and full legacy music settings are not yet ported or device-certified.
+- Full player editor, transfer commits, contract editing, complete club/league/schedule/table screens, full theme/language parity and all original interactions remain incomplete.
+- The legacy HTML/JavaScript is retained under `baseline/legacy-hybrid` for reference only; it is not included in the Android source set.
+- No local Android build or device runtime test is claimed. The environment used for this handoff has no configured Android SDK/Gradle installation. GitHub Actions must perform the first compile check.
+
+## Release gate
+Do not label this package a complete full-native replacement until GitHub Actions build succeeds and the APK passes device regression tests for import/export, player editing, squad, clubs, finance, transfers, music, background playback, volume, navigation and theme behavior.
+
+## 14 Dec 2026 — International language foundation
+- Added `KeeyXLocale` using BCP-47 language tags, persistent app-language preference, device-default mode, and Android/ICU locale inventory.
+- Added a language selector in Native Settings. It lists language/region variants available from the Android runtime and applies locale + RTL layout direction on Activity recreation.
+- Important scope note: this is locale-selection infrastructure, not a claim that every hard-coded UI string has been translated. Full country/language coverage requires professionally reviewed translation resources for every target locale and a complete pass over all UI strings. Missing translations currently fall back to the existing app text; they are not silently machine-translated.
+
+## 14 Dec 2026 — International locale selector update
+- The language selector is now searchable by language name, native-language name, region, or BCP-47 tag.
+- Locale entries display both English and native names, plus the exact language-region tag.
+- The selector enumerates the locale inventory supplied by the Android runtime on the device. This is device/runtime locale coverage, not a guarantee that every country has a dedicated locale or that every displayed locale has a completed KeeyX translation.
+- Selecting a locale persists the BCP-47 tag and recreates the Activity so Android formatting and RTL direction can be applied.
+- Translation completeness remains a separate release task: native hard-coded strings must be moved to resources and reviewed translation bundles must be supplied for each supported language. Missing translations must remain explicit fallbacks rather than fabricated translations.
+
+## Internationalization Phase 3 (14 Dec 2026)
+- Settings and language-picker UI now use Android string resources.
+- Resource translations added for Indonesian, English (default), Spanish, French, German, Portuguese, Japanese, Arabic, and Simplified Chinese.
+- Indonesian locale variants are prioritized at the top of the locale list.
+- This is a partial UI translation, not yet full-app/global-language completion. Other screens still contain hard-coded strings and fall back to default resources.
+- XML parsing and resource-key coverage checks passed. No Gradle wrapper is present, so APK compilation/device verification was not performed.
+
+## 14 Dec 2026 — Internationalization Phase 4
+
+Added a fixed-label localization layer to MainActivity for core Dashboard/Save Manager entry points, player list, squad/formation headings and action buttons. Labels are available in Indonesian, English, Spanish, French, German, Portuguese, Japanese, Arabic, and Simplified Chinese. Dynamic save/player data is not translated. This is partial screen-label coverage only; toasts, many dialogs, and remaining module strings still need resource extraction and translation. No APK build or device regression test is claimed by this update.
+
+
+## 14 Dec 2026 — International locale phase 5
+
+- Added translated fixed interaction copy in the native main activity for the nine bundled language choices: Indonesian, English, Spanish, French, German, Portuguese, Japanese, Arabic, and Simplified Chinese.
+- Covered common save import/export feedback, audio selection/loading feedback, player and squad actions, formation dialogs, and module read/save errors.
+- Applied the same translation lookup to relevant toast messages and dialog titles/actions while preserving dynamic error details and user/save data.
+- This remains partial UI coverage. It does not certify every screen, service notification, accessibility label, or every runtime locale.
+- Build and device regression tests are still required; no APK build is claimed for this phase.
+
+## 14 Dec 2026 — `.Xsave` round-trip audit (Phase 14)
+- Confirmed the supplied `.Xsave` fixture is GZIP containing `keeyx-career-save` with nested `career.sourceSave` (`73ml-save`).
+- Reviewed the native codec path: repositories edit the nested source save; dirty export writes it back into the outer career envelope while retaining other career metadata.
+- Added `tools_test_xsave.py` and `INTERNATIONALIZATION_PHASE14.md` for repeatable offline fixture validation.
+- Structural fixture test passed (11 tables, 43,586 rows); this is not an Android device test or APK build.
+
+
+## 14 Dec 2026 — Package identity and release workflow checkpoint
+- Canonical Android `applicationId` and Gradle `namespace` are `com.keey.x`; active Java source and JVM test packages use the same package.
+- Moved the remaining two JVM test files into the matching `app/src/test/java/com/keey/x/` source-set directory.
+- Both GitHub Actions workflows now provision Android SDK explicitly before Gradle test/build steps.
+- Backend automated tests: 100/100 passed in the local Node test runner.
+- Native audio policy smoke checks: 17/17 passed. Static project audit: 10/10 passed.
+- These checks do not substitute for Android Gradle compilation, APK signing, or physical-device regression. No APK build or device test is claimed in this environment.
+- Changing package ID from `com.x.keeyx2` to `com.keey.x` creates a distinct Android install identity; same signing key is required for subsequent updates of `com.keey.x`, and old app data is not automatically migrated.
+
+## 14 Dec 2026 — Phase 185 package identity and release preflight
+- Removed the unused duplicate `app/app-build.gradle`; `app/build.gradle` is the single canonical Android module build configuration.
+- Added release-contract tests requiring every Java file in the Android source set to declare `package com.keey.x;` and ensuring the stale alternate build script stays absent.
+- Backend test suite: 102/102 passed.
+- Focused native release-contract tests: 9/9 passed.
+- Audio policy smoke checks: 17/17 passed.
+- Static project audit: 10/10 passed; Android manifest XML parsed successfully.
+- ZIP CRC/integrity is checked in the handoff packaging step.
+- Android Gradle compilation/JVM tests and device tests remain unverified because this runtime has no Gradle executable, wrapper, or configured Android SDK. Signed release requires the owner's persistent keystore and CI secrets.
+
+
+## 14 Dec 2026 — Phase 189 encrypted `.Xsave` preflight
+- The read-only Python save inspector now recognizes the `KXSV2` AES-256-GCM envelope used by the Android codec.
+- Password input is environment-only (`KEEYX_XSAVE_PASSWORD`); no password is placed in command arguments, source files, or logs.
+- Bounded GZIP decompression and fail-closed handling cover missing/wrong passwords and modified ciphertext.
+- Deterministic encrypted fixture checks passed 4/4. Backend tests passed 106/106; static audit passed 10/10; focused Android release-contract tests passed 13/13.
+- The supplied December 6 `.Xsave` was recognized as encrypted but not decrypted in this run because no password was supplied. The file remained read-only.
+- Android Gradle compilation and physical-device import/export remain unverified.
+
+
+## 15 Dec 2026 — Phase 205 full native career editor
+- Native screens added for Home dashboard + quick actions, searchable/sortable player list, full player editor
+  (identity, profile, age, nation, CA/PA, contract, main position + 13 position proficiencies, play styles,
+  skills, all 26 ability attributes, health), XI pitch with swap/captain, club funds, coach, season history & trophies,
+  and history cleanup with automatic private backup/restore.
+- Player names are resolved from the save's world data, so every native screen shows real names.
+- Music sleep timer added to the native service.
+- See PHASE205_FULL_NATIVE_CAREER.md. APK build and device regression are still required.
+
+
+## Phase 206 (15 Des 2026) — UI Matchday, VIP offline, Data Pack, mode ringan, R8
+- UI dirombak jadi desain orisinal "Matchday" (KxUi/GameShell/GameScreens/PitchView): dock melayang,
+  papan skor LED, papan taktik pelatih, dua orientasi lewat tombol. Tidak meniru UI game.
+- Nama klub asli (180), nama skill buatan KeeyX (57), avatar pemain orisinal (tanpa gambar game).
+- VIP offline via Kode VIP (NativeProCode/VipStatus) kompatibel kode lama; gerbang fitur VIP di editor
+  massal & dana. Workflow Buat Kode VIP.
+- SaveIntegrity menandai semua jalur edit (fail-closed kompetitif/online).
+- Data Pack (zip/rar + password, resume, resolver MediaFire & GoFile). Mode ringan HP kentang (KxPerf).
+- Rilis dikemas dengan R8 (minify + shrink + obfuscate) + mapping privat. Hanya format .Xsave.
+- Cek: javac 0 error (257 kelas), JVM 20/20, E2E save asli OK, backend 106/106. APK belum dibangun di sini.

@@ -1,0 +1,5 @@
+KeeyX consolidated package
+Main project: contents from KeeyX Phase 197 CI Release Audit.
+Source reference: exact files supplied in ProyekKeeyX.zip, preserved under source-reference/.
+Package ID target: com.keey.x.
+This ZIP is a project package, not proof that an APK build or device test has passed.

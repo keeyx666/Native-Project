@@ -1,0 +1,8 @@
+Tahap 15
+1. Header panel musik: ikon keluaran selalu tampil -- speaker (HP / Bluetooth) atau headset (kabel / Bluetooth); tanda BT dan pil baterai muncul untuk perangkat Bluetooth.
+   NativePlayer.output() sekarang: 0 speaker HP, 1 headset kabel, 2 headset BT, 3 speaker BT (kelas perangkat BT, cadangan: nama perangkat).
+   index.html: outUi() & kxPm() (field outb = baterai). NativePanel: OutBadge, BatView, ikon SPEAKER, HeadRow.
+2. Petir: huruf X di judul "KeeyX Musik" ikut tersambar (BoltX), ikon keluaran bercahaya + percikan, petir zigzag melompat dari X ke ikon.
+   Versi web: animasi kxBoltOut pada #muOut selaras dengan kxBolt.
+3. Equalizer: warna pelangi dihapus. Gaya yang tadinya 'h' kini dua warna aksen ('d') di index.html (EQP + eqSvg) dan MusicService.java.
+Catatan: index.html dari zip dipakai sebagai dasar (lebih baru dari yang terlampir terpisah). Salin 4 file ini ke proyek, lalu build.

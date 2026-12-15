@@ -123,9 +123,9 @@ jobs:
           grep -q "minSdkVersion = 26" $F
       - name: Patch MainActivity (antrean musik tahan macet FIX11)
         run: |
-          mkdir -p android/app/src/main/java/com/x/keeyx
-          cat > android/app/src/main/java/com/x/keeyx/MainActivity.java <<'JAVA'
-          package com.x.keeyx;
+          mkdir -p android/app/src/main/java/com/keey/x
+          cat > android/app/src/main/java/com/keey/x/MainActivity.java <<'JAVA'
+          package com.keey.x;
 
           import android.content.ContentValues;
           import android.net.Uri;
@@ -1723,7 +1723,7 @@ jobs:
           PY
       - name: Pasang layanan musik latar belakang
         run: |
-          cp MusicService.java NativePlayer.java NativePanel.java AppPanel.java SaveFileCodec.java NativeSaveRepository.java NativePlayerEditorRepository.java NativeClubLeagueRepository.java NativeTransferRepository.java NativeSquadRepository.java NativeCareerPlanRepository.java android/app/src/main/java/com/x/keeyx/
+          cp MusicService.java NativePlayer.java NativePanel.java AppPanel.java SaveFileCodec.java NativeSaveRepository.java NativePlayerEditorRepository.java NativeClubLeagueRepository.java NativeTransferRepository.java NativeSquadRepository.java NativeCareerPlanRepository.java android/app/src/main/java/com/keey/x/
           python3 - <<'PY'
           p = "android/app/src/main/AndroidManifest.xml"
           s = open(p).read()
@@ -1743,7 +1743,7 @@ jobs:
       - name: "Panel musik di dalam app jadi native (sama persis dengan popup melayang)"
         run: |
           python3 - <<'PY'
-          p = "android/app/src/main/java/com/x/keeyx/MainActivity.java"
+          p = "android/app/src/main/java/com/keey/x/MainActivity.java"
           s = open(p, encoding="utf-8").read()
           def rep(a, b):
               global s
@@ -1760,13 +1760,13 @@ jobs:
           rep("if (np != null) np.destroy();", "if (np != null) np.destroy();\n              if (ap != null) ap.destroy();")
           open(p, "w", encoding="utf-8").write(s)
           PY
-          grep -n "AppPanel\|appPanel\|ap\." android/app/src/main/java/com/x/keeyx/MainActivity.java
+          grep -n "AppPanel\|appPanel\|ap\." android/app/src/main/java/com/keey/x/MainActivity.java
       - name: Pasang tombol volume melayang (warna ikut tema / pilih sendiri)
         run: python3 patch-volume.py
       - name: "Basic / Pro: pasang pembuka kode Pro dan kunci fitur native (musik, tombol volume)"
         run: |
           python3 - <<'PY'
-          JAVA = "android/app/src/main/java/com/x/keeyx"
+          JAVA = "android/app/src/main/java/com/keey/x"
           import shutil
           shutil.copy("ProBridge.java", JAVA + "/ProBridge.java")
           p = JAVA + "/MainActivity.java"
@@ -1781,7 +1781,7 @@ jobs:
           # musik native terbuka di Basic (batas 2 lagu dijaga di tampilan)
           open(p, "w", encoding="utf-8").write(s)
           PY
-          grep -n "ProBridge" android/app/src/main/java/com/x/keeyx/MainActivity.java
+          grep -n "ProBridge" android/app/src/main/java/com/keey/x/MainActivity.java
       - name: Pengaturan jadi popup realistis di tengah layar (kaca, bayangan berlapis, animasi buka-tutup)
         run: |
           python3 - <<'PY'
@@ -1940,7 +1940,7 @@ jobs:
         run: |
           HASH=$(keytool -list -v -keystore "$KEYSTORE_FILE" -storepass:env KEYSTORE_PASSWORD | grep "SHA256:" | head -1 | awk '{print $NF}' | tr -d ':' | tr 'a-f' 'A-F')
           test -n "$HASH" || { echo "::error::Gagal membaca keystore, cek kedua Secret"; exit 1; }
-          F=android/app/src/main/java/com/x/keeyx/MainActivity.java
+          F=android/app/src/main/java/com/keey/x/MainActivity.java
           grep -q "__CERT_SHA256__" "$F" || { echo "::error::Placeholder __CERT_SHA256__ tidak ditemukan"; exit 1; }
           sed -i "s/__CERT_SHA256__/$HASH/" "$F"
           grep -n "EXPECTED_CERT_SHA256" "$F"

@@ -1,0 +1,11 @@
+PASS: required project/build files
+PASS: native source boundary — 0 forbidden token occurrence(s)
+PASS: Android XML parse
+PASS: application identity
+PASS: minSdk 26
+PASS: launcher activity declared
+PASS: media playback service declared
+PASS: debug workflow runs backend and Android tests
+PASS: update workflow runs tests and release signing
+PASS: no signing keystore bundled
+SUMMARY: 10/10 static checks passed

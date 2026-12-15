@@ -3,7 +3,7 @@ native-cassette.js ke www/index.html, dan ekspor window.__kxCass (status piringa
 Dijalankan dari akar repo, SETELAH patch-footer.py (anchor AndroidFooter) dan sebelum JS diperkecil."""
 import shutil
 
-JAVA = "android/app/src/main/java/com/x/keeyx"
+JAVA = "android/app/src/main/java/com/keey/x"
 shutil.copy("NativeCassette.java", JAVA)
 
 p = JAVA + "/MainActivity.java"

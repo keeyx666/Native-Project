@@ -7,7 +7,7 @@ import os
 import re
 import shutil
 
-JAVA = "android/app/src/main/java/com/x/keeyx"
+JAVA = "android/app/src/main/java/com/keey/x"
 ASSETS = "android/app/src/main/assets"
 shutil.copy("NativeSplash.java", JAVA)
 os.makedirs(ASSETS, exist_ok=True)

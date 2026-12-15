@@ -125,7 +125,7 @@ jobs:
         run: |
           mkdir -p android/app/src/main/java/com/x/keeyx
           cat > android/app/src/main/java/com/x/keeyx/MainActivity.java <<'JAVA'
-          package com.x.keeyx;
+          package com.x.keeyx2;
 
           import android.content.ContentValues;
           import android.net.Uri;

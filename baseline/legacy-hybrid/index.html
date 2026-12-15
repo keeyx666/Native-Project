@@ -4403,7 +4403,7 @@ show()})();
   <div class="mu-pl"><div class="mu-plh"><b>Playlist</b><span id="muCount">0 lagu</span></div>
   <div class="mu-find"><input type="search" id="muFind" placeholder="Cari lagu…" aria-label="Cari lagu" autocomplete="off"><button id="muSleep" aria-label="Timer tidur">Timer</button></div>
   <ol id="muSongs"></ol>
-  <div class="mu-row"><button id="muAdd"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Tambah lagu dari HP</span></button><button id="muClear" disabled><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6l-1 14H6L5 6M8 6V4h8v2M10 11v6M14 11v6"/></svg><span>Kosongkan</span></button></div>
+  <div class="mu-row"><button id="muAdd"><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg><span>Tambah lagu dari HP</span></button><button id="muExportBackup" type="button">Export Backup</button><button id="muClear" disabled><svg class="mi" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M19 6l-1 14H6L5 6M8 6V4h8v2M10 11v6M14 11v6"/></svg><span>Kosongkan</span></button></div>
   <div class="mu-load" id="muLoad" hidden role="status" aria-live="polite"><i class="mu-spin"></i><span id="muLoadTx">Memuat…</span></div>
    <div class="mu-hint" id="muHint"></div></div>
   <div class="mu-credit">Designed by <b class="kee">Keey</b><i class="ml">X</i></div>
@@ -4428,6 +4428,25 @@ function sortSongs(){const o=order.map(i=>songs[i]);songs.sort(cmpS);order=o.map
 /* ---- penyimpanan playlist (IndexedDB) ---- */
 function db(){return new Promise((ok,no)=>{try{const r=indexedDB.open('mu_playlist',1);r.onupgradeneeded=()=>r.result.createObjectStore('songs',{keyPath:'id'});r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)}catch(e){no(e)}})}
 async function dbAll(){const d=await db();return new Promise((ok,no)=>{const q=d.transaction('songs').objectStore('songs').getAll();q.onsuccess=()=>ok(q.result||[]);q.onerror=()=>no(q.error)})}
+async function exportLegacyPlaylistBackup(){
+ const b=$m('muExportBackup');if(b){b.disabled=true;b.textContent='Menyiapkan…'}
+ try{
+  const all=await dbAll(),offline=all.filter(x=>!x.online&&x.blob instanceof Blob),songs=[];
+  for(let i=0;i<offline.length;i++){
+   const x=offline[i],buf=await x.blob.arrayBuffer();let binary='';const bytes=new Uint8Array(buf),chunk=0x8000;
+   for(let p=0;p<bytes.length;p+=chunk)binary+=String.fromCharCode.apply(null,bytes.subarray(p,Math.min(p+chunk,bytes.length)));
+   const type=x.blob.type||'audio/mpeg',ext=(type.split('/')[1]||'audio').split(';')[0].replace(/[^a-z0-9]/gi,'').slice(0,8)||'audio';
+   songs.push({id:String(x.id||i),name:String(x.name||('Track '+(i+1))),type,ext:'.'+ext,data:btoa(binary)});
+   if(b){b.textContent='Memproses '+(i+1)+'/'+offline.length}
+  }
+  const payload={format:'KeeyXLegacyPlaylist',version:1,createdAt:new Date().toISOString(),total:all.length,offlineCount:songs.length,onlineCount:all.length-songs.length,songs};
+  const blob=new Blob([JSON.stringify(payload)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='KeeyX-Playlist-Backup.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
+  alert('Backup selesai: '+songs.length+' lagu offline. Lagu online tidak disertakan. Pindahkan file JSON ini ke KeeyX Native lalu pilih Import Playlist Backup.');
+ }catch(e){alert('Gagal membuat backup playlist: '+(e&&e.message||e))}finally{if(b){b.disabled=false;b.textContent='Export Backup'}}
+}
+$m('muExportBackup').addEventListener('click',exportLegacyPlaylistBackup);
+
 async function dbPut(x){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('songs','readwrite');t.objectStore('songs').put(x);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 async function dbDel(id){const d=await db();return new Promise((ok,no)=>{const t=d.transaction('songs','readwrite');id==null?t.objectStore('songs').clear():t.objectStore('songs').delete(id);t.oncomplete=ok;t.onerror=()=>no(t.error)})}
 /* ---- playlist acak ---- */
@@ -4542,10 +4561,21 @@ function prev(){if(!mode){restart(-1);return}if(!songs.length)return;if(audio&&a
 /* timer tidur: dicek juga lewat timeupdate karena timer halaman bisa melambat di latar belakang */
 let sleepM=0,sleepAt=0,sleepT=0,sleepShown=0;
 const sleepLeft=()=>sleepAt?Math.max(1,Math.ceil((sleepAt-Date.now())/60000)):0;
-function sleepSet(m){sleepM=m;clearInterval(sleepT);sleepAt=m?Date.now()+m*60000:0;if(m)sleepT=setInterval(sleepCheck,1000);try{const N=window.AndroidMusic;if(N&&N.sleep)N.sleep(m?m*60000:0)}catch(e){}ui()}
-function sleepCheck(){if(!sleepAt)return;if(Date.now()<sleepAt){if(sleepLeft()!==sleepShown)ui();return}
- extClear();sleepSet(0);try{stopAll();window.__muOff()}catch(e){}
- try{const N=window.AndroidMusic;if(N&&N.exit)N.exit()}catch(e){}}
+let sleepFading=false,sleepFadeTimer=0,sleepFadeStartVolume=1;
+function cancelSleepFade(restore=true){if(sleepFadeTimer){clearInterval(sleepFadeTimer);sleepFadeTimer=0;}if(sleepFading&&restore){try{if(audio)audio.volume=sleepFadeStartVolume;}catch(e){}}sleepFading=false;}
+function sleepSet(m){cancelSleepFade(true);sleepM=m;clearInterval(sleepT);sleepAt=m?Date.now()+m*60000:0;if(m)sleepT=setInterval(sleepCheck,1000);try{const N=window.AndroidMusic;if(N&&N.sleep)N.sleep(m?m*60000:0)}catch(e){}ui()}
+function sleepCheck(){if(!sleepAt||sleepFading)return;if(Date.now()<sleepAt){if(sleepLeft()!==sleepShown)ui();return}
+ // Timer habis: fade-out 3 detik, lalu hentikan pemutar.
+ sleepFading=true;clearInterval(sleepT);sleepT=0;sleepAt=0;sleepM=0;extClear();
+ const started=Date.now(),duration=3000;
+ sleepFadeStartVolume=audio?Math.max(0,Math.min(1,Number(audio.volume)||0)):1;
+ const fade=()=>{const t=Math.min(1,(Date.now()-started)/duration);
+   try{if(audio)audio.volume=sleepFadeStartVolume*(1-t);}catch(e){}
+   if(t>=1){clearInterval(sleepFadeTimer);sleepFadeTimer=0;try{stopAll();window.__muOff()}catch(e){}
+     try{const N=window.AndroidMusic;if(N&&N.exit)N.exit()}catch(e){}
+     try{if(audio)audio.volume=sleepFadeStartVolume;}catch(e){}sleepFading=false;ui();}
+ };
+ fade();sleepFadeTimer=setInterval(fade,50);ui();}
 function stopAll(){extClear();freeAudio();mode=null;paused=false;ui()}
 function toggle(){if(!mode){restart(0);return}extClear();paused=!paused;if(!paused&&AC)AC.c.resume();if(audio){if(paused)audio.pause();else if(audio.error)playIdx(order[pos]);else audio.play().catch(()=>{})}ui()}
 function toastM(t){const h=$m('muHint');h.textContent=t;h.classList.add('warn');clearTimeout(toastM.t);toastM.t=setTimeout(()=>{h.classList.remove('warn');hint()},3500)}

@@ -1,0 +1,468 @@
+package com.keey.x;
+
+import android.app.Activity;
+import android.graphics.Canvas;
+import android.graphics.ColorFilter;
+import android.graphics.Paint;
+import android.graphics.PixelFormat;
+import android.graphics.Rect;
+import android.graphics.Typeface;
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.LayerDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import java.util.Locale;
+
+/**
+ * Kit tampilan KeeyX "Matchday": suasana stadion malam (biru gelap + cahaya lampu stadion berwarna klub),
+ * kartu bergaya program pertandingan, tag siaran berbentuk pil, papan skor LED, lencana rating bulat.
+ * Desain sendiri, tidak meniru menu game mana pun. Di mode ringan (HP kentang) semua efek dimatikan.
+ */
+public final class KxUi {
+    public final Activity a;
+    public final float density;
+    /** Mode ringan: tanpa gradasi, bayangan, glow. */
+    public final boolean lite;
+    public int BG, BG2, PANEL, PANEL2, LINE, TEXT, MUTED, DIM, ACCENT, ACCENT2, ON_ACCENT;
+    public static final int GOLD = 0xFFE9C46A, GOLD_DARK = 0xFFB8862B, GREEN = 0xFF34D399, YELLOW = 0xFFF5C542,
+            RED = 0xFFF2545B, BLUE = 0xFF5B9DFF, WHITE = 0xFFFFFFFF, INK = 0xFF0A0E17, LED = 0xFFFFB238;
+    public final Typeface COND, COND_LIGHT, BOLD, MONO;
+
+    public KxUi(Activity a, int[] colors) {
+        this.a = a;
+        this.density = a.getResources().getDisplayMetrics().density;
+        this.lite = KxPerf.lite(a);
+        Lang.refresh(a);
+        int accent = colors[4];
+        if (luminance(accent) < 0.16) accent = mix(0xFFFFFFFF, accent, 0.45f);
+        ACCENT = accent;
+        ACCENT2 = colors[5];
+        ON_ACCENT = ThemeManager.onColor(ACCENT);
+        // Token UI asli (index.html :root): --tx, --mut, --bg, --bg2, --card, --line. Hanya aksen yang ikut klub.
+        TEXT = 0xFFEEF3FF;
+        MUTED = 0xFF93A4C6;
+        BG = 0xFF0B1020;
+        BG2 = 0xFF121A2E;
+        PANEL = 0xFF18233B;
+        PANEL2 = 0xFF121A2E;
+        LINE = 0xFF2A3A5C;
+        DIM = mix(MUTED, BG, 0.45f);
+        // Ikut font sistem HP: tidak memaksa keluarga font tertentu.
+        COND = Typeface.DEFAULT_BOLD;
+        COND_LIGHT = Typeface.DEFAULT;
+        BOLD = Typeface.DEFAULT_BOLD;
+        // Papan skor memakai monospace sistem (bukan font bundel) agar angka rata.
+        MONO = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
+        KxTheme.apply(this, a);
+        current = new java.lang.ref.WeakReference<>(this);
+    }
+
+    private static java.lang.ref.WeakReference<KxUi> current;
+
+    /** Palet UI terakhir yang dibuat (warna index.html + tema pilihan). Null bila belum ada. */
+    public static KxUi current() { return current == null ? null : current.get(); }
+
+    public int dp(float v) { return (int) (v * density + 0.5f); }
+
+    /** Ukuran teks terkecil (sp) yang boleh tampil; ubah di sini bila ada layar yang terlalu sesak. */
+    public static final float MIN_SP = 12f;
+
+    /** Skala radius UI asli: 10 (tombol/kolom), 12 (kotak/baris), 14 (kartu). Nilai <= 3 (garis tipis) dan >= 25 (lingkaran) dibiarkan. */
+    public static float snapRadius(float r) {
+        if (r <= 3f) return r;
+        if (r <= 10f) return 10f;
+        if (r <= 13f) return 12f;
+        if (r <= 24f) return 14f;
+        return r;
+    }
+
+    // ------------------------------------------------------------------ teks
+
+    public TextView text(String s, float sp, int color, boolean bold) {
+        TextView t = new TextView(a);
+        t.setText(s == null ? "" : Lang.t(s));
+        t.setTextSize(Math.max(sp, MIN_SP));
+        t.setTextColor(color);
+        t.setIncludeFontPadding(false);
+        if (bold) t.setTypeface(BOLD);
+        return t;
+    }
+
+    /** Label kecil huruf besar berjarak. */
+    public TextView caps(String s, float sp, int color) {
+        TextView t = text(s == null ? "" : Lang.t(s).toUpperCase(Locale.ROOT), sp, color, true);
+        t.setLetterSpacing(0.12f);
+        return t;
+    }
+
+    /** Angka besar condensed. */
+    public TextView num(String s, float sp, int color) {
+        TextView t = new TextView(a);
+        t.setText(s == null ? "" : Lang.t(s));
+        t.setTextSize(sp);
+        t.setTextColor(color);
+        t.setIncludeFontPadding(false);
+        t.setTypeface(COND);
+        return t;
+    }
+
+    /** Teks papan LED stadion (monospace tebal, kuning-amber, menyala kecuali mode ringan). */
+    public TextView led(String s, float sp, int color) {
+        TextView t = text(s, sp, color, false);
+        t.setTypeface(MONO);
+        t.setLetterSpacing(0.06f);
+        if (!lite) t.setShadowLayer(dp(7), 0, 0, alpha(color, 0.7f));
+        return t;
+    }
+
+    public TextView single(String s, float sp, int color, boolean bold) {
+        TextView t = text(s, sp, color, bold);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    // ------------------------------------------------------------------ permukaan
+
+    public GradientDrawable rect(int fill, float radiusDp, int stroke) {
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(dp(snapRadius(radiusDp)));
+        if (stroke != 0) g.setStroke(Math.max(1, dp(1)), stroke);
+        return g;
+    }
+
+    /** Beri efek riak sentuh pada latar yang sudah ada (tanpa efek di mode ringan). */
+    public Drawable ripple(Drawable content, float radiusDp) {
+        if (lite) return content;
+        GradientDrawable mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadius(dp(snapRadius(radiusDp)));
+        return new RippleDrawable(ColorStateList.valueOf(alpha(0xFFFFFFFF, 0.20f)), content, mask);
+    }
+
+    /** Kartu program pertandingan: sudut bulat, kilau tipis di atas (datar di mode ringan). */
+    public Drawable card(int fill, float radiusDp) {
+        return rect(fill, radiusDp, LINE); // datar seperti .card di UI asli
+    }
+
+    /** Latar halaman: malam stadion dengan cahaya lampu berwarna klub di atas. */
+    public Drawable pageBackground() {
+        return new ColorDrawable(BG); // solid seperti body UI asli
+    }
+
+    /** Papan LED: hitam dengan grid titik halus (tanpa grid di mode ringan). */
+    public Drawable ledBoard(float radiusDp) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                lite ? new int[]{0xFF05070C, 0xFF05070C} : new int[]{0xFF0B0F18, 0xFF04060A});
+        g.setCornerRadius(dp(radiusDp));
+        g.setStroke(Math.max(1, dp(1)), mix(LED, 0xFF05070C, 0.18f));
+        return g;
+    }
+
+    public LinearLayout vbox() {
+        LinearLayout l = new LinearLayout(a);
+        l.setOrientation(LinearLayout.VERTICAL);
+        return l;
+    }
+
+    public LinearLayout hbox() {
+        LinearLayout l = new LinearLayout(a);
+        l.setOrientation(LinearLayout.HORIZONTAL);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        return l;
+    }
+
+    public LinearLayout panel() {
+        LinearLayout p = vbox();
+        p.setBackground(card(PANEL, 14));
+        p.setPadding(dp(14), dp(14), dp(14), dp(14));
+        return p;
+    }
+
+    /** Tag siaran: pil berwarna klub berisi judul, keterangan abu di kanan. */
+    public LinearLayout header(String title, String right) {
+        LinearLayout h = hbox();
+        TextView t = caps(title, 13f, MUTED);
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        t.setMaxWidth(dp(280));
+        t.setPadding(0, dp(2), 0, dp(2));
+        h.addView(t, new LinearLayout.LayoutParams(-2, -2));
+        TextView r = single(right == null ? "" : right, 11, MUTED, false);
+        r.setGravity(Gravity.END);
+        r.setPadding(dp(10), 0, 0, 0);
+        h.addView(r, new LinearLayout.LayoutParams(0, -2, 1f));
+        h.setPadding(0, 0, 0, dp(12));
+        return h;
+    }
+
+    public LinearLayout section(String title, String right) {
+        LinearLayout p = panel();
+        p.addView(header(title, right));
+        return p;
+    }
+
+    public View divider() {
+        View v = new View(a);
+        v.setBackgroundColor(LINE);
+        v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        return v;
+    }
+
+    public View space(float dp) {
+        View v = new View(a);
+        v.setLayoutParams(new LinearLayout.LayoutParams(dp(dp), dp(dp)));
+        return v;
+    }
+
+    public ScrollView scroller(LinearLayout content) {
+        ScrollView s = new ScrollView(a);
+        s.setFillViewport(true);
+        s.setVerticalScrollBarEnabled(false);
+        s.addView(content, new ScrollView.LayoutParams(-1, -2));
+        return s;
+    }
+
+    public HorizontalScrollView hscroll(View content) {
+        HorizontalScrollView s = new HorizontalScrollView(a);
+        s.setHorizontalScrollBarEnabled(false);
+        s.addView(content);
+        return s;
+    }
+
+    // ------------------------------------------------------------------ elemen sepak bola
+
+    /** Chip posisi: pil bergaris warna peran. */
+    public TextView posChip(String pos) {
+        int c = GameData.roleColor(pos);
+        TextView t = text(pos, 11, c, false);
+        t.setTypeface(COND);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(rect(alpha(c, 0.14f), 10, alpha(c, 0.55f)));
+        t.setPadding(dp(7), dp(3), dp(7), dp(3));
+        t.setMinWidth(dp(40));
+        return t;
+    }
+
+    public static int tierColor(int rating) {
+        if (rating >= 88) return 0xFFB9F0FF;
+        if (rating >= 80) return GOLD;
+        if (rating >= 70) return 0xFFC5CDD9;
+        return 0xFFD08C5B;
+    }
+
+    /** Lencana rating bulat bercincin warna tingkat (perunggu, perak, emas, platinum). */
+    public TextView rating(int value, float sp) {
+        TextView t = num(String.valueOf(value), sp, TEXT);
+        t.setGravity(Gravity.CENTER);
+        int tier = tierColor(value);
+        t.setBackground(new Badge(mix(tier, INK, 0.16f), tier, Math.max(1.5f, dp(2))));
+        int s = dp(sp * 2.2f);
+        t.setMinWidth(s);
+        t.setMinHeight(s);
+        return t;
+    }
+
+    /** Titik hasil laga: M hijau, S kuning, K merah. */
+    public TextView formBox(char r, float size) {
+        int bg = r == 'M' ? GREEN : r == 'S' ? YELLOW : r == 'K' ? RED : DIM;
+        TextView t = num(String.valueOf(r), Math.max(9f, size * 0.55f), INK);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(new Badge(bg, 0, 0));
+        t.setLayoutParams(new LinearLayout.LayoutParams(dp(size), dp(size)));
+        return t;
+    }
+
+    public TextView chip(String s, int fg, int bg) {
+        TextView t = text(s, 11, fg, true);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(rect(bg, 12, 0));
+        t.setPadding(dp(10), dp(4), dp(10), dp(4));
+        return t;
+    }
+
+    public TextView outlineChip(String s, int color) {
+        TextView t = text(s, 11, color, true);
+        t.setGravity(Gravity.CENTER);
+        t.setBackground(rect(0x00000000, 12, alpha(color, 0.5f)));
+        t.setPadding(dp(10), dp(4), dp(10), dp(4));
+        return t;
+    }
+
+    /** Kotak statistik: label kecil, angka besar. */
+    public LinearLayout stat(String label, String value, int valueColor) {
+        LinearLayout s = vbox();
+        s.setBackground(card(PANEL2, 14));
+        s.setPadding(dp(14), dp(12), dp(14), dp(12));
+        s.addView(caps(label, 9.5f, MUTED));
+        TextView v = num(value, 25, valueColor);
+        v.setPadding(0, dp(7), 0, 0);
+        v.setSingleLine(true);
+        v.setEllipsize(TextUtils.TruncateAt.END);
+        s.addView(v);
+        return s;
+    }
+
+    /** Tombol pil. Utama = warna klub; biasa = garis tipis. */
+    public Button button(String label, boolean primary) {
+        Button b = new Button(a);
+        b.setText(Lang.t(label));
+        b.setAllCaps(false);
+        b.setTextSize(14);
+        b.setTypeface(primary ? BOLD : Typeface.DEFAULT);
+        b.setMinHeight(dp(44));
+        b.setMinimumHeight(dp(44));
+        b.setPadding(dp(14), dp(9), dp(14), dp(9));
+        b.setStateListAnimator(null);
+        if (primary) {
+            b.setBackground(rect(ACCENT2, 10, ACCENT2));
+            b.setTextColor(ThemeManager.onColor(ACCENT2));
+        } else {
+            b.setBackground(rect(PANEL, 10, LINE));
+            b.setTextColor(TEXT);
+        }
+        b.setBackground(ripple(b.getBackground(), 10));
+        return b;
+    }
+
+    public Button accentButton(String label) {
+        return button(label, true);
+    }
+
+    // ------------------------------------------------------------------ tata letak
+
+    public LinearLayout.LayoutParams lp(int w, int h) { return new LinearLayout.LayoutParams(w, h); }
+
+    public LinearLayout.LayoutParams match() { return new LinearLayout.LayoutParams(-1, -2); }
+
+    public LinearLayout.LayoutParams margins(int l, int t, int r, int b) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.setMargins(dp(l), dp(t), dp(r), dp(b));
+        return p;
+    }
+
+    public LinearLayout.LayoutParams weight(float w, int leftMarginDp) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, w);
+        p.leftMargin = dp(leftMarginDp);
+        return p;
+    }
+
+    public LinearLayout.LayoutParams weightFill(float w, int leftMarginDp) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, w);
+        p.leftMargin = dp(leftMarginDp);
+        return p;
+    }
+
+    /** Kolom berdampingan di lanskap, bertumpuk di potret. */
+    public LinearLayout columns(boolean landscape, float[] weights, View... views) {
+        LinearLayout row = landscape ? hbox() : vbox();
+        if (landscape) row.setGravity(Gravity.TOP);
+        for (int i = 0; i < views.length; i++) {
+            if (views[i] == null) continue;
+            if (landscape) {
+                float w = weights != null && i < weights.length ? weights[i] : 1f;
+                row.addView(views[i], weight(w, i == 0 ? 0 : 12));
+            } else {
+                row.addView(views[i], margins(0, i == 0 ? 0 : 12, 0, 0));
+            }
+        }
+        return row;
+    }
+
+    // ------------------------------------------------------------------ format
+
+    /** Uang dalam euro mentah → €24.0M, €850K, €1,250. */
+    public static String money(double eur) {
+        double abs = Math.abs(eur);
+        String sign = eur < 0 ? "-" : "";
+        if (abs >= 1e6) return sign + "€" + String.format(Locale.US, "%,.1fM", abs / 1e6);
+        if (abs >= 1e4) return sign + "€" + String.format(Locale.US, "%,.0fK", abs / 1e3);
+        return sign + "€" + String.format(Locale.US, "%,.0f", abs);
+    }
+
+    /** Nilai yang disimpan dalam ribuan euro (gaji mingguan). */
+    public static String moneyK(double k) { return money(k * 1000.0); }
+
+    /** Nilai yang disimpan dalam juta euro (nilai pasar, ledger). */
+    public static String moneyM(double m) { return money(m * 1e6); }
+
+    public static String plain(long v) { return String.format(Locale.US, "%,d", v); }
+
+    public static String signed(int v) { return v > 0 ? "+" + v : String.valueOf(v); }
+
+    public static int mix(int a, int b, float t) {
+        int ar = (a >> 16) & 0xFF, ag = (a >> 8) & 0xFF, ab = a & 0xFF;
+        int br = (b >> 16) & 0xFF, bg = (b >> 8) & 0xFF, bb = b & 0xFF;
+        int r = (int) (br + (ar - br) * t), g = (int) (bg + (ag - bg) * t), bl = (int) (bb + (ab - bb) * t);
+        return 0xFF000000 | (r << 16) | (g << 8) | bl;
+    }
+
+    public static int alpha(int color, float alpha) {
+        return ((int) (Math.max(0f, Math.min(1f, alpha)) * 255) << 24) | (color & 0x00FFFFFF);
+    }
+
+    public static double luminance(int c) {
+        return (0.299 * ((c >> 16) & 255) + 0.587 * ((c >> 8) & 255) + 0.114 * (c & 255)) / 255.0;
+    }
+
+    public static String initials(String name) {
+        if (name == null) return "?";
+        String[] parts = name.trim().split("\\s+");
+        StringBuilder b = new StringBuilder();
+        for (String w : parts) {
+            if (w.isEmpty() || w.startsWith("#")) continue;
+            char c = w.charAt(0);
+            if (Character.isLetterOrDigit(c)) b.append(Character.toUpperCase(c));
+            if (b.length() >= 2) break;
+        }
+        return b.length() == 0 ? "?" : b.toString();
+    }
+
+    /** "Lionel Messi" → "Messi"; nama satu kata tetap. */
+    public static String shortName(String name) {
+        if (name == null) return "";
+        String[] w = name.trim().split("\\s+");
+        return w.length == 0 ? name : w[w.length - 1];
+    }
+
+    /** Lingkaran berisi warna + cincin, selalu bulat walau view-nya melebar. */
+    static final class Badge extends Drawable {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint ring = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float stroke;
+
+        Badge(int fillColor, int ringColor, float stroke) {
+            this.stroke = ringColor == 0 ? 0 : stroke;
+            fill.setColor(fillColor);
+            ring.setColor(ringColor);
+            ring.setStyle(Paint.Style.STROKE);
+            ring.setStrokeWidth(this.stroke);
+        }
+
+        @Override public void draw(Canvas c) {
+            Rect b = getBounds();
+            float r = Math.min(b.width(), b.height()) / 2f - stroke / 2f;
+            if (r <= 0) return;
+            c.drawCircle(b.exactCenterX(), b.exactCenterY(), r, fill);
+            if (stroke > 0) c.drawCircle(b.exactCenterX(), b.exactCenterY(), r, ring);
+        }
+
+        @Override public void setAlpha(int alpha) { fill.setAlpha(alpha); ring.setAlpha(alpha); }
+
+        @Override public void setColorFilter(ColorFilter cf) { fill.setColorFilter(cf); ring.setColorFilter(cf); }
+
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
+    }
+}

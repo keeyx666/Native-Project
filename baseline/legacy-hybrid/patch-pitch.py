@@ -3,7 +3,7 @@ native-pitch.js ke www/index.html. Dijalankan dari akar repo, SETELAH patch-card
 dan sebelum JS diperkecil. NativeXi.java (diubah di tahap ini: rowAt/hover) disalin ulang oleh patch-xi.py."""
 import shutil
 
-JAVA = "android/app/src/main/java/com/x/keeyx"
+JAVA = "android/app/src/main/java/com/keey/x"
 shutil.copy("NativePitch.java", JAVA)
 
 p = JAVA + "/MainActivity.java"

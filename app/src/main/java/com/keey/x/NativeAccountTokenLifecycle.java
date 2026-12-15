@@ -1,0 +1,59 @@
+package com.keey.x;
+
+/** Coordinates short-lived access-token refresh and server-side logout. Call on a background executor. */
+public final class NativeAccountTokenLifecycle {
+    public interface TokenStore {
+        String accountId();
+        String accessToken();
+        String refreshToken();
+        long accessExpiresAt();
+        boolean replaceTokens(String accountId, String accessToken, String refreshToken, long expiresAt);
+        void clear();
+    }
+    public interface Backend {
+        TokenGrant refresh(String refreshToken) throws Exception;
+        boolean revoke(String accessToken, String refreshToken) throws Exception;
+    }
+    public interface VipInvalidator { void clear(); }
+    public interface Clock { long nowEpochSeconds(); }
+    public static final class TokenGrant {
+        public final String accountId, accessToken, refreshToken;
+        public final long expiresAt;
+        public TokenGrant(String accountId, String accessToken, String refreshToken, long expiresAt) {
+            this.accountId=accountId; this.accessToken=accessToken; this.refreshToken=refreshToken; this.expiresAt=expiresAt;
+        }
+    }
+    private final TokenStore store; private final Backend backend; private final VipInvalidator vip; private final Clock clock;
+    public NativeAccountTokenLifecycle(TokenStore store, Backend backend, VipInvalidator vip, Clock clock) {
+        if(store==null||backend==null||vip==null||clock==null) throw new IllegalArgumentException("Komponen token belum lengkap");
+        this.store=store; this.backend=backend; this.vip=vip; this.clock=clock;
+    }
+    /** Refreshes only when expiry is within the requested safety window; failure clears local auth and VIP. */
+    public synchronized boolean refreshIfNeeded(long safetyWindowSeconds) {
+        if(safetyWindowSeconds<0 || safetyWindowSeconds>3600) throw new IllegalArgumentException("Jendela refresh tidak valid");
+        String account=store.accountId(), access=store.accessToken(), refresh=store.refreshToken();
+        if(blank(account)||blank(access)||blank(refresh)){ invalidate(); return false; }
+        if(store.accessExpiresAt()>clock.nowEpochSeconds()+safetyWindowSeconds) return true;
+        try {
+            TokenGrant grant=backend.refresh(refresh);
+            if(!valid(grant)||!account.equals(grant.accountId)||grant.expiresAt<=clock.nowEpochSeconds()
+                    || !store.replaceTokens(account,grant.accessToken,grant.refreshToken,grant.expiresAt)) {
+                invalidate(); return false;
+            }
+            return true;
+        } catch(Exception failure) { invalidate(); return false; }
+    }
+    /** Attempts server revocation, then always clears local tokens and cached VIP. */
+    public synchronized boolean logoutFromServer() {
+        String access=store.accessToken(), refresh=store.refreshToken(); boolean revoked=false;
+        try { if(!blank(access)||!blank(refresh)) revoked=backend.revoke(access,refresh); }
+        catch(Exception ignored) { revoked=false; }
+        invalidate(); return revoked;
+    }
+    private void invalidate(){ store.clear(); vip.clear(); }
+    private static boolean valid(TokenGrant g){ return g!=null&&!blank(g.accountId)&&!blank(g.accessToken)&&!blank(g.refreshToken)
+            &&g.accountId.length()<=256&&g.accessToken.length()<=8192&&g.refreshToken.length()<=8192
+            &&!lineBreak(g.accountId)&&!lineBreak(g.accessToken)&&!lineBreak(g.refreshToken)&&g.expiresAt>0; }
+    private static boolean blank(String s){return s==null||s.trim().isEmpty();}
+    private static boolean lineBreak(String s){return s.indexOf('\r')>=0||s.indexOf('\n')>=0;}
+}

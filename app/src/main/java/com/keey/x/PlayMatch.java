@@ -1,0 +1,719 @@
+package com.keey.x;
+
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * Laga yang dimainkan langsung (tahap 2). Murni Java, logika tetap 60 tick/detik.
+ *
+ * Satuan meter: lapangan 105 × 68. Tim 0 = tim pemain (menyerang ke kanan, x = 105), tim 1 = CPU.
+ * Pemain mengendalikan satu pemain tim 0; sisanya AI. Hasil laga = gol yang benar-benar terjadi.
+ * Acak memakai seed (MatchEngine.Rng) supaya laga AI-vs-AI bisa diulang di tes.
+ */
+public final class PlayMatch {
+    public static final float LEN = 105f, WID = 68f, DT = 1f / 60f;
+    public static final float GOAL_HALF = 3.66f;
+    /** Lama laga nyata (detik) untuk 90 menit. */
+    public static final float REAL_SECONDS = 300f;
+    public static final int N = 22;
+
+    // ------------------------------------------------------------------ status publik (dibaca View)
+    public final float[] x = new float[N], y = new float[N], px = new float[N], py = new float[N];
+    public final float[] fx = new float[N], fy = new float[N]; // arah hadap
+    public float bx = LEN / 2, by = WID / 2, pbx = bx, pby = by, bvx, bvy;
+    public int owner = -1, controlled = 9;
+    public final int[] score = new int[2];
+    public float clock; // detik nyata berjalan
+    public String event = "Sepak mula";
+    public float eventAt;
+    public final String[] label = new String[N];
+    public final boolean[] keeper = new boolean[N];
+    public boolean finished;
+    /** >0 = jeda setelah gol (detik). goalSeq naik tiap gol. */
+    public float stoppage;
+    public int goalSeq, lastScorer = -1, lastAssist = -1;
+    public final int[] scored = new int[N];
+    public final MatchStats stats = new MatchStats();
+
+    /** Gol yang terjadi (untuk ditulis ke save). */
+    public static final class GoalLog {
+        public final int team, minute;
+        public final String scorer, assist;
+
+        GoalLog(int team, int minute, String scorer, String assist) {
+            this.team = team;
+            this.minute = minute;
+            this.scorer = scorer;
+            this.assist = assist;
+        }
+    }
+
+    public final List<GoalLog> goals = new ArrayList<>();
+
+    // ------------------------------------------------------------------ input pemain
+    public float inX, inY;          // stik -1..1
+    public boolean inSprint;
+    private boolean passPressed, shootPressed, switchPressed;
+    private float idle = 99f;        // detik tanpa input → pemain dikendalikan AI
+
+    public void pressPass() { passPressed = true; idle = 0; }
+
+    public void pressShoot() { shootPressed = true; idle = 0; }
+
+    public void pressSwitch() { switchPressed = true; idle = 0; }
+
+    public void setStick(float sx, float sy) {
+        float m = (float) Math.sqrt(sx * sx + sy * sy);
+        if (m > 1f) { sx /= m; sy /= m; }
+        inX = sx;
+        inY = sy;
+        if (m > 0.15f) idle = 0;
+    }
+
+    // ------------------------------------------------------------------ internal
+    private final String[] key = new String[N];
+    private final float[] ca = new float[N];
+    private final float[] baseX = new float[N], baseY = new float[N];
+    private final float[] vx = new float[N], vy = new float[N];
+    private final float[] cooldown = new float[N];
+    private final MatchEngine.Rng rng;
+    private final java.util.Map<String, String> names;
+    private int lastTouch = -1, lastPasser = -1, intended = -1;
+    private float lastPassAt = -99f, aiThink;
+    private boolean shotLive; // bola sedang ditembak ke gawang
+    private int shotBy = -1;
+    private boolean savedChecked;
+    private int kickoffTeam = -1;
+    private boolean halfDone;
+
+    // ---- taktik, stamina & pergantian (tim 0 = timmu)
+    public final Tactics tactics;
+    private final String[] group = new String[N];
+    private final float[] entered = new float[N]; // menit pemain masuk lapangan
+    private final java.util.List<Stamina.Sub> subPlan = new java.util.ArrayList<>();
+    private int subIdx;
+    public int subsMade;
+    private float pushAtk = 7f, pushDef = -3f, passProb = 0.22f, shotRange = 24f, chaseBoost = 1f;
+
+    private static final float[][] SLOTS = {
+            {0.05f, 0.50f},
+            {0.24f, 0.15f}, {0.21f, 0.38f}, {0.21f, 0.62f}, {0.24f, 0.85f},
+            {0.42f, 0.28f}, {0.38f, 0.50f}, {0.42f, 0.72f},
+            {0.60f, 0.18f}, {0.64f, 0.50f}, {0.60f, 0.82f}};
+
+    public PlayMatch(List<MatchEngine.Player> mine, List<MatchEngine.Player> cpu, java.util.Map<String, String> names, long seed) {
+        this(mine, cpu, names, seed, null, null);
+    }
+
+    /**
+     * @param t     taktik timmu (null = netral): formasi, gaya main, bonus coaching, rencana pergantian
+     * @param bench cadangan timmu untuk pergantian otomatis bila tidak ada rencana (boleh null)
+     */
+    public PlayMatch(List<MatchEngine.Player> mine, List<MatchEngine.Player> cpu, java.util.Map<String, String> names, long seed,
+                     Tactics t, List<MatchEngine.Player> bench) {
+        this.names = names;
+        this.rng = new MatchEngine.Rng(seed ^ 0x504C4159L);
+        this.tactics = t == null ? Tactics.neutral() : t;
+        place(mine, 0, false, playSlots(tactics.formation));
+        place(cpu, 11, true, SLOTS);
+        float coach = (float) tactics.coachBonus();
+        for (int i = 0; i < 11; i++) ca[i] *= coach;
+        applyStyle(tactics.style);
+        if (tactics.subs != null && !tactics.subs.isEmpty()) subPlan.addAll(tactics.subs);
+        else if (bench != null && !bench.isEmpty()) subPlan.addAll(Stamina.autoPlan(mine, bench));
+        java.util.Collections.sort(subPlan, (x, y) -> x.minute - y.minute);
+        for (int i = 0; i < N; i++) stats.keeper[i] = keeper[i];
+        kickoff(0);
+        event = "Sepak mula";
+    }
+
+    private void place(List<MatchEngine.Player> team, int off, boolean mirror, float[][] slots) {
+        List<MatchEngine.Player> sorted = new ArrayList<>(team == null ? new ArrayList<MatchEngine.Player>() : team);
+        java.util.Collections.sort(sorted, (a, b) -> LiveMatchSim.order(a.group) - LiveMatchSim.order(b.group));
+        for (int s = 0; s < 11; s++) {
+            int i = off + s;
+            MatchEngine.Player p = s < sorted.size() ? sorted.get(s) : null;
+            key[i] = p == null ? null : p.key;
+            group[i] = p == null ? (s == 0 ? "GK" : "MF") : p.group;
+            ca[i] = p == null ? 110f : (float) Math.max(60, Math.min(260, p.ca));
+            keeper[i] = s == 0;
+            String nm = p == null || names == null ? null : names.get(p.key);
+            label[i] = nm == null ? String.valueOf(s + 1) : LiveMatchSim.shortName(nm);
+            baseX[i] = (mirror ? 1f - slots[s][0] : slots[s][0]) * LEN;
+            baseY[i] = (mirror ? 1f - slots[s][1] : slots[s][1]) * WID;
+        }
+    }
+
+    /**
+     * Posisi formasi untuk fisika Main sendiri. 4-3-3 = SLOTS yang sudah disetel (seimbang dengan CPU);
+     * formasi lain memakai proporsi yang sama (lini tengah tidak terlalu melebar).
+     */
+    static float[][] playSlots(String formation) {
+        if (formation == null || "4-3-3".equals(formation)) return SLOTS;
+        String[] p = formation.split("-");
+        int df, fw;
+        try { df = Integer.parseInt(p[0]); fw = Integer.parseInt(p[p.length - 1]); } catch (RuntimeException e) { return SLOTS; }
+        java.util.List<float[]> out = new java.util.ArrayList<>();
+        out.add(new float[]{0.05f, 0.50f});
+        float[][] dfs = df == 3 ? new float[][]{{0.21f, 0.27f}, {0.20f, 0.50f}, {0.21f, 0.73f}}
+                : df == 5 ? new float[][]{{0.27f, 0.12f}, {0.21f, 0.31f}, {0.20f, 0.50f}, {0.21f, 0.69f}, {0.27f, 0.88f}}
+                : new float[][]{{0.24f, 0.15f}, {0.21f, 0.38f}, {0.21f, 0.62f}, {0.24f, 0.85f}};
+        for (float[] d : dfs) out.add(d);
+        if (p.length == 4) { // 4-2-3-1: dua gelandang bertahan + tiga gelandang serang
+            out.add(new float[]{0.36f, 0.38f});
+            out.add(new float[]{0.36f, 0.62f});
+            out.add(new float[]{0.50f, 0.25f});
+            out.add(new float[]{0.52f, 0.50f});
+            out.add(new float[]{0.50f, 0.75f});
+        } else {
+            int mf = 10 - df - fw;
+            float[] ys = mf == 5 ? new float[]{0.15f, 0.32f, 0.50f, 0.68f, 0.85f}
+                    : mf == 4 ? new float[]{0.18f, 0.40f, 0.60f, 0.82f}
+                    : mf == 3 ? new float[]{0.28f, 0.50f, 0.72f} : new float[]{0.38f, 0.62f};
+            for (int i = 0; i < ys.length; i++) {
+                boolean edge = i == 0 || i == ys.length - 1;
+                out.add(new float[]{edge ? 0.42f : 0.38f, ys[i]});
+            }
+        }
+        float[][] fws = fw == 1 ? new float[][]{{0.66f, 0.50f}} : fw == 2 ? new float[][]{{0.63f, 0.38f}, {0.63f, 0.62f}}
+                : new float[][]{{0.60f, 0.18f}, {0.64f, 0.50f}, {0.60f, 0.82f}};
+        for (float[] d : fws) out.add(d);
+        if (out.size() != 11) return SLOTS;
+        return out.toArray(new float[11][]);
+    }
+
+    /** Gaya main timmu mengubah perilaku AI rekan setim (CPU tetap netral). */
+    private void applyStyle(String style) {
+        switch (style) {
+            case "Menyerang": pushAtk = 10f; pushDef = -1f; passProb = 0.18f; shotRange = 27f; chaseBoost = 1.05f; break;
+            case "Bertahan": pushAtk = 4f; pushDef = -7f; passProb = 0.22f; shotRange = 22f; break;
+            case "Serang balik": pushAtk = 9f; pushDef = -6f; passProb = 0.12f; shotRange = 25f; break;
+            case "Penguasaan bola": pushAtk = 7f; pushDef = -3f; passProb = 0.38f; shotRange = 20f; break;
+            default: break;
+        }
+    }
+
+    /** Kelelahan 0..0,25 (gaya main timmu memengaruhi laju; CPU laju normal). */
+    public float fatigue(int i) {
+        double mins = Math.max(0, clock / REAL_SECONDS * 90f - entered[i]);
+        return (float) Stamina.fatigue(group[i] == null ? "MF" : group[i], mins, team(i) == 0 ? tactics.drain() : 1.0);
+    }
+
+    /** CA efektif setelah kelelahan. */
+    private float effCa(int i) { return ca[i] * (1f - fatigue(i)); }
+
+    private void applySubs() {
+        while (subIdx < subPlan.size() && minute() >= subPlan.get(subIdx).minute && subsMade < Stamina.MAX_SUBS) {
+            Stamina.Sub sb = subPlan.get(subIdx++);
+            int i = -1;
+            for (int k = 0; k < 11; k++) if (sb.outKey.equals(key[k])) i = k;
+            if (i < 0 || sb.in == null) continue;
+            String outName = nameOf(i);
+            key[i] = sb.in.key;
+            group[i] = sb.in.group;
+            ca[i] = (float) Math.max(60, Math.min(260, sb.in.ca)) * (float) tactics.coachBonus();
+            String nm = names == null ? null : names.get(sb.in.key);
+            label[i] = nm == null ? label[i] : LiveMatchSim.shortName(nm);
+            entered[i] = minute();
+            subsMade++;
+            event = "Pergantian: " + outName + " \u2192 " + nameOf(i);
+            eventAt = clock;
+        }
+    }
+
+    public String nameOf(int i) {
+        String k = i < 0 ? null : key[i];
+        String n = k == null || names == null ? null : names.get(k);
+        return n == null ? (i < 0 ? "" : label[i]) : n;
+    }
+
+    public String keyOf(int i) { return i < 0 ? null : key[i]; }
+
+    public int minute() { return Math.min(90, 1 + (int) (clock / REAL_SECONDS * 90f)); }
+
+    static int team(int i) { return i < 11 ? 0 : 1; }
+
+    private static float dir(int t) { return t == 0 ? 1f : -1f; }
+
+    private void kickoff(int t) {
+        for (int i = 0; i < N; i++) {
+            // separuh lapangan sendiri saat sepak mula
+            float bxp = baseX[i];
+            if (team(i) == 0) bxp = Math.min(bxp, LEN / 2 - 1.5f); else bxp = Math.max(bxp, LEN / 2 + 1.5f);
+            x[i] = px[i] = bxp;
+            y[i] = py[i] = baseY[i];
+            vx[i] = vy[i] = 0;
+            fx[i] = dir(team(i));
+            fy[i] = 0;
+        }
+        int taker = t == 0 ? 9 : 20;
+        x[taker] = px[taker] = LEN / 2 - dir(t) * 0.6f;
+        y[taker] = py[taker] = WID / 2;
+        bx = pbx = LEN / 2;
+        by = pby = WID / 2;
+        bvx = bvy = 0;
+        owner = taker;
+        lastTouch = taker;
+        lastPasser = -1;
+        shotLive = false;
+        aiThink = 0.6f;
+        if (t == 0) controlled = taker;
+        event = "Sepak mula";
+        eventAt = clock;
+    }
+
+    // ------------------------------------------------------------------ satu tick
+
+    public void step() {
+        if (finished) return;
+        System.arraycopy(x, 0, px, 0, N);
+        System.arraycopy(y, 0, py, 0, N);
+        pbx = bx;
+        pby = by;
+        idle += DT;
+        for (int i = 0; i < N; i++) if (cooldown[i] > 0) cooldown[i] -= DT;
+
+        if (stoppage > 0) {
+            stoppage -= DT;
+            if (stoppage <= 0) {
+                if (kickoffTeam >= 0) { kickoff(kickoffTeam); kickoffTeam = -1; }
+            }
+            clearPresses();
+            return;
+        }
+        clock += DT;
+        if (owner >= 0) stats.tick(team(owner));
+        applySubs();
+        if (!halfDone && clock >= REAL_SECONDS / 2) {
+            halfDone = true;
+            event = "Babak pertama selesai";
+            eventAt = clock;
+            stoppage = 2f;
+            kickoffTeam = 1;
+            return;
+        }
+        if (clock >= REAL_SECONDS) {
+            finished = true;
+            event = "Peluit akhir";
+            eventAt = clock;
+            return;
+        }
+
+        userInput();
+        aiTeams();
+        movePlayers();
+        moveBall();
+        clearPresses();
+    }
+
+    private void clearPresses() {
+        passPressed = shootPressed = switchPressed = false;
+    }
+
+    private boolean userActive() { return idle < 1.5f; }
+
+    // ------------------------------------------------------------------ input pemain
+
+    private void userInput() {
+        if (switchPressed && owner != controlled) controlled = nearestOfTeam(0, bx, by, true, -1);
+        if (owner >= 0 && team(owner) == 0 && owner != controlled) controlled = owner;
+        if (!userActive()) return;
+        int c = controlled;
+        if (owner == c) {
+            if (passPressed) { userPass(c); return; }
+            if (shootPressed) { shoot(c, inY); return; }
+        } else {
+            if (passPressed && owner >= 0 && team(owner) == 1) controlled = nearestOfTeam(0, bx, by, true, -1);
+            if (shootPressed && cooldown[c] <= 0) slide(c);
+        }
+    }
+
+    private void userPass(int c) {
+        float dx = inX, dy = inY;
+        if (dx * dx + dy * dy < 0.05f) { dx = fx[c]; dy = fy[c]; }
+        float m = (float) Math.sqrt(dx * dx + dy * dy);
+        if (m < 1e-3f) { dx = 1; dy = 0; m = 1; }
+        dx /= m;
+        dy /= m;
+        int best = -1;
+        float bs = -9;
+        for (int i = 0; i < 11; i++) {
+            if (i == c) continue;
+            float ox = x[i] - x[c], oy = y[i] - y[c];
+            float d = (float) Math.sqrt(ox * ox + oy * oy);
+            if (d < 2f || d > 45f) continue;
+            float cos = (ox * dx + oy * dy) / d;
+            float s = cos * 2.2f - d / 30f - (keeper[i] ? 1f : 0f);
+            if (s > bs) { bs = s; best = i; }
+        }
+        if (best < 0) best = nearestOfTeam(0, x[c] + dx * 15, y[c] + dy * 15, true, c);
+        pass(c, best, 0.6f);
+    }
+
+    // ------------------------------------------------------------------ AI
+
+    private void aiTeams() {
+        aiThink -= DT;
+        if (owner >= 0 && (team(owner) == 1 || owner != controlled || !userActive()) && aiThink <= 0) {
+            aiThink = 0.35f + (float) rng.next() * 0.55f;
+            aiCarrier(owner);
+        }
+        // tekel otomatis pemain AI yang dekat pembawa bola
+        if (owner >= 0) {
+            int t = team(owner);
+            for (int i = (t == 0 ? 11 : 0), e = i + 11; i < e; i++) {
+                if (keeper[i] || cooldown[i] > 0) continue;
+                if (i == controlled && userActive()) continue;
+                float d = dist(x[i], y[i], x[owner], y[owner]);
+                if (d < 1.3f) {
+                    float ci = effCa(i), co = effCa(owner);
+                    float rate = 1.1f * 2f * ci * ci / (ci * ci + co * co);
+                    if (rng.next() < rate * DT) { steal(i, "Bola direbut "); break; }
+                }
+            }
+        }
+    }
+
+    private void aiCarrier(int o) {
+        int t = team(o);
+        float gx = t == 0 ? LEN : 0f;
+        float dGoal = dist(x[o], y[o], gx, WID / 2);
+        int opp = nearestOfTeam(1 - t, x[o], y[o], false, -1);
+        float pressure = opp < 0 ? 99 : dist(x[o], y[o], x[opp], y[opp]);
+        float skill = effCa(o) / 180f;
+        if (keeper[o]) { int to = bestPass(o); if (to >= 0) pass(o, to, 0.5f); return; }
+        float range = t == 0 ? shotRange : 24f;
+        if (dGoal < range && rng.next() < (dGoal < 14f ? 0.75 : 0.35) * Math.min(1.2, skill)) {
+            shoot(o, (float) (rng.next() * 2 - 1) * 0.8f);
+            return;
+        }
+        if (pressure < 3.2f || rng.next() < (t == 0 ? passProb : 0.22f)) {
+            int to = bestPass(o);
+            if (to >= 0) { pass(o, to, 1.2f - Math.min(0.8f, skill * 0.6f)); return; }
+        }
+    }
+
+    /** Teman terbaik untuk diumpan: maju ke depan, tidak dijaga, jalur bersih. */
+    private int bestPass(int o) {
+        int t = team(o), off = t == 0 ? 0 : 11, oo = t == 0 ? 11 : 0;
+        int best = -1;
+        float bs = -99;
+        for (int i = off; i < off + 11; i++) {
+            if (i == o) continue;
+            float d = dist(x[o], y[o], x[i], y[i]);
+            if (d < 4f || d > 38f) continue;
+            float fwd = (x[i] - x[o]) * dir(t);
+            float risk = 0;
+            for (int j = oo; j < oo + 11; j++) {
+                float sd = segDist(x[o], y[o], x[i], y[i], x[j], y[j]);
+                if (sd < 2.2f) risk += (2.2f - sd) * 2.5f;
+                float near = dist(x[i], y[i], x[j], y[j]);
+                if (near < 3f) risk += (3f - near);
+            }
+            float s = fwd * 0.12f - risk - d * 0.02f - (keeper[i] ? 3f : 0) + (float) rng.next() * 0.6f;
+            if (s > bs) { bs = s; best = i; }
+        }
+        return best;
+    }
+
+    // ------------------------------------------------------------------ aksi
+
+    private void pass(int from, int to, float errDeg) {
+        if (to < 0) return;
+        float d = dist(x[from], y[from], x[to], y[to]);
+        // umpan ke depan penerima (lead)
+        float lx = x[to] + vx[to] * d / 20f, ly = y[to] + vy[to] * d / 20f;
+        float ang = (float) Math.atan2(ly - by, lx - bx);
+        float err = (float) Math.toRadians(errDeg * Math.max(0.4f, 2.1f - effCa(from) / 130f) * (rng.next() * 2 - 1) * 4);
+        float sp = Math.min(25f, 9f + d * 0.6f);
+        bvx = (float) Math.cos(ang + err) * sp;
+        bvy = (float) Math.sin(ang + err) * sp;
+        stats.pass(from);
+        owner = -1;
+        lastTouch = from;
+        lastPasser = from;
+        lastPassAt = clock;
+        intended = to;
+        cooldown[from] = 0.3f;
+        shotLive = false;
+    }
+
+    private void shoot(int from, float aim) {
+        int t = team(from);
+        float gx = t == 0 ? LEN + 1 : -1;
+        float d = dist(x[from], y[from], gx, WID / 2);
+        float spread = (0.7f + d / 22f) * Math.max(0.5f, 2.1f - effCa(from) / 130f);
+        float ty = WID / 2 + aim * 2.9f + (float) (rng.next() * 2 - 1) * spread;
+        float ang = (float) Math.atan2(ty - by, gx - bx);
+        float sp = 24f + effCa(from) / 40f;
+        bvx = (float) Math.cos(ang) * sp;
+        bvy = (float) Math.sin(ang) * sp;
+        owner = -1;
+        lastTouch = from;
+        shotBy = from;
+        shotLive = true;
+        stats.shot(from, Math.abs(ty - WID / 2) < GOAL_HALF);
+        savedChecked = false;
+        intended = -1;
+        cooldown[from] = 0.4f;
+        event = "Tembakan " + nameOf(from);
+        eventAt = clock;
+    }
+
+    private void slide(int c) {
+        cooldown[c] = 1.0f;
+        if (owner < 0 || team(owner) == team(c)) return;
+        float d = dist(x[c], y[c], x[owner], y[owner]);
+        if (d < 2.6f) {
+            float p = 0.45f + 0.35f * effCa(c) / (effCa(c) + effCa(owner));
+            if (rng.next() < p) { steal(c, "Tekel bersih "); return; }
+        }
+        // meluncur ke arah bola
+        float a = (float) Math.atan2(by - y[c], bx - x[c]);
+        vx[c] = (float) Math.cos(a) * 9f;
+        vy[c] = (float) Math.sin(a) * 9f;
+    }
+
+    private void steal(int i, String what) {
+        int old = owner;
+        stats.tackle(i, old);
+        owner = i;
+        lastTouch = i;
+        lastPasser = -1;
+        cooldown[i] = 0.6f;
+        if (old >= 0) cooldown[old] = 0.8f;
+        shotLive = false;
+        aiThink = 0.3f;
+        if (team(i) == 0 && (userActive() || controlled != i)) controlled = i;
+        event = what + nameOf(i);
+        eventAt = clock;
+    }
+
+    // ------------------------------------------------------------------ gerak
+
+    private void movePlayers() {
+        int poss = owner >= 0 ? team(owner) : (lastTouch >= 0 ? team(lastTouch) : -1);
+        float shift = (bx - LEN / 2) * 0.45f;
+        int chase0 = chaser(0), chase1 = chaser(1);
+        for (int i = 0; i < N; i++) {
+            int t = team(i);
+            float tx, ty, speed = 5.2f;
+            if (keeper[i]) {
+                tx = t == 0 ? 1.8f : LEN - 1.8f;
+                ty = clamp(by, WID / 2 - 2.0f, WID / 2 + 2.0f);
+                if (owner < 0 && dist(x[i], y[i], bx, by) < 12f && Math.abs(bx - tx) < 16f) { tx = bx; ty = by; speed = 6.5f; }
+            } else if (i == owner) {
+                if (i == controlled && t == 0 && userActive()) {
+                    tx = x[i] + inX * 10;
+                    ty = y[i] + inY * 10;
+                    speed = sprintOn() ? 7.4f : 5.6f;
+                    if (Math.abs(inX) + Math.abs(inY) < 0.1f) { tx = x[i]; ty = y[i]; }
+                } else {
+                    tx = t == 0 ? LEN - 8 : 8;
+                    ty = WID / 2 + (y[i] - WID / 2) * 0.6f;
+                    speed = 5.0f;
+                }
+            } else if (i == controlled && t == 0 && userActive()) {
+                tx = x[i] + inX * 10;
+                ty = y[i] + inY * 10;
+                speed = sprintOn() ? 7.6f : 6.0f;
+                if (Math.abs(inX) + Math.abs(inY) < 0.1f) { tx = x[i]; ty = y[i]; }
+            } else if ((t == 0 && i == chase0) || (t == 1 && i == chase1)) {
+                tx = owner >= 0 ? x[owner] : bx + bvx * 0.25f;
+                ty = owner >= 0 ? y[owner] : by + bvy * 0.25f;
+                speed = 6.6f * (t == 0 ? chaseBoost : 1f);
+            } else if (owner < 0 && i == intended) {
+                tx = bx + bvx * 0.3f;
+                ty = by + bvy * 0.3f;
+                speed = 6.4f;
+            } else {
+                float push = poss == t ? (t == 0 ? pushAtk : 7f) * dir(t) : (t == 0 ? pushDef : -3f) * dir(t);
+                tx = clamp(baseX[i] + shift + push, 3f, LEN - 3f);
+                ty = baseY[i] + (by - WID / 2) * 0.28f;
+            }
+            speed *= 0.62f + effCa(i) / 450f;
+            float dx = tx - x[i], dy = ty - y[i];
+            float d = (float) Math.sqrt(dx * dx + dy * dy);
+            float wantX = 0, wantY = 0;
+            if (d > 0.3f) { wantX = dx / d * Math.min(speed, d * 3f); wantY = dy / d * Math.min(speed, d * 3f); }
+            // percepatan halus
+            vx[i] += (wantX - vx[i]) * Math.min(1f, DT * 6f);
+            vy[i] += (wantY - vy[i]) * Math.min(1f, DT * 6f);
+            x[i] = clamp(x[i] + vx[i] * DT, 0.5f, LEN - 0.5f);
+            y[i] = clamp(y[i] + vy[i] * DT, 0.5f, WID - 0.5f);
+            float sp = vx[i] * vx[i] + vy[i] * vy[i];
+            if (sp > 0.5f) { float s = (float) Math.sqrt(sp); fx[i] = vx[i] / s; fy[i] = vy[i] / s; }
+        }
+    }
+
+    private boolean sprintOn() { return inSprint || inX * inX + inY * inY > 0.85f; }
+
+    /** Pemain (bukan kiper) terdekat ke bola yang mengejar bila tim tidak menguasai bola. */
+    private int chaser(int t) {
+        if (owner >= 0 && team(owner) == t) return -1;
+        int c = nearestOfTeam(t, owner >= 0 ? x[owner] : bx, owner >= 0 ? y[owner] : by, true, t == 0 && userActive() ? controlled : -1);
+        return c;
+    }
+
+    private void moveBall() {
+        if (owner >= 0) {
+            float ox = fx[owner], oy = fy[owner];
+            bx = x[owner] + ox * 0.75f;
+            by = y[owner] + oy * 0.75f;
+            bvx = vx[owner];
+            bvy = vy[owner];
+            return;
+        }
+        bx += bvx * DT;
+        by += bvy * DT;
+        float sp = (float) Math.sqrt(bvx * bvx + bvy * bvy);
+        float slow = Math.max(0f, 1f - 1.1f * DT);
+        bvx *= slow;
+        bvy *= slow;
+
+        // kiper menghadang tembakan
+        if (shotLive && !savedChecked) {
+            int defT = 1 - team(shotBy);
+            int gk = defT == 0 ? 0 : 11;
+            boolean passed = defT == 1 ? bx >= x[gk] : bx <= x[gk];
+            if (passed) {
+                savedChecked = true;
+                float reach = 1.2f + ca[gk] / 200f;
+                if (Math.abs(by - y[gk]) < reach) {
+                    float p = 0.38f + (ca[gk] - 150f) / 400f - (sp - 26f) / 30f + (reach - Math.abs(by - y[gk])) * 0.12f;
+                    if (rng.next() < clamp(p, 0.1f, 0.85f)) {
+                        stats.save(gk);
+                        owner = gk;
+                        lastTouch = gk;
+                        shotLive = false;
+                        aiThink = 0.8f;
+                        event = "Diselamatkan " + nameOf(gk);
+                        eventAt = clock;
+                        return;
+                    }
+                }
+            }
+        }
+
+        // gol?
+        if (bx <= 0f || bx >= LEN) {
+            boolean inGoal = Math.abs(by - WID / 2) < GOAL_HALF;
+            int scoringTeam = bx >= LEN ? 0 : 1;
+            if (inGoal) { goal(scoringTeam); return; }
+            // keluar garis gawang: tendangan gawang / sepak pojok
+            int defTeam = 1 - scoringTeam;
+            if (lastTouch >= 0 && team(lastTouch) == scoringTeam) {
+                restart(defTeam == 0 ? 0 : 11, defTeam == 0 ? 6f : LEN - 6f, WID / 2, "Tendangan gawang");
+            } else {
+                float cx = scoringTeam == 0 ? LEN - 0.5f : 0.5f, cy = by < WID / 2 ? 0.5f : WID - 0.5f;
+                stats.corner(scoringTeam);
+                restart(nearestOfTeam(scoringTeam, cx, cy, true, -1), cx, cy, "Tendangan sudut");
+            }
+            return;
+        }
+        if (by <= 0f || by >= WID) {
+            int t = lastTouch >= 0 ? 1 - team(lastTouch) : 0;
+            float ly = by <= 0 ? 0.5f : WID - 0.5f;
+            restart(nearestOfTeam(t, bx, ly, true, -1), clamp(bx, 1f, LEN - 1f), ly, "Lemparan ke dalam");
+            return;
+        }
+
+        // kuasai bola
+        int best = -1;
+        float bd = 9;
+        for (int i = 0; i < N; i++) {
+            if (cooldown[i] > 0 && i != intended) continue;
+            if (shotLive && keeper[i]) continue; // tembakan hanya diputus lewat peluang penyelamatan kiper
+            float d = dist(x[i], y[i], bx, by);
+            float lim = i == intended ? 1.4f : keeper[i] ? 1.6f : 1.0f;
+            float maxSpeed = i == intended ? 30f : keeper[i] ? 30f : 15f;
+            if (d < lim && sp < maxSpeed && d < bd) { bd = d; best = i; }
+        }
+        if (best >= 0) {
+            if (shotLive && keeper[best]) { event = "Diselamatkan " + nameOf(best); eventAt = clock; stats.save(best); }
+            if (best == intended && lastPasser >= 0 && team(lastPasser) == team(best)) stats.passDone(lastPasser);
+            owner = best;
+            lastTouch = best;
+            shotLive = false;
+            intended = -1;
+            aiThink = 0.25f + (float) rng.next() * 0.3f;
+            if (team(best) == 0) controlled = best;
+        }
+    }
+
+    private void restart(int taker, float rx, float ry, String what) {
+        if (taker < 0) taker = 0;
+        x[taker] = rx;
+        y[taker] = ry;
+        bx = rx;
+        by = ry;
+        bvx = bvy = 0;
+        owner = taker;
+        lastTouch = taker;
+        lastPasser = -1;
+        shotLive = false;
+        intended = -1;
+        aiThink = 0.6f;
+        if (team(taker) == 0) controlled = taker;
+        event = what;
+        eventAt = clock;
+    }
+
+    private void goal(int t) {
+        score[t]++;
+        int sc = lastTouch >= 0 && team(lastTouch) == t ? lastTouch : (shotBy >= 0 && team(shotBy) == t ? shotBy : (t == 0 ? 9 : 20));
+        int as = lastPasser >= 0 && team(lastPasser) == t && lastPasser != sc && clock - lastPassAt < 8f ? lastPasser : -1;
+        goals.add(new GoalLog(t, minute(), key[sc], as < 0 ? null : key[as]));
+        stats.goal(sc, as, t);
+        scored[sc]++;
+        lastScorer = sc;
+        lastAssist = as;
+        goalSeq++;
+        event = "GOL! " + nameOf(sc) + (as >= 0 ? " (assist " + nameOf(as) + ")" : "");
+        eventAt = clock;
+        bvx = bvy = 0;
+        owner = -1;
+        shotLive = false;
+        stoppage = 3.0f;
+        kickoffTeam = 1 - t;
+    }
+
+    // ------------------------------------------------------------------ bantuan
+
+    private int nearestOfTeam(int t, float px0, float py0, boolean skipKeeper, int exclude) {
+        int off = t == 0 ? 0 : 11, best = -1;
+        float bd = 1e9f;
+        for (int i = off; i < off + 11; i++) {
+            if (i == exclude || (skipKeeper && keeper[i])) continue;
+            float d = dist(x[i], y[i], px0, py0);
+            if (d < bd) { bd = d; best = i; }
+        }
+        return best;
+    }
+
+    static float dist(float ax, float ay, float bx, float by) {
+        float dx = ax - bx, dy = ay - by;
+        return (float) Math.sqrt(dx * dx + dy * dy);
+    }
+
+    static float segDist(float ax, float ay, float bx, float by, float px, float py) {
+        float dx = bx - ax, dy = by - ay;
+        float l2 = dx * dx + dy * dy;
+        float t = l2 <= 0 ? 0 : ((px - ax) * dx + (py - ay) * dy) / l2;
+        t = Math.max(0, Math.min(1, t));
+        return dist(ax + dx * t, ay + dy * t, px, py);
+    }
+
+    static float clamp(float v, float lo, float hi) { return v < lo ? lo : v > hi ? hi : v; }
+
+    /** Hasil dalam bentuk MatchEngine.Result (side 0 = tuan rumah) untuk ditulis ke save. */
+    public MatchEngine.Result toResult(boolean mineIsHome, long seed) {
+        List<MatchEngine.Goal> list = new ArrayList<>();
+        for (GoalLog g : goals) {
+            boolean homeGoal = (g.team == 0) == mineIsHome;
+            list.add(new MatchEngine.Goal(homeGoal ? 0 : 1, g.minute, g.scorer, g.assist));
+        }
+        int hg = mineIsHome ? score[0] : score[1], ag = mineIsHome ? score[1] : score[0];
+        return new MatchEngine.Result(hg, ag, 0, 0, list, seed);
+    }
+}

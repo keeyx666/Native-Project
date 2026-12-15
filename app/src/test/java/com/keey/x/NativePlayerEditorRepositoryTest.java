@@ -1,0 +1,97 @@
+package com.keey.x;
+
+import static org.junit.Assert.*;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+
+public class NativePlayerEditorRepositoryTest {
+    private SaveFileCodec.SaveDocument fixture() throws Exception {
+        JSONArray params = new JSONArray();
+        for (int i = 0; i < 64; i++) params.put(i == 0 ? 2 : 50);
+        JSONObject player = new JSONObject()
+                .put("name", "Pemain Uji")
+                .put("_overall", 75)
+                .put("uniform_number", 10)
+                .put("parameters", params)
+                .put("_careerplan_base_parameters", new JSONArray(params.toString()))
+                .put("gameplayer_id", new JSONObject().put("id", 123).put("serial", 7));
+        JSONArray cols = new JSONArray().put("card").put("serial").put("json").put("source").put("acquired_at");
+        JSONArray row = new JSONArray().put("card-test").put(7).put(player.toString()).put("test").put(1);
+        JSONObject table = new JSONObject().put("cols", cols).put("rows", new JSONArray().put(row));
+        JSONObject data = new JSONObject().put("format", "73ml-save").put("schema", 6)
+                .put("summary", new JSONObject().put("club", "Test Club"))
+                .put("tables", new JSONObject().put("gameplayers", table));
+        return SaveFileCodec.read(new ByteArrayInputStream(data.toString().getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test public void editsPlayerProfileAndAttributesInActiveSave() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativePlayerEditorRepository repo = new NativePlayerEditorRepository(doc);
+        repo.setName("card-test", "Nama Baru");
+        repo.setOverall("card-test", 88);
+        repo.setUniformNumber("card-test", 9);
+        repo.setPosition("card-test", 4);
+        repo.setPhysicalProfile("card-test", 182, 78, 0);
+        repo.setAttributes("card-test", new int[]{14, 15, 16}, new int[]{90, 91, 92});
+        repo.setLocked("card-test", true);
+        JSONObject result = repo.getPlayer("card-test");
+        assertEquals("Nama Baru", result.getString("name"));
+        assertEquals(88, result.getInt("_overall"));
+        assertEquals(9, result.getInt("uniform_number"));
+        assertEquals(4, result.getJSONArray("parameters").getInt(0));
+        assertEquals(90, result.getJSONArray("parameters").getInt(14));
+        assertEquals(90, result.getJSONArray("_careerplan_base_parameters").getInt(14));
+        assertEquals(182, result.getJSONArray("parameters").getInt(47));
+        assertEquals("YES", result.getString("is_lock"));
+        assertTrue(doc.getTotalRows() == 1);
+    }
+
+    @Test public void invalidBatchAttributeDoesNotPartiallyModifyPlayer() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativePlayerEditorRepository repo = new NativePlayerEditorRepository(doc);
+        try {
+            repo.setAttributes("card-test", new int[]{14, 15}, new int[]{99, 121});
+            fail("Invalid attribute should be rejected");
+        } catch (IllegalArgumentException expected) {
+            assertEquals(50, repo.getPlayer("card-test").getJSONArray("parameters").getInt(14));
+            assertEquals(50, repo.getPlayer("card-test").getJSONArray("parameters").getInt(15));
+        }
+    }
+
+    @Test public void editedPlayerSurvivesXsaveExportAndReopen() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        new NativePlayerEditorRepository(doc).setName("card-test", "Persisten");
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        SaveFileCodec.write(doc, output, "phase80-test-password".toCharArray());
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
+                new ByteArrayInputStream(output.toByteArray()), "phase80-test-password".toCharArray());
+        JSONObject rowPlayer = new JSONObject(reopened.getTables().getJSONObject("gameplayers")
+                .getJSONArray("rows").getJSONArray(0).getString(2));
+        assertEquals("Persisten", rowPlayer.getString("name"));
+    }
+
+    @Test public void competitiveModeRejectsEditorBeforeAnyMutation() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        try {
+            new NativePlayerEditorRepository(doc, PlayerEditorAccessPolicy.Mode.COMPETITIVE);
+            fail("Competitive mode must reject player editor");
+        } catch (SecurityException expected) {
+            assertEquals("Pemain Uji", new NativePlayerEditorRepository(doc).getPlayer("card-test").getString("name"));
+        }
+    }
+
+    @Test public void offlineEditMarksSaveIneligibleForCompetitiveValidation() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        new NativePlayerEditorRepository(doc, PlayerEditorAccessPolicy.Mode.OFFLINE).setName("card-test", "Offline Custom");
+        JSONObject integrity = doc.getData().getJSONObject("keeyx_integrity");
+        assertTrue(integrity.getBoolean("player_editor_used"));
+        assertFalse(integrity.getBoolean("competitive_eligible"));
+        assertEquals("PLAYER_EDITOR_MODIFIED", integrity.getString("reason"));
+    }
+}
