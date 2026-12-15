@@ -1,0 +1,376 @@
+package com.keey.x;
+
+import android.content.Context;
+
+import java.util.HashMap;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Terjemahan UI game yang mengikuti bahasa HP (atau pilihan bahasa dalam app via KeeyXLocale).
+ * Basisnya bahasa Indonesia; bila bahasa aktif bukan "id", teks dicari di kamus (saat ini Inggris).
+ * Logika aplikasi tetap memakai teks Indonesia sebagai kunci; terjemahan hanya saat menampilkan.
+ */
+public final class Lang {
+    private Lang() { }
+
+    private static volatile String cur = "id";
+
+    /** Perbarui bahasa aktif dari KeeyXLocale (bila diset) atau bahasa sistem HP. */
+    public static void refresh(Context c) {
+        try {
+            String tag = KeeyXLocale.getTag(c);
+            String l = (tag == null || tag.isEmpty())
+                    ? Locale.getDefault().getLanguage()
+                    : Locale.forLanguageTag(tag).getLanguage();
+            cur = (l == null || l.isEmpty()) ? "id" : l.toLowerCase(Locale.ROOT);
+        } catch (Exception e) {
+            cur = "id";
+        }
+    }
+
+    public static String current() { return cur; }
+
+    /** Terjemahkan satu teks. "id" -> apa adanya; selain itu cari di kamus Inggris (fallback apa adanya). */
+    public static String t(String s) {
+        if (s == null || "id".equals(cur)) return s;
+        String v = EN.get(s);
+        if (v != null) return v;
+        // Teks gabungan (berisi angka/nama) tidak bisa dicari utuh di kamus.
+        for (int i = 0; i < PATTERNS.length; i++) {
+            java.util.regex.Matcher m = PATTERNS[i].matcher(s);
+            if (m.find()) s = m.replaceAll(REPLACEMENTS[i]);
+        }
+        return s;
+    }
+
+    private static final java.util.regex.Pattern[] PATTERNS = {
+            java.util.regex.Pattern.compile("^Peringkat (\\d+)"),
+            java.util.regex.Pattern.compile("Pekan (\\d+) dari (\\d+)$"),
+            java.util.regex.Pattern.compile("^(MUSIM|Musim) (?=\\d)"),
+            java.util.regex.Pattern.compile("^(\\d+) kontrak habis musim ini$"),
+            java.util.regex.Pattern.compile("^(\\d+) pemain cedera$"),
+            java.util.regex.Pattern.compile("^Ikut sistem · layar sekarang (\\d+) Hz$"),
+            java.util.regex.Pattern.compile("^Dikunci (\\d+) Hz$"),
+            java.util.regex.Pattern.compile("^Lewati pekan (\\d+)\\?$"),
+            java.util.regex.Pattern.compile("^Menunggu lawan… IP kamu (.+)$"),
+            java.util.regex.Pattern.compile("^Lawan: (.+)\\. Menghitung laga…$"),
+            java.util.regex.Pattern.compile("^Menghubungkan ke (.+)…$"),
+            java.util.regex.Pattern.compile("^(Menang|Seri|Kalah) · Laga persahabatan$"),
+            java.util.regex.Pattern.compile("^GOL! (.+?)( \\(assist (.+)\\))?$"),
+            java.util.regex.Pattern.compile("^Bola direbut (.+)$"),
+            java.util.regex.Pattern.compile("^Tembakan (.+)$"),
+            java.util.regex.Pattern.compile("^Melebar: (.+)$"),
+            java.util.regex.Pattern.compile("^Diselamatkan (.+)$"),
+            java.util.regex.Pattern.compile("^Tekel bersih (.+)$"),
+            java.util.regex.Pattern.compile("^Umpan dipotong (.+)$"),
+            java.util.regex.Pattern.compile("^Pekan (\\d+)$")};
+    private static final String[] REPLACEMENTS = {
+            "Rank $1", "Week $1 of $2", "Season ", "$1 contract(s) expiring this season", "$1 injured player(s)",
+            "Follow system · display now $1 Hz", "Locked at $1 Hz", "Skip matchday $1?",
+            "Waiting for opponent… your IP $1", "Opponent: $1. Simulating…", "Connecting to $1…", "$1 · Friendly",
+            "GOAL! $1$2", "Ball won by $1", "Shot by $1", "Wide: $1", "Saved by $1", "Clean tackle by $1", "Pass cut out by $1", "Matchday $1"};
+
+    private static final Map<String, String> EN = new HashMap<>();
+    private static void put(String a, String b) { EN.put(a, b); }
+    static {
+        put("Peringkat", "Rank");
+        put("Lewati laga · dihitung KeeyX", "Skip match · simulated by KeeyX");
+        put("Lewati", "Skip");
+        put("TEMA", "THEME");
+        put("Warna bebas", "Custom colors");
+        put("Pilih warna sendiri untuk aksen, latar, panel, dan teks. Kosong = warna bawaan klub.", "Pick your own accent, background, panel and text colors. Empty = club default.");
+        put("Aksen", "Accent");
+        put("Latar", "Background");
+        put("Panel", "Panel");
+        put("Teks", "Text");
+        put("Bawaan", "Default");
+        put("Ubah", "Edit");
+        put("Teks sulit dibaca di latar ini", "Text is hard to read on this background");
+        put("Perbaiki warna teks", "Fix text color");
+        put("Simpan preset", "Save preset");
+        put("Nama preset", "Preset name");
+        put("Simpan", "Save");
+        put("Preset disimpan", "Preset saved");
+        put("Tema klub (lama)", "Club theme (classic)");
+        put("PRESET", "PRESETS");
+        put("Ketuk untuk memakai", "Tap to apply");
+        put("Belum ada preset.", "No presets yet.");
+        put("Pakai", "Apply");
+        put("Kecerahan", "Brightness");
+        put("Warna", "Color");
+        put("Penguasaan bola", "Possession");
+        put("Rebut bola", "Ball recoveries");
+        put("Tembakan", "Shots");
+        put("Tepat sasaran", "On target");
+        put("Operan", "Passes");
+        put("Akurasi operan", "Pass accuracy");
+        put("Tekel", "Tackles");
+        put("Penyelamatan", "Saves");
+        put("Sepak pojok", "Corners");
+        put("Pemain terbaik", "Man of the Match");
+        put("RATING PEMAIN", "PLAYER RATINGS");
+        put("Menyiapkan mesin laga…", "Preparing match engine…");
+        put("Memuat data klub…", "Loading club data…");
+        put("Menyusun jadwal musim…", "Building season schedule…");
+        put("Siap", "Ready");
+        put("Mod PES", "PES Mods");
+        put("MOD PES 2018", "PES 2018 MODS");
+        put("Port Android", "Android port");
+        put("Pasang patch, manajer, ruang pers, dan scoreboard langsung dari zip (boleh ber-password). Tiap mod jadi satu folder di patch/, port menyusun DpFileList sendiri.", "Install patches, managers, press rooms and scoreboards straight from a zip (password zips too). Each mod becomes one folder in patch/; the port builds the DpFileList itself.");
+        put("Folder tujuan", "Destination folder");
+        put("Belum dipilih", "Not chosen");
+        put("Pilih folder tujuan", "Choose destination folder");
+        put("Ganti folder tujuan", "Change destination folder");
+        put("Pasang mod dari zip", "Install mod from zip");
+        put("TERPASANG", "INSTALLED");
+        put("Subfolder di patch/", "Subfolders in patch/");
+        put("Belum ada mod yang dipasang lewat KeeyX.", "No mods installed with KeeyX yet.");
+        put("Hapus", "Delete");
+        put("Pasang", "Install");
+        put("Membaca zip…", "Reading zip…");
+        put("Zip terkunci", "Locked zip");
+        put("Password salah", "Wrong password");
+        put("Masukkan password zip mod ini.", "Enter this mod zip's password.");
+        put("Buka", "Open");
+        put("Bukan folder patch port. Setelah memasang, pindahkan subfolder di sini ke Android/data/com.pes2018.port/files/patch/ dengan file manager.", "Not the port's patch folder. After installing, move the subfolders here to Android/data/com.pes2018.port/files/patch/ with a file manager.");
+        put("Lewati · hasil langsung", "Skip · instant result");
+        put("Tonton laga", "Watch match");
+        put("Main sendiri (kendalikan pemain)", "Play it yourself (control players)");
+        put("TEMBAK", "SHOOT");
+        put("TEKEL", "TACKLE");
+        put("OPER", "PASS");
+        put("GANTI", "SWITCH");
+        put("LARI", "SPRINT");
+        put("JEDA", "PAUSED");
+        put("Keluar", "Quit");
+        put("Keluar dari laga?", "Quit the match?");
+        put("Hasil laga ini akan dihitung KeeyX.", "This match result will be simulated by KeeyX.");
+        put("Lanjut main", "Keep playing");
+        put("Babak pertama selesai", "Half-time");
+        put("Peluit akhir", "Full-time");
+        put("Tendangan gawang", "Goal kick");
+        put("Sepak pojok", "Corner kick");
+        put("Lemparan ke dalam", "Throw-in");
+        put("GOL!", "GOAL!");
+        put("Main & tonton", "Play & watch");
+        put("Jeda", "Pause");
+        put("Lanjut", "Resume");
+        put("Hasil", "Result");
+        put("Tutup", "Close");
+        put("Sepak mula", "Kick-off");
+        put("Membuka save…", "Opening save…");
+        put("Mengenkripsi & menyimpan…", "Encrypting & saving…");
+        put("MODE LIHAT SAJA", "VIEW-ONLY MODE");
+        put("Save tidak dikenal", "Unknown save format");
+        put("Edit, lewati laga, dan ekspor dimatikan supaya save tidak rusak. Tunggu update KeeyX untuk versi ini.", "Editing, match skipping and export are disabled so the save isn't damaged. Wait for a KeeyX update for this version.");
+        put("Tanding lokal · 2 HP satu Wi-Fi", "Local match · 2 phones, same Wi-Fi");
+        put("Tanding lokal", "Local match");
+        put("Laga persahabatan dengan teman di Wi-Fi atau hotspot yang sama. Satu HP jadi tuan rumah, yang lain gabung. Save tidak diubah.", "Friendly match with a friend on the same Wi-Fi or hotspot. One phone hosts, the other joins. Your save is not changed.");
+        put("Jadi tuan rumah", "Host");
+        put("Gabung", "Join");
+        put("Tuan rumah", "Host");
+        put("Menyiapkan…", "Preparing…");
+        put("Mencari tuan rumah di jaringan…", "Looking for a host on the network…");
+        put("Tuan rumah tidak ditemukan", "No host found");
+        put("Pilih tuan rumah", "Choose a host");
+        put("Ketik IP tuan rumah…", "Enter host IP…");
+        put("IP tuan rumah", "Host IP");
+        put("Lihat IP di layar HP tuan rumah.", "Check the IP on the host's screen.");
+        put("Menghubungkan…", "Connecting…");
+        put("FRAME RATE", "FRAME RATE");
+        put("Kehalusan layar", "Screen smoothness");
+        put("Ikut sistem", "Follow system");
+        put("Ikut sistem = sesuai pengaturan layar HP. Pilih angka lebih kecil untuk hemat baterai dan HP tidak cepat panas.", "Follow system = uses your phone's display setting. Pick a lower number to save battery and keep the phone cool.");
+        put("Menang", "Win");
+        put("Seri", "Draw");
+        put("Kalah", "Loss");
+        put("Tidak ada pekan yang bisa dilewati", "No matchday left to skip");
+        put("Peringkat liga", "League rank");
+        put("Poin", "Points");
+        put("Saldo pelatih", "Coach balance");
+        put("Kandang", "Home");
+        put("Tandang", "Away");
+        put("Semua ›", "All ›");
+        put("  Save Editor", "  Save Editor");
+        put("Your football save, your control", "Your football save, your control");
+        put("Your Football Save, Your Control.", "Your Football Save, Your Control.");
+        put("Master League", "Master League");
+        put("KEEY", "KEEY");
+        put("X", "X");
+        put("KeeyX", "KeeyX");
+        put("Matchday", "Matchday");
+        put("VIP", "VIP");
+        put("VIP aktif", "VIP active");
+        put("CARA PAKAI", "HOW TO USE");
+        put("Semua diproses di perangkat. Logo klub dimuat dari FootyLogos.com saat ada internet.", "Everything runs on your device. Club logos load from FootyLogos.com when online.");
+        put("Beranda", "Home");
+        put("Klub", "Club");
+        put("Transfer", "Transfer");
+        put("Perkembangan", "Development");
+        put("Keuangan", "Finance");
+        put("Pelatih", "Coach");
+        put("Musim", "Season");
+        put("Editor", "Editor");
+        put("Pengaturan", "Settings");
+        put("Menu", "Menu");
+        put("Ikhtisar", "Overview");
+        put("Skuad", "Squad");
+        put("Pemain", "Players");
+        put("Kontrak", "Contracts");
+        put("Penghargaan", "Honours");
+        put("Pasar", "Market");
+        put("Catatan", "Log");
+        put("Akademi", "Academy");
+        put("Latihan", "Training");
+        put("Gaji", "Wages");
+        put("Dana", "Funds");
+        put("Riwayat", "History");
+        put("Profil", "Profile");
+        put("Dompet", "Wallet");
+        put("Klasemen", "Standings");
+        put("Jadwal", "Fixtures");
+        put("Statistik", "Stats");
+        put("Liga", "Leagues");
+        put("Eropa", "Europe");
+        put("Aksi cepat", "Quick actions");
+        put("Formasi", "Formation");
+        put("Bersihkan", "Clean up");
+        put("Umum", "General");
+        put("Save", "Save");
+        put("Tampilan", "Display");
+        put("Tema", "Theme");
+        put("Musik", "Music");
+        put("Akun", "Account");
+        put("Wallet", "Wallet");
+        put("Data Pack", "Data Pack");
+        put("PEMBERITAHUAN", "NOTIFICATIONS");
+        put("HASIL TERBARU", "RECENT RESULTS");
+        put("PINTASAN EDITOR", "EDITOR SHORTCUTS");
+        put("SELANJUTNYA", "UP NEXT");
+        put("PENCETAK GOL KLUB", "CLUB SCORERS");
+        put("Semua aman. Tidak ada cedera atau kontrak yang segera habis.", "All clear. No injuries or expiring contracts.");
+        put("Musim liga selesai", "League season finished");
+        put("Lanjutkan di game untuk memulai musim berikutnya.", "Continue in the game to start the next season.");
+        put("Belum ada laga liga musim ini.", "No league matches yet this season.");
+        put("Tidak ada laga tersisa.", "No matches remaining.");
+        put("Dana klub", "Club funds");
+        put("Saldo pelatih +\u20ac1.000M", "Coach balance +\u20ac1,000M");
+        put("SEMUA PEMAIN", "ALL PLAYERS");
+        put("CADANGAN  ", "BENCH  ");
+        put("Ketuk dua pemain untuk menukar posisi \u00b7 tahan untuk menjadikan kapten \u00b7 ketuk cadangan lalu pemain di lapangan.", "Tap two players to swap \u00b7 hold to set captain \u00b7 tap a sub then a player on the pitch.");
+        put("Formasi & slot lengkap", "Full formation & slots");
+        put("Ketuk pemain untuk membuka editor lengkap.", "Tap a player to open the full editor.");
+        put("Rata-rata rating  ", "Average rating  ");
+        put("GK", "GK");
+        put("DF", "DF");
+        put("MF", "MF");
+        put("FW", "FW");
+        put("Rating", "Rating");
+        put("Usia", "Age");
+        put("Posisi", "Position");
+        put("Habis", "Expires");
+        put("Gol", "Goals");
+        put("Nomor", "Number");
+        put("Nilai", "Value");
+        put("Peran", "Role");
+        put("Pilih pemain dulu, lalu ketuk slot kosong", "Pick a player first, then tap an empty slot");
+        put("Kapten diganti", "Captain changed");
+        put("Susunan diperbarui", "Line-up updated");
+        put("RUANG TROFI", "TROPHY ROOM");
+        put("TREN POSISI LIGA", "LEAGUE FINISH TREND");
+        put("MUSIM-MUSIM LALU", "PAST SEASONS");
+        put("Edit trofi & bersihkan riwayat", "Edit trophies & clean history");
+        put("JADWALKU", "MY FIXTURES");
+        put("JADWAL PEKAN INI", "THIS ROUND");
+        put("PERJALANAN MUSIM", "SEASON JOURNEY");
+        put("BELUM ADA DATA", "NO DATA YET");
+        put("Belum ada data musim ini.", "No data this season yet.");
+        put("Hijau: langsung 16 besar \u00b7 Kuning: play-off \u00b7 Abu: tersingkir", "Green: into the last 16 \u00b7 Yellow: play-off \u00b7 Grey: eliminated");
+        put("RATING", "RATINGS");
+        put("Belum ada rating musim ini.", "No ratings this season yet.");
+        put("KLUB DI LIGAMU", "CLUBS IN YOUR LEAGUE");
+        put("Buka save untuk melihat daftar klub.", "Open a save to see the club list.");
+        put("CATATAN PERKEMBANGAN", "DEVELOPMENT LOG");
+        put("Belum ada catatan perkembangan.", "No development log yet.");
+        put("PEMAIN AKADEMI", "ACADEMY PLAYERS");
+        put("Akademi pemuda", "Youth academy");
+        put("Belum ada pemain akademi.", "No academy players yet.");
+        put("Setiap musim datang pemain muda baru. Mereka tumbuh menuju potensinya; makin sering bermain, makin cepat berkembang.", "New youngsters arrive each season. They grow toward their potential; the more they play, the faster they develop.");
+        put("FOKUS TIM", "TEAM FOCUS");
+        put("Rencana latihan diatur dari dalam game; KeeyX menampilkannya apa adanya.", "Training plans are set inside the game; KeeyX shows them as-is.");
+        put("Potensi", "Potential");
+        put("Academy", "Academy");
+        put("Laga", "Match");
+        put("DANA TRANSFER", "TRANSFER BUDGET");
+        put("Anggaran transfer tersedia", "Available transfer budget");
+        put("GAJI", "WAGES");
+        put("OPERASIONAL MUSIM INI", "THIS SEASON'S OPERATIONS");
+        put("Tanpa alokasi dewan & hadiah \u00b7 musim ", "Excluding board & prize money \u00b7 season ");
+        put("TOTAL GAJI MINGGUAN", "TOTAL WEEKLY WAGES");
+        put("GAJI PEMAIN", "PLAYER WAGES");
+        put("Jika gaji melewati batas, klub tidak bisa merekrut pemain baru. Jual pemain, turunkan gaji, atau pindahkan sebagian dana transfer ke gaji di dalam game.", "If wages exceed the cap, the club can't sign new players. Sell players, lower wages, or move some transfer budget to wages inside the game.");
+        put("Per minggu \u00b7 sekitar ", "Per week \u00b7 about ");
+        put("Ubah dana", "Change funds");
+        put("Ubah saldo", "Change balance");
+        put("KEMAMPUAN", "ATTRIBUTES");
+        put("Keseluruhan", "Overall");
+        put("Hanya bagian di atas 70 yang memberi bonus di dalam game.", "Only values above 70 give a bonus in the game.");
+        put("Edit pelatih", "Edit coach");
+        put("SALDO TERSEDIA", "AVAILABLE BALANCE");
+        put("Dompet pribadi", "Personal wallet");
+        put("Dompet pribadi terpisah dari dana transfer klub.", "The personal wallet is separate from the club transfer budget.");
+        put("RIWAYAT TRANSAKSI", "TRANSACTION HISTORY");
+        put("Belum ada transaksi.", "No transactions yet.");
+        put("AKSI CEPAT SEMUA PEMAIN", "QUICK ACTIONS FOR ALL PLAYERS");
+        put("DANA CEPAT", "QUICK FUNDS");
+        put("Jalankan", "Run");
+        put("Atur nilai pasti\u2026", "Set exact value\u2026");
+        put("SAVE MANAGER", "SAVE MANAGER");
+        put("Belum ada save", "No save yet");
+        put("Impor file .Xsave untuk mulai.", "Import an .Xsave file to start.");
+        put("Buka / impor save", "Open / import save");
+        put("Ekspor save (.Xsave)", "Export save (.Xsave)");
+        put("Ganti password .Xsave", "Change .Xsave password");
+        put("Pulihkan cadangan otomatis terakhir", "Restore last auto-backup");
+        put("CATATAN", "NOTE");
+        put("Ekspor selalu membuat file baru yang dienkripsi dengan kata sandi. File asli di HP tidak diubah. Simpan cadangan sebelum menimpa save di game.", "Export always makes a new password-encrypted file. The original on your phone is untouched. Keep a backup before overwriting the save in the game.");
+        put("Save ini sudah diubah KeeyX, jadi ditandai tidak layak untuk mode kompetitif/online. Mode offline tidak terpengaruh.", "This save was edited in KeeyX, so it's marked ineligible for competitive/online mode. Offline mode is unaffected.");
+        put("MODE RINGAN", "LITE MODE");
+        put("Mematikan gradasi, bayangan, kilau, dan glow; logo dimuat setengah ukuran. Semua fitur tetap ada.", "Turns off gradients, shadows, gloss and glow; logos load at half size. All features remain.");
+        put("Otomatis", "Auto");
+        put("Nyala", "On");
+        put("Mati", "Off");
+        put("LOGO KLUB", "CLUB LOGOS");
+        put("Hapus cache logo & unduh ulang", "Clear logo cache & re-download");
+        put("Cache logo dihapus", "Logo cache cleared");
+        put("CARA PASANG", "HOW TO INSTALL");
+        put("1. Isi link zip atau rar di kolom yang sesuai, lalu ketuk Unduh & pasang.", "1. Enter a zip or rar link in the right field, then tap Download & install.");
+        put("3. Selesai! Data siap digunakan.", "3. Done! The data is ready to use.");
+        put("Isi link dulu", "Enter a link first");
+        put("Izinkan akses penyimpanan, lalu ketuk lagi", "Allow storage access, then tap again");
+        put("FITUR VIP", "VIP FEATURE");
+        put("Fitur ini khusus VIP. Kode VIP dibuat untuk ID perangkat ini dan bisa dipakai tanpa internet.", "This feature is VIP only. A VIP code is made for this device ID and works without internet.");
+        put("Masukkan Kode VIP", "Enter VIP code");
+        put("STATUS VIP", "VIP STATUS");
+        put("ID PERANGKAT", "DEVICE ID");
+        put("Salin ID", "Copy ID");
+        put("ID perangkat disalin", "Device ID copied");
+        put("ID ini tetap sama selama aplikasi ditandatangani dengan kunci yang sama, juga setelah instal ulang.", "This ID stays the same as long as the app is signed with the same key, even after reinstalling.");
+        put("MASUKKAN KODE VIP", "ENTER VIP CODE");
+        put("Aktifkan", "Activate");
+        put("Kode tidak sah, sudah habis, atau dibuat untuk HP lain", "Code is invalid, expired, or made for another phone");
+        put("Hapus kode dari HP ini", "Remove code from this phone");
+        put("PEMBAGIAN FITUR", "FEATURE SPLIT");
+        put("TIDAK BISA DITAMPILKAN", "CANNOT BE SHOWN");
+        put("Sesuaikan", "Adjust");
+        put("Semua", "All");
+        put("Gagal: ", "Failed: ");
+        put("joined", "Joined");
+        put("salary", "Salary");
+        put("Gaji manajer", "Manager wage");
+        put("Ekspor", "Export");
+        put("Buka save", "Open save");
+        put("Impor file .Xsave untuk membaca data save.", "Import an .Xsave file to read save data.");
+    }
+}
