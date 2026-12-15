@@ -42,7 +42,7 @@ jobs:
         run: |
           set -euo pipefail
           umask 077
-          LEGACY_PUB='MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETKbotHqi2xQoW8jLn/OCdcibypn2OpWAWCZcJ9Qd94ZX1QJjJFQ8f7qXikGeNXYmOAr7mz+F/WaTFYwuoxNhhw=='
+          LEGACY_PUB='syndicate66666hhhdjsnsbsjjwbsbbdjdjehsbsbsbshsbajksnsn'
           if [ -z "${KEY}" ]; then
             echo "::error::Secret PRO_PRIVATE_KEY belum dibuat di Settings > Secrets and variables > Actions. Pakai kunci privat yang sama dengan KeeyX lama, atau buat pasangan kunci baru (lihat docs/VIP_OFFLINE_CODES.md)."
             exit 1
