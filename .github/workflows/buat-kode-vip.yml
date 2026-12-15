@@ -1,28 +1,19 @@
-name: Buat Kode VIP
+name: Buat kode VIP (atur hari bebas)
 
-# Membuat Kode VIP offline untuk satu HP (atau universal).
-# Butuh secret PRO_PRIVATE_KEY (kunci privat EC P-256 format PEM) di Settings > Secrets and variables > Actions.
-# Kunci privat TIDAK PERNAH ditaruh di repo. Aplikasi hanya menyimpan kunci publik.
-
+# Jalankan dari tab Actions > "Buat kode VIP" > Run workflow.
+# Perlu GitHub Secret PRO_PRIVATE_KEY (kunci privat ECDSA P-256, format PEM) yang sama dengan yang dipakai selama ini.
 on:
   workflow_dispatch:
     inputs:
       device_id:
-        description: 'ID perangkat dari KeeyX (Pengaturan > VIP), contoh F65E-B765-D85C-575E-29C8. Kosongkan bila universal.'
-        required: false
-        default: ''
+        description: 'ID perangkat (contoh 1A2B-3C4D-5E6F-7A8B-9C0D). Isi * untuk kode semua perangkat.'
+        required: true
         type: string
-      hari:
-        description: 'Masa berlaku (hari). 0 = permanen'
+      days:
+        description: 'Lama VIP dalam hari, bebas (contoh 3, 45, 400, boleh desimal 0.5 = 12 jam)'
         required: true
         default: '30'
-        type: choice
-        options: ['3', '7', '14', '30', '90', '120', '180', '365', '0']
-      universal:
-        description: 'Kode universal: berlaku di SEMUA HP dan bisa disebar orang. Hati-hati.'
-        required: false
-        default: false
-        type: boolean
+        type: string
 
 permissions:
   contents: read
@@ -30,71 +21,45 @@ permissions:
 jobs:
   kode:
     runs-on: ubuntu-latest
-    env:
-      KEY: ${{ secrets.PRO_PRIVATE_KEY }}
-      DEV: ${{ inputs.device_id }}
-      HARI: ${{ inputs.hari }}
-      UNI: ${{ inputs.universal }}
-      EXTRA_PUB: ${{ vars.KEEYX_PRO_PUBLIC_KEY }}
     steps:
       - name: Buat kode
-        shell: bash
+        env:
+          PRIV: ${{ secrets.PRO_PRIVATE_KEY }}
+          DEV_IN: ${{ inputs.device_id }}
+          DAYS_IN: ${{ inputs.days }}
         run: |
           set -euo pipefail
-          umask 077
-          LEGACY_PUB='syndicate66666hhhdjsnsbsjjwbsbbdjdjehsbsbsbshsbajksnsn'
-          if [ -z "${KEY}" ]; then
-            echo "::error::Secret PRO_PRIVATE_KEY belum dibuat di Settings > Secrets and variables > Actions. Pakai kunci privat yang sama dengan KeeyX lama, atau buat pasangan kunci baru (lihat docs/VIP_OFFLINE_CODES.md)."
-            exit 1
-          fi
-          if [ "${UNI}" = "true" ]; then
-            TARGET='*'
-          else
-            TARGET=$(printf '%s' "${DEV}" | tr 'a-z' 'A-Z' | tr -d '[:space:]')
-            if ! [[ "${TARGET}" =~ ^[0-9A-F]{4}(-[0-9A-F]{4}){4}$ ]]; then
-              echo "::error::ID perangkat harus berbentuk XXXX-XXXX-XXXX-XXXX-XXXX (lihat Pengaturan > VIP di KeeyX)"
-              exit 1
-            fi
-          fi
-          printf '%s\n' "${KEY}" > "${RUNNER_TEMP}/k.pem"
-          trap 'rm -f "${RUNNER_TEMP}/k.pem" "${RUNNER_TEMP}/pub.pem" "${RUNNER_TEMP}/sig.der"' EXIT
+          [ -n "${PRIV:-}" ] || { echo "::error::Secret PRO_PRIVATE_KEY belum diisi"; exit 1; }
 
-          # Pastikan kunci privat ini cocok dengan salah satu kunci publik yang dikenal aplikasi.
-          PUB=$(openssl ec -in "${RUNNER_TEMP}/k.pem" -pubout -outform DER 2>/dev/null | base64 -w0 || true)
-          if [ -z "${PUB}" ]; then
-            echo "::error::Isi secret PRO_PRIVATE_KEY bukan kunci privat EC yang valid (harus PEM, diawali -----BEGIN)."
-            exit 1
-          fi
-          MATCH=no
-          [ "${PUB}" = "${LEGACY_PUB}" ] && MATCH=yes
-          IFS=',' read -ra EXTRA <<< "${EXTRA_PUB:-}"
-          for k in "${EXTRA[@]}"; do [ "$(printf '%s' "$k" | tr -d '[:space:]')" = "${PUB}" ] && MATCH=yes; done
-          if [ "${MATCH}" != "yes" ]; then
-            echo "::error::Kunci privat ini tidak cocok dengan kunci publik di aplikasi. Isi variable KEEYX_PRO_PUBLIC_KEY dengan: ${PUB} lalu build ulang APK."
-            exit 1
+          DEV="$(printf '%s' "$DEV_IN" | tr -d '[:space:]' | tr 'a-f' 'A-F')"
+          if [ "$DEV" != "*" ] && ! printf '%s' "$DEV" | grep -Eq '^([0-9A-F]{4}-){4}[0-9A-F]{4}$'; then
+            echo "::error::Format ID perangkat salah. Contoh: 1A2B-3C4D-5E6F-7A8B-9C0D (atau * untuk semua perangkat)"; exit 1
           fi
 
-          if [ "${HARI}" = "0" ]; then
-            MSG="KEEYX-PRO|${TARGET}"; PREFIX=""; HABIS="permanen"
-          else
-            EXP=$(( $(date -u +%s) + HARI * 86400 ))
-            MSG="KEEYX-PRO|${TARGET}|${EXP}"; PREFIX="${EXP}."; HABIS="$(date -u -d "@${EXP}" '+%Y-%m-%d %H:%M UTC') (${HARI} hari)"
-          fi
-          printf '%s' "${MSG}" | openssl dgst -sha256 -sign "${RUNNER_TEMP}/k.pem" -out "${RUNNER_TEMP}/sig.der"
-          openssl ec -in "${RUNNER_TEMP}/k.pem" -pubout -out "${RUNNER_TEMP}/pub.pem" 2>/dev/null
-          printf '%s' "${MSG}" | openssl dgst -sha256 -verify "${RUNNER_TEMP}/pub.pem" -signature "${RUNNER_TEMP}/sig.der" >/dev/null
-          CODE="${PREFIX}$(base64 -w0 < "${RUNNER_TEMP}/sig.der" | tr '+/' '-_' | tr -d '=')"
+          DAYS="$(printf '%s' "$DAYS_IN" | tr -d '[:space:]' | tr ',' '.')"
+          printf '%s' "$DAYS" | grep -Eq '^[0-9]+(\.[0-9]+)?$' || { echo "::error::Hari harus angka, contoh 30"; exit 1; }
+          EXP="$(awk -v d="$DAYS" -v n="$(date +%s)" 'BEGIN{printf "%.0f", n + d*86400}')"
+          [ "$EXP" -gt "$(date +%s)" ] || { echo "::error::Hari harus lebih dari 0"; exit 1; }
+
+          printf '%s\n' "$PRIV" > key.pem
+          trap 'rm -f key.pem msg.txt sig.der' EXIT
+          # pesan yang diverifikasi aplikasi (ProBridge.java): KEEYX-PRO|<ID>|<detik habis>
+          printf '%s' "KEEYX-PRO|${DEV}|${EXP}" > msg.txt
+          openssl dgst -sha256 -sign key.pem -out sig.der msg.txt
+          SIG="$(openssl base64 -A -in sig.der | tr '+/' '-_' | tr -d '=')"
+          CODE="${EXP}.${SIG}"
+
+          HABIS="$(date -u -d "@${EXP}" '+%d %b %Y %H:%M UTC')"
           {
             echo "### Kode VIP"
+            echo "- Perangkat: \`${DEV}\`"
+            echo "- Lama: ${DAYS} hari (habis ${HABIS})"
             echo
-            echo "- Untuk: \`${TARGET}\`"
-            echo "- Berlaku: ${HABIS}"
-            [ "${TARGET}" = "*" ] && echo "- PERINGATAN: kode universal berlaku di semua HP."
+            echo "Salin kode ini, lalu tempel di aplikasi: Beli VIP > Sudah punya kode VIP?"
             echo
             echo '```'
             echo "${CODE}"
             echo '```'
-            echo
-            echo "Masukkan di KeeyX: Pengaturan > VIP > Masukkan Kode VIP."
-          } >> "${GITHUB_STEP_SUMMARY}"
-          echo "Kode dibuat untuk ${TARGET}, berlaku ${HABIS}. Lihat Summary run ini."
+            [ "$DEV" = "*" ] && echo && echo "> Peringatan: kode * berlaku di SEMUA perangkat. Jangan dibagikan sembarangan."
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "Kode ada di ringkasan job (Summary). Habis: ${HABIS}"
