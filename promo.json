@@ -1,0 +1,11 @@
+{
+  "enabled": true,
+  "id": "promo-001",
+  "title": "Promo VIP!",
+  "text": "Aktifkan VIP sekarang, hubungi admin.",
+  "url": "https://t.me/keeyx",
+  "color": "#1B5E20",
+  "start": "2026-12-15T00:00:00Z",
+  "end": "2026-12-31T23:59:59Z",
+  "dismissible": true
+}
