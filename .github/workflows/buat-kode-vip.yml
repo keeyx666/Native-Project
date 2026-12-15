@@ -65,8 +65,10 @@ jobs:
             echo "::error::Isi secret PRO_PRIVATE_KEY bukan kunci privat EC yang valid (harus PEM, diawali -----BEGIN)."
             exit 1
           fi
+          NEW_PUB='MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAE1Ue5XPWVdscpr/GqEDGfNWNJbRnISzuxwmesdyuJbsadpWfTFOfns3FOD8slkktTQl/RyCASBV8s4syn1rC6Iw=='
           MATCH=no
           [ "${PUB}" = "${LEGACY_PUB}" ] && MATCH=yes
+          [ "${PUB}" = "${NEW_PUB}" ] && MATCH=yes
           IFS=',' read -ra EXTRA <<< "${EXTRA_PUB:-}"
           for k in "${EXTRA[@]}"; do [ "$(printf '%s' "$k" | tr -d '[:space:]')" = "${PUB}" ] && MATCH=yes; done
           if [ "${MATCH}" != "yes" ]; then
