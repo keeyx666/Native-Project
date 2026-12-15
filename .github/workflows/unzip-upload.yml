@@ -1,0 +1,32 @@
+name: Unzip upload
+
+on:
+  push:
+    paths:
+      - 'KeeyX-upload.zip'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Extract zip
+        run: |
+          test -f KeeyX-upload.zip || { echo "KeeyX-upload.zip tidak ada"; exit 1; }
+          # kode lama diganti total supaya sama persis dengan isi zip
+          rm -rf app/src
+          unzip -o -q KeeyX-upload.zip -x '.github/*' '__MACOSX/*'
+          rm -f KeeyX-upload.zip
+          # buang file non-test yang nyasar di src/test
+          find app/src/test -type f ! -name '*Test.java' -print -delete || true
+      - name: Commit hasil ekstrak
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          git add -A
+          git commit -m "Extract KeeyX-upload.zip, ganti app/src, bersihkan src/test" || echo "Tidak ada perubahan"
+          git push
