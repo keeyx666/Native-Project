@@ -16,20 +16,10 @@ on:
         required: false
         default: ""
         type: string
-      harga_promo:
-        description: "Harga promo (Rp, tanpa titik)"
+      diskon:
+        description: "Diskon untuk SEMUA paket VIP (persen 1-80), mis. 20"
         required: false
-        default: "12000"
-        type: string
-      harga_normal:
-        description: "Harga normal yang dicoret (Rp, tanpa titik; kosong = tidak dicoret)"
-        required: false
-        default: "15000"
-        type: string
-      paket_hari:
-        description: "Paket VIP yang dipromokan (hari), mis. 7"
-        required: false
-        default: "7"
+        default: "20"
         type: string
 permissions:
   contents: write
@@ -45,9 +35,7 @@ jobs:
         env:
           LAMA: ${{ inputs.lama }}
           MULAI: ${{ inputs.mulai }}
-          HARGA: ${{ inputs.harga_promo }}
-          NORMAL: ${{ inputs.harga_normal }}
-          PAKET: ${{ inputs.paket_hari }}
+          DISKON: ${{ inputs.diskon }}
         run: |
           set -euo pipefail
           python3 - <<'PY'
@@ -71,19 +59,24 @@ jobs:
                   sys.exit("::error::mulai harus kosong atau tanggal YYYY-MM-DD")
           else:
               start = now
-          data = {"schema": 1, "updated": now.isoformat(timespec="seconds")}
+          # Harga normal semua paket (sama dengan vip_catalog di server dan KxPromo.PLANS di aplikasi).
+          PLANS = [("7 hari", 50000), ("14 hari", 100000), ("30 hari", 200000), ("90 hari", 500000),
+                   ("120 hari", 650000), ("180 hari", 900000), ("1 tahun", 1500000)]
+          rp = lambda v: "Rp" + f"{v:,}".replace(",", ".")
+          data = {"schema": 2, "updated": now.isoformat(timespec="seconds")}
           if lama == 0:
               data.update(active=False, start_ms=0, end_ms=0)
               msg = "Promo dimatikan"
           else:
               end = start + timedelta(days=lama)
+              disc = num("diskon", os.environ["DISKON"], 1, 80)
               data.update(active=True,
                           start_ms=int(start.timestamp() * 1000),
                           end_ms=int(end.timestamp() * 1000),
-                          price=num("harga_promo", os.environ["HARGA"], 0, 100000000),
-                          normal=num("harga_normal", os.environ["NORMAL"], 0, 100000000, allow_empty=True),
-                          vip_days=num("paket_hari", os.environ["PAKET"], 1, 3650))
-              msg = f"Promo {lama} hari: {start:%d %b %Y %H:%M} s/d {end:%d %b %Y %H:%M} WIB, Rp{data['price']:,}".replace(",", ".")
+                          discount=disc)
+              rows = "\n".join(f"| {n} | {rp(v)} | **{rp(max(1, round(v * (1 - disc / 100))))}** |" for n, v in PLANS)
+              msg = (f"Promo diskon {disc}% semua paket VIP, {lama} hari: {start:%d %b %Y %H:%M} s/d {end:%d %b %Y %H:%M} WIB\n\n"
+                     f"| Paket | Normal | Promo |\n|---|---|---|\n{rows}")
           os.makedirs("promo", exist_ok=True)
           with open("promo/promo.json", "w", encoding="utf-8") as f:
               json.dump(data, f, ensure_ascii=False, indent=2)
