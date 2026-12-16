@@ -62,12 +62,33 @@ jobs:
         env:
           KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS_SECRET: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD_SECRET: ${{ secrets.KEY_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ]; then
-            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$RUNNER_TEMP/release.p12"
-            echo "KEEYX_KEYSTORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
-            echo "KEY_ALIAS=keeyx" >> "$GITHUB_ENV"
-            echo "KEY_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            KS="$RUNNER_TEMP/release.keystore"
+            printf '%s' "$KEYSTORE_BASE64" | tr -d '[:space:]' | base64 -d > "$KS"
+            # Format JKS atau PKCS12 dideteksi otomatis oleh keytool.
+            ALIASES=$(keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null \
+              | grep -iE 'PrivateKeyEntry' | cut -d',' -f1 || true)
+            if [ -z "$ALIASES" ]; then
+              echo "::error::Keystore tidak bisa dibuka: cek KEYSTORE_BASE64 dan KEYSTORE_PASSWORD."; exit 1
+            fi
+            if [ -n "$KEY_ALIAS_SECRET" ]; then
+              ALIAS="$KEY_ALIAS_SECRET"
+              if ! printf '%s\n' "$ALIASES" | grep -qixF "$ALIAS"; then
+                echo "::error::Alias '$ALIAS' (secret KEY_ALIAS) tidak ada. Alias di keystore: $(echo $ALIASES)"; exit 1
+              fi
+            else
+              ALIAS=$(printf '%s\n' "$ALIASES" | head -1)
+              echo "::notice::Alias keystore terdeteksi otomatis: $ALIAS"
+            fi
+            TYPE=$(keytool -list -keystore "$KS" -storepass "$KEYSTORE_PASSWORD" 2>/dev/null | sed -n 's/^Keystore type: *//Ip' | head -1 | tr 'A-Z' 'a-z')
+            echo "KEEYX_KEYSTORE_FILE=$KS" >> "$GITHUB_ENV"
+            echo "KEEYX_KEYSTORE_TYPE=${TYPE:-pkcs12}" >> "$GITHUB_ENV"
+            echo "KEY_ALIAS=$ALIAS" >> "$GITHUB_ENV"
+            echo "::add-mask::${KEY_PASSWORD_SECRET:-$KEYSTORE_PASSWORD}"
+            echo "KEY_PASSWORD=${KEY_PASSWORD_SECRET:-$KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
             echo "have=true" >> "$GITHUB_OUTPUT"
           else
             echo "have=false" >> "$GITHUB_OUTPUT"
