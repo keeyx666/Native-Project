@@ -266,12 +266,15 @@ public final class MusicPlaybackService extends Service {
         restorePositionMs=0;persistPlaybackState();playCurrent();
     }
     /** Mulai memutar antrean dari layar (tombol). Bila Android menolak layanan latar, tampilkan pesan, jangan crash. */
-    public static boolean startQueue(android.app.Activity a,Intent i){
+    public static boolean startQueue(android.content.Context context,Intent i){
+        if(context==null||i==null)return false;
+        android.content.Context app=context.getApplicationContext();
+        if(app==null)app=context;
         try{
-            if(Build.VERSION.SDK_INT>=26)a.startForegroundService(i);else a.startService(i);
+            if(Build.VERSION.SDK_INT>=26)app.startForegroundService(i);else app.startService(i);
             return true;
         }catch(IllegalStateException|SecurityException e){
-            android.widget.Toast.makeText(a,Lang.t("Musik belum bisa diputar. Buka KeeyX lalu coba lagi."),android.widget.Toast.LENGTH_LONG).show();
+            android.widget.Toast.makeText(context,Lang.t("Musik belum bisa diputar. Buka KeeyX lalu coba lagi."),android.widget.Toast.LENGTH_LONG).show();
             return false;
         }
     }
