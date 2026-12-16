@@ -1,5 +1,20 @@
 # Changelog KeeyX
 
+## Master League: penggemar & hadiah fans
+- Beranda Master League punya kartu Penggemar: jumlah, perubahan laga terakhir, bar menuju hadiah berikutnya, dan tombol Klaim.
+- Penggemar dihitung dari laga yang sudah dimainkan (menang +, seri sedikit +, kalah −; kandang lebih besar; bonus selisih gol) dan disimpan di save (iml_fans_v1).
+- Halaman "Hadiah Penggemar": 10 target berikutnya dengan hadiah dana klub; hadiah yang siap diklaim sekaligus.
+
+## Splash lebih hidup
+- Latar bergaya lapangan: lingkaran tengah dan garis tengah tergambar bertahap, pita miring bertema meluncur masuk.
+- Kilau emas berdenyut di belakang X, debu cahaya naik pelan, bar loading berujung bulat dengan kepala bercahaya, petunjuk "Ketuk untuk melewati".
+- Warna aksen latar mengikuti tema; mode performa ringan melewati kilau dan partikel.
+
+## Gerbang login saat app dibuka
+- Layar "Masuk dulu" dengan tombol Login Google dan Login Email/OTP. Akun baru dibuat otomatis saat pertama masuk.
+- Wajib hanya bila server KeeyX sudah dikonfigurasi (KEEYX_API_BASE_URL terisi) dan belum ada sesi akun tersimpan; tanpa server aplikasi dibuka seperti biasa.
+- Tombol Google hanya muncul bila KEEYX_GOOGLE_WEB_CLIENT_ID terisi. Pengguna yang sudah pernah masuk tidak diminta login lagi.
+
 ## Panel musik luar app mengikuti index
 - YouTube: ketik judul untuk mencari (membuka hasil pencarian YouTube di kotak panel) atau tempel link. Menutup panel tidak menghentikan video; hanya tombol X di kotak YouTube atau tombol power yang mematikannya.
 - Tombol video on/off di header Playlist (ikon kamera): bila mati, video file dan kotak YouTube disembunyikan, tombol YT hilang, suara tetap jalan. Pilihan tersimpan.

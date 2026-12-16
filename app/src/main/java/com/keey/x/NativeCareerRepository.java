@@ -128,6 +128,15 @@ public final class NativeCareerRepository {
         SaveIntegrity.mark(document, SaveIntegrity.reasonForMeta(key));
     }
 
+    /** Buat/ganti kunci meta dengan objek JSON (disimpan sebagai string, sama seperti kunci lain di save). */
+    public void putMeta(String key, JSONObject value) throws JSONException {
+        guardWrite();
+        meta.put(key, value.toString());
+        metaCache.remove(key);
+        metaRaw.remove(key);
+        SaveIntegrity.mark(document, SaveIntegrity.reasonForMeta(key));
+    }
+
     private void dropMeta(String key) {
         meta.remove(key);
         metaCache.remove(key);

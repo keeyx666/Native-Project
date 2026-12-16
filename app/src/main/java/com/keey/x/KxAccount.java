@@ -64,6 +64,16 @@ public final class KxAccount {
 
     public static boolean signedIn(Activity a) { return store(a).hasValidSession(); }
 
+    /**
+     * Ada sesi akun tersimpan (ID akun + refresh token). Dipakai gerbang login: token akses hanya hidup
+     * beberapa menit, jadi pengguna yang sudah pernah masuk tidak diminta login ulang tiap membuka app.
+     */
+    public static boolean hasLogin(Activity a) {
+        NativeAccountSessionStore s = store(a);
+        String id = s.currentAccountId(), rt = s.currentRefreshToken();
+        return id != null && !id.trim().isEmpty() && rt != null && !rt.trim().isEmpty();
+    }
+
     public static String accountId(Activity a) { return store(a).currentAccountId(); }
 
     private static boolean configured(Activity a) {

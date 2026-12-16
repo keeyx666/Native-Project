@@ -189,6 +189,11 @@ public final class MainActivity extends Activity {
         // Intro KeeyX.Corp hanya saat app baru dibuka; dialog (Data Pack, laporan crash) menunggu intro selesai.
         Runnable afterIntro = () -> {
             if (isFinishing()) return;
+            // Gerbang login: wajib hanya bila server KeeyX sudah dikonfigurasi dan belum ada sesi akun.
+            if (KxLoginGate.required(this)) {
+                KxLoginGate.show(this, () -> WhatsNew.showIfNew(this));
+                return;
+            }
             WhatsNew.showIfNew(this);
             // Data Pack & Mod PES dihapus dari aplikasi (1.0.0): tidak ada lagi pop-up unduh komentator.
         };
@@ -243,7 +248,8 @@ public final class MainActivity extends Activity {
         if (floatingMusicButton != null) floatingMusicButton.post(this::positionFloatingMusic);
     }
 
-    @Override public void onBackPressed() { if (KxPanels.close()) return;
+    @Override public void onBackPressed() { if (KxLoginGate.showing(this)) { moveTaskToBack(true); return; }
+        if (KxPanels.close()) return;
         if (musicOverlay != null && musicOverlay.handleBack()) return;
         if (career != null && career.handleBack()) return;
         if (shell != null && shell.handleBack()) return;

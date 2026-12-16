@@ -135,13 +135,31 @@ public final class GameShell {
     }
 
     /** Dipanggil lagi saat jendela dapat fokus (MIUI/HyperOS kadang memunculkan kembali bilah sistem). */
-    public void reapplySystemBars() { if (root != null) applySystemBars(); }
+    public void reapplySystemBars() {
+        if (root == null) return;
+        // Potret: bilah sistem tidak berubah saat fokus kembali (mis. dari layar recents). Memanggil ulang
+        // setStatusBarColor/show() memaksa jendela menata ulang dan terlihat sebagai kedipan, jadi dilewati.
+        if (!landscape && barsDone && !barsLand) {
+            boolean ml = "ml".equals(section);
+            int sb = ml ? KxMasterLeague.BG_TOP : ui.BG;
+            int nb = ml ? KxMasterLeague.BG_BOT : navBottomColor();
+            if (sb == lastSb && nb == lastNb) return;
+        }
+        applySystemBars();
+    }
+
+    private int lastSb, lastNb;
+    private boolean barsDone, barsLand;
 
     private void applySystemBars() {
         Window w = a.getWindow();
         boolean ml = "ml".equals(section);
-        w.setStatusBarColor(ml ? KxMasterLeague.BG_TOP : ui.BG);
-        w.setNavigationBarColor(ml ? KxMasterLeague.BG_BOT : landscape ? ui.BG : navBottomColor());
+        int sbColor = ml ? KxMasterLeague.BG_TOP : ui.BG;
+        int nbColor = ml ? KxMasterLeague.BG_BOT : landscape ? ui.BG : navBottomColor();
+        boolean firstOrChanged = !barsDone || barsLand != landscape;
+        if (firstOrChanged || sbColor != lastSb) w.setStatusBarColor(sbColor);
+        if (firstOrChanged || nbColor != lastNb) w.setNavigationBarColor(nbColor);
+        lastSb = sbColor; lastNb = nbColor;
         // Lanskap: layar penuh sampai area kamera (poni/lubang), latar KeeyX menutup seluruh layar.
         if (Build.VERSION.SDK_INT >= 28) {
             try {
@@ -159,7 +177,7 @@ public final class GameShell {
                     if (landscape) {
                         c.hide(WindowInsets.Type.systemBars());
                         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                    } else {
+                    } else if (firstOrChanged) {
                         c.show(WindowInsets.Type.systemBars());
                     }
                 }
@@ -172,7 +190,9 @@ public final class GameShell {
             }
         };
         bars.run();
-        w.getDecorView().post(bars); // sekali lagi setelah jendela terpasang (panggilan pertama bisa diabaikan sistem)
+        // sekali lagi setelah jendela terpasang (panggilan pertama bisa diabaikan sistem); hanya saat perlu
+        if (firstOrChanged || landscape) w.getDecorView().post(bars);
+        barsDone = true; barsLand = landscape;
         // Lanskap: isi menjauhi lubang kamera / bilah yang sedang tampil; latar tetap penuh (padding ada di root).
         if (root != null) {
             final View r = root;

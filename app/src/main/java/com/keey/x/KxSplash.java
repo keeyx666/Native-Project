@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.Path;
+import android.graphics.RectF;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
@@ -37,6 +39,15 @@ public final class KxSplash extends View {
             line = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float cx, cy, wordSize, keeyW, xW, corpW;
     private LinearGradient silver, gold;
+    // dekorasi: warna aksen mengikuti tema, lapangan, pita miring, kilau X, partikel
+    private final int acc, acc2;
+    private final Paint pitch = new Paint(Paint.ANTI_ALIAS_FLAG), band = new Paint(Paint.ANTI_ALIAS_FLAG),
+            glow = new Paint(Paint.ANTI_ALIAS_FLAG), dust = new Paint(Paint.ANTI_ALIAS_FLAG), hint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path bandPath = new Path();
+    private final RectF arc = new RectF();
+    private float glowX;
+    private static final int DUST = 22;
+    private final float[] dx = new float[DUST], dy = new float[DUST], dr = new float[DUST], dv = new float[DUST], dp = new float[DUST];
 
     public KxSplash(Context c, Runnable onDone) {
         super(c);
@@ -57,6 +68,18 @@ public final class KxSplash extends View {
         tag.setTextAlign(Paint.Align.CENTER);
         small.setColor(0xFF8794A8);
         small.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        KxUi ui = KxUi.current();
+        acc = ui != null ? ui.ACCENT : 0xFF3D8BFF;
+        acc2 = ui != null ? ui.ACCENT2 : 0xFF1E4FD4;
+        pitch.setStyle(Paint.Style.STROKE);
+        hint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        hint.setColor(0xFF8794A8);
+        hint.setTextAlign(Paint.Align.CENTER);
+        java.util.Random rnd = new java.util.Random(73);
+        for (int i = 0; i < DUST; i++) {
+            dx[i] = rnd.nextFloat(); dy[i] = rnd.nextFloat(); dr[i] = 0.6f + rnd.nextFloat() * 1.6f;
+            dv[i] = 0.015f + rnd.nextFloat() * 0.03f; dp[i] = rnd.nextFloat() * 6.28f;
+        }
         setClickable(true);
     }
 
@@ -65,7 +88,7 @@ public final class KxSplash extends View {
         cx = w / 2f;
         cy = h * 0.46f;
         bg.setShader(new RadialGradient(cx, cy, Math.max(w, h) * 0.75f,
-                new int[]{0xFF101A2C, 0xFF070B14, 0xFF000000}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{KxUi.mix(acc2, 0xFF0A1220, 0.82f), 0xFF070B14, 0xFF000000}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
         wordSize = Math.min(w * 0.15f, h * 0.13f);
         word.setTextSize(wordSize);
         x.setTextSize(wordSize);
@@ -82,6 +105,11 @@ public final class KxSplash extends View {
         gold = new LinearGradient(0, top, 0, bottom, new int[]{0xFFFFF1B8, GOLD, GOLD_DEEP}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
         word.setShader(silver);
         x.setShader(gold);
+        hint.setTextSize(Math.max(10f, wordSize * 0.11f));
+        float total0 = keeyW + xW + corpW * 0.98f;
+        glowX = cx - total0 / 2f + keeyW + xW / 2f;
+        glow.setShader(new RadialGradient(glowX, cy - wordSize * 0.3f, wordSize * 1.3f,
+                new int[]{0x66FFC94A, 0x22FFB300, 0x00FFB300}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
         if (!lite) {
             word.setShadowLayer(wordSize * 0.12f, 0, 0, 0x553C6EFF);
             x.setShadowLayer(wordSize * 0.18f, 0, 0, 0x66FFB300);
@@ -104,6 +132,7 @@ public final class KxSplash extends View {
         int w = getWidth(), h = getHeight();
         float fade = 1f - span(t, TOTAL - FADE, TOTAL);
         c.drawRect(0, 0, w, h, bg);
+        drawBackdrop(c, t, w, h, fade);
 
         // ---- wordmark: posisi total "KeeyX" + ".Corp" di tengah
         float total = keeyW + xW + corpW * 0.98f;
@@ -169,19 +198,38 @@ public final class KxSplash extends View {
             float p = ease(span(t, 1.0f, 3.0f));
             float bw = Math.min(w * 0.42f, wordSize * 3.2f), bx = cx - bw / 2, by = h * 0.82f, bh = Math.max(3f, wordSize * 0.03f);
             int alpha = (int) (255 * lt * fade);
+            float rad = bh / 2f;
             bar.setShader(null);
             bar.setColor(0x33FFFFFF);
             bar.setAlpha((int) (0x33 * lt * fade));
-            c.drawRect(bx, by, bx + bw, by + bh, bar);
+            arc.set(bx, by, bx + bw, by + bh);
+            c.drawRoundRect(arc, rad, rad, bar);
             bar.setShader(new LinearGradient(bx, 0, bx + bw, 0, GOLD_DEEP, GOLD, Shader.TileMode.CLAMP));
             bar.setAlpha(alpha);
-            c.drawRect(bx, by, bx + bw * p, by + bh, bar);
+            arc.set(bx, by, bx + Math.max(bh, bw * p), by + bh);
+            c.drawRoundRect(arc, rad, rad, bar);
+            if (!lite && p < 1f) {
+                // kepala bar bercahaya
+                dust.setShader(null);
+                dust.setColor(0xFFFFE9A8);
+                dust.setAlpha((int) (200 * lt * fade));
+                dust.setShadowLayer(bh * 3f, 0, 0, 0xCCFFC94A);
+                c.drawCircle(bx + bw * p, by + bh / 2f, bh * 0.9f, dust);
+                dust.clearShadowLayer();
+            }
             small.setAlpha(alpha);
             small.setTextAlign(Paint.Align.LEFT);
             String s = status[Math.min(status.length - 1, (int) (p * status.length))];
             c.drawText(s, bx, by - bh * 2.5f, small);
             small.setTextAlign(Paint.Align.RIGHT);
             c.drawText(Math.round(p * 100) + "%", bx + bw, by - bh * 2.5f, small);
+        }
+
+        // petunjuk lewati
+        float ht = span(t, 1.0f, 1.6f) * (1f - span(t, TOTAL - 0.9f, TOTAL - FADE));
+        if (ht > 0) {
+            hint.setAlpha((int) (120 * ht * fade));
+            c.drawText(Lang.t("Ketuk untuk melewati"), cx, h * 0.82f + Math.max(26f, h * 0.045f), hint);
         }
 
         // footer
@@ -195,6 +243,57 @@ public final class KxSplash extends View {
             return;
         }
         postInvalidateOnAnimation();
+    }
+
+    /** Latar: pita miring bertema, lingkaran tengah + garis tengah lapangan tergambar, kilau X, debu cahaya. */
+    private void drawBackdrop(Canvas c, float t, int w, int h, float fade) {
+        // pita miring meluncur dari kanan (seperti Master League)
+        float slide = 1f - ease(span(t, 0.0f, 1.1f));
+        float[][] bands = {{0.55f, 0.16f, 0.10f}, {0.74f, 0.09f, 0.07f}, {0.08f, 0.07f, 0.05f}};
+        for (float[] b : bands) {
+            band.setColor(acc);
+            band.setAlpha((int) (255 * b[2] * fade * (1f - slide)));
+            float x0 = w * b[0] + slide * w * 0.25f, bw = w * b[1], sk = h * 0.30f;
+            bandPath.reset();
+            bandPath.moveTo(x0 + sk, 0);
+            bandPath.lineTo(x0 + sk + bw, 0);
+            bandPath.lineTo(x0 + bw, h);
+            bandPath.lineTo(x0, h);
+            bandPath.close();
+            c.drawPath(bandPath, band);
+        }
+
+        // lapangan: garis tengah + lingkaran tengah digambar bertahap
+        float pr = Math.min(w, h) * 0.30f;
+        float pdraw = ease(span(t, 0.1f, 1.5f));
+        pitch.setStrokeWidth(Math.max(1.5f, wordSize * 0.018f));
+        pitch.setColor(acc);
+        pitch.setAlpha((int) (70 * fade));
+        float lineHalf = h * 0.5f * pdraw;
+        c.drawLine(cx, cy - lineHalf, cx, cy + lineHalf, pitch);
+        arc.set(cx - pr, cy - pr, cx + pr, cy + pr);
+        c.drawArc(arc, -90, 360f * pdraw, false, pitch);
+        pitch.setAlpha((int) (110 * fade * pdraw));
+        pitch.setStyle(Paint.Style.FILL);
+        c.drawCircle(cx, cy, Math.max(2.5f, wordSize * 0.03f), pitch);
+        pitch.setStyle(Paint.Style.STROKE);
+
+        if (lite) return;
+
+        // kilau berdenyut di belakang X
+        float pulse = 0.75f + 0.25f * (float) Math.sin(t * 2.6f);
+        glow.setAlpha((int) (255 * fade * pulse * ease(span(t, 0.5f, 1.4f))));
+        c.drawCircle(glowX, cy - wordSize * 0.3f, wordSize * 1.3f, glow);
+
+        // debu cahaya naik pelan
+        dust.setShader(null);
+        dust.setColor(0xFFFFFFFF);
+        for (int i = 0; i < DUST; i++) {
+            float y = ((dy[i] - t * dv[i]) % 1f + 1f) % 1f;
+            float tw = 0.5f + 0.5f * (float) Math.sin(t * 1.7f + dp[i]);
+            dust.setAlpha((int) (90 * tw * fade * span(t, 0.2f, 0.9f)));
+            c.drawCircle(dx[i] * w, y * h, dr[i] * (w / 360f > 1.6f ? 1.6f : Math.max(1f, w / 360f)), dust);
+        }
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {

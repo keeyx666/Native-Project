@@ -75,6 +75,16 @@ public final class KxMasterLeague {
     static int panelA(float a) { return KxUi.alpha(PANEL, a); }
     static int panel2A(float a) { return KxUi.alpha(PANEL2, a); }
 
+    /** Kaca transparan untuk navbar/statbar: isi tipis dari warna teks tema (gelap/terang ikut tema), garis halus. */
+    static GradientDrawable glass(KxUi ui, float fillAlpha, float r, int stroke) {
+        return rect(ui, KxUi.alpha(TXT, fillAlpha), r, stroke);
+    }
+
+    /** Item navigasi terpilih: tint aksen transparan + garis aksen, teks tetap warna tema. */
+    static GradientDrawable glassOn(KxUi ui, float r) {
+        return rect(ui, KxUi.alpha(BLUE_HI, 0.24f), r, KxUi.alpha(YEL, 0.75f));
+    }
+
     public static final String[][] MENU = {
             {"Beranda", "home"}, {"Jadwal", "calendar"}, {"Skuad", "pitch"}, {"Klasemen", "trophy"},
             {"Transfer", "transfer"}, {"Perkembangan", "dev"}, {"Keuangan", "finance"}, {"Musim", "season"}};
@@ -172,7 +182,7 @@ public final class KxMasterLeague {
         LinearLayout c = new LinearLayout(a);
         c.setGravity(Gravity.CENTER_VERTICAL);
         c.setPadding(ui.dp(10), ui.dp(5), ui.dp(12), ui.dp(5));
-        c.setBackground(rect(ui, panelA(0.8f), 3, LINE));
+        c.setBackground(glass(ui, 0.06f, 3, LINE));
         View dot = new View(a);
         dot.setBackground(rect(ui, desc.equals("Dana") ? 0xFFB8C2D8 : YEL, 8, 0));
         c.addView(dot, new LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)));
@@ -192,10 +202,10 @@ public final class KxMasterLeague {
             LinearLayout it = new LinearLayout(a);
             it.setGravity(Gravity.CENTER_VERTICAL);
             it.setPadding(ui.dp(12), 0, ui.dp(10), 0);
-            it.setBackground(ui.ripple(rect(ui, on ? CARD_HI : 0x00000000, 3, on ? 0 : 0), 3));
-            KxIconView ic = new KxIconView(a, m[1], on ? BLUE : MUT);
+            it.setBackground(ui.ripple(on ? glassOn(ui, 3) : rect(ui, 0x00000000, 3, 0), 3));
+            KxIconView ic = new KxIconView(a, m[1], on ? YEL : MUT);
             it.addView(ic, new LinearLayout.LayoutParams(ui.dp(17), ui.dp(17)));
-            TextView t = label(a, m[0], 13.5f, on ? INK : TXT, true);
+            TextView t = label(a, m[0], 13.5f, TXT, true);
             t.setPadding(ui.dp(10), 0, 0, 0);
             it.addView(t);
             it.setOnClickListener(v -> ch.open(m[0]));
@@ -216,10 +226,10 @@ public final class KxMasterLeague {
         View sel = null;
         for (String[] m : MENU) {
             boolean on = m[0].equals(tab);
-            TextView t = label(a, m[0], 13, on ? INK : TXT, true);
+            TextView t = label(a, m[0], 13, on ? TXT : MUT, true);
             t.setGravity(Gravity.CENTER);
             t.setPadding(ui.dp(14), 0, ui.dp(14), 0);
-            t.setBackground(ui.ripple(rect(ui, on ? CARD_HI : panelA(0.4f), 3, on ? 0 : LINE), 3));
+            t.setBackground(ui.ripple(on ? glassOn(ui, 3) : glass(ui, 0.04f, 3, LINE), 3));
             t.setOnClickListener(v -> ch.open(m[0]));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1);
             lp.rightMargin = ui.dp(6);
@@ -238,11 +248,15 @@ public final class KxMasterLeague {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(8));
-        TextView back = blueButton(a, ui, "‹   Kembali", false);
+        TextView back = label(a, "‹   Kembali", 14, TXT, true);
+        back.setGravity(Gravity.CENTER);
+        back.setBackground(ui.ripple(glass(ui, 0.06f, 3, LINE), 3));
         back.setOnClickListener(v -> ch.back());
         row.addView(back, new LinearLayout.LayoutParams(ui.dp(land ? 160 : 130), -1));
         row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView next = blueButton(a, ui, "Lanjut   ›", true);
+        TextView next = label(a, "Lanjut   ›", 14, TXT, true);
+        next.setGravity(Gravity.CENTER);
+        next.setBackground(ui.ripple(glassOn(ui, 3), 3));
         next.setOnClickListener(v -> ch.next());
         row.addView(next, new LinearLayout.LayoutParams(ui.dp(land ? 170 : 140), -1));
         return row;
@@ -502,6 +516,8 @@ public final class KxMasterLeague {
             p.addView(hero);
             p.addView(tiles, margins(0, 12, 0, 0));
         }
+        try { p.addView(new KxMlFans(this, a, ui, land, repo, sd, act).card(), margins(0, 12, 0, 0)); }
+        catch (RuntimeException ignored) { }
         p.addView(recent(me), margins(0, 12, 0, 0));
         return scroll(p);
     }
