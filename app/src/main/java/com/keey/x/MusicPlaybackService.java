@@ -22,10 +22,8 @@ import android.os.Build;
 import android.os.IBinder;
 import android.provider.OpenableColumns;
 import android.database.Cursor;
-import android.content.ContentResolver;
 import java.io.IOException;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Random;
 import org.json.JSONArray;
 import org.json.JSONException;
@@ -38,6 +36,10 @@ public final class MusicPlaybackService extends Service {
     /** Posisi putar saat ini (ms) atau -1 bila tak tersedia. */
     public static int positionMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getCurrentPosition();}catch(Exception ignored){}return -1;}
     public static boolean isRunning(){return RUNNING;}
+    /** Durasi lagu sekarang (ms), -1 bila belum siap. */
+    public static int durationMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getDuration();}catch(Exception ignored){}return -1;}
+    /** Lompat ke posisi (ms) pada lagu sekarang (bilah waktu di overlay musik). */
+    public static void seekTo(int ms){MusicPlaybackService s=INSTANCE;if(s==null)return;try{if(s.player!=null&&s.prepared){s.player.seekTo(Math.max(0,ms));s.persistPlaybackState();}}catch(Exception ignored){}}
     private MusicEqualizer fx;
     public static final String EXTRA_URIS="uris", EXTRA_INDEX="index", EXTRA_MODE="mode";
     /** Timer tidur: jeda musik otomatis setelah N menit (0 = matikan timer). */
@@ -111,7 +113,7 @@ public final class MusicPlaybackService extends Service {
             // in a paused state; never resume audio without an explicit user Play action.
             playbackRequested=false;resumeOnFocusGain=false;
             if(!queue.isEmpty()){
-                startForeground(41,buildNotification());
+                goForeground();
                 if(player==null)playCurrent();
             }
             return START_NOT_STICKY;
@@ -126,7 +128,7 @@ public final class MusicPlaybackService extends Service {
             }else getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
             return START_NOT_STICKY;
         }
-        if(ACTION_QUEUE.equals(a)){ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(hasReadableAccess(u)){queue.add(u);names.add(resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();stopForeground(true);stopSelf();}}
+        if(ACTION_QUEUE.equals(a)){goForeground();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(hasReadableAccess(u)){queue.add(u);names.add(resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
         else if(ACTION_PLAY.equals(a)){
             if(queue.isEmpty()){
                 playbackRequested=false;
@@ -155,7 +157,9 @@ public final class MusicPlaybackService extends Service {
             candidate.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             // Keep the CPU available during background playback and release the wake lock
             // automatically when MediaPlayer is released.
-            candidate.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
+            // Tanpa izin WAKE_LOCK, MediaPlayer.start() melempar SecurityException: pasang hanya bila diizinkan.
+            if (checkSelfPermission(android.Manifest.permission.WAKE_LOCK) == android.content.pm.PackageManager.PERMISSION_GRANTED)
+                candidate.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
             Uri src=queue.get(index);if("https".equalsIgnoreCase(src.getScheme()))src=src.buildUpon().fragment(null).build();
             candidate.setDataSource(this,src);
             candidate.setOnPreparedListener(mp->{
@@ -179,7 +183,7 @@ public final class MusicPlaybackService extends Service {
             });
             candidate.setOnErrorListener((mp,what,extra)->{if(!destroyed&&mp==player)skipFailedTrack();return true;});
             candidate.prepareAsync();
-            startForeground(41,buildNotification());
+            goForeground();
         }catch(IOException|SecurityException|IllegalStateException e){
             if(candidate==player)skipFailedTrack();
         }
@@ -244,11 +248,41 @@ public final class MusicPlaybackService extends Service {
         }
         restorePositionMs=0;persistPlaybackState();playCurrent();
     }
-    public static void setSleepTimer(android.content.Context c,int minutes){Intent i=new Intent(c,MusicPlaybackService.class).setAction(ACTION_SLEEP).putExtra(EXTRA_MINUTES,minutes);c.startService(i);}
+    /** Mulai memutar antrean dari layar (tombol). Bila Android menolak layanan latar, tampilkan pesan, jangan crash. */
+    public static boolean startQueue(android.app.Activity a,Intent i){
+        askNotificationPermission(a);
+        try{
+            if(Build.VERSION.SDK_INT>=26)a.startForegroundService(i);else a.startService(i);
+            return true;
+        }catch(IllegalStateException|SecurityException e){
+            android.widget.Toast.makeText(a,Lang.t("Musik belum bisa diputar. Buka KeeyX lalu coba lagi."),android.widget.Toast.LENGTH_LONG).show();
+            return false;
+        }
+    }
+
+    /** Android 13+: izin notifikasi supaya kontrol musik tampil. Diminta sekali saja, saat mulai memutar. */
+    public static void askNotificationPermission(android.app.Activity a){
+        if(android.os.Build.VERSION.SDK_INT<33)return;
+        if(a.checkSelfPermission("android.permission.POST_NOTIFICATIONS")==android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+        android.content.SharedPreferences sp=a.getSharedPreferences(PREF,0);
+        if(sp.getBoolean("asked_notif",false))return;
+        sp.edit().putBoolean("asked_notif",true).apply();
+        a.requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},4301);
+    }
+    /**
+     * Antrean dikirim lewat startForegroundService: layanan WAJIB memanggil startForeground, termasuk bila
+     * antrean ternyata kosong atau lagu gagal dibuka (kalau tidak, Android menutup aplikasi).
+     */
+    private void goForeground(){try{startForeground(41,buildNotification());}catch(RuntimeException ignored){}}
+
+    /** Perintah ke layanan (volume, mode, timer) tidak boleh menutup aplikasi bila Android menolaknya. */
+    private static void safeStart(android.content.Context c,Intent i){try{c.startService(i);}catch(IllegalStateException|SecurityException ignored){}}
+
+    public static void setSleepTimer(android.content.Context c,int minutes){Intent i=new Intent(c,MusicPlaybackService.class).setAction(ACTION_SLEEP).putExtra(EXTRA_MINUTES,minutes);safeStart(c,i);}
     /** Waktu (epoch ms) timer tidur berakhir, atau 0 bila tidak aktif. */
     public static long sleepAt(android.content.Context c){long at=c.getSharedPreferences(PREF,0).getLong("sleep_at",0L);return at>System.currentTimeMillis()?at:0L;}
-    public static void command(android.content.Context c,String action){Intent i=new Intent(c,MusicPlaybackService.class).setAction(action);c.startService(i);}
-    public static void setPlayMode(android.content.Context c,int mode){Intent i=new Intent(c,MusicPlaybackService.class).setAction("MODE").putExtra(EXTRA_MODE,mode);c.startService(i);}
+    public static void command(android.content.Context c,String action){Intent i=new Intent(c,MusicPlaybackService.class).setAction(action);safeStart(c,i);}
+    public static void setPlayMode(android.content.Context c,int mode){Intent i=new Intent(c,MusicPlaybackService.class).setAction("MODE").putExtra(EXTRA_MODE,mode);safeStart(c,i);}
     public static int getPlayMode(android.content.Context c){int m=c.getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);return m<MODE_NORMAL||m>MODE_REPEAT?MODE_NORMAL:m;}
     public static String playModeLabel(int mode){switch(mode){case MODE_SHUFFLE:return "Acak lagu";case MODE_REPEAT:return "Ulang playlist";default:return "Normal";}}
     private void applyPlayerVolume(){
@@ -320,6 +354,9 @@ public final class MusicPlaybackService extends Service {
         boolean same=!queue.isEmpty()&&queue.get(index).toString().equals(now.uri);
         android.graphics.Bitmap art=same?now.art:null;
         String artist=same&&now.artist.length()>0?now.artist:"KeeyX Playlist";
+        // Judul dari metadata lagu (bukan nama file "Artis - Judul"), sama dengan yang tampil di overlay KeeyX.
+        if(same&&now.title!=null&&now.title.length()>0)title=now.title;
+        if(same&&now.artist.length()>0&&title.toLowerCase(java.util.Locale.ROOT).startsWith(now.artist.toLowerCase(java.util.Locale.ROOT)+" - "))title=title.substring(now.artist.length()+3).trim();
         updateMediaSession(playing,title,artist,art);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(ctx);
         b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title).setContentText(statusLine).setOngoing(playing).setOnlyAlertOnce(true)
@@ -366,7 +403,7 @@ public final class MusicPlaybackService extends Service {
         }catch(Exception denied){return false;}
     }
     private String resolveName(Uri uri){if("https".equalsIgnoreCase(uri.getScheme())){String t=AudiusApi.titleFromFragment(uri.getFragment());return t==null?"Audius":t;}String n=uri.getLastPathSegment();try(Cursor c=getContentResolver().query(uri,null,null,null,null)){if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(col>=0)n=c.getString(col);}}catch(Exception ignored){}return n==null?"Audio":n;}
-    public static void setVolume(android.content.Context c,int v){c.getSharedPreferences(PREF,0).edit().putInt("volume",Math.max(0,Math.min(100,v))).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("VOLUME").putExtra("volume",v);c.startService(i);}
+    public static void setVolume(android.content.Context c,int v){c.getSharedPreferences(PREF,0).edit().putInt("volume",Math.max(0,Math.min(100,v))).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("VOLUME").putExtra("volume",v);safeStart(c,i);}
     private void persistPlaybackState(){
         try{
             JSONArray arr=new JSONArray();for(Uri u:queue)arr.put(u.toString());
@@ -380,6 +417,7 @@ public final class MusicPlaybackService extends Service {
                 .putBoolean("was_playing",playingNow)
                 .putString("ui_title",currentTitle).putString("ui_state",playingNow?"Playing":(prepared||player==null?"Paused":"Preparing"))
                 .putInt("ui_queue_size",queue.size()).putInt("play_mode",playMode)
+                .putString("queue_names",new JSONArray(names).toString())
                 .apply();
         }catch(Exception ignored){}
     }

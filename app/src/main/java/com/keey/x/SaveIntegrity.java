@@ -76,6 +76,15 @@ public final class SaveIntegrity {
         return OTHER;
     }
 
+    /** true bila alasan ini pernah dicatat (mis. PLAYER = editor pemain dipakai). */
+    public static boolean hasReason(JSONObject data, String reason) {
+        JSONObject i = data == null ? null : data.optJSONObject("keeyx_integrity");
+        JSONArray r = i == null ? null : i.optJSONArray("reasons");
+        if (r == null) return false;
+        for (int k = 0; k < r.length(); k++) if (reason.equals(r.optString(k))) return true;
+        return false;
+    }
+
     /** true bila save sudah pernah diubah KeeyX (untuk ditampilkan di Save Manager). */
     public static boolean isMarked(JSONObject data) {
         JSONObject i = data == null ? null : data.optJSONObject("keeyx_integrity");

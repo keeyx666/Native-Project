@@ -104,6 +104,17 @@ public final class ClubCrests {
 
     // ------------------------------------------------------------------ pengaturan
 
+    /** Klub aktif (save yang terbuka); dipakai logo samar di dialog & overlay musik seperti index.html. */
+    public static volatile long activeClub = -1;
+    public static volatile String activeName = "";
+
+    /** Logo yang sudah ada di memori (tanpa memuat apa pun), atau null. */
+    public Bitmap peek(long clubId) {
+        if (clubId <= 0) return null;
+        Bitmap b = memory.get(clubId * 4 + 1);
+        return b != null ? b : memory.get(clubId * 4);
+    }
+
     public boolean enabled() { return prefs.getBoolean(KEY_ENABLED, true); }
 
     public void setEnabled(boolean on) { prefs.edit().putBoolean(KEY_ENABLED, on).apply(); }
@@ -186,6 +197,19 @@ public final class ClubCrests {
         });
     }
 
+    /** Muat logo (disk/unduh) di latar, hasil dikirim di thread UI (null bila tidak ada). */
+    public void fetch(final long clubId, final String name, final java.util.function.Consumer<Bitmap> done) {
+        pool.execute(() -> {
+            Bitmap b = null;
+            try {
+                b = readDisk(clubId, TARGET_PX / 2);
+                if (b == null && enabled()) { b = download(clubId, name); if (b != null) { Bitmap sized = readDisk(clubId, TARGET_PX / 2); if (sized != null) b = sized; } }
+            } catch (Throwable ignored) { b = null; }
+            final Bitmap r = b;
+            main.post(() -> done.accept(r));
+        });
+    }
+
     private boolean recentlyMissed(long clubId) {
         long at = prefs.getLong(KEY_MISS + clubId, 0L);
         return at > 0 && System.currentTimeMillis() - at < MISS_RETRY_MS;
@@ -199,6 +223,9 @@ public final class ClubCrests {
     }
 
     private File cacheFile(long clubId) { return new File(dir(), clubId + ".png"); }
+
+    /** Berkas logo di cache disk (bisa belum ada). Dipakai tombol volume melayang. */
+    public File cachedFile(long clubId) { return cacheFile(clubId); }
 
     /** Ukuran dekode yang cukup untuk view ini (px). Logo kecil 128 px; besar 512 px (256 px di mode ringan). */
     private int targetFor(CrestView v) {

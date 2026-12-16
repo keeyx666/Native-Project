@@ -324,12 +324,12 @@ public final class GameData {
 
     public static String nationName(int id) {
         String n = NATIONS.get(id);
-        return n == null ? (id > 0 ? "Negara #" + id : "-") : n;
+        return n == null ? (id > 0 ? "Negara #" + id : "-") : Lang.t(n);
     }
 
     public static String skillName(String key) {
         String n = SKILL_NAMES.get(key);
-        return n == null ? key : n;
+        return n == null ? key : Lang.t(n);
     }
 
     public static String abilityName(int index) {

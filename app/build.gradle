@@ -4,18 +4,18 @@ plugins {
     id 'com.android.application'
 }
 
-def kxVersionCode = (project.findProperty('appVersionCode') ?: '10004').toString().toInteger()
+def kxVersionCode = (project.findProperty('appVersionCode') ?: '10008').toString().toInteger()
 def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.0').toString()
 // Public client configuration only. Never put backend private keys or payment secrets here.
 def kxApiBaseUrl = (project.findProperty('keeyxApiBaseUrl') ?: System.getenv('KEEYX_API_BASE_URL') ?: '').toString().trim()
 def kxVipPublicKey = (project.findProperty('keeyxVipPublicKeyBase64') ?: System.getenv('KEEYX_VIP_PUBLIC_KEY_BASE64') ?: '').toString().trim()
-def kxDataUrl = (project.findProperty('keeyxDataUrl') ?: System.getenv('KEEYX_DATA_URL') ?: 'https://www.mediafire.com/file_premium/yg58ye0u2r4gmr7/content.rar/file').toString().trim()
+def kxDataUrl = (project.findProperty('keeyxDataUrl') ?: System.getenv('KEEYX_DATA_URL') ?: '').toString().trim()
 // Kunci publik tambahan untuk Kode VIP offline (Base64 DER, boleh beberapa dipisah koma). Kunci lama sudah ada di kode.
 def kxProPublicKey = (project.findProperty('keeyxProPublicKey') ?: System.getenv('KEEYX_PRO_PUBLIC_KEY') ?: '').toString().trim()
-def kxKomentatorUrl = (project.findProperty('keeyxKomentatorUrl') ?: System.getenv('KEEYX_KOMENTATOR_URL') ?: 'https://www.mediafire.com/file/zma1h2w4p2izsrc/COMENTARY.zip/file?dkey=zma1h2w4p2izsrc').toString().trim()
+def kxKomentatorUrl = (project.findProperty('keeyxKomentatorUrl') ?: System.getenv('KEEYX_KOMENTATOR_URL') ?: '').toString().trim()
 // Link cadangan (alternatif) per pack; dicoba otomatis bila link utama gagal.
-def kxDataUrlAlt = (project.findProperty('keeyxDataUrlAlt') ?: System.getenv('KEEYX_DATA_URL_ALT') ?: 'https://gofile.io/d/7Wj9CugW').toString().trim()
-def kxKomentatorUrlAlt = (project.findProperty('keeyxKomentatorUrlAlt') ?: System.getenv('KEEYX_KOMENTATOR_URL_ALT') ?: 'https://gofile.io/d/lTDKwawr').toString().trim()
+def kxDataUrlAlt = (project.findProperty('keeyxDataUrlAlt') ?: System.getenv('KEEYX_DATA_URL_ALT') ?: '').toString().trim()
+def kxKomentatorUrlAlt = (project.findProperty('keeyxKomentatorUrlAlt') ?: System.getenv('KEEYX_KOMENTATOR_URL_ALT') ?: '').toString().trim()
 def asBuildConfigString = { String value -> '"' + value.replace('\\', '\\\\').replace('"', '\\"') + '"' }
 // Link disimpan di APK dalam bentuk Base64, bukan teks biasa.
 def b64 = { String value -> value.isEmpty() ? '' : Base64.getEncoder().encodeToString(value.getBytes('UTF-8')) }
@@ -24,8 +24,18 @@ def b64 = { String value -> value.isEmpty() ? '' : Base64.getEncoder().encodeToS
 def kxKomentatorPassword = (project.findProperty('keeyxKomentatorPassword') ?: System.getenv('KEEYX_KOMENTATOR_PASSWORD') ?: '').toString()
 def kxDataPassword = (project.findProperty('keeyxDataPassword') ?: System.getenv('KEEYX_DATA_PASSWORD') ?: '').toString()
 def kxModPassword = (project.findProperty('keeyxModPassword') ?: System.getenv('KEEYX_MOD_PASSWORD') ?: '').toString()
-// Beta test: label "Beta" di aplikasi. Rilis final: -PkeeyxBeta=false atau variable KEEYX_BETA=false (versi tetap 1.0.0).
-def kxBeta = (project.findProperty('keeyxBeta') ?: System.getenv('KEEYX_BETA') ?: 'true').toString().trim().equalsIgnoreCase('true')
+// Rilis final 1.0.0 (tanpa label Beta). Uji beta: variable KEEYX_BETA=true.
+def kxBeta = (project.findProperty('keeyxBeta') ?: System.getenv('KEEYX_BETA') ?: 'false').toString().trim().equalsIgnoreCase('true')
+// Banner promo VIP di Ringkasan (seperti #promoBn index.html). Tanggal akhir promo yyyy-MM-dd; kosong/0 = promo mati.
+// Login Google: Client ID OAuth tipe Web (publik, sama dengan GOOGLE_WEB_CLIENT_ID di server). Kosong = tombol Google menjelaskan cara mengatur.
+def kxGoogleWebClientId = (project.findProperty('keeyxGoogleWebClientId') ?: System.getenv('KEEYX_GOOGLE_WEB_CLIENT_ID') ?: '').toString().trim()
+def kxPromoEnd = (project.findProperty('keeyxPromoEnd') ?: System.getenv('KEEYX_PROMO_END') ?: '').toString().trim()
+// Promo diatur workflow "Atur Promo VIP" (promo/promo.json di repo), dibaca aplikasi tanpa build ulang.
+def kxPromoUrl = (project.findProperty('keeyxPromoUrl') ?: System.getenv('KEEYX_PROMO_URL') ?: '').toString().trim()
+// Tanpa variable: dibentuk otomatis dari repo & cabang yang sedang di-build di GitHub Actions (tidak ditulis di sumber).
+if (kxPromoUrl.isEmpty() && System.getenv('GITHUB_REPOSITORY') && System.getenv('GITHUB_REF_NAME')) {
+    kxPromoUrl = 'https://raw.githubusercontent.com/' + System.getenv('GITHUB_REPOSITORY') + '/' + System.getenv('GITHUB_REF_NAME') + '/promo/promo.json'
+}
 def kxObf = { String value ->
     if (value == null || value.isEmpty()) return ''
     byte[] key = 'com.keey.x/kx-pack'.getBytes('UTF-8')
@@ -60,6 +70,9 @@ android {
         buildConfigField 'String', 'KEEYX_DATA_PW_OBF', asBuildConfigString(kxObf(kxDataPassword))
         buildConfigField 'String', 'KEEYX_MOD_PW_OBF', asBuildConfigString(kxObf(kxModPassword))
         buildConfigField 'boolean', 'KEEYX_BETA', kxBeta ? 'true' : 'false'
+        buildConfigField 'String', 'KEEYX_PROMO_END', asBuildConfigString(kxPromoEnd)
+        buildConfigField 'String', 'KEEYX_PROMO_URL', asBuildConfigString(kxPromoUrl)
+        buildConfigField 'String', 'KEEYX_GOOGLE_WEB_CLIENT_ID', asBuildConfigString(kxGoogleWebClientId)
     }
 
     // Release ditandatangani hanya dengan keystore persisten dari CI secrets.
@@ -67,6 +80,7 @@ android {
     signingConfigs {
         release {
             storeFile file(System.getenv('KEEYX_KEYSTORE_FILE') ?: 'missing-keystore.jks')
+            storeType System.getenv('KEEYX_KEYSTORE_TYPE') ?: 'pkcs12'
             storePassword System.getenv('KEYSTORE_PASSWORD') ?: ''
             keyAlias System.getenv('KEY_ALIAS') ?: ''
             keyPassword System.getenv('KEY_PASSWORD') ?: ''
@@ -101,4 +115,8 @@ dependencies {
     implementation 'com.github.junrar:junrar:7.5.5'
     // Pembaca zip terenkripsi (password) untuk data pack.
     implementation 'net.lingala.zip4j:zip4j:2.11.5'
+    // Login Google (Credential Manager + Google ID token).
+    implementation 'androidx.credentials:credentials:1.3.0'
+    implementation 'androidx.credentials:credentials-play-services-auth:1.3.0'
+    implementation 'com.google.android.libraries.identity.googleid:googleid:1.1.1'
 }

@@ -30,6 +30,21 @@ public final class PesModInstaller {
     static final String PREFS = "kx_pesmod";
     static final String KEY_TREE = "tree";
     public static final String PORT_PATCH_DOC = "primary:Android/data/com.pes2018.port/files/patch";
+    static final String KEY_TARGET = "target";
+    /** Aplikasi PES 2018 tujuan mod: nama tampilan + nama paket (patch di Android/data/<paket>/files/patch). */
+    public static final String[][] TARGETS = {{"Port", "com.pes2018.port"}, {"Elmahwos", "com.elmahwos.pes2018"}};
+
+    public static int target(Context c) {
+        int t = prefs(c).getInt(KEY_TARGET, 0);
+        return t >= 0 && t < TARGETS.length ? t : 0;
+    }
+
+    public static void setTarget(Context c, int t) { prefs(c).edit().putInt(KEY_TARGET, t).apply(); }
+
+    /** Mis. "Android/data/com.pes2018.port/files/patch". */
+    public static String patchPath(Context c) { return "Android/data/" + TARGETS[target(c)][1] + "/files/patch"; }
+
+    public static String patchDoc(Context c) { return "primary:" + patchPath(c); }
 
     public interface Progress { void update(long done, long total, String file); }
 
@@ -65,7 +80,11 @@ public final class PesModInstaller {
     }
 
     public static boolean isPortFolder(Uri u) {
-        try { return PORT_PATCH_DOC.equals(DocumentsContract.getTreeDocumentId(u)); } catch (RuntimeException e) { return false; }
+        try {
+            String id = DocumentsContract.getTreeDocumentId(u);
+            for (String[] t : TARGETS) if (("primary:Android/data/" + t[1] + "/files/patch").equals(id)) return true;
+            return false;
+        } catch (RuntimeException e) { return false; }
     }
 
     /** Daftar mod terpasang: subfolder → judul & pilihan. */

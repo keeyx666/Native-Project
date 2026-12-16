@@ -15,7 +15,27 @@ import android.widget.TextView;
  * tombol warna aksen tanpa huruf kapital semua. Warna ikut tema aktif (KxUi.current()).
  */
 public final class KxDialog extends AlertDialog.Builder {
-    public KxDialog(Context c) { super(c); }
+    private final Context origin;
+
+    public KxDialog(Context c) { super(c); origin = c; }
+
+    /** Activity pemilik masih hidup? (dialog dari kerja latar bisa datang setelah layar ditutup). */
+    static boolean alive(Context c) {
+        while (c instanceof android.content.ContextWrapper) {
+            if (c instanceof android.app.Activity) {
+                android.app.Activity act = (android.app.Activity) c;
+                return !act.isFinishing() && !act.isDestroyed();
+            }
+            c = ((android.content.ContextWrapper) c).getBaseContext();
+        }
+        return true;
+    }
+
+    /** Tutup dialog dengan aman: jendela Activity bisa sudah hilang saat kerja latar selesai. */
+    public static void close(android.content.DialogInterface d) {
+        if (d == null) return;
+        try { d.dismiss(); } catch (RuntimeException ignored) { }
+    }
 
     // Latar jendela dipasang saat create() (sebelum tampil), jadi pemanggil yang mengganti latar
     // setelah show() tetap menang. Tombol baru ada setelah tampil: digaya langsung setelah show(),
@@ -29,7 +49,8 @@ public final class KxDialog extends AlertDialog.Builder {
 
     @Override public AlertDialog show() {
         AlertDialog d = create();
-        d.show();
+        if (!alive(origin)) return d;
+        try { d.show(); } catch (RuntimeException e) { return d; } // jendela Activity sudah tidak ada
         styleContent(d);
         return d;
     }
@@ -45,7 +66,26 @@ public final class KxDialog extends AlertDialog.Builder {
             bg.setCornerRadius(18 * den);
             bg.setStroke(Math.max(1, Math.round(den)), ui.LINE);
             int in = Math.round(16 * den);
-            w.setBackgroundDrawable(new InsetDrawable(bg, in, in, in, in));
+            android.graphics.drawable.Drawable body = bg;
+            // index.html: logo klub samar di pojok kanan atas dialog (hanya VIP).
+            try {
+                android.graphics.Bitmap logo = VipStatus.active(d.getContext()) && ClubCrests.activeClub > 0
+                        ? ClubCrests.get(d.getContext()).peek(ClubCrests.activeClub) : null;
+                if (logo != null) {
+                    android.graphics.drawable.BitmapDrawable bd = new android.graphics.drawable.BitmapDrawable(d.getContext().getResources(), logo);
+                    bd.setAlpha(46);
+                    bd.setFilterBitmap(true);
+                    android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(
+                            new android.graphics.drawable.Drawable[]{bg, bd});
+                    int sz = Math.round(120 * den);
+                    ld.setLayerSize(1, sz, sz);
+                    ld.setLayerGravity(1, android.view.Gravity.TOP | android.view.Gravity.END);
+                    ld.setLayerInsetTop(1, -Math.round(18 * den));
+                    ld.setLayerInsetEnd(1, -Math.round(18 * den));
+                    body = ld;
+                }
+            } catch (RuntimeException ignored) { }
+            w.setBackgroundDrawable(new InsetDrawable(body, in, in, in, in));
         } catch (RuntimeException ignored) { }
     }
 

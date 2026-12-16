@@ -193,6 +193,38 @@ public final class NativeCareerRepository {
         SaveIntegrity.mark(document, SaveIntegrity.PLAYER);
     }
 
+    /**
+     * Tulis statistik laga (main/gol/assist) tanpa menandai "editor pemain dipakai": nilai kemampuan tidak berubah,
+     * jadi pemain tetap boleh dipakai di Match Online.
+     */
+    public void writePlayerStats(int i, JSONObject p) throws JSONException {
+        guardWrite();
+        rows.getJSONArray(i).put(JSON_COLUMN, p.toString());
+        SaveIntegrity.mark(document, SaveIntegrity.MATCH);
+    }
+
+    /**
+     * Cap nilai asli (Match Online) untuk pemain yang belum punya, HANYA bila editor pemain belum pernah dipakai
+     * di save ini. Tidak menandai save sebagai diedit. Mengembalikan jumlah pemain yang dicap.
+     */
+    public int stampOnlineBases() throws JSONException {
+        if (readOnlyReason != null || SaveIntegrity.hasReason(root, SaveIntegrity.PLAYER)) return 0;
+        int n = 0;
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject p = player(i);
+            if (PlayerBase.has(p)) continue;
+            int ovr = p.optInt("_overall", 0);
+            JSONObject c = p.optJSONObject("_iml_ca");
+            int ca = c != null && c.optInt("ca", 0) > 0 ? c.optInt("ca") : ovr * 2;
+            if (ovr <= 0 && ca <= 0) continue;
+            if (PlayerBase.stamp(p, cardAt(i), ovr, ca)) {
+                rows.getJSONArray(i).put(JSON_COLUMN, p.toString());
+                n++;
+            }
+        }
+        return n;
+    }
+
     public static int param(JSONObject p, int idx) {
         JSONArray a = p.optJSONArray("parameters");
         return a == null ? 0 : a.optInt(idx, 0);

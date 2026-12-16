@@ -41,8 +41,8 @@ import com.github.junrar.Archive;
 import com.github.junrar.rarfile.FileHeader;
 
 /**
- * Dua data pack KeeyX: Data (ke folder privat aplikasi, tanpa password) dan Komentator
- * (ke Download/narracao_origem, arsip ber-password).
+ * Dua data pack KeeyX: Data (tanpa password) dan Komentator (arsip ber-password). Keduanya disimpan di
+ * folder privat aplikasi (bukan Download), jadi tidak butuh izin penyimpanan dan ikut terhapus saat uninstall.
  *
  * - Link & password bawaan datang dari build (GitHub variable/secret) dalam bentuk teracak, tidak ditampilkan di layar.
  *   Ini hanya penyamaran: orang yang membongkar APK tetap bisa menemukannya.
@@ -60,7 +60,10 @@ public final class DataPackManager {
     public enum Pack {
         /** Disimpan di folder privat aplikasi, tidak masuk Download. */
         DATA("kx_dp_a", "kx_dp_a_done", null),
-        /** Disimpan di Download/narracao_origem, sama seperti komentator Lordz Gaming. */
+        /**
+         * Disimpan di folder privat aplikasi (subfolder komentator). Nama "narracao_origem" hanya dipakai untuk
+         * mengenali folder induk di dalam arsip dan untuk migrasi dari lokasi lama Download/narracao_origem.
+         */
         KOMENTATOR("kx_dp_b", "kx_dp_b_done", "narracao_origem");
 
         final String prefKey, doneKey, downloadFolder;
@@ -175,18 +178,31 @@ public final class DataPackManager {
         e.apply();
     }
 
-    /** Android 9 ke bawah butuh izin penyimpanan; Android 10+ memakai MediaStore tanpa izin. */
-    public static boolean needsLegacyStoragePermission() { return Build.VERSION.SDK_INT < 29; }
+    /** Kedua pack kini disimpan di folder privat aplikasi, jadi izin penyimpanan tidak lagi diperlukan. */
+    public static boolean needsLegacyStoragePermission() { return false; }
+
+    private static File privateBase(Context c) {
+        File base = c.getExternalFilesDir(null);
+        if (base == null) base = c.getFilesDir();
+        return base;
+    }
 
     /** Folder privat KeeyX tempat pack DATA disimpan (tidak terlihat di aplikasi Berkas/Files umum). */
     public static File dataFolder(Context c) {
-        File base = c.getExternalFilesDir(null);
-        if (base == null) base = c.getFilesDir();
-        return new File(base, "pack");
+        return new File(privateBase(c), "pack");
+    }
+
+    /** Folder privat KeeyX tempat suara komentator disimpan; dibaca pemutar komentator di dalam aplikasi. */
+    public static File commentaryFolder(Context c) {
+        return new File(privateBase(c), "komentator");
+    }
+
+    private static File folderOf(Context c, Pack p) {
+        return p == Pack.DATA ? dataFolder(c) : commentaryFolder(c);
     }
 
     private static String destinationLabel(Pack p) {
-        return p == Pack.DATA ? "folder data aplikasi" : "Download/" + p.downloadFolder;
+        return p == Pack.DATA ? "folder data aplikasi" : "folder komentator aplikasi";
     }
 
     /**
@@ -228,7 +244,7 @@ public final class DataPackManager {
                         : message + "\n\nUnduhan yang sudah jalan disimpan. Tutup lalu buka ulang KeeyX untuk melanjutkan.");
             }
             @Override public void onNeedPassword(boolean wrong) {
-                dlg.dismiss();
+                KxDialog.close(dlg);
                 askPassword(a, p, wrong);
             }
         });
@@ -893,63 +909,97 @@ public final class DataPackManager {
     }
 
     private static void writeOne(Context ctx, Pack p, String rel, InputStream in) throws IOException {
-        if (p == Pack.DATA) writePrivate(ctx, rel, in);
-        else if (Build.VERSION.SDK_INT >= 29) writeMediaStore(ctx, p, rel, in);
-        else writeLegacy(p, rel, in);
+        writePrivate(ctx, p, rel, in);
     }
 
-    /** Pack DATA: folder privat aplikasi (bukan Download), dihapus otomatis saat aplikasi di-uninstall. */
-    private static void writePrivate(Context ctx, String rel, InputStream in) throws IOException {
-        File f = new File(dataFolder(ctx), rel);
+    /** Folder privat aplikasi (bukan Download), dihapus otomatis saat aplikasi di-uninstall. */
+    private static void writePrivate(Context ctx, Pack p, String rel, InputStream in) throws IOException {
+        File f = new File(folderOf(ctx, p), rel);
         File dir = f.getParentFile();
         if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new IOException("Tidak bisa membuat folder " + dir);
         try (OutputStream os = new FileOutputStream(f)) { copy(in, os); }
     }
 
-    private static void writeLegacy(Pack p, String rel, InputStream in) throws IOException {
-        File root = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), p.downloadFolder);
-        File f = new File(root, rel);
-        File dir = f.getParentFile();
-        if (dir != null && !dir.isDirectory() && !dir.mkdirs()) throw new IOException("Tidak bisa membuat folder " + dir);
-        try (OutputStream os = new FileOutputStream(f)) { copy(in, os); }
+    private static final String LEGACY_REL_PREFIX = Environment.DIRECTORY_DOWNLOADS + "/narracao_origem/";
+    private static final String MOVED_KEY = "kx_dp_b_moved";
+
+    /**
+     * Memindahkan komentator dari lokasi lama (Download/narracao_origem) ke folder privat aplikasi, sekali saja.
+     * Hanya menyentuh file milik KeeyX sendiri; file lain di Download tidak diubah. Aman dipanggil berulang.
+     * Panggil dari thread latar. Mengembalikan jumlah file yang dipindah.
+     */
+    public static int migrateLegacyKomentator(Context ctx) {
+        SharedPreferences sp = prefs(ctx);
+        if (sp.getBoolean(MOVED_KEY, false)) return 0;
+        int moved = 0;
+        try {
+            if (Build.VERSION.SDK_INT >= 29) moved = moveFromMediaStore(ctx);
+            else moved = moveFromLegacyDir(ctx);
+        } catch (Exception ignored) { }
+        boolean hasFiles = hasAnyFile(commentaryFolder(ctx));
+        SharedPreferences.Editor e = sp.edit().putBoolean(MOVED_KEY, true);
+        // Tandai belum terpasang bila folder baru kosong, supaya layar Data Pack menawarkan pasang ulang.
+        if (!hasFiles) e.putBoolean(Pack.KOMENTATOR.doneKey, false);
+        e.apply();
+        return moved;
     }
 
-    private static void writeMediaStore(Context ctx, Pack p, String rel, InputStream in) throws IOException {
+    private static boolean hasAnyFile(File dir) {
+        File[] list = dir.listFiles();
+        if (list == null) return false;
+        for (File f : list) if (f.isFile() || hasAnyFile(f)) return true;
+        return false;
+    }
+
+    private static int moveFromMediaStore(Context ctx) throws IOException {
         ContentResolver cr = ctx.getContentResolver();
-        int slash = rel.lastIndexOf('/');
-        String sub = slash >= 0 ? rel.substring(0, slash + 1) : "";
-        String name = slash >= 0 ? rel.substring(slash + 1) : rel;
-        String relPath = Environment.DIRECTORY_DOWNLOADS + "/" + p.downloadFolder + "/" + sub;
         Uri coll = MediaStore.Downloads.getContentUri(MediaStore.VOLUME_EXTERNAL_PRIMARY);
-
-        // Timpa file lama milik KeeyX agar tidak menjadi "nama (1)".
-        try (Cursor c = cr.query(coll, new String[]{MediaStore.MediaColumns._ID},
-                MediaStore.MediaColumns.RELATIVE_PATH + "=? AND " + MediaStore.MediaColumns.DISPLAY_NAME + "=?",
-                new String[]{relPath, name}, null)) {
-            while (c != null && c.moveToNext()) {
-                cr.delete(ContentUris.withAppendedId(coll, c.getLong(0)), null, null);
+        java.util.List<Object[]> items = new java.util.ArrayList<>();
+        try (Cursor c = cr.query(coll, new String[]{MediaStore.MediaColumns._ID, MediaStore.MediaColumns.RELATIVE_PATH,
+                        MediaStore.MediaColumns.DISPLAY_NAME},
+                MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?", new String[]{LEGACY_REL_PREFIX + "%"}, null)) {
+            while (c != null && c.moveToNext()) items.add(new Object[]{c.getLong(0), c.getString(1), c.getString(2)});
+        }
+        int count = 0;
+        for (Object[] it : items) {
+            String relPath = (String) it[1], name = (String) it[2];
+            if (relPath == null || name == null || !relPath.startsWith(LEGACY_REL_PREFIX)) continue;
+            String rel = relPath.substring(LEGACY_REL_PREFIX.length()) + name;
+            if (rel.contains("..")) continue;
+            Uri uri = ContentUris.withAppendedId(coll, (Long) it[0]);
+            try (InputStream in = cr.openInputStream(uri)) {
+                if (in == null) continue;
+                writePrivate(ctx, Pack.KOMENTATOR, rel, in);
+            } catch (IOException ex) {
+                continue; // jangan hapus sumber kalau salinan gagal
             }
+            File copy = new File(commentaryFolder(ctx), rel);
+            if (copy.isFile()) { cr.delete(uri, null, null); count++; }
         }
+        return count;
+    }
 
-        String ext = MimeTypeMap.getFileExtensionFromUrl("x." + name.substring(name.lastIndexOf('.') + 1));
-        String mime = ext == null ? null : MimeTypeMap.getSingleton().getMimeTypeFromExtension(ext.toLowerCase(Locale.ROOT));
-        ContentValues v = new ContentValues();
-        v.put(MediaStore.MediaColumns.DISPLAY_NAME, name);
-        v.put(MediaStore.MediaColumns.MIME_TYPE, mime == null ? "application/octet-stream" : mime);
-        v.put(MediaStore.MediaColumns.RELATIVE_PATH, relPath);
-        v.put(MediaStore.MediaColumns.IS_PENDING, 1);
-        Uri uri = cr.insert(coll, v);
-        if (uri == null) throw new IOException("Gagal membuat " + rel);
-        try (OutputStream os = cr.openOutputStream(uri)) {
-            if (os == null) throw new IOException("Gagal menulis " + rel);
-            copy(in, os);
-        } catch (IOException ex) {
-            cr.delete(uri, null, null);
-            throw ex;
+    @SuppressWarnings("deprecation")
+    private static int moveFromLegacyDir(Context ctx) throws IOException {
+        File root = new File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "narracao_origem");
+        if (!root.isDirectory()) return 0;
+        return moveDir(ctx, root, root);
+    }
+
+    private static int moveDir(Context ctx, File root, File dir) throws IOException {
+        File[] list = dir.listFiles();
+        if (list == null) return 0;
+        int count = 0;
+        String base = root.getAbsolutePath();
+        for (File f : list) {
+            if (f.isDirectory()) { count += moveDir(ctx, root, f); continue; }
+            String rel = f.getAbsolutePath().substring(base.length() + 1);
+            try (InputStream in = new java.io.FileInputStream(f)) {
+                writePrivate(ctx, Pack.KOMENTATOR, rel, in);
+            } catch (IOException ex) { continue; }
+            if (new File(commentaryFolder(ctx), rel).length() == f.length() && f.delete()) count++;
         }
-        ContentValues done = new ContentValues();
-        done.put(MediaStore.MediaColumns.IS_PENDING, 0);
-        cr.update(uri, done, null, null);
+        return count;
     }
 
     private static void copy(InputStream in, OutputStream os) throws IOException {

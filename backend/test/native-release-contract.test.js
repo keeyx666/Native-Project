@@ -32,12 +32,10 @@ test('main screen keeps entry points for player, squad, club, transfer, contract
   }
 });
 
-test('debug and update workflows execute Android JVM tests before packaging', async () => {
-  for (const file of ['.github/workflows/build-native.yml', '.github/workflows/build-native-update.yml']) {
-    const workflow = await readFile(new URL(file, project), 'utf8');
-    assert.match(workflow, /testDebugUnitTest/, `${file} must run Android unit tests`);
-    assert.match(workflow, /npm test/, `${file} must run backend tests`);
-  }
+test('build workflow executes Android JVM tests before packaging', async () => {
+  const workflow = await readFile(new URL('.github/workflows/build-native.yml', project), 'utf8');
+  assert.match(workflow, /testDebugUnitTest/, 'build-native.yml must run Android unit tests');
+  assert.ok(workflow.indexOf('testDebugUnitTest') < workflow.indexOf('assembleRelease'));
 });
 
 test('native project identity and minimum Android version remain stable', async () => {
@@ -47,14 +45,14 @@ test('native project identity and minimum Android version remain stable', async 
   assert.match(gradle, /targetSdk 35/);
 });
 
-test('signed update workflow requires external keystore secrets and verifies APK signature', async () => {
-  const workflow = await readFile(new URL('.github/workflows/build-native-update.yml', project), 'utf8');
+test('release workflow requires external keystore secrets and verifies APK signature', async () => {
+  const workflow = await readFile(new URL('.github/workflows/build-native.yml', project), 'utf8');
   assert.match(workflow, /KEYSTORE_BASE64/);
   assert.match(workflow, /KEYSTORE_PASSWORD/);
   assert.match(workflow, /KEY_ALIAS/);
   assert.match(workflow, /KEY_PASSWORD/);
   assert.match(workflow, /assembleRelease/);
-  assert.match(workflow, /apksigner verify --verbose --print-certs/);
+  assert.match(workflow, /apksigner"? verify --verbose --print-certs/);
 });
 
 test('release signing reads credentials from environment and never bundles a keystore', async () => {

@@ -198,4 +198,11 @@ public final class ClubNames {
     public static String real(long id) { return REAL.get(id); }
 
     public static int size() { return REAL.size(); }
+
+    /** ID klub untuk nama asli (persis), atau -1 bila tidak ada di tabel. */
+    public static long idOf(String name) {
+        if (name == null) return -1;
+        for (Map.Entry<Long, String> e : REAL.entrySet()) if (e.getValue().equalsIgnoreCase(name.trim())) return e.getKey();
+        return -1;
+    }
 }

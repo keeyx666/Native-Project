@@ -1,0 +1,884 @@
+package com.keey.x;
+
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.app.Activity;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.graphics.Bitmap;
+import android.graphics.BitmapShader;
+import android.graphics.Canvas;
+import android.graphics.Matrix;
+import android.graphics.Paint;
+import android.graphics.Shader;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.Gravity;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewConfiguration;
+import android.view.ViewGroup;
+import android.view.animation.LinearInterpolator;
+import android.widget.EditText;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/**
+ * Overlay musik seperti index.html (#btnMusic + #muPanel), ditambah sampul album dan lirik.
+ *
+ * Tombol: piringan di tepi layar (bisa digeser, menempel ke kiri/kanan). Saat lagu punya sampul album,
+ * piringan berubah menjadi gambar album yang berputar. Panel: "KeeyX Musik", sampul + judul + artis, lirik,
+ * bilah waktu, ⏮ ▶ ⏭ ⏹ mode, volume, Playlist (cari, Timer, daftar lagu, Tambah lagu dari HP, Kosongkan).
+ * Lanskap: playlist di kolom kanan. Logo klub samar di pojok panel (VIP, seperti index).
+ * Tetap di dalam jendela aplikasi (tanpa izin overlay sistem).
+ */
+public final class KxMusicOverlay {
+    private static final String PREF = "keeyx_native_music";
+    static final String POS = "kx_mu_pos";
+
+    public interface Host {
+        void addSongs();
+    }
+
+    private final Activity a;
+    private final Host host;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private final float den;
+    private Disc disc;
+    private FrameLayout scrim;
+    private boolean open;
+    private KxUi ui;
+
+    // panel
+    private ImageView art;
+    private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, playBtn, modeBtn, count, timerBtn;
+    private ScrollView lyrPlainScroll;
+    private SeekBar seek, vol;
+    private LinearLayout list;
+    private EditText search;
+    private String listKey = "", artKey = "";
+    private boolean seeking;
+    // keyboard (cari lagu): panel naik ke atas keyboard, bagian atas dilipat supaya playlist tetap terlihat
+    private FrameLayout cardView;
+    private View topPart;
+    private int imeShown = -1;
+    private final android.view.ViewTreeObserver.OnGlobalLayoutListener imeWatch = this::checkIme;
+
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            try { update(); } catch (RuntimeException ignored) { }
+            h.postDelayed(this, open ? 400 : 1000);
+        }
+    };
+
+    public KxMusicOverlay(Activity a, Host host) {
+        this.a = a;
+        this.host = host;
+        this.den = a.getResources().getDisplayMetrics().density;
+    }
+
+    private int dp(float v) { return Math.round(v * den); }
+
+    private ViewGroup decor() { return (ViewGroup) a.getWindow().getDecorView(); }
+
+    public View button() { return disc; }
+
+    /** Ukuran / bagian terlihat diubah di Pengaturan › Musik: langsung diterapkan. */
+    private final SharedPreferences.OnSharedPreferenceChangeListener posListener = (sp, key) -> {
+        if ("size".equals(key) || "show".equals(key)) h.post(this::place);
+    };
+
+    // ================================================================== piringan
+
+    public void install() {
+        if (disc != null && disc.getParent() != null) { place(); return; }
+        disc = new Disc(a);
+        disc.setElevation(dp(10));
+        disc.setContentDescription("KeeyX Musik");
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(58), dp(58), Gravity.TOP | Gravity.START);
+        decor().addView(disc, lp);
+        disc.setOnTouchListener(new DragTouch());
+        decor().addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+            if (r - l != or - ol || b - t != ob - ot) { place(); if (open) close(); }
+        });
+        disc.post(this::place);
+        a.getSharedPreferences(POS, 0).registerOnSharedPreferenceChangeListener(posListener);
+        h.removeCallbacks(tick);
+        h.post(tick);
+    }
+
+    private int[] insets() {
+        int l = 0, t = 0, r = 0, b = 0;
+        try {
+            android.view.WindowInsets in = decor().getRootWindowInsets();
+            if (in != null) {
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets i = in.getInsetsIgnoringVisibility(
+                            android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                    l = i.left; t = i.top; r = i.right; b = i.bottom;
+                } else {
+                    l = in.getStableInsetLeft(); t = in.getStableInsetTop(); r = in.getStableInsetRight(); b = in.getStableInsetBottom();
+                }
+            }
+        } catch (RuntimeException ignored) { }
+        return new int[]{l, t, r, b};
+    }
+
+    /** Taruh piringan sesuai posisi tersimpan (sisi + tinggi relatif), di luar bilah sistem dan menu KeeyX. */
+    public void place() {
+        if (disc == null) return;
+        ViewGroup d = decor();
+        int w = d.getWidth(), hgt = d.getHeight();
+        if (w <= 0 || hgt <= 0) { disc.post(this::place); return; }
+        boolean land = w > hgt;
+        int[] in = insets();
+        SharedPreferences p = a.getSharedPreferences(POS, 0);
+        boolean right = p.getBoolean("right", false);
+        float frac = p.getFloat("y", 0.72f);
+        // index.html Pengaturan › Tombol musik: ukuran (60–160%) dan bagian yang terlihat (30–100%).
+        int size = Math.round(dp(58) * Math.max(60, Math.min(160, p.getInt("size", 100))) / 100f);
+        int hide = Math.round(size * (1f - Math.max(30, Math.min(100, p.getInt("show", 100))) / 100f));
+        int top = in[1] + dp(land ? 60 : 70);
+        int bottom = hgt - in[3] - size - dp(land ? 10 : 80);
+        int y = Math.round(top + (bottom - top) * Math.max(0f, Math.min(1f, frac)));
+        // Lanskap: menu tab ada di kiri (92 dp), jadi piringan di kiri digeser ke luar menu.
+        int leftEdge = in[0] + (land ? dp(96) : 0) - dp(6) - hide;
+        int x = right ? w - in[2] - size + dp(6) + hide : leftEdge;
+        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) disc.getLayoutParams();
+        lp.width = size;
+        lp.height = size;
+        lp.gravity = Gravity.TOP | Gravity.START;
+        lp.leftMargin = x;
+        lp.topMargin = Math.max(top, Math.min(bottom, y));
+        disc.setTranslationX(0);
+        disc.setTranslationY(0);
+        disc.setLayoutParams(lp);
+        disc.setVisibility(View.VISIBLE);
+        disc.bringToFront();
+    }
+
+    private final class DragTouch implements View.OnTouchListener {
+        float dx, dy, sx, sy;
+        boolean dragging;
+        final int slop = ViewConfiguration.get(a).getScaledTouchSlop();
+
+        @Override public boolean onTouch(View v, MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    sx = e.getRawX(); sy = e.getRawY();
+                    dx = v.getX() - sx; dy = v.getY() - sy;
+                    dragging = false;
+                    v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).start();
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    if (!dragging && Math.hypot(e.getRawX() - sx, e.getRawY() - sy) > slop) dragging = true;
+                    if (dragging) {
+                        FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
+                        v.setTranslationX(e.getRawX() + dx - lp.leftMargin);
+                        v.setTranslationY(e.getRawY() + dy - lp.topMargin);
+                    }
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
+                    if (dragging) {
+                        ViewGroup d = decor();
+                        float cx = v.getX() + v.getWidth() / 2f;
+                        boolean land = d.getWidth() > d.getHeight();
+                        int[] in = insets();
+                        int size = v.getHeight();
+                        int top = in[1] + dp(land ? 60 : 70);
+                        int bottom = d.getHeight() - in[3] - size - dp(land ? 10 : 80);
+                        float frac = bottom > top ? (v.getY() - top) / (float) (bottom - top) : 0.7f;
+                        a.getSharedPreferences(POS, 0).edit()
+                                .putBoolean("right", cx > d.getWidth() / 2f)
+                                .putFloat("y", Math.max(0f, Math.min(1f, frac))).apply();
+                        place();
+                    } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                        v.performClick();
+                        toggle();
+                    }
+                    return true;
+                default:
+                    return false;
+            }
+        }
+    }
+
+    /** Piringan hitam berlabel KeeyX; menjadi sampul album (bulat, berputar) bila lagu punya sampul. */
+    static final class Disc extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint artP = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Matrix m = new Matrix();
+        private Bitmap art;
+        private int accent = 0xFF5AA2FF;
+        private ObjectAnimator spin;
+        private boolean playing;
+
+        Disc(Context c) { super(c); setClickable(true); }
+
+        void setAccent(int c) { if (c != accent) { accent = c; invalidate(); } }
+
+        void setArt(Bitmap b) {
+            if (b == art) return;
+            art = b;
+            if (b != null) artP.setShader(new BitmapShader(b, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP));
+            else artP.setShader(null);
+            invalidate();
+        }
+
+        void setPlaying(boolean on) {
+            if (on == playing) return;
+            playing = on;
+            if (spin == null) {
+                spin = ObjectAnimator.ofFloat(this, "rotation", 0f, 360f);
+                spin.setDuration(6000);
+                spin.setRepeatCount(ValueAnimator.INFINITE);
+                spin.setInterpolator(new LinearInterpolator());
+            }
+            if (on) { if (spin.isPaused()) spin.resume(); else if (!spin.isStarted()) spin.start(); }
+            else if (spin.isRunning()) spin.pause();
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            float w = getWidth(), cx = w / 2f, cy = getHeight() / 2f, r = Math.min(w, getHeight()) / 2f - 1;
+            // bayangan tipis / tepi
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF05070C);
+            c.drawCircle(cx, cy, r, p);
+            if (art != null) {
+                float s = 2 * r / Math.min(art.getWidth(), art.getHeight());
+                m.reset();
+                m.setScale(s, s);
+                m.postTranslate(cx - art.getWidth() * s / 2f, cy - art.getHeight() * s / 2f);
+                artP.getShader().setLocalMatrix(m);
+                c.drawCircle(cx, cy, r - 1, artP);
+                // kilau alur tipis supaya tetap terlihat seperti piringan
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(1f, r * 0.02f));
+                p.setColor(0x33FFFFFF);
+                c.drawCircle(cx, cy, r * 0.78f, p);
+                c.drawCircle(cx, cy, r * 0.56f, p);
+            } else {
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(1f, r * 0.018f));
+                for (float k = 0.92f; k > 0.42f; k -= 0.075f) {
+                    p.setColor(k > 0.6f ? 0x22FFFFFF : 0x18FFFFFF);
+                    c.drawCircle(cx, cy, r * k, p);
+                }
+                p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFFEEF3FF);
+                c.drawCircle(cx, cy, r * 0.36f, p);
+                p.setColor(accent);
+                p.setTextAlign(Paint.Align.CENTER);
+                p.setFakeBoldText(true);
+                p.setTextSize(r * 0.22f);
+                c.drawText("KeeyX", cx, cy - r * 0.08f, p);
+            }
+            // lubang tengah
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF05070C);
+            c.drawCircle(cx, cy, r * 0.08f, p);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1.5f, r * 0.05f));
+            p.setColor(playing ? accent : 0x88FFFFFF);
+            c.drawCircle(cx, cy, r - p.getStrokeWidth() / 2f, p);
+        }
+    }
+
+    // ================================================================== panel
+
+    public void toggle() { if (open) close(); else openPanel(); }
+
+    public void close() {
+        open = false;
+        try { decor().getViewTreeObserver().removeOnGlobalLayoutListener(imeWatch); } catch (RuntimeException ignored) { }
+        try {
+            if (search != null) {
+                android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (im != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
+            }
+        } catch (RuntimeException ignored) { }
+        cardView = null; topPart = null;
+        if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
+        scrim = null;
+        art = null; list = null; search = null;
+        listKey = ""; artKey = "";
+        if (disc != null) disc.bringToFront();
+    }
+
+    /** Tombol Kembali Android menutup panel dulu. */
+    public boolean handleBack() { if (!open) return false; close(); return true; }
+
+    private void openPanel() {
+        ui = KxUi.current();
+        if (ui == null) return;
+        ViewGroup d = decor();
+        int w = d.getWidth(), hgt = d.getHeight();
+        boolean land = w > hgt;
+        int[] in = insets();
+
+        scrim = new FrameLayout(a);
+        scrim.setBackgroundColor(0x55000000);
+        scrim.setClickable(true);
+        scrim.setOnClickListener(v -> close());
+
+        FrameLayout card = new FrameLayout(a);
+        card.setClickable(true);
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{KxUi.mix(ui.ACCENT2, ui.PANEL, 0.22f), ui.PANEL});
+        bg.setCornerRadius(dp(16));
+        bg.setStroke(Math.max(1, dp(1)), KxUi.mix(ui.ACCENT, ui.LINE, 0.45f));
+        card.setBackground(bg);
+        card.setElevation(dp(18));
+        card.setClipToOutline(true);
+        addClubMark(card);
+
+        LinearLayout main = col();
+        main.setPadding(dp(14), dp(14), dp(14), dp(12));
+        main.addView(headerRow());
+        LinearLayout top = col();
+        top.addView(nowRow(), lp(-1, -2, 0, 12, 0, 0));
+        top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
+        top.addView(seekRow(), lp(-1, -2, 0, 8, 0, 0));
+        top.addView(controls(), lp(-1, dp(42), 0, 6, 0, 0));
+        top.addView(volumeRow(), lp(-1, -2, 0, 10, 0, 0));
+        main.addView(top);
+        topPart = land ? null : top;
+
+        LinearLayout pl = playlist(land);
+        int maxH = hgt - in[1] - in[3] - dp(land ? 20 : 40);
+        int cw;
+        if (land) {
+            cw = Math.min(dp(680), w - in[0] - in[2] - dp(120));
+            LinearLayout row = new LinearLayout(a);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            ScrollView ls = new ScrollView(a);
+            ls.setVerticalScrollBarEnabled(false);
+            ls.addView(main);
+            row.addView(ls, new LinearLayout.LayoutParams(0, -1, 1.05f));
+            View div = new View(a);
+            div.setBackgroundColor(ui.LINE);
+            row.addView(div, new LinearLayout.LayoutParams(Math.max(1, dp(1)), -1));
+            pl.setPadding(dp(14), dp(14), dp(14), dp(12));
+            row.addView(pl, new LinearLayout.LayoutParams(0, -1, 1f));
+            card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
+        } else {
+            cw = Math.min(dp(360), w - in[0] - in[2] - dp(24));
+            View sep = new View(a);
+            sep.setBackgroundColor(ui.LINE);
+            main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
+            main.addView(pl);
+            ScrollView sv = new ScrollView(a);
+            sv.setVerticalScrollBarEnabled(false);
+            sv.addView(main);
+            card.addView(sv, new FrameLayout.LayoutParams(-1, -2));
+        }
+        boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(cw, land ? maxH : -2,
+                (right ? Gravity.END : Gravity.START) | (land ? Gravity.CENTER_VERTICAL : Gravity.CENTER_VERTICAL));
+        int side = land ? dp(104) : dp(12);
+        if (right) cl.rightMargin = in[2] + (land ? dp(16) : dp(12)); else cl.leftMargin = in[0] + side;
+        cl.topMargin = in[1] + dp(10);
+        cl.bottomMargin = in[3] + dp(10);
+        scrim.addView(card, cl);
+        if (!land) card.post(() -> {
+            if (card.getHeight() > maxH) { cl.height = maxH; card.setLayoutParams(cl); }
+        });
+        d.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+        cardView = card;
+        imeShown = -1;
+        d.getViewTreeObserver().addOnGlobalLayoutListener(imeWatch);
+        if (disc != null) disc.bringToFront();
+        open = true;
+        card.setAlpha(0f);
+        card.setScaleX(0.96f);
+        card.setScaleY(0.96f);
+        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).start();
+        h.removeCallbacks(tick);
+        h.post(tick);
+    }
+
+    /**
+     * Keyboard terbuka? Tinggi keyboard dihitung dari area jendela yang terlihat. Saat terbuka: panel ditaruh tepat
+     * di atas keyboard, piringan disembunyikan, dan (potret) bagian sampul/lirik/kontrol dilipat (seperti .typing di index).
+     */
+    private void checkIme() {
+        if (!open || cardView == null) return;
+        ViewGroup d = decor();
+        android.graphics.Rect r = new android.graphics.Rect();
+        d.getWindowVisibleDisplayFrame(r);
+        int[] in = insets();
+        int ime = Math.max(0, d.getHeight() - r.bottom - in[3]);
+        if (ime < dp(80)) ime = 0;
+        if (ime == imeShown) return;
+        imeShown = ime;
+        FrameLayout.LayoutParams cl = (FrameLayout.LayoutParams) cardView.getLayoutParams();
+        int hor = cl.gravity & Gravity.HORIZONTAL_GRAVITY_MASK;
+        boolean land = d.getWidth() > d.getHeight();
+        if (ime > 0) {
+            cl.gravity = hor | Gravity.BOTTOM;
+            cl.bottomMargin = ime + in[3] + dp(8);
+            int avail = d.getHeight() - cl.bottomMargin - in[1] - dp(8);
+            cl.height = land ? Math.max(dp(120), avail) : -2;
+            if (topPart != null) topPart.setVisibility(View.GONE);
+            if (disc != null) disc.setVisibility(View.INVISIBLE);
+        } else {
+            cl.gravity = hor | Gravity.CENTER_VERTICAL;
+            cl.bottomMargin = in[3] + dp(10);
+            cl.height = land ? d.getHeight() - in[1] - in[3] - dp(20) : -2;
+            if (topPart != null) topPart.setVisibility(View.VISIBLE);
+            if (disc != null) disc.setVisibility(View.VISIBLE);
+        }
+        cardView.setLayoutParams(cl);
+        if (!land) cardView.post(() -> {
+            if (cardView == null) return;
+            int max = d.getHeight() - cl.bottomMargin - in[1] - dp(8);
+            if (cardView.getHeight() > max) { cl.height = max; cardView.setLayoutParams(cl); }
+        });
+    }
+
+    /** Logo klub samar di pojok kanan atas (index.html: hanya untuk VIP). */
+    private void addClubMark(FrameLayout card) {
+        try {
+            if (!VipStatus.active(a) || ClubCrests.activeClub <= 0) return;
+            CrestView cv = new CrestView(a);
+            cv.setAlpha(0.18f);
+            FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(dp(150), dp(150), Gravity.TOP | Gravity.END);
+            l.topMargin = -dp(26);
+            l.rightMargin = -dp(26);
+            card.addView(cv, l);
+            ClubCrests.get(a).bind(cv, ClubCrests.activeClub, ClubCrests.activeName);
+        } catch (RuntimeException ignored) { }
+    }
+
+    private View headerRow() {
+        LinearLayout r = row();
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout logo = row();
+        logo.setGravity(Gravity.CENTER_VERTICAL);
+        logo.setPadding(dp(10), dp(3), dp(10), dp(4));
+        logo.setBackground(ui.rect(0x00000000, 9, ui.ACCENT));
+        logo.addView(ui.single("Keey", 17, ui.TEXT, true));
+        logo.addView(new KxBoltX(a, 17, ui.ACCENT, true));
+        logo.addView(ui.single(" Musik", 17, ui.TEXT, true));
+        r.addView(logo);
+        r.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
+        TextView x = ui.single("✕", 16, ui.MUTED, true);
+        x.setGravity(Gravity.CENTER);
+        x.setBackground(ui.rect(ui.PANEL2, 15, ui.LINE));
+        x.setOnClickListener(v -> close());
+        r.addView(x, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        return r;
+    }
+
+    private View nowRow() {
+        LinearLayout r = row();
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        art = new ImageView(a);
+        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        GradientDrawable f = new GradientDrawable();
+        f.setColor(ui.BG2);
+        f.setCornerRadius(dp(10));
+        f.setStroke(Math.max(1, dp(1)), ui.LINE);
+        art.setBackground(f);
+        art.setClipToOutline(true);
+        art.setImageResource(com.keey.x.R.drawable.keeyx_icon);
+        r.addView(art, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        LinearLayout t = col();
+        t.setPadding(dp(12), 0, 0, 0);
+        title = ui.text("Tidak ada musik diputar", 14.5f, ui.TEXT, true);
+        title.setMaxLines(2);
+        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        artist = ui.single("", 12, ui.MUTED, false);
+        t.addView(title);
+        t.addView(artist, lp(-1, -2, 0, 3, 0, 0));
+        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        return r;
+    }
+
+    private View lyricsBox() {
+        LinearLayout b = col();
+        b.setGravity(Gravity.CENTER_HORIZONTAL);
+        b.setPadding(dp(10), dp(8), dp(10), dp(8));
+        b.setBackground(ui.rect(KxUi.alpha(ui.BG, 0.5f), 12, ui.LINE));
+        TextView lab = ui.single("LIRIK", 10, ui.ACCENT, true);
+        lab.setLetterSpacing(0.15f);
+        b.addView(lab, lp(-1, -2, 0, 0, 0, 4));
+        lyrPrev = lyricLine(12, ui.MUTED, false, 0.7f);
+        lyrCur = lyricLine(15, ui.ACCENT, true, 1f);
+        lyrNext = lyricLine(12, ui.MUTED, false, 0.7f);
+        b.addView(lyrPrev);
+        b.addView(lyrCur, lp(-1, -2, 0, 3, 0, 3));
+        b.addView(lyrNext);
+        lyrPlain = ui.text("", 12.5f, ui.TEXT, false);
+        lyrPlainScroll = new ScrollView(a);
+        lyrPlainScroll.addView(lyrPlain);
+        lyrPlainScroll.setVisibility(View.GONE);
+        b.addView(lyrPlainScroll, new LinearLayout.LayoutParams(-1, dp(96)));
+        return b;
+    }
+
+    private TextView lyricLine(float sp, int color, boolean bold, float alpha) {
+        TextView t = ui.text("", sp, color, bold);
+        t.setGravity(Gravity.CENTER);
+        t.setMaxLines(2);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        t.setAlpha(alpha);
+        return t;
+    }
+
+    private View seekRow() {
+        LinearLayout r = row();
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        tCur = ui.single("0:00", 11.5f, ui.MUTED, false);
+        tDur = ui.single("0:00", 11.5f, ui.MUTED, false);
+        seek = new SeekBar(a);
+        seek.setMax(1000);
+        seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int v, boolean user) {
+                if (user) { int d = MusicPlaybackService.durationMs(); if (d > 0) tCur.setText(time((long) d * v / 1000)); }
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) { seeking = true; }
+            @Override public void onStopTrackingTouch(SeekBar s) {
+                seeking = false;
+                int d = MusicPlaybackService.durationMs();
+                if (d > 0) MusicPlaybackService.seekTo((int) ((long) d * s.getProgress() / 1000));
+            }
+        });
+        r.addView(tCur);
+        r.addView(seek, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        r.addView(tDur);
+        return r;
+    }
+
+    private View controls() {
+        LinearLayout r = row();
+        String[] ic = {"⏮", "▶", "⏭", "⏹"};
+        String[] act = {MusicPlaybackService.ACTION_PREV, null, MusicPlaybackService.ACTION_NEXT, MusicPlaybackService.ACTION_STOP};
+        for (int i = 0; i < ic.length; i++) {
+            TextView b = ctl(ic[i], i == 1);
+            final String ac = act[i];
+            if (i == 1) {
+                playBtn = b;
+                b.setOnClickListener(v -> {
+                    if (queueSize() == 0) { host.addSongs(); return; }
+                    boolean playing = "Playing".equals(prefs().getString("ui_state", ""));
+                    MusicPlaybackService.command(a, playing ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY);
+                });
+            } else b.setOnClickListener(v -> MusicPlaybackService.command(a, ac));
+            r.addView(b, weight(i == 0 ? 0 : 6));
+        }
+        modeBtn = ctl("⇄", false);
+        modeBtn.setOnClickListener(v -> {
+            int n = (MusicPlaybackService.getPlayMode(a) + 1) % 3;
+            MusicPlaybackService.setPlayMode(a, n);
+            android.widget.Toast.makeText(a, MusicPlaybackService.playModeLabel(n), android.widget.Toast.LENGTH_SHORT).show();
+        });
+        r.addView(modeBtn, weight(6));
+        return r;
+    }
+
+    private TextView ctl(String s, boolean primary) {
+        TextView b = ui.single(s, 17, primary ? ui.ON_ACCENT : ui.TEXT, true);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(ui.rect(primary ? ui.ACCENT : ui.PANEL2, 10, primary ? ui.ACCENT : ui.LINE));
+        return b;
+    }
+
+    private View volumeRow() {
+        LinearLayout r = row();
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.addView(ui.single("🔊", 14, ui.MUTED, false));
+        vol = new SeekBar(a);
+        vol.setMax(100);
+        vol.setProgress(prefs().getInt("volume", 80));
+        vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int v, boolean user) { if (user) MusicPlaybackService.setVolume(a, v); }
+            @Override public void onStartTrackingTouch(SeekBar s) { }
+            @Override public void onStopTrackingTouch(SeekBar s) { }
+        });
+        r.addView(vol, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        return r;
+    }
+
+    private LinearLayout playlist(boolean land) {
+        LinearLayout p = col();
+        LinearLayout hdr = row();
+        hdr.setGravity(Gravity.CENTER_VERTICAL);
+        hdr.addView(ui.single("Playlist", 14, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        count = ui.single("0 lagu", 12, ui.MUTED, false);
+        hdr.addView(count);
+        p.addView(hdr);
+        LinearLayout sr = row();
+        search = new EditText(a);
+        ui.styleInput(search);
+        search.setSingleLine(true);
+        search.setHint("Cari lagu…");
+        search.setTextSize(13);
+        search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        search.setOnEditorActionListener((v, act, ev) -> {
+            android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (im != null) im.hideSoftInputFromWindow(v.getWindowToken(), 0);
+            v.clearFocus();
+            return true;
+        });
+        search.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int st, int c, int af) { }
+            @Override public void onTextChanged(CharSequence s, int st, int b, int c) { listKey = ""; }
+            @Override public void afterTextChanged(Editable e) { }
+        });
+        sr.addView(search, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        timerBtn = smallBtn("⏱ Timer");
+        timerBtn.setOnClickListener(v -> timer());
+        sr.addView(timerBtn, wrapLp(dp(40), 6));
+        p.addView(sr, lp(-1, -2, 0, 8, 0, 8));
+        list = col();
+        ScrollView ls = new ScrollView(a);
+        ls.setVerticalScrollBarEnabled(false);
+        ls.addView(list);
+        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, dp(170)));
+        LinearLayout br = row();
+        TextView add = smallBtn("＋ Tambah lagu dari HP");
+        add.setOnClickListener(v -> host.addSongs());
+        br.addView(add, new LinearLayout.LayoutParams(0, dp(40), 1.4f));
+        TextView clr = smallBtn("🗑 Kosongkan");
+        clr.setOnClickListener(v -> clearQueue());
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        cl.leftMargin = dp(6);
+        br.addView(clr, cl);
+        p.addView(br, lp(-1, -2, 0, 8, 0, 0));
+        LinearLayout ft = row();
+        ft.setGravity(Gravity.CENTER);
+        ft.addView(ui.single("Designed by ", 11, ui.MUTED, false));
+        ft.addView(ui.single("Keey", 11, ui.TEXT, true));
+        ft.addView(new KxBoltX(a, 11, ui.ACCENT, true));
+        p.addView(ft, lp(-1, -2, 0, 10, 0, 0));
+        return p;
+    }
+
+    private TextView smallBtn(String s) {
+        TextView b = ui.single(s, 12.5f, ui.TEXT, false);
+        b.setGravity(Gravity.CENTER);
+        b.setPadding(dp(10), 0, dp(10), 0);
+        b.setBackground(ui.rect(ui.PANEL2, 10, ui.LINE));
+        return b;
+    }
+
+    private void timer() {
+        final int[] mins = {15, 30, 45, 60, 90, 0};
+        String[] labels = {"15 menit", "30 menit", "45 menit", "60 menit", "90 menit", "Matikan timer"};
+        new KxDialog(a).setTitle("Timer tidur").setItems(labels, (dlg, w) -> {
+            MusicPlaybackService.setSleepTimer(a, mins[w]);
+            android.widget.Toast.makeText(a, mins[w] == 0 ? "Timer dimatikan" : "Musik dijeda dalam " + mins[w] + " menit",
+                    android.widget.Toast.LENGTH_SHORT).show();
+        }).setNegativeButton("Batal", null).show();
+    }
+
+    private void clearQueue() {
+        if (queueSize() == 0) return;
+        new KxDialog(a).setTitle("Kosongkan playlist?")
+                .setMessage("Semua lagu dihapus dari playlist. File di HP tidak dihapus.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Kosongkan", (dlg, w) -> {
+                    android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
+                            .setAction(MusicPlaybackService.ACTION_QUEUE)
+                            .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, new ArrayList<>());
+                    MusicPlaybackService.startQueue(a, i);
+                    prefs().edit().putString("queue_json", "[]").putString("queue_names", "[]").putInt("ui_queue_size", 0)
+                            .putString("ui_title", "Belum ada lagu").putString("ui_state", "Paused").apply();
+                    listKey = "";
+                }).show();
+    }
+
+    private void playIndex(int idx) {
+        List<String> uris = queueUris();
+        if (idx < 0 || idx >= uris.size()) return;
+        android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
+                .setAction(MusicPlaybackService.ACTION_QUEUE)
+                .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, new ArrayList<>(uris))
+                .putExtra(MusicPlaybackService.EXTRA_INDEX, idx);
+        MusicPlaybackService.startQueue(a, i);
+    }
+
+    // ================================================================== pembaruan
+
+    private SharedPreferences prefs() { return a.getSharedPreferences(PREF, 0); }
+
+    private int queueSize() { return prefs().getInt("ui_queue_size", 0); }
+
+    private List<String> queueUris() {
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray q = new JSONArray(prefs().getString("queue_json", "[]"));
+            for (int i = 0; i < q.length(); i++) out.add(q.optString(i));
+        } catch (Exception ignored) { }
+        return out;
+    }
+
+    private List<String> queueNames(int n) {
+        List<String> out = new ArrayList<>();
+        try {
+            JSONArray q = new JSONArray(prefs().getString("queue_names", "[]"));
+            for (int i = 0; i < q.length(); i++) out.add(MusicNow.cleanName(q.optString(i)));
+        } catch (Exception ignored) { }
+        List<String> uris = queueUris();
+        while (out.size() < n && out.size() < uris.size()) {
+            String u = uris.get(out.size());
+            String last = android.net.Uri.parse(u).getLastPathSegment();
+            if (last != null && last.contains("/")) last = last.substring(last.lastIndexOf('/') + 1);
+            out.add(MusicNow.cleanName(last == null ? "Lagu " + (out.size() + 1) : last));
+        }
+        return out;
+    }
+
+    private void update() {
+        SharedPreferences sp = prefs();
+        MusicNow.Snap s = MusicNow.poll(a);
+        boolean playing = "Playing".equals(sp.getString("ui_state", ""));
+        int size = sp.getInt("ui_queue_size", 0);
+        boolean has = size > 0 && s.uri.length() > 0;
+        KxUi cur = KxUi.current();
+        if (disc != null) {
+            if (cur != null) disc.setAccent(cur.ACCENT);
+            disc.setArt(has ? s.art : null);
+            disc.setPlaying(playing && has);
+        }
+        if (!open || title == null) return;
+
+        String key = s.uri + "|" + (s.art != null);
+        if (!key.equals(artKey)) {
+            artKey = key;
+            if (has && s.art != null) art.setImageBitmap(s.art);
+            else art.setImageResource(com.keey.x.R.drawable.keeyx_icon);
+        }
+        title.setText(has ? s.title : "Tidak ada musik diputar");
+        title.setTextColor(has ? ui.TEXT : ui.MUTED);
+        artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "Audius" : "Musik offline")) : "");
+        playBtn.setText(playing ? "⏸" : "▶");
+        int mode = MusicPlaybackService.getPlayMode(a);
+        modeBtn.setText(mode == MusicPlaybackService.MODE_SHUFFLE ? "⇄" : mode == MusicPlaybackService.MODE_REPEAT ? "⟲" : "→");
+        modeBtn.setBackground(ui.rect(mode == 0 ? ui.PANEL2 : KxUi.alpha(ui.ACCENT, 0.18f), 10, mode == 0 ? ui.LINE : ui.ACCENT));
+        timerBtn.setTextColor(MusicPlaybackService.sleepAt(a) > 0 ? ui.ACCENT : ui.TEXT);
+
+        int pos = MusicPlaybackService.positionMs(), dur = MusicPlaybackService.durationMs();
+        if (pos < 0) pos = has ? sp.getInt("position_ms", 0) : 0;
+        if (!seeking) {
+            tCur.setText(time(pos));
+            tDur.setText(dur > 0 ? time(dur) : "0:00");
+            seek.setProgress(dur > 0 ? (int) Math.min(1000, (long) pos * 1000 / dur) : 0);
+        }
+        if (!vol.isPressed()) vol.setProgress(sp.getInt("volume", 80));
+
+        // lirik
+        if (!has) lyr("", "", "", null);
+        else if (!MusicNow.lyricsOn(a)) lyr("", "Pencarian lirik dimatikan", "", null);
+        else if (s.lrc == null) lyr("", s.lyricsLoading ? "Mencari lirik…" : "Lirik tidak ditemukan", "", null);
+        else if (!s.lrc.synced) {
+            StringBuilder b = new StringBuilder();
+            for (String l : s.lrc.lines) { if (b.length() > 0) b.append('\n'); b.append(l); }
+            lyr(null, null, null, b.toString());
+        } else {
+            int i = s.lrc.indexAt(pos);
+            lyr(s.lrc.line(i - 1), i < 0 ? "♪" : s.lrc.line(i), s.lrc.line(i + 1), null);
+        }
+
+        // playlist
+        int idx = sp.getInt("queue_index", 0);
+        String q = search == null ? "" : search.getText().toString().trim().toLowerCase(Locale.ROOT);
+        String lk = sp.getString("queue_json", "") + "|" + sp.getString("queue_names", "") + "|" + idx + "|" + q + "|" + has;
+        count.setText(size + " lagu");
+        if (!lk.equals(listKey)) {
+            listKey = lk;
+            list.removeAllViews();
+            List<String> names = queueNames(size);
+            int shown = 0;
+            for (int i = 0; i < names.size(); i++) {
+                String n = names.get(i);
+                if (!q.isEmpty() && !n.toLowerCase(Locale.ROOT).contains(q)) continue;
+                list.addView(songRow(i, n, has && i == idx));
+                shown++;
+            }
+            if (shown == 0) {
+                TextView e = ui.text(size == 0 ? "Belum ada lagu. Ketuk Tambah lagu dari HP." : "Tidak ada lagu yang cocok.", 12, ui.MUTED, false);
+                e.setGravity(Gravity.CENTER);
+                e.setPadding(0, dp(14), 0, dp(14));
+                list.addView(e);
+            }
+        }
+    }
+
+    private void lyr(String p, String c, String n, String plain) {
+        if (plain != null) {
+            lyrPrev.setVisibility(View.GONE); lyrCur.setVisibility(View.GONE); lyrNext.setVisibility(View.GONE);
+            lyrPlainScroll.setVisibility(View.VISIBLE);
+            if (!plain.contentEquals(lyrPlain.getText())) lyrPlain.setText(plain);
+            return;
+        }
+        lyrPlainScroll.setVisibility(View.GONE);
+        lyrPrev.setVisibility(View.VISIBLE); lyrCur.setVisibility(View.VISIBLE); lyrNext.setVisibility(View.VISIBLE);
+        if (!p.contentEquals(lyrPrev.getText())) lyrPrev.setText(p);
+        if (!c.contentEquals(lyrCur.getText())) lyrCur.setText(c);
+        if (!n.contentEquals(lyrNext.getText())) lyrNext.setText(n);
+    }
+
+    private View songRow(final int i, String name, boolean current) {
+        LinearLayout r = row();
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(8), dp(8), dp(8), dp(8));
+        if (current) r.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 9, KxUi.alpha(ui.ACCENT, 0.5f)));
+        TextView no = ui.single(current ? "▶" : String.valueOf(i + 1), 12, current ? ui.ACCENT : ui.MUTED, current);
+        no.setMinWidth(dp(26));
+        r.addView(no);
+        TextView t = ui.single(name, 13, current ? ui.ACCENT : ui.TEXT, current);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        r.setOnClickListener(v -> playIndex(i));
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
+        l.bottomMargin = dp(2);
+        r.setLayoutParams(l);
+        return r;
+    }
+
+    private static String time(long ms) {
+        long s = Math.max(0, ms / 1000);
+        return (s / 60) + ":" + String.format(Locale.US, "%02d", s % 60);
+    }
+
+    // ================================================================== tata letak
+
+    private LinearLayout row() { LinearLayout l = new LinearLayout(a); l.setOrientation(LinearLayout.HORIZONTAL); return l; }
+
+    private LinearLayout col() { LinearLayout l = new LinearLayout(a); l.setOrientation(LinearLayout.VERTICAL); return l; }
+
+    private LinearLayout.LayoutParams lp(int w, int hh, int l, int t, int r, int b) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(w, hh);
+        p.setMargins(dp(l), dp(t), dp(r), dp(b));
+        return p;
+    }
+
+    private LinearLayout.LayoutParams weight(int leftDp) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, 1f);
+        p.leftMargin = dp(leftDp);
+        return p;
+    }
+
+    private LinearLayout.LayoutParams wrapLp(int hh, int leftDp) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, hh);
+        p.leftMargin = dp(leftDp);
+        return p;
+    }
+}

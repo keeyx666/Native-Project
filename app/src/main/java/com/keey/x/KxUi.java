@@ -11,7 +11,6 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.content.res.ColorStateList;
-import android.graphics.drawable.LayerDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
@@ -35,8 +34,8 @@ public final class KxUi {
     /** Mode ringan: tanpa gradasi, bayangan, glow. */
     public final boolean lite;
     public int BG, BG2, PANEL, PANEL2, LINE, TEXT, MUTED, DIM, ACCENT, ACCENT2, ON_ACCENT;
-    public static final int GOLD = 0xFFE9C46A, GOLD_DARK = 0xFFB8862B, GREEN = 0xFF34D399, YELLOW = 0xFFF5C542,
-            RED = 0xFFF2545B, BLUE = 0xFF5B9DFF, WHITE = 0xFFFFFFFF, INK = 0xFF0A0E17, LED = 0xFFFFB238;
+    public static final int GOLD = 0xFFE9C46A, GOLD_DARK = 0xFFB8862B, GREEN = 0xFF3ECF8E, YELLOW = 0xFFFFB454,
+            RED = 0xFFFF6B6B, BLUE = 0xFF5AA2FF, WHITE = 0xFFFFFFFF, INK = 0xFF0A0E17, LED = 0xFFFFB238;
     public final Typeface COND, COND_LIGHT, BOLD, MONO;
 
     public KxUi(Activity a, int[] colors) {
@@ -78,6 +77,12 @@ public final class KxUi {
     /** Ukuran teks terkecil (sp) yang boleh tampil; ubah di sini bila ada layar yang terlalu sesak. */
     public static final float MIN_SP = 12f;
 
+    /** Skala ukuran teks: ukuran pecahan (11.5, 12.5, 13.5, ...) dibulatkan ke sp utuh agar jenjang huruf seragam. */
+    /** Skala jarak: nilai ganjil >2 dp (3, 5, 7, 9, ...) dinaikkan ke genap terdekat agar ritme spasi seragam. */
+    public static int snapGap(int dp) { return dp > 2 && (dp & 1) == 1 ? dp + 1 : dp; }
+
+    public static float snapSp(float sp) { return Math.round(sp); }
+
     /** Skala radius UI asli: 10 (tombol/kolom), 12 (kotak/baris), 14 (kartu). Nilai <= 3 (garis tipis) dan >= 25 (lingkaran) dibiarkan. */
     public static float snapRadius(float r) {
         if (r <= 3f) return r;
@@ -92,7 +97,7 @@ public final class KxUi {
     public TextView text(String s, float sp, int color, boolean bold) {
         TextView t = new TextView(a);
         t.setText(s == null ? "" : Lang.t(s));
-        t.setTextSize(Math.max(sp, MIN_SP));
+        t.setTextSize(snapSp(Math.max(sp, MIN_SP)));
         t.setTextColor(color);
         t.setIncludeFontPadding(false);
         if (bold) t.setTypeface(BOLD);
@@ -110,11 +115,11 @@ public final class KxUi {
     public TextView num(String s, float sp, int color) {
         TextView t = new TextView(a);
         t.setText(s == null ? "" : Lang.t(s));
-        t.setTextSize(sp);
+        t.setTextSize(snapSp(sp));
         t.setTextColor(color);
         t.setIncludeFontPadding(false);
         t.setTypeface(COND);
-        return t;
+        return oneLine(t);
     }
 
     /** Teks papan LED stadion (monospace tebal, kuning-amber, menyala kecuali mode ringan). */
@@ -124,6 +129,58 @@ public final class KxUi {
         t.setLetterSpacing(0.06f);
         if (!lite) t.setShadowLayer(dp(7), 0, 0, alpha(color, 0.7f));
         return t;
+    }
+
+    /** Paksa satu baris (lencana, chip, angka tidak boleh patah/menumpuk); terlalu panjang dipotong dengan "…". */
+    public static <T extends TextView> T oneLine(T t) {
+        t.setSingleLine(true);
+        t.setEllipsize(TextUtils.TruncateAt.END);
+        return t;
+    }
+
+    /** Kolom isian gaya index.html: latar --inp #0f172a, garis --line, sudut 10, fokus garis aksen 2dp. */
+    public void styleInput(android.widget.EditText in) {
+        in.setTextColor(TEXT);
+        in.setHintTextColor(MUTED);
+        in.setTextSize(15);
+        in.setMinHeight(dp(48));
+        in.setMinimumHeight(dp(48));
+        in.setHighlightColor(mix(ACCENT, BG, 0.35f));
+        final int fill = 0xFF0F172A;
+        GradientDrawable idle = new GradientDrawable();
+        idle.setColor(fill);
+        idle.setStroke(dp(1), LINE);
+        idle.setCornerRadius(dp(snapRadius(10)));
+        GradientDrawable focus = new GradientDrawable();
+        focus.setColor(mix(ACCENT, fill, 0.06f));
+        focus.setStroke(dp(2), ACCENT);
+        focus.setCornerRadius(dp(snapRadius(10)));
+        android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
+        sl.addState(new int[]{android.R.attr.state_focused}, focus);
+        sl.addState(new int[]{}, idle);
+        in.setBackground(sl);
+        in.setPadding(dp(14), dp(10), dp(14), dp(10));
+    }
+
+    /** Tombol kecil di atas lapangan/papan skor: latar gelap transparan, satu baris, tidak menutupi permainan. */
+    public static <B extends Button> B overlayButton(B b) {
+        float d = b.getResources().getDisplayMetrics().density;
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(0xCC0B1020);
+        g.setStroke(Math.max(1, (int) d), 0xFF2A3A5C);
+        g.setCornerRadius(10f * d);
+        b.setBackground(g);
+        b.setAllCaps(false);
+        b.setTextColor(0xFFEEF3FF);
+        b.setTextSize(12);
+        b.setSingleLine(true);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding((int) (12 * d), (int) (6 * d), (int) (12 * d), (int) (6 * d));
+        b.setAlpha(0.9f);
+        return b;
     }
 
     public TextView single(String s, float sp, int color, boolean bold) {
@@ -159,14 +216,25 @@ public final class KxUi {
 
     /** Latar halaman: malam stadion dengan cahaya lampu berwarna klub di atas. */
     public Drawable pageBackground() {
-        return new ColorDrawable(BG); // solid seperti body UI asli
+        // index.html: mode Biasa = solid --bg; mode Transparan = latar tembus (wallpaper HP terlihat) + lapisan gelap.
+        android.content.SharedPreferences p = a.getSharedPreferences("keeyx_prefs", 0);
+        if (!p.getBoolean("glass", false)) return new ColorDrawable(BG);
+        int t = Math.max(0, Math.min(85, p.getInt("glass_t", 45)));
+        int d = Math.max(0, Math.min(90, p.getInt("glass_d", 0)));
+        int base = mix(0xFF000000, BG, d / 100f);
+        return new ColorDrawable(alpha(base, 1f - t / 100f));
+    }
+
+    /** Mode Transparan aktif? (jendela menampilkan wallpaper HP). */
+    public static boolean glass(android.content.Context c) {
+        return c.getSharedPreferences("keeyx_prefs", 0).getBoolean("glass", false);
     }
 
     /** Papan LED: hitam dengan grid titik halus (tanpa grid di mode ringan). */
     public Drawable ledBoard(float radiusDp) {
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 lite ? new int[]{0xFF05070C, 0xFF05070C} : new int[]{0xFF0B0F18, 0xFF04060A});
-        g.setCornerRadius(dp(radiusDp));
+        g.setCornerRadius(dp(snapRadius(radiusDp)));
         g.setStroke(Math.max(1, dp(1)), mix(LED, 0xFF05070C, 0.18f));
         return g;
     }
@@ -194,7 +262,8 @@ public final class KxUi {
     /** Tag siaran: pil berwarna klub berisi judul, keterangan abu di kanan. */
     public LinearLayout header(String title, String right) {
         LinearLayout h = hbox();
-        TextView t = caps(title, 13f, MUTED);
+        TextView t = caps(title, 14f, MUTED);
+        t.setLetterSpacing(0.02f); // index.html: .card h2 { letter-spacing:.02em }
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setMaxWidth(dp(280));
@@ -250,10 +319,10 @@ public final class KxUi {
         TextView t = text(pos, 11, c, false);
         t.setTypeface(COND);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(rect(alpha(c, 0.14f), 10, alpha(c, 0.55f)));
-        t.setPadding(dp(7), dp(3), dp(7), dp(3));
+        t.setBackground(rect(alpha(c, 0.14f), 99, alpha(c, 0.55f)));
+        t.setPadding(dp(10), dp(4), dp(10), dp(4));
         t.setMinWidth(dp(40));
-        return t;
+        return oneLine(t);
     }
 
     public static int tierColor(int rating) {
@@ -288,27 +357,27 @@ public final class KxUi {
     public TextView chip(String s, int fg, int bg) {
         TextView t = text(s, 11, fg, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(rect(bg, 12, 0));
+        t.setBackground(rect(bg, 99, 0));
         t.setPadding(dp(10), dp(4), dp(10), dp(4));
-        return t;
+        return oneLine(t);
     }
 
     public TextView outlineChip(String s, int color) {
         TextView t = text(s, 11, color, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(rect(0x00000000, 12, alpha(color, 0.5f)));
+        t.setBackground(rect(0x00000000, 99, alpha(color, 0.5f)));
         t.setPadding(dp(10), dp(4), dp(10), dp(4));
-        return t;
+        return oneLine(t);
     }
 
     /** Kotak statistik: label kecil, angka besar. */
     public LinearLayout stat(String label, String value, int valueColor) {
         LinearLayout s = vbox();
-        s.setBackground(card(PANEL2, 14));
-        s.setPadding(dp(14), dp(12), dp(14), dp(12));
+        s.setBackground(card(PANEL2, 12)); // index.html .stat: radius 12, padding 10/12
+        s.setPadding(dp(12), dp(10), dp(12), dp(10));
         s.addView(caps(label, 9.5f, MUTED));
-        TextView v = num(value, 25, valueColor);
-        v.setPadding(0, dp(7), 0, 0);
+        TextView v = num(value, 20, valueColor);
+        v.setPadding(0, dp(6), 0, 0);
         v.setSingleLine(true);
         v.setEllipsize(TextUtils.TruncateAt.END);
         s.addView(v);
@@ -324,7 +393,7 @@ public final class KxUi {
         b.setTypeface(primary ? BOLD : Typeface.DEFAULT);
         b.setMinHeight(dp(44));
         b.setMinimumHeight(dp(44));
-        b.setPadding(dp(14), dp(9), dp(14), dp(9));
+        b.setPadding(dp(14), dp(10), dp(14), dp(10));
         b.setStateListAnimator(null);
         if (primary) {
             b.setBackground(rect(ACCENT2, 10, ACCENT2));
@@ -349,19 +418,19 @@ public final class KxUi {
 
     public LinearLayout.LayoutParams margins(int l, int t, int r, int b) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
-        p.setMargins(dp(l), dp(t), dp(r), dp(b));
+        p.setMargins(dp(snapGap(l)), dp(snapGap(t)), dp(snapGap(r)), dp(snapGap(b)));
         return p;
     }
 
     public LinearLayout.LayoutParams weight(float w, int leftMarginDp) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -2, w);
-        p.leftMargin = dp(leftMarginDp);
+        p.leftMargin = dp(snapGap(leftMarginDp));
         return p;
     }
 
     public LinearLayout.LayoutParams weightFill(float w, int leftMarginDp) {
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, -1, w);
-        p.leftMargin = dp(leftMarginDp);
+        p.leftMargin = dp(snapGap(leftMarginDp));
         return p;
     }
 

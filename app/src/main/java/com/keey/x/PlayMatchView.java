@@ -1,7 +1,6 @@
 package com.keey.x;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.graphics.Canvas;
@@ -85,7 +84,7 @@ public final class PlayMatchView extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
-        hudH = h * 0.1f;
+        hudH = LiveMatchView.hudHeight(w, h, 0.1f, 0.1f);
         // lanskap: terlihat ±90 × 36 m mengikuti bola; potret: lebar ±45 m
         scale = w >= h ? Math.max((h - hudH) / 45f, w / 90f) : w / 45f;
         text.setTextSize(Math.max(11f, scale * 1.3f));
@@ -213,27 +212,30 @@ public final class PlayMatchView extends View {
 
     private void drawHud(Canvas c) {
         int w = getWidth();
-        r.set(w * 0.2f, hudH * 0.1f, w * 0.8f, hudH * 0.92f);
+        float pl = w < getHeight() ? w * 0.03f : w * 0.2f, pr = w - pl;
+        r.set(pl, hudH * 0.1f, pr, hudH * 0.92f);
         c.drawRoundRect(r, hudH * 0.2f, hudH * 0.2f, shade);
         int hg = mineIsHome ? game.score[0] : game.score[1], ag = mineIsHome ? game.score[1] : game.score[0];
         hud.setTextAlign(Paint.Align.CENTER);
         float keep = hud.getTextSize();
         c.drawText(hg + "  -  " + ag, w / 2f, hudH * 0.64f, hud);
         hud.setTextSize(keep * 0.72f);
+        float nameMax = w / 2f - keep * 2.2f - pl - w * 0.01f;
         hud.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(homeName, w / 2f - keep * 2.2f, hudH * 0.62f, hud);
+        c.drawText(LiveMatchView.fit(hud, homeName, nameMax), w / 2f - keep * 2.2f, hudH * 0.62f, hud);
         hud.setTextAlign(Paint.Align.LEFT);
-        c.drawText(awayName, w / 2f + keep * 2.2f, hudH * 0.62f, hud);
+        c.drawText(LiveMatchView.fit(hud, awayName, nameMax), w / 2f + keep * 2.2f, hudH * 0.62f, hud);
         hud.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(game.finished ? "FT" : game.minute() + "'", w * 0.78f, hudH * 0.88f, hud);
+        c.drawText(game.finished ? "FT" : game.minute() + "'", pr - w * 0.02f, hudH * 0.88f, hud);
         if (tacticLabel == null) tacticLabel = game.tactics.formation + " · " + Lang.t(game.tactics.style);
         hud.setTextAlign(Paint.Align.LEFT);
-        c.drawText(tacticLabel + (game.subsMade > 0 ? "  ⇄" + game.subsMade : ""), w * 0.22f, hudH * 0.88f, hud);
+        c.drawText(tacticLabel + (game.subsMade > 0 ? "  ⇄" + game.subsMade : ""), pl + w * 0.02f, hudH * 0.88f, hud);
         if (game.event != null && game.clock - game.eventAt < 2.5f) {
             if (game.event != shownRaw) { shownRaw = game.event; shown = Lang.t(game.event); }
             hud.setTextAlign(Paint.Align.CENTER);
             r.set(w * 0.25f, hudH * 1.1f, w * 0.75f, hudH * 1.7f);
             c.drawRoundRect(r, hudH * 0.15f, hudH * 0.15f, shade);
+            LiveMatchView.shrinkToFit(hud, shown, r.width() * 0.92f, 10f);
             c.drawText(shown, w / 2f, hudH * 1.52f, hud);
         }
         hud.setTextSize(keep);
@@ -391,14 +393,10 @@ public final class PlayMatchView extends View {
         root.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
-        final Button pause = new Button(a);
+        final Button pause = KxUi.overlayButton(new Button(a));
         pause.setText(Lang.t("Jeda"));
-        pause.setAllCaps(false);
-        pause.setAlpha(0.8f);
-        final Button exit = new Button(a);
+        final Button exit = KxUi.overlayButton(new Button(a));
         exit.setText(Lang.t("Keluar"));
-        exit.setAllCaps(false);
-        exit.setAlpha(0.8f);
         final Runnable askQuit = () -> {
             if (!v.isPaused()) v.togglePause();
             pause.setText(Lang.t("Lanjut"));
@@ -411,8 +409,10 @@ public final class PlayMatchView extends View {
         };
         pause.setOnClickListener(x -> { v.togglePause(); pause.setText(Lang.t(v.isPaused() ? "Lanjut" : "Jeda")); });
         exit.setOnClickListener(x -> askQuit.run());
-        bar.addView(pause);
-        bar.addView(exit);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.setMargins(8, 8, 0, 0);
+        bar.addView(pause, blp);
+        bar.addView(exit, blp);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.TOP | Gravity.START;
         root.addView(bar, lp);

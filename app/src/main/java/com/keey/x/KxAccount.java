@@ -1,0 +1,213 @@
+package com.keey.x;
+
+import android.app.Activity;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.InputType;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.Toast;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/**
+ * Login akun KeeyX (Email OTP + Google) dan VIP dari server.
+ *
+ * - Email: masukkan email → server mengirim kode 6 digit → masukkan kode → sesi tersimpan terenkripsi.
+ * - Google: Credential Manager menampilkan pilihan akun Google di HP → ID token diverifikasi server.
+ * - VIP dari server (pembayaran otomatis) dipasang ke VipStatus lewat NativeAccountVipRuntime.
+ * Tanpa KEEYX_API_BASE_URL semua tombol menjelaskan bahwa server belum dikonfigurasi.
+ */
+public final class KxAccount {
+    private static final ExecutorService BG = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "keeyx-account");
+        t.setDaemon(true);
+        return t;
+    });
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+    private static NativeAccountVipRuntime runtime;
+    private static NativeAccountSessionStore store;
+
+    private KxAccount() { }
+
+    private static long nowSec() { return System.currentTimeMillis() / 1000L; }
+
+    public static NativeAccountSessionStore store(Activity a) {
+        if (store == null) store = new NativeAccountSessionStore(a.getApplicationContext(), KxAccount::nowSec);
+        return store;
+    }
+
+    /** Dipanggil saat aplikasi dibuka: pasang VIP server dan perbarui statusnya bila sudah login. */
+    public static void init(Activity a) {
+        NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+        if (!cfg.isVipConfigured() || runtime != null) { refresh(a, null); return; }
+        try {
+            NativeAccountSessionStore s = store(a);
+            runtime = new NativeAccountVipRuntime(s,
+                    new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint()),
+                    () -> { }, KxAccount::nowSec, KxAccount::nowSec,
+                    cfg.vipEntitlementEndpoint(), cfg.vipPublicKeyBase64,
+                    new NativeVipApiClient(cfg.vipEntitlementEndpoint()), BG);
+            VipStatus.setServerRuntime(runtime);
+        } catch (RuntimeException e) {
+            runtime = null;
+        }
+        refresh(a, null);
+    }
+
+    /** Perbarui VIP dari server (di latar). done dipanggil di thread UI. */
+    public static void refresh(Activity a, Runnable done) {
+        if (runtime == null || !store(a).hasValidSession()) { if (done != null) MAIN.post(done); return; }
+        runtime.refreshVip(active -> { if (done != null) MAIN.post(done); });
+    }
+
+    public static boolean signedIn(Activity a) { return store(a).hasValidSession(); }
+
+    public static String accountId(Activity a) { return store(a).currentAccountId(); }
+
+    private static boolean configured(Activity a) {
+        if (NativeBackendConfig.fromBuildConfig().isAuthConfigured()) return true;
+        new KxDialog(a).setTitle("Server KeeyX belum aktif")
+                .setMessage("Login butuh server KeeyX. Pasang server (backend/deploy/DEPLOY_VPS.md), isi KEEYX_API_BASE_URL di GitHub Variables, lalu build ulang.")
+                .setPositiveButton("Mengerti", null).show();
+        return false;
+    }
+
+    private static void toast(Activity a, String m) { Toast.makeText(a, m, Toast.LENGTH_LONG).show(); }
+
+    private static void onLoggedIn(Activity a, NativeAccountAuthCoordinator.SessionGrant g, Runnable done) {
+        if (g == null || !store(a).storeVerifiedSession(g.accountId, g.accessToken, g.refreshToken, g.expiresAtEpochSeconds)) {
+            toast(a, "Login gagal disimpan. Coba lagi.");
+            return;
+        }
+        if (runtime != null) runtime.onAccountChanged();
+        toast(a, "Login berhasil.");
+        refresh(a, done);
+    }
+
+    // ------------------------------------------------------------------ Email OTP
+
+    public static void emailLogin(final Activity a, final Runnable done) {
+        if (!configured(a)) return;
+        final EditText in = new EditText(a);
+        KxUi ui = KxUi.current();
+        if (ui != null) ui.styleInput(in);
+        in.setSingleLine(true);
+        in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        in.setHint("email@kamu.com");
+        new KxDialog(a).setTitle("Login dengan Email").setView(pad(a, in))
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Kirim kode", (d, w) -> {
+                    final String email = in.getText().toString().trim();
+                    final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+                    BG.execute(() -> {
+                        NativeEmailOtpApiClient.Challenge ch = null;
+                        try { ch = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint()).requestCode(email); }
+                        catch (RuntimeException ignored) { }
+                        final NativeEmailOtpApiClient.Challenge c = ch;
+                        MAIN.post(() -> {
+                            if (c == null) toast(a, "Kode tidak terkirim. Cek alamat email, atau tunggu sebentar lalu coba lagi.");
+                            else askCode(a, email, c.challengeId, done);
+                        });
+                    });
+                }).show();
+    }
+
+    private static void askCode(final Activity a, String email, final String challengeId, final Runnable done) {
+        final EditText in = new EditText(a);
+        KxUi ui = KxUi.current();
+        if (ui != null) ui.styleInput(in);
+        in.setSingleLine(true);
+        in.setInputType(InputType.TYPE_CLASS_NUMBER);
+        in.setHint("6 digit");
+        new KxDialog(a).setTitle("Masukkan kode")
+                .setMessage("Kode dikirim ke " + email + ". Berlaku beberapa menit. Cek juga folder Spam.")
+                .setView(pad(a, in))
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Masuk", (d, w) -> {
+                    final String code = in.getText().toString().trim();
+                    final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+                    BG.execute(() -> {
+                        NativeAccountAuthCoordinator.SessionGrant g = null;
+                        try { g = new NativeEmailOtpApiClient(cfg.otpRequestEndpoint(), cfg.otpVerifyEndpoint()).verifyCode(challengeId, code); }
+                        catch (RuntimeException ignored) { }
+                        final NativeAccountAuthCoordinator.SessionGrant grant = g;
+                        MAIN.post(() -> {
+                            if (grant == null) toast(a, "Kode salah atau sudah kedaluwarsa.");
+                            else onLoggedIn(a, grant, done);
+                        });
+                    });
+                }).show();
+    }
+
+    // ------------------------------------------------------------------ Google
+
+    public static void googleLogin(final Activity a, final Runnable done) {
+        if (!configured(a)) return;
+        final String clientId = BuildConfig.KEEYX_GOOGLE_WEB_CLIENT_ID == null ? "" : BuildConfig.KEEYX_GOOGLE_WEB_CLIENT_ID.trim();
+        if (clientId.isEmpty()) {
+            new KxDialog(a).setTitle("Login Google belum diatur")
+                    .setMessage("Isi KEEYX_GOOGLE_WEB_CLIENT_ID (Client ID OAuth tipe Web, sama dengan GOOGLE_WEB_CLIENT_ID di server) di GitHub Variables, lalu build ulang. Sementara itu pakai Login dengan Email.")
+                    .setPositiveButton("Mengerti", null).show();
+            return;
+        }
+        try {
+            com.google.android.libraries.identity.googleid.GetGoogleIdOption option =
+                    new com.google.android.libraries.identity.googleid.GetGoogleIdOption.Builder()
+                            .setFilterByAuthorizedAccounts(false)
+                            .setServerClientId(clientId)
+                            .setAutoSelectEnabled(false)
+                            .build();
+            androidx.credentials.GetCredentialRequest req = new androidx.credentials.GetCredentialRequest.Builder()
+                    .addCredentialOption(option).build();
+            androidx.credentials.CredentialManager cm = androidx.credentials.CredentialManager.create(a);
+            cm.getCredentialAsync(a, req, new android.os.CancellationSignal(), BG,
+                    new androidx.credentials.CredentialManagerCallback<androidx.credentials.GetCredentialResponse,
+                            androidx.credentials.exceptions.GetCredentialException>() {
+                        @Override public void onResult(androidx.credentials.GetCredentialResponse r) {
+                            String token = null;
+                            try {
+                                androidx.credentials.Credential c = r.getCredential();
+                                if (c instanceof androidx.credentials.CustomCredential && com.google.android.libraries.identity.googleid
+                                        .GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL.equals(c.getType())) {
+                                    token = com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
+                                            .createFrom(c.getData()).getIdToken();
+                                }
+                            } catch (Exception ignored) { }
+                            if (token == null) { MAIN.post(() -> toast(a, "Akun Google tidak bisa dipakai.")); return; }
+                            NativeAccountAuthCoordinator.SessionGrant g = null;
+                            try { g = new NativeAccountAuthApiClient(NativeBackendConfig.fromBuildConfig().authSessionEndpoint()).exchange("google", token); }
+                            catch (Exception ignored) { }
+                            final NativeAccountAuthCoordinator.SessionGrant grant = g;
+                            MAIN.post(() -> {
+                                if (grant == null) toast(a, "Server menolak login Google. Coba lagi atau pakai Email.");
+                                else onLoggedIn(a, grant, done);
+                            });
+                        }
+                        @Override public void onError(androidx.credentials.exceptions.GetCredentialException e) {
+                            final boolean cancelled = e instanceof androidx.credentials.exceptions.GetCredentialCancellationException;
+                            MAIN.post(() -> { if (!cancelled) toast(a, "Tidak ada akun Google yang bisa dipakai di HP ini."); });
+                        }
+                    });
+        } catch (Throwable t) {
+            toast(a, "Login Google belum tersedia di HP ini. Pakai Login dengan Email.");
+        }
+    }
+
+    // ------------------------------------------------------------------ keluar
+
+    public static void logout(final Activity a, final Runnable done) {
+        if (runtime != null) runtime.logout(revoked -> MAIN.post(() -> { store(a).clear(); if (done != null) done.run(); }));
+        else { store(a).clear(); if (done != null) done.run(); }
+    }
+
+    private static LinearLayout pad(Activity a, EditText in) {
+        LinearLayout f = new LinearLayout(a);
+        f.setOrientation(LinearLayout.VERTICAL);
+        int p = Math.round(20 * a.getResources().getDisplayMetrics().density);
+        f.setPadding(p, p / 3, p, 0);
+        f.addView(in, new LinearLayout.LayoutParams(-1, -2));
+        return f;
+    }
+}

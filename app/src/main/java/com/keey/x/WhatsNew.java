@@ -1,7 +1,6 @@
 package com.keey.x;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.view.Gravity;
@@ -15,6 +14,10 @@ public final class WhatsNew {
 
     /** Sorotan rilis 1.0.0 (judul, keterangan). */
     static final String[][] ITEMS = {
+            {"Karier baru tanpa save", "Pilih liga & klub (nama asli), pemain dibuat KeeyX, langsung main dari pekan 1."},
+            {"Match online", "Laga realtime, simulasi & rank. Kekuatan pemain memakai nilai asli; taktik online terpisah."},
+            {"Overlay musik baru", "Piringan sampul album yang berputar, lirik berjalan, playlist, timer, dan tombol volume melayang."},
+            {"Tampilan KeeyX", "Ringkasan, Pemain, Keuangan, Pelatih, Sejarah; mode transparan; X disambar petir."},
             {"Mode karier lengkap", "Klub, skuad, transfer, kontrak, keuangan, akademi, latihan, musim & Eropa dalam satu tampilan."},
             {"Laga langsung", "Lewati, tonton, atau mainkan sendiri laga liga dengan stik sentuh atau gamepad."},
             {"Taktik & manajer", "Formasi, gaya main, stamina, dan rencana pergantian ikut menentukan hasil."},
@@ -63,7 +66,7 @@ public final class WhatsNew {
         TextView foot = new TextView(a);
         foot.setText("© 2026 KeeyX.Corp");
         foot.setTextColor(0xFF5B667D);
-        foot.setTextSize(11);
+        foot.setTextSize(12);
         foot.setGravity(Gravity.CENTER);
         foot.setPadding(0, (int) (16 * d), 0, 0);
         col.addView(foot);

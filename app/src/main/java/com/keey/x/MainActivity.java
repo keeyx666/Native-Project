@@ -6,8 +6,6 @@ import android.content.Intent;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
-import android.media.MediaMetadataRetriever;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
@@ -71,6 +69,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_OPEN_SAVE = 4101;
     private static final int REQUEST_EXPORT_SAVE = 4102;
     private static final int REQUEST_MUSIC_FILES = 4103;
+    private static final int REQUEST_VOLUME_IMAGE = 4131;
     private static final int REQUEST_LEGACY_PLAYLIST = 4104;
     private static final int REQUEST_MOD_TREE = 4105;
     private static final int REQUEST_MOD_ZIP = 4106;
@@ -112,6 +111,7 @@ public final class MainActivity extends Activity {
             }
             @Override public void openSave() { openSavePicker(); }
             @Override public void exportSave() { exportSavePicker(); }
+            @Override public void languagePicker() { showLanguagePicker(); }
         });
         screens = new GameScreens(new GameScreens.Host() {
             @Override public Activity activity() { return MainActivity.this; }
@@ -124,7 +124,7 @@ public final class MainActivity extends Activity {
             @Override public void pickModTree() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, android.provider.DocumentsContract.buildDocumentUri(
-                        "com.android.externalstorage.documents", PesModInstaller.PORT_PATCH_DOC));
+                        "com.android.externalstorage.documents", PesModInstaller.patchDoc(MainActivity.this)));
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 startActivityForResult(i, REQUEST_MOD_TREE);
             }
@@ -140,6 +140,14 @@ public final class MainActivity extends Activity {
                 i.setType("audio/*");
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 startActivityForResult(i, REQUEST_MUSIC_FILES);
+            }
+            @Override public void loadDocument(SaveFileCodec.SaveDocument document) { loadSaveDocument(document); }
+            @Override public void pickVolumeImage() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("image/*");
+                try { startActivityForResult(i, REQUEST_VOLUME_IMAGE); }
+                catch (RuntimeException e) { Toast.makeText(MainActivity.this, "Pemilih gambar tidak tersedia.", Toast.LENGTH_SHORT).show(); }
             }
             @Override public void pickPlaylistJson() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -166,13 +174,20 @@ public final class MainActivity extends Activity {
         shell.setRenderer(screens);
         VipStatus.setVipScreenOpener(() -> shell.open("settings", "VIP"));
         shell.open("home", null);
+        KxAccount.init(this);
         installFloatingMusicControl();
         KxFps.apply(this);
         // Intro KeeyX.Corp hanya saat app baru dibuka; dialog (Data Pack, laporan crash) menunggu intro selesai.
         Runnable afterIntro = () -> {
             if (isFinishing()) return;
             WhatsNew.showIfNew(this);
-            DataPackManager.promptIfNeeded(this, () -> pickDataPackFile(DataPackManager.Pack.KOMENTATOR));
+            // Komentator lama di Download/narracao_origem dipindah ke folder privat (sekali), baru cek perlu unduh.
+            new Thread(() -> {
+                DataPackManager.migrateLegacyKomentator(getApplicationContext());
+                runOnUiThread(() -> {
+                    if (!isFinishing()) DataPackManager.promptIfNeeded(this, () -> pickDataPackFile(DataPackManager.Pack.KOMENTATOR));
+                });
+            }, "keeyx-komentator-move").start();
         };
         // Laporan crash sesi sebelumnya ditampilkan LEBIH DULU (sebelum intro), supaya tetap bisa dibaca
         // walau aplikasi tertutup lagi di akhir intro.
@@ -221,9 +236,12 @@ public final class MainActivity extends Activity {
     @Override public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         if (shell != null) shell.onConfigurationChanged();
+        if (floatingMusicPopup != null && floatingMusicPopup.isShowing()) floatingMusicPopup.dismiss();
+        if (floatingMusicButton != null) floatingMusicButton.post(this::positionFloatingMusic);
     }
 
     @Override public void onBackPressed() {
+        if (musicOverlay != null && musicOverlay.handleBack()) return;
         if (career != null && career.handleBack()) return;
         if (shell != null && shell.handleBack()) return;
         super.onBackPressed();
@@ -284,10 +302,10 @@ public final class MainActivity extends Activity {
         page.addView(vipPanel, margin(0, 0, 0, 12));
 
         Button google = actionButton("Login dengan Google");
-        google.setOnClickListener(v -> showAuthNotConfigured());
+        google.setOnClickListener(v -> KxAccount.googleLogin(this, () -> { if (shell != null) shell.refresh(); }));
         page.addView(google, margin(0, 0, 0, 8));
         Button email = actionButton("Login dengan Email / OTP");
-        email.setOnClickListener(v -> showAuthNotConfigured());
+        email.setOnClickListener(v -> KxAccount.emailLogin(this, () -> { if (shell != null) shell.refresh(); }));
         page.addView(email, margin(0, 0, 0, 8));
 
         Button payments = actionButton("Paket VIP & Pembayaran Indonesia");
@@ -336,12 +354,7 @@ public final class MainActivity extends Activity {
         LinearLayout vipPanel = panel();
         vipPanel.addView(text("BELI VIP DENGAN SALDO WALLET", 11, ACCENT, true));
         vipPanel.addView(text("Pilih paket. Harga dan kelayakan pembelian tetap divalidasi oleh server.", 12, MUTED, false), margin(0, 6, 0, 10));
-        String[][] walletVipPlans = {
-            {"7 Hari", "vip-7d", "Rp50.000"}, {"14 Hari", "vip-14d", "Rp100.000"},
-            {"30 Hari", "vip-30d", "Rp200.000"}, {"90 Hari", "vip-90d", "Rp500.000"},
-            {"120 Hari", "vip-120d", "Rp650.000"}, {"180 Hari", "vip-180d", "Rp900.000"},
-            {"1 Tahun", "vip-365d", "Rp1.500.000"}
-        };
+        String[][] walletVipPlans = vipPlans(); // katalog + harga promo (semua paket)
         for (String[] plan : walletVipPlans) {
             Button purchase = actionButton("Beli VIP " + plan[0] + " • " + plan[2]);
             boolean purchaseEnabled = signedIn && config.hasApiEndpoint();
@@ -418,6 +431,18 @@ public final class MainActivity extends Activity {
     }
 
     /** Indonesia-first VIP checkout. Network work always runs away from the UI thread. */
+    /** {label, id, harga tampil}. Promo workflow "Atur Promo VIP" berlaku untuk semua paket; server menagih harga yang sama. */
+    private String[][] vipPlans() {
+        String[][] out = new String[KxPromo.PLANS.length][];
+        for (int i = 0; i < out.length; i++) {
+            Object[] pl = KxPromo.PLANS[i];
+            long normal = (Long) pl[3], now = KxPromo.priceNow(this, normal);
+            out[i] = new String[]{(String) pl[0], (String) pl[1], KxPromo.rupiah(now, false)
+                    + (now < normal ? " (normal " + KxPromo.rupiah(normal, false) + ")" : "")};
+        }
+        return out;
+    }
+
     private void showVipPaymentScreen() {
         NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
         NativeAccountSessionStore sessions = new NativeAccountSessionStore(this, clock);
@@ -441,12 +466,7 @@ public final class MainActivity extends Activity {
             page.addView(text("Backend pembayaran belum dikonfigurasi. Checkout dinonaktifkan dengan aman.", 13, MUTED, false), margin(0, 0, 0, 12));
         }
 
-        String[][] plans = {
-            {"7 Hari", "vip-7d", "Rp50.000"}, {"14 Hari", "vip-14d", "Rp100.000"},
-            {"30 Hari", "vip-30d", "Rp200.000"}, {"90 Hari", "vip-90d", "Rp500.000"},
-            {"120 Hari", "vip-120d", "Rp650.000"}, {"180 Hari", "vip-180d", "Rp900.000"},
-            {"1 Tahun", "vip-365d", "Rp1.500.000"}
-        };
+        String[][] plans = vipPlans(); // katalog + harga promo (semua paket)
         final String[] latestOrderId = {null};
         Button checkStatus = actionButton("Periksa Status Pembayaran Terakhir");
         checkStatus.setEnabled(false); checkStatus.setAlpha(0.55f);
@@ -542,7 +562,49 @@ public final class MainActivity extends Activity {
                 .show();
     }
 
+    /** Tombol volume melayang: warna ikut tema, logo klub (VIP), hidupkan lagi bila sempat mati. */
+    private void syncVolumeButton() {
+        try {
+            android.content.SharedPreferences vp = getSharedPreferences(VolumeService.PREFS, MODE_PRIVATE);
+            KxUi u = KxUi.current();
+            if (u != null) {
+                int c1 = u.ACCENT | 0xFF000000, c2 = u.ACCENT2 | 0xFF000000;
+                if (vp.getInt("c1", 0) != c1 || vp.getInt("c2", 0) != c2) vp.edit().putInt("c1", c1).putInt("c2", c2).apply();
+            }
+            long club = ClubCrests.activeClub;
+            if (club > 0 && VipStatus.active(this) && "club".equals(vp.getString("logo_src", "club")) && vp.getLong("logo_club", -1) <= 0) {
+                java.io.File src = ClubCrests.get(this).cachedFile(club);
+                java.io.File dst = new java.io.File(getFilesDir(), "vol_logo.webp");
+                if (src.isFile() && src.length() > 0 && (!dst.isFile() || dst.length() != src.length())) {
+                    try (java.io.FileInputStream in = new java.io.FileInputStream(src); java.io.FileOutputStream out = new java.io.FileOutputStream(dst)) {
+                        byte[] buf = new byte[8192]; int n;
+                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    }
+                    vp.edit().putLong("logo_ts", System.currentTimeMillis()).apply();
+                }
+            }
+            VolumeService.start(this);
+        } catch (Exception ignored) { }
+    }
+
+    private KxMusicOverlay musicOverlay;
+
     private void installFloatingMusicControl() {
+        // Overlay musik model index.html (piringan + panel lengkap dengan album & lirik).
+        try {
+            if (musicOverlay == null) musicOverlay = new KxMusicOverlay(this, () -> {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("audio/*");
+                i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                try { startActivityForResult(i, REQUEST_MUSIC_FILES); }
+                catch (RuntimeException e) { Toast.makeText(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show(); }
+            });
+            musicOverlay.install();
+            floatingMusicButton = musicOverlay.button();
+            return;
+        } catch (RuntimeException ignored) { }
         try {
             android.view.ViewGroup decor = (android.view.ViewGroup) getWindow().getDecorView();
             if (floatingMusicButton != null && floatingMusicButton.getParent() != null) return;
@@ -554,23 +616,49 @@ public final class MainActivity extends Activity {
             bg.setShape(GradientDrawable.OVAL); bg.setStroke(dp(2), 0x99FFFFFF);
             bubble.setBackground(bg); bubble.setElevation(dp(9)); bubble.setContentDescription("KeeyX floating music controls");
             final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.BOTTOM | Gravity.END);
-            // Di atas bilah navigasi KeeyX (potret, 70 dp) DAN bilah sistem Android (gesture/tombol).
-            final boolean land = getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-            final int base = land ? dp(16) : dp(84);
-            lp.setMargins(0, 0, dp(16), base);
             decor.addView(bubble, lp);
-            bubble.post(() -> {
-                try {
-                    android.view.WindowInsets in = decor.getRootWindowInsets();
-                    int sys = in == null ? 0 : in.getSystemWindowInsetBottom();
-                    int side = in == null ? 0 : in.getSystemWindowInsetRight();
-                    lp.bottomMargin = base + sys;
-                    lp.rightMargin = dp(16) + side;
-                    bubble.setLayoutParams(lp);
-                } catch (RuntimeException ignored) { }
-            });
+            // Posisi dihitung ulang setiap kali inset/orientasi berubah: di lanskap bilah navigasi sistem ada di
+            // samping, dan sebelumnya tombol bisa jatuh di bawah bilah itu sehingga ketukan tidak sampai.
+            decor.setOnApplyWindowInsetsListener((v, insets) -> { positionFloatingMusic(); return v.onApplyWindowInsets(insets); });
+            decor.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> { if (r - l != or - ol || b - t != ob - ot) positionFloatingMusic(); });
+            bubble.post(this::positionFloatingMusic);
             bubble.setOnClickListener(v -> toggleFloatingMusicPopup());
             floatingMusicButton = bubble;
+        } catch (RuntimeException ignored) { }
+    }
+
+    /** Letakkan tombol musik di atas menu KeeyX dan di luar bilah sistem (termasuk saat bilah disembunyikan). */
+    private void positionFloatingMusic() {
+        if (musicOverlay != null) { musicOverlay.place(); return; }
+        final View bubble = floatingMusicButton;
+        if (bubble == null || !(bubble.getLayoutParams() instanceof FrameLayout.LayoutParams)) return;
+        try {
+            android.view.ViewGroup decor = (android.view.ViewGroup) getWindow().getDecorView();
+            boolean land = decor.getWidth() > 0 ? decor.getWidth() > decor.getHeight()
+                    : getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            int bottom = 0, right = 0, left = 0;
+            android.view.WindowInsets in = decor.getRootWindowInsets();
+            if (in != null) {
+                if (android.os.Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets i = in.getInsetsIgnoringVisibility(
+                            android.view.WindowInsets.Type.systemBars() | android.view.WindowInsets.Type.displayCutout());
+                    bottom = i.bottom; right = i.right; left = i.left;
+                } else {
+                    bottom = in.getStableInsetBottom(); right = in.getStableInsetRight(); left = in.getStableInsetLeft();
+                }
+            }
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) bubble.getLayoutParams();
+            // Potret: di atas menu bawah (70 dp). Lanskap: menu ada di kiri, jadi cukup jarak dari tepi.
+            int nb = bottom + (land ? dp(14) : dp(84));
+            int nr = right + dp(land ? 18 : 16);
+            if (lp.bottomMargin != nb || lp.rightMargin != nr || lp.gravity != (Gravity.BOTTOM | Gravity.END)) {
+                lp.gravity = Gravity.BOTTOM | Gravity.END;
+                lp.bottomMargin = nb;
+                lp.rightMargin = nr;
+                bubble.setLayoutParams(lp);
+            }
+            bubble.setVisibility(View.VISIBLE);
+            bubble.bringToFront();
         } catch (RuntimeException ignored) { }
     }
 
@@ -645,7 +733,19 @@ public final class MainActivity extends Activity {
         floatingMusicPopup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         floatingMusicPopup.setOutsideTouchable(true); floatingMusicPopup.setElevation(dp(16));
         floatingMusicPopup.setOnDismissListener(() -> { stopFloatingDiscAnimation(); floatingMusicPopup = null; floatingArtShown = null; floatingMusicLyric = null; });
-        floatingMusicPopup.showAtLocation(getWindow().getDecorView(), Gravity.BOTTOM | Gravity.END, dp(16), dp(150));
+        try {
+            View anchor = floatingMusicButton;
+            android.view.View decorView = getWindow().getDecorView();
+            int[] at = new int[2];
+            if (anchor != null && anchor.isAttachedToWindow()) anchor.getLocationInWindow(at);
+            int fromRight = anchor == null ? dp(16) : Math.max(dp(8), decorView.getWidth() - (at[0] + anchor.getWidth()));
+            int fromBottom = anchor == null ? dp(150) : Math.max(dp(8), decorView.getHeight() - at[1] + dp(8));
+            floatingMusicPopup.showAtLocation(decorView, Gravity.BOTTOM | Gravity.END, fromRight, fromBottom);
+        } catch (RuntimeException e) {
+            floatingMusicPopup = null;
+            Toast.makeText(this, "Panel musik gagal dibuka: " + safeMessage(e), Toast.LENGTH_SHORT).show();
+            return;
+        }
         syncFloatingMusicUi();
     }
 
@@ -812,7 +912,7 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
 
-    @Override protected void onResume() { super.onResume(); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
+    @Override protected void onResume() { super.onResume(); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); syncVolumeButton(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
     @Override protected void onPause() { autosaveHandler.removeCallbacks(autosaveTick); floatingMusicHandler.removeCallbacks(floatingMusicSync); super.onPause(); }
     @Override protected void onDestroy() { floatingMusicHandler.removeCallbacksAndMessages(null); if(floatingMusicPopup!=null){floatingMusicPopup.dismiss();floatingMusicPopup=null;} try { if(floatingMusicButton!=null && floatingMusicButton.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup)floatingMusicButton.getParent()).removeView(floatingMusicButton); } catch(RuntimeException ignored){} super.onDestroy(); }
 
@@ -1292,14 +1392,12 @@ public final class MainActivity extends Activity {
                 final int formationIndex = fi;
                 LinearLayout formationCard = panel();
                 formationCard.addView(text("Preset formasi " + (fi + 1), 14, TEXT, true));
-                formationCard.addView(text(squad.getFormationSummary(fi), 11, MUTED, false), margin(0, 5, 0, 8));
+                formationCard.addView(text(squad.getFormationSummary(fi), 12, MUTED, false), margin(0, 5, 0, 8));
                 LinearLayout formationActions = new LinearLayout(this);
-                Button offensive = actionButton("Edit ofensif");
-                offensive.setTextSize(11);
+                Button offensive = compactButton("Edit ofensif");
                 offensive.setOnClickListener(v -> showFormationPointPicker(formationIndex, false));
                 formationActions.addView(offensive, new LinearLayout.LayoutParams(0, dp(44), 1f));
-                Button defensive = actionButton("Edit defensif");
-                defensive.setTextSize(11);
+                Button defensive = compactButton("Edit defensif");
                 LinearLayout.LayoutParams defensiveLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
                 defensiveLp.leftMargin = dp(8);
                 defensive.setOnClickListener(v -> showFormationPointPicker(formationIndex, true));
@@ -1325,15 +1423,13 @@ public final class MainActivity extends Activity {
                 String slotName = slot == NativeSquadRepository.RESERVE_SLOT ? "Cadangan / tidak dipasang"
                         : slot < 11 ? "Starter • posisi " + (slot + 1) : "Cadangan • slot " + (slot - 10);
                 card.addView(text((number > 0 ? "#" + number + "  " : "") + name, 14, TEXT, true));
-                card.addView(text(slotName + (i == squad.getCaptainPlayerListIndex() ? " • KAPTEN" : ""), 11, MUTED, false), margin(0, 4, 0, 8));
+                card.addView(text(slotName + (i == squad.getCaptainPlayerListIndex() ? " • KAPTEN" : ""), 12, MUTED, false), margin(0, 4, 0, 8));
                 LinearLayout actions = new LinearLayout(this);
                 actions.setOrientation(LinearLayout.HORIZONTAL);
-                Button assign = actionButton("Atur slot");
-                assign.setTextSize(11);
+                Button assign = compactButton("Atur slot");
                 assign.setOnClickListener(v -> showSquadSlotPicker(gameId, serial));
                 actions.addView(assign, new LinearLayout.LayoutParams(0, dp(44), 1f));
-                Button reserve = actionButton("Cadangkan");
-                reserve.setTextSize(11);
+                Button reserve = compactButton("Cadangkan");
                 LinearLayout.LayoutParams reserveLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
                 reserveLp.leftMargin = dp(6);
                 reserve.setOnClickListener(v -> {
@@ -1341,8 +1437,7 @@ public final class MainActivity extends Activity {
                     catch (Exception e) { Toast.makeText(this, safeMessage(e), Toast.LENGTH_LONG).show(); }
                 });
                 actions.addView(reserve, reserveLp);
-                Button captain = actionButton("Kapten");
-                captain.setTextSize(11);
+                Button captain = compactButton("Kapten");
                 LinearLayout.LayoutParams captainLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
                 captainLp.leftMargin = dp(6);
                 captain.setOnClickListener(v -> {
@@ -1353,9 +1448,9 @@ public final class MainActivity extends Activity {
                 card.addView(actions);
                 page.addView(card, margin(0, 0, 0, 7));
             }
-            if (captainIndex < 0) page.addView(text("Kapten belum ditentukan.", 11, MUTED, false));
+            if (captainIndex < 0) page.addView(text("Kapten belum ditentukan.", 12, MUTED, false));
             page.addView(text("Perubahan tersimpan di memori save. Gunakan Ekspor Save dari Beranda untuk menyimpan file.",
-                    11, MUTED, false), margin(0, 12, 0, 0));
+                    12, MUTED, false), margin(0, 12, 0, 0));
             setContentView(scroll);
         } catch (Exception error) {
             Toast.makeText(this, uiLabel("Gagal membaca skuad: ") + safeMessage(error), Toast.LENGTH_LONG).show();
@@ -1792,6 +1887,15 @@ public final class MainActivity extends Activity {
         return holder;
     }
 
+    /** Pemilih file atau aplikasi tujuan yang tidak tersedia di HP ini tidak boleh membuat KeeyX tertutup. */
+    @Override public void startActivityForResult(Intent intent, int requestCode, android.os.Bundle options) {
+        try {
+            super.startActivityForResult(intent, requestCode, options);
+        } catch (android.content.ActivityNotFoundException | SecurityException e) {
+            Toast.makeText(this, Lang.t("Aplikasi untuk membuka ini tidak tersedia di HP"), Toast.LENGTH_LONG).show();
+        }
+    }
+
     /** Arsip Data Pack (.zip/.rar) dari HP. Semua jenis file ditampilkan; isi dicek saat impor. */
     private void pickDataPackFile(DataPackManager.Pack pack) {
         try {
@@ -1897,6 +2001,21 @@ public final class MainActivity extends Activity {
             return;
         }
         if (requestCode == REQUEST_MUSIC_FILES) { importMusicUris(data); return; }
+        if (requestCode == REQUEST_VOLUME_IMAGE) {
+            try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+                android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
+                o.inSampleSize = 1;
+                android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeStream(in, null, o);
+                if (b != null && VolumeService.saveLogo(this, b)) {
+                    getSharedPreferences(VolumeService.PREFS, MODE_PRIVATE).edit().putString("logo_src", "image").putBoolean("logo", true).apply();
+                    Toast.makeText(this, "Gambar dipasang di tombol volume.", Toast.LENGTH_SHORT).show();
+                } else Toast.makeText(this, "Gambar tidak bisa dibuka.", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Gambar tidak bisa dibuka: " + safeMessage(e), Toast.LENGTH_SHORT).show();
+            }
+            if (shell != null) shell.refresh();
+            return;
+        }
         if (requestCode == REQUEST_LEGACY_PLAYLIST) { importLegacyPlaylist(data.getData()); return; }
         if (data.getData() == null) return;
         Uri uri = data.getData();
@@ -1941,7 +2060,7 @@ public final class MainActivity extends Activity {
             if (imported.isEmpty()) throw new IOException("Tidak ada audio offline yang dapat diimpor");
             Intent service = new Intent(this, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE)
                 .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, imported);
-            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
+            MusicPlaybackService.startQueue(this, service);
             Toast.makeText(this, uiLabel(imported.size() + " lagu berhasil diimpor dari backup."), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Toast.makeText(this, uiLabel("Gagal mengimpor backup: ") + safeMessage(e), Toast.LENGTH_LONG).show();
@@ -1973,9 +2092,21 @@ public final class MainActivity extends Activity {
                 Toast.makeText(this, uiLabel("Tidak ada file audio yang dapat diakses. Pilih ulang file yang izinnya tersedia."), Toast.LENGTH_LONG).show();
                 return;
             }
-            Intent service = new Intent(this, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE).putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, uris);
-            if (android.os.Build.VERSION.SDK_INT >= 26) startForegroundService(service); else startService(service);
-            String message = uris.size() + " file audio dimuat.";
+            // Seperti index.html "Tambah lagu dari HP": lagu baru ditambahkan ke playlist (bukan mengganti),
+            // lalu lagu baru pertama langsung diputar.
+            java.util.ArrayList<String> merged = new java.util.ArrayList<>();
+            try {
+                org.json.JSONArray old = new org.json.JSONArray(getSharedPreferences("keeyx_native_music", MODE_PRIVATE).getString("queue_json", "[]"));
+                for (int k = 0; k < old.length(); k++) { String u = old.optString(k, ""); if (!u.isEmpty() && !merged.contains(u)) merged.add(u); }
+            } catch (Exception ignored) { }
+            int firstNew = merged.size();
+            for (String u : uris) if (!merged.contains(u)) merged.add(u);
+            if (firstNew >= merged.size()) firstNew = Math.max(0, merged.indexOf(uris.get(0)));
+            Intent service = new Intent(this, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE)
+                    .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, merged)
+                    .putExtra(MusicPlaybackService.EXTRA_INDEX, firstNew);
+            MusicPlaybackService.startQueue(this, service);
+            String message = uris.size() + " lagu ditambahkan ke playlist.";
             if (rejected > 0) message += " " + rejected + " file dilewati karena izin tidak tersedia.";
             Toast.makeText(this, uiLabel(message), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
@@ -2003,9 +2134,9 @@ public final class MainActivity extends Activity {
                             new Thread(() -> {
                                 try {
                                     final SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes), pass);
-                                    runOnUiThread(() -> { busy.dismiss(); loadSaveDocument(doc); });
+                                    runOnUiThread(() -> { KxDialog.close(busy); loadSaveDocument(doc); });
                                 } catch (Exception error) {
-                                    runOnUiThread(() -> { busy.dismiss(); Toast.makeText(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
+                                    runOnUiThread(() -> { KxDialog.close(busy); Toast.makeText(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
                                 } finally {
                                     java.util.Arrays.fill(pass, '\0');
                                 }
@@ -2045,7 +2176,14 @@ public final class MainActivity extends Activity {
     private void loadSaveDocument(SaveFileCodec.SaveDocument loaded) {
         try {
             NativeSaveRepository repository = new NativeSaveRepository(loaded);
+            // Nilai asli untuk Match Online: dicap sekali selama editor pemain belum pernah dipakai di save ini.
+            try { NativeCareerRepository.of(loaded).stampOnlineBases(); } catch (Exception ignored) { }
             activeSave = loaded;
+            try {
+                SeasonData sd = SeasonData.of(NativeCareerRepository.of(loaded));
+                ClubCrests.activeClub = sd.myTeam();
+                ClubCrests.activeName = sd.clubName(sd.myTeam());
+            } catch (Exception ignored) { }
             int players = repository.getPlayerCount();
             int rows = repository.getTotalRows();
             int schema = repository.getSchemaVersion();
@@ -2072,14 +2210,14 @@ public final class MainActivity extends Activity {
                 if (output == null) throw new IllegalStateException("Lokasi ekspor tidak dapat dibuka.");
                 SaveFileCodec.write(doc, output, pass);
                 runOnUiThread(() -> {
-                    busy.dismiss();
+                    KxDialog.close(busy);
                     doc.markExported();
                     clearAutosave();
                     if (shell != null) shell.refreshStatus();
                     Toast.makeText(this, uiLabel("Save terenkripsi berhasil diekspor."), Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception error) {
-                runOnUiThread(() -> { busy.dismiss(); Toast.makeText(this, uiLabel("Gagal ekspor save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
+                runOnUiThread(() -> { KxDialog.close(busy); Toast.makeText(this, uiLabel("Gagal ekspor save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
             } finally {
                 java.util.Arrays.fill(pass, '\0');
             }
@@ -2217,6 +2355,20 @@ public final class MainActivity extends Activity {
         button.setBackground(bg);
         button.setPadding(dp(12), dp(8), dp(12), dp(8));
         return button;
+    }
+
+    /** Tombol ringkas untuk baris berisi 2-3 tombol berdampingan: satu baris, tidak menumpuk/patah. */
+    private Button compactButton(String label) {
+        Button b = actionButton(label);
+        b.setTextSize(12);
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        b.setMinWidth(0);
+        b.setMinimumWidth(0);
+        b.setMinHeight(0);
+        b.setMinimumHeight(0);
+        b.setPadding(dp(6), dp(4), dp(6), dp(4));
+        return b;
     }
 
     private LinearLayout panel() {

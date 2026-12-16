@@ -321,7 +321,7 @@ public final class MatchDay {
                 p.put("goal", p.optInt("goal", 0) + s[0]);
                 p.put("assist", p.optInt("assist", 0) + s[1]);
             }
-            repo.writePlayer(i, p);
+            repo.writePlayerStats(i, p);
         }
 
         // Ringkasan klasemen.
@@ -370,6 +370,25 @@ public final class MatchDay {
             if (i != null) out.add(i);
         }
         return out;
+    }
+
+    /**
+     * online = true: nilai ASLI pemain ({@link PlayerBase}); editan karier tidak dipakai. Pemain tanpa nilai asli
+     * hanya boleh bila editor pemain belum pernah dipakai di save; selain itu {@link IllegalStateException}.
+     */
+    public static MatchEngine.Player enginePlayer(NativeCareerRepository repo, int i, boolean online) throws JSONException {
+        if (!online) return enginePlayer(repo, i);
+        JSONObject p = repo.playerView(i);
+        String card = repo.cardAt(i);
+        String grp = groupOf(GameData.positionName(NativeCareerRepository.param(p, 0)), null);
+        int base = PlayerBase.ca(p, card);
+        if (base > 0) return new MatchEngine.Player("c" + card, grp, base);
+        if (PlayerBase.has(p))
+            throw new IllegalStateException("Nilai asli " + repo.displayName(i) + " tidak sah (diubah manual). Pemain ini tidak bisa dipakai di Match Online.");
+        if (SaveIntegrity.hasReason(repo.document().getData(), SaveIntegrity.PLAYER))
+            throw new IllegalStateException("Nilai asli " + repo.displayName(i) + " tidak tercatat dan save ini sudah diedit. "
+                    + "Match Online hanya memakai nilai asli; ganti pemain ini atau mulai karier baru.");
+        return enginePlayer(repo, i);
     }
 
     /** Pemain repo sebagai pemain mesin (key "c&lt;kartu&gt;"). */

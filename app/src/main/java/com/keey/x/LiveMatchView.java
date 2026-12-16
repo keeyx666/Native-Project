@@ -98,7 +98,7 @@ public final class LiveMatchView extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
-        float hudH = h * 0.12f;
+        float hudH = hudHeight(w, h, 0.12f, 0.11f);
         float availW = w * 0.96f, availH = h - hudH - h * 0.04f;
         // lapangan 105×68
         pw = Math.min(availW, availH * 105f / 68f);
@@ -338,10 +338,26 @@ public final class LiveMatchView extends View {
 
     private int mgrSeenGoal, mgrSeenSub = -1;
 
+    /** Tinggi papan skor: di layar potret dibatasi lebar supaya teks tidak membengkak mengikuti tinggi layar. */
+    static float hudHeight(int w, int h, float hFrac, float wFrac) { return Math.min(h * hFrac, w * wFrac); }
+
+    /** Potong teks dengan "…" agar muat dalam maxW piksel. */
+    static String fit(Paint p, String s, float maxW) {
+        if (s == null || maxW <= 0) return "";
+        return android.text.TextUtils.ellipsize(s, new android.text.TextPaint(p), maxW, android.text.TextUtils.TruncateAt.END).toString();
+    }
+
+    /** Kecilkan ukuran huruf paint sampai teks muat dalam maxW (minimal minSize). Pemanggil memulihkan ukuran. */
+    static void shrinkToFit(Paint p, String s, float maxW, float minSize) {
+        while (s != null && p.measureText(s) > maxW && p.getTextSize() > minSize) p.setTextSize(p.getTextSize() - 1f);
+    }
+
     private void drawHud(Canvas c) {
-        int w = getWidth();
-        float hudH = getHeight() * 0.12f;
-        r.set(w * 0.2f, hudH * 0.12f, w * 0.8f, hudH * 0.92f);
+        int w = getWidth(), screenH = getHeight();
+        float hudH = hudHeight(w, screenH, 0.12f, 0.11f);
+        boolean portrait = w < screenH;
+        float pl = portrait ? w * 0.03f : w * 0.2f, pr = w - pl;
+        r.set(pl, hudH * 0.12f, pr, hudH * 0.92f);
         c.drawRoundRect(r, hudH * 0.2f, hudH * 0.2f, shade);
         hud.setTextAlign(Paint.Align.CENTER);
         String clock = sim.finished() ? "FT" : sim.minute() + "'";
@@ -349,18 +365,20 @@ public final class LiveMatchView extends View {
         float side = hud.getTextSize() * 0.72f;
         float keep = hud.getTextSize();
         hud.setTextSize(side);
+        float nameMax = w / 2f - keep * 2.2f - pl - w * 0.01f;
         hud.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(homeName, w / 2f - keep * 2.2f, hudH * 0.6f, hud);
+        c.drawText(fit(hud, homeName, nameMax), w / 2f - keep * 2.2f, hudH * 0.6f, hud);
         hud.setTextAlign(Paint.Align.LEFT);
-        c.drawText(awayName, w / 2f + keep * 2.2f, hudH * 0.6f, hud);
+        c.drawText(fit(hud, awayName, nameMax), w / 2f + keep * 2.2f, hudH * 0.6f, hud);
         hud.setTextAlign(Paint.Align.RIGHT);
-        c.drawText(clock + (paused ? "  II" : "  " + speedLabel()), w * 0.78f, hudH * 0.86f, hud);
+        c.drawText(clock + (paused ? "  II" : "  " + speedLabel()), pr - w * 0.02f, hudH * 0.86f, hud);
         // kejadian terakhir (tampil 8 detik laga × kecepatan)
         if (sim.event != null && sim.tick - sim.eventTick < 40) {
             hud.setTextAlign(Paint.Align.CENTER);
             r.set(left + pw * 0.2f, top + hudH * 0.12f, left + pw * 0.8f, top + hudH * 0.62f);
             c.drawRoundRect(r, hudH * 0.15f, hudH * 0.15f, shade);
             if (sim.event != shownEventRaw) { shownEventRaw = sim.event; shownEvent = Lang.t(sim.event); }
+            shrinkToFit(hud, shownEvent, r.width() * 0.92f, 10f);
             c.drawText(shownEvent, w / 2f, top + hudH * 0.47f, hud);
         }
         hud.setTextSize(keep);
@@ -429,10 +447,12 @@ public final class LiveMatchView extends View {
         });
         end.setOnClickListener(x -> v.skipToEnd());
         close.setOnClickListener(x -> finish.run());
-        bar.addView(pause);
-        bar.addView(speed);
-        bar.addView(end);
-        bar.addView(close);
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.setMargins(4, 0, 4, 8);
+        bar.addView(pause, blp);
+        bar.addView(speed, blp);
+        bar.addView(end, blp);
+        bar.addView(close, blp);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         root.addView(bar, lp);
@@ -455,10 +475,8 @@ public final class LiveMatchView extends View {
     private static void v0(Runnable r) { r.run(); }
 
     private static Button smallButton(Context c, String label) {
-        Button b = new Button(c);
+        Button b = KxUi.overlayButton(new Button(c));
         b.setText(Lang.t(label));
-        b.setAllCaps(false);
-        b.setAlpha(0.85f);
         return b;
     }
 }

@@ -1,0 +1,91 @@
+# Indeks fase
+
+Dibuat otomatis dari judul tiap catatan fase.
+
+| Fase | Judul | Berkas |
+|---|---|---|
+| 49 | Phase 49 – Admin Security Hardening | [PHASE49_CHANGELOG.md](PHASE49_CHANGELOG.md) |
+| 73 | KeeyX — Core Feature CI Gate (Phase 73) | [PHASE73_CORE_FEATURE_CI_GATE.md](PHASE73_CORE_FEATURE_CI_GATE.md) |
+| 74 | KeeyX — Career Save Regression Phase 74 | [PHASE74_CAREER_SAVE_REGRESSION.md](PHASE74_CAREER_SAVE_REGRESSION.md) |
+| 75 | Phase 75 — Legacy .imlsave import and real .Xsave export | [PHASE75_IMLSAVE_IMPORT_FIX.md](PHASE75_IMLSAVE_IMPORT_FIX.md) |
+| 76 | Phase 76 — Portable encrypted .Xsave | [PHASE76_XSAVE_ENCRYPTION.md](PHASE76_XSAVE_ENCRYPTION.md) |
+| 77 | Phase 77 — .Xsave Static Audit and Regression Corrections | [PHASE77_XSAVE_STATIC_AUDIT.md](PHASE77_XSAVE_STATIC_AUDIT.md) |
+| 78 | Phase 78 — Disable legacy IML save import and migrate supplied career save | [PHASE78_IMLSAVE_DISABLED_XSAVE_MIGRATION.md](PHASE78_IMLSAVE_DISABLED_XSAVE_MIGRATION.md) |
+| 79 | KeeyX Phase 79 — Change .Xsave Password | [PHASE79_XSAVE_PASSWORD_CHANGE.md](PHASE79_XSAVE_PASSWORD_CHANGE.md) |
+| 80 | Phase 80 — Pemain & Editor Native | [PHASE80_PLAYER_EDITOR_NATIVE.md](PHASE80_PLAYER_EDITOR_NATIVE.md) |
+| 81 | Phase 81 — Skuad & Formasi Native | [PHASE81_SQUAD_FORMATION_NATIVE.md](PHASE81_SQUAD_FORMATION_NATIVE.md) |
+| 82 | Phase 82 — Klub, Liga, Jadwal & Klasemen Native | [PHASE82_CLUB_LEAGUE_FIXTURES_STANDINGS.md](PHASE82_CLUB_LEAGUE_FIXTURES_STANDINGS.md) |
+| 83 | Phase 83 — Transfer Market, Free Agent, Sale & Squad Synchronization | [PHASE83_SQUAD_TRANSFER_SYNC.md](PHASE83_SQUAD_TRANSFER_SYNC.md) |
+| 83 | Phase 83 — Transfer Market, Free Agents, Player Sales, Squad Sync | [PHASE83_TRANSFER_MARKET_AUDIT.md](PHASE83_TRANSFER_MARKET_AUDIT.md) |
+| 83 | Phase 83 — Pasar Transfer & Free Agent Native | [PHASE83_TRANSFER_MARKET_FREE_AGENTS_NATIVE.md](PHASE83_TRANSFER_MARKET_FREE_AGENTS_NATIVE.md) |
+| 106 | KeeyX Phase 106–108 — Player Name Resolution & Sale Validation | [PHASE106_108_PLAYER_NAME_AND_SALE_FIX.md](PHASE106_108_PLAYER_NAME_AND_SALE_FIX.md) |
+| 109 | KeeyX Phase 109–112 — Transfer Commit, Finance Boundary, History & Xsave Regression | [PHASE109_112_TRANSFER_XSAVE_REGRESSION.md](PHASE109_112_TRANSFER_XSAVE_REGRESSION.md) |
+| 113 | KeeyX Phase 113–120 — Final Audit | [PHASE113_120_FINAL_AUDIT.md](PHASE113_120_FINAL_AUDIT.md) |
+| 140 | KeeyX Phase 140 — Audio Focus & Playback State | [PHASE140_AUDIO_FOCUS_STATE_MACHINE.md](PHASE140_AUDIO_FOCUS_STATE_MACHINE.md) |
+| 141 | KeeyX Phase 141 — Music Queue & Playback Recovery | [PHASE141_MUSIC_QUEUE_RECOVERY.md](PHASE141_MUSIC_QUEUE_RECOVERY.md) |
+| 142 | Phase 142 — Persistent Playback State | [PHASE142_PERSISTENT_PLAYBACK_STATE.md](PHASE142_PERSISTENT_PLAYBACK_STATE.md) |
+| 143 | Phase 143 — Playlist Permission Recovery | [PHASE143_PLAYLIST_PERMISSION_RECOVERY.md](PHASE143_PLAYLIST_PERMISSION_RECOVERY.md) |
+| 148 | KeeyX Audio Phase 148 — Playback mode behavior | [PHASE148_PLAYBACK_MODE_SEMANTICS.md](PHASE148_PLAYBACK_MODE_SEMANTICS.md) |
+| 149 | KeeyX Audio Phase 149 — Playback mode status sync | [PHASE149_PLAYBACK_MODE_STATUS.md](PHASE149_PLAYBACK_MODE_STATUS.md) |
+| 150 | Phase 150 - Shuffle cycle reliability | [PHASE150_SHUFFLE_CYCLE.md](PHASE150_SHUFFLE_CYCLE.md) |
+| 151 | Phase 151 - Playback mode edge cases | [PHASE151_PLAYBACK_MODE_EDGE_CASES.md](PHASE151_PLAYBACK_MODE_EDGE_CASES.md) |
+| 152 | Phase 152 — Playback boundary rules and regression tests | [PHASE152_PLAYBACK_BOUNDARY_TESTS.md](PHASE152_PLAYBACK_BOUNDARY_TESTS.md) |
+| 153 | Phase 153 — Audio final integration and regression rules | [PHASE153_AUDIO_FINAL_INTEGRATION.md](PHASE153_AUDIO_FINAL_INTEGRATION.md) |
+| 154 | Phase 154 — Shuffle bag hardening | [PHASE154_SHUFFLE_BAG_HARDENING.md](PHASE154_SHUFFLE_BAG_HARDENING.md) |
+| 155 | Phase 155 — Audio Focus Ducking and Volume Consistency | [PHASE155_AUDIO_FOCUS_VOLUME.md](PHASE155_AUDIO_FOCUS_VOLUME.md) |
+| 156 | Phase 156 — Audio Focus Lifecycle Cleanup | [PHASE156_AUDIO_FOCUS_LIFECYCLE.md](PHASE156_AUDIO_FOCUS_LIFECYCLE.md) |
+| 157 | Phase 157 — Audio Focus Gain Timing | [PHASE157_AUDIO_FOCUS_GAIN_RACE.md](PHASE157_AUDIO_FOCUS_GAIN_RACE.md) |
+| 158 | Phase 158 — Release Audio Focus on User Pause / Stale Gain | [PHASE158_AUDIO_FOCUS_RELEASE.md](PHASE158_AUDIO_FOCUS_RELEASE.md) |
+| 159 | Phase 159 — Delayed Audio Focus Request Guard | [PHASE159_AUDIO_FOCUS_PENDING_REQUEST.md](PHASE159_AUDIO_FOCUS_PENDING_REQUEST.md) |
+| 160 | Phase 160 — Audio Focus Teardown | [PHASE160_AUDIO_FOCUS_TEARDOWN.md](PHASE160_AUDIO_FOCUS_TEARDOWN.md) |
+| 161 | Phase 161 — Audio callback teardown guard | [PHASE161_AUDIO_CALLBACK_TEARDOWN_GUARD.md](PHASE161_AUDIO_CALLBACK_TEARDOWN_GUARD.md) |
+| 162 | Phase 162 — Service lifecycle callback guards | [PHASE162_AUDIO_LIFECYCLE_CALLBACK_GUARDS.md](PHASE162_AUDIO_LIFECYCLE_CALLBACK_GUARDS.md) |
+| 163 | Phase 163 — Audio Integration Validation | [PHASE163_AUDIO_INTEGRATION_AUDIT.md](PHASE163_AUDIO_INTEGRATION_AUDIT.md) |
+| 164 | Phase 164 — Audio Policy Regression Tests | [PHASE164_AUDIO_POLICY_REGRESSION_TESTS.md](PHASE164_AUDIO_POLICY_REGRESSION_TESTS.md) |
+| 171 | Phase 171 — Floating Music Popup / Native Playback Sync | [PHASE171_FLOATING_MUSIC_POPUP_NATIVE_SYNC.md](PHASE171_FLOATING_MUSIC_POPUP_NATIVE_SYNC.md) |
+| 172 | Phase 172 — Floating Music Visual Polish | [PHASE172_FLOATING_MUSIC_VISUAL_POLISH.md](PHASE172_FLOATING_MUSIC_VISUAL_POLISH.md) |
+| 173 | Phase 173 — Track Artwork and Club Asset Integration | [PHASE173_ALBUM_ARTWORK_AND_CLUB_ASSET_AUDIT.md](PHASE173_ALBUM_ARTWORK_AND_CLUB_ASSET_AUDIT.md) |
+| 174 | Phase 174 — Club ID Asset Resolver | [PHASE174_CLUB_ID_ASSET_RESOLVER.md](PHASE174_CLUB_ID_ASSET_RESOLVER.md) |
+| 175 | KeeyX Phase 175 — FootyLogos Asset Manifest Integration | [PHASE175_FOOTYLOGOS_ASSET_MANIFEST_INTEGRATION.md](PHASE175_FOOTYLOGOS_ASSET_MANIFEST_INTEGRATION.md) |
+| 176 | Phase 176 — Player Editor Mode Restriction | [PHASE176_PLAYER_EDITOR_MODE_RESTRICTION.md](PHASE176_PLAYER_EDITOR_MODE_RESTRICTION.md) |
+| 177 | Phase 177 — Competitive Save Server Validation Foundation | [PHASE177_COMPETITIVE_SAVE_SERVER_VALIDATION.md](PHASE177_COMPETITIVE_SAVE_SERVER_VALIDATION.md) |
+| 178 | Phase 178 — Competitive Save Validation Endpoint | [PHASE178_COMPETITIVE_VALIDATION_ENDPOINT.md](PHASE178_COMPETITIVE_VALIDATION_ENDPOINT.md) |
+| 179 | Phase 179 — Fail-Closed Competitive Validation | [PHASE179_FAIL_CLOSED_COMPETITIVE_VALIDATION.md](PHASE179_FAIL_CLOSED_COMPETITIVE_VALIDATION.md) |
+| 180 | Phase 180 — Encrypted .Xsave Server Parser Foundation | [PHASE180_XSAVE_SERVER_PARSER.md](PHASE180_XSAVE_SERVER_PARSER.md) |
+| 181 | Phase 181 — .Xsave Player Identity Extraction | [PHASE181_XSAVE_PLAYER_IDENTITY_EXTRACTION.md](PHASE181_XSAVE_PLAYER_IDENTITY_EXTRACTION.md) |
+| 182 | Phase 182 — Player Identity Catalog and Career Lineage | [PHASE182_PLAYER_IDENTITY_CATALOG.md](PHASE182_PLAYER_IDENTITY_CATALOG.md) |
+| 183 | Phase 183 — Trusted Player Catalog Import and Career Identity Ledger | [PHASE183_TRUSTED_PLAYER_CATALOG_AND_CAREER_LEDGER.md](PHASE183_TRUSTED_PLAYER_CATALOG_AND_CAREER_LEDGER.md) |
+| 184 | Phase 184 — Native Release Pipeline Repair | [PHASE184_RELEASE_PIPELINE_REPAIR.md](PHASE184_RELEASE_PIPELINE_REPAIR.md) |
+| 185 | Phase 185 — Package ID and Release Preflight | [PHASE185_PACKAGE_ID_AND_RELEASE_PREFLIGHT.md](PHASE185_PACKAGE_ID_AND_RELEASE_PREFLIGHT.md) |
+| 186 | Phase 186 — Android SDK CI hardening | [PHASE186_ANDROID_SDK_CI_HARDENING.md](PHASE186_ANDROID_SDK_CI_HARDENING.md) |
+| 186 | KeeyX Release Checklist — Phase 186 | [PHASE186_RELEASE_CHECKLIST.md](PHASE186_RELEASE_CHECKLIST.md) |
+| 187 | Phase 187 release checklist | [PHASE187_RELEASE_CHECKLIST.md](PHASE187_RELEASE_CHECKLIST.md) |
+| 187 | Phase 187 — Release workflow input hardening | [PHASE187_RELEASE_WORKFLOW_INPUT_HARDENING.md](PHASE187_RELEASE_WORKFLOW_INPUT_HARDENING.md) |
+| 188 | Phase 188 — Android Release Preflight Contract | [PHASE188_ANDROID_RELEASE_PREFLIGHT.md](PHASE188_ANDROID_RELEASE_PREFLIGHT.md) |
+| 188 | Phase 188 Test Results | [PHASE188_TEST_RESULTS.md](PHASE188_TEST_RESULTS.md) |
+| 189 | Phase 189 — Verification Results | [PHASE189_TEST_RESULTS.md](PHASE189_TEST_RESULTS.md) |
+| 189 | Phase 189 — Encrypted .Xsave Preflight | [PHASE189_XSAVE_ENCRYPTED_PREFLIGHT.md](PHASE189_XSAVE_ENCRYPTED_PREFLIGHT.md) |
+| 197 | Phase 197 — CI and Release Audit | [PHASE197_CI_AND_RELEASE_AUDIT.md](PHASE197_CI_AND_RELEASE_AUDIT.md) |
+| 200 | Phase 200 — Native Music Queue Recovery Gate | [PHASE200_NATIVE_MUSIC_QUEUE_RECOVERY.md](PHASE200_NATIVE_MUSIC_QUEUE_RECOVERY.md) |
+| 203 | Phase 203 — Legacy Playlist Backup and Native Import | [PHASE203_LEGACY_PLAYLIST_BACKUP_IMPORT.md](PHASE203_LEGACY_PLAYLIST_BACKUP_IMPORT.md) |
+| 205 | Phase 205 — Full native career editor (15 Desember 2026) | [PHASE205_FULL_NATIVE_CAREER.md](PHASE205_FULL_NATIVE_CAREER.md) |
+| 206 | Phase 206 — UI Matchday, VIP offline, Data Pack, mode ringan, kemasan rapat | [PHASE206_GAME_UI_VIP_DATAPACK.md](PHASE206_GAME_UI_VIP_DATAPACK.md) |
+| 209 | Phase 209 — Lewati laga (dihitung KeeyX) | [PHASE209_LEWATI_LAGA.md](PHASE209_LEWATI_LAGA.md) |
+| 210 | Phase 210 — Tanding lokal (2 HP, Wi-Fi/hotspot sama) | [PHASE210_TANDING_LOKAL.md](PHASE210_TANDING_LOKAL.md) |
+| 211 | Phase 211 — Pengaman versi save | [PHASE211_PENGAMAN_VERSI.md](PHASE211_PENGAMAN_VERSI.md) |
+| 212 | Phase 212 — Patch performa | [PHASE212_PERFORMA.md](PHASE212_PERFORMA.md) |
+| 213 | Phase 213 — Laga langsung tahap 1 (tonton) | [PHASE213_LAGA_LANGSUNG_1.md](PHASE213_LAGA_LANGSUNG_1.md) |
+| 214 | Phase 214 — Laga langsung tahap 2: Main sendiri | [PHASE214_MAIN_SENDIRI.md](PHASE214_MAIN_SENDIRI.md) |
+| 215 | Phase 215 — Pemasang mod PES 2018 (port Android) | [PHASE215_PEMASANG_MOD_PES.md](PHASE215_PEMASANG_MOD_PES.md) |
+| 216b | PHASE216b_TAB_BARU.md | [PHASE216b_TAB_BARU.md](PHASE216b_TAB_BARU.md) |
+| 217 | PHASE217_TAKTIK_MANAJER.md | [PHASE217_TAKTIK_MANAJER.md](PHASE217_TAKTIK_MANAJER.md) |
+| 218 | PHASE218_STAMINA_PERGANTIAN.md | [PHASE218_STAMINA_PERGANTIAN.md](PHASE218_STAMINA_PERGANTIAN.md) |
+| 219 | Phase 219 — Perapian UI (serealistis mungkin) | [PHASE219_UI_RAPI.md](PHASE219_UI_RAPI.md) |
+| 219a | Phase 219a — Equalizer & kartu Sedang diputar | [PHASE219a_EQUALIZER.md](PHASE219a_EQUALIZER.md) |
+| 220 | Phase 220 — Lancar di semua perangkat | [PHASE220_SMOOTH_SEMUA_DEVICE.md](PHASE220_SMOOTH_SEMUA_DEVICE.md) |
+| 221 | Phase 221 — Tanding lokal: taktik & pergantian ikut sinkron | [PHASE221_TANDING_LOKAL_TAKTIK.md](PHASE221_TANDING_LOKAL_TAKTIK.md) |
+| 222 | Phase 222 — Impor pemain dari pesdb | [PHASE222_IMPOR_PESDB.md](PHASE222_IMPOR_PESDB.md) |
+| 223 | Phase 223 — Kerangka UI disamakan dengan index.html | [PHASE223_UI_SINKRON_INDEX.md](PHASE223_UI_SINKRON_INDEX.md) |
+| 224 | Phase 224 — Persiapan rilis 1.0.0 | [PHASE224_RILIS_1.0.0.md](PHASE224_RILIS_1.0.0.md) |
+| 225 | Phase 225 — Final 1.0.0 (build 10003) | [PHASE225_FINAL_PERFORMA.md](PHASE225_FINAL_PERFORMA.md) |
+| 226 | Phase 226 — Skala huruf & radius seragam | [PHASE226_UI_SKALA_HURUF.md](PHASE226_UI_SKALA_HURUF.md) |

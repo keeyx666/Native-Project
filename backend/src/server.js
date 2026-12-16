@@ -7,7 +7,10 @@ import pg from 'pg';
 import { collectStorageReport } from '../ops/storage-report.mjs';
 import { readBackupStatusStore } from '../ops/backup-status-store.mjs';
 import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
+import { startPromoSync } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
+import { sanitizeTeam, newNonce, normalizeGoals, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
+const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
 const { Pool } = pg;
 const env = process.env;
@@ -92,6 +95,16 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/auth/logout') return await logout(req, res);
     if (req.method === 'GET' && req.url === '/v1/me/entitlement') return await entitlement(req, res);
     if (req.method === 'POST' && req.url === '/v1/competitive/save/validate') return await validateCompetitiveSave(req, res);
+    if (req.method === 'POST' && req.url === '/v1/online/queue') return await onlineQueueJoin(req, res);
+    if (req.method === 'GET' && req.url === '/v1/online/queue') return await onlineQueuePoll(req, res);
+    if (req.method === 'DELETE' && req.url === '/v1/online/queue') return await onlineQueueLeave(req, res);
+    const liveStateMatch = req.method === 'GET' && req.url.match(/^\/v1\/online\/live\/([0-9a-f-]{36})(\?since=\d{1,12})?$/i);
+    if (liveStateMatch) return await onlineLiveState(req, res, liveStateMatch[1], Number((liveStateMatch[2] || '').slice(7)) || 0);
+    const liveActionMatch = req.method === 'POST' && req.url.match(/^\/v1\/online\/live\/([0-9a-f-]{36})\/action$/i);
+    if (liveActionMatch) return await onlineLiveAction(req, res, liveActionMatch[1]);
+    const onlineResultMatch = req.method === 'POST' && req.url.match(/^\/v1\/online\/matches\/([0-9a-f-]{36})\/result$/i);
+    if (onlineResultMatch) return await onlineMatchResult(req, res, onlineResultMatch[1]);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/rank')) return await onlineRank(req, res);
     send(res, 404, { error: 'not_found' });
   } catch (e) {
     console.error('request_failed', { path: req.url, name: e?.name || 'Error' });
@@ -575,6 +588,7 @@ async function adminSecurityIncidents(req,res){const admin=await requireAdmin(re
 async function updateAdminSecurityIncident(req,res,id,action){const admin=await requireAdmin(req,res,'operator');if(!admin)return;const status=action==='acknowledge'?'acknowledged':'resolved';const q=await pool.query(`UPDATE admin_security_incidents SET status=$2,acknowledged_by=CASE WHEN $2='acknowledged' THEN $3 ELSE acknowledged_by END,acknowledged_at=CASE WHEN $2='acknowledged' THEN now() ELSE acknowledged_at END,resolved_by=CASE WHEN $2='resolved' THEN $3 ELSE resolved_by END,resolved_at=CASE WHEN $2='resolved' THEN now() ELSE resolved_at END,updated_at=now() WHERE id=$1 AND status<> 'resolved' RETURNING id,status`,[id,status,admin.id]);if(!q.rowCount)return send(res,404,{error:'incident_not_found_or_resolved'});await auditAdmin(admin.id,`security.incident.${action}`,'security_incident',String(id),{});send(res,200,{incident:q.rows[0]});}
 async function drainAdminAlertOutbox(){if(!env.ADMIN_ALERT_EMAILS)return;const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query(`SELECT id,recipient_email,subject,body FROM admin_alert_outbox WHERE status='pending' AND attempts<5 ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED`);for(const row of q.rows){try{await mailer.sendMail({from:env.SMTP_FROM,to:row.recipient_email,subject:row.subject,text:row.body});await c.query(`UPDATE admin_alert_outbox SET status='sent',sent_at=now(),last_error=NULL WHERE id=$1`,[row.id]);}catch(e){await c.query(`UPDATE admin_alert_outbox SET attempts=attempts+1,last_error=$2,status=CASE WHEN attempts+1>=5 THEN 'failed' ELSE 'pending' END WHERE id=$1`,[row.id,String(e?.message||'mail_failed').slice(0,300)]);}}await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');console.error('admin_alert_delivery_failed',e?.name||'Error');}finally{c.release();}}
 setInterval(()=>void drainAdminAlertOutbox(),30000).unref();
+startPromoSync(pool, env.PROMO_JSON_URL); // promo VIP dari workflow "Atur Promo VIP" (semua paket)
 
 async function auditAdmin(adminId, action, targetType, targetId, details={}) {
   await pool.query(`INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details) VALUES($1,$2,$3,$4,$5::jsonb)`, [adminId,action,targetType,targetId,JSON.stringify(details)]);
@@ -786,3 +800,114 @@ function isString(v,max){return typeof v==='string'&&v.length>0&&v.length<=max&&
 function validEmail(v){return v.length<=254&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);}
 function clampInt(v,def,min,max){const n=Number(v??def);return Number.isInteger(n)&&n>=min&&n<=max?n:def;}
 process.on('SIGTERM',()=>{server.close(()=>pool.end().finally(()=>process.exit(0)));});
+
+// ---------------------------------------------------------------- laga online + rank pemain
+function onlineMatchView(m, accountId) {
+  const iAmHome = m.home_account === accountId;
+  const view = { id: m.id, i_am_home: iAmHome, home: m.home_team, away: m.away_team, live: !!m.live };
+  if (m.live && m.started_at) { view.started_ms = new Date(m.started_at).getTime(); view.server_ms = Date.now(); view.seconds_per_minute = liveSecPerMin; }
+  return view;
+}
+async function onlineQueueJoin(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const input = await body(req); const team = sanitizeTeam(input.team); if (!team) return send(res, 400, { error: 'invalid_team' });
+  const live = input.live === true;
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query(`DELETE FROM online_queue WHERE created_at < now() - interval '45 seconds' OR account_id=$1`, [account.id]);
+    const opp = await c.query(`SELECT account_id, team FROM online_queue WHERE account_id<>$1 AND live=$2 ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED`, [account.id, live]);
+    if (!opp.rows[0]) {
+      await c.query(`INSERT INTO online_queue(account_id, team, live) VALUES($1,$2,$3)`, [account.id, team, live]);
+      await c.query('COMMIT'); return send(res, 200, { status: 'waiting' });
+    }
+    const home = { ...opp.rows[0].team, nonce: newNonce(Math.random) }, away = { ...team, nonce: newNonce(Math.random) };
+    await c.query(`DELETE FROM online_queue WHERE account_id=$1`, [opp.rows[0].account_id]);
+    const ins = await c.query(`INSERT INTO online_matches(home_account,away_account,home_team,away_team,away_seen,live,started_at) VALUES($1,$2,$3,$4,true,$5, CASE WHEN $5 THEN now() + make_interval(secs => $6) END) RETURNING id,home_account,away_account,home_team,away_team,live,started_at`, [opp.rows[0].account_id, account.id, home, away, live, liveCountdownSec]);
+    await c.query('COMMIT');
+    send(res, 200, { status: 'matched', match: onlineMatchView(ins.rows[0], account.id) });
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+}
+async function onlineQueuePoll(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const m = await pool.query(`UPDATE online_matches SET home_seen=true WHERE id=(SELECT id FROM online_matches WHERE home_account=$1 AND home_seen=false AND status='pending' AND created_at > now() - interval '2 minutes' ORDER BY created_at DESC LIMIT 1) RETURNING id,home_account,away_account,home_team,away_team,live,started_at`, [account.id]);
+  if (m.rows[0]) return send(res, 200, { status: 'matched', match: onlineMatchView(m.rows[0], account.id) });
+  await pool.query(`UPDATE online_queue SET created_at=now() WHERE account_id=$1`, [account.id]);
+  send(res, 200, { status: 'waiting' });
+}
+async function onlineQueueLeave(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  await pool.query(`DELETE FROM online_queue WHERE account_id=$1`, [account.id]);
+  send(res, 200, { status: 'left' });
+}
+async function onlineMatchResult(req, res, id) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const input = await body(req);
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const q = await c.query(`SELECT * FROM online_matches WHERE id=$1 FOR UPDATE`, [id]);
+    const m = q.rows[0];
+    if (!m || (m.home_account !== account.id && m.away_account !== account.id)) { await c.query('ROLLBACK'); return send(res, 404, { error: 'match_not_found' }); }
+    if (m.status !== 'pending') { await c.query('COMMIT'); return send(res, 200, { status: m.status }); }
+    if (m.live && liveMinute(new Date(m.started_at).getTime(), Date.now(), liveSecPerMin) < 90) { await c.query('ROLLBACK'); return send(res, 409, { error: 'match_not_finished' }); }
+    const goals = normalizeGoals(m, input.goals);
+    if (!goals) { await c.query('ROLLBACK'); return send(res, 400, { error: 'invalid_report' }); }
+    const col = m.home_account === account.id ? 'home_report' : 'away_report';
+    const home = col === 'home_report' ? goals : m.home_report, away = col === 'away_report' ? goals : m.away_report;
+    await c.query(`UPDATE online_matches SET ${col}=$2 WHERE id=$1`, [id, JSON.stringify(goals)]);
+    if (!home || !away) { await c.query('COMMIT'); return send(res, 200, { status: 'waiting' }); }
+    if (!sameReport(home, away)) { await c.query(`UPDATE online_matches SET status='void' WHERE id=$1`, [id]); await c.query('COMMIT'); return send(res, 200, { status: 'void' }); }
+    for (const r of statRows(m, goals)) {
+      await c.query(`INSERT INTO online_player_stats(player_key,name,club,goals,assists,matches,rating_sum) VALUES($1,$2,$3,$4,$5,1,$6)
+        ON CONFLICT (player_key) DO UPDATE SET name=EXCLUDED.name, club=EXCLUDED.club, goals=online_player_stats.goals+EXCLUDED.goals, assists=online_player_stats.assists+EXCLUDED.assists, matches=online_player_stats.matches+1, rating_sum=online_player_stats.rating_sum+EXCLUDED.rating_sum, updated_at=now()`,
+        [r.key, r.name, r.club, r.goals, r.assists, r.rating.toFixed(2)]);
+    }
+    await c.query(`UPDATE online_matches SET status='done' WHERE id=$1`, [id]);
+    await c.query('COMMIT');
+    send(res, 200, { status: 'done' });
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+}
+async function onlineRank(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const sort = new URL(req.url, 'http://localhost').searchParams.get('sort') || 'goals';
+  const order = RANK_SORTS[sort]; if (!order) return send(res, 400, { error: 'invalid_sort' });
+  const q = await pool.query(`SELECT player_key,name,club,goals,assists,matches,ROUND(rating_sum/matches,1) AS rating FROM online_player_stats WHERE matches>0 ORDER BY ${order} LIMIT 50`);
+  send(res, 200, { sort, players: q.rows.map(r => ({ key: r.player_key, name: r.name, club: r.club, goals: r.goals, assists: r.assists, matches: r.matches, rating: Number(r.rating) })) });
+}
+
+async function liveMatchFor(accountId, id) {
+  const q = await pool.query(`SELECT * FROM online_matches WHERE id=$1 AND live=true`, [id]);
+  const m = q.rows[0];
+  if (!m || (m.home_account !== accountId && m.away_account !== accountId)) return null;
+  return m;
+}
+async function onlineLiveState(req, res, id, since) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const m = await liveMatchFor(account.id, id); if (!m) return send(res, 404, { error: 'match_not_found' });
+  const startedMs = new Date(m.started_at).getTime(), nowMs = Date.now(), minute = liveMinute(startedMs, nowMs, liveSecPerMin);
+  const ev = await pool.query(`SELECT id,minute,side,kind,payload FROM online_live_events WHERE match_id=$1 AND id>$2 ORDER BY id LIMIT 200`, [id, since]);
+  send(res, 200, { server_ms: nowMs, started_ms: startedMs, seconds_per_minute: liveSecPerMin, minute, finished: minute >= 90, status: m.status,
+    events: ev.rows.map(e => ({ id: Number(e.id), minute: e.minute, side: e.side, kind: e.kind, ...e.payload })) });
+}
+async function onlineLiveAction(req, res, id) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const input = await body(req);
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const q = await c.query(`SELECT * FROM online_matches WHERE id=$1 AND live=true FOR UPDATE`, [id]);
+    const m = q.rows[0];
+    if (!m || (m.home_account !== account.id && m.away_account !== account.id)) { await c.query('ROLLBACK'); return send(res, 404, { error: 'match_not_found' }); }
+    const side = m.home_account === account.id ? 0 : 1, team = side === 0 ? m.home_team : m.away_team;
+    const minute = liveMinute(new Date(m.started_at).getTime(), Date.now(), liveSecPerMin);
+    const effective = Math.max(1, minute + LIVE_DELAY_MINUTES);
+    if (m.status !== 'pending' || effective > 90) { await c.query('ROLLBACK'); return send(res, 409, { error: 'too_late' }); }
+    const prior = await c.query(`SELECT kind,payload FROM online_live_events WHERE match_id=$1 AND side=$2 ORDER BY id`, [id, side]);
+    const action = validateLiveAction(team, prior.rows, input);
+    if (!action) { await c.query('ROLLBACK'); return send(res, 400, { error: 'invalid_action' }); }
+    const ins = await c.query(`INSERT INTO online_live_events(match_id,minute,side,kind,payload) VALUES($1,$2,$3,$4,$5) RETURNING id`, [id, effective, side, action.kind, action.payload]);
+    await c.query('COMMIT');
+    send(res, 200, { id: Number(ins.rows[0].id), minute: effective, kind: action.kind });
+  } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+}

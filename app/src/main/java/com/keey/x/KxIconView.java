@@ -45,6 +45,38 @@ public final class KxIconView extends View {
         stroke.setStrokeWidth(1.8f);
         path.reset();
         switch (name) {
+            // ---- ikon nav index.html: ◉ Ringkasan, orang Pemain, € Keuangan, ♞ Pelatih, ★ Sejarah
+            case "drop":
+                path.moveTo(12f, 3.2f);
+                path.cubicTo(15.4f, 7.5f, 18f, 10.6f, 18f, 13.8f);
+                path.cubicTo(18f, 17.1f, 15.3f, 19.8f, 12f, 19.8f);
+                path.cubicTo(8.7f, 19.8f, 6f, 17.1f, 6f, 13.8f);
+                path.cubicTo(6f, 10.6f, 8.6f, 7.5f, 12f, 3.2f);
+                path.close();
+                c.drawPath(path, stroke);
+                c.drawLine(12f, 6f, 12f, 19f, stroke);
+                break;
+            case "ring":
+                c.drawCircle(12f, 12f, 8.2f, stroke);
+                c.drawCircle(12f, 12f, 4.6f, fill);
+                break;
+            case "person":
+                c.drawCircle(12f, 7.5f, 4.2f, fill);
+                path.moveTo(3.6f, 21f);
+                path.cubicTo(3.6f, 16.4f, 7.4f, 13.4f, 12f, 13.4f);
+                path.cubicTo(16.6f, 13.4f, 20.4f, 16.4f, 20.4f, 21f);
+                path.close();
+                c.drawPath(path, fill);
+                break;
+            case "euro": case "knight": case "starf": {
+                String g = "euro".equals(name) ? "\u20AC" : "knight".equals(name) ? "\u265E" : "\u2605";
+                fill.setTextAlign(Paint.Align.CENTER);
+                fill.setTextSize(21f);
+                fill.setFakeBoldText("euro".equals(name));
+                Paint.FontMetrics fm = fill.getFontMetrics();
+                c.drawText(g, 12f, 12f - (fm.ascent + fm.descent) / 2f, fill);
+                break;
+            }
             case "home":
                 path.moveTo(3.5f, 11f); path.lineTo(12f, 4f); path.lineTo(20.5f, 11f);
                 c.drawPath(path, stroke);

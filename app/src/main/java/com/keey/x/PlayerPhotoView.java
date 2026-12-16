@@ -21,7 +21,7 @@ import java.util.concurrent.Executors;
 
 /**
  * Avatar pemain orisinal KeeyX: siluet berkaus warna klub + inisial + cincin warna posisi.
- * Bila pemain memasang foto sendiri (files/photos/{idKartu}.png) lewat {@link #setCard}, foto itu dipakai.
+ * Bila ada foto (files/photos/{idKartu}.png dari Impor pesdb, atau gambar ber-ID kartu di folder Data Pack) lewat {@link #setCard}, foto itu dipakai.
  * Foto kartu diunduh oleh {@link PlayerPhotoFetcher} dari pesdb.net (hanya atas perintah pengguna lewat Impor pesdb).
  */
 public final class PlayerPhotoView extends android.view.View {
@@ -95,11 +95,16 @@ public final class PlayerPhotoView extends android.view.View {
             postDelayed(() -> { if (id.equals(card) && photo == null) { Bitmap b = MEM.get(id); if (b != null) { photo = b; invalidate(); } } }, 1500);
             return;
         }
-        final File dir = new File(getContext().getApplicationContext().getFilesDir(), "photos");
+        final Context app = getContext().getApplicationContext();
+        final File dir = new File(app.getFilesDir(), "photos");
         POOL.execute(() -> {
             Bitmap b = null;
             try {
-                b = decodeFile(new File(dir, id + ".png")); // hanya foto yang dipasang pemain sendiri
+                b = decodeFile(new File(dir, id + ".png")); // foto yang dipasang pemain sendiri (Impor pesdb)
+                if (b == null) { // lalu foto yang ikut di dalam Data Pack
+                    File pf = PackPhotoIndex.find(app, id);
+                    if (pf != null) b = decodeFile(pf);
+                }
             } catch (Throwable ignored) { }
             LOADING.remove(id);
             if (b == null) { FAILED.add(id); return; }

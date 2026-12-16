@@ -85,19 +85,32 @@ public final class LocalMatch {
 
     /** Sama, plus taktik (formasi, gaya, kebugaran, rencana pergantian) agar laga di kedua HP identik. */
     public static JSONObject teamPayload(NativeCareerRepository repo, String clubName, long clubId, String coach, Tactics tactics) throws JSONException {
+        return teamPayload(repo, clubName, clubId, coach, tactics, false);
+    }
+
+    /** online = true: kekuatan pemain dari nilai ASLI (Match Online / tanding lokal), bukan hasil editor. */
+    public static JSONObject teamPayload(NativeCareerRepository repo, String clubName, long clubId, String coach, Tactics tactics, boolean online) throws JSONException {
         JSONArray xi = new JSONArray();
         for (int i : MatchDay.xiIndexes(repo)) {
-            MatchEngine.Player p = MatchDay.enginePlayer(repo, i);
+            MatchEngine.Player p = MatchDay.enginePlayer(repo, i, online);
             xi.put(new JSONObject().put("k", p.key).put("g", p.group).put("ca", Math.round(p.ca)).put("n", repo.displayName(i)));
         }
         if (xi.length() < 7) throw new IllegalStateException("Susunan utama belum lengkap (minimal 7 pemain).");
+        JSONArray bench = new JSONArray();
+        for (int i : MatchDay.benchIndexes(repo)) {
+            if (bench.length() >= 12) break;
+            MatchEngine.Player p = MatchDay.enginePlayer(repo, i, online);
+            bench.put(new JSONObject().put("k", p.key).put("g", p.group).put("ca", Math.round(p.ca)).put("n", repo.displayName(i)));
+        }
         JSONObject o = new JSONObject();
+        o.put("bench", bench);
         o.put("v", VERSION);
         o.put("model", MatchEngine.MODEL);
         o.put("club", clubName == null ? "Klub" : clubName);
         o.put("clubId", clubId);
         o.put("coach", coach == null ? "" : coach);
         o.put("xi", xi);
+        o.put("base", online);
         if (tactics != null) o.put("t", tacticsJson(tactics, repo));
         return o;
     }

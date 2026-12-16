@@ -2,10 +2,8 @@ package com.keey.x;
 
 import android.content.Context;
 import android.content.res.Configuration;
-import android.content.SharedPreferences;
 import java.util.Locale;
 import java.util.TreeMap;
-import java.util.Map;
 
 /** App-locale foundation using BCP-47 language tags and the device's ICU/Android locale inventory. */
 public final class KeeyXLocale {

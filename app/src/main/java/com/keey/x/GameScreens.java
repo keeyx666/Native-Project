@@ -64,6 +64,10 @@ public final class GameScreens implements GameShell.Renderer {
         void transferBuy(String playerId, String name, boolean freeAgent);
         void transferSell(String playerId, String name, long clubId, double suggestedFee);
         void pickPlaylistJson();
+        /** Pilih gambar dari HP untuk tombol volume melayang. */
+        void pickVolumeImage();
+        /** Pasang dokumen save baru sebagai save aktif (karier baru). */
+        void loadDocument(SaveFileCodec.SaveDocument document);
     }
 
     private final Host host;
@@ -97,6 +101,10 @@ public final class GameScreens implements GameShell.Renderer {
             }
             switch (section + "/" + tab) {
                 case "home/Ikhtisar": return home();
+                case "home/Online": return onlineScreen();
+                case "players/Pemain": host.career().showPlayers(); return null;
+                case "hist/Riwayat": host.career().showHistory(); return null;
+                case "hist/Penghargaan": return honors();
                 case "club/Ikhtisar": return clubOverview();
                 case "club/Skuad": return squad();
                 case "club/Taktik": return tacticsScreen();
@@ -134,6 +142,7 @@ public final class GameScreens implements GameShell.Renderer {
                 case "settings/Mod PES": return modPes();
                 case "settings/Tema": return themeScreen();
                 case "settings/Musik": return musicScreen();
+                case "settings/Tombol volume": return volumeScreen();
                 case "settings/Akun": return accountScreen();
                 case "settings/Wallet": return host.walletView();
                 default: return home();
@@ -182,11 +191,6 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void toast(String m) { Toast.makeText(a, m, Toast.LENGTH_SHORT).show(); }
 
-    private static String msg(Exception e) {
-        String m = e.getMessage();
-        return m == null || m.isEmpty() ? e.getClass().getSimpleName() : m;
-    }
-
     /** Baris tombol pilihan (chip) yang bisa digulir. */
     private View chipRow(String[] items, String selected, ChipListener l) {
         LinearLayout row = ui.hbox();
@@ -194,7 +198,7 @@ public final class GameScreens implements GameShell.Renderer {
             boolean on = it.equals(selected);
             TextView c = ui.text(it, 12, on ? ui.ON_ACCENT : ui.TEXT, true);
             c.setGravity(Gravity.CENTER);
-            c.setPadding(ui.dp(16), ui.dp(9), ui.dp(16), ui.dp(9));
+            c.setPadding(ui.dp(16), ui.dp(10), ui.dp(16), ui.dp(10));
             c.setBackground(ui.rect(on ? ui.ACCENT : ui.PANEL2, 18, on ? 0 : ui.LINE));
             c.setOnClickListener(v -> l.pick(it));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
@@ -244,7 +248,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout row(boolean highlight, int barColor, View... cells) {
             FrameLayout frame = new FrameLayout(a);
             LinearLayout r = ui.hbox();
-            r.setPadding(ui.dp(8), ui.dp(7), ui.dp(8), ui.dp(7));
+            r.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
             r.setMinimumHeight(ui.dp(52));
             for (int i = 0; i < cols.size() && i < cells.length; i++) {
                 if (!visible(i) || cells[i] == null) { if (!visible(i)) continue; r.addView(new View(a), params(i)); continue; }
@@ -310,43 +314,140 @@ public final class GameScreens implements GameShell.Renderer {
 
     // =================================================================== SELAMAT DATANG
 
+    /** Layar awal tanpa save, persis index.html: kotak "Buka file save", kartu menu, Cara pakai. */
     private View welcome() {
         LinearLayout p = newPage();
-        LinearLayout left = ui.vbox();
-        LinearLayout brand = ui.hbox();
-        brand.addView(ui.num("KEEY", 22, ui.TEXT));
-        brand.addView(ui.num("X", 22, ui.ACCENT));
-        TextView eb = ui.caps("  Save Editor", 12, ui.MUTED);
-        brand.addView(eb);
-        left.addView(brand);
-        TextView title = ui.num("Master League", land ? 46 : 38, ui.TEXT);
-        title.setPadding(0, ui.dp(8), 0, 0);
-        left.addView(title);
-        TextView spaced = ui.caps("Your football save, your control", 11, ui.MUTED);
-        spaced.setLetterSpacing(0.3f);
-        spaced.setPadding(0, ui.dp(6), 0, ui.dp(18));
-        left.addView(spaced);
-        left.addView(menuItem("01", "open", "Buka save", "Pilih file .Xsave dari penyimpanan", true, v -> host.openSave()));
-        left.addView(menuItem("02", "music", "Musik", "Pemutar, playlist, timer tidur", false, v -> shell.open("settings", "Musik")), ui.margins(0, 8, 0, 0));
-        left.addView(menuItem("03", "settings", "Pengaturan", "Tema, bahasa, logo klub, akun", false, v -> shell.open("settings", null)), ui.margins(0, 8, 0, 0));
+        addBanners(p);
+        LinearLayout dz = idxCard(null);
+        dz.setGravity(Gravity.CENTER_HORIZONTAL);
+        dz.setBackground(ui.rect(KxUi.mix(ui.ACCENT2, ui.PANEL, 0.12f), 16, KxUi.alpha(ui.ACCENT, 0.55f)));
+        dz.setPadding(ui.dp(18), ui.dp(22), ui.dp(18), ui.dp(16));
+        FrameLayout ico = new FrameLayout(a);
+        ico.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.18f), 14, KxUi.alpha(ui.ACCENT, 0.5f)));
+        TextView folder = ui.text("\uD83D\uDCC2", 26, ui.TEXT, false);
+        folder.setGravity(Gravity.CENTER);
+        ico.addView(folder, new FrameLayout.LayoutParams(-1, -1));
+        dz.addView(ico, new LinearLayout.LayoutParams(ui.dp(58), ui.dp(58)));
+        TextView h = ui.text("Buka file save", 20, ui.TEXT, true);
+        h.setGravity(Gravity.CENTER);
+        dz.addView(h, ui.margins(0, 12, 0, 0));
+        TextView hint = ui.text("Pilih file .Xsave, atau mulai karier baru tanpa file.", 12.5f, ui.MUTED, false);
+        hint.setGravity(Gravity.CENTER);
+        dz.addView(hint, ui.margins(0, 4, 0, 12));
+        LinearLayout btns = ui.hbox();
+        btns.setGravity(Gravity.CENTER);
+        android.widget.Button pick = ui.button("Pilih file", true);
+        pick.setOnClickListener(v -> host.openSave());
+        android.widget.Button nc = ui.button("Karier baru", false);
+        nc.setOnClickListener(v -> newCareerWizard());
+        btns.addView(pick, new LinearLayout.LayoutParams(-2, ui.dp(42)));
+        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, ui.dp(42));
+        nl.leftMargin = ui.dp(8);
+        btns.addView(nc, nl);
+        dz.addView(btns);
+        TextView priv = ui.text("\uD83D\uDD12  Semua diproses di perangkat Anda, tidak ada yang diunggah.", 11.5f, ui.MUTED, false);
+        priv.setBackground(ui.rect(KxUi.alpha(KxUi.GREEN, 0.08f), 10, KxUi.alpha(KxUi.GREEN, 0.3f)));
+        priv.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
+        dz.addView(priv, ui.margins(0, 14, 0, 0));
+        p.addView(dz);
 
-        LinearLayout right = ui.section("CARA PAKAI", null);
-        String[] steps = {"Ketuk Buka save, lalu pilih file .Xsave (masukkan kata sandinya).",
-                "Lihat klub seperti di dalam game: skuad, klasemen, jadwal, keuangan.",
-                "Edit pemain, dana, pelatih, atau trofi lewat menu Editor.",
-                "Tekan Ekspor untuk membuat file .Xsave baru. File asli tidak diubah."};
-        for (int i = 0; i < steps.length; i++) {
-            LinearLayout row = ui.hbox();
-            row.setGravity(Gravity.TOP);
-            TextView n = ui.num(String.valueOf(i + 1), 16, ui.ACCENT);
-            n.setMinWidth(ui.dp(22));
-            row.addView(n);
-            row.addView(ui.text(steps[i], 13, ui.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
-            right.addView(row, ui.margins(0, i == 0 ? 0 : 10, 0, 0));
-        }
-        p.addView(ui.columns(land, new float[]{1.3f, 1f}, left, right));
+        p.addView(qaGrid(new View[]{
+                qaTile("person", "Pemain", "CA/PA, skill, posisi, kontrak, umur", v -> needCareer()),
+                qaTile("euro", "Keuangan", "Dana klub dan saldo pelatih", v -> needCareer()),
+                qaTile("knight", "Pelatih", "Data dan taktik pelatih", v -> needCareer()),
+                qaTile("starf", "Sejarah", "Riwayat musim dan trofi", v -> needCareer()),
+                qaTile("pitch", "Match", "Laga pekan berikutnya", v -> needCareer()),
+                qaTile("trophy", "Online", "Laga online & tanding lokal", v -> needCareer())}), ui.margins(0, 12, 0, 0));
+
+        LinearLayout how = idxCard("Cara pakai");
+        String[] steps = {"Ketuk Karier baru untuk memulai tanpa file, atau Pilih file untuk membuka .Xsave.",
+                "Lihat dan atur klub: pemain, keuangan, pelatih, sejarah, laga.",
+                "Edit data lewat Editor; Match Online selalu memakai nilai asli pemain.",
+                "Ketuk Simpan. File .Xsave baru dibuat, file asli tidak diubah."};
+        for (int i = 0; i < steps.length; i++)
+            how.addView(ui.text((i + 1) + ". " + steps[i], 12.5f, ui.TEXT, false), ui.margins(0, i == 0 ? 0 : 6, 0, 0));
+        p.addView(how, ui.margins(0, 12, 0, 0));
         return wrap(p);
     }
+
+    /** Banner rilis v1.0.0 + promo VIP di bawah header (index.html #promoBn). */
+    private void addBanners(LinearLayout p) {
+        // Promo diatur workflow "Atur Promo VIP": ambil data terbaru di latar, tampilkan ulang bila berubah.
+        KxPromo.refresh(a, () -> { if ("home".equals(shell.section())) shell.refresh(); });
+        try {
+            View bn = KxBanner.build(a, ui, new KxBanner.Opener() {
+                @Override public void openVip() { shell.open("settings", "VIP"); }
+                @Override public void openWhatsNew() { WhatsNew.show(a); }
+            });
+            if (bn != null) p.addView(bn, ui.margins(0, 0, 0, 12));
+        } catch (RuntimeException ignored) { }
+    }
+
+    // ------------------------------------------------------------------ komponen index.html
+
+    /** .card: latar --card, garis --line, sudut 14, padding 14, judul huruf kapital abu (h2). */
+    private LinearLayout idxCard(String title) {
+        LinearLayout c = ui.vbox();
+        c.setBackground(ui.rect(ui.PANEL, 14, ui.LINE));
+        c.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
+        if (title != null) {
+            TextView h = ui.text(title.toUpperCase(Locale.ROOT), 13.5f, ui.MUTED, true);
+            h.setLetterSpacing(0.02f);
+            c.addView(h, ui.margins(0, 0, 0, 10));
+        }
+        return c;
+    }
+
+    /** .stat: kotak --bg2, label kecil abu, nilai tebal 17. */
+    private View idxStat(String label, String value) {
+        LinearLayout t = ui.vbox();
+        t.setBackground(ui.rect(KxUi.alpha(ui.BG, 0.55f), 12, ui.LINE));
+        t.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        t.addView(ui.single(label, 11, ui.MUTED, false));
+        TextView v = ui.single(value, 17, ui.TEXT, true);
+        v.setPadding(0, ui.dp(2), 0, 0);
+        t.addView(v);
+        return t;
+    }
+
+    /** .grid: kolom otomatis (2 di potret, 4–5 di lanskap). */
+    private LinearLayout idxGrid(View[] items, int cols) {
+        LinearLayout g = ui.vbox();
+        LinearLayout row = null;
+        for (int i = 0; i < items.length; i++) {
+            if (i % cols == 0) { row = ui.hbox(); g.addView(row, ui.margins(0, i == 0 ? 0 : 10, 0, 0)); }
+            row.addView(items[i], ui.weight(1, i % cols == 0 ? 0 : 10));
+        }
+        int rest = items.length % cols;
+        if (rest != 0) for (int k = rest; k < cols; k++) row.addView(new View(a), ui.weight(1, 10));
+        return g;
+    }
+
+    /** Kartu menu (.hf di layar awal index.html): ikon kotak + judul + keterangan. */
+    private View qaTile(String icon, String title, String desc, View.OnClickListener l) {
+        LinearLayout t = ui.hbox();
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setBackground(ui.rect(ui.PANEL, 12, ui.LINE));
+        t.setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10));
+        FrameLayout box = new FrameLayout(a);
+        box.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 10, KxUi.alpha(ui.ACCENT, 0.45f)));
+        KxIconView ic = new KxIconView(a, icon, ui.ACCENT);
+        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18));
+        il.gravity = Gravity.CENTER;
+        box.addView(ic, il);
+        t.addView(box, new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)));
+        LinearLayout tx = ui.vbox();
+        tx.setPadding(ui.dp(10), 0, 0, 0);
+        tx.addView(ui.single(title, 13.5f, ui.TEXT, true));
+        TextView d = ui.text(desc, 10.5f, ui.MUTED, false);
+        d.setMaxLines(2);
+        tx.addView(d);
+        t.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    private View qaGrid(View[] tiles) { return idxGrid(tiles, land ? 3 : 2); }
 
     private View menuItem(String no, String icon, String title, String sub, boolean primary, View.OnClickListener l) {
         FrameLayout frame = new FrameLayout(a);
@@ -383,45 +484,93 @@ public final class GameScreens implements GameShell.Renderer {
 
     // =================================================================== BERANDA
 
+    /** Ringkasan, persis index.html vHome(): kartu liga + kotak stat, lalu kartu Match dan menu lain. */
     private View home() throws JSONException {
         LinearLayout p = newPage();
         JSONObject s = repo.summary();
         long me = sd.myTeam();
-
-        // ---- kartu laga berikutnya
-        SeasonData.Match next = sd.nextMatch();
-        View hero = next != null ? matchHero(next) : seasonDoneHero();
-
-        // ---- statistik musim
-        LinearLayout tiles = ui.vbox();
-        LinearLayout r1 = ui.hbox();
-        r1.addView(ui.stat("Peringkat", sd.displayRank() > 0 ? String.valueOf(sd.displayRank()) : "-", ui.TEXT), ui.weight(1, 0));
-        r1.addView(ui.stat("Poin", s.optString("points", "0"), ui.TEXT), ui.weight(1, 8));
-        r1.addView(ui.stat("M - S - K", s.optInt("won") + "-" + s.optInt("drawn") + "-" + s.optInt("lost"), ui.TEXT), ui.weight(1.2f, 8));
-        tiles.addView(r1);
-        LinearLayout r2 = ui.hbox();
-        r2.addView(ui.stat("Dana klub", KxUi.money(repo.budget()), KxUi.GOLD), ui.weight(1.4f, 0));
-        r2.addView(ui.stat("Saldo pelatih", KxUi.money(repo.walletBalance()), ui.TEXT), ui.weight(1.2f, 8));
-        r2.addView(ui.stat("Pemain", String.valueOf(repo.playerCount()), ui.TEXT), ui.weight(0.8f, 8));
-        tiles.addView(r2, ui.margins(0, 8, 0, 0));
-
-        LinearLayout left = ui.vbox();
+        addBanners(p);
         if (repo.readOnlyReason() != null) {
-            LinearLayout warn = ui.section("MODE LIHAT SAJA", "Save tidak dikenal");
+            LinearLayout warn = idxCard("Mode lihat saja");
             warn.addView(ui.text(repo.readOnlyReason(), 13, ui.TEXT, true));
             warn.addView(ui.text("Edit dan ekspor dimatikan agar save aman.", 12, ui.MUTED, false), ui.margins(0, 6, 0, 0));
-            left.addView(warn, ui.margins(0, 0, 0, 10));
+            p.addView(warn, ui.margins(0, 0, 0, 12));
         }
-        left.addView(hero);
-        if (repo.readOnlyReason() == null && MatchDay.nextRound(repo) > 0) left.addView(skipButton(), ui.margins(0, 8, 0, 0));
-        left.addView(localMatchButton(), ui.margins(0, 8, 0, 0));
-        left.addView(tiles, ui.margins(0, 10, 0, 0));
-        left.addView(recentResultsPanel(5), ui.margins(0, 10, 0, 0));
 
-        LinearLayout right = ui.vbox();
-        right.addView(notifications());
-        right.addView(quickPanel(), ui.margins(0, 10, 0, 0));
-        p.addView(ui.columns(land, new float[]{1.65f, 1f}, left, right));
+        // ---- kartu ringkasan (gradasi aksen + garis atas)
+        LinearLayout sum = ui.vbox();
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                ui.lite ? new int[]{ui.PANEL, ui.PANEL} : new int[]{KxUi.mix(ui.ACCENT2, ui.PANEL, 0.30f), ui.PANEL});
+        g.setCornerRadius(ui.dp(16));
+        g.setStroke(Math.max(1, ui.dp(1)), KxUi.mix(ui.ACCENT, ui.LINE, 0.5f));
+        FrameLayout sumF = new FrameLayout(a);
+        sumF.setBackground(g);
+        View topLine = new View(a);
+        topLine.setBackground(ui.rect(ui.ACCENT, 3, 0));
+        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, ui.dp(4));
+        tl.leftMargin = ui.dp(10);
+        tl.rightMargin = ui.dp(10);
+        sumF.addView(topLine, tl);
+        sum.setPadding(ui.dp(14), ui.dp(16), ui.dp(14), ui.dp(14));
+        TextView pill = ui.single(sd.myLeagueName(), 14, ui.ACCENT, false);
+        pill.setLetterSpacing(0.3f);
+        pill.setPadding(ui.dp(16), ui.dp(5), ui.dp(16), ui.dp(5));
+        pill.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.08f), 16, ui.ACCENT));
+        LinearLayout pr = ui.hbox();
+        pr.addView(pill);
+        sum.addView(pr, ui.margins(0, 0, 0, 14));
+        int rounds = sd.rounds();
+        int cur = Math.min(rounds, Math.max(1, sd.currentRound(sd.myState())));
+        View[] stats = {
+                idxStat("Klub", sd.clubName(me)),
+                idxStat("Liga", sd.myLeagueName()),
+                idxStat("Musim", String.valueOf(sd.season())),
+                idxStat("Putaran", cur + " / " + rounds),
+                idxStat("Peringkat", sd.displayRank() > 0 ? String.valueOf(sd.displayRank()) : "-"),
+                idxStat("Poin", s.optString("points", "0")),
+                idxStat("M / S / K", s.optInt("won") + " / " + s.optInt("drawn") + " / " + s.optInt("lost")),
+                idxStat("Tanggal game", sd.date().isEmpty() ? "-" : sd.date()),
+                idxStat("Jumlah pemain", String.valueOf(repo.playerCount())),
+                idxStat("Dana klub", KxUi.money(repo.budget()))};
+        sum.addView(idxGrid(stats, land ? 5 : 2));
+        sumF.addView(sum, new FrameLayout.LayoutParams(-1, -2));
+        p.addView(sumF);
+
+        // ---- Match
+        LinearLayout match = idxCard("Match");
+        SeasonData.Match next = sd.nextMatch();
+        if (next != null) {
+            String line = "Pekan " + next.round + " · " + sd.clubName(next.home) + " vs " + sd.clubName(next.away);
+            match.addView(ui.text(line, 14, ui.TEXT, true));
+            match.addView(ui.text(next.home == me ? "Kandang" : "Tandang", 12, ui.MUTED, false), ui.margins(0, 2, 0, 10));
+        } else {
+            match.addView(ui.text("Musim liga selesai.", 13, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+        }
+        boolean canPlay = repo.readOnlyReason() == null && MatchDay.nextRound(repo) > 0;
+        match.addView(qaGrid(new View[]{
+                qaTile("pitch", "Match", canPlay ? "Lewati · Tonton · Main sendiri" : "Tidak ada pekan tersisa",
+                        v -> { if (canPlay) confirmSkip(); else toast("Tidak ada pekan yang bisa dimainkan"); }),
+                qaTile("trophy", "Online", "Realtime · Simulasi · Rank · Lokal", v -> shell.open("home", "Online")),
+                qaTile("star", "Karier baru", "Pilih liga & klub baru", v -> newCareerWizard())}));
+        p.addView(match, ui.margins(0, 12, 0, 0));
+
+        p.addView(notifications(), ui.margins(0, 12, 0, 0));
+        p.addView(recentResultsPanel(5), ui.margins(0, 12, 0, 0));
+
+        // ---- menu lain (bagian karier yang tidak ada di menu bawah)
+        LinearLayout more = idxCard("Menu lainnya");
+        more.addView(qaGrid(new View[]{
+                qaTile("club", "Klub & Skuad", "Susunan, pemain, kontrak", v -> shell.open("club", null)),
+                qaTile("pitch", "Taktik", "Karier & Match Online", v -> shell.open("club", "Taktik")),
+                qaTile("season", "Musim", "Klasemen, jadwal, statistik", v -> shell.open("season", null)),
+                qaTile("transfer", "Transfer", "Pasar & kontrak", v -> shell.open("transfer", null)),
+                qaTile("dev", "Perkembangan", "Catatan, akademi, latihan", v -> shell.open("dev", null)),
+                qaTile("editor", "Editor", "Aksi cepat, formasi", v -> shell.open("editor", "Aksi cepat")),
+                qaTile("music", "Musik", "Pemutar & playlist", v -> shell.open("settings", "Musik")),
+                qaTile("settings", "Pengaturan", "Tema, VIP, Data Pack, Mod PES", v -> shell.open("settings", null)),
+                qaTile("rotate", land ? "Potret" : "Lanskap", "Putar tampilan layar", v -> shell.toggleOrientation())}));
+        p.addView(more, ui.margins(0, 12, 0, 0));
         return wrap(p);
     }
 
@@ -435,7 +584,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout top = ui.hbox();
         TextView tag = ui.caps("Matchday", 10.5f, ui.ON_ACCENT);
         tag.setBackground(ui.rect(ui.ACCENT, 11, 0));
-        tag.setPadding(ui.dp(10), ui.dp(5), ui.dp(10), ui.dp(5));
+        tag.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
         top.addView(tag);
         TextView comp = ui.single(sd.myLeagueName() + "  ·  Pekan " + m.round + " dari " + sd.rounds(), 11.5f, ui.MUTED, true);
         comp.setPadding(ui.dp(10), 0, ui.dp(8), 0);
@@ -556,7 +705,7 @@ public final class GameScreens implements GameShell.Renderer {
             TextView sc = ui.num(f + "-" + ag, 14, KxUi.INK);
             sc.setGravity(Gravity.CENTER);
             sc.setBackground(ui.rect(res == 'M' ? KxUi.GREEN : res == 'S' ? KxUi.YELLOW : KxUi.RED, 10, 0));
-            sc.setPadding(ui.dp(10), ui.dp(3), ui.dp(10), ui.dp(3));
+            sc.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
             r.addView(sc);
         } else {
             r.addView(ui.outlineChip("Pekan " + m.round, ui.MUTED));
@@ -577,11 +726,11 @@ public final class GameScreens implements GameShell.Renderer {
             if (ct != null && ct.optInt("until", 999) <= season) expiring.add(repo.displayName(i));
         }
         if (!injured.isEmpty()) {
-            box.addView(notice(KxUi.RED, injured.size() + " pemain cedera", join(injured, 3), "Pulihkan", v -> host.career().quickAction("heal")));
+            box.addView(notice(KxUi.RED, injured.size() + " pemain cedera", GameLabels.join(injured, 3), "Pulihkan", v -> host.career().quickAction("heal")));
             count++;
         }
         if (!expiring.isEmpty()) {
-            box.addView(notice(KxUi.YELLOW, expiring.size() + " kontrak habis musim ini", join(expiring, 3), "Kontrak", v -> shell.open("club", "Kontrak")), ui.margins(0, count > 0 ? 8 : 0, 0, 0));
+            box.addView(notice(KxUi.YELLOW, expiring.size() + " kontrak habis musim ini", GameLabels.join(expiring, 3), "Kontrak", v -> shell.open("club", "Kontrak")), ui.margins(0, count > 0 ? 8 : 0, 0, 0));
             count++;
         }
         SaveFileCodec.SaveDocument d = host.save();
@@ -600,13 +749,6 @@ public final class GameScreens implements GameShell.Renderer {
         return box;
     }
 
-    private static String join(List<String> names, int max) {
-        StringBuilder b = new StringBuilder();
-        for (int i = 0; i < Math.min(max, names.size()); i++) { if (i > 0) b.append(", "); b.append(names.get(i)); }
-        if (names.size() > max) b.append(" +").append(names.size() - max);
-        return b.toString();
-    }
-
     private View notice(int color, String title, String text, String action, View.OnClickListener l) {
         FrameLayout f = new FrameLayout(a);
         LinearLayout row = ui.hbox();
@@ -620,7 +762,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout texts = ui.vbox();
         texts.addView(ui.text(title, 14, ui.TEXT, true));
         TextView t = ui.text(text, 12, ui.MUTED, false);
-        t.setPadding(0, ui.dp(3), 0, 0);
+        t.setPadding(0, ui.dp(4), 0, 0);
         texts.addView(t);
         row.addView(texts, new LinearLayout.LayoutParams(0, -2, 1f));
         if (action != null) {
@@ -716,7 +858,7 @@ public final class GameScreens implements GameShell.Renderer {
         card.addView(kv("Trofi karier", String.valueOf(careerTrophyCount())));
         if (wc != null) {
             card.addView(kv("Nilai skuad", KxUi.moneyM(wc.optDouble("squad_value", 0))));
-            card.addView(kv("Gaya klub", styleLabel(wc.optString("style", ""))));
+            card.addView(kv("Gaya klub", GameLabels.styleLabel(wc.optString("style", ""))));
         }
 
         JSONObject st = sd.myState();
@@ -750,17 +892,6 @@ public final class GameScreens implements GameShell.Renderer {
 
         p.addView(ui.columns(land, new float[]{0.9f, 1.25f, 1f}, card, middle, right));
         return wrap(p);
-    }
-
-    private static String styleLabel(String s) {
-        switch (s) {
-            case "vet": return "Mengandalkan veteran";
-            case "star": return "Pemburu bintang";
-            case "frugal": return "Hemat";
-            case "youth": return "Pengembang pemuda";
-            case "balanced": return "Seimbang";
-            default: return s.isEmpty() ? "-" : s;
-        }
     }
 
     private View kv(String k, String v) {
@@ -812,7 +943,7 @@ public final class GameScreens implements GameShell.Renderer {
         for (int k = 0; k < Math.min(6, idx.size()); k++) {
             int[] it = idx.get(k);
             LinearLayout r = ui.hbox();
-            r.setPadding(0, ui.dp(7), 0, ui.dp(7));
+            r.setPadding(0, ui.dp(8), 0, ui.dp(8));
             r.addView(avatar(repo.cardAt(it[0]), repo.displayName(it[0]), GameData.positionName(NativeCareerRepository.param(repo.playerView(it[0]), 0)), 34));
             TextView n = ui.single(repo.displayName(it[0]), 14, ui.TEXT, true);
             n.setPadding(ui.dp(10), 0, 0, 0);
@@ -909,7 +1040,7 @@ public final class GameScreens implements GameShell.Renderer {
                         toast(err != null ? err : "Susunan diperbarui");
                     }
                     shell.refresh();
-                } catch (Exception e) { toast(msg(e)); }
+                } catch (Exception e) { toast(GameLabels.msg(e)); }
             }
             @Override public void onSlotLongPressed(int slot) {
                 try {
@@ -919,7 +1050,7 @@ public final class GameScreens implements GameShell.Renderer {
                     repo.setCaptainCard(c);
                     toast("Kapten diganti");
                     shell.refresh();
-                } catch (Exception e) { toast(msg(e)); }
+                } catch (Exception e) { toast(GameLabels.msg(e)); }
             }
         });
         float aspect = land ? 1.12f : 1.42f;
@@ -976,7 +1107,7 @@ public final class GameScreens implements GameShell.Renderer {
                 double x = formX.optDouble(c, 0);
                 grade = x >= 1.35 ? "A" : x >= 0.45 ? "B" : x >= -0.45 ? "C" : x >= -1.35 ? "D" : "E";
             }
-            TextView gr = ui.num(grade, 16, gradeColor(grade));
+            TextView gr = ui.num(grade, 16, GameLabels.gradeColor(grade));
             gr.setGravity(Gravity.CENTER);
             row.addView(gr, new LinearLayout.LayoutParams(ui.dp(36), -2));
             TextView ft = ui.num(String.valueOf(repo.fatigue(c)), 15, repo.fatigue(c) > 0 ? KxUi.YELLOW : KxUi.GREEN);
@@ -1091,7 +1222,7 @@ public final class GameScreens implements GameShell.Renderer {
                     undo.setEnabled(true);
                     undo.setAlpha(1f);
                     shell.refreshStatus();
-                } catch (Exception e) { toast(msg(e)); shell.refresh(); }
+                } catch (Exception e) { toast(GameLabels.msg(e)); shell.refresh(); }
             }
         });
         FrameLayout pitchFrame = new FrameLayout(a);
@@ -1171,7 +1302,7 @@ public final class GameScreens implements GameShell.Renderer {
     private View fmRow(String badge, final String card, Integer i, String role, final int slot, String captainCard) {
         LinearLayout row = ui.hbox();
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(2), ui.dp(7), ui.dp(4), ui.dp(7));
+        row.setPadding(ui.dp(2), ui.dp(8), ui.dp(4), ui.dp(8));
         TextView b = ui.num(badge, 12, ui.MUTED);
         b.setGravity(Gravity.CENTER);
         row.addView(b, new LinearLayout.LayoutParams(ui.dp(30), -2));
@@ -1228,7 +1359,7 @@ public final class GameScreens implements GameShell.Renderer {
                         else repo.setCaptainCard(card);
                         toast(Lang.t(err != null ? err : o.startsWith("Jadikan") ? "Kapten diganti" : "Susunan diperbarui"));
                         fmRefresh();
-                    } catch (Exception e) { toast(msg(e)); }
+                    } catch (Exception e) { toast(GameLabels.msg(e)); }
                 })
                 .setNegativeButton(Lang.t("Batal"), null)
                 .show();
@@ -1257,11 +1388,11 @@ public final class GameScreens implements GameShell.Renderer {
                             String err = repo.placePlayer(card, w);
                             toast(Lang.t(err != null ? err : "Susunan diperbarui"));
                             fmRefresh();
-                        } catch (Exception e) { toast(msg(e)); }
+                        } catch (Exception e) { toast(GameLabels.msg(e)); }
                     })
                     .setNegativeButton(Lang.t("Batal"), null)
                     .show();
-        } catch (Exception e) { toast(msg(e)); }
+        } catch (Exception e) { toast(GameLabels.msg(e)); }
     }
 
     /** Slot kosong: pilih pemain untuk mengisinya. */
@@ -1286,11 +1417,11 @@ public final class GameScreens implements GameShell.Renderer {
                             String err = repo.placePlayer(repo.cardAt(cand.get(w)), slot);
                             toast(Lang.t(err != null ? err : "Susunan diperbarui"));
                             fmRefresh();
-                        } catch (Exception e) { toast(msg(e)); }
+                        } catch (Exception e) { toast(GameLabels.msg(e)); }
                     })
                     .setNegativeButton(Lang.t("Batal"), null)
                     .show();
-        } catch (Exception e) { toast(msg(e)); }
+        } catch (Exception e) { toast(GameLabels.msg(e)); }
     }
 
     /** Tahan titik: isi angka persis (x kedalaman, y lebar). */
@@ -1300,12 +1431,14 @@ public final class GameScreens implements GameShell.Renderer {
         form.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
         form.addView(ui.text("X · kedalaman (0–50)", 12, ui.MUTED, true));
         final EditText xi = new EditText(a);
+        ui.styleInput(xi);
         xi.setInputType(InputType.TYPE_CLASS_NUMBER);
         xi.setSingleLine(true);
         xi.setText(String.valueOf(f.optInt("position_x")));
         form.addView(xi, ui.match());
         form.addView(ui.text("Y · lebar (0–100)", 12, ui.MUTED, true), ui.margins(0, 8, 0, 0));
         final EditText yi = new EditText(a);
+        ui.styleInput(yi);
         yi.setInputType(InputType.TYPE_CLASS_NUMBER);
         yi.setSingleLine(true);
         yi.setText(String.valueOf(f.optInt("position_y")));
@@ -1325,7 +1458,7 @@ public final class GameScreens implements GameShell.Renderer {
                         fmRefresh();
                     } catch (NumberFormatException e) {
                         toast(Lang.t("X 0–50, Y 0–100"));
-                    } catch (Exception e) { toast(msg(e)); }
+                    } catch (Exception e) { toast(GameLabels.msg(e)); }
                 })
                 .show();
     }
@@ -1338,19 +1471,8 @@ public final class GameScreens implements GameShell.Renderer {
             fmPreset = u[0];
             fmDefensive = u[1] == 1;
             toast(Lang.t("Diurungkan"));
-        } catch (Exception e) { toast(msg(e)); }
+        } catch (Exception e) { toast(GameLabels.msg(e)); }
         fmRefresh();
-    }
-
-    private static int gradeColor(String g) {
-        switch (g) {
-            case "A": return 0xFF2EC4B6;
-            case "B": return 0xFF7BD23C;
-            case "C": return 0xFFE0A21B;
-            case "D": return 0xFFE8741F;
-            case "E": return 0xFFE04848;
-            default: return 0xFF9A9EA8;
-        }
     }
 
     // ------------------------------------------------------------------ Pemain (tabel)
@@ -1377,7 +1499,7 @@ public final class GameScreens implements GameShell.Renderer {
         for (int i = 0; i < repo.playerCount(); i++) {
             JSONObject pl = repo.playerView(i);
             String pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
-            String grp = group(pos);
+            String grp = GameLabels.group(pos);
             if (!"Semua".equals(playerFilter) && !grp.equals(playerFilter)) continue;
             int num = -1;
             String status = "Reserve";
@@ -1410,7 +1532,7 @@ public final class GameScreens implements GameShell.Renderer {
             int num = (Integer) r[3];
             TextView no = ui.num(num > 0 ? String.valueOf(num) : "–", 14, ui.TEXT);
             no.setBackground(ui.rect(0x00000000, 2, ui.LINE));
-            no.setPadding(ui.dp(6), ui.dp(3), ui.dp(6), ui.dp(3));
+            no.setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4));
             LinearLayout nameCell = ui.hbox();
             nameCell.addView(avatar(repo.cardAt(i), repo.displayName(i), pos, 30));
             TextView nm = ui.single(repo.displayName(i) + (repo.isInjured(repo.cardAt(i)) ? "  ✚" : ""), 14, ui.TEXT, true);
@@ -1430,13 +1552,6 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(t.box);
         p.addView(box);
         return wrap(p);
-    }
-
-    private static String group(String pos) {
-        if ("GK".equals(pos)) return "GK";
-        if ("CB".equals(pos) || "LB".equals(pos) || "RB".equals(pos)) return "DF";
-        if ("LWF".equals(pos) || "RWF".equals(pos) || "SS".equals(pos) || "CF".equals(pos)) return "FW";
-        return "MF";
     }
 
     // ------------------------------------------------------------------ Kontrak
@@ -1489,10 +1604,10 @@ public final class GameScreens implements GameShell.Renderer {
             String pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
             Double val = values.get(repo.cardAt(i));
             JSONObject role = pl.optJSONObject("_iml_role");
-            String roleTxt = role == null ? "-" : roleLabel(role.optString("role"));
+            String roleTxt = role == null ? "-" : GameLabels.roleLabel(role.optString("role"));
             boolean exp = until <= season;
             android.widget.Button adj = ui.button("Sesuaikan", false);
-            adj.setTextSize(11);
+            adj.setTextSize(12);
             adj.setOnClickListener(v -> editContract(i));
             LinearLayout row = t.row(exp, exp ? KxUi.YELLOW : 0,
                     ui.posChip(pos), cell(repo.displayName(i), ui.TEXT, true),
@@ -1508,16 +1623,6 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(t.box);
         p.addView(box);
         return wrap(p);
-    }
-
-    private static String roleLabel(String r) {
-        switch (r) {
-            case "starter": return "Inti";
-            case "rotation": return "Rotasi";
-            case "backup": return "Cadangan";
-            case "prospect": return "Prospek";
-            default: return r.isEmpty() ? "-" : r;
-        }
     }
 
     private Map<String, Double> worldValues() {
@@ -1556,15 +1661,16 @@ public final class GameScreens implements GameShell.Renderer {
                             repo.syncWorld(index);
                             toast("Kontrak diperbarui: habis " + sd.seasonEndYear(uv) + ".06");
                             shell.refresh();
-                        } catch (Exception e) { toast("Gagal: " + msg(e)); }
+                        } catch (Exception e) { toast("Gagal: " + GameLabels.msg(e)); }
                     }).show();
-        } catch (Exception e) { toast(msg(e)); }
+        } catch (Exception e) { toast(GameLabels.msg(e)); }
     }
 
     private EditText numberField(LinearLayout parent, String label, String value) {
-        TextView l = ui.text(label, 12, 0xFF888888, true);
+        TextView l = ui.text(label, 12, ui.MUTED, true);
         parent.addView(l, ui.margins(0, 8, 0, 2));
         EditText e = new EditText(a);
+        ui.styleInput(e);
         e.setSingleLine(true);
         e.setInputType(InputType.TYPE_CLASS_NUMBER);
         e.setText(value);
@@ -1814,7 +1920,7 @@ public final class GameScreens implements GameShell.Renderer {
             for (int r = total; r >= 1; r--) {
                 final int rr = r;
                 LinearLayout row = ui.hbox();
-                row.setPadding(ui.dp(14), ui.dp(9), ui.dp(12), ui.dp(9));
+                row.setPadding(ui.dp(14), ui.dp(10), ui.dp(12), ui.dp(10));
                 boolean on = r == fixtureRound;
                 if (on) row.setBackgroundColor(KxUi.alpha(ui.ACCENT, 0.22f));
                 row.addView(ui.text("Pekan " + r, 14, on ? ui.TEXT : ui.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1880,7 +1986,7 @@ public final class GameScreens implements GameShell.Renderer {
             bl.topMargin = ui.dp(5);
             cell.addView(bar, bl);
             TextView ha = ui.text(home ? "K" : "T", 9.5f, ui.MUTED, true);
-            ha.setPadding(0, ui.dp(3), 0, 0);
+            ha.setPadding(0, ui.dp(4), 0, 0);
             cell.addView(ha);
             cell.setOnClickListener(v -> { fixtureRound = r; shell.refresh(); });
             row.addView(cell, new LinearLayout.LayoutParams(ui.dp(44), -2));
@@ -1892,7 +1998,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** Satu laga: tuan rumah (rata kanan) – skor – tamu. */
     private View matchLine(SeasonData.Match m, boolean mine) {
         LinearLayout r = ui.hbox();
-        r.setPadding(ui.dp(6), ui.dp(9), ui.dp(6), ui.dp(9));
+        r.setPadding(ui.dp(6), ui.dp(10), ui.dp(6), ui.dp(10));
         if (mine) r.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.2f), 2, 0));
         TextView hn = ui.single(sd.clubName(m.home), 14, ui.TEXT, mine);
         hn.setGravity(Gravity.END);
@@ -2252,14 +2358,14 @@ public final class GameScreens implements GameShell.Renderer {
                 TextView m = ui.text("Laga", 15, ui.TEXT, true);
                 col.addView(m, ui.margins(0, 40, 0, 40));
             } else {
-                int h = intensity(d);
+                int h = GameLabels.intensity(d);
                 View bar = new View(a);
                 bar.setBackground(ui.rect(intensityColor(d), 2, 0));
                 LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ui.dp(land ? 44 : 26), ui.dp(h));
                 bl.topMargin = ui.dp(110 - h);
                 col.addView(bar, bl);
             }
-            TextView lbl = ui.single(dayLabel(d), 11, i == 5 ? ui.TEXT : intensityColor(d), true);
+            TextView lbl = ui.single(GameLabels.dayLabel(d), 11, i == 5 ? ui.TEXT : intensityColor(d), true);
             lbl.setGravity(Gravity.CENTER);
             col.addView(lbl, ui.margins(0, 8, 0, 0));
             bars.addView(col, ui.weightFill(1f, i == 0 ? 0 : 6));
@@ -2283,15 +2389,6 @@ public final class GameScreens implements GameShell.Renderer {
         return wrap(p);
     }
 
-    private static int intensity(String d) {
-        switch (d) {
-            case "intense": case "hard": return 96;
-            case "normal": return 64;
-            case "recovery": return 34;
-            default: return 10;
-        }
-    }
-
     private int intensityColor(String d) {
         switch (d) {
             case "intense": case "hard": return KxUi.RED;
@@ -2301,36 +2398,7 @@ public final class GameScreens implements GameShell.Renderer {
         }
     }
 
-    private static String dayLabel(String d) {
-        switch (d) {
-            case "intense": case "hard": return "Intens";
-            case "normal": return "Normal";
-            case "recovery": return "Pemulihan";
-            case "rest": return "Istirahat";
-            case "match": return "Laga";
-            default: return d;
-        }
-    }
-
-    // =================================================================== KEUANGAN
-
-    private static String financeLabel(String kind) {
-        switch (kind) {
-            case "tv": return "Pendapatan TV";
-            case "matchday": return "Tiket hari pertandingan";
-            case "sponsor": return "Sponsor";
-            case "europe": return "Bonus kompetisi Eropa";
-            case "prize": return "Hadiah";
-            case "board": return "Alokasi dewan direksi";
-            case "transfer-out": return "Pemasukan transfer";
-            case "transfer-in": return "Pembelian pemain";
-            case "wages": return "Gaji pemain";
-            case "coach-wage": return "Gaji manajer";
-            case "opex": return "Biaya operasional";
-            case "release": return "Pelepasan pemain";
-            default: return kind;
-        }
-    }
+ 
 
     private View financeOverview() throws JSONException {
         LinearLayout p = newPage();
@@ -2382,7 +2450,7 @@ public final class GameScreens implements GameShell.Renderer {
         for (Map.Entry<String, Double> e : sums.entrySet()) {
             LinearLayout r = ui.vbox();
             LinearLayout top = ui.hbox();
-            top.addView(ui.text(financeLabel(e.getKey()), 13, ui.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            top.addView(ui.text(GameLabels.financeLabel(e.getKey()), 13, ui.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
             top.addView(ui.num((e.getValue() >= 0 ? "+" : "") + String.format(Locale.US, "%,.1f", e.getValue()), 15, e.getValue() >= 0 ? KxUi.GREEN : KxUi.RED));
             r.addView(top);
             r.addView(progress(max == 0 ? 0 : Math.abs(e.getValue()) / max, e.getValue() >= 0 ? KxUi.GREEN : KxUi.RED), ui.margins(0, 5, 0, 0));
@@ -2456,6 +2524,13 @@ public final class GameScreens implements GameShell.Renderer {
         sleep.addView(ui.text(a.getString(R.string.music_note), 11, ui.MUTED, false), ui.margins(0, 12, 0, 0));
         LinearLayout now = nowPlayingCard();
         LinearLayout eqBox = equalizerCard();
+        // index.html: Pengaturan › Tombol musik (ukuran, bagian piringan yang terlihat di tepi layar)
+        final android.content.SharedPreferences mp = a.getSharedPreferences(KxMusicOverlay.POS, android.content.Context.MODE_PRIVATE);
+        LinearLayout btnBox = ui.section("TOMBOL MUSIK", "piringan");
+        btnBox.addView(volSlider(mp, "size", "Ukuran tombol musik", 60, 160, 100, "%"));
+        btnBox.addView(volSlider(mp, "show", "Bagian yang terlihat", 30, 100, 100, "%"));
+        btnBox.addView(ui.text("Geser piringan untuk memindahkannya ke kiri/kanan atau naik-turun.", 11, ui.MUTED, false), ui.margins(0, 6, 0, 0));
+        sleep.addView(btnBox, ui.margins(0, 12, 0, 0));
         if (land) {
             LinearLayout left = new LinearLayout(a);
             left.setOrientation(LinearLayout.VERTICAL);
@@ -2574,7 +2649,7 @@ public final class GameScreens implements GameShell.Renderer {
                 .setAction(MusicPlaybackService.ACTION_QUEUE)
                 .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, uris)
                 .putExtra(MusicPlaybackService.EXTRA_INDEX, index);
-        if (android.os.Build.VERSION.SDK_INT >= 26) a.startForegroundService(i); else a.startService(i);
+        if (!MusicPlaybackService.startQueue(a, i)) return;
         Toast.makeText(a, "Memutar dari Audius…", Toast.LENGTH_SHORT).show();
     }
 
@@ -2583,6 +2658,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout c = ui.section("AUDIUS", null);
         c.addView(ui.text("Audius · butuh internet", 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
         final EditText q = new EditText(a);
+        ui.styleInput(q);
         q.setHint("Cari lagu atau artis");
         q.setHintTextColor(ui.DIM);
         q.setTextColor(ui.TEXT);
@@ -2642,6 +2718,7 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout find = ui.section("CARI PEMAIN", null);
         EditText q = new EditText(a);
+        ui.styleInput(q);
         q.setSingleLine(true);
         q.setHint("Nama atau posisi");
         q.setTextColor(ui.TEXT);
@@ -2747,26 +2824,25 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View accountScreen() {
         LinearLayout p = newPage();
-        NativeAccountSessionStore sessions = new NativeAccountSessionStore(a, () -> System.currentTimeMillis() / 1000L);
-        boolean signedIn = sessions.hasValidSession();
+        boolean signedIn = KxAccount.signedIn(a);
+        boolean server = NativeBackendConfig.fromBuildConfig().isAuthConfigured();
         LinearLayout acc = ui.section("STATUS AKUN", null);
-        acc.addView(ui.text(signedIn ? "Sesi lokal terdeteksi" : "Belum login", 18, ui.TEXT, true), ui.margins(0, 0, 0, 4));
-        acc.addView(ui.text(signedIn ? "ID akun: " + sessions.currentAccountId()
-                : "Login Google dan email OTP belum aktif karena konfigurasi backend belum tersedia.", 12, ui.MUTED, false));
-        android.widget.Button g = ui.accentButton("Login dengan Google");
-        g.setOnClickListener(v -> host.authNotConfigured());
-        acc.addView(g, ui.margins(0, 12, 0, 8));
-        android.widget.Button em = ui.button("Login dengan Email / OTP", false);
-        em.setOnClickListener(v -> host.authNotConfigured());
-        acc.addView(em, ui.margins(0, 0, 0, 0));
-        if (signedIn) {
+        acc.addView(ui.text(signedIn ? "Sudah login" : "Belum login", 18, ui.TEXT, true), ui.margins(0, 0, 0, 4));
+        acc.addView(ui.text(signedIn ? "ID akun: " + KxAccount.accountId(a)
+                : server ? "Login untuk match online, rank, dan VIP otomatis."
+                : "Server KeeyX belum diatur di build ini, jadi login belum bisa dipakai.", 12, ui.MUTED, false));
+        Runnable after = () -> shell.refresh();
+        if (!signedIn) {
+            android.widget.Button g = ui.accentButton("Login dengan Google");
+            g.setOnClickListener(v -> KxAccount.googleLogin(a, after));
+            acc.addView(g, ui.margins(0, 12, 0, 8));
+            android.widget.Button em = ui.button("Login dengan Email / OTP", false);
+            em.setOnClickListener(v -> KxAccount.emailLogin(a, after));
+            acc.addView(em, ui.margins(0, 0, 0, 0));
+        } else {
             android.widget.Button out = ui.button("Keluar dari akun", false);
-            out.setOnClickListener(v -> {
-                sessions.clear();
-                Toast.makeText(a, "Sesi lokal dibersihkan. Status VIP tetap terkunci sampai diverifikasi server.", Toast.LENGTH_LONG).show();
-                shell.refresh();
-            });
-            acc.addView(out, ui.margins(0, 8, 0, 0));
+            out.setOnClickListener(v -> KxAccount.logout(a, () -> { toast("Kamu sudah keluar dari akun."); shell.refresh(); }));
+            acc.addView(out, ui.margins(0, 12, 0, 0));
         }
         LinearLayout vip = ui.section("KEEY X VIP", null);
         vip.addView(ui.text("Status: terkunci / belum diverifikasi server", 15, ui.TEXT, true), ui.margins(0, 0, 0, 4));
@@ -2812,26 +2888,41 @@ public final class GameScreens implements GameShell.Renderer {
         }
     }
 
+    /** Taktik yang sedang diatur: false = Karier, true = Match Online. */
+    private boolean tacOnline;
+
     private View tacticsScreen() throws Exception {
         LinearLayout p = newPage();
-        final String curF = TacticsStore.formation(a), curS = TacticsStore.style(a);
+        final boolean on = tacOnline;
+        LinearLayout mode = ui.section("SET TAKTIK", on ? "Match Online" : "Karier");
+        mode.addView(chipRow(new String[]{"Karier", "Match Online"}, on ? "Match Online" : "Karier",
+                it -> { tacOnline = "Match Online".equals(it); shell.refresh(); }));
+        mode.addView(ui.text(on
+                ? "Dipakai di laga online & tanding lokal. Kekuatan pemain memakai nilai ASLI; hasil Editor pemain tidak berlaku."
+                : "Dipakai di laga liga karier (Lewati, Tonton, Main sendiri). Editan pemain berlaku.",
+                12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        p.addView(mode, ui.margins(0, 0, 0, 12));
+        final String curF = TacticsStore.formation(a, on), curS = TacticsStore.style(a, on);
         double rating = TacticsStore.coachRating(repo);
-        final Tactics t = TacticsStore.current(a, repo);
+        final Tactics t = TacticsStore.current(a, repo, on);
 
         // susunan sekarang
         int[] cnt = new int[4];
         double own = 120;
         try {
             List<MatchEngine.Player> xi = new ArrayList<>();
-            for (int i : MatchDay.xiIndexes(repo)) xi.add(MatchDay.enginePlayer(repo, i));
+            if (on) repo.stampOnlineBases();
+            for (int i : MatchDay.xiIndexes(repo)) xi.add(MatchDay.enginePlayer(repo, i, on));
             own = MatchEngine.strength(xi);
             for (MatchEngine.Player pl : xi) {
                 switch (pl.group) { case "GK": cnt[0]++; break; case "DF": cnt[1]++; break; case "MF": cnt[2]++; break; default: cnt[3]++; }
             }
+        } catch (IllegalStateException e) {
+            mode.addView(ui.text(e.getMessage(), 12, KxUi.RED, true), ui.margins(0, 8, 0, 0));
         } catch (Exception ignored) { }
 
         LinearLayout fm = ui.section("FORMASI", t.formation);
-        fm.addView(chipRow(Tactics.FORMATIONS, curF, it -> { TacticsStore.set(a, it, curS); shell.refresh(); }));
+        fm.addView(chipRow(Tactics.FORMATIONS, curF, it -> { TacticsStore.set(a, it, curS, on); shell.refresh(); }));
         FormationView fv = new FormationView(a, curF, ui.ACCENT);
         fm.addView(fv, new LinearLayout.LayoutParams(-1, ui.dp(land ? 190 : 210)));
         String[] fp = curF.split("-");
@@ -2843,8 +2934,8 @@ public final class GameScreens implements GameShell.Renderer {
                 12, fit ? KxUi.GREEN : ui.MUTED, false), ui.margins(0, 10, 0, 0));
 
         LinearLayout st = ui.section("GAYA MAIN", t.style);
-        st.addView(chipRow(Tactics.STYLES, curS, it -> { TacticsStore.set(a, curF, it); shell.refresh(); }));
-        st.addView(ui.text(styleNote(curS), 12, ui.MUTED, false), ui.margins(0, 10, 0, 0));
+        st.addView(chipRow(Tactics.STYLES, curS, it -> { TacticsStore.set(a, curF, it, on); shell.refresh(); }));
+        st.addView(ui.text(GameLabels.styleNote(curS), 12, ui.MUTED, false), ui.margins(0, 10, 0, 0));
 
         LinearLayout mg = ui.section("MANAJER & EFEK", null);
         mg.addView(kv("Kemampuan manajer", rating <= 0 ? "-" : String.valueOf(Math.round(rating))));
@@ -2862,7 +2953,8 @@ public final class GameScreens implements GameShell.Renderer {
         final Map<String, String> nm = new HashMap<>();
         for (int i : xiIdx) nm.put(repo.cardAt(i), repo.displayName(i));
         for (int i : benchIdx) nm.put(repo.cardAt(i), repo.displayName(i));
-        final List<String[]> raw = new ArrayList<>(TacticsStore.rawSubs(a));
+        final boolean on = tacOnline;
+        final List<String[]> raw = new ArrayList<>(TacticsStore.rawSubs(a, on));
         Collections.sort(raw, (x, y) -> Integer.parseInt(x[0]) - Integer.parseInt(y[0]));
         LinearLayout sec = ui.section("PERGANTIAN & STAMINA", raw.size() + " / " + Stamina.MAX_SUBS);
         sec.addView(ui.text("Tanpa rencana: ganti otomatis menit 65, 75, 85.", 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
@@ -2877,7 +2969,7 @@ public final class GameScreens implements GameShell.Renderer {
             row.addView(tv, new LinearLayout.LayoutParams(0, -2, 1f));
             TextView del = ui.text("✕", 16, ui.MUTED, true);
             del.setPadding(ui.dp(12), ui.dp(6), ui.dp(4), ui.dp(6));
-            del.setOnClickListener(v -> { raw.remove(s); TacticsStore.setRawSubs(a, raw); shell.refresh(); });
+            del.setOnClickListener(v -> { raw.remove(s); TacticsStore.setRawSubs(a, raw, on); shell.refresh(); });
             row.addView(del);
             sec.addView(row, ui.margins(0, 4, 0, 4));
         }
@@ -2920,21 +3012,11 @@ public final class GameScreens implements GameShell.Renderer {
                 }
                 new KxDialog(a).setTitle("Pemain masuk").setItems(inNames.toArray(new String[0]), (d3, w3) -> {
                     raw.add(new String[]{minute, outCard, inCards.get(w3)});
-                    TacticsStore.setRawSubs(a, raw);
+                    TacticsStore.setRawSubs(a, raw, tacOnline);
                     shell.refresh();
                 }).setNegativeButton("Batal", null).show();
             }).setNegativeButton("Batal", null).show();
         }).setNegativeButton("Batal", null).show();
-    }
-
-    private static String styleNote(String s) {
-        switch (s) {
-            case "Menyerang": return "Banyak gol, tapi pertahanan terbuka (serangan +8%, pertahanan -6%).";
-            case "Bertahan": return "Rapat di belakang, gol lebih sedikit (serangan -8%, pertahanan +8%).";
-            case "Serang balik": return "Hebat saat jadi underdog (+7% serangan, +3% bertahan); kurang berguna saat unggulan.";
-            case "Penguasaan bola": return "Untung saat unggulan (+4% serangan & bertahan); merugi saat underdog (-3%).";
-            default: return "Tidak ada bonus maupun risiko tambahan.";
-        }
     }
 
     /** Riwayat transaksi: 100 catatan terbaru dari buku kas save, dikelompokkan per musim. */
@@ -2967,7 +3049,7 @@ public final class GameScreens implements GameShell.Renderer {
             }
             double amt = e.optDouble("amount", 0);
             LinearLayout r = ui.hbox();
-            r.addView(ui.text(financeLabel(e.optString("kind", "")), 13, ui.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+            r.addView(ui.text(GameLabels.financeLabel(e.optString("kind", "")), 13, ui.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
             r.addView(ui.num((amt >= 0 ? "+" : "") + String.format(Locale.US, "%,.1f", amt), 14, amt >= 0 ? KxUi.GREEN : KxUi.RED));
             list.addView(r, ui.margins(0, 5, 0, 5));
             shown++;
@@ -3016,7 +3098,7 @@ public final class GameScreens implements GameShell.Renderer {
             JSONObject pl = (JSONObject) r[1];
             int w = (Integer) r[2];
             LinearLayout row = ui.hbox();
-            row.setPadding(0, ui.dp(7), 0, ui.dp(7));
+            row.setPadding(0, ui.dp(8), 0, ui.dp(8));
             String pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
             row.addView(ui.posChip(pos));
             TextView nm = ui.single(repo.displayName(i), 14, ui.TEXT, true);
@@ -3042,17 +3124,7 @@ public final class GameScreens implements GameShell.Renderer {
         return wrap(p);
     }
 
-    // =================================================================== PELATIH
-
-    private static String coachAttrLabel(String k) {
-        switch (k) {
-            case "coaching": return "Kemampuan melatih";
-            case "negotiation": return "Negosiasi transfer";
-            case "youth": return "Pengembangan akademi";
-            case "management": return "Manajemen tim";
-            default: return k;
-        }
-    }
+ 
 
     private View coachProfile() throws JSONException {
         LinearLayout p = newPage();
@@ -3101,7 +3173,7 @@ public final class GameScreens implements GameShell.Renderer {
                 int v = attrs.optInt(k);
                 LinearLayout r = ui.vbox();
                 LinearLayout top = ui.hbox();
-                top.addView(ui.text(coachAttrLabel(k), 15, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+                top.addView(ui.text(GameLabels.coachAttrLabel(k), 15, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
                 top.addView(ui.num(String.valueOf(v), 28, v >= 70 ? KxUi.GOLD : ui.TEXT));
                 r.addView(top);
                 r.addView(progress(v / 90.0, v >= 70 ? KxUi.GOLD : ui.ACCENT), ui.margins(0, 6, 0, 0));
@@ -3250,6 +3322,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View crestSettings() {
         LinearLayout p = newPage();
+        p.addView(glassCard(), ui.margins(0, 0, 0, 12));
         ClubCrests crests = ClubCrests.get(a);
         LinearLayout perf = ui.section("PERFORMA", KxPerf.deviceName());
         perf.addView(ui.text(KxPerf.describe(a) + "  ·  " + KxFps.target(a) + " Hz", 13, ui.TEXT, true));
@@ -3317,7 +3390,6 @@ public final class GameScreens implements GameShell.Renderer {
         return wrap(p);
     }
 
-
     // ============================================================ VIP
 
     private View vipLocked(NativeVipAccessPolicy.Feature f) {
@@ -3364,6 +3436,7 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout redeem = ui.section("MASUKKAN KODE VIP", null);
         EditText in = new EditText(a);
+        ui.styleInput(in);
         in.setHint("Tempel kode VIP di sini");
         in.setTextColor(ui.TEXT);
         in.setHintTextColor(ui.MUTED);
@@ -3482,12 +3555,14 @@ public final class GameScreens implements GameShell.Renderer {
         f.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
         f.addView(ui.text("Kosongkan = link bawaan.", 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
         EditText in = new EditText(a);
+        ui.styleInput(in);
         in.setSingleLine(true);
         in.setHint(DataPackManager.hasBuiltInUrl(pack) ? "Link bawaan sudah ada" : "https://…");
         in.setText(DataPackManager.userUrl(a, pack));
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         f.addView(in, ui.match());
         EditText pw = new EditText(a);
+        ui.styleInput(pw);
         pw.setSingleLine(true);
         pw.setHint(DataPackManager.hasBuiltInPassword(pack) ? "Password bawaan sudah ada" : "Password (kosongkan bila tidak ada)");
         pw.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
@@ -3540,12 +3615,13 @@ public final class GameScreens implements GameShell.Renderer {
                 if (close != null) close.setEnabled(true);
                 if (ok) shell.refresh();
             }
-            @Override public void onNeedPassword(boolean wrong) { dlg.dismiss(); askPackPassword(pack, uri, wrong); }
+            @Override public void onNeedPassword(boolean wrong) { KxDialog.close(dlg); askPackPassword(pack, uri, wrong); }
         });
     }
 
     private void askPackPassword(final DataPackManager.Pack pack, final android.net.Uri uri, boolean wrong) {
         final EditText pw = new EditText(a);
+        ui.styleInput(pw);
         pw.setSingleLine(true);
         pw.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         pw.setHint(Lang.t("Password arsip"));
@@ -3565,7 +3641,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout a1 = dataPackBox(DataPackManager.Pack.DATA, "DATA PACK",
                 "folder data aplikasi", "https://… (link zip/rar data pack)");
         LinearLayout a2 = dataPackBox(DataPackManager.Pack.KOMENTATOR, "DATA PACK · KOMENTATOR",
-                "Download/" + DataPackManager.Pack.KOMENTATOR.downloadFolder, "https://… (link zip/rar komentator)");
+                "folder komentator aplikasi", "https://… (link zip/rar komentator)");
         p.addView(a1);
         p.addView(a2, ui.margins(0, 14, 0, 0));
         return wrap(p);
@@ -3574,6 +3650,7 @@ public final class GameScreens implements GameShell.Renderer {
     private void editSlug(long id) {
         ClubCrests crests = ClubCrests.get(a);
         EditText in = new EditText(a);
+        ui.styleInput(in);
         in.setSingleLine(true);
         in.setHint("mis. fc-barcelona");
         in.setText(crests.override(id));
@@ -3587,8 +3664,337 @@ public final class GameScreens implements GameShell.Renderer {
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Simpan", (d, w) -> {
                     try { crests.setOverride(id, in.getText().toString()); shell.refresh(); }
-                    catch (Exception e) { toast(msg(e)); }
+                    catch (Exception e) { toast(GameLabels.msg(e)); }
                 }).show();
+    }
+
+    // ------------------------------------------------------------------ tombol volume melayang
+
+    /** Pengaturan tombol volume melayang (dari VolumeBridge lama: kunci & rentang nilai yang sama). */
+    private View volumeScreen() {
+        LinearLayout p = newPage();
+        final android.content.SharedPreferences vp = a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE);
+        vp.edit().putInt("c1", ui.ACCENT | 0xFF000000).putInt("c2", ui.ACCENT2 | 0xFF000000).apply();
+        boolean vip = VipStatus.active(a);
+        boolean perm = android.provider.Settings.canDrawOverlays(a);
+        boolean on = vp.getBoolean("enabled", false) && perm && vip;
+
+        LinearLayout st = idxCard("Tombol volume melayang");
+        st.addView(ui.text("Tombol + dan − di tepi layar, tampil di atas semua aplikasi (termasuk saat main PES). "
+                + "Tetap hidup walau KeeyX ditutup, sampai dimatikan di sini.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+        st.addView(ui.text(on ? "Aktif" : !vip ? "Fitur VIP" : !perm ? "Izin \"Tampil di atas aplikasi lain\" belum diberikan" : "Mati",
+                15, on ? KxUi.GREEN : ui.TEXT, true), ui.margins(0, 0, 0, 10));
+        android.widget.Button tg = ui.button(on ? "Matikan" : "Nyalakan", !on);
+        tg.setOnClickListener(v -> {
+            if (on) {
+                vp.edit().putBoolean("enabled", false).apply();
+                VolumeService.stopNow(a);
+                shell.refresh();
+                return;
+            }
+            if (!VipStatus.active(a)) { toast("Tombol volume melayang adalah fitur VIP."); shell.open("settings", "VIP"); return; }
+            vp.edit().putBoolean("enabled", true).apply();
+            if (android.provider.Settings.canDrawOverlays(a)) { VolumeService.start(a); shell.refresh(); }
+            else {
+                try {
+                    a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                            android.net.Uri.parse("package:" + a.getPackageName())));
+                    toast("Izinkan KeeyX tampil di atas aplikasi lain, lalu kembali ke sini.");
+                } catch (RuntimeException e) { toast("Pengaturan izin tidak tersedia di HP ini."); }
+            }
+        });
+        st.addView(tg, ui.match());
+        p.addView(st);
+
+        LinearLayout look = idxCard("Tampilan tombol");
+        boolean custom = "custom".equals(vp.getString("cmode", "app"));
+        look.addView(ui.text("Warna", 12, ui.MUTED, false), ui.margins(0, 0, 0, 4));
+        look.addView(chipRow(new String[]{"Ikut tema KeeyX", "Warna sendiri"}, custom ? "Warna sendiri" : "Ikut tema KeeyX",
+                it -> { vp.edit().putString("cmode", it.startsWith("Warna") ? "custom" : "app").apply(); shell.refresh(); }));
+        if (custom) {
+            final int[] colors = {0xFF1565C0, 0xFF5AA2FF, 0xFFD3245A, 0xFFE53935, 0xFF43A047, 0xFFFFB454, 0xFF8E24AA, 0xFF00ACC1, 0xFF212121, 0xFFEEEEEE};
+            LinearLayout cr = ui.hbox();
+            int curC = vp.getInt("color", VolumeService.DEF_CUSTOM);
+            for (int c : colors) {
+                View sw = new View(a);
+                sw.setBackground(ui.rect(c, 15, (c | 0xFF000000) == (curC | 0xFF000000) ? ui.TEXT : ui.LINE));
+                sw.setOnClickListener(v -> { vp.edit().putInt("color", c).apply(); shell.refresh(); });
+                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, ui.dp(30), 1f);
+                sl.rightMargin = ui.dp(5);
+                cr.addView(sw, sl);
+            }
+            look.addView(cr, ui.margins(0, 8, 0, 0));
+        }
+        look.addView(volSlider(vp, "size", "Ukuran", 32, 96, 48, " dp"), ui.margins(0, 12, 0, 0));
+        look.addView(volSlider(vp, "transp", "Transparansi", 0, 80, 0, "%"));
+        look.addView(volSlider(vp, "show", "Bagian yang terlihat", 30, 100, 50, "%"));
+        look.addView(volSlider(vp, "gap", "Jarak tombol", 0, 100, 12, " dp"));
+        String[] models = new String[30];
+        for (int i = 0; i < 30; i++) models[i] = "Model " + (i + 1);
+        look.addView(ui.text("Model (6 bentuk × 5 gaya)", 12, ui.MUTED, false), ui.margins(0, 10, 0, 4));
+        look.addView(chipRow(models, models[Math.max(0, Math.min(29, vp.getInt("model", 0)))], it -> {
+            vp.edit().putInt("model", Integer.parseInt(it.substring(6)) - 1).apply(); shell.refresh();
+        }));
+        look.addView(volSwitch(vp, "bubble", "Gelembung (bulatan saat ditutup)", false), ui.margins(0, 10, 0, 0));
+        p.addView(look, ui.margins(0, 12, 0, 0));
+
+        // ---- gambar di tombol
+        LinearLayout img = idxCard("Gambar di tombol");
+        final String[] srcs = {"Logo klub", "Gambar album", "Gambar dari HP", "Tanpa gambar"};
+        final String[] keys = {"club", "album", "image", "none"};
+        String cur = vp.getBoolean("logo", true) ? vp.getString("logo_src", "club") : "none";
+        int ci = 0;
+        for (int i = 0; i < keys.length; i++) if (keys[i].equals(cur)) ci = i;
+        img.addView(chipRow(srcs, srcs[ci], it -> {
+            for (int i = 0; i < srcs.length; i++) if (srcs[i].equals(it)) {
+                vp.edit().putString("logo_src", keys[i]).putBoolean("logo", !"none".equals(keys[i]))
+                        .putLong("logo_ts", System.currentTimeMillis()).apply();
+                if ("club".equals(keys[i]) && ClubCrests.activeClub > 0) useClubLogo(ClubCrests.activeClub, ClubCrests.activeName);
+                if ("image".equals(keys[i])) host.pickVolumeImage();
+            }
+            shell.refresh();
+        }));
+        String note = "club".equals(cur) ? "Logo klub karier aktif, atau pilih klub lain di bawah."
+                : "album".equals(cur) ? "Sampul album lagu yang sedang diputar; ikut berganti tiap lagu. Kosong bila lagu tanpa sampul."
+                : "image".equals(cur) ? "Gambar pilihanmu dari galeri/berkas HP." : "Tombol polos tanpa gambar.";
+        img.addView(ui.text(note, 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        if ("club".equals(cur)) {
+            android.widget.Button other = ui.button("Pilih logo klub lain", false);
+            other.setOnClickListener(v -> pickClubLogo());
+            img.addView(other, ui.margins(0, 10, 0, 0));
+        } else if ("image".equals(cur)) {
+            android.widget.Button pickImg = ui.button("Ganti gambar", false);
+            pickImg.setOnClickListener(v -> host.pickVolumeImage());
+            img.addView(pickImg, ui.margins(0, 10, 0, 0));
+        }
+        p.addView(img, ui.margins(0, 12, 0, 0));
+        return wrap(p);
+    }
+
+    /** index.html #glPanel: Mode tampilan Biasa / Transparan + Transparansi (0–85%) + Gelap (0–90%). */
+    private View glassCard() {
+        final android.content.SharedPreferences gp = a.getSharedPreferences(GameShell.PREFS, android.content.Context.MODE_PRIVATE);
+        boolean on = gp.getBoolean("glass", false);
+        LinearLayout c = idxCard("Mode tampilan");
+        c.addView(chipRow(new String[]{"Biasa", "Transparan"}, on ? "Transparan" : "Biasa", it -> {
+            gp.edit().putBoolean("glass", "Transparan".equals(it)).apply();
+            shell.refresh();
+        }));
+        c.addView(ui.text(on ? "Latar aplikasi tembus: wallpaper HP terlihat di belakang. Atur seberapa tembus dan gelapnya."
+                : "Latar gelap solid seperti biasa.", 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        if (on) {
+            c.addView(glassSlider(gp, "glass_t", "Transparansi", 0, 85, 45), ui.margins(0, 10, 0, 0));
+            c.addView(glassSlider(gp, "glass_d", "Gelap", 0, 90, 0));
+        }
+        return c;
+    }
+
+    private View glassSlider(final android.content.SharedPreferences gp, final String key, String label, final int min, final int max, int def) {
+        LinearLayout c = ui.vbox();
+        LinearLayout r = ui.hbox();
+        r.addView(ui.text(label, 12.5f, ui.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView val = ui.text(gp.getInt(key, def) + "%", 12.5f, ui.ACCENT, true);
+        r.addView(val);
+        c.addView(r);
+        android.widget.SeekBar sb = new android.widget.SeekBar(a);
+        sb.setMax(max - min);
+        sb.setProgress(gp.getInt(key, def) - min);
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int v, boolean user) {
+                if (!user) return;
+                val.setText((v + min) + "%");
+                gp.edit().putInt(key, v + min).apply();
+                View root = shell.root();
+                if (root != null) root.setBackground(ui.pageBackground());
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) { }
+        });
+        c.addView(sb, new LinearLayout.LayoutParams(-1, ui.dp(34)));
+        return c;
+    }
+
+    /** Daftar klub (liga karier aktif) untuk logo tombol volume. */
+    private void pickClubLogo() {
+        if (host.save() == null || sd == null) { toast("Buka karier dulu untuk memilih klub."); return; }
+        final List<Long> ids = new ArrayList<>();
+        JSONObject st = sd.myState();
+        for (long id : sd.members(st, sd.competition())) if (!ids.contains(id)) ids.add(id);
+        if (ids.isEmpty()) { toast("Daftar klub tidak ditemukan di save."); return; }
+        Collections.sort(ids, (x, y) -> sd.clubName(x).compareToIgnoreCase(sd.clubName(y)));
+        String[] names = new String[ids.size()];
+        for (int i = 0; i < names.length; i++) names[i] = sd.clubName(ids.get(i));
+        new KxDialog(a).setTitle("Logo klub untuk tombol")
+                .setItems(names, (d, w) -> useClubLogo(ids.get(w), names[w]))
+                .setNegativeButton("Batal", null).show();
+    }
+
+    private void useClubLogo(long id, String name) {
+        ClubCrests.get(a).fetch(id, name, b -> {
+            if (b == null) { toast("Logo " + name + " belum bisa dimuat (cek internet)."); return; }
+            if (VolumeService.saveLogo(a, b)) {
+                a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE).edit()
+                        .putString("logo_src", "club").putBoolean("logo", true).putLong("logo_club", id).apply();
+                toast("Logo " + name + " dipasang di tombol volume.");
+            }
+        });
+    }
+
+    private View volSlider(final android.content.SharedPreferences vp, final String key, String label, final int min, final int max, int def, final String unit) {
+        LinearLayout c = ui.vbox();
+        LinearLayout r = ui.hbox();
+        r.addView(ui.text(label, 12.5f, ui.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView val = ui.text(vp.getInt(key, def) + unit, 12.5f, ui.ACCENT, true);
+        r.addView(val);
+        c.addView(r);
+        android.widget.SeekBar sb = new android.widget.SeekBar(a);
+        sb.setMax(max - min);
+        sb.setProgress(Math.max(0, Math.min(max - min, vp.getInt(key, def) - min)));
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int v, boolean user) {
+                if (!user) return;
+                val.setText((v + min) + unit);
+                vp.edit().putInt(key, v + min).apply();
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) { }
+        });
+        c.addView(sb, new LinearLayout.LayoutParams(-1, ui.dp(34)));
+        return c;
+    }
+
+    private View volSwitch(final android.content.SharedPreferences vp, final String key, String label, boolean def) {
+        android.widget.Switch sw = new android.widget.Switch(a);
+        sw.setText(label);
+        sw.setTextColor(ui.TEXT);
+        sw.setTextSize(13);
+        sw.setChecked(vp.getBoolean(key, def));
+        sw.setOnCheckedChangeListener((b, c) -> vp.edit().putBoolean(key, c).apply());
+        sw.setPadding(0, ui.dp(6), 0, ui.dp(6));
+        return sw;
+    }
+
+    // ------------------------------------------------------------------ menu utama
+
+    private View menuTile(String icon, String title, String sub, boolean primary, View.OnClickListener l) {
+        LinearLayout t = ui.vbox();
+        t.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+        t.setBackground(ui.rect(primary ? KxUi.mix(ui.ACCENT, ui.PANEL, 0.22f) : ui.PANEL2, 12,
+                primary ? KxUi.mix(ui.ACCENT, ui.LINE, 0.55f) : ui.LINE));
+        t.setMinimumHeight(ui.dp(land ? 92 : 98));
+        FrameLayout circle = new FrameLayout(a);
+        circle.setBackground(ui.rect(primary ? ui.ACCENT : ui.PANEL, 18, 0));
+        KxIconView ic = new KxIconView(a, icon, primary ? ui.ON_ACCENT : ui.TEXT);
+        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18));
+        il.gravity = Gravity.CENTER;
+        circle.addView(ic, il);
+        t.addView(circle, new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
+        TextView tt = ui.text(title, 15, ui.TEXT, true);
+        tt.setPadding(0, ui.dp(8), 0, 0);
+        t.addView(tt);
+        TextView st = ui.text(sub, 11, ui.MUTED, false);
+        st.setMaxLines(2);
+        t.addView(st);
+        t.setOnClickListener(l);
+        return t;
+    }
+
+    private void needCareer() {
+        new KxDialog(a)
+                .setTitle("Belum ada karier")
+                .setMessage("Mulai karier baru atau buka file .Xsave dulu.")
+                .setNegativeButton("Buka save", (d, w) -> host.openSave())
+                .setPositiveButton("Karier baru", (d, w) -> newCareerWizard())
+                .show();
+    }
+
+    /** Tab Beranda › Online: semua mode main bersama. */
+    private View onlineScreen() {
+        LinearLayout p = newPage();
+        LinearLayout info = ui.section("MATCH ONLINE", "nilai asli pemain");
+        info.addView(ui.text("Di laga online dan tanding lokal, kekuatan pemain memakai nilai ASLI. Hasil Editor pemain hanya berlaku di karier. "
+                + "Taktik online diatur terpisah di Klub › Taktik › Match Online.", 12, ui.MUTED, false));
+        android.widget.Button tac = ui.button("Atur taktik online", false);
+        tac.setOnClickListener(v -> { tacOnline = true; shell.open("club", "Taktik"); });
+        info.addView(tac, ui.margins(0, 10, 0, 0));
+        p.addView(ui.columns(land, new float[]{1.3f, 1f}, playTogetherPanel(), info));
+        return wrap(p);
+    }
+
+    // ------------------------------------------------------------------ karier baru
+
+    private void newCareerWizard() {
+        String[] leagues = new String[NewCareer.LEAGUES.length];
+        for (int i = 0; i < leagues.length; i++) leagues[i] = NewCareer.LEAGUES[i].name + "  ·  " + NewCareer.LEAGUES[i].country;
+        new KxDialog(a)
+                .setTitle("Karier baru · pilih liga")
+                .setItems(leagues, (d, li) -> pickNewClub(li))
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    private void pickNewClub(final int li) {
+        final NewCareer.League lg = NewCareer.LEAGUES[li];
+        final Integer[] order = new Integer[lg.clubs.length];
+        for (int i = 0; i < order.length; i++) order[i] = i;
+        java.util.Arrays.sort(order, (x, y) -> lg.power[y] != lg.power[x] ? lg.power[y] - lg.power[x] : lg.clubs[x].compareToIgnoreCase(lg.clubs[y]));
+        String[] labels = new String[order.length];
+        for (int i = 0; i < order.length; i++) labels[i] = NewCareer.clubLabel(li, order[i]);
+        new KxDialog(a)
+                .setTitle(lg.name + " · pilih klub")
+                .setItems(labels, (d, w) -> askCoachName(li, order[w]))
+                .setNegativeButton("Kembali", (d, w) -> newCareerWizard())
+                .show();
+    }
+
+    private void askCoachName(final int li, final int ci) {
+        final EditText in = new EditText(a);
+        ui.styleInput(in);
+        in.setSingleLine(true);
+        in.setHint("Nama pelatih");
+        in.setText("Pelatih KeeyX");
+        LinearLayout f = ui.vbox();
+        f.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
+        f.addView(in, ui.match());
+        String club = NewCareer.LEAGUES[li].clubs[ci];
+        new KxDialog(a)
+                .setTitle(club)
+                .setMessage("Musim 1 dimulai dari pekan 1. Pemain dibuat KeeyX (nama & foto bukan dari eFootball).")
+                .setView(f)
+                .setNegativeButton("Kembali", (d, w) -> pickNewClub(li))
+                .setPositiveButton("Mulai", (d, w) -> startNewCareer(li, ci, in.getText().toString()))
+                .show();
+    }
+
+    private void startNewCareer(int li, int ci, String coach) {
+        SaveFileCodec.SaveDocument cur = host.save();
+        Runnable go = () -> {
+            try {
+                NewCareer.Options o = new NewCareer.Options();
+                o.league = li;
+                o.club = ci;
+                o.coachName = coach;
+                o.seed = System.currentTimeMillis() & 0x7fffffffL;
+                JSONObject root = NewCareer.build(o);
+                SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(
+                        root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+                doc.markDirty();
+                host.loadDocument(doc);
+                shell.open("home", "Ikhtisar");
+                toast("Karier baru dimulai. Tekan Simpan untuk membuat file .Xsave.");
+            } catch (Exception e) {
+                toast("Gagal membuat karier: " + GameLabels.msg(e));
+            }
+        };
+        if (cur != null && cur.hasUnexportedChanges()) {
+            new KxDialog(a)
+                    .setTitle("Ganti karier?")
+                    .setMessage("Save aktif punya perubahan yang belum disimpan ke file. Simpan dulu, atau lanjut dan buang perubahan itu.")
+                    .setNegativeButton("Batal", null)
+                    .setNeutralButton("Simpan dulu", (d, w) -> host.exportSave())
+                    .setPositiveButton("Lanjut", (d, w) -> go.run())
+                    .show();
+        } else go.run();
     }
 
     // ------------------------------------------------------------------ lewati laga
@@ -3617,7 +4023,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** Main sendiri: laga klubmu dimainkan langsung, laga lain pekan itu dihitung mesin. */
     private void playLive(int r) {
         final MatchDay.Fixture fx;
-        try { fx = MatchDay.nextFixture(repo); } catch (Exception e) { toast("Gagal: " + msg(e)); return; }
+        try { fx = MatchDay.nextFixture(repo); } catch (Exception e) { toast("Gagal: " + GameLabels.msg(e)); return; }
         final PlayMatch game = new PlayMatch(fx.mine, fx.opponent, fx.names, fx.seed, TacticsStore.current(a, repo), fx.bench);
         PlayMatchView.show(a, game, sd.clubName(fx.home), sd.clubName(fx.away), fx.mineIsHome, new PlayMatchView.Callback() {
             @Override public void finished(PlayMatch g) { saveLive(r, g.toResult(fx.mineIsHome, fx.seed), g, fx.mineIsHome); }
@@ -3632,7 +4038,7 @@ public final class GameScreens implements GameShell.Renderer {
             shell.refresh();
             if (g != null) showSkipResult(rep, g.stats, mineIsHome, 0, g::nameOf);
             else showSkipResult(rep);
-        } catch (Exception e) { toast("Gagal: " + msg(e)); }
+        } catch (Exception e) { toast("Gagal: " + GameLabels.msg(e)); }
     }
 
     private void runRound(int r, boolean watch) {
@@ -3648,7 +4054,7 @@ public final class GameScreens implements GameShell.Renderer {
             } else {
                 showSkipResult(rep);
             }
-        } catch (Exception e) { toast("Gagal: " + msg(e)); }
+        } catch (Exception e) { toast("Gagal: " + GameLabels.msg(e)); }
     }
 
     /** Statistik dari simulasi tonton (deterministik: sama persis dengan yang ditonton). */
@@ -3673,11 +4079,180 @@ public final class GameScreens implements GameShell.Renderer {
         showReport(t + " · Pekan " + rep.round, m.toString(), sd.clubName(rep.home), sd.clubName(rep.away), st, team0IsHome, myTeam, nm);
     }
 
+
+    // ------------------------------------------------------------------ laga online + rank
+    private boolean onlineMode;
+    private volatile boolean onlineCancel;
+    private AlertDialog rankDialog;
+
+    /** Semua mode main bersama dalam satu kartu: realtime, simulasi, rank, dan tanding lokal. */
+    private static final String PES_PACKAGE = "com.pes2018.port";
+
+    /** Membuka game PES 2018 port. Masuk ke pertandingan dilakukan di dalam PES (tidak bisa dipicu dari luar). */
+    private void openPes() {
+        android.content.Intent i = a.getPackageManager().getLaunchIntentForPackage(PES_PACKAGE);
+        if (i == null) { toast("Game PES belum terpasang (" + PES_PACKAGE + ")."); return; }
+        i.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { a.startActivity(i); } catch (Exception e) { toast("Gagal membuka PES: " + GameLabels.msg(e)); }
+    }
+
+    private View playTogetherPanel() {
+        LinearLayout p = ui.section("MAIN BERSAMA", "online & lokal");
+        android.widget.Button live = ui.accentButton("Laga realtime");
+        live.setOnClickListener(v -> startOnline(true));
+        p.addView(live);
+        p.addView(ui.text("Atur formasi, gaya main, dan ganti pemain langsung saat laga berjalan.", 11, ui.MUTED, false), ui.margins(2, 4, 2, 10));
+        LinearLayout row = ui.hbox();
+        android.widget.Button sim = ui.button("Simulasi", false);
+        sim.setOnClickListener(v -> startOnline(false));
+        android.widget.Button rank = ui.button("Rank", false);
+        rank.setOnClickListener(v -> showOnlineRank("goals"));
+        row.addView(sim, ui.weight(1, 0));
+        row.addView(rank, ui.weight(1, 8));
+        p.addView(row);
+        p.addView(ui.divider(), ui.margins(0, 12, 0, 12));
+        p.addView(localMatchButton());
+        p.addView(ui.text("Tanding lokal: 2 HP di Wi-Fi/hotspot yang sama, tanpa akun.", 11, ui.MUTED, false), ui.margins(2, 4, 2, 0));
+        return p;
+    }
+
+    private String onlineToken(NativeBackendConfig cfg) {
+        if (!cfg.hasApiEndpoint()) { toast("Server KeeyX belum dikonfigurasi."); return null; }
+        NativeAccountSessionStore st = KxAccount.store(a);
+        String token = st.accessToken();
+        if (token == null && st.refreshToken() == null) { toast("Login akun dulu untuk laga online."); shell.open("settings", "Akun"); return null; }
+        if (token == null || st.accessExpiresAt() < System.currentTimeMillis() / 1000L + 60) {
+            // Token akses berlaku singkat: perbarui di latar lalu minta ketuk sekali lagi.
+            KxAccount.refresh(a, null);
+            toast("Menyegarkan sesi akun… ketuk sekali lagi.");
+            return null;
+        }
+        return token;
+    }
+
+    private void startOnline(final boolean live) {
+        final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+        final String token = onlineToken(cfg);
+        if (token == null) return;
+        final JSONObject team;
+        try { team = localTeam(); } catch (Exception e) { toast(GameLabels.msg(e)); return; }
+        onlineCancel = false;
+        final AlertDialog wait = new KxDialog(a).setTitle(live ? "Laga online realtime" : "Laga online").setMessage("Mencari lawan…")
+                .setNegativeButton("Batal", (d, w) -> onlineCancel = true).setCancelable(false).show();
+        new Thread(() -> {
+            final NativeOnlineApiClient api = new NativeOnlineApiClient(cfg.apiBaseUrl);
+            try {
+                NativeOnlineApiClient.Match found = api.join(token, team, live);
+                long end = System.currentTimeMillis() + 40000;
+                while (found == null && !onlineCancel && System.currentTimeMillis() < end) {
+                    Thread.sleep(2000);
+                    found = api.poll(token);
+                }
+                if (found == null) {
+                    try { api.leave(token); } catch (Exception ignored) { }
+                    final boolean cancelled = onlineCancel;
+                    a.runOnUiThread(() -> { KxDialog.close(wait); if (!cancelled) toast("Belum ada lawan online. Coba lagi sebentar lagi."); });
+                    return;
+                }
+                final NativeOnlineApiClient.Match m = found;
+                if (live) {
+                    a.runOnUiThread(() -> { KxDialog.close(wait); new LiveOnlineMatch(a, ui, cfg.apiBaseUrl, token, m).start(); });
+                    return;
+                }
+                final LocalMatch.Outcome o = LocalMatch.resolve(m.home, m.away, m.iAmHome);
+                o.verified = true;
+                final JSONArray goals = new JSONArray();
+                for (MatchEngine.Goal g : o.result.goals) {
+                    JSONObject j = new JSONObject().put("s", g.side).put("m", g.minute).put("p", stripSide(g.scorer));
+                    j.put("a", g.assist == null ? JSONObject.NULL : stripSide(g.assist));
+                    goals.put(j);
+                }
+                try { api.report(token, m.id, goals); } catch (Exception ignored) { }
+                a.runOnUiThread(() -> { KxDialog.close(wait); onlineMode = true; watchLocal(o); });
+            } catch (Exception e) {
+                a.runOnUiThread(() -> { KxDialog.close(wait); toast(GameLabels.msg(e)); });
+            }
+        }, "keeyx-online").start();
+    }
+
+    private static String stripSide(String key) {
+        return key != null && (key.startsWith("h:") || key.startsWith("a:")) ? key.substring(2) : key;
+    }
+
+    /** Satu tabel: tap judul kolom Gol / Ast / Rating untuk mengganti urutan. */
+    private void showOnlineRank(final String sort) {
+        final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+        final String token = onlineToken(cfg);
+        if (token == null) return;
+        new Thread(() -> {
+            try {
+                final List<NativeOnlineApiClient.Row> rows = new NativeOnlineApiClient(cfg.apiBaseUrl).rank(token, sort);
+                a.runOnUiThread(() -> renderRank(rows, sort));
+            } catch (Exception e) {
+                a.runOnUiThread(() -> toast(GameLabels.msg(e)));
+            }
+        }, "keeyx-rank").start();
+    }
+
+    private void renderRank(List<NativeOnlineApiClient.Row> rows, String sort) {
+        LinearLayout box = ui.vbox();
+        box.setPadding(ui.dp(16), ui.dp(2), ui.dp(16), ui.dp(8));
+        box.addView(ui.text("Ketuk Gol, Ast, atau Rating untuk mengurutkan.", 11, ui.MUTED, false), ui.margins(0, 0, 0, 8));
+        LinearLayout head = ui.hbox();
+        head.addView(rankCell("#", false, null, Gravity.START), ui.weight(0.6f, 0));
+        head.addView(rankCell("Pemain", false, null, Gravity.START), ui.weight(3f, 0));
+        head.addView(rankCell("Gol", "goals".equals(sort), "goals", Gravity.CENTER), ui.weight(1f, 0));
+        head.addView(rankCell("Ast", "assists".equals(sort), "assists", Gravity.CENTER), ui.weight(1f, 0));
+        head.addView(rankCell("Rating", "rating".equals(sort), "rating", Gravity.CENTER), ui.weight(1.4f, 0));
+        box.addView(head, ui.margins(0, 0, 0, 6));
+        box.addView(ui.divider());
+        if (rows.isEmpty()) {
+            box.addView(ui.text("Belum ada laga online yang tercatat.", 13, ui.MUTED, false), ui.margins(0, 16, 0, 8));
+        }
+        int no = 1;
+        for (NativeOnlineApiClient.Row r : rows) {
+            LinearLayout row = ui.hbox();
+            row.setPadding(0, ui.dp(8), 0, ui.dp(8));
+            int medal = no == 1 ? KxUi.GOLD : no == 2 ? 0xFFC5CDD9 : no == 3 ? 0xFFD08C5B : ui.MUTED;
+            row.addView(ui.text(String.valueOf(no), 13, medal, no <= 3), ui.weight(0.6f, 0));
+            LinearLayout who = ui.vbox();
+            who.addView(ui.text(r.name, 13, ui.TEXT, true));
+            who.addView(ui.text(r.club + " · " + r.matches + " laga", 10, ui.MUTED, false));
+            row.addView(who, ui.weight(3f, 0));
+            row.addView(num(String.valueOf(r.goals), "goals".equals(sort)), ui.weight(1f, 0));
+            row.addView(num(String.valueOf(r.assists), "assists".equals(sort)), ui.weight(1f, 0));
+            row.addView(num(String.format(Locale.US, "%.1f", r.rating), "rating".equals(sort)), ui.weight(1.4f, 0));
+            box.addView(row);
+            box.addView(ui.divider());
+            no++;
+        }
+        android.widget.ScrollView sv = new android.widget.ScrollView(a);
+        sv.addView(box);
+        if (rankDialog != null) KxDialog.close(rankDialog);
+        rankDialog = new KxDialog(a).setTitle("Rank online").setView(sv).setNegativeButton("Tutup", null).show();
+    }
+
+    private TextView num(String s, boolean active) {
+        TextView t = ui.text(s, 13, active ? ui.ACCENT : ui.TEXT, active);
+        t.setGravity(Gravity.CENTER);
+        return t;
+    }
+
+    private TextView rankCell(String label, boolean active, final String sortKey, int gravity) {
+        TextView t = ui.text(label + (active ? " ▼" : ""), 11, active ? ui.ACCENT : ui.MUTED, true);
+        t.setGravity(gravity);
+        if (sortKey != null) {
+            t.setPadding(0, ui.dp(8), 0, ui.dp(8));
+            t.setOnClickListener(v -> showOnlineRank(sortKey));
+        }
+        return t;
+    }
+
     // ------------------------------------------------------------------ tanding lokal
     private LocalMatch localMatch;
 
     private View localMatchButton() {
-        android.widget.Button b = ui.button("Tanding lokal · 2 HP satu Wi-Fi", false);
+        android.widget.Button b = ui.button("Tanding lokal", false);
         b.setOnClickListener(v -> {
             new KxDialog(a)
                     .setTitle("Tanding lokal")
@@ -3692,12 +4267,14 @@ public final class GameScreens implements GameShell.Renderer {
 
     private JSONObject localTeam() throws Exception {
         long me = sd.myTeam();
-        return LocalMatch.teamPayload(repo, sd.clubName(me), me, "", TacticsStore.current(a, repo));
+        repo.stampOnlineBases();
+        return LocalMatch.teamPayload(repo, sd.clubName(me), me, "", TacticsStore.current(a, repo, true), true);
     }
 
     private void startLocal(boolean asHost) {
+        onlineMode = false;
         final JSONObject team;
-        try { team = localTeam(); } catch (Exception e) { toast(msg(e)); return; }
+        try { team = localTeam(); } catch (Exception e) { toast(GameLabels.msg(e)); return; }
         if (localMatch != null) localMatch.cancel();
         final LocalMatch lm = new LocalMatch();
         localMatch = lm;
@@ -3709,8 +4286,8 @@ public final class GameScreens implements GameShell.Renderer {
                 .show();
         final LocalMatch.Listener l = new LocalMatch.Listener() {
             @Override public void status(String m) { a.runOnUiThread(() -> wait.setMessage(m)); }
-            @Override public void done(LocalMatch.Outcome o) { a.runOnUiThread(() -> { wait.dismiss(); watchLocal(o); }); }
-            @Override public void failed(String m) { a.runOnUiThread(() -> { wait.dismiss(); toast(m); }); }
+            @Override public void done(LocalMatch.Outcome o) { a.runOnUiThread(() -> { KxDialog.close(wait); watchLocal(o); }); }
+            @Override public void failed(String m) { a.runOnUiThread(() -> { KxDialog.close(wait); toast(m); }); }
         };
         if (asHost) { lm.host(team, l); return; }
         new Thread(() -> {
@@ -3719,7 +4296,7 @@ public final class GameScreens implements GameShell.Renderer {
             try { hosts = lm.discover(4000); } finally { KxNet.release(lock); }
             a.runOnUiThread(() -> {
                 if (!wait.isShowing()) return;
-                wait.dismiss();
+                KxDialog.close(wait);
                 pickHost(hosts, team, lm, l);
             });
         }, "keeyx-discover").start();
@@ -3758,8 +4335,8 @@ public final class GameScreens implements GameShell.Renderer {
                 .setNegativeButton("Batal", (d, w) -> lm.cancel()).setCancelable(false).show();
         lm.join(address, team, new LocalMatch.Listener() {
             @Override public void status(String m) { a.runOnUiThread(() -> wait.setMessage(m)); }
-            @Override public void done(LocalMatch.Outcome o) { a.runOnUiThread(() -> { wait.dismiss(); watchLocal(o); }); }
-            @Override public void failed(String m) { a.runOnUiThread(() -> { wait.dismiss(); toast(m); }); }
+            @Override public void done(LocalMatch.Outcome o) { a.runOnUiThread(() -> { KxDialog.close(wait); watchLocal(o); }); }
+            @Override public void failed(String m) { a.runOnUiThread(() -> { KxDialog.close(wait); toast(m); }); }
         });
     }
 
@@ -3784,7 +4361,7 @@ public final class GameScreens implements GameShell.Renderer {
         String t = mine > theirs ? "Menang" : mine == theirs ? "Seri" : "Kalah";
         LiveMatchSim sim = new LiveMatchSim(o.homeXi, o.awayXi, o.result, o.names);
         sim.finishNow();
-        showReport(t + " · Laga persahabatan", m.toString(), hn, an, sim.stats, true, o.iAmHome ? 0 : 1, sim::nameOf);
+        showReport(t + (onlineMode ? " · Laga online" : " · Laga persahabatan"), m.toString(), hn, an, sim.stats, true, o.iAmHome ? 0 : 1, sim::nameOf);
     }
 
     // ------------------------------------------------------------------ laporan laga (statistik + rating)
@@ -3878,17 +4455,24 @@ public final class GameScreens implements GameShell.Renderer {
     // ------------------------------------------------------------------ pemasang mod PES 2018
     private View modPes() {
         LinearLayout p = newPage();
-        LinearLayout box = ui.section("MOD PES 2018", "Port Android");
+        final int tgt = PesModInstaller.target(a);
+        LinearLayout box = ui.section("MOD PES 2018", PesModInstaller.TARGETS[tgt][1]);
+        String[] tnames = new String[PesModInstaller.TARGETS.length];
+        for (int i = 0; i < tnames.length; i++) tnames[i] = PesModInstaller.TARGETS[i][0];
+        box.addView(chipRow(tnames, tnames[tgt], it -> {
+            for (int i = 0; i < tnames.length; i++) if (tnames[i].equals(it) && i != tgt) { PesModInstaller.setTarget(a, i); shell.refresh(); }
+        }), ui.margins(0, 0, 0, 10));
+        final String patchPath = PesModInstaller.patchPath(a);
         android.net.Uri tree = PesModInstaller.tree(a);
         String where = PesModInstaller.describeTree(tree);
         box.addView(kv("Folder tujuan", where == null ? "Belum dipilih" : where));
         if (tree != null && !PesModInstaller.isPortFolder(tree)) {
-            box.addView(ui.text("Pindahkan isinya ke Android/data/com.pes2018.port/files/patch/", 12, KxUi.GOLD, false), ui.margins(0, 6, 0, 0));
+            box.addView(ui.text("Pindahkan isinya ke " + patchPath + "/", 12, KxUi.GOLD, false), ui.margins(0, 6, 0, 0));
         }
         android.widget.Button pick = ui.button(tree == null ? "Pilih folder tujuan" : "Ganti folder tujuan", false);
         pick.setOnClickListener(v -> new KxDialog(a)
                 .setTitle("Folder tujuan")
-                .setMessage("Pilih Android/data/com.pes2018.port/files/patch. Bila ditolak, pilih folder di Download lalu pindahkan isinya.")
+                .setMessage(Lang.t("Pilih " + patchPath + ". Bila ditolak, pilih folder di Download lalu pindahkan isinya."))
                 .setPositiveButton("Pilih", (d, w) -> host.pickModTree())
                 .setNegativeButton("Batal", null).show());
         box.addView(pick, ui.margins(0, 10, 0, 0));
@@ -3934,11 +4518,11 @@ public final class GameScreens implements GameShell.Renderer {
         new Thread(() -> {
             try {
                 final PesModInstaller.Opened z = PesModInstaller.open(a, uri, password);
-                a.runOnUiThread(() -> { wait.dismiss(); choosePlans(z, 0); });
+                a.runOnUiThread(() -> { KxDialog.close(wait); choosePlans(z, 0); });
             } catch (PesModInstaller.WrongPassword e) {
-                a.runOnUiThread(() -> { wait.dismiss(); askModPassword(uri, password != null); });
+                a.runOnUiThread(() -> { KxDialog.close(wait); askModPassword(uri, password != null); });
             } catch (Exception e) {
-                a.runOnUiThread(() -> { wait.dismiss(); toast("Gagal: " + msg(e)); });
+                a.runOnUiThread(() -> { KxDialog.close(wait); toast("Gagal: " + GameLabels.msg(e)); });
             }
         }, "keeyx-mod-open").start();
     }
@@ -3999,7 +4583,7 @@ public final class GameScreens implements GameShell.Renderer {
                 }));
                 a.runOnUiThread(() -> { d.dismiss(); toast("Terpasang: " + opt.label); choosePlans(z, idx + 1); });
             } catch (Exception e) {
-                a.runOnUiThread(() -> { d.dismiss(); toast("Gagal: " + msg(e)); z.close(); shell.refresh(); });
+                a.runOnUiThread(() -> { d.dismiss(); toast("Gagal: " + GameLabels.msg(e)); z.close(); shell.refresh(); });
             }
         }, "keeyx-mod-install").start();
     }
@@ -4013,7 +4597,7 @@ public final class GameScreens implements GameShell.Renderer {
                 w.run();
                 a.runOnUiThread(() -> { d.dismiss(); after.run(); });
             } catch (Exception e) {
-                a.runOnUiThread(() -> { d.dismiss(); toast("Gagal: " + msg(e)); });
+                a.runOnUiThread(() -> { d.dismiss(); toast("Gagal: " + GameLabels.msg(e)); });
             }
         }).start();
     }
@@ -4030,7 +4614,7 @@ public final class GameScreens implements GameShell.Renderer {
         row.setGravity(Gravity.CENTER_VERTICAL);
         TextView auto = ui.text("Otomatis", 12, !free && picked.isEmpty() ? ui.ON_ACCENT : ui.TEXT, true);
         auto.setGravity(Gravity.CENTER);
-        auto.setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9));
+        auto.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10));
         auto.setBackground(ui.rect(!free && picked.isEmpty() ? ui.ACCENT : ui.PANEL2, 18, !free && picked.isEmpty() ? 0 : ui.LINE));
         auto.setOnClickListener(v -> useClubColor(""));
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-2, -2);

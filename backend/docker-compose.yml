@@ -18,6 +18,11 @@ services:
     env_file: .env
     environment:
       DATABASE_URL: postgres://keeyx:${POSTGRES_PASSWORD}@db:5432/keeyx
+      PGSSLMODE: disable
+      VIP_RSA_PRIVATE_KEY_PATH: /run/secrets/keeyx-vip-private.pem
+      TRUST_PROXY: "true"
+    volumes:
+      - ./secrets:/run/secrets:ro
     ports:
       - "127.0.0.1:8080:8080"
     depends_on:

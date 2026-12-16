@@ -1,0 +1,85 @@
+package com.keey.x;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+public class NewCareerTest {
+    private static SaveFileCodec.SaveDocument doc(JSONObject root) throws Exception {
+        return SaveFileCodec.read(new ByteArrayInputStream(root.toString().getBytes(StandardCharsets.UTF_8)));
+    }
+
+    private static NewCareer.Options opts(int league, int club) {
+        NewCareer.Options o = new NewCareer.Options();
+        o.league = league;
+        o.club = club;
+        o.coachName = "Keey";
+        return o;
+    }
+
+    @Test public void everyLeaguePlaysAFullSeason() throws Exception {
+        for (int lg = 0; lg < NewCareer.LEAGUES.length; lg++) {
+            NativeCareerRepository r = new NativeCareerRepository(doc(NewCareer.build(opts(lg, 2))));
+            assertNull(r.readOnlyReason());
+            SeasonData sd = SeasonData.of(r);
+            int n = NewCareer.LEAGUES[lg].clubs.length;
+            assertEquals(2 * (n - 1), sd.totalRounds(sd.myState()));
+            assertEquals(11, MatchDay.xiIndexes(r).size());
+            assertEquals(12, MatchDay.benchIndexes(r).size());
+            int played = 0;
+            while (MatchDay.nextRound(r) > 0) { MatchDay.playNextRound(r, null, null); played++; }
+            assertEquals(2 * (n - 1), played);
+            assertEquals(n, SeasonData.of(r).standings(SeasonData.of(r).myState(), sd.competition()).size());
+        }
+    }
+
+    @Test public void onlineUsesOriginalValuesNotEdits() throws Exception {
+        NativeCareerRepository r = new NativeCareerRepository(doc(NewCareer.build(opts(0, 0))));
+        int i = MatchDay.xiIndexes(r).get(3);
+        double base = MatchDay.enginePlayer(r, i, true).ca;
+        JSONObject p = r.player(i);
+        NativeCareerRepository.applyCaPa(p, 900, 900);
+        r.writePlayer(i, p);
+        assertEquals(900, MatchDay.enginePlayer(r, i).ca, 0.001);
+        assertEquals(base, MatchDay.enginePlayer(r, i, true).ca, 0.001);
+        JSONObject t = r.player(i);
+        t.getJSONObject(PlayerBase.KEY).put("ca", 400);
+        assertFalse(PlayerBase.valid(t, r.cardAt(i)));
+    }
+
+    @Test public void matchStatsDoNotCountAsPlayerEdit() throws Exception {
+        SaveFileCodec.SaveDocument d = doc(NewCareer.build(opts(1, 0)));
+        MatchDay.playNextRound(new NativeCareerRepository(d), null, null);
+        assertFalse(SaveIntegrity.hasReason(d.getData(), SaveIntegrity.PLAYER));
+        assertTrue(SaveIntegrity.hasReason(d.getData(), SaveIntegrity.MATCH));
+    }
+
+    @Test public void editedSaveWithoutBaseIsBlockedOnline() throws Exception {
+        JSONObject raw = NewCareer.build(opts(2, 0));
+        JSONArray rows = raw.getJSONObject("tables").getJSONObject("gameplayers").getJSONArray("rows");
+        for (int k = 0; k < rows.length(); k++) {
+            JSONObject pj = new JSONObject(rows.getJSONArray(k).getString(2));
+            pj.remove(PlayerBase.KEY);
+            rows.getJSONArray(k).put(2, pj.toString());
+        }
+        assertEquals(NewCareer.SQUAD_SIZE, new NativeCareerRepository(doc(raw)).stampOnlineBases());
+        NativeCareerRepository edited = new NativeCareerRepository(doc(raw));
+        JSONObject p = edited.player(0);
+        p.put("_overall", 99);
+        edited.writePlayer(0, p);
+        assertEquals(0, edited.stampOnlineBases());
+        try {
+            LocalMatch.teamPayload(edited, "X", 1, "", null, true);
+            fail("save yang diedit tanpa nilai asli harus ditolak");
+        } catch (IllegalStateException expected) { }
+    }
+}

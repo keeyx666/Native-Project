@@ -1,7 +1,6 @@
 package com.keey.x;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.res.ColorStateList;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
@@ -10,7 +9,6 @@ import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.Gravity;
 import android.view.View;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -43,7 +41,7 @@ import java.util.Map;
 /**
  * Layar karier native penuh: Beranda (dashboard + aksi cepat), Pemain (cari/urut),
  * Editor pemain penuh, Lapangan XI, Dana, Pelatih, Sejarah & Trofi (+ bersihkan riwayat).
- * Menggantikan tab home/players/game/money/coach/hist dari KeeyX lama tanpa WebView.
+ * Menggantikan tab home/players/game/money/coach/hist dari KeeyX lama tanpa kontainer web.
  */
 public final class CareerScreens {
     /** Jembatan ke MainActivity. */
@@ -235,6 +233,9 @@ public final class CareerScreens {
 
     // =================================================================== DAFTAR PEMAIN
 
+    private String posFilter = "Semua";
+    private static final String[] POS_FILTERS = {"Semua", "GK", "Bek", "Gelandang", "Penyerang"};
+
     public void showPlayers() {
         if (!requireSave()) return;
         editorClose = null;
@@ -246,34 +247,60 @@ public final class CareerScreens {
 
             EditText search = new EditText(a);
             search.setSingleLine(true);
-            search.setHint("Cari nama, posisi, negara, skill, ID…");
+            search.setHint(Lang.t("Cari nama, posisi, negara, skill, ID…"));
             search.setText(query);
             styleInput(search);
             page.addView(search, lp(0, 0, 0, 10));
 
-            Spinner sort = new Spinner(a);
-            sort.setAdapter(adapter(SORT_LABELS));
-            sort.setSelection(sortIndex);
-            page.addView(labeled("Urutkan", sort), lp(0, 0, 0, 10));
-
-            LinearLayout list = new LinearLayout(a);
-            list.setOrientation(LinearLayout.VERTICAL);
-            page.addView(list);
-            Runnable fill = () -> fillPlayers(list);
-            fill.run();
+            LinearLayout filters = new LinearLayout(a);
+            LinearLayout sorts = new LinearLayout(a);
+            page.addView(kx.hscroll(filters), lp(0, 0, 0, 8));
+            page.addView(kx.hscroll(sorts), lp(0, 0, 0, 12));
+            LinearLayout list = card();
+            list.setPadding(dp(10), dp(4), dp(10), dp(4));
+            page.addView(list, lp(0, 0, 0, 0));
+            final Runnable[] paint = new Runnable[1];
+            paint[0] = () -> {
+                filters.removeAllViews();
+                for (String f : POS_FILTERS) filters.addView(pill(f, f.equals(posFilter), () -> { posFilter = f; paint[0].run(); }));
+                sorts.removeAllViews();
+                for (int k = 0; k < SORT_LABELS.length; k++) {
+                    final int idx = k;
+                    sorts.addView(pill(SORT_LABELS[k], k == sortIndex, () -> { sortIndex = idx; paint[0].run(); }));
+                }
+                fillPlayers(list);
+            };
+            paint[0].run();
             search.addTextChangedListener(new TextWatcher() {
                 @Override public void beforeTextChanged(CharSequence s, int st, int c, int af) { }
                 @Override public void onTextChanged(CharSequence s, int st, int b, int c) { }
-                @Override public void afterTextChanged(Editable s) { query = s.toString(); fill.run(); }
-            });
-            sort.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
-                    if (position != sortIndex) { sortIndex = position; fill.run(); }
-                }
-                @Override public void onNothingSelected(AdapterView<?> parent) { }
+                @Override public void afterTextChanged(Editable s) { query = s.toString(); fillPlayers(list); }
             });
         } catch (Exception e) {
-            toast("Gagal membaca pemain: " + msg(e));
+            toast(Lang.t("Gagal membaca pemain: ") + msg(e));
+        }
+    }
+
+    /** Chip pilihan (filter, urutan, tab) sama dengan layar utama. */
+    private View pill(String label, boolean on, Runnable action) {
+        TextView c = text(label, 12, on ? kx.ON_ACCENT : TEXT, true);
+        c.setGravity(Gravity.CENTER);
+        c.setPadding(dp(14), dp(8), dp(14), dp(8));
+        c.setBackground(kx.rect(on ? kx.ACCENT : kx.PANEL2, 18, on ? 0 : LINE));
+        c.setOnClickListener(v -> action.run());
+        LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, -2);
+        l.rightMargin = dp(6);
+        c.setLayoutParams(l);
+        return c;
+    }
+
+    private boolean matchesFilter(String pos) {
+        switch (posFilter) {
+            case "GK": return "GK".equals(pos);
+            case "Bek": return "CB".equals(pos) || "LB".equals(pos) || "RB".equals(pos);
+            case "Gelandang": return "DMF".equals(pos) || "CMF".equals(pos) || "LMF".equals(pos) || "RMF".equals(pos) || "AMF".equals(pos);
+            case "Penyerang": return "LWF".equals(pos) || "RWF".equals(pos) || "SS".equals(pos) || "CF".equals(pos);
+            default: return true;
         }
     }
 
@@ -294,6 +321,7 @@ public final class CareerScreens {
                 Row x = new Row();
                 x.i = i; x.card = r.cardAt(i); x.p = r.player(i); x.name = r.displayName(i);
                 x.pos = GameData.positionName(NativeCareerRepository.param(x.p, 0));
+                if (!matchesFilter(x.pos)) continue;
                 x.age = NativeCareerRepository.age(x.p);
                 int[] cp = NativeCareerRepository.caPa(x.p);
                 x.ca = cp == null ? 0 : cp[0]; x.pa = cp == null ? 0 : cp[1];
@@ -337,71 +365,61 @@ public final class CareerScreens {
                 default: cmp = Comparator.comparingInt(x -> x.squad); break;
             }
             Collections.sort(rows, cmp.thenComparingInt(x -> x.i));
-            for (Row x : rows) list.addView(playerRow(x), lp(0, 0, 0, 8));
-            if (rows.isEmpty()) list.addView(text("Tidak ada pemain yang cocok.", 13, MUTED, false));
+            for (int k = 0; k < rows.size(); k++) {
+                if (k > 0) list.addView(kx.divider());
+                list.addView(playerRow(rows.get(k)));
+            }
+            if (rows.isEmpty()) {
+                TextView none = text("Tidak ada pemain yang cocok.", 13, MUTED, false);
+                none.setPadding(dp(4), dp(14), dp(4), dp(14));
+                list.addView(none);
+            }
         } catch (Exception e) {
-            list.addView(text("Gagal: " + msg(e), 12, MUTED, false));
+            list.addView(text(Lang.t("Gagal: ") + msg(e), 12, MUTED, false));
         }
     }
 
     private View playerRow(Row x) {
-        LinearLayout row = card();
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(dp(12), dp(10), dp(12), dp(10));
-        int role = GameData.roleColor(x.pos);
-        TextView badge = text(x.num > 0 && x.num < 100 ? String.valueOf(x.num) : "–", 15, TEXT, true);
-        badge.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setShape(GradientDrawable.OVAL);
-        bg.setColor(mix(role, PANEL, 0.45f));
-        bg.setStroke(dp(2), role);
-        badge.setBackground(bg);
-        row.addView(badge, new LinearLayout.LayoutParams(dp(42), dp(42)));
+        row.setPadding(dp(2), dp(10), dp(2), dp(10));
+        row.setBackground(kx.ripple(new android.graphics.drawable.ColorDrawable(0), 10));
+        TextView no = text(x.num > 0 && x.num < 100 ? String.valueOf(x.num) : "–", 13, MUTED, true);
+        no.setGravity(Gravity.CENTER);
+        row.addView(no, new LinearLayout.LayoutParams(dp(26), -2));
+        PlayerPhotoView ph = new PlayerPhotoView(a);
+        ph.setPlayer(x.name, x.pos);
+        ph.setCard(x.card);
+        row.addView(ph, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout mid = new LinearLayout(a);
         mid.setOrientation(LinearLayout.VERTICAL);
         mid.setPadding(dp(12), 0, dp(8), 0);
-        TextView nm = text(x.name + (x.injured ? "  \u26A0" : ""), 15, x.injured ? KxUi.RED : TEXT, true);
+        TextView nm = text(x.name + (x.injured ? "  ✚" : ""), 15, x.injured ? KxUi.RED : TEXT, true);
         nm.setSingleLine(true);
         nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
         mid.addView(nm);
-        mid.addView(chipRow(x.pos, x.age + " th", GameData.nationName(x.p.optInt("_nation_id", 0))), lp(0, 5, 0, 0));
-        String ps = psName(true, playStyle(x.p, 0));
-        TextView stats = text("CA " + x.ca + " · PA " + x.pa + " · " + x.games + " main · " + x.goal + " gol · " + x.assist + " assist"
-                + (playStyle(x.p, 0) > 0 ? " · " + ps : ""), 11, MUTED, false);
+        mid.addView(chipRow(x.pos, x.age, GameData.nationName(x.p.optInt("_nation_id", 0))), lp(0, 4, 0, 0));
+        String ps = playStyle(x.p, 0) > 0 ? " · " + psName(true, playStyle(x.p, 0)) : "";
+        TextView stats = text("CA " + x.ca + " · PA " + x.pa + " · " + x.games + " " + Lang.t("main") + " · "
+                + x.goal + " " + Lang.t("gol") + ps, 11, MUTED, false);
         stats.setSingleLine(true);
         stats.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        mid.addView(stats, lp(0, 5, 0, 0));
+        mid.addView(stats, lp(0, 4, 0, 0));
         row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
         int ovr = x.p.optInt("_overall", 0);
-        if (ovr > 0) {
-            TextView ob = text(String.valueOf(ovr), 14, 0xFF0B1320, true);
-            ob.setGravity(Gravity.CENTER);
-            GradientDrawable og = new GradientDrawable();
-            og.setShape(GradientDrawable.OVAL);
-            og.setColor(KxUi.tierColor(ovr));
-            ob.setBackground(og);
-            row.addView(ob, new LinearLayout.LayoutParams(dp(38), dp(38)));
-        } else {
-            row.addView(text("\u203A", 22, MUTED, true));
-        }
+        if (ovr > 0) row.addView(kx.rating(ovr, 14));
+        TextView chev = text("›", 20, MUTED, true);
+        chev.setPadding(dp(8), 0, 0, 0);
+        row.addView(chev);
         row.setOnClickListener(v -> showPlayerEditor(x.i));
         return row;
     }
 
-    private View chipRow(String pos, String age, String nat) {
+    private View chipRow(String pos, int age, String nat) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        TextView chip = text(pos, 11, 0xFF0B1320, true);
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(GameData.roleColor(pos));
-        g.setCornerRadius(dp(10));
-        chip.setBackground(g);
-        chip.setPadding(dp(8), dp(2), dp(8), dp(2));
-        r.addView(chip);
-        int ageInt = 0;
-        try { ageInt = Integer.parseInt(age.split(" ")[0]); } catch (Exception ignored) { }
-        r.addView(text("  " + age, 12, ageInt > GameData.AGE_MAX_OK ? KxUi.RED : TEXT, false));
+        r.addView(kx.posChip(pos));
+        r.addView(text("  " + age + " " + Lang.t("th"), 12, age > GameData.AGE_MAX_OK ? KxUi.RED : TEXT, false));
         TextView natTx = text("  ·  " + nat, 12, MUTED, false);
         natTx.setSingleLine(true);
         natTx.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -424,6 +442,73 @@ public final class CareerScreens {
         if (r != null) r.run(); else showPlayers();
     }
 
+    private int editorTab;
+    private static final String[] EDITOR_TABS = {"Profil", "Posisi", "Kemampuan", "Skill", "PESDB"};
+
+    /** Pilihan bergaya kolom isian: ketuk lalu pilih dari daftar (pengganti Spinner). */
+    private final class Pick {
+        final String title;
+        final String[] labels;
+        final TextView view;
+        int sel;
+        IntCallback onChange;
+
+        Pick(String title, String[] labels, int sel) {
+            this.title = title;
+            this.labels = labels;
+            this.sel = Math.max(0, Math.min(labels.length - 1, sel));
+            view = text(labels.length == 0 ? "" : labels[this.sel], 15, TEXT, false);
+            view.setSingleLine(true);
+            view.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            view.setGravity(Gravity.CENTER_VERTICAL);
+            view.setPadding(dp(14), 0, dp(36), 0);
+            view.setOnClickListener(v -> open());
+        }
+
+        void open() {
+            String[] shown = new String[labels.length];
+            for (int k = 0; k < labels.length; k++) shown[k] = Lang.t(labels[k]);
+            new KxDialog(a)
+                    .setTitle(Lang.t(title))
+                    .setSingleChoiceItems(shown, sel, (d, w) -> {
+                        d.dismiss();
+                        if (w == sel) return;
+                        setSelection(w);
+                        if (onChange != null) onChange.run(w);
+                    })
+                    .setNegativeButton(Lang.t("Batal"), null)
+                    .show();
+        }
+
+        int getSelectedItemPosition() { return sel; }
+
+        void setSelection(int k) {
+            if (k < 0 || k >= labels.length) return;
+            sel = k;
+            view.setText(Lang.t(labels[k]));
+        }
+    }
+
+    private View pickField(String label, Pick pk) {
+        LinearLayout l = new LinearLayout(a);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.addView(fieldLabel(label), lp(2, 0, 0, 6));
+        FrameLayout box = new FrameLayout(a);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(mix(BG, PANEL, 0.55f));
+        bg.setStroke(dp(1), LINE);
+        bg.setCornerRadius(dp(10));
+        box.setBackground(bg);
+        box.addView(pk.view, new FrameLayout.LayoutParams(-1, dp(48)));
+        TextView chev = text("▾", 16, MUTED, true);
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2);
+        cl.gravity = Gravity.END | Gravity.CENTER_VERTICAL;
+        cl.rightMargin = dp(14);
+        box.addView(chev, cl);
+        l.addView(box, lp(0, 0, 0, 0));
+        return l;
+    }
+
     public void showPlayerEditor(int index) {
         if (!requireSave()) return;
         palette();
@@ -438,7 +523,6 @@ public final class CareerScreens {
             LinearLayout page = page("EDIT PEMAIN", r.displayName(index));
             back = this::closeEditor;
 
-            // Tombol simpan/kembali di atas
             LinearLayout bar = new LinearLayout(a);
             Button cancel = wideButton("‹ Kembali", true, null);
             Button save = wideButton("Simpan", false, null);
@@ -447,37 +531,32 @@ public final class CareerScreens {
             saveLp.weight = 1.4f;
             bar.addView(save, saveLp);
 
-            // ---------- Hero: kartu pemain
+            // ---------- Kartu pemain
+            String pos0 = GameData.positionName(NativeCareerRepository.param(p, 0));
             LinearLayout hero = card();
             GradientDrawable heroBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{mix(ACCENT, PANEL, 0.22f), PANEL});
+                    new int[]{mix(ACCENT, PANEL, 0.16f), PANEL});
             heroBg.setCornerRadius(dp(14));
-            heroBg.setStroke(dp(1), mix(ACCENT, LINE, 0.35f));
+            heroBg.setStroke(dp(1), LINE);
             hero.setBackground(heroBg);
-            String pos0 = GameData.positionName(NativeCareerRepository.param(p, 0));
             LinearLayout heroTop = new LinearLayout(a);
             heroTop.setGravity(Gravity.CENTER_VERTICAL);
             PlayerPhotoView photo = new PlayerPhotoView(a);
             photo.setPlayer(originalName, pos0);
             photo.setCard(card);
-            heroTop.addView(photo, new LinearLayout.LayoutParams(dp(68), dp(68)));
+            heroTop.addView(photo, new LinearLayout.LayoutParams(dp(72), dp(72)));
             LinearLayout heroMid = new LinearLayout(a);
             heroMid.setOrientation(LinearLayout.VERTICAL);
             heroMid.setPadding(dp(14), 0, dp(8), 0);
-            TextView heroName = text(originalName, 18, TEXT, true);
+            TextView heroName = text(originalName, 19, TEXT, true);
             heroName.setSingleLine(true);
             heroName.setEllipsize(android.text.TextUtils.TruncateAt.END);
             heroMid.addView(heroName);
-            heroMid.addView(chipRow(pos0, NativeCareerRepository.age(p) + " th", GameData.nationName(p.optInt("_nation_id", 0))), lp(0, 6, 0, 0));
+            heroMid.addView(chipRow(pos0, NativeCareerRepository.age(p), GameData.nationName(p.optInt("_nation_id", 0))), lp(0, 6, 0, 0));
+            int[] cpHero = NativeCareerRepository.caPa(p);
+            if (cpHero != null) heroMid.addView(text("CA " + cpHero[0] + " · PA " + cpHero[1], 12, MUTED, true), lp(0, 6, 0, 0));
             heroTop.addView(heroMid, new LinearLayout.LayoutParams(0, -2, 1f));
-            int heroOvr = p.optInt("_overall", 0);
-            TextView ovrBadge = text(String.valueOf(heroOvr), 18, 0xFF0B1320, true);
-            ovrBadge.setGravity(Gravity.CENTER);
-            GradientDrawable ovrBg = new GradientDrawable();
-            ovrBg.setShape(GradientDrawable.OVAL);
-            ovrBg.setColor(KxUi.tierColor(heroOvr));
-            ovrBadge.setBackground(ovrBg);
-            heroTop.addView(ovrBadge, new LinearLayout.LayoutParams(dp(46), dp(46)));
+            heroTop.addView(kx.rating(p.optInt("_overall", 0), 20));
             hero.addView(heroTop);
             LinearLayout heroStats = new LinearLayout(a);
             heroStats.addView(stat("Main", String.valueOf(p.optInt("games", 0))), weight(0));
@@ -486,23 +565,39 @@ public final class CareerScreens {
             heroStats.addView(stat("Merah", String.valueOf(p.optInt("red_card", 0))), weight(8));
             hero.addView(heroStats, lp(0, 14, 0, 0));
             JSONObject lvl = p.optJSONObject("level_info");
-            String meta = "ID kartu " + card + " · Serial " + r.serialAt(index);
-            if (lvl != null) meta += "\nLevel " + lvl.optInt("level") + " / " + lvl.optInt("level_limit") + " · tipe " + p.optString("type", "-");
-            TextView metaTx = text(meta, 10.5f, MUTED, false);
-            metaTx.setLineSpacing(dp(2), 1f);
-            hero.addView(metaTx, lp(0, 12, 0, 0));
-            page.addView(hero, lp(0, 0, 0, 14));
+            String meta = Lang.t("ID kartu") + " " + card + " · Serial " + r.serialAt(index);
+            if (lvl != null) meta += " · Level " + lvl.optInt("level") + "/" + lvl.optInt("level_limit");
+            hero.addView(text(meta, 10.5f, MUTED, false), lp(0, 12, 0, 0));
+            page.addView(hero, lp(0, 0, 0, 12));
 
-            // ---------- Impor pesdb (kolom link; tombolnya dibuat di bawah setelah semua kolom form ada)
-            LinearLayout imp = section(page, "IMPOR DARI PESDB");
-            EditText impIn = input(imp, "Tempel link pesdb.net (atau teks halaman)", "", false);
+            // ---------- Tab: Profil · Posisi · Kemampuan · Skill · PESDB (semua kolom tetap hidup untuk Simpan)
+            LinearLayout tabs = new LinearLayout(a);
+            page.addView(kx.hscroll(tabs), lp(0, 0, 0, 12));
+            final LinearLayout[] panes = new LinearLayout[EDITOR_TABS.length];
+            for (int k = 0; k < panes.length; k++) {
+                panes[k] = new LinearLayout(a);
+                panes[k].setOrientation(LinearLayout.VERTICAL);
+                page.addView(panes[k], lp(0, 0, 0, 0));
+            }
+            if (editorTab < 0 || editorTab >= EDITOR_TABS.length) editorTab = 0;
+            final Runnable[] paintTabs = new Runnable[1];
+            paintTabs[0] = () -> {
+                tabs.removeAllViews();
+                for (int k = 0; k < EDITOR_TABS.length; k++) {
+                    final int idx = k;
+                    tabs.addView(pill(EDITOR_TABS[k], k == editorTab, () -> { editorTab = idx; paintTabs[0].run(); }));
+                    panes[k].setVisibility(k == editorTab ? View.VISIBLE : View.GONE);
+                }
+            };
+            paintTabs[0].run();
+            final LinearLayout tProf = panes[0], tPos = panes[1], tAbil = panes[2], tSkill = panes[3], tPes = panes[4];
 
-            // ---------- Identitas
-            LinearLayout id = section(page, "IDENTITAS");
+            // ---------- Profil: identitas, data diri, kesehatan
+            LinearLayout id = section(tProf, "IDENTITAS");
             EditText name = input(id, "Nama pemain", originalName, false);
             EditText number = input(id, "Nomor punggung (1–99)", originalNumber > 0 ? String.valueOf(originalNumber) : "", true);
             CheckBox lock = new CheckBox(a);
-            lock.setText("Kunci pemain");
+            lock.setText(Lang.t("Kunci pemain"));
             lock.setTextColor(TEXT);
             lock.setTextSize(15);
             lock.setChecked("YES".equalsIgnoreCase(p.optString("is_lock", "NO")));
@@ -513,12 +608,11 @@ public final class CareerScreens {
             GradientDrawable lockBg = new GradientDrawable();
             lockBg.setColor(mix(BG, PANEL, 0.55f));
             lockBg.setStroke(dp(1), LINE);
-            lockBg.setCornerRadius(dp(12));
+            lockBg.setCornerRadius(dp(10));
             lock.setBackground(lockBg);
             id.addView(lock, lp(0, 14, 0, 0));
 
-            // ---------- Profil
-            LinearLayout prof = section(page, "PROFIL");
+            LinearLayout prof = section(tProf, "PROFIL");
             EditText age = makeInput(String.valueOf(NativeCareerRepository.age(p)), true);
             EditText height = makeInput(String.valueOf(NativeCareerRepository.param(p, 47)), true);
             EditText weightIn = makeInput(String.valueOf(NativeCareerRepository.param(p, 48)), true);
@@ -528,17 +622,13 @@ public final class CareerScreens {
             if (!natIds.contains(curNat)) natIds.add(0, curNat);
             String[] natLabels = new String[natIds.size()];
             for (int k = 0; k < natIds.size(); k++) natLabels[k] = GameData.nationName(natIds.get(k));
-            Spinner nat = new Spinner(a);
-            nat.setAdapter(adapter(natLabels));
-            nat.setSelection(Math.max(0, natIds.indexOf(curNat)));
-            Spinner foot = new Spinner(a);
-            foot.setAdapter(adapter(new String[]{"Kanan", "Kiri"}));
-            foot.setSelection(NativeCareerRepository.param(p, 43) == 1 ? 1 : 0);
+            Pick nat = new Pick("Negara", natLabels, Math.max(0, natIds.indexOf(curNat)));
+            Pick foot = new Pick("Kaki dominan", new String[]{"Kanan", "Kiri"}, NativeCareerRepository.param(p, 43) == 1 ? 1 : 0);
             LinearLayout natFoot = new LinearLayout(a);
-            natFoot.addView(labeled("Negara", nat), weight(0));
+            natFoot.addView(pickField("Negara", nat), weight(0));
             LinearLayout.LayoutParams footLp = weight(10);
             footLp.weight = 0.7f;
-            natFoot.addView(labeled("Kaki dominan", foot), footLp);
+            natFoot.addView(pickField("Kaki dominan", foot), footLp);
             prof.addView(natFoot, lp(0, 14, 0, 0));
             EditText ovr = makeInput(String.valueOf(p.optInt("_overall", 0)), true);
             int[] cp = NativeCareerRepository.caPa(p);
@@ -554,13 +644,18 @@ public final class CareerScreens {
             EditText until = makeInput(ct == null ? "0" : ct.optString("until", "0"), true);
             prof.addView(fieldRow(fieldCell("Gaji kontrak", wage), fieldCell("Kontrak berakhir", until)), lp(0, 14, 0, 0));
 
-            // ---------- Posisi
-            LinearLayout posBox = section(page, "POSISI");
-            Spinner main = new Spinner(a);
-            main.setAdapter(adapter(GameData.POS_LABEL));
-            main.setSelection(Math.max(0, Math.min(12, NativeCareerRepository.param(p, 0))));
-            posBox.addView(labeled("Posisi utama", main), lp(0, 0, 0, 8));
-            posBox.addView(text("Ketuk posisi untuk mengganti kecakapan: Buruk → Bisa dimainkan → Alami", 11, MUTED, false), lp(0, 0, 0, 6));
+            LinearLayout hBox = section(tProf, "KESEHATAN");
+            boolean injured = r.isInjured(card);
+            hBox.addView(text(Lang.t(injured ? "Cedera" : "Fit") + " · " + Lang.t("kelelahan") + " " + r.fatigue(card), 13, injured ? KxUi.RED : TEXT, true));
+            hBox.addView(wideButton("Pulihkan pemain ini", true, () -> {
+                try { repo().healOne(card); toast(Lang.t("Dipulihkan")); } catch (Exception e) { toast(msg(e)); }
+            }), lp(0, 8, 0, 0));
+
+            // ---------- Posisi & gaya bermain
+            LinearLayout posBox = section(tPos, "POSISI");
+            Pick main = new Pick("Posisi utama", GameData.POS_LABEL, Math.max(0, Math.min(12, NativeCareerRepository.param(p, 0))));
+            posBox.addView(pickField("Posisi utama", main), lp(0, 0, 0, 10));
+            posBox.addView(text("Ketuk posisi: Buruk → Bisa → Alami", 11, MUTED, false), lp(0, 0, 0, 8));
             LinearLayout fitGrid = new LinearLayout(a);
             fitGrid.setOrientation(LinearLayout.VERTICAL);
             posBox.addView(fitGrid);
@@ -574,19 +669,18 @@ public final class CareerScreens {
                     final String ps = order[k];
                     int lv = NativeCareerRepository.positionFit(p, ps);
                     boolean isMain = GameData.positionName(NativeCareerRepository.param(p, 0)).equals(ps);
-                    Button b = new Button(a);
-                    b.setAllCaps(false);
-                    b.setText(ps + "\n" + (isMain ? "Utama" : lv == 2 ? "Alami" : lv == 1 ? "Bisa" : "Buruk"));
-                    b.setTextSize(11);
-                    int col = lv == 2 ? 0xFF2EB872 : lv == 1 ? 0xFF1F6B3A : mix(LINE, PANEL, 0.4f);
+                    TextView b = text(ps + "\n" + Lang.t(isMain ? "Utama" : lv == 2 ? "Alami" : lv == 1 ? "Bisa" : "Buruk"),
+                            12, lv > 0 ? 0xFFFFFFFF : MUTED, true);
+                    b.setGravity(Gravity.CENTER);
+                    b.setPadding(dp(4), dp(8), dp(4), dp(8));
+                    int col = lv == 2 ? 0xFF1E9E63 : lv == 1 ? 0xFF1F5E3E : kx.PANEL2;
                     GradientDrawable gd = new GradientDrawable();
                     gd.setColor(col);
-                    gd.setCornerRadius(dp(12));
-                    if (isMain) gd.setStroke(dp(2), ACCENT);
+                    gd.setCornerRadius(dp(10));
+                    gd.setStroke(dp(isMain ? 2 : 1), isMain ? ACCENT : lv > 0 ? col : LINE);
                     b.setBackground(gd);
-                    b.setTextColor(lv > 0 ? 0xFFFFFFFF : MUTED);
                     b.setOnClickListener(v -> {
-                        if (GameData.positionName(NativeCareerRepository.param(p, 0)).equals(ps)) { toast("Posisi utama selalu Alami"); return; }
+                        if (GameData.positionName(NativeCareerRepository.param(p, 0)).equals(ps)) { toast(Lang.t("Posisi utama selalu Alami")); return; }
                         try { NativeCareerRepository.applyPositionFit(p, ps, (NativeCareerRepository.positionFit(p, ps) + 1) % 3); paintFits[0].run(); }
                         catch (Exception e) { toast(msg(e)); }
                     });
@@ -595,53 +689,63 @@ public final class CareerScreens {
                 if (line != null) for (int k = order.length % 4; k > 0 && k < 4; k++) line.addView(new View(a), weight(6));
             };
             paintFits[0].run();
-            main.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-                @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long rowId) {
-                    if (position == NativeCareerRepository.param(p, 0)) return;
-                    try { NativeCareerRepository.applyMainPosition(p, position); paintFits[0].run(); } catch (Exception e) { toast(msg(e)); }
-                }
-                @Override public void onNothingSelected(AdapterView<?> parent) { }
-            });
-            Button allPos = wideButton("Semua posisi lapangan sepenuhnya mahir", true, () -> {
-                try { NativeCareerRepository.applyAllOutfieldFull(p); paintFits[0].run(); toast("Semua posisi lapangan Alami"); }
+            main.onChange = w -> {
+                if (w == NativeCareerRepository.param(p, 0)) return;
+                try { NativeCareerRepository.applyMainPosition(p, w); paintFits[0].run(); } catch (Exception e) { toast(msg(e)); }
+            };
+            posBox.addView(wideButton("Semua posisi lapangan: Alami", true, () -> {
+                try { NativeCareerRepository.applyAllOutfieldFull(p); paintFits[0].run(); toast(Lang.t("Semua posisi lapangan Alami")); }
                 catch (Exception e) { toast(msg(e)); }
-            });
-            posBox.addView(allPos, lp(0, 6, 0, 0));
+            }), lp(0, 6, 0, 0));
 
-            // ---------- Gaya bermain
-            LinearLayout psBox = section(page, "GAYA BERMAIN");
+            LinearLayout psBox = section(tPos, "GAYA BERMAIN");
             List<Integer> ps1 = new ArrayList<>(GameData.PLAY_STYLE_ATTACK.keySet());
             List<Integer> ps2 = new ArrayList<>(GameData.PLAY_STYLE_DEFENCE.keySet());
             int cur1 = playStyle(p, 0), cur2 = playStyle(p, 1);
             if (!ps1.contains(cur1)) ps1.add(cur1);
             if (!ps2.contains(cur2)) ps2.add(cur2);
-            Spinner style1 = new Spinner(a);
-            style1.setAdapter(adapter(names(ps1, true)));
-            style1.setSelection(ps1.indexOf(cur1));
-            psBox.addView(labeled("Gaya menyerang", style1));
-            Spinner style2 = new Spinner(a);
-            style2.setAdapter(adapter(names(ps2, false)));
-            style2.setSelection(ps2.indexOf(cur2));
-            psBox.addView(labeled("Gaya bertahan", style2), lp(0, 8, 0, 0));
+            Pick style1 = new Pick("Gaya menyerang", names(ps1, true), ps1.indexOf(cur1));
+            Pick style2 = new Pick("Gaya bertahan", names(ps2, false), ps2.indexOf(cur2));
+            psBox.addView(pickField("Gaya menyerang", style1));
+            psBox.addView(pickField("Gaya bertahan", style2), lp(0, 10, 0, 0));
 
             // ---------- Skill
-            LinearLayout skBox = section(page, "SKILL");
+            LinearLayout skBox = section(tSkill, "SKILL");
             final List<String> skills = new ArrayList<>(NativeCareerRepository.skills(p));
-            TextView skillText = text("", 13, TEXT, false);
-            Runnable paintSkills = () -> {
-                StringBuilder sb = new StringBuilder();
-                for (String k : skills) { if (sb.length() > 0) sb.append(" · "); sb.append(GameData.skillName(k)); }
-                skillText.setText(sb.length() == 0 ? "Belum ada skill" : sb.toString());
+            LinearLayout skList = new LinearLayout(a);
+            skList.setOrientation(LinearLayout.VERTICAL);
+            skBox.addView(skList);
+            final Runnable[] paintSkillList = new Runnable[1];
+            paintSkillList[0] = () -> {
+                skList.removeAllViews();
+                if (skills.isEmpty()) skList.addView(text("Belum ada skill", 13, MUTED, false));
+                for (int k = 0; k < skills.size(); k++) {
+                    final String sk = skills.get(k);
+                    LinearLayout srow = new LinearLayout(a);
+                    srow.setGravity(Gravity.CENTER_VERTICAL);
+                    srow.setPadding(dp(2), dp(6), 0, dp(6));
+                    srow.addView(text("•", 15, ACCENT, true));
+                    TextView sn = text(GameData.skillName(sk), 14, TEXT, false);
+                    sn.setPadding(dp(10), 0, dp(8), 0);
+                    srow.addView(sn, new LinearLayout.LayoutParams(0, -2, 1f));
+                    TextView rm = text("✕", 15, MUTED, true);
+                    rm.setPadding(dp(12), dp(4), dp(8), dp(4));
+                    rm.setContentDescription(Lang.t("Hapus"));
+                    rm.setOnClickListener(v -> { skills.remove(sk); paintSkillList[0].run(); });
+                    srow.addView(rm);
+                    if (k > 0) skList.addView(kx.divider());
+                    skList.addView(srow);
+                }
             };
+            Runnable paintSkills = () -> paintSkillList[0].run();
             paintSkills.run();
-            skBox.addView(skillText);
-            skBox.addView(wideButton("Pilih skill…", true, () -> pickSkills(skills, paintSkills)), lp(0, 8, 0, 0));
+            skBox.addView(wideButton("Pilih skill…", true, () -> pickSkills(skills, paintSkills)), lp(0, 10, 0, 0));
             JSONArray extra = p.optJSONArray("additional_skill_id");
             if (extra != null && extra.length() > 0)
-                skBox.addView(text("ID skill tambahan kartu: " + extra.toString(), 11, MUTED, false), lp(0, 8, 0, 0));
+                skBox.addView(text(Lang.t("ID skill tambahan kartu:") + " " + extra.toString(), 11, MUTED, false), lp(0, 8, 0, 0));
 
             // ---------- Kemampuan
-            LinearLayout abBox = section(page, "KEMAMPUAN (#14–40)");
+            LinearLayout abBox = section(tAbil, "KEMAMPUAN");
             JSONArray base = p.optJSONArray("_careerplan_base_parameters");
             final List<int[]> attrIdx = new ArrayList<>();
             final List<EditText> attrIn = new ArrayList<>();
@@ -655,22 +759,22 @@ public final class CareerScreens {
             }
             LinearLayout abActions = new LinearLayout(a);
             abActions.addView(wideButton("Semua 99", true, () -> { for (EditText e : attrIn) e.setText("99"); }), weight(0));
-            abActions.addView(wideButton("Semua lapangan 99", true, () -> {
+            abActions.addView(wideButton("Lapangan 99", true, () -> {
                 for (int k = 0; k < attrIn.size(); k++) if (!GameData.isGoalkeeperAttribute(attrIdx.get(k)[0])) attrIn.get(k).setText("99");
             }), weight(8));
             abBox.addView(abActions, lp(0, 10, 0, 0));
-            abBox.addView(text("Form (#33) tidak diubah, sama seperti editor lama.", 11, MUTED, false), lp(0, 8, 0, 0));
 
-            // ---------- Impor pesdb: tombol + logika (butuh semua kolom form di atas)
+            // ---------- PESDB
+            LinearLayout imp = section(tPes, "IMPOR DARI PESDB");
+            EditText impIn = input(imp, "Link pesdb.net (atau teks halaman)", "", false);
             Button impBtn = wideButton("Baca & isi dari pesdb", false, null);
             imp.addView(impBtn, lp(0, 10, 0, 0));
-            imp.addView(text("Mengisi form (ukuran, posisi, gaya bermain, skill, kemampuan), lalu tekan Simpan. "
-                    + "Nama dan ID kartu di save tidak diubah. Foto kartu diambil dari pesdb.", 11, MUTED, false), lp(0, 8, 0, 0));
+            imp.addView(text("Nama dan ID kartu tidak diubah.", 11, MUTED, false), lp(0, 8, 0, 0));
             impBtn.setOnClickListener(v -> {
                 final String raw = impIn.getText().toString().trim();
-                if (raw.isEmpty()) { toast("Tempel link pesdb.net dulu"); return; }
+                if (raw.isEmpty()) { toast(Lang.t("Tempel link pesdb.net dulu")); return; }
                 impBtn.setEnabled(false);
-                toast("Membaca pesdb…");
+                toast(Lang.t("Membaca pesdb…"));
                 new Thread(() -> {
                     String html = null, err = null;
                     try {
@@ -682,21 +786,21 @@ public final class CareerScreens {
                     a.runOnUiThread(() -> {
                         impBtn.setEnabled(true);
                         if (!page.isAttachedToWindow()) return;
-                        if (fErr != null) { toast(fErr); return; }
+                        if (fErr != null) { toast(Lang.t(fErr)); return; }
                         final PesdbPlan pl = PesdbPlan.build(PesdbParser.parse(fHtml),
                                 GameData.SKILL_NAMES.keySet(), GameData.PLAY_STYLE_ATTACK.keySet(),
                                 GameData.PLAY_STYLE_DEFENCE.keySet(), GameData.NATIONS.keySet());
-                        if (!pl.hasData()) { toast("Tidak ada data pemain di sana. Pastikan itu link halaman pemain pesdb."); return; }
+                        if (!pl.hasData()) { toast(Lang.t("Tidak ada data pemain di sana. Pastikan itu link halaman pemain pesdb.")); return; }
                         new KxDialog(a)
-                                .setTitle("Isi dari pesdb?")
+                                .setTitle(Lang.t("Isi dari pesdb?"))
                                 .setMessage(pl.summary())
-                                .setNegativeButton("Batal", null)
-                                .setPositiveButton("Terapkan", (d, w) -> {
+                                .setNegativeButton(Lang.t("Batal"), null)
+                                .setPositiveButton(Lang.t("Terapkan"), (d, w) -> {
                                     try {
                                         applyPesdb(pl, p, main, paintFits[0], height, weightIn, ovr, nat, natIds, foot,
                                                 style1, style2, ps1, ps2, skills, paintSkills, attrIn, attrIdx);
                                     } catch (Exception e) { toast(msg(e)); return; }
-                                    toast("Form terisi. Periksa lalu tekan Simpan.");
+                                    toast(Lang.t("Form terisi. Periksa lalu tekan Simpan."));
                                     final File dir = new File(a.getApplicationContext().getFilesDir(), "photos");
                                     final String pageUrl = fHtml.startsWith("https://") && fHtml.indexOf('\n') > 0
                                             ? fHtml.substring(0, fHtml.indexOf('\n')) : null;
@@ -707,24 +811,14 @@ public final class CareerScreens {
                                         final boolean done = ok;
                                         a.runOnUiThread(() -> {
                                             if (!page.isAttachedToWindow()) return;
-                                            if (done) { photo.reload(); toast("Foto kartu dipasang"); }
-                                            else toast("Foto tidak ditemukan; siluet tetap dipakai");
+                                            if (done) { photo.reload(); toast(Lang.t("Foto kartu dipasang")); }
+                                            else toast(Lang.t("Foto tidak ditemukan; siluet tetap dipakai"));
                                         });
                                     }).start();
                                 }).show();
                     });
                 }).start();
             });
-
-            // ---------- Kesehatan
-            LinearLayout hBox = section(page, "KESEHATAN");
-            boolean injured = r.isInjured(card);
-            hBox.addView(text((injured ? "Cedera" : "Fit") + " · kelelahan " + r.fatigue(card), 13, injured ? KxUi.RED : TEXT, true));
-            hBox.addView(wideButton("Pulihkan pemain ini", true, () -> {
-                try { repo().healOne(card); toast("Dipulihkan"); } catch (Exception e) { toast(msg(e)); }
-            }), lp(0, 8, 0, 0));
-
-            page.addView(text("Simpan menulis perubahan ke save aktif. Ekspor save dari Beranda untuk membuat file .Xsave.", 11, MUTED, false), lp(0, 4, 0, 0));
 
             Runnable doSave = () -> {
                 try {
@@ -769,17 +863,18 @@ public final class CareerScreens {
                         if (n != originalNumber) swapped = rr.setUniformNumber(index, n);
                     }
                     rr.syncWorld(index);
-                    toast(swapped == null ? "Pemain disimpan" : "Pemain disimpan · nomor ditukar dengan " + swapped);
+                    toast(swapped == null ? Lang.t("Pemain disimpan")
+                            : Lang.t("Pemain disimpan") + " · " + Lang.t("nomor ditukar dengan") + " " + swapped);
                     closeEditor();
                 } catch (Exception e) {
-                    toast("Gagal menyimpan: " + msg(e));
+                    toast(Lang.t("Gagal menyimpan: ") + msg(e));
                 }
             };
             save.setOnClickListener(v -> doSave.run());
             cancel.setOnClickListener(v -> closeEditor());
             attachStickyBar(page, bar);
         } catch (Exception e) {
-            toast("Editor pemain tidak dapat dibuka: " + msg(e));
+            toast(Lang.t("Editor pemain tidak dapat dibuka: ") + msg(e));
         }
     }
 
@@ -793,7 +888,9 @@ public final class CareerScreens {
         FrameLayout host = (FrameLayout) scroll.getParent();
         LinearLayout wrap = new LinearLayout(a);
         wrap.setOrientation(LinearLayout.VERTICAL);
-        wrap.setPadding(dp(16), dp(18), dp(16), dp(12));
+        // Kanan diberi ruang untuk tombol musik melayang (54dp) supaya tidak menutupi Simpan.
+        wrap.setPadding(dp(16), dp(18), dp(80), dp(12));
+        page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(), Math.max(page.getPaddingBottom(), dp(104)));
         int clear = BG & 0x00FFFFFF;
         wrap.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{clear, BG, BG}));
         wrap.addView(bar, new LinearLayout.LayoutParams(-1, -2));
@@ -858,9 +955,9 @@ public final class CareerScreens {
     }
 
     /** Terapkan hasil pesdb ke data pemain dan kolom form. ID kartu & nama di save tidak disentuh. */
-    private void applyPesdb(PesdbPlan pl, JSONObject p, Spinner main, Runnable repaintFits,
-                            EditText height, EditText weightIn, EditText ovr, Spinner nat, List<Integer> natIds,
-                            Spinner foot, Spinner style1, Spinner style2, List<Integer> ps1, List<Integer> ps2,
+    private void applyPesdb(PesdbPlan pl, JSONObject p, Pick main, Runnable repaintFits,
+                            EditText height, EditText weightIn, EditText ovr, Pick nat, List<Integer> natIds,
+                            Pick foot, Pick style1, Pick style2, List<Integer> ps1, List<Integer> ps2,
                             List<String> skills, Runnable paintSkills, List<EditText> attrIn, List<int[]> attrIdx)
             throws JSONException {
         PesdbParser.Result r = pl.r;
@@ -1190,7 +1287,7 @@ public final class CareerScreens {
                     g.setStroke(dp(1), on ? trophyColor(kind) : LINE);
                     g.setCornerRadius(dp(12));
                     chip.setBackground(g);
-                    chip.setPadding(dp(10), dp(5), dp(10), dp(5));
+                    chip.setPadding(dp(10), dp(6), dp(10), dp(6));
                     chip.setOnClickListener(v -> {
                         try {
                             String err = repo().toggleTrophy(honorIndex, kind);
@@ -1350,7 +1447,7 @@ public final class CareerScreens {
         bg.setColor(mix(BG, PANEL, 0.5f));
         bg.setCornerRadius(dp(12));
         s.setBackground(bg);
-        TextView lb = text(label.toUpperCase(Locale.ROOT), 9.5f, MUTED, true);
+        TextView lb = text(Lang.t(label).toUpperCase(Locale.ROOT), 9.5f, MUTED, true);
         lb.setLetterSpacing(0.1f);
         s.addView(lb);
         s.addView(text(value, 17, TEXT, true), lp(0, 4, 0, 0));
@@ -1394,7 +1491,7 @@ public final class CareerScreens {
     }
 
     private TextView fieldLabel(String label) {
-        TextView t = text(label.toUpperCase(Locale.ROOT), 10, MUTED, true);
+        TextView t = text(Lang.t(label).toUpperCase(Locale.ROOT), 10.5f, MUTED, true);
         t.setLetterSpacing(0.08f);
         return t;
     }
@@ -1432,6 +1529,7 @@ public final class CareerScreens {
     }
 
     private void styleInput(EditText in) {
+        if (kx != null) { kx.styleInput(in); return; }
         in.setTextColor(TEXT);
         in.setHintTextColor(MUTED);
         in.setTextSize(15);
@@ -1442,11 +1540,11 @@ public final class CareerScreens {
         GradientDrawable idle = new GradientDrawable();
         idle.setColor(fill);
         idle.setStroke(dp(1), LINE);
-        idle.setCornerRadius(dp(12));
+        idle.setCornerRadius(dp(10));
         GradientDrawable focus = new GradientDrawable();
         focus.setColor(mix(ACCENT, fill, 0.06f));
         focus.setStroke(dp(2), ACCENT);
-        focus.setCornerRadius(dp(12));
+        focus.setCornerRadius(dp(10));
         android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
         sl.addState(new int[]{android.R.attr.state_focused}, focus);
         sl.addState(new int[]{}, idle);
@@ -1504,6 +1602,7 @@ public final class CareerScreens {
 
     private void askNumber(String message, int def, IntCallback cb) {
         EditText in = new EditText(a);
+        styleInput(in);
         in.setInputType(InputType.TYPE_CLASS_NUMBER);
         in.setText(String.valueOf(def));
         in.setSelectAllOnFocus(true);

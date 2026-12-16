@@ -24,15 +24,16 @@ test('debug CI installs SDK 35 and runs tests before packaging', () => {
   assert.match(workflow, /upload-artifact@v4/);
 });
 
-test('signed update CI validates version inputs and verifies the resulting signature', () => {
-  const workflow = read('.github/workflows/build-native-update.yml');
-  for (const secret of ['KEYSTORE_BASE64', 'KEYSTORE_PASSWORD', 'KEY_ALIAS', 'KEY_PASSWORD']) {
+test('release CI uses keystore secrets and verifies the resulting signature', () => {
+  const workflow = read('.github/workflows/build-native.yml');
+  for (const secret of ['KEYSTORE_BASE64', 'KEYSTORE_PASSWORD']) {
     assert.ok(workflow.includes(`secrets.${secret}`), `missing ${secret} secret reference`);
   }
-  assert.match(workflow, /VERSION_CODE.*\[\[.*\^\[1-9\]/s);
   assert.ok(workflow.indexOf('testDebugUnitTest') < workflow.indexOf('assembleRelease'));
-  assert.match(workflow, /apksigner verify/);
-  assert.match(workflow, /artifacts\/KeeyX\.apk/);
+  assert.match(workflow, /apksigner" verify/);
+  assert.match(workflow, /KeeyX-1\.0\.0\.apk/);
+  assert.equal(fs.existsSync(path.join(repoRoot, '.github/workflows/build-native-update.yml')), false,
+    'workflow lama build-native-update.yml harus dihapus dari repo');
 });
 
 test('release signing material is not committed in the Android project', () => {
