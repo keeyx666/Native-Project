@@ -1793,7 +1793,7 @@ public final class KxMasterLeague {
         ScrollView benchScroll = new ScrollView(a);
         benchScroll.setFillViewport(false);
         benchScroll.setVerticalScrollBarEnabled(false);
-        benchScroll.addView(benchRows, new ScrollView.LayoutParams(-1, -2));
+        benchScroll.addView(benchRows, new ViewGroup.LayoutParams(-1, -2));
         benchPanel.addView(benchScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         // Rata-rata OVR dan bantuan penggunaan.
@@ -1819,7 +1819,8 @@ public final class KxMasterLeague {
             pitchPanel.addView(strength, new LinearLayout.LayoutParams(-1, -2));
             FrameLayout pitchFrame = new FrameLayout(a);
             pitch.fitHeight = true;
-            pitchFrame.addView(pitch, new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout.LayoutParams pitchFill = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
+            pitchFrame.addView(pitch, pitchFill);
             pitchPanel.addView(pitchFrame, new LinearLayout.LayoutParams(-1, 0, 1f));
             pitchPanel.addView(help, margins(ui.dp(4), 5, ui.dp(4), 0));
 
