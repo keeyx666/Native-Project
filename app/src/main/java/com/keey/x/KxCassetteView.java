@@ -93,8 +93,12 @@ public final class KxCassetteView extends View {
         RectF ar = new RectF(lab.left + h * 0.02f, lab.top + h * 0.02f, lab.left + h * 0.02f + pic, lab.top + h * 0.02f + pic);
         drawArt(c, ar);
         float tx = ar.right + w * 0.035f, tw = lab.right - tx - w * 0.025f;
-        txt.setColor(art != null && !art.isRecycled() ? textColor : accent); txt.setTextSize(h * 0.062f); txt.setFakeBoldText(true);
-        c.drawText("KeeyX.Musik", tx, lab.top + h * 0.10f, txt);
+        txt.setTextSize(h * 0.062f); txt.setFakeBoldText(true); txt.setTextAlign(Paint.Align.LEFT);
+        txt.setColor(textColor);
+        c.drawText("Keey", tx, lab.top + h * 0.10f, txt);
+        float brandX = tx + txt.measureText("Keey");
+        txt.setColor(accent);
+        c.drawText("X", brandX, lab.top + h * 0.10f, txt);
         txt.setFakeBoldText(false);
         txt.setColor(textColor); txt.setTextSize(h * 0.082f);
         c.drawText(TextUtils.ellipsize(title.length() == 0 ? "Belum ada lagu" : title, txt, tw, TextUtils.TruncateAt.END).toString(), tx, lab.top + h * 0.22f, txt);
@@ -120,6 +124,15 @@ public final class KxCassetteView extends View {
         base.lineTo(w * 0.76f, h * 0.84f); base.lineTo(w * 0.24f, h * 0.84f); base.close();
         fill.setColor(art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.30f) : KxUi.mix(accent, bgColor, 0.28f));
         c.drawPath(base, fill);
+        // Branding bawah kaset: Keey memakai warna teks, X mengikuti aksen tema aktif.
+        txt.setTextSize(h * 0.052f); txt.setFakeBoldText(true); txt.setTextAlign(Paint.Align.LEFT);
+        float brandWidth = txt.measureText("Keey") + txt.measureText("X");
+        float brandLeft = (w - brandWidth) / 2f;
+        txt.setColor(textColor);
+        c.drawText("Keey", brandLeft, h * 0.885f, txt);
+        txt.setColor(accent);
+        c.drawText("X", brandLeft + txt.measureText("Keey"), h * 0.885f, txt);
+        txt.setFakeBoldText(false);
         fill.setColor(bgColor);
         c.drawCircle(w * 0.34f, h * 0.915f, h * 0.022f, fill);
         c.drawCircle(w * 0.66f, h * 0.915f, h * 0.022f, fill);
