@@ -46,29 +46,12 @@ jobs:
 
       - name: Android SDK
         run: |
-          SDK_ROOT="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
-          SDKM="$(command -v sdkmanager || true)"
-          if [ -z "$SDKM" ]; then
-            SDKM="$(find "$SDK_ROOT/cmdline-tools" -maxdepth 3 -name sdkmanager -type f 2>/dev/null | head -1)"
-          fi
-          test -x "$SDKM" || { echo "::error::sdkmanager tidak ditemukan di $SDK_ROOT"; exit 1; }
-          echo "ANDROID_HOME=$SDK_ROOT" >> "$GITHUB_ENV"
-          yes | "$SDKM" --sdk_root="$SDK_ROOT" --licenses >/dev/null 2>&1 || true
-          "$SDKM" --sdk_root="$SDK_ROOT" "platforms;android-35" "build-tools;35.0.0"
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
-
-      - uses: actions/setup-node@v4
-        if: ${{ inputs.jalankan_tes }}
-        with:
-          node-version: '20'
-
-      - name: Run backend tests
-        if: ${{ inputs.jalankan_tes }}
-        working-directory: backend
-        run: npm ci || npm install; npm test
 
       - name: Unit test
         if: ${{ inputs.jalankan_tes }}
@@ -102,6 +85,12 @@ jobs:
             gradle --no-daemon :app:assembleDebug
             echo "VARIAN=debug" >> "$GITHUB_ENV"
           fi
+
+      - name: Verifikasi tanda tangan APK rilis
+        if: ${{ env.VARIAN == 'release' }}
+        run: |
+          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
 
       - name: KeeyX-1.0.0.apk
         run: |

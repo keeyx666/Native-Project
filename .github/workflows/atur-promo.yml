@@ -1,0 +1,103 @@
+name: Atur Promo VIP
+# Nyalakan / matikan banner promo VIP di aplikasi KeeyX kapan saja, TANPA build ulang APK.
+# Workflow ini menulis promo/promo.json di repo; aplikasi membacanya saat dibuka (dicek ulang tiap 30 menit).
+# Catatan: aplikasi membaca lewat raw.githubusercontent.com, jadi repo harus publik
+# (atau isi variable KEEYX_PROMO_URL dengan alamat lain yang publik, lalu build sekali).
+on:
+  workflow_dispatch:
+    inputs:
+      lama:
+        description: "Lama promo dalam hari (7, 10, 14, 30, ...) atau 0 = matikan promo sekarang"
+        required: true
+        default: "7"
+        type: string
+      mulai:
+        description: "Mulai promo: kosong = sekarang, atau tanggal YYYY-MM-DD (WIB, mulai jam 00:00)"
+        required: false
+        default: ""
+        type: string
+      harga_promo:
+        description: "Harga promo (Rp, tanpa titik)"
+        required: false
+        default: "12000"
+        type: string
+      harga_normal:
+        description: "Harga normal yang dicoret (Rp, tanpa titik; kosong = tidak dicoret)"
+        required: false
+        default: "15000"
+        type: string
+      paket_hari:
+        description: "Paket VIP yang dipromokan (hari), mis. 7"
+        required: false
+        default: "7"
+        type: string
+permissions:
+  contents: write
+concurrency:
+  group: atur-promo
+  cancel-in-progress: false
+jobs:
+  promo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tulis promo/promo.json
+        env:
+          LAMA: ${{ inputs.lama }}
+          MULAI: ${{ inputs.mulai }}
+          HARGA: ${{ inputs.harga_promo }}
+          NORMAL: ${{ inputs.harga_normal }}
+          PAKET: ${{ inputs.paket_hari }}
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, os, re, sys
+          from datetime import datetime, timedelta, timezone
+          wib = timezone(timedelta(hours=7))
+          def num(name, val, lo, hi, allow_empty=False):
+              v = (val or "").strip().replace(".", "")
+              if allow_empty and v == "":
+                  return None
+              if not re.fullmatch(r"\d{1,9}", v) or not (lo <= int(v) <= hi):
+                  sys.exit(f"::error::{name} harus angka {lo}-{hi} (isi sekarang: '{val}')")
+              return int(v)
+          lama = num("lama", os.environ["LAMA"], 0, 3650)
+          now = datetime.now(wib)
+          m = (os.environ.get("MULAI") or "").strip()
+          if m:
+              try:
+                  start = datetime.strptime(m, "%Y-%m-%d").replace(tzinfo=wib)
+              except ValueError:
+                  sys.exit("::error::mulai harus kosong atau tanggal YYYY-MM-DD")
+          else:
+              start = now
+          data = {"schema": 1, "updated": now.isoformat(timespec="seconds")}
+          if lama == 0:
+              data.update(active=False, start_ms=0, end_ms=0)
+              msg = "Promo dimatikan"
+          else:
+              end = start + timedelta(days=lama)
+              data.update(active=True,
+                          start_ms=int(start.timestamp() * 1000),
+                          end_ms=int(end.timestamp() * 1000),
+                          price=num("harga_promo", os.environ["HARGA"], 0, 100000000),
+                          normal=num("harga_normal", os.environ["NORMAL"], 0, 100000000, allow_empty=True),
+                          vip_days=num("paket_hari", os.environ["PAKET"], 1, 3650))
+              msg = f"Promo {lama} hari: {start:%d %b %Y %H:%M} s/d {end:%d %b %Y %H:%M} WIB, Rp{data['price']:,}".replace(",", ".")
+          os.makedirs("promo", exist_ok=True)
+          with open("promo/promo.json", "w", encoding="utf-8") as f:
+              json.dump(data, f, ensure_ascii=False, indent=2)
+              f.write("\n")
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write(msg + "\n")
+          print(msg)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add promo/promo.json
+          if git diff --cached --quiet; then
+            echo "Tidak ada perubahan."
+          else
+            git commit -m "Atur promo VIP"
+            git push
+          fi
