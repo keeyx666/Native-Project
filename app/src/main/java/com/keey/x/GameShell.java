@@ -411,6 +411,17 @@ public final class GameShell {
         row.setPadding(ui.dp(14), v, ui.dp(12), v);
         // Header transparan: latar halaman terlihat menembus area header.
         row.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        // Logo klub aktif berada di pojok kiri atas, tepat sebelum identitas KeeyX
+        // seperti header index.html. Ukuran 28dp menjaga proporsi pada layar HP.
+        CrestView clubMark = new CrestView(a);
+        bindMyCrest(clubMark);
+        int markSize = ui.dp(28);
+        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(markSize, markSize);
+        markLp.rightMargin = ui.dp(9);
+        markLp.gravity = Gravity.CENTER_VERTICAL;
+        row.addView(clubMark, markLp);
+        clubMark.setContentDescription("Logo klub aktif");
+        clubMark.setOnClickListener(v -> open("club", null));
         LinearLayout col = ui.vbox();
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
         else col.addView(logoText(landscape ? 21 : 22), new LinearLayout.LayoutParams(-2, -2));
@@ -531,16 +542,6 @@ public final class GameShell {
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, h);
         sl.leftMargin = ui.dp(5);
         box.addView(saveF, sl);
-        // Logo klub aktif di sudut kanan header, berukuran ringkas dan tanpa pelat tambahan.
-        CrestView clubMark = new CrestView(a);
-        bindMyCrest(clubMark);
-        int markSize = ui.dp(28);
-        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(markSize, markSize);
-        markLp.leftMargin = ui.dp(7);
-        markLp.gravity = Gravity.CENTER_VERTICAL;
-        box.addView(clubMark, markLp);
-        clubMark.setContentDescription("Logo klub aktif");
-        clubMark.setOnClickListener(v -> open("club", null));
         refreshStatus();
         return box;
     }
