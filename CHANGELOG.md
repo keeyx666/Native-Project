@@ -1,5 +1,29 @@
 # Changelog KeeyX
 
+## Panel musik luar app mengikuti index
+- Fade in 1,5 detik saat lagu mulai atau dilanjutkan, fade out 2,5 detik di akhir lagu (lagu pendek di bawah ±9 detik tidak di-fade out).
+- Hemat baterai: piringan luar memeriksa status musik tiap 4 detik saat tidak ada musik (1 detik saat musik jalan atau panel terbuka).
+- Cincin aksen di tepi piringan (di dalam dan di luar app) dihapus.
+- Pojok atas panel di luar app: tombol buka KeeyX (ikon putih) dan tombol power merah dengan konfirmasi (matikan musik, hapus notifikasi, keluar), seperti index.
+- Ikon prev, play, pause, next, stop, acak, ulang, volume, tutup digambar vektor putih (tidak lagi jadi kotak kosong atau emoji berwarna).
+- Piringan overlay aktif di mana saja selama KeeyX tidak terbuka, tanpa menunggu musik diputar.
+- Panel musik: ikon perangkat keluaran (speaker HP, headset kabel, Bluetooth) beserta persen baterai (baterai perangkat Bluetooth bila bisa dibaca, selain itu baterai HP).
+- Suara: penguat volume baru (LoudnessEnhancer, bawaan +7 dB, geser sampai +15 dB di Pengaturan musik), equalizer aktif bawaan dengan kurva ringan dan bass 30%.
+- Notifikasi "Tombol volume aktif" dan notifikasi musik disembunyikan (kanal baru tanpa tampilan).
+
+## Master League gaya eFootball PC
+- Mode Master League terpisah (Beranda › Master League): menu samping, Kembali/Lanjut. Warna mengikuti tema UI (logo klub atau warna pilihan di Tampilan › Tema).
+- Beranda, Jadwal per bulan + panel laga, Skuad (kartu di lapangan + cadangan), Klasemen.
+- Transfer & Scouting: pasar dengan bintang, filter posisi/bintang, cari, urut OVR/nilai; bakat muda; daftar jual; pemain bebas; riwayat; laporan scout + tawar/jual.
+- Perkembangan: rencana mingguan (ketuk hari: Libur/Pemulihan/Normal/Intens, muatan pekan, fokus tim), latihan individu per pemain (atribut naik +1 tiap 100 poin, dihitung tiap pekan), catatan perkembangan, akademi.
+- Keuangan: halaman gaya Master League (dana, gaji & batas gaji, operasional musim, riwayat transaksi).
+- Musim: ringkasan posisi, top skor & assist, liga lain, Eropa, riwayat musim & trofi.
+- Piringan musik (di dalam dan di luar KeeyX) bisa digeser bebas; tidak lagi menempel ke tepi.
+- Playlist: lagu yang sedang diputar otomatis naik ke posisi teratas, seperti di index.
+- Di luar KeeyX: ketuk piringan membuka panel KeeyX Musik yang sama persis dengan di dalam aplikasi (lirik, playlist, timer, volume).
+- Detail pemain: figur berjersey klub yang bisa diputar, wajah asli otomatis dari pesdb (ID kartu save = ID pesdb).
+
+
 ## 1.0.0 — build 10008 (final)
 - Ringkasan › Match: kartu laga berikutnya gaya Master League (logo kedua klub, kekuatan, 5 laga terakhir, tanggal, kandang/tandang, peluang menang/seri/kalah).
 - Karier baru dengan PEMAIN ASLI: bila save asli sedang terbuka, skuad semua klub di liga diambil dari data dunianya

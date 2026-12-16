@@ -1,0 +1,86 @@
+package com.keey.x;
+
+import android.Manifest;
+import android.bluetooth.BluetoothAdapter;
+import android.bluetooth.BluetoothDevice;
+import android.content.Context;
+import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.pm.PackageManager;
+import android.media.AudioDeviceInfo;
+import android.media.AudioManager;
+import android.os.BatteryManager;
+import android.os.Build;
+
+/** Perangkat keluaran suara saat ini (speaker HP, headset kabel, speaker/headset Bluetooth) beserta baterainya. */
+public final class KxAudioOut {
+    public static final class Info {
+        /** "speaker", "headset", atau "bt". */
+        public String type = "speaker";
+        public String name = "";
+        /** 0-100, atau -1 bila tidak diketahui. */
+        public int battery = -1;
+        /** true bila angka baterai milik HP (bukan perangkat Bluetooth). */
+        public boolean phoneBattery;
+    }
+
+    private KxAudioOut() { }
+
+    public static boolean btPermissionMissing(Context c) {
+        return Build.VERSION.SDK_INT >= 31 && c.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED;
+    }
+
+    public static Info current(Context c) {
+        Info in = new Info();
+        try {
+            AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            AudioDeviceInfo bt = null, wired = null;
+            if (am != null) {
+                for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
+                    int t = d.getType();
+                    if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                            || (Build.VERSION.SDK_INT >= 31 && t == AudioDeviceInfo.TYPE_BLE_HEADSET)
+                            || (Build.VERSION.SDK_INT >= 31 && t == AudioDeviceInfo.TYPE_BLE_SPEAKER)) { if (bt == null) bt = d; }
+                    else if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                            || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_USB_DEVICE) { if (wired == null) wired = d; }
+                }
+            }
+            if (bt != null) {
+                in.type = "bt";
+                CharSequence n = bt.getProductName();
+                in.name = n == null ? "Bluetooth" : n.toString();
+                in.battery = btBattery(c, bt);
+            } else if (wired != null) {
+                in.type = "headset";
+                CharSequence n = wired.getProductName();
+                in.name = n == null ? "Headset" : n.toString();
+            } else {
+                in.name = Lang.t("Speaker HP");
+            }
+        } catch (Throwable ignored) { }
+        if (in.battery < 0) { in.battery = phoneBattery(c); in.phoneBattery = true; }
+        return in;
+    }
+
+    private static int btBattery(Context c, AudioDeviceInfo d) {
+        try {
+            if (Build.VERSION.SDK_INT < 28 || btPermissionMissing(c)) return -1;
+            String addr = d.getAddress();
+            BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
+            if (ad == null || addr == null || addr.length() == 0) return -1;
+            BluetoothDevice dev = ad.getRemoteDevice(addr);
+            Object v = BluetoothDevice.class.getMethod("getBatteryLevel").invoke(dev);
+            int lv = v instanceof Integer ? (Integer) v : -1;
+            return lv >= 0 && lv <= 100 ? lv : -1;
+        } catch (Throwable e) { return -1; }
+    }
+
+    private static int phoneBattery(Context c) {
+        try {
+            Intent i = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
+            if (i == null) return -1;
+            int l = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), s = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
+            return l < 0 ? -1 : Math.round(l * 100f / Math.max(1, s));
+        } catch (Throwable e) { return -1; }
+    }
+}

@@ -89,6 +89,27 @@ public final class NativeTransferRepository {
         return out;
     }
 
+    /** Semua pemain berkontrak yang bisa dibeli (kecuali klub sendiri), OVR tertinggi dulu. */
+    public JSONArray listMarket(long excludeClubId, int limit) throws JSONException {
+        List<JSONObject> found = new ArrayList<>();
+        java.util.Iterator<String> keys = worldPlayers.keys();
+        while (keys.hasNext()) {
+            String id = keys.next();
+            JSONObject p = worldPlayers.optJSONObject(id);
+            if (p == null || !isAvailable(p, false) || p.optLong("club", -1) == excludeClubId) continue;
+            found.add(playerSummary(id, p));
+        }
+        Collections.sort(found, new Comparator<JSONObject>() {
+            @Override public int compare(JSONObject a, JSONObject b) {
+                return Double.compare(b.optDouble("overall", 0), a.optDouble("overall", 0));
+            }
+        });
+        JSONArray out = new JSONArray();
+        int count = Math.min(Math.max(limit, 0), 3000);
+        for (int i = 0; i < found.size() && i < count; i++) out.put(found.get(i));
+        return out;
+    }
+
     /** Case-insensitive search over player name and position. */
     public JSONArray searchPlayers(String query, int limit) throws JSONException {
         String q = query == null ? "" : query.trim().toLowerCase(Locale.ROOT);
@@ -529,6 +550,9 @@ public final class NativeTransferRepository {
         item.put("contract_until", p.opt("until"));
         item.put("status", p.optString("status", "active"));
         item.put("card", p.opt("card"));
+        item.put("born", p.optString("born", ""));
+        item.put("ca", p.optInt("ca", 0));
+        item.put("pa", p.optInt("pa", 0));
         JSONObject relation = relationships == null ? null
                 : relationships.optJSONObject(id);
         item.put("finance_relationship", relation == null ? JSONObject.NULL

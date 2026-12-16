@@ -34,6 +34,8 @@ public final class MatchDay {
         public MatchEngine.Result match;
         public List<MatchEngine.Player> homeXi, awayXi;
         public final Map<String, String> names = new HashMap<>();
+        /** Kenaikan atribut dari latihan individu pekan ini. */
+        public List<String> trainingGains = new ArrayList<>();
     }
 
     /** Pekan berikutnya yang bisa dilewati, atau -1 bila tidak ada (musim selesai / data tidak lengkap). */
@@ -338,6 +340,8 @@ public final class MatchDay {
         if (rank > 0) summary.put("rank", rank);
         summary.put("round", Math.min(round + 1, total));
         if (rep.seasonFinished) summary.put("finished", true);
+        // Latihan individu Master League: poin pekan ini, atribut naik tiap 100 poin.
+        try { rep.trainingGains = KxTraining.applyWeek(repo, summary.optInt("season", 0), round); } catch (Exception ignored) { }
         SaveIntegrity.mark(repo.document(), SaveIntegrity.MATCH);
         return rep;
     }

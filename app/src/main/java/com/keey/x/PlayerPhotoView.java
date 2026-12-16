@@ -107,6 +107,16 @@ public final class PlayerPhotoView extends android.view.View {
                 }
             } catch (Throwable ignored) { }
             LOADING.remove(id);
+            if (b == null && KxFaces.auto(app)) {
+                // wajah asli dari pesdb (ID kartu save = ID pesdb), sekali unduh lalu tersimpan
+                KxFaces.ensure(app, id, ok -> {
+                    Bitmap nb = ok ? decodeFile(new File(dir, id + ".png")) : null;
+                    if (nb == null) { FAILED.add(id); return; }
+                    MEM.put(id, nb);
+                    post(() -> { if (id.equals(card)) { photo = nb; invalidate(); } });
+                });
+                return;
+            }
             if (b == null) { FAILED.add(id); return; }
             MEM.put(id, b);
             final Bitmap done = b;

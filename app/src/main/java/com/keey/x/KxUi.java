@@ -73,9 +73,23 @@ public final class KxUi {
         MONO = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
         KxTheme.apply(this, a);
         current = new java.lang.ref.WeakReference<>(this);
+        StringBuilder saved = new StringBuilder();
+        for (int color : colors) saved.append(color).append(',');
+        a.getSharedPreferences("kx_ui_colors", 0).edit().putString("last", saved.toString()).apply();
     }
 
     private static java.lang.ref.WeakReference<KxUi> current;
+
+    /** Warna tema terakhir, untuk jendela yang dibuka tanpa MainActivity. {bg, card, tx, mut, ac, ac2, line} */
+    static int[] lastColors(android.content.Context c) {
+        String[] s = c.getSharedPreferences("kx_ui_colors", 0).getString("last", "").split(",");
+        int[] out = {0xFF0B1020, 0xFF121A2E, 0xFFFFFFFF, 0xFF9AA3C4, 0xFF5AA2FF, 0xFF2A6FD6, 0xFF2A3A5C};
+        if (s.length >= out.length) {
+            try { for (int i = 0; i < out.length; i++) out[i] = Integer.parseInt(s[i]); }
+            catch (NumberFormatException ignored) { }
+        }
+        return out;
+    }
 
     /** Palet UI terakhir yang dibuat (warna index.html + tema pilihan). Null bila belum ada. */
     public static KxUi current() { return current == null ? null : current.get(); }

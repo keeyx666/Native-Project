@@ -216,6 +216,100 @@ public final class KxIconView extends View {
                 r.set(8.5f, 3f, 15.5f, 6.5f); c.drawRect(r, stroke);
                 r.set(8.5f, 17.5f, 15.5f, 21f); c.drawRect(r, stroke);
                 break;
+            // ---- ikon pemutar musik (putih, digambar vektor: tidak bergantung font/emoji)
+            case "prev":
+                r.set(5.5f, 5f, 7.8f, 19f); c.drawRect(r, fill);
+                path.moveTo(19f, 5f); path.lineTo(9f, 12f); path.lineTo(19f, 19f); path.close();
+                c.drawPath(path, fill);
+                break;
+            case "next":
+                r.set(16.2f, 5f, 18.5f, 19f); c.drawRect(r, fill);
+                path.moveTo(5f, 5f); path.lineTo(15f, 12f); path.lineTo(5f, 19f); path.close();
+                c.drawPath(path, fill);
+                break;
+            case "play":
+                path.moveTo(7.5f, 4.5f); path.lineTo(19f, 12f); path.lineTo(7.5f, 19.5f); path.close();
+                c.drawPath(path, fill);
+                break;
+            case "pause":
+                r.set(6f, 4.5f, 10.2f, 19.5f); c.drawRoundRect(r, 1f, 1f, fill);
+                r.set(13.8f, 4.5f, 18f, 19.5f); c.drawRoundRect(r, 1f, 1f, fill);
+                break;
+            case "stop":
+                r.set(6f, 6f, 18f, 18f); c.drawRoundRect(r, 1.5f, 1.5f, fill);
+                break;
+            case "shuffle":
+                path.moveTo(3f, 7f); path.lineTo(8f, 7f); path.lineTo(16f, 17f); path.lineTo(20f, 17f);
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(3f, 17f); path.lineTo(8f, 17f); path.lineTo(10.4f, 14f);
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(13.6f, 10f); path.lineTo(16f, 7f); path.lineTo(20f, 7f);
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(17.5f, 4.5f); path.lineTo(20f, 7f); path.lineTo(17.5f, 9.5f);
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(17.5f, 14.5f); path.lineTo(20f, 17f); path.lineTo(17.5f, 19.5f);
+                c.drawPath(path, stroke);
+                break;
+            case "repeat":
+                path.moveTo(4f, 11f); path.lineTo(4f, 8f); path.quadTo(4f, 6f, 6f, 6f); path.lineTo(19f, 6f);
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(16.5f, 3.5f); path.lineTo(19f, 6f); path.lineTo(16.5f, 8.5f);
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(20f, 13f); path.lineTo(20f, 16f); path.quadTo(20f, 18f, 18f, 18f); path.lineTo(5f, 18f);
+                c.drawPath(path, stroke); path.reset();
+                path.moveTo(7.5f, 15.5f); path.lineTo(5f, 18f); path.lineTo(7.5f, 20.5f);
+                c.drawPath(path, stroke);
+                break;
+            case "seq":
+                c.drawLine(4f, 12f, 19f, 12f, stroke);
+                path.moveTo(14f, 7f); path.lineTo(19f, 12f); path.lineTo(14f, 17f);
+                c.drawPath(path, stroke);
+                break;
+            case "vol":
+                path.moveTo(4f, 9.5f); path.lineTo(8f, 9.5f); path.lineTo(13f, 5f); path.lineTo(13f, 19f);
+                path.lineTo(8f, 14.5f); path.lineTo(4f, 14.5f); path.close();
+                c.drawPath(path, fill);
+                r.set(8f, 8f, 17f, 16f); c.drawArc(r, -50f, 100f, false, stroke);
+                r.set(5f, 5f, 21f, 19f); c.drawArc(r, -50f, 100f, false, stroke);
+                break;
+            case "close":
+                stroke.setStrokeWidth(2.2f);
+                c.drawLine(6f, 6f, 18f, 18f, stroke);
+                c.drawLine(18f, 6f, 6f, 18f, stroke);
+                break;
+            case "power":
+                stroke.setStrokeWidth(2.4f);
+                r.set(5.5f, 5.5f, 18.5f, 18.5f); c.drawArc(r, -50f, 280f, false, stroke);
+                c.drawLine(12f, 3.5f, 12f, 12f, stroke);
+                break;
+            case "launch":
+                stroke.setStrokeWidth(2.2f);
+                path.moveTo(10f, 5f); path.lineTo(5f, 5f); path.lineTo(5f, 19f); path.lineTo(19f, 19f); path.lineTo(19f, 14f);
+                c.drawPath(path, stroke); path.reset();
+                c.drawLine(11f, 13f, 20f, 4f, stroke);
+                path.moveTo(14f, 4f); path.lineTo(20f, 4f); path.lineTo(20f, 10f);
+                c.drawPath(path, stroke);
+                break;
+            case "bt":
+                path.moveTo(7f, 7.5f); path.lineTo(16.5f, 16.5f); path.lineTo(12f, 21f); path.lineTo(12f, 3f);
+                path.lineTo(16.5f, 7.5f); path.lineTo(7f, 16.5f);
+                c.drawPath(path, stroke);
+                break;
+            case "headset":
+                r.set(4f, 3.5f, 20f, 19.5f); c.drawArc(r, 180f, 180f, false, stroke);
+                r.set(3.5f, 11.5f, 7.5f, 19f); c.drawRoundRect(r, 1.5f, 1.5f, fill);
+                r.set(16.5f, 11.5f, 20.5f, 19f); c.drawRoundRect(r, 1.5f, 1.5f, fill);
+                break;
+            case "speaker":
+                r.set(6.5f, 3f, 17.5f, 21f); c.drawRoundRect(r, 3f, 3f, stroke);
+                c.drawCircle(12f, 8f, 1.6f, fill);
+                c.drawCircle(12f, 14.8f, 3.2f, stroke);
+                break;
+            case "battery":
+                r.set(2.5f, 7f, 19f, 17f); c.drawRoundRect(r, 2f, 2f, stroke);
+                r.set(20.2f, 10f, 22f, 14f); c.drawRect(r, fill);
+                r.set(4.8f, 9.3f, 14.5f, 14.7f); c.drawRoundRect(r, 0.8f, 0.8f, fill);
+                break;
             default:
                 c.drawCircle(12f, 12f, 3f, fill);
                 break;

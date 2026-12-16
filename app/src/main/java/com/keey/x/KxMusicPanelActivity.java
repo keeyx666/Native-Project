@@ -1,0 +1,120 @@
+package com.keey.x;
+
+import android.app.Activity;
+import android.content.ClipData;
+import android.content.Intent;
+import android.content.res.Configuration;
+import android.net.Uri;
+import android.os.Bundle;
+import android.widget.Toast;
+
+import java.io.IOException;
+import java.io.InputStream;
+
+/**
+ * Panel "KeeyX Musik" di atas aplikasi lain: jendela tembus pandang yang memakai KxMusicOverlay yang sama
+ * dengan di dalam aplikasi, jadi tampilan dan fiturnya (lirik, playlist, timer, volume) persis sama.
+ */
+public final class KxMusicPanelActivity extends Activity {
+    private static final int REQUEST_SONGS = 41;
+    /** Dipakai piringan luar untuk tahu apakah Android mengizinkan jendela ini muncul. */
+    static volatile boolean shown;
+
+    private KxMusicOverlay overlay;
+    private KxUi ui; // ditahan: KxUi.current() hanya referensi lemah
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        shown = true;
+        ui = KxUi.current();
+        if (ui == null) ui = new KxUi(this, KxUi.lastColors(this));
+        overlay = new KxMusicOverlay(this, () -> {
+            Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType("audio/*");
+            i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+            try { startActivityForResult(i, REQUEST_SONGS); }
+            catch (RuntimeException e) { Toast.makeText(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show(); }
+        });
+        overlay.openStandalone(this::finish);
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        KxMusicBubble.setAppVisible(this, true); // piringan luar disembunyikan selama panel terbuka
+    }
+
+    @Override protected void onPause() {
+        KxMusicBubble.setAppVisible(this, false);
+        super.onPause();
+    }
+
+    @Override protected void onActivityResult(int request, int result, Intent data) {
+        super.onActivityResult(request, result, data);
+        if (request == REQUEST_SONGS && result == RESULT_OK && data != null) importMusic(this, data);
+    }
+
+    @Override public void onBackPressed() {
+        if (overlay == null || !overlay.handleBack()) finish();
+    }
+
+    /** Layar diputar: tutup saja, ketuk piringan untuk membuka lagi. */
+    @Override public void onConfigurationChanged(Configuration config) {
+        super.onConfigurationChanged(config);
+        finish();
+    }
+
+    @Override protected void onDestroy() {
+        if (overlay != null) overlay.dispose();
+        shown = false;
+        super.onDestroy();
+    }
+
+    static void importMusic(android.content.Context c, Intent data) {
+        java.util.ArrayList<String> uris = new java.util.ArrayList<>();
+        int rejected = 0;
+        final int grantFlags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+        try {
+            java.util.ArrayList<Uri> selected = new java.util.ArrayList<>();
+            if (data.getClipData() != null) {
+                ClipData clip = data.getClipData();
+                for (int i = 0; i < clip.getItemCount(); i++) selected.add(clip.getItemAt(i).getUri());
+            } else if (data.getData() != null) selected.add(data.getData());
+            for (Uri u : selected) {
+                try {
+                    if ((data.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0) {
+                        c.getContentResolver().takePersistableUriPermission(u, grantFlags & Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                    }
+                    try (InputStream probe = c.getContentResolver().openInputStream(u)) {
+                        if (probe == null) throw new IOException("Input stream tidak tersedia");
+                    }
+                    uris.add(u.toString());
+                } catch (Exception inaccessible) { rejected++; }
+            }
+            if (uris.isEmpty()) {
+                Toast.makeText(c, Lang.t("Tidak ada file audio yang dapat diakses. Pilih ulang file yang izinnya tersedia."), Toast.LENGTH_LONG).show();
+                return;
+            }
+            // Seperti index.html "Tambah lagu dari HP": lagu baru ditambahkan ke playlist (bukan mengganti),
+            // lalu lagu baru pertama langsung diputar.
+            java.util.ArrayList<String> merged = new java.util.ArrayList<>();
+            try {
+                org.json.JSONArray old = new org.json.JSONArray(c.getSharedPreferences("keeyx_native_music", android.content.Context.MODE_PRIVATE).getString("queue_json", "[]"));
+                for (int k = 0; k < old.length(); k++) { String u = old.optString(k, ""); if (!u.isEmpty() && !merged.contains(u)) merged.add(u); }
+            } catch (Exception ignored) { }
+            int firstNew = merged.size();
+            for (String u : uris) if (!merged.contains(u)) merged.add(u);
+            if (firstNew >= merged.size()) firstNew = Math.max(0, merged.indexOf(uris.get(0)));
+            Intent service = new Intent(c, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE)
+                    .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, merged)
+                    .putExtra(MusicPlaybackService.EXTRA_INDEX, firstNew);
+            MusicPlaybackService.startQueue(c, service);
+            String message = uris.size() + " lagu ditambahkan ke playlist.";
+            if (rejected > 0) message += " " + rejected + " file dilewati karena izin tidak tersedia.";
+            Toast.makeText(c, Lang.t(message), Toast.LENGTH_LONG).show();
+        } catch (Exception e) {
+            Toast.makeText(c, Lang.t("Gagal memuat audio: ") + e.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+}

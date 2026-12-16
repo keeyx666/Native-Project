@@ -56,7 +56,8 @@ public final class GameShell {
             {"editor", "Editor", "editor"},
             {"settings", "Pengaturan", "settings"},
             {"players", "Pemain", "person"},
-            {"hist", "Sejarah", "starf"}};
+            {"hist", "Sejarah", "starf"},
+            {"ml", "Master League", "trophy"}};
     /** Menu bawah persis index.html (TABS): Ringkasan, Pemain, Keuangan, Pelatih, Sejarah. */
     private static final String[][] NAV = {
             {"home", "Ringkasan", "ring"},
@@ -88,6 +89,9 @@ public final class GameShell {
     }
 
     public void setRenderer(Renderer r) { this.renderer = r; }
+
+    /** Tombol "Lanjut" Master League (mainkan pekan berikutnya), dipasang GameScreens. */
+    public Runnable mlNext;
 
     public View root() { return root; }
 
@@ -135,8 +139,9 @@ public final class GameShell {
 
     private void applySystemBars() {
         Window w = a.getWindow();
-        w.setStatusBarColor(ui.BG);
-        w.setNavigationBarColor(landscape ? ui.BG : navBottomColor());
+        boolean ml = "ml".equals(section);
+        w.setStatusBarColor(ml ? KxMasterLeague.BG_TOP : ui.BG);
+        w.setNavigationBarColor(ml ? KxMasterLeague.BG_BOT : landscape ? ui.BG : navBottomColor());
         // Lanskap: layar penuh sampai area kamera (poni/lubang), latar KeeyX menutup seluruh layar.
         if (Build.VERSION.SDK_INT >= 28) {
             try {
@@ -254,6 +259,7 @@ public final class GameShell {
             case "home": return new String[]{"Ikhtisar", "Online"};
             case "players": return new String[]{"Pemain"};
             case "hist": return new String[]{"Riwayat", "Penghargaan"};
+            case "ml": return KxMasterLeague.tabs();
             default: return new String[]{"Ikhtisar"};
         }
     }
@@ -279,8 +285,19 @@ public final class GameShell {
         // Seperti index.html: potret dan lanskap memakai kerangka yang sama (header, tab, menu bawah).
         // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
         content.setPadding(0, 0, 0, landscape ? 0 : ui.dp(76));
-        root = buildPortrait();
-        root.setBackground(ui.pageBackground());
+        if ("ml".equals(section)) {
+            // Master League: kerangka sendiri gaya eFootball PC (terpisah dari tampilan index)
+            content.setPadding(0, 0, 0, 0);
+            KxMasterLeague.bindShell(this);
+            root = KxMasterLeague.chrome(a, ui, landscape, tab, content, host.save(), new KxMasterLeague.Chrome() {
+                @Override public void open(String t) { GameShell.this.open("ml", t); }
+                @Override public void back() { handleBack(); }
+                @Override public void next() { if (mlNext != null) mlNext.run(); }
+            });
+        } else {
+            root = buildPortrait();
+            root.setBackground(ui.pageBackground());
+        }
         try {
             if (KxUi.glass(a)) {
                 a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);

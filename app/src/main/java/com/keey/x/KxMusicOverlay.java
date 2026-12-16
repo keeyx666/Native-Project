@@ -39,7 +39,7 @@ import java.util.Locale;
 /**
  * Overlay musik seperti index.html (#btnMusic + #muPanel), ditambah sampul album dan lirik.
  *
- * Tombol: piringan di tepi layar (bisa digeser, menempel ke kiri/kanan). Saat lagu punya sampul album,
+ * Tombol: piringan di tepi layar (bisa digeser bebas ke mana saja). Saat lagu punya sampul album,
  * piringan berubah menjadi gambar album yang berputar. Panel: "KeeyX Musik", sampul + judul + artis, lirik,
  * bilah waktu, ⏮ ▶ ⏭ ⏹ mode, volume, Playlist (cari, Timer, daftar lagu, Tambah lagu dari HP, Kosongkan).
  * Lanskap: playlist di kolom kanan. Logo klub samar di pojok panel (VIP, seperti index).
@@ -60,11 +60,16 @@ public final class KxMusicOverlay {
     private Disc disc;
     private FrameLayout scrim;
     private boolean open;
+    private Runnable onClose; // panel dibuka dari luar aplikasi
     private KxUi ui;
 
     // panel
     private ImageView art;
-    private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, playBtn, modeBtn, count, timerBtn;
+    private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, count, timerBtn;
+    private KxIconView outIcon, batIcon;
+    private TextView outLabel, batLabel;
+    private long outAt;
+    private View playBtn, modeBtn; // tombol ikon putih (KxIconView di dalam)
     private ScrollView lyrPlainScroll;
     private SeekBar seek, vol;
     private LinearLayout list;
@@ -175,11 +180,17 @@ public final class KxMusicOverlay {
         int leftEdge = in[0] + (land ? dp(96) : 0) - dp(6) - hide;
         int x = right ? w - in[2] - size + dp(6) + hide : leftEdge;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) disc.getLayoutParams();
+        int finalY = Math.max(top, Math.min(bottom, y));
+        // Posisi bebas hasil geseran pengguna (bagian dari lebar / tinggi layar).
+        if (p.contains("fx")) {
+            x = Math.max(-hide, Math.min(w - size + hide, Math.round(w * p.getFloat("fx", 0f))));
+            finalY = Math.max(in[1], Math.min(hgt - in[3] - size, Math.round(hgt * p.getFloat("fy", 0.72f))));
+        }
         lp.width = size;
         lp.height = size;
         lp.gravity = Gravity.TOP | Gravity.START;
         lp.leftMargin = x;
-        lp.topMargin = Math.max(top, Math.min(bottom, y));
+        lp.topMargin = finalY;
         disc.setTranslationX(0);
         disc.setTranslationY(0);
         disc.setLayoutParams(lp);
@@ -213,16 +224,11 @@ public final class KxMusicOverlay {
                     v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
                     if (dragging) {
                         ViewGroup d = decor();
-                        float cx = v.getX() + v.getWidth() / 2f;
-                        boolean land = d.getWidth() > d.getHeight();
-                        int[] in = insets();
-                        int size = v.getHeight();
-                        int top = in[1] + dp(land ? 60 : 70);
-                        int bottom = d.getHeight() - in[3] - size - dp(land ? 10 : 80);
-                        float frac = bottom > top ? (v.getY() - top) / (float) (bottom - top) : 0.7f;
                         a.getSharedPreferences(POS, 0).edit()
-                                .putBoolean("right", cx > d.getWidth() / 2f)
-                                .putFloat("y", Math.max(0f, Math.min(1f, frac))).apply();
+                                // "right" menentukan sisi panel musik dibuka
+                                .putBoolean("right", v.getX() + v.getWidth() / 2f > d.getWidth() / 2f)
+                                .putFloat("fx", v.getX() / Math.max(1, d.getWidth()))
+                                .putFloat("fy", v.getY() / Math.max(1, d.getHeight())).apply();
                         place();
                     } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                         v.performClick();
@@ -282,7 +288,7 @@ public final class KxMusicOverlay {
                 m.setScale(s, s);
                 m.postTranslate(cx - art.getWidth() * s / 2f, cy - art.getHeight() * s / 2f);
                 artP.getShader().setLocalMatrix(m);
-                c.drawCircle(cx, cy, r - 1, artP);
+                c.drawCircle(cx, cy, r, artP);
                 // kilau alur tipis supaya tetap terlihat seperti piringan
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(Math.max(1f, r * 0.02f));
@@ -309,10 +315,7 @@ public final class KxMusicOverlay {
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF05070C);
             c.drawCircle(cx, cy, r * 0.08f, p);
-            p.setStyle(Paint.Style.STROKE);
-            p.setStrokeWidth(Math.max(1.5f, r * 0.05f));
-            p.setColor(playing ? accent : 0x88FFFFFF);
-            c.drawCircle(cx, cy, r - p.getStrokeWidth() / 2f, p);
+            // tanpa cincin aksen di tepi piringan
         }
     }
 
@@ -335,6 +338,23 @@ public final class KxMusicOverlay {
         art = null; list = null; search = null;
         listKey = ""; artKey = "";
         if (disc != null) disc.bringToFront();
+        if (onClose != null) onClose.run();
+    }
+
+    /** Panel yang sama tanpa piringan, untuk KxMusicPanelActivity. */
+    void openStandalone(Runnable closed) {
+        decor().post(() -> {
+            if (a.isFinishing() || open) return;
+            onClose = closed;
+            openPanel();
+            if (!open) closed.run();
+        });
+    }
+
+    void dispose() {
+        onClose = null;
+        if (open) close();
+        h.removeCallbacksAndMessages(null);
     }
 
     /** Tombol Kembali Android menutup panel dulu. */
@@ -495,12 +515,58 @@ public final class KxMusicOverlay {
         logo.addView(ui.single(" Musik", 17, ui.TEXT, true));
         r.addView(logo);
         r.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView x = ui.single("✕", 16, ui.MUTED, true);
-        x.setGravity(Gravity.CENTER);
-        x.setBackground(ui.rect(ui.PANEL2, 15, ui.LINE));
+        if (onClose != null) { // panel di luar aplikasi: sama seperti index (buka app + power di pojok atas)
+            View open = iconBtn("launch", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
+            open.setOnClickListener(v -> {
+                try {
+                    a.startActivity(new android.content.Intent(a, MainActivity.class)
+                            .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK | android.content.Intent.FLAG_ACTIVITY_REORDER_TO_FRONT));
+                } catch (RuntimeException ignored) { }
+                close();
+            });
+            r.addView(open, lp(dp(36), dp(36), 0, 0, 8, 0));
+            View pw = iconBtn("power", 0xFFFF8A8A, 0x24FF5A5A, 0x99FF7A7A);
+            pw.setOnClickListener(v -> confirmShutdown());
+            r.addView(pw, lp(dp(36), dp(36), 0, 0, 8, 0));
+        }
+        View x = iconBtn("close", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
         x.setOnClickListener(v -> close());
-        r.addView(x, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        r.addView(x, new LinearLayout.LayoutParams(dp(36), dp(36)));
         return r;
+    }
+
+    private void updateOutput() {
+        if (outIcon == null || outLabel == null) return;
+        long now = android.os.SystemClock.uptimeMillis();
+        if (now - outAt < 2500) return;
+        outAt = now;
+        KxAudioOut.Info o = KxAudioOut.current(a);
+        outIcon.setIcon(o.type);
+        outLabel.setText(o.name);
+        batLabel.setText(o.battery >= 0 ? o.battery + "%" : "");
+        batIcon.setVisibility(o.battery >= 0 ? View.VISIBLE : View.GONE);
+        batLabel.setTextColor(o.battery >= 0 && o.battery <= 15 ? 0xFFFF8A8A : ui.MUTED);
+        if (o.type.equals("bt") && KxAudioOut.btPermissionMissing(a)
+                && !prefs().getBoolean("bt_asked", false) && android.os.Build.VERSION.SDK_INT >= 31) {
+            prefs().edit().putBoolean("bt_asked", true).apply();
+            try { a.requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 77); } catch (RuntimeException ignored) { }
+        }
+    }
+
+    private View iconBtn(String icon, int color, int bg, int line) {
+        FrameLayout b = new FrameLayout(a);
+        b.setBackground(ui.rect(bg, 18, line));
+        b.addView(new KxIconView(a, icon, color), new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        return b;
+    }
+
+    /** Sama seperti tombol power di index: konfirmasi, lalu matikan musik dan keluar. */
+    private void confirmShutdown() {
+        new KxDialog(a)
+                .setMessage(Lang.t("Matikan musik dan semua proses aplikasi, lalu keluar? Perubahan yang belum disimpan akan hilang."))
+                .setNegativeButton(Lang.t("Batal"), null)
+                .setPositiveButton(Lang.t("Keluar"), (d, w) -> KxMusicBubble.shutdownAll(a))
+                .show();
     }
 
     private View nowRow() {
@@ -524,6 +590,17 @@ public final class KxMusicOverlay {
         artist = ui.single("", 12, ui.MUTED, false);
         t.addView(title);
         t.addView(artist, lp(-1, -2, 0, 3, 0, 0));
+        LinearLayout out = row();
+        out.setGravity(Gravity.CENTER_VERTICAL);
+        outIcon = new KxIconView(a, "speaker", 0xFFFFFFFF);
+        out.addView(outIcon, new LinearLayout.LayoutParams(dp(16), dp(16)));
+        outLabel = ui.single("", 11, ui.MUTED, false);
+        out.addView(outLabel, lp(-2, -2, 4, 0, 10, 0));
+        batIcon = new KxIconView(a, "battery", 0xFFFFFFFF);
+        out.addView(batIcon, new LinearLayout.LayoutParams(dp(16), dp(16)));
+        batLabel = ui.single("", 11, ui.MUTED, false);
+        out.addView(batLabel, lp(-2, -2, 3, 0, 0, 0));
+        t.addView(out, lp(-1, -2, 0, 5, 0, 0));
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         return r;
     }
@@ -585,10 +662,10 @@ public final class KxMusicOverlay {
 
     private View controls() {
         LinearLayout r = row();
-        String[] ic = {"⏮\uFE0E", "▶\uFE0E", "⏭\uFE0E", "⏹\uFE0E"};
+        String[] ic = {"prev", "play", "next", "stop"};
         String[] act = {MusicPlaybackService.ACTION_PREV, null, MusicPlaybackService.ACTION_NEXT, MusicPlaybackService.ACTION_STOP};
         for (int i = 0; i < ic.length; i++) {
-            TextView b = ctl(ic[i], i == 1);
+            View b = ctl(ic[i], i == 1);
             final String ac = act[i];
             if (i == 1) {
                 playBtn = b;
@@ -600,7 +677,7 @@ public final class KxMusicOverlay {
             } else b.setOnClickListener(v -> MusicPlaybackService.command(a, ac));
             r.addView(b, weight(i == 0 ? 0 : 6));
         }
-        modeBtn = ctl("⇄", false);
+        modeBtn = ctl("shuffle", false);
         modeBtn.setOnClickListener(v -> {
             int n = (MusicPlaybackService.getPlayMode(a) + 1) % 3;
             MusicPlaybackService.setPlayMode(a, n);
@@ -610,17 +687,24 @@ public final class KxMusicOverlay {
         return r;
     }
 
-    private TextView ctl(String s, boolean primary) {
-        TextView b = ui.single(s, 17, 0xFFFFFFFF, true); // simbol putih (bukan emoji berwarna)
-        b.setGravity(Gravity.CENTER);
+    /** Tombol kontrol dengan ikon vektor putih (tidak jadi emoji berwarna / kotak kosong di HP tertentu). */
+    private View ctl(String icon, boolean primary) {
+        FrameLayout b = new FrameLayout(a);
         b.setBackground(ui.rect(primary ? ui.ACCENT : ui.PANEL2, 10, primary ? ui.ACCENT : ui.LINE));
+        KxIconView v = new KxIconView(a, icon, 0xFFFFFFFF);
+        b.addView(v, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        b.setTag(v);
         return b;
+    }
+
+    private void setIcon(View b, String icon) {
+        if (b != null && b.getTag() instanceof KxIconView) ((KxIconView) b.getTag()).setIcon(icon);
     }
 
     private View volumeRow() {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.addView(ui.single("🔊", 14, ui.MUTED, false));
+        r.addView(new KxIconView(a, "vol", 0xFFFFFFFF), new LinearLayout.LayoutParams(dp(20), dp(20)));
         vol = new SeekBar(a);
         vol.setMax(100);
         vol.setProgress(prefs().getInt("volume", 80));
@@ -788,9 +872,10 @@ public final class KxMusicOverlay {
         title.setText(has ? s.title : "Tidak ada musik diputar");
         title.setTextColor(has ? ui.TEXT : ui.MUTED);
         artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "Audius" : "Musik offline")) : "");
-        playBtn.setText(playing ? "⏸\uFE0E" : "▶\uFE0E");
+        updateOutput();
+        setIcon(playBtn, playing ? "pause" : "play");
         int mode = MusicPlaybackService.getPlayMode(a);
-        modeBtn.setText(mode == MusicPlaybackService.MODE_SHUFFLE ? "⇄" : mode == MusicPlaybackService.MODE_REPEAT ? "⟲" : "→");
+        setIcon(modeBtn, mode == MusicPlaybackService.MODE_SHUFFLE ? "shuffle" : mode == MusicPlaybackService.MODE_REPEAT ? "repeat" : "seq");
         modeBtn.setBackground(ui.rect(mode == 0 ? ui.PANEL2 : KxUi.alpha(ui.ACCENT, 0.18f), 10, mode == 0 ? ui.LINE : ui.ACCENT));
         timerBtn.setTextColor(MusicPlaybackService.sleepAt(a) > 0 ? ui.ACCENT : ui.TEXT);
 
@@ -853,12 +938,21 @@ public final class KxMusicOverlay {
             styleRow(markedIdx, false);
             styleRow(want, true);
             markedIdx = want;
+            if (q.isEmpty()) scrollToSong(want);
         }
     }
 
     private final java.util.HashMap<Integer, View> rowByIndex = new java.util.HashMap<>();
     private String lastQJson, lastQNames, lastQuery = "";
     private int markedIdx = -1;
+
+    /** Seperti index.html: lagu yang diputar digulir ke posisi teratas playlist (urutan lagu tidak diubah). */
+    private void scrollToSong(int i) {
+        final View row = rowByIndex.get(i);
+        if (row == null || !(list.getParent() instanceof ScrollView)) return;
+        final ScrollView box = (ScrollView) list.getParent();
+        box.post(() -> box.scrollTo(0, row.getTop()));
+    }
 
     /** Warnai satu baris playlist sebagai lagu yang sedang diputar / biasa. */
     private void styleRow(int i, boolean current) {

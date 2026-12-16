@@ -2004,7 +2004,7 @@ public final class MainActivity extends Activity {
             }
             return;
         }
-        if (requestCode == REQUEST_MUSIC_FILES) { importMusicUris(data); return; }
+        if (requestCode == REQUEST_MUSIC_FILES) { KxMusicPanelActivity.importMusic(this, data); return; }
         if (requestCode == REQUEST_COACH_IMAGE) {
             try (InputStream in = getContentResolver().openInputStream(data.getData())) {
                 android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeStream(in);
@@ -2079,53 +2079,6 @@ public final class MainActivity extends Activity {
             Toast.makeText(this, uiLabel(imported.size() + " lagu berhasil diimpor dari backup."), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
             Toast.makeText(this, uiLabel("Gagal mengimpor backup: ") + safeMessage(e), Toast.LENGTH_LONG).show();
-        }
-    }
-
-    private void importMusicUris(Intent data) {
-        java.util.ArrayList<String> uris = new java.util.ArrayList<>();
-        int rejected = 0;
-        final int grantFlags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
-        try {
-            java.util.ArrayList<Uri> selected = new java.util.ArrayList<>();
-            if (data.getClipData() != null) {
-                ClipData clip = data.getClipData();
-                for (int i = 0; i < clip.getItemCount(); i++) selected.add(clip.getItemAt(i).getUri());
-            } else if (data.getData() != null) selected.add(data.getData());
-            for (Uri u : selected) {
-                try {
-                    if ((data.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0) {
-                        getContentResolver().takePersistableUriPermission(u, grantFlags & Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    }
-                    try (InputStream probe = getContentResolver().openInputStream(u)) {
-                        if (probe == null) throw new IOException("Input stream tidak tersedia");
-                    }
-                    uris.add(u.toString());
-                } catch (Exception inaccessible) { rejected++; }
-            }
-            if (uris.isEmpty()) {
-                Toast.makeText(this, uiLabel("Tidak ada file audio yang dapat diakses. Pilih ulang file yang izinnya tersedia."), Toast.LENGTH_LONG).show();
-                return;
-            }
-            // Seperti index.html "Tambah lagu dari HP": lagu baru ditambahkan ke playlist (bukan mengganti),
-            // lalu lagu baru pertama langsung diputar.
-            java.util.ArrayList<String> merged = new java.util.ArrayList<>();
-            try {
-                org.json.JSONArray old = new org.json.JSONArray(getSharedPreferences("keeyx_native_music", MODE_PRIVATE).getString("queue_json", "[]"));
-                for (int k = 0; k < old.length(); k++) { String u = old.optString(k, ""); if (!u.isEmpty() && !merged.contains(u)) merged.add(u); }
-            } catch (Exception ignored) { }
-            int firstNew = merged.size();
-            for (String u : uris) if (!merged.contains(u)) merged.add(u);
-            if (firstNew >= merged.size()) firstNew = Math.max(0, merged.indexOf(uris.get(0)));
-            Intent service = new Intent(this, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE)
-                    .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, merged)
-                    .putExtra(MusicPlaybackService.EXTRA_INDEX, firstNew);
-            MusicPlaybackService.startQueue(this, service);
-            String message = uris.size() + " lagu ditambahkan ke playlist.";
-            if (rejected > 0) message += " " + rejected + " file dilewati karena izin tidak tersedia.";
-            Toast.makeText(this, uiLabel(message), Toast.LENGTH_LONG).show();
-        } catch (Exception e) {
-            Toast.makeText(this, uiLabel("Gagal memuat audio: ") + safeMessage(e), Toast.LENGTH_LONG).show();
         }
     }
 

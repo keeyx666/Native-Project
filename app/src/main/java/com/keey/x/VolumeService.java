@@ -136,11 +136,14 @@ public class VolumeService extends Service {
     private void goForeground() {
         Lang.refresh(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
-        nm.createNotificationChannel(new NotificationChannel("volume", !"id".equals(Lang.current()) ? "Volume buttons" : "Tombol volume", NotificationManager.IMPORTANCE_MIN));
-        Notification.Builder b = new Notification.Builder(this, "volume")
+        // Notifikasi disembunyikan: kanal IMPORTANCE_NONE tidak tampil di bilah notifikasi, layanan tetap hidup.
+        try { nm.deleteNotificationChannel("volume"); } catch (RuntimeException ignored) { }
+        nm.createNotificationChannel(new NotificationChannel("volume_hidden", !"id".equals(Lang.current()) ? "Volume buttons" : "Tombol volume", NotificationManager.IMPORTANCE_NONE));
+        Notification.Builder b = new Notification.Builder(this, "volume_hidden")
                 .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
                 .setContentTitle(!"id".equals(Lang.current()) ? "Volume buttons are on" : "Tombol volume aktif")
-                .setOngoing(true);
+                .setOngoing(true)
+                .setVisibility(Notification.VISIBILITY_SECRET);
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (open != null) b.setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE));
         if (Build.VERSION.SDK_INT >= 34) startForeground(74, b.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);

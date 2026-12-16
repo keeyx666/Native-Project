@@ -101,6 +101,7 @@ public final class GameScreens implements GameShell.Renderer {
                 repo = NativeCareerRepository.of(d);
                 sd = SeasonData.of(repo);
             }
+            if ("ml".equals(section)) return masterLeague(tab);
             switch (section + "/" + tab) {
                 case "home/Ikhtisar": return home();
                 case "home/Online": return onlineScreen();
@@ -589,6 +590,30 @@ public final class GameScreens implements GameShell.Renderer {
         return box;
     }
 
+    /** Mode Master League (gaya eFootball PC), kerangkanya dipasang GameShell. */
+    private View masterLeague(String tab) throws JSONException {
+        shell.mlNext = () -> {
+            if (repo.readOnlyReason() != null) { toast(repo.readOnlyReason()); return; }
+            if (MatchDay.nextRound(repo) <= 0) { toast("Tidak ada pekan tersisa musim ini"); return; }
+            confirmSkip();
+        };
+        final String sec = shell.section(), tb = shell.tab();
+        KxMasterLeague ml = new KxMasterLeague(a, ui, land, repo, sd, new KxMasterLeague.Actions() {
+            @Override public void editPlayer(int index) { host.career().showPlayerEditor(index, () -> shell.open(sec, tb)); }
+            @Override public View delegate(String s, String t) {
+                View v = render(s, t);
+                return v;
+            }
+            @Override public void refresh() { shell.refresh(); }
+            @Override public void showSub(View v) { shell.showExternal(v); }
+            @Override public void toast(String m) { GameScreens.this.toast(Lang.t(m)); }
+            @Override public SaveFileCodec.SaveDocument doc() { return host.save(); }
+            @Override public void buy(String id, String name, boolean free) { host.transferBuy(id, name, free); }
+            @Override public void sell(String id, String name, long club, double value) { host.transferSell(id, name, club, value); }
+        });
+        return ml.page(tab);
+    }
+
     private View home() throws JSONException {
         LinearLayout p = newPage();
         JSONObject s = repo.summary();
@@ -651,7 +676,8 @@ public final class GameScreens implements GameShell.Renderer {
                 qaTile("pitch", "Match", canPlay ? "Lewati · Tonton · Main sendiri" : "Tidak ada pekan tersisa",
                         v -> { if (canPlay) confirmSkip(); else toast("Tidak ada pekan yang bisa dimainkan"); }),
                 qaTile("trophy", "Online", "Realtime · Simulasi · Rank · Lokal", v -> shell.open("home", "Online")),
-                qaTile("star", "Karier baru", "Pilih liga & klub baru", v -> newCareerWizard())}));
+                qaTile("star", "Karier baru", "Pilih liga & klub baru", v -> newCareerWizard()),
+                qaTile("season", "Master League", "Mode gaya eFootball PC", v -> shell.open("ml", null))}));
         p.addView(match, ui.margins(0, 12, 0, 0));
 
         p.addView(notifications(), ui.margins(0, 12, 0, 0));
@@ -2628,13 +2654,13 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout btnBox = ui.section("TOMBOL MUSIK", "piringan");
         btnBox.addView(volSlider(mp, "size", "Ukuran tombol musik", 60, 160, 100, "%"));
         btnBox.addView(volSlider(mp, "show", "Bagian yang terlihat", 30, 100, 100, "%"));
-        btnBox.addView(ui.text("Geser piringan untuk memindahkannya ke kiri/kanan atau naik-turun.", 11, ui.MUTED, false), ui.margins(0, 6, 0, 0));
+        btnBox.addView(ui.text("Geser piringan untuk memindahkannya ke mana saja.", 11, ui.MUTED, false), ui.margins(0, 6, 0, 0));
         // Piringan juga melayang di luar KeeyX (di atas aplikasi lain) selama musik aktif.
         boolean outOn = KxMusicBubble.enabled(a), outPerm = KxMusicBubble.permitted(a);
         btnBox.addView(ui.divider(), ui.margins(0, 12, 0, 10));
         btnBox.addView(ui.text("Tampil di luar KeeyX", 13, ui.TEXT, true));
         btnBox.addView(ui.text(!outPerm ? "Ketuk Nyalakan, lalu izinkan KeeyX tampil di atas aplikasi lain (sekali saja, juga untuk tombol volume)."
-                : outOn ? "Aktif. Ketuk piringan untuk ⏮ ⏯ ⏭, tahan untuk membuka KeeyX."
+                : outOn ? "Aktif. Ketuk piringan untuk panel pemutar, tahan untuk membuka KeeyX."
                 : "Mati", 11.5f, outOn && outPerm ? KxUi.GREEN : ui.MUTED, false), ui.margins(0, 2, 0, 8));
         android.widget.Button outBtn = ui.button(outOn && outPerm ? "Matikan" : "Nyalakan", !(outOn && outPerm));
         outBtn.setOnClickListener(v -> {
@@ -2725,8 +2751,18 @@ public final class GameScreens implements GameShell.Renderer {
             @Override public void onStopTrackingTouch(android.widget.SeekBar b) { }
         });
         c.addView(bs, ui.match());
+        c.addView(ui.text("Penguat volume (lebih keras dari maksimum)", 12, ui.MUTED, false), ui.margins(0, 14, 0, 4));
+        android.widget.SeekBar bo = new android.widget.SeekBar(a);
+        bo.setMax(MusicEqualizer.BOOST_MAX);
+        bo.setProgress(MusicEqualizer.boost(a));
+        bo.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar b, int v, boolean user) { if (user) MusicEqualizer.setBoost(a, v); }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar b) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar b) { }
+        });
+        c.addView(bo, ui.match());
         android.widget.Button reset = ui.button("Atur ulang", false);
-        reset.setOnClickListener(v -> { MusicEqualizer.setGains(a, EqPresets.preset(0)); MusicEqualizer.setBass(a, 0); shell.refresh(); });
+        reset.setOnClickListener(v -> { MusicEqualizer.setGains(a, new int[]{3, 2, 0, 1, 2}); MusicEqualizer.setBass(a, 300); MusicEqualizer.setBoost(a, MusicEqualizer.BOOST_DEFAULT); shell.refresh(); });
         c.addView(reset, ui.margins(0, 10, 0, 0));
         return c;
     }
@@ -4172,6 +4208,10 @@ public final class GameScreens implements GameShell.Renderer {
             for (String g : rep.myScorers) m.append("\n• ").append(g);
         }
         m.append("\n\n").append(rep.otherMatches).append(" laga lain pekan ini ikut dihitung.");
+        if (rep.trainingGains != null && !rep.trainingGains.isEmpty()) {
+            m.append("\n\nLatihan:");
+            for (String g : rep.trainingGains) m.append("\n• ").append(g);
+        }
         if (rep.seasonFinished) m.append("\n\nMusim liga selesai.");
         String t = "WIN".equals(rep.result) ? "Menang" : "DRAW".equals(rep.result) ? "Seri" : "Kalah";
         showReport(t + " · Pekan " + rep.round, m.toString(), sd.clubName(rep.home), sd.clubName(rep.away), st, team0IsHome, myTeam, nm);
