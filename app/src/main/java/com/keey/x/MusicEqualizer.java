@@ -4,14 +4,12 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.audiofx.BassBoost;
 import android.media.audiofx.Equalizer;
-import android.media.audiofx.LoudnessEnhancer;
 
 /** Equalizer 5 pita + bass boost memakai efek audio bawaan Android, terpasang di sesi audio MediaPlayer. */
 public final class MusicEqualizer {
     private static final String PREF = "kx_eq";
     private Equalizer eq;
     private BassBoost bass;
-    private LoudnessEnhancer loud;
 
     private MusicEqualizer() { }
 
@@ -20,10 +18,10 @@ public final class MusicEqualizer {
     public static boolean enabled(Context c) { return prefs(c).getBoolean("on", true); }
     public static int[] gains(Context c) { return EqPresets.decode(prefs(c).getString("gains", "3,2,0,1,2")); }
     public static int bass(Context c) { return Math.max(0, Math.min(1000, prefs(c).getInt("bass", 300))); }
-    /** Penguat volume (mB, 0-1500): melampaui batas volume biasa. Bawaan +7 dB. */
-    public static final int BOOST_MAX = 1500, BOOST_DEFAULT = 700;
-    public static int boost(Context c) { return Math.max(0, Math.min(BOOST_MAX, prefs(c).getInt("boost", BOOST_DEFAULT))); }
-    public static void setBoost(Context c, int mb) { prefs(c).edit().putInt("boost", Math.max(0, Math.min(BOOST_MAX, mb))).apply(); notifyService(c); }
+    /** Penguatan tambahan dinonaktifkan agar perpindahan lagu tidak menaikkan gain mendadak. */
+    public static final int BOOST_MAX = 0, BOOST_DEFAULT = 0;
+    public static int boost(Context c) { return 0; }
+    public static void setBoost(Context c, int mb) { prefs(c).edit().putInt("boost", 0).apply(); notifyService(c); }
     public static int presetIndex(Context c) { return EqPresets.match(gains(c)); }
 
     public static void setEnabled(Context c, boolean on) { prefs(c).edit().putBoolean("on", on).apply(); notifyService(c); }
@@ -43,13 +41,11 @@ public final class MusicEqualizer {
         MusicEqualizer m = new MusicEqualizer();
         try { m.eq = new Equalizer(0, audioSessionId); } catch (Throwable e) { m.eq = null; }
         try { m.bass = new BassBoost(0, audioSessionId); } catch (Throwable e) { m.bass = null; }
-        try { m.loud = new LoudnessEnhancer(audioSessionId); } catch (Throwable e) { m.loud = null; }
         m.apply(c);
         return m;
     }
 
     public void apply(Context c) {
-        applyBoost(c);
         boolean on = enabled(c);
         try {
             if (eq != null) {
@@ -74,19 +70,10 @@ public final class MusicEqualizer {
         } catch (Throwable ignored) { }
     }
 
-    public void applyBoost(Context c) {
-        try {
-            if (loud != null) {
-                int g = boost(c);
-                loud.setTargetGain(g);
-                loud.setEnabled(g > 0);
-            }
-        } catch (Throwable ignored) { }
-    }
+    /** Tidak ada post-gain/LoudnessEnhancer; level hanya mengikuti volume pengguna dan audio focus. */
+    public void applyBoost(Context c) { /* intentionally disabled */ }
 
     public void release() {
-        try { if (loud != null) loud.release(); } catch (Throwable ignored) { }
-        loud = null;
         try { if (eq != null) eq.release(); } catch (Throwable ignored) { }
         try { if (bass != null) bass.release(); } catch (Throwable ignored) { }
         eq = null; bass = null;
