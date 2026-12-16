@@ -22,3 +22,15 @@
 - Added an experimental Blender helper to create separate heuristic body shape keys on a copied/imported GLB.
 - Added usage and limitations documentation. Original GLBs and save data remain unchanged.
 - Blender execution and Android validation are pending.
+
+## Phase 60 — ML Trend & Records
+- Added native cumulative-points trend chart and club season records to the season summary.
+- Derived all values from played fixtures in the existing save data; no save format changes.
+
+## Phase 64 — Main UI parity foundation
+- Preserve exact text sizing, spacing, and corner radii in shared native UI primitives; remove global normalization that distorted reference dimensions.
+- Added a parity audit note identifying remaining shell/chrome and WebView gaps.
+
+## Phase 74 — Transfer & Contract Polish
+- Expanded transfer-market search matching to player name, position, and club name.
+- Preserved native transfer/contract repositories and `.Xsave` structure.

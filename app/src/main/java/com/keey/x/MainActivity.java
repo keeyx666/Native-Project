@@ -81,7 +81,6 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_EXPORT_SAVE = 4102;
     private static final int REQUEST_MUSIC_FILES = 4103;
     private static final int REQUEST_VOLUME_IMAGE = 4131;
-    private static final int REQUEST_COACH_IMAGE = 4132;
     private static final int REQUEST_LEGACY_PLAYLIST = 4104;
     private static final int REQUEST_MOD_TREE = 4105;
     private static final int REQUEST_MOD_ZIP = 4106;
@@ -155,13 +154,6 @@ public final class MainActivity extends Activity {
                 startActivityForResult(i, REQUEST_MUSIC_FILES);
             }
             @Override public void loadDocument(SaveFileCodec.SaveDocument document) { loadSaveDocument(document); }
-            @Override public void pickCoachImage() {
-                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
-                i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("image/*");
-                try { startActivityForResult(i, REQUEST_COACH_IMAGE); }
-                catch (RuntimeException e) { Toast.makeText(MainActivity.this, "Pemilih gambar tidak tersedia.", Toast.LENGTH_SHORT).show(); }
-            }
             @Override public void pickVolumeImage() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -2086,17 +2078,6 @@ public final class MainActivity extends Activity {
             return;
         }
         if (requestCode == REQUEST_MUSIC_FILES) { KxMusicPanelActivity.importMusic(this, data); return; }
-        if (requestCode == REQUEST_COACH_IMAGE) {
-            try (InputStream in = getContentResolver().openInputStream(data.getData())) {
-                android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeStream(in);
-                if (b != null && CoachPhoto.save(this, b)) Toast.makeText(this, "Foto pelatih dipasang.", Toast.LENGTH_SHORT).show();
-                else Toast.makeText(this, "Gambar tidak bisa dibuka.", Toast.LENGTH_SHORT).show();
-            } catch (Exception e) {
-                Toast.makeText(this, "Gambar tidak bisa dibuka: " + safeMessage(e), Toast.LENGTH_SHORT).show();
-            }
-            if (shell != null) shell.refresh();
-            return;
-        }
         if (requestCode == REQUEST_VOLUME_IMAGE) {
             try (InputStream in = getContentResolver().openInputStream(data.getData())) {
                 android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();

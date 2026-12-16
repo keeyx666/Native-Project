@@ -69,12 +69,24 @@ public final class MatchEngine {
     public static double strength(List<Player> squad) {
         if (squad == null || squad.isEmpty()) return DEFAULT_STRENGTH;
         List<Double> cas = new ArrayList<>();
-        for (Player p : squad) cas.add(Math.max(40, Math.min(400, p.ca)));
+        for (Player p : squad) {
+            if (p == null) continue;
+            double ca = Double.isNaN(p.ca) || Double.isInfinite(p.ca) ? DEFAULT_STRENGTH : p.ca;
+            cas.add(Math.max(40, Math.min(400, ca)));
+        }
+        if (cas.isEmpty()) return DEFAULT_STRENGTH;
         Collections.sort(cas, Collections.reverseOrder());
         int n = Math.min(11, cas.size());
         double s = 0;
         for (int i = 0; i < n; i++) s += cas.get(i);
         return s / n;
+    }
+
+
+    /** Fitness dari data latihan/save dibatasi agar nilai rusak tidak menghasilkan NaN pada simulasi. */
+    private static double safeFitness(double value) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) return 1.0;
+        return Math.max(0.70, Math.min(1.15, value));
     }
 
     /** Seed tetap untuk satu laga. */
@@ -169,8 +181,8 @@ public final class MatchEngine {
     public static Result play(List<Player> homeXi, List<Player> awayXi, long seed, Tactics homeT, Tactics awayT) {
         double hs = strength(homeXi), as = strength(awayXi);
         double hx = expectedGoals(hs, as, true), ax = expectedGoals(as, hs, false);
-        if (homeT != null) hs *= homeT.fitness;
-        if (awayT != null) as *= awayT.fitness;
+        if (homeT != null) hs *= safeFitness(homeT.fitness);
+        if (awayT != null) as *= safeFitness(awayT.fitness);
         if (homeT != null || awayT != null) { hx = expectedGoals(hs, as, true); ax = expectedGoals(as, hs, false); }
         if (homeT != null) { hx *= homeT.atk(hs, as); ax /= homeT.def(hs, as); }
         if (awayT != null) { ax *= awayT.atk(as, hs); hx /= awayT.def(as, hs); }

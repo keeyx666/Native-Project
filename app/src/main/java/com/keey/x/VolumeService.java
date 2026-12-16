@@ -570,7 +570,7 @@ public class VolumeService extends Service {
             public void run() {
                 if (moved || held || fired) return;
                 fired = true;
-                ball.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                KxHaptics.tick(ball);
                 action.run();
             }
         };
@@ -579,7 +579,7 @@ public class VolumeService extends Service {
                 held = true;
                 fired = true;
                 action.run();
-                ball.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                KxHaptics.tick(ball);
                 h.postDelayed(this, 120);
             }
         };
@@ -622,7 +622,7 @@ public class VolumeService extends Service {
                     if (moved) snap();
                     else if (!held && !fired && e.getActionMasked() == MotionEvent.ACTION_UP) {
                         fired = true;
-                        v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
+                        KxHaptics.tick(v);
                         action.run();
                     }
                     armCollapse();

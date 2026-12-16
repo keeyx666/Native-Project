@@ -77,12 +77,24 @@ public final class LiveMatchSim {
             List<Stamina.Sub> l = side == 0 ? homeSubs : awaySubs;
             if (l == null) continue;
             int off = side == 0 ? 0 : 11;
+            java.util.Set<Integer> usedSlots = new java.util.HashSet<>();
+            java.util.Set<String> usedIncoming = new java.util.HashSet<>();
             for (Stamina.Sub sb : l) {
+                if (sb == null || sb.in == null || sb.outKey == null || sb.outKey.trim().isEmpty()) continue;
+                if (sb.minute < 1 || sb.minute > 89 || meta.size() >= Stamina.MAX_SUBS * 2) continue;
                 int slot = -1;
-                for (int i = off; i < off + 11; i++) if (sb.outKey.equals(key[i])) slot = i;
-                if (slot < 0) continue;
+                for (int i = off; i < off + 11; i++) if (sb.outKey.equals(key[i])) { slot = i; break; }
+                if (slot < 0 || usedSlots.contains(slot) || usedIncoming.contains(sb.in.key)) continue;
+                // Hindari memasukkan pemain yang sudah berada di lapangan pada tim yang sama.
+                boolean alreadyOnPitch = false;
+                for (int i = off; i < off + 11; i++) {
+                    if (sb.in.key.equals(key[i])) { alreadyOnPitch = true; break; }
+                }
+                if (alreadyOnPitch) continue;
                 meta.add(new int[]{(sb.minute - 1) * 60, slot, ins.size()});
                 ins.add(sb.in);
+                usedSlots.add(slot);
+                usedIncoming.add(sb.in.key);
             }
         }
         java.util.Collections.sort(meta, (a, b) -> a[0] - b[0]);

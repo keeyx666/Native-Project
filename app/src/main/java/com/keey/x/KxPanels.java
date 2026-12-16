@@ -65,6 +65,7 @@ public final class KxPanels {
         glow.setColors(new int[]{KxUi.alpha(ui.ACCENT2, 0.35f), 0x00000000});
         glow.setCornerRadius(dp(a, 14));
         card.setBackground(new LayerDrawable(new android.graphics.drawable.Drawable[]{base, glow}));
+        addClubWatermark(a, card, ui, base, glow);
         card.setElevation(dp(a, 16));
         ScrollView sv = new ScrollView(a);
         sv.setVerticalScrollBarEnabled(false);
@@ -93,6 +94,37 @@ public final class KxPanels {
         sv.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(KxPerf.lite(a) ? 0 : 180).start();
         shown = scrim;
         return card;
+    }
+
+    /** Logo klub aktif samar di pojok kanan atas seluruh panel mengambang. */
+    private static void addClubWatermark(Activity a, LinearLayout card, KxUi ui,
+                                         GradientDrawable base, GradientDrawable glow) {
+        final long clubId = ClubCrests.activeClub;
+        if (clubId <= 0) return;
+        final String clubName = ClubCrests.activeName == null ? "" : ClubCrests.activeName;
+        android.graphics.Bitmap cached = ClubCrests.get(a).peek(clubId);
+        if (cached != null) {
+            card.setBackground(panelWatermark(a, base, glow, cached));
+            return;
+        }
+        ClubCrests.get(a).fetch(clubId, clubName, bitmap -> {
+            if (bitmap != null && card.getParent() != null) {
+                card.setBackground(panelWatermark(a, base, glow, bitmap));
+            }
+        });
+    }
+
+    private static LayerDrawable panelWatermark(Activity a, GradientDrawable base,
+                                                 GradientDrawable glow, android.graphics.Bitmap bitmap) {
+        android.graphics.drawable.BitmapDrawable crest = new android.graphics.drawable.BitmapDrawable(a.getResources(), bitmap);
+        crest.setAlpha(42); crest.setFilterBitmap(true);
+        LayerDrawable layers = new LayerDrawable(new android.graphics.drawable.Drawable[]{base, glow, crest});
+        int size = dp(a, 104);
+        layers.setLayerSize(2, size, size);
+        layers.setLayerGravity(2, Gravity.TOP | Gravity.END);
+        layers.setLayerInsetTop(2, -dp(a, 10));
+        layers.setLayerInsetEnd(2, -dp(a, 10));
+        return layers;
     }
 
     private static TextView title(Activity a, KxUi ui, LinearLayout card, String t) {

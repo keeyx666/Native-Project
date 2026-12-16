@@ -96,23 +96,13 @@ public final class KxUi {
 
     public int dp(float v) { return (int) (v * density + 0.5f); }
 
-    /** Ukuran teks terkecil (sp) yang boleh tampil; ubah di sini bila ada layar yang terlalu sesak. */
-    public static final float MIN_SP = 12f;
-
-    /** Skala ukuran teks: ukuran pecahan (11.5, 12.5, 13.5, ...) dibulatkan ke sp utuh agar jenjang huruf seragam. */
-    /** Skala jarak: nilai ganjil >2 dp (3, 5, 7, 9, ...) dinaikkan ke genap terdekat agar ritme spasi seragam. */
-    public static int snapGap(int dp) { return dp > 2 && (dp & 1) == 1 ? dp + 1 : dp; }
-
-    public static float snapSp(float sp) { return Math.round(sp); }
-
-    /** Skala radius UI asli: 10 (tombol/kolom), 12 (kotak/baris), 14 (kartu). Nilai <= 3 (garis tipis) dan >= 25 (lingkaran) dibiarkan. */
-    public static float snapRadius(float r) {
-        if (r <= 3f) return r;
-        if (r <= 10f) return 10f;
-        if (r <= 13f) return 12f;
-        if (r <= 24f) return 14f;
-        return r;
-    }
+    /** Ukuran teks, jarak, dan radius harus mempertahankan nilai desain index.html.
+     * Jangan membulatkan ukuran pecahan atau mengubah radius/spacing karena itu
+     * menyebabkan seluruh komponen native bergeser dari referensi visual. */
+    public static final float MIN_SP = 1f;
+    public static int snapGap(int valueDp) { return valueDp; }
+    public static float snapSp(float valueSp) { return valueSp; }
+    public static float snapRadius(float radiusDp) { return radiusDp; }
 
     // ------------------------------------------------------------------ teks
 

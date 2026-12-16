@@ -15,8 +15,10 @@ import android.view.View;
 /** Kaset digambar langsung: label berisi sampul album (offline/online), dua reel berputar saat lagu diputar. */
 public final class KxCassetteView extends View {
     private final int accent;
+    private final int bgColor, cardColor, textColor, mutedColor, lineColor;
     private final boolean lite;
     private Bitmap art;
+    private int artTone = 0xFF555555;
     private String title = "", artist = "";
     private boolean playing;
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG), bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -29,6 +31,12 @@ public final class KxCassetteView extends View {
     public KxCassetteView(Context c, int accent) {
         super(c);
         this.accent = accent;
+        int[] palette = KxUi.lastColors(c);
+        this.bgColor = palette[0];
+        this.cardColor = palette[1];
+        this.textColor = palette[2];
+        this.mutedColor = palette[3];
+        this.lineColor = palette[6];
         this.lite = KxPerf.lite(c);
         stroke.setStyle(Paint.Style.STROKE);
         txt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
@@ -38,7 +46,21 @@ public final class KxCassetteView extends View {
 
     @Override protected void onDetachedFromWindow() { KxJank.release(); super.onDetachedFromWindow(); }
 
-    public void setArt(Bitmap b) { if (b != art) { art = b; invalidate(); } }
+    public void setArt(Bitmap b) {
+        if (b == art) return;
+        art = b;
+        if (b != null && !b.isRecycled() && b.getWidth() > 0 && b.getHeight() > 0) {
+            // Ambil warna dari sampul album agar bodi kaset ikut artwork, bukan aksen UI.
+            int x = Math.max(0, Math.min(b.getWidth() - 1, b.getWidth() / 2));
+            int y = Math.max(0, Math.min(b.getHeight() - 1, b.getHeight() / 2));
+            artTone = b.getPixel(x, y);
+        }
+        invalidate();
+    }
+
+    private int cassetteTone() {
+        return art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.34f) : accent;
+    }
 
     public void setInfo(String title, String artist) {
         title = title == null ? "" : title; artist = artist == null ? "" : artist;
@@ -57,52 +79,52 @@ public final class KxCassetteView extends View {
         float w = getWidth(), h = getHeight();
         float pad = w * 0.012f;
         // badan
-        fill.setColor(KxUi.mix(accent, 0xFF12161F, 0.22f));
+        fill.setColor(art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.58f) : cardColor);
         r.set(pad, pad, w - pad, h - pad);
         c.drawRoundRect(r, h * 0.06f, h * 0.06f, fill);
-        stroke.setColor(KxUi.alpha(0xFFFFFFFF, 0.25f)); stroke.setStrokeWidth(w * 0.006f);
+        stroke.setColor(KxUi.alpha(lineColor, 0.9f)); stroke.setStrokeWidth(w * 0.006f);
         c.drawRoundRect(r, h * 0.06f, h * 0.06f, stroke);
 
         // label
         RectF lab = new RectF(w * 0.07f, h * 0.08f, w * 0.93f, h * 0.52f);
-        fill.setColor(0xFFEFE8D4);
+        fill.setColor(art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.68f) : KxUi.mix(cardColor, bgColor, 0.30f));
         c.drawRoundRect(lab, h * 0.03f, h * 0.03f, fill);
         float pic = lab.height() - h * 0.04f;
         RectF ar = new RectF(lab.left + h * 0.02f, lab.top + h * 0.02f, lab.left + h * 0.02f + pic, lab.top + h * 0.02f + pic);
         drawArt(c, ar);
         float tx = ar.right + w * 0.035f, tw = lab.right - tx - w * 0.025f;
-        txt.setColor(KxUi.mix(accent, 0xFF000000, 0.35f)); txt.setTextSize(h * 0.062f); txt.setFakeBoldText(true);
+        txt.setColor(art != null && !art.isRecycled() ? textColor : accent); txt.setTextSize(h * 0.062f); txt.setFakeBoldText(true);
         c.drawText("KeeyX.Musik", tx, lab.top + h * 0.10f, txt);
         txt.setFakeBoldText(false);
-        txt.setColor(0xFF1B2230); txt.setTextSize(h * 0.082f);
+        txt.setColor(textColor); txt.setTextSize(h * 0.082f);
         c.drawText(TextUtils.ellipsize(title.length() == 0 ? "Belum ada lagu" : title, txt, tw, TextUtils.TruncateAt.END).toString(), tx, lab.top + h * 0.22f, txt);
-        txt.setColor(0xFF5A6477); txt.setTextSize(h * 0.066f);
+        txt.setColor(mutedColor); txt.setTextSize(h * 0.066f);
         c.drawText(TextUtils.ellipsize(artist, txt, tw, TextUtils.TruncateAt.END).toString(), tx, lab.top + h * 0.31f, txt);
-        stroke.setColor(0x33000000); stroke.setStrokeWidth(Math.max(1f, w * 0.004f));
+        stroke.setColor(KxUi.alpha(lineColor, 0.55f)); stroke.setStrokeWidth(Math.max(1f, w * 0.004f));
         c.drawLine(tx, lab.bottom - h * 0.06f, lab.right - w * 0.025f, lab.bottom - h * 0.06f, stroke);
 
         // jendela pita + reel
         RectF win = new RectF(w * 0.20f, h * 0.55f, w * 0.80f, h * 0.80f);
-        fill.setColor(0xFF0B0E14);
+        fill.setColor(bgColor);
         c.drawRoundRect(win, win.height() / 2f, win.height() / 2f, fill);
         float cy = win.centerY(), rr = win.height() * 0.42f;
         float ang = (playing && !lite) ? ((System.nanoTime() - t0) / 1e9f * 140f) % 360f : 0f;
         drawReel(c, win.left + win.height() * 0.55f, cy, rr, ang, 0.9f);
         drawReel(c, win.right - win.height() * 0.55f, cy, rr, ang, 0.6f);
-        stroke.setColor(0xFF3A2A1E); stroke.setStrokeWidth(h * 0.012f);
+        stroke.setColor(lineColor); stroke.setStrokeWidth(h * 0.012f);
         c.drawLine(win.left + win.height() * 0.55f, cy + rr * 0.9f, win.right - win.height() * 0.55f, cy + rr * 0.9f, stroke);
 
         // dasar kaset
         Path base = new Path();
         base.moveTo(w * 0.18f, h - pad); base.lineTo(w * 0.82f, h - pad);
         base.lineTo(w * 0.76f, h * 0.84f); base.lineTo(w * 0.24f, h * 0.84f); base.close();
-        fill.setColor(KxUi.mix(accent, 0xFF0A0D13, 0.12f));
+        fill.setColor(art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.30f) : KxUi.mix(accent, bgColor, 0.28f));
         c.drawPath(base, fill);
-        fill.setColor(0xFF0B0E14);
+        fill.setColor(bgColor);
         c.drawCircle(w * 0.34f, h * 0.915f, h * 0.022f, fill);
         c.drawCircle(w * 0.66f, h * 0.915f, h * 0.022f, fill);
         // sekrup
-        fill.setColor(KxUi.alpha(0xFFFFFFFF, 0.35f));
+        fill.setColor(KxUi.alpha(textColor, 0.35f));
         float s = h * 0.016f;
         c.drawCircle(w * 0.04f, h * 0.06f, s, fill); c.drawCircle(w * 0.96f, h * 0.06f, s, fill);
         c.drawCircle(w * 0.04f, h * 0.94f, s, fill); c.drawCircle(w * 0.96f, h * 0.94f, s, fill);
@@ -111,13 +133,13 @@ public final class KxCassetteView extends View {
     }
 
     private void drawReel(Canvas c, float cx, float cy, float rad, float angDeg, float tape) {
-        fill.setColor(0xFF3A2A1E);
+        fill.setColor(KxUi.mix(cassetteTone(), bgColor, 0.48f));
         c.drawCircle(cx, cy, rad * tape, fill);
-        fill.setColor(0xFFE9E9EE);
+        fill.setColor(KxUi.mix(textColor, cardColor, 0.15f));
         c.drawCircle(cx, cy, rad * 0.55f, fill);
-        fill.setColor(0xFF0B0E14);
+        fill.setColor(bgColor);
         c.drawCircle(cx, cy, rad * 0.30f, fill);
-        stroke.setColor(0xFFE9E9EE); stroke.setStrokeWidth(rad * 0.12f);
+        stroke.setColor(textColor); stroke.setStrokeWidth(rad * 0.12f);
         for (int i = 0; i < 6; i++) {
             double a = Math.toRadians(angDeg + i * 60);
             c.drawLine(cx + (float) Math.cos(a) * rad * 0.18f, cy + (float) Math.sin(a) * rad * 0.18f,
@@ -128,7 +150,7 @@ public final class KxCassetteView extends View {
     private void drawArt(Canvas c, RectF box) {
         float rad = box.width() * 0.08f;
         if (art == null || art.isRecycled()) {
-            fill.setColor(KxUi.mix(accent, 0xFF10141C, 0.6f));
+            fill.setColor(KxUi.mix(accent, bgColor, 0.60f));
             c.drawRoundRect(box, rad, rad, fill);
             txt.setColor(accent); txt.setTextSize(box.height() * 0.62f); txt.setFakeBoldText(true);
             txt.setTextAlign(Paint.Align.CENTER);

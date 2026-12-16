@@ -285,7 +285,8 @@ public final class KxMusicOverlay {
             float w = getWidth(), cx = w / 2f, cy = getHeight() / 2f, r = Math.min(w, getHeight()) / 2f - 1;
             // bayangan tipis / tepi
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF05070C);
+            int[] palette = KxUi.lastColors(getContext());
+            p.setColor(palette[0]);
             c.drawCircle(cx, cy, r, p);
             if (art != null) {
                 float s = 2 * r / Math.min(art.getWidth(), art.getHeight());
@@ -303,7 +304,7 @@ public final class KxMusicOverlay {
                     c.drawCircle(cx, cy, r * k, p);
                 }
                 p.setStyle(Paint.Style.FILL);
-                p.setColor(0xFFEEF3FF);
+                p.setColor(palette[2]);
                 c.drawCircle(cx, cy, r * 0.36f, p);
                 p.setColor(accent);
                 p.setTextAlign(Paint.Align.CENTER);
@@ -313,7 +314,7 @@ public final class KxMusicOverlay {
             }
             // lubang tengah
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF05070C);
+            p.setColor(palette[0]);
             c.drawCircle(cx, cy, r * 0.08f, p);
             // tanpa cincin aksen di tepi piringan
         }
@@ -382,12 +383,14 @@ public final class KxMusicOverlay {
         card.setClickable(true);
         card.setOnClickListener(v -> { /* consume tap inside music panel */ });
         card.setFocusable(false);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{KxUi.mix(ui.ACCENT2, ui.PANEL, 0.22f), ui.PANEL});
-        bg.setCornerRadius(dp(16));
-        bg.setStroke(Math.max(1, dp(1)), KxUi.mix(ui.ACCENT, ui.LINE, 0.45f));
+        // Samakan #muPanel di index.html: permukaan --card solid, garis --line,
+        // radius 14dp, padding 14dp dan bayangan lembut. Aksen hanya pada kontrol.
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(ui.PANEL);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(Math.max(1, dp(1)), ui.LINE);
         card.setBackground(bg);
-        card.setElevation(dp(18));
+        card.setElevation(dp(12));
         card.setClipToOutline(true);
         addClubMark(card);
 

@@ -66,8 +66,6 @@ public final class GameScreens implements GameShell.Renderer {
         void pickPlaylistJson();
         /** Pilih gambar dari HP untuk tombol volume melayang. */
         void pickVolumeImage();
-        /** Foto pelatih dari galeri/berkas HP; hasil disimpan ke files/coach_photo.webp. */
-        void pickCoachImage();
         /** Pasang dokumen save baru sebagai save aktif (karier baru). */
         void loadDocument(SaveFileCodec.SaveDocument document);
     }
@@ -2183,9 +2181,32 @@ public final class GameScreens implements GameShell.Renderer {
         List<SeasonData.Scorer> assists = sd.scorers(true, 15);
         View g = board("TOP SKOR", goals, false, KxUi.GOLD);
         View as = board("ASSIST TERBANYAK", assists, true, 0xFF4A90E2);
+        View cb = contributionBoard(goals);
         View rt = ratingBoard();
-        p.addView(ui.columns(land, new float[]{1f, 1f, 1f}, g, as, rt));
+        p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f}, g, as, cb, rt));
         return wrap(p);
+    }
+
+    /** Kontribusi gol dihitung dari data gol + assist yang sudah tersimpan; tanpa field save baru. */
+    private View contributionBoard(List<SeasonData.Scorer> source) {
+        List<SeasonData.Scorer> list = new ArrayList<>(source);
+        Collections.sort(list, (x, y) -> {
+            int d = (y.goals + y.assists) - (x.goals + x.assists);
+            if (d != 0) return d;
+            d = y.goals - x.goals;
+            return d != 0 ? d : x.name.compareToIgnoreCase(y.name);
+        });
+        if (list.size() > 15) list = new ArrayList<>(list.subList(0, 15));
+        int top = list.isEmpty() ? 0 : list.get(0).goals + list.get(0).assists;
+        LinearLayout box = ui.section("KONTRIBUSI GOL", list.isEmpty() ? "" : "Gol + assist · " + top);
+        if (list.isEmpty()) box.addView(ui.text("Belum ada data musim ini.", 12, ui.MUTED, false));
+        for (int i = 0; i < list.size(); i++) {
+            SeasonData.Scorer player = list.get(i);
+            int total = player.goals + player.assists;
+            box.addView(boardRow(i + 1, player.team, player.name, total, top,
+                    KxUi.GREEN, player.mine, total + "  (" + player.goals + "G · " + player.assists + "A)"));
+        }
+        return box;
     }
 
     private View board(String title, List<SeasonData.Scorer> list, boolean assists, int color) {
@@ -3014,12 +3035,25 @@ public final class GameScreens implements GameShell.Renderer {
         });
         soundtrack.addView(autoMusic, ui.match());
 
+        LinearLayout haptics = ui.section("GETARAN", "Efek getar saat interaksi di KeeyX");
+        CheckBox vibration = new CheckBox(a);
+        vibration.setText("Aktifkan getaran");
+        vibration.setTextColor(ui.TEXT);
+        vibration.setTextSize(13);
+        vibration.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.ACCENT));
+        vibration.setChecked(KxHaptics.isEnabled(a));
+        vibration.setOnCheckedChangeListener((button, checked) -> {
+            KxHaptics.setEnabled(a, checked);
+            toast(checked ? "Getaran KeeyX diaktifkan." : "Semua getaran KeeyX dimatikan.");
+        });
+        haptics.addView(vibration, ui.match());
+
         LinearLayout about = ui.section(a.getString(R.string.about_title).toUpperCase(Locale.ROOT), null);
         String version = "?";
         try { version = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         about.addView(ui.text("KeeyX " + KxVersion.label(), 13, ui.TEXT, true));
         about.addView(ui.text("© 2026 KeeyX.Corp", 12, ui.MUTED, false), ui.margins(0, 4, 0, 0));
-        p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f}, lang, theme, soundtrack, about));
+        p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f, 1f}, lang, theme, soundtrack, haptics, about));
         return wrap(p);
     }
 
@@ -3337,32 +3371,10 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout row = ui.hbox();
         FrameLayout av = new FrameLayout(a);
         av.setBackground(ui.rect(KxUi.GOLD, 40, 0));
-        android.graphics.Bitmap photo = CoachPhoto.load(a);
-        if (photo != null) {
-            // foto pilihan sendiri, dipotong bulat penuh
-            av.setBackground(CoachPhoto.circle(a.getResources(), photo, KxUi.GOLD, ui.dp(3)));
-        } else {
-            KxIconView ic = new KxIconView(a, "coach", KxUi.INK);
-            FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(36), ui.dp(36));
-            il.gravity = Gravity.CENTER;
-            av.addView(ic, il);
-        }
-        // tombol kecil ✎ di pojok: ganti foto
-        TextView pen = ui.single("✎", 12, ui.TEXT, true);
-        pen.setGravity(Gravity.CENTER);
-        pen.setBackground(ui.rect(ui.PANEL2, 12, ui.LINE));
-        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(ui.dp(24), ui.dp(24));
-        pl.gravity = Gravity.BOTTOM | Gravity.END;
-        av.addView(pen, pl);
-        av.setContentDescription("Ganti foto pelatih");
-        av.setOnClickListener(v -> {
-            if (CoachPhoto.load(a) == null) { host.pickCoachImage(); return; }
-            new KxDialog(a).setTitle("Foto pelatih")
-                    .setItems(new String[]{"Ganti foto", "Hapus foto"}, (d, w) -> {
-                        if (w == 0) host.pickCoachImage();
-                        else { CoachPhoto.clear(a); shell.refresh(); }
-                    }).show();
-        });
+        KxIconView ic = new KxIconView(a, "coach", KxUi.INK);
+        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(36), ui.dp(36));
+        il.gravity = Gravity.CENTER;
+        av.addView(ic, il);
         row.addView(av, new LinearLayout.LayoutParams(ui.dp(76), ui.dp(76)));
         LinearLayout names = ui.vbox();
         names.setPadding(ui.dp(14), 0, 0, 0);
@@ -4606,29 +4618,38 @@ public final class GameScreens implements GameShell.Renderer {
             col.addView(ui.text("★ " + Lang.t("Pemain terbaik") + ": " + nm.name(motm) + "  (" + st.rating(motm) + ")", 13, KxUi.GOLD, true),
                     ui.margins(0, 14, 0, 6));
         }
-        col.addView(ui.text(Lang.t("RATING PEMAIN"), 11, ui.MUTED, true), ui.margins(0, 6, 0, 4));
-        java.util.List<Integer> mine = new java.util.ArrayList<>();
-        int off = myTeam == 0 ? 0 : 11;
-        for (int i = off; i < off + 11; i++) mine.add(i);
-        java.util.Collections.sort(mine, (x, y) -> Float.compare(st.rating(y), st.rating(x)));
-        for (int i : mine) {
+        int ownOffset = myTeam == 0 ? 0 : 11;
+        int opponentOffset = 11 - ownOffset;
+        addMatchRatingList(col, st, nm, ownOffset, "RATING TIM KAMU");
+        addMatchRatingList(col, st, nm, opponentOffset, "RATING LAWAN");
+        android.widget.ScrollView sv = new android.widget.ScrollView(a);
+        sv.addView(col);
+        new KxDialog(a).setTitle(title).setView(sv).setPositiveButton("OK", null).show();
+    }
+
+    private void addMatchRatingList(LinearLayout col, MatchStats st, NameFn nm, int offset, String heading) {
+        col.addView(ui.text(Lang.t(heading), 11, ui.MUTED, true), ui.margins(0, 8, 0, 4));
+        java.util.List<Integer> order = new java.util.ArrayList<>();
+        for (int i = offset; i < offset + 11; i++) order.add(i);
+        java.util.Collections.sort(order, (x, y) -> Float.compare(st.rating(y), st.rating(x)));
+        for (int i : order) {
             LinearLayout row = ui.hbox();
             String extra = (st.pGoals[i] > 0 ? "  ⚽" + (st.pGoals[i] > 1 ? "×" + st.pGoals[i] : "") : "")
                     + (st.pAssists[i] > 0 ? "  🅰" + (st.pAssists[i] > 1 ? "×" + st.pAssists[i] : "") : "");
             row.addView(ui.text(nm.name(i) + extra, 13, ui.TEXT, false), ui.weight(1, 0));
-            float r = st.rating(i);
-            android.widget.TextView pill = ui.text(String.format(java.util.Locale.ROOT, "%.1f", r), 13, 0xFF0B1220, true);
+            float rating = st.rating(i);
+            int pillColor = rating >= 8f ? 0xFF2ECC71 : rating >= 7f ? 0xFF9BE15D
+                    : rating >= 6f ? 0xFFFFD54F : 0xFFFF7043;
+            android.widget.TextView pill = ui.text(String.format(java.util.Locale.ROOT, "%.1f", rating),
+                    13, 0xFF0B1220, true);
             pill.setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2));
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setCornerRadius(ui.dp(10));
-            bg.setColor(r >= 8f ? 0xFF2ECC71 : r >= 7f ? 0xFF9BE15D : r >= 6f ? 0xFFFFD54F : 0xFFFF7043);
+            bg.setColor(pillColor);
             pill.setBackground(bg);
             row.addView(pill);
             col.addView(row, ui.margins(0, 3, 0, 3));
         }
-        android.widget.ScrollView sv = new android.widget.ScrollView(a);
-        sv.addView(col);
-        new KxDialog(a).setTitle(title).setView(sv).setPositiveButton("OK", null).show();
     }
 
     private void statRow(LinearLayout col, String label, int hv, int av, String unit) {

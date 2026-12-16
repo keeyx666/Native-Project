@@ -307,11 +307,21 @@ public final class SeasonData {
         for (long id : members(state, comp)) if (!t.containsKey(id)) { Row r = new Row(); r.id = id; t.put(id, r); }
         for (Map.Entry<Integer, JSONArray> e : playedRounds(state).entrySet()) {
             JSONArray ms = e.getValue();
+            java.util.Set<String> seenFixtures = new java.util.HashSet<>();
             for (int i = 0; i < ms.length(); i++) {
                 JSONObject m = ms.optJSONObject(i);
                 if (m == null) continue;
-                long h = m.optLong("home_team_id"), a = m.optLong("away_team_id");
-                int hg = m.optInt("home_goals"), ag = m.optInt("away_goals");
+                long h = m.optLong("home_team_id", -1), a = m.optLong("away_team_id", -1);
+                int hg = m.optInt("home_goals", -1), ag = m.optInt("away_goals", -1);
+                if (!validStandingResult(m, t.keySet())) continue;
+                // Nilai sudah tervalidasi dan kedua klub terdaftar pada kompetisi ini.
+                h = m.optLong("home_team_id");
+                a = m.optLong("away_team_id");
+                hg = m.optInt("home_goals");
+                ag = m.optInt("away_goals");
+                long low = Math.min(h, a), high = Math.max(h, a);
+                String fixtureKey = low + ":" + high;
+                if (!seenFixtures.add(fixtureKey)) continue;
                 add(t, h, hg, ag);
                 add(t, a, ag, hg);
             }
@@ -324,6 +334,18 @@ public final class SeasonData {
             return clubName(x.id).compareToIgnoreCase(clubName(y.id));
         });
         return rows;
+    }
+
+    static boolean validStandingResult(JSONObject match, java.util.Set<Long> competitionTeams) {
+        if (match == null || competitionTeams == null) return false;
+        long home = match.optLong("home_team_id", -1);
+        long away = match.optLong("away_team_id", -1);
+        int homeGoals = match.optInt("home_goals", -1);
+        int awayGoals = match.optInt("away_goals", -1);
+        return home > 0 && away > 0 && home != away
+                && homeGoals >= 0 && awayGoals >= 0
+                && homeGoals <= 30 && awayGoals <= 30
+                && competitionTeams.contains(home) && competitionTeams.contains(away);
     }
 
     private static void add(Map<Long, Row> t, long id, int gf, int ga) {

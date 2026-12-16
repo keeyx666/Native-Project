@@ -67,10 +67,19 @@ public final class KxDialog extends AlertDialog.Builder {
             bg.setStroke(Math.max(1, Math.round(den)), ui.LINE);
             int in = Math.round(16 * den);
             android.graphics.drawable.Drawable body = bg;
-            // index.html: logo klub samar di pojok kanan atas dialog (hanya VIP).
+            // index.html: logo klub aktif samar di pojok kanan atas setiap dialog/popup.
             try {
-                android.graphics.Bitmap logo = VipStatus.active(d.getContext()) && ClubCrests.activeClub > 0
+                android.graphics.Bitmap logo = ClubCrests.activeClub > 0
                         ? ClubCrests.get(d.getContext()).peek(ClubCrests.activeClub) : null;
+                if (logo == null && ClubCrests.activeClub > 0) {
+                    final long clubId = ClubCrests.activeClub;
+                    final String clubName = ClubCrests.activeName;
+                    ClubCrests.get(d.getContext()).fetch(clubId, clubName, loaded -> {
+                        if (loaded != null && d.isShowing()) {
+                            try { applyClubWatermark(d, loaded); } catch (RuntimeException ignored) { }
+                        }
+                    });
+                }
                 if (logo != null) {
                     android.graphics.drawable.BitmapDrawable bd = new android.graphics.drawable.BitmapDrawable(d.getContext().getResources(), logo);
                     bd.setAlpha(46);
@@ -87,6 +96,23 @@ public final class KxDialog extends AlertDialog.Builder {
             } catch (RuntimeException ignored) { }
             w.setBackgroundDrawable(new InsetDrawable(body, in, in, in, in));
         } catch (RuntimeException ignored) { }
+    }
+
+    private static void applyClubWatermark(AlertDialog d, android.graphics.Bitmap logo) {
+        KxUi ui = KxUi.current();
+        if (ui == null || d.getWindow() == null || logo == null) return;
+        float den = d.getContext().getResources().getDisplayMetrics().density;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(ui.PANEL); bg.setCornerRadius(18 * den);
+        bg.setStroke(Math.max(1, Math.round(den)), ui.LINE);
+        android.graphics.drawable.BitmapDrawable bd = new android.graphics.drawable.BitmapDrawable(d.getContext().getResources(), logo);
+        bd.setAlpha(46); bd.setFilterBitmap(true);
+        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bg, bd});
+        int sz = Math.round(120 * den); ld.setLayerSize(1, sz, sz);
+        ld.setLayerGravity(1, android.view.Gravity.TOP | android.view.Gravity.END);
+        ld.setLayerInsetTop(1, -Math.round(18 * den)); ld.setLayerInsetEnd(1, -Math.round(18 * den));
+        int in = Math.round(16 * den);
+        d.getWindow().setBackgroundDrawable(new InsetDrawable(ld, in, in, in, in));
     }
 
     static void styleContent(AlertDialog d) {

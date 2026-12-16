@@ -41,23 +41,6 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         figure.setTattoos(false);
         figure.setBackground(ui.rect(ui.PANEL2,14,ui.LINE));
         addView(figure,new LayoutParams(-1,ui.dp(260)));
-        android.widget.Button open3d=ui.button("Buka Preview GLB 360°",false);
-        open3d.setOnClickListener(v->{
-            // These are preview references only; they are not identity-matched player models.
-            String asset=goalkeeper?"players/kevin.glb":"players/hernan_crespo.glb";
-            Intent intent=new Intent(getContext(),KxGlbViewerActivity.class);
-            intent.putExtra("asset",asset);
-            intent.putExtra("player_id",playerId==null?"unknown":playerId);
-            intent.putExtra("player_name",playerName==null?"Pemain":playerName);
-            intent.putExtra("model_status", "MODEL REFERENSI · BELUM COCOK IDENTITAS");
-            intent.putExtra("height_cm", Math.max(140, Math.min(220, heightCm)));
-            intent.putExtra("weight_kg", Math.max(40, Math.min(150, weightKg)));
-            getContext().startActivity(intent);
-        });
-        addView(open3d,ui.margins(0,8,0,8));
-
-        TextView hint=ui.text("Geser model untuk melihat sisi depan dan belakang.",11,ui.MUTED,false);
-        addView(hint,ui.margins(0,6,0,10));
         android.widget.Button rotate=ui.button("Putar 180°",false);
         rotate.setOnClickListener(v->figure.flip());
         addView(rotate,ui.margins(0,0,0,12));

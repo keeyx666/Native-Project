@@ -1,7 +1,11 @@
 package com.keey.x;
 
 import android.app.Activity;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Path;
 import android.view.Gravity;
+import android.view.View;
 import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -204,7 +208,32 @@ final class KxMlPages {
             pos.addView(line("Gol", mine.gf + " : " + mine.ga));
         }
         int done = 0, all = 0;
-        for (SeasonData.Match m : sd.teamMatches(st, me)) { all++; if (m.played()) done++; }
+        int cleanSheets = 0, biggestMargin = -1, biggestFor = 0, biggestAgainst = 0;
+        List<SeasonData.Match> teamMatches = sd.teamMatches(st, me);
+        for (SeasonData.Match m : teamMatches) {
+            all++;
+            if (!m.played()) continue;
+            done++;
+            int scored = me == m.home ? m.hg : m.ag;
+            int conceded = me == m.home ? m.ag : m.hg;
+            if (conceded == 0) cleanSheets++;
+            if (scored - conceded > biggestMargin) {
+                biggestMargin = scored - conceded;
+                biggestFor = scored;
+                biggestAgainst = conceded;
+            }
+        }
+        LinearLayout clubPerf = card("Performa klub musim ini");
+        if (mine != null && done > 0) {
+            clubPerf.addView(line("Poin per pertandingan", String.format(Locale.US, "%.2f", mine.pts / (double) done)));
+            clubPerf.addView(line("Gol per pertandingan", String.format(Locale.US, "%.2f", mine.gf / (double) done)));
+            clubPerf.addView(line("Kebobolan per pertandingan", String.format(Locale.US, "%.2f", mine.ga / (double) done)));
+            clubPerf.addView(line("Clean sheet", cleanSheets + " laga"));
+            clubPerf.addView(line("Selisih gol", KxUi.signed(mine.gd())));
+            clubPerf.addView(line("Kemenangan terbesar", biggestMargin < 0 ? "-" : biggestFor + " - " + biggestAgainst));
+        } else {
+            clubPerf.addView(note("Statistik performa akan muncul setelah pertandingan dimainkan."));
+        }
         LinearLayout prog = card("Perjalanan musim");
         prog.addView(big(done + " / " + all + " laga", KxMasterLeague.TXT));
         prog.addView(bar(all == 0 ? 0 : done / (double) all, KxMasterLeague.BLUE_HI));
@@ -231,6 +260,67 @@ final class KxMlPages {
             }
         }
         columns(p, pos, prog);
+        p.addView(clubPerf, ml.margins(0, 8, 0, 0));
+
+        // Grafik tren poin kumulatif berdasarkan hasil laga yang benar-benar tersimpan.
+        List<Integer> pointTrail = new ArrayList<>();
+        int runningPoints = 0, bestWin = 0, bestScored = 0, worstLoss = 0, bestUnbeaten = 0, unbeaten = 0;
+        String bestWinOpponent = "-", worstLossOpponent = "-";
+        for (SeasonData.Match m : teamMatches) {
+            if (!m.played()) continue;
+            int gf = me == m.home ? m.hg : m.ag;
+            int ga = me == m.home ? m.ag : m.hg;
+            char result = m.resultFor(me);
+            runningPoints += result == 'M' ? 3 : result == 'S' ? 1 : 0;
+            pointTrail.add(runningPoints);
+            if (gf > bestScored) bestScored = gf;
+            if (gf - ga > bestWin) { bestWin = gf - ga; bestWinOpponent = sd.clubName(me == m.home ? m.away : m.home); }
+            if (ga - gf > worstLoss) { worstLoss = ga - gf; worstLossOpponent = sd.clubName(me == m.home ? m.away : m.home); }
+            if (result == 'K') unbeaten = 0; else { unbeaten++; bestUnbeaten = Math.max(bestUnbeaten, unbeaten); }
+        }
+        LinearLayout trend = card("Tren poin kumulatif");
+        if (pointTrail.isEmpty()) trend.addView(note("Grafik tersedia setelah pertandingan dimainkan."));
+        else {
+            trend.addView(new PointsTrendView(pointTrail), new LinearLayout.LayoutParams(-1, ui.dp(142)));
+            trend.addView(note("Poin setelah " + pointTrail.size() + " pertandingan · berdasarkan hasil tersimpan."));
+        }
+        p.addView(trend, ml.margins(0, 8, 0, 0));
+
+        LinearLayout records = card("Rekor musim klub");
+        records.addView(line("Gol terbanyak dalam satu laga", bestScored + " gol"));
+        records.addView(line("Kemenangan terbesar", bestWin == 0 ? "Belum ada" : "+" + bestWin + " vs " + bestWinOpponent));
+        records.addView(line("Kekalahan terbesar", worstLoss == 0 ? "Belum ada" : "-" + worstLoss + " vs " + worstLossOpponent));
+        records.addView(line("Rentetan laga tanpa kalah", bestUnbeaten + " pertandingan"));
+        p.addView(records, ml.margins(0, 8, 0, 0));
+    }
+
+    /** Grafik native sederhana; tidak memakai WebView atau pustaka eksternal. */
+    private final class PointsTrendView extends View {
+        private final List<Integer> values;
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        PointsTrendView(List<Integer> values) { super(a); this.values = new ArrayList<>(values); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float left = ui.dp(8), right = getWidth() - ui.dp(8), top = ui.dp(12), bottom = getHeight() - ui.dp(22);
+            if (values.isEmpty() || right <= left || bottom <= top) return;
+            int max = 1; for (int v : values) max = Math.max(max, v);
+            paint.setColor(KxMasterLeague.MUT); paint.setStrokeWidth(ui.dp(1)); paint.setStyle(Paint.Style.STROKE);
+            for (int i = 0; i < 4; i++) { float y = top + (bottom-top) * i / 3f; canvas.drawLine(left, y, right, y, paint); }
+            Path line = new Path();
+            for (int i = 0; i < values.size(); i++) {
+                float x = values.size() == 1 ? (left+right)/2f : left + (right-left)*i/(values.size()-1f);
+                float y = bottom - (bottom-top)*values.get(i)/(float)max;
+                if (i == 0) line.moveTo(x,y); else line.lineTo(x,y);
+            }
+            paint.setColor(KxMasterLeague.BLUE_HI); paint.setStrokeWidth(ui.dp(2.5f)); paint.setStyle(Paint.Style.STROKE);
+            canvas.drawPath(line, paint);
+            float x = values.size() == 1 ? (left+right)/2f : right;
+            float y = bottom - (bottom-top)*values.get(values.size()-1)/(float)max;
+            paint.setStyle(Paint.Style.FILL); paint.setColor(KxMasterLeague.YEL); canvas.drawCircle(x,y,ui.dp(4),paint);
+            paint.setColor(KxMasterLeague.MUT); paint.setTextSize(ui.dp(10));
+            canvas.drawText("0", left, getHeight()-ui.dp(4), paint);
+            canvas.drawText(String.valueOf(values.size())+" laga", Math.max(left,right-ui.dp(44)), getHeight()-ui.dp(4), paint);
+        }
     }
 
     private LinearLayout scorers(String name, boolean assists) throws JSONException {

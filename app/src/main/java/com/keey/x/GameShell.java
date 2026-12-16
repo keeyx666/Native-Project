@@ -372,9 +372,12 @@ public final class GameShell {
         LinearLayout inner = ui.vbox();
         if (multi) inner.addView(tabStrip(), new LinearLayout.LayoutParams(-1, ui.dp(landscape ? 42 : 46)));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, 0, 1f);
+        // Landscape harus mengisi seluruh lebar area konten yang tersedia. Batas 860dp
+        // hanya berlaku pada layout potret/tablet; sebelumnya batas ini menyisakan bidang kosong
+        // di sisi kanan pada ponsel landscape lebar.
         int maxW = ui.dp(860);
         int screenW = a.getResources().getDisplayMetrics().widthPixels - (landscape ? ui.dp(92) : 0);
-        if (screenW > maxW) { cl.width = maxW; cl.gravity = Gravity.CENTER_HORIZONTAL; }
+        if (!landscape && screenW > maxW) { cl.width = maxW; cl.gravity = Gravity.CENTER_HORIZONTAL; }
         inner.addView(content, cl);
 
         if (landscape) {
@@ -406,17 +409,8 @@ public final class GameShell {
         LinearLayout row = ui.hbox();
         int v = ui.dp(landscape ? 6 : 10);
         row.setPadding(ui.dp(14), v, ui.dp(12), v);
-        if (ui.BRAND) {
-            // html.brand header: radial lg-r 26 % dari kiri bawah + linear(--bar #193465 → --bg2)
-            android.graphics.drawable.GradientDrawable lin = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF193465, ui.BG2});
-            android.graphics.drawable.GradientDrawable rad = new android.graphics.drawable.GradientDrawable();
-            rad.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
-            rad.setGradientCenter(0f, 1f);
-            rad.setGradientRadius(ui.dp(260));
-            rad.setColors(new int[]{KxUi.alpha(ui.LG_R, 0.26f), 0x00000000});
-            row.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{lin, rad}));
-        } else row.setBackgroundColor(KxUi.alpha(ui.BG, 0.92f));
+        // Header transparan: latar halaman terlihat menembus area header.
+        row.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         LinearLayout col = ui.vbox();
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
         else col.addView(logoText(landscape ? 21 : 22), new LinearLayout.LayoutParams(-2, -2));
@@ -657,16 +651,11 @@ public final class GameShell {
             vg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
             holder.setBackground(vg);
         } else {
-            // seperti #tabs di UI asli: sudut atas 22 dp, gradasi biru gelap dari bawah ke atas
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.BOTTOM_TOP,
-                    ui.lite ? new int[]{ui.BG2, ui.BG2} : new int[]{navBottomColor(), ui.BG2});
-            float r = ui.dp(22);
-            g.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
-            holder.setBackground(g);
+            // Bilah tab bawah transparan; hanya ikon, label, dan indikator tab yang tampil.
+            holder.setBackgroundColor(android.graphics.Color.TRANSPARENT);
             items.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(4));
         }
-        if (!ui.lite) holder.setElevation(ui.dp(12));
+        if (vertical && !ui.lite) holder.setElevation(ui.dp(12));
         return holder;
     }
 

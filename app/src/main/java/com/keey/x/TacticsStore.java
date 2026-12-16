@@ -28,7 +28,12 @@ public final class TacticsStore {
     public static void set(Context c, String formation, String style) { set(c, formation, style, false); }
 
     public static void set(Context c, String formation, String style, boolean online) {
-        prefs(c).edit().putString(k(online, "formation"), formation).putString(k(online, "style"), style).apply();
+        // Simpan hanya pilihan yang dikenal; nilai kosong/asing kembali ke default aman.
+        Tactics validated = new Tactics(formation, style, 0);
+        prefs(c).edit()
+                .putString(k(online, "formation"), validated.formation)
+                .putString(k(online, "style"), validated.style)
+                .apply();
     }
 
     /** Rata-rata kemampuan manajer pada save (0 bila tidak ada). */
@@ -65,9 +70,22 @@ public final class TacticsStore {
 
     public static void setRawSubs(Context c, java.util.List<String[]> subs, boolean online) {
         org.json.JSONArray a = new org.json.JSONArray();
-        try {
-            for (String[] s : subs) a.put(new JSONObject().put("m", Integer.parseInt(s[0])).put("out", s[1]).put("in", s[2]));
-        } catch (Exception ignored) { }
+        java.util.Set<String> usedOut = new java.util.HashSet<>();
+        java.util.Set<String> usedIn = new java.util.HashSet<>();
+        if (subs != null) for (String[] s : subs) {
+            // Satu entri rusak tidak boleh membatalkan seluruh rencana pergantian.
+            if (s == null || s.length < 3 || s[1] == null || s[2] == null
+                    || s[1].trim().isEmpty() || s[2].trim().isEmpty()) continue;
+            try {
+                int minute = Integer.parseInt(s[0]);
+                if (minute < 1 || minute > 90 || s[1].equals(s[2])
+                        || usedOut.contains(s[1]) || usedIn.contains(s[2])
+                        || a.length() >= Stamina.MAX_SUBS) continue;
+                a.put(new JSONObject().put("m", minute).put("out", s[1]).put("in", s[2]));
+                usedOut.add(s[1]);
+                usedIn.add(s[2]);
+            } catch (Exception ignored) { /* lewati entri invalid saja */ }
+        }
         prefs(c).edit().putString(k(online, "subs"), a.toString()).apply();
     }
 

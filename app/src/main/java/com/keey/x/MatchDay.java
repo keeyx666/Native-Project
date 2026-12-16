@@ -194,6 +194,11 @@ public final class MatchDay {
         long me = sd.myTeam();
         int season = sd.season();
         JSONArray list = findRound(st, round);
+        validateRoundFixture(list, me, round);
+        JSONObject alreadyPlayed = st.optJSONObject("played");
+        if (alreadyPlayed != null && alreadyPlayed.has(String.valueOf(round))) {
+            throw new IllegalStateException("Pekan " + round + " sudah memiliki hasil tersimpan.");
+        }
 
         // Susunan klubmu: 11 pemain di slot 0..10.
         Map<String, Integer> idx = new HashMap<>();
@@ -402,6 +407,28 @@ public final class MatchDay {
         double ca = caObj != null && caObj.optDouble("ca", 0) > 0 ? caObj.optDouble("ca") : p.optInt("_overall", 60) * 2.0;
         String grp = groupOf(GameData.positionName(NativeCareerRepository.param(p, 0)), null);
         return new MatchEngine.Player("c" + repo.cardAt(i), grp, ca);
+    }
+
+    /** Pemeriksaan sebelum simulasi: cegah jadwal kosong, ID klub invalid/duplikat, dan laga klub hilang/ganda. */
+    static void validateRoundFixture(JSONArray list, long myTeam, int round) {
+        if (list == null || list.length() == 0)
+            throw new IllegalStateException("Jadwal pekan " + round + " kosong atau tidak tersedia.");
+        java.util.Set<Long> teams = new java.util.HashSet<>();
+        int myFixtures = 0;
+        for (int i = 0; i < list.length(); i++) {
+            JSONObject match = list.optJSONObject(i);
+            if (match == null)
+                throw new IllegalStateException("Data pertandingan pekan " + round + " tidak valid.");
+            long home = match.optLong("home_team_id", -1);
+            long away = match.optLong("away_team_id", -1);
+            if (home <= 0 || away <= 0 || home == away)
+                throw new IllegalStateException("ID klub pada jadwal pekan " + round + " tidak valid.");
+            if (!teams.add(home) || !teams.add(away))
+                throw new IllegalStateException("Klub muncul lebih dari sekali pada jadwal pekan " + round + ".");
+            if (home == myTeam || away == myTeam) myFixtures++;
+        }
+        if (myFixtures != 1)
+            throw new IllegalStateException("Jadwal pekan " + round + " harus memuat tepat satu pertandingan klubmu.");
     }
 
     private static void bump(Map<String, int[]> m, String key, int which) {
