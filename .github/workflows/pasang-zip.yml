@@ -1,0 +1,44 @@
+name: Pasang KeeyX.zip
+# Cara pakai dari HP: upload KeeyX.zip ke akar repo (Add file › Upload files) → workflow ini jalan otomatis:
+# isi zip dipasang, file lama yang tidak ada di zip DIHAPUS, KeeyX.zip dibuang, lalu di-commit.
+# Folder .github tidak disentuh (GitHub melarang workflow mengubah workflow); ganti file workflow secara manual.
+on:
+  push:
+    paths: ['KeeyX.zip']
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pasang-zip
+  cancel-in-progress: false
+jobs:
+  pasang:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pasang isi zip
+        run: |
+          set -euo pipefail
+          test -f KeeyX.zip || { echo "::error::KeeyX.zip tidak ada di akar repo"; exit 1; }
+          rm -rf "$RUNNER_TEMP/kx" && mkdir -p "$RUNNER_TEMP/kx"
+          unzip -q KeeyX.zip -d "$RUNNER_TEMP/kx"
+          SRC="$RUNNER_TEMP/kx"
+          # Zip berisi satu folder induk? pakai isinya.
+          if [ "$(ls -A "$SRC" | wc -l)" = "1" ] && [ -d "$SRC/$(ls -A "$SRC")" ] && [ ! -d "$SRC/app" ]; then SRC="$SRC/$(ls -A "$SRC")"; fi
+          test -d "$SRC/app" || { echo "::error::Isi zip bukan proyek KeeyX (folder app/ tidak ada)"; exit 1; }
+          rsync -a --delete --exclude '.git/' --exclude '.github/' --exclude 'KeeyX.zip' "$SRC/" ./
+          rm -f KeeyX.zip
+          echo "## Workflow di zip (ganti manual bila berbeda)" >> "$GITHUB_STEP_SUMMARY"
+          ls "$SRC/.github/workflows" 2>/dev/null | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY" || true
+          echo "## Workflow di repo yang TIDAK ada di zip (hapus manual)" >> "$GITHUB_STEP_SUMMARY"
+          for f in .github/workflows/*; do b=$(basename "$f"); [ "$b" = pasang-zip.yml ] && continue
+            [ -f "$SRC/.github/workflows/$b" ] || echo "- $b" >> "$GITHUB_STEP_SUMMARY"; done
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          if git diff --cached --quiet; then echo "Tidak ada perubahan."; exit 0; fi
+          git commit -q -m "Pasang KeeyX.zip (ganti isi repo)"
+          git push
+          git show --stat --oneline HEAD | tail -1 >> "$GITHUB_STEP_SUMMARY"
