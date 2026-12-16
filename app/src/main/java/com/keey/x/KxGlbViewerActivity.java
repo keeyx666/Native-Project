@@ -29,6 +29,9 @@ import com.google.android.filament.gltfio.ResourceLoader;
 import com.google.android.filament.gltfio.UbershaderProvider;
 import com.google.android.filament.gltfio.Animator;
 import com.google.android.filament.EntityManager;
+import com.google.android.filament.Filament;
+import com.google.android.filament.LightManager;
+import com.google.android.filament.gltfio.Gltfio;
 
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
@@ -42,6 +45,7 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
     private com.google.android.filament.View filamentView;
     private Scene scene;
     private Camera camera;
+    private int lightEntity;
     private UiHelper uiHelper;
     private SurfaceView surfaceView;
     private AssetLoader assetLoader;
@@ -162,6 +166,8 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
     }
 
     private void initFilament(byte[] bytes) {
+        Filament.init();
+        Gltfio.init();
         engine = Engine.create();
         renderer = engine.createRenderer();
         filamentView = engine.createView();
@@ -170,14 +176,24 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
         filamentView.setScene(scene);
         filamentView.setCamera(camera);
         filamentView.setPostProcessingEnabled(true);
-        filamentView.setClearOptions(new com.google.android.filament.View.ClearOptions.Builder()
-                .clearColor(0.05f, 0.07f, 0.11f, 1.0f).clear(true).build());
+        Renderer.ClearOptions clearOptions = new Renderer.ClearOptions();
+        clearOptions.clearColor = new float[] {0.05f, 0.07f, 0.11f, 1.0f};
+        clearOptions.clear = true;
+        renderer.setClearOptions(clearOptions);
+
+        lightEntity = EntityManager.get().create();
+        new LightManager.Builder(LightManager.Type.DIRECTIONAL)
+                .color(1.0f, 1.0f, 1.0f)
+                .intensity(100000.0f)
+                .direction(-0.3f, -0.8f, -0.6f)
+                .build(engine, lightEntity);
+        scene.addEntity(lightEntity);
 
         materialProvider = new UbershaderProvider(engine);
         assetLoader = new AssetLoader(engine, materialProvider, EntityManager.get());
         ByteBuffer buffer = ByteBuffer.allocateDirect(bytes.length);
         buffer.put(bytes).flip();
-        filamentAsset = assetLoader.createAssetFromBinary(buffer);
+        filamentAsset = assetLoader.createAsset(buffer);
         if (filamentAsset == null) throw new IllegalStateException("Format GLB tidak dapat dibaca Filament");
         resourceLoader = new ResourceLoader(engine);
         resourceLoader.loadResources(filamentAsset);
@@ -202,6 +218,8 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
             }
             @Override public void onResized(int width, int height) {
                 filamentView.setViewport(new Viewport(0, 0, width, height));
+                camera.setProjection(45.0, (double) width / Math.max(1, height), 0.1, 100.0,
+                        Camera.Fov.VERTICAL);
                 updateCamera();
             }
         });
@@ -287,7 +305,6 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
     @Override protected void onResume() {
         super.onResume();
         activityResumed = true;
-        if (uiHelper != null) uiHelper.resume();
         scheduleFrame();
     }
     @Override protected void onPause() {
@@ -296,7 +313,6 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
             Choreographer.getInstance().removeFrameCallback(this);
             frameScheduled = false;
         }
-        if (uiHelper != null) uiHelper.pause();
         super.onPause();
     }
     @Override protected void onDestroy() {
@@ -311,6 +327,10 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
             if (filamentView != null) engine.destroyView(filamentView);
             if (scene != null) engine.destroyScene(scene);
             if (camera != null) engine.destroyCameraComponent(camera.getEntity());
+            if (lightEntity != 0) {
+                engine.destroyEntity(lightEntity);
+                EntityManager.get().destroy(lightEntity);
+            }
             if (renderer != null) engine.destroyRenderer(renderer);
             engine.destroy();
         }
