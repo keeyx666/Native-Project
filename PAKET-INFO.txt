@@ -3,3 +3,6 @@ Main project: contents from KeeyX Phase 197 CI Release Audit.
 Source reference: exact files supplied in ProyekKeeyX.zip, preserved under source-reference/.
 Package ID target: com.keey.x.
 This ZIP is a project package, not proof that an APK build or device test has passed.
+
+Perapian struktur (Des 2026): dokumen -> docs/<topik>/, skrip -> tools/scripts/, ikon -> assets/branding/,
+file lepas root lama dihapus (Des 2026). Kode di app/ tidak diubah. Lihat docs/README.md.

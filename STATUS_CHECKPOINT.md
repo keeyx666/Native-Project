@@ -1,7 +1,7 @@
 # KeeyX Native — Checkpoint 13 Desember 2026
 
 ## Build entry
-GitHub Actions workflow aktif: `.github/workflows/build-native.yml`.
+GitHub Actions workflow aktif: `.github/workflows/build-native.yml` (ada di zip ini).
 Jalankan melalui Actions → Build KeeyX Native APK. Hasil artefak diberi nama `KeeyX.apk`.
 
 ## Yang sudah ada di source Android Native

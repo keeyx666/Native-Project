@@ -1,0 +1,19 @@
+# Build
+.gradle/
+build/
+app/build/
+local.properties
+*.apk
+*.aab
+# IDE
+.idea/
+*.iml
+.DS_Store
+# Rahasia — jangan pernah di-commit
+*.jks
+*.keystore
+*.pem
+.env
+.env.*
+# Backend
+backend/node_modules/

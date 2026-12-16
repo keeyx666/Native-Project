@@ -1,7 +1,85 @@
 # Changelog KeeyX
 
+## 1.0.0 — build 10008 (final)
+- Promo VIP kini untuk SEMUA paket: workflow "Atur Promo VIP" memakai diskon persen (1–80) + lama hari; banner
+  "Diskon X% semua paket VIP · mulai Rp..", daftar paket VIP menampilkan harga promo, dan server (PROMO_JSON_URL)
+  menagih harga promo yang sama.
+- CI: langkah Android SDK memakai android-actions/setup-android; alias keystore dideteksi otomatis (atau secret
+  KEY_ALIAS), tipe JKS/PKCS12 otomatis, KEY_PASSWORD opsional.
+- CI: tes backend disesuaikan ke satu workflow build-native.yml (workflow lama build-native-update.yml dihapus); APK rilis kini diverifikasi apksigner.
+- **Karier baru tanpa save**: Menu › Karier baru → pilih liga (Premier League, La Liga, Serie A, Bundesliga,
+  Ligue 1) → pilih klub (nama asli) → nama pelatih. Dunia dibuat KeeyX: 25 pemain fiktif per klub (nama/foto bukan
+  eFootball), jadwal liga dua putaran, klasemen, dana klub, gaji, pelatih, pemain bebas. Semua layar langsung jalan;
+  tekan Simpan untuk membuat file .Xsave.
+- **Menu utama gaya game** di Beranda: Match (laga pekan berikutnya: Lewati / Tonton / Main sendiri), Online,
+  Karier baru (tombol Main PES dihapus dulu; Mod PES di Pengaturan tetap ada). Layar awal tanpa save: Mulai karier baru, Buka save, Match, Online, Musik, Pengaturan.
+- **Beranda › Online**: tab baru berisi laga realtime, simulasi, rank, dan tanding lokal.
+- **Taktik dua set**: Klub › Taktik punya pilihan Karier dan Match Online (formasi, gaya main, pergantian terpisah).
+- **Match Online pakai nilai asli**: tiap pemain menyimpan nilai asli bertanda cek (`_kx_base`). Editan pemain
+  berlaku di karier, tetapi di laga online/tanding lokal kekuatan kembali ke nilai asli. Nilai asli yang diubah
+  manual ditolak. Save lama dicap otomatis selama editor pemain belum pernah dipakai.
+- Statistik laga (main/gol/assist) tidak lagi menandai save sebagai "editor pemain dipakai".
+- **Tampilan mengikuti index.html**: header dengan logo KeeyX berbingkai, subjudul "Klub S1", tombol ⚙ · ID · XI ·
+  Buka · Simpan; menu 5 tab persis index (Ringkasan, Pemain, Keuangan, Pelatih, Sejarah) dengan ikon ◉ 👤 € ♞ ★;
+  Ringkasan = kartu liga + kotak stat (Klub, Liga, Musim, Putaran, Peringkat, Poin, M/S/K, Tanggal game, Jumlah
+  pemain); layar awal = kotak "Buka file save" + kartu menu + Cara pakai. Fitur tambahan KeeyX (Match, Online, Klub,
+  Musim, Transfer, Perkembangan, Editor, Pengaturan) ada di kartu Match dan Menu lainnya. XI membuka Skuad.
+- **Overlay musik model index.html + album & lirik**: tombol jadi piringan di tepi layar (geser, menempel kiri/kanan,
+  posisi diingat). Bila lagu punya sampul album, piringan berubah menjadi gambar album yang berputar saat memutar.
+  Panel "KeeyX Musik": sampul + judul + artis, lirik berjalan (tersinkron 3 baris / lirik biasa), bilah waktu yang
+  bisa digeser, ⏮ ▶ ⏭ ⏹ mode, volume, Playlist (cari lagu, Timer, ketuk lagu untuk memutar, Tambah lagu dari HP,
+  Kosongkan), "Designed by KeeyX". Lanskap: playlist di kolom kanan. Logo klub samar di pojok panel (VIP).
+  Tombol Kembali menutup panel. "Tambah lagu dari HP" kini menambah ke playlist, bukan mengganti.
+- **Banner rilis & promo di Ringkasan** (seperti #promoBn index.html): "KeeyX v1.0.0 sudah rilis!" (sekali per versi,
+  ketuk → Yang baru); promo VIP "KeeyX VIP sudah hadir!" Diskon X% semua paket (mulai Rp50.000 dicoret) / 7 hari + "Promo berakhir … · sisa
+  waktu"; "VIP kamu sudah berakhir"; pengingat perpanjang saat sisa hari ≤ 2–7. Tombol ✕ menyembunyikan sampai besok.
+  Promo diatur kapan saja lewat workflow **Atur Promo VIP** (lama: 7/10/14/… hari atau 0 = matikan, tanggal mulai,
+  harga promo, harga coret, paket hari) tanpa build ulang: workflow menulis promo/promo.json, app membacanya
+  (dicek ulang tiap 30 menit, tetap jalan offline dengan data terakhir). Repo harus publik.
+- **Rilis final 1.0.0**: tanpa label Beta (uji beta: variable KEEYX_BETA=true); APK bernama KeeyX-1.0.0.apk.
+  Workflow dirapikan: Build KeeyX 1.0.0, Atur Promo VIP, dan Buat kode VIP (aktif lagi; ID * = satu kode untuk
+  semua perangkat, mis. untuk trial bersama); link Data Pack/komentator tidak lagi ditulis
+  di sumber, hanya dari GitHub Secrets.
+- **Login akun**: Pengaturan › Akun kini benar-benar login: Email (kode 6 digit ke email) dan Google (Credential
+  Manager, pilih akun Google di HP). Sesi tersimpan terenkripsi, token akses diperbarui otomatis. VIP dari server
+  (pembayaran otomatis) kini dipakai VipStatus. Butuh KEEYX_API_BASE_URL (+ KEEYX_GOOGLE_WEB_CLIENT_ID untuk Google).
+- **Server VPS**: backend/deploy/setup-vps.sh (satu perintah: Docker, PostgreSQL, HTTPS otomatis, kunci VIP,
+  migrasi) + backend/deploy/DEPLOY_VPS.md.
+- **Tombol volume melayang** (dipindah dari arsip legacy-hybrid VolumeService): + / − di tepi layar, di atas semua
+  aplikasi (juga saat main PES), tetap hidup walau KeeyX ditutup. Pengaturan › Tombol volume: nyala/mati (izin
+  "Tampil di atas aplikasi lain"), warna ikut tema / warna sendiri, ukuran, transparansi, bagian terlihat, jarak,
+  30 model, gelembung. Gambar di tombol: logo klub aktif / pilih logo klub lain / gambar album lagu yang diputar
+  (ikut berganti) / gambar dari HP / tanpa gambar. Fitur VIP (sama seperti versi lama).
+- **Mode tampilan Transparan (glass)** seperti 💧 di index: latar aplikasi tembus (wallpaper HP terlihat) dengan
+  slider Transparansi 0–85% dan Gelap 0–90%. Tombol 💧 di header, juga di Pengaturan › Tampilan.
+- **Petir di huruf X**: X pada logo header, judul "KeeyX Musik", dan "Designed by KeeyX" disambar petir berkala
+  (siklus 5 detik seperti kxBolt di index); hemat baterai di luar sambaran; diam di mode HP kentang.
+- **Logo klub samar di dialog** (VIP), seperti index.
+- **Tombol musik**: ukuran 60–160% dan bagian piringan yang terlihat 30–100% (Pengaturan › Musik).
+- **Keyboard saat cari lagu**: panel musik naik tepat di atas keyboard, bagian sampul/lirik/kontrol dilipat
+  sementara (potret) supaya kolom cari & playlist terlihat; tombol Cari di keyboard menutup keyboard.
+- **Layar kunci / notifikasi musik**: judul memakai judul lagu dari metadata, bukan nama file "Artis - Judul".
+- **Perbaikan tombol musik melayang (panel tidak bisa dibuka)**: di lanskap tombol jatuh di bawah bilah navigasi
+  sistem (samping kanan), jadi ketukan diambil sistem. Posisi kini dihitung ulang setiap rotasi/perubahan inset dengan
+  jarak bilah sistem meski sedang disembunyikan; panel musik muncul tepat di atas tombol, dan bila gagal ada pesan.
+- **Lanskap**: menu 5 tab di samping kiri (vertikal), header di atas, isi maks 860 dp di tengah. Orientasi dibaca
+  dari ukuran layar sebenarnya (perbaikan kerangka potret yang muncul di layar lanskap).
+
 ## 1.0.0 Beta — beta test (build 10003)
 Versi final tetap 1.0.0; label "Beta" dimatikan saat rilis final (KEEYX_BETA=false).
+- Mod PES: pilih aplikasi tujuan, Port (com.pes2018.port) atau Elmahwos (com.elmahwos.pes2018); folder patch
+  dan pemilih folder mengikuti pilihan.
+- Perbaikan crash: memutar musik membuat aplikasi tertutup (SecurityException WAKE_LOCK, Android 12, POCO X3 NFC).
+  Izin WAKE_LOCK ditambahkan dan setWakeMode hanya dipasang bila izinnya ada. Android 13+: izin notifikasi
+  diminta sekali saat pertama memutar musik supaya kontrol musik tampil di notifikasi.
+- Sapu bersih crash:
+  - Musik: layanan langsung masuk foreground saat antrean dikirim (antrean kosong / lagu gagal dibuka tidak lagi
+    memicu "did not call startForeground"); perintah volume/mode/timer dan mulai memutar tidak menutup aplikasi
+    bila Android menolak layanan latar.
+  - Dialog tidak ditampilkan/ditutup saat layar sudah tertutup (BadTokenException / "not attached to window").
+  - Pemilih file atau tautan yang tidak tersedia di HP tidak menutup aplikasi (ActivityNotFoundException).
+  - Diperiksa aman: PendingIntent (FLAG_IMMUTABLE), tidak ada receiver/alarm/getaran tanpa izin, jaringan & foto
+    di thread latar, equalizer dibungkus pengaman, input angka di dialog sudah dibungkus try.
 - Data Pack: tombol **Impor file** (pilih .zip/.rar yang sudah ada di HP), juga di pop-up awal komentator.
 - Editor › Formasi baru: geser titik pemain di papan (preset, ofensif/defensif), tahan untuk isi angka, Urungkan;
   susunan starter/cadangan/kapten dalam satu daftar. Perubahan ditulis ke save lewat repositori karier
@@ -14,6 +92,13 @@ Versi final tetap 1.0.0; label "Beta" dimatikan saat rilis final (KEEYX_BETA=fal
   (tanpa kedip); terjemahan bentrok "Otomatis"/"Sepak pojok" dibereskan (tendangan sudut di laga kini
   "Tendangan sudut"); 35 terjemahan Inggris yang kurang ditambahkan; kode gaya tim berupa angka tidak lagi
   tampil di Formasi. Diuji pada save uji: 2 preset × 11 titik (X 3–43, Y 16–88) dan edit tersimpan ke save.
+- Editor › Pemain baru: chip filter posisi (Semua/GK/Bek/Gelandang/Penyerang) dan chip urutan, daftar satu kartu
+  dengan nomor, foto, posisi, umur, negara, CA/PA, rating.
+- Edit pemain baru: kartu pemain + tab Profil · Posisi · Kemampuan · Skill · PESDB; pilihan (negara, kaki, posisi,
+  gaya bermain) lewat daftar pilih; grid kecakapan posisi baru; skill bisa dihapus satu per satu; tombol Simpan tidak
+  tertutup tombol musik. Semua fungsi lama tetap (impor PESDB, foto kartu, nomor, kunci, kontrak, kemampuan).
+- Bahasa Inggris: label editor, nama posisi, negara, gaya bermain, dan nama skill KeeyX versi Inggris
+  (terjemahan nama KeeyX sendiri, bukan nama eFootball).
 © 2026 KeeyX.Corp
 
 ### Fitur
@@ -52,4 +137,4 @@ Versi final tetap 1.0.0; label "Beta" dimatikan saat rilis final (KEEYX_BETA=fal
 - Main sendiri: formasi, gaya main, bonus coaching, stamina (bar di bawah pemainmu) & pergantian ikut berlaku.
 
 ### Diketahui / belum
-- Belum diuji menyeluruh di perangkat fisik; lihat RELEASE_CHECKLIST_1.0.0.md.
+- Belum diuji menyeluruh di perangkat fisik; lihat docs/release/RELEASE_CHECKLIST_1.0.0.md.
