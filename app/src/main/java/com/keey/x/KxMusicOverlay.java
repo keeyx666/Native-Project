@@ -398,8 +398,7 @@ public final class KxMusicOverlay {
         main.setPadding(dp(14), dp(14), dp(14), dp(12));
         main.addView(headerRow());
         LinearLayout top = col();
-        top.addView(ytBox(), lp(-1, -2, 0, 12, 0, 0));
-        if (ytKeep != null && videoOn()) ytBox.post(this::attachYoutube);
+        // YouTube dihapus dari panel; pemutar video lokal tetap tersedia.
         top.addView(videoBox(), lp(-1, -2, 0, 12, 0, 0));
         top.addView(nowRow(), lp(-1, -2, 0, 12, 0, 0));
         top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
@@ -924,16 +923,10 @@ public final class KxMusicOverlay {
             boolean on = !videoOn();
             prefs().edit().putBoolean("video_on", on).apply();
             ((KxIconView) ((FrameLayout) vidTog).getChildAt(0)).setIcon(on ? "video" : "videooff");
-            if (ytBtn != null) ytBtn.setVisibility(on ? View.VISIBLE : View.GONE);
-            if (!on) closeYoutube();
             updateVideo();
             android.widget.Toast.makeText(a, Lang.t(on ? "Video aktif" : "Video mati"), android.widget.Toast.LENGTH_SHORT).show();
         });
         hdr.addView(vidTog, lp(dp(34), dp(30), 0, 0, 6, 0));
-        ytBtn = iconBtn("yt", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
-        ytBtn.setOnClickListener(v -> askYoutube());
-        ytBtn.setVisibility(videoOn() ? View.VISIBLE : View.GONE);
-        hdr.addView(ytBtn, lp(dp(34), dp(30), 0, 0, 8, 0));
         count = ui.single("0 lagu", 12, ui.MUTED, false);
         hdr.addView(count);
         p.addView(hdr);
