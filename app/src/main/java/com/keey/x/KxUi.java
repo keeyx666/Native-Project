@@ -160,7 +160,7 @@ public final class KxUi {
         return t;
     }
 
-    /** Kolom isian gaya index.html: latar --inp #0f172a, garis --line, sudut 10, fokus garis aksen 2dp. */
+    /** Kolom isian mengikuti --inp dari index.html: warna dihitung dari hue/tema klub aktif. */
     public void styleInput(android.widget.EditText in) {
         in.setTextColor(TEXT);
         in.setHintTextColor(MUTED);
@@ -168,7 +168,10 @@ public final class KxUi {
         in.setMinHeight(dp(48));
         in.setMinimumHeight(dp(48));
         in.setHighlightColor(mix(ACCENT, BG, 0.35f));
-        final int fill = 0xFF0F172A;
+        // Jangan gunakan biru statis: index.html membentuk --inp dari hue tema aktif.
+        // Campuran BG/PANEL menghasilkan bidang marun untuk tema Barcelona dan tetap adaptif
+        // ketika pengguna mengganti klub/tema.
+        final int fill = mix(BG, PANEL, 0.28f);
         GradientDrawable idle = new GradientDrawable();
         idle.setColor(fill);
         idle.setStroke(dp(1), LINE);

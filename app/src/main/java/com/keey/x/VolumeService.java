@@ -119,6 +119,34 @@ public class VolumeService extends Service {
         } catch (Throwable t) {}
     }
 
+    /** Sinkronkan logo tombol volume ke klub karier yang sedang aktif. Aman dipanggil saat layar dibangun. */
+    static void syncActiveClubLogo(Context context, long clubId, String clubName) {
+        if (clubId <= 0 || !VipStatus.active(context)) return;
+        final Context app = context.getApplicationContext();
+        final SharedPreferences vp = app.getSharedPreferences(PREFS, MODE_PRIVATE);
+        if (!"club".equals(vp.getString("logo_src", "club"))) return;
+        if (vp.getLong("logo_club", -1L) == clubId) return;
+        // Jangan tampilkan lambang klub lama selama logo klub baru sedang dimuat.
+        // Bagian yang terlihat (30–100%) tetap mengikuti preferensi pengguna.
+        try {
+            java.io.File old = new java.io.File(app.getFilesDir(), "vol_logo.webp");
+            if (old.exists()) old.delete();
+        } catch (Throwable ignored) { }
+        vp.edit().remove("logo_club")
+                .putLong("logo_ts", System.currentTimeMillis()).apply();
+        ClubCrests.get(app).fetch(clubId, clubName, bitmap -> {
+            if (bitmap == null) return;
+            // Klub mungkin sudah berganti lagi ketika unduhan selesai; jangan pasang logo yang sudah usang.
+            if (ClubCrests.activeClub != clubId) return;
+            if (saveLogo(app, bitmap)) {
+                vp.edit().putString("logo_src", "club").putBoolean("logo", true)
+                        .putLong("logo_club", clubId)
+                        .putLong("logo_ts", System.currentTimeMillis()).apply();
+                if (instance != null) instance.refreshLogo();
+            }
+        });
+    }
+
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         try {
@@ -131,6 +159,14 @@ public class VolumeService extends Service {
             return START_NOT_STICKY;
         }
         return START_STICKY; // aplikasi ditutup / proses dimatikan sistem: layanan dihidupkan lagi, tombol tetap ada
+    }
+
+    /** Segarkan gambar pada tombol setelah logo klub aktif selesai dimuat. */
+    private void refreshLogo() {
+        if (!ready) return;
+        logoTs = -1L;
+        logoBmp = null;
+        applyStyle();
     }
 
     private void goForeground() {
@@ -306,13 +342,13 @@ public class VolumeService extends Service {
         switch (style) {
             case 1: g.setColor(a); break;                                                   // polos
             case 2: g.setColor(0x73000000); g.setStroke(dp(3), a); break;                   // garis
-            case 3: g.setColor((a & 0x00FFFFFF) | 0x80000000); g.setStroke(dp(2), 0xB3FFFFFF); break; // kaca
+            case 3: g.setColor((a & 0x00FFFFFF) | 0x80000000); g.setStroke(dp(2), (a & 0x00FFFFFF) | 0xB3000000); break; // kaca: bingkai aksen, tanpa putih
             case 4: g.setColor(0xF0101420); g.setStroke(dp(3), a); break;                   // neon
             default:                                                                        // gradasi
                 g.setOrientation(GradientDrawable.Orientation.TL_BR);
                 g.setColors(new int[]{a, b});
         }
-        if (part == 0 && style < 2) g.setStroke(dp(4), fg());
+        if (part == 0 && style < 2) g.setStroke(dp(4), colorA()); // bingkai logo mengikuti aksen tema, bukan putih
         return g;
     }
 
@@ -345,7 +381,7 @@ public class VolumeService extends Service {
     private void showBar() {
         try {
             int s = sizePx(), w = dp(34), height = dp(170), space = dp(10);
-            int shown = (int) (s * show());
+            int shown = s;
             if (bar == null) {
                 bar = new VolumeBar(this);
                 barLp = new WindowManager.LayoutParams(w, height,
@@ -400,8 +436,9 @@ public class VolumeService extends Service {
     }
 
     // ---------- ukuran & posisi ----------
-    private int sizePx() { return dp(prefs.getInt("size", 48)); }
-    private float show() { return prefs.getInt("show", 50) / 100f; }
+    private int sizePx() { return Math.max(dp(16), Math.round(dp(prefs.getInt("size", 48)) * show())); }
+    /** Skala ukuran tombol. Tombol selalu tampil utuh; 50% berarti setengah ukuran dasar. */
+    private float show() { return Math.max(50, Math.min(100, prefs.getInt("show", 100))) / 100f; }
     private boolean rightSide() { return "right".equals(prefs.getString("side", "right")); }
 
     private int screenWidth() {
@@ -425,7 +462,7 @@ public class VolumeService extends Service {
     private int targetX() {
         int s = sizePx();
         int w = screenWidth();
-        return rightSide() ? w - (int) (s * show()) : -(int) (s * (1f - show()));
+        return rightSide() ? Math.max(0, w - s) : 0;
     }
 
     private int stackHeight() {
@@ -458,7 +495,7 @@ public class VolumeService extends Service {
             lastHeight = height;
         }
         int s = sizePx();
-        int hidden = (int) (s * (1f - show()));
+        int hidden = 0;
         boolean bubble = prefs.getBoolean("bubble", false);
         int gap = dp(prefs.getInt("gap", 12));
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
@@ -478,7 +515,7 @@ public class VolumeService extends Service {
         for (TextView t : new TextView[]{up, down}) {
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.5f);
             t.setGravity(Gravity.CENTER);
-            if (rightSide()) t.setPadding(0, 0, hidden, 0); else t.setPadding(hidden, 0, 0, 0);
+            t.setPadding(0, 0, 0, 0);
         }
 
         ball.setVisibility(bubble && !open ? View.VISIBLE : View.GONE);

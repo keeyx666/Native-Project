@@ -1181,8 +1181,8 @@ public final class GameScreens implements GameShell.Renderer {
         }
         FrameLayout pitchFrame = new FrameLayout(a);
         PitchView pitch = new PitchView(a);
-        // Lapangan dibuat tegak (lebih tinggi dari lebar) supaya 11 pemain lega dan tidak gepeng.
-        pitch.setAspect(land ? 1.12f : 1.42f);
+        // Potret memakai rasio lebih pendek agar daftar cadangan lebih banyak terlihat tanpa scroll panjang.
+        pitch.setAspect(land ? 1.12f : 1.08f);
         pitch.setAccent(ui.ACCENT);
         int[] kit = kitColors();
         pitch.setKit(kit[0], kit[1]);
@@ -1216,7 +1216,7 @@ public final class GameScreens implements GameShell.Renderer {
                 } catch (Exception e) { toast(GameLabels.msg(e)); }
             }
         });
-        float aspect = land ? 1.12f : 1.42f;
+        float aspect = land ? 1.12f : 1.08f;
         FrameLayout.LayoutParams pitchLp;
         if (land) {
             // Lanskap: tinggikan selebar mungkin tapi jangan melebihi tinggi layar, lalu tengahkan.
@@ -1357,7 +1357,7 @@ public final class GameScreens implements GameShell.Renderer {
         undo.setAlpha(fmUndo.isEmpty() ? 0.45f : 1f);
         undo.setOnClickListener(v -> fmUndoLast());
         PitchView pitch = new PitchView(a);
-        float aspect = land ? 1.12f : 1.42f;
+        float aspect = land ? 1.12f : 1.08f;
         pitch.setAspect(aspect);
         pitch.setAccent(ui.ACCENT);
         int[] kit = kitColors();
@@ -3895,7 +3895,7 @@ public final class GameScreens implements GameShell.Renderer {
         }
         look.addView(volSlider(vp, "size", "Ukuran", 32, 96, 48, " dp"), ui.margins(0, 12, 0, 0));
         look.addView(volSlider(vp, "transp", "Transparansi", 0, 80, 0, "%"));
-        look.addView(volSlider(vp, "show", "Bagian yang terlihat", 30, 100, 50, "%"));
+        look.addView(volSlider(vp, "show", "Ukuran tombol", 50, 100, 100, "%"));
         look.addView(volSlider(vp, "gap", "Jarak tombol", 0, 100, 12, " dp"));
         String[] models = new String[30];
         for (int i = 0; i < 30; i++) models[i] = "Model " + (i + 1);
@@ -3965,6 +3965,12 @@ public final class GameScreens implements GameShell.Renderer {
         r.addView(val);
         c.addView(r);
         android.widget.SeekBar sb = new android.widget.SeekBar(a);
+        // Semua slider mengikuti aksen tema klub/KeeyX, bukan biru bawaan Android.
+        android.content.res.ColorStateList sliderAccent = android.content.res.ColorStateList.valueOf(ui.ACCENT);
+        android.content.res.ColorStateList sliderTrack = android.content.res.ColorStateList.valueOf(ui.LINE);
+        sb.setProgressTintList(sliderAccent);
+        sb.setThumbTintList(sliderAccent);
+        sb.setProgressBackgroundTintList(sliderTrack);
         sb.setMax(max - min);
         sb.setProgress(gp.getInt(key, def) - min);
         sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
@@ -4016,6 +4022,12 @@ public final class GameScreens implements GameShell.Renderer {
         r.addView(val);
         c.addView(r);
         android.widget.SeekBar sb = new android.widget.SeekBar(a);
+        // Track, thumb, dan progress memakai warna tema aktif agar tidak muncul aksen biru default.
+        android.content.res.ColorStateList sliderAccent = android.content.res.ColorStateList.valueOf(ui.ACCENT);
+        android.content.res.ColorStateList sliderTrack = android.content.res.ColorStateList.valueOf(ui.LINE);
+        sb.setProgressTintList(sliderAccent);
+        sb.setThumbTintList(sliderAccent);
+        sb.setProgressBackgroundTintList(sliderTrack);
         sb.setMax(max - min);
         sb.setProgress(Math.max(0, Math.min(max - min, vp.getInt(key, def) - min)));
         sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {

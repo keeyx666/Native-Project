@@ -592,16 +592,8 @@ public final class MainActivity extends Activity {
                 if (vp.getInt("c1", 0) != c1 || vp.getInt("c2", 0) != c2) vp.edit().putInt("c1", c1).putInt("c2", c2).apply();
             }
             long club = ClubCrests.activeClub;
-            if (club > 0 && VipStatus.active(this) && "club".equals(vp.getString("logo_src", "club")) && vp.getLong("logo_club", -1) <= 0) {
-                java.io.File src = ClubCrests.get(this).cachedFile(club);
-                java.io.File dst = new java.io.File(getFilesDir(), "vol_logo.webp");
-                if (src.isFile() && src.length() > 0 && (!dst.isFile() || dst.length() != src.length())) {
-                    try (java.io.FileInputStream in = new java.io.FileInputStream(src); java.io.FileOutputStream out = new java.io.FileOutputStream(dst)) {
-                        byte[] buf = new byte[8192]; int n;
-                        while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
-                    }
-                    vp.edit().putLong("logo_ts", System.currentTimeMillis()).apply();
-                }
+            if (club > 0 && VipStatus.active(this) && "club".equals(vp.getString("logo_src", "club"))) {
+                VolumeService.syncActiveClubLogo(this, club, ClubCrests.activeName);
             }
             VolumeService.start(this);
         } catch (Exception ignored) { }

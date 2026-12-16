@@ -494,12 +494,12 @@ public final class GameShell {
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(rh, rh);
         gl.leftMargin = ui.dp(4);
         box.addView(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())), gl);
-        if (landscape) {
-            // Potret: tombol putar ada di Ringkasan › Menu lainnya supaya header muat seperti index.html.
-            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(h, h);
-            rl.leftMargin = ui.dp(5);
-            box.addView(roundIcon("rotate", "Ubah ke potret", v -> toggleOrientation()), rl);
-        }
+        // Kontrol orientasi selalu terlihat pada kedua mode; sebelumnya hanya muncul di lanskap,
+        // sehingga pengguna potret tidak memiliki tombol yang jelas untuk berpindah ke lanskap.
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(rh, rh);
+        rl.leftMargin = ui.dp(5);
+        box.addView(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
+                v -> toggleOrientation()), rl);
         // HP sempit (potret < 410 dp, mis. POCO X3 = 393 dp): tombol ID pindah ke Pengaturan supaya logo tidak terjepit.
         float wDp = a.getResources().getDisplayMetrics().widthPixels / a.getResources().getDisplayMetrics().density;
         if (landscape || wDp >= 410) {
@@ -833,7 +833,12 @@ public final class GameShell {
         try {
             NativeCareerRepository r = NativeCareerRepository.of(d);
             SeasonData sd = SeasonData.of(r);
-            ClubCrests.get(a).bind(crest, sd.myTeam(), sd.clubName(sd.myTeam()));
+            long activeClubId = sd.myTeam();
+            String activeClubName = sd.clubName(activeClubId);
+            ClubCrests.activeClub = activeClubId;
+            ClubCrests.activeName = activeClubName;
+            ClubCrests.get(a).bind(crest, activeClubId, activeClubName);
+            VolumeService.syncActiveClubLogo(a, activeClubId, activeClubName);
         } catch (Exception e) {
             crest.setClub(-1, "KeeyX");
         }
