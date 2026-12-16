@@ -212,6 +212,12 @@ public final class ThemeManager {
         return p;
     }
 
+    /** index.html CLUB_BRAND (mode "brand"): {lg-r, lg-rt, lg-b, lg-bt}; null bila klub tidak punya. */
+    public static int[] brandFor(long team) {
+        if (team == 108) return new int[]{0xFF6E1224, 0xFFCC5A60, 0xFF8A1A2E, 0xFFCC5A60}; // FC Barcelona
+        return null;
+    }
+
     /** Warna teks yang terbaca di atas warna aksen (tombol). */
     public static int onColor(int color) {
         double r = lin(((color >> 16) & 255) / 255.0);

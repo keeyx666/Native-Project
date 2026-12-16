@@ -251,6 +251,10 @@ public final class CareerScreens {
             search.setText(query);
             styleInput(search);
             page.addView(search, lp(0, 0, 0, 10));
+            if (r.freshCareer()) {
+                Button sync = wideButton("Sinkron pemain asli dari pesdb", false, this::pesdbSyncDialog);
+                page.addView(sync, lp(0, 0, 0, 10));
+            }
 
             LinearLayout filters = new LinearLayout(a);
             LinearLayout sorts = new LinearLayout(a);
@@ -954,6 +958,96 @@ public final class CareerScreens {
         return in;
     }
 
+    /** Sinkron skuad klubmu dengan pemain asli dari pesdb.net (hanya karier yang belum main / belum diedit). */
+    private void pesdbSyncDialog() {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(20), dp(4), dp(20), 0);
+        box.addView(text(Lang.t("1. Buka pesdb, isi filter Club dengan klubmu, lalu salin link halamannya.\n2. Tempel di sini, tekan Sinkron."), 12, MUTED, false));
+        Button open = wideButton("Buka pesdb.net", true, () -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://pesdb.net/efootball/players/"))); }
+            catch (RuntimeException e) { toast(Lang.t("Browser tidak tersedia")); }
+        });
+        box.addView(open, lp(0, 10, 0, 6));
+        final EditText link = new EditText(a);
+        link.setSingleLine(true);
+        link.setHint("https://pesdb.net/efootball/players/?…");
+        styleInput(link);
+        box.addView(link, lp(0, 4, 0, 0));
+        new KxDialog(a).setTitle(Lang.t("Sinkron pemain asli")).setView(box)
+                .setNegativeButton(Lang.t("Batal"), null)
+                .setPositiveButton(Lang.t("Sinkron"), (d, w) -> runPesdbSync(link.getText().toString().trim()))
+                .show();
+    }
+
+    private void runPesdbSync(String raw) {
+        if (!PesdbFetcher.looksLikeUrl(raw)) { toast(Lang.t("Tempel link daftar pemain pesdb.net dulu")); return; }
+        final NativeCareerRepository r;
+        try { r = repo(); } catch (Exception e) { toast(msg(e)); return; }
+        final int n = r.playerCount();
+        final TextView status = text(Lang.t("Membaca pesdb…"), 13, TEXT, false);
+        status.setPadding(dp(20), dp(8), dp(20), dp(8));
+        final android.app.AlertDialog prog = new KxDialog(a).setTitle(Lang.t("Sinkron pemain asli")).setView(status)
+                .setCancelable(false).show();
+        new Thread(() -> {
+            List<KxPesdbSync.Pick> picks = null;
+            String err = null;
+            try {
+                picks = KxPesdbSync.collect(raw, n, u -> { Thread.sleep(250); return PesdbFetcher.fetch(u); },
+                        (done, total, name) -> a.runOnUiThread(() -> status.setText(Lang.t("Membaca pemain") + " " + done + "/" + total + "\n" + name)),
+                        GameData.SKILL_NAMES.keySet(), GameData.PLAY_STYLE_ATTACK.keySet(),
+                        GameData.PLAY_STYLE_DEFENCE.keySet(), GameData.NATIONS.keySet());
+            } catch (Exception e) { err = e.getMessage() == null ? "Gagal membaca pesdb (periksa internet)" : e.getMessage(); }
+            final List<KxPesdbSync.Pick> fp = picks;
+            final String fe = err;
+            a.runOnUiThread(() -> {
+                try { prog.dismiss(); } catch (RuntimeException ignored) { }
+                if (fe != null) { toast(Lang.t(fe)); return; }
+                if (fp == null || fp.isEmpty()) { toast(Lang.t("Tidak ada pemain yang terbaca dari link itu.")); return; }
+                try { confirmPesdbSync(r, fp); } catch (Exception e) { toast(msg(e)); }
+            });
+        }, "keeyx-pesdb-sync").start();
+    }
+
+    private void confirmPesdbSync(NativeCareerRepository r, List<KxPesdbSync.Pick> picks) throws JSONException {
+        int n = r.playerCount();
+        // slot skuad urut dari yang terkuat, supaya pemain asli terbaik menggantikan pemain terkuat
+        Integer[] idx = new Integer[n];
+        for (int i = 0; i < n; i++) idx[i] = i;
+        final JSONObject[] views = new JSONObject[n];
+        for (int i = 0; i < n; i++) views[i] = r.playerView(i);
+        java.util.Arrays.sort(idx, (x, y) -> views[y].optInt("_overall", 0) - views[x].optInt("_overall", 0));
+        int[] slots = new int[n];
+        for (int k = 0; k < n; k++) slots[k] = NativeCareerRepository.param(views[idx[k]], 0);
+        final int[] m = KxPesdbSync.match(slots, picks);
+        List<String> lines = new ArrayList<>();
+        int count = 0;
+        for (int k = 0; k < n; k++) {
+            if (m[k] < 0) continue;
+            count++;
+            lines.add(views[idx[k]].optString("name", "?") + " → " + picks.get(m[k]).plan.r.name);
+        }
+        final int total = count;
+        new KxDialog(a).setTitle(Lang.t("Ganti") + " " + total + " " + Lang.t("pemain?"))
+                .setMessage(KxPesdbSync.preview(lines) + "\n\n" + Lang.t("Umur dan nomor punggung tetap. Pemain yang tidak ada padanannya dibiarkan."))
+                .setNegativeButton(Lang.t("Batal"), null)
+                .setPositiveButton(Lang.t("Terapkan"), (d, w) -> {
+                    try {
+                        for (int k = 0; k < n; k++) {
+                            if (m[k] < 0) continue;
+                            int i = idx[k];
+                            JSONObject p = r.player(i);
+                            KxPesdbSync.apply(p, r.cardAt(i), picks.get(m[k]));
+                            r.writePlayerSynced(i, p);
+                            r.syncWorld(i);
+                        }
+                        toast(total + " " + Lang.t("pemain disinkronkan"));
+                        showPlayers();
+                    } catch (Exception e) { toast(Lang.t("Gagal sinkron: ") + msg(e)); }
+                }).show();
+    }
+
     /** Terapkan hasil pesdb ke data pemain dan kolom form. ID kartu & nama di save tidak disentuh. */
     private void applyPesdb(PesdbPlan pl, JSONObject p, Pick main, Runnable repaintFits,
                             EditText height, EditText weightIn, EditText ovr, Pick nat, List<Integer> natIds,
@@ -1233,7 +1327,11 @@ public final class CareerScreens {
             LinearLayout w = section(page, "DOMPET");
             w.addView(stat("Saldo pelatih", "€" + nf(r.walletBalance())));
             JSONObject emp = c.optJSONObject("employment");
-            if (emp != null) w.addView(text("Kontrak kerja: " + shortJson(emp), 11, MUTED, false), lp(0, 8, 0, 0));
+            if (emp != null) {
+                w.addView(stat("Gaji / minggu", "€" + nf(Math.round(emp.optDouble("weekly_wage_eur", 0)))));
+                w.addView(stat("Bekerja sejak", emp.optString("hired_on", "-")));
+                w.addView(stat("Dibayar sampai", emp.optString("paid_through", "-")));
+            }
         } catch (Exception e) {
             toast("Data pelatih tidak bisa dibaca: " + msg(e));
         }
@@ -1241,6 +1339,10 @@ public final class CareerScreens {
 
     private static String coachLabel(String k) {
         switch (k) {
+            case "tactics": return "Taktik";
+            case "motivation": return "Motivasi";
+            case "fitness": return "Kebugaran";
+            case "discipline": return "Disiplin";
             case "coaching": return "Melatih";
             case "negotiation": return "Negosiasi";
             case "youth": return "Pemuda";

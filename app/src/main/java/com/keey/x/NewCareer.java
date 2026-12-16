@@ -124,6 +124,63 @@ public final class NewCareer {
         public String coachName = "Pelatih KeeyX";
         public long seed = 2026;
         public String startDate = "2026-07-01";
+        /** Data dunia (iml_world_v1) dari save asli: bila ada, skuad tiap klub memakai pemain asli dari sini. */
+        public JSONObject sourceWorld;
+        /** card -> JSON gameplayer asli (skill, atribut, gaya main) dari save sumber. */
+        public java.util.Map<String, JSONObject> sourceCards;
+    }
+
+    /** Pemain asli klub cid dari save sumber, urut susunan 4-3-3 (11 starter terbaik per lini) lalu cadangan. */
+    static List<JSONObject> realSquad(JSONObject world, long cid) {
+        List<JSONObject> all = new ArrayList<>();
+        JSONObject ps = world == null ? null : world.optJSONObject("players");
+        if (ps == null) return all;
+        java.util.Iterator<String> it = ps.keys();
+        while (it.hasNext()) {
+            JSONObject r = ps.optJSONObject(it.next());
+            if (r == null || r.optLong("club", -1) != cid) continue;
+            String st = r.optString("status", "active");
+            if ("retired".equals(st) || "free".equals(st) || r.optString("name", "").trim().isEmpty()) continue;
+            all.add(r);
+        }
+        all.sort((a, b) -> recOvr(b) - recOvr(a));
+        if (all.size() > 30) all = new ArrayList<>(all.subList(0, 30));
+        List<JSONObject> out = new ArrayList<>();
+        for (int k = 0; k < 11 && !all.isEmpty(); k++) {
+            int g = KxPesdbSync.group(SQUAD_POS[k]);
+            JSONObject pick = null;
+            for (JSONObject r : all) if (KxPesdbSync.group(recPos(r, -1)) == g) { pick = r; break; }
+            if (pick == null) pick = all.get(0);
+            all.remove(pick);
+            out.add(pick);
+        }
+        out.addAll(all);
+        return out;
+    }
+
+    static int recOvr(JSONObject r) {
+        int v = r.optInt("ovr", r.optInt("overall", 0));
+        if (v <= 0) v = r.optInt("ca", 120) / 2;
+        return Math.max(40, Math.min(99, v));
+    }
+
+    static int recPos(JSONObject r, int fallback) {
+        Object p = r.opt("pos");
+        if (p instanceof Number) { int i = ((Number) p).intValue(); return i >= 0 && i < GameData.POS.length ? i : fallback; }
+        String s = String.valueOf(p).trim().toUpperCase(java.util.Locale.ROOT);
+        for (int i = 0; i < GameData.POS.length; i++) if (GameData.POS[i].equals(s)) return i;
+        return fallback;
+    }
+
+    static String recNat(JSONObject r, String fallback) {
+        Object n = r.opt("nat");
+        if (n instanceof Number) {
+            int id = ((Number) n).intValue();
+            for (java.util.Map.Entry<String, Integer> e : GameData.NATION_CODE.entrySet()) if (e.getValue() == id) return e.getKey();
+            return fallback;
+        }
+        String s = n == null ? "" : String.valueOf(n).trim();
+        return s.isEmpty() || "null".equals(s) ? fallback : s;
     }
 
     public static long clubId(int league, int clubIdx) {
@@ -155,12 +212,19 @@ public final class NewCareer {
             long cid = clubId(o.league, c);
             int power = lg.power[c];
             double payroll = 0;
-            for (int k = 0; k < SQUAD_SIZE; k++) {
-                int pos = SQUAD_POS[k];
-                int ovr = playerOvr(power, k, rnd);
-                int age = playerAge(k, ovr, power, rnd);
-                String nat = nationFor(lg, rnd);
-                String name = uniqueName(nat, rnd, usedNames);
+            List<JSONObject> real = realSquad(o.sourceWorld, cid);
+            boolean useReal = real.size() >= 16;
+            int count = useReal ? real.size() : SQUAD_SIZE;
+            for (int k = 0; k < count; k++) {
+                JSONObject rec = useReal ? real.get(k) : null;
+                int slotPos = SQUAD_POS[Math.min(k, SQUAD_POS.length - 1)];
+                int pos = rec != null ? recPos(rec, slotPos) : slotPos;
+                int ovr = rec != null ? recOvr(rec) : playerOvr(power, k, rnd);
+                int age = rec != null ? Math.max(16, Math.min(45, rec.optInt("age", 26))) : playerAge(k, ovr, power, rnd);
+                String nat = rec != null ? recNat(rec, nationFor(lg, rnd)) : nationFor(lg, rnd);
+                String name;
+                if (rec != null) { name = rec.optString("name").trim(); usedNames.add(name); }
+                else name = uniqueName(nat, rnd, usedNames);
                 int ca = ovr * 2;
                 int pa = Math.min(200, ca + Math.max(0, (27 - age)) * (2 + rnd.nextInt(3)));
                 double value = marketValue(ovr, age);
@@ -189,7 +253,24 @@ public final class NewCareer {
                 worldPlayers.put(String.valueOf(card), wp);
 
                 if (cid == me) {
-                    JSONObject p = gamePlayer(card, name, pos, ovr, age, nat, ca, pa, wage, until, k < 11 ? k + 1 : k + 1, rnd);
+                    JSONObject p = null;
+                    // pemain asli yang ada lengkap di save sumber: pakai data aslinya (skill, atribut, gaya main)
+                    JSONObject srcGp = rec == null || o.sourceCards == null ? null : o.sourceCards.get(String.valueOf(rec.opt("card")));
+                    if (srcGp != null) {
+                        try {
+                            p = new JSONObject(srcGp.toString());
+                            p.put("gameplayer_id", new JSONObject().put("id", card).put("serial", 1));
+                            p.put("name", name);
+                            p.put("_overall", ovr);
+                            p.put("_iml_ca", new JSONObject().put("ca", ca).put("pa", pa));
+                            p.put("_iml_contract", new JSONObject().put("wage", wage).put("until", until));
+                            p.put("games", 0).put("goal", 0).put("assist", 0);
+                            p.put("uniform_number", uniformFor(pos, k + 1));
+                            p.remove(PlayerBase.KEY);
+                            PlayerBase.stamp(p, String.valueOf(card), ovr, ca);
+                        } catch (Exception e) { p = null; }
+                    }
+                    if (p == null) p = gamePlayer(card, name, pos, ovr, age, nat, ca, pa, wage, until, k < 11 ? k + 1 : k + 1, rnd);
                     rows.put(new JSONArray().put(card).put(1).put(p.toString()));
                     squadList.put(new JSONObject()
                             .put("gameplayer_id", new JSONObject().put("id", card).put("serial", 1))

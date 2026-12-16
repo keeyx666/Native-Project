@@ -37,25 +37,33 @@ public final class KxUi {
     public static final int GOLD = 0xFFE9C46A, GOLD_DARK = 0xFFB8862B, GREEN = 0xFF3ECF8E, YELLOW = 0xFFFFB454,
             RED = 0xFFFF6B6B, BLUE = 0xFF5AA2FF, WHITE = 0xFFFFFFFF, INK = 0xFF0A0E17, LED = 0xFFFFB238;
     public final Typeface COND, COND_LIGHT, BOLD, MONO;
+    /** Mode "brand" index.html (html.brand): diisi MainActivity dari ThemeManager.brandFor(klub). */
+    public static volatile int[] brandColors;
+    public final boolean BRAND;
+    public final int LG_R, LG_RT, LG_B, LG_BT;
 
     public KxUi(Activity a, int[] colors) {
         this.a = a;
         this.density = a.getResources().getDisplayMetrics().density;
         this.lite = KxPerf.lite(a);
         Lang.refresh(a);
-        int accent = colors[4];
-        if (luminance(accent) < 0.16) accent = mix(0xFFFFFFFF, accent, 0.45f);
-        ACCENT = accent;
+        // Persis index.html applyTheme(): SELURUH palet (--ac --ac2 --bg --bg2 --card --line --mut --tx) ikut klub
+        // dari ThemeManager.forClub; tanpa save = :root bawaan. colors = {bg, card, tx, mut, ac, ac2, line}.
+        ACCENT = colors[4];
         ACCENT2 = colors[5];
         ON_ACCENT = ThemeManager.onColor(ACCENT);
-        // Token UI asli (index.html :root): --tx, --mut, --bg, --bg2, --card, --line. Hanya aksen yang ikut klub.
-        TEXT = 0xFFEEF3FF;
-        MUTED = 0xFF93A4C6;
-        BG = 0xFF0B1020;
-        BG2 = 0xFF121A2E;
-        PANEL = 0xFF18233B;
-        PANEL2 = 0xFF121A2E;
-        LINE = 0xFF2A3A5C;
+        BG = colors[0];
+        PANEL = colors[1];
+        TEXT = colors[2];
+        MUTED = colors[3];
+        LINE = colors[6];
+        // --bg2 / --inp2 berada di antara --bg (7 %) dan --card (14 %), seperti hsl(H,30%,10%)
+        BG2 = mix(PANEL, BG, 0.43f);
+        PANEL2 = BG2;
+        int[] br = brandColors;
+        BRAND = br != null && br.length == 4;
+        LG_R = BRAND ? br[0] : ACCENT2; LG_RT = BRAND ? br[1] : ACCENT;
+        LG_B = BRAND ? br[2] : ACCENT2; LG_BT = BRAND ? br[3] : ACCENT;
         DIM = mix(MUTED, BG, 0.45f);
         // Ikut font sistem HP: tidak memaksa keluarga font tertentu.
         COND = Typeface.DEFAULT_BOLD;
@@ -262,7 +270,7 @@ public final class KxUi {
     /** Tag siaran: pil berwarna klub berisi judul, keterangan abu di kanan. */
     public LinearLayout header(String title, String right) {
         LinearLayout h = hbox();
-        TextView t = caps(title, 14f, MUTED);
+        TextView t = caps(title, 14f, BRAND ? LG_RT : MUTED); // html.brand .sech: teks merah-lembut
         t.setLetterSpacing(0.02f); // index.html: .card h2 { letter-spacing:.02em }
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
@@ -396,8 +404,12 @@ public final class KxUi {
         b.setPadding(dp(14), dp(10), dp(14), dp(10));
         b.setStateListAnimator(null);
         if (primary) {
-            b.setBackground(rect(ACCENT2, 10, ACCENT2));
-            b.setTextColor(ThemeManager.onColor(ACCENT2));
+            // index.html button.pri: linear-gradient(135deg, --ac, --ac2), teks putih, tanpa garis
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR, BRAND ? new int[]{LG_R, LG_B} : new int[]{ACCENT, ACCENT2});
+            g.setCornerRadius(dp(10));
+            b.setBackground(g);
+            b.setTextColor(0xFFFFFFFF);
         } else {
             b.setBackground(rect(PANEL, 10, LINE));
             b.setTextColor(TEXT);

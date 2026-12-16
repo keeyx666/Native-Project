@@ -142,6 +142,10 @@ public final class Lang {
         put("Lewati", "Skip");
         put("TEMA", "THEME");
         put("Warna bebas", "Custom colors");
+        put("Warna klub", "Club colors");
+        put("Ketuk Ubah", "Tap Edit");
+        put("Ketuk Pakai", "Tap Use");
+        put("Preset", "Presets");
         put("Pilih warna sendiri untuk aksen, latar, panel, dan teks. Kosong = warna bawaan klub.", "Pick your own accent, background, panel and text colors. Empty = club default.");
         put("Aksen", "Accent");
         put("Latar", "Background");

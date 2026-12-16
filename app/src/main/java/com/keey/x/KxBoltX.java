@@ -38,10 +38,26 @@ public final class KxBoltX extends View {
 
     public void setAccent(int c) { accent = c; invalidate(); }
 
+    public void setTypeface(Typeface t) { p.setTypeface(t); requestLayout(); invalidate(); }
+
+    /** Ruang kosong di tiap sisi untuk cahaya kilat; pasang margin negatif sebesar ini supaya huruf tetap rapat. */
+    public int glowPad() { return Math.round(textPx * 0.45f); }
+
+    /** LayoutParams berimpit (margin negatif) agar "X" menempel ke teks di sebelahnya; induk tidak memotong cahaya. */
+    public android.widget.LinearLayout.LayoutParams tight(android.view.ViewGroup parent) {
+        if (parent != null) { parent.setClipChildren(false); parent.setClipToPadding(false); }
+        android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(-2, -2);
+        int g = glowPad();
+        lp.setMargins(-g, -g, -g, -g);
+        lp.gravity = android.view.Gravity.CENTER_VERTICAL;
+        return lp;
+    }
+
     @Override protected void onMeasure(int w, int h) {
         Paint.FontMetrics fm = p.getFontMetrics();
-        int width = Math.round(p.measureText("X") * 1.35f);
-        int height = Math.round(fm.descent - fm.ascent);
+        int g = glowPad();
+        int width = Math.round(p.measureText("X")) + 2 * g;
+        int height = Math.round(fm.descent - fm.ascent) + 2 * g;
         setMeasuredDimension(resolveSize(width, w), resolveSize(height, h));
     }
 
@@ -73,14 +89,15 @@ public final class KxBoltX extends View {
         c.skew((float) Math.tan(Math.toRadians(s[2])), 0);
         c.translate(-w / 2f, -h / 2f);
         int col = s[3] > 0 ? KxUi.mix(0xFFFFFFFF, accent, Math.min(1f, s[3])) : accent;
-        if (s[3] > 0.05f) p.setShadowLayer(textPx * 0.45f * s[3], 0, 0, KxUi.alpha(0xFFFFE66B, Math.min(1f, s[3])));
+        if (s[3] > 0.05f) p.setShadowLayer(textPx * 0.35f * s[3], 0, 0, KxUi.alpha(0xFFFFE66B, Math.min(1f, s[3])));
         else p.clearShadowLayer();
         p.setColor(col);
         c.drawText("X", w / 2f, base, p);
         c.restore();
         if (s[0] > 0.01f) {
             // kilat zigzag (clip-path polygon kxBoltZ), inti putih-kuning, cahaya warna UI
-            float bx = w * 0.18f, bw = w * 0.64f, by = 0, bh = h * 0.95f;
+            float g = glowPad(), gw = w - 2 * g, gh = h - 2 * g;
+            float bx = g + gw * 0.05f, bw = gw * 0.9f, by = g, bh = gh * 0.95f;
             path.reset();
             float[][] pts = {{0.58f, 0}, {0.22f, 0.54f}, {0.46f, 0.54f}, {0.30f, 1f}, {0.82f, 0.40f}, {0.56f, 0.40f}, {0.78f, 0}};
             path.moveTo(bx + pts[0][0] * bw, by + pts[0][1] * bh);

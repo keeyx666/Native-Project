@@ -36,6 +36,7 @@ public final class MusicPlaybackService extends Service {
     /** Posisi putar saat ini (ms) atau -1 bila tak tersedia. */
     public static int positionMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getCurrentPosition();}catch(Exception ignored){}return -1;}
     public static boolean isRunning(){return RUNNING;}
+    public static boolean isPlaying(){MusicPlaybackService s=INSTANCE;if(s==null)return false;try{return s.player!=null&&s.prepared&&s.player.isPlaying();}catch(Exception e){return false;}}
     /** Durasi lagu sekarang (ms), -1 bila belum siap. */
     public static int durationMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getDuration();}catch(Exception ignored){}return -1;}
     /** Lompat ke posisi (ms) pada lagu sekarang (bilah waktu di overlay musik). */
@@ -44,6 +45,8 @@ public final class MusicPlaybackService extends Service {
     public static final String EXTRA_URIS="uris", EXTRA_INDEX="index", EXTRA_MODE="mode";
     /** Timer tidur: jeda musik otomatis setelah N menit (0 = matikan timer). */
     public static final String ACTION_SLEEP="com.keey.x.music.SLEEP", EXTRA_MINUTES="minutes";
+    /** Lompat ke lagu ke-N di antrean yang sudah ada (tanpa mengirim & membaca ulang seluruh antrean). */
+    public static final String ACTION_JUMP="com.keey.x.music.JUMP";
     private final Runnable sleepStop=new Runnable(){@Override public void run(){
         getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
         if(destroyed)return;
@@ -79,7 +82,7 @@ public final class MusicPlaybackService extends Service {
     private final Runnable checkpointRunnable=new Runnable(){@Override public void run(){if(destroyed)return;persistPlaybackState();if(!destroyed&&player!=null&&prepared&&player.isPlaying())stateHandler.postDelayed(this,5000);}};
 
     @Override public void onCreate(){
-        super.onCreate();RUNNING=true;INSTANCE=this;audio=(AudioManager)getSystemService(AUDIO_SERVICE);
+        super.onCreate();RUNNING=true;INSTANCE=this;KxMusicBubble.update(this);audio=(AudioManager)getSystemService(AUDIO_SERVICE);
         mediaSession=new MediaSession(this,"KeeyXMusic");
         mediaSession.setCallback(new MediaSession.Callback(){
             @Override public void onPlay(){command(MusicPlaybackService.this,ACTION_PLAY);}
@@ -128,7 +131,8 @@ public final class MusicPlaybackService extends Service {
             }else getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
             return START_NOT_STICKY;
         }
-        if(ACTION_QUEUE.equals(a)){goForeground();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(hasReadableAccess(u)){queue.add(u);names.add(resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
+        if(ACTION_JUMP.equals(a)){int n=in.getIntExtra(EXTRA_INDEX,-1);if(n>=0&&n<queue.size()){goForeground();index=n;consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{goForeground();if(queue.isEmpty()){stopForeground(true);stopSelf();}}}
+        else if(ACTION_QUEUE.equals(a)){goForeground();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(hasReadableAccess(u)){queue.add(u);names.add(resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
         else if(ACTION_PLAY.equals(a)){
             if(queue.isEmpty()){
                 playbackRequested=false;
@@ -250,7 +254,6 @@ public final class MusicPlaybackService extends Service {
     }
     /** Mulai memutar antrean dari layar (tombol). Bila Android menolak layanan latar, tampilkan pesan, jangan crash. */
     public static boolean startQueue(android.app.Activity a,Intent i){
-        askNotificationPermission(a);
         try{
             if(Build.VERSION.SDK_INT>=26)a.startForegroundService(i);else a.startService(i);
             return true;
@@ -281,6 +284,8 @@ public final class MusicPlaybackService extends Service {
     public static void setSleepTimer(android.content.Context c,int minutes){Intent i=new Intent(c,MusicPlaybackService.class).setAction(ACTION_SLEEP).putExtra(EXTRA_MINUTES,minutes);safeStart(c,i);}
     /** Waktu (epoch ms) timer tidur berakhir, atau 0 bila tidak aktif. */
     public static long sleepAt(android.content.Context c){long at=c.getSharedPreferences(PREF,0).getLong("sleep_at",0L);return at>System.currentTimeMillis()?at:0L;}
+    /** Lompat ke lagu idx; bila layanan belum punya antrean (baru dibuka), kembalikan false supaya pemanggil mengirim antrean penuh. */
+    public static boolean jump(android.content.Context c,int idx){MusicPlaybackService s=INSTANCE;if(s==null||s.queue.isEmpty())return false;Intent i=new Intent(c,MusicPlaybackService.class).setAction(ACTION_JUMP).putExtra(EXTRA_INDEX,idx);safeStart(c,i);return true;}
     public static void command(android.content.Context c,String action){Intent i=new Intent(c,MusicPlaybackService.class).setAction(action);safeStart(c,i);}
     public static void setPlayMode(android.content.Context c,int mode){Intent i=new Intent(c,MusicPlaybackService.class).setAction("MODE").putExtra(EXTRA_MODE,mode);safeStart(c,i);}
     public static int getPlayMode(android.content.Context c){int m=c.getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);return m<MODE_NORMAL||m>MODE_REPEAT?MODE_NORMAL:m;}
@@ -457,6 +462,6 @@ public final class MusicPlaybackService extends Service {
         // This also clears delayed-focus and ducking flags during service teardown.
         abandonFocus();
         focusRequest=null;
-        RUNNING=false;if(INSTANCE==this)INSTANCE=null;super.onDestroy();
+        RUNNING=false;if(INSTANCE==this)INSTANCE=null;KxMusicBubble.update(this);super.onDestroy();
     }
 }

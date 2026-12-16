@@ -1,6 +1,27 @@
 # Changelog KeeyX
 
 ## 1.0.0 — build 10008 (final)
+- Ringkasan › Match: kartu laga berikutnya gaya Master League (logo kedua klub, kekuatan, 5 laga terakhir, tanggal, kandang/tandang, peluang menang/seri/kalah).
+- Karier baru dengan PEMAIN ASLI: bila save asli sedang terbuka, skuad semua klub di liga diambil dari data dunianya
+  (nama, posisi, OVR, umur, negara); pemain klubmu yang lengkap di save sumber ikut skill, atribut & gaya mainnya.
+- Warna 100% index: seluruh palet ikut klub (latar, kartu, garis, teks), tombol utama gradasi aksen; mode brand
+  FC Barcelona (CLUB_BRAND) untuk tombol, judul, header dan X logo.
+- ⚙ dan 💧 kini panel melayang seperti index (#setPanel, #glPanel): Pemutar musik, Piringan, Tombol musik, Bahasa,
+  Tombol volume, Pengaturan lainnya; Mode tampilan Biasa/Transparan + Transparansi/Gelap.
+- Overlay musik: pilih lagu tidak macet lagi (lompat lagu tanpa mengirim ulang 250 lagu; playlist hanya mewarnai ulang
+  baris yang berubah); logo klub samar di panel lebih besar.
+- Pemain asli dari pesdb: di karier baru (belum main/edit), Pemain › "Sinkron pemain asli dari pesdb" — tempel link
+  daftar pesdb yang difilter Club; nama, posisi, negara, atribut, skill & OVR dipasang sesuai posisi, nilai asli dicap ulang.
+- Pelatih: foto bisa dipilih sendiri (ketuk avatar), kontrak tampil rapi (bukan teks mentah), label Taktik/Motivasi/Kebugaran/Disiplin.
+- Lanskap layar penuh: bilah sistem disembunyikan (diulang saat fokus kembali), latar sampai area kamera, isi tidak tertimpa.
+- Tombol musik di luar KeeyX: piringan album melayang di atas aplikasi lain selama musik aktif (ketuk = ⏮ ⏯ ⏭,
+  tahan = buka KeeyX, geser = pindah); izin sama dengan tombol volume, langsung ke sakelar izin tanpa dialog.
+  Tidak ada lagi permintaan izin notifikasi saat memutar musik.
+- Tombol volume: gambar (logo klub/album/galeri) memenuhi seluruh bulatan; + dan − tanpa gambar.
+- Simbol ⏮ ⏯ ⏭ ⏹ selalu putih (tidak berubah jadi emoji berwarna).
+- Pengaturan dirampingkan: tab Data Pack & Mod PES dihapus (juga pop-up unduh komentator saat buka app); Tampilan kini
+  berisi Mode tampilan + satu kartu Tema (warna klub, warna bebas, preset; tab Tema digabung) (Performa, Frame rate, Logo klub, Klub di ligamu dihapus; bawaan: performa penuh, Hz maksimal, logo otomatis).
+- Logo header seperti index: "Keey" besar (22sp, tebal), putih, tanpa bingkai, X menempel; kilat X tanpa kotak (cahaya tidak terpotong).
 - Promo VIP kini untuk SEMUA paket: workflow "Atur Promo VIP" memakai diskon persen (1–80) + lama hari; banner
   "Diskon X% semua paket VIP · mulai Rp..", daftar paket VIP menampilkan harga promo, dan server (PROMO_JSON_URL)
   menagih harga promo yang sama.

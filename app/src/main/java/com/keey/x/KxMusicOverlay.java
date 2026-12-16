@@ -96,9 +96,26 @@ public final class KxMusicOverlay {
 
     public View button() { return disc; }
 
+    /** index.html ⚙: "Pemutar musik" (off = dicopot) dan "Piringan musik" (hidden = disembunyikan sampai musik diputar). */
+    public static boolean installed(android.content.Context c) { return !c.getSharedPreferences(POS, 0).getBoolean("off", false); }
+    public static boolean discShown(android.content.Context c) { return !c.getSharedPreferences(POS, 0).getBoolean("hidden", false); }
+    public static void setInstalled(android.content.Context c, boolean on) { c.getSharedPreferences(POS, 0).edit().putBoolean("off", !on).apply(); }
+    public static void setDiscShown(android.content.Context c, boolean on) { c.getSharedPreferences(POS, 0).edit().putBoolean("hidden", !on).apply(); }
+
+    private boolean discWanted() {
+        SharedPreferences p = a.getSharedPreferences(POS, 0);
+        if (p.getBoolean("off", false)) return false;
+        if (p.getBoolean("hidden", false)) {
+            // muncul lagi saat musik diputar (index.html)
+            if ("Playing".equals(prefs().getString("ui_state", ""))) { p.edit().putBoolean("hidden", false).apply(); return true; }
+            return false;
+        }
+        return true;
+    }
+
     /** Ukuran / bagian terlihat diubah di Pengaturan › Musik: langsung diterapkan. */
     private final SharedPreferences.OnSharedPreferenceChangeListener posListener = (sp, key) -> {
-        if ("size".equals(key) || "show".equals(key)) h.post(this::place);
+        if ("size".equals(key) || "show".equals(key) || "hidden".equals(key) || "off".equals(key)) h.post(this::place);
     };
 
     // ================================================================== piringan
@@ -166,7 +183,7 @@ public final class KxMusicOverlay {
         disc.setTranslationX(0);
         disc.setTranslationY(0);
         disc.setLayoutParams(lp);
-        disc.setVisibility(View.VISIBLE);
+        disc.setVisibility(discWanted() ? View.VISIBLE : View.GONE);
         disc.bringToFront();
     }
 
@@ -456,10 +473,11 @@ public final class KxMusicOverlay {
         try {
             if (!VipStatus.active(a) || ClubCrests.activeClub <= 0) return;
             CrestView cv = new CrestView(a);
-            cv.setAlpha(0.18f);
-            FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(dp(150), dp(150), Gravity.TOP | Gravity.END);
-            l.topMargin = -dp(26);
-            l.rightMargin = -dp(26);
+            cv.setAlpha(0.2f);
+            // lebih besar (≈ setengah lebar panel), sedikit keluar pojok seperti watermark
+            FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(dp(240), dp(240), Gravity.TOP | Gravity.END);
+            l.topMargin = -dp(30);
+            l.rightMargin = -dp(40);
             card.addView(cv, l);
             ClubCrests.get(a).bind(cv, ClubCrests.activeClub, ClubCrests.activeName);
         } catch (RuntimeException ignored) { }
@@ -473,7 +491,7 @@ public final class KxMusicOverlay {
         logo.setPadding(dp(10), dp(3), dp(10), dp(4));
         logo.setBackground(ui.rect(0x00000000, 9, ui.ACCENT));
         logo.addView(ui.single("Keey", 17, ui.TEXT, true));
-        logo.addView(new KxBoltX(a, 17, ui.ACCENT, true));
+        { KxBoltX bx = new KxBoltX(a, 17, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
         logo.addView(ui.single(" Musik", 17, ui.TEXT, true));
         r.addView(logo);
         r.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
@@ -567,7 +585,7 @@ public final class KxMusicOverlay {
 
     private View controls() {
         LinearLayout r = row();
-        String[] ic = {"⏮", "▶", "⏭", "⏹"};
+        String[] ic = {"⏮\uFE0E", "▶\uFE0E", "⏭\uFE0E", "⏹\uFE0E"};
         String[] act = {MusicPlaybackService.ACTION_PREV, null, MusicPlaybackService.ACTION_NEXT, MusicPlaybackService.ACTION_STOP};
         for (int i = 0; i < ic.length; i++) {
             TextView b = ctl(ic[i], i == 1);
@@ -593,7 +611,7 @@ public final class KxMusicOverlay {
     }
 
     private TextView ctl(String s, boolean primary) {
-        TextView b = ui.single(s, 17, primary ? ui.ON_ACCENT : ui.TEXT, true);
+        TextView b = ui.single(s, 17, 0xFFFFFFFF, true); // simbol putih (bukan emoji berwarna)
         b.setGravity(Gravity.CENTER);
         b.setBackground(ui.rect(primary ? ui.ACCENT : ui.PANEL2, 10, primary ? ui.ACCENT : ui.LINE));
         return b;
@@ -665,7 +683,7 @@ public final class KxMusicOverlay {
         ft.setGravity(Gravity.CENTER);
         ft.addView(ui.single("Designed by ", 11, ui.MUTED, false));
         ft.addView(ui.single("Keey", 11, ui.TEXT, true));
-        ft.addView(new KxBoltX(a, 11, ui.ACCENT, true));
+        { KxBoltX bx = new KxBoltX(a, 11, ui.ACCENT, true); ft.addView(bx, bx.tight(ft)); }
         p.addView(ft, lp(-1, -2, 0, 10, 0, 0));
         return p;
     }
@@ -705,6 +723,7 @@ public final class KxMusicOverlay {
     }
 
     private void playIndex(int idx) {
+        if (MusicPlaybackService.jump(a, idx)) return; // cepat: antrean sudah ada di layanan
         List<String> uris = queueUris();
         if (idx < 0 || idx >= uris.size()) return;
         android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
@@ -746,6 +765,7 @@ public final class KxMusicOverlay {
     }
 
     private void update() {
+        if (disc != null && !open && imeShown <= 0 && (disc.getVisibility() == View.VISIBLE) != discWanted()) place();
         SharedPreferences sp = prefs();
         MusicNow.Snap s = MusicNow.poll(a);
         boolean playing = "Playing".equals(sp.getString("ui_state", ""));
@@ -768,7 +788,7 @@ public final class KxMusicOverlay {
         title.setText(has ? s.title : "Tidak ada musik diputar");
         title.setTextColor(has ? ui.TEXT : ui.MUTED);
         artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "Audius" : "Musik offline")) : "");
-        playBtn.setText(playing ? "⏸" : "▶");
+        playBtn.setText(playing ? "⏸\uFE0E" : "▶\uFE0E");
         int mode = MusicPlaybackService.getPlayMode(a);
         modeBtn.setText(mode == MusicPlaybackService.MODE_SHUFFLE ? "⇄" : mode == MusicPlaybackService.MODE_REPEAT ? "⟲" : "→");
         modeBtn.setBackground(ui.rect(mode == 0 ? ui.PANEL2 : KxUi.alpha(ui.ACCENT, 0.18f), 10, mode == 0 ? ui.LINE : ui.ACCENT));
@@ -799,17 +819,25 @@ public final class KxMusicOverlay {
         // playlist
         int idx = sp.getInt("queue_index", 0);
         String q = search == null ? "" : search.getText().toString().trim().toLowerCase(Locale.ROOT);
-        String lk = sp.getString("queue_json", "") + "|" + sp.getString("queue_names", "") + "|" + idx + "|" + q + "|" + has;
+        // Daftar dibangun ulang hanya bila ISI antrean / pencarian berubah. Ganti lagu cukup mewarnai ulang 2 baris
+        // (dulu 250 baris dibangun ulang tiap ganti lagu & tiap 0,4 detik dibuat string pembanding besar -> sentuhan macet).
+        String qj = sp.getString("queue_json", ""), qn = sp.getString("queue_names", "");
         count.setText(size + " lagu");
-        if (!lk.equals(listKey)) {
-            listKey = lk;
+        boolean dataChanged = listKey.isEmpty() || !(qj == lastQJson || qj.equals(lastQJson))
+                || !(qn == lastQNames || qn.equals(lastQNames)) || !q.equals(lastQuery);
+        if (dataChanged) {
+            listKey = "built";
+            lastQJson = qj; lastQNames = qn; lastQuery = q;
             list.removeAllViews();
+            rowByIndex.clear();
             List<String> names = queueNames(size);
             int shown = 0;
             for (int i = 0; i < names.size(); i++) {
                 String n = names.get(i);
                 if (!q.isEmpty() && !n.toLowerCase(Locale.ROOT).contains(q)) continue;
-                list.addView(songRow(i, n, has && i == idx));
+                View rv = songRow(i, n, false);
+                rowByIndex.put(i, rv);
+                list.addView(rv);
                 shown++;
             }
             if (shown == 0) {
@@ -818,6 +846,31 @@ public final class KxMusicOverlay {
                 e.setPadding(0, dp(14), 0, dp(14));
                 list.addView(e);
             }
+            markedIdx = -1;
+        }
+        int want = has ? idx : -1;
+        if (want != markedIdx) {
+            styleRow(markedIdx, false);
+            styleRow(want, true);
+            markedIdx = want;
+        }
+    }
+
+    private final java.util.HashMap<Integer, View> rowByIndex = new java.util.HashMap<>();
+    private String lastQJson, lastQNames, lastQuery = "";
+    private int markedIdx = -1;
+
+    /** Warnai satu baris playlist sebagai lagu yang sedang diputar / biasa. */
+    private void styleRow(int i, boolean current) {
+        View v = i < 0 ? null : rowByIndex.get(i);
+        if (!(v instanceof LinearLayout)) return;
+        LinearLayout r = (LinearLayout) v;
+        r.setBackground(current ? ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 9, KxUi.alpha(ui.ACCENT, 0.5f)) : null);
+        if (r.getChildCount() >= 2 && r.getChildAt(0) instanceof TextView && r.getChildAt(1) instanceof TextView) {
+            TextView no = (TextView) r.getChildAt(0), t = (TextView) r.getChildAt(1);
+            no.setText(current ? "▶\uFE0E" : String.valueOf(i + 1));
+            no.setTextColor(current ? ui.ACCENT : ui.MUTED);
+            t.setTextColor(current ? ui.ACCENT : ui.TEXT);
         }
     }
 
@@ -840,7 +893,7 @@ public final class KxMusicOverlay {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(8), dp(8), dp(8), dp(8));
         if (current) r.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 9, KxUi.alpha(ui.ACCENT, 0.5f)));
-        TextView no = ui.single(current ? "▶" : String.valueOf(i + 1), 12, current ? ui.ACCENT : ui.MUTED, current);
+        TextView no = ui.single(current ? "▶\uFE0E" : String.valueOf(i + 1), 12, current ? ui.ACCENT : ui.MUTED, current);
         no.setMinWidth(dp(26));
         r.addView(no);
         TextView t = ui.single(name, 13, current ? ui.ACCENT : ui.TEXT, current);

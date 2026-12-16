@@ -1,0 +1,271 @@
+package com.keey.x;
+
+import android.app.Activity;
+import android.content.SharedPreferences;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.view.Gravity;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.FrameLayout;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.SeekBar;
+import android.widget.TextView;
+
+/**
+ * Panel melayang persis index.html:
+ *  - ⚙ #setPanel : PENGATURAN — Pemutar musik, Piringan musik, Tombol musik (ukuran, bagian terlihat), lalu
+ *                   pintasan Bahasa, Tombol volume dan "Pengaturan lainnya" (halaman lengkap: Save, VIP, Tema…).
+ *  - 💧 #glPanel  : Mode tampilan — Biasa / Transparan (pil), Transparansi 0–85 %, Gelap 0–90 %.
+ * Ketuk di luar panel atau tombol kembali untuk menutup.
+ */
+public final class KxPanels {
+    public interface Nav {
+        void openPage(String section, String tab);
+        void languagePicker();
+        void refreshBackground();
+    }
+
+    private static FrameLayout shown;
+
+    private KxPanels() { }
+
+    public static boolean close() {
+        if (shown == null) return false;
+        try { ((ViewGroup) shown.getParent()).removeView(shown); } catch (RuntimeException ignored) { }
+        shown = null;
+        return true;
+    }
+
+    private static int dp(Activity a, float v) { return Math.round(v * a.getResources().getDisplayMetrics().density); }
+
+    /** Lapisan layar penuh + kartu panel di kanan atas (di bawah header), lebar maks 420 dp. */
+    private static LinearLayout frame(Activity a, KxUi ui, View anchor) {
+        close();
+        ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
+        FrameLayout scrim = new FrameLayout(a);
+        scrim.setClickable(true);
+        scrim.setOnClickListener(v -> close());
+        scrim.setBackgroundColor(0x33000000);
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setClickable(true);
+        int p = dp(a, 14);
+        card.setPadding(p, p, p, dp(a, 12));
+        // index: gradasi aksen samar di pojok kanan atas di atas warna kartu, garis putih 16 %, sudut 14
+        GradientDrawable base = new GradientDrawable();
+        base.setColor(ui.PANEL);
+        base.setCornerRadius(dp(a, 14));
+        base.setStroke(Math.max(1, dp(a, 1)), 0x29FFFFFF);
+        GradientDrawable glow = new GradientDrawable();
+        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
+        glow.setGradientRadius(dp(a, 260));
+        glow.setGradientCenter(0.9f, 0f);
+        glow.setColors(new int[]{KxUi.alpha(ui.ACCENT2, 0.35f), 0x00000000});
+        glow.setCornerRadius(dp(a, 14));
+        card.setBackground(new LayerDrawable(new android.graphics.drawable.Drawable[]{base, glow}));
+        card.setElevation(dp(a, 16));
+        ScrollView sv = new ScrollView(a);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.addView(card);
+        int sw = a.getResources().getDisplayMetrics().widthPixels;
+        int sh = a.getResources().getDisplayMetrics().heightPixels;
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.min(dp(a, 420), sw - dp(a, 32)), -2, Gravity.TOP | Gravity.END);
+        int[] loc = new int[2];
+        int t0 = dp(a, 80);
+        if (anchor != null) { anchor.getLocationInWindow(loc); t0 = loc[1] + anchor.getHeight() + dp(a, 8); }
+        final int top = t0;
+        lp.topMargin = top;
+        lp.rightMargin = dp(a, 12);
+        lp.bottomMargin = dp(a, 12);
+        scrim.addView(sv, lp);
+        decor.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+        // batasi tinggi agar tidak keluar layar
+        sv.post(() -> {
+            int max = sh - top - dp(a, 24);
+            if (sv.getHeight() > max) { ViewGroup.LayoutParams l = sv.getLayoutParams(); l.height = max; sv.setLayoutParams(l); }
+        });
+        // muncul: skala 0.6 → 1 dari kanan atas, seperti index
+        sv.setPivotX(lp.width);
+        sv.setPivotY(0);
+        sv.setScaleX(0.6f); sv.setScaleY(0.6f); sv.setAlpha(0f);
+        sv.animate().scaleX(1f).scaleY(1f).alpha(1f).setDuration(KxPerf.lite(a) ? 0 : 180).start();
+        shown = scrim;
+        return card;
+    }
+
+    private static TextView title(Activity a, KxUi ui, LinearLayout card, String t) {
+        TextView h = ui.text(Lang.t(t).toUpperCase(java.util.Locale.ROOT), 14, ui.MUTED, true);
+        h.setLetterSpacing(0.02f);
+        card.addView(h, ui.margins(0, 0, 0, 2));
+        return h;
+    }
+
+    /** .setr: kotak bg2 bergaris, judul tebal 13.5 + keterangan 11.5, tombol 80 dp di kanan. */
+    private static TextView row(Activity a, KxUi ui, LinearLayout card, String name, String state, View right) {
+        LinearLayout r = ui.hbox();
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setMinimumHeight(dp(a, 58));
+        r.setPadding(dp(a, 12), dp(a, 10), dp(a, 12), dp(a, 10));
+        r.setBackground(ui.rect(ui.BG2, 10, ui.LINE));
+        LinearLayout tx = ui.vbox();
+        tx.addView(ui.text(Lang.t(name), 13.5f, ui.TEXT, true));
+        TextView st = ui.text(Lang.t(state), 11.5f, ui.MUTED, false);
+        tx.addView(st, ui.margins(0, 2, 0, 0));
+        r.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (right != null) {
+            LinearLayout.LayoutParams rl = right instanceof KxSwitch
+                    ? new LinearLayout.LayoutParams(dp(a, 50), dp(a, 30)) : new LinearLayout.LayoutParams(dp(a, 80), dp(a, 36));
+            rl.leftMargin = dp(a, 14);
+            r.addView(right, rl);
+        }
+        card.addView(r, ui.margins(0, 8, 0, 0));
+        return st;
+    }
+
+    private static TextView btn(Activity a, KxUi ui, String t, boolean danger, View.OnClickListener l) {
+        TextView b = ui.single(Lang.t(t), 13, danger ? 0xFFFFB3BB : ui.TEXT, true);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(danger ? ui.rect(KxUi.mix(0xFFB0293A, ui.BG2, 0.22f), 10, 0xFF7A3340) : ui.rect(ui.PANEL, 10, ui.LINE));
+        b.setOnClickListener(l);
+        return b;
+    }
+
+    /** Sakelar pil 50×30 seperti #setAuto / #setLg di index. */
+    public static final class KxSwitch extends View {
+        private boolean on;
+        private final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
+        private final int accent, track;
+        KxSwitch(Activity a, boolean on, int accent, int track) { super(a); this.on = on; this.accent = accent; this.track = track; }
+        void set(boolean v) { on = v; invalidate(); }
+        @Override protected void onDraw(android.graphics.Canvas c) {
+            float w = getWidth(), h = getHeight(), r = h / 2f;
+            p.setColor(on ? accent : track);
+            c.drawRoundRect(0, 0, w, h, r, r, p);
+            p.setColor(0xFFFFFFFF);
+            float k = h * 0.4f;
+            c.drawCircle(on ? w - r : r, r, k, p);
+        }
+    }
+
+    private static View slider(Activity a, KxUi ui, final SharedPreferences sp, final String key, String label,
+                               final int min, final int max, int def, final String unit, final Runnable after) {
+        LinearLayout c = ui.vbox();
+        LinearLayout r = ui.hbox();
+        r.addView(ui.text(Lang.t(label), 12.5f, ui.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView val = ui.text(sp.getInt(key, def) + unit, 12.5f, ui.ACCENT, true);
+        r.addView(val);
+        c.addView(r, ui.margins(0, 12, 0, 4));
+        SeekBar sb = new SeekBar(a);
+        sb.setMax(max - min);
+        sb.setProgress(Math.max(0, Math.min(max - min, sp.getInt(key, def) - min)));
+        sb.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar s, int v, boolean user) {
+                if (!user) return;
+                val.setText((v + min) + unit);
+                sp.edit().putInt(key, v + min).apply();
+                if (after != null) after.run();
+            }
+            @Override public void onStartTrackingTouch(SeekBar s) { }
+            @Override public void onStopTrackingTouch(SeekBar s) { }
+        });
+        c.addView(sb, new LinearLayout.LayoutParams(-1, dp(a, 32)));
+        return c;
+    }
+
+    // ------------------------------------------------------------------ ⚙ PENGATURAN
+
+    public static void showSettings(final Activity a, final KxUi ui, View anchor, final Nav nav) {
+        final LinearLayout card = frame(a, ui, anchor);
+        title(a, ui, card, "Pengaturan");
+        boolean inst = KxMusicOverlay.installed(a);
+        row(a, ui, card, "Pemutar musik", inst ? "Terpasang" : "Belum terpasang",
+                btn(a, ui, inst ? "Copot" : "Pasang", inst, v -> {
+                    KxMusicOverlay.setInstalled(a, !KxMusicOverlay.installed(a));
+                    showSettings(a, ui, anchor, nav);
+                }));
+        if (inst) {
+            boolean dv = KxMusicOverlay.discShown(a);
+            row(a, ui, card, "Piringan musik", dv ? "Tampil · hilang saat tombol Stop ditekan" : "Disembunyikan · muncul lagi saat musik diputar",
+                    btn(a, ui, dv ? "Sembunyikan" : "Tampilkan", false, v -> {
+                        KxMusicOverlay.setDiscShown(a, !KxMusicOverlay.discShown(a));
+                        showSettings(a, ui, anchor, nav);
+                    }));
+            // .setmb "Tombol musik": ukuran & bagian terlihat
+            LinearLayout mb = ui.vbox();
+            mb.setPadding(dp(a, 12), dp(a, 10), dp(a, 12), dp(a, 12));
+            mb.setBackground(ui.rect(ui.BG2, 10, ui.LINE));
+            mb.addView(ui.text(Lang.t("Tombol musik"), 13.5f, ui.TEXT, true));
+            SharedPreferences mp = a.getSharedPreferences(KxMusicOverlay.POS, 0);
+            mb.addView(slider(a, ui, mp, "size", "Ukuran tombol musik", 60, 160, 100, "%", null));
+            mb.addView(slider(a, ui, mp, "show", "Bagian yang terlihat", 30, 100, 100, "%", null));
+            card.addView(mb, ui.margins(0, 8, 0, 0));
+            final KxSwitch out = new KxSwitch(a, KxMusicBubble.enabled(a) && KxMusicBubble.permitted(a), ui.ACCENT, KxUi.alpha(ui.TEXT, 0.22f));
+            out.setOnClickListener(v -> {
+                boolean now = !(KxMusicBubble.enabled(a) && KxMusicBubble.permitted(a));
+                KxMusicBubble.setEnabled(a, now);
+                if (now && !KxMusicBubble.permitted(a)) {
+                    try {
+                        a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                                android.net.Uri.parse("package:" + a.getPackageName())));
+                    } catch (RuntimeException ignored) { }
+                }
+                out.set(now);
+            });
+            row(a, ui, card, "Musik di luar KeeyX", "Piringan melayang di atas aplikasi lain", out);
+        }
+        row(a, ui, card, "Bahasa", Lang.current().equals("id") ? "Indonesia" : KeeyXLocale.displayName(KeeyXLocale.getTag(a)),
+                btn(a, ui, "Pilih", false, v -> { close(); nav.languagePicker(); }));
+        row(a, ui, card, "Tombol volume", VolumeService.wanted(a) ? "Aktif" : "Mati",
+                btn(a, ui, "Atur", false, v -> { close(); nav.openPage("settings", "Tombol volume"); }));
+        row(a, ui, card, "Pengaturan lainnya", "Save, VIP, akun, tema, musik",
+                btn(a, ui, "Buka", false, v -> { close(); nav.openPage("settings", null); }));
+    }
+
+    // ------------------------------------------------------------------ 💧 MODE TAMPILAN
+
+    public static void showGlass(final Activity a, final KxUi ui, final View anchor, final Nav nav) {
+        final LinearLayout card = frame(a, ui, anchor);
+        TextView h = ui.text(Lang.t("Mode tampilan"), 15, ui.TEXT, true);
+        card.addView(h, ui.margins(0, 0, 0, 6));
+        final SharedPreferences gp = a.getSharedPreferences(GameShell.PREFS, 0);
+        final boolean on = gp.getBoolean("glass", false);
+        // .glseg: pil berisi dua tombol, yang aktif bergradasi aksen
+        LinearLayout seg = ui.hbox();
+        seg.setPadding(dp(a, 4), dp(a, 4), dp(a, 4), dp(a, 4));
+        seg.setBackground(ui.rect(0x14FFFFFF, 99, 0));
+        String[] opts = {"Biasa", "Transparan"};
+        for (int i = 0; i < 2; i++) {
+            final boolean wantGlass = i == 1;
+            boolean act = wantGlass == on;
+            TextView b = ui.single(Lang.t(opts[i]), 13, act ? 0xFFFFFFFF : ui.MUTED, true);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(0, dp(a, 8), 0, dp(a, 8));
+            if (act) {
+                GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{ui.ACCENT, ui.ACCENT2});
+                g.setCornerRadius(dp(a, 99));
+                b.setBackground(g);
+            }
+            b.setOnClickListener(v -> {
+                if (wantGlass == gp.getBoolean("glass", false)) return;
+                gp.edit().putBoolean("glass", wantGlass).apply();
+                close();
+                nav.openPage(null, null); // bangun ulang kerangka (wallpaper on/off)
+                a.getWindow().getDecorView().post(() -> showGlass(a, ui, null, nav));
+            });
+            seg.addView(b, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        card.addView(seg, ui.margins(0, 0, 0, 4));
+        LinearLayout c = ui.vbox();
+        c.addView(slider(a, ui, gp, "glass_t", "Transparansi", 0, 85, 45, "%", nav::refreshBackground));
+        c.addView(slider(a, ui, gp, "glass_d", "Gelap", 0, 90, 0, "%", nav::refreshBackground));
+        if (!on) { c.setAlpha(0.4f); setEnabledAll(c, false); }
+        card.addView(c);
+    }
+
+    private static void setEnabledAll(View v, boolean e) {
+        v.setEnabled(e);
+        if (v instanceof ViewGroup) for (int i = 0; i < ((ViewGroup) v).getChildCount(); i++) setEnabledAll(((ViewGroup) v).getChildAt(i), e);
+    }
+}

@@ -193,6 +193,19 @@ public final class NativeCareerRepository {
         SaveIntegrity.mark(document, SaveIntegrity.PLAYER);
     }
 
+    /** true bila karier masih segar: belum ada laga dan editor pemain belum dipakai (boleh sinkron pesdb). */
+    public boolean freshCareer() {
+        JSONObject d = document.getData();
+        return !SaveIntegrity.hasReason(d, SaveIntegrity.MATCH) && !SaveIntegrity.hasReason(d, SaveIntegrity.PLAYER);
+    }
+
+    /** Tulis pemain hasil sinkron pesdb (nilai asli sudah dicap ulang): bukan "editor pemain", jadi tidak menandai PLAYER. */
+    public void writePlayerSynced(int i, JSONObject p) throws JSONException {
+        guardWrite();
+        rows.getJSONArray(i).put(JSON_COLUMN, p.toString());
+        SaveIntegrity.mark(document, SaveIntegrity.OTHER);
+    }
+
     /**
      * Tulis statistik laga (main/gol/assist) tanpa menandai "editor pemain dipakai": nilai kemampuan tidak berubah,
      * jadi pemain tetap boleh dipakai di Match Online.

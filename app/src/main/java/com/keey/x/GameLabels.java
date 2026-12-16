@@ -111,6 +111,10 @@ final class GameLabels {
 
     static String coachAttrLabel(String k) {
         switch (k) {
+            case "tactics": return "Taktik";
+            case "motivation": return "Motivasi";
+            case "fitness": return "Kebugaran";
+            case "discipline": return "Disiplin";
             case "coaching": return "Kemampuan melatih";
             case "negotiation": return "Negosiasi transfer";
             case "youth": return "Pengembangan akademi";

@@ -246,19 +246,41 @@ public class VolumeService extends Service {
         return logoBmp;
     }
 
-    /** Latar tombol + logo klub utuh, ditaruh di bagian yang terlihat (bagian yang menyelip keluar layar tidak ikut). */
+    /** Latar tombol + gambar memenuhi SELURUH bentuk tombol (dipotong mengikuti bulatan/sudut, seperti foto profil). */
     private Drawable withLogo(GradientDrawable skin, int s, int hidden, float alpha) {
-        android.graphics.Bitmap bm = logo();
+        final android.graphics.Bitmap bm = logo();
         if (bm == null) return skin;
-        int vis = Math.max(1, s - hidden);
-        int box = Math.max(dp(8), (int) (Math.min(vis, s) * 0.8f));
-        float cx = rightSide() ? vis / 2f : hidden + vis / 2f;
-        int left = Math.max(0, Math.round(cx - box / 2f)), top = Math.max(0, (s - box) / 2);
-        BitmapDrawable bd = new BitmapDrawable(getResources(), bm);
-        bd.setFilterBitmap(true);
-        bd.setAlpha(Math.round(255f * alpha));
-        InsetDrawable in = new InsetDrawable(bd, left, top, Math.max(0, s - left - box), top);
-        return new LayerDrawable(new Drawable[]{skin, in});
+        final float[] radii = skin.getCornerRadii() != null ? skin.getCornerRadii() : new float[]{s / 2f, s / 2f, s / 2f, s / 2f, s / 2f, s / 2f, s / 2f, s / 2f};
+        final int a8 = Math.round(255f * alpha);
+        final int ring = (model() % 5) < 2 ? dp(4) : dp(3); // sisakan bingkai warna tombol
+        Drawable fill = new Drawable() {
+            final android.graphics.Paint p = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG | android.graphics.Paint.FILTER_BITMAP_FLAG);
+            final android.graphics.Path path = new android.graphics.Path();
+            @Override public void draw(android.graphics.Canvas c) {
+                android.graphics.Rect bd = getBounds();
+                float w = bd.width(), h = bd.height();
+                if (w <= 0 || h <= 0) return;
+                android.graphics.RectF r = new android.graphics.RectF(bd.left + ring, bd.top + ring, bd.right - ring, bd.bottom - ring);
+                float k = Math.max(0f, 1f - ring / Math.max(1f, Math.min(w, h) / 2f));
+                float[] rr = new float[8];
+                for (int i = 0; i < 8; i++) rr[i] = radii[i] * k;
+                path.reset();
+                path.addRoundRect(r, rr, android.graphics.Path.Direction.CW);
+                android.graphics.BitmapShader sh = new android.graphics.BitmapShader(bm, android.graphics.Shader.TileMode.CLAMP, android.graphics.Shader.TileMode.CLAMP);
+                android.graphics.Matrix m = new android.graphics.Matrix();
+                float sc = Math.max(r.width() / bm.getWidth(), r.height() / bm.getHeight()); // isi penuh (center-crop)
+                m.setScale(sc, sc);
+                m.postTranslate(r.left + (r.width() - bm.getWidth() * sc) / 2f, r.top + (r.height() - bm.getHeight() * sc) / 2f);
+                sh.setLocalMatrix(m);
+                p.setShader(sh);
+                p.setAlpha(a8);
+                c.drawPath(path, p);
+            }
+            @Override public void setAlpha(int al) { }
+            @Override public void setColorFilter(android.graphics.ColorFilter cf) { }
+            @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        };
+        return new LayerDrawable(new Drawable[]{skin, fill});
     }
 
     /** part: 0 = bulatan, 1 = tombol +, 2 = tombol - */
@@ -438,8 +460,8 @@ public class VolumeService extends Service {
         int gap = dp(prefs.getInt("gap", 12));
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
         ball.setBackground(withLogo(skin(0), s, hidden, 0.95f));
-        up.setBackground(withLogo(skin(1), s, hidden, 0.45f));
-        down.setBackground(withLogo(skin(2), s, hidden, 0.45f));
+        up.setBackground(skin(1));   // + dan − tanpa gambar supaya tetap jelas terbaca
+        down.setBackground(skin(2));
         int fg = textColor();
         up.setTextColor(fg);
         down.setTextColor(fg);

@@ -23,7 +23,6 @@ public final class WhatsNew {
             {"Taktik & manajer", "Formasi, gaya main, stamina, dan rencana pergantian ikut menentukan hasil."},
             {"Tanding lokal", "Dua HP dalam satu Wi-Fi atau hotspot, hasil identik di kedua perangkat."},
             {"Statistik & rating", "Laporan laga: penguasaan bola, tembakan, operan, rating pemain, Pemain Terbaik."},
-            {"Mod PES 2018", "Pasang patch, manajer, ruang pers, dan scoreboard langsung dari zip."},
             {"Tema bebas", "Pilih sendiri warna aksen, latar, panel, dan teks; simpan sebagai preset."},
             {"Lancar di semua HP", "Kualitas otomatis menyesuaikan perangkat, frame rate ikut layar atau pilihanmu."}};
 

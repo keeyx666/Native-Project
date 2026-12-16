@@ -70,6 +70,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_EXPORT_SAVE = 4102;
     private static final int REQUEST_MUSIC_FILES = 4103;
     private static final int REQUEST_VOLUME_IMAGE = 4131;
+    private static final int REQUEST_COACH_IMAGE = 4132;
     private static final int REQUEST_LEGACY_PLAYLIST = 4104;
     private static final int REQUEST_MOD_TREE = 4105;
     private static final int REQUEST_MOD_ZIP = 4106;
@@ -142,6 +143,13 @@ public final class MainActivity extends Activity {
                 startActivityForResult(i, REQUEST_MUSIC_FILES);
             }
             @Override public void loadDocument(SaveFileCodec.SaveDocument document) { loadSaveDocument(document); }
+            @Override public void pickCoachImage() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("image/*");
+                try { startActivityForResult(i, REQUEST_COACH_IMAGE); }
+                catch (RuntimeException e) { Toast.makeText(MainActivity.this, "Pemilih gambar tidak tersedia.", Toast.LENGTH_SHORT).show(); }
+            }
             @Override public void pickVolumeImage() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -181,13 +189,7 @@ public final class MainActivity extends Activity {
         Runnable afterIntro = () -> {
             if (isFinishing()) return;
             WhatsNew.showIfNew(this);
-            // Komentator lama di Download/narracao_origem dipindah ke folder privat (sekali), baru cek perlu unduh.
-            new Thread(() -> {
-                DataPackManager.migrateLegacyKomentator(getApplicationContext());
-                runOnUiThread(() -> {
-                    if (!isFinishing()) DataPackManager.promptIfNeeded(this, () -> pickDataPackFile(DataPackManager.Pack.KOMENTATOR));
-                });
-            }, "keeyx-komentator-move").start();
+            // Data Pack & Mod PES dihapus dari aplikasi (1.0.0): tidak ada lagi pop-up unduh komentator.
         };
         // Laporan crash sesi sebelumnya ditampilkan LEBIH DULU (sebelum intro), supaya tetap bisa dibaca
         // walau aplikasi tertutup lagi di akhir intro.
@@ -240,7 +242,7 @@ public final class MainActivity extends Activity {
         if (floatingMusicButton != null) floatingMusicButton.post(this::positionFloatingMusic);
     }
 
-    @Override public void onBackPressed() {
+    @Override public void onBackPressed() { if (KxPanels.close()) return;
         if (musicOverlay != null && musicOverlay.handleBack()) return;
         if (career != null && career.handleBack()) return;
         if (shell != null && shell.handleBack()) return;
@@ -912,8 +914,9 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
 
-    @Override protected void onResume() { super.onResume(); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); syncVolumeButton(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
-    @Override protected void onPause() { autosaveHandler.removeCallbacks(autosaveTick); floatingMusicHandler.removeCallbacks(floatingMusicSync); super.onPause(); }
+    @Override protected void onResume() { super.onResume(); KxMusicBubble.setAppVisible(this, true); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); syncVolumeButton(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
+    @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (hasFocus && shell != null) shell.reapplySystemBars(); }
+    @Override protected void onPause() { KxMusicBubble.setAppVisible(this, false); autosaveHandler.removeCallbacks(autosaveTick); floatingMusicHandler.removeCallbacks(floatingMusicSync); super.onPause(); }
     @Override protected void onDestroy() { floatingMusicHandler.removeCallbacksAndMessages(null); if(floatingMusicPopup!=null){floatingMusicPopup.dismiss();floatingMusicPopup=null;} try { if(floatingMusicButton!=null && floatingMusicButton.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup)floatingMusicButton.getParent()).removeView(floatingMusicButton); } catch(RuntimeException ignored){} super.onDestroy(); }
 
     private void showMusicScreen() {
@@ -1710,6 +1713,7 @@ public final class MainActivity extends Activity {
         ACCENT = p.ac;
         ACCENT2 = p.ac2;
         LINE = p.line;
+        KxUi.brandColors = team < 0 ? null : ThemeManager.brandFor(team);
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
     }
@@ -2001,6 +2005,17 @@ public final class MainActivity extends Activity {
             return;
         }
         if (requestCode == REQUEST_MUSIC_FILES) { importMusicUris(data); return; }
+        if (requestCode == REQUEST_COACH_IMAGE) {
+            try (InputStream in = getContentResolver().openInputStream(data.getData())) {
+                android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeStream(in);
+                if (b != null && CoachPhoto.save(this, b)) Toast.makeText(this, "Foto pelatih dipasang.", Toast.LENGTH_SHORT).show();
+                else Toast.makeText(this, "Gambar tidak bisa dibuka.", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) {
+                Toast.makeText(this, "Gambar tidak bisa dibuka: " + safeMessage(e), Toast.LENGTH_SHORT).show();
+            }
+            if (shell != null) shell.refresh();
+            return;
+        }
         if (requestCode == REQUEST_VOLUME_IMAGE) {
             try (InputStream in = getContentResolver().openInputStream(data.getData())) {
                 android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();

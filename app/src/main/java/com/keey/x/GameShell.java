@@ -130,26 +130,61 @@ public final class GameShell {
         else renderCurrent();
     }
 
+    /** Dipanggil lagi saat jendela dapat fokus (MIUI/HyperOS kadang memunculkan kembali bilah sistem). */
+    public void reapplySystemBars() { if (root != null) applySystemBars(); }
+
     private void applySystemBars() {
         Window w = a.getWindow();
         w.setStatusBarColor(ui.BG);
         w.setNavigationBarColor(landscape ? ui.BG : navBottomColor());
-        if (Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController c = w.getInsetsController();
-            if (c != null) {
-                if (landscape) {
-                    c.hide(WindowInsets.Type.systemBars());
-                    c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                } else {
-                    c.show(WindowInsets.Type.systemBars());
+        // Lanskap: layar penuh sampai area kamera (poni/lubang), latar KeeyX menutup seluruh layar.
+        if (Build.VERSION.SDK_INT >= 28) {
+            try {
+                android.view.WindowManager.LayoutParams at = w.getAttributes();
+                int mode = !landscape ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT
+                        : Build.VERSION.SDK_INT >= 30 ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                        : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                if (at.layoutInDisplayCutoutMode != mode) { at.layoutInDisplayCutoutMode = mode; w.setAttributes(at); }
+            } catch (RuntimeException ignored) { }
+        }
+        Runnable bars = () -> {
+            if (Build.VERSION.SDK_INT >= 30) {
+                WindowInsetsController c = w.getInsetsController();
+                if (c != null) {
+                    if (landscape) {
+                        c.hide(WindowInsets.Type.systemBars());
+                        c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                    } else {
+                        c.show(WindowInsets.Type.systemBars());
+                    }
                 }
+            } else {
+                int flags = landscape
+                        ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                           | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+                        : 0;
+                w.getDecorView().setSystemUiVisibility(flags);
             }
-        } else {
-            int flags = landscape
-                    ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
-                       | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
-                    : 0;
-            w.getDecorView().setSystemUiVisibility(flags);
+        };
+        bars.run();
+        w.getDecorView().post(bars); // sekali lagi setelah jendela terpasang (panggilan pertama bisa diabaikan sistem)
+        // Lanskap: isi menjauhi lubang kamera / bilah yang sedang tampil; latar tetap penuh (padding ada di root).
+        if (root != null) {
+            final View r = root;
+            r.setOnApplyWindowInsetsListener((v, in) -> {
+                int l = 0, t = 0, rt = 0, b = 0;
+                if (landscape && Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                    l = i.left; t = i.top; rt = i.right; b = i.bottom;
+                } else if (landscape && Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) {
+                    android.view.DisplayCutout dc = in.getDisplayCutout();
+                    l = dc.getSafeInsetLeft(); rt = dc.getSafeInsetRight();
+                }
+                if (v.getPaddingLeft() != l || v.getPaddingTop() != t || v.getPaddingRight() != rt || v.getPaddingBottom() != b)
+                    v.setPadding(l, t, rt, b);
+                return in;
+            });
+            r.requestApplyInsets();
         }
     }
 
@@ -215,7 +250,7 @@ public final class GameShell {
             case "coach": return new String[]{"Profil", "Dompet"};
             case "season": return new String[]{"Klasemen", "Jadwal", "Statistik", "Liga", "Eropa"};
             case "editor": return new String[]{"Pemain", "Aksi cepat", "Formasi", "Bersihkan"};
-            case "settings": return new String[]{"Umum", "Save", "VIP", "Tampilan", "Data Pack", "Mod PES", "Tema", "Musik", "Tombol volume"};
+            case "settings": return new String[]{"Umum", "Save", "VIP", "Tampilan", "Musik", "Tombol volume"};
             case "home": return new String[]{"Ikhtisar", "Online"};
             case "players": return new String[]{"Pemain"};
             case "hist": return new String[]{"Riwayat", "Penghargaan"};
@@ -334,10 +369,23 @@ public final class GameShell {
         LinearLayout row = ui.hbox();
         int v = ui.dp(landscape ? 6 : 10);
         row.setPadding(ui.dp(14), v, ui.dp(12), v);
-        row.setBackgroundColor(KxUi.alpha(ui.BG, 0.92f));
+        if (ui.BRAND) {
+            // html.brand header: radial lg-r 26 % dari kiri bawah + linear(--bar #193465 → --bg2)
+            android.graphics.drawable.GradientDrawable lin = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF193465, ui.BG2});
+            android.graphics.drawable.GradientDrawable rad = new android.graphics.drawable.GradientDrawable();
+            rad.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+            rad.setGradientCenter(0f, 1f);
+            rad.setGradientRadius(ui.dp(260));
+            rad.setColors(new int[]{KxUi.alpha(ui.LG_R, 0.26f), 0x00000000});
+            row.setBackground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{lin, rad}));
+        } else row.setBackgroundColor(KxUi.alpha(ui.BG, 0.92f));
         LinearLayout col = ui.vbox();
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
-        else col.addView(logoText(landscape ? 19 : 18), new LinearLayout.LayoutParams(-2, -2));
+        else col.addView(logoText(landscape ? 21 : 22), new LinearLayout.LayoutParams(-2, -2));
+        col.setClipChildren(false);
+        col.setClipToPadding(false);
+        row.setClipChildren(false);
         {
             String[] hi = headerInfo();
             String sub = host.save() == null ? "Belum ada file" : hi[0] + (hi[1] == null || hi[1].isEmpty() ? "" : " " + hi[1]);
@@ -355,33 +403,47 @@ public final class GameShell {
         return wrap;
     }
 
-    /** Logo teks "Keey" + "X" berwarna aksen (seperti header UI asli). */
+    /** Logo teks "Keey" + "X" berwarna aksen, persis header index.html (.ttl 22px, tebal 800, tanpa bingkai). */
     private View logoText(float sp) {
+        android.graphics.Typeface heavy = android.graphics.Typeface.create("sans-serif-black", android.graphics.Typeface.NORMAL);
         LinearLayout l = ui.hbox();
+        l.setClipChildren(false);
+        l.setClipToPadding(false);
+        l.setGravity(Gravity.CENTER_VERTICAL);
         TextView k = ui.single("Keey", sp, ui.TEXT, true);
-        k.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        k.setTypeface(heavy);
+        k.setIncludeFontPadding(false);
+        k.setLetterSpacing(0.01f);
         l.addView(k);
-        // X disambar petir berkala (index.html @keyframes kxBolt)
-        KxBoltX x = new KxBoltX(a, sp, ui.ACCENT, true);
+        // X disambar petir berkala (index.html @keyframes kxBolt). Ruang cahaya di luar huruf memakai margin negatif.
+        KxBoltX x = new KxBoltX(a, sp, ui.BRAND ? ui.LG_RT : ui.ACCENT, true); // html.brand .ttl .ml
+        x.setTypeface(heavy);
+        int g = x.glowPad();
         LinearLayout.LayoutParams xl = new LinearLayout.LayoutParams(-2, -2);
         xl.gravity = Gravity.CENTER_VERTICAL;
+        xl.setMargins(-g, -g, -g, -g);
         l.addView(x, xl);
         if (KxVersion.beta()) {
             TextView b = ui.chip("BETA", ui.ON_ACCENT, ui.ACCENT);
             b.setTextSize(9);
             b.setPadding(ui.dp(6), ui.dp(1), ui.dp(6), ui.dp(1));
             LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, -2);
-            bl.leftMargin = ui.dp(6);
+            bl.leftMargin = ui.dp(8);
             bl.gravity = Gravity.CENTER_VERTICAL;
             l.addView(b, bl);
         }
         l.setContentDescription("KeeyX");
         l.setOnClickListener(v -> open("home", null));
-        // index.html header .ttl: logo dalam bingkai bergaris aksen
-        l.setGravity(Gravity.CENTER_VERTICAL);
-        l.setPadding(ui.dp(9), ui.dp(2), ui.dp(9), ui.dp(3));
-        l.setBackground(ui.rect(0x00000000, 8, ui.ACCENT));
         return l;
+    }
+
+    /** Navigasi untuk panel ⚙ / 💧 (index.html #setPanel, #glPanel). */
+    private KxPanels.Nav panelNav() {
+        return new KxPanels.Nav() {
+            @Override public void openPage(String sec, String tab) { if (sec == null) refresh(); else open(sec, tab); }
+            @Override public void languagePicker() { host.languagePicker(); }
+            @Override public void refreshBackground() { if (root != null) root.setBackground(ui.pageBackground()); }
+        };
     }
 
     /** [putar] [Buka] [Simpan] — tombol bersudut 10 dp seperti #btnOpen / #btnSave. */
@@ -391,10 +453,10 @@ public final class GameShell {
         int h = ui.dp(landscape ? 36 : 34);
         // ikon bundar seperti index.html: 💧 #btnGlass (mode tampilan) dan ⚙ #btnSet
         int rh = landscape ? h : ui.dp(30);
-        box.addView(roundIcon("drop", "Mode tampilan", v -> open("settings", "Tampilan")), new LinearLayout.LayoutParams(rh, rh));
+        box.addView(roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav())), new LinearLayout.LayoutParams(rh, rh));
         LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(rh, rh);
         gl.leftMargin = ui.dp(4);
-        box.addView(roundIcon("settings", "Pengaturan", v -> open("settings", null)), gl);
+        box.addView(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())), gl);
         if (landscape) {
             // Potret: tombol putar ada di Ringkasan › Menu lainnya supaya header muat seperti index.html.
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(h, h);
