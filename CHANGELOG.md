@@ -16,3 +16,9 @@
 - Pass player ID and display name from the appearance editor to the 360-degree GLB viewer.
 - Display identity and explicit reference-model status in the viewer to avoid implying the sample GLB is the actual player's model.
 - No save schema or save data mutation.
+
+## Phase 37 — Body Morph Authoring Pipeline
+- Audited the two bundled GLBs: both have a skinned mesh but no morph targets and no embedded animations.
+- Added an experimental Blender helper to create separate heuristic body shape keys on a copied/imported GLB.
+- Added usage and limitations documentation. Original GLBs and save data remain unchanged.
+- Blender execution and Android validation are pending.

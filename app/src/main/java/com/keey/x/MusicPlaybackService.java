@@ -94,7 +94,19 @@ public final class MusicPlaybackService extends Service {
     private final Runnable checkpointRunnable=new Runnable(){@Override public void run(){if(destroyed)return;persistPlaybackState();if(!destroyed&&player!=null&&prepared&&player.isPlaying())stateHandler.postDelayed(this,5000);}};
 
     @Override public void onCreate(){
-        super.onCreate();RUNNING=true;INSTANCE=this;KxMusicBubble.update(this);audio=(AudioManager)getSystemService(AUDIO_SERVICE);
+        super.onCreate();
+        // Android 8+ starts a strict deadline after startForegroundService().
+        // Enter foreground immediately, before MediaSession/playlist/URI restoration work.
+        RUNNING=true;INSTANCE=this;
+        createChannel();
+        try{
+            startForeground(41, buildBootstrapNotification());
+        }catch(RuntimeException startFailure){
+            android.util.Log.e("KeeyXMusic", "Unable to enter foreground immediately", startFailure);
+            stopSelf();
+            return;
+        }
+        KxMusicBubble.update(this);audio=(AudioManager)getSystemService(AUDIO_SERVICE);
         mediaSession=new MediaSession(this,"KeeyXMusic");
         mediaSession.setCallback(new MediaSession.Callback(){
             @Override public void onPlay(){command(MusicPlaybackService.this,ACTION_PLAY);}
@@ -105,7 +117,7 @@ public final class MusicPlaybackService extends Service {
         });
         mediaSession.setActive(true);
         MusicNow.listener=()->{if(!destroyed&&player!=null&&!queue.isEmpty())notifyState();};
-        volume=getSharedPreferences(PREF,0).getInt("volume",80);playMode=getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);if(playMode<MODE_NORMAL||playMode>MODE_REPEAT)playMode=MODE_NORMAL;restorePlaybackState();createChannel();
+        volume=getSharedPreferences(PREF,0).getInt("volume",80);playMode=getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);if(playMode<MODE_NORMAL||playMode>MODE_REPEAT)playMode=MODE_NORMAL;restorePlaybackState();
         // Restore playlist and position as paused: never start audio unexpectedly after process death.
         // Biarkan Android memilih rute media (speaker/kabel/Bluetooth). Saat perangkat
         // output berubah, sinkronkan ulang level volume tanpa memaksa speakerphone.
@@ -292,7 +304,22 @@ public final class MusicPlaybackService extends Service {
      * Antrean dikirim lewat startForegroundService: layanan WAJIB memanggil startForeground, termasuk bila
      * antrean ternyata kosong atau lagu gagal dibuka (kalau tidak, Android menutup aplikasi).
      */
-    private void goForeground(){try{startForeground(41,buildNotification());}catch(RuntimeException ignored){}}
+    private Notification buildBootstrapNotification(){
+        android.content.Context ctx=localizedContext();
+        Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(ctx);
+        b.setSmallIcon(android.R.drawable.ic_media_play)
+            .setContentTitle("KeeyX Music")
+            .setContentText("Menyiapkan pemutar musik…")
+            .setCategory(Notification.CATEGORY_SERVICE)
+            .setOngoing(true)
+            .setOnlyAlertOnce(true);
+        return b.build();
+    }
+    private void goForeground(){
+        // Foreground status is established in onCreate; update content without delaying startup.
+        try{((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(41,buildNotification());}
+        catch(RuntimeException updateFailure){android.util.Log.w("KeeyXMusic","Notification refresh failed",updateFailure);}
+    }
 
     /** Perintah ke layanan (volume, mode, timer) tidak boleh menutup aplikasi bila Android menolaknya. */
     private static void safeStart(android.content.Context c,Intent i){try{c.startService(i);}catch(IllegalStateException|SecurityException ignored){}}

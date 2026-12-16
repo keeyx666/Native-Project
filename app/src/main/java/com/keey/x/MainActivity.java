@@ -47,6 +47,17 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.io.BufferedWriter;
+import java.io.OutputStreamWriter;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.nio.file.AtomicMoveNotSupportedException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicLong;
+import java.util.zip.GZIPOutputStream;
 
 /** Native Android entry point. The native workflow supports .Xsave import/export. */
 public final class MainActivity extends Activity {
@@ -832,6 +843,14 @@ public final class MainActivity extends Activity {
     private static final long AUTOSAVE_INTERVAL_MS = 45_000L;
     private int lastAutosavedChange = -1;
     private final Handler autosaveHandler = new Handler(Looper.getMainLooper());
+    private static final ExecutorService AUTOSAVE_EXECUTOR = Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(r, "keeyx-autosave");
+        t.setPriority(Thread.NORM_PRIORITY - 1);
+        return t;
+    });
+    private final AtomicBoolean autosaveInFlight = new AtomicBoolean(false);
+    private final AtomicLong autosaveGeneration = new AtomicLong(0L);
+    private final Object autosaveFileLock = new Object();
     private final Runnable autosaveTick = new Runnable() {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
@@ -846,37 +865,85 @@ public final class MainActivity extends Activity {
         return new File(dir, "session.json.gz");
     }
 
-    /** Tulis save aktif ke penyimpanan privat bila ada perubahan yang belum diekspor dan belum diautosave. */
+    /** Snapshot konsisten dibuat di main thread; kompresi dan disk I/O dilakukan di worker. */
     private void autosaveNow() {
-        SaveFileCodec.SaveDocument d = activeSave;
-        if (d == null || !d.hasUnexportedChanges() || d.changeCount() == lastAutosavedChange) return;
+        final SaveFileCodec.SaveDocument document = activeSave;
+        if (document == null || !document.hasUnexportedChanges()) return;
+        final int snapshotChange = document.changeCount();
+        if (snapshotChange == lastAutosavedChange || !autosaveInFlight.compareAndSet(false, true)) return;
+
+        final String jsonSnapshot;
         try {
-            File target = autosaveFile();
-            if (target == null) return;
-            byte[] bytes = SaveFileCodec.toGzipBytes(d);
-            File tmp = new File(target.getParentFile(), "session.tmp");
-            try (FileOutputStream out = new FileOutputStream(tmp)) {
-                out.write(bytes);
-                out.getFD().sync();
-            }
-            if (!tmp.renameTo(target)) {
-                //noinspection ResultOfMethodCallIgnored
-                target.delete();
-                if (!tmp.renameTo(target)) throw new IOException("Autosave gagal diganti");
-            }
-            getSharedPreferences(AUTOSAVE_PREFS, 0).edit().putLong("at", System.currentTimeMillis()).apply();
-            lastAutosavedChange = d.changeCount();
+            // Serialisasi snapshot masih di thread UI agar JSONObject tidak dibaca bersamaan
+            // dengan perubahan repository. Pekerjaan berat gzip, write, dan fsync dipindah.
+            jsonSnapshot = document.autosaveJsonSnapshot();
         } catch (Exception ignored) {
-            // Autosave tidak boleh mengganggu pemakaian; ekspor manual tetap jalur utama.
+            autosaveInFlight.set(false);
+            return;
         }
+
+        final File target = autosaveFile();
+        if (target == null) {
+            autosaveInFlight.set(false);
+            return;
+        }
+        final long generation = autosaveGeneration.get();
+        final android.content.Context appContext = getApplicationContext();
+        AUTOSAVE_EXECUTOR.execute(() -> {
+            File tmp = new File(target.getParentFile(), "session.tmp");
+            boolean saved = false;
+            try {
+                try (FileOutputStream file = new FileOutputStream(tmp);
+                     GZIPOutputStream gzip = new GZIPOutputStream(file);
+                     BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(gzip, StandardCharsets.UTF_8))) {
+                    writer.write(jsonSnapshot);
+                    writer.flush();
+                    gzip.finish();
+                    file.getFD().sync();
+                }
+                synchronized (autosaveFileLock) {
+                    if (generation != autosaveGeneration.get()) {
+                        // Ekspor/clear yang lebih baru membatalkan autosave lama.
+                        //noinspection ResultOfMethodCallIgnored
+                        tmp.delete();
+                    } else {
+                        try {
+                            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                                    StandardCopyOption.REPLACE_EXISTING);
+                        } catch (AtomicMoveNotSupportedException unsupported) {
+                            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                        }
+                        appContext.getSharedPreferences(AUTOSAVE_PREFS, 0).edit()
+                                .putLong("at", System.currentTimeMillis()).apply();
+                        saved = true;
+                    }
+                }
+            } catch (Exception ignored) {
+                // Autosave tidak boleh mengganggu pemakaian; ekspor manual tetap jalur utama.
+                //noinspection ResultOfMethodCallIgnored
+                tmp.delete();
+            } finally {
+                final boolean didSave = saved;
+                runOnUiThread(() -> {
+                    if (didSave && activeSave == document) lastAutosavedChange = snapshotChange;
+                    autosaveInFlight.set(false);
+                });
+            }
+        });
     }
 
     private void clearAutosave() {
-        try {
-            File f = autosaveFile();
-            if (f != null && f.exists()) //noinspection ResultOfMethodCallIgnored
-                f.delete();
-        } catch (RuntimeException ignored) { }
+        synchronized (autosaveFileLock) {
+            autosaveGeneration.incrementAndGet();
+            try {
+                File f = autosaveFile();
+                if (f != null && f.exists()) //noinspection ResultOfMethodCallIgnored
+                    f.delete();
+                File tmp = f == null ? null : new File(f.getParentFile(), "session.tmp");
+                if (tmp != null && tmp.exists()) //noinspection ResultOfMethodCallIgnored
+                    tmp.delete();
+            } catch (RuntimeException ignored) { }
+        }
         getSharedPreferences(AUTOSAVE_PREFS, 0).edit().clear().apply();
         lastAutosavedChange = -1;
     }

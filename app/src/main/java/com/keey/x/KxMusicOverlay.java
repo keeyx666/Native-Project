@@ -1065,14 +1065,14 @@ public final class KxMusicOverlay {
         if (disc != null && !open && imeShown <= 0 && (disc.getVisibility() == View.VISIBLE) != discWanted()) place();
         SharedPreferences sp = prefs();
         MusicNow.Snap s = MusicNow.poll(a);
-        boolean playing = "Playing".equals(sp.getString("ui_state", ""));
+        boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
         int size = sp.getInt("ui_queue_size", 0);
         boolean has = size > 0 && s.uri.length() > 0;
         KxUi cur = KxUi.current();
         if (disc != null) {
             if (cur != null) disc.setAccent(cur.ACCENT);
             disc.setArt(has ? s.art : null);
-            disc.setPlaying(playing && has);
+            disc.setPlaying(playing); // Piringan tetap berputar walau lagu tidak memiliki cover album.
         }
         if (!open || title == null) return;
 

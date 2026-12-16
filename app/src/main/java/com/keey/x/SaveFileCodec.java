@@ -108,6 +108,11 @@ public final class SaveFileCodec {
             dirty = true;
         }
 
+        /** Snapshot JSON untuk autosave privat; pemanggil harus mengambilnya di thread pemilik data. */
+        public String autosaveJsonSnapshot() throws JSONException {
+            return jsonForExport();
+        }
+
         private String jsonForExport() throws JSONException {
             // Existing .Xsave envelopes retain their metadata when untouched.
             if (!dirty && originalJson != null && careerEnvelope != null) return originalJson;
