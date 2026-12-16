@@ -1,13 +1,18 @@
 name: Buat kode VIP (atur hari bebas)
 
 # Jalankan dari tab Actions > "Buat kode VIP" > Run workflow.
-# Perlu GitHub Secret PRO_PRIVATE_KEY (kunci privat ECDSA P-256, format PEM) yang sama dengan yang dipakai selama ini.
+# Perlu GitHub Secret PRO_PRIVATE_KEY (kunci privat ECDSA P-256, format PEM).
 on:
   workflow_dispatch:
     inputs:
-      device_id:
-        description: 'ID perangkat (contoh 1A2B-3C4D-5E6F-7A8B-9C0D). Isi * untuk kode semua perangkat.'
+      universal:
+        description: 'Aktifkan agar satu kode VIP bisa dipakai di semua HP'
         required: true
+        type: boolean
+        default: false
+      device_id:
+        description: 'ID perangkat (diabaikan jika Universal diaktifkan)'
+        required: false
         type: string
       days:
         description: 'Lama VIP dalam hari, bebas (contoh 3, 45, 400, boleh desimal 0.5 = 12 jam)'
@@ -25,15 +30,20 @@ jobs:
       - name: Buat kode
         env:
           PRIV: ${{ secrets.PRO_PRIVATE_KEY }}
+          UNIVERSAL_IN: ${{ inputs.universal }}
           DEV_IN: ${{ inputs.device_id }}
           DAYS_IN: ${{ inputs.days }}
         run: |
           set -euo pipefail
           [ -n "${PRIV:-}" ] || { echo "::error::Secret PRO_PRIVATE_KEY belum diisi"; exit 1; }
 
-          DEV="$(printf '%s' "$DEV_IN" | tr -d '[:space:]' | tr 'a-f' 'A-F')"
-          if [ "$DEV" != "*" ] && ! printf '%s' "$DEV" | grep -Eq '^([0-9A-F]{4}-){4}[0-9A-F]{4}$'; then
-            echo "::error::Format ID perangkat salah. Contoh: 1A2B-3C4D-5E6F-7A8B-9C0D (atau * untuk semua perangkat)"; exit 1
+          if [ "$UNIVERSAL_IN" = "true" ]; then
+            DEV="*"
+          else
+            DEV="$(printf '%s' "$DEV_IN" | tr -d '[:space:]' | tr 'a-f' 'A-F')"
+            if ! printf '%s' "$DEV" | grep -Eq '^([0-9A-F]{4}-){4}[0-9A-F]{4}$'; then
+              echo "::error::Format ID perangkat salah. Contoh: 1A2B-3C4D-5E6F-7A8B-9C0D"; exit 1
+            fi
           fi
 
           DAYS="$(printf '%s' "$DAYS_IN" | tr -d '[:space:]' | tr ',' '.')"
@@ -43,7 +53,7 @@ jobs:
 
           printf '%s\n' "$PRIV" > key.pem
           trap 'rm -f key.pem msg.txt sig.der' EXIT
-          # pesan yang diverifikasi aplikasi (NativeProCode.java): KEEYX-PRO|<ID>|<detik habis>
+          # Pesan diverifikasi NativeProCode.java: KEEYX-PRO|<ID atau * universal>|<detik habis>
           printf '%s' "KEEYX-PRO|${DEV}|${EXP}" > msg.txt
           openssl dgst -sha256 -sign key.pem -out sig.der msg.txt
           SIG="$(openssl base64 -A -in sig.der | tr '+/' '-_' | tr -d '=')"
@@ -52,7 +62,11 @@ jobs:
           HABIS="$(date -u -d "@${EXP}" '+%d %b %Y %H:%M UTC')"
           {
             echo "### Kode VIP"
-            echo "- Perangkat: \`${DEV}\`"
+            if [ "$DEV" = "*" ]; then
+              echo "- Cakupan: **UNIVERSAL — semua perangkat/HP**"
+            else
+              echo "- Perangkat: `${DEV}`"
+            fi
             echo "- Lama: ${DAYS} hari (habis ${HABIS})"
             echo
             echo "Salin kode ini, lalu tempel di aplikasi: Pengaturan > VIP > Kode VIP"
@@ -60,6 +74,9 @@ jobs:
             echo '```'
             echo "${CODE}"
             echo '```'
-            [ "$DEV" = "*" ] && echo && echo "> Peringatan: kode * berlaku di SEMUA perangkat. Jangan dibagikan sembarangan."
+            if [ "$DEV" = "*" ]; then
+              echo
+              echo "> Peringatan: kode universal bisa diaktifkan di semua HP. Bagikan hanya kepada penerima yang berhak."
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
-          echo "Kode ada di ringkasan job (Summary). Habis: ${HABIS}"
+          echo "Kode berhasil dibuat. Habis: ${HABIS}"
