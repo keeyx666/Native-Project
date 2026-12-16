@@ -60,6 +60,7 @@ public final class KxMusicOverlay {
     private Disc disc;
     private FrameLayout scrim;
     private boolean open;
+    private boolean standalone;
     private Runnable onClose; // panel dibuka dari luar aplikasi
     private KxUi ui;
 
@@ -272,7 +273,7 @@ public final class KxMusicOverlay {
             playing = on;
             if (spin == null) {
                 spin = ObjectAnimator.ofFloat(this, "rotation", 0f, 360f);
-                spin.setDuration(6000);
+                spin.setDuration(2400); // Sama dengan REV=2400ms pada index.html; ikut skala animasi sistem Android.
                 spin.setRepeatCount(ValueAnimator.INFINITE);
                 spin.setInterpolator(new LinearInterpolator());
             }
@@ -293,12 +294,7 @@ public final class KxMusicOverlay {
                 m.postTranslate(cx - art.getWidth() * s / 2f, cy - art.getHeight() * s / 2f);
                 artP.getShader().setLocalMatrix(m);
                 c.drawCircle(cx, cy, r, artP);
-                // kilau alur tipis supaya tetap terlihat seperti piringan
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(Math.max(1f, r * 0.02f));
-                p.setColor(0x33FFFFFF);
-                c.drawCircle(cx, cy, r * 0.78f, p);
-                c.drawCircle(cx, cy, r * 0.56f, p);
+                // Mode cover album: artwork bersih tanpa garis/cincin aksen.
             } else {
                 p.setStyle(Paint.Style.STROKE);
                 p.setStrokeWidth(Math.max(1f, r * 0.018f));
@@ -348,6 +344,7 @@ public final class KxMusicOverlay {
 
     /** Panel yang sama tanpa piringan, untuk KxMusicPanelActivity. */
     void openStandalone(Runnable closed) {
+        standalone = true;
         decor().post(() -> {
             if (a.isFinishing() || open) return;
             onClose = closed;
@@ -379,7 +376,12 @@ public final class KxMusicOverlay {
         scrim.setOnClickListener(v -> close());
 
         FrameLayout card = new FrameLayout(a);
+        // Kartu panel harus menjadi batas sentuh: ketukan pada ruang kosong panel
+        // tidak boleh diteruskan ke scrim (yang menutup panel). Child controls tetap
+        // menerima event sentuh masing-masing.
         card.setClickable(true);
+        card.setOnClickListener(v -> { /* consume tap inside music panel */ });
+        card.setFocusable(false);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{KxUi.mix(ui.ACCENT2, ui.PANEL, 0.22f), ui.PANEL});
         bg.setCornerRadius(dp(16));
@@ -422,7 +424,8 @@ public final class KxMusicOverlay {
             row.addView(pl, new LinearLayout.LayoutParams(0, -1, 1f));
             card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
         } else {
-            cw = Math.min(dp(360), w - in[0] - in[2] - dp(24));
+            // index.html: width:min(320px, calc(100vw - 24px))
+            cw = Math.min(dp(320), w - in[0] - in[2] - dp(24));
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -434,11 +437,11 @@ public final class KxMusicOverlay {
         }
         boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(cw, land ? maxH : -2,
-                (right ? Gravity.END : Gravity.START) | (land ? Gravity.CENTER_VERTICAL : Gravity.CENTER_VERTICAL));
+                (right ? Gravity.END : Gravity.START) | (land ? Gravity.CENTER_VERTICAL : Gravity.BOTTOM));
         int side = land ? dp(104) : dp(12);
         if (right) cl.rightMargin = in[2] + (land ? dp(16) : dp(12)); else cl.leftMargin = in[0] + side;
         cl.topMargin = in[1] + dp(10);
-        cl.bottomMargin = in[3] + dp(10);
+        cl.bottomMargin = in[3] + dp(136);
         scrim.addView(card, cl);
         if (!land) card.post(() -> {
             if (card.getHeight() > maxH) { cl.height = maxH; card.setLayoutParams(cl); }
@@ -482,8 +485,8 @@ public final class KxMusicOverlay {
             if (topPart != null) topPart.setVisibility(View.GONE);
             if (disc != null) disc.setVisibility(View.INVISIBLE);
         } else {
-            cl.gravity = hor | Gravity.CENTER_VERTICAL;
-            cl.bottomMargin = in[3] + dp(10);
+            cl.gravity = hor | (land ? Gravity.CENTER_VERTICAL : Gravity.BOTTOM);
+            cl.bottomMargin = in[3] + dp(136);
             cl.height = land ? d.getHeight() - in[1] - in[3] - dp(20) : -2;
             if (topPart != null) topPart.setVisibility(View.VISIBLE);
             if (disc != null) disc.setVisibility(View.VISIBLE);
@@ -533,7 +536,7 @@ public final class KxMusicOverlay {
                 close();
             });
             r.addView(open, lp(dp(36), dp(36), 0, 0, 8, 0));
-            View pw = iconBtn("power", 0xFFFF8A8A, 0x24FF5A5A, 0x99FF7A7A);
+            View pw = iconBtn("power", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
             pw.setOnClickListener(v -> confirmShutdown());
             r.addView(pw, lp(dp(36), dp(36), 0, 0, 8, 0));
         }
@@ -812,6 +815,19 @@ public final class KxMusicOverlay {
         return t;
     }
 
+    /** Warna kontrol mengikuti aksen aktif KeeyX (termasuk warna klub), bukan tint biru Android. */
+    private void tintMusicSeekBar(SeekBar bar) {
+        if (bar == null || ui == null) return;
+        try {
+            int accent = ui.ACCENT;
+            android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(accent);
+            bar.setProgressTintList(tint);
+            bar.setThumbTintList(tint);
+            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                    KxUi.alpha(ui.MUTED, 0.42f)));
+        } catch (Throwable ignored) { }
+    }
+
     private View seekRow() {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -819,6 +835,7 @@ public final class KxMusicOverlay {
         tDur = ui.single("0:00", 11.5f, ui.MUTED, false);
         seek = new SeekBar(a);
         seek.setMax(1000);
+        tintMusicSeekBar(seek);
         seek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int v, boolean user) {
                 if (user) { int d = MusicPlaybackService.durationMs(); if (d > 0) tCur.setText(time((long) d * v / 1000)); }
@@ -883,6 +900,7 @@ public final class KxMusicOverlay {
         r.addView(new KxIconView(a, "vol", 0xFFFFFFFF), new LinearLayout.LayoutParams(dp(20), dp(20)));
         vol = new SeekBar(a);
         vol.setMax(100);
+        tintMusicSeekBar(vol);
         vol.setProgress(prefs().getInt("volume", 80));
         vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int v, boolean user) { if (user) MusicPlaybackService.setVolume(a, v); }
@@ -944,16 +962,20 @@ public final class KxMusicOverlay {
         ls.setVerticalScrollBarEnabled(false);
         ls.addView(list);
         p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, dp(170)));
-        LinearLayout br = row();
-        TextView add = smallBtn("＋ Tambah lagu dari HP");
-        add.setOnClickListener(v -> host.addSongs());
-        br.addView(add, new LinearLayout.LayoutParams(0, dp(40), 1.4f));
-        TextView clr = smallBtn("🗑 Kosongkan");
-        clr.setOnClickListener(v -> clearQueue());
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
-        cl.leftMargin = dp(6);
-        br.addView(clr, cl);
-        p.addView(br, lp(-1, -2, 0, 8, 0, 0));
+        // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
+        // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
+        if (!standalone) {
+            LinearLayout br = row();
+            TextView add = smallBtn("＋ Tambah lagu dari HP");
+            add.setOnClickListener(v -> host.addSongs());
+            br.addView(add, new LinearLayout.LayoutParams(0, dp(40), 1.4f));
+            TextView clr = smallBtn("Kosongkan playlist");
+            clr.setOnClickListener(v -> clearQueue());
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            cl.leftMargin = dp(6);
+            br.addView(clr, cl);
+            p.addView(br, lp(-1, -2, 0, 8, 0, 0));
+        }
         LinearLayout ft = row();
         ft.setGravity(Gravity.CENTER);
         ft.addView(ui.single("Designed by ", 11, ui.MUTED, false));

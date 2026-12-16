@@ -340,7 +340,15 @@ public final class KxMusicBubble {
                     if (longFired) return true;
                     DisplayMetrics dm = c.getResources().getDisplayMetrics();
                     if (moved) {
+                        // Setelah digeser, kembalikan tombol ke tepi kiri/kanan terdekat.
+                        // Posisi vertikal tetap mengikuti lokasi terakhir pengguna.
                         boolean right = discX + disc.getWidth() / 2f > dm.widthPixels / 2f;
+                        int edgeInset = dp(4);
+                        int maxX = Math.max(edgeInset, dm.widthPixels - disc.getWidth() - edgeInset);
+                        discX = right ? maxX : edgeInset;
+                        lp.x = discX;
+                        lp.y = clamp(lp.y, dm.heightPixels - disc.getHeight());
+                        try { wm.updateViewLayout(root, lp); } catch (Throwable ignored) { }
                         SharedPreferences.Editor ed = c.getSharedPreferences(PREF, 0).edit()
                                 .putFloat("x", discX / (float) Math.max(1, dm.widthPixels))
                                 .putFloat("y", lp.y / (float) Math.max(1, dm.heightPixels));
@@ -356,58 +364,72 @@ public final class KxMusicBubble {
     }
 
     /** Piringan: sampul album bulat berputar saat lagu jalan, atau piringan hitam berlabel aksen. */
+    /** Piringan seragam dengan Disc di KxMusicOverlay: cover, alur, label, dan putaran 6 detik. */
     private static final class Disc extends View {
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint artP = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+        private final Matrix matrix = new Matrix();
         private Bitmap art;
         private int accent;
         private boolean playing;
         private float angle;
-        private long last;
+        private long lastFrame;
 
         Disc(Context c, int accent) { super(c); this.accent = accent; }
 
         void set(Bitmap art, int accent, boolean playing) {
             boolean changed = art != this.art || accent != this.accent || playing != this.playing;
-            this.art = art; this.accent = accent; this.playing = playing;
+            this.art = art;
+            this.accent = accent;
+            this.playing = playing;
             if (changed) invalidate();
         }
 
-        @Override protected void onDraw(Canvas cv) {
-            float w = getWidth(), r = w / 2f;
+        @Override protected void onDraw(Canvas canvas) {
+            float w = getWidth(), h = getHeight();
+            float cx = w / 2f, cy = h / 2f;
+            float radius = Math.min(w, h) / 2f - 1f;
             long now = System.nanoTime();
-            if (playing && last != 0) angle = (angle + (now - last) / 1e9f * 40f) % 360f;
-            last = playing ? now : 0;
-            p.setShader(null);
+            if (playing && lastFrame != 0L) angle = (angle + (now - lastFrame) / 1_000_000_000f * 150f) % 360f;
+            lastFrame = playing ? now : 0L;
+
             p.setStyle(Paint.Style.FILL);
-            p.setColor(0xFF0B1020);
-            cv.drawCircle(r, r, r, p);
-            cv.save();
-            cv.rotate(angle, r, r);
-            if (art != null) {
-                BitmapShader sh = new BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                Matrix m = new Matrix();
-                float s = w / Math.min(art.getWidth(), art.getHeight());
-                m.setScale(s, s);
-                m.postTranslate((w - art.getWidth() * s) / 2f, (w - art.getHeight() * s) / 2f);
-                sh.setLocalMatrix(m);
-                p.setShader(sh);
-                cv.drawCircle(r, r, r, p);
-                p.setShader(null);
+            p.setColor(0xFF05070C);
+            canvas.drawCircle(cx, cy, radius, p);
+            canvas.save();
+            canvas.rotate(angle, cx, cy);
+            if (art != null && !art.isRecycled()) {
+                float scale = 2f * radius / Math.min(art.getWidth(), art.getHeight());
+                matrix.reset();
+                matrix.setScale(scale, scale);
+                matrix.postTranslate(cx - art.getWidth() * scale / 2f, cy - art.getHeight() * scale / 2f);
+                BitmapShader shader = new BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
+                shader.setLocalMatrix(matrix);
+                artP.setShader(shader);
+                canvas.drawCircle(cx, cy, radius, artP);
+                artP.setShader(null);
+                // Mode cover album: tampilkan artwork bersih tanpa garis/cincin aksen.
             } else {
-                p.setColor(0xFF161616);
-                cv.drawCircle(r, r, r - 2, p);
                 p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(1);
-                p.setColor(0x33FFFFFF);
-                for (float g = r * 0.5f; g < r - 3; g += r * 0.12f) cv.drawCircle(r, r, g, p);
+                p.setStrokeWidth(Math.max(1f, radius * 0.018f));
+                for (float k = 0.92f; k > 0.42f; k -= 0.075f) {
+                    p.setColor(k > 0.6f ? 0x22FFFFFF : 0x18FFFFFF);
+                    canvas.drawCircle(cx, cy, radius * k, p);
+                }
                 p.setStyle(Paint.Style.FILL);
+                p.setColor(0xFFEEF3FF);
+                canvas.drawCircle(cx, cy, radius * 0.36f, p);
                 p.setColor(accent);
-                cv.drawCircle(r, r, r * 0.34f, p);
+                p.setTextAlign(Paint.Align.CENTER);
+                p.setFakeBoldText(true);
+                p.setTextSize(radius * 0.22f);
+                canvas.drawText("KeeyX", cx, cy - radius * 0.08f, p);
+                p.setFakeBoldText(false);
             }
-            p.setColor(0xFF0B1020);
-            cv.drawCircle(r, r, r * 0.08f, p);
-            cv.restore();
-            p.setStyle(Paint.Style.FILL); // tanpa cincin aksen di tepi piringan
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFF05070C);
+            canvas.drawCircle(cx, cy, radius * 0.08f, p);
+            canvas.restore();
             if (playing) postInvalidateOnAnimation();
         }
     }

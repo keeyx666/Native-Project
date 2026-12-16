@@ -95,7 +95,7 @@ public final class GameScreens implements GameShell.Renderer {
         ui = shell.ui();
         land = shell.isLandscape();
         SaveFileCodec.SaveDocument d = host.save();
-        if (d == null && !"settings".equals(section)) return welcome();
+        if (d == null && !"settings".equals(section) && !"ml".equals(section)) return welcome();
         try {
             if (d != null) {
                 repo = NativeCareerRepository.of(d);
@@ -590,8 +590,46 @@ public final class GameScreens implements GameShell.Renderer {
         return box;
     }
 
-    /** Mode Master League (gaya eFootball PC), kerangkanya dipasang GameShell. */
+    /** Pintu masuk Master League. Semua warna, font, kartu, dan tombol memakai tema aktif KeeyX. */
+    private View masterLeagueMenu() {
+        LinearLayout p = newPage();
+        p.addView(ui.single("MASTER LEAGUE", 11, ui.ACCENT, true));
+        p.addView(ui.text("Karier sepak bola Anda", land ? 30 : 25, ui.TEXT, true), ui.margins(0, 4, 0, 4));
+        p.addView(ui.text("Lanjutkan perjalanan, mulai karier baru, atau kelola file simpanan.", 12, ui.MUTED, false), ui.margins(0, 0, 0, 16));
+
+        final boolean hasCareer = host.save() != null && repo != null && sd != null;
+        if (hasCareer) {
+            try {
+                LinearLayout active = ui.section("KARIER SAAT INI", null);
+                active.addView(ui.single(sd.clubName(sd.myTeam()), 19, ui.TEXT, true));
+                active.addView(ui.text(sd.myLeagueName() + "  ·  Musim " + sd.season()
+                        + "  ·  Pekan " + Math.max(1, sd.currentRound(sd.myState())) + "/" + sd.rounds(),
+                        11.5f, ui.MUTED, false), ui.margins(0, 4, 0, 0));
+                p.addView(active, ui.margins(0, 0, 0, 14));
+            } catch (Exception ignored) { }
+        }
+
+        p.addView(menuItem("01", "play", "Lanjutkan", hasCareer ? "Masuk ke karier yang sedang berjalan" : "Belum ada karier aktif · buka Simpanan atau buat karier baru", true,
+                v -> { if (hasCareer) shell.open("ml", "Beranda"); else toast("Belum ada karier aktif. Buka Simpanan atau pilih Game baru."); }), ui.margins(0, 0, 0, 10));
+        p.addView(menuItem("02", "plus", "Game baru", "Pilih liga, klub, dan mulai musim", false,
+                v -> newCareerWizard()), ui.margins(0, 0, 0, 10));
+        p.addView(menuItem("03", "save", "Simpanan", "Buka / impor .Xsave atau ekspor karier aktif", false,
+                v -> {
+                    if (host.save() == null) host.openSave();
+                    else new KxDialog(a).setTitle("Simpanan")
+                            .setMessage("Pilih file .Xsave untuk membuka atau mengimpor karier, atau ekspor karier aktif dengan password.")
+                            .setNegativeButton("Batal", null)
+                            .setNeutralButton("Buka / Impor", (d, w) -> host.openSave())
+                            .setPositiveButton("Ekspor", (d, w) -> host.exportSave()).show();
+                }), ui.margins(0, 0, 0, 10));
+        p.addView(ui.text("Save .Xsave tetap memakai perlindungan password. Tema dan komponen mengikuti pengaturan UI KeeyX.",
+                10.5f, ui.MUTED, false), ui.margins(2, 10, 2, 0));
+        return wrap(p);
+    }
+
+    /** Mode Master League, kerangkanya dipasang GameShell. */
     private View masterLeague(String tab) throws JSONException {
+        if ("Menu".equals(tab) || host.save() == null || repo == null || sd == null) return masterLeagueMenu();
         shell.mlNext = () -> {
             if (repo.readOnlyReason() != null) { toast(repo.readOnlyReason()); return; }
             if (MatchDay.nextRound(repo) <= 0) { toast("Tidak ada pekan tersisa musim ini"); return; }

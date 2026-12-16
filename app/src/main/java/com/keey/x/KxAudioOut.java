@@ -58,7 +58,10 @@ public final class KxAudioOut {
                 in.name = Lang.t("Speaker HP");
             }
         } catch (Throwable ignored) { }
-        if (in.battery < 0) { in.battery = phoneBattery(c); in.phoneBattery = true; }
+        // Jangan pernah mengganti baterai perangkat audio dengan baterai HP.
+        // Speaker kabel/salon tidak punya indikator baterai; Bluetooth hanya tampil
+        // bila perangkat benar-benar menyediakan level baterai yang valid.
+        if (!"bt".equals(in.type)) in.battery = -1;
         return in;
     }
 
