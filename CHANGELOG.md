@@ -11,3 +11,8 @@
 - This is an initial visual prototype; full realistic character meshes, motion capture-style animations, match controls, AI and integration with match results remain future work.
 
 - Phase 21: bind tattoo visibility to explicit player profile flags in scout and detail views.
+
+## Phase 32 – Player Profile to GLB Viewer Link
+- Pass player ID and display name from the appearance editor to the 360-degree GLB viewer.
+- Display identity and explicit reference-model status in the viewer to avoid implying the sample GLB is the actual player's model.
+- No save schema or save data mutation.

@@ -447,7 +447,7 @@ public final class CareerScreens {
     }
 
     private int editorTab;
-    private static final String[] EDITOR_TABS = {"Profil", "Posisi", "Kemampuan", "Skill", "PESDB"};
+    private static final String[] EDITOR_TABS = {"Profil", "Posisi", "Kemampuan", "Skill", "Penampilan", "PESDB"};
 
     /** Pilihan bergaya kolom isian: ketuk lalu pilih dari daftar (pengganti Spinner). */
     private final class Pick {
@@ -594,7 +594,26 @@ public final class CareerScreens {
                 }
             };
             paintTabs[0].run();
-            final LinearLayout tProf = panes[0], tPos = panes[1], tAbil = panes[2], tSkill = panes[3], tPes = panes[4];
+            final LinearLayout tProf = panes[0], tPos = panes[1], tAbil = panes[2], tSkill = panes[3], tAppearance = panes[4], tPes = panes[5];
+
+            // ---------- Penampilan pemain: pilihan disimpan sebagai metadata profil
+            final String[] appearance = new String[]{"home_red", "classic_black", "default", "none"};
+            JSONObject savedAppearance = p.optJSONObject("_kx_appearance");
+            if (savedAppearance != null) {
+                appearance[0] = savedAppearance.optString("kit", appearance[0]);
+                appearance[1] = savedAppearance.optString("boots", appearance[1]);
+                appearance[2] = savedAppearance.optString("hair", appearance[2]);
+                appearance[3] = savedAppearance.optString("tattoo", appearance[3]);
+            }
+            int[] appearanceColors = new int[]{ACCENT, TEXT};
+            KxPlayerAppearancePreview appearancePreview = new KxPlayerAppearancePreview(
+                    a, kx, p.optString("player_id", card), originalName, originalNumber, "GK".equalsIgnoreCase(pos0), card,
+                    NativeCareerRepository.param(p, 47), NativeCareerRepository.param(p, 48), appearanceColors, (kitId, bootsId, hairId, tattooId) -> {
+                        appearance[0] = kitId; appearance[1] = bootsId;
+                        appearance[2] = hairId; appearance[3] = tattooId;
+                    });
+            tAppearance.addView(appearancePreview, lp(0, 0, 0, 12));
+            tAppearance.addView(text("Proporsi preview GLB mengikuti tinggi (cm) dan berat (kg) pemain. Model masih referensi sampai GLB individual tersedia.", 11, MUTED, false), lp(0, 0, 0, 8));
 
             // ---------- Profil: identitas, data diri, kesehatan
             LinearLayout id = section(tProf, "IDENTITAS");
@@ -851,6 +870,12 @@ public final class CareerScreens {
                         NativeCareerRepository.applyAttribute(p, attrIdx.get(k)[0], v);
                     }
                     p.put("is_lock", lock.isChecked() ? "YES" : "NO");
+                    JSONObject appearanceData = new JSONObject();
+                    appearanceData.put("kit", appearance[0]);
+                    appearanceData.put("boots", appearance[1]);
+                    appearanceData.put("hair", appearance[2]);
+                    appearanceData.put("tattoo", appearance[3]);
+                    p.put("_kx_appearance", appearanceData);
                     boolean nameChanged = !nm.isEmpty() && !nm.equals(originalName);
                     if (nameChanged) {
                         if (nm.length() > 64) throw new IllegalArgumentException("Nama maksimal 64 karakter");

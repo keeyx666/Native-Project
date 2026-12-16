@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "format": "glTF 2.0 binary (GLB)",
+  "models": [
+    {
+      "id": "hernan_crespo",
+      "file": "players/hernan_crespo.glb",
+      "role": "outfield_reference",
+      "source_name": "Hernan Crespo.glb",
+      "renderer_status": "asset_packaged_not_rendered"
+    },
+    {
+      "id": "kevin",
+      "file": "players/kevin.glb",
+      "role": "outfield_reference",
+      "source_name": "kevin.glb",
+      "renderer_status": "asset_packaged_not_rendered"
+    }
+  ],
+  "notes": [
+    "Model assets are packaged for future renderer integration.",
+    "No proprietary PES assets are included.",
+    "GLB rendering is not yet connected to KxPlayerAppearancePreview.",
+    "Phase 30 adds deterministic reference-model resolution; it does not render GLB files or assign identity-matched assets."
+  ],
+  "resolver_status": "deterministic_reference_assignment_only",
+  "renderer_status": "not_connected"
+}

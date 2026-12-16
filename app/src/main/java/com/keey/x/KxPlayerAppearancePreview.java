@@ -1,6 +1,7 @@
 package com.keey.x;
 
 import android.content.Context;
+import android.content.Intent;
 import android.graphics.Color;
 import android.view.Gravity;
 import android.view.View;
@@ -22,8 +23,8 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
     private String kitId="home_red", bootsId="classic_black", hairId="default", tattooId="none";
     private final LinearLayout options;
 
-    public KxPlayerAppearancePreview(Context context, KxUi ui, String playerName, int number,
-                                     boolean goalkeeper, String cardId, int[] colors, Listener callback) {
+    public KxPlayerAppearancePreview(Context context, KxUi ui, String playerId, String playerName, int number,
+                                     boolean goalkeeper, String cardId, int heightCm, int weightKg, int[] colors, Listener callback) {
         super(context);
         setOrientation(VERTICAL);
         setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
@@ -40,6 +41,20 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         figure.setTattoos(false);
         figure.setBackground(ui.rect(ui.PANEL2,14,ui.LINE));
         addView(figure,new LayoutParams(-1,ui.dp(260)));
+        android.widget.Button open3d=ui.button("Buka Preview GLB 360°",false);
+        open3d.setOnClickListener(v->{
+            // These are preview references only; they are not identity-matched player models.
+            String asset=goalkeeper?"players/kevin.glb":"players/hernan_crespo.glb";
+            Intent intent=new Intent(getContext(),KxGlbViewerActivity.class);
+            intent.putExtra("asset",asset);
+            intent.putExtra("player_id",playerId==null?"unknown":playerId);
+            intent.putExtra("player_name",playerName==null?"Pemain":playerName);
+            intent.putExtra("model_status", "MODEL REFERENSI · BELUM COCOK IDENTITAS");
+            intent.putExtra("height_cm", Math.max(140, Math.min(220, heightCm)));
+            intent.putExtra("weight_kg", Math.max(40, Math.min(150, weightKg)));
+            getContext().startActivity(intent);
+        });
+        addView(open3d,ui.margins(0,8,0,8));
 
         TextView hint=ui.text("Geser model untuk melihat sisi depan dan belakang.",11,ui.MUTED,false);
         addView(hint,ui.margins(0,6,0,10));
