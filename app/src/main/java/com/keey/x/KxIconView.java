@@ -290,6 +290,17 @@ public final class KxIconView extends View {
                 path.moveTo(14f, 4f); path.lineTo(20f, 4f); path.lineTo(20f, 10f);
                 c.drawPath(path, stroke);
                 break;
+            case "yt":
+                r.set(2.5f, 5.5f, 21.5f, 18.5f); c.drawRoundRect(r, 4.5f, 4.5f, stroke);
+                path.moveTo(10f, 9f); path.lineTo(15.5f, 12f); path.lineTo(10f, 15f); path.close();
+                c.drawPath(path, fill);
+                break;
+            case "video": case "videooff":
+                r.set(2.5f, 6.5f, 15f, 17.5f); c.drawRoundRect(r, 2.5f, 2.5f, stroke);
+                path.moveTo(15f, 10.5f); path.lineTo(21.5f, 7f); path.lineTo(21.5f, 17f); path.lineTo(15f, 13.5f); path.close();
+                c.drawPath(path, fill);
+                if ("videooff".equals(name)) { stroke.setStrokeWidth(2.4f); c.drawLine(4f, 20f, 20f, 4f, stroke); }
+                break;
             case "bt":
                 path.moveTo(7f, 7.5f); path.lineTo(16.5f, 16.5f); path.lineTo(12f, 21f); path.lineTo(12f, 3f);
                 path.lineTo(16.5f, 7.5f); path.lineTo(7f, 16.5f);

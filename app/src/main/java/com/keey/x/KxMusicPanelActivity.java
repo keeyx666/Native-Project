@@ -31,7 +31,8 @@ public final class KxMusicPanelActivity extends Activity {
         overlay = new KxMusicOverlay(this, () -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("audio/*");
+            i.setType("*/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"});
             i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             try { startActivityForResult(i, REQUEST_SONGS); }
@@ -93,7 +94,7 @@ public final class KxMusicPanelActivity extends Activity {
                 } catch (Exception inaccessible) { rejected++; }
             }
             if (uris.isEmpty()) {
-                Toast.makeText(c, Lang.t("Tidak ada file audio yang dapat diakses. Pilih ulang file yang izinnya tersedia."), Toast.LENGTH_LONG).show();
+                Toast.makeText(c, Lang.t("Tidak ada file audio atau video yang dapat diakses. Pilih ulang file yang izinnya tersedia."), Toast.LENGTH_LONG).show();
                 return;
             }
             // Seperti index.html "Tambah lagu dari HP": lagu baru ditambahkan ke playlist (bukan mengganti),

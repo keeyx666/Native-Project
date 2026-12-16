@@ -66,6 +66,10 @@ public final class KxMusicOverlay {
     // panel
     private ImageView art;
     private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, count, timerBtn;
+    private FrameLayout videoBox, ytBox;
+    private View ytBtn, vidTog;
+    private android.webkit.WebView ytWeb;
+    private android.view.TextureView videoView;
     private KxIconView outIcon, batIcon;
     private TextView outLabel, batLabel;
     private long outAt;
@@ -332,6 +336,7 @@ public final class KxMusicOverlay {
                 if (im != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
             }
         } catch (RuntimeException ignored) { }
+        detachYoutube();
         cardView = null; topPart = null;
         if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
         scrim = null;
@@ -388,6 +393,9 @@ public final class KxMusicOverlay {
         main.setPadding(dp(14), dp(14), dp(14), dp(12));
         main.addView(headerRow());
         LinearLayout top = col();
+        top.addView(ytBox(), lp(-1, -2, 0, 12, 0, 0));
+        if (ytKeep != null && videoOn()) ytBox.post(this::attachYoutube);
+        top.addView(videoBox(), lp(-1, -2, 0, 12, 0, 0));
         top.addView(nowRow(), lp(-1, -2, 0, 12, 0, 0));
         top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
         top.addView(seekRow(), lp(-1, -2, 0, 8, 0, 0));
@@ -569,6 +577,174 @@ public final class KxMusicOverlay {
                 .show();
     }
 
+    // ---- YouTube: player web resmi YouTube (IFrame) di WebView; tidak melewati pemutar/equalizer KeeyX ----
+    private FrameLayout ytBox() {
+        ytBox = new FrameLayout(a);
+        ytBox.setBackground(ui.rect(0xFF000000, 10, ui.LINE));
+        ytBox.setClipToOutline(true);
+        ytBox.setVisibility(View.GONE);
+        return ytBox;
+    }
+
+    private static String youtubeId(String t) {
+        if (t == null) return null;
+        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
+                "(?:youtu\\.be/|youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|embed/|live/)|music\\.youtube\\.com/watch\\?(?:.*&)?v=)([A-Za-z0-9_-]{11})").matcher(t.trim());
+        if (m.find()) return m.group(1);
+        return t.trim().matches("[A-Za-z0-9_-]{11}") ? t.trim() : null;
+    }
+
+    private boolean videoOn() { return prefs().getBoolean("video_on", true); }
+
+    private void askYoutube() {
+        final EditText in = new EditText(a);
+        in.setSingleLine(true);
+        in.setHint(Lang.t("Judul lagu atau link YouTube"));
+        in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
+                CharSequence cl = cm.getPrimaryClip().getItemAt(0).getText();
+                if (cl != null && youtubeId(cl.toString()) != null) in.setText(cl);
+            }
+        } catch (RuntimeException ignored) { }
+        new KxDialog(a)
+                .setTitle("YouTube")
+                .setMessage(Lang.t("Ketik judul untuk mencari, atau tempel link. Video diputar oleh YouTube, bukan pemutar KeeyX."))
+                .setView(in)
+                .setNegativeButton(Lang.t("Batal"), null)
+                .setPositiveButton(Lang.t("Cari / Putar"), (d, w) -> {
+                    String q = in.getText().toString().trim();
+                    if (q.isEmpty()) return;
+                    String id = youtubeId(q);
+                    if (id != null) openYoutube("https://www.youtube.com/embed/" + id + "?autoplay=1&playsinline=1&rel=0&modestbranding=1", true);
+                    else {
+                        try { openYoutube("https://m.youtube.com/results?search_query=" + java.net.URLEncoder.encode(q, "UTF-8"), false); }
+                        catch (java.io.UnsupportedEncodingException ignored) { }
+                    }
+                })
+                .show();
+    }
+
+    // WebView YouTube dipertahankan di luar panel: menutup panel tidak menghentikan video.
+    private static android.webkit.WebView ytKeep;
+    private static android.content.MutableContextWrapper ytCtx;
+    private static boolean ytEmbed;
+
+    @android.annotation.SuppressLint("SetJavaScriptEnabled")
+    private void openYoutube(String url, boolean embed) {
+        if (ytBox == null) return;
+        MusicPlaybackService.command(a, MusicPlaybackService.ACTION_PAUSE); // satu suara saja
+        destroyYoutube();
+        ytCtx = new android.content.MutableContextWrapper(a.getApplicationContext());
+        ytKeep = new android.webkit.WebView(ytCtx);
+        ytEmbed = embed;
+        android.webkit.WebSettings ws = ytKeep.getSettings();
+        ws.setJavaScriptEnabled(true);
+        ws.setMediaPlaybackRequiresUserGesture(false);
+        ws.setDomStorageEnabled(true);
+        ytKeep.setBackgroundColor(0xFF000000);
+        ytKeep.setWebChromeClient(new android.webkit.WebChromeClient());
+        ytKeep.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
+                String u = r.getUrl().toString();
+                return !(u.startsWith("https://") || u.startsWith("http://")); // intent:// dll diabaikan, tetap di kotak ini
+            }
+        });
+        if (embed) {
+            String html = "<html><body style='margin:0;background:#000'><iframe style='position:absolute;inset:0;width:100%;height:100%;border:0' src='" + url
+                    + "' allow='autoplay; encrypted-media; picture-in-picture; fullscreen' allowfullscreen referrerpolicy='strict-origin-when-cross-origin'></iframe></body></html>";
+            ytKeep.loadDataWithBaseURL("https://www.youtube.com/", html, "text/html", "utf-8", null);
+        } else ytKeep.loadUrl(url);
+        attachYoutube();
+    }
+
+    /** Pasang WebView yang sedang hidup (baru atau dari panel sebelumnya) ke kotak ini. */
+    private void attachYoutube() {
+        if (ytKeep == null || ytBox == null) return;
+        if (ytKeep.getParent() instanceof ViewGroup) ((ViewGroup) ytKeep.getParent()).removeView(ytKeep);
+        if (ytCtx != null) ytCtx.setBaseContext(a);
+        ytBox.removeAllViews();
+        ytBox.addView(ytKeep, new FrameLayout.LayoutParams(-1, -1));
+        View x = iconBtn("close", 0xFFFFFFFF, 0xAA000000, 0x55FFFFFF);
+        x.setOnClickListener(v -> closeYoutube());
+        ytBox.addView(x, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP | Gravity.END));
+        int w = ytBox.getWidth() > 0 ? ytBox.getWidth() : a.getResources().getDisplayMetrics().widthPixels - dp(40);
+        ViewGroup.LayoutParams lp = ytBox.getLayoutParams();
+        if (lp != null) lp.height = ytEmbed ? Math.min(Math.round(w * 9f / 16f), dp(230)) : dp(380);
+        ytBox.setVisibility(View.VISIBLE);
+        ytKeep.onResume();
+    }
+
+    /** Panel ditutup: lepas dari jendela, tapi biarkan video terus berjalan. */
+    private void detachYoutube() {
+        if (ytKeep != null) {
+            if (ytKeep.getParent() instanceof ViewGroup) ((ViewGroup) ytKeep.getParent()).removeView(ytKeep);
+            if (ytCtx != null) ytCtx.setBaseContext(a.getApplicationContext());
+        }
+        if (ytBox != null) { ytBox.removeAllViews(); ytBox.setVisibility(View.GONE); }
+    }
+
+    private static void destroyYoutube() {
+        if (ytKeep != null) {
+            try {
+                if (ytKeep.getParent() instanceof ViewGroup) ((ViewGroup) ytKeep.getParent()).removeView(ytKeep);
+                ytKeep.loadUrl("about:blank"); ytKeep.stopLoading(); ytKeep.destroy();
+            } catch (RuntimeException ignored) { }
+            ytKeep = null; ytCtx = null;
+        }
+    }
+
+    /** Tombol X pada kotak YouTube: benar-benar hentikan. */
+    private void closeYoutube() {
+        destroyYoutube();
+        if (ytBox != null) { ytBox.removeAllViews(); ytBox.setVisibility(View.GONE); }
+    }
+
+    /** Dipanggil tombol power: matikan YouTube juga. */
+    static void stopYoutubeAll() { destroyYoutube(); }
+
+    /** Pemutar video 16:9 di atas info lagu, seperti YouTube; hanya tampil bila file yang diputar berupa video. */
+    private View videoBox() {
+        videoBox = new FrameLayout(a);
+        videoBox.setBackground(ui.rect(0xFF000000, 10, ui.LINE));
+        videoBox.setClipToOutline(true);
+        videoBox.setVisibility(View.GONE);
+        videoView = new android.view.TextureView(a);
+        videoView.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
+            private android.view.Surface sf;
+            @Override public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture t, int w, int h) {
+                sf = new android.view.Surface(t);
+                MusicPlaybackService.setVideoSurface(sf);
+            }
+            @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture t, int w, int h) { }
+            @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture t) {
+                MusicPlaybackService.setVideoSurface(null); // panel ditutup: suara lanjut, gambar berhenti
+                if (sf != null) { sf.release(); sf = null; }
+                return true;
+            }
+            @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture t) { }
+        });
+        videoBox.addView(videoView, new FrameLayout.LayoutParams(-1, -1));
+        return videoBox;
+    }
+
+    private void updateVideo() {
+        if (videoBox == null) return;
+        boolean has = videoOn() && MusicPlaybackService.hasVideo();
+        if (has) {
+            int w = videoBox.getWidth();
+            if (w > 0) {
+                int h = Math.round(w / Math.max(0.5f, MusicPlaybackService.videoAspect()));
+                boolean ls = a.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+                h = Math.min(h, dp(ls ? 160 : 230));
+                ViewGroup.LayoutParams lp = videoBox.getLayoutParams();
+                if (lp != null && lp.height != h) { lp.height = h; videoBox.setLayoutParams(lp); }
+            } else if (videoBox.getLayoutParams() != null) videoBox.getLayoutParams().height = dp(180);
+        }
+        videoBox.setVisibility(has ? View.VISIBLE : View.GONE);
+    }
+
     private View nowRow() {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -722,6 +898,21 @@ public final class KxMusicOverlay {
         LinearLayout hdr = row();
         hdr.setGravity(Gravity.CENTER_VERTICAL);
         hdr.addView(ui.single("Playlist", 14, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        vidTog = iconBtn(videoOn() ? "video" : "videooff", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
+        vidTog.setOnClickListener(v -> {
+            boolean on = !videoOn();
+            prefs().edit().putBoolean("video_on", on).apply();
+            ((KxIconView) ((FrameLayout) vidTog).getChildAt(0)).setIcon(on ? "video" : "videooff");
+            if (ytBtn != null) ytBtn.setVisibility(on ? View.VISIBLE : View.GONE);
+            if (!on) closeYoutube();
+            updateVideo();
+            android.widget.Toast.makeText(a, Lang.t(on ? "Video aktif" : "Video mati"), android.widget.Toast.LENGTH_SHORT).show();
+        });
+        hdr.addView(vidTog, lp(dp(34), dp(30), 0, 0, 6, 0));
+        ytBtn = iconBtn("yt", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
+        ytBtn.setOnClickListener(v -> askYoutube());
+        ytBtn.setVisibility(videoOn() ? View.VISIBLE : View.GONE);
+        hdr.addView(ytBtn, lp(dp(34), dp(30), 0, 0, 8, 0));
         count = ui.single("0 lagu", 12, ui.MUTED, false);
         hdr.addView(count);
         p.addView(hdr);
@@ -873,6 +1064,7 @@ public final class KxMusicOverlay {
         title.setTextColor(has ? ui.TEXT : ui.MUTED);
         artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "Audius" : "Musik offline")) : "");
         updateOutput();
+        updateVideo();
         setIcon(playBtn, playing ? "pause" : "play");
         int mode = MusicPlaybackService.getPlayMode(a);
         setIcon(modeBtn, mode == MusicPlaybackService.MODE_SHUFFLE ? "shuffle" : mode == MusicPlaybackService.MODE_REPEAT ? "repeat" : "seq");

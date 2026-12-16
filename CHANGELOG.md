@@ -1,6 +1,10 @@
 # Changelog KeeyX
 
 ## Panel musik luar app mengikuti index
+- YouTube: ketik judul untuk mencari (membuka hasil pencarian YouTube di kotak panel) atau tempel link. Menutup panel tidak menghentikan video; hanya tombol X di kotak YouTube atau tombol power yang mematikannya.
+- Tombol video on/off di header Playlist (ikon kamera): bila mati, video file dan kotak YouTube disembunyikan, tombol YT hilang, suara tetap jalan. Pilihan tersimpan.
+- YouTube: tombol YT di header Playlist; tempel link, video diputar oleh player resmi YouTube (IFrame) di kotak 16:9 di panel. Musik KeeyX dijeda otomatis. Tidak melewati equalizer, penguat volume, atau fade.
+- Video klip seperti YouTube: "Tambah lagu" kini menerima file video (mp4 dll). Saat file video diputar, gambar tampil 16:9 di atas panel musik dan suaranya tetap jalan walau panel ditutup.
 - Fade in 1,5 detik saat lagu mulai atau dilanjutkan, fade out 2,5 detik di akhir lagu (lagu pendek di bawah ±9 detik tidak di-fade out).
 - Hemat baterai: piringan luar memeriksa status musik tiap 4 detik saat tidak ada musik (1 detik saat musik jalan atau panel terbuka).
 - Cincin aksen di tepi piringan (di dalam dan di luar app) dihapus.

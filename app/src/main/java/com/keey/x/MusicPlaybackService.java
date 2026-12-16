@@ -33,6 +33,16 @@ public final class MusicPlaybackService extends Service {
     public static final String ACTION_QUEUE="com.keey.x.music.QUEUE", ACTION_PLAY="com.keey.x.music.PLAY", ACTION_PAUSE="com.keey.x.music.PAUSE", ACTION_NEXT="com.keey.x.music.NEXT", ACTION_PREV="com.keey.x.music.PREV", ACTION_STOP="com.keey.x.music.STOP", ACTION_EQ="com.keey.x.music.EQ";
     private static volatile boolean RUNNING;
     private static volatile MusicPlaybackService INSTANCE;
+    // ---- Video klip (seperti YouTube): gambar tampil di panel musik, suara tetap dari layanan ini ----
+    private static volatile android.view.Surface VIDEO_SURFACE;
+    public static void setVideoSurface(android.view.Surface sf){
+        VIDEO_SURFACE=sf;
+        MusicPlaybackService s=INSTANCE;
+        if(s!=null&&s.player!=null){try{s.player.setSurface(sf);}catch(Exception ignored){}}
+    }
+    /** Lagu yang sedang diputar punya gambar (file video)? */
+    public static boolean hasVideo(){MusicPlaybackService s=INSTANCE;if(s==null)return false;try{return s.player!=null&&s.prepared&&s.player.getVideoWidth()>0;}catch(Exception e){return false;}}
+    public static float videoAspect(){MusicPlaybackService s=INSTANCE;if(s==null)return 16f/9f;try{if(s.player!=null&&s.prepared&&s.player.getVideoHeight()>0)return s.player.getVideoWidth()/(float)s.player.getVideoHeight();}catch(Exception ignored){}return 16f/9f;}
     /** Posisi putar saat ini (ms) atau -1 bila tak tersedia. */
     public static int positionMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getCurrentPosition();}catch(Exception ignored){}return -1;}
     public static boolean isRunning(){return RUNNING;}
@@ -168,6 +178,7 @@ public final class MusicPlaybackService extends Service {
                 candidate.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
             Uri src=queue.get(index);if("https".equalsIgnoreCase(src.getScheme()))src=src.buildUpon().fragment(null).build();
             candidate.setDataSource(this,src);
+            try{if(VIDEO_SURFACE!=null&&VIDEO_SURFACE.isValid())candidate.setSurface(VIDEO_SURFACE);}catch(Exception ignored){}
             candidate.setOnPreparedListener(mp->{
                 if(destroyed||mp!=player)return;
                 prepared=true;consecutiveTrackFailures=0;
