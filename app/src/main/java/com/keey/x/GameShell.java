@@ -537,6 +537,16 @@ public final class GameShell {
         LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, h);
         sl.leftMargin = ui.dp(5);
         box.addView(saveF, sl);
+        // Logo klub aktif di sudut kanan header, berukuran ringkas dan tanpa pelat tambahan.
+        CrestView clubMark = new CrestView(a);
+        bindMyCrest(clubMark);
+        int markSize = ui.dp(28);
+        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(markSize, markSize);
+        markLp.leftMargin = ui.dp(7);
+        markLp.gravity = Gravity.CENTER_VERTICAL;
+        box.addView(clubMark, markLp);
+        clubMark.setContentDescription("Logo klub aktif");
+        clubMark.setOnClickListener(v -> open("club", null));
         refreshStatus();
         return box;
     }

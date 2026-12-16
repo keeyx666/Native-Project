@@ -1,0 +1,126 @@
+package com.keey.x;
+
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioManager;
+import android.media.MediaPlayer;
+import android.os.Build;
+import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
+/** Soundtrack aplikasi yang terpisah dari playlist dan panel musik pengguna. */
+final class KxBackgroundSoundtrack {
+    private static final String PREF="keeyx_background_soundtrack";
+    private static final String[] EXT={".m4a", ".mp3", ".ogg", ".wav", ".flac", ".aac"};
+    private static final Random RNG=new Random();
+    private static MediaPlayer player;
+    private static AudioManager audio;
+    private static AudioFocusRequest focusRequest;
+    private static boolean wanted;
+    private static final ArrayList<File> tracks=new ArrayList<>();
+    private static final ArrayList<Integer> bag=new ArrayList<>();
+    private static int last=-1;
+
+    private KxBackgroundSoundtrack() {}
+
+    static synchronized void start(Context context) {
+        Context c=context.getApplicationContext();
+        if (!c.getSharedPreferences(PREF,0).getBoolean("enabled",true)) return;
+        wanted=true;
+        if (player!=null && player.isPlaying()) return;
+        if (tracks.isEmpty()) scan(c);
+        if (tracks.isEmpty()) return; // No bundled/commercial recordings: wait for user-licensed files.
+        audio=(AudioManager)c.getSystemService(Context.AUDIO_SERVICE);
+        if (!requestFocus()) return;
+        playNext(c);
+    }
+
+    static synchronized void stop(Context context) {
+        wanted=false;
+        releasePlayer();
+        abandonFocus();
+    }
+
+    static synchronized boolean isEnabled(Context context) {
+        return context.getApplicationContext().getSharedPreferences(PREF,0).getBoolean("enabled",true);
+    }
+
+    static synchronized void setEnabled(Context context, boolean enabled) {
+        context.getApplicationContext().getSharedPreferences(PREF,0).edit().putBoolean("enabled",enabled).apply();
+        if (!enabled) stop(context); else start(context);
+    }
+
+    private static void scan(Context c) {
+        tracks.clear(); bag.clear(); last=-1;
+        File dir=c.getExternalFilesDir("soundtrack");
+        if (dir==null) return;
+        File[] files=dir.listFiles();
+        if (files==null) return;
+        for (File f:files) if (f.isFile() && supported(f.getName())) tracks.add(f);
+        Collections.sort(tracks,(a,b)->a.getName().compareToIgnoreCase(b.getName()));
+    }
+
+    private static boolean supported(String name) {
+        String n=name.toLowerCase(java.util.Locale.ROOT);
+        for(String e:EXT) if(n.endsWith(e)) return true;
+        return false;
+    }
+
+    private static void refillBag() {
+        bag.clear();
+        for(int i=0;i<tracks.size();i++) bag.add(i);
+        Collections.shuffle(bag,RNG);
+        if(bag.size()>1 && bag.get(bag.size()-1)==last) Collections.swap(bag,0,bag.size()-1);
+    }
+
+    private static synchronized void playNext(Context c) {
+        if(!wanted || tracks.isEmpty()) return;
+        if(bag.isEmpty()) refillBag();
+        int idx=bag.remove(bag.size()-1);
+        last=idx;
+        releasePlayer();
+        try {
+            MediaPlayer p=new MediaPlayer();
+            player=p;
+            p.setAudioAttributes(new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_GAME)
+                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+            p.setDataSource(tracks.get(idx).getAbsolutePath());
+            p.setOnPreparedListener(mp->{ synchronized(KxBackgroundSoundtrack.class){ if(!wanted || player!=mp){try{mp.release();}catch(Exception ignored){};return;} mp.start(); }});
+            p.setOnCompletionListener(mp->{ synchronized(KxBackgroundSoundtrack.class){ if(player==mp){releasePlayer(); if(wanted) playNext(c);} }});
+            p.setOnErrorListener((mp,what,extra)->{ synchronized(KxBackgroundSoundtrack.class){ if(player==mp){releasePlayer(); if(wanted) playNext(c);} } return true; });
+            p.prepareAsync();
+        } catch(Exception e) {
+            releasePlayer();
+            if(!bag.isEmpty() && wanted) playNext(c);
+        }
+    }
+
+    private static boolean requestFocus() {
+        if(audio==null) return false;
+        try {
+            if(Build.VERSION.SDK_INT>=26){
+                focusRequest=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
+                    .setOnAudioFocusChangeListener(change->{ if(change==AudioManager.AUDIOFOCUS_LOSS || change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT){ synchronized(KxBackgroundSoundtrack.class){ if(player!=null) try{player.pause();}catch(Exception ignored){} } } else if(change==AudioManager.AUDIOFOCUS_GAIN){ synchronized(KxBackgroundSoundtrack.class){ if(wanted && player!=null) try{player.start();}catch(Exception ignored){} } } }).build();
+                return audio.requestAudioFocus(focusRequest)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            }
+            return audio.requestAudioFocus(change->{ if(change<0){ synchronized(KxBackgroundSoundtrack.class){if(player!=null)try{player.pause();}catch(Exception ignored){}}} },AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+        } catch(Exception e){ return false; }
+    }
+
+    private static void abandonFocus() {
+        if(audio==null) return;
+        try { if(Build.VERSION.SDK_INT>=26 && focusRequest!=null) audio.abandonAudioFocusRequest(focusRequest); else audio.abandonAudioFocus(null); } catch(Exception ignored){}
+        focusRequest=null;
+    }
+
+    private static void releasePlayer() {
+        MediaPlayer p=player; player=null;
+        if(p!=null){ try{p.setOnPreparedListener(null);p.setOnCompletionListener(null);p.setOnErrorListener(null);p.stop();}catch(Exception ignored){} try{p.release();}catch(Exception ignored){} }
+    }
+}

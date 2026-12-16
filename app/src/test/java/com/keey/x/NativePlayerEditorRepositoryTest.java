@@ -52,6 +52,21 @@ public class NativePlayerEditorRepositoryTest {
         assertTrue(doc.getTotalRows() == 1);
     }
 
+    @Test public void appearanceCosmeticsPersistWithoutChangingGameplayStats() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativePlayerEditorRepository repo = new NativePlayerEditorRepository(doc);
+        repo.setAppearance("card-test", "kit_liverpool_home", "boot_black_01",
+                "hair_short_02", true, "tattoo_sleeve_01");
+        JSONObject player = repo.getPlayer("card-test");
+        JSONObject appearance = repo.getAppearance("card-test");
+        assertEquals("kit_liverpool_home", appearance.getString("kit_id"));
+        assertEquals("boot_black_01", appearance.getString("boot_id"));
+        assertTrue(appearance.getBoolean("has_tattoos"));
+        assertEquals(50, player.getJSONArray("parameters").getInt(14));
+        repo.setAppearance("card-test", "kit_plain", "boot_default", "hair_default", false, "");
+        assertFalse(repo.getAppearance("card-test").getBoolean("has_tattoos"));
+    }
+
     @Test public void invalidBatchAttributeDoesNotPartiallyModifyPlayer() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture();
         NativePlayerEditorRepository repo = new NativePlayerEditorRepository(doc);

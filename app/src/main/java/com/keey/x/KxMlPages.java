@@ -208,7 +208,28 @@ final class KxMlPages {
         LinearLayout prog = card("Perjalanan musim");
         prog.addView(big(done + " / " + all + " laga", KxMasterLeague.TXT));
         prog.addView(bar(all == 0 ? 0 : done / (double) all, KxMasterLeague.BLUE_HI));
-        if (all > 0 && done >= all) prog.addView(note("Musim liga selesai."));
+        if (all > 0 && done >= all) {
+            prog.addView(note("Musim liga selesai."));
+            JSONObject batch = ClubCareerOffers.generateIfDue(repo, sd);
+            if (batch != null) {
+                LinearLayout jobs = card("Peluang karier manajer");
+                JSONArray offers = batch.optJSONArray("offers");
+                if (offers == null || offers.length() == 0) {
+                    jobs.addView(note("Belum ada klub yang mengajukan tawaran musim ini. Anda dapat tetap di klub sekarang."));
+                } else {
+                    jobs.addView(note("Reputasi manajer: " + batch.optInt("reputation") + " / 100"));
+                    for (int i = 0; i < offers.length(); i++) {
+                        JSONObject offer = offers.optJSONObject(i);
+                        if (offer == null) continue;
+                        LinearLayout row = line(offer.optString("club_name", "Klub"), "Tawaran masuk");
+                        row.addView(ml.crest(offer.optLong("club_id"), 24), 0);
+                        jobs.addView(row);
+                    }
+                    jobs.addView(note("Tawaran sudah disimpan untuk musim ini dan tidak akan diacak ulang saat halaman dibuka."));
+                }
+                p.addView(jobs, ml.margins(0, 8, 0, 0));
+            }
+        }
         columns(p, pos, prog);
     }
 

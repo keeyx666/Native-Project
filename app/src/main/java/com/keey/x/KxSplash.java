@@ -68,9 +68,14 @@ public final class KxSplash extends View {
         tag.setTextAlign(Paint.Align.CENTER);
         small.setColor(0xFF8794A8);
         small.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        // Prioritas: palet yang baru dihitung saat startup, lalu warna aksen terakhir tersimpan.
+        // Jangan bergantung pada WeakReference KxUi yang bisa belum dibuat saat splash dirender.
         KxUi ui = KxUi.current();
-        acc = ui != null ? ui.ACCENT : 0xFF3D8BFF;
-        acc2 = ui != null ? ui.ACCENT2 : 0xFF1E4FD4;
+        android.content.SharedPreferences splashPrefs = c.getSharedPreferences("keeyx_prefs", Context.MODE_PRIVATE);
+        int savedAccent = splashPrefs.getInt("kx_last_splash_accent", 0xFF3D8BFF);
+        int savedAccent2 = splashPrefs.getInt("kx_last_splash_accent2", 0xFF1E4FD4);
+        acc = ui != null ? ui.ACCENT : savedAccent;
+        acc2 = ui != null ? ui.ACCENT2 : savedAccent2;
         pitch.setStyle(Paint.Style.STROKE);
         hint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         hint.setColor(0xFF8794A8);
@@ -102,17 +107,17 @@ public final class KxSplash extends View {
         float top = cy - wordSize * 0.78f, bottom = cy + wordSize * 0.12f;
         silver = new LinearGradient(0, top, 0, bottom, new int[]{0xFFFFFFFF, 0xFFDCE2EC, 0xFF9AA4B5, 0xFFE9EDF3},
                 new float[]{0f, 0.45f, 0.55f, 1f}, Shader.TileMode.CLAMP);
-        gold = new LinearGradient(0, top, 0, bottom, new int[]{0xFFFFF1B8, GOLD, GOLD_DEEP}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
+        gold = new LinearGradient(0, top, 0, bottom, new int[]{KxUi.mix(acc, 0xFFFFFFFF, 0.72f), acc, acc2}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
         word.setShader(silver);
         x.setShader(gold);
         hint.setTextSize(Math.max(10f, wordSize * 0.11f));
         float total0 = keeyW + xW + corpW * 0.98f;
         glowX = cx - total0 / 2f + keeyW + xW / 2f;
         glow.setShader(new RadialGradient(glowX, cy - wordSize * 0.3f, wordSize * 1.3f,
-                new int[]{0x66FFC94A, 0x22FFB300, 0x00FFB300}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
+                new int[]{((0x66 << 24) | (acc & 0x00FFFFFF)), ((0x22 << 24) | (acc2 & 0x00FFFFFF)), (acc2 & 0x00FFFFFF)}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
         if (!lite) {
             word.setShadowLayer(wordSize * 0.12f, 0, 0, 0x553C6EFF);
-            x.setShadowLayer(wordSize * 0.18f, 0, 0, 0x66FFB300);
+            x.setShadowLayer(wordSize * 0.18f, 0, 0, ((0x66 << 24) | (acc & 0x00FFFFFF)));
         }
     }
 
@@ -142,7 +147,7 @@ public final class KxSplash extends View {
         // garis cahaya di bawah wordmark
         float lw = ease(span(t, 0.0f, 0.6f)) * total * 0.62f;
         if (lw > 1) {
-            line.setShader(new LinearGradient(cx - lw, 0, cx + lw, 0, new int[]{0x00FFC94A, 0xCCFFC94A, 0x00FFC94A}, null, Shader.TileMode.CLAMP));
+            line.setShader(new LinearGradient(cx - lw, 0, cx + lw, 0, new int[]{(acc & 0x00FFFFFF), ((0xCC << 24) | (acc & 0x00FFFFFF)), (acc & 0x00FFFFFF)}, null, Shader.TileMode.CLAMP));
             line.setStrokeWidth(Math.max(2f, wordSize * 0.025f));
             line.setAlpha((int) (255 * fade));
             float ly = baseY + wordSize * 0.32f;
@@ -204,7 +209,7 @@ public final class KxSplash extends View {
             bar.setAlpha((int) (0x33 * lt * fade));
             arc.set(bx, by, bx + bw, by + bh);
             c.drawRoundRect(arc, rad, rad, bar);
-            bar.setShader(new LinearGradient(bx, 0, bx + bw, 0, GOLD_DEEP, GOLD, Shader.TileMode.CLAMP));
+            bar.setShader(new LinearGradient(bx, 0, bx + bw, 0, acc2, acc, Shader.TileMode.CLAMP));
             bar.setAlpha(alpha);
             arc.set(bx, by, bx + Math.max(bh, bw * p), by + bh);
             c.drawRoundRect(arc, rad, rad, bar);
@@ -213,7 +218,7 @@ public final class KxSplash extends View {
                 dust.setShader(null);
                 dust.setColor(0xFFFFE9A8);
                 dust.setAlpha((int) (200 * lt * fade));
-                dust.setShadowLayer(bh * 3f, 0, 0, 0xCCFFC94A);
+                dust.setShadowLayer(bh * 3f, 0, 0, ((0xCC << 24) | (acc & 0x00FFFFFF)));
                 c.drawCircle(bx + bw * p, by + bh / 2f, bh * 0.9f, dust);
                 dust.clearShadowLayer();
             }

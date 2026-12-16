@@ -207,6 +207,48 @@ public final class NativePlayerEditorRepository {
         write(card, p);
     }
 
+    /**
+     * Save cosmetic appearance selections without changing gameplay attributes.
+     * Values are asset IDs resolved by the renderer; this method does not invent or
+     * embed proprietary jersey/boot meshes into the save.
+     */
+    public void setAppearance(String card, String kitId, String bootId, String hairId,
+                              boolean hasTattoos, String tattooId) throws JSONException {
+        validateAssetId(kitId, "Seragam");
+        validateAssetId(bootId, "Sepatu");
+        validateAssetId(hairId, "Rambut");
+        validateAssetId(tattooId, "Tato", true);
+        JSONObject player = readRequired(card);
+        JSONObject appearance = player.optJSONObject("_kx_appearance");
+        if (appearance == null) appearance = new JSONObject();
+        appearance.put("kit_id", kitId.trim());
+        appearance.put("boot_id", bootId.trim());
+        appearance.put("hair_id", hairId.trim());
+        appearance.put("has_tattoos", hasTattoos);
+        appearance.put("tattoo_id", hasTattoos ? tattooId.trim() : "");
+        appearance.put("schema", 1);
+        player.put("_kx_appearance", appearance);
+        write(card, player);
+    }
+
+    /** Return cosmetic selections, or an empty object for an uncustomized player. */
+    public JSONObject getAppearance(String card) throws JSONException {
+        JSONObject player = readRequired(card);
+        JSONObject appearance = player.optJSONObject("_kx_appearance");
+        return appearance == null ? new JSONObject() : copy(appearance);
+    }
+
+    private static void validateAssetId(String value, String label) {
+        validateAssetId(value, label, false);
+    }
+
+    private static void validateAssetId(String value, String label, boolean allowEmpty) {
+        if (value == null || (!allowEmpty && value.trim().isEmpty())
+                || value.trim().length() > 80
+                || !value.trim().matches("[A-Za-z0-9._-]*"))
+            throw new IllegalArgumentException(label + " tidak valid");
+    }
+
     /** Restore the complete player JSON snapshot; caller must have captured it earlier. */
     public void restorePlayer(String card, JSONObject snapshot) throws JSONException {
         if (snapshot == null) throw new IllegalArgumentException("Snapshot kosong");

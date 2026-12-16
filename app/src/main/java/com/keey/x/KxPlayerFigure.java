@@ -35,6 +35,8 @@ public final class KxPlayerFigure extends View {
     private String name = "", initials = "";
     private int number;
     private boolean goalkeeper;
+    private boolean tattoos;
+    private int tattooSeed;
     /** sudut putar dalam derajat, 0 = menghadap depan. */
     private float angle = -18f, breath;
     private float lastX;
@@ -54,6 +56,13 @@ public final class KxPlayerFigure extends View {
         this.number = number;
         this.goalkeeper = goalkeeper;
         this.initials = KxUi.initials(this.name);
+        invalidate();
+    }
+
+    /** Aktifkan tato hanya untuk pemain yang memang memiliki data tato di profilnya. */
+    public void setTattoos(boolean hasTattoos) {
+        tattoos = hasTattoos;
+        tattooSeed = Math.abs((name == null ? 0 : name.hashCode()) % 7);
         invalidate();
     }
 
@@ -247,6 +256,36 @@ public final class KxPlayerFigure extends View {
         path.close();
         c.drawPath(path, p);
         p.setShader(null);
+        // Tato lengan bawah: pola tinta halus, hanya untuk pemain yang ditandai bertato di profil.
+        // Digambar pada area kulit yang terlihat di bawah ujung lengan jersey.
+        if (tattoos && !back && Math.abs(cos) > 0.28f) {
+            int ink = 0xB51A1715;
+            for (int side = -1; side <= 1; side += 2) {
+                float ax = cx + side * 15.5f * u * turn;
+                float y0 = top + 39.5f * u - br;
+                c.save();
+                rf.set(ax - 3.0f * u, y0, ax + 3.0f * u, top + 58f * u - br);
+                c.clipRect(rf);
+                p.setColor(ink);
+                p.setStyle(Paint.Style.STROKE);
+                p.setStrokeWidth(Math.max(0.65f, 0.8f * u));
+                p.setStrokeCap(Paint.Cap.ROUND);
+                // Gelang/garis geometri bervariasi, bukan tato generik pada semua pemain.
+                float shift = (tattooSeed % 3) * 1.1f * u;
+                for (int band = 0; band < 2 + tattooSeed % 2; band++) {
+                    float yy = y0 + (2.5f + band * 4.2f + shift) * u;
+                    c.drawLine(ax - 2.3f * u, yy, ax + 2.3f * u, yy + (side * 0.8f * u), p);
+                }
+                path.reset();
+                path.moveTo(ax - 1.8f * u, y0 + 3f * u);
+                path.lineTo(ax + 1.5f * u, y0 + 7f * u);
+                path.lineTo(ax - 1.2f * u, y0 + 11f * u);
+                path.lineTo(ax + 1.8f * u, y0 + 15f * u);
+                c.drawPath(path, p);
+                p.setStyle(Paint.Style.FILL);
+                c.restore();
+            }
+        }
         // garis samping warna kedua
         p.setColor(KxUi.alpha(kit2, 0.85f));
         for (int s = -1; s <= 1; s += 2) {

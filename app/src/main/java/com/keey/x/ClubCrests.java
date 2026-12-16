@@ -185,14 +185,17 @@ public final class ClubCrests {
             if (result != null) memory.put(key, result);
             main.post(() -> {
                 synchronized (inflight) { inflight.remove(clubId); }
-                if (result == null) return;
+                // Selalu lepaskan view yang menunggu, termasuk saat logo gagal diunduh.
+                // Ini mencegah referensi View lama tertahan setelah pindah halaman.
                 List<CrestView> targets = new ArrayList<>();
                 synchronized (waiting) {
                     for (Map.Entry<CrestView, Long> e : waiting.entrySet())
                         if (e.getValue() != null && e.getValue() == clubId) targets.add(e.getKey());
                     for (CrestView v : targets) waiting.remove(v);
                 }
-                for (CrestView v : targets) v.setCrest(clubId, result);
+                if (result != null) {
+                    for (CrestView v : targets) v.setCrest(clubId, result);
+                }
             });
         });
     }
@@ -241,7 +244,12 @@ public final class ClubCrests {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(f.getAbsolutePath(), bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
+            // Buang cache rusak agar pemuatan berikutnya dapat mengunduh ulang logo.
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+            return null;
+        }
         int sample = 1;
         while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2;
         BitmapFactory.Options o = new BitmapFactory.Options();

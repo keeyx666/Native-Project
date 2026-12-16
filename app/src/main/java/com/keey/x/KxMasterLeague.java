@@ -1,6 +1,7 @@
 package com.keey.x;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
@@ -635,7 +636,34 @@ public final class KxMasterLeague {
         ((LinearLayout) fa).setGravity(Gravity.END);
         fr.addView(fa, new LinearLayout.LayoutParams(0, -2, 1f));
         box.addView(fr);
+        TextView watch3d = label(a, "TONTON PRATINJAU 3D", 12, ON_BTN, true);
+        watch3d.setGravity(Gravity.CENTER);
+        watch3d.setPadding(ui.dp(12), ui.dp(11), ui.dp(12), ui.dp(11));
+        watch3d.setBackground(ui.ripple(rect(ui, BLUE_HI, 5, 0), 5));
+        LinearLayout.LayoutParams watchLp = margins(12, 0, 12, 12);
+        box.addView(watch3d, watchLp);
+        watch3d.setOnClickListener(v -> show3DMatch(m));
         return box;
+    }
+
+    private void show3DMatch(SeasonData.Match match) {
+        Kx3DMatchPreview preview = new Kx3DMatchPreview(a);
+        LinearLayout frame = new LinearLayout(a);
+        frame.setOrientation(LinearLayout.VERTICAL);
+        frame.setBackgroundColor(BG_BOT);
+        TextView score = label(a, sd.clubName(match.home) + "   VS   " + sd.clubName(match.away), 13, TXT, true);
+        score.setGravity(Gravity.CENTER);
+        score.setPadding(ui.dp(8), ui.dp(10), ui.dp(8), ui.dp(10));
+        frame.addView(score);
+        frame.addView(preview, new LinearLayout.LayoutParams(-1, ui.dp(250)));
+        TextView note = label(a, "Pratinjau awal 3D · 22 model pemain · animasi lapangan", 10.5f, MUT, false);
+        note.setGravity(Gravity.CENTER);
+        note.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(10));
+        frame.addView(note);
+        AlertDialog dialog = new AlertDialog.Builder(a).setView(frame).setPositiveButton("Tutup", (d, w) -> preview.onPause()).create();
+        dialog.setOnDismissListener(d -> preview.onPause());
+        dialog.show();
+        preview.onResume();
     }
 
     private View formRow(String form) {
@@ -974,6 +1002,7 @@ public final class KxMasterLeague {
         int k1 = sw.isEmpty() ? BLUE : ThemeManager.hex(sw.get(0));
         fig.setKit(k1, sw.size() > 1 ? ThemeManager.hex(sw.get(1)) : 0xFFFFFFFF);
         fig.setPlayer(name, 0, "GK".equals(pos));
+        fig.setTattoos(o.optBoolean("tattoos", o.optBoolean("has_tattoos", false)));
         fig.setCard(card);
         figBox.addView(fig, new FrameLayout.LayoutParams(-1, -1));
         top.addView(figBox, new LinearLayout.LayoutParams(ui.dp(land ? 190 : 140), ui.dp(land ? 230 : 190)));
@@ -1934,6 +1963,7 @@ public final class KxMasterLeague {
         figBox.setBackground(rect(ui, panelA(0.25f), 6, LINE));
         final KxPlayerFigure fig = new KxPlayerFigure(a);
         fig.setPlayer(name, number, "GK".equals(pos));
+        fig.setTattoos(p.optBoolean("tattoos", p.optBoolean("has_tattoos", false)));
         fig.setKit(kit[0], kit[1]);
         fig.setCard(card);
         figBox.addView(fig, new FrameLayout.LayoutParams(-1, -1));

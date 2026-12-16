@@ -922,9 +922,17 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
 
-    @Override protected void onResume() { super.onResume(); KxMusicBubble.setAppVisible(this, true); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); syncVolumeButton(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
+    @Override protected void onResume() { super.onResume(); KxBackgroundSoundtrack.start(this); KxMusicBubble.setAppVisible(this, true); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); syncVolumeButton(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (hasFocus && shell != null) shell.reapplySystemBars(); }
-    @Override protected void onPause() { KxMusicBubble.setAppVisible(this, false); autosaveHandler.removeCallbacks(autosaveTick); floatingMusicHandler.removeCallbacks(floatingMusicSync); super.onPause(); }
+    @Override protected void onPause() {
+        // Soundtrack gratis hanya berjalan saat KeeyX berada di depan.
+        // VIP boleh melanjutkan soundtrack saat pengguna berpindah aplikasi.
+        if (!VipStatus.active(this)) KxBackgroundSoundtrack.stop(this);
+        KxMusicBubble.setAppVisible(this, false);
+        autosaveHandler.removeCallbacks(autosaveTick);
+        floatingMusicHandler.removeCallbacks(floatingMusicSync);
+        super.onPause();
+    }
     @Override protected void onDestroy() { floatingMusicHandler.removeCallbacksAndMessages(null); if(floatingMusicPopup!=null){floatingMusicPopup.dismiss();floatingMusicPopup=null;} try { if(floatingMusicButton!=null && floatingMusicButton.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup)floatingMusicButton.getParent()).removeView(floatingMusicButton); } catch(RuntimeException ignored){} super.onDestroy(); }
 
     private void showMusicScreen() {
@@ -1723,6 +1731,11 @@ public final class MainActivity extends Activity {
         ACCENT2 = p.ac2;
         LINE = p.line;
         KxUi.brandColors = team < 0 ? null : ThemeManager.brandFor(team);
+        // Simpan aksen aktif agar splash berikutnya memakai warna terakhir yang terlihat pengguna.
+        getSharedPreferences(PREFS, MODE_PRIVATE).edit()
+                .putInt("kx_last_splash_accent", ACCENT)
+                .putInt("kx_last_splash_accent2", ACCENT2)
+                .apply();
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
     }

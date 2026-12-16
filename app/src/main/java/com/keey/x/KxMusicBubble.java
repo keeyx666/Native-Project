@@ -21,6 +21,9 @@ import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
+import android.animation.ObjectAnimator;
+import android.animation.ValueAnimator;
+import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -373,7 +376,7 @@ public final class KxMusicBubble {
         private int accent;
         private boolean playing;
         private float angle;
-        private long lastFrame;
+        private ObjectAnimator spin;
 
         Disc(Context c, int accent) { super(c); this.accent = accent; }
 
@@ -382,16 +385,28 @@ public final class KxMusicBubble {
             this.art = art;
             this.accent = accent;
             this.playing = playing;
+            if (spin == null) {
+                spin = ObjectAnimator.ofFloat(this, "discAngle", 0f, 360f);
+                spin.setDuration(2400L); // Selaras dengan index.html dan piringan di dalam aplikasi.
+                spin.setRepeatCount(ValueAnimator.INFINITE);
+                spin.setInterpolator(new LinearInterpolator());
+            }
+            if (playing) {
+                if (spin.isPaused()) spin.resume();
+                else if (!spin.isStarted()) spin.start();
+            } else if (spin.isRunning()) {
+                spin.pause();
+            }
             if (changed) invalidate();
         }
+
+        public float getDiscAngle() { return angle; }
+        public void setDiscAngle(float value) { angle = value % 360f; invalidate(); }
 
         @Override protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
             float cx = w / 2f, cy = h / 2f;
             float radius = Math.min(w, h) / 2f - 1f;
-            long now = System.nanoTime();
-            if (playing && lastFrame != 0L) angle = (angle + (now - lastFrame) / 1_000_000_000f * 150f) % 360f;
-            lastFrame = playing ? now : 0L;
 
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF05070C);
@@ -430,7 +445,6 @@ public final class KxMusicBubble {
             p.setColor(0xFF05070C);
             canvas.drawCircle(cx, cy, radius * 0.08f, p);
             canvas.restore();
-            if (playing) postInvalidateOnAnimation();
         }
     }
 }

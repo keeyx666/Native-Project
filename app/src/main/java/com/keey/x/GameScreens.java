@@ -3001,12 +3001,25 @@ public final class GameScreens implements GameShell.Renderer {
         open.setOnClickListener(v -> shell.open("settings", "Tampilan"));
         theme.addView(open, ui.match());
 
+        LinearLayout soundtrack = ui.section("MUSIK OTOMATIS", "Diputar saat KeeyX dibuka");
+        CheckBox autoMusic = new CheckBox(a);
+        autoMusic.setText("Putar musik latar otomatis");
+        autoMusic.setTextColor(ui.TEXT);
+        autoMusic.setTextSize(13);
+        autoMusic.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.ACCENT));
+        autoMusic.setChecked(KxBackgroundSoundtrack.isEnabled(a));
+        autoMusic.setOnCheckedChangeListener((button, checked) -> {
+            KxBackgroundSoundtrack.setEnabled(a, checked);
+            toast(checked ? "Musik otomatis aktif saat aplikasi dibuka." : "Musik otomatis dimatikan.");
+        });
+        soundtrack.addView(autoMusic, ui.match());
+
         LinearLayout about = ui.section(a.getString(R.string.about_title).toUpperCase(Locale.ROOT), null);
         String version = "?";
         try { version = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         about.addView(ui.text("KeeyX " + KxVersion.label(), 13, ui.TEXT, true));
         about.addView(ui.text("© 2026 KeeyX.Corp", 12, ui.MUTED, false), ui.margins(0, 4, 0, 0));
-        p.addView(ui.columns(land, new float[]{1f, 1f, 1f}, lang, theme, about));
+        p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f}, lang, theme, soundtrack, about));
         return wrap(p);
     }
 
