@@ -4,10 +4,10 @@ on:
   workflow_dispatch:
     inputs:
       varian:
-        description: "Varian APK (otomatis = release bila keystore ada)"
-        type: choice
-        options: [otomatis, debug]
+        description: "Isi varian APK: otomatis, debug, atau release"
+        type: string
         default: otomatis
+        required: true
       jalankan_tes:
         description: "Jalankan unit test dulu"
         type: boolean
@@ -52,6 +52,20 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+
+      - name: Validasi varian APK
+        env:
+          VARIAN_INPUT: ${{ inputs.varian }}
+        run: |
+          VARIAN_INPUT="$(printf '%s' "$VARIAN_INPUT" | tr '[:upper:]' '[:lower:]' | xargs)"
+          case "$VARIAN_INPUT" in
+            otomatis|debug|release) ;;
+            *)
+              echo "::error::Varian tidak valid. Isi dengan otomatis, debug, atau release."
+              exit 1
+              ;;
+          esac
+          echo "VARIAN_INPUT=$VARIAN_INPUT" >> "$GITHUB_ENV"
 
       - name: Unit test
         if: ${{ inputs.jalankan_tes }}
@@ -99,7 +113,17 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          if [ "${{ steps.ks.outputs.have }}" = "true" ] && [ "${{ inputs.varian }}" != "debug" ]; then
+          if [ "$VARIAN_INPUT" = "debug" ]; then
+            gradle --no-daemon :app:assembleDebug
+            echo "VARIAN=debug" >> "$GITHUB_ENV"
+          elif [ "$VARIAN_INPUT" = "release" ]; then
+            if [ "${{ steps.ks.outputs.have }}" != "true" ]; then
+              echo "::error::Varian release dipilih, tetapi keystore belum tersedia."
+              exit 1
+            fi
+            gradle --no-daemon :app:assembleRelease
+            echo "VARIAN=release" >> "$GITHUB_ENV"
+          elif [ "${{ steps.ks.outputs.have }}" = "true" ]; then
             gradle --no-daemon :app:assembleRelease
             echo "VARIAN=release" >> "$GITHUB_ENV"
           else
