@@ -109,20 +109,27 @@ def main():
                 w=csv.DictWriter(f,fieldnames=keys); w.writeheader(); w.writerows(rows)
             # Extract only small appearance index files; do not unpack the full CPK.
             content_offset=row.get("ContentOffset")
+            toc_base=min(int(content_offset),int(toc_off)) if isinstance(content_offset,int) and isinstance(toc_off,int) else None
             extracted=[]
-            if isinstance(content_offset,int):
+            if isinstance(toc_base,int):
                 with path.open("rb") as src:
                     for target in ("PlayerAppearance.bin","RefereeAppearance.bin"):
                         entry=next((x for x in rows if x.get("FileName")==target),None)
                         if not entry: continue
-                        off=content_offset+int(entry["FileOffset"])
-                        length=int(entry.get("ExtractSize") or entry.get("FileSize") or 0)
+                        # CriPakTools-compatible TOC base: min(ContentOffset, TocOffset).
+                        # FileOffset is relative to this base, not directly to ContentOffset.
+                        off=toc_base+int(entry["FileOffset"])
+                        length=int(entry.get("FileSize") or 0)
                         if length<=0 or off<0 or off+length>size:
                             raise ValueError(f"invalid bounds for {target}: offset={off}, size={length}")
                         src.seek(off); payload=src.read(length)
                         if len(payload)!=length: raise ValueError(f"short read extracting {target}")
                         (out/target).write_bytes(payload)
-                        extracted.append({"name":target,"offset":off,"size":length})
+                        info={"name":target,"offset":off,"size":length,"first_32_bytes_hex":payload[:32].hex(" ")}
+                        if target=="PlayerAppearance.bin" and length%60==0:
+                            ids=[struct.unpack_from("<I",payload,i)[0] for i in range(0,length,60)]
+                            info.update({"record_size":60,"record_count":len(ids),"unique_ids":len(set(ids)),"first_20_ids":ids[:20],"last_10_ids":ids[-10:],"ids_strictly_increasing":all(x<y for x,y in zip(ids,ids[1:]))})
+                        extracted.append(info)
             result["extracted_index_files"]=extracted
             (out/"cpk-map.json").write_text(json.dumps(result,indent=2,ensure_ascii=False),encoding="utf-8")
     print(json.dumps({"file":path.name,"bytes":size,"header_table":header["table"],"header_fields":row,"toc_rows":result["toc"]["row_count"] if result["toc"] else 0,"extracted_index_files":result.get("extracted_index_files",[])},indent=2))
