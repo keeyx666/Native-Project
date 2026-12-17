@@ -12,7 +12,19 @@ class Reader:
     def u32(self,p): return struct.unpack_from(">I",self.d,p)[0]
     def read_utf(self, base):
         d=self.d
-        if d[base:base+4] != b"@UTF": raise ValueError(f"@UTF signature missing at 0x{base:X}")
+        if d[base:base+4] == bytes((x ^ 0xFF) for x in b"@UTF"):
+            # CRI CPK metadata may store UTF tables XOR-masked with 0xFF.
+            size_bytes=bytes(x ^ 0xFF for x in d[base+4:base+8])
+            if len(size_bytes)!=4: raise ValueError("truncated masked UTF header")
+            table_size=struct.unpack(">I",size_bytes)[0]
+            total=8+table_size
+            if base+total>len(d): raise ValueError("masked UTF table exceeds file bounds")
+            decoded=bytes(x ^ 0xFF for x in d[base:base+total])
+            parsed=Reader(decoded).read_utf(0)
+            parsed["base"]=base
+            parsed["masked_xor_ff"]=True
+            return parsed
+        if d[base:base+4] != b"@UTF": raise ValueError(f"UTF signature missing at 0x{base:X}")
         table_size=self.u32(base+4)
         rows_off=self.u32(base+8); strings_off=self.u32(base+12); data_off=self.u32(base+16)
         name_off=self.u32(base+20); cols=self.u16(base+24); row_width=self.u16(base+26); row_count=self.u32(base+28)
@@ -86,8 +98,11 @@ def main():
     scan_limit=min(len(data), 1024*1024)
     pos=0
     while True:
-        off=data.find(b"@UTF",pos,scan_limit)
-        if off<0: break
+        plain=data.find(b"@UTF",pos,scan_limit)
+        masked=data.find(bytes((x ^ 0xFF) for x in b"@UTF"),pos,scan_limit)
+        found=[x for x in (plain,masked) if x>=0]
+        if not found: break
+        off=min(found)
         try:
             candidate=r.read_utf(off)
             if candidate["table"].upper()=="CPK " and candidate["rows"]:
@@ -102,7 +117,7 @@ def main():
     result={"file":path.name,"file_size":len(data),"signature":"CPK ","header_offset":header_offset,"header_table":header["table"],"header_fields":row,"toc_tables":[]}
     # Header fields identify TOC location and size. CPK files commonly store TocOffset/TocSize.
     toc_off=row.get("TocOffset"); toc_size=row.get("TocSize")
-    if isinstance(toc_off,int) and toc_off>=0 and toc_off+4<=len(data) and data[toc_off:toc_off+4]==b"@UTF":
+    if isinstance(toc_off,int) and toc_off>=0 and toc_off+4<=len(data) and data[toc_off:toc_off+4] in (b"@UTF", bytes((x ^ 0xFF) for x in b"@UTF")):
         toc=r.read_utf(toc_off)
         result["toc_tables"].append(toc)
     else:
