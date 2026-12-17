@@ -1,6 +1,8 @@
 name: Build KeeyX 1.0.0
 
 on:
+  pull_request:
+    branches: [main]
   workflow_dispatch:
     inputs:
       varian:
@@ -55,9 +57,9 @@ jobs:
 
       - name: Validasi varian APK
         env:
-          VARIAN_INPUT: ${{ inputs.varian }}
+          VARIAN_INPUT: ${{ github.event_name == 'pull_request' && 'debug' || inputs.varian || 'otomatis' }}
         run: |
-          VARIAN_INPUT="$(printf '%s' "$VARIAN_INPUT" | tr '[:upper:]' '[:lower:]' | xargs)"
+          VARIAN_INPUT="$(printf '%s' "${VARIAN_INPUT:-otomatis}" | tr '[:upper:]' '[:lower:]' | xargs)"
           case "$VARIAN_INPUT" in
             otomatis|debug|release) ;;
             *)
@@ -68,7 +70,7 @@ jobs:
           echo "VARIAN_INPUT=$VARIAN_INPUT" >> "$GITHUB_ENV"
 
       - name: Unit test
-        if: ${{ inputs.jalankan_tes }}
+        if: ${{ github.event_name == 'pull_request' || inputs.jalankan_tes }}
         run: gradle --no-daemon :app:testDebugUnitTest
 
       - name: Keystore rilis
