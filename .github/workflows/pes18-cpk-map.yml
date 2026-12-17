@@ -62,9 +62,9 @@ jobs:
         run: python tools/pes18_cpk_mapper.py "${{ inputs.cpk_asset }}" --out output
 
       - name: Upload mapping report
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pes18-cpk-map-${{ inputs.cpk_asset }}
           path: output/
           if-no-files-found: warn
-          if: always()
