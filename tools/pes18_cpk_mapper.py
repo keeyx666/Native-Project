@@ -15,8 +15,7 @@ def utf_table(blob, expected=None, outer_offset=0):
         end=area.find(b"\0",offset)
         if end<0: raise ValueError("unterminated UTF string")
         return area[offset:end].decode("utf-8","replace")
-    strings=body[strings_off-8:] if strings_off>=8 else body[strings_off:]
-    # CRI offsets are measured from the start of the UTF header body (byte 8).
+    # CRI offsets are measured from the start of the UTF body (byte 8).
     strings=body[strings_off:]
     table_name=cstr(strings,name_off)
     if expected and table_name != expected:
@@ -29,8 +28,8 @@ def utf_table(blob, expected=None, outer_offset=0):
         if storage==3:
             const,p=read_value(blob,p,dtype,strings,body[data_off-8:] if data_off>=8 else body[data_off:])
         cols.append((cstr(strings,name_idx),dtype,storage,const))
-    rows_blob=body[rows_off-8:] if rows_off>=8 else body[rows_off:]
-    data=body[data_off-8:] if data_off>=8 else body[data_off:]
+    rows_blob=body[rows_off:]
+    data=body[data_off:]
     rows=[]
     for ri in range(row_count):
         rp=ri*row_width; row={}
