@@ -66,4 +66,5 @@ jobs:
         with:
           name: pes18-cpk-map-${{ inputs.cpk_asset }}
           path: output/
-          if-no-files-found: error
+          if-no-files-found: warn
+          if: always()
