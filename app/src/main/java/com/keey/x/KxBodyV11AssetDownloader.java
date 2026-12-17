@@ -13,11 +13,7 @@ import java.net.URL;
 import java.security.MessageDigest;
 import java.util.Locale;
 
-/**
- * Downloads the verified Body Global Model v11 source archive into app-private storage.
- * This deliberately does not extract or activate PES assets: runtime format conversion,
- * model assembly, and in-game deformation still require separate validation.
- */
+/** Downloads the verified Body Global Model v11 source archive into app-private storage. */
 public final class KxBodyV11AssetDownloader {
     public static final String PACK_ID = "body-global-model-v11";
     public static final String FILE_NAME = "New.Body.Global.Model.v11.zip";
@@ -35,7 +31,6 @@ public final class KxBodyV11AssetDownloader {
 
     private static volatile boolean running;
     private KxBodyV11AssetDownloader() { }
-
     public static boolean isRunning() { return running; }
 
     public static File getArchive(Context context) {
@@ -49,7 +44,6 @@ public final class KxBodyV11AssetDownloader {
         catch (Exception ignored) { return false; }
     }
 
-    /** Starts one background download. Listener callbacks are delivered on the main thread. */
     public static synchronized void download(Context context, Listener listener) {
         if (running) {
             postError(listener, "Unduhan paket Body sedang berjalan.");
@@ -69,21 +63,21 @@ public final class KxBodyV11AssetDownloader {
             HttpURLConnection connection = null;
             try {
                 if (!parent.isDirectory() && !parent.mkdirs()) throw new Exception("Folder paket tidak dapat dibuat.");
-                long free = parent.getUsableSpace();
-                if (free < EXPECTED_BYTES + (8L << 20)) throw new Exception("Ruang penyimpanan tidak cukup untuk paket Body v11.");
-                connection = (HttpURLConnection) new URL(DOWNLOAD_URL).openConnection();
-                connection.setInstanceFollowRedirects(true);
-                connection.setConnectTimeout(20000);
-                connection.setReadTimeout(30000);
-                connection.setRequestMethod("GET");
-                connection.setRequestProperty("User-Agent", "KeeyX-Asset-Downloader/1");
+                if (parent.getUsableSpace() < EXPECTED_BYTES + (8L << 20))
+                    throw new Exception("Ruang penyimpanan tidak cukup untuk paket Body v11.");
+
+                connection = openDownloadConnection(DOWNLOAD_URL);
                 int status = connection.getResponseCode();
-                if (status != HttpURLConnection.HTTP_OK) throw new Exception("Server mengembalikan HTTP " + status + ".");
+                if (status != HttpURLConnection.HTTP_OK)
+                    throw new Exception("Server unduhan mengembalikan HTTP " + status + ".");
                 long contentLength = connection.getContentLengthLong();
-                if (contentLength > 0 && contentLength != EXPECTED_BYTES) throw new Exception("Ukuran paket dari server tidak sesuai manifest.");
+                if (contentLength > 0 && contentLength != EXPECTED_BYTES)
+                    throw new Exception("Ukuran paket dari server tidak sesuai manifest.");
+
                 long done = 0;
                 byte[] buffer = new byte[64 * 1024];
-                try (InputStream in = connection.getInputStream(); FileOutputStream out = new FileOutputStream(partial, false)) {
+                try (InputStream in = connection.getInputStream();
+                     FileOutputStream out = new FileOutputStream(partial, false)) {
                     int n;
                     while ((n = in.read(buffer)) != -1) {
                         done += n;
@@ -96,13 +90,16 @@ public final class KxBodyV11AssetDownloader {
                     }
                     out.getFD().sync();
                 }
-                if (done != EXPECTED_BYTES) throw new Exception("Unduhan belum lengkap (" + done + "/" + EXPECTED_BYTES + " byte).");
-                if (!EXPECTED_SHA256.equals(sha256(partial))) throw new Exception("SHA-256 tidak cocok. Paket ditolak.");
-                if (target.exists() && !target.delete()) throw new Exception("Paket lama tidak dapat diganti.");
-                if (!partial.renameTo(target)) throw new Exception("Tidak dapat menyimpan paket terverifikasi.");
+                if (done != EXPECTED_BYTES)
+                    throw new Exception("Unduhan belum lengkap (" + done + "/" + EXPECTED_BYTES + " byte).");
+                if (!EXPECTED_SHA256.equals(sha256(partial)))
+                    throw new Exception("SHA-256 tidak cocok. Paket ditolak.");
+                if (target.exists() && !target.delete())
+                    throw new Exception("Paket lama tidak dapat diganti.");
+                if (!partial.renameTo(target))
+                    throw new Exception("Tidak dapat menyimpan paket terverifikasi.");
                 main.post(() -> listener.onComplete(target));
             } catch (Exception e) {
-                // Keep no corrupt partial archive; a later retry starts from a clean file.
                 //noinspection ResultOfMethodCallIgnored
                 partial.delete();
                 String message = e.getMessage() == null ? "Unduhan gagal." : e.getMessage();
@@ -112,6 +109,38 @@ public final class KxBodyV11AssetDownloader {
                 running = false;
             }
         }, "keeyx-body-v11-download").start();
+    }
+
+    /**
+     * Follows GitHub's release-asset redirects explicitly. Some Android HTTP stacks
+     * mishandle the cross-host redirect when automatic redirect handling is enabled.
+     */
+    private static HttpURLConnection openDownloadConnection(String address) throws Exception {
+        String current = address;
+        for (int redirects = 0; redirects <= 6; redirects++) {
+            URL url = new URL(current);
+            if (!"https".equalsIgnoreCase(url.getProtocol()))
+                throw new Exception("Pengalihan unduhan tidak aman (bukan HTTPS).");
+            HttpURLConnection c = (HttpURLConnection) url.openConnection();
+            c.setInstanceFollowRedirects(false);
+            c.setConnectTimeout(25000);
+            c.setReadTimeout(45000);
+            c.setRequestMethod("GET");
+            c.setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android) AppleWebKit/537.36 KeeyX/1");
+            c.setRequestProperty("Accept", "application/octet-stream,application/zip,*/*");
+            c.setRequestProperty("Cache-Control", "no-cache");
+            int code = c.getResponseCode();
+            if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) {
+                String location = c.getHeaderField("Location");
+                c.disconnect();
+                if (location == null || location.trim().isEmpty())
+                    throw new Exception("Server memberi pengalihan tanpa alamat tujuan.");
+                current = new URL(url, location).toString();
+                continue;
+            }
+            return c;
+        }
+        throw new Exception("Terlalu banyak pengalihan dari server unduhan.");
     }
 
     private static void postError(Listener listener, String message) {
