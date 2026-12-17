@@ -1,0 +1,38 @@
+{
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "/mnt/data/model_v11/New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/#Win/common_package_fpk/Assets/pes16/model/character/common/mouth.fmdl",
+  "output": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/mouth.glb",
+  "mesh_count": 1,
+  "vertex_count": 325,
+  "triangle_count": 530,
+  "export_bytes": 11044,
+  "roundtrip_geometry_count": 1,
+  "roundtrip_vertex_count": 325,
+  "roundtrip_face_count": 530,
+  "meshes": [
+    {
+      "mesh": 0,
+      "vertices": 325,
+      "triangles": 530,
+      "bounds": [
+        [
+          -0.0340999998152256,
+          1.6126999855041504,
+          0.11571899801492691
+        ],
+        [
+          0.0340999998152256,
+          1.6500998735427856,
+          0.16811898350715637
+        ]
+      ],
+      "watertight": false
+    }
+  ],
+  "limitations": [
+    "Static geometry only; no SKL decode or skinning joints/weights.",
+    "No FMDL material/shader/texture binding; exported meshes use default material.",
+    "No FTEX conversion, animation, morph targets, or complete player assembly.",
+    "This is a single source FMDL component, not a complete footballer model."
+  ]
+}

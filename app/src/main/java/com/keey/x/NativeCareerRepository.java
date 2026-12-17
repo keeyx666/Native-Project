@@ -479,6 +479,89 @@ public final class NativeCareerRepository {
         writePlayer(i, p);
     }
 
+    /** Validasi seluruh data umur karier tanpa mengubah save. */
+    public void validatePlayerAgeProgression() throws JSONException {
+        for (int i = 0; i < rows.length(); i++) {
+            JSONObject current = player(i);
+            int years = current.optInt("_iml_years", 0);
+            try { nextCareerYears(years); }
+            catch (IllegalStateException invalidAge) {
+                throw new IllegalStateException("Data umur pemain tidak valid pada baris " + i + ".", invalidAge);
+            }
+        }
+    }
+
+    /**
+     * Tambah umur semua pemain tepat satu tahun untuk musim target.
+     * Idempotent: musim yang sama tidak pernah diproses dua kali.
+     * Panggil hanya saat transisi ke musim baru (season >= 2).
+     */
+    public int advancePlayerAgesForSeason(int season) throws JSONException {
+        guardWrite();
+        if (season < 2) throw new IllegalArgumentException("Kenaikan umur dimulai pada musim 2.");
+        JSONObject progress = metaObject("my_league_age_progression_v1");
+        int lastSeason = progress == null ? season - 1 : progress.optInt("last_season", season - 1);
+        if (!shouldAdvancePlayerAges(lastSeason, season)) return 0;
+        if (season != lastSeason + 1)
+            throw new IllegalStateException("Urutan musim tidak berurutan untuk kenaikan umur.");
+
+        // Validasi seluruh umur lebih dahulu sebelum ada baris yang ditulis.
+        validatePlayerAgeProgression();
+        // Parse seluruh baris lebih dahulu agar kegagalan parsing tidak meninggalkan
+        // sebagian pemain sudah bertambah umurnya.
+        JSONObject[] updated = new JSONObject[rows.length()];
+        for (int i = 0; i < rows.length(); i++) {
+            updated[i] = player(i);
+            int years = updated[i].optInt("_iml_years", 0);
+            try { updated[i].put("_iml_years", nextCareerYears(years)); }
+            catch (IllegalStateException invalidAge) {
+                throw new IllegalStateException("Data umur pemain tidak valid pada baris " + i + ".", invalidAge);
+            }
+        }
+        for (int i = 0; i < updated.length; i++) {
+            rows.getJSONArray(i).put(JSON_COLUMN, updated[i].toString());
+        }
+        SaveIntegrity.mark(document, SaveIntegrity.OTHER);
+        JSONObject next = progress == null ? new JSONObject() : new JSONObject(progress.toString());
+        next.put("last_season", season);
+        next.put("players_updated", updated.length);
+        putMeta("my_league_age_progression_v1", next);
+        viewRaw = new Object[0];
+        viewObj = new JSONObject[0];
+        return updated.length;
+    }
+
+    /** Validate age-progression markers before a season rollover starts mutating data. */
+    static void validateAgeProgressionMarkers(int oldSeason, int targetSeason, JSONObject progress) {
+        if (oldSeason < 1 || targetSeason != oldSeason + 1)
+            throw new IllegalStateException("Urutan musim untuk validasi umur tidak valid.");
+        int careerLast = progress == null ? oldSeason : progress.optInt("last_season", oldSeason);
+        int worldLast = progress == null ? oldSeason : progress.optInt("world_last_season", oldSeason);
+        if (careerLast < oldSeason || careerLast > targetSeason
+                || worldLast < oldSeason || worldLast > targetSeason
+                || worldLast > careerLast) {
+            throw new IllegalStateException("Penanda progres umur pemain tidak konsisten.");
+        }
+    }
+
+    static boolean worldSeasonNeedsAgeAdvance(int currentWorldSeason, int oldSeason, int targetSeason) {
+        if (oldSeason < 1 || targetSeason != oldSeason + 1)
+            throw new IllegalStateException("Urutan musim dunia tidak valid.");
+        if (currentWorldSeason == oldSeason) return true;
+        if (currentWorldSeason == targetSeason) return false;
+        throw new IllegalStateException("Musim database dunia tidak cocok dengan transisi karier.");
+    }
+
+    static int nextCareerYears(int years) {
+        if (years < 0 || years == Integer.MAX_VALUE)
+            throw new IllegalStateException("Data umur pemain tidak valid.");
+        return years + 1;
+    }
+
+    static boolean shouldAdvancePlayerAges(int lastSeason, int targetSeason) {
+        return targetSeason >= 2 && targetSeason == lastSeason + 1;
+    }
+
     // ------------------------------------------------------------------ kesehatan
 
     public JSONObject healthOf(String card) throws JSONException {

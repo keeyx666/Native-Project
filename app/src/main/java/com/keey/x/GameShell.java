@@ -15,6 +15,7 @@ import android.view.Window;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
+import android.widget.GridLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -404,44 +405,55 @@ public final class GameShell {
         return frame;
     }
 
-    /** Header seperti UI asli (index.html): bilah datar gelap, logo KeeyX, tombol bergaris + Simpan biru, garis bawah. */
+    /** Header mengikuti index.html: crest besar, identitas, lalu aksi dalam grid responsif. */
     private View headerBand() {
-        LinearLayout row = ui.hbox();
-        int v = ui.dp(landscape ? 6 : 10);
-        row.setPadding(ui.dp(14), v, ui.dp(12), v);
-        // Header transparan: latar halaman terlihat menembus area header.
-        row.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        // Logo klub aktif berada di pojok kiri atas, tepat sebelum identitas KeeyX
-        // seperti header index.html. Ukuran 28dp menjaga proporsi pada layar HP.
+        LinearLayout wrap = ui.vbox();
+        wrap.setClipChildren(false);
+        wrap.setClipToPadding(false);
+
+        LinearLayout identity = ui.hbox();
+        int v = ui.dp(landscape ? 7 : 10);
+        identity.setPadding(ui.dp(14), v, ui.dp(12), ui.dp(8));
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        identity.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        identity.setClipChildren(false);
+        identity.setClipToPadding(false);
+
+        // CSS #hdrTidy memakai lambang klub 68px; Native mengikuti ukuran tersebut.
         CrestView clubMark = new CrestView(a);
         bindMyCrest(clubMark);
-        int markSize = ui.dp(28);
+        int markSize = ui.dp(68);
         LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(markSize, markSize);
-        markLp.rightMargin = ui.dp(9);
+        markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
-        row.addView(clubMark, markLp);
+        identity.addView(clubMark, markLp);
         clubMark.setContentDescription("Logo klub aktif");
-        clubMark.setOnClickListener(v -> open("club", null));
+        clubMark.setOnClickListener(vw -> open("club", null));
+
         LinearLayout col = ui.vbox();
+        col.setGravity(Gravity.CENTER_VERTICAL);
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
         else col.addView(logoText(landscape ? 21 : 22), new LinearLayout.LayoutParams(-2, -2));
-        col.setClipChildren(false);
-        col.setClipToPadding(false);
-        row.setClipChildren(false);
-        {
-            String[] hi = headerInfo();
-            String sub = host.save() == null ? "Belum ada file" : hi[0] + (hi[1] == null || hi[1].isEmpty() ? "" : " " + hi[1]);
-            TextView st = ui.single(sub, 12, ui.MUTED, false);
-            st.setPadding(ui.dp(2), ui.dp(3), 0, 0);
-            st.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            col.addView(st);
-        }
+        String[] hi = headerInfo();
+        String sub = host.save() == null ? "Belum ada file" : hi[0] +
+                (hi[1] == null || hi[1].isEmpty() ? "" : " " + hi[1]);
+        TextView st = ui.single(sub, 12, ui.MUTED, false);
+        st.setPadding(ui.dp(2), ui.dp(3), 0, 0);
+        st.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        st.setSingleLine(true);
+        col.addView(st);
         col.setMinimumWidth(ui.dp(88));
-        row.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-        row.addView(headerActions());
-        LinearLayout wrap = ui.vbox();
-        wrap.addView(row, new LinearLayout.LayoutParams(-1, -2));
-        wrap.addView(ui.divider());
+        identity.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+        wrap.addView(identity, new LinearLayout.LayoutParams(-1, -2));
+        wrap.addView(headerActions(), new LinearLayout.LayoutParams(-1, -2));
+
+        // Padanan header HTML: gradasi aksen -> BG2 dan sudut bawah 22px.
+        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{KxUi.mix(ui.ACCENT, ui.BG2, 0.22f), ui.BG2});
+        float radius = ui.dp(22);
+        bg.setCornerRadii(new float[]{0, 0, 0, 0, radius, radius, radius, radius});
+        bg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
+        wrap.setBackground(bg);
         return wrap;
     }
 
@@ -488,29 +500,28 @@ public final class GameShell {
         };
     }
 
-    /** [putar] [Buka] [Simpan] — tombol bersudut 10 dp seperti #btnOpen / #btnSave. */
+    /** Aksi header disusun 4 kolom pada HP dan satu baris pada lanskap. */
     private View headerActions() {
-        LinearLayout box = ui.hbox();
-        box.setGravity(Gravity.CENTER_VERTICAL);
-        int h = ui.dp(landscape ? 36 : 34);
-        // ikon bundar seperti index.html: 💧 #btnGlass (mode tampilan) dan ⚙ #btnSet
-        int rh = landscape ? h : ui.dp(30);
-        box.addView(roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav())), new LinearLayout.LayoutParams(rh, rh));
-        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(rh, rh);
-        gl.leftMargin = ui.dp(4);
-        box.addView(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())), gl);
-        // Kontrol orientasi selalu terlihat pada kedua mode; sebelumnya hanya muncul di lanskap,
-        // sehingga pengguna potret tidak memiliki tombol yang jelas untuk berpindah ke lanskap.
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(rh, rh);
-        rl.leftMargin = ui.dp(5);
-        box.addView(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
-                v -> toggleOrientation()), rl);
-        // HP sempit (potret < 410 dp, mis. POCO X3 = 393 dp): tombol ID pindah ke Pengaturan supaya logo tidak terjepit.
-        float wDp = a.getResources().getDisplayMetrics().widthPixels / a.getResources().getDisplayMetrics().density;
+        GridLayout grid = new GridLayout(a);
+        int columns = landscape ? 7 : 4;
+        grid.setColumnCount(columns);
+        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
+        grid.setUseDefaultMargins(false);
+        grid.setPadding(ui.dp(9), ui.dp(2), ui.dp(9), ui.dp(10));
+        int h = ui.dp(landscape ? 36 : 38);
+        java.util.ArrayList<View> actions = new java.util.ArrayList<>();
+
+        actions.add(roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav())));
+        actions.add(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())));
+        actions.add(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
+                v -> toggleOrientation()));
+
+        float wDp = a.getResources().getDisplayMetrics().widthPixels /
+                a.getResources().getDisplayMetrics().density;
         if (landscape || wDp >= 410) {
             android.widget.Button lang = headerButton(Lang.current().toUpperCase(java.util.Locale.ROOT));
             lang.setOnClickListener(v -> host.languagePicker());
-            box.addView(lang, headerLp(h));
+            actions.add(lang);
         }
         android.widget.Button xi = headerButton("XI");
         xi.setLetterSpacing(0.2f);
@@ -518,16 +529,19 @@ public final class GameShell {
         xi.setEnabled(host.save() != null);
         xi.setAlpha(host.save() != null ? 1f : 0.4f);
         boolean xiOn = "club".equals(section) && "Skuad".equals(tab);
-        xi.setBackground(ui.ripple(ui.rect(xiOn ? KxUi.alpha(ui.ACCENT, 0.3f) : ui.PANEL, 10, KxUi.alpha(0xFFEBF3FF, 0.55f)), 10));
+        xi.setBackground(ui.ripple(ui.rect(xiOn ? KxUi.alpha(ui.ACCENT, 0.3f) : ui.PANEL,
+                10, KxUi.alpha(0xFFEBF3FF, 0.55f)), 10));
         xi.setOnClickListener(v -> { if (xiOn) open("home", null); else open("club", "Skuad"); });
-        box.addView(xi, headerLp(h));
+        actions.add(xi);
+
         android.widget.Button open = headerButton("Buka");
         open.setOnClickListener(v -> host.openSave());
-        box.addView(open, headerLp(h));
+        actions.add(open);
+
         FrameLayout saveF = new FrameLayout(a);
         android.widget.Button save = ui.button("Simpan", true);
         save.setOnClickListener(v -> { if (host.save() == null) host.openSave(); else host.exportSave(); });
-        saveF.addView(save, new FrameLayout.LayoutParams(-2, -1));
+        saveF.addView(save, new FrameLayout.LayoutParams(-1, -1));
         exportIcon = null;
         exportTitle = save;
         exportDot = new View(a);
@@ -535,15 +549,18 @@ public final class GameShell {
         FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(ui.dp(12), ui.dp(12));
         dl.gravity = Gravity.TOP | Gravity.END;
         saveF.addView(exportDot, dl);
-        save.setMinWidth(0);
-        save.setMinimumWidth(0);
-        save.setPadding(ui.dp(landscape ? 12 : 10), 0, ui.dp(landscape ? 12 : 10), 0);
-        if (!landscape) save.setTextSize(13.5f);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, h);
-        sl.leftMargin = ui.dp(5);
-        box.addView(saveF, sl);
+        actions.add(saveF);
+
+        for (int i = 0; i < actions.size(); i++) {
+            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
+                    GridLayout.spec(i / columns), GridLayout.spec(i % columns, 1f));
+            lp.width = 0;
+            lp.height = h;
+            lp.setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3));
+            grid.addView(actions.get(i), lp);
+        }
         refreshStatus();
-        return box;
+        return grid;
     }
 
     private android.widget.Button headerButton(String label) {

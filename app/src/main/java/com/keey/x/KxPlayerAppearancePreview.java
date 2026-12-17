@@ -22,6 +22,11 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
     private final int[] kitColors;
     private String kitId="home_red", bootsId="classic_black", hairId="default", tattooId="none";
     private final LinearLayout options;
+    private final String[][] ids = {{"home_red","away_white","goalkeeper"},{"classic_black","white","red"},{"default","short","curly"},{"none","pattern_01","pattern_02"}};
+    private final String[][] labels = {{"Kandang","Tandang","Kiper"},{"Hitam klasik","Putih","Merah"},{"Default","Pendek","Keriting"},{"Tanpa tato","Pola 1","Pola 2"}};
+    private final int[] selected = {0,0,0,0};
+    private final LinearLayout[] rows = new LinearLayout[4];
+    private final KxUi uiRef;
 
     public KxPlayerAppearancePreview(Context context, KxUi ui, String playerId, String playerName, int number,
                                      boolean goalkeeper, String cardId, int heightCm, int weightKg, int[] colors, Listener callback) {
@@ -30,6 +35,7 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         setBackground(ui.rect(ui.PANEL, 16, ui.LINE));
         listener=callback;
+        uiRef=ui;
         kitColors=(colors==null||colors.length<2)?new int[]{ui.ACCENT,Color.WHITE}:colors.clone();
 
         TextView heading=ui.text("PREVIEW PENAMPILAN",12,ui.MUTED,true);
@@ -40,46 +46,69 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         figure.setCard(cardId);
         figure.setTattoos(false);
         figure.setBackground(ui.rect(ui.PANEL2,14,ui.LINE));
-        addView(figure,new LayoutParams(-1,ui.dp(260)));
+        addView(figure,new LayoutParams(-1,ui.dp(280)));
+        TextView hint=ui.text("Geser figur untuk melihat sisi depan dan belakang.",10,ui.MUTED,false);
+        hint.setGravity(Gravity.CENTER);
+        addView(hint,ui.margins(0,6,0,10));
         android.widget.Button rotate=ui.button("Putar 180°",false);
         rotate.setOnClickListener(v->figure.flip());
         addView(rotate,ui.margins(0,0,0,12));
 
         options=ui.vbox();
-        addGroup(ui,"SERAGAM",new String[]{"Kandang","Tandang","Kiper"},0);
-        addGroup(ui,"SEPATU",new String[]{"Hitam klasik","Putih","Merah"},1);
-        addGroup(ui,"RAMBUT",new String[]{"Default","Pendek","Keriting"},2);
-        addGroup(ui,"TATO",new String[]{"Tanpa tato","Pola 1","Pola 2"},3);
+        addGroup(ui,"SERAGAM",0);
+        addGroup(ui,"SEPATU",1);
+        addGroup(ui,"RAMBUT",2);
+        addGroup(ui,"TATO",3);
         addView(options,new LayoutParams(-1,-2));
     }
 
-    private void addGroup(KxUi ui,String title,String[] labels,int type){
+    /** Pulihkan pilihan metadata agar kontrol dan preview sesuai data pemain yang tersimpan. */
+    public void setInitialAppearance(String kit, String boots, String hair, String tattoo) {
+        String[] values={kit,boots,hair,tattoo};
+        for(int g=0;g<4;g++){
+            for(int i=0;i<ids[g].length;i++) if(ids[g][i].equals(values[g])) selected[g]=i;
+            if(rows[g]!=null) paintRow(g);
+        }
+        kitId=ids[0][selected[0]]; bootsId=ids[1][selected[1]];
+        hairId=ids[2][selected[2]]; tattooId=ids[3][selected[3]];
+        applyPreview();
+    }
+
+    private void addGroup(KxUi ui,String title,int type){
         LinearLayout group=ui.section(title,null);
-        LinearLayout row=ui.hbox();
-        for(int i=0;i<labels.length;i++){
+        rows[type]=ui.hbox();
+        paintRow(type);
+        group.addView(rows[type]);
+        options.addView(group,ui.margins(0,0,0,8));
+    }
+
+    private void paintRow(int type){
+        LinearLayout row=rows[type]; if(row==null)return;
+        row.removeAllViews();
+        for(int i=0;i<labels[type].length;i++){
             final int index=i;
-            android.widget.Button b=ui.button(labels[i],false);
+            android.widget.Button b=uiRef.button(labels[type][i],selected[type]==i);
             b.setOnClickListener(v->{
-                switch(type){
-                    case 0:
-                        kitId=new String[]{"home_red","away_white","goalkeeper"}[index];
-                        if(index==0) figure.setKit(kitColors[0],kitColors[1]);
-                        else if(index==1) figure.setKit(0xFFF2F2F2,0xFF222222);
-                        else figure.setKit(0xFF20A060,0xFFFFFFFF);
-                        break;
-                    case 1: bootsId=new String[]{"classic_black","white","red"}[index]; break;
-                    case 2: hairId=new String[]{"default","short","curly"}[index]; break;
-                    case 3:
-                        tattooId=new String[]{"none","pattern_01","pattern_02"}[index];
-                        figure.setTattoos(index!=0);
-                        break;
-                }
+                selected[type]=index;
+                if(type==0) kitId=ids[type][index];
+                else if(type==1) bootsId=ids[type][index];
+                else if(type==2) hairId=ids[type][index];
+                else tattooId=ids[type][index];
+                paintRow(type);
+                applyPreview();
                 notifyChanged();
             });
-            row.addView(b,new LayoutParams(0,ui.dp(40),1f));
+            LinearLayout.LayoutParams lp=new LayoutParams(0,uiRef.dp(40),1f);
+            if(i>0) lp.leftMargin=uiRef.dp(5);
+            row.addView(b,lp);
         }
-        group.addView(row);
-        options.addView(group,ui.margins(0,0,0,8));
+    }
+
+    private void applyPreview(){
+        if(selected[0]==0) figure.setKit(kitColors[0],kitColors[1]);
+        else if(selected[0]==1) figure.setKit(0xFFF2F2F2,0xFF222222);
+        else figure.setKit(0xFF20A060,0xFFFFFFFF);
+        figure.setTattoos(selected[3]!=0);
     }
 
     private void notifyChanged(){ if(listener!=null) listener.onAppearanceChanged(kitId,bootsId,hairId,tattooId); }

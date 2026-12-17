@@ -1,0 +1,460 @@
+{
+  "tool": "KeeyX Phase 157 FTEX header inventory",
+  "scope": "Read-only FTEX magic/header/dimension-candidate/size/hash inventory. Raw fields are not interpreted as a verified pixel format or mip layout. No texture payload decoding or material binding.",
+  "ftex_total": 17,
+  "valid_magic": 17,
+  "truncated": 0,
+  "total_bytes": 18809856,
+  "files": [
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/accessory_bsm.ftex",
+      "size_bytes": 153750,
+      "sha256": "4232b06e8c32f990a7ee7964ae6ed5340a26519840d6526caccb30f38e2de1b1",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073867653,
+        "u16_at_8": 4,
+        "width_candidate": 1024,
+        "height_candidate": 1024,
+        "u16_at_16": 1,
+        "u8_at_18": 1,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 0,
+        "u32_at_22": 0,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        1024,
+        1024,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/accessory_nrm.ftex",
+      "size_bytes": 973616,
+      "sha256": "821113cfdad07ac10c3b78ae1de52e12a1f9d2859b32ecd349765dbeb260ec1b",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 4,
+        "width_candidate": 1024,
+        "height_candidate": 1024,
+        "u16_at_16": 1,
+        "u8_at_18": 9,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        1024,
+        1024,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/accessory_srm.ftex",
+      "size_bytes": 295728,
+      "sha256": "b1c7b2ec5adda495cd7d71c3c2bcbb5875827d5f2137079783b5e512baf441bd",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 2,
+        "width_candidate": 1024,
+        "height_candidate": 1024,
+        "u16_at_16": 1,
+        "u8_at_18": 9,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        1024,
+        1024,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/accessory_trm.ftex",
+      "size_bytes": 2944,
+      "sha256": "358a62ae3e0fd8aed1244a7442881c9d047e23e49a875fc2a2a94244d68bd5a5",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 2,
+        "width_candidate": 1024,
+        "height_candidate": 1024,
+        "u16_at_16": 1,
+        "u8_at_18": 9,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        1024,
+        1024,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/grlong_bsm.ftex",
+      "size_bytes": 6833,
+      "sha256": "8b93cc710e8f3f07a170a472e9e2f08414dae849ed904d49ac01b8ee3ab56c8c",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073867653,
+        "u16_at_8": 4,
+        "width_candidate": 1024,
+        "height_candidate": 1024,
+        "u16_at_16": 1,
+        "u8_at_18": 11,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 0,
+        "u32_at_22": 0,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        1024,
+        1024,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/grlong_nrm.ftex",
+      "size_bytes": 274158,
+      "sha256": "3be854d1d2e01059212df8c2ca3a17f2bb423418d035f794981973b115cc2ebc",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073867653,
+        "u16_at_8": 4,
+        "width_candidate": 1024,
+        "height_candidate": 1024,
+        "u16_at_16": 1,
+        "u8_at_18": 11,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 0,
+        "u32_at_22": 0,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        1024,
+        1024,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/grlong_srm.ftex",
+      "size_bytes": 181227,
+      "sha256": "9e61378c9bf22db3a27d2ef4642b5605ada093bf1f6bd8394a4074e05c956618",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073867653,
+        "u16_at_8": 4,
+        "width_candidate": 1024,
+        "height_candidate": 1024,
+        "u16_at_16": 1,
+        "u8_at_18": 11,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 0,
+        "u32_at_22": 0,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        1024,
+        1024,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/thigh_1_bsm.ftex",
+      "size_bytes": 3491600,
+      "sha256": "34015615ba6b24b8185ef3d5374ef730b01720b53b1c2d82b6bca96e2e4774c8",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 11,
+        "width_candidate": 2048,
+        "height_candidate": 2048,
+        "u16_at_16": 1,
+        "u8_at_18": 10,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        2048,
+        2048,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/thigh_2_bsm.ftex",
+      "size_bytes": 1495728,
+      "sha256": "db385b39e8e9a8e11044d966f6461f5d069696464d145ca14c52e7862dcd2782",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 2,
+        "width_candidate": 2048,
+        "height_candidate": 2048,
+        "u16_at_16": 1,
+        "u8_at_18": 10,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        2048,
+        2048,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/thigh_3_bsm.ftex",
+      "size_bytes": 1478544,
+      "sha256": "169559d4c980a870779fd1ce9aad3a829fd1fc7f7be5a67f404e9a4d0e84d401",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 2,
+        "width_candidate": 2048,
+        "height_candidate": 2048,
+        "u16_at_16": 1,
+        "u8_at_18": 10,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        2048,
+        2048,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/thigh_4_bsm.ftex",
+      "size_bytes": 1457840,
+      "sha256": "39efdc07cff124c453931c24465948b165a19763be43038931eb8e1f87d93859",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 2,
+        "width_candidate": 2048,
+        "height_candidate": 2048,
+        "u16_at_16": 1,
+        "u8_at_18": 10,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        2048,
+        2048,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/thigh_5_bsm.ftex",
+      "size_bytes": 1425712,
+      "sha256": "2105cc1f9a019a86f8eab2762068d0acf5a9cbbbea8c5a660664d5fd6ae95684",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 2,
+        "width_candidate": 2048,
+        "height_candidate": 2048,
+        "u16_at_16": 1,
+        "u8_at_18": 10,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        2048,
+        2048,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/thigh_6_bsm.ftex",
+      "size_bytes": 1398176,
+      "sha256": "353d2c230576898c1f60b6eb90f22db9b9e458075c25a3b879777ce5e5a1f7f9",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 2,
+        "width_candidate": 2048,
+        "height_candidate": 2048,
+        "u16_at_16": 1,
+        "u8_at_18": 10,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        2048,
+        2048,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/thigh_nrm.ftex",
+      "size_bytes": 4204272,
+      "sha256": "06fcbc91dfaaf036f13d11ae59ffb9e803eb90e36f60df4eba884cb39d2ef21f",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 4,
+        "width_candidate": 2048,
+        "height_candidate": 2048,
+        "u16_at_16": 1,
+        "u8_at_18": 10,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        2048,
+        2048,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/thigh_srm.ftex",
+      "size_bytes": 1783680,
+      "sha256": "6f96cf21727a66af7d5aceef55bb4040b0cf2ad7f03ea03f7142e196b9ac9729",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 2,
+        "width_candidate": 2048,
+        "height_candidate": 2048,
+        "u16_at_16": 1,
+        "u8_at_18": 10,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        2048,
+        2048,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/common/sourceimages/#windx11/thigh_trm.ftex",
+      "size_bytes": 184928,
+      "sha256": "0cda7bc2f74d065a538ef0bb7b69b451894bdf4ac319e6738a098f6958607e2c",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073909596,
+        "u16_at_8": 2,
+        "width_candidate": 2048,
+        "height_candidate": 2048,
+        "u16_at_16": 1,
+        "u8_at_18": 10,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 1,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        2048,
+        2048,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    },
+    {
+      "file": "New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/game2d/d2_target/sourceimages/tga/#windx11/d2_target_alp_nomip.ftex",
+      "size_bytes": 1120,
+      "sha256": "e75226a7eeae39d3c3ebf2fdcd4c2d632de59d1cdc1ee27e414f80c580b9a8de",
+      "magic": "FTEX",
+      "header_size": 28,
+      "raw_header_fields": {
+        "u32_at_4": 1073867653,
+        "u16_at_8": 4,
+        "width_candidate": 128,
+        "height_candidate": 128,
+        "u16_at_16": 1,
+        "u8_at_18": 1,
+        "u8_at_19": 2,
+        "u8_at_20": 17,
+        "u8_at_21": 0,
+        "u32_at_22": 1,
+        "u32_at_26": 0
+      },
+      "dimensions_candidate": [
+        128,
+        128,
+        1
+      ],
+      "status": "header_observed_codec_unverified"
+    }
+  ],
+  "gate": {
+    "header_inventory_complete": true,
+    "pixel_codec_verified": false,
+    "mip_layout_verified": false,
+    "texture_payload_decoded": false,
+    "fmdl_material_binding_verified": false,
+    "reason": "No verified FTEX codec implementation or material/shader association parser is available in this project snapshot."
+  }
+}

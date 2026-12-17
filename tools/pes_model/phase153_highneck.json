@@ -1,0 +1,38 @@
+{
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "/mnt/data/model_v11/New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/#Win/common_package_fpk/Assets/pes16/model/character/common/highneck.fmdl",
+  "output": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/highneck.glb",
+  "mesh_count": 1,
+  "vertex_count": 204,
+  "triangle_count": 320,
+  "export_bytes": 7072,
+  "roundtrip_geometry_count": 1,
+  "roundtrip_vertex_count": 204,
+  "roundtrip_face_count": 320,
+  "meshes": [
+    {
+      "mesh": 0,
+      "vertices": 204,
+      "triangles": 320,
+      "bounds": [
+        [
+          -0.0988439992070198,
+          1.3855499029159546,
+          -0.037273600697517395
+        ],
+        [
+          0.0988439992070198,
+          1.600909948348999,
+          0.15062499046325684
+        ]
+      ],
+      "watertight": false
+    }
+  ],
+  "limitations": [
+    "Static geometry only; no SKL decode or skinning joints/weights.",
+    "No FMDL material/shader/texture binding; exported meshes use default material.",
+    "No FTEX conversion, animation, morph targets, or complete player assembly.",
+    "This is a single source FMDL component, not a complete footballer model."
+  ]
+}

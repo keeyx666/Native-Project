@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: all core KeeyX native modules remain in the Android source set
+ok 1 - all core KeeyX native modules remain in the Android source set
+  ---
+  duration_ms: 8.411437
+  type: 'test'
+  ...
+# Subtest: Android launcher stays on native Activity and declares no WebView bridge
+ok 2 - Android launcher stays on native Activity and declares no WebView bridge
+  ---
+  duration_ms: 3.433346
+  type: 'test'
+  ...
+# Subtest: main screen keeps entry points for player, squad, club, transfer, contract and audio modules
+ok 3 - main screen keeps entry points for player, squad, club, transfer, contract and audio modules
+  ---
+  duration_ms: 2.873481
+  type: 'test'
+  ...
+# Subtest: build workflow executes Android JVM tests before packaging
+ok 4 - build workflow executes Android JVM tests before packaging
+  ---
+  duration_ms: 1.322087
+  type: 'test'
+  ...
+# Subtest: native project identity and minimum Android version remain stable
+ok 5 - native project identity and minimum Android version remain stable
+  ---
+  duration_ms: 0.856151
+  type: 'test'
+  ...
+# Subtest: release workflow requires external keystore secrets and verifies APK signature
+ok 6 - release workflow requires external keystore secrets and verifies APK signature
+  ---
+  duration_ms: 1.879878
+  type: 'test'
+  ...
+# Subtest: release signing reads credentials from environment and never bundles a keystore
+ok 7 - release signing reads credentials from environment and never bundles a keystore
+  ---
+  duration_ms: 1.389516
+  type: 'test'
+  ...
+# Subtest: Android Java source packages match the com.keey.x namespace and source path
+ok 8 - Android Java source packages match the com.keey.x namespace and source path
+  ---
+  duration_ms: 57.920276
+  type: 'test'
+  ...
+# Subtest: stale alternate app build script is absent so there is one canonical Android configuration
+ok 9 - stale alternate app build script is absent so there is one canonical Android configuration
+  ---
+  duration_ms: 0.95076
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 148.334988

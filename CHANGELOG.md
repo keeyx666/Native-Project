@@ -34,3 +34,27 @@
 ## Phase 74 — Transfer & Contract Polish
 - Expanded transfer-market search matching to player name, position, and club name.
 - Preserved native transfer/contract repositories and `.Xsave` structure.
+## Phase 149 — SKL Structure Preflight
+
+Added read-only structural observations for all seven supplied SKL files, including candidate record-span arithmetic and bone-name-like string extraction. This phase explicitly does not decode hierarchy/transforms or authorize GLB conversion. See `PHASE149_SKL_STRUCTURE_PREFLIGHT.md` and its JSON report.
+
+## Phase 150 — SKL / FMDL name correspondence audit
+- Added read-only exact-name comparison across 7 external SKL files and 126 FMDL files.
+- Recorded best SKL companion candidates for each FMDL asset.
+- Representative complete name overlaps: arm.fmdl → body.skl (20/20), facial.fmdl → face.skl (33/33), eye.fmdl → face.skl (2/2).
+- Extended FMDL preflight output with embedded bone names for downstream analysis.
+- No SKL record order, hierarchy equivalence, transforms, bind pose, GLB, or APK claims are made.
+
+## Phase 151 — Static GLB Export Probe
+- Added experimental static-geometry FMDL-to-GLB exporter.
+- Added one preflight GLB reference asset from `common/arm.fmdl` (1,690 vertices / 3,146 triangles).
+- Validated GLB round-trip geometry with trimesh.
+- Documented blockers: SKL decoding/skinning, FTEX/material conversion, complete player assembly, missing Filament viewer implementation in this source snapshot, and unavailable Android build toolchain.
+- Native release-contract tests: 9/9 passed. Full backend suite: 128/129; one stale hard-coded APK filename assertion remains documented and unchanged.
+
+## Phase 154 — Static component assembly probe
+- Added `reference_component_assembly.glb` from the 13 previously validated static component GLBs.
+- Round-trip validated 21 geometries, 16,640 vertices, and 29,220 triangles.
+- Explicitly marked as a reference-only static assembly, not a complete or skinned player.
+
+- Phase 155: exported and round-trip-validated 19 additional static FMDL body/clothing component GLBs; added per-asset SHA-256 manifest. These remain reference meshes, not complete skinned player models.

@@ -1,0 +1,38 @@
+{
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "/mnt/data/model_v11/New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_short_classic.fmdl",
+  "output": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/thigh_short_classic.glb",
+  "mesh_count": 1,
+  "vertex_count": 2052,
+  "triangle_count": 3852,
+  "export_bytes": 71640,
+  "roundtrip_geometry_count": 1,
+  "roundtrip_vertex_count": 2052,
+  "roundtrip_face_count": 3852,
+  "meshes": [
+    {
+      "mesh": 0,
+      "vertices": 2052,
+      "triangles": 3852,
+      "bounds": [
+        [
+          -0.22223933041095734,
+          0.3158768117427826,
+          -0.023126427084207535
+        ],
+        [
+          0.2257896512746811,
+          0.7517476677894592,
+          0.1344568282365799
+        ]
+      ],
+      "watertight": false
+    }
+  ],
+  "limitations": [
+    "Static geometry only; no SKL decode or skinning joints/weights.",
+    "No FMDL material/shader/texture binding; exported meshes use default material.",
+    "No FTEX conversion, animation, morph targets, or complete player assembly.",
+    "This is a single source FMDL component, not a complete footballer model."
+  ]
+}

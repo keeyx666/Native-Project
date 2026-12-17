@@ -87,3 +87,12 @@ test('Android Java source packages match the com.keey.x namespace and source pat
 test('stale alternate app build script is absent so there is one canonical Android configuration', async () => {
   await assert.rejects(access(new URL('app/app-build.gradle', project)));
 });
+
+test('GLB registry does not assign missing or unverified player identity assets', async () => {
+  const registry = await readFile(new URL('KxGlbPlayerRegistry.java', javaRoot), 'utf8');
+  assert.match(registry, /individual_player_glb_not_yet_verified/);
+  assert.match(registry, /static_component_reference_not_a_player_model/);
+  assert.doesNotMatch(registry, /players\/hernan_crespo\.glb|players\/kevin\.glb|players\/thibaut_courtois\.glb/);
+  const reference = new URL('app/src/main/assets/players/fmdl_static_components/reference_component_assembly.glb', project);
+  await access(reference);
+});

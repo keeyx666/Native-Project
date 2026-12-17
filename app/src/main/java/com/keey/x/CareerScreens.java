@@ -13,6 +13,7 @@ import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.FrameLayout;
+import android.widget.GridLayout;
 import android.widget.EditText;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -562,11 +563,17 @@ public final class CareerScreens {
             heroTop.addView(heroMid, new LinearLayout.LayoutParams(0, -2, 1f));
             heroTop.addView(kx.rating(p.optInt("_overall", 0), 20));
             hero.addView(heroTop);
+            // Statistik profil dibuat 2x2 agar label dan angka tetap terbaca di layar HP sempit.
             LinearLayout heroStats = new LinearLayout(a);
-            heroStats.addView(stat("Main", String.valueOf(p.optInt("games", 0))), weight(0));
-            heroStats.addView(stat("Gol", String.valueOf(p.optInt("goal", 0))), weight(8));
-            heroStats.addView(stat("Assist", String.valueOf(p.optInt("assist", 0))), weight(8));
-            heroStats.addView(stat("Merah", String.valueOf(p.optInt("red_card", 0))), weight(8));
+            heroStats.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout heroStatsTop = new LinearLayout(a);
+            heroStatsTop.addView(stat("Main", String.valueOf(p.optInt("games", 0))), weight(0));
+            heroStatsTop.addView(stat("Gol", String.valueOf(p.optInt("goal", 0))), weight(8));
+            LinearLayout heroStatsBottom = new LinearLayout(a);
+            heroStatsBottom.addView(stat("Assist", String.valueOf(p.optInt("assist", 0))), weight(0));
+            heroStatsBottom.addView(stat("Merah", String.valueOf(p.optInt("red_card", 0))), weight(8));
+            heroStats.addView(heroStatsTop);
+            heroStats.addView(heroStatsBottom, lp(0, 8, 0, 0));
             hero.addView(heroStats, lp(0, 14, 0, 0));
             JSONObject lvl = p.optJSONObject("level_info");
             String meta = Lang.t("ID kartu") + " " + card + " · Serial " + r.serialAt(index);
@@ -575,8 +582,11 @@ public final class CareerScreens {
             page.addView(hero, lp(0, 0, 0, 12));
 
             // ---------- Tab: Profil · Posisi · Kemampuan · Skill · PESDB (semua kolom tetap hidup untuk Simpan)
+            // Tab editor memakai kisi 3×2 agar keenam bagian terlihat sekaligus di HP,
+            // tanpa strip horizontal yang membuat tab terakhir tersembunyi.
             LinearLayout tabs = new LinearLayout(a);
-            page.addView(kx.hscroll(tabs), lp(0, 0, 0, 12));
+            tabs.setOrientation(LinearLayout.VERTICAL);
+            page.addView(tabs, lp(0, 0, 0, 12));
             final LinearLayout[] panes = new LinearLayout[EDITOR_TABS.length];
             for (int k = 0; k < panes.length; k++) {
                 panes[k] = new LinearLayout(a);
@@ -587,10 +597,23 @@ public final class CareerScreens {
             final Runnable[] paintTabs = new Runnable[1];
             paintTabs[0] = () -> {
                 tabs.removeAllViews();
-                for (int k = 0; k < EDITOR_TABS.length; k++) {
-                    final int idx = k;
-                    tabs.addView(pill(EDITOR_TABS[k], k == editorTab, () -> { editorTab = idx; paintTabs[0].run(); }));
-                    panes[k].setVisibility(k == editorTab ? View.VISIBLE : View.GONE);
+                for (int rowIndex = 0; rowIndex < 2; rowIndex++) {
+                    LinearLayout tabRow = new LinearLayout(a);
+                    tabRow.setOrientation(LinearLayout.HORIZONTAL);
+                    tabs.addView(tabRow, lp(0, rowIndex == 0 ? 0 : 6, 0, 0));
+                    for (int col = 0; col < 3; col++) {
+                        final int idx = rowIndex * 3 + col;
+                        TextView tab = (TextView) pill(EDITOR_TABS[idx], idx == editorTab,
+                                () -> { editorTab = idx; paintTabs[0].run(); });
+                        tab.setSingleLine(true);
+                        tab.setTextSize(11.5f);
+                        tab.setPadding(dp(4), dp(10), dp(4), dp(10));
+                        LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(0, -2, 1f);
+                        if (col > 0) tabLp.leftMargin = dp(5);
+                        tabLp.rightMargin = 0;
+                        tabRow.addView(tab, tabLp);
+                        panes[idx].setVisibility(idx == editorTab ? View.VISIBLE : View.GONE);
+                    }
                 }
             };
             paintTabs[0].run();
@@ -612,6 +635,7 @@ public final class CareerScreens {
                         appearance[0] = kitId; appearance[1] = bootsId;
                         appearance[2] = hairId; appearance[3] = tattooId;
                     });
+            appearancePreview.setInitialAppearance(appearance[0], appearance[1], appearance[2], appearance[3]);
             tAppearance.addView(appearancePreview, lp(0, 0, 0, 12));
             tAppearance.addView(text("Proporsi preview GLB mengikuti tinggi (cm) dan berat (kg) pemain. Model masih referensi sampai GLB individual tersedia.", 11, MUTED, false), lp(0, 0, 0, 8));
 
@@ -729,35 +753,74 @@ public final class CareerScreens {
             if (!ps2.contains(cur2)) ps2.add(cur2);
             Pick style1 = new Pick("Gaya menyerang", names(ps1, true), ps1.indexOf(cur1));
             Pick style2 = new Pick("Gaya bertahan", names(ps2, false), ps2.indexOf(cur2));
-            psBox.addView(pickField("Gaya menyerang", style1));
-            psBox.addView(pickField("Gaya bertahan", style2), lp(0, 10, 0, 0));
+            LinearLayout styleGrid = new LinearLayout(a);
+            styleGrid.setOrientation(LinearLayout.HORIZONTAL);
+            styleGrid.setGravity(Gravity.TOP);
+            psBox.addView(styleGrid);
+            LinearLayout attackTile = new LinearLayout(a);
+            attackTile.setOrientation(LinearLayout.VERTICAL);
+            attackTile.setPadding(dp(10), dp(10), dp(10), dp(10));
+            GradientDrawable attackBg = new GradientDrawable();
+            attackBg.setColor(mix(PANEL, ACCENT, 0.10f));
+            attackBg.setCornerRadius(dp(12));
+            attackBg.setStroke(dp(1), mix(LINE, ACCENT, 0.45f));
+            attackTile.setBackground(attackBg);
+            attackTile.addView(pickField("⚔ Gaya menyerang", style1));
+            attackTile.addView(text("Pola pergerakan saat menyerang", 10, MUTED, false), lp(0, 6, 0, 0));
+            LinearLayout defenceTile = new LinearLayout(a);
+            defenceTile.setOrientation(LinearLayout.VERTICAL);
+            defenceTile.setPadding(dp(10), dp(10), dp(10), dp(10));
+            GradientDrawable defenceBg = new GradientDrawable();
+            defenceBg.setColor(mix(PANEL, ACCENT, 0.06f));
+            defenceBg.setCornerRadius(dp(12));
+            defenceBg.setStroke(dp(1), LINE);
+            defenceTile.setBackground(defenceBg);
+            defenceTile.addView(pickField("🛡 Gaya bertahan", style2));
+            defenceTile.addView(text("Peran saat tim bertahan", 10, MUTED, false), lp(0, 6, 0, 0));
+            styleGrid.addView(attackTile, weight(0));
+            styleGrid.addView(defenceTile, weight(6));
 
             // ---------- Skill
             LinearLayout skBox = section(tSkill, "SKILL");
             final List<String> skills = new ArrayList<>(NativeCareerRepository.skills(p));
-            LinearLayout skList = new LinearLayout(a);
-            skList.setOrientation(LinearLayout.VERTICAL);
+            GridLayout skList = new GridLayout(a);
+            skList.setColumnCount(2);
+            skList.setUseDefaultMargins(false);
             skBox.addView(skList);
             final Runnable[] paintSkillList = new Runnable[1];
             paintSkillList[0] = () -> {
                 skList.removeAllViews();
-                if (skills.isEmpty()) skList.addView(text("Belum ada skill", 13, MUTED, false));
+                if (skills.isEmpty()) {
+                    TextView empty = text("Belum ada skill", 13, MUTED, false);
+                    skList.addView(empty, new GridLayout.LayoutParams(
+                            GridLayout.spec(0, 1f), GridLayout.spec(0)));
+                }
                 for (int k = 0; k < skills.size(); k++) {
                     final String sk = skills.get(k);
-                    LinearLayout srow = new LinearLayout(a);
-                    srow.setGravity(Gravity.CENTER_VERTICAL);
-                    srow.setPadding(dp(2), dp(6), 0, dp(6));
-                    srow.addView(text("•", 15, ACCENT, true));
-                    TextView sn = text(GameData.skillName(sk), 14, TEXT, false);
-                    sn.setPadding(dp(10), 0, dp(8), 0);
-                    srow.addView(sn, new LinearLayout.LayoutParams(0, -2, 1f));
-                    TextView rm = text("✕", 15, MUTED, true);
-                    rm.setPadding(dp(12), dp(4), dp(8), dp(4));
-                    rm.setContentDescription(Lang.t("Hapus"));
+                    LinearLayout chip = new LinearLayout(a);
+                    chip.setOrientation(LinearLayout.HORIZONTAL);
+                    chip.setGravity(Gravity.CENTER_VERTICAL);
+                    chip.setPadding(dp(10), dp(9), dp(6), dp(9));
+                    GradientDrawable chipBg = new GradientDrawable();
+                    chipBg.setColor(mix(PANEL, ACCENT, 0.10f));
+                    chipBg.setStroke(dp(1), mix(LINE, ACCENT, 0.32f));
+                    chipBg.setCornerRadius(dp(11));
+                    chip.setBackground(chipBg);
+                    TextView sn = text(GameData.skillName(sk), 12.5f, TEXT, true);
+                    sn.setMaxLines(2);
+                    sn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                    chip.addView(sn, new LinearLayout.LayoutParams(0, -2, 1f));
+                    TextView rm = text("×", 17, MUTED, true);
+                    rm.setGravity(Gravity.CENTER);
+                    rm.setPadding(dp(7), 0, dp(4), 0);
+                    rm.setContentDescription(Lang.t("Hapus") + " " + GameData.skillName(sk));
                     rm.setOnClickListener(v -> { skills.remove(sk); paintSkillList[0].run(); });
-                    srow.addView(rm);
-                    if (k > 0) skList.addView(kx.divider());
-                    skList.addView(srow);
+                    chip.addView(rm);
+                    GridLayout.LayoutParams cell = new GridLayout.LayoutParams(
+                            GridLayout.spec(k / 2, 1f), GridLayout.spec(k % 2, 1f));
+                    cell.width = 0;
+                    cell.setMargins(0, 0, dp(7), dp(7));
+                    skList.addView(chip, cell);
                 }
             };
             Runnable paintSkills = () -> paintSkillList[0].run();
@@ -938,33 +1001,59 @@ public final class CareerScreens {
     }
 
     private EditText attributeRow(LinearLayout parent, String label, int value, boolean modified) {
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        TextView l = text(label + (modified ? " •" : ""), 12, modified ? ACCENT : TEXT, false);
-        row.addView(l, new LinearLayout.LayoutParams(0, -2, 1.3f));
+        // Compact two-level attribute tile: identity/value above, full-width slider below.
+        // The EditText remains the source consumed by the existing save/PESDB flow.
+        LinearLayout tile = new LinearLayout(a);
+        tile.setOrientation(LinearLayout.VERTICAL);
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setPadding(dp(10), dp(7), dp(10), dp(5));
+        GradientDrawable tileBg = new GradientDrawable();
+        tileBg.setColor(mix(BG2, BG, 0.22f));
+        tileBg.setCornerRadius(dp(10));
+        tileBg.setStroke(dp(1), mix(TEXT, BG, 0.84f));
+        tile.setBackground(tileBg);
+
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        TextView l = text(label + (modified ? " •" : ""), 12,
+                modified ? ACCENT : TEXT, true);
+        head.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        EditText in = new EditText(a);
+        in.setInputType(InputType.TYPE_CLASS_NUMBER);
+        in.setSingleLine(true);
+        in.setText(String.valueOf(value));
+        styleInput(in);
+        in.setMinHeight(dp(36));
+        in.setMinimumHeight(dp(36));
+        in.setPadding(dp(3), dp(2), dp(3), dp(2));
+        in.setGravity(Gravity.CENTER);
+        in.setTextSize(14);
+        in.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        GradientDrawable valueBg = new GradientDrawable();
+        valueBg.setColor(mix(ACCENT, BG, 0.82f));
+        valueBg.setCornerRadius(dp(7));
+        valueBg.setStroke(dp(1), mix(ACCENT, BG, 0.35f));
+        in.setBackground(valueBg);
+        head.addView(in, new LinearLayout.LayoutParams(dp(48), dp(36)));
+        tile.addView(head, new LinearLayout.LayoutParams(-1, -2));
+
         SeekBar bar = new SeekBar(a);
         bar.setMax(NativeCareerRepository.ATTR_MAX);
         bar.setProgress(Math.max(0, Math.min(NativeCareerRepository.ATTR_MAX, value)));
         bar.setProgressTintList(ColorStateList.valueOf(ACCENT));
         bar.setThumbTintList(ColorStateList.valueOf(ACCENT));
         bar.setProgressBackgroundTintList(ColorStateList.valueOf(mix(TEXT, BG, 0.18f)));
-        row.addView(bar, new LinearLayout.LayoutParams(0, -2, 1.6f));
-        EditText in = new EditText(a);
-        in.setInputType(InputType.TYPE_CLASS_NUMBER);
-        in.setSingleLine(true);
-        in.setText(String.valueOf(value));
-        styleInput(in);
-        in.setMinHeight(dp(44));
-        in.setMinimumHeight(dp(44));
-        in.setPadding(dp(4), dp(6), dp(4), dp(6));
-        in.setGravity(Gravity.CENTER);
-        in.setTextSize(14);
-        in.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        row.addView(in, new LinearLayout.LayoutParams(dp(56), -2));
+        tile.addView(bar, new LinearLayout.LayoutParams(-1, dp(30)));
+
         final boolean[] sync = {false};
         bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int progress, boolean fromUser) {
-                if (fromUser && !sync[0]) { sync[0] = true; in.setText(String.valueOf(progress)); sync[0] = false; }
+                if (fromUser && !sync[0]) {
+                    sync[0] = true;
+                    in.setText(String.valueOf(progress));
+                    sync[0] = false;
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar s) { }
             @Override public void onStopTrackingTouch(SeekBar s) { }
@@ -974,12 +1063,15 @@ public final class CareerScreens {
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) { }
             @Override public void afterTextChanged(Editable s) {
                 if (sync[0]) return;
-                try { sync[0] = true; bar.setProgress(Math.max(0, Math.min(NativeCareerRepository.ATTR_MAX, Integer.parseInt(s.toString().trim())))); }
-                catch (NumberFormatException ignored) { }
+                try {
+                    int parsed = Integer.parseInt(s.toString().trim());
+                    sync[0] = true;
+                    bar.setProgress(Math.max(0, Math.min(NativeCareerRepository.ATTR_MAX, parsed)));
+                } catch (NumberFormatException ignored) { }
                 finally { sync[0] = false; }
             }
         });
-        parent.addView(row, lp(0, 3, 0, 3));
+        parent.addView(tile, lp(0, 3, 0, 5));
         return in;
     }
 

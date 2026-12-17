@@ -1,0 +1,236 @@
+{
+  "phase": 153,
+  "title": "Static FMDL component GLB library",
+  "status": "validated_component_library_not_assembled_or_skinned_player",
+  "count": 13,
+  "components": [
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/arm.glb",
+      "bytes": 58820,
+      "sha256": "d151a61b75143a70ab6337a24b648ee4e5293ddc564bc627aa6ee8e755ee0cac",
+      "geometry_count": 1,
+      "vertices": 1690,
+      "triangles": 3146,
+      "bounds_minmax": [
+        -0.603754997253418,
+        1.0740699768066406,
+        -0.02471693977713585,
+        0.603754997253418,
+        1.4097788333892822,
+        0.0919634997844696
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/eye.glb",
+      "bytes": 14252,
+      "sha256": "7c34f9d1694464feceb2dbfc72c524efde6e67877e396074d94eac05035dc342",
+      "geometry_count": 1,
+      "vertices": 386,
+      "triangles": 736,
+      "bounds_minmax": [
+        -0.04192240536212921,
+        1.6827799081802368,
+        0.13134242594242096,
+        0.04192240536212921,
+        1.7107999324798584,
+        0.15075215697288513
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/eye_new.glb",
+      "bytes": 14248,
+      "sha256": "1c227c19e79685c10d3d9142526a19b0c6b2263b7719a0e0fdd188f93ed6d385",
+      "geometry_count": 1,
+      "vertices": 386,
+      "triangles": 736,
+      "bounds_minmax": [
+        -0.04018039256334305,
+        1.6845499277114868,
+        0.1324925571680069,
+        0.04018198326230049,
+        1.7089998722076416,
+        0.1509951800107956
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/facial.glb",
+      "bytes": 55668,
+      "sha256": "fa3042c6a0e2965d6ed07a0643b7805d8fed654ed1b50b4869dcda3e78a05177",
+      "geometry_count": 4,
+      "vertices": 1600,
+      "triangles": 2840,
+      "bounds_minmax": [
+        -0.07099999487400055,
+        1.5616999864578247,
+        0.07099999487400055,
+        0.07099999487400055,
+        1.7811999320983887,
+        0.19004198908805847
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/hand_l.glb",
+      "bytes": 120804,
+      "sha256": "ad0c09aec40b4c0d9c726a4a6246e3a9f1b045f482ef3086cf2873f418c9719e",
+      "geometry_count": 2,
+      "vertices": 3670,
+      "triangles": 6286,
+      "bounds_minmax": [
+        0.5656599998474121,
+        0.9297639727592468,
+        0.005044079851359129,
+        0.7283840179443359,
+        1.1006300449371338,
+        0.16561700403690338
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/hand_r.glb",
+      "bytes": 120760,
+      "sha256": "0b84c490b48bad5709a5dbe0e3086cbedaad114a586a9d01bc65c862189b06b8",
+      "geometry_count": 2,
+      "vertices": 3666,
+      "triangles": 6286,
+      "bounds_minmax": [
+        -0.7283840179443359,
+        0.9297639727592468,
+        0.005044079851359129,
+        -0.5656599998474121,
+        1.1006300449371338,
+        0.16561700403690338
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/highneck.glb",
+      "bytes": 7072,
+      "sha256": "dbaeac9f3cd6ffee00fffa7893fea372dc4f13066d7476fefbfd75cb7015a026",
+      "geometry_count": 1,
+      "vertices": 204,
+      "triangles": 320,
+      "bounds_minmax": [
+        -0.0988439992070198,
+        1.3855499029159546,
+        -0.037273600697517395,
+        0.0988439992070198,
+        1.600909948348999,
+        0.15062499046325684
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/mouth.glb",
+      "bytes": 11044,
+      "sha256": "5cbae8cd849940a6bdafa0f74c06ddff37a807bea5c02e1043e0402b31fcd11a",
+      "geometry_count": 1,
+      "vertices": 325,
+      "triangles": 530,
+      "bounds_minmax": [
+        -0.0340999998152256,
+        1.6126999855041504,
+        0.11571899801492691,
+        0.0340999998152256,
+        1.6500998735427856,
+        0.16811898350715637
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/neck.glb",
+      "bytes": 28620,
+      "sha256": "2e90ad122b767061b01fb76d03e4ecd70e87e77a5d8b39246f304431ac976e1f",
+      "geometry_count": 2,
+      "vertices": 814,
+      "triangles": 1460,
+      "bounds_minmax": [
+        -0.09870400279760361,
+        1.3853700160980225,
+        -0.036872200667858124,
+        0.09870400279760361,
+        1.7069998979568481,
+        0.15015800297260284
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/thigh_long.glb",
+      "bytes": 33012,
+      "sha256": "9d371ce43649a62e99bbd7569c9d490a747529de5b65c3b3ba83ac9fe44aa218",
+      "geometry_count": 1,
+      "vertices": 956,
+      "triangles": 1729,
+      "bounds_minmax": [
+        -0.194887176156044,
+        0.5779892206192017,
+        -0.020965497940778732,
+        0.20103062689304352,
+        0.8034963607788086,
+        0.13888195157051086
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/thigh_middle.glb",
+      "bytes": 46508,
+      "sha256": "dcf6c91330f82db6bab1638539e5d9b9b0d910736272b33e1d08d43423c28f1e",
+      "geometry_count": 1,
+      "vertices": 1341,
+      "triangles": 2469,
+      "bounds_minmax": [
+        -0.1927221119403839,
+        0.5088504552841187,
+        -0.01478374470025301,
+        0.1929093450307846,
+        0.81238853931427,
+        0.13706068694591522
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/uniform_pants_001.glb",
+      "bytes": 7736,
+      "sha256": "9bb3de65fbd1dcbba7b1e757226b20180fe3339a0d172248679732542f343663",
+      "geometry_count": 1,
+      "vertices": 241,
+      "triangles": 338,
+      "bounds_minmax": [
+        -0.21483160555362701,
+        0.6102889180183411,
+        -0.04166058450937271,
+        0.2195960283279419,
+        0.7090700268745422,
+        0.15669959783554077
+      ],
+      "roundtrip": "passed"
+    },
+    {
+      "asset": "app/src/main/assets/players/fmdl_static_components/uniform_shirt_out.glb",
+      "bytes": 46316,
+      "sha256": "195f6a860fed103af958df6235657d61842f59e1ac94c06e97dfdff626489c1d",
+      "geometry_count": 3,
+      "vertices": 1361,
+      "triangles": 2344,
+      "bounds_minmax": [
+        -0.20171493291854858,
+        0.8867361545562744,
+        -0.08601084351539612,
+        0.20618073642253876,
+        1.5484100580215454,
+        0.18955981731414795
+      ],
+      "roundtrip": "passed"
+    }
+  ],
+  "limitations": [
+    "Components are independent static geometry exports.",
+    "No verified spatial assembly transforms between components.",
+    "No SKL hierarchy, glTF joints, inverse bind matrices, or skin weights in GLB.",
+    "No FTEX decoding or FMDL shader/material binding; default material only.",
+    "No identity-matched player assignment or complete player body."
+  ]
+}

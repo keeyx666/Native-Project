@@ -1,0 +1,152 @@
+[
+  {
+    "source": "#Win/common_package_fpk/Assets/pes16/model/character/common/eye.fmdl",
+    "asset": "app/src/main/assets/players/fmdl_static_components/eye.glb",
+    "returncode": 0,
+    "summary": {
+      "mesh_count": 1,
+      "vertex_count": 386,
+      "triangle_count": 736,
+      "export_bytes": 14252,
+      "roundtrip_geometry_count": 1,
+      "roundtrip_vertex_count": 386,
+      "roundtrip_face_count": 736
+    },
+    "stderr": ""
+  },
+  {
+    "source": "#Win/common_package_fpk/Assets/pes16/model/character/common/hand_r.fmdl",
+    "asset": "app/src/main/assets/players/fmdl_static_components/hand_r.glb",
+    "returncode": 0,
+    "summary": {
+      "mesh_count": 2,
+      "vertex_count": 3666,
+      "triangle_count": 6286,
+      "export_bytes": 120760,
+      "roundtrip_geometry_count": 2,
+      "roundtrip_vertex_count": 3666,
+      "roundtrip_face_count": 6286
+    },
+    "stderr": ""
+  },
+  {
+    "source": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm.fmdl",
+    "asset": "app/src/main/assets/players/fmdl_static_components/arm.glb",
+    "returncode": 0,
+    "summary": {
+      "mesh_count": 1,
+      "vertex_count": 1690,
+      "triangle_count": 3146,
+      "export_bytes": 58820,
+      "roundtrip_geometry_count": 1,
+      "roundtrip_vertex_count": 1690,
+      "roundtrip_face_count": 3146
+    },
+    "stderr": ""
+  },
+  {
+    "source": "#Win/common_package_fpk/Assets/pes16/model/character/common/neck.fmdl",
+    "asset": "app/src/main/assets/players/fmdl_static_components/neck.glb",
+    "returncode": 0,
+    "summary": {
+      "mesh_count": 2,
+      "vertex_count": 814,
+      "triangle_count": 1460,
+      "export_bytes": 28620,
+      "roundtrip_geometry_count": 2,
+      "roundtrip_vertex_count": 814,
+      "roundtrip_face_count": 1460
+    },
+    "stderr": ""
+  },
+  {
+    "source": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_middle.fmdl",
+    "asset": "app/src/main/assets/players/fmdl_static_components/thigh_middle.glb",
+    "returncode": 0,
+    "summary": {
+      "mesh_count": 1,
+      "vertex_count": 1341,
+      "triangle_count": 2469,
+      "export_bytes": 46508,
+      "roundtrip_geometry_count": 1,
+      "roundtrip_vertex_count": 1341,
+      "roundtrip_face_count": 2469
+    },
+    "stderr": ""
+  },
+  {
+    "source": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_long.fmdl",
+    "asset": "app/src/main/assets/players/fmdl_static_components/thigh_long.glb",
+    "returncode": 0,
+    "summary": {
+      "mesh_count": 1,
+      "vertex_count": 956,
+      "triangle_count": 1729,
+      "export_bytes": 33012,
+      "roundtrip_geometry_count": 1,
+      "roundtrip_vertex_count": 956,
+      "roundtrip_face_count": 1729
+    },
+    "stderr": ""
+  },
+  {
+    "source": "#Win/common_package_fpk/Assets/pes16/model/character/common/mouth.fmdl",
+    "asset": "app/src/main/assets/players/fmdl_static_components/mouth.glb",
+    "returncode": 0,
+    "summary": {
+      "mesh_count": 1,
+      "vertex_count": 325,
+      "triangle_count": 530,
+      "export_bytes": 11044,
+      "roundtrip_geometry_count": 1,
+      "roundtrip_vertex_count": 325,
+      "roundtrip_face_count": 530
+    },
+    "stderr": ""
+  },
+  {
+    "source": "#Win/common_package_fpk/Assets/pes16/model/character/common/hand_l.fmdl",
+    "asset": "app/src/main/assets/players/fmdl_static_components/hand_l.glb",
+    "returncode": 0,
+    "summary": {
+      "mesh_count": 2,
+      "vertex_count": 3670,
+      "triangle_count": 6286,
+      "export_bytes": 120804,
+      "roundtrip_geometry_count": 2,
+      "roundtrip_vertex_count": 3670,
+      "roundtrip_face_count": 6286
+    },
+    "stderr": ""
+  },
+  {
+    "source": "uniform/nocloth/#Win/pants_001.fmdl",
+    "asset": "app/src/main/assets/players/fmdl_static_components/uniform_pants_001.glb",
+    "returncode": 0,
+    "summary": {
+      "mesh_count": 1,
+      "vertex_count": 241,
+      "triangle_count": 338,
+      "export_bytes": 7736,
+      "roundtrip_geometry_count": 1,
+      "roundtrip_vertex_count": 241,
+      "roundtrip_face_count": 338
+    },
+    "stderr": ""
+  },
+  {
+    "source": "uniform/nocloth/#Win/shirt_out.fmdl",
+    "asset": "app/src/main/assets/players/fmdl_static_components/uniform_shirt_out.glb",
+    "returncode": 0,
+    "summary": {
+      "mesh_count": 3,
+      "vertex_count": 1365,
+      "triangle_count": 2344,
+      "export_bytes": 46316,
+      "roundtrip_geometry_count": 3,
+      "roundtrip_vertex_count": 1361,
+      "roundtrip_face_count": 2344
+    },
+    "stderr": ""
+  }
+]

@@ -1,0 +1,17 @@
+{
+  "phase": 155,
+  "new_sources_requested": 19,
+  "new_glbs_exported": 19,
+  "all_new_glbs_verified": true,
+  "new_vertices": 26777,
+  "new_triangles": 47658,
+  "total_glb_assets_in_directory": 33,
+  "manifest": "app/src/main/assets/players/fmdl_static_components/manifest.phase155.json",
+  "limitations": [
+    "All exports are static geometry only.",
+    "No SKL hierarchy, inverse bind matrices, or skinning weights are included in GLB.",
+    "No FTEX decoding or original material/shader binding is included.",
+    "No body-part assembly transforms were guessed.",
+    "No complete player model, Filament editor integration, or APK build is claimed."
+  ]
+}

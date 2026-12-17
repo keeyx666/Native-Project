@@ -8,6 +8,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
@@ -37,12 +38,12 @@ public final class NativeOnlineApiClient {
     }
 
     public static final class Row {
-        public final String name, club;
+        public final String key, name, club;
         public final int goals, assists, matches;
         public final double rating;
 
-        Row(String name, String club, int goals, int assists, int matches, double rating) {
-            this.name = name; this.club = club; this.goals = goals; this.assists = assists; this.matches = matches; this.rating = rating;
+        Row(String key, String name, String club, int goals, int assists, int matches, double rating) {
+            this.key = key; this.name = name; this.club = club; this.goals = goals; this.assists = assists; this.matches = matches; this.rating = rating;
         }
     }
 
@@ -99,15 +100,120 @@ public final class NativeOnlineApiClient {
         return request("POST", "/v1/online/matches/" + matchId + "/result", token, new JSONObject().put("goals", goals)).optString("status", "waiting");
     }
 
+
+    public JSONObject registerLeague(String token, String clubName, JSONArray masterRoster) throws Exception {
+        if (clubName == null || clubName.trim().isEmpty() || masterRoster == null) throw new IllegalArgumentException("Skuad Master League tidak valid");
+        return request("POST", "/v1/online/leagues/register", token,
+                new JSONObject().put("club_name", clubName.trim()).put("master_roster", masterRoster));
+    }
+
+    public JSONObject myLeagues(String token) throws Exception {
+        return request("GET", "/v1/online/leagues/mine", token, null);
+    }
+    public JSONObject leagueFixtures(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/fixtures?season_id=" + seasonId, token, null);
+    }
+    public JSONObject leagueStandings(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/standings?season_id=" + seasonId, token, null);
+    }
+    public JSONObject leagueMovements(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/movements?season_id=" + seasonId, token, null);
+    }
+    public JSONObject leagueStats(String token) throws Exception {
+        return request("GET", "/v1/online/leagues/stats", token, null);
+    }
+    /** Riwayat transfer resmi yang dicatat server untuk musim anggota. */
+    public JSONArray leagueTransfers(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/transfers?season_id=" + seasonId, token, null).optJSONArray("transfers");
+    }
+    public JSONArray leaguePlayerTransfers(String token, String seasonId, String playerKey) throws Exception {
+        checkId(seasonId);
+        if (playerKey == null || playerKey.trim().isEmpty() || playerKey.length() > 180) throw new IllegalArgumentException("ID pemain tidak valid");
+        return request("GET", "/v1/online/leagues/transfers?season_id=" + seasonId + "&player_key=" + URLEncoder.encode(playerKey, "UTF-8"), token, null).optJSONArray("transfers");
+    }
+    /** Daftar penawaran transfer masuk untuk klub pada musim terpilih. */
+    public JSONArray incomingLeagueTransferOffers(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/transfers/offers?season_id=" + seasonId, token, null).optJSONArray("offers");
+    }
+    /** Mengajukan transfer; skuad tidak berubah sampai klub tujuan menyetujui. */
+    public JSONObject proposeLeagueTransfer(String token, String seasonId, long targetAccount, String playerKey, long transferFee) throws Exception {
+        checkId(seasonId);
+        if (targetAccount <= 0 || playerKey == null || playerKey.trim().isEmpty() || playerKey.length() > 180 || transferFee < 0 || transferFee > 1000000000L) throw new IllegalArgumentException("Data transfer tidak valid");
+        JSONObject payload = new JSONObject(); payload.put("season_id", seasonId); payload.put("to_account", targetAccount); payload.put("player_key", playerKey); payload.put("transfer_fee", transferFee);
+        return request("POST", "/v1/online/leagues/transfers/propose", token, payload);
+    }
+    public JSONObject leagueTransferBudget(String token, String seasonId) throws Exception { checkId(seasonId); return request("GET", "/v1/online/leagues/transfers/budget?season_id=" + seasonId, token, null); }
+    /** Ringkasan kontrak dan payroll mingguan klub online. */
+    public JSONObject leagueContracts(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/contracts?season_id=" + seasonId, token, null);
+    }
+    /** Daftar kontrak yang segera habis atau sudah habis pada musim online terpilih. */
+    public JSONObject leagueContractAlerts(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/contracts/alerts?season_id=" + seasonId, token, null);
+    }
+    /** Menandatangani atau memperbarui kontrak pemain milik klub; server menegakkan batas gaji. */
+    public JSONObject signLeaguePlayerContract(String token, String seasonId, String playerKey, long weeklyWage, int weeksRemaining) throws Exception {
+        checkId(seasonId);
+        if (playerKey == null || playerKey.trim().isEmpty() || playerKey.length() > 180 || weeklyWage < 0 || weeklyWage > 1000000000L || weeksRemaining < 1 || weeksRemaining > 260) throw new IllegalArgumentException("Data kontrak tidak valid");
+        JSONObject payload = new JSONObject(); payload.put("season_id", seasonId); payload.put("player_key", playerKey); payload.put("weekly_wage", weeklyWage); payload.put("weeks_remaining", weeksRemaining);
+        return request("POST", "/v1/online/leagues/contracts/sign", token, payload);
+    }
+    /** Memperpanjang kontrak; validasi kepemilikan dan batas gaji tetap dilakukan server. */
+    public JSONObject renewLeaguePlayerContract(String token, String seasonId, String playerKey, long weeklyWage, int weeksRemaining) throws Exception {
+        checkId(seasonId);
+        if (playerKey == null || playerKey.trim().isEmpty() || playerKey.length() > 180 || weeklyWage < 0 || weeklyWage > 1000000000L || weeksRemaining < 1 || weeksRemaining > 260) throw new IllegalArgumentException("Data perpanjangan kontrak tidak valid");
+        JSONObject payload = new JSONObject(); payload.put("season_id", seasonId); payload.put("player_key", playerKey); payload.put("weekly_wage", weeklyWage); payload.put("weeks_remaining", weeksRemaining);
+        return request("POST", "/v1/online/leagues/contracts/renew", token, payload);
+    }
+    /** Keputusan transfer oleh klub tujuan; server memperbarui kedua skuad secara atomik. */
+    public JSONObject resolveLeagueTransfer(String token, String offerId, boolean accept) throws Exception {
+        checkId(offerId);
+        JSONObject payload = new JSONObject(); payload.put("offer_id", offerId); payload.put("decision", accept ? "accept" : "reject");
+        return request("POST", "/v1/online/leagues/transfers/resolve", token, payload);
+    }
+
+    public JSONArray rankSeasons(String token, int division) throws Exception {
+        String path = "/v1/online/rank/seasons";
+        if (division > 0) path += "?division=" + division;
+        return request("GET", path, token, null).optJSONArray("seasons");
+    }
+
+    public JSONObject playerProfile(String token, String playerKey) throws Exception {
+        if (playerKey == null || playerKey.isEmpty() || playerKey.length() > 180) throw new IllegalArgumentException("ID pemain tidak valid");
+        return request("GET", "/v1/online/rank/player?key=" + URLEncoder.encode(playerKey, "UTF-8"), token, null).optJSONObject("player");
+    }
+
+    public JSONObject clubProfile(String token, String clubName, int division, String seasonId) throws Exception {
+        if (clubName == null || clubName.trim().isEmpty() || clubName.length() > 80) throw new IllegalArgumentException("Nama klub tidak valid");
+        String path = "/v1/online/rank/club?name=" + URLEncoder.encode(clubName.trim(), "UTF-8");
+        if (division > 0) path += "&division=" + division;
+        if (seasonId != null && !seasonId.trim().isEmpty()) path += "&season_id=" + URLEncoder.encode(seasonId.trim(), "UTF-8");
+        return request("GET", path, token, null);
+    }
+
     /** sort: goals | assists | rating. */
-    public List<Row> rank(String token, String sort) throws Exception {
-        JSONObject j = request("GET", "/v1/online/rank?sort=" + sort, token, null);
+    public List<Row> rank(String token, String sort) throws Exception { return rank(token, sort, ""); }
+
+    public List<Row> rank(String token, String sort, String query) throws Exception { return rank(token,sort,query,0,""); }
+
+    public List<Row> rank(String token, String sort, String query, int division, String seasonId) throws Exception {
+        String path = "/v1/online/rank?sort=" + URLEncoder.encode(sort, "UTF-8") + "&q=" + URLEncoder.encode(query == null ? "" : query.trim(), "UTF-8");
+        if(division>0) path += "&division="+division;
+        if(seasonId!=null&&!seasonId.trim().isEmpty()) path += "&season_id="+URLEncoder.encode(seasonId.trim(),"UTF-8");
+        JSONObject j = request("GET", path, token, null);
         JSONArray a = j.optJSONArray("players");
         List<Row> out = new ArrayList<>();
         for (int i = 0; a != null && i < a.length() && i < 50; i++) {
             JSONObject x = a.optJSONObject(i);
             if (x == null) continue;
-            out.add(new Row(x.optString("name", "?"), x.optString("club", ""), x.optInt("goals"), x.optInt("assists"), x.optInt("matches"), x.optDouble("rating", 0)));
+            out.add(new Row(x.optString("key", ""), x.optString("name", "?"), x.optString("club", ""), x.optInt("goals"), x.optInt("assists"), x.optInt("matches"), x.optDouble("rating", 0)));
         }
         return out;
     }
@@ -120,6 +226,19 @@ public final class NativeOnlineApiClient {
         r.live = m.optBoolean("live");
         r.startedMs = m.optLong("started_ms"); r.serverMs = m.optLong("server_ms"); r.secPerMin = m.optDouble("seconds_per_minute", 1.5);
         return r;
+    }
+
+    /** Register token FCM perangkat untuk push notification server. */
+    public JSONObject registerPushToken(String sessionToken, String fcmToken) throws Exception {
+        if (fcmToken == null || fcmToken.trim().length() < 40 || fcmToken.length() > 4096) throw new IllegalArgumentException("Token notifikasi tidak valid");
+        return request("POST", "/v1/notifications/push/register", sessionToken,
+                new JSONObject().put("token", fcmToken).put("platform", "android"));
+    }
+
+    /** Nonaktifkan token saat pengguna logout atau menonaktifkan push. */
+    public JSONObject unregisterPushToken(String sessionToken, String fcmToken) throws Exception {
+        if (fcmToken == null || fcmToken.trim().length() < 40 || fcmToken.length() > 4096) throw new IllegalArgumentException("Token notifikasi tidak valid");
+        return request("DELETE", "/v1/notifications/push/register", sessionToken, new JSONObject().put("token", fcmToken));
     }
 
     private JSONObject request(String method, String path, String token, JSONObject payload) throws Exception {
@@ -158,6 +277,11 @@ public final class NativeOnlineApiClient {
                 if ("too_late".equals(e)) throw new IllegalStateException("Terlalu dekat dengan akhir laga.");
                 if ("invalid_action".equals(e)) throw new IllegalStateException("Aksi tidak valid (pemain/taktik tidak sah atau jatah ganti habis).");
                 if ("invalid_team".equals(e)) throw new IllegalStateException("Susunan utama belum layak untuk laga online.");
+                if ("master_roster_and_club_required".equals(e)) throw new IllegalStateException("Data klub dan skuad Master League wajib diisi.");
+                if ("canonical_catalog_unavailable".equals(e)) throw new IllegalStateException("Database pemain resmi KeeyX belum tersedia. Pendaftaran belum dibuka.");
+                if ("canonical_player_baseline_missing".equals(e)) throw new IllegalStateException("Ada pemain skuad yang belum memiliki data resmi untuk kompetisi online.");
+                if ("roster_or_baseline_invalid".equals(e)) throw new IllegalStateException("Jumlah atau format skuad Master League tidak valid.");
+                if ("already_registered".equals(e)) throw new IllegalStateException("Akun sudah terdaftar di liga aktif.");
                 throw new IllegalStateException("Permintaan laga online gagal (HTTP " + code + ").");
             }
             return j;

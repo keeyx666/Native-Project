@@ -1230,9 +1230,9 @@ public final class KxMasterLeague {
         for (int ri = 0; ri < roster; ri++) recoveryOrder.add(ri);
         Collections.sort(recoveryOrder, (left, right) -> {
             try {
-                String leftCard = repo.cardAt(left), rightCard = repo.cardAt(right);
-                int ls = repo.fatigue(leftCard) + (repo.isInjured(leftCard) ? 1000 : 0);
-                int rs = repo.fatigue(rightCard) + (repo.isInjured(rightCard) ? 1000 : 0);
+                String lc = repo.cardAt(left), rc = repo.cardAt(right);
+                int ls = repo.fatigue(lc) + (repo.isInjured(lc) ? 1000 : 0);
+                int rs = repo.fatigue(rc) + (repo.isInjured(rc) ? 1000 : 0);
                 return Integer.compare(rs, ls);
             } catch (JSONException ex) { return 0; }
         });
@@ -1692,210 +1692,133 @@ public final class KxMasterLeague {
     // ------------------------------------------------------------------ Skuad
 
     private View squad() throws JSONException {
-        LinearLayout page = pageBox();
-        NativeCareerRepository.SquadView squad = repo.squad();
-        Map<String, Integer> indexByCard = new HashMap<>();
-        for (int i = 0; i < repo.playerCount(); i++) indexByCard.put(repo.cardAt(i), i);
-
+        LinearLayout p = pageBox();
+        NativeCareerRepository.SquadView sv = repo.squad();
+        Map<String, Integer> idxOf = new HashMap<>();
+        for (int i = 0; i < repo.playerCount(); i++) idxOf.put(repo.cardAt(i), i);
         int[] kit = kit();
-        Pct pitch = new Pct(a, land ? 0.88f : 1.12f);
+        Pct pitch = new Pct(a, land ? 1.0f : 1.18f);
         pitch.setBackground(new Pitch(ui.dp(1)));
         Set<String> starters = new HashSet<>();
-        int overallTotal = 0, overallCount = 0;
-
-        // Susunan 11 pemain tetap memakai koordinat formasi dari save.
-        for (int slot = 0; slot < 11; slot++) {
-            JSONObject formation = squad.formation.optJSONObject(slot);
-            double py = formation == null ? 52 : formation.optDouble("position_y", 52);
-            double px = formation == null ? 3 : formation.optDouble("position_x", 3);
-            float left = (float) (0.93 * py + 1.1);
-            float bottom = (float) (6.5 + 1.85 * px);
-            int listIndex = squad.listIndexOfSlot(slot);
-            String cardId = listIndex < 0 ? null : squad.cardOf(listIndex);
-            Integer playerIndex = cardId == null ? null : indexByCard.get(cardId);
-            String role = formation == null ? "?" : GameData.positionName(formation.optInt("role", -1));
-            View cardView;
-            final int targetSlot = slot;
-
-            if (playerIndex == null) {
-                cardView = emptyCard(role);
-                cardView.setContentDescription("kx-empty:" + targetSlot);
-                cardView.setOnClickListener(v -> tapSlot(targetSlot, null));
-                enableSquadDrag(cardView, null, pitch);
+        int sum = 0, cnt = 0;
+        for (int s = 0; s < 11; s++) {
+            JSONObject f = sv.formation.optJSONObject(s);
+            double py = f == null ? 52 : f.optDouble("position_y", 52);
+            double px = f == null ? 3 : f.optDouble("position_x", 3);
+            float left = (float) (0.93 * py + 1.1), bottom = (float) (6.5 + 1.85 * px);
+            int k = sv.listIndexOfSlot(s);
+            String c = k < 0 ? null : sv.cardOf(k);
+            Integer i = c == null ? null : idxOf.get(c);
+            String role = f == null ? "?" : GameData.positionName(f.optInt("role", -1));
+            View card;
+            final int slot = s;
+            if (i == null) {
+                card = emptyCard(role);
+                card.setContentDescription("kx-empty:" + slot);
+                card.setOnClickListener(v -> tapSlot(slot, null));
+                enableSquadDrag(card, null, pitch);
             } else {
-                starters.add(cardId);
-                JSONObject player = repo.playerView(playerIndex);
-                int overall = player.optInt("_overall", 0);
-                overallTotal += overall;
-                overallCount++;
-                cardView = playerCard(cardId, repo.displayName(playerIndex), role, overall, kit,
-                        cardId.equals(selCard), land ? 50 : 48);
-                final String selectedId = cardId;
-                final int selectedIndex = playerIndex;
-                cardView.setContentDescription("kx-player:" + selectedId);
-                cardView.setOnClickListener(v -> tapSlot(targetSlot, selectedId));
-                cardView.setOnLongClickListener(v -> { showDetail(selectedIndex); return true; });
-                enableSquadDrag(cardView, selectedId, pitch);
+                starters.add(c);
+                JSONObject pl = repo.playerView(i);
+                int o = pl.optInt("_overall", 0);
+                sum += o; cnt++;
+                card = playerCard(c, repo.displayName(i), role, o, kit, c.equals(selCard), land ? 54 : 50);
+                final String cc = c;
+                card.setContentDescription("kx-player:" + cc);
+                card.setOnClickListener(v -> tapSlot(slot, cc));
+                enableSquadDrag(card, cc, pitch);
+                final int ii = i;
+                card.setOnLongClickListener(v -> { showDetail(ii); return true; });
             }
-            pitch.add(cardView, left, bottom, ui.dp(land ? 50 : 46), ui.dp(land ? 68 : 62));
+            pitch.add(card, left, bottom, ui.dp(land ? 54 : 50), ui.dp(land ? 72 : 66));
         }
-
-        // Daftar cadangan: urut OVR tertinggi, dengan kondisi dan kelelahan yang tersimpan.
+        // cadangan
         List<Integer> bench = new ArrayList<>();
-        for (int i = 0; i < repo.playerCount(); i++) {
-            if (!starters.contains(repo.cardAt(i))) bench.add(i);
-        }
-        final Map<Integer, Integer> benchOverall = new HashMap<>();
-        for (int i : bench) benchOverall.put(i, repo.playerView(i).optInt("_overall", 0));
-        Collections.sort(bench, (x, y) -> benchOverall.get(y) - benchOverall.get(x));
-
-        LinearLayout benchPanel = new LinearLayout(a);
-        benchPanel.setOrientation(LinearLayout.VERTICAL);
-        benchPanel.setPadding(ui.dp(10), ui.dp(9), ui.dp(8), ui.dp(8));
-        benchPanel.setBackground(rect(ui, panelA(0.34f), 12, LINE));
-
-        LinearLayout benchTitle = new LinearLayout(a);
-        benchTitle.setGravity(Gravity.CENTER_VERTICAL);
-        TextView benchLabel = label(a, "Cadangan", 17, YEL, true);
-        benchTitle.addView(benchLabel, new LinearLayout.LayoutParams(0, -2, 1f));
-        benchTitle.addView(label(a, String.valueOf(bench.size()), 12, MUT, true));
-        benchPanel.addView(benchTitle, margins(0, 0, 0, 7));
-
-        // Header ringkas seperti tabel referensi: posisi, pemain, OVR, kondisi, kelelahan.
-        LinearLayout columns = new LinearLayout(a);
-        columns.setGravity(Gravity.CENTER_VERTICAL);
-        columns.setPadding(ui.dp(4), ui.dp(5), ui.dp(4), ui.dp(5));
-        columns.setBackgroundColor(KxUi.alpha(TXT, 0.045f));
-        addBenchColumn(columns, "Posisi", 38, false);
-        addBenchColumn(columns, "Pemain", 0, true);
-        addBenchColumn(columns, "OVR", 40, false);
-        addBenchColumn(columns, "Status", 48, false);
-        addBenchColumn(columns, "Lelah", 34, false);
-        benchPanel.addView(columns);
-
-        LinearLayout benchRows = new LinearLayout(a);
-        benchRows.setOrientation(LinearLayout.VERTICAL);
+        for (int i = 0; i < repo.playerCount(); i++) if (!starters.contains(repo.cardAt(i))) bench.add(i);
+        final Map<Integer, Integer> ovr = new HashMap<>();
+        for (int i : bench) ovr.put(i, repo.playerView(i).optInt("_overall", 0));
+        Collections.sort(bench, (x, y) -> ovr.get(y) - ovr.get(x));
+        LinearLayout subs = new LinearLayout(a);
+        subs.setOrientation(LinearLayout.VERTICAL);
+        subs.addView(label(a, "Cadangan", 17, YEL, true), margins(0, 0, 0, 8));
+        int cols = land ? 2 : 5;
+        LinearLayout row = null;
+        int n = 0;
         for (int i : bench) {
-            String cardId = repo.cardAt(i);
-            JSONObject player = repo.playerView(i);
-            String position = GameData.positionName(NativeCareerRepository.param(player, 0));
-            int fatigue = Math.max(0, repo.fatigue(cardId));
-            boolean injured = repo.isInjured(cardId);
-            String condition = injured ? "Cedera" : fatigue >= 50 ? "Lelah" : "Fit";
-            int conditionColor = injured ? 0xFFFF6262 : fatigue >= 50 ? 0xFFFFC05A : GRN;
-            View row = benchPlayerRow(i, position, benchOverall.get(i), condition, conditionColor, fatigue, kit, pitch);
-            benchRows.addView(row, new LinearLayout.LayoutParams(-1, ui.dp(46)));
-            View divider = new View(a);
-            divider.setBackgroundColor(KxUi.alpha(TXT, 0.075f));
-            benchRows.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1))));
+            if (n % cols == 0) { row = new LinearLayout(a); subs.addView(row, margins(0, 0, 0, 6)); }
+            String c = repo.cardAt(i);
+            JSONObject pl = repo.playerView(i);
+            String pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
+            View card = playerCard(c, repo.displayName(i), pos, ovr.get(i), kit, c.equals(selCard), 50);
+            card.setContentDescription("kx-player:" + c);
+            card.setOnClickListener(v -> tapBench(c));
+            enableSquadDrag(card, c, pitch);
+            final int ii = i;
+            card.setOnLongClickListener(v -> { showDetail(ii); return true; });
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, ui.dp(66), 1f);
+            if (n % cols > 0) cl.leftMargin = ui.dp(6);
+            row.addView(card, cl);
+            n++;
+        }
+        if (row != null && n % cols != 0) for (int k = n % cols; k < cols; k++) {
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, 1, 1f);
+            cl.leftMargin = ui.dp(6);
+            row.addView(new View(a), cl);
         }
 
-        ScrollView benchScroll = new ScrollView(a);
-        benchScroll.setFillViewport(false);
-        benchScroll.setVerticalScrollBarEnabled(false);
-        benchScroll.addView(benchRows, new ViewGroup.LayoutParams(-1, -2));
-        benchPanel.addView(benchScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
-
-        // Rata-rata OVR dan bantuan penggunaan.
-        LinearLayout strength = new LinearLayout(a);
-        strength.setGravity(Gravity.CENTER_VERTICAL);
-        strength.setPadding(ui.dp(10), ui.dp(7), ui.dp(10), ui.dp(7));
-        strength.setBackground(rect(ui, panel2A(0.9f), 10, LINE));
-        TextView strengthLabel = label(a, "Kekuatan skuad", 12, MUT, true);
-        strength.addView(strengthLabel, new LinearLayout.LayoutParams(0, -2, 1f));
-        strength.addView(label(a, overallCount == 0 ? "—" : String.valueOf(Math.round(overallTotal / (float) overallCount)),
-                22, YEL, true));
-        TextView help = label(a, "Pilih dua pemain untuk bertukar posisi · tahan untuk detail", 10.5f, MUT, false);
+        // kekuatan + pemain terpilih
+        LinearLayout side = new LinearLayout(a);
+        side.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout sb = new LinearLayout(a);
+        sb.setOrientation(LinearLayout.VERTICAL);
+        sb.setGravity(Gravity.CENTER);
+        sb.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
+        sb.setBackground(rect(ui, CARD_HI, 4, 0));
+        sb.addView(label(a, "Kekuatan", 12, INK, true));
+        TextView sn = label(a, cnt == 0 ? "-" : String.valueOf(Math.round(sum / (float) cnt)), 30, INK, true);
+        sb.addView(sn);
+        side.addView(sb);
+        TextView hint = new TextView(a);
+        hint.setText(Lang.t("Ketuk 2 pemain untuk tukar.\nTahan kartu = detail pemain."));
+        hint.setTextColor(MUT);
+        hint.setTextSize(11.5f);
+        side.addView(hint, margins(0, 10, 0, 0));
+        if (selCard != null && idxOf.containsKey(selCard)) {
+            final int si = idxOf.get(selCard);
+            TextView d = blueButton(a, ui, "Detail pemain", true);
+            d.setOnClickListener(v -> showDetail(si));
+            side.addView(d, new LinearLayout.LayoutParams(-1, ui.dp(40)));
+            ((LinearLayout.LayoutParams) d.getLayoutParams()).topMargin = ui.dp(10);
+        }
 
         if (land) {
-            LinearLayout content = new LinearLayout(a);
-            content.setGravity(Gravity.CENTER_VERTICAL);
-            content.setOrientation(LinearLayout.HORIZONTAL);
-
-            LinearLayout pitchPanel = new LinearLayout(a);
-            pitchPanel.setOrientation(LinearLayout.VERTICAL);
-            pitchPanel.setPadding(ui.dp(7), ui.dp(7), ui.dp(7), ui.dp(7));
-            pitchPanel.setBackground(rect(ui, panelA(0.26f), 12, LINE));
-            pitchPanel.addView(strength, new LinearLayout.LayoutParams(-1, -2));
-            FrameLayout pitchFrame = new FrameLayout(a);
+            LinearLayout r = new LinearLayout(a);
+            ScrollView ss = new ScrollView(a);
+            ss.addView(subs);
+            r.addView(ss, new LinearLayout.LayoutParams(ui.dp(160), -1));
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, -1, 1f);
+            pl.leftMargin = ui.dp(10);
+            pl.rightMargin = ui.dp(10);
+            FrameLayout pf = new FrameLayout(a);
+            FrameLayout.LayoutParams pfl = new FrameLayout.LayoutParams(-2, -1);
+            pfl.gravity = Gravity.CENTER_HORIZONTAL;
+            pf.addView(pitch, pfl);
             pitch.fitHeight = true;
-            FrameLayout.LayoutParams pitchFill = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
-            pitchFrame.addView(pitch, pitchFill);
-            pitchPanel.addView(pitchFrame, new LinearLayout.LayoutParams(-1, 0, 1f));
-            pitchPanel.addView(help, margins(ui.dp(4), 5, ui.dp(4), 0));
-
-            LinearLayout.LayoutParams pitchLp = new LinearLayout.LayoutParams(0, -1, 1.18f);
-            pitchLp.rightMargin = ui.dp(9);
-            content.addView(pitchPanel, pitchLp);
-            content.addView(benchPanel, new LinearLayout.LayoutParams(0, -1, 1f));
-            page.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
-            return page;
+            r.addView(pf, pl);
+            r.addView(side, new LinearLayout.LayoutParams(ui.dp(130), -2));
+            p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
+            return p;
         }
-
-        // Portrait HP: lapangan selebar layar, lalu daftar cadangan penuh di bawahnya.
-        LinearLayout mobileTop = new LinearLayout(a);
-        mobileTop.setGravity(Gravity.CENTER_VERTICAL);
-        mobileTop.addView(title("Susunan Pemain"), new LinearLayout.LayoutParams(0, -2, 1f));
-        mobileTop.addView(strength, new LinearLayout.LayoutParams(ui.dp(132), -2));
-        page.addView(mobileTop, margins(0, 0, 0, 8));
-
-        FrameLayout pitchFrame = new FrameLayout(a);
-        pitchFrame.addView(pitch, new FrameLayout.LayoutParams(-1, -2));
-        page.addView(pitchFrame, new LinearLayout.LayoutParams(-1, -2));
-        page.addView(help, margins(ui.dp(3), 7, ui.dp(3), 10));
-        page.addView(benchPanel, new LinearLayout.LayoutParams(-1, ui.dp(360)));
-        return scroll(page);
-    }
-
-    private void addBenchColumn(LinearLayout row, String text, int widthDp, boolean expand) {
-        TextView t = label(a, text, 10, MUT, true);
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        if (expand) row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        else row.addView(t, new LinearLayout.LayoutParams(ui.dp(widthDp), -2));
-    }
-
-    private View benchPlayerRow(int index, String position, int overall, String condition, int conditionColor,
-                                int fatigue, int[] kit, Pct pitch) {
-        final String cardId = repo.cardAt(index);
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3));
-        row.setBackground(ui.ripple(rect(ui, cardId.equals(selCard) ? KxUi.alpha(BLUE_HI, 0.17f) : 0x00000000,
-                7, cardId.equals(selCard) ? KxUi.alpha(BLUE_HI, 0.65f) : 0), 7));
-
-        TextView pos = label(a, position, 10, YEL, true);
-        pos.setGravity(Gravity.CENTER);
-        row.addView(pos, new LinearLayout.LayoutParams(ui.dp(38), -1));
-
-        PlayerPhotoView photo = new PlayerPhotoView(a);
-        photo.setPlayer(repo.displayName(index), position);
-        photo.setKit(kit[0], kit[1]);
-        photo.setCard(cardId);
-        LinearLayout.LayoutParams photoLp = new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34));
-        photoLp.rightMargin = ui.dp(7);
-        row.addView(photo, photoLp);
-
-        TextView name = label(a, KxUi.shortName(repo.displayName(index)), 12, TXT, true);
-        row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        TextView ovr = label(a, String.valueOf(overall), 12, INK, true);
-        ovr.setGravity(Gravity.CENTER);
-        ovr.setBackground(rect(ui, CARD_HI, 4, 0));
-        row.addView(ovr, new LinearLayout.LayoutParams(ui.dp(38), ui.dp(28)));
-
-        TextView status = label(a, condition, 10, conditionColor, true);
-        status.setGravity(Gravity.CENTER);
-        row.addView(status, new LinearLayout.LayoutParams(ui.dp(48), -2));
-
-        TextView tired = label(a, String.valueOf(fatigue), 11, fatigue >= 50 ? 0xFFFFC05A : MUT, true);
-        tired.setGravity(Gravity.CENTER);
-        row.addView(tired, new LinearLayout.LayoutParams(ui.dp(28), -2));
-
-        row.setContentDescription("kx-player:" + cardId);
-        row.setOnClickListener(v -> tapBench(cardId));
-        row.setOnLongClickListener(v -> { showDetail(index); return true; });
-        enableSquadDrag(row, cardId, pitch);
-        return row;
+        LinearLayout top = new LinearLayout(a);
+        top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(title("Susunan Pemain"), new LinearLayout.LayoutParams(0, -2, 1f));
+        top.addView(sb, new LinearLayout.LayoutParams(ui.dp(96), -2));
+        side.removeView(sb);
+        p.addView(top);
+        p.addView(pitch, new LinearLayout.LayoutParams(-1, -2));
+        p.addView(side, margins(0, 10, 0, 12));
+        p.addView(subs);
+        return scroll(p);
     }
 
     private int[] kit() {

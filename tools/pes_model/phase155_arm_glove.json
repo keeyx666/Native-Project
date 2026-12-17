@@ -1,0 +1,38 @@
+{
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "/mnt/data/model_v11/New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/#Win/common_package_fpk/Assets/pes16/model/character/common/arm_glove.fmdl",
+  "output": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/arm_glove.glb",
+  "mesh_count": 1,
+  "vertex_count": 1742,
+  "triangle_count": 2953,
+  "export_bytes": 57132,
+  "roundtrip_geometry_count": 1,
+  "roundtrip_vertex_count": 1742,
+  "roundtrip_face_count": 2953,
+  "meshes": [
+    {
+      "mesh": 0,
+      "vertices": 1742,
+      "triangles": 2953,
+      "bounds": [
+        [
+          -0.5984404683113098,
+          1.0742303133010864,
+          -0.02087688259780407
+        ],
+        [
+          0.5967661738395691,
+          1.3704267740249634,
+          0.08817967772483826
+        ]
+      ],
+      "watertight": false
+    }
+  ],
+  "limitations": [
+    "Static geometry only; no SKL decode or skinning joints/weights.",
+    "No FMDL material/shader/texture binding; exported meshes use default material.",
+    "No FTEX conversion, animation, morph targets, or complete player assembly.",
+    "This is a single source FMDL component, not a complete footballer model."
+  ]
+}

@@ -1,0 +1,1152 @@
+{
+  "tool": "KeeyX PES asset preflight",
+  "scope": "read-only signature/header inventory; not a mesh or texture conversion",
+  "counts_by_extension": {
+    ".bin": 1,
+    ".fmdl": 126,
+    ".fpk": 1,
+    ".fpkd": 1,
+    ".ftex": 16,
+    ".skl": 7,
+    ".xml": 1
+  },
+  "fmdl_total": 126,
+  "fmdl_header_pass": 126,
+  "fmdl_header_review": 0,
+  "skeleton_files": [
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/body.skl",
+      "bytes": 12560,
+      "first4_hex": "0c000000"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/boots.skl",
+      "bytes": 276,
+      "first4_hex": "0c000000"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/face.skl",
+      "bytes": 3409,
+      "first4_hex": "0c000000"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/hand_l.skl",
+      "bytes": 1730,
+      "first4_hex": "0c000000"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/hand_r.skl",
+      "bytes": 1730,
+      "first4_hex": "0c000000"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/referee_flag/scenes/referee_f_close.skl",
+      "bytes": 156,
+      "first4_hex": "0c000000"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/referee_flag/scenes/referee_flag.skl",
+      "bytes": 484,
+      "first4_hex": "0c000000"
+    }
+  ],
+  "fmdl_files": [
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm.fmdl",
+      "bytes": 89957,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm_cap.fmdl",
+      "bytes": 89957,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm_glove.fmdl",
+      "bytes": 90887,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm_glove_cap.fmdl",
+      "bytes": 90887,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm_half.fmdl",
+      "bytes": 87839,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/card_red.fmdl",
+      "bytes": 6310,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/card_yellow.fmdl",
+      "bytes": 6319,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/eye.fmdl",
+      "bytes": 21899,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/eye_new.fmdl",
+      "bytes": 21903,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/facial.fmdl",
+      "bytes": 141087,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_01.fmdl",
+      "bytes": 41678,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_02.fmdl",
+      "bytes": 33022,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_03.fmdl",
+      "bytes": 36702,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_04.fmdl",
+      "bytes": 46046,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_05.fmdl",
+      "bytes": 43982,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_06.fmdl",
+      "bytes": 50302,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_07.fmdl",
+      "bytes": 44158,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glove_pl_long_l.fmdl",
+      "bytes": 69535,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glove_pl_long_r.fmdl",
+      "bytes": 65855,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glove_pl_short_l.fmdl",
+      "bytes": 69536,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/glove_pl_short_r.fmdl",
+      "bytes": 65856,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/hand_l.fmdl",
+      "bytes": 190320,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/hand_r.fmdl",
+      "bytes": 190160,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/highneck.fmdl",
+      "bytes": 12527,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/inner.fmdl",
+      "bytes": 94784,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/inner_cap.fmdl",
+      "bytes": 94784,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/inner_glove.fmdl",
+      "bytes": 82654,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/inner_glove_cap.fmdl",
+      "bytes": 82654,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/mouth.fmdl",
+      "bytes": 18442,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/neck.fmdl",
+      "bytes": 45422,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/note_red.fmdl",
+      "bytes": 6310,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/note_yellow.fmdl",
+      "bytes": 6319,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/pants_in_sub.fmdl",
+      "bytes": 46477,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/pants_out_inner_sub.fmdl",
+      "bytes": 45965,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/pants_out_sub.fmdl",
+      "bytes": 45965,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/pants_out_sub_tight.fmdl",
+      "bytes": 45957,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/pen.fmdl",
+      "bytes": 7829,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/referee_prop.fmdl",
+      "bytes": 122515,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/shadow.fmdl",
+      "bytes": 39670,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/socks_long.fmdl",
+      "bytes": 109135,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/socks_middle.fmdl",
+      "bytes": 87579,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/socks_noguard.fmdl",
+      "bytes": 82204,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/socks_short.fmdl",
+      "bytes": 98924,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/spats.fmdl",
+      "bytes": 40208,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/spats_classic.fmdl",
+      "bytes": 40208,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/taping.fmdl",
+      "bytes": 20153,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_long.fmdl",
+      "bytes": 51530,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_long_classic.fmdl",
+      "bytes": 51514,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_middle.fmdl",
+      "bytes": 71384,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_middle_classic.fmdl",
+      "bytes": 61672,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_short-ultimo.fmdl",
+      "bytes": 108109,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_short.fmdl",
+      "bytes": 108109,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_short_classic.fmdl",
+      "bytes": 108109,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_long.fmdl",
+      "bytes": 110556,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_long_classic.fmdl",
+      "bytes": 114712,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_middle.fmdl",
+      "bytes": 77490,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_middle_classic.fmdl",
+      "bytes": 76274,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_short.fmdl",
+      "bytes": 58825,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_short_classic.fmdl",
+      "bytes": 48823,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/whistle_hand.fmdl",
+      "bytes": 26846,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/whistle_mouth.fmdl",
+      "bytes": 26765,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/wristtaping_l.fmdl",
+      "bytes": 12573,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/common/wristtaping_r.fmdl",
+      "bytes": 12577,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/referee_flag/scenes/referee_f_close.fmdl",
+      "bytes": 10789,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "#Win/common_package_fpk/Assets/pes16/model/character/referee_flag/scenes/referee_flag.fmdl",
+      "bytes": 18016,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/cap_sleeve_long.fmdl",
+      "bytes": 23949,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/cap_sleeve_long_tight.fmdl",
+      "bytes": 23955,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/cap_sleeve_short.fmdl",
+      "bytes": 24676,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/cap_sleeve_short_tight.fmdl",
+      "bytes": 24678,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_001.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_002.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_003.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_004.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_005.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_006.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_007.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_008.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_009.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_010.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_011.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_012.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_013.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_014.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_015.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/pants_016.fmdl",
+      "bytes": 15701,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/referee_collar_001.fmdl",
+      "bytes": 97562,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/referee_collar_007.fmdl",
+      "bytes": 86869,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/referee_collar_012.fmdl",
+      "bytes": 98622,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/referee_collar_026.fmdl",
+      "bytes": 110690,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/referee_collar_060.fmdl",
+      "bytes": 93929,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/referee_collar_066.fmdl",
+      "bytes": 108545,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/referee_collar_084.fmdl",
+      "bytes": 113682,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/referee_collar_085.fmdl",
+      "bytes": 87021,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/s_inner_001.fmdl",
+      "bytes": 136254,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/s_inner_cap_001.fmdl",
+      "bytes": 153431,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/s_inner_cap_tight_001.fmdl",
+      "bytes": 154663,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/s_inner_glove_001.fmdl",
+      "bytes": 127245,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/s_inner_glove_cap_001.fmdl",
+      "bytes": 142673,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/s_inner_glove_cap_tight_001.fmdl",
+      "bytes": 143897,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/s_inner_glove_tight_001.fmdl",
+      "bytes": 131628,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/s_inner_tight_001.fmdl",
+      "bytes": 142947,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/shirt_in-ayer.fmdl",
+      "bytes": 61649,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/shirt_in-ultimo.fmdl",
+      "bytes": 61649,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/shirt_in-uultimo.fmdl",
+      "bytes": 61649,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/shirt_in.fmdl",
+      "bytes": 61649,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/shirt_in_tight-ultimo.fmdl",
+      "bytes": 61319,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/shirt_in_tight.fmdl",
+      "bytes": 61319,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/shirt_out-el bueno.fmdl",
+      "bytes": 79631,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/shirt_out.fmdl",
+      "bytes": 79631,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/shirt_out_tight-----.fmdl",
+      "bytes": 79852,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/shirt_out_tight.fmdl",
+      "bytes": 79852,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_glove.fmdl",
+      "bytes": 77628,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_glove_cap.fmdl",
+      "bytes": 92854,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_glove_cap_tight.fmdl",
+      "bytes": 99415,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_glove_tight.fmdl",
+      "bytes": 81762,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_long_001.fmdl",
+      "bytes": 99675,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_long_cap_001.fmdl",
+      "bytes": 117229,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_long_cap_tight_001.fmdl",
+      "bytes": 117047,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_long_tight_001.fmdl",
+      "bytes": 92209,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_short_001.fmdl",
+      "bytes": 39116,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_short_002.fmdl",
+      "bytes": 39116,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_short_003-antiguo.fmdl",
+      "bytes": 28342,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_short_003.fmdl",
+      "bytes": 28342,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_short_cap_001.fmdl",
+      "bytes": 50278,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_short_cap_tight_001.fmdl",
+      "bytes": 54082,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    },
+    {
+      "path": "uniform/nocloth/#Win/sleeve_short_tight_001.fmdl",
+      "bytes": 39654,
+      "magic": "FMDL",
+      "version": 2.0299999713897705,
+      "table_offset": 64,
+      "header_preflight": "pass"
+    }
+  ],
+  "ftex_files": [
+    {
+      "path": "common/sourceimages/#windx11/accessory_bsm.ftex",
+      "bytes": 153750,
+      "first16_hex": "4654455885eb01400400000400040100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/accessory_nrm.ftex",
+      "bytes": 973616,
+      "first16_hex": "465445585c8f02400400000400040100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/accessory_srm.ftex",
+      "bytes": 295728,
+      "first16_hex": "465445585c8f02400200000400040100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/accessory_trm.ftex",
+      "bytes": 2944,
+      "first16_hex": "465445585c8f02400200000400040100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/grlong_bsm.ftex",
+      "bytes": 6833,
+      "first16_hex": "4654455885eb01400400000400040100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/grlong_nrm.ftex",
+      "bytes": 274158,
+      "first16_hex": "4654455885eb01400400000400040100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/grlong_srm.ftex",
+      "bytes": 181227,
+      "first16_hex": "4654455885eb01400400000400040100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/thigh_1_bsm.ftex",
+      "bytes": 3491600,
+      "first16_hex": "465445585c8f02400b00000800080100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/thigh_2_bsm.ftex",
+      "bytes": 1495728,
+      "first16_hex": "465445585c8f02400200000800080100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/thigh_3_bsm.ftex",
+      "bytes": 1478544,
+      "first16_hex": "465445585c8f02400200000800080100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/thigh_4_bsm.ftex",
+      "bytes": 1457840,
+      "first16_hex": "465445585c8f02400200000800080100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/thigh_5_bsm.ftex",
+      "bytes": 1425712,
+      "first16_hex": "465445585c8f02400200000800080100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/thigh_6_bsm.ftex",
+      "bytes": 1398176,
+      "first16_hex": "465445585c8f02400200000800080100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/thigh_nrm.ftex",
+      "bytes": 4204272,
+      "first16_hex": "465445585c8f02400400000800080100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/thigh_srm.ftex",
+      "bytes": 1783680,
+      "first16_hex": "465445585c8f02400200000800080100"
+    },
+    {
+      "path": "common/sourceimages/#windx11/thigh_trm.ftex",
+      "bytes": 184928,
+      "first16_hex": "465445585c8f02400200000800080100"
+    }
+  ],
+  "next_required_stage": [
+    "decode FMDL feature/buffer tables",
+    "reconstruct meshes and vertex attributes",
+    "resolve FTEX materials/textures",
+    "bind SKL hierarchy and weights",
+    "export GLB and validate in a GLB viewer"
+  ]
+}

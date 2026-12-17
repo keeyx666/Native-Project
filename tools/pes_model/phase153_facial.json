@@ -1,0 +1,92 @@
+{
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "/mnt/data/model_v11/New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/#Win/common_package_fpk/Assets/pes16/model/character/common/facial.fmdl",
+  "output": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/facial.glb",
+  "mesh_count": 4,
+  "vertex_count": 1600,
+  "triangle_count": 2840,
+  "export_bytes": 55668,
+  "roundtrip_geometry_count": 4,
+  "roundtrip_vertex_count": 1600,
+  "roundtrip_face_count": 2840,
+  "meshes": [
+    {
+      "mesh": 0,
+      "vertices": 64,
+      "triangles": 96,
+      "bounds": [
+        [
+          0.009745949879288673,
+          1.682129979133606,
+          0.12568299472332
+        ],
+        [
+          0.045986197888851166,
+          1.6966900825500488,
+          0.15943899750709534
+        ]
+      ],
+      "watertight": false
+    },
+    {
+      "mesh": 1,
+      "vertices": 40,
+      "triangles": 46,
+      "bounds": [
+        [
+          -0.04117859899997711,
+          1.6921800374984741,
+          0.14210499823093414
+        ],
+        [
+          0.04117859899997711,
+          1.6994400024414062,
+          0.15195699036121368
+        ]
+      ],
+      "watertight": false
+    },
+    {
+      "mesh": 2,
+      "vertices": 156,
+      "triangles": 104,
+      "bounds": [
+        [
+          -0.044614601880311966,
+          1.6887099742889404,
+          0.1412380039691925
+        ],
+        [
+          0.044614601880311966,
+          1.699470043182373,
+          0.15942899882793427
+        ]
+      ],
+      "watertight": false
+    },
+    {
+      "mesh": 3,
+      "vertices": 1340,
+      "triangles": 2594,
+      "bounds": [
+        [
+          -0.07099999487400055,
+          1.5616999864578247,
+          0.07099999487400055
+        ],
+        [
+          0.07099999487400055,
+          1.7811999320983887,
+          0.19004198908805847
+        ]
+      ],
+      "watertight": false
+    }
+  ],
+  "limitations": [
+    "Static geometry only; no SKL decode or skinning joints/weights.",
+    "No FMDL material/shader/texture binding; exported meshes use default material.",
+    "No FTEX conversion, animation, morph targets, or complete player assembly.",
+    "This is a single source FMDL component, not a complete footballer model."
+  ]
+}

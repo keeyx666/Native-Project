@@ -1,0 +1,56 @@
+{
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "/mnt/data/model_v11/New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/#Win/common_package_fpk/Assets/pes16/model/character/common/hand_l.fmdl",
+  "output": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/hand_l.glb",
+  "mesh_count": 2,
+  "vertex_count": 3670,
+  "triangle_count": 6286,
+  "export_bytes": 120804,
+  "roundtrip_geometry_count": 2,
+  "roundtrip_vertex_count": 3670,
+  "roundtrip_face_count": 6286,
+  "meshes": [
+    {
+      "mesh": 0,
+      "vertices": 1781,
+      "triangles": 3143,
+      "bounds": [
+        [
+          0.5656599998474121,
+          0.9297639727592468,
+          0.005044079851359129
+        ],
+        [
+          0.7283840179443359,
+          1.1006300449371338,
+          0.16561700403690338
+        ]
+      ],
+      "watertight": false
+    },
+    {
+      "mesh": 1,
+      "vertices": 1889,
+      "triangles": 3143,
+      "bounds": [
+        [
+          0.5656599998474121,
+          0.9297639727592468,
+          0.005044079851359129
+        ],
+        [
+          0.7283840179443359,
+          1.1006300449371338,
+          0.16561700403690338
+        ]
+      ],
+      "watertight": false
+    }
+  ],
+  "limitations": [
+    "Static geometry only; no SKL decode or skinning joints/weights.",
+    "No FMDL material/shader/texture binding; exported meshes use default material.",
+    "No FTEX conversion, animation, morph targets, or complete player assembly.",
+    "This is a single source FMDL component, not a complete footballer model."
+  ]
+}

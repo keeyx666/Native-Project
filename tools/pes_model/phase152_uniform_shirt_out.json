@@ -1,0 +1,74 @@
+{
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "/mnt/data/model_v11/New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/uniform/nocloth/#Win/shirt_out.fmdl",
+  "output": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/uniform_shirt_out.glb",
+  "mesh_count": 3,
+  "vertex_count": 1365,
+  "triangle_count": 2344,
+  "export_bytes": 46316,
+  "roundtrip_geometry_count": 3,
+  "roundtrip_vertex_count": 1361,
+  "roundtrip_face_count": 2344,
+  "meshes": [
+    {
+      "mesh": 0,
+      "vertices": 24,
+      "triangles": 25,
+      "bounds": [
+        [
+          -0.07782619446516037,
+          1.4424200057983398,
+          -0.07463549822568893
+        ],
+        [
+          0.07018370181322098,
+          1.5348199605941772,
+          0.1381789892911911
+        ]
+      ],
+      "watertight": false
+    },
+    {
+      "mesh": 1,
+      "vertices": 997,
+      "triangles": 1803,
+      "bounds": [
+        [
+          -0.1774885654449463,
+          0.8867361545562744,
+          -0.08601084351539612
+        ],
+        [
+          0.17611943185329437,
+          1.4437999725341797,
+          0.18955981731414795
+        ]
+      ],
+      "watertight": false
+    },
+    {
+      "mesh": 2,
+      "vertices": 344,
+      "triangles": 516,
+      "bounds": [
+        [
+          -0.20171493291854858,
+          1.2994705438613892,
+          -0.08375339955091476
+        ],
+        [
+          0.20618073642253876,
+          1.5484100580215454,
+          0.16494999825954437
+        ]
+      ],
+      "watertight": false
+    }
+  ],
+  "limitations": [
+    "Static geometry only; no SKL decode or skinning joints/weights.",
+    "No FMDL material/shader/texture binding; exported meshes use default material.",
+    "No FTEX conversion, animation, morph targets, or complete player assembly.",
+    "This is a single source FMDL component, not a complete footballer model."
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "/mnt/data/model_v11/New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/#Win/common_package_fpk/Assets/pes16/model/character/common/neck.fmdl",
+  "output": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/neck.glb",
+  "mesh_count": 2,
+  "vertex_count": 814,
+  "triangle_count": 1460,
+  "export_bytes": 28620,
+  "roundtrip_geometry_count": 2,
+  "roundtrip_vertex_count": 814,
+  "roundtrip_face_count": 1460,
+  "meshes": [
+    {
+      "mesh": 0,
+      "vertices": 630,
+      "triangles": 1158,
+      "bounds": [
+        [
+          -0.09870400279760361,
+          1.3853700160980225,
+          -0.036872200667858124
+        ],
+        [
+          0.09870400279760361,
+          1.7069998979568481,
+          0.15015800297260284
+        ]
+      ],
+      "watertight": false
+    },
+    {
+      "mesh": 1,
+      "vertices": 184,
+      "triangles": 302,
+      "bounds": [
+        [
+          -0.09870400279760361,
+          1.3853700160980225,
+          -0.036872200667858124
+        ],
+        [
+          0.09870400279760361,
+          1.6167700290679932,
+          0.15015800297260284
+        ]
+      ],
+      "watertight": false
+    }
+  ],
+  "limitations": [
+    "Static geometry only; no SKL decode or skinning joints/weights.",
+    "No FMDL material/shader/texture binding; exported meshes use default material.",
+    "No FTEX conversion, animation, morph targets, or complete player assembly.",
+    "This is a single source FMDL component, not a complete footballer model."
+  ]
+}

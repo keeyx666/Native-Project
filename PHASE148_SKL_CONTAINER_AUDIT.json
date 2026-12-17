@@ -1,0 +1,122 @@
+{
+  "tool": "KeeyX conservative SKL container audit",
+  "scope": "read-only observation of the first four little-endian uint32 header fields and conservative bounds checks; no bone-record decoding, name decoding, matrix interpretation, transform conversion, FMDL-to-SKL hierarchy equivalence, or GLB export",
+  "skl_total": 7,
+  "header_observed": 7,
+  "review_required": 0,
+  "invalid": 0,
+  "files": [
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/body.skl",
+      "size_bytes": 12560,
+      "header_u32_0": 12,
+      "header_u32_1": 175,
+      "header_u32_2": 56,
+      "header_u32_3": 9812,
+      "status": "header_observed",
+      "basic_checks": {
+        "header_u32_0_nonzero": true,
+        "header_u32_1_nonzero": true,
+        "header_u32_2_within_file": true,
+        "header_u32_3_within_file": true
+      },
+      "basic_check_failures": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/boots.skl",
+      "size_bytes": 276,
+      "header_u32_0": 12,
+      "header_u32_1": 4,
+      "header_u32_2": 56,
+      "header_u32_3": 236,
+      "status": "header_observed",
+      "basic_checks": {
+        "header_u32_0_nonzero": true,
+        "header_u32_1_nonzero": true,
+        "header_u32_2_within_file": true,
+        "header_u32_3_within_file": true
+      },
+      "basic_check_failures": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/face.skl",
+      "size_bytes": 3409,
+      "header_u32_0": 12,
+      "header_u32_1": 49,
+      "header_u32_2": 56,
+      "header_u32_3": 2756,
+      "status": "header_observed",
+      "basic_checks": {
+        "header_u32_0_nonzero": true,
+        "header_u32_1_nonzero": true,
+        "header_u32_2_within_file": true,
+        "header_u32_3_within_file": true
+      },
+      "basic_check_failures": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/hand_l.skl",
+      "size_bytes": 1730,
+      "header_u32_0": 12,
+      "header_u32_1": 24,
+      "header_u32_2": 56,
+      "header_u32_3": 1356,
+      "status": "header_observed",
+      "basic_checks": {
+        "header_u32_0_nonzero": true,
+        "header_u32_1_nonzero": true,
+        "header_u32_2_within_file": true,
+        "header_u32_3_within_file": true
+      },
+      "basic_check_failures": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/hand_r.skl",
+      "size_bytes": 1730,
+      "header_u32_0": 12,
+      "header_u32_1": 24,
+      "header_u32_2": 56,
+      "header_u32_3": 1356,
+      "status": "header_observed",
+      "basic_checks": {
+        "header_u32_0_nonzero": true,
+        "header_u32_1_nonzero": true,
+        "header_u32_2_within_file": true,
+        "header_u32_3_within_file": true
+      },
+      "basic_check_failures": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/referee_flag/scenes/referee_f_close.skl",
+      "size_bytes": 156,
+      "header_u32_0": 12,
+      "header_u32_1": 2,
+      "header_u32_2": 56,
+      "header_u32_3": 124,
+      "status": "header_observed",
+      "basic_checks": {
+        "header_u32_0_nonzero": true,
+        "header_u32_1_nonzero": true,
+        "header_u32_2_within_file": true,
+        "header_u32_3_within_file": true
+      },
+      "basic_check_failures": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/referee_flag/scenes/referee_flag.skl",
+      "size_bytes": 484,
+      "header_u32_0": 12,
+      "header_u32_1": 7,
+      "header_u32_2": 56,
+      "header_u32_3": 404,
+      "status": "header_observed",
+      "basic_checks": {
+        "header_u32_0_nonzero": true,
+        "header_u32_1_nonzero": true,
+        "header_u32_2_within_file": true,
+        "header_u32_3_within_file": true
+      },
+      "basic_check_failures": []
+    }
+  ]
+}

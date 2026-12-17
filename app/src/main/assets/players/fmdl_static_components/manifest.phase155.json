@@ -1,0 +1,336 @@
+{
+  "schema_version": 1,
+  "purpose": "static FMDL component references only; not complete player models",
+  "assets": [
+    {
+      "id": "arm",
+      "path": "players/fmdl_static_components/arm.glb",
+      "bytes": 58820,
+      "sha256": "d151a61b75143a70ab6337a24b648ee4e5293ddc564bc627aa6ee8e755ee0cac",
+      "geometry_count": 1,
+      "vertices": 1690,
+      "triangles": 3146,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "arm_cap",
+      "path": "players/fmdl_static_components/arm_cap.glb",
+      "bytes": 58820,
+      "sha256": "d151a61b75143a70ab6337a24b648ee4e5293ddc564bc627aa6ee8e755ee0cac",
+      "geometry_count": 1,
+      "vertices": 1690,
+      "triangles": 3146,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "arm_glove",
+      "path": "players/fmdl_static_components/arm_glove.glb",
+      "bytes": 57132,
+      "sha256": "6de60e2244adf5079433149f33e4ad02c59d9711f2897745d731005b9b8b605f",
+      "geometry_count": 1,
+      "vertices": 1742,
+      "triangles": 2953,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "arm_half",
+      "path": "players/fmdl_static_components/arm_half.glb",
+      "bytes": 56216,
+      "sha256": "b145e5dafb46cc13b7a65105dfcf5c31e91dd935d40e52ed31ce76fb264aaf61",
+      "geometry_count": 1,
+      "vertices": 1666,
+      "triangles": 2953,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "eye",
+      "path": "players/fmdl_static_components/eye.glb",
+      "bytes": 14252,
+      "sha256": "7c34f9d1694464feceb2dbfc72c524efde6e67877e396074d94eac05035dc342",
+      "geometry_count": 1,
+      "vertices": 386,
+      "triangles": 736,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "eye_new",
+      "path": "players/fmdl_static_components/eye_new.glb",
+      "bytes": 14248,
+      "sha256": "1c227c19e79685c10d3d9142526a19b0c6b2263b7719a0e0fdd188f93ed6d385",
+      "geometry_count": 1,
+      "vertices": 386,
+      "triangles": 736,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "facial",
+      "path": "players/fmdl_static_components/facial.glb",
+      "bytes": 55668,
+      "sha256": "fa3042c6a0e2965d6ed07a0643b7805d8fed654ed1b50b4869dcda3e78a05177",
+      "geometry_count": 4,
+      "vertices": 1600,
+      "triangles": 2840,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "hand_l",
+      "path": "players/fmdl_static_components/hand_l.glb",
+      "bytes": 120804,
+      "sha256": "ad0c09aec40b4c0d9c726a4a6246e3a9f1b045f482ef3086cf2873f418c9719e",
+      "geometry_count": 2,
+      "vertices": 3670,
+      "triangles": 6286,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "hand_r",
+      "path": "players/fmdl_static_components/hand_r.glb",
+      "bytes": 120760,
+      "sha256": "0b84c490b48bad5709a5dbe0e3086cbedaad114a586a9d01bc65c862189b06b8",
+      "geometry_count": 2,
+      "vertices": 3666,
+      "triangles": 6286,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "highneck",
+      "path": "players/fmdl_static_components/highneck.glb",
+      "bytes": 7072,
+      "sha256": "dbaeac9f3cd6ffee00fffa7893fea372dc4f13066d7476fefbfd75cb7015a026",
+      "geometry_count": 1,
+      "vertices": 204,
+      "triangles": 320,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "inner",
+      "path": "players/fmdl_static_components/inner.glb",
+      "bytes": 62184,
+      "sha256": "7a41b1486d76c459fdae7a087cbad53e6fefbc6992e1085b4332df70dfebfbbb",
+      "geometry_count": 1,
+      "vertices": 1786,
+      "triangles": 3330,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "mouth",
+      "path": "players/fmdl_static_components/mouth.glb",
+      "bytes": 11044,
+      "sha256": "5cbae8cd849940a6bdafa0f74c06ddff37a807bea5c02e1043e0402b31fcd11a",
+      "geometry_count": 1,
+      "vertices": 325,
+      "triangles": 530,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "neck",
+      "path": "players/fmdl_static_components/neck.glb",
+      "bytes": 28620,
+      "sha256": "2e90ad122b767061b01fb76d03e4ecd70e87e77a5d8b39246f304431ac976e1f",
+      "geometry_count": 2,
+      "vertices": 814,
+      "triangles": 1460,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "pants_in_sub",
+      "path": "players/fmdl_static_components/pants_in_sub.glb",
+      "bytes": 25532,
+      "sha256": "e59bce44372b170ba57fab3e7755be1ecf0e6a11d707f2eeeca5a6040b7eb805",
+      "geometry_count": 1,
+      "vertices": 804,
+      "triangles": 1258,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "pants_out_sub",
+      "path": "players/fmdl_static_components/pants_out_sub.glb",
+      "bytes": 25208,
+      "sha256": "e10cbc38fb235e04d3d0f4e32927d4c69fe3b2c8086c85ded60fd4e2afe6d979",
+      "geometry_count": 1,
+      "vertices": 790,
+      "triangles": 1245,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "reference_component_assembly",
+      "path": "players/fmdl_static_components/reference_component_assembly.glb",
+      "bytes": 563340,
+      "sha256": "693b384d78f42af3a673e915e565497703feca1fb870d4f86f0e56b4b095a63e",
+      "geometry_count": 21,
+      "vertices": 16640,
+      "triangles": 29220,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "socks_long",
+      "path": "players/fmdl_static_components/socks_long.glb",
+      "bytes": 60436,
+      "sha256": "f04aec6fe8fd1901e53d92fc7d0c2afe20e8455c1038f4fadd68a88d95dc4047",
+      "geometry_count": 1,
+      "vertices": 1810,
+      "triangles": 3160,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "socks_middle",
+      "path": "players/fmdl_static_components/socks_middle.glb",
+      "bytes": 48712,
+      "sha256": "d9e53e24271f8c90ac9a8d2f3260f7f1ebc4a77cd5888e78822b8500a374890e",
+      "geometry_count": 1,
+      "vertices": 1441,
+      "triangles": 2552,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "socks_noguard",
+      "path": "players/fmdl_static_components/socks_noguard.glb",
+      "bytes": 44928,
+      "sha256": "d533df414603b3b31406bf03b8b77b3abb968433d18948cfe4266cb18cce6943",
+      "geometry_count": 1,
+      "vertices": 1358,
+      "triangles": 2320,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "socks_short",
+      "path": "players/fmdl_static_components/socks_short.glb",
+      "bytes": 51684,
+      "sha256": "92d830c0e3c102b4587150c8e7337ca2fcbc20aea5c3b53fff7db60c725b1014",
+      "geometry_count": 1,
+      "vertices": 1676,
+      "triangles": 2565,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "spats",
+      "path": "players/fmdl_static_components/spats.glb",
+      "bytes": 25388,
+      "sha256": "4a15c9601148c215cbbdbfbee833825e9b57e1afac6deb7918e55b2086c39c25",
+      "geometry_count": 1,
+      "vertices": 738,
+      "triangles": 1312,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "spats_classic",
+      "path": "players/fmdl_static_components/spats_classic.glb",
+      "bytes": 25388,
+      "sha256": "8f9b4d55645a419ecf2380bcc4ca104530af58e352983e8d26148651f69ce186",
+      "geometry_count": 1,
+      "vertices": 738,
+      "triangles": 1312,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "thigh_long",
+      "path": "players/fmdl_static_components/thigh_long.glb",
+      "bytes": 33012,
+      "sha256": "9d371ce43649a62e99bbd7569c9d490a747529de5b65c3b3ba83ac9fe44aa218",
+      "geometry_count": 1,
+      "vertices": 956,
+      "triangles": 1729,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "thigh_long_classic",
+      "path": "players/fmdl_static_components/thigh_long_classic.glb",
+      "bytes": 33000,
+      "sha256": "1a95aaee692acee90a4bd5673411516b0764f6e11c761c32a978ecc4762bb90a",
+      "geometry_count": 1,
+      "vertices": 955,
+      "triangles": 1729,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "thigh_middle",
+      "path": "players/fmdl_static_components/thigh_middle.glb",
+      "bytes": 46508,
+      "sha256": "dcf6c91330f82db6bab1638539e5d9b9b0d910736272b33e1d08d43423c28f1e",
+      "geometry_count": 1,
+      "vertices": 1341,
+      "triangles": 2469,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "thigh_middle_classic",
+      "path": "players/fmdl_static_components/thigh_middle_classic.glb",
+      "bytes": 39888,
+      "sha256": "cf3edcecc351f33d77161624e344af1ab23353320fbd46e206d8b9239b501fb3",
+      "geometry_count": 1,
+      "vertices": 1153,
+      "triangles": 2105,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "thigh_short",
+      "path": "players/fmdl_static_components/thigh_short.glb",
+      "bytes": 71644,
+      "sha256": "cc35dc606abbd467219206e307fa8e3d739669f9a2a2012eceb3a222b51f12c2",
+      "geometry_count": 1,
+      "vertices": 2052,
+      "triangles": 3852,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "thigh_short_classic",
+      "path": "players/fmdl_static_components/thigh_short_classic.glb",
+      "bytes": 71640,
+      "sha256": "715294b964f247ec5719139ac56dd98f8e88da1afff4b0f3d0074004a3e62095",
+      "geometry_count": 1,
+      "vertices": 2052,
+      "triangles": 3852,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "tights_long",
+      "path": "players/fmdl_static_components/tights_long.glb",
+      "bytes": 68064,
+      "sha256": "ca43faf106209d6143c09a1cd438312f8fb48fd149c5a98c800ade2c3a3d7926",
+      "geometry_count": 1,
+      "vertices": 1950,
+      "triangles": 3656,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "tights_middle",
+      "path": "players/fmdl_static_components/tights_middle.glb",
+      "bytes": 47092,
+      "sha256": "8b746f74ca6d1ed795f998aaedeb2a911b99c38105449419a7649ec3bbfbcf3f",
+      "geometry_count": 1,
+      "vertices": 1356,
+      "triangles": 2502,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "tights_short",
+      "path": "players/fmdl_static_components/tights_short.glb",
+      "bytes": 35304,
+      "sha256": "979711c1c30703a8d910705b56080b2eb3a896fccdeab026ebe5b22184f8201f",
+      "geometry_count": 1,
+      "vertices": 1020,
+      "triangles": 1856,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "uniform_pants_001",
+      "path": "players/fmdl_static_components/uniform_pants_001.glb",
+      "bytes": 7736,
+      "sha256": "9bb3de65fbd1dcbba7b1e757226b20180fe3339a0d172248679732542f343663",
+      "geometry_count": 1,
+      "vertices": 241,
+      "triangles": 338,
+      "status": "static_reference_only"
+    },
+    {
+      "id": "uniform_shirt_out",
+      "path": "players/fmdl_static_components/uniform_shirt_out.glb",
+      "bytes": 46316,
+      "sha256": "195f6a860fed103af958df6235657d61842f59e1ac94c06e97dfdff626489c1d",
+      "geometry_count": 3,
+      "vertices": 1361,
+      "triangles": 2344,
+      "status": "static_reference_only"
+    }
+  ]
+}

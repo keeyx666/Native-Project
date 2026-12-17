@@ -1,0 +1,38 @@
+{
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "/mnt/data/model_v11/New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/#Win/common_package_fpk/Assets/pes16/model/character/common/socks_middle.fmdl",
+  "output": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/socks_middle.glb",
+  "mesh_count": 1,
+  "vertex_count": 1441,
+  "triangle_count": 2552,
+  "export_bytes": 48712,
+  "roundtrip_geometry_count": 1,
+  "roundtrip_vertex_count": 1441,
+  "roundtrip_face_count": 2552,
+  "meshes": [
+    {
+      "mesh": 0,
+      "vertices": 1441,
+      "triangles": 2552,
+      "bounds": [
+        [
+          -0.24312105774879456,
+          0.05302320048213005,
+          -0.03401787951588631
+        ],
+        [
+          0.24296832084655762,
+          0.5512261390686035,
+          0.12095840275287628
+        ]
+      ],
+      "watertight": false
+    }
+  ],
+  "limitations": [
+    "Static geometry only; no SKL decode or skinning joints/weights.",
+    "No FMDL material/shader/texture binding; exported meshes use default material.",
+    "No FTEX conversion, animation, morph targets, or complete player assembly.",
+    "This is a single source FMDL component, not a complete footballer model."
+  ]
+}

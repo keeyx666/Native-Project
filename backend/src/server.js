@@ -1,7 +1,7 @@
 import http from 'node:http';
 import { randomBytes, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { OAuth2Client } from 'google-auth-library';
+import { OAuth2Client, GoogleAuth } from 'google-auth-library';
 import nodemailer from 'nodemailer';
 import pg from 'pg';
 import { collectStorageReport } from '../ops/storage-report.mjs';
@@ -9,6 +9,8 @@ import { readBackupStatusStore } from '../ops/backup-status-store.mjs';
 import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
 import { startPromoSync } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
+import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
+import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
@@ -21,6 +23,8 @@ if (Buffer.from(env.OTP_HMAC_SECRET).length < 32) throw new Error('OTP_HMAC_SECR
 if (env.PAYMENT_WEBHOOK_SECRET && Buffer.from(env.PAYMENT_WEBHOOK_SECRET).length < 32) throw new Error('PAYMENT_WEBHOOK_SECRET must be at least 32 bytes');
 const pool = new Pool({ connectionString: env.DATABASE_URL, ssl: env.PGSSLMODE === 'disable' ? false : { rejectUnauthorized: true }, max: 10, idleTimeoutMillis: 30000 });
 const google = new OAuth2Client(env.GOOGLE_WEB_CLIENT_ID);
+const firebaseAuth = env.FIREBASE_PROJECT_ID && env.GOOGLE_APPLICATION_CREDENTIALS ? new GoogleAuth({ scopes: ['https://www.googleapis.com/auth/firebase.messaging'] }) : null;
+let firebaseClientPromise = null;
 const mailer = nodemailer.createTransport({ host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === 'true', auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } });
 const vipPrivateKey = await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8');
 const accessTtl = clampInt(env.ACCESS_TOKEN_TTL_SECONDS, 900, 300, 3600);
@@ -95,6 +99,23 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/auth/logout') return await logout(req, res);
     if (req.method === 'GET' && req.url === '/v1/me/entitlement') return await entitlement(req, res);
     if (req.method === 'POST' && req.url === '/v1/competitive/save/validate') return await validateCompetitiveSave(req, res);
+    if (req.method === 'POST' && req.url === '/v1/notifications/push/register') return await registerPushDevice(req,res);
+    if (req.method === 'DELETE' && req.url === '/v1/notifications/push/register') return await unregisterPushDevice(req,res);
+    if (req.method === 'POST' && req.url === '/v1/online/leagues/register') return await registerSystemLeague(req, res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/fixtures?')) return await onlineLeagueFixtures(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/standings?')) return await onlineLeagueStandings(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/movements?')) return await onlineLeagueMovements(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/stats')) return await onlineLeagueStats(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/transfers?')) return await onlineLeagueTransfers(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/transfers/offers?')) return await onlineTransferOffers(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/transfers/budget?')) return await onlineTransferBudget(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/contracts?')) return await onlineLeagueContracts(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/contracts/alerts?')) return await onlineLeagueContractAlerts(req,res);
+    if (req.method === 'POST' && ['/v1/online/leagues/contracts/sign','/v1/online/leagues/contracts/renew'].includes(req.url)) return await signOnlinePlayerContract(req,res);
+    if (req.method === 'POST' && req.url === '/v1/online/leagues/transfers/propose') return await proposeOnlineTransfer(req,res);
+    if (req.method === 'POST' && req.url === '/v1/online/leagues/transfers/resolve') return await resolveOnlineTransfer(req,res);
+    if (req.method === 'POST' && ['/v1/online/leagues','/v1/online/leagues/join'].includes(req.url)) return send(res,410,{error:'player_created_leagues_disabled'});
+    if (req.method === 'GET' && req.url === '/v1/online/leagues/mine') return await myOnlineLeagues(req, res);
     if (req.method === 'POST' && req.url === '/v1/online/queue') return await onlineQueueJoin(req, res);
     if (req.method === 'GET' && req.url === '/v1/online/queue') return await onlineQueuePoll(req, res);
     if (req.method === 'DELETE' && req.url === '/v1/online/queue') return await onlineQueueLeave(req, res);
@@ -104,6 +125,9 @@ async function route(req, res) {
     if (liveActionMatch) return await onlineLiveAction(req, res, liveActionMatch[1]);
     const onlineResultMatch = req.method === 'POST' && req.url.match(/^\/v1\/online\/matches\/([0-9a-f-]{36})\/result$/i);
     if (onlineResultMatch) return await onlineMatchResult(req, res, onlineResultMatch[1]);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/rank/seasons')) return await onlineRankSeasons(req, res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/rank/player?')) return await onlinePlayerProfile(req, res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/rank/club?')) return await onlineClubProfile(req, res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/rank')) return await onlineRank(req, res);
     send(res, 404, { error: 'not_found' });
   } catch (e) {
@@ -754,6 +778,360 @@ async function logout(req, res) {
   send(res, 200, { revoked: true });
 }
 
+async function onlineCanonicalRoster(client, masterRoster) {
+  const versionQ = await client.query(`SELECT catalog_version FROM competitive_player_baselines WHERE active=true ORDER BY created_at DESC LIMIT 1`);
+  const version = versionQ.rows[0]?.catalog_version;
+  if (!version) return { eligible:false, reason:'canonical_catalog_unavailable' };
+  const baselineQ = await client.query(`SELECT card_id,serial_id,player_data,active FROM competitive_player_baselines WHERE catalog_version=$1 AND active=true`, [version]);
+  return normalizeMasterLeagueRosterForOnline(masterRoster, baselineQ.rows);
+}
+async function registerSystemLeague(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const b=await body(req);
+  if (!Array.isArray(b.master_roster) || !isString(b.club_name,40)) return send(res,400,{error:'master_roster_and_club_required'});
+  const c=await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const roster=await onlineCanonicalRoster(c,b.master_roster);
+    if(!roster.eligible) { await c.query('ROLLBACK'); return send(res,422,{error:roster.reason}); }
+    const already=await c.query(`SELECT l.id,l.name,l.division,l.status AS league_status,s.id AS season_id,s.season_no,m.club_name FROM online_league_members m JOIN online_league_seasons s ON s.id=m.season_id JOIN online_leagues l ON l.id=s.league_id WHERE m.account_id=$1 AND s.status IN ('forming','active') ORDER BY s.created_at DESC LIMIT 1`,[account.id]);
+    if(already.rowCount) { await c.query('ROLLBACK'); return send(res,200,{league:already.rows[0],already_registered:true,roster_normalized:true}); }
+    const countQ=await c.query(`SELECT count(*)::int AS n FROM online_league_members`);
+    const division=Math.max(1,10-Math.floor(countQ.rows[0].n/200));
+    await c.query('SELECT pg_advisory_xact_lock($1,$2)',[74021,division]);
+    let target=await c.query(`SELECT l.id,l.name,l.division,s.id AS season_id,s.season_no FROM online_leagues l JOIN online_league_seasons s ON s.league_id=l.id WHERE l.is_system=true AND l.division=$1 AND l.status='forming' AND s.status='forming' AND (SELECT count(*) FROM online_league_members m WHERE m.season_id=s.id)<20 ORDER BY l.created_at LIMIT 1 FOR UPDATE OF l,s`,[division]);
+    if(!target.rowCount) {
+      const seqQ=await c.query(`SELECT count(*)::int AS n FROM online_leagues WHERE is_system=true AND division=$1`,[division]);
+      const poolNo=seqQ.rows[0].n+1;
+      const code=makeLeagueCode(randomBytes(8));
+      const league=await c.query(`INSERT INTO online_leagues(code,name,division,status,created_by,is_system,pool_no) VALUES($1,$2,$3,'forming',NULL,true,$4) RETURNING id,name,division`,[code,`KeeyX Division ${division} • League ${poolNo}`,division,poolNo]);
+      const season=await c.query(`INSERT INTO online_league_seasons(league_id,season_no,status) VALUES($1,1,'forming') RETURNING id,season_no`,[league.rows[0].id]);
+      target={rows:[{...league.rows[0],season_id:season.rows[0].id,season_no:season.rows[0].season_no}],rowCount:1};
+    }
+    const digest=sha(JSON.stringify(roster.players));
+    await c.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256) VALUES($1,$2,$3,$4::jsonb,$5)`,[target.rows[0].season_id,account.id,b.club_name.trim(),JSON.stringify(roster.players),digest]);
+    await c.query(`INSERT INTO online_league_standings(season_id,account_id) VALUES($1,$2)`,[target.rows[0].season_id,account.id]);
+    const membersQ=await c.query(`SELECT account_id FROM online_league_members WHERE season_id=$1 ORDER BY joined_at,account_id`,[target.rows[0].season_id]);
+    if (membersQ.rowCount === 20) {
+      const rounds=buildRoundRobinFixtures(membersQ.rows.map(row=>String(row.account_id)));
+      for (let roundIndex=0; roundIndex<rounds.length; roundIndex++) {
+        for (const fixture of rounds[roundIndex]) {
+          await c.query(`INSERT INTO online_league_fixtures(season_id,round_no,home_account,away_account) VALUES($1,$2,$3,$4)`,
+            [target.rows[0].season_id,roundIndex+1,fixture.home,fixture.away]);
+        }
+      }
+      await c.query(`UPDATE online_league_seasons SET status='active',starts_at=now() WHERE id=$1`,[target.rows[0].season_id]);
+      await c.query(`UPDATE online_leagues SET status='active' WHERE id=$1`,[target.rows[0].id]);
+    }
+    await c.query('COMMIT');
+    return send(res,201,{league:target.rows[0],division,roster_normalized:true,system_managed:true});
+  } catch(e) { await c.query('ROLLBACK'); if(e.code==='23505') return send(res,409,{error:'already_registered'}); throw e; }
+  finally { c.release(); }
+}
+async function finalizeOnlineLeagueSeason(client, seasonId) {
+  const seasonQ=await client.query(`SELECT s.id,s.league_id,s.season_no,s.status,l.division,l.is_system
+    FROM online_league_seasons s JOIN online_leagues l ON l.id=s.league_id
+    WHERE s.id=$1 FOR UPDATE OF s,l`,[seasonId]);
+  const season=seasonQ.rows[0]; if(!season || !season.is_system || season.status==='completed') return false;
+  const counts=await client.query(`SELECT count(*)::int AS total,
+    count(*) FILTER (WHERE status='played')::int AS played
+    FROM online_league_fixtures WHERE season_id=$1`,[seasonId]);
+  if(counts.rows[0].total!==380 || counts.rows[0].played!==380) return false;
+  const standings=await client.query(`SELECT st.account_id,st.points,(st.goals_for-st.goals_against) AS gd,st.goals_for,st.won,
+    row_number() OVER (ORDER BY st.points DESC,(st.goals_for-st.goals_against) DESC,st.goals_for DESC,st.won DESC,st.account_id ASC) AS position,
+    m.club_name,m.roster_snapshot,m.roster_sha256
+    FROM online_league_standings st JOIN online_league_members m
+      ON m.season_id=st.season_id AND m.account_id=st.account_id
+    WHERE st.season_id=$1 ORDER BY position`,[seasonId]);
+  if(standings.rowCount!==20) throw new Error('invalid_league_standings_count');
+  const destinations=[];
+  for(const row of standings.rows) {
+    const movement=classifyLeagueMovement(Number(row.position),Number(season.division));
+    const nextDivision=nextDivisionForMovement(Number(season.division),movement);
+    const saved=await client.query(`INSERT INTO online_league_movements(season_id,account_id,final_position,movement,next_division)
+      VALUES($1,$2,$3,$4,$5) ON CONFLICT(season_id,account_id) DO UPDATE SET
+      final_position=EXCLUDED.final_position,movement=EXCLUDED.movement,next_division=EXCLUDED.next_division
+      RETURNING next_season_id,applied_at`,[seasonId,row.account_id,row.position,movement,nextDivision]);
+    destinations.push({row,nextDivision,alreadyApplied:!!saved.rows[0]?.applied_at});
+  }
+  // Season rewards are competitive points only; they do not alter wallets or purchases.
+  for (const item of destinations) {
+    const row=item.row, movement=classifyLeagueMovement(Number(row.position),Number(season.division));
+    const position=Number(row.position);
+    const rewardPoints=seasonRewardPoints(position,movement);
+    const award=await client.query(`INSERT INTO online_league_season_awards
+      (season_id,account_id,final_position,movement,reward_points)
+      VALUES($1,$2,$3,$4,$5) ON CONFLICT(season_id,account_id) DO NOTHING RETURNING account_id`,
+      [seasonId,row.account_id,position,movement,rewardPoints]);
+    if(award.rowCount) await client.query(`INSERT INTO online_league_account_totals
+      (account_id,seasons_played,titles,podiums,promotions,relegations,reward_points)
+      VALUES($1,1,$2,$3,$4,$5,$6)
+      ON CONFLICT(account_id) DO UPDATE SET
+        seasons_played=online_league_account_totals.seasons_played+1,
+        titles=online_league_account_totals.titles+EXCLUDED.titles,
+        podiums=online_league_account_totals.podiums+EXCLUDED.podiums,
+        promotions=online_league_account_totals.promotions+EXCLUDED.promotions,
+        relegations=online_league_account_totals.relegations+EXCLUDED.relegations,
+        reward_points=online_league_account_totals.reward_points+EXCLUDED.reward_points,
+        updated_at=now()`,
+      [row.account_id,position===1?1:0,position<=3?1:0,movement==='promotion_candidate'?1:0,movement==='relegation_candidate'?1:0,rewardPoints]);
+  }
+  await client.query(`UPDATE online_league_seasons SET status='completed',ends_at=now() WHERE id=$1`,[seasonId]);
+  await client.query(`UPDATE online_leagues SET status='completed' WHERE id=$1`,[season.league_id]);
+
+  // Move each club into a KeeyX-managed forming pool at its earned division.
+  for (const item of destinations) {
+    if(item.alreadyApplied) continue;
+    const row=item.row, division=item.nextDivision;
+    await client.query('SELECT pg_advisory_xact_lock($1,$2)',[74022,division]);
+    let target=await client.query(`SELECT l.id,l.name,l.division,l.pool_no,s.id AS season_id
+      FROM online_leagues l JOIN online_league_seasons s ON s.league_id=l.id
+      WHERE l.is_system=true AND l.division=$1 AND l.status='forming' AND s.status='forming'
+        AND (SELECT count(*) FROM online_league_members mm WHERE mm.season_id=s.id)<20
+      ORDER BY l.pool_no,l.created_at LIMIT 1 FOR UPDATE OF l,s`,[division]);
+    if(!target.rowCount) {
+      const seq=await client.query(`SELECT COALESCE(MAX(pool_no),0)::int+1 AS n FROM online_leagues WHERE is_system=true AND division=$1`,[division]);
+      const code=makeLeagueCode(randomBytes(8));
+      const league=await client.query(`INSERT INTO online_leagues(code,name,division,status,created_by,is_system,pool_no)
+        VALUES($1,$2,$3,'forming',NULL,true,$4) RETURNING id,name,division,pool_no`,
+        [code,`KeeyX Division ${division} - League ${seq.rows[0].n}`,division,seq.rows[0].n]);
+      const next=await client.query(`INSERT INTO online_league_seasons(league_id,season_no,status)
+        VALUES($1,1,'forming') RETURNING id`,[league.rows[0].id]);
+      target={rows:[{...league.rows[0],season_id:next.rows[0].id}],rowCount:1};
+    }
+    await client.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256)
+      VALUES($1,$2,$3,$4::jsonb,$5) ON CONFLICT(season_id,account_id) DO NOTHING`,
+      [target.rows[0].season_id,row.account_id,row.club_name,JSON.stringify(row.roster_snapshot),row.roster_sha256]);
+    await client.query(`INSERT INTO online_league_standings(season_id,account_id) VALUES($1,$2) ON CONFLICT DO NOTHING`,
+      [target.rows[0].season_id,row.account_id]);
+    await client.query(`UPDATE online_league_movements SET next_season_id=$3,applied_at=now()
+      WHERE season_id=$1 AND account_id=$2 AND applied_at IS NULL`,
+      [seasonId,row.account_id,target.rows[0].season_id]);
+    const memberQ=await client.query(`SELECT account_id FROM online_league_members WHERE season_id=$1 ORDER BY joined_at,account_id`,[target.rows[0].season_id]);
+    if(memberQ.rowCount===20) {
+      const rounds=buildRoundRobinFixtures(memberQ.rows.map(x=>String(x.account_id)));
+      for(let ri=0;ri<rounds.length;ri++) for(const f of rounds[ri])
+        await client.query(`INSERT INTO online_league_fixtures(season_id,round_no,home_account,away_account)
+          VALUES($1,$2,$3,$4) ON CONFLICT DO NOTHING`,[target.rows[0].season_id,ri+1,f.home,f.away]);
+      await client.query(`UPDATE online_league_seasons SET status='active',starts_at=now() WHERE id=$1`,[target.rows[0].season_id]);
+      await client.query(`UPDATE online_leagues SET status='active' WHERE id=$1`,[target.rows[0].id]);
+    }
+  }
+  return true;
+}
+async function onlineLeagueMovements(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'); const seasonId=url.searchParams.get('season_id');
+  if(!seasonId || !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const member=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[seasonId,account.id]);
+  if(!member.rowCount) return send(res,404,{error:'league_not_found'});
+  const q=await pool.query(`SELECT m.account_id,m.final_position,m.movement,m.next_division,m.next_season_id,m.applied_at,s.status AS season_status
+    FROM online_league_movements m JOIN online_league_seasons s ON s.id=m.season_id
+    WHERE m.season_id=$1 ORDER BY m.final_position`,[seasonId]);
+  return send(res,200,{movements:q.rows});
+}
+
+async function onlineLeagueStats(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'); const seasonId=url.searchParams.get('season_id');
+  if(seasonId && !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  if(seasonId) {
+    const member=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[seasonId,account.id]);
+    if(!member.rowCount) return send(res,404,{error:'league_not_found'});
+    const q=await pool.query(`SELECT a.final_position,a.movement,a.reward_points,a.awarded_at,
+      s.season_no,l.division,l.name AS league_name
+      FROM online_league_season_awards a JOIN online_league_seasons s ON s.id=a.season_id
+      JOIN online_leagues l ON l.id=s.league_id
+      WHERE a.season_id=$1 AND a.account_id=$2`,[seasonId,account.id]);
+    return send(res,200,{season:q.rows[0]||null});
+  }
+  const [totals,history]=await Promise.all([
+    pool.query(`SELECT seasons_played,titles,podiums,promotions,relegations,reward_points
+      FROM online_league_account_totals WHERE account_id=$1`,[account.id]),
+    pool.query(`SELECT a.final_position,a.movement,a.reward_points,a.awarded_at,s.season_no,l.division,l.name AS league_name
+      FROM online_league_season_awards a JOIN online_league_seasons s ON s.id=a.season_id
+      JOIN online_leagues l ON l.id=s.league_id WHERE a.account_id=$1
+      ORDER BY a.awarded_at DESC LIMIT 50`,[account.id])
+  ]);
+  return send(res,200,{totals:totals.rows[0]||{seasons_played:0,titles:0,podiums:0,promotions:0,relegations:0,reward_points:0},history:history.rows});
+}
+
+async function proposeOnlineTransfer(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const b=await body(req);
+  if(!b || !/^[0-9a-f-]{36}$/i.test(String(b.season_id||'')) || !/^\d{1,20}$/.test(String(b.to_account||'')) || !/^[A-Za-z0-9._:-]{1,160}:\d{1,20}$/.test(String(b.player_key||'')) || !Number.isSafeInteger(Number(b.transfer_fee)) || Number(b.transfer_fee)<0 || Number(b.transfer_fee)>1000000000) return send(res,400,{error:'invalid_transfer_request'});
+  if(String(b.to_account)===String(account.id)) return send(res,400,{error:'same_club_transfer'});
+  const q=await pool.query(`SELECT m.roster_snapshot,m.club_name,l.division,s.status FROM online_league_members m JOIN online_league_seasons s ON s.id=m.season_id JOIN online_leagues l ON l.id=s.league_id WHERE m.season_id=$1 AND m.account_id=$2`,[b.season_id,account.id]);
+  if(!q.rowCount) return send(res,404,{error:'league_not_found'});
+  if(q.rows[0].status!=='active') return send(res,409,{error:'season_not_active'});
+  const target=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[b.season_id,b.to_account]);
+  if(!target.rowCount) return send(res,404,{error:'target_club_not_found'});
+  const roster=Array.isArray(q.rows[0].roster_snapshot)?q.rows[0].roster_snapshot:[];
+  const player=roster.find(x=>`${x.card_id}:${x.serial_id}`===b.player_key);
+  if(!player) return send(res,404,{error:'player_not_owned'});
+  try {
+    const offer=await pool.query(`INSERT INTO online_player_transfer_offers(season_id,from_account,to_account,player_key,transfer_fee) VALUES($1,$2,$3,$4,$5) RETURNING id,status,expires_at,transfer_fee`,[b.season_id,account.id,b.to_account,b.player_key,Number(b.transfer_fee)]);
+    void sendPushToAccount(b.to_account,'TRANSFER','Penawaran transfer baru',`Klub ${q.rows[0].club_name || 'lawan'} mengirim penawaran pemain.`,{season_id:b.season_id,offer_id:offer.rows[0].id});
+    return send(res,201,{offer:offer.rows[0],player_name:String(player.player?.name||player.player?.short_name||'Player')});
+  } catch(e) { if(e.code==='23505') return send(res,409,{error:'player_transfer_pending'}); throw e; }
+}
+async function resolveOnlineTransfer(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const b=await body(req); if(!b || !/^[0-9a-f-]{36}$/i.test(String(b.offer_id||'')) || !['accept','reject'].includes(b.decision)) return send(res,400,{error:'invalid_transfer_decision'});
+  const c=await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const oq=await c.query(`SELECT * FROM online_player_transfer_offers WHERE id=$1 FOR UPDATE`,[b.offer_id]);
+    if(!oq.rowCount){await c.query('ROLLBACK');return send(res,404,{error:'offer_not_found'});}
+    const o=oq.rows[0];
+    if(String(o.to_account)!==String(account.id)){await c.query('ROLLBACK');return send(res,403,{error:'not_transfer_recipient'});}
+    if(o.status!=='pending'){await c.query('ROLLBACK');return send(res,409,{error:'offer_already_resolved'});}
+    if(new Date(o.expires_at).getTime()<=Date.now()){await c.query(`UPDATE online_player_transfer_offers SET status='expired',resolved_at=now() WHERE id=$1`,[o.id]);await c.query('COMMIT');return send(res,410,{error:'offer_expired'});}
+    if(b.decision==='reject') {await c.query(`UPDATE online_player_transfer_offers SET status='rejected',resolved_at=now() WHERE id=$1`,[o.id]);await c.query('COMMIT');void sendPushToAccount(o.from_account,'TRANSFER','Penawaran transfer ditolak','Klub tujuan menolak penawaran pemain.',{offer_id:o.id});return send(res,200,{status:'rejected'});}
+    const members=await c.query(`SELECT account_id,club_name,roster_snapshot FROM online_league_members WHERE season_id=$1 AND account_id=ANY($2::bigint[]) ORDER BY account_id FOR UPDATE`,[o.season_id,[o.from_account,o.to_account]]);
+    if(members.rowCount!==2){await c.query('ROLLBACK');return send(res,409,{error:'club_membership_changed'});}
+    const src=members.rows.find(x=>String(x.account_id)===String(o.from_account)), dst=members.rows.find(x=>String(x.account_id)===String(o.to_account));
+    const sr=Array.isArray(src.roster_snapshot)?src.roster_snapshot:[], dr=Array.isArray(dst.roster_snapshot)?dst.roster_snapshot:[];
+    const idx=sr.findIndex(x=>`${x.card_id}:${x.serial_id}`===o.player_key);
+    if(idx<0){await c.query('ROLLBACK');return send(res,409,{error:'player_no_longer_owned'});}
+    if(dr.some(x=>`${x.card_id}:${x.serial_id}`===o.player_key)){await c.query('ROLLBACK');return send(res,409,{error:'player_already_in_target_roster'});}
+    if(sr.length<=11){await c.query('ROLLBACK');return send(res,409,{error:'source_roster_minimum_size'});}
+    const fee=Number(o.transfer_fee||0);
+    const budgetRows=await c.query(`SELECT account_id,balance FROM online_league_club_budgets WHERE season_id=$1 AND account_id=ANY($2::bigint[]) ORDER BY account_id FOR UPDATE`,[o.season_id,[o.from_account,o.to_account]]);
+    if(budgetRows.rowCount!==2){await c.query('ROLLBACK');return send(res,409,{error:'club_budget_missing'});}
+    const buyerBudget=budgetRows.rows.find(x=>String(x.account_id)===String(o.to_account));
+    const sellerBudget=budgetRows.rows.find(x=>String(x.account_id)===String(o.from_account));
+    if(Number(buyerBudget.balance)<fee){await c.query('ROLLBACK');return send(res,409,{error:'insufficient_transfer_budget',required:fee,available:Number(buyerBudget.balance)});}
+    if(Number(sellerBudget.balance)+fee>1000000000000){await c.query('ROLLBACK');return send(res,409,{error:'seller_budget_limit'});}
+    const [card,serial]=o.player_key.split(':');
+    const baseline=await c.query(`SELECT player_data FROM competitive_player_baselines WHERE card_id=$1 AND serial_id=$2 AND active=true ORDER BY catalog_version DESC LIMIT 1`,[card,serial]);
+    if(!baseline.rowCount){await c.query('ROLLBACK');return send(res,409,{error:'canonical_player_baseline_missing'});}
+    const moved={card_id:card,serial_id:serial,player:baseline.rows[0].player_data};
+    sr.splice(idx,1); dr.push(moved);
+    const sh=createHash('sha256').update(JSON.stringify(sr)).digest('hex'), dh=createHash('sha256').update(JSON.stringify(dr)).digest('hex');
+    await c.query(`UPDATE online_league_members SET roster_snapshot=$3::jsonb,roster_sha256=$4 WHERE season_id=$1 AND account_id=$2`,[o.season_id,o.from_account,JSON.stringify(sr),sh]);
+    await c.query(`UPDATE online_league_members SET roster_snapshot=$3::jsonb,roster_sha256=$4 WHERE season_id=$1 AND account_id=$2`,[o.season_id,o.to_account,JSON.stringify(dr),dh]);
+    const div=await c.query(`SELECT division FROM online_leagues l JOIN online_league_seasons s ON s.league_id=l.id WHERE s.id=$1`,[o.season_id]);
+    await c.query(`INSERT INTO online_player_transfers(season_id,division,player_key,player_name,from_account,to_account,from_club,to_club,transfer_type) VALUES($1,$2,$3,$4,$5,$6,$7,$8,'club_move')`,[o.season_id,div.rows[0].division,o.player_key,String(baseline.rows[0].player_data.name||baseline.rows[0].player_data.short_name||'Player'),o.from_account,o.to_account,src.club_name,dst.club_name]);
+    if(fee>0){
+      await c.query(`UPDATE online_league_club_budgets SET balance=balance-$3,updated_at=now() WHERE season_id=$1 AND account_id=$2`,[o.season_id,o.to_account,fee]);
+      await c.query(`UPDATE online_league_club_budgets SET balance=balance+$3,updated_at=now() WHERE season_id=$1 AND account_id=$2`,[o.season_id,o.from_account,fee]);
+    }
+    await c.query(`UPDATE online_player_transfer_offers SET status='accepted',resolved_at=now() WHERE id=$1`,[o.id]);
+    await c.query('COMMIT'); void sendPushToAccount(o.from_account,'TRANSFER','Transfer pemain diterima',`${dst.club_name} menerima penawaran pemain.`,{offer_id:o.id}); void sendPushToAccount(o.to_account,'TRANSFER','Transfer pemain selesai',`Pemain dari ${src.club_name} masuk ke skuad klub.`,{offer_id:o.id}); return send(res,200,{status:'accepted',player_key:o.player_key,from_club:src.club_name,to_club:dst.club_name,transfer_fee:fee,rosters_updated:true,canonical_values:true,budgets_updated:true});
+  } catch(e) {await c.query('ROLLBACK');throw e;} finally {c.release();}
+}
+
+async function onlineTransferBudget(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'), seasonId=url.searchParams.get('season_id');
+  if(!seasonId || !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const q=await pool.query(`SELECT b.balance FROM online_league_club_budgets b JOIN online_league_members m ON m.season_id=b.season_id AND m.account_id=b.account_id WHERE b.season_id=$1 AND b.account_id=$2`,[seasonId,account.id]);
+  if(!q.rowCount) return send(res,404,{error:'club_budget_not_found'});
+  return send(res,200,{season_id:seasonId,balance:Number(q.rows[0].balance),currency:'KX'});
+}
+
+async function onlineLeagueContracts(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'), seasonId=url.searchParams.get('season_id');
+  if(!seasonId || !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const member=await pool.query(`SELECT roster_snapshot FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[seasonId,account.id]);
+  if(!member.rowCount) return send(res,404,{error:'league_not_found'});
+  const [budget,contracts]=await Promise.all([
+    pool.query(`SELECT weekly_cap FROM online_league_wage_budgets WHERE season_id=$1 AND account_id=$2`,[seasonId,account.id]),
+    pool.query(`SELECT player_key,weekly_wage,weeks_remaining,signed_at,updated_at FROM online_player_contracts WHERE season_id=$1 AND account_id=$2 ORDER BY weekly_wage DESC`,[seasonId,account.id])
+  ]);
+  const weeklyPayroll=contracts.rows.reduce((n,x)=>n+Number(x.weekly_wage),0);
+  return send(res,200,{season_id:seasonId,currency:'KX',weekly_cap:Number(budget.rows[0]?.weekly_cap||1000000),weekly_payroll:weeklyPayroll,available_weekly:Number(budget.rows[0]?.weekly_cap||1000000)-weeklyPayroll,contracts:contracts.rows});
+}
+
+async function onlineLeagueContractAlerts(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'), seasonId=url.searchParams.get('season_id');
+  if(!seasonId || !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const member=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[seasonId,account.id]);
+  if(!member.rowCount) return send(res,404,{error:'league_not_found'});
+  const q=await pool.query(`SELECT player_key,weekly_wage,weeks_remaining,
+    CASE WHEN weeks_remaining<=0 THEN 'expired' WHEN weeks_remaining<=4 THEN 'expiring_soon' ELSE 'active' END AS alert
+    FROM online_player_contracts WHERE season_id=$1 AND account_id=$2 AND weeks_remaining<=4
+    ORDER BY weeks_remaining ASC,player_key ASC`,[seasonId,account.id]);
+  return send(res,200,{season_id:seasonId,alerts:q.rows,expiring_count:q.rows.filter(x=>Number(x.weeks_remaining)>0).length,expired_count:q.rows.filter(x=>Number(x.weeks_remaining)<=0).length,renewal_endpoint:'/v1/online/leagues/contracts/renew'});
+}
+
+async function signOnlinePlayerContract(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const b=await body(req);
+  if(!b || !/^[0-9a-f-]{36}$/i.test(String(b.season_id||'')) || !/^[A-Za-z0-9._:-]{1,160}:\d{1,20}$/.test(String(b.player_key||'')) || !Number.isSafeInteger(Number(b.weekly_wage)) || Number(b.weekly_wage)<0 || Number(b.weekly_wage)>1000000000 || !Number.isInteger(Number(b.weeks_remaining)) || Number(b.weeks_remaining)<1 || Number(b.weeks_remaining)>260) return send(res,400,{error:'invalid_contract'});
+  const c=await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const member=await c.query(`SELECT roster_snapshot FROM online_league_members WHERE season_id=$1 AND account_id=$2 FOR UPDATE`,[b.season_id,account.id]);
+    if(!member.rowCount){await c.query('ROLLBACK');return send(res,404,{error:'league_not_found'});}
+    const roster=Array.isArray(member.rows[0].roster_snapshot)?member.rows[0].roster_snapshot:[];
+    if(!roster.some(x=>`${x.card_id}:${x.serial_id}`===b.player_key)){await c.query('ROLLBACK');return send(res,404,{error:'player_not_owned'});}
+    const cap=await c.query(`SELECT weekly_cap FROM online_league_wage_budgets WHERE season_id=$1 AND account_id=$2 FOR UPDATE`,[b.season_id,account.id]);
+    if(!cap.rowCount){await c.query('ROLLBACK');return send(res,409,{error:'wage_budget_missing'});}
+    const current=await c.query(`SELECT COALESCE(SUM(weekly_wage),0)::bigint AS payroll,COALESCE(MAX(weekly_wage) FILTER (WHERE player_key=$3),0)::bigint AS old_wage FROM online_player_contracts WHERE season_id=$1 AND account_id=$2`,[b.season_id,account.id,b.player_key]);
+    const payroll=Number(current.rows[0].payroll), oldWage=Number(current.rows[0].old_wage), nextPayroll=payroll-oldWage+Number(b.weekly_wage), weeklyCap=Number(cap.rows[0].weekly_cap);
+    if(nextPayroll>weeklyCap){await c.query('ROLLBACK');return send(res,409,{error:'wage_cap_exceeded',weekly_cap:weeklyCap,current_payroll:payroll,requested_payroll:nextPayroll,available_weekly:weeklyCap-payroll+oldWage});}
+    const saved=await c.query(`INSERT INTO online_player_contracts(season_id,account_id,player_key,weekly_wage,weeks_remaining) VALUES($1,$2,$3,$4,$5) ON CONFLICT(season_id,account_id,player_key) DO UPDATE SET weekly_wage=EXCLUDED.weekly_wage,weeks_remaining=EXCLUDED.weeks_remaining,updated_at=now() RETURNING player_key,weekly_wage,weeks_remaining,signed_at,updated_at`,[b.season_id,account.id,b.player_key,Number(b.weekly_wage),Number(b.weeks_remaining)]);
+    await c.query('COMMIT');
+    void sendPushToAccount(account.id,'CONTRACT','Kontrak pemain diperbarui',`Kontrak diperbarui untuk ${Number(b.weeks_remaining)} minggu.`,{season_id:b.season_id,player_key:b.player_key});
+    return send(res,200,{contract:saved.rows[0],weekly_payroll:nextPayroll,weekly_cap:weeklyCap,available_weekly:weeklyCap-nextPayroll,currency:'KX'});
+  } catch(e){await c.query('ROLLBACK');throw e;} finally {c.release();}
+}
+
+async function onlineTransferOffers(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'), seasonId=url.searchParams.get('season_id');
+  if(!seasonId || !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const member=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[seasonId,account.id]);
+  if(!member.rowCount) return send(res,404,{error:'league_not_found'});
+  const q=await pool.query(`SELECT o.id,o.player_key,o.status,o.created_at,o.expires_at,m.club_name AS from_club
+    FROM online_player_transfer_offers o JOIN online_league_members m ON m.season_id=o.season_id AND m.account_id=o.from_account
+    WHERE o.season_id=$1 AND o.to_account=$2 AND o.status='pending' ORDER BY o.created_at DESC LIMIT 50`,[seasonId,account.id]);
+  return send(res,200,{offers:q.rows});
+}
+
+async function onlineLeagueTransfers(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'); const seasonId=url.searchParams.get('season_id');
+  const playerKey=url.searchParams.get('player_key');
+  if(!seasonId || !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  if(playerKey && (playerKey.length>180 || playerKey.trim().length===0)) return send(res,400,{error:'invalid_player_key'});
+  const member=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[seasonId,account.id]);
+  if(!member.rowCount) return send(res,404,{error:'league_not_found'});
+  const q=await pool.query(`SELECT t.id,t.division,t.player_key,t.player_name,t.from_club,t.to_club,t.transfer_type,t.recorded_at
+    FROM online_player_transfers t WHERE t.season_id=$1 AND ($2::text IS NULL OR t.player_key=$2)
+    ORDER BY t.recorded_at DESC,t.id DESC LIMIT 100`,[seasonId,playerKey||null]);
+  return send(res,200,{transfers:q.rows});
+}
+
+async function onlineLeagueFixtures(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'); const seasonId=url.searchParams.get('season_id');
+  if(!seasonId || !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const member=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[seasonId,account.id]);
+  if(!member.rowCount) return send(res,404,{error:'league_not_found'});
+  const q=await pool.query(`SELECT f.id,f.round_no,f.home_account,f.away_account,hm.club_name AS home_club,am.club_name AS away_club,f.status,f.home_score,f.away_score,f.played_at FROM online_league_fixtures f JOIN online_league_members hm ON hm.season_id=f.season_id AND hm.account_id=f.home_account JOIN online_league_members am ON am.season_id=f.season_id AND am.account_id=f.away_account WHERE f.season_id=$1 ORDER BY f.round_no,f.id`,[seasonId]);
+  return send(res,200,{fixtures:q.rows});
+}
+async function onlineLeagueStandings(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'); const seasonId=url.searchParams.get('season_id');
+  if(!seasonId || !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const member=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[seasonId,account.id]);
+  if(!member.rowCount) return send(res,404,{error:'league_not_found'});
+  const q=await pool.query(`SELECT s.account_id,m.club_name,s.played,s.won,s.drawn,s.lost,s.goals_for,s.goals_against,(s.goals_for-s.goals_against) AS goal_difference,s.points FROM online_league_standings s JOIN online_league_members m ON m.season_id=s.season_id AND m.account_id=s.account_id WHERE s.season_id=$1 ORDER BY s.points DESC,(s.goals_for-s.goals_against) DESC,s.goals_for DESC,s.won DESC,m.club_name ASC`,[seasonId]);
+  return send(res,200,{standings:q.rows});
+}
+
+async function myOnlineLeagues(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const q=await pool.query(`SELECT l.id,l.name,l.division,l.status AS league_status,s.id AS season_id,s.season_no,s.status AS season_status,m.club_name,(SELECT count(*)::int FROM online_league_members mm WHERE mm.season_id=s.id) AS member_count FROM online_league_members m JOIN online_league_seasons s ON s.id=m.season_id JOIN online_leagues l ON l.id=s.league_id WHERE m.account_id=$1 ORDER BY s.created_at DESC`,[account.id]);
+  return send(res,200,{leagues:q.rows});
+}
+
 async function validateCompetitiveSave(req, res) {
   const account = await authenticatedAccount(req);
   if (!account) return send(res, 401, { error: 'unauthorized' });
@@ -775,6 +1153,53 @@ async function entitlement(req, res) {
   const signer = createSign('RSA-SHA256'); signer.update(payload, 'utf8'); signer.end();
   send(res, 200, { account_id: account.id, active, expires_at: expiry, signature: signer.sign(vipPrivateKey, 'base64') });
 }
+async function sendPushToAccount(accountId, category, title, message, data = {}) {
+  if (!firebaseAuth || !env.FIREBASE_PROJECT_ID) return { sent: 0, configured: false };
+  const devices = await pool.query(`SELECT token_hash,token FROM push_device_tokens WHERE account_id=$1 AND active=true AND platform='android'`, [accountId]);
+  if (!devices.rowCount) return { sent: 0, configured: true };
+  try {
+    firebaseClientPromise ||= firebaseAuth.getClient();
+    const client = await firebaseClientPromise;
+    const auth = await client.getAccessToken();
+    if (!auth?.token) throw new Error('firebase_access_token_unavailable');
+    let sent = 0;
+    for (const device of devices.rows) {
+      const response = await fetch(`https://fcm.googleapis.com/v1/projects/${encodeURIComponent(env.FIREBASE_PROJECT_ID)}/messages:send`, {
+        method: 'POST', headers: { Authorization: `Bearer ${auth.token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: { token: device.token, notification: { title: String(title).slice(0, 100), body: String(message).slice(0, 240) }, data: { category: String(category), ...Object.fromEntries(Object.entries(data).map(([k,v]) => [String(k), String(v)])) }, android: { priority: 'HIGH', notification: { channel_id: 'keeyx_online' } } } })
+      });
+      if (response.ok) sent++;
+      else {
+        const error = await response.json().catch(() => ({}));
+        const code = error?.error?.details?.find(x => x.errorCode)?.errorCode;
+        if (response.status === 404 || code === 'UNREGISTERED') {
+          await pool.query(`UPDATE push_device_tokens SET active=false,updated_at=now() WHERE token_hash=$1`, [device.token_hash]);
+        } else console.error('FCM send failed', response.status, error?.error?.status || 'unknown');
+      }
+    }
+    return { sent, configured: true };
+  } catch (error) {
+    console.error('FCM dispatch unavailable', error?.message || 'unknown');
+    return { sent: 0, configured: true, failed: true };
+  }
+}
+
+async function registerPushDevice(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const b=await body(req); const token=b.token; const platform=b.platform||'android';
+  if(!isString(token,4096) || token.trim().length<40 || !['android'].includes(platform)) return send(res,400,{error:'invalid_push_token'});
+  await pool.query(`INSERT INTO push_device_tokens(account_id,token_hash,token,platform,last_seen_at,active)
+    VALUES($1,$2,$3,$4,now(),true) ON CONFLICT(token_hash) DO UPDATE SET account_id=EXCLUDED.account_id,token=EXCLUDED.token,platform=EXCLUDED.platform,last_seen_at=now(),active=true`,[account.id,sha(token),token,platform]);
+  return send(res,200,{registered:true,platform});
+}
+async function unregisterPushDevice(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const b=await body(req); const token=b.token;
+  if(!isString(token,4096)) return send(res,400,{error:'invalid_push_token'});
+  await pool.query(`UPDATE push_device_tokens SET active=false,updated_at=now() WHERE account_id=$1 AND token_hash=$2`,[account.id,sha(token)]);
+  return send(res,200,{unregistered:true});
+}
+
 async function authenticatedAccount(req) {
   const token = bearer(req); if (!token || token.length > 8192) return null;
   const q = await pool.query(`SELECT a.id FROM sessions s JOIN accounts a ON a.id=s.account_id WHERE s.access_hash=$1 AND s.revoked_at IS NULL AND s.access_expires_at>$2 LIMIT 1`, [sha(token), epoch()]);
@@ -816,7 +1241,11 @@ async function onlineQueueJoin(req, res) {
   try {
     await c.query('BEGIN');
     await c.query(`DELETE FROM online_queue WHERE created_at < now() - interval '45 seconds' OR account_id=$1`, [account.id]);
-    const opp = await c.query(`SELECT account_id, team FROM online_queue WHERE account_id<>$1 AND live=$2 ORDER BY created_at LIMIT 1 FOR UPDATE SKIP LOCKED`, [account.id, live]);
+    const opp = await c.query(`SELECT q.account_id,q.team FROM online_queue q WHERE q.account_id<>$1 AND q.live=$2
+      ORDER BY EXISTS(SELECT 1 FROM online_league_fixtures f
+        WHERE f.status='scheduled' AND ((f.home_account=$1 AND f.away_account=q.account_id)
+          OR (f.away_account=$1 AND f.home_account=q.account_id))) DESC,q.created_at
+      LIMIT 1 FOR UPDATE SKIP LOCKED`, [account.id, live]);
     if (!opp.rows[0]) {
       await c.query(`INSERT INTO online_queue(account_id, team, live) VALUES($1,$2,$3)`, [account.id, team, live]);
       await c.query('COMMIT'); return send(res, 200, { status: 'waiting' });
@@ -824,6 +1253,9 @@ async function onlineQueueJoin(req, res) {
     const home = { ...opp.rows[0].team, nonce: newNonce(Math.random) }, away = { ...team, nonce: newNonce(Math.random) };
     await c.query(`DELETE FROM online_queue WHERE account_id=$1`, [opp.rows[0].account_id]);
     const ins = await c.query(`INSERT INTO online_matches(home_account,away_account,home_team,away_team,away_seen,live,started_at) VALUES($1,$2,$3,$4,true,$5, CASE WHEN $5 THEN now() + make_interval(secs => $6) END) RETURNING id,home_account,away_account,home_team,away_team,live,started_at`, [opp.rows[0].account_id, account.id, home, away, live, liveCountdownSec]);
+    await c.query(`UPDATE online_league_fixtures SET match_id=$3,status='pending'
+      WHERE status='scheduled' AND ((home_account=$1 AND away_account=$2) OR (home_account=$2 AND away_account=$1))`,
+      [ins.rows[0].home_account,ins.rows[0].away_account,ins.rows[0].id]);
     await c.query('COMMIT');
     send(res, 200, { status: 'matched', match: onlineMatchView(ins.rows[0], account.id) });
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
@@ -858,22 +1290,116 @@ async function onlineMatchResult(req, res, id) {
     await c.query(`UPDATE online_matches SET ${col}=$2 WHERE id=$1`, [id, JSON.stringify(goals)]);
     if (!home || !away) { await c.query('COMMIT'); return send(res, 200, { status: 'waiting' }); }
     if (!sameReport(home, away)) { await c.query(`UPDATE online_matches SET status='void' WHERE id=$1`, [id]); await c.query('COMMIT'); return send(res, 200, { status: 'void' }); }
+    const fixtureQ=await c.query(`SELECT id,season_id,home_account,away_account FROM online_league_fixtures WHERE match_id=$1 AND status='pending' FOR UPDATE`,[id]);
     for (const r of statRows(m, goals)) {
       await c.query(`INSERT INTO online_player_stats(player_key,name,club,goals,assists,matches,rating_sum) VALUES($1,$2,$3,$4,$5,1,$6)
         ON CONFLICT (player_key) DO UPDATE SET name=EXCLUDED.name, club=EXCLUDED.club, goals=online_player_stats.goals+EXCLUDED.goals, assists=online_player_stats.assists+EXCLUDED.assists, matches=online_player_stats.matches+1, rating_sum=online_player_stats.rating_sum+EXCLUDED.rating_sum, updated_at=now()`,
         [r.key, r.name, r.club, r.goals, r.assists, r.rating.toFixed(2)]);
+      if (fixtureQ.rowCount) {
+        await c.query(`INSERT INTO online_player_season_stats(season_id,division,player_key,name,club,goals,assists,matches,rating_sum)
+          SELECT $1,l.division,$2,$3,$4,$5,$6,1,$7 FROM online_league_seasons s JOIN online_leagues l ON l.id=s.league_id WHERE s.id=$1
+          ON CONFLICT (season_id,player_key) DO UPDATE SET name=EXCLUDED.name,club=EXCLUDED.club,goals=online_player_season_stats.goals+EXCLUDED.goals,
+          assists=online_player_season_stats.assists+EXCLUDED.assists,matches=online_player_season_stats.matches+1,
+          rating_sum=online_player_season_stats.rating_sum+EXCLUDED.rating_sum,updated_at=now()`,
+          [fixtureQ.rows[0].season_id,r.key,r.name,r.club,r.goals,r.assists,r.rating.toFixed(2)]);
+      }
+    }
+    const score=[0,0]; for (const goal of goals) score[goal.s]++;
+    if (fixtureQ.rowCount) {
+      const fixture=fixtureQ.rows[0];
+      const homeScore=fixture.home_account===m.home_account?score[0]:score[1];
+      const awayScore=fixture.away_account===m.away_account?score[1]:score[0];
+      await c.query(`UPDATE online_league_fixtures SET status='played',home_score=$2,away_score=$3,played_at=now() WHERE id=$1`,
+        [fixture.id,homeScore,awayScore]);
+      const sides=[
+        {account:fixture.home_account,gf:homeScore,ga:awayScore},
+        {account:fixture.away_account,gf:awayScore,ga:homeScore}
+      ];
+      for (const side of sides) {
+        const won=side.gf>side.ga, drawn=side.gf===side.ga, lost=side.gf<side.ga;
+        await c.query(`UPDATE online_league_standings SET played=played+1,won=won+$3,drawn=drawn+$4,lost=lost+$5,
+          goals_for=goals_for+$6,goals_against=goals_against+$7,points=points+$8,updated_at=now()
+          WHERE season_id=$1 AND account_id=$2`,
+          [fixture.season_id,side.account,won?1:0,drawn?1:0,lost?1:0,side.gf,side.ga,won?3:drawn?1:0]);
+      }
     }
     await c.query(`UPDATE online_matches SET status='done' WHERE id=$1`, [id]);
+    if (fixtureQ.rowCount) await finalizeOnlineLeagueSeason(c, fixtureQ.rows[0].season_id);
     await c.query('COMMIT');
-    send(res, 200, { status: 'done' });
+    if (fixtureQ.rowCount) { const scoreText = `${score[0]}-${score[1]}`; void sendPushToAccount(m.home_account,'MATCH','Hasil pertandingan tersedia',`Pertandingan Liga Online selesai (${scoreText}).`,{match_id:id,season_id:fixtureQ.rows[0].season_id}); void sendPushToAccount(m.away_account,'MATCH','Hasil pertandingan tersedia',`Pertandingan Liga Online selesai (${scoreText}).`,{match_id:id,season_id:fixtureQ.rows[0].season_id}); }
+    send(res, 200, { status: 'done', league_fixture_updated: fixtureQ.rowCount>0 });
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
 }
+async function onlineRankSeasons(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const params=new URL(req.url,'http://localhost').searchParams;
+  const raw=params.get('division')||''; const division=raw===''?null:Number(raw);
+  if(division!==null&&(!Number.isInteger(division)||division<1||division>10)) return send(res,400,{error:'invalid_division'});
+  const q=await pool.query(`SELECT DISTINCT s.id AS season_id,s.season_no,l.division,l.name AS league_name,s.status AS season_status,s.starts_at,s.ends_at
+    FROM online_league_members mine
+    JOIN online_league_seasons s ON s.id=mine.season_id
+    JOIN online_leagues l ON l.id=s.league_id
+    JOIN online_player_season_stats ps ON ps.season_id=s.id AND ps.division=l.division
+    WHERE mine.account_id=$1 AND ($2::int IS NULL OR l.division=$2)
+    ORDER BY s.season_no DESC,l.division ASC,s.starts_at DESC NULLS LAST,s.id`,[account.id,division]);
+  return send(res,200,{seasons:q.rows});
+}
+
+async function onlinePlayerProfile(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const key = new URL(req.url, 'http://localhost').searchParams.get('key') || '';
+  if (!key || key.length > 180 || /[\u0000-\u001f]/.test(key)) return send(res, 400, { error: 'invalid_player_key' });
+  const q = await pool.query(`SELECT player_key,name,club,goals,assists,matches,ROUND(rating_sum/matches,1) AS rating FROM online_player_stats WHERE player_key=$1 AND matches>0 LIMIT 1`, [key]);
+  if (!q.rowCount) return send(res, 404, { error: 'player_not_found' });
+  const r = q.rows[0];
+  const history = await pool.query(`SELECT ps.club,ps.season_id,s.season_no,l.division,ps.goals,ps.assists,ps.matches,
+      ROUND(ps.rating_sum/NULLIF(ps.matches,0),1) AS rating
+    FROM online_player_season_stats ps JOIN online_league_seasons s ON s.id=ps.season_id
+    JOIN online_leagues l ON l.id=s.league_id WHERE ps.player_key=$1
+    ORDER BY s.season_no DESC,l.division ASC,s.starts_at DESC NULLS LAST LIMIT 30`,[key]);
+  send(res, 200, { player: { key:r.player_key, name:r.name, club:r.club, goals:r.goals, assists:r.assists, matches:r.matches, rating:Number(r.rating), goals_per_match:Number((r.goals/r.matches).toFixed(2)), assists_per_match:Number((r.assists/r.matches).toFixed(2)), club_history:history.rows.map(x=>({...x,rating:Number(x.rating)})) } });
+}
+
+async function onlineClubProfile(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const params=new URL(req.url,'http://localhost').searchParams;
+  const club=(params.get('name')||'').trim().slice(0,80);
+  const divisionRaw=params.get('division')||'',seasonId=params.get('season_id')||'';
+  const division=divisionRaw===''?null:Number(divisionRaw);
+  if(!club) return send(res,400,{error:'invalid_club_name'});
+  if(division!==null&&(!Number.isInteger(division)||division<1||division>10)) return send(res,400,{error:'invalid_division'});
+  if(seasonId&&!/^[0-9a-fA-F-]{36}$/.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const q=await pool.query(`SELECT club,SUM(goals)::int AS goals,SUM(assists)::int AS assists,SUM(matches)::int AS player_appearances,
+      ROUND(SUM(rating_sum)/NULLIF(SUM(matches),0),1) AS avg_rating,COUNT(DISTINCT player_key)::int AS players
+    FROM online_player_season_stats WHERE lower(club)=lower($1) AND ($2::int IS NULL OR division=$2)
+      AND ($3='' OR season_id=$3::uuid) GROUP BY club`,[club,division,seasonId]);
+  if(!q.rowCount) return send(res,404,{error:'club_stats_not_found'});
+  const players=await pool.query(`SELECT player_key AS key,name,goals,assists,matches,ROUND(rating_sum/NULLIF(matches,0),1) AS rating
+    FROM online_player_season_stats WHERE lower(club)=lower($1) AND ($2::int IS NULL OR division=$2)
+      AND ($3='' OR season_id=$3::uuid) ORDER BY goals DESC,assists DESC,matches DESC LIMIT 20`,[club,division,seasonId]);
+  return send(res,200,{club:q.rows[0],division,season_id:seasonId||null,top_players:players.rows.map(x=>({...x,rating:Number(x.rating)}))});
+}
+
 async function onlineRank(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   const sort = new URL(req.url, 'http://localhost').searchParams.get('sort') || 'goals';
   const order = RANK_SORTS[sort]; if (!order) return send(res, 400, { error: 'invalid_sort' });
-  const q = await pool.query(`SELECT player_key,name,club,goals,assists,matches,ROUND(rating_sum/matches,1) AS rating FROM online_player_stats WHERE matches>0 ORDER BY ${order} LIMIT 50`);
-  send(res, 200, { sort, players: q.rows.map(r => ({ key: r.player_key, name: r.name, club: r.club, goals: r.goals, assists: r.assists, matches: r.matches, rating: Number(r.rating) })) });
+  const params = new URL(req.url, 'http://localhost').searchParams;
+  const term = (params.get('q') || '').trim().slice(0, 60);
+  const divisionRaw=params.get('division')||'', seasonId=params.get('season_id')||'';
+  const division=divisionRaw===''?null:Number(divisionRaw);
+  if (division!==null && (!Number.isInteger(division)||division<1||division>10)) return send(res,400,{error:'invalid_division'});
+  if (seasonId && !/^[0-9a-fA-F-]{36}$/.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  let q;
+  if (division!==null || seasonId) {
+    q=await pool.query(`SELECT player_key,name,club,SUM(goals)::int AS goals,SUM(assists)::int AS assists,SUM(matches)::int AS matches,
+      ROUND(SUM(rating_sum)/NULLIF(SUM(matches),0),1) AS rating FROM online_player_season_stats
+      WHERE ($1::int IS NULL OR division=$1) AND ($2='' OR season_id=$2::uuid) AND ($3='' OR name ILIKE $4 OR club ILIKE $4)
+      GROUP BY player_key,name,club HAVING SUM(matches)>0 ORDER BY ${order} LIMIT 50`,[division,seasonId,term,`%${term}%`]);
+  } else {
+    q=await pool.query(`SELECT player_key,name,club,goals,assists,matches,ROUND(rating_sum/matches,1) AS rating FROM online_player_stats WHERE matches>0 AND ($1='' OR name ILIKE $2 OR club ILIKE $2) ORDER BY ${order} LIMIT 50`, [term, `%${term}%`]);
+  }
+  send(res, 200, { sort, query: term, division, season_id:seasonId||null, players: q.rows.map(r => ({ key: r.player_key, name: r.name, club: r.club, goals: r.goals, assists: r.assists, matches: r.matches, rating: Number(r.rating) })) });
 }
 
 async function liveMatchFor(accountId, id) {

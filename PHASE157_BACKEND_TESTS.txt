@@ -1,0 +1,794 @@
+
+> keeyx-backend@0.1.0 test
+> node --test
+
+TAP version 13
+# Subtest: canonical Android identity is com.keey.x across Gradle and manifest
+ok 1 - canonical Android identity is com.keey.x across Gradle and manifest
+  ---
+  duration_ms: 1.083185
+  type: 'test'
+  ...
+# Subtest: debug CI installs SDK 35 and runs tests before packaging
+ok 2 - debug CI installs SDK 35 and runs tests before packaging
+  ---
+  duration_ms: 0.244911
+  type: 'test'
+  ...
+# Subtest: release CI uses keystore secrets and verifies the resulting signature
+ok 3 - release CI uses keystore secrets and verifies the resulting signature
+  ---
+  duration_ms: 0.451715
+  type: 'test'
+  ...
+# Subtest: release signing material is not committed in the Android project
+ok 4 - release signing material is not committed in the Android project
+  ---
+  duration_ms: 0.284499
+  type: 'test'
+  ...
+# Subtest: refuses client-like event without server verification
+ok 5 - refuses client-like event without server verification
+  ---
+  duration_ms: 0.969288
+  type: 'test'
+  ...
+# Subtest: records only a server-verified career event and stores evidence digest
+ok 6 - records only a server-verified career event and stores evidence digest
+  ---
+  duration_ms: 0.667293
+  type: 'test'
+  ...
+# Subtest: rejects duplicate event conflict without claiming success
+ok 7 - rejects duplicate event conflict without claiming success
+  ---
+  duration_ms: 0.169029
+  type: 'test'
+  ...
+# Subtest: roster digest is stable regardless of input ordering
+ok 8 - roster digest is stable regardless of input ordering
+  ---
+  duration_ms: 2.013591
+  type: 'test'
+  ...
+# Subtest: duplicate player IDs and invalid ratings are rejected
+ok 9 - duplicate player IDs and invalid ratings are rejected
+  ---
+  duration_ms: 0.59763
+  type: 'test'
+  ...
+# Subtest: matching active server baseline is eligible
+ok 10 - matching active server baseline is eligible
+  ---
+  duration_ms: 1.001886
+  type: 'test'
+  ...
+# Subtest: edited, changed, or unknown roster fails closed
+ok 11 - edited, changed, or unknown roster fails closed
+  ---
+  duration_ms: 0.249978
+  type: 'test'
+  ...
+# Subtest: inactive baseline is never accepted
+ok 12 - inactive baseline is never accepted
+  ---
+  duration_ms: 0.116812
+  type: 'test'
+  ...
+# Subtest: client digest cannot grant eligibility without trusted server save verification
+ok 13 - client digest cannot grant eligibility without trusted server save verification
+  ---
+  duration_ms: 0.249808
+  type: 'test'
+  ...
+# Subtest: trusted server verification is required even when digest matches
+ok 14 - trusted server verification is required even when digest matches
+  ---
+  duration_ms: 0.11543
+  type: 'test'
+  ...
+# Subtest: server implements every mobile account/VIP endpoint
+ok 15 - server implements every mobile account/VIP endpoint
+  ---
+  duration_ms: 11.059319
+  type: 'test'
+  ...
+# Subtest: VIP signature uses exact Android canonical prefix and RSA-SHA256
+ok 16 - VIP signature uses exact Android canonical prefix and RSA-SHA256
+  ---
+  duration_ms: 1.829675
+  type: 'test'
+  ...
+# Subtest: OTP is not returned in the challenge response
+ok 17 - OTP is not returned in the challenge response
+  ---
+  duration_ms: 1.210979
+  type: 'test'
+  ...
+# Subtest: payment orders use a server-owned fixed price catalog and start pending
+ok 18 - payment orders use a server-owned fixed price catalog and start pending
+  ---
+  duration_ms: 1.598344
+  type: 'test'
+  ...
+# Subtest: payment webhook validates timestamped HMAC and exact amount/currency
+ok 19 - payment webhook validates timestamped HMAC and exact amount/currency
+  ---
+  duration_ms: 1.040663
+  type: 'test'
+  ...
+# Subtest: VIP is extended only inside the verified paid webhook transaction
+ok 20 - VIP is extended only inside the verified paid webhook transaction
+  ---
+  duration_ms: 1.000814
+  type: 'test'
+  ...
+# Subtest: PayPal checkout is server-side and sandbox is the default
+ok 21 - PayPal checkout is server-side and sandbox is the default
+  ---
+  duration_ms: 1.192636
+  type: 'test'
+  ...
+# Subtest: PayPal webhook is verified by PayPal verification API before processing
+ok 22 - PayPal webhook is verified by PayPal verification API before processing
+  ---
+  duration_ms: 2.375568
+  type: 'test'
+  ...
+# Subtest: PayPal settlement checks USD amount and only completes paid order once
+ok 23 - PayPal settlement checks USD amount and only completes paid order once
+  ---
+  duration_ms: 1.504796
+  type: 'test'
+  ...
+# Subtest: IDR to USD conversion is not silently invented
+ok 24 - IDR to USD conversion is not silently invented
+  ---
+  duration_ms: 1.383758
+  type: 'test'
+  ...
+# Subtest: Indonesia-first checkout uses Midtrans Snap with IDR server catalog
+ok 25 - Indonesia-first checkout uses Midtrans Snap with IDR server catalog
+  ---
+  duration_ms: 1.387153
+  type: 'test'
+  ...
+# Subtest: Midtrans notification verifies signature and fetches provider status before VIP grant
+ok 26 - Midtrans notification verifies signature and fetches provider status before VIP grant
+  ---
+  duration_ms: 2.918664
+  type: 'test'
+  ...
+# Subtest: Midtrans Snap and Core API use their correct environment hosts
+ok 27 - Midtrans Snap and Core API use their correct environment hosts
+  ---
+  duration_ms: 0.912574
+  type: 'test'
+  ...
+# Subtest: Android can request an account-scoped Midtrans order status refresh
+ok 28 - Android can request an account-scoped Midtrans order status refresh
+  ---
+  duration_ms: 2.470234
+  type: 'test'
+  ...
+# Subtest: payment status refresh grants VIP only after Midtrans Core API settlement validation
+ok 29 - payment status refresh grants VIP only after Midtrans Core API settlement validation
+  ---
+  duration_ms: 2.119943
+  type: 'test'
+  ...
+# Subtest: wallet top-up API is account-scoped and enforces IDR amount bounds
+ok 30 - wallet top-up API is account-scoped and enforces IDR amount bounds
+  ---
+  duration_ms: 2.703963
+  type: 'test'
+  ...
+# Subtest: wallet top-up uses Midtrans Snap and provider order id distinct from VIP orders
+ok 31 - wallet top-up uses Midtrans Snap and provider order id distinct from VIP orders
+  ---
+  duration_ms: 1.819941
+  type: 'test'
+  ...
+# Subtest: wallet credit is applied only after provider settlement and is idempotent
+ok 32 - wallet credit is applied only after provider settlement and is idempotent
+  ---
+  duration_ms: 0.947686
+  type: 'test'
+  ...
+# Subtest: wallet migration uses IDR ledger with one credit per top-up
+ok 33 - wallet migration uses IDR ledger with one credit per top-up
+  ---
+  duration_ms: 0.880586
+  type: 'test'
+  ...
+# Subtest: wallet VIP purchase is authenticated and uses server-owned VIP catalog
+ok 34 - wallet VIP purchase is authenticated and uses server-owned VIP catalog
+  ---
+  duration_ms: 1.008095
+  type: 'test'
+  ...
+# Subtest: wallet VIP purchase locks purchase, wallet and account and commits debit plus entitlement atomically
+ok 35 - wallet VIP purchase locks purchase, wallet and account and commits debit plus entitlement atomically
+  ---
+  duration_ms: 10.425385
+  type: 'test'
+  ...
+# Subtest: wallet VIP purchase migration makes account idempotency and ledger debit unique
+ok 36 - wallet VIP purchase migration makes account idempotency and ledger debit unique
+  ---
+  duration_ms: 1.085468
+  type: 'test'
+  ...
+# Subtest: admin API routes require authenticated allowlisted admin identity
+ok 37 - admin API routes require authenticated allowlisted admin identity
+  ---
+  duration_ms: 6.248974
+  type: 'test'
+  ...
+# Subtest: admin catalog controls the same server-side VIP plan price lookup used by checkout
+ok 38 - admin catalog controls the same server-side VIP plan price lookup used by checkout
+  ---
+  duration_ms: 2.523377
+  type: 'test'
+  ...
+# Subtest: admin promotion and manual VIP actions are time-bounded and audited
+ok 39 - admin promotion and manual VIP actions are time-bounded and audited
+  ---
+  duration_ms: 3.684477
+  type: 'test'
+  ...
+# Subtest: admin migration seeds the seven approved IDR plans and audit log
+ok 40 - admin migration seeds the seven approved IDR plans and audit log
+  ---
+  duration_ms: 0.9914
+  type: 'test'
+  ...
+# Subtest: admin dashboard is served from same-origin static assets with restrictive policy
+ok 41 - admin dashboard is served from same-origin static assets with restrictive policy
+  ---
+  duration_ms: 2.339796
+  type: 'test'
+  ...
+# Subtest: admin audit viewer is authenticated and bounded to at most 100 records
+ok 42 - admin audit viewer is authenticated and bounded to at most 100 records
+  ---
+  duration_ms: 1.404459
+  type: 'test'
+  ...
+# Subtest: manual VIP changes require a second distinct admin approval
+ok 43 - manual VIP changes require a second distinct admin approval
+  ---
+  duration_ms: 4.46107
+  type: 'test'
+  ...
+# Subtest: admin dashboard exposes approval queue and audit log viewer
+ok 44 - admin dashboard exposes approval queue and audit log viewer
+  ---
+  duration_ms: 1.606085
+  type: 'test'
+  ...
+# Subtest: admin APIs require encrypted TOTP and role-based authorization
+ok 45 - admin APIs require encrypted TOTP and role-based authorization
+  ---
+  duration_ms: 4.350027
+  type: 'test'
+  ...
+# Subtest: admin staff management is server-allowlisted, role-gated and audited
+ok 46 - admin staff management is server-allowlisted, role-gated and audited
+  ---
+  duration_ms: 6.693057
+  type: 'test'
+  ...
+# Subtest: admin security monitoring records denied access and rate limits requests
+ok 47 - admin security monitoring records denied access and rate limits requests
+  ---
+  duration_ms: 2.776639
+  type: 'test'
+  ...
+# Subtest: admin dashboard exposes security monitoring to auditor-gated API
+ok 48 - admin dashboard exposes security monitoring to auditor-gated API
+  ---
+  duration_ms: 3.216538
+  type: 'test'
+  ...
+# Subtest: security alert center exposes owner-controlled thresholds and incident workflow
+ok 49 - security alert center exposes owner-controlled thresholds and incident workflow
+  ---
+  duration_ms: 1.93495
+  type: 'test'
+  ...
+# Subtest: security alert dashboard includes threshold controls and incident actions
+ok 50 - security alert dashboard includes threshold controls and incident actions
+  ---
+  duration_ms: 1.901991
+  type: 'test'
+  ...
+# Subtest: security alert migration is included in ordered database migration runner
+ok 51 - security alert migration is included in ordered database migration runner
+  ---
+  duration_ms: 1.017669
+  type: 'test'
+  ...
+# Subtest: security alert outbox claims bounded batches with PostgreSQL-valid lock ordering
+ok 52 - security alert outbox claims bounded batches with PostgreSQL-valid lock ordering
+  ---
+  duration_ms: 0.776574
+  type: 'test'
+  ...
+# Subtest: database backup encrypts archives and restore requires explicit destructive confirmation
+ok 53 - database backup encrypts archives and restore requires explicit destructive confirmation
+  ---
+  duration_ms: 0.851084
+  type: 'test'
+  ...
+# Subtest: backup and restore commands are exposed as operator scripts
+ok 54 - backup and restore commands are exposed as operator scripts
+  ---
+  duration_ms: 0.993253
+  type: 'test'
+  ...
+# Subtest: storage capacity report calculates projections and cost without destructive operations
+ok 55 - storage capacity report calculates projections and cost without destructive operations
+  ---
+  duration_ms: 0.452367
+  type: 'test'
+  ...
+# Subtest: storage report command is exposed to operators
+ok 56 - storage report command is exposed to operators
+  ---
+  duration_ms: 1.981949
+  type: 'test'
+  ...
+# Subtest: storage estimates flag capacity risk and calculate monthly cost
+ok 57 - storage estimates flag capacity risk and calculate monthly cost
+  ---
+  duration_ms: 6.700939
+  type: 'test'
+  ...
+# Subtest: storage estimates report unknown capacity and pricing instead of guessing
+ok 58 - storage estimates report unknown capacity and pricing instead of guessing
+  ---
+  duration_ms: 0.232532
+  type: 'test'
+  ...
+# Subtest: backup storage dashboard is auditor-gated and read-only
+ok 59 - backup storage dashboard is auditor-gated and read-only
+  ---
+  duration_ms: 4.274215
+  type: 'test'
+  ...
+# Subtest: backup storage dashboard labels unknown cloud and cost data instead of inventing values
+ok 60 - backup storage dashboard labels unknown cloud and cost data instead of inventing values
+  ---
+  duration_ms: 1.07251
+  type: 'test'
+  ...
+# Subtest: backup status store validates events and persists latest plus bounded event history
+ok 61 - backup status store validates events and persists latest plus bounded event history
+  ---
+  duration_ms: 10.112145
+  type: 'test'
+  ...
+# Subtest: backup status API and dashboard are auditor-gated and display operational events
+ok 62 - backup status API and dashboard are auditor-gated and display operational events
+  ---
+  duration_ms: 2.35989
+  type: 'test'
+  ...
+# Subtest: backup job records running, success, and failure in shared status store
+ok 63 - backup job records running, success, and failure in shared status store
+  ---
+  duration_ms: 2.366395
+  type: 'test'
+  ...
+# Subtest: backup verification validates checksum, AES-GCM authentication, and PostgreSQL archive structure
+ok 64 - backup verification validates checksum, AES-GCM authentication, and PostgreSQL archive structure
+  ---
+  duration_ms: 1.161391
+  type: 'test'
+  ...
+# Subtest: backup verification is read-only and does not restore or delete backup files
+ok 65 - backup verification is read-only and does not restore or delete backup files
+  ---
+  duration_ms: 1.616741
+  type: 'test'
+  ...
+# Subtest: recovery drill records running, success, and failure in shared status store
+ok 66 - recovery drill records running, success, and failure in shared status store
+  ---
+  duration_ms: 1.16089
+  type: 'test'
+  ...
+# Subtest: recovery drill preserves isolated empty-target safeguards
+ok 67 - recovery drill preserves isolated empty-target safeguards
+  ---
+  duration_ms: 0.935017
+  type: 'test'
+  ...
+# Subtest: recovery drill target validator rejects the production database as its own target
+ok 68 - recovery drill target validator rejects the production database as its own target
+  ---
+  duration_ms: 1.797638
+  type: 'test'
+  ...
+# Subtest: recovery drill policy validates bounded UTC schedule and safe defaults
+ok 69 - recovery drill policy validates bounded UTC schedule and safe defaults
+  ---
+  duration_ms: 2.416199
+  type: 'test'
+  ...
+# Subtest: recovery drill policy requires enabled schedule, exact UTC minute, and recent verification
+ok 70 - recovery drill policy requires enabled schedule, exact UTC minute, and recent verification
+  ---
+  duration_ms: 1.083836
+  type: 'test'
+  ...
+# Subtest: recovery drill policy blocks overlap and respects the configured interval
+ok 71 - recovery drill policy blocks overlap and respects the configured interval
+  ---
+  duration_ms: 0.199544
+  type: 'test'
+  ...
+# Subtest: recovery scheduler is disabled by default and selects only a successful verified archive
+ok 72 - recovery scheduler is disabled by default and selects only a successful verified archive
+  ---
+  duration_ms: 3.300511
+  type: 'test'
+  ...
+# Subtest: recovery scheduler evaluates policy, requires a verified archive, and locks concurrent runs
+ok 73 - recovery scheduler evaluates policy, requires a verified archive, and locks concurrent runs
+  ---
+  duration_ms: 1.501662
+  type: 'test'
+  ...
+# Subtest: recovery scheduler writes running, skipped, success, and failure telemetry to shared status store
+ok 74 - recovery scheduler writes running, skipped, success, and failure telemetry to shared status store
+  ---
+  duration_ms: 1.600818
+  type: 'test'
+  ...
+# Subtest: failed backup operations enqueue deduplicated operational alerts
+ok 75 - failed backup operations enqueue deduplicated operational alerts
+  ---
+  duration_ms: 2.919821
+  type: 'test'
+  ...
+# Subtest: backup status store queues alerts on failure without exposing SMTP secrets
+ok 76 - backup status store queues alerts on failure without exposing SMTP secrets
+  ---
+  duration_ms: 1.572947
+  type: 'test'
+  ...
+# Subtest: backup alert dispatcher reports unconfigured delivery without losing pending alerts
+ok 77 - backup alert dispatcher reports unconfigured delivery without losing pending alerts
+  ---
+  duration_ms: 8.046566
+  type: 'test'
+  ...
+# Subtest: backup alert queue exposes bounded sanitized operational history and summary
+ok 78 - backup alert queue exposes bounded sanitized operational history and summary
+  ---
+  duration_ms: 4.527598
+  type: 'test'
+  ...
+# Subtest: admin backup alert history is protected by auditor authorization and audited
+ok 79 - admin backup alert history is protected by auditor authorization and audited
+  ---
+  duration_ms: 2.094165
+  type: 'test'
+  ...
+# Subtest: backup dashboard renders pending, sent, exhausted alert queue states
+ok 80 - backup dashboard renders pending, sent, exhausted alert queue states
+  ---
+  duration_ms: 1.856634
+  type: 'test'
+  ...
+# Subtest: backup alert dispatcher moves repeatedly undeliverable alerts to exhausted state
+ok 81 - backup alert dispatcher moves repeatedly undeliverable alerts to exhausted state
+  ---
+  duration_ms: 2.26731
+  type: 'test'
+  ...
+# Subtest: backup alert dashboard supports status filtering without changing server queue state
+ok 82 - backup alert dashboard supports status filtering without changing server queue state
+  ---
+  duration_ms: 1.776757
+  type: 'test'
+  ...
+# Subtest: backup alert dashboard displays delivery timestamps and last SMTP error safely
+ok 83 - backup alert dashboard displays delivery timestamps and last SMTP error safely
+  ---
+  duration_ms: 1.523003
+  type: 'test'
+  ...
+# Subtest: backup alert dashboard escapes all alert metadata before rendering
+ok 84 - backup alert dashboard escapes all alert metadata before rendering
+  ---
+  duration_ms: 1.063687
+  type: 'test'
+  ...
+# Subtest: all core KeeyX native modules remain in the Android source set
+ok 85 - all core KeeyX native modules remain in the Android source set
+  ---
+  duration_ms: 8.090567
+  type: 'test'
+  ...
+# Subtest: Android launcher stays on native Activity and declares no WebView bridge
+ok 86 - Android launcher stays on native Activity and declares no WebView bridge
+  ---
+  duration_ms: 2.632828
+  type: 'test'
+  ...
+# Subtest: main screen keeps entry points for player, squad, club, transfer, contract and audio modules
+ok 87 - main screen keeps entry points for player, squad, club, transfer, contract and audio modules
+  ---
+  duration_ms: 4.804286
+  type: 'test'
+  ...
+# Subtest: build workflow executes Android JVM tests before packaging
+ok 88 - build workflow executes Android JVM tests before packaging
+  ---
+  duration_ms: 0.996678
+  type: 'test'
+  ...
+# Subtest: native project identity and minimum Android version remain stable
+ok 89 - native project identity and minimum Android version remain stable
+  ---
+  duration_ms: 1.66345
+  type: 'test'
+  ...
+# Subtest: release workflow requires external keystore secrets and verifies APK signature
+ok 90 - release workflow requires external keystore secrets and verifies APK signature
+  ---
+  duration_ms: 1.483895
+  type: 'test'
+  ...
+# Subtest: release signing reads credentials from environment and never bundles a keystore
+ok 91 - release signing reads credentials from environment and never bundles a keystore
+  ---
+  duration_ms: 1.481112
+  type: 'test'
+  ...
+# Subtest: Android Java source packages match the com.keey.x namespace and source path
+ok 92 - Android Java source packages match the com.keey.x namespace and source path
+  ---
+  duration_ms: 73.080268
+  type: 'test'
+  ...
+# Subtest: stale alternate app build script is absent so there is one canonical Android configuration
+ok 93 - stale alternate app build script is absent so there is one canonical Android configuration
+  ---
+  duration_ms: 0.754421
+  type: 'test'
+  ...
+# Subtest: GLB registry does not assign missing or unverified player identity assets
+ok 94 - GLB registry does not assign missing or unverified player identity assets
+  ---
+  duration_ms: 1.746623
+  type: 'test'
+  ...
+# Subtest: system assigns division from population
+ok 95 - system assigns division from population
+  ---
+  duration_ms: 0.801791
+  type: 'test'
+  ...
+# Subtest: system names leagues and pool numbers
+ok 96 - system names leagues and pool numbers
+  ---
+  duration_ms: 0.769403
+  type: 'test'
+  ...
+# Subtest: 20 clubs receive a complete double round robin schedule
+ok 97 - 20 clubs receive a complete double round robin schedule
+  ---
+  duration_ms: 2.123668
+  type: 'test'
+  ...
+# Subtest: rejects incomplete or duplicate league rosters
+ok 98 - rejects incomplete or duplicate league rosters
+  ---
+  duration_ms: 0.162159
+  type: 'test'
+  ...
+# Subtest: top three and bottom three qualify for movement where a neighboring division exists
+ok 99 - top three and bottom three qualify for movement where a neighboring division exists
+  ---
+  duration_ms: 0.129731
+  type: 'test'
+  ...
+# Subtest: promotion and relegation map clubs to adjacent system divisions
+ok 100 - promotion and relegation map clubs to adjacent system divisions
+  ---
+  duration_ms: 0.353501
+  type: 'test'
+  ...
+# Subtest: season reward points are deterministic and include promotion bonus
+ok 101 - season reward points are deterministic and include promotion bonus
+  ---
+  duration_ms: 0.153126
+  type: 'test'
+  ...
+# Subtest: online roster restores canonical values and ignores edited ML values
+ok 102 - online roster restores canonical values and ignores edited ML values
+  ---
+  duration_ms: 1.617713
+  type: 'test'
+  ...
+# Subtest: missing canonical player baseline fails closed
+ok 103 - missing canonical player baseline fails closed
+  ---
+  duration_ms: 0.186334
+  type: 'test'
+  ...
+# Subtest: duplicate or invalid identities fail closed
+ok 104 - duplicate or invalid identities fail closed
+  ---
+  duration_ms: 0.247124
+  type: 'test'
+  ...
+# Subtest: client cannot provide canonical baseline
+ok 105 - client cannot provide canonical baseline
+  ---
+  duration_ms: 0.22389
+  type: 'test'
+  ...
+# Subtest: tim kurang dari 7 pemain ditolak
+ok 106 - tim kurang dari 7 pemain ditolak
+  ---
+  duration_ms: 2.704023
+  type: 'test'
+  ...
+# Subtest: gol dengan pemain di luar skuad ditolak
+ok 107 - gol dengan pemain di luar skuad ditolak
+  ---
+  duration_ms: 0.567496
+  type: 'test'
+  ...
+# Subtest: pencetak dan pengumpan tidak boleh orang yang sama
+ok 108 - pencetak dan pengumpan tidak boleh orang yang sama
+  ---
+  duration_ms: 0.284219
+  type: 'test'
+  ...
+# Subtest: laporan identik dianggap cocok, berbeda tidak
+ok 109 - laporan identik dianggap cocok, berbeda tidak
+  ---
+  duration_ms: 0.273032
+  type: 'test'
+  ...
+# Subtest: statistik gol, assist, rating dihitung per pemain
+ok 110 - statistik gol, assist, rating dihitung per pemain
+  ---
+  duration_ms: 0.821179
+  type: 'test'
+  ...
+# Subtest: jam laga: 0 sebelum kickoff, naik per menit, berhenti di 90
+ok 111 - jam laga: 0 sebelum kickoff, naik per menit, berhenti di 90
+  ---
+  duration_ms: 0.284059
+  type: 'test'
+  ...
+# Subtest: aksi taktik: formasi/gaya harus dikenal
+ok 112 - aksi taktik: formasi/gaya harus dikenal
+  ---
+  duration_ms: 0.603579
+  type: 'test'
+  ...
+# Subtest: pergantian live: hanya dari bangku, tidak dobel, maksimal 5
+ok 113 - pergantian live: hanya dari bangku, tidak dobel, maksimal 5
+  ---
+  duration_ms: 0.566615
+  type: 'test'
+  ...
+# Subtest: accepts an identity present in trusted official catalog
+ok 114 - accepts an identity present in trusted official catalog
+  ---
+  duration_ms: 1.602861
+  type: 'test'
+  ...
+# Subtest: accepts career-generated identity only with server lineage
+ok 115 - accepts career-generated identity only with server lineage
+  ---
+  duration_ms: 0.340702
+  type: 'test'
+  ...
+# Subtest: rejects unknown identities without lineage
+ok 116 - rejects unknown identities without lineage
+  ---
+  duration_ms: 1.327144
+  type: 'test'
+  ...
+# Subtest: rejects inactive and wrong-version catalog rows
+ok 117 - rejects inactive and wrong-version catalog rows
+  ---
+  duration_ms: 0.261405
+  type: 'test'
+  ...
+# Subtest: fails closed on missing catalog and malformed/duplicate identities
+ok 118 - fails closed on missing catalog and malformed/duplicate identities
+  ---
+  duration_ms: 0.30523
+  type: 'test'
+  ...
+# Subtest: promo.json skema 2 berlaku untuk semua paket
+ok 119 - promo.json skema 2 berlaku untuk semua paket
+  ---
+  duration_ms: 1.730309
+  type: 'test'
+  ...
+# Subtest: promo mati mematikan semua diskon
+ok 120 - promo mati mematikan semua diskon
+  ---
+  duration_ms: 0.214026
+  type: 'test'
+  ...
+# Subtest: promo tidak sah ditolak
+ok 121 - promo tidak sah ditolak
+  ---
+  duration_ms: 1.124025
+  type: 'test'
+  ...
+# Subtest: extracts stable card identities and sorts independently of row order
+ok 122 - extracts stable card identities and sorts independently of row order
+  ---
+  duration_ms: 1.307195
+  type: 'test'
+  ...
+# Subtest: does not treat mutable career fields as identity
+ok 123 - does not treat mutable career fields as identity
+  ---
+  duration_ms: 0.180786
+  type: 'test'
+  ...
+# Subtest: fails closed for missing table or unknown identity columns
+ok 124 - fails closed for missing table or unknown identity columns
+  ---
+  duration_ms: 0.138364
+  type: 'test'
+  ...
+# Subtest: rejects duplicate or malformed player identities
+ok 125 - rejects duplicate or malformed player identities
+  ---
+  duration_ms: 0.224761
+  type: 'test'
+  ...
+# Subtest: accepts the real save layout: id, serial, json, source, acquired_at
+ok 126 - accepts the real save layout: id, serial, json, source, acquired_at
+  ---
+  duration_ms: 0.602718
+  type: 'test'
+  ...
+# Subtest: decrypts valid KXSV2 and inspects .Xsave table structure
+ok 127 - decrypts valid KXSV2 and inspects .Xsave table structure
+  ---
+  duration_ms: 163.274146
+  type: 'test'
+  ...
+# Subtest: rejects incorrect password and ciphertext tampering
+ok 128 - rejects incorrect password and ciphertext tampering
+  ---
+  duration_ms: 141.406577
+  type: 'test'
+  ...
+# Subtest: rejects malformed save envelope and malformed table rows
+ok 129 - rejects malformed save envelope and malformed table rows
+  ---
+  duration_ms: 176.640958
+  type: 'test'
+  ...
+# Subtest: rejects non-KXSV2, undersized, and oversized input
+ok 130 - rejects non-KXSV2, undersized, and oversized input
+  ---
+  duration_ms: 0.846377
+  type: 'test'
+  ...
+1..130
+# tests 130
+# suites 0
+# pass 130
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 904.728791

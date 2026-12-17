@@ -1,0 +1,38 @@
+{
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "/mnt/data/model_v11/New Body Global Model v11/New Body Global Model v11/Body Global Model v11 Sider/Global Model-11/Asset/model/character/#Win/common_package_fpk/Assets/pes16/model/character/common/pants_out_sub.fmdl",
+  "output": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/pants_out_sub.glb",
+  "mesh_count": 1,
+  "vertex_count": 790,
+  "triangle_count": 1245,
+  "export_bytes": 25208,
+  "roundtrip_geometry_count": 1,
+  "roundtrip_vertex_count": 790,
+  "roundtrip_face_count": 1245,
+  "meshes": [
+    {
+      "mesh": 0,
+      "vertices": 790,
+      "triangles": 1245,
+      "bounds": [
+        [
+          -0.19913360476493835,
+          0.6818900108337402,
+          -0.06815734505653381
+        ],
+        [
+          0.2028334140777588,
+          1.072951078414917,
+          0.17425544559955597
+        ]
+      ],
+      "watertight": false
+    }
+  ],
+  "limitations": [
+    "Static geometry only; no SKL decode or skinning joints/weights.",
+    "No FMDL material/shader/texture binding; exported meshes use default material.",
+    "No FTEX conversion, animation, morph targets, or complete player assembly.",
+    "This is a single source FMDL component, not a complete footballer model."
+  ]
+}

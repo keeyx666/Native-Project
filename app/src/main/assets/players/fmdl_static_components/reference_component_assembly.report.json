@@ -1,0 +1,413 @@
+{
+  "phase": 153,
+  "status": "static_multi_component_reference_assembly_only",
+  "source_manifest": "/mnt/data/phase151_work/phase148_work/app/src/main/assets/players/fmdl_static_components/manifest.json",
+  "output": "app/src/main/assets/players/fmdl_static_components/reference_component_assembly.glb",
+  "component_count": 13,
+  "geometry_count": 21,
+  "vertex_count": 16640,
+  "triangle_count": 29220,
+  "roundtrip_geometry_count": 21,
+  "roundtrip_vertex_count": 16640,
+  "roundtrip_triangle_count": 29220,
+  "bytes": 563340,
+  "bounds": [
+    [
+      -0.7283840179443359,
+      0.5088504552841187,
+      -0.08601084351539612
+    ],
+    [
+      0.7283840179443359,
+      1.7811999320983887,
+      0.19004198908805847
+    ]
+  ],
+  "components": [
+    {
+      "component": "arm",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 1690,
+      "triangles": 3146,
+      "bounds": [
+        [
+          -0.603754997253418,
+          1.0740699768066406,
+          -0.02471693977713585
+        ],
+        [
+          0.603754997253418,
+          1.4097788333892822,
+          0.0919634997844696
+        ]
+      ]
+    },
+    {
+      "component": "eye",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 386,
+      "triangles": 736,
+      "bounds": [
+        [
+          -0.04192240536212921,
+          1.6827799081802368,
+          0.13134242594242096
+        ],
+        [
+          0.04192240536212921,
+          1.7107999324798584,
+          0.15075215697288513
+        ]
+      ]
+    },
+    {
+      "component": "eye_new",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 386,
+      "triangles": 736,
+      "bounds": [
+        [
+          -0.04018039256334305,
+          1.6845499277114868,
+          0.1324925571680069
+        ],
+        [
+          0.04018198326230049,
+          1.7089998722076416,
+          0.1509951800107956
+        ]
+      ]
+    },
+    {
+      "component": "facial",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 64,
+      "triangles": 96,
+      "bounds": [
+        [
+          0.009745949879288673,
+          1.682129979133606,
+          0.12568299472332
+        ],
+        [
+          0.045986197888851166,
+          1.6966900825500488,
+          0.15943899750709534
+        ]
+      ]
+    },
+    {
+      "component": "facial",
+      "geometry": "fmdl_mesh_1",
+      "vertices": 40,
+      "triangles": 46,
+      "bounds": [
+        [
+          -0.04117859899997711,
+          1.6921800374984741,
+          0.14210499823093414
+        ],
+        [
+          0.04117859899997711,
+          1.6994400024414062,
+          0.15195699036121368
+        ]
+      ]
+    },
+    {
+      "component": "facial",
+      "geometry": "fmdl_mesh_2",
+      "vertices": 156,
+      "triangles": 104,
+      "bounds": [
+        [
+          -0.044614601880311966,
+          1.6887099742889404,
+          0.1412380039691925
+        ],
+        [
+          0.044614601880311966,
+          1.699470043182373,
+          0.15942899882793427
+        ]
+      ]
+    },
+    {
+      "component": "facial",
+      "geometry": "fmdl_mesh_3",
+      "vertices": 1340,
+      "triangles": 2594,
+      "bounds": [
+        [
+          -0.07099999487400055,
+          1.5616999864578247,
+          0.07099999487400055
+        ],
+        [
+          0.07099999487400055,
+          1.7811999320983887,
+          0.19004198908805847
+        ]
+      ]
+    },
+    {
+      "component": "hand_l",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 1781,
+      "triangles": 3143,
+      "bounds": [
+        [
+          0.5656599998474121,
+          0.9297639727592468,
+          0.005044079851359129
+        ],
+        [
+          0.7283840179443359,
+          1.1006300449371338,
+          0.16561700403690338
+        ]
+      ]
+    },
+    {
+      "component": "hand_l",
+      "geometry": "fmdl_mesh_1",
+      "vertices": 1889,
+      "triangles": 3143,
+      "bounds": [
+        [
+          0.5656599998474121,
+          0.9297639727592468,
+          0.005044079851359129
+        ],
+        [
+          0.7283840179443359,
+          1.1006300449371338,
+          0.16561700403690338
+        ]
+      ]
+    },
+    {
+      "component": "hand_r",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 1781,
+      "triangles": 3143,
+      "bounds": [
+        [
+          -0.7283840179443359,
+          0.9297639727592468,
+          0.005044079851359129
+        ],
+        [
+          -0.5656599998474121,
+          1.1006300449371338,
+          0.16561700403690338
+        ]
+      ]
+    },
+    {
+      "component": "hand_r",
+      "geometry": "fmdl_mesh_1",
+      "vertices": 1885,
+      "triangles": 3143,
+      "bounds": [
+        [
+          -0.7283840179443359,
+          0.9297639727592468,
+          0.005044079851359129
+        ],
+        [
+          -0.5656599998474121,
+          1.1006300449371338,
+          0.16561700403690338
+        ]
+      ]
+    },
+    {
+      "component": "highneck",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 204,
+      "triangles": 320,
+      "bounds": [
+        [
+          -0.0988439992070198,
+          1.3855499029159546,
+          -0.037273600697517395
+        ],
+        [
+          0.0988439992070198,
+          1.600909948348999,
+          0.15062499046325684
+        ]
+      ]
+    },
+    {
+      "component": "mouth",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 325,
+      "triangles": 530,
+      "bounds": [
+        [
+          -0.0340999998152256,
+          1.6126999855041504,
+          0.11571899801492691
+        ],
+        [
+          0.0340999998152256,
+          1.6500998735427856,
+          0.16811898350715637
+        ]
+      ]
+    },
+    {
+      "component": "neck",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 630,
+      "triangles": 1158,
+      "bounds": [
+        [
+          -0.09870400279760361,
+          1.3853700160980225,
+          -0.036872200667858124
+        ],
+        [
+          0.09870400279760361,
+          1.7069998979568481,
+          0.15015800297260284
+        ]
+      ]
+    },
+    {
+      "component": "neck",
+      "geometry": "fmdl_mesh_1",
+      "vertices": 184,
+      "triangles": 302,
+      "bounds": [
+        [
+          -0.09870400279760361,
+          1.3853700160980225,
+          -0.036872200667858124
+        ],
+        [
+          0.09870400279760361,
+          1.6167700290679932,
+          0.15015800297260284
+        ]
+      ]
+    },
+    {
+      "component": "thigh_long",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 956,
+      "triangles": 1729,
+      "bounds": [
+        [
+          -0.194887176156044,
+          0.5779892206192017,
+          -0.020965497940778732
+        ],
+        [
+          0.20103062689304352,
+          0.8034963607788086,
+          0.13888195157051086
+        ]
+      ]
+    },
+    {
+      "component": "thigh_middle",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 1341,
+      "triangles": 2469,
+      "bounds": [
+        [
+          -0.1927221119403839,
+          0.5088504552841187,
+          -0.01478374470025301
+        ],
+        [
+          0.1929093450307846,
+          0.81238853931427,
+          0.13706068694591522
+        ]
+      ]
+    },
+    {
+      "component": "uniform_pants_001",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 241,
+      "triangles": 338,
+      "bounds": [
+        [
+          -0.21483160555362701,
+          0.6102889180183411,
+          -0.04166058450937271
+        ],
+        [
+          0.2195960283279419,
+          0.7090700268745422,
+          0.15669959783554077
+        ]
+      ]
+    },
+    {
+      "component": "uniform_shirt_out",
+      "geometry": "fmdl_mesh_0",
+      "vertices": 24,
+      "triangles": 25,
+      "bounds": [
+        [
+          -0.07782619446516037,
+          1.4424200057983398,
+          -0.07463549822568893
+        ],
+        [
+          0.07018370181322098,
+          1.5348199605941772,
+          0.1381789892911911
+        ]
+      ]
+    },
+    {
+      "component": "uniform_shirt_out",
+      "geometry": "fmdl_mesh_1",
+      "vertices": 994,
+      "triangles": 1803,
+      "bounds": [
+        [
+          -0.1774885654449463,
+          0.8867361545562744,
+          -0.08601084351539612
+        ],
+        [
+          0.17611943185329437,
+          1.4437999725341797,
+          0.18955981731414795
+        ]
+      ]
+    },
+    {
+      "component": "uniform_shirt_out",
+      "geometry": "fmdl_mesh_2",
+      "vertices": 343,
+      "triangles": 516,
+      "bounds": [
+        [
+          -0.20171493291854858,
+          1.2994705438613892,
+          -0.08375339955091476
+        ],
+        [
+          0.20618073642253876,
+          1.5484100580215454,
+          0.16494999825954437
+        ]
+      ]
+    }
+  ],
+  "limitations": [
+    "Not a complete player: no verified torso/core body, boots/feet, or all required body parts are guaranteed in this subset.",
+    "Static meshes only; no skeleton hierarchy, skin weights, inverse bind matrices, or animation.",
+    "No FTEX texture decode or material/shader reconstruction.",
+    "Component transforms were not inferred or adjusted; source-space coordinates were retained.",
+    "This reference GLB must not be registered as a finished player model."
+  ]
+}

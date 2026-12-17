@@ -1,0 +1,19 @@
+{
+  "phase": 151,
+  "tool": "experimental FMDL static geometry GLB exporter",
+  "source": "New Body Global Model v11 / common/arm.fmdl",
+  "output": "app/src/main/assets/players/preflight_arm_reference.glb",
+  "mesh_count": 1,
+  "vertex_count": 1690,
+  "triangle_count": 3146,
+  "export_bytes": 58820,
+  "roundtrip_geometry_count": 1,
+  "roundtrip_vertex_count": 1690,
+  "roundtrip_face_count": 3146,
+  "static_geometry_export_validated": true,
+  "skinning_exported": false,
+  "materials_textures_exported": false,
+  "complete_player_model": false,
+  "android_viewer_runtime_verified": false,
+  "apk_build_verified": false
+}

@@ -42,7 +42,17 @@ public final class MatchDay {
     public static int nextRound(NativeCareerRepository repo) {
         SeasonData sd = SeasonData.of(repo);
         JSONObject st = sd.myState();
-        if (st == null || st.optBoolean("completed", false)) return -1;
+        if (st == null) return -1;
+        if (st.optBoolean("completed", false)) {
+            try {
+                rolloverCompletedSeason(repo);
+                sd = SeasonData.of(repo);
+                st = sd.myState();
+            } catch (Exception ignored) {
+                return -1;
+            }
+            if (st == null || st.optBoolean("completed", false)) return -1;
+        }
         JSONObject played = st.optJSONObject("played");
         int total = sd.totalRounds(st);
         for (int r = 1; r <= total; r++) {
@@ -292,6 +302,7 @@ public final class MatchDay {
                 rep.otherMatches++;
             }
         }
+        validateSimulatedResults(matches, me, list.length(), round);
         if (userMatch == null) throw new IllegalStateException("Laga klubmu tidak ditemukan di jadwal pekan " + round + ".");
 
         JSONArray cpu = new JSONArray();
@@ -313,9 +324,9 @@ public final class MatchDay {
         JSONObject played = st.optJSONObject("played");
         if (played == null) { played = new JSONObject(); st.put("played", played); }
         played.put(String.valueOf(round), entry);
-        rep.seasonFinished = round >= total;
-        st.put("fixture", Math.min(round + 1, total));
-        if (rep.seasonFinished) st.put("completed", true);
+        rep.seasonFinished = isSeasonComplete(st, total);
+        st.put("fixture", rep.seasonFinished ? total + 1 : round + 1);
+        st.put("completed", rep.seasonFinished);
         repo.commitMeta("my_league_state_v1");
 
         // Statistik karier pemainmu.
@@ -344,10 +355,21 @@ public final class MatchDay {
         int rank = fresh.displayRank();
         if (rank > 0) summary.put("rank", rank);
         summary.put("round", Math.min(round + 1, total));
-        if (rep.seasonFinished) summary.put("finished", true);
+        summary.put("finished", rep.seasonFinished);
         // Latihan individu Master League: poin pekan ini, atribut naik tiap 100 poin.
         try { rep.trainingGains = KxTraining.applyWeek(repo, summary.optInt("season", 0), round); } catch (Exception ignored) { }
         SaveIntegrity.mark(repo.document(), SaveIntegrity.MATCH);
+        // Musim baru dimulai setelah seluruh hasil dan statistik pekan terakhir tersimpan.
+        // Jika rollover gagal, musim tetap berstatus selesai sehingga bisa dicoba ulang
+        // tanpa mensimulasikan pertandingan terakhir untuk kedua kalinya.
+        if (rep.seasonFinished) {
+            try {
+                rolloverCompletedSeason(repo);
+            } catch (Exception rolloverError) {
+                // Jangan membatalkan laporan laga yang sudah berhasil disimpan.
+                // State completed tetap menjadi sinyal untuk retry pada alur berikutnya.
+            }
+        }
         return rep;
     }
 
@@ -410,6 +432,330 @@ public final class MatchDay {
     }
 
     /** Pemeriksaan sebelum simulasi: cegah jadwal kosong, ID klub invalid/duplikat, dan laga klub hilang/ganda. */
+    /**
+     * Arsipkan snapshot musim yang sudah lengkap. Idempotent: arsip yang sudah ada
+     * tidak ditimpa, dan state musim aktif tidak dihapus atau diubah.
+     */
+    /**
+     * Siapkan perpindahan dari musim aktif yang sudah selesai ke musim berikutnya.
+     * Mengarsipkan musim lama lalu menaikkan umur satu kali untuk musim target.
+     * Tidak membuat jadwal/season state baru; pemanggil rollover tetap harus melakukannya.
+     * Aman diulang setelah proses terputus: arsip dan penanda umur bersifat idempotent.
+     */
+    /**
+     * Jalankan rollover liga domestik ke musim berikutnya dengan komposisi klub tetap.
+     * Mengarsipkan musim lama, menaikkan umur pemain, membuat jadwal round-robin baru,
+     * dan memperbarui nomor musim/tanggal. Data skuad, transfer, kontrak, keuangan,
+     * statistik karier, dan world club/player IDs tidak di-reset.
+     */
+    public static int rolloverCompletedSeason(NativeCareerRepository repo) throws JSONException {
+        if (repo == null) throw new IllegalArgumentException("Repository kosong.");
+        SeasonData sd = SeasonData.of(repo);
+        JSONObject oldState = sd.myState();
+        int oldSeason = sd.season();
+        int nextSeason = oldSeason + 1;
+        long team = sd.myTeam();
+        long competition = sd.competition();
+        if (oldSeason <= 0 || team <= 0 || competition <= 0)
+            throw new IllegalStateException("Identitas musim/klub tidak valid.");
+        if (sd.summary().optInt("season", -1) >= nextSeason)
+            return 0; // rollover sudah diterapkan.
+        if (!seasonTransitionReady(oldState, sd.totalRounds(oldState), team))
+            throw new IllegalStateException("Musim belum lengkap; rollover dibatalkan.");
+
+        JSONObject summaryBefore = sd.summary();
+        if (summaryBefore.optInt("season", -1) != oldSeason)
+            throw new IllegalStateException("Nomor musim pada ringkasan dan state tidak cocok.");
+        JSONObject world = repo.metaObject("iml_world_v1");
+        JSONObject finance = repo.metaObject("iml_finance_v1");
+        if (world == null || finance == null || world.optLong("competition", -1) != competition)
+            throw new IllegalStateException("Data dunia/keuangan tidak lengkap; rollover dibatalkan.");
+        if (!finance.has("budget") || !finance.has("start")
+                || !(finance.opt("ledger") instanceof JSONArray))
+            throw new IllegalStateException("Struktur keuangan belum lengkap; rollover dibatalkan.");
+        JSONObject worldCalendar = world.optJSONObject("cal");
+        String currentWorldDate = worldCalendar == null ? null : worldCalendar.optString("date", null);
+        if (currentWorldDate == null || !currentWorldDate.matches("\\d{4}-\\d{2}-\\d{2}.*"))
+            throw new IllegalStateException("Tanggal kalender dunia tidak valid; rollover dibatalkan.");
+        JSONObject worldPlayersPreflight = world.optJSONObject("players");
+        if (worldPlayersPreflight == null)
+            throw new IllegalStateException("Database pemain dunia tidak tersedia; rollover dibatalkan.");
+        Iterator<String> preflightPlayerKeys = worldPlayersPreflight.keys();
+        while (preflightPlayerKeys.hasNext()) {
+            Object rawPlayer = worldPlayersPreflight.opt(preflightPlayerKeys.next());
+            if (rawPlayer != null && rawPlayer != JSONObject.NULL && !(rawPlayer instanceof JSONObject))
+                throw new IllegalStateException("Record pemain dunia tidak valid; rollover dibatalkan.");
+            JSONObject player = rawPlayer instanceof JSONObject ? (JSONObject) rawPlayer : null;
+            if (player != null && player.has("age")) {
+                Object ageValue = player.opt("age");
+                if (!(ageValue instanceof Number))
+                    throw new IllegalStateException("Umur pemain dunia tidak valid; rollover dibatalkan.");
+                int age = ((Number) ageValue).intValue();
+                if (age < 0 || age == Integer.MAX_VALUE)
+                    throw new IllegalStateException("Nilai umur pemain dunia di luar batas; rollover dibatalkan.");
+            }
+        }
+        JSONObject clubs = world.optJSONObject("clubs");
+        if (clubs == null || !clubs.has(String.valueOf(team)))
+            throw new IllegalStateException("Klub aktif tidak ditemukan di data dunia.");
+        JSONObject memberMap = oldState.optJSONObject("members");
+        JSONArray memberArray = memberMap == null ? null : memberMap.optJSONArray(String.valueOf(competition));
+        List<Long> members = new ArrayList<>();
+        if (memberArray != null) for (int i = 0; i < memberArray.length(); i++) {
+            long id = memberArray.optLong(i, -1);
+            if (id > 0 && !members.contains(id)) members.add(id);
+        }
+        if (members.size() < 2 || !members.contains(team))
+            throw new IllegalStateException("Daftar klub liga tidak valid.");
+        for (Long id : members) if (!clubs.has(String.valueOf(id)))
+            throw new IllegalStateException("Data klub " + id + " tidak ditemukan.");
+
+        // Bangun semua data musim baru sebelum menyentuh state aktif.
+        long seed = 0x4B58524F4C4CL ^ (competition * 31L) ^ (team * 17L) ^ nextSeason;
+        JSONArray schedule = NewCareer.schedule(members, new java.util.Random(seed));
+        if (schedule == null || schedule.length() == 0)
+            throw new IllegalStateException("Jadwal musim baru gagal dibuat.");
+        validateNextSeasonSchedule(schedule, members);
+        String nextDate = nextSeasonDate(sd.date());
+        JSONObject newState = new JSONObject()
+                .put("season", nextSeason).put("competition", competition)
+                .put("fixture", 1).put("completed", false)
+                .put("schedule_v2", schedule)
+                .put("members", new JSONObject(memberMap.toString()))
+                .put("played", new JSONObject());
+
+        // Semua data umur dan marker progres diperiksa sebelum arsip atau data musim disentuh.
+        // Marker world boleh tertinggal satu musim bila proses sebelumnya terhenti setelah
+        // umur pemain karier tersimpan, tetapi tidak boleh melampaui marker karier.
+        JSONObject ageProgressBefore = repo.metaObject("my_league_age_progression_v1");
+        NativeCareerRepository.validateAgeProgressionMarkers(oldSeason, nextSeason, ageProgressBefore);
+        repo.validatePlayerAgeProgression();
+
+        // Arsip harus sukses sebelum umur dan state musim berubah.
+        archiveCompletedSeason(repo);
+        int aged = repo.advancePlayerAgesForSeason(nextSeason);
+
+        // Pemain di database dunia (termasuk free agents) ikut bertambah umur satu tahun.
+        JSONObject progress = repo.metaObject("my_league_age_progression_v1");
+        int worldLast = progress == null ? oldSeason : progress.optInt("world_last_season", oldSeason);
+        if (worldLast < nextSeason) {
+            int currentWorldSeason = world.optInt("season", oldSeason);
+            boolean ageWorldPlayers = NativeCareerRepository.worldSeasonNeedsAgeAdvance(
+                    currentWorldSeason, oldSeason, nextSeason);
+            if (ageWorldPlayers) {
+                JSONObject worldPlayers = worldPlayersPreflight;
+                Iterator<String> keys = worldPlayers.keys();
+                while (keys.hasNext()) {
+                    JSONObject player = worldPlayers.optJSONObject(keys.next());
+                    if (player != null && player.has("age")) player.put("age", player.optInt("age", 0) + 1);
+                }
+                world.put("season", nextSeason);
+                JSONObject cal = world.optJSONObject("cal");
+                if (cal == null) { cal = new JSONObject(); world.put("cal", cal); }
+                cal.put("date", nextDate);
+                repo.commitMeta("iml_world_v1");
+            } else {
+                JSONObject cal = world.optJSONObject("cal");
+                String savedWorldDate = cal == null ? null : cal.optString("date", null);
+                if (!nextDate.equals(savedWorldDate))
+                    throw new IllegalStateException("Tanggal dunia tidak cocok untuk pemulihan rollover.");
+            }
+            if (progress == null) progress = new JSONObject();
+            progress.put("world_last_season", nextSeason);
+            repo.putMeta("my_league_age_progression_v1", progress);
+        }
+
+        repo.putMeta("my_league_state_v1", newState);
+        JSONObject summary = repo.summary();
+        summary.put("season", nextSeason).put("rounds", schedule.length())
+                .put("round", 1).put("date", nextDate)
+                .put("points", 0).put("won", 0).put("drawn", 0)
+                .put("lost", 0).put("rank", 0);
+        SaveIntegrity.mark(repo.document(), SaveIntegrity.OTHER);
+        return aged;
+    }
+
+    /** Validasi round-robin dua leg sebelum rollover menyentuh save aktif. */
+    static void validateNextSeasonSchedule(JSONArray schedule, List<Long> members) throws JSONException {
+        if (schedule == null || members == null || members.size() < 2)
+            throw new IllegalStateException("Data jadwal/klub musim baru tidak valid.");
+        java.util.HashSet<Long> memberSet = new java.util.HashSet<>(members);
+        if (memberSet.size() != members.size() || memberSet.contains(-1L) || memberSet.contains(0L))
+            throw new IllegalStateException("Daftar klub musim baru mengandung ID duplikat/tidak valid.");
+        int n = members.size();
+        int expectedRounds = (n % 2 == 0 ? 2 * (n - 1) : 2 * n);
+        if (schedule.length() != expectedRounds)
+            throw new IllegalStateException("Jumlah pekan jadwal musim baru tidak sesuai.");
+        java.util.HashMap<String, Integer> pairCounts = new java.util.HashMap<>();
+        for (int r = 0; r < schedule.length(); r++) {
+            JSONObject round = schedule.optJSONObject(r);
+            JSONArray matches = round == null ? null : round.optJSONArray("match_list");
+            if (matches == null || matches.length() != n / 2)
+                throw new IllegalStateException("Jumlah pertandingan pekan " + (r + 1) + " tidak sesuai.");
+            java.util.HashSet<Long> used = new java.util.HashSet<>();
+            for (int i = 0; i < matches.length(); i++) {
+                JSONObject match = matches.optJSONObject(i);
+                long home = match == null ? -1 : match.optLong("home_team_id", -1);
+                long away = match == null ? -1 : match.optLong("away_team_id", -1);
+                if (!memberSet.contains(home) || !memberSet.contains(away) || home == away
+                        || !used.add(home) || !used.add(away))
+                    throw new IllegalStateException("Pertandingan pekan " + (r + 1) + " tidak valid.");
+                long low = Math.min(home, away), high = Math.max(home, away);
+                String pair = low + ":" + high;
+                pairCounts.put(pair, pairCounts.containsKey(pair) ? pairCounts.get(pair) + 1 : 1);
+            }
+        }
+        int expectedPairs = n * (n - 1) / 2;
+        if (pairCounts.size() != expectedPairs)
+            throw new IllegalStateException("Jadwal tidak mencakup semua pasangan klub.");
+        for (Integer count : pairCounts.values()) if (count == null || count != 2)
+            throw new IllegalStateException("Setiap pasangan klub harus bertemu dua kali.");
+    }
+
+    static String nextSeasonDate(String date) {
+        if (date == null || !date.matches("\\d{4}-\\d{2}-\\d{2}.*"))
+            throw new IllegalStateException("Tanggal musim tidak valid: " + date);
+        int year = Integer.parseInt(date.substring(0, 4)) + 1;
+        String monthDay = date.substring(5, 10);
+        if ("02-29".equals(monthDay)) monthDay = "02-28";
+        return year + "-" + monthDay + (date.length() > 10 ? date.substring(10) : "");
+    }
+
+    public static int prepareNextSeasonPlayerAges(NativeCareerRepository repo) throws JSONException {
+        if (repo == null) throw new IllegalArgumentException("Repository kosong.");
+        SeasonData sd = SeasonData.of(repo);
+        JSONObject state = sd.myState();
+        int season = sd.season();
+        long team = sd.myTeam();
+        if (!seasonTransitionReady(state, sd.totalRounds(state), team))
+            throw new IllegalStateException("Musim aktif belum lengkap untuk memulai musim berikutnya.");
+        archiveCompletedSeason(repo);
+        return repo.advancePlayerAgesForSeason(season + 1);
+    }
+
+    public static JSONObject archiveCompletedSeason(NativeCareerRepository repo) throws JSONException {
+        if (repo == null) throw new IllegalArgumentException("Repository kosong.");
+        SeasonData sd = SeasonData.of(repo);
+        JSONObject state = sd.myState();
+        int season = sd.season();
+        long team = sd.myTeam();
+        int total = sd.totalRounds(state);
+        if (!seasonTransitionReady(state, total, team))
+            throw new IllegalStateException("Musim belum lengkap dan belum siap diarsipkan.");
+        String key = "my_league_history_" + season;
+        JSONObject existing = repo.metaObject(key);
+        if (existing != null) {
+            if (existing.optInt("season", -1) == season
+                    && existing.optLong("team", -1) == team
+                    && existing.optBoolean("archived", false)) return existing;
+            throw new IllegalStateException("Arsip musim " + season + " sudah ada tetapi tidak cocok.");
+        }
+        JSONObject snapshot = buildSeasonArchiveSnapshot(state, repo.summary(), season, sd.competition(), team);
+        repo.putMeta(key, snapshot);
+        return snapshot;
+    }
+
+    static JSONObject buildSeasonArchiveSnapshot(JSONObject state, JSONObject summary,
+                                                   int season, long competition, long team) throws JSONException {
+        if (season <= 0 || competition <= 0 || team <= 0)
+            throw new IllegalArgumentException("Identitas musim tidak valid.");
+        if (!seasonTransitionReady(state, totalRoundsFromState(state), team))
+            throw new IllegalStateException("Data musim belum lengkap untuk diarsipkan.");
+        JSONObject snapshot = new JSONObject(state.toString());
+        snapshot.put("season", season);
+        snapshot.put("competition", competition);
+        snapshot.put("team", team);
+        snapshot.put("archived", true);
+        snapshot.put("career_summary", summary == null ? new JSONObject() : new JSONObject(summary.toString()));
+        return snapshot;
+    }
+
+    private static int totalRoundsFromState(JSONObject state) {
+        JSONArray schedule = state == null ? null : state.optJSONArray("schedule_v2");
+        return schedule == null ? 0 : schedule.length();
+    }
+
+    /**
+     * Read-only preflight: data inti harus tersedia sebelum rollover.
+     * Tidak membuat musim baru karena kontrak jadwal/tanggal/transfer rollover
+     * belum lengkap dan mutasi parsial berisiko merusak save.
+     */
+    static boolean rolloverCoreDataReady(JSONObject state, JSONObject world,
+                                          JSONObject finance, JSONObject archive,
+                                          long team, int season) {
+        if (state == null || world == null || finance == null || archive == null
+                || team <= 0 || season <= 0) return false;
+        if (!seasonTransitionReady(state, totalRoundsFromState(state), team)) return false;
+        if (archive.optInt("season", -1) != season
+                || archive.optLong("team", -1) != team
+                || !archive.optBoolean("archived", false)) return false;
+        if (world.optLong("competition", -1) != state.optLong("competition", -2)) return false;
+        JSONObject clubs = world.optJSONObject("clubs");
+        JSONObject players = world.optJSONObject("players");
+        if (clubs == null || players == null || !clubs.has(String.valueOf(team))) return false;
+        return finance.has("budget") && finance.has("start")
+                && finance.opt("ledger") instanceof JSONArray;
+    }
+
+    /**
+     * Prasyarat aman sebelum sistem lain boleh memulai musim berikutnya.
+     * Tidak melakukan rollover dan tidak mengubah save.
+     */
+    static boolean seasonTransitionReady(JSONObject state, int totalRounds, long myTeam) {
+        if (myTeam <= 0 || !isSeasonComplete(state, totalRounds)) return false;
+        JSONObject played = state.optJSONObject("played");
+        for (int round = 1; round <= totalRounds; round++) {
+            JSONObject entry = played.optJSONObject(String.valueOf(round));
+            JSONArray matches = entry == null ? null : entry.optJSONArray("matches");
+            int mine = 0;
+            for (int i = 0; matches != null && i < matches.length(); i++) {
+                JSONObject match = matches.optJSONObject(i);
+                if (match != null && (match.optLong("home_team_id") == myTeam
+                        || match.optLong("away_team_id") == myTeam)) mine++;
+            }
+            if (mine != 1) return false;
+        }
+        return true;
+    }
+
+    /** Musim hanya selesai bila seluruh putaran 1..total memiliki hasil tersimpan. */
+    static boolean isSeasonComplete(JSONObject state, int totalRounds) {
+        if (state == null || totalRounds <= 0) return false;
+        JSONObject played = state.optJSONObject("played");
+        if (played == null) return false;
+        for (int round = 1; round <= totalRounds; round++) {
+            JSONObject entry = played.optJSONObject(String.valueOf(round));
+            JSONArray matches = entry == null ? null : entry.optJSONArray("matches");
+            JSONArray schedule = findRound(state, round);
+            if (matches == null || schedule == null || matches.length() != schedule.length() || matches.length() == 0)
+                return false;
+            java.util.Set<Long> teams = new java.util.HashSet<>();
+            java.util.Set<String> scheduledPairs = new java.util.HashSet<>();
+            for (int i = 0; i < schedule.length(); i++) {
+                JSONObject scheduled = schedule.optJSONObject(i);
+                if (scheduled == null) return false;
+                long sh = scheduled.optLong("home_team_id", -1);
+                long sa = scheduled.optLong("away_team_id", -1);
+                if (sh <= 0 || sa <= 0 || sh == sa) return false;
+                scheduledPairs.add(sh + ":" + sa);
+            }
+            java.util.Set<String> playedPairs = new java.util.HashSet<>();
+            for (int i = 0; i < matches.length(); i++) {
+                JSONObject m = matches.optJSONObject(i);
+                if (m == null) return false;
+                long home = m.optLong("home_team_id", -1);
+                long away = m.optLong("away_team_id", -1);
+                int hg = m.optInt("home_goals", -1), ag = m.optInt("away_goals", -1);
+                if (home <= 0 || away <= 0 || home == away || hg < 0 || ag < 0 || hg > 30 || ag > 30)
+                    return false;
+                if (!teams.add(home) || !teams.add(away)) return false;
+                playedPairs.add(home + ":" + away);
+            }
+            if (!scheduledPairs.equals(playedPairs)) return false;
+        }
+        return true;
+    }
+
     static void validateRoundFixture(JSONArray list, long myTeam, int round) {
         if (list == null || list.length() == 0)
             throw new IllegalStateException("Jadwal pekan " + round + " kosong atau tidak tersedia.");
@@ -429,6 +775,28 @@ public final class MatchDay {
         }
         if (myFixtures != 1)
             throw new IllegalStateException("Jadwal pekan " + round + " harus memuat tepat satu pertandingan klubmu.");
+    }
+
+    static void validateSimulatedResults(JSONArray matches, long myTeam, int expectedCount, int round) {
+        if (matches == null || expectedCount <= 0 || matches.length() != expectedCount)
+            throw new IllegalStateException("Hasil pekan " + round + " tidak lengkap; save tidak diperbarui.");
+        java.util.Set<Long> teams = new java.util.HashSet<>();
+        int myFixtures = 0;
+        for (int i = 0; i < matches.length(); i++) {
+            JSONObject match = matches.optJSONObject(i);
+            if (match == null) throw new IllegalStateException("Hasil pertandingan pekan " + round + " rusak.");
+            long home = match.optLong("home_team_id", -1);
+            long away = match.optLong("away_team_id", -1);
+            int hg = match.optInt("home_goals", -1);
+            int ag = match.optInt("away_goals", -1);
+            if (home <= 0 || away <= 0 || home == away || hg < 0 || ag < 0 || hg > 30 || ag > 30)
+                throw new IllegalStateException("Skor hasil pekan " + round + " tidak valid.");
+            if (!teams.add(home) || !teams.add(away))
+                throw new IllegalStateException("Ada klub ganda pada hasil pekan " + round + ".");
+            if (home == myTeam || away == myTeam) myFixtures++;
+        }
+        if (myFixtures != 1)
+            throw new IllegalStateException("Hasil pekan " + round + " tidak memiliki tepat satu laga klubmu.");
     }
 
     private static void bump(Map<String, int[]> m, String key, int which) {

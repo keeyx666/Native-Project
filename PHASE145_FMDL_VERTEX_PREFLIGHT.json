@@ -1,0 +1,3054 @@
+{
+  "tool": "KeeyX FMDL vertex/index preflight",
+  "scope": "read-only decoding and bounds checks for position attributes and triangle indices; no GLB export, textures or skinning",
+  "fmdl_total": 126,
+  "fmdl_parsed": 126,
+  "fmdl_file_errors": [],
+  "mesh_total": 178,
+  "validated_meshes": 178,
+  "vertices_validated": 141310,
+  "triangles_validated": 235947,
+  "mesh_errors": [],
+  "files": [
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1690,
+      "triangles_validated": 3146,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1690,
+          "triangles": 3146,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 67616,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm_cap.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1690,
+      "triangles_validated": 3146,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1690,
+          "triangles": 3146,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 67616,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm_glove.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1742,
+      "triangles_validated": 2953,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1742,
+          "triangles": 2953,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 69696,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm_glove_cap.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1742,
+      "triangles_validated": 2953,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1742,
+          "triangles": 2953,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 69696,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/arm_half.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1666,
+      "triangles_validated": 2953,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1666,
+          "triangles": 2953,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 66656,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/card_red.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 100,
+      "triangles_validated": 156,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 100,
+          "triangles": 156,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 4000,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/card_yellow.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 100,
+      "triangles_validated": 156,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 100,
+          "triangles": 156,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 4000,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/eye.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 386,
+      "triangles_validated": 736,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 386,
+          "triangles": 736,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 15456,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/eye_new.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 386,
+      "triangles_validated": 736,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 386,
+          "triangles": 736,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 15456,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/facial.fmdl",
+      "mesh_count": 4,
+      "validated_meshes": 4,
+      "vertices_validated": 1600,
+      "triangles_validated": 2840,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 64,
+          "triangles": 96,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 69616,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 40,
+          "triangles": 46,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 768,
+          "face_buffer_offset": 70192,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 156,
+          "triangles": 104,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 1248,
+          "face_buffer_offset": 70468,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 3,
+          "vertices": 1340,
+          "triangles": 2594,
+          "vertex_format_id": 3,
+          "position_stride": 12,
+          "position_offset": 3120,
+          "face_buffer_offset": 71092,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_01.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 880,
+      "triangles_validated": 762,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 200,
+          "triangles": 192,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 35200,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 680,
+          "triangles": 570,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 2400,
+          "face_buffer_offset": 36352,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_02.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 684,
+      "triangles_validated": 628,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 176,
+          "triangles": 164,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 27360,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 508,
+          "triangles": 464,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 2112,
+          "face_buffer_offset": 28344,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_03.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 758,
+      "triangles_validated": 746,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 142,
+          "triangles": 134,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 30336,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 616,
+          "triangles": 612,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 1712,
+          "face_buffer_offset": 31146,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_04.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 994,
+      "triangles_validated": 728,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 256,
+          "triangles": 240,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 39776,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 738,
+          "triangles": 488,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 3072,
+          "face_buffer_offset": 41240,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_05.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 941,
+      "triangles_validated": 738,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 256,
+          "triangles": 240,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 37648,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 685,
+          "triangles": 498,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 3072,
+          "face_buffer_offset": 39112,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_06.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1093,
+      "triangles_validated": 778,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 224,
+          "triangles": 144,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 43728,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 869,
+          "triangles": 634,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 2688,
+          "face_buffer_offset": 44592,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glasses_07.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 942,
+      "triangles_validated": 760,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 116,
+          "triangles": 108,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 37696,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 826,
+          "triangles": 652,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 1392,
+          "face_buffer_offset": 38344,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glove_pl_long_l.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1312,
+      "triangles_validated": 1973,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1312,
+          "triangles": 1973,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 52480,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glove_pl_long_r.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1220,
+      "triangles_validated": 1973,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1220,
+          "triangles": 1973,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 48800,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glove_pl_short_l.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1312,
+      "triangles_validated": 1973,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1312,
+          "triangles": 1973,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 52480,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/glove_pl_short_r.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1220,
+      "triangles_validated": 1973,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1220,
+          "triangles": 1973,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 48800,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/hand_l.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 3670,
+      "triangles_validated": 6286,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1781,
+          "triangles": 3143,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 146816,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 1889,
+          "triangles": 3143,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 21376,
+          "face_buffer_offset": 165698,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/hand_r.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 3666,
+      "triangles_validated": 6286,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1781,
+          "triangles": 3143,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 146656,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 1885,
+          "triangles": 3143,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 21376,
+          "face_buffer_offset": 165538,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/highneck.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 204,
+      "triangles_validated": 320,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 204,
+          "triangles": 320,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 8160,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/inner.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1786,
+      "triangles_validated": 3330,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1786,
+          "triangles": 3330,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 71456,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/inner_cap.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1786,
+      "triangles_validated": 3330,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1786,
+          "triangles": 3330,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 71456,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/inner_glove.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1550,
+      "triangles_validated": 2880,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1550,
+          "triangles": 2880,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 62016,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/inner_glove_cap.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1550,
+      "triangles_validated": 2880,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1550,
+          "triangles": 2880,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 62016,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/mouth.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 325,
+      "triangles_validated": 530,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 325,
+          "triangles": 530,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 13008,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/neck.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 814,
+      "triangles_validated": 1460,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 630,
+          "triangles": 1158,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 32576,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 184,
+          "triangles": 302,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 7568,
+          "face_buffer_offset": 39536,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/note_red.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 100,
+      "triangles_validated": 156,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 100,
+          "triangles": 156,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 4000,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/note_yellow.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 100,
+      "triangles_validated": 156,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 100,
+          "triangles": 156,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 4000,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/pants_in_sub.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 804,
+      "triangles_validated": 1258,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 804,
+          "triangles": 1258,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 35376,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/pants_out_inner_sub.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 790,
+      "triangles_validated": 1245,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 790,
+          "triangles": 1245,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 34768,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/pants_out_sub.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 790,
+      "triangles_validated": 1245,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 790,
+          "triangles": 1245,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 34768,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/pants_out_sub_tight.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 790,
+      "triangles_validated": 1245,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 790,
+          "triangles": 1245,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 34768,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/pen.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 128,
+      "triangles_validated": 224,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 128,
+          "triangles": 224,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 5120,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/referee_prop.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 2492,
+      "triangles_validated": 3240,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1767,
+          "triangles": 2212,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 99712,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 725,
+          "triangles": 1028,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 21216,
+          "face_buffer_offset": 112984,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/shadow.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 859,
+      "triangles_validated": 767,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 859,
+          "triangles": 767,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 30944,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/socks_long.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1810,
+      "triangles_validated": 3160,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1810,
+          "triangles": 3160,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 86896,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/socks_middle.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1441,
+      "triangles_validated": 2552,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1441,
+          "triangles": 2552,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 69184,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/socks_noguard.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1358,
+      "triangles_validated": 2320,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1358,
+          "triangles": 2320,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 65200,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/socks_short.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1676,
+      "triangles_validated": 2565,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1676,
+          "triangles": 2565,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 80448,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/spats.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 738,
+      "triangles_validated": 1312,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 738,
+          "triangles": 1312,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 29536,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/spats_classic.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 738,
+      "triangles_validated": 1312,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 738,
+          "triangles": 1312,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 29536,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/taping.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 301,
+      "triangles_validated": 466,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 301,
+          "triangles": 466,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 14464,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_long.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 956,
+      "triangles_validated": 1729,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 956,
+          "triangles": 1729,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 38240,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_long_classic.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 955,
+      "triangles_validated": 1729,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 955,
+          "triangles": 1729,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 38224,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_middle.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1341,
+      "triangles_validated": 2469,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1341,
+          "triangles": 2469,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 53648,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_middle_classic.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1153,
+      "triangles_validated": 2105,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1153,
+          "triangles": 2105,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 46128,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_short-ultimo.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 2052,
+      "triangles_validated": 3852,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 2052,
+          "triangles": 3852,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 82080,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_short.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 2052,
+      "triangles_validated": 3852,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 2052,
+          "triangles": 3852,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 82080,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/thigh_short_classic.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 2052,
+      "triangles_validated": 3852,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 2052,
+          "triangles": 3852,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 82080,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_long.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1950,
+      "triangles_validated": 3656,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1950,
+          "triangles": 3656,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 85808,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_long_classic.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 2025,
+      "triangles_validated": 3800,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 2025,
+          "triangles": 3800,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 89104,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_middle.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1356,
+      "triangles_validated": 2502,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1356,
+          "triangles": 2502,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 59664,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_middle_classic.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1334,
+      "triangles_validated": 2460,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1334,
+          "triangles": 2460,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 58704,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_short.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1020,
+      "triangles_validated": 1856,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1020,
+          "triangles": 1856,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 44880,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/tights_short_classic.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 840,
+      "triangles_validated": 1509,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 840,
+          "triangles": 1509,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 36960,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/whistle_hand.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 534,
+      "triangles_validated": 668,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 534,
+          "triangles": 668,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 21376,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/whistle_mouth.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 534,
+      "triangles_validated": 668,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 534,
+          "triangles": 668,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 21376,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/wristtaping_l.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 214,
+      "triangles_validated": 364,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 214,
+          "triangles": 364,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 8576,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/common/wristtaping_r.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 214,
+      "triangles_validated": 364,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 214,
+          "triangles": 364,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 8576,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/referee_flag/scenes/referee_f_close.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 199,
+      "triangles_validated": 210,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 199,
+          "triangles": 210,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 7984,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "#Win/common_package_fpk/Assets/pes16/model/character/referee_flag/scenes/referee_flag.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 335,
+      "triangles_validated": 362,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 335,
+          "triangles": 362,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 13424,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/cap_sleeve_long.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 384,
+      "triangles_validated": 539,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 384,
+          "triangles": 539,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 18432,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/cap_sleeve_long_tight.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 384,
+      "triangles_validated": 539,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 384,
+          "triangles": 539,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 18432,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/cap_sleeve_short.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 384,
+      "triangles_validated": 539,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 384,
+          "triangles": 539,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 18432,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/cap_sleeve_short_tight.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 384,
+      "triangles_validated": 539,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 384,
+          "triangles": 539,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 18432,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_001.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_002.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_003.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_004.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_005.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_006.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_007.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_008.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_009.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_010.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_011.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_012.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_013.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_014.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_015.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/pants_016.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 241,
+      "triangles_validated": 338,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 241,
+          "triangles": 338,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 10608,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/referee_collar_001.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 1660,
+      "triangles_validated": 2836,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1166,
+          "triangles": 2006,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 75056,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 381,
+          "triangles": 692,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 14000,
+          "face_buffer_offset": 87092,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 113,
+          "triangles": 138,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 18576,
+          "face_buffer_offset": 91244,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/referee_collar_007.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1516,
+      "triangles_validated": 2594,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1080,
+          "triangles": 1870,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 66704,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 436,
+          "triangles": 724,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 12960,
+          "face_buffer_offset": 77924,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/referee_collar_012.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 1681,
+      "triangles_validated": 2852,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1179,
+          "triangles": 2006,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 76016,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 389,
+          "triangles": 708,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 14160,
+          "face_buffer_offset": 88052,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 113,
+          "triangles": 138,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 18832,
+          "face_buffer_offset": 92300,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/referee_collar_026.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 1879,
+      "triangles_validated": 3262,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1155,
+          "triangles": 2006,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 85616,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 195,
+          "triangles": 303,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 13872,
+          "face_buffer_offset": 97652,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 529,
+          "triangles": 953,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 16224,
+          "face_buffer_offset": 99470,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/referee_collar_060.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1650,
+      "triangles_validated": 2786,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1168,
+          "triangles": 2006,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 72608,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 482,
+          "triangles": 780,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 14016,
+          "face_buffer_offset": 84644,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/referee_collar_066.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1923,
+      "triangles_validated": 3270,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1923,
+          "triangles": 3270,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 84624,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/referee_collar_084.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 1934,
+      "triangles_validated": 3318,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1151,
+          "triangles": 2006,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 88272,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 502,
+          "triangles": 905,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 13824,
+          "face_buffer_offset": 100308,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 281,
+          "triangles": 407,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 19856,
+          "face_buffer_offset": 105738,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/referee_collar_085.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1519,
+      "triangles_validated": 2594,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1083,
+          "triangles": 1870,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 66848,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 436,
+          "triangles": 724,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 13008,
+          "face_buffer_offset": 78068,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/s_inner_001.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 2353,
+      "triangles_validated": 4196,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 545,
+          "triangles": 958,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 103536,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 1808,
+          "triangles": 3238,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 6544,
+          "face_buffer_offset": 109284,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/s_inner_cap_001.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 2643,
+      "triangles_validated": 4544,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 526,
+          "triangles": 827,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 118416,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 309,
+          "triangles": 479,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 6320,
+          "face_buffer_offset": 123378,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 1808,
+          "triangles": 3238,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 10032,
+          "face_buffer_offset": 126252,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/s_inner_cap_tight_001.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 2665,
+      "triangles_validated": 4658,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 546,
+          "triangles": 865,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 119472,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 311,
+          "triangles": 555,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 6560,
+          "face_buffer_offset": 124662,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 1808,
+          "triangles": 3238,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 10304,
+          "face_buffer_offset": 127992,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/s_inner_glove_001.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 2192,
+      "triangles_validated": 3838,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 580,
+          "triangles": 958,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 96448,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 1612,
+          "triangles": 2880,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 6960,
+          "face_buffer_offset": 102196,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/s_inner_glove_cap_001.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 2447,
+      "triangles_validated": 4186,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 526,
+          "triangles": 827,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 109792,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 309,
+          "triangles": 479,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 6320,
+          "face_buffer_offset": 114754,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 1612,
+          "triangles": 2880,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 10032,
+          "face_buffer_offset": 117628,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/s_inner_glove_cap_tight_001.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 2469,
+      "triangles_validated": 4300,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 546,
+          "triangles": 865,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 110848,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 311,
+          "triangles": 555,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 6560,
+          "face_buffer_offset": 116038,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 1612,
+          "triangles": 2880,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 10304,
+          "face_buffer_offset": 119368,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/s_inner_glove_tight_001.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 2284,
+      "triangles_validated": 3990,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 651,
+          "triangles": 1110,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 100512,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 1633,
+          "triangles": 2880,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 7824,
+          "face_buffer_offset": 107172,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/s_inner_tight_001.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 2488,
+      "triangles_validated": 4348,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 651,
+          "triangles": 1110,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 109488,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 893,
+          "triangles": 1595,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 7824,
+          "face_buffer_offset": 116148,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 944,
+          "triangles": 1643,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 18544,
+          "face_buffer_offset": 125718,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/shirt_in-ayer.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1039,
+      "triangles_validated": 1864,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1039,
+          "triangles": 1864,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 45728,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/shirt_in-ultimo.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1039,
+      "triangles_validated": 1864,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1039,
+          "triangles": 1864,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 45728,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/shirt_in-uultimo.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1039,
+      "triangles_validated": 1864,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1039,
+          "triangles": 1864,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 45728,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/shirt_in.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1039,
+      "triangles_validated": 1864,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1039,
+          "triangles": 1864,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 45728,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/shirt_in_tight-ultimo.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1026,
+      "triangles_validated": 1864,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1026,
+          "triangles": 1864,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 45152,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/shirt_in_tight.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1026,
+      "triangles_validated": 1864,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1026,
+          "triangles": 1864,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 45152,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/shirt_out-el bueno.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 1365,
+      "triangles_validated": 2344,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 24,
+          "triangles": 25,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 60064,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 997,
+          "triangles": 1803,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 288,
+          "face_buffer_offset": 60214,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 344,
+          "triangles": 516,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 12256,
+          "face_buffer_offset": 71032,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/shirt_out.fmdl",
+      "mesh_count": 3,
+      "validated_meshes": 3,
+      "vertices_validated": 1365,
+      "triangles_validated": 2344,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 24,
+          "triangles": 25,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 60064,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 997,
+          "triangles": 1803,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 288,
+          "face_buffer_offset": 60214,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 2,
+          "vertices": 344,
+          "triangles": 516,
+          "vertex_format_id": 2,
+          "position_stride": 12,
+          "position_offset": 12256,
+          "face_buffer_offset": 71032,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/shirt_out_tight-----.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1364,
+      "triangles_validated": 2504,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1364,
+          "triangles": 2504,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 60016,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/shirt_out_tight.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 1364,
+      "triangles_validated": 2504,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1364,
+          "triangles": 2504,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 60016,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_glove.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1327,
+      "triangles_validated": 2212,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 602,
+          "triangles": 995,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 58400,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 725,
+          "triangles": 1217,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 7232,
+          "face_buffer_offset": 64370,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_glove_cap.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1525,
+      "triangles_validated": 2650,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 925,
+          "triangles": 1544,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 70816,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 600,
+          "triangles": 1106,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 11104,
+          "face_buffer_offset": 80080,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_glove_cap_tight.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1599,
+      "triangles_validated": 2728,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 910,
+          "triangles": 1506,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 76784,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 689,
+          "triangles": 1222,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 10928,
+          "face_buffer_offset": 85820,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_glove_tight.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1298,
+      "triangles_validated": 2212,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 647,
+          "triangles": 1060,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 62336,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 651,
+          "triangles": 1152,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 7776,
+          "face_buffer_offset": 68696,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_long_001.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1625,
+      "triangles_validated": 2612,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 754,
+          "triangles": 1219,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 78032,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 871,
+          "triangles": 1393,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 9056,
+          "face_buffer_offset": 85346,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_long_cap_001.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1932,
+      "triangles_validated": 3050,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1068,
+          "triangles": 1633,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 92736,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 864,
+          "triangles": 1417,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 12816,
+          "face_buffer_offset": 102534,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_long_cap_tight_001.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1914,
+      "triangles_validated": 3128,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 1027,
+          "triangles": 1706,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 91904,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 887,
+          "triangles": 1422,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 12336,
+          "face_buffer_offset": 102140,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_long_tight_001.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 1461,
+      "triangles_validated": 2652,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 705,
+          "triangles": 1300,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 70144,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 756,
+          "triangles": 1352,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 8464,
+          "face_buffer_offset": 77944,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_short_001.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 596,
+      "triangles_validated": 958,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 596,
+          "triangles": 958,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 26224,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_short_002.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 596,
+      "triangles_validated": 958,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 596,
+          "triangles": 958,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 26224,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_short_003-antiguo.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 465,
+      "triangles_validated": 798,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 465,
+          "triangles": 798,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 20464,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_short_003.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 465,
+      "triangles_validated": 798,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 465,
+          "triangles": 798,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 20464,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_short_cap_001.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 797,
+      "triangles_validated": 1306,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 526,
+          "triangles": 827,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 37200,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 271,
+          "triangles": 479,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 6320,
+          "face_buffer_offset": 42162,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_short_cap_tight_001.fmdl",
+      "mesh_count": 2,
+      "validated_meshes": 2,
+      "vertices_validated": 868,
+      "triangles_validated": 1420,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 557,
+          "triangles": 865,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 40448,
+          "status": "positions_and_indices_valid"
+        },
+        {
+          "mesh": 1,
+          "vertices": 311,
+          "triangles": 555,
+          "vertex_format_id": 1,
+          "position_stride": 12,
+          "position_offset": 6688,
+          "face_buffer_offset": 45638,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    },
+    {
+      "file": "uniform/nocloth/#Win/sleeve_short_tight_001.fmdl",
+      "mesh_count": 1,
+      "validated_meshes": 1,
+      "vertices_validated": 641,
+      "triangles_validated": 1110,
+      "mesh_results": [
+        {
+          "mesh": 0,
+          "vertices": 641,
+          "triangles": 1110,
+          "vertex_format_id": 0,
+          "position_stride": 12,
+          "position_offset": 0,
+          "face_buffer_offset": 28208,
+          "status": "positions_and_indices_valid"
+        }
+      ],
+      "errors": []
+    }
+  ]
+}
