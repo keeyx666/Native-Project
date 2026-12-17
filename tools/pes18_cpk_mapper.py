@@ -127,8 +127,14 @@ def main():
                         (out/target).write_bytes(payload)
                         info={"name":target,"offset":off,"size":length,"first_32_bytes_hex":payload[:32].hex(" ")}
                         if target=="PlayerAppearance.bin" and length%60==0:
-                            ids=[struct.unpack_from("<I",payload,i)[0] for i in range(0,length,60)]
-                            info.update({"record_size":60,"record_count":len(ids),"unique_ids":len(set(ids)),"first_20_ids":ids[:20],"last_10_ids":ids[-10:],"ids_strictly_increasing":all(x<y for x,y in zip(ids,ids[1:]))})
+                            # Player IDs are stored big-endian in PES appearance records.
+                            ids=[struct.unpack_from(">I",payload,i)[0] for i in range(0,length,60)]
+                            info.update({"record_size":60,"record_count":len(ids),"unique_ids":len(set(ids)),"first_20_ids":ids[:20],"last_10_ids":ids[-10:],"ids_strictly_increasing":all(x<y for x,y in zip(ids,ids[1:])),"id_endianness":"big"})
+                            with (out/"player-appearance-index.csv").open("w",newline="",encoding="utf-8") as pf:
+                                pw=csv.writer(pf); pw.writerow(["player_id","record_index","record_offset","appearance_data_hex"])
+                                for idx,pid in enumerate(ids):
+                                    start=idx*60
+                                    pw.writerow([pid,idx,start,payload[start+4:start+60].hex()])
                         extracted.append(info)
             result["extracted_index_files"]=extracted
             (out/"cpk-map.json").write_text(json.dumps(result,indent=2,ensure_ascii=False),encoding="utf-8")
