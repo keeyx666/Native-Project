@@ -437,8 +437,8 @@ public final class KxMasterLeague {
     }
 
     TextView title(String s) {
-        TextView t = label(a, s, land ? 30 : 26, YEL, true);
-        t.setShadowLayer(ui.dp(6), 0, ui.dp(2), 0x99000000);
+        TextView t = label(a, s, land ? 24 : 22, TXT, true);
+        t.setShadowLayer(0, 0, 0, 0);
         t.setPadding(0, 0, 0, ui.dp(10));
         return t;
     }
