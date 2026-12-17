@@ -1230,9 +1230,9 @@ public final class KxMasterLeague {
         for (int ri = 0; ri < roster; ri++) recoveryOrder.add(ri);
         Collections.sort(recoveryOrder, (left, right) -> {
             try {
-                String lc = repo.cardAt(left), rc = repo.cardAt(right);
-                int ls = repo.fatigue(lc) + (repo.isInjured(lc) ? 1000 : 0);
-                int rs = repo.fatigue(rc) + (repo.isInjured(rc) ? 1000 : 0);
+                String leftCard = repo.cardAt(left), rightCard = repo.cardAt(right);
+                int ls = repo.fatigue(leftCard) + (repo.isInjured(leftCard) ? 1000 : 0);
+                int rs = repo.fatigue(rightCard) + (repo.isInjured(rightCard) ? 1000 : 0);
                 return Integer.compare(rs, ls);
             } catch (JSONException ex) { return 0; }
         });
