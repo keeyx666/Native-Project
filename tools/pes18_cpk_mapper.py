@@ -61,7 +61,7 @@ class Reader:
         if typ==8: return struct.unpack_from(">f",d,p)[0],p+4
         if typ==9: return struct.unpack_from(">d",d,p)[0],p+8
         if typ==10:
-            off=struct.unpack_from(">I",d,p)[0]; q=base+strings_off_placeholder
+            off=struct.unpack_from(">I",d,p)[0]
             # String offsets are relative to UTF string area; resolve via table header.
             str_area=base+self.u32(base+12)
             q=str_area+off; z=d.find(b"\0",q,end)
