@@ -5120,7 +5120,7 @@ public final class GameScreens implements GameShell.Renderer {
         filterRow.addView(seasonPicker,ui.weight(1.5f,0));
         android.widget.Button filter=ui.button("Terapkan",false);
         filter.setOnClickListener(v->{int d=0;try{String raw=divInput.getText().toString().trim();if(!raw.isEmpty())d=Integer.parseInt(raw);if(d<0||d>10)throw new NumberFormatException();}catch(Exception ex){toast("Divisi harus 1 sampai 10.");return;}showOnlineRank(sort,search.getText().toString().trim(),d,selectedSeason[0]);});
-        filterRow.addView(filter,ui.wrap());box.addView(filterRow,ui.margins(0,0,0,10));
+        filterRow.addView(filter,new LinearLayout.LayoutParams(-2,-2));box.addView(filterRow,ui.margins(0,0,0,10));
         box.addView(ui.text(division>0?"Filter divisi "+division+(seasonId.isEmpty()?"":" · musim terpilih"):"Tanpa filter divisi: semua divisi",10,ui.MUTED,false));
         LinearLayout head = ui.hbox();
         head.addView(rankCell("#", false, null, Gravity.START), ui.weight(0.6f, 0));
