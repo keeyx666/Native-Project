@@ -4279,7 +4279,7 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private void showOnlineTransferFee(String token,String seasonId,long target,String playerKey,String playerName,String clubName) {
-        LinearLayout form=ui.column();
+        LinearLayout form=ui.vbox();
         form.addView(ui.text("Masukkan biaya transfer dalam KX. Isi 0 untuk transfer gratis.",12,ui.MUTED,false));
         EditText feeInput=new EditText(a);ui.styleInput(feeInput);feeInput.setSingleLine(true);feeInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);feeInput.setHint("Biaya transfer (KX)");feeInput.setText("0");
         form.addView(feeInput,ui.margins(0,10,0,0));
@@ -5106,7 +5106,7 @@ public final class GameScreens implements GameShell.Renderer {
         searchRow.addView(search, ui.weight(1, 0));
         android.widget.Button find = ui.button("Cari", true);
         find.setOnClickListener(v -> showOnlineRank(sort, search.getText().toString().trim(), division, seasonId));
-        searchRow.addView(find, ui.wrap());
+        searchRow.addView(find, new LinearLayout.LayoutParams(-2, -2));
         box.addView(searchRow, ui.margins(0, 0, 0, 8));
         LinearLayout filterRow=ui.hbox();
         android.widget.EditText divInput=new android.widget.EditText(a);divInput.setSingleLine(true);divInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
