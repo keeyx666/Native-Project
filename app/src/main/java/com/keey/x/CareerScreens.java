@@ -1008,7 +1008,7 @@ public final class CareerScreens {
         tile.setGravity(Gravity.CENTER_VERTICAL);
         tile.setPadding(dp(10), dp(7), dp(10), dp(5));
         GradientDrawable tileBg = new GradientDrawable();
-        tileBg.setColor(mix(BG2, BG, 0.22f));
+        tileBg.setColor(mix(mix(PANEL, BG, 0.43f), BG, 0.22f));
         tileBg.setCornerRadius(dp(10));
         tileBg.setStroke(dp(1), mix(TEXT, BG, 0.84f));
         tile.setBackground(tileBg);
