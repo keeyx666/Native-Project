@@ -27,7 +27,7 @@ class Reader:
         columns=[]
         for _ in range(cols):
             desc=d[p]; p+=1
-            storage=desc>>5; typ=desc&0x1f
+            storage=desc&0xF0; typ=desc&0x1f
             name=string(self.u16(p)); p+=2
             const=None
             if storage==0x60: # constant
