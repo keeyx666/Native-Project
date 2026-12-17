@@ -163,14 +163,32 @@ def main():
                             _,nested_toc,_,_=decrypt_utf(nested[nto:nto+16+ntlen])
                     nrows=nested_toc["rows"] if nested_toc else []
                     safe_id=entry["FileName"].replace(".cpk","")
+                    extracted_nested=[]
                     if nrows:
                         nkeys=list(dict.fromkeys(k for rr in nrows for k in rr))
                         with (out/f"face-{safe_id}-toc.csv").open("w",newline="",encoding="utf-8") as nf:
                             nw=csv.DictWriter(nf,fieldnames=nkeys); nw.writeheader(); nw.writerows(nrows)
+                        nested_content=nr.get("ContentOffset")
+                        nested_base=min(int(nested_content),int(nto)) if isinstance(nested_content,int) and isinstance(nto,int) else None
+                        selected={"face.xml","face.mtl","hair.mtl","face_high_x360.model","hair_high_x360.model","face.dds","face_normal.dds","face_specular_roughness.dds","hair_parts_col.dds","hair_parts_spe.dds"}
+                        if nested_base is not None:
+                            for ne in nrows:
+                                fn=ne.get("FileName")
+                                if fn not in selected: continue
+                                noff=nested_base+int(ne["FileOffset"])
+                                nsize=int(ne["FileSize"])
+                                if nsize<=0 or noff<0 or noff+nsize>len(nested):
+                                    raise ValueError(f"invalid nested asset bounds: {safe_id}/{fn}")
+                                payload=nested[noff:noff+nsize]
+                                target=out/"sample-face-assets"/safe_id/fn
+                                target.parent.mkdir(parents=True,exist_ok=True)
+                                target.write_bytes(payload)
+                                extracted_nested.append({"file":fn,"size":nsize,"signature_hex":payload[:16].hex(" ")})
                     nested_reports.append({
                         "face_cpk":entry["FileName"],"outer_offset":nested_off,"archive_size":nested_size,
                         "header_fields":nr,"toc_entry_count":len(nrows),
-                        "toc_entries":[{"directory":rr.get("DirName"),"file":rr.get("FileName"),"size":rr.get("FileSize"),"extract_size":rr.get("ExtractSize")} for rr in nrows]
+                        "toc_entries":[{"directory":rr.get("DirName"),"file":rr.get("FileName"),"size":rr.get("FileSize"),"extract_size":rr.get("ExtractSize")} for rr in nrows],
+                        "extracted_sample_assets":extracted_nested
                     })
             (out/"sample-face-cpk-inspection.json").write_text(json.dumps(nested_reports,indent=2,ensure_ascii=False),encoding="utf-8")
             result["sample_face_cpk_inspection"]=nested_reports
