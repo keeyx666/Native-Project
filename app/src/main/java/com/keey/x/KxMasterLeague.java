@@ -205,14 +205,14 @@ public final class KxMasterLeague {
             LinearLayout it = new LinearLayout(a);
             it.setGravity(Gravity.CENTER_VERTICAL);
             it.setPadding(ui.dp(12), 0, ui.dp(10), 0);
-            it.setBackground(ui.ripple(on ? glassOn(ui, 12) : rect(ui, 0x00000000, 12, 0), 12));
-            KxIconView ic = new KxIconView(a, m[1], on ? YEL : MUT);
+            it.setBackground(ui.ripple(on ? rect(ui, KxUi.alpha(BLUE_HI, 0.18f), 10, KxUi.alpha(BLUE_HI, 0.55f)) : rect(ui, 0x00000000, 10, 0), 10));
+            KxIconView ic = new KxIconView(a, m[1], on ? BLUE_HI : MUT);
             it.addView(ic, new LinearLayout.LayoutParams(ui.dp(17), ui.dp(17)));
             TextView t = label(a, m[0], 13.5f, TXT, true);
             t.setPadding(ui.dp(10), 0, 0, 0);
             it.addView(t);
             it.setOnClickListener(v -> ch.open(m[0]));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(40));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(42));
             lp.bottomMargin = ui.dp(4);
             box.addView(it, lp);
         }
@@ -229,13 +229,14 @@ public final class KxMasterLeague {
         View sel = null;
         for (String[] m : MENU) {
             boolean on = m[0].equals(tab);
-            TextView t = label(a, m[0], 13, on ? TXT : MUT, true);
+            TextView t = label(a, m[0], 13, on ? TXT : MUT, on);
             t.setGravity(Gravity.CENTER);
             t.setPadding(ui.dp(14), 0, ui.dp(14), 0);
-            t.setBackground(ui.ripple(on ? glassOn(ui, 99) : glass(ui, 0.04f, 99, LINE), 99));
+            t.setBackground(ui.ripple(on ? rect(ui, KxUi.alpha(BLUE_HI, 0.20f), 99, KxUi.alpha(BLUE_HI, 0.65f)) : rect(ui, PANEL, 99, LINE), 99));
             t.setOnClickListener(v -> ch.open(m[0]));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1);
             lp.rightMargin = ui.dp(6);
+            lp.height = ui.dp(36);
             row.addView(t, lp);
             if (on) sel = t;
         }
@@ -253,13 +254,14 @@ public final class KxMasterLeague {
         row.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(8));
         TextView back = label(a, "‹   Kembali", 14, TXT, true);
         back.setGravity(Gravity.CENTER);
-        back.setBackground(ui.ripple(glass(ui, 0.06f, 3, LINE), 3));
+        back.setBackground(ui.ripple(rect(ui, PANEL, 10, LINE), 10));
         back.setOnClickListener(v -> ch.back());
         row.addView(back, new LinearLayout.LayoutParams(ui.dp(land ? 160 : 130), -1));
         row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
         TextView next = label(a, "Lanjut   ›", 14, TXT, true);
         next.setGravity(Gravity.CENTER);
-        next.setBackground(ui.ripple(glassOn(ui, 3), 3));
+        next.setBackground(ui.ripple(rect(ui, BLUE_HI, 10, 0), 10));
+        next.setTextColor(ON_BTN);
         next.setOnClickListener(v -> ch.next());
         row.addView(next, new LinearLayout.LayoutParams(ui.dp(land ? 170 : 140), -1));
         return row;
