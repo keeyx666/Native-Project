@@ -112,7 +112,36 @@ def main():
             parse_errors.append(f"0x{off:X}: {type(exc).__name__}: {exc}")
         pos=off+1
     if not header:
-        raise SystemExit("No valid CPK header UTF table found in first 1 MiB. Candidates: " + "; ".join(parse_errors[:8]))
+        # Preserve forensic header diagnostics as an artifact instead of guessing
+        # the masking scheme or silently reporting a successful mapping.
+        out=Path(a.out); out.mkdir(parents=True,exist_ok=True)
+        def offsets(needle, limit=100):
+            found=[]; start=0
+            while len(found)<limit:
+                at=data.find(needle,start)
+                if at<0: break
+                found.append(at); start=at+1
+            return found
+        signatures={
+            "plain_UTF": offsets(b"@UTF"),
+            "xor_FF_UTF": offsets(bytes((x ^ 0xFF) for x in b"@UTF")),
+            "plain_CPK": offsets(b"CPK "),
+            "plain_TOC": offsets(b"TOC "),
+            "plain_ITOC": offsets(b"ITOC"),
+            "plain_GTOC": offsets(b"GTOC"),
+            "plain_ETOC": offsets(b"ETOC")
+        }
+        diagnostic={
+            "file":path.name,"file_size":len(data),
+            "first_256_bytes_hex":data[:256].hex(" "),
+            "first_256_bytes_ascii":"".join(chr(x) if 32<=x<127 else "." for x in data[:256]),
+            "signature_offsets_entire_file":signatures,
+            "utf_candidates_first_1mib":parse_errors,
+            "note":"No supported UTF header signature detected. Raw header and signature offsets are diagnostic only; no TOC mapping was produced."
+        }
+        (out/"cpk-header-diagnostic.json").write_text(json.dumps(diagnostic,indent=2),encoding="utf-8")
+        print(json.dumps({k:v for k,v in diagnostic.items() if k!="first_256_bytes_hex"},indent=2))
+        raise SystemExit("CPK header format not recognized; diagnostic artifact was written.")
     row=header["rows"][0] if header["rows"] else {}
     result={"file":path.name,"file_size":len(data),"signature":"CPK ","header_offset":header_offset,"header_table":header["table"],"header_fields":row,"toc_tables":[]}
     # Header fields identify TOC location and size. CPK files commonly store TocOffset/TocSize.
