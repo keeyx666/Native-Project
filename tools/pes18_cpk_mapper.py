@@ -136,6 +136,44 @@ def main():
                                     start=idx*60
                                     pw.writerow([pid,idx,start,payload[start+4:start+60].hex()])
                         extracted.append(info)
+            # Inspect three representative nested real-face CPKs without extracting their payloads.
+            nested_reports=[]
+            face_dir="common/character0/model/character/face/real"
+            sample_names={"100117.cpk","100140.cpk","100148.cpk"}
+            with path.open("rb") as src:
+                for entry in rows:
+                    if entry.get("DirName")!=face_dir or entry.get("FileName") not in sample_names:
+                        continue
+                    nested_off=toc_base+int(entry["FileOffset"])
+                    nested_size=int(entry["FileSize"])
+                    if nested_off<0 or nested_off+nested_size>size or nested_size<16:
+                        raise ValueError(f"invalid nested face CPK bounds: {entry.get('FileName')}")
+                    src.seek(nested_off); nested=src.read(nested_size)
+                    if len(nested)!=nested_size: raise ValueError("short read nested face CPK")
+                    nmagic,_,nhead_len=struct.unpack("<4sIQ",nested[:16])
+                    if nmagic!=b"CPK " or nhead_len>len(nested)-16:
+                        raise ValueError(f"nested face archive header invalid: {entry.get('FileName')}")
+                    _,nh,_,_=decrypt_utf(nested[:16+nhead_len])
+                    nr=nh["rows"][0] if nh["rows"] else {}
+                    nto=nr.get("TocOffset")
+                    nested_toc=None
+                    if isinstance(nto,int) and 0<=nto+16<=len(nested):
+                        tmagic,_,ntlen=struct.unpack("<4sIQ",nested[nto:nto+16])
+                        if tmagic==b"TOC " and ntlen<=len(nested)-nto-16:
+                            _,nested_toc,_,_=decrypt_utf(nested[nto:nto+16+ntlen])
+                    nrows=nested_toc["rows"] if nested_toc else []
+                    safe_id=entry["FileName"].replace(".cpk","")
+                    if nrows:
+                        nkeys=list(dict.fromkeys(k for rr in nrows for k in rr))
+                        with (out/f"face-{safe_id}-toc.csv").open("w",newline="",encoding="utf-8") as nf:
+                            nw=csv.DictWriter(nf,fieldnames=nkeys); nw.writeheader(); nw.writerows(nrows)
+                    nested_reports.append({
+                        "face_cpk":entry["FileName"],"outer_offset":nested_off,"archive_size":nested_size,
+                        "header_fields":nr,"toc_entry_count":len(nrows),
+                        "toc_entries":[{"directory":rr.get("DirName"),"file":rr.get("FileName"),"size":rr.get("FileSize"),"extract_size":rr.get("ExtractSize")} for rr in nrows]
+                    })
+            (out/"sample-face-cpk-inspection.json").write_text(json.dumps(nested_reports,indent=2,ensure_ascii=False),encoding="utf-8")
+            result["sample_face_cpk_inspection"]=nested_reports
             result["extracted_index_files"]=extracted
             (out/"cpk-map.json").write_text(json.dumps(result,indent=2,ensure_ascii=False),encoding="utf-8")
     print(json.dumps({"file":path.name,"bytes":size,"header_table":header["table"],"header_fields":row,"toc_rows":result["toc"]["row_count"] if result["toc"] else 0,"extracted_index_files":result.get("extracted_index_files",[])},indent=2))
