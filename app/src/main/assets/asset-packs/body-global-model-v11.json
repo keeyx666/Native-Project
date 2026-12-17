@@ -1,0 +1,36 @@
+{
+  "manifest_schema": "keeyx.asset-manifest.v1",
+  "manifest_version": "1.0.0",
+  "product": "KeeyX",
+  "pack": {
+    "id": "body-global-model-v11",
+    "name": "Body Global Model v11",
+    "version": "11",
+    "status": "source_archive_downloadable_runtime_installation_not_validated",
+    "release_tag": "leeyx-body-v11",
+    "release_url": "https://github.com/keeyx666/Native-Project/releases/tag/leeyx-body-v11",
+    "archive": {
+      "filename": "New.Body.Global.Model.v11.zip",
+      "url": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/New.Body.Global.Model.v11.zip",
+      "bytes": 62480376,
+      "sha256": "177d7350c27326b4b0f42c0d35ed165babb029cc16d6824985c3ed63fb6ca84a"
+    }
+  },
+  "validation": {
+    "fmdl_files_audited": 127,
+    "skeleton_files_decoded": 7,
+    "skeleton_records": 285,
+    "unique_skeleton_names": 256,
+    "fmdl_bone_names_missing_from_skeleton_union": 0,
+    "runtime_deformation_tested": false,
+    "game_installation_tested": false
+  },
+  "installer_contract": {
+    "storage": "app-private no-backup directory",
+    "verify_size": true,
+    "verify_sha256_before_accepting": true,
+    "reject_partial_or_mismatched_archive": true,
+    "extract_or_activate_automatically": false,
+    "next_required_phase": "safe archive inspection, asset conversion, model assembly, and runtime deformation validation"
+  }
+}
