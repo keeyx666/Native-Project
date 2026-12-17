@@ -4,6 +4,7 @@ name: Pasang KeeyX.zip
 # Folder .github tidak disentuh (GitHub melarang workflow mengubah workflow); ganti file workflow secara manual.
 on:
   push:
+    branches: [main]
     paths: ['KeeyX.zip']
   workflow_dispatch:
 permissions:
