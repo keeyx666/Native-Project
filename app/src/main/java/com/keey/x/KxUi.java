@@ -15,6 +15,7 @@ import android.graphics.drawable.RippleDrawable;
 import android.text.TextUtils;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
@@ -459,6 +460,11 @@ public final class KxUi {
         if (landscape) row.setGravity(Gravity.TOP);
         for (int i = 0; i < views.length; i++) {
             if (views[i] == null) continue;
+            // A View may be reused from another container during screen refresh.
+            // Detach it first so Android does not throw "child already has a parent".
+            if (views[i].getParent() instanceof ViewGroup) {
+                ((ViewGroup) views[i].getParent()).removeView(views[i]);
+            }
             if (landscape) {
                 float w = weights != null && i < weights.length ? weights[i] : 1f;
                 row.addView(views[i], weight(w, i == 0 ? 0 : 12));
