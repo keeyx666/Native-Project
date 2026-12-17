@@ -107,5 +107,23 @@ def main():
             keys=list(dict.fromkeys(k for r in rows for k in r))
             with (out/"toc.csv").open("w",newline="",encoding="utf-8") as f:
                 w=csv.DictWriter(f,fieldnames=keys); w.writeheader(); w.writerows(rows)
-    print(json.dumps({"file":path.name,"bytes":size,"header_table":header["table"],"header_fields":row,"toc_rows":result["toc"]["row_count"] if result["toc"] else 0},indent=2))
+            # Extract only small appearance index files; do not unpack the full CPK.
+            content_offset=row.get("ContentOffset")
+            extracted=[]
+            if isinstance(content_offset,int):
+                with path.open("rb") as src:
+                    for target in ("PlayerAppearance.bin","RefereeAppearance.bin"):
+                        entry=next((x for x in rows if x.get("FileName")==target),None)
+                        if not entry: continue
+                        off=content_offset+int(entry["FileOffset"])
+                        length=int(entry.get("ExtractSize") or entry.get("FileSize") or 0)
+                        if length<=0 or off<0 or off+length>size:
+                            raise ValueError(f"invalid bounds for {target}: offset={off}, size={length}")
+                        src.seek(off); payload=src.read(length)
+                        if len(payload)!=length: raise ValueError(f"short read extracting {target}")
+                        (out/target).write_bytes(payload)
+                        extracted.append({"name":target,"offset":off,"size":length})
+            result["extracted_index_files"]=extracted
+            (out/"cpk-map.json").write_text(json.dumps(result,indent=2,ensure_ascii=False),encoding="utf-8")
+    print(json.dumps({"file":path.name,"bytes":size,"header_table":header["table"],"header_fields":row,"toc_rows":result["toc"]["row_count"] if result["toc"] else 0,"extracted_index_files":result.get("extracted_index_files",[])},indent=2))
 if __name__=="__main__": main()
