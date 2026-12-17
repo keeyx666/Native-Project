@@ -80,12 +80,24 @@ def main():
     path=Path(a.cpk); data=path.read_bytes(); r=Reader(data)
     if data[:4]!=b"CPK ":
         raise SystemExit("File does not begin with CPK signature")
-    # CRI CPK header's UTF table normally begins at byte 16.
-    header=None; header_offset=None
-    for off in (16,):
-        if data[off:off+4]==b"@UTF":
-            header=r.read_utf(off); header_offset=off; break
-    if not header: raise SystemExit("CPK header @UTF table not found at expected offset 0x10")
+    # CPK header placement varies between files/builds. Scan a bounded prefix
+    # for candidate UTF signatures and accept the first structurally valid table.
+    header=None; header_offset=None; parse_errors=[]
+    scan_limit=min(len(data), 1024*1024)
+    pos=0
+    while True:
+        off=data.find(b"@UTF",pos,scan_limit)
+        if off<0: break
+        try:
+            candidate=r.read_utf(off)
+            if candidate["table"].upper()=="CPK " and candidate["rows"]:
+                header=candidate; header_offset=off; break
+            parse_errors.append(f"0x{off:X}: unexpected table {candidate['table']}")
+        except Exception as exc:
+            parse_errors.append(f"0x{off:X}: {type(exc).__name__}: {exc}")
+        pos=off+1
+    if not header:
+        raise SystemExit("No valid CPK header UTF table found in first 1 MiB. Candidates: " + "; ".join(parse_errors[:8]))
     row=header["rows"][0] if header["rows"] else {}
     result={"file":path.name,"file_size":len(data),"signature":"CPK ","header_offset":header_offset,"header_table":header["table"],"header_fields":row,"toc_tables":[]}
     # Header fields identify TOC location and size. CPK files commonly store TocOffset/TocSize.
