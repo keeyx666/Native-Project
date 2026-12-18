@@ -4173,7 +4173,7 @@ public final class GameScreens implements GameShell.Renderer {
     private View onlineScreen() {
         LinearLayout page=newPage();
         LinearLayout hero=ui.section("KEEYX ONLINE LEAGUE","Liga resmi · dikelola otomatis oleh sistem");
-        hero.addView(ui.text("Gunakan skuad Master League. Divisi, grup, jadwal, klasemen, promosi, dan degradasi diatur otomatis oleh KeeyX.",12,ui.MUTED,false));
+        hero.addView(ui.text("Pilih klub resmi dan susun skuad dari katalog pemain resmi KeeyX. Divisi, grup, jadwal, klasemen, promosi, dan degradasi diatur otomatis oleh sistem.",12,ui.MUTED,false));
         TextView status=ui.text("Memuat data liga...",12,ui.MUTED,false); hero.addView(status,ui.margins(0,10,0,0));
         android.widget.Button refresh=ui.button("Muat ulang dashboard",true);hero.addView(refresh,ui.margins(0,12,0,0));
         android.widget.Button register=ui.button("Daftar Liga Online",false);hero.addView(register,ui.margins(0,8,0,0));page.addView(hero);
@@ -4211,42 +4211,161 @@ public final class GameScreens implements GameShell.Renderer {
         page.addView(transferPanel,ui.margins(0,10,0,0));
         if(host.save()!=null) page.addView(playTogetherPanel(),ui.margins(0,10,0,0));
         refresh.setOnClickListener(v->loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory));
-        register.setOnClickListener(v->registerMasterLeague(status,register,totals,league,table,fixtures,awards,performance,seasonHistory));
+        register.setOnClickListener(v->startOnlineOnboarding(status,register,totals,league,table,fixtures,awards,performance,seasonHistory));
         loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory);
         return wrap(page);
     }
 
-    private void registerMasterLeague(TextView status,android.widget.Button button,TextView totals,
-            TextView league,TextView table,TextView fixtures,TextView awards,TextView performance,TextView seasonHistory) {
-        if(!KxAccount.signedIn(a)){status.setText("Login akun KeeyX terlebih dahulu.");return;}
-        if(host.save()==null||repo==null||sd==null){status.setText("Buka save Master League terlebih dahulu.");return;}
-        final String token=KxAccount.store(a).currentAccessToken();
-        if(token==null||token.trim().isEmpty()){status.setText("Sesi akun belum siap. Login ulang.");return;}
-        final long clubId=sd.myTeam();final String clubName=sd.clubName(clubId);
-        final JSONArray roster=new JSONArray();
-        try {
-            for(int i=0;i<repo.playerCount();i++) {
-                JSONObject player=repo.player(i);
-                if(player.optLong("club_id",-1L)!=clubId) continue;
-                long serial=repo.serialAt(i);String card=repo.cardAt(i);
-                if(serial<=0||card==null||card.trim().isEmpty()) continue;
-                roster.put(new JSONObject().put("card_id",card).put("serial_id",String.valueOf(serial)));
-            }
-        } catch(Exception e){status.setText("Gagal membaca skuad Master League: "+e.getMessage());return;}
-        if(roster.length()<11){status.setText("Skuad klub belum lengkap. Minimal 11 pemain dengan ID resmi diperlukan.");return;}
-        button.setEnabled(false);button.setText("Mendaftarkan...");
-        status.setText("Mengirim identitas skuad. Nilai pemain dinormalisasi oleh server KeeyX.");
-        leagueExecutor.execute(()->{
+    private void startOnlineOnboarding(TextView status, android.widget.Button button,
+            TextView totals, TextView league, TextView table, TextView fixtures,
+            TextView awards, TextView performance, TextView seasonHistory) {
+        if (!KxAccount.signedIn(a)) {
+            new KxDialog(a).setTitle("KEEYX ONLINE").setMessage("Login akun KeeyX terlebih dahulu.").setPositiveButton("Tutup", null).show();
+            return;
+        }
+        final String token = KxAccount.store(a).currentAccessToken();
+        if (token == null || token.trim().isEmpty()) { status.setText("Sesi akun belum siap. Login kembali."); return; }
+        button.setEnabled(false); button.setText("Memuat klub resmi...");
+        status.setText("Mengambil daftar klub resmi dari server KeeyX...");
+        leagueExecutor.execute(() -> {
             try {
-                NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
-                JSONObject result=api.registerLeague(token,clubName,roster);
-                String message=result.optBoolean("already_registered")?"Akun sudah terdaftar di liga aktif.":
-                    "Pendaftaran berhasil. Divisi "+result.optInt("division")+".";
-                leagueMain.post(()->{button.setEnabled(true);button.setText("Daftar Liga Online");status.setText(message);
-                    loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory);});
-            }catch(Exception e){String msg=e.getMessage()==null?"Pendaftaran gagal":e.getMessage();
-                leagueMain.post(()->{button.setEnabled(true);button.setText("Daftar Liga Online");status.setText("Pendaftaran gagal: "+msg);});}
+                NativeOnlineApiClient api = new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
+                JSONArray clubs = api.officialClubs(token).optJSONArray("clubs");
+                if (clubs == null || clubs.length() == 0) throw new IllegalStateException("Katalog klub resmi belum tersedia.");
+                leagueMain.post(() -> {
+                    button.setEnabled(true); button.setText("Daftar Liga Online");
+                    chooseOfficialClub(token, api, clubs, status, button, totals, league, table, fixtures, awards, performance, seasonHistory);
+                });
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? "Gagal memuat klub resmi." : e.getMessage();
+                leagueMain.post(() -> { button.setEnabled(true); button.setText("Daftar Liga Online"); status.setText(message); });
+            }
         });
+    }
+
+    private void chooseOfficialClub(String token, NativeOnlineApiClient api, JSONArray clubs, TextView status,
+            android.widget.Button button, TextView totals, TextView league, TextView table, TextView fixtures,
+            TextView awards, TextView performance, TextView seasonHistory) {
+        ArrayList<JSONObject> rows = new ArrayList<>();
+        ArrayList<String> labels = new ArrayList<>();
+        for (int i = 0; i < clubs.length(); i++) {
+            JSONObject row = clubs.optJSONObject(i);
+            if (row == null || row.optLong("club_id", 0) <= 0) continue;
+            rows.add(row); labels.add(row.optString("club_name", "Klub resmi"));
+        }
+        if (rows.isEmpty()) { status.setText("Katalog klub resmi kosong atau tidak valid."); return; }
+        new AlertDialog.Builder(a).setTitle("1/4 · PILIH KLUB RESMI")
+                .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                    JSONObject selected = rows.get(which);
+                    loadOfficialPlayerCatalog(token, api, selected.optLong("club_id"), selected.optString("club_name"),
+                            status, button, totals, league, table, fixtures, awards, performance, seasonHistory);
+                }).setNegativeButton("Batal", null).show();
+    }
+
+    private void loadOfficialPlayerCatalog(String token, NativeOnlineApiClient api, long clubId, String clubName,
+            TextView status, android.widget.Button button, TextView totals, TextView league, TextView table,
+            TextView fixtures, TextView awards, TextView performance, TextView seasonHistory) {
+        status.setText("Klub " + clubName + " dipilih. Memuat katalog pemain resmi...");
+        leagueExecutor.execute(() -> {
+            try {
+                JSONArray players = api.officialPlayers(token, "").optJSONArray("players");
+                if (players == null || players.length() < 30) throw new IllegalStateException("Katalog pemain resmi belum memiliki minimal 30 pemain.");
+                ArrayList<JSONObject> rows = new ArrayList<>();
+                ArrayList<String> labels = new ArrayList<>();
+                for (int i = 0; i < players.length(); i++) {
+                    JSONObject p = players.optJSONObject(i);
+                    if (p == null || p.optString("key", "").isEmpty()) continue;
+                    rows.add(p);
+                    labels.add(p.optString("name", "Pemain") + "  ·  " + p.optString("position", "-") + "  ·  OVR " + p.optInt("overall"));
+                }
+                leagueMain.post(() -> chooseThirtyOfficialPlayers(token, api, clubId, clubName, rows, labels,
+                        status, button, totals, league, table, fixtures, awards, performance, seasonHistory));
+            } catch (Exception e) {
+                String message = e.getMessage() == null ? "Gagal memuat katalog pemain." : e.getMessage();
+                leagueMain.post(() -> status.setText(message));
+            }
+        });
+    }
+
+    private void chooseThirtyOfficialPlayers(String token, NativeOnlineApiClient api, long clubId, String clubName,
+            ArrayList<JSONObject> players, ArrayList<String> labels, TextView status, android.widget.Button button,
+            TextView totals, TextView league, TextView table, TextView fixtures, TextView awards,
+            TextView performance, TextView seasonHistory) {
+        boolean[] checked = new boolean[players.size()];
+        AlertDialog dialog = new AlertDialog.Builder(a).setTitle("2/4 · PILIH 30 PEMAIN")
+                .setMultiChoiceItems(labels.toArray(new String[0]), checked, (d, which, isChecked) -> {
+                    int count = 0; for (boolean value : checked) if (value) count++;
+                    if (count > 30) { checked[which] = false; ((AlertDialog)d).getListView().setItemChecked(which, false); toast("Maksimal 30 pemain."); }
+                }).setPositiveButton("Lanjut", null).setNegativeButton("Kembali", (d,w) ->
+                    chooseOfficialClub(token, api, officialClubCache, status, button, totals, league, table, fixtures, awards, performance, seasonHistory)
+                ).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            ArrayList<JSONObject> selected = new ArrayList<>();
+            for (int i = 0; i < checked.length; i++) if (checked[i]) selected.add(players.get(i));
+            if (selected.size() != 30) { toast("Pilih tepat 30 pemain."); return; }
+            dialog.dismiss();
+            chooseMatchdayStarters(token, api, clubId, clubName, selected, status, button,
+                    totals, league, table, fixtures, awards, performance, seasonHistory);
+        }));
+        dialog.show();
+    }
+
+    private void chooseMatchdayStarters(String token, NativeOnlineApiClient api, long clubId, String clubName,
+            ArrayList<JSONObject> squad, TextView status, android.widget.Button button, TextView totals,
+            TextView league, TextView table, TextView fixtures, TextView awards, TextView performance, TextView seasonHistory) {
+        ArrayList<String> labels = new ArrayList<>();
+        for (JSONObject p : squad) labels.add(p.optString("name") + " · " + p.optString("position"));
+        boolean[] checked = new boolean[squad.size()];
+        AlertDialog dialog = new AlertDialog.Builder(a).setTitle("3/4 · PILIH 11 STARTER")
+                .setMultiChoiceItems(labels.toArray(new String[0]), checked, (d, which, on) -> {
+                    int count=0; for(boolean b:checked) if(b) count++;
+                    if(count>11){checked[which]=false;((AlertDialog)d).getListView().setItemChecked(which,false);toast("Maksimal 11 starter.");}
+                }).setPositiveButton("Lanjut",null).setNegativeButton("Batal",null).create();
+        dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
+            ArrayList<JSONObject> starters=new ArrayList<>(), remaining=new ArrayList<>();
+            for(int i=0;i<checked.length;i++) (checked[i]?starters:remaining).add(squad.get(i));
+            if(starters.size()!=11){toast("Pilih tepat 11 starter.");return;}
+            dialog.dismiss();
+            chooseThirteenSubstitutes(token,api,clubId,clubName,squad,starters,remaining,status,button,
+                    totals,league,table,fixtures,awards,performance,seasonHistory);
+        }));
+        dialog.show();
+    }
+
+    private void chooseThirteenSubstitutes(String token, NativeOnlineApiClient api, long clubId, String clubName,
+            ArrayList<JSONObject> squad, ArrayList<JSONObject> starters, ArrayList<JSONObject> remaining,
+            TextView status, android.widget.Button button, TextView totals, TextView league, TextView table,
+            TextView fixtures, TextView awards, TextView performance, TextView seasonHistory) {
+        ArrayList<String> labels=new ArrayList<>();
+        for(JSONObject p:remaining) labels.add(p.optString("name")+" · "+p.optString("position"));
+        boolean[] checked=new boolean[remaining.size()];
+        AlertDialog dialog=new AlertDialog.Builder(a).setTitle("4/4 · PILIH 13 CADANGAN")
+                .setMultiChoiceItems(labels.toArray(new String[0]),checked,(d,which,on)->{
+                    int count=0;for(boolean b:checked)if(b)count++;
+                    if(count>13){checked[which]=false;((AlertDialog)d).getListView().setItemChecked(which,false);toast("Maksimal 13 cadangan.");}
+                }).setPositiveButton("Daftarkan klub",null).setNegativeButton("Batal",null).create();
+        dialog.setOnShowListener(ignored->dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v->{
+            ArrayList<JSONObject> substitutes=new ArrayList<>();
+            for(int i=0;i<checked.length;i++)if(checked[i])substitutes.add(remaining.get(i));
+            if(substitutes.size()!=13){toast("Pilih tepat 13 pemain cadangan.");return;}
+            JSONArray squadKeys=new JSONArray(),matchdayKeys=new JSONArray();
+            for(JSONObject p:squad)squadKeys.put(p.optString("key"));
+            for(JSONObject p:starters)matchdayKeys.put(p.optString("key"));
+            for(JSONObject p:substitutes)matchdayKeys.put(p.optString("key"));
+            dialog.dismiss(); button.setEnabled(false);button.setText("Mendaftarkan...");
+            status.setText("Memvalidasi 30 pemain dan mendaftarkan klub ke liga otomatis KeeyX...");
+            leagueExecutor.execute(()->{
+                try{
+                    JSONObject result=api.registerLeague(token,clubId,squadKeys,matchdayKeys);
+                    String message=result.optBoolean("already_registered")?"Akun sudah terdaftar di liga aktif.":
+                        "Pendaftaran berhasil. Klub masuk KeeyX Division "+result.optInt("division")+".";
+                    leagueMain.post(()->{button.setEnabled(true);button.setText("Daftar Liga Online");status.setText(message);
+                        loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory);});
+                }catch(Exception e){String message=e.getMessage()==null?"Pendaftaran gagal.":e.getMessage();
+                    leagueMain.post(()->{button.setEnabled(true);button.setText("Daftar Liga Online");status.setText("Pendaftaran gagal: "+message);});}
+            });
+        }));
+        dialog.show();
     }
 
     /** UI native bursa transfer Liga Online; semua perubahan skuad tetap dilakukan server. */
