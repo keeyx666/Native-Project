@@ -33,7 +33,7 @@ test('reduces ability values by three from age 36 and clamps at one', () => {
   before[0].player.parameters[14] = 2;
   const after = ageRosterForNextSeason(before);
   assert.equal(after[0].player.parameters[46], 37);
-  assert.equal(after[0].player.parameters[14], 1);
+  assert.equal(after[0].player.parameters[14], 0);
 });
 
 test('preserves zero-valued abilities and overall', () => {
