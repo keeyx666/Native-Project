@@ -16,6 +16,12 @@
 5. `.Xsave` codec dan VIP offline code ada di source. Uji impor/ekspor, restore, entitlement Free/VIP, dan kompatibilitas wajib dilakukan dengan save uji sebelum rilis.
 6. Optimasi performa belum dinyatakan selesai. Perlu profiling di perangkat target: waktu cold start, frame drops saat navigasi, penggunaan heap/bitmap, kerja background, serta waktu render daftar pemain/klasemen. Jangan mengurangi fitur untuk mengejar performa.
 
+
+### Temuan spesifik skuad (perlu perbaikan lintas modul)
+- `NewCareer.java` saat ini mendefinisikan `SQUAD_POS` sebanyak 25 entri: 11 starter, 12 cadangan, 2 di luar susunan. Ini tidak sama dengan spesifikasi pengguna: total 30 pemain, 24 pemain matchday (11 starter + 13 cadangan), dan 6 di luar matchday.
+- `realSquad()` membatasi sumber pemain asli maksimal 30, tetapi `build()` hanya memakai skuad asli bila tersedia minimal 16 pemain; selain itu ia membuat skuad sintetis. Label alur karier baru juga menyebut pemain dibuat KeeyX bila tidak ada save sumber.
+- Perbaikan harus menyelaraskan model skuad, layar susunan, daftar cadangan, validasi matchday, simulasi pertandingan, dan tes. Jangan hanya mengganti konstanta `SQUAD_SIZE`; telusuri semua batas slot 23/25 di modul terkait dan tambahkan tes 30/24 sebelum build.
+
 ## Urutan kerja berikutnya
 - Tunggu dan periksa hasil PR validation #15 (unit test + assembleDebug).
 - Audit serta lengkapi onboarding/karier baru agar kebutuhan roster resmi, 30 pemain skuad dan 24 pemain matchday dipenuhi dengan sumber data yang benar.
