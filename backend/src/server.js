@@ -816,7 +816,7 @@ async function registerSystemLeague(req,res) {
       target={rows:[{...league.rows[0],season_id:season.rows[0].id,season_no:season.rows[0].season_no}],rowCount:1};
     }
     const digest=sha(JSON.stringify(roster.players));
-    await c.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256) VALUES($1,$2,$3,$4::jsonb,$5)`,[target.rows[0].season_id,account.id,official.club_name,JSON.stringify(roster.players),digest]);
+    await c.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256,club_id) VALUES($1,$2,$3,$4::jsonb,$5,$6)`,[target.rows[0].season_id,account.id,official.club_name,JSON.stringify(roster.players),digest,official.club_id]);
     await c.query(`INSERT INTO online_league_standings(season_id,account_id) VALUES($1,$2)`,[target.rows[0].season_id,account.id]);
     const membersQ=await c.query(`SELECT account_id FROM online_league_members WHERE season_id=$1 ORDER BY joined_at,account_id`,[target.rows[0].season_id]);
     if (membersQ.rowCount === 20) {
@@ -950,9 +950,9 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
         VALUES($1,1,'forming') RETURNING id`,[league.rows[0].id]);
       target={rows:[{...league.rows[0],season_id:next.rows[0].id}],rowCount:1};
     }
-    await client.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256)
-      VALUES($1,$2,$3,$4::jsonb,$5) ON CONFLICT(season_id,account_id) DO NOTHING`,
-      [target.rows[0].season_id,row.account_id,row.club_name,JSON.stringify(row.roster_snapshot),row.roster_sha256]);
+    await client.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256,club_id)
+      VALUES($1,$2,$3,$4::jsonb,$5,$6) ON CONFLICT(season_id,account_id) DO NOTHING`,
+      [target.rows[0].season_id,row.account_id,row.club_name,JSON.stringify(row.roster_snapshot),row.roster_sha256,row.club_id]);
     await client.query(`INSERT INTO online_league_standings(season_id,account_id) VALUES($1,$2) ON CONFLICT DO NOTHING`,
       [target.rows[0].season_id,row.account_id]);
     await client.query(`UPDATE online_league_movements SET next_season_id=$3,applied_at=now()
