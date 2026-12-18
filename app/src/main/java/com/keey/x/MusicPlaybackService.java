@@ -234,7 +234,23 @@ public final class MusicPlaybackService extends Service {
         }
         playCurrent();
     }
-    private void startIfReady(){if(destroyed||player==null||!prepared||!playbackRequested||!hasAudioFocus)return;try{if(!player.isPlaying()){fadeGain=0.02f;applyPlayerVolume();player.start();startFade();}stateHandler.removeCallbacks(checkpointRunnable);stateHandler.postDelayed(checkpointRunnable,5000);persistPlaybackState();notifyState();}catch(IllegalStateException ignored){}}
+    private void startIfReady(){
+        if(destroyed||player==null||!prepared||!playbackRequested||!hasAudioFocus)return;
+        try{
+            if(!player.isPlaying()){
+                // Atur gain rendah sebelum start agar output tidak sempat melonjak
+                // saat lagu baru atau audio focus Bluetooth/headset kembali.
+                fadeGain=0.02f;
+                applyPlayerVolume();
+                player.start();
+                startFade();
+            }
+            stateHandler.removeCallbacks(checkpointRunnable);
+            stateHandler.postDelayed(checkpointRunnable,5000);
+            persistPlaybackState();
+            notifyState();
+        }catch(IllegalStateException ignored){}
+    }
     private void rebuildShuffleBag(){
         shuffleBag.clear();
         shuffleBag.addAll(ShuffleQueuePolicy.createBag(queue.size(),index,new Random()));
@@ -369,7 +385,8 @@ public final class MusicPlaybackService extends Service {
             // will observe playbackRequested and start with the granted focus.
             resumeOnFocusGain=false;
             if(player!=null&&prepared){
-                applyPlayerVolume();
+                // Jangan menerapkan gain penuh saat focus kembali: itu menimbulkan
+                // lonjakan singkat sebelum startIfReady menyiapkan fade-in.
                 startIfReady();
             }else notifyState();
             return;
