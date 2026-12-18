@@ -2259,8 +2259,9 @@ public final class KxMasterLeague {
         // Ringkasan kontribusi musim ini diambil dari ledger SeasonData yang sama dengan tabel liga.
         int seasonGoals = 0, seasonAssists = 0;
         try {
-            for (SeasonData.Scorer sc : sd.scorers(false, 1000)) if (sc.mine && ("c" + card).equals(sc.key)) seasonGoals = sc.goals;
-            for (SeasonData.Scorer sc : sd.scorers(true, 1000)) if (sc.mine && ("c" + card).equals(sc.key)) seasonAssists = sc.assists;
+            int[] contributionStats = sd.playerContribution(card);
+            seasonGoals = contributionStats[0];
+            seasonAssists = contributionStats[1];
         } catch (Exception ignored) { }
         info.addView(label(a, "Kontribusi musim ini", 14, TXT, true), margins(0, 8, 0, 6));
         LinearLayout contribution = new LinearLayout(a);
