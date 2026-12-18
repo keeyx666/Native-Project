@@ -807,7 +807,7 @@ async function registerSystemLeague(req,res) {
     await c.query('BEGIN');
     const baseline=await c.query(`SELECT DISTINCT ON (card_id,serial_id) card_id,serial_id,player_data
       FROM competitive_player_baselines WHERE active=true AND player_data->>'club_id'=$1
-      ORDER BY card_id,serial_id,catalog_version DESC`,[String(b.club_id)]);
+      ORDER BY card_id,serial_id,catalog_version DESC LIMIT 30`,[String(b.club_id)]);
     if(baseline.rowCount!==30) { await c.query('ROLLBACK'); return send(res,422,{error:'official_club_roster_must_have_30'}); }
     const masterRoster=baseline.rows.map(p=>({card_id:p.card_id,serial_id:p.serial_id}));
     const roster=await onlineCanonicalRoster(c,masterRoster);
