@@ -101,10 +101,17 @@ public final class NativeOnlineApiClient {
     }
 
 
-    public JSONObject registerLeague(String token, String clubName, JSONArray masterRoster) throws Exception {
-        if (clubName == null || clubName.trim().isEmpty() || masterRoster == null) throw new IllegalArgumentException("Skuad Master League tidak valid");
+    /** Katalog klub dan roster resmi sepenuhnya berasal dari server; tidak membaca .Xsave. */
+    public JSONArray onlineCatalogClubs(String token) throws Exception {
+        return request("GET", "/v1/online/catalog/clubs", token, null).optJSONArray("clubs");
+    }
+
+    /** Daftar liga memakai identitas klub resmi dari katalog server. */
+    public JSONObject registerLeague(String token, String clubId, String clubName) throws Exception {
+        if (clubId == null || clubId.trim().isEmpty() || clubName == null || clubName.trim().isEmpty())
+            throw new IllegalArgumentException("Klub resmi belum dipilih");
         return request("POST", "/v1/online/leagues/register", token,
-                new JSONObject().put("club_name", clubName.trim()).put("master_roster", masterRoster));
+                new JSONObject().put("club_id", clubId.trim()).put("club_name", clubName.trim()));
     }
 
     public JSONObject myLeagues(String token) throws Exception {
