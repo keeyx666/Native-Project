@@ -506,3 +506,9 @@ Belum ada klaim build berhasil atau uji perangkat: lingkungan kerja ini tidak me
 - `KxMusicOverlay.animateOpen`: panel turun dari atas sambil muncul (0,6 dtk, kurva .2/.8/.2/1 seperti `mpDown`); judul, tiap bagian atas, dan playlist naik 12 dp + membesar dari 97% bergantian (jeda 0,12 dtk, +0,05 dtk per bagian, 0,45 dtk, seperti `mpIn`); 5 baris lagu pertama masuk dari kiri berurutan (`mpInL`) setelah daftar dibangun.
 - Bagian yang disembunyikan saat dibuka (kotak video/YouTube) tidak dianimasikan. Bila skala animasi sistem = 0, animasi langsung selesai dan panel tetap tampil.
 - Status: BELUM dikompilasi Gradle, BELUM diuji perangkat.
+
+
+## Update 18 Des 2026 — Gain musik dibuat konstan saat transisi
+- Menghapus seluruh fade otomatis per track dari MusicPlaybackService: tidak ada fade-in saat mulai dan tidak ada fade-out 2,5 detik menjelang lagu selesai.
+- Gain sekarang hanya ditentukan slider volume, mute, dan ducking Audio Focus; diterapkan sebelum MediaPlayer.start(). Jeda otomatis 2 detik antar-lagu tetap ada.
+- Ini mengatasi pola volume turun menjelang akhir lalu kembali penuh pada track berikutnya yang dapat terdengar seperti lonjakan. Belum dikompilasi Gradle atau diuji pada speaker/headset/Bluetooth.
