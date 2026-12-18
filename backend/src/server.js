@@ -1328,7 +1328,7 @@ async function onlineQueueJoin(req, res) {
     await c.query(`DELETE FROM online_queue WHERE created_at < now() - interval '45 seconds' OR account_id=$1`, [account.id]);
     const opp = await c.query(`SELECT q.account_id,q.team FROM online_queue q WHERE q.account_id<>$1 AND q.live=$2
       ORDER BY EXISTS(SELECT 1 FROM online_league_fixtures f
-        WHERE f.status='scheduled' AND ((f.home_account=$1 AND f.away_account=q.account_id)
+        WHERE f.status='scheduled' AND f.scheduled_at<=now() AND ((f.home_account=$1 AND f.away_account=q.account_id)
           OR (f.away_account=$1 AND f.home_account=q.account_id))) DESC,q.created_at
       LIMIT 1 FOR UPDATE SKIP LOCKED`, [account.id, live]);
     if (!opp.rows[0]) {
@@ -1339,7 +1339,7 @@ async function onlineQueueJoin(req, res) {
     await c.query(`DELETE FROM online_queue WHERE account_id=$1`, [opp.rows[0].account_id]);
     const ins = await c.query(`INSERT INTO online_matches(home_account,away_account,home_team,away_team,away_seen,live,started_at) VALUES($1,$2,$3,$4,true,$5, CASE WHEN $5 THEN now() + make_interval(secs => $6) END) RETURNING id,home_account,away_account,home_team,away_team,live,started_at`, [opp.rows[0].account_id, account.id, home, away, live, liveCountdownSec]);
     await c.query(`UPDATE online_league_fixtures SET match_id=$3,status='pending'
-      WHERE status='scheduled' AND ((home_account=$1 AND away_account=$2) OR (home_account=$2 AND away_account=$1))`,
+      WHERE status='scheduled' AND scheduled_at<=now() AND ((home_account=$1 AND away_account=$2) OR (home_account=$2 AND away_account=$1))`,
       [ins.rows[0].home_account,ins.rows[0].away_account,ins.rows[0].id]);
     await c.query('COMMIT');
     send(res, 200, { status: 'matched', match: onlineMatchView(ins.rows[0], account.id) });
