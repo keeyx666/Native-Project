@@ -385,19 +385,42 @@ public final class KxMusicBubble {
             this.art = art;
             this.accent = accent;
             this.playing = playing;
+            syncSpin();
+            if (changed) invalidate();
+        }
+
+        // Animasi frame-synced hanya berjalan ketika bubble benar-benar terpasang dan terlihat.
+        private void syncSpin() {
             if (spin == null) {
                 spin = ObjectAnimator.ofFloat(this, "discAngle", 0f, 360f);
-                spin.setDuration(2400L); // Selaras dengan index.html dan piringan di dalam aplikasi.
+                spin.setDuration(2400L);
                 spin.setRepeatCount(ValueAnimator.INFINITE);
                 spin.setInterpolator(new LinearInterpolator());
             }
-            if (playing) {
+            boolean shouldRun = playing && isAttachedToWindow() && isShown();
+            if (shouldRun) {
                 if (spin.isPaused()) spin.resume();
                 else if (!spin.isStarted()) spin.start();
-            } else if (spin.isRunning()) {
-                spin.pause();
+            } else if (spin.isStarted()) {
+                spin.cancel();
+                angle = 0f;
+                invalidate();
             }
-            if (changed) invalidate();
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            syncSpin();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            if (spin != null) spin.cancel();
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onVisibilityChanged(View changedView, int visibility) {
+            super.onVisibilityChanged(changedView, visibility);
+            syncSpin();
         }
 
         public float getDiscAngle() { return angle; }
