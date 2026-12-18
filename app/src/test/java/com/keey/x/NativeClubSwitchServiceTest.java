@@ -70,6 +70,34 @@ public class NativeClubSwitchServiceTest {
         assertEquals(20, after.summary().optLong("team"));
     }
 
+    @Test public void crossCompetitionSwitchPromotesTargetWorldAndArchivesOldWorld() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(false);
+        JSONObject root = doc.getData();
+        JSONObject meta = root.getJSONObject("meta");
+        JSONObject oldState = new JSONObject(meta.getString("my_league_state_v1"));
+        oldState.getJSONObject("members").put("2", new JSONArray().put(30).put(40));
+        meta.put("my_league_state_v1", oldState.toString());
+        JSONObject destination = new JSONObject()
+                .put("competition", 2)
+                .put("clubs", new JSONObject()
+                        .put("30", new JSONObject().put("name", "Destination FC").put("league", "League B").put("budget", 300).put("level", 3))
+                        .put("40", new JSONObject().put("name", "Other FC").put("league", "League B").put("budget", 400).put("level", 4)))
+                .put("players", new JSONObject().put("p3", new JSONObject().put("club", 30).put("name", "Player Three")));
+        meta.put("iml_world_lg_2", destination.toString());
+
+        NativeClubSwitchService.Result result = NativeClubSwitchService.switchClub(doc, 30, false);
+        JSONObject savedMeta = doc.getData().getJSONObject("meta");
+        JSONObject promoted = new JSONObject(savedMeta.getString("iml_world_v1"));
+        JSONObject archived = new JSONObject(savedMeta.getString("iml_world_lg_1"));
+        assertEquals(2, promoted.getLong("competition"));
+        assertEquals(1, archived.getLong("competition"));
+        assertEquals(30, doc.getData().getJSONObject("summary").getLong("team"));
+        assertEquals(30, new JSONObject(savedMeta.getString("my_league_state_v1")).getLong("competition_id"));
+        assertEquals(30, promoted.getJSONObject("players").getJSONObject("p1").getLong("club"));
+        assertEquals(10, archived.getJSONObject("players").getJSONObject("p3").getLong("club"));
+        assertTrue(result.crossCompetition);
+    }
+
     @Test public void rejectsMidSeasonWithoutMutatingSave() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture(true);
         String before = doc.getData().toString();
