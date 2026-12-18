@@ -303,7 +303,7 @@ public final class MainActivity extends Activity {
 
         LinearLayout accountPanel = panel();
         accountPanel.addView(text("STATUS AKUN", 11, ACCENT, true));
-        accountPanel.addView(text(signedIn ? "Sesi lokal terdeteksi" : "Belum login", 18, TEXT, true), margin(0, 8, 0, 4));
+        accountPanel.addView(text(signedIn ? "Sesi akun aktif" : "Belum login", 18, TEXT, true), margin(0, 8, 0, 4));
         accountPanel.addView(text(signedIn ? ("ID akun: " + accountId) : (NativeBackendConfig.fromBuildConfig().isAuthConfigured() ? "Pilih Login Google atau Email / OTP untuk masuk ke akun KeeyX." : "Server KeeyX belum dikonfigurasi. Isi KEEYX_API_BASE_URL di GitHub Variables dan build ulang untuk mengaktifkan login."), 12, MUTED, false));
         page.addView(accountPanel, margin(0, 0, 0, 12));
 
@@ -333,9 +333,10 @@ public final class MainActivity extends Activity {
         if (signedIn) {
             Button logout = actionButton("Keluar dari Akun");
             logout.setOnClickListener(v -> {
-                sessions.clear();
-                Toast.makeText(this, "Sesi lokal dibersihkan. Status VIP tetap terkunci sampai diverifikasi server.", Toast.LENGTH_LONG).show();
-                showAccountScreen();
+                KxAccount.logout(this, () -> {
+                    Toast.makeText(this, "Berhasil keluar dari akun KeeyX.", Toast.LENGTH_SHORT).show();
+                    showAccountScreen();
+                });
             });
             page.addView(logout, margin(0, 8, 0, 0));
         }
