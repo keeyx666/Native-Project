@@ -44,6 +44,17 @@ public class NewCareerTest {
         }
     }
 
+    @Test public void officialCareerRejectsMissingSourceRoster() throws Exception {
+        NewCareer.Options o = opts(0, 0);
+        o.requireOfficialSquads = true;
+        try {
+            NewCareer.build(o);
+            fail("official career must not generate synthetic squads without source data");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("Skuad resmi"));
+        }
+    }
+
     @Test public void onlineUsesOriginalValuesNotEdits() throws Exception {
         NativeCareerRepository r = new NativeCareerRepository(doc(NewCareer.build(opts(0, 0))));
         int i = MatchDay.xiIndexes(r).get(3);
