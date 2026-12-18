@@ -4248,7 +4248,7 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button redCards=ui.button("Kartu merah",false);
         redCards.setOnClickListener(v->showOnlineRank("red_cards"));
         playerStats.addView(redCards,ui.margins(0,6,0,0));
-        playerStats.addView(rankActions,ui.margins(0,10,0,0));page.addView(playerStats,ui.margins(0,10,0,0));
+        page.addView(playerStats,ui.margins(0,10,0,0));
         LinearLayout transferPanel=ui.section("BURSA TRANSFER LIGA ONLINE","Penawaran pemain antarklub · diproses server");
         transferPanel.addView(ui.text("Pilih klub tujuan, ajukan pemain dari skuad Master League, atau tinjau penawaran yang masuk. Transfer baru berlaku setelah klub tujuan menyetujui.",11,ui.MUTED,false));
         android.widget.Button manageTransfers=ui.button("Buka bursa transfer online",true);
