@@ -102,9 +102,17 @@ public final class NativeOnlineApiClient {
 
 
     public JSONObject registerLeague(String token, String clubName, JSONArray masterRoster) throws Exception {
-        if (clubName == null || clubName.trim().isEmpty() || masterRoster == null) throw new IllegalArgumentException("Skuad Master League tidak valid");
+        long clubId = ClubNames.idOf(clubName);
+        if (clubId < 0) throw new IllegalArgumentException("Pilih klub resmi dari data Master League.");
+        return registerLeague(token, clubId, masterRoster);
+    }
+
+    /** Identitas klub resmi dari save; ID klub boleh sama pada akun yang berbeda. */
+    public JSONObject registerLeague(String token, long clubId, JSONArray masterRoster) throws Exception {
+        String clubName = ClubNames.real(clubId);
+        if (clubName == null || masterRoster == null) throw new IllegalArgumentException("Klub resmi atau skuad Master League tidak valid");
         return request("POST", "/v1/online/leagues/register", token,
-                new JSONObject().put("club_name", clubName.trim()).put("master_roster", masterRoster));
+                new JSONObject().put("club_id", clubId).put("club_name", clubName).put("master_roster", masterRoster));
     }
 
     public JSONObject myLeagues(String token) throws Exception {
