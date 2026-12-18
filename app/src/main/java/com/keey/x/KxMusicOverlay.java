@@ -477,7 +477,6 @@ public final class KxMusicOverlay {
         card.setBackground(bg);
         card.setElevation(dp(12));
         card.setClipToOutline(true);
-        addClubMark(card);
 
         compactPanel = onClose != null;
         LinearLayout main = col();
@@ -637,14 +636,6 @@ public final class KxMusicOverlay {
             int max = d.getHeight() - cl.bottomMargin - in[1] - dp(8);
             if (cardView.getHeight() > max) { cl.height = max; cardView.setLayoutParams(cl); }
         });
-    }
-
-    /** Logo klub samar di pojok kanan atas (index.html: hanya untuk VIP). */
-    private void addClubMark(FrameLayout card) {
-        try {
-            // index #muPanel: logo klub 58% lebar, pojok kanan atas, memudar ke kiri; di belakang isi panel
-            card.addView(KxCornerLogo.layer(a, dp(14)), 0, new FrameLayout.LayoutParams(-1, -1));
-        } catch (RuntimeException ignored) { }
     }
 
     private View headerRow() {
