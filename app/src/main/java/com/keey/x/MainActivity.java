@@ -784,7 +784,10 @@ public final class MainActivity extends Activity {
         if (floatingMusicButton == null) installFloatingMusicControl();
         android.content.SharedPreferences p = musicPrefs();
         String title = p.getString("ui_title", "Belum ada lagu");
-        String state = p.getString("ui_state", "Paused");
+        // Status animasi kaset ambil langsung dari MediaPlayer, bukan cache SharedPreferences
+        // yang bisa tertinggal satu siklus saat lagu mulai/jeda atau audio focus berubah.
+        boolean musicActuallyPlaying = MusicPlaybackService.isPlaying();
+        String state = musicActuallyPlaying ? "Playing" : "Paused";
         int count = p.getInt("ui_queue_size", 0), mode = p.getInt("play_mode",0);
         if (floatingMusicTitle != null) floatingMusicTitle.setText(title);
         updateFloatingMusicArtwork(p);
