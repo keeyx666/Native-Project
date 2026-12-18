@@ -2713,7 +2713,13 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(ui.text("Mode putar", 12, ui.MUTED, false), ui.margins(0, 0, 0, 6));
         final String[] modes = {"Normal", "Acak lagu", "Ulang playlist"};
         box.addView(chipRow(modes, modes[MusicPlaybackService.getPlayMode(a)], it -> {
-            for (int i = 0; i < modes.length; i++) if (modes[i].equals(it)) MusicPlaybackService.setPlayMode(a, i);
+            for (int i = 0; i < modes.length; i++) {
+                if (modes[i].equals(it)) {
+                    MusicPlaybackService.setPlayMode(a, i);
+                    shell.refresh();
+                    break;
+                }
+            }
         }));
         box.addView(ui.text(a.getString(R.string.music_volume), 12, ui.MUTED, false), ui.margins(0, 14, 0, 4));
         android.widget.SeekBar vol = new android.widget.SeekBar(a);
