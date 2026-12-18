@@ -60,6 +60,11 @@ public final class NativeCareerRepository {
         return r;
     }
 
+    /** Buang cache repository setelah transaksi mengganti struktur meta/tabel secara atomik. */
+    public static synchronized void invalidate(SaveFileCodec.SaveDocument document) {
+        if (document != null) SHARED.remove(document);
+    }
+
     public NativeCareerRepository(SaveFileCodec.SaveDocument document) throws JSONException {
         if (document == null) throw new IllegalArgumentException("SaveDocument kosong");
         this.document = document;
