@@ -13,7 +13,7 @@ import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound } from './online-league-management.mjs';
-import { sanitizeTeam, newNonce, normalizeGoals, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
+import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
@@ -1436,28 +1436,28 @@ async function onlineMatchResult(req, res, id) {
     if (!m || (m.home_account !== account.id && m.away_account !== account.id)) { await c.query('ROLLBACK'); return send(res, 404, { error: 'match_not_found' }); }
     if (m.status !== 'pending') { await c.query('COMMIT'); return send(res, 200, { status: m.status }); }
     if (m.live && liveMinute(new Date(m.started_at).getTime(), Date.now(), liveSecPerMin) < 90) { await c.query('ROLLBACK'); return send(res, 409, { error: 'match_not_finished' }); }
-    const goals = normalizeGoals(m, input.goals);
-    if (!goals) { await c.query('ROLLBACK'); return send(res, 400, { error: 'invalid_report' }); }
+    const report = normalizeMatchReport(m, input);
+    if (!report) { await c.query('ROLLBACK'); return send(res, 400, { error: 'invalid_report' }); }
     const col = m.home_account === account.id ? 'home_report' : 'away_report';
-    const home = col === 'home_report' ? goals : m.home_report, away = col === 'away_report' ? goals : m.away_report;
-    await c.query(`UPDATE online_matches SET ${col}=$2 WHERE id=$1`, [id, JSON.stringify(goals)]);
+    const home = col === 'home_report' ? report : m.home_report, away = col === 'away_report' ? report : m.away_report;
+    await c.query(`UPDATE online_matches SET ${col}=$2 WHERE id=$1`, [id, JSON.stringify(report)]);
     if (!home || !away) { await c.query('COMMIT'); return send(res, 200, { status: 'waiting' }); }
     if (!sameReport(home, away)) { await c.query(`UPDATE online_matches SET status='void' WHERE id=$1`, [id]); await c.query('COMMIT'); return send(res, 200, { status: 'void' }); }
     const fixtureQ=await c.query(`SELECT id,season_id,home_account,away_account FROM online_league_fixtures WHERE match_id=$1 AND status='pending' FOR UPDATE`,[id]);
-    for (const r of statRows(m, goals)) {
-      await c.query(`INSERT INTO online_player_stats(player_key,name,club,goals,assists,matches,rating_sum,appearances) VALUES($1,$2,$3,$4,$5,1,$6,$7)
-        ON CONFLICT (player_key) DO UPDATE SET name=EXCLUDED.name, club=EXCLUDED.club, goals=online_player_stats.goals+EXCLUDED.goals, assists=online_player_stats.assists+EXCLUDED.assists, matches=online_player_stats.matches+1, appearances=online_player_stats.appearances+EXCLUDED.appearances, rating_sum=online_player_stats.rating_sum+EXCLUDED.rating_sum, updated_at=now()`,
-        [r.key, r.name, r.club, r.goals, r.assists, r.rating.toFixed(2), r.appearances]);
+    for (const r of statRows(m, report)) {
+      await c.query(`INSERT INTO online_player_stats(player_key,name,club,goals,assists,matches,rating_sum,appearances,clean_sheets,yellow_cards,red_cards,saves) VALUES($1,$2,$3,$4,$5,1,$6,$7,$8,$9,$10,$11)
+        ON CONFLICT (player_key) DO UPDATE SET name=EXCLUDED.name, club=EXCLUDED.club, goals=online_player_stats.goals+EXCLUDED.goals, assists=online_player_stats.assists+EXCLUDED.assists, matches=online_player_stats.matches+1, appearances=online_player_stats.appearances+EXCLUDED.appearances, clean_sheets=online_player_stats.clean_sheets+EXCLUDED.clean_sheets, yellow_cards=online_player_stats.yellow_cards+EXCLUDED.yellow_cards, red_cards=online_player_stats.red_cards+EXCLUDED.red_cards, saves=online_player_stats.saves+EXCLUDED.saves, rating_sum=online_player_stats.rating_sum+EXCLUDED.rating_sum, updated_at=now()`,
+        [r.key, r.name, r.club, r.goals, r.assists, r.rating.toFixed(2), r.appearances, r.clean_sheets, r.yellow_cards, r.red_cards, r.saves]);
       if (fixtureQ.rowCount) {
-        await c.query(`INSERT INTO online_player_season_stats(season_id,division,player_key,name,club,goals,assists,matches,rating_sum,appearances)
-          SELECT $1,l.division,$2,$3,$4,$5,$6,1,$7,$8 FROM online_league_seasons s JOIN online_leagues l ON l.id=s.league_id WHERE s.id=$1
+        await c.query(`INSERT INTO online_player_season_stats(season_id,division,player_key,name,club,goals,assists,matches,rating_sum,appearances,clean_sheets,yellow_cards,red_cards,saves)
+          SELECT $1,l.division,$2,$3,$4,$5,$6,1,$7,$8,$9,$10,$11,$12 FROM online_league_seasons s JOIN online_leagues l ON l.id=s.league_id WHERE s.id=$1
           ON CONFLICT (season_id,player_key) DO UPDATE SET name=EXCLUDED.name,club=EXCLUDED.club,goals=online_player_season_stats.goals+EXCLUDED.goals,
           assists=online_player_season_stats.assists+EXCLUDED.assists,matches=online_player_season_stats.matches+1,
-          appearances=online_player_season_stats.appearances+EXCLUDED.appearances,rating_sum=online_player_season_stats.rating_sum+EXCLUDED.rating_sum,updated_at=now()`,
-          [fixtureQ.rows[0].season_id,r.key,r.name,r.club,r.goals,r.assists,r.rating.toFixed(2),r.appearances]);
+          appearances=online_player_season_stats.appearances+EXCLUDED.appearances,clean_sheets=online_player_season_stats.clean_sheets+EXCLUDED.clean_sheets,yellow_cards=online_player_season_stats.yellow_cards+EXCLUDED.yellow_cards,red_cards=online_player_season_stats.red_cards+EXCLUDED.red_cards,saves=online_player_season_stats.saves+EXCLUDED.saves,rating_sum=online_player_season_stats.rating_sum+EXCLUDED.rating_sum,updated_at=now()`,
+          [fixtureQ.rows[0].season_id,r.key,r.name,r.club,r.goals,r.assists,r.rating.toFixed(2),r.appearances,r.clean_sheets,r.yellow_cards,r.red_cards,r.saves]);
       }
     }
-    const score=[0,0]; for (const goal of goals) score[goal.s]++;
+    const score=[0,0]; for (const goal of report.goals) score[goal.s]++;
     if (fixtureQ.rowCount) {
       const fixture=fixtureQ.rows[0];
       const homeScore=fixture.home_account===m.home_account?score[0]:score[1];
