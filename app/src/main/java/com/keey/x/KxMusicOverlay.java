@@ -61,6 +61,7 @@ public final class KxMusicOverlay {
     private FrameLayout scrim;
     private boolean open;
     private boolean standalone;
+    private boolean compactPanel;
     private Runnable onClose; // panel dibuka dari luar aplikasi
     private KxUi ui;
 
@@ -301,12 +302,12 @@ public final class KxMusicOverlay {
         // Putaran digerakkan per frame (postOnAnimation), jadi tetap jalan walau skala animasi sistem/hemat daya = 0,
         // sama seperti CSS animation di index. Hanya aktif saat view terpasang dan terlihat.
         private boolean spinning;
-        private long spinT0;
         private final Runnable spinTick = new Runnable() {
             @Override public void run() {
                 if (!spinning) return;
-                long t = android.os.SystemClock.uptimeMillis() - spinT0;
-                setRotation((t % 2400L) / 2400f * 360f);
+                // Semua visual musik membaca jam fase yang sama: posisi piringan tetap
+                // identik saat berpindah antara tampilan dalam dan bubble luar aplikasi.
+                setRotation(KxMusicAnimationClock.angleDegrees());
                 postOnAnimation(this);
             }
         };
@@ -315,7 +316,7 @@ public final class KxMusicOverlay {
             boolean shouldRun = playing && isAttachedToWindow() && isShown();
             if (shouldRun && !spinning) {
                 spinning = true;
-                spinT0 = android.os.SystemClock.uptimeMillis() - (long) (getRotation() / 360f * 2400f);
+                setRotation(KxMusicAnimationClock.angleDegrees());
                 postOnAnimation(spinTick);
             } else if (!shouldRun && spinning) {
                 spinning = false;
@@ -464,18 +465,22 @@ public final class KxMusicOverlay {
         card.setClipToOutline(true);
         addClubMark(card);
 
+        compactPanel = onClose != null;
         LinearLayout main = col();
-        main.setPadding(dp(14), dp(14), dp(14), dp(12));
+        main.setPadding(dp(compactPanel ? 10 : 14), dp(compactPanel ? 10 : 14),
+                dp(compactPanel ? 10 : 14), dp(compactPanel ? 9 : 12));
         main.addView(headerRow());
         LinearLayout top = col();
-        top.addView(ytBox(), lp(-1, -2, 0, 12, 0, 0));
-        if (ytKeep != null && videoOn()) ytBox.post(this::attachYoutube);
-        top.addView(videoBox(), lp(-1, -2, 0, 12, 0, 0));
-        top.addView(nowRow(), lp(-1, -2, 0, 12, 0, 0));
-        top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
-        top.addView(seekRow(), lp(-1, -2, 0, 8, 0, 0));
-        top.addView(controls(), lp(-1, dp(42), 0, 6, 0, 0));
-        top.addView(volumeRow(), lp(-1, -2, 0, 10, 0, 0));
+        if (!compactPanel) {
+            top.addView(ytBox(), lp(-1, -2, 0, 12, 0, 0));
+            if (ytKeep != null && videoOn()) ytBox.post(this::attachYoutube);
+            top.addView(videoBox(), lp(-1, -2, 0, 12, 0, 0));
+        }
+        top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 12, 0, 0));
+        if (!compactPanel) top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
+        top.addView(seekRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
+        top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 42), 0, compactPanel ? 2 : 6, 0, 0));
+        top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 10, 0, 0));
         main.addView(top);
         topPart = land ? null : top;
 
@@ -498,11 +503,20 @@ public final class KxMusicOverlay {
             card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
         } else {
             // index.html: width:min(320px, calc(100vw - 24px))
-            cw = Math.min(dp(320), w - in[0] - in[2] - dp(24));
+            cw = Math.min(dp(compactPanel ? 248 : 320), w - in[0] - in[2] - dp(24));
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
             main.addView(pl);
+            if (compactPanel) {
+                LinearLayout credit = row();
+                credit.setGravity(Gravity.CENTER);
+                credit.addView(ui.single("Designed by ", 9, ui.MUTED, false));
+                credit.addView(ui.single("Keey", 9, ui.TEXT, true));
+                KxBoltX bolt = new KxBoltX(a, 9, ui.ACCENT, true);
+                credit.addView(bolt, bolt.tight(credit));
+                main.addView(credit, lp(-1, -2, 0, 5, 0, 0));
+            }
             ScrollView sv = new ScrollView(a);
             sv.setVerticalScrollBarEnabled(false);
             sv.addView(main);
@@ -514,7 +528,7 @@ public final class KxMusicOverlay {
         int side = land ? dp(104) : dp(12);
         if (right) cl.rightMargin = in[2] + (land ? dp(16) : dp(12)); else cl.leftMargin = in[0] + side;
         cl.topMargin = in[1] + dp(10);
-        cl.bottomMargin = in[3] + dp(136);
+        cl.bottomMargin = in[3] + dp(compactPanel ? 96 : 28);
         scrim.addView(card, cl);
         if (!land) card.post(() -> {
             if (card.getHeight() > maxH) { cl.height = maxH; card.setLayoutParams(cl); }
@@ -862,10 +876,10 @@ public final class KxMusicOverlay {
         art.setBackground(f);
         art.setClipToOutline(true);
         art.setImageResource(com.keey.x.R.drawable.keeyx_icon);
-        r.addView(art, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        if (!compactPanel) r.addView(art, new LinearLayout.LayoutParams(dp(64), dp(64)));
         LinearLayout t = col();
-        t.setPadding(dp(12), 0, 0, 0);
-        title = ui.text("Tidak ada musik diputar", 14.5f, ui.TEXT, true);
+        t.setPadding(compactPanel ? 0 : dp(12), 0, 0, 0);
+        title = ui.text("Tidak ada musik diputar", compactPanel ? 12.5f : 14.5f, ui.TEXT, true);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         artist = ui.single("", 12, ui.MUTED, false);
@@ -881,7 +895,7 @@ public final class KxMusicOverlay {
         out.addView(batIcon, new LinearLayout.LayoutParams(dp(16), dp(16)));
         batLabel = ui.single("", 11, ui.MUTED, false);
         out.addView(batLabel, lp(-2, -2, 3, 0, 0, 0));
-        t.addView(out, lp(-1, -2, 0, 5, 0, 0));
+        if (!compactPanel) t.addView(out, lp(-1, -2, 0, 5, 0, 0));
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         return r;
     }
@@ -1057,7 +1071,8 @@ public final class KxMusicOverlay {
         ScrollView ls = new ScrollView(a);
         ls.setVerticalScrollBarEnabled(false);
         ls.addView(list);
-        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, dp(240))); // tepat 6 baris (38 dp + 2 dp jarak), tidak ada baris terpotong
+        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
+                : new LinearLayout.LayoutParams(-1, dp(compactPanel ? 132 : 240))); // compact mode menampilkan sekitar 4 baris seperti referensi
         // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
         // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
         if (!standalone) {
@@ -1072,12 +1087,6 @@ public final class KxMusicOverlay {
             br.addView(clr, cl);
             p.addView(br, lp(-1, -2, 0, 8, 0, 0));
         }
-        LinearLayout ft = row();
-        ft.setGravity(Gravity.CENTER);
-        ft.addView(ui.single("Designed by ", 11, ui.MUTED, false));
-        ft.addView(ui.single("Keey", 11, ui.TEXT, true));
-        { KxBoltX bx = new KxBoltX(a, 11, ui.ACCENT, true); ft.addView(bx, bx.tight(ft)); }
-        p.addView(ft, lp(-1, -2, 0, 10, 0, 0));
         return p;
     }
 

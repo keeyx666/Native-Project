@@ -407,14 +407,11 @@ public final class KxMusicBubble {
 
         // Putaran per frame, tidak ikut skala animasi sistem (seperti CSS di index).
         private boolean spinning;
-        private long spinT0;
         private final Runnable spinTick = new Runnable() {
             @Override public void run() {
                 if (!spinning) return;
-                long t = android.os.SystemClock.uptimeMillis() - spinT0;
-                // rotation view = properti RenderThread: tidak menggambar ulang bitmap tiap frame dan
-                // mengikuti vsync, jadi mulus di 60/90/120 Hz sesuai layar HP.
-                setRotation((t % 2400L) / 2400f * 360f);
+                // Fase sama dengan kaset dan piringan di dalam aplikasi.
+                setRotation(KxMusicAnimationClock.angleDegrees());
                 postOnAnimation(this);
             }
         };
@@ -423,7 +420,7 @@ public final class KxMusicBubble {
             boolean shouldRun = playing && isAttachedToWindow() && isShown();
             if (shouldRun && !spinning) {
                 spinning = true;
-                spinT0 = android.os.SystemClock.uptimeMillis() - (long) (getRotation() / 360f * 2400f);
+                setRotation(KxMusicAnimationClock.angleDegrees());
                 postOnAnimation(spinTick);
             } else if (!shouldRun && spinning) {
                 spinning = false;
