@@ -187,13 +187,14 @@ public final class MainActivity extends Activity {
         }, shell);
         shell.setRenderer(screens);
         VipStatus.setVipScreenOpener(() -> shell.open("settings", "VIP"));
-        shell.open("home", null);
         KxAccount.init(this);
         installFloatingMusicControl();
         KxFps.apply(this);
         // Intro KeeyX.Corp hanya saat app baru dibuka; dialog (Data Pack, laporan crash) menunggu intro selesai.
         Runnable afterIntro = () -> {
             if (isFinishing()) return;
+            // Render Beranda setelah intro selesai agar konstruksi layar utama tidak membebani frame splash.
+            shell.open("home", null);
             // Gerbang login: wajib hanya bila server KeeyX sudah dikonfigurasi dan belum ada sesi akun.
             if (KxLoginGate.required(this)) {
                 KxLoginGate.show(this, () -> WhatsNew.showIfNew(this));
