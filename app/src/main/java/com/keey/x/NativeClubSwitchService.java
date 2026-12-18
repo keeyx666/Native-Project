@@ -116,9 +116,11 @@ public final class NativeClubSwitchService {
         JSONObject oldPlayers = requiredObject(oldWorld, "players");
         JSONObject oldClub = oldClubs.optJSONObject(String.valueOf(oldId));
         if (oldClub == null) throw new JSONException("Data klub aktif tidak ditemukan");
-        JSONObject targetClub = same\n                ? requiredObject(oldWorld, "clubs").optJSONObject(String.valueOf(targetId))\n                : target.club;\n        if (targetClub == null) throw new JSONException("Data klub tujuan tidak lengkap");
         boolean same = MAIN_WORLD.equals(target.key);
-        JSONObject targetWorld = same ? oldWorld : target.world;
+        JSONObject targetClub = same
+                ? oldClubs.optJSONObject(String.valueOf(targetId))
+                : target.club;
+        if (targetClub == null) throw new JSONException("Data klub tujuan tidak lengkap");
         JSONObject targetPlayers = requiredObject(targetWorld, "players");
 
         JSONObject news = meta.has(NEWS) ? metaObject(meta, NEWS, true) : null;
