@@ -87,8 +87,13 @@ public final class KxAccount {
                         runtime = null;
                         VipStatus.setServerRuntime(null);
                     }, KxAccount::nowSec);
+            NativeAuthenticatedRequestGuard.SessionView sessionView = new NativeAuthenticatedRequestGuard.SessionView() {
+                @Override public String accountId() { return session.currentAccountId(); }
+                @Override public String accessToken() { return session.currentAccessToken(); }
+                @Override public long expiresAtEpochSeconds() { return session.accessExpiresAt(); }
+            };
             NativeAuthenticatedRequestGuard guard = new NativeAuthenticatedRequestGuard(lifecycle,
-                    session, KxAccount::nowSec);
+                    sessionView, KxAccount::nowSec);
             return new NativeCareerCloudSyncApi(cfg.careerCloudSyncEndpoint(), guard);
         } catch (RuntimeException invalidConfig) { return null; }
     }
