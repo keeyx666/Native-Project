@@ -116,7 +116,10 @@ public final class KxAccount {
         }
         if (runtime != null) runtime.onAccountChanged();
         toast(a, "Login berhasil.");
-        refresh(a, done);
+        refresh(a, () -> {
+            if (a instanceof MainActivity) ((MainActivity) a).onAccountSignedIn();
+            if (done != null) done.run();
+        });
     }
 
     // ------------------------------------------------------------------ Email OTP
