@@ -178,6 +178,10 @@ async function paymentPlans() {
   return q.rows.map(r => ({ id:r.plan_id, days:r.days, amount:Math.max(1, Math.round(Number(r.amount)*(1-(Number(r.discount_percent||0)/100)))), currency:'IDR', providers:{midtrans:midtransConfigured()?{enabled:true,environment:env.MIDTRANS_ENV||'sandbox'}:{enabled:false}} }));
 }
 async function getVipPlan(id) { const q=await pool.query(`SELECT c.plan_id AS id,c.days,GREATEST(1,round(c.amount*(1-coalesce(p.discount_percent,0)::numeric/100)))::bigint AS amount FROM vip_catalog c LEFT JOIN vip_promotions p ON p.plan_id=c.plan_id AND p.enabled=true AND now() BETWEEN p.starts_at AND p.ends_at WHERE c.plan_id=$1`,[id]); return q.rows[0] ? {...q.rows[0],days:Number(q.rows[0].days),amount:Number(q.rows[0].amount),tier:null} : null; }
+function effectiveVipTier(currentTier,currentExpiry,purchasedTier) {
+  const rank={silver:1,gold:2,ultimate:3};
+  return currentTier && Number(currentExpiry)>epoch() && rank[currentTier]>rank[purchasedTier] ? currentTier : purchasedTier;
+}
 async function getTierVipPlan(id) { const q=await pool.query(`SELECT plan_id AS id,tier,days,amount FROM vip_tier_catalog WHERE plan_id=$1 AND enabled=true`,[id]); return q.rows[0] ? {...q.rows[0],days:Number(q.rows[0].days),amount:Number(q.rows[0].amount)} : null; }
 async function getCheckoutVipPlan(id) { return await getTierVipPlan(id) || await getVipPlan(id); }
 async function vipTierPlans() { const q=await pool.query(`SELECT plan_id AS id,tier,days,amount,currency FROM vip_tier_catalog WHERE enabled=true ORDER BY CASE tier WHEN 'silver' THEN 1 WHEN 'gold' THEN 2 ELSE 3 END,days`); return q.rows.map(p=>({...p,days:Number(p.days),amount:Number(p.amount),providers:{midtrans:midtransConfigured()?{enabled:true,environment:env.MIDTRANS_ENV||'sandbox'}:{enabled:false}}})); }
@@ -249,10 +253,12 @@ async function midtransWebhook(req, res) {
     if (!ev.rowCount) { await c.query('COMMIT'); return send(res, 200, { received: true, duplicate: true }); }
     if (settled) {
       const plan = await getCheckoutVipPlan(order.plan_id); if (!plan || (order.vip_tier && plan.tier !== order.vip_tier)) throw new Error('Unknown stored VIP plan');
-      const a = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [order.account_id]);
+      const a = await c.query('SELECT vip_expires_at,vip_tier FROM accounts WHERE id=$1 FOR UPDATE', [order.account_id]);
       const expiry = Math.max(epoch(), Number(a.rows[0]?.vip_expires_at || 0)) + plan.days * 86400;
-      if (order.vip_tier) await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=$3 WHERE id=$1', [order.account_id, expiry, order.vip_tier]);
-      else await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [order.account_id, expiry]);
+      if (order.vip_tier) {
+        const tier = effectiveVipTier(a.rows[0]?.vip_tier, a.rows[0]?.vip_expires_at, order.vip_tier);
+        await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=$3 WHERE id=$1', [order.account_id, expiry, tier]);
+      } else await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [order.account_id, expiry]);
       await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [order.id, status.transaction_id || null]);
     } else {
       await c.query(`UPDATE payment_orders SET status='failed',provider_reference=$2 WHERE id=$1 AND status='pending'`, [order.id, status.transaction_id || null]);
@@ -394,10 +400,12 @@ async function getPaymentOrderStatus(req, res, orderId) {
         await c.query(`INSERT INTO payment_events(provider,provider_event_id,order_id,payload_hash) VALUES('midtrans',$1,$2,$3) ON CONFLICT(provider,provider_event_id) DO NOTHING`, [eventId, current.id, sha(JSON.stringify(status))]);
         if (settled) {
           const plan = await getCheckoutVipPlan(current.plan_id); if (!plan || (current.vip_tier && plan.tier !== current.vip_tier)) throw new Error('Unknown stored VIP plan');
-          const a = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [current.account_id]);
+          const a = await c.query('SELECT vip_expires_at,vip_tier FROM accounts WHERE id=$1 FOR UPDATE', [current.account_id]);
           const expiry = Math.max(epoch(), Number(a.rows[0]?.vip_expires_at || 0)) + plan.days * 86400;
-          if (current.vip_tier) await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=$3 WHERE id=$1', [current.account_id, expiry, current.vip_tier]);
-          else await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [current.account_id, expiry]);
+          if (current.vip_tier) {
+            const tier = effectiveVipTier(a.rows[0]?.vip_tier, a.rows[0]?.vip_expires_at, current.vip_tier);
+            await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=$3 WHERE id=$1', [current.account_id, expiry, tier]);
+          } else await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [current.account_id, expiry]);
           await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [current.id, status.transaction_id || null]);
         } else {
           await c.query(`UPDATE payment_orders SET status='failed',provider_reference=$2 WHERE id=$1 AND status='pending'`, [current.id, status.transaction_id || null]);
