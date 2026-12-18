@@ -194,7 +194,8 @@ public class VolumeService extends Service {
         ball = new View(this);
         up = label("+");
         down = label("−");
-        ball.setOnTouchListener(new Touch(false, new Runnable() { public void run() { setOpen(true); } }));
+        ball.setContentDescription("Tombol volume: ketuk untuk buka atau tutup tombol + dan −");
+        ball.setOnTouchListener(new Touch(false, new Runnable() { public void run() { setOpen(!open); } }));
         up.setOnTouchListener(new Touch(true, new Runnable() {
             public void run() { adjust(AudioManager.ADJUST_RAISE); } }));
         down.setOnTouchListener(new Touch(true, new Runnable() {
@@ -518,7 +519,8 @@ public class VolumeService extends Service {
             t.setPadding(0, 0, 0, 0);
         }
 
-        ball.setVisibility(bubble && !open ? View.VISIBLE : View.GONE);
+        // Dalam mode gelembung, bulatan tetap terlihat saat terbuka agar bisa diketuk lagi untuk menutup.
+        ball.setVisibility(bubble ? View.VISIBLE : View.GONE);
         boolean controlsVisible = !bubble || open;
         up.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
         down.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
