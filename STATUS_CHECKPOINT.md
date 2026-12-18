@@ -512,3 +512,9 @@ Belum ada klaim build berhasil atau uji perangkat: lingkungan kerja ini tidak me
 - Menghapus seluruh fade otomatis per track dari MusicPlaybackService: tidak ada fade-in saat mulai dan tidak ada fade-out 2,5 detik menjelang lagu selesai.
 - Gain sekarang hanya ditentukan slider volume, mute, dan ducking Audio Focus; diterapkan sebelum MediaPlayer.start(). Jeda otomatis 2 detik antar-lagu tetap ada.
 - Ini mengatasi pola volume turun menjelang akhir lalu kembali penuh pada track berikutnya yang dapat terdengar seperti lonjakan. Belum dikompilasi Gradle atau diuji pada speaker/headset/Bluetooth.
+
+
+## Update 18 Des 2026 — Pemuatan musik ditunda sampai diperlukan
+- MusicNow memisahkan pemuatan metadata/sampul dari pencarian lirik. Metadata dan sampul hanya dimuat saat musik berjalan atau panel terlihat; lirik hanya dimuat saat panel musik terbuka.
+- Saat aplikasi dibuka dengan musik berhenti dan panel tertutup, tidak ada ekstraksi metadata, decode sampul, maupun permintaan lirik jaringan otomatis.
+- Status: source diubah dan dicatat; BELUM dikompilasi Gradle, BELUM diuji perangkat.
