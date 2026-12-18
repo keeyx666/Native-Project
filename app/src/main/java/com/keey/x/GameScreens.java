@@ -1831,7 +1831,7 @@ public final class GameScreens implements GameShell.Renderer {
             f.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
             EditText wage = numberField(f, "Gaji (ribu € per minggu)", ct == null ? "0" : ct.optString("wage", "0"));
             EditText until = numberField(f, "Berakhir di akhir musim ke- (sekarang musim " + sd.season() + ")", ct == null ? String.valueOf(sd.season() + 3) : ct.optString("until", "0"));
-            TextView hint = ui.text("", 12, 0xFF666666, false);
+            TextView hint = ui.text("", 12, ui.MUTED, false);
             f.addView(hint, ui.margins(0, 6, 0, 0));
             new KxDialog(a)
                     .setTitle("Kontrak · " + repo.displayName(index))
