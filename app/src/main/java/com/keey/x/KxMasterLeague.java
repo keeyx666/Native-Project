@@ -89,7 +89,7 @@ public final class KxMasterLeague {
     }
 
     public static final String[][] MENU = {
-            {"Menu", "home"}, {"Beranda", "home"}, {"Klub", "club"}, {"Jadwal", "calendar"},
+            {"Beranda", "home"}, {"Klub", "club"}, {"Jadwal", "calendar"},
             {"Skuad", "pitch"}, {"Pemain", "person"}, {"Taktik", "tactics"}, {"Kontrak", "contract"},
             {"Penghargaan", "star"}, {"Klasemen", "trophy"}, {"Transfer", "transfer"},
             {"Perkembangan", "dev"}, {"Keuangan", "finance"}, {"Pelatih", "coach"},
