@@ -394,8 +394,11 @@ public final class GameShell {
             // dipusatkan pada ruang di sebelah dock, bukan melebar tanpa batas.
             FrameLayout mainFrame = new FrameLayout(a);
             int mainMax = ui.dp(860);
+            int available = Math.max(ui.dp(1),
+                    a.getResources().getDisplayMetrics().widthPixels - ui.dp(92));
+            int mainWidth = Math.min(mainMax, available);
             FrameLayout.LayoutParams mainLp = new FrameLayout.LayoutParams(
-                    mainMax, -1, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+                    mainWidth, -1, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
             mainFrame.addView(inner, mainLp);
             row.addView(mainFrame, new LinearLayout.LayoutParams(0, -1, 1f));
             col.addView(row, new LinearLayout.LayoutParams(-1, 0, 1f));
