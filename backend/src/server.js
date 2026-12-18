@@ -10,6 +10,7 @@ import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
 import { startPromoSync } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
+import { officialClub } from './official-club-catalog.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints } from './online-league-management.mjs';
 import { scheduleSeasonRounds, nextMondayWibDate } from './online-match-scheduler.mjs';
 import { developOnlinePlayerSeason, onlinePlayerIdentity } from './online-player-development.mjs';
@@ -792,7 +793,9 @@ async function onlineCanonicalRoster(client, masterRoster) {
 async function registerSystemLeague(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
   const b=await body(req);
-  if (!Array.isArray(b.master_roster) || !isString(b.club_name,40)) return send(res,400,{error:'master_roster_and_club_required'});
+  if (!Array.isArray(b.master_roster) || (!isString(b.club_name,40) && !Number.isSafeInteger(Number(b.club_id)))) return send(res,400,{error:'master_roster_and_club_required'});
+  const official=officialClub(b.club_id,b.club_name);
+  if(!official) return send(res,422,{error:'official_club_required'});
   const c=await pool.connect();
   try {
     await c.query('BEGIN');
@@ -813,7 +816,7 @@ async function registerSystemLeague(req,res) {
       target={rows:[{...league.rows[0],season_id:season.rows[0].id,season_no:season.rows[0].season_no}],rowCount:1};
     }
     const digest=sha(JSON.stringify(roster.players));
-    await c.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256) VALUES($1,$2,$3,$4::jsonb,$5)`,[target.rows[0].season_id,account.id,b.club_name.trim(),JSON.stringify(roster.players),digest]);
+    await c.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256) VALUES($1,$2,$3,$4::jsonb,$5)`,[target.rows[0].season_id,account.id,official.club_name,JSON.stringify(roster.players),digest]);
     await c.query(`INSERT INTO online_league_standings(season_id,account_id) VALUES($1,$2)`,[target.rows[0].season_id,account.id]);
     const membersQ=await c.query(`SELECT account_id FROM online_league_members WHERE season_id=$1 ORDER BY joined_at,account_id`,[target.rows[0].season_id]);
     if (membersQ.rowCount === 20) {
