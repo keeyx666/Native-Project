@@ -15,11 +15,11 @@ import android.view.View;
 import android.view.ViewGroup;
 
 /**
- * Intro studio "KeeyX.Corp" (digambar langsung, tanpa gambar/aset luar).
+ * Intro KeeyX (digambar langsung, tanpa gambar/aset luar).
  *
  * 0,0–0,6 s  garis cahaya memanjang dari tengah
  * 0,3–1,3 s  wordmark "KeeyX" tersapu muncul (perak metalik, X emas) + kilau lewat
- * 1,1–1,7 s  ".Corp" + tagline INTERACTIVE ENTERTAINMENT
+ * 1,35–1,95 s  tagline "Your Football Career, Your Control"
  * 1,0–3,0 s  bar loading + status
  * 3,0–3,4 s  memudar ke aplikasi.  Ketuk untuk melewati (setelah 0,6 s).
  */
@@ -37,7 +37,7 @@ public final class KxSplash extends View {
     private final Paint bg = new Paint(), word = new Paint(Paint.ANTI_ALIAS_FLAG), x = new Paint(Paint.ANTI_ALIAS_FLAG),
             shine = new Paint(Paint.ANTI_ALIAS_FLAG), corp = new Paint(Paint.ANTI_ALIAS_FLAG), tag = new Paint(Paint.ANTI_ALIAS_FLAG),
             line = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private float cx, cy, wordSize, keeyW, xW, corpW;
+    private float cx, cy, wordSize, keeyW, xW;
     private LinearGradient silver, gold;
     // dekorasi: warna aksen mengikuti tema, lapangan, pita miring, kilau X, partikel
     private final int acc, acc2;
@@ -103,7 +103,6 @@ public final class KxSplash extends View {
         small.setTextSize(Math.max(10f, wordSize * 0.12f));
         keeyW = word.measureText("Keey");
         xW = word.measureText("X");
-        corpW = corp.measureText(".Corp");
         float top = cy - wordSize * 0.78f, bottom = cy + wordSize * 0.12f;
         silver = new LinearGradient(0, top, 0, bottom, new int[]{0xFFFFFFFF, 0xFFDCE2EC, 0xFF9AA4B5, 0xFFE9EDF3},
                 new float[]{0f, 0.45f, 0.55f, 1f}, Shader.TileMode.CLAMP);
@@ -111,7 +110,7 @@ public final class KxSplash extends View {
         word.setShader(silver);
         x.setShader(gold);
         hint.setTextSize(Math.max(10f, wordSize * 0.11f));
-        float total0 = keeyW + xW + corpW * 0.98f;
+        float total0 = keeyW + xW;
         glowX = cx - total0 / 2f + keeyW + xW / 2f;
         glow.setShader(new RadialGradient(glowX, cy - wordSize * 0.3f, wordSize * 1.3f,
                 new int[]{((0x66 << 24) | (acc & 0x00FFFFFF)), ((0x22 << 24) | (acc2 & 0x00FFFFFF)), (acc2 & 0x00FFFFFF)}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
@@ -139,8 +138,8 @@ public final class KxSplash extends View {
         c.drawRect(0, 0, w, h, bg);
         drawBackdrop(c, t, w, h, fade);
 
-        // ---- wordmark: posisi total "KeeyX" + ".Corp" di tengah
-        float total = keeyW + xW + corpW * 0.98f;
+        // ---- wordmark KeeyX di tengah
+        float total = keeyW + xW;
         float left = cx - total / 2f;
         float baseY = cy;
 
@@ -182,12 +181,6 @@ public final class KxSplash extends View {
             }
         }
 
-        // ".Corp"
-        float ct = ease(span(t, 1.1f, 1.7f));
-        if (ct > 0) {
-            corp.setAlpha((int) (255 * ct * fade));
-            c.drawText(".Corp", wordEnd + wordSize * 0.02f + (1 - ct) * wordSize * 0.25f, baseY, corp);
-        }
         c.restore();
 
         // tagline
@@ -240,7 +233,7 @@ public final class KxSplash extends View {
         // footer
         small.setTextAlign(Paint.Align.CENTER);
         small.setAlpha((int) (160 * fade * span(t, 0.8f, 1.4f)));
-        c.drawText("© 2026 KeeyX.Corp  ·  v" + version, cx, h - Math.max(24f, h * 0.04f), small);
+        c.drawText("© 2026 KeeyX  ·  v" + version, cx, h - Math.max(24f, h * 0.04f), small);
 
         if (t >= TOTAL) {
             // Jangan melepas view dari dalam onDraw (bisa membuat app tertutup); tunda ke antrean berikutnya.
