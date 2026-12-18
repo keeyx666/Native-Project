@@ -25,7 +25,6 @@ public final class KxCassetteView extends View {
     private final RectF r = new RectF();
     private final Rect src = new Rect(), dst = new Rect();
     private final Path clip = new Path();
-    private final long t0 = System.nanoTime();
 
     public KxCassetteView(Context c, int accent) {
         super(c);
@@ -106,7 +105,7 @@ public final class KxCassetteView extends View {
         fill.setColor(bgColor);
         c.drawRoundRect(win, win.height() / 2f, win.height() / 2f, fill);
         float cy = win.centerY(), rr = win.height() * 0.42f;
-        float ang = playing ? ((System.nanoTime() - t0) / 1e9f * 140f) % 360f : 0f;
+        float ang = playing ? KxMusicAnimationClock.angleDegrees() : 0f;
         drawReel(c, win.left + win.height() * 0.55f, cy, rr, ang, 0.9f);
         drawReel(c, win.right - win.height() * 0.55f, cy, rr, ang, 0.6f);
         stroke.setColor(lineColor); stroke.setStrokeWidth(h * 0.012f);
