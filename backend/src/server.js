@@ -9,7 +9,6 @@ import { readBackupStatusStore } from '../ops/backup-status-store.mjs';
 import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
 import { startPromoSync } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
-import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
 import { buildOfficialOnlineSquad } from './online-official-squad.mjs';
 import { officialClub } from './official-club-catalog.mjs';
 import { transferWindowStatus } from './online-transfer-windows.mjs';
@@ -787,13 +786,6 @@ async function logout(req, res) {
   send(res, 200, { revoked: true });
 }
 
-async function onlineCanonicalRoster(client, masterRoster) {
-  const versionQ = await client.query(`SELECT catalog_version FROM competitive_player_baselines WHERE active=true ORDER BY created_at DESC LIMIT 1`);
-  const version = versionQ.rows[0]?.catalog_version;
-  if (!version) return { eligible:false, reason:'canonical_catalog_unavailable' };
-  const baselineQ = await client.query(`SELECT card_id,serial_id,player_data,active FROM competitive_player_baselines WHERE catalog_version=$1 AND active=true`, [version]);
-  return normalizeMasterLeagueRosterForOnline(masterRoster, baselineQ.rows);
-}
 async function onlineOfficialPlayerCatalog(req,res) {
   const account=await authenticatedAccount(req);
   if(!account) return send(res,401,{error:'unauthorized'});
