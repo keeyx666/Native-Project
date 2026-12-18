@@ -1512,7 +1512,8 @@ public final class KxMasterLeague {
 
         LinearLayout months = new LinearLayout(a);
         months.setOrientation(LinearLayout.VERTICAL);
-        int cols = land ? 4 : 4;
+        // Empat kolom di landscape; tiga di portrait agar crest dan skor tidak terlalu sempit.
+        int cols = land ? 4 : 3;
         int lastMonth = -1;
         LinearLayout row = null;
         int inRow = 0;
