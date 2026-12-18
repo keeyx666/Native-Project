@@ -371,70 +371,12 @@ public final class MainActivity extends Activity {
         TextView history = text("Riwayat wallet belum dimuat.", 12, MUTED, false); page.addView(history, margin(0, 0, 0, 10));
 
         LinearLayout vipPanel = panel();
-        vipPanel.addView(text("BELI VIP DENGAN SALDO WALLET", 11, ACCENT, true));
-        vipPanel.addView(text("Pilih paket. Harga dan kelayakan pembelian tetap divalidasi oleh server.", 12, MUTED, false), margin(0, 6, 0, 10));
-        String[][] walletVipPlans = vipPlans(); // katalog + harga promo (semua paket)
-        for (String[] plan : walletVipPlans) {
-            Button purchase = actionButton("Beli VIP " + plan[0] + " • " + plan[2]);
-            boolean purchaseEnabled = signedIn && config.hasApiEndpoint();
-            purchase.setEnabled(purchaseEnabled); purchase.setAlpha(purchaseEnabled ? 1f : 0.55f);
-            purchase.setOnClickListener(v -> {
-                new KxDialog(this)
-                    .setTitle("Konfirmasi pembelian VIP")
-                    .setMessage("Beli paket " + plan[0] + " seharga " + plan[2] + " menggunakan saldo KeeyX Wallet?\n\nSaldo akan dipotong hanya jika server mengonfirmasi transaksi berhasil.")
-                    .setNegativeButton("Batal", (dialog, which) -> dialog.dismiss())
-                    .setPositiveButton("Konfirmasi", (dialog, which) -> {
-                        String token = sessions.accessToken();
-                        if (token == null || token.trim().isEmpty()) { status.setText("Sesi akun berakhir. Login kembali."); return; }
-                        purchase.setEnabled(false); purchase.setText("Memproses pembelian...");
-                        new Thread(() -> {
-                            try {
-                                NativeWalletApiClient.VipPurchase result = new NativeWalletApiClient(config.apiBaseUrl).purchaseVipWithWallet(token, plan[1]);
-                                NativeWalletVipStatusSync.Result vipStatus = NativeWalletVipStatusSync.Result.unavailable();
-                                if (config.isVipConfigured()) {
-                                    NativeVipApiClient vipApi = new NativeVipApiClient(config.vipEntitlementEndpoint());
-                                    NativeVipRsaSignatureVerifier verifier = new NativeVipRsaSignatureVerifier(config.vipPublicKeyBase64);
-                                    NativeWalletVipStatusSync sync = new NativeWalletVipStatusSync(
-                                            new NativeWalletVipStatusSync.Session() {
-                                                @Override public String accountId() { return sessions.currentAccountId(); }
-                                                @Override public String accessToken() { return sessions.currentAccessToken(); }
-                                            }, vipApi::fetch, clock, verifier);
-                                    vipStatus = sync.refresh();
-                                }
-                                final NativeWalletVipStatusSync.Result verifiedStatus = vipStatus;
-                                runOnUiThread(() -> {
-                                    purchase.setEnabled(true); purchase.setText("Beli VIP " + plan[0] + " • " + plan[2]);
-                                    balance.setText("Rp" + String.format(java.util.Locale.US, "%,d", result.balance));
-                                    if (verifiedStatus.state == NativeWalletVipStatusSync.State.ACTIVE) {
-                                        String expiryLabel = new java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(verifiedStatus.expiresAtEpochSeconds * 1000L));
-                                        status.setText("Pembelian " + result.id + " berhasil. Status VIP terverifikasi aktif sampai " + expiryLabel + ".");
-                                        walletNote.setText("Status VIP diverifikasi melalui tanda tangan server.");
-                                        Toast.makeText(this, "Pembelian berhasil dan VIP terverifikasi aktif.", Toast.LENGTH_LONG).show();
-                                    } else if (verifiedStatus.state == NativeWalletVipStatusSync.State.INACTIVE) {
-                                        status.setText("Pembelian " + result.id + " berhasil, tetapi server melaporkan VIP belum aktif. Periksa kembali status akun.");
-                                        walletNote.setText("Pembayaran tercatat; status VIP belum aktif menurut server.");
-                                        Toast.makeText(this, "Pembelian tercatat. Status VIP belum aktif.", Toast.LENGTH_LONG).show();
-                                    } else {
-                                        status.setText("Pembelian " + result.id + " berhasil. Status VIP belum dapat diverifikasi; periksa kembali saat koneksi tersedia.");
-                                        walletNote.setText("Pembelian berhasil, tetapi sinkronisasi status VIP belum tersedia.");
-                                        Toast.makeText(this, "Pembelian berhasil; status VIP menunggu verifikasi server.", Toast.LENGTH_LONG).show();
-                                    }
-                                    refresh.performClick();
-                                });
-                            } catch (Exception failure) {
-                                runOnUiThread(() -> {
-                                    purchase.setEnabled(true); purchase.setText("Coba Beli Lagi • " + plan[0]);
-                                    status.setText(failure.getMessage() == null ? "Pembelian VIP belum berhasil." : failure.getMessage());
-                                });
-                            }
-                        }, "keeyx-wallet-vip-purchase").start();
-                    }).show();
-            });
-            vipPanel.addView(purchase, margin(0, 0, 0, 7));
-        }
-        if (!signedIn || !config.hasApiEndpoint()) {
-            vipPanel.addView(text("Login dan backend HTTPS diperlukan untuk membeli VIP.", 11, MUTED, false), margin(0, 4, 0, 0));
-        }
+        vipPanel.addView(text("VIP TERPISAH DARI SALDO WALLET", 11, ACCENT, true));
+        vipPanel.addView(text("Pembelian Silver, Gold, dan Ultimate menggunakan checkout Midtrans. Saldo IDR Wallet lama tidak dipakai untuk membeli VIP atau dikonversi menjadi KXP.", 12, MUTED, false), margin(0, 6, 0, 10));
+        Button vipShop = actionButton("Lihat Paket VIP");
+        vipShop.setEnabled(signedIn && config.hasApiEndpoint()); vipShop.setAlpha(vipShop.isEnabled()?1f:0.55f);
+        vipShop.setOnClickListener(v -> showVipPaymentScreen());
+        vipPanel.addView(vipShop, margin(0, 0, 0, 4));
         page.addView(vipPanel, margin(0, 0, 0, 12));
         page.addView(text("Top-up menggunakan Rupiah melalui Midtrans. Saldo hanya bertambah setelah server memverifikasi pembayaran. Saldo merupakan kredit internal aplikasi, bukan uang tunai dan tidak dapat ditarik ke rekening.", 11, MUTED, false), margin(2, 8, 2, 0));
         topup.setOnClickListener(v -> {
@@ -450,18 +392,6 @@ public final class MainActivity extends Activity {
     }
 
     /** Indonesia-first VIP checkout. Network work always runs away from the UI thread. */
-    /** {label, id, harga tampil}. Promo workflow "Atur Promo VIP" berlaku untuk semua paket; server menagih harga yang sama. */
-    private String[][] vipPlans() {
-        String[][] out = new String[KxPromo.PLANS.length][];
-        for (int i = 0; i < out.length; i++) {
-            Object[] pl = KxPromo.PLANS[i];
-            long normal = (Long) pl[3], now = KxPromo.priceNow(this, normal);
-            out[i] = new String[]{(String) pl[0], (String) pl[1], KxPromo.rupiah(now, false)
-                    + (now < normal ? " (normal " + KxPromo.rupiah(normal, false) + ")" : "")};
-        }
-        return out;
-    }
-
     private void showVipPaymentScreen() {
         NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
         NativeAccountSessionStore sessions = new NativeAccountSessionStore(this, clock);
@@ -485,46 +415,76 @@ public final class MainActivity extends Activity {
             page.addView(text("Backend pembayaran belum dikonfigurasi. Checkout dinonaktifkan dengan aman.", 13, MUTED, false), margin(0, 0, 0, 12));
         }
 
-        String[][] plans = vipPlans(); // katalog + harga promo (semua paket)
         final String[] latestOrderId = {null};
         Button checkStatus = actionButton("Periksa Status Pembayaran Terakhir");
         checkStatus.setEnabled(false); checkStatus.setAlpha(0.55f);
         TextView paymentStatus = text("Status: belum ada order yang dipilih.", 12, MUTED, false);
-        for (String[] plan : plans) {
-            LinearLayout card = panel();
-            card.addView(text(plan[0], 16, TEXT, true));
-            card.addView(text(plan[2], 14, ACCENT, true), margin(0, 4, 0, 8));
-            Button buy = actionButton(signedIn && config.hasApiEndpoint() ? "Lanjut ke Pembayaran" : "Belum Tersedia");
-            buy.setEnabled(signedIn && config.hasApiEndpoint());
-            buy.setAlpha(buy.isEnabled() ? 1f : 0.55f);
-            buy.setOnClickListener(v -> {
-                String token = sessions.accessToken();
-                if (token == null || token.trim().isEmpty()) { Toast.makeText(this, "Sesi akun tidak valid. Silakan login kembali.", Toast.LENGTH_LONG).show(); return; }
-                buy.setEnabled(false); buy.setText("Membuat order...");
-                new Thread(() -> {
-                    try {
-                        NativeMidtransPaymentApiClient client = new NativeMidtransPaymentApiClient(config.apiBaseUrl);
-                        NativeMidtransPaymentApiClient.Order order = client.createOrder(token, plan[1]);
-                        runOnUiThread(() -> {
-                            buy.setEnabled(true); buy.setText("Lanjut ke Pembayaran");
-                            try {
-                                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(order.checkoutUrl));
-                                latestOrderId[0] = order.id;
-                                checkStatus.setEnabled(true); checkStatus.setAlpha(1f);
-                                paymentStatus.setText("Order " + order.id + " • Menunggu pembayaran. Kembali ke sini lalu periksa status.");
-                                startActivity(intent);
-                                Toast.makeText(this, "Checkout dibuat. Selesaikan pembayaran di Midtrans.", Toast.LENGTH_LONG).show();
-                            } catch (Exception openFailure) {
-                                Toast.makeText(this, "Checkout dibuat, tetapi browser tidak dapat dibuka.", Toast.LENGTH_LONG).show();
-                            }
-                        });
-                    } catch (Exception failure) {
-                        runOnUiThread(() -> { buy.setEnabled(true); buy.setText("Coba Lagi");
-                            Toast.makeText(this, failure.getMessage() == null ? "Checkout gagal." : failure.getMessage(), Toast.LENGTH_LONG).show(); });
-                    }
-                }, "keeyx-payment-order").start();
-            });
-            card.addView(buy, matchWrap()); page.addView(card, margin(0, 0, 0, 9));
+        LinearLayout plansContainer = new LinearLayout(this); plansContainer.setOrientation(LinearLayout.VERTICAL);
+        page.addView(plansContainer, margin(0, 0, 0, 10));
+        if (signedIn && config.hasApiEndpoint()) {
+            TextView loading = text("Memuat paket VIP dari server...", 12, MUTED, false);
+            plansContainer.addView(loading, margin(0, 0, 0, 8));
+            new Thread(() -> {
+                try {
+                    NativeMidtransPaymentApiClient client = new NativeMidtransPaymentApiClient(config.apiBaseUrl);
+                    NativeMidtransPaymentApiClient.VipPlan[] plans = client.getVipTierCatalog(sessions.accessToken());
+                    runOnUiThread(() -> {
+                        plansContainer.removeAllViews();
+                        if (plans.length == 0) {
+                            plansContainer.addView(text("Paket VIP belum tersedia.", 12, MUTED, false));
+                            return;
+                        }
+                        for (NativeMidtransPaymentApiClient.VipPlan plan : plans) {
+                            String tierName = plan.tier.toUpperCase(java.util.Locale.ROOT);
+                            String planName = tierName + " • " + plan.days + " hari";
+                            String priceLabel = "Rp" + String.format(java.util.Locale.US, "%,d", plan.amount);
+                            LinearLayout card = panel();
+                            card.addView(text(planName, 16, TEXT, true));
+                            card.addView(text(priceLabel, 14, ACCENT, true), margin(0, 4, 0, 8));
+                            Button buy = actionButton("Lanjut ke Pembayaran");
+                            buy.setOnClickListener(v -> {
+                                String token = sessions.accessToken();
+                                if (token == null || token.trim().isEmpty()) {
+                                    paymentStatus.setText("Sesi akun tidak valid. Silakan login kembali.");
+                                    return;
+                                }
+                                buy.setEnabled(false); buy.setText("Membuat order...");
+                                new Thread(() -> {
+                                    try {
+                                        NativeMidtransPaymentApiClient.Order order = new NativeMidtransPaymentApiClient(config.apiBaseUrl).createOrder(token, plan.id);
+                                        runOnUiThread(() -> {
+                                            buy.setEnabled(true); buy.setText("Lanjut ke Pembayaran");
+                                            latestOrderId[0] = order.id;
+                                            checkStatus.setEnabled(true); checkStatus.setAlpha(1f);
+                                            paymentStatus.setText(planName + " • Order " + order.id + " menunggu pembayaran.");
+                                            try {
+                                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(order.checkoutUrl)));
+                                                Toast.makeText(this, "Checkout dibuat. Selesaikan pembayaran di Midtrans.", Toast.LENGTH_LONG).show();
+                                            } catch (Exception openFailure) {
+                                                paymentStatus.setText("Order dibuat, tetapi browser tidak dapat dibuka.");
+                                            }
+                                        });
+                                    } catch (Exception failure) {
+                                        runOnUiThread(() -> {
+                                            buy.setEnabled(true); buy.setText("Coba Lagi");
+                                            paymentStatus.setText(failure.getMessage() == null ? "Checkout gagal." : failure.getMessage());
+                                        });
+                                    }
+                                }, "keeyx-payment-order").start();
+                            });
+                            card.addView(buy, matchWrap());
+                            plansContainer.addView(card, margin(0, 0, 0, 9));
+                        }
+                    });
+                } catch (Exception failure) {
+                    runOnUiThread(() -> {
+                        plansContainer.removeAllViews();
+                        plansContainer.addView(text(failure.getMessage() == null ? "Katalog VIP gagal dimuat." : failure.getMessage(), 12, MUTED, false));
+                    });
+                }
+            }, "keeyx-vip-catalog").start();
+        } else {
+            plansContainer.addView(text("Login dan backend HTTPS diperlukan untuk memuat paket VIP.", 12, MUTED, false));
         }
 
         Button history = actionButton("Muat Riwayat Pembayaran");
