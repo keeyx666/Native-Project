@@ -5393,7 +5393,7 @@ public final class GameScreens implements GameShell.Renderer {
             int pillColor = rating >= 8f ? 0xFF2ECC71 : rating >= 7f ? 0xFF9BE15D
                     : rating >= 6f ? 0xFFFFD54F : 0xFFFF7043;
             android.widget.TextView pill = ui.text(String.format(java.util.Locale.ROOT, "%.1f", rating),
-                    13, 0xFF0B1220, true);
+                    13, ThemeManager.onColor(pillColor), true);
             pill.setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2));
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setCornerRadius(ui.dp(10));
