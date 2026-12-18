@@ -169,6 +169,11 @@ public class VolumeService extends Service {
         applyStyle();
     }
 
+    /** Sinkronkan visibilitas tombol tanpa menghentikan layanan atau musik. */
+    void applyVisibility() {
+        if (ready) applyStyle();
+    }
+
     private void goForeground() {
         Lang.refresh(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
@@ -487,6 +492,7 @@ public class VolumeService extends Service {
 
     private void applyStyle() {
         if (!ready) return;
+        root.setVisibility(prefs.getBoolean("visible", true) ? View.VISIBLE : View.GONE);
         int width = screenWidth(), height = screenHeight();
         if (width != lastWidth || height != lastHeight) {
             lp.x = targetX();
