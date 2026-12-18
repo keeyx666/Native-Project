@@ -101,6 +101,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/competitive/save/validate') return await validateCompetitiveSave(req, res);
     if (req.method === 'POST' && req.url === '/v1/notifications/push/register') return await registerPushDevice(req,res);
     if (req.method === 'DELETE' && req.url === '/v1/notifications/push/register') return await unregisterPushDevice(req,res);
+    if (req.method === 'GET' && req.url === '/v1/online/catalog/clubs') return await onlineCatalogClubs(req,res);
     if (req.method === 'POST' && req.url === '/v1/online/leagues/register') return await registerSystemLeague(req, res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/fixtures?')) return await onlineLeagueFixtures(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/standings?')) return await onlineLeagueStandings(req,res);
@@ -785,15 +786,34 @@ async function onlineCanonicalRoster(client, masterRoster) {
   const baselineQ = await client.query(`SELECT card_id,serial_id,player_data,active FROM competitive_player_baselines WHERE catalog_version=$1 AND active=true`, [version]);
   return normalizeMasterLeagueRosterForOnline(masterRoster, baselineQ.rows);
 }
+async function onlineCatalogClubs(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const q=await pool.query(`SELECT player_data->>'club_id' AS club_id,
+      COALESCE(NULLIF(player_data->>'club_name',''),NULLIF(player_data->>'team_name','')) AS club_name,
+      count(DISTINCT card_id||':'||serial_id)::int AS player_count
+    FROM competitive_player_baselines
+    WHERE active=true AND player_data ? 'club_id'
+      AND COALESCE(NULLIF(player_data->>'club_name',''),NULLIF(player_data->>'team_name','')) IS NOT NULL
+    GROUP BY player_data->>'club_id',COALESCE(NULLIF(player_data->>'club_name',''),NULLIF(player_data->>'team_name',''))
+    HAVING count(DISTINCT card_id||':'||serial_id)>=30 ORDER BY club_name LIMIT 500`);
+  return send(res,200,{clubs:q.rows.map(r=>({club_id:r.club_id,club_name:r.club_name,player_count:Number(r.player_count)})),source:'server_official_catalog'});
+}
 async function registerSystemLeague(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
   const b=await body(req);
-  if (!Array.isArray(b.master_roster) || !isString(b.club_name,40)) return send(res,400,{error:'master_roster_and_club_required'});
+  if (!isString(String(b.club_id||''),80)) return send(res,400,{error:'official_club_required'});
   const c=await pool.connect();
   try {
     await c.query('BEGIN');
-    const roster=await onlineCanonicalRoster(c,b.master_roster);
-    if(!roster.eligible) { await c.query('ROLLBACK'); return send(res,422,{error:roster.reason}); }
+    const baseline=await c.query(`SELECT DISTINCT ON (card_id,serial_id) card_id,serial_id,player_data
+      FROM competitive_player_baselines WHERE active=true AND player_data->>'club_id'=$1
+      ORDER BY card_id,serial_id,catalog_version DESC`,[String(b.club_id)]);
+    if(baseline.rowCount!==30) { await c.query('ROLLBACK'); return send(res,422,{error:'official_club_roster_must_have_30'}); }
+    const masterRoster=baseline.rows.map(p=>({card_id:p.card_id,serial_id:p.serial_id}));
+    const roster=await onlineCanonicalRoster(c,masterRoster);
+    if(!roster.eligible || roster.players.length!==30) { await c.query('ROLLBACK'); return send(res,422,{error:roster.reason||'official_roster_must_have_30'}); }
+    const clubName=String(b.club_name||baseline.rows[0]?.player_data?.club_name||baseline.rows[0]?.player_data?.team_name||'').trim();
+    if(!clubName || clubName.length>40) { await c.query('ROLLBACK'); return send(res,400,{error:'official_club_required'}); }
     const already=await c.query(`SELECT l.id,l.name,l.division,l.status AS league_status,s.id AS season_id,s.season_no,m.club_name FROM online_league_members m JOIN online_league_seasons s ON s.id=m.season_id JOIN online_leagues l ON l.id=s.league_id WHERE m.account_id=$1 AND s.status IN ('forming','active') ORDER BY s.created_at DESC LIMIT 1`,[account.id]);
     if(already.rowCount) { await c.query('ROLLBACK'); return send(res,200,{league:already.rows[0],already_registered:true,roster_normalized:true}); }
     const countQ=await c.query(`SELECT count(*)::int AS n FROM online_league_members`);
@@ -802,29 +822,24 @@ async function registerSystemLeague(req,res) {
     let target=await c.query(`SELECT l.id,l.name,l.division,s.id AS season_id,s.season_no FROM online_leagues l JOIN online_league_seasons s ON s.league_id=l.id WHERE l.is_system=true AND l.division=$1 AND l.status='forming' AND s.status='forming' AND (SELECT count(*) FROM online_league_members m WHERE m.season_id=s.id)<20 ORDER BY l.created_at LIMIT 1 FOR UPDATE OF l,s`,[division]);
     if(!target.rowCount) {
       const seqQ=await c.query(`SELECT count(*)::int AS n FROM online_leagues WHERE is_system=true AND division=$1`,[division]);
-      const poolNo=seqQ.rows[0].n+1;
-      const code=makeLeagueCode(randomBytes(8));
+      const poolNo=seqQ.rows[0].n+1, code=makeLeagueCode(randomBytes(8));
       const league=await c.query(`INSERT INTO online_leagues(code,name,division,status,created_by,is_system,pool_no) VALUES($1,$2,$3,'forming',NULL,true,$4) RETURNING id,name,division`,[code,`KeeyX Division ${division} • League ${poolNo}`,division,poolNo]);
       const season=await c.query(`INSERT INTO online_league_seasons(league_id,season_no,status) VALUES($1,1,'forming') RETURNING id,season_no`,[league.rows[0].id]);
       target={rows:[{...league.rows[0],season_id:season.rows[0].id,season_no:season.rows[0].season_no}],rowCount:1};
     }
     const digest=sha(JSON.stringify(roster.players));
-    await c.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256) VALUES($1,$2,$3,$4::jsonb,$5)`,[target.rows[0].season_id,account.id,b.club_name.trim(),JSON.stringify(roster.players),digest]);
+    await c.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256) VALUES($1,$2,$3,$4::jsonb,$5)`,[target.rows[0].season_id,account.id,clubName,JSON.stringify(roster.players),digest]);
     await c.query(`INSERT INTO online_league_standings(season_id,account_id) VALUES($1,$2)`,[target.rows[0].season_id,account.id]);
     const membersQ=await c.query(`SELECT account_id FROM online_league_members WHERE season_id=$1 ORDER BY joined_at,account_id`,[target.rows[0].season_id]);
     if (membersQ.rowCount === 20) {
       const rounds=buildRoundRobinFixtures(membersQ.rows.map(row=>String(row.account_id)));
-      for (let roundIndex=0; roundIndex<rounds.length; roundIndex++) {
-        for (const fixture of rounds[roundIndex]) {
-          await c.query(`INSERT INTO online_league_fixtures(season_id,round_no,home_account,away_account) VALUES($1,$2,$3,$4)`,
-            [target.rows[0].season_id,roundIndex+1,fixture.home,fixture.away]);
-        }
-      }
+      for (let ri=0;ri<rounds.length;ri++) for (const fixture of rounds[ri])
+        await c.query(`INSERT INTO online_league_fixtures(season_id,round_no,home_account,away_account) VALUES($1,$2,$3,$4)`,[target.rows[0].season_id,ri+1,fixture.home,fixture.away]);
       await c.query(`UPDATE online_league_seasons SET status='active',starts_at=now() WHERE id=$1`,[target.rows[0].season_id]);
       await c.query(`UPDATE online_leagues SET status='active' WHERE id=$1`,[target.rows[0].id]);
     }
     await c.query('COMMIT');
-    return send(res,201,{league:target.rows[0],division,roster_normalized:true,system_managed:true});
+    return send(res,201,{league:target.rows[0],division,roster_normalized:true,system_managed:true,roster_source:'server_official_catalog'});
   } catch(e) { await c.query('ROLLBACK'); if(e.code==='23505') return send(res,409,{error:'already_registered'}); throw e; }
   finally { c.release(); }
 }
