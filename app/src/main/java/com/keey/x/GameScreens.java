@@ -4233,6 +4233,9 @@ public final class GameScreens implements GameShell.Renderer {
         playerStats.addView(rankActions,ui.margins(0,10,0,0));
         playerStats.addView(rankActions2,ui.margins(0,6,0,0));
         playerStats.addView(cards,ui.margins(0,6,0,0));
+        android.widget.Button redCards=ui.button("Kartu merah",false);
+        redCards.setOnClickListener(v->showOnlineRank("red_cards"));
+        playerStats.addView(redCards,ui.margins(0,6,0,0));
         playerStats.addView(rankActions,ui.margins(0,10,0,0));page.addView(playerStats,ui.margins(0,10,0,0));
         LinearLayout transferPanel=ui.section("BURSA TRANSFER LIGA ONLINE","Penawaran pemain antarklub · diproses server");
         transferPanel.addView(ui.text("Pilih klub tujuan, ajukan pemain dari skuad Master League, atau tinjau penawaran yang masuk. Transfer baru berlaku setelah klub tujuan menyetujui.",11,ui.MUTED,false));
@@ -5237,11 +5240,10 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button filter=ui.button("Terapkan",false);
         filter.setOnClickListener(v->{int d=0;try{String raw=divInput.getText().toString().trim();if(!raw.isEmpty())d=Integer.parseInt(raw);if(d<0||d>10)throw new NumberFormatException();}catch(Exception ex){toast("Divisi harus 1 sampai 10.");return;}showOnlineRank(sort,search.getText().toString().trim(),d,selectedSeason[0]);});
         filterRow.addView(filter,new LinearLayout.LayoutParams(-2,-2));
-        android.widget.Button report=ui.button("Laporan musim",false);
-        report.setEnabled(!selectedSeason[0].isEmpty());
+        box.addView(filterRow,ui.margins(0,0,0,6));
+        android.widget.Button report=ui.button("Laporan akhir musim",false);
         report.setOnClickListener(v->{if(selectedSeason[0].isEmpty()){toast("Pilih musim tertentu terlebih dahulu.");return;}showOnlineSeasonReport(selectedSeason[0]);});
-        filterRow.addView(report,new LinearLayout.LayoutParams(-2,-2));
-        box.addView(filterRow,ui.margins(0,0,0,10));
+        box.addView(report,new LinearLayout.LayoutParams(-1,-2));
         box.addView(ui.text(division>0?"Filter divisi "+division+(seasonId.isEmpty()?"":" · musim terpilih"):"Tanpa filter divisi: semua divisi",10,ui.MUTED,false));
         LinearLayout head = ui.hbox();
         head.addView(rankCell("#", false, null, Gravity.START), ui.weight(0.6f, 0));
