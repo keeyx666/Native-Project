@@ -344,7 +344,14 @@ public final class NativeClubSwitchService {
             if (world == null) continue;
             JSONObject clubs = world.optJSONObject("clubs");
             JSONObject club = clubs == null ? null : clubs.optJSONObject(wanted);
-            if (club != null) return new Target(key, id, world.optLong("competition", -1), world, club);
+            if (club != null) {
+                long competition = world.optLong("competition", -1);
+                if (competition < 0 && key.startsWith("iml_world_lg_")) {
+                    try { competition = Long.parseLong(key.substring("iml_world_lg_".length())); }
+                    catch (NumberFormatException ignored) { }
+                }
+                return new Target(key, id, competition, world, club);
+            }
         }
         return null;
     }
