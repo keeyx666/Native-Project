@@ -178,9 +178,13 @@ public class VolumeService extends Service {
         Lang.refresh(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
         // Notifikasi disembunyikan: kanal IMPORTANCE_NONE tidak tampil di bilah notifikasi, layanan tetap hidup.
-        try { nm.deleteNotificationChannel("volume"); } catch (RuntimeException ignored) { }
-        nm.createNotificationChannel(new NotificationChannel("volume_hidden", !"id".equals(Lang.current()) ? "Volume buttons" : "Tombol volume", NotificationManager.IMPORTANCE_NONE));
-        Notification.Builder b = new Notification.Builder(this, "volume_hidden")
+        // Gunakan ID versi baru: Android tidak mengubah importance channel yang sudah pernah dibuat.
+        // ID baru memastikan perangkat lama menerima konfigurasi tersembunyi IMPORTANCE_NONE.
+        final String channelId = "volume_hidden_v2";
+        nm.createNotificationChannel(new NotificationChannel(channelId,
+                !"id".equals(Lang.current()) ? "Volume buttons" : "Tombol volume",
+                NotificationManager.IMPORTANCE_NONE));
+        Notification.Builder b = new Notification.Builder(this, channelId)
                 .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
                 .setContentTitle(!"id".equals(Lang.current()) ? "Volume buttons are on" : "Tombol volume aktif")
                 .setOngoing(true)
