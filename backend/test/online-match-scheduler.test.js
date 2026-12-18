@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scheduleRoundInWib, scheduleSeasonRounds, ONLINE_KICKOFF_SLOTS_WIB, wibDateAfter } from '../src/online-match-scheduler.mjs';
+import { scheduleRoundInWib, scheduleSeasonRounds, ONLINE_KICKOFF_SLOTS_WIB, wibDateAfter, nextMondayWibDate } from '../src/online-match-scheduler.mjs';
 
 test('20-club round is assigned across 09, 16, and 19 WIB', () => {
   const fixtures = Array.from({length:10}, (_,i) => ({home:String(i+1),away:String(i+11)}));
@@ -38,4 +38,10 @@ test('rejects invalid dates and duplicate club fixtures', () => {
 test('WIB date helper handles UTC date boundaries', () => {
   assert.equal(wibDateAfter(1, new Date('2026-12-19T18:00:00.000Z')), '2026-12-21');
   assert.equal(wibDateAfter(0, new Date('2026-12-19T18:00:00.000Z')), '2026-12-20');
+});
+
+test('season start is aligned to Monday in Jakarta time', () => {
+  assert.equal(nextMondayWibDate(new Date('2026-12-18T02:00:00.000Z')), '2026-12-21');
+  assert.equal(nextMondayWibDate(new Date('2026-12-21T02:00:00.000Z')), '2026-12-28');
+  assert.equal(nextMondayWibDate(new Date('2026-12-21T02:00:00.000Z'), true), '2026-12-21');
 });
