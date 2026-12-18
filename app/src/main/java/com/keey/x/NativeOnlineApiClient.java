@@ -121,6 +121,11 @@ public final class NativeOnlineApiClient {
         checkId(seasonId);
         return request("GET", "/v1/online/leagues/fixtures?season_id=" + seasonId, token, null);
     }
+    /** Roster Online milik akun dari snapshot server; tidak membaca save Offline. */
+    public JSONObject leagueRoster(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/roster?season_id=" + seasonId, token, null);
+    }
     public JSONObject leagueStandings(String token, String seasonId) throws Exception {
         checkId(seasonId);
         return request("GET", "/v1/online/leagues/standings?season_id=" + seasonId, token, null);
