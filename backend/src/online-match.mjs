@@ -118,7 +118,12 @@ export function statRows(match, report) {
 export const RANK_SORTS = {
   goals: 'goals DESC, assists DESC, matches ASC',
   assists: 'assists DESC, goals DESC, matches ASC',
-  rating: '(rating_sum / matches) DESC, matches DESC, goals DESC'
+  rating: '(rating_sum / NULLIF(matches,0)) DESC, matches DESC, goals DESC',
+  appearances: 'appearances DESC, matches DESC, goals DESC',
+  clean_sheets: 'clean_sheets DESC, appearances DESC, matches DESC',
+  saves: 'saves DESC, matches DESC, appearances DESC',
+  yellow_cards: 'yellow_cards DESC, red_cards DESC, matches DESC',
+  red_cards: 'red_cards DESC, yellow_cards DESC, matches DESC'
 };
 
 // ---------------------------------------------------------------- laga realtime
