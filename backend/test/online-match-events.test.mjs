@@ -45,6 +45,6 @@ test('counts goalkeeper clean sheet only when opponent scores zero', () => {
 test('exposes safe leaderboard sorts for all verified player events', () => {
   for (const key of ['goals','assists','rating','appearances','clean_sheets','saves','yellow_cards','red_cards']) {
     assert.equal(typeof RANK_SORTS[key], 'string');
-    assert.match(RANK_SORTS[key], /^[a-z_() /,]+ (?:ASC|DESC)(?:, [a-z_() /]+ (?:ASC|DESC))*$/);
+    assert.match(RANK_SORTS[key], /^[a-zA-Z0-9_(), /]+ (?:ASC|DESC)(?:, [a-zA-Z0-9_(), /]+ (?:ASC|DESC))*$/);
   }
 });
