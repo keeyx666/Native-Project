@@ -846,10 +846,15 @@ public final class MainActivity extends Activity {
     private File autosaveFile() {
         File dir = new File(getFilesDir(), "autosave");
         if (!dir.exists() && !dir.mkdirs()) return null;
+        return new File(dir, "session.Xsave");
+    }
+
+    private File legacyAutosaveFile() {
+        File dir = new File(getFilesDir(), "autosave");
         return new File(dir, "session.json.gz");
     }
 
-    /** Snapshot konsisten dibuat di main thread; kompresi dan disk I/O dilakukan di worker. */
+    /** Snapshot konsisten dibuat di main thread; enkripsi dan disk I/O dilakukan di worker. */
     private void autosaveNow() {
         final SaveFileCodec.SaveDocument document = activeSave;
         if (document == null || !document.hasUnexportedChanges()) return;
@@ -858,8 +863,6 @@ public final class MainActivity extends Activity {
 
         final String jsonSnapshot;
         try {
-            // Serialisasi snapshot masih di thread UI agar JSONObject tidak dibaca bersamaan
-            // dengan perubahan repository. Pekerjaan berat gzip, write, dan fsync dipindah.
             jsonSnapshot = document.autosaveJsonSnapshot();
         } catch (Exception ignored) {
             autosaveInFlight.set(false);
@@ -877,17 +880,10 @@ public final class MainActivity extends Activity {
             File tmp = new File(target.getParentFile(), "session.tmp");
             boolean saved = false;
             try {
-                try (FileOutputStream file = new FileOutputStream(tmp);
-                     GZIPOutputStream gzip = new GZIPOutputStream(file);
-                     BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(gzip, StandardCharsets.UTF_8))) {
-                    writer.write(jsonSnapshot);
-                    writer.flush();
-                    gzip.finish();
-                    file.getFD().sync();
-                }
+                NativeAutosaveCodec.write(appContext, tmp, jsonSnapshot);
                 synchronized (autosaveFileLock) {
                     if (generation != autosaveGeneration.get()) {
-                        // Ekspor/clear yang lebih baru membatalkan autosave lama.
+                        // Clear/export yang lebih baru membatalkan snapshot lama.
                         //noinspection ResultOfMethodCallIgnored
                         tmp.delete();
                     } else {
@@ -897,13 +893,19 @@ public final class MainActivity extends Activity {
                         } catch (AtomicMoveNotSupportedException unsupported) {
                             Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
                         }
+                        // Hapus format lama hanya setelah file .Xsave terenkripsi tersimpan.
+                        File legacy = legacyAutosaveFile();
+                        if (legacy.isFile()) {
+                            //noinspection ResultOfMethodCallIgnored
+                            legacy.delete();
+                        }
                         appContext.getSharedPreferences(AUTOSAVE_PREFS, 0).edit()
                                 .putLong("at", System.currentTimeMillis()).apply();
                         saved = true;
                     }
                 }
             } catch (Exception ignored) {
-                // Autosave tidak boleh mengganggu pemakaian; ekspor manual tetap jalur utama.
+                // Jika Keystore gagal, file lama tetap dipertahankan.
                 //noinspection ResultOfMethodCallIgnored
                 tmp.delete();
             } finally {
@@ -923,6 +925,9 @@ public final class MainActivity extends Activity {
                 File f = autosaveFile();
                 if (f != null && f.exists()) //noinspection ResultOfMethodCallIgnored
                     f.delete();
+                File legacy = legacyAutosaveFile();
+                if (legacy.exists()) //noinspection ResultOfMethodCallIgnored
+                    legacy.delete();
                 File tmp = f == null ? null : new File(f.getParentFile(), "session.tmp");
                 if (tmp != null && tmp.exists()) //noinspection ResultOfMethodCallIgnored
                     tmp.delete();
@@ -935,14 +940,18 @@ public final class MainActivity extends Activity {
     private void offerAutosaveRestore() {
         if (isFinishing() || isDestroyed() || activeSave != null) return;
         File f = autosaveFile();
-        if (f == null || !f.isFile() || f.length() == 0) return;
-        long at = getSharedPreferences(AUTOSAVE_PREFS, 0).getLong("at", f.lastModified());
+        File legacy = legacyAutosaveFile();
+        boolean hasCurrent = f != null && f.isFile() && f.length() > 0;
+        boolean hasLegacy = legacy.isFile() && legacy.length() > 0;
+        if (!hasCurrent && !hasLegacy) return;
+        long at = getSharedPreferences(AUTOSAVE_PREFS, 0).getLong("at",
+                hasCurrent ? f.lastModified() : legacy.lastModified());
         String when = java.text.DateFormat.getDateTimeInstance(java.text.DateFormat.SHORT, java.text.DateFormat.SHORT)
                 .format(new java.util.Date(at));
         new KxDialog(this)
                 .setTitle(uiLabel("Pulihkan sesi terakhir?"))
                 .setMessage(uiLabel("Ada perubahan yang belum diekspor, disimpan otomatis pada ") + when
-                        + uiLabel(". Pulihkan agar tidak hilang? File .Xsave asli tidak diubah."))
+                        + uiLabel(". Pulihkan agar tidak hilang. File .Xsave asli tidak diubah."))
                 .setPositiveButton(uiLabel("Pulihkan"), (d, w) -> restoreAutosave())
                 .setNeutralButton(uiLabel("Nanti"), null)
                 .setNegativeButton(uiLabel("Buang"), (d, w) -> clearAutosave())
@@ -951,12 +960,25 @@ public final class MainActivity extends Activity {
 
     private void restoreAutosave() {
         File f = autosaveFile();
-        if (f == null || !f.isFile()) return;
-        try (FileInputStream in = new FileInputStream(f)) {
-            SaveFileCodec.SaveDocument doc = SaveFileCodec.read(in);
+        File legacy = legacyAutosaveFile();
+        try {
+            SaveFileCodec.SaveDocument doc;
+            if (f != null && f.isFile() && f.length() > 0) {
+                byte[] json = NativeAutosaveCodec.read(getApplicationContext(), f);
+                try (InputStream in = new java.io.ByteArrayInputStream(json)) {
+                    doc = SaveFileCodec.read(in);
+                }
+            } else if (legacy.isFile()) {
+                // Kompatibilitas migrasi: baca gzip lama tanpa menghapusnya dahulu.
+                try (FileInputStream in = new FileInputStream(legacy)) {
+                    doc = SaveFileCodec.read(in);
+                }
+            } else {
+                return;
+            }
             doc.markDirty();
             loadSaveDocument(doc);
-            lastAutosavedChange = doc.changeCount();
+            lastAutosavedChange = -1;
             Toast.makeText(this, uiLabel("Sesi terakhir dipulihkan. Ekspor untuk menyimpan ke file .Xsave."), Toast.LENGTH_LONG).show();
         } catch (Exception error) {
             Toast.makeText(this, uiLabel("Gagal memulihkan sesi: ") + safeMessage(error), Toast.LENGTH_LONG).show();
