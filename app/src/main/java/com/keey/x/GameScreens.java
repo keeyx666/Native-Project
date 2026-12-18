@@ -342,14 +342,14 @@ public final class GameScreens implements GameShell.Renderer {
         TextView h = ui.text("Buka file save", 20, ui.TEXT, true);
         h.setGravity(Gravity.CENTER);
         dz.addView(h, ui.margins(0, 12, 0, 0));
-        TextView hint = ui.text("Pilih file .Xsave, atau mulai karier baru tanpa file.", 12.5f, ui.MUTED, false);
+        TextView hint = ui.text("Pilih file .Xsave untuk membuka data lokal, atau daftar Liga Online untuk memulai.", 12.5f, ui.MUTED, false);
         hint.setGravity(Gravity.CENTER);
         dz.addView(hint, ui.margins(0, 4, 0, 12));
         LinearLayout btns = ui.hbox();
         btns.setGravity(Gravity.CENTER);
         android.widget.Button pick = ui.button("Pilih file", true);
         pick.setOnClickListener(v -> host.openSave());
-        android.widget.Button nc = ui.button("Karier baru", false);
+        android.widget.Button nc = ui.button("Liga Online", false);
         nc.setOnClickListener(v -> newCareerWizard());
         btns.addView(pick, new LinearLayout.LayoutParams(-2, ui.dp(42)));
         LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, ui.dp(42));
@@ -621,7 +621,7 @@ public final class GameScreens implements GameShell.Renderer {
 
         p.addView(menuItem("01", "play", "Lanjutkan", hasCareer ? "Masuk ke karier yang sedang berjalan" : "Belum ada karier aktif · buka Simpanan atau buat karier baru", true,
                 v -> { if (hasCareer) shell.open("ml", "Beranda"); else toast("Belum ada karier aktif. Buka Simpanan atau pilih Game baru."); }), ui.margins(0, 0, 0, 10));
-        p.addView(menuItem("02", "plus", "Game baru", "Pilih liga, klub, dan mulai musim", false,
+        p.addView(menuItem("02", "trophy", "Liga Online", "Pilih klub dan skuad resmi untuk mendaftar ke liga otomatis", false,
                 v -> newCareerWizard()), ui.margins(0, 0, 0, 10));
         p.addView(menuItem("03", "save", "Simpanan", "Buka / impor .Xsave atau ekspor karier aktif", false,
                 v -> {
@@ -724,7 +724,7 @@ public final class GameScreens implements GameShell.Renderer {
                 qaTile("pitch", "Match", canPlay ? "Lewati · Tonton · Main sendiri" : "Tidak ada pekan tersisa",
                         v -> { if (canPlay) confirmSkip(); else toast("Tidak ada pekan yang bisa dimainkan"); }),
                 qaTile("trophy", "Online", "Realtime · Simulasi · Rank · Lokal", v -> shell.open("home", "Online")),
-                qaTile("star", "Karier baru", "Pilih liga & klub baru", v -> newCareerWizard()),
+                qaTile("star", "Liga Online", "Pilih klub & skuad resmi", v -> newCareerWizard()),
                 qaTile("season", "Master League", "Mode gaya eFootball PC", v -> shell.open("ml", null))}));
         p.addView(match, ui.margins(0, 12, 0, 0));
 
@@ -4163,9 +4163,9 @@ public final class GameScreens implements GameShell.Renderer {
     private void needCareer() {
         new KxDialog(a)
                 .setTitle("Belum ada karier")
-                .setMessage("Mulai karier baru atau buka file .Xsave dulu.")
+                .setMessage("Daftar Liga Online atau buka file .Xsave yang sudah dimiliki.")
                 .setNegativeButton("Buka save", (d, w) -> host.openSave())
-                .setPositiveButton("Karier baru", (d, w) -> newCareerWizard())
+                .setPositiveButton("Liga Online", (d, w) -> newCareerWizard())
                 .show();
     }
 
@@ -4955,14 +4955,13 @@ public final class GameScreens implements GameShell.Renderer {
             }).setNegativeButton("Tutup",null).show();
     }
 
+    /**
+     * KeeyX sekarang Full Online: pintu "Game baru/Karier baru" tidak boleh
+     * membuat karier lokal melalui NewCareer.LEAGUES. Arahkan pengguna ke
+     * onboarding klub resmi dan skuad resmi yang divalidasi server.
+     */
     private void newCareerWizard() {
-        String[] leagues = new String[NewCareer.LEAGUES.length];
-        for (int i = 0; i < leagues.length; i++) leagues[i] = NewCareer.LEAGUES[i].name + "  ·  " + NewCareer.LEAGUES[i].country;
-        new KxDialog(a)
-                .setTitle("Karier baru · pilih liga")
-                .setItems(leagues, (d, li) -> pickNewClub(li))
-                .setNegativeButton("Batal", null)
-                .show();
+        shell.open("home", "Online");
     }
 
     private void pickNewClub(final int li) {
