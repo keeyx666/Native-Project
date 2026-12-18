@@ -253,8 +253,19 @@ public final class KxMusicOverlay {
         private final Matrix m = new Matrix();
         private Bitmap art;
         private int accent = 0xFF5AA2FF;
-        private ObjectAnimator spin;
         private boolean playing;
+        private float angle;
+        private long lastFrameAt;
+        private final Runnable spinFrame = new Runnable() {
+            @Override public void run() {
+                if (!playing || !isAttachedToWindow()) return;
+                long now = android.os.SystemClock.uptimeMillis();
+                if (lastFrameAt > 0) angle = (angle + (now - lastFrameAt) * 0.15f) % 360f;
+                lastFrameAt = now;
+                invalidate();
+                postOnAnimation(this);
+            }
+        };
 
         Disc(Context c) { super(c); setClickable(true); }
 
@@ -271,14 +282,13 @@ public final class KxMusicOverlay {
         void setPlaying(boolean on) {
             if (on == playing) return;
             playing = on;
-            if (spin == null) {
-                spin = ObjectAnimator.ofFloat(this, "rotation", 0f, 360f);
-                spin.setDuration(2400); // Sama dengan REV=2400ms pada index.html; ikut skala animasi sistem Android.
-                spin.setRepeatCount(ValueAnimator.INFINITE);
-                spin.setInterpolator(new LinearInterpolator());
+            removeCallbacks(spinFrame);
+            if (on) {
+                lastFrameAt = android.os.SystemClock.uptimeMillis();
+                postOnAnimation(spinFrame);
+            } else {
+                lastFrameAt = 0;
             }
-            if (on) { if (spin.isPaused()) spin.resume(); else if (!spin.isStarted()) spin.start(); }
-            else if (spin.isRunning()) spin.pause();
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -288,6 +298,8 @@ public final class KxMusicOverlay {
             int[] palette = KxUi.lastColors(getContext());
             p.setColor(palette[0]);
             c.drawCircle(cx, cy, r, p);
+            c.save();
+            c.rotate(angle, cx, cy);
             if (art != null) {
                 float s = 2 * r / Math.min(art.getWidth(), art.getHeight());
                 m.reset();
@@ -312,6 +324,7 @@ public final class KxMusicOverlay {
                 p.setTextSize(r * 0.22f);
                 c.drawText("KeeyX", cx, cy - r * 0.08f, p);
             }
+            c.restore();
             // lubang tengah
             p.setStyle(Paint.Style.FILL);
             p.setColor(palette[0]);
