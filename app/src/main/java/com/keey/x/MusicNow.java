@@ -33,7 +33,11 @@ public final class MusicNow {
 
     private static final Snap S = new Snap();
     private static String loadedUri = null;
+    private static String metadataReadyUri = null;
+    private static String lyricsUri = null;
     private static int gen;
+    private static int lyricsGen;
+    private static int loadedDurationSec;
 
     private MusicNow() { }
 
@@ -46,27 +50,71 @@ public final class MusicNow {
 
     public static synchronized void setLyricsOn(Context c, boolean on) {
         c.getApplicationContext().getSharedPreferences(PREF, 0).edit().putBoolean("lyrics_on", on).apply();
-        loadedUri = null; // muat ulang lagu sekarang dengan pengaturan baru
+        lyricsGen++;
+        S.lrc = null;
+        S.lyricsLoading = false;
+        // Metadata dan sampul tidak perlu dimuat ulang hanya karena pengaturan lirik berubah.
+        lyricsUri = on ? null : loadedUri;
     }
 
     public static synchronized Snap poll(Context ctx) {
+        return poll(ctx, true);
+    }
+
+    /**
+     * Muat metadata/sampul hanya ketika musik berjalan atau panel musik terlihat.
+     * Lirik adalah permintaan terpisah: jaringan hanya diakses ketika panel terbuka.
+     */
+    public static synchronized Snap poll(Context ctx, boolean panelVisible) {
         Context c = ctx.getApplicationContext();
         SharedPreferences p = c.getSharedPreferences(PREF, 0);
         String uri = currentUri(p);
-        if (!uri.equals(loadedUri)) {
-            loadedUri = uri;
-            final int g = ++gen;
-            S.uri = uri; S.art = null; S.lrc = null; S.artist = "";
+        boolean needsMetadata = panelVisible || MusicPlaybackService.isPlaying();
+
+        if (!uri.equals(S.uri)) {
+            gen++;
+            lyricsGen++;
+            S.uri = uri;
+            S.art = null;
+            S.lrc = null;
+            S.artist = "";
             S.title = cleanName(p.getString("ui_title", ""));
             S.lyricsLoading = false;
-            if (uri.length() > 0) {
-                final String fallback = S.title;
-                S.lyricsLoading = true;
-                new Thread(() -> resolve(c, uri, fallback, g), "KeeyX-NowPlaying").start();
-            }
+            loadedUri = null;
+            metadataReadyUri = null;
+            lyricsUri = null;
+            loadedDurationSec = 0;
         } else if (S.title.length() == 0) {
             S.title = cleanName(p.getString("ui_title", ""));
         }
+
+        if (uri.length() > 0 && needsMetadata && !uri.equals(loadedUri)) {
+            loadedUri = uri;
+            final int g = gen;
+            final String fallback = S.title;
+            new Thread(() -> resolveMetadata(c, uri, fallback, g), "KeeyX-NowPlaying").start();
+        }
+
+        if (!lyricsOn(c)) {
+            if (S.lrc != null || S.lyricsLoading) {
+                lyricsGen++;
+                S.lrc = null;
+                S.lyricsLoading = false;
+            }
+            lyricsUri = uri;
+        } else if (panelVisible && uri.length() > 0
+                && uri.equals(metadataReadyUri) && !uri.equals(lyricsUri)) {
+            lyricsUri = uri;
+            final int g = gen;
+            final int lg = ++lyricsGen;
+            final String title = S.title;
+            final String artist = S.artist;
+            final int duration = loadedDurationSec;
+            S.lyricsLoading = true;
+            new Thread(() -> resolveLyrics(c, uri, title, artist, duration, g, lg),
+                    "KeeyX-Lyrics").start();
+        }
+
         return S;
     }
 
@@ -99,7 +147,7 @@ public final class MusicNow {
 
     private static boolean current(int g) { synchronized (MusicNow.class) { return g == gen; } }
 
-    private static void resolve(Context c, String uriText, String fallbackTitle, int g) {
+    private static void resolveMetadata(Context c, String uriText, String fallbackTitle, int g) {
         String title = fallbackTitle, artist = "";
         Bitmap art = null;
         int durationSec = 0;
@@ -129,18 +177,32 @@ public final class MusicNow {
         } catch (Exception ignored) { }
         synchronized (MusicNow.class) {
             if (g != gen) return;
-            S.title = title; S.artist = artist; S.art = art;
+            S.title = title;
+            S.artist = artist;
+            S.art = art;
+            metadataReadyUri = uriText;
+            loadedDurationSec = durationSec;
         }
         new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
             Runnable r = listener;
             if (r != null && current(g)) r.run();
         });
+    }
+
+    private static void resolveLyrics(Context c, String uri, String title, String artist,
+                                      int durationSec, int g, int lyricRequest) {
         Lrc lrc = null;
-        try { if (lyricsOn(c)) lrc = fetchLyrics(title, artist, durationSec); } catch (Exception ignored) { }
+        try { if (lyricsOn(c)) lrc = fetchLyrics(title, artist, durationSec); }
+        catch (Exception ignored) { }
         synchronized (MusicNow.class) {
-            if (g != gen) return;
-            S.lrc = lrc; S.lyricsLoading = false;
+            if (g != gen || lyricRequest != lyricsGen || !uri.equals(S.uri)) return;
+            S.lrc = lrc;
+            S.lyricsLoading = false;
         }
+        new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+            Runnable r = listener;
+            if (r != null && current(g)) r.run();
+        });
     }
 
     private static Bitmap decode(byte[] bytes) {
