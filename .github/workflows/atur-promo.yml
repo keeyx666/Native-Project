@@ -1,7 +1,7 @@
 name: Atur Promo VIP
 # Nyalakan / matikan banner promo VIP di aplikasi KeeyX kapan saja, TANPA build ulang APK.
 # Workflow ini menulis promo/promo.json di repo; aplikasi membacanya saat dibuka (dicek ulang tiap 30 menit).
-# Catatan: aplikasi membaca lewat raw.githubusercontent.com, jadi repo harus publik
+# Catatan: server membaca promo.json (repo privat: PROMO_JSON_TOKEN) dan aplikasi membaca dari server lewat /v1/promo (variable KEEYX_PROMO_URL)
 # (atau isi variable KEEYX_PROMO_URL dengan alamat lain yang publik, lalu build sekali).
 on:
   workflow_dispatch:

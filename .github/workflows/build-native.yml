@@ -11,7 +11,7 @@ on:
       jalankan_tes:
         description: "Jalankan unit test dulu"
         type: boolean
-        default: false
+        default: true
 
 permissions:
   contents: read
@@ -52,6 +52,17 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.6.1'
+
+      - name: Baca versi aplikasi
+        run: |
+          VERSION_NAME="$(grep -E '^appVersionName=' gradle.properties | head -1 | cut -d= -f2 | tr -d '[:space:]')"
+          if [ -z "$VERSION_NAME" ]; then
+            VERSION_NAME="$(sed -n "s/.*findProperty('appVersionName') ?: '\([^']*\)'.*/\1/p" app/build.gradle | head -1)"
+          fi
+          test -n "$VERSION_NAME" || { echo "::error::versionName tidak ditemukan"; exit 1; }
+          VERSION_FILE="$(printf '%s' "$VERSION_NAME" | tr -c 'A-Za-z0-9._-' '_')"
+          echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "VERSION_FILE=$VERSION_FILE" >> "$GITHUB_ENV"
 
       - name: Validasi varian APK
         env:
@@ -137,16 +148,16 @@ jobs:
           APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
 
-      - name: KeeyX-1.0.0.apk
+      - name: Salin APK
         run: |
           mkdir -p out
           APK=$(find app/build/outputs/apk/${VARIAN} -name '*.apk' | head -1)
           test -n "$APK" || { echo "::error::APK tidak ditemukan"; exit 1; }
-          cp "$APK" out/KeeyX-1.0.0.apk
+          cp "$APK" "out/KeeyX-${VERSION_FILE}.apk"
           ls -l out
 
       - uses: actions/upload-artifact@v4
         with:
-          name: KeeyX-1.0.0
-          path: out/KeeyX-1.0.0.apk
+          name: KeeyX-${{ env.VERSION_FILE }}
+          path: out/KeeyX-${{ env.VERSION_FILE }}.apk
           if-no-files-found: error
