@@ -334,27 +334,46 @@ public final class MusicPlaybackService extends Service {
     public static int getPlayMode(android.content.Context c){int m=c.getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);return m<MODE_NORMAL||m>MODE_REPEAT?MODE_NORMAL:m;}
     public static String playModeLabel(int mode){switch(mode){case MODE_SHUFFLE:return "Acak lagu";case MODE_REPEAT:return "Ulang playlist";default:return "Normal";}}
     // ---- Fade in / fade out antar lagu ----
-    private static final int FADE_IN_MS=1500,FADE_OUT_MS=2500;
+    private static final int FADE_IN_MS=1800,FADE_OUT_MS=2500;
     private volatile float fadeGain=1f;
     private long fadeStartAt;
     private final Runnable fadeTick=new Runnable(){@Override public void run(){
         if(destroyed||player==null||!prepared)return;
-        float g=1f;
         try{
-            if(!player.isPlaying()){fadeGain=1f;return;}
-            long sinceStart=android.os.SystemClock.uptimeMillis()-fadeStartAt;
-            if(sinceStart<FADE_IN_MS)g=Math.max(0.02f,sinceStart/(float)FADE_IN_MS);
+            // Some devices (notably Bluetooth routes) report isPlaying() a little after start().
+            // Never restore full volume during that gap: keep the initial gain and wait for real playback.
+            if(!player.isPlaying()){
+                if(playbackRequested)stateHandler.postDelayed(this,60);
+                return;
+            }
+            long now=android.os.SystemClock.uptimeMillis();
+            if(fadeStartAt==0L)fadeStartAt=now;
+            long sinceStart=Math.max(0L,now-fadeStartAt);
+            float g=sinceStart<FADE_IN_MS
+                    ?Math.max(0.015f,Math.min(1f,sinceStart/(float)FADE_IN_MS)):1f;
             int dur=player.getDuration(),pos=player.getCurrentPosition();
-            if(dur>FADE_IN_MS+FADE_OUT_MS+4000){int left=dur-pos;if(left<FADE_OUT_MS)g=Math.min(g,Math.max(0f,left/(float)FADE_OUT_MS));}
+            if(dur>FADE_IN_MS+FADE_OUT_MS+4000){
+                int left=dur-pos;
+                if(left<FADE_OUT_MS)g=Math.min(g,Math.max(0f,left/(float)FADE_OUT_MS));
+            }
+            fadeGain=g;
+            applyPlayerVolume();
         }catch(IllegalStateException e){return;}
-        fadeGain=g;applyPlayerVolume();
         stateHandler.postDelayed(this,60);
     }};
-    private void startFade(){fadeStartAt=android.os.SystemClock.uptimeMillis();fadeGain=0.02f;applyPlayerVolume();stateHandler.removeCallbacks(fadeTick);stateHandler.post(fadeTick);}
+    private void startFade(){
+        stateHandler.removeCallbacks(fadeTick);
+        fadeStartAt=0L; // Start timing only after MediaPlayer confirms that audio is actually flowing.
+        fadeGain=0.015f;
+        applyPlayerVolume();
+        stateHandler.post(fadeTick);
+    }
     private void applyPlayerVolume(){
         if(player==null||!prepared)return;
-        float f=fadeGain;
-        try{player.setVolume(AudioVolumePolicy.left(volume,audioDucked)*f,AudioVolumePolicy.right(volume,audioDucked)*f);}catch(IllegalStateException ignored){}
+        float f=Math.max(0f,Math.min(1f,fadeGain));
+        int safeVolume=Math.max(0,Math.min(100,volume));
+        float base=AudioVolumePolicy.left(safeVolume,audioDucked);
+        try{player.setVolume(base*f,AudioVolumePolicy.right(safeVolume,audioDucked)*f);}catch(IllegalStateException ignored){}
     }
     private void onAudioFocusChange(int change){
         if(destroyed)return;
