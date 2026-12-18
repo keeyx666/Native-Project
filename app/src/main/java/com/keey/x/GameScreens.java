@@ -1559,7 +1559,7 @@ public final class GameScreens implements GameShell.Renderer {
             Map<String, Integer> idxOf = new HashMap<>();
             for (int i = 0; i < repo.playerCount(); i++) idxOf.put(repo.cardAt(i), i);
             String[] labels = new String[24];
-            for (int s = 0; s < 23; s++) {
+            for (int s = 0; s < 24; s++) {
                 int k = sv.listIndexOfSlot(s);
                 String c = k < 0 ? null : sv.cardOf(k);
                 Integer i = c == null ? null : idxOf.get(c);
