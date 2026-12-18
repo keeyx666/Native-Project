@@ -460,7 +460,7 @@ final class KxMlPages {
      * longgar: type/slot, name, amount/value, until, bonus). Pendapatan sponsor per musim diambil
      * dari buku kas (kind "sponsor"), yang sudah pasti ada di save.
      */
-    private void sponsors(LinearLayout p, JSONObject f) {
+    private void sponsors(LinearLayout p, JSONObject f) throws JSONException {
         JSONObject club = myClub();
         JSONArray arr = club == null ? null : club.optJSONArray("sponsors");
         if (arr == null || arr.length() == 0) arr = derivedSponsors(f);
