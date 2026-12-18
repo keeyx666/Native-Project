@@ -2715,6 +2715,8 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(chipRow(modes, modes[MusicPlaybackService.getPlayMode(a)], it -> {
             for (int i = 0; i < modes.length; i++) {
                 if (modes[i].equals(it)) {
+                    // Simpan pilihan segera agar chip tidak membaca nilai lama sebelum service memproses Intent.
+                    a.getSharedPreferences("keeyx_native_music", 0).edit().putInt("play_mode", i).apply();
                     MusicPlaybackService.setPlayMode(a, i);
                     shell.refresh();
                     break;
