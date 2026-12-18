@@ -25,6 +25,9 @@ public final class KxCassetteView extends View {
     private final RectF r = new RectF();
     private final Rect src = new Rect(), dst = new Rect();
     private final Path clip = new Path();
+    private final Path basePath = new Path();
+    private static final float[] REEL_X = {1f, 0.5f, -0.5f, -1f, -0.5f, 0.5f};
+    private static final float[] REEL_Y = {0f, 0.8660254f, 0.8660254f, 0f, -0.8660254f, -0.8660254f};
 
     public KxCassetteView(Context c, int accent) {
         super(c);
@@ -112,11 +115,11 @@ public final class KxCassetteView extends View {
         c.drawLine(win.left + win.height() * 0.55f, cy + rr * 0.9f, win.right - win.height() * 0.55f, cy + rr * 0.9f, stroke);
 
         // dasar kaset
-        Path base = new Path();
-        base.moveTo(w * 0.18f, h - pad); base.lineTo(w * 0.82f, h - pad);
-        base.lineTo(w * 0.76f, h * 0.84f); base.lineTo(w * 0.24f, h * 0.84f); base.close();
+        basePath.reset();
+        basePath.moveTo(w * 0.18f, h - pad); basePath.lineTo(w * 0.82f, h - pad);
+        basePath.lineTo(w * 0.76f, h * 0.84f); basePath.lineTo(w * 0.24f, h * 0.84f); basePath.close();
         fill.setColor(art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.30f) : KxUi.mix(accent, bgColor, 0.28f));
-        c.drawPath(base, fill);
+        c.drawPath(basePath, fill);
         fill.setColor(bgColor);
         c.drawCircle(w * 0.34f, h * 0.915f, h * 0.022f, fill);
         c.drawCircle(w * 0.66f, h * 0.915f, h * 0.022f, fill);
@@ -138,11 +141,14 @@ public final class KxCassetteView extends View {
         fill.setColor(bgColor);
         c.drawCircle(cx, cy, rad * 0.30f, fill);
         stroke.setColor(textColor); stroke.setStrokeWidth(rad * 0.12f);
+        int save = c.save();
+        c.rotate(angDeg, cx, cy);
         for (int i = 0; i < 6; i++) {
-            double a = Math.toRadians(angDeg + i * 60);
-            c.drawLine(cx + (float) Math.cos(a) * rad * 0.18f, cy + (float) Math.sin(a) * rad * 0.18f,
-                    cx + (float) Math.cos(a) * rad * 0.34f, cy + (float) Math.sin(a) * rad * 0.34f, stroke);
+            float dx = REEL_X[i] * rad, dy = REEL_Y[i] * rad;
+            c.drawLine(cx + dx * 0.18f, cy + dy * 0.18f,
+                    cx + dx * 0.34f, cy + dy * 0.34f, stroke);
         }
+        c.restoreToCount(save);
     }
 
     private void drawArt(Canvas c, RectF box) {
