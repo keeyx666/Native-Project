@@ -39,11 +39,14 @@ public final class NativeOnlineApiClient {
 
     public static final class Row {
         public final String key, name, club;
-        public final int goals, assists, matches;
+        public final int goals, assists, matches, appearances, cleanSheets, yellowCards, redCards, saves;
         public final double rating;
 
-        Row(String key, String name, String club, int goals, int assists, int matches, double rating) {
-            this.key = key; this.name = name; this.club = club; this.goals = goals; this.assists = assists; this.matches = matches; this.rating = rating;
+        Row(String key, String name, String club, int goals, int assists, int matches, int appearances,
+            int cleanSheets, int yellowCards, int redCards, int saves, double rating) {
+            this.key=key; this.name=name; this.club=club; this.goals=goals; this.assists=assists; this.matches=matches;
+            this.appearances=appearances; this.cleanSheets=cleanSheets; this.yellowCards=yellowCards;
+            this.redCards=redCards; this.saves=saves; this.rating=rating;
         }
     }
 
@@ -137,6 +140,12 @@ public final class NativeOnlineApiClient {
     public JSONObject leagueStats(String token) throws Exception {
         return request("GET", "/v1/online/leagues/stats", token, null);
     }
+
+    /** Laporan akhir musim hanya untuk anggota musim yang diminta. */
+    public JSONObject leagueSeasonReport(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/stats?season_id=" + seasonId, token, null);
+    }
     /** Riwayat transfer resmi yang dicatat server untuk musim anggota. */
     public JSONArray leagueTransfers(String token, String seasonId) throws Exception {
         checkId(seasonId);
@@ -210,7 +219,7 @@ public final class NativeOnlineApiClient {
         return request("GET", path, token, null);
     }
 
-    /** sort: goals | assists | rating. */
+    /** sort: goals | assists | rating | appearances | clean_sheets | saves | yellow_cards | red_cards. */
     public List<Row> rank(String token, String sort) throws Exception { return rank(token, sort, ""); }
 
     public List<Row> rank(String token, String sort, String query) throws Exception { return rank(token,sort,query,0,""); }
@@ -225,7 +234,10 @@ public final class NativeOnlineApiClient {
         for (int i = 0; a != null && i < a.length() && i < 50; i++) {
             JSONObject x = a.optJSONObject(i);
             if (x == null) continue;
-            out.add(new Row(x.optString("key", ""), x.optString("name", "?"), x.optString("club", ""), x.optInt("goals"), x.optInt("assists"), x.optInt("matches"), x.optDouble("rating", 0)));
+            out.add(new Row(x.optString("key", ""), x.optString("name", "?"), x.optString("club", ""),
+                x.optInt("goals"), x.optInt("assists"), x.optInt("matches"), x.optInt("appearances"),
+                x.optInt("clean_sheets"), x.optInt("yellow_cards"), x.optInt("red_cards"), x.optInt("saves"),
+                x.optDouble("rating", 0)));
         }
         return out;
     }
