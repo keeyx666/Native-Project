@@ -20,7 +20,7 @@ public final class MusicEqualizer {
     public static boolean enabled(Context c) { return prefs(c).getBoolean("on", true); }
     public static int[] gains(Context c) { return EqPresets.decode(prefs(c).getString("gains", "3,2,0,1,2")); }
     public static int bass(Context c) { return Math.max(0, Math.min(1000, prefs(c).getInt("bass", 300))); }
-    /** Penguat volume (mB, 0-1500): melampaui batas volume biasa. Bawaan +7 dB. */
+    /** Penguat volume (mB, 0-1500): melampaui batas volume biasa. Bawaan 0 dB agar level lagu stabil. */
     public static final int BOOST_MAX = 1500, BOOST_DEFAULT = 0;
     public static int boost(Context c) { return Math.max(0, Math.min(BOOST_MAX, prefs(c).getInt("boost", BOOST_DEFAULT))); }
     public static void setBoost(Context c, int mb) { prefs(c).edit().putInt("boost", Math.max(0, Math.min(BOOST_MAX, mb))).apply(); notifyService(c); }
