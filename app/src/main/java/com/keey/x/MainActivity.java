@@ -187,6 +187,7 @@ public final class MainActivity extends Activity {
         VipStatus.setVipScreenOpener(() -> shell.open("settings", "VIP"));
         shell.open("home", null);
         KxAccount.init(this);
+        configureServerVipRuntime();
         installFloatingMusicControl();
         KxFps.apply(this);
         // Intro KeeyX.Corp hanya saat app baru dibuka; dialog (Data Pack, laporan crash) menunggu intro selesai.
@@ -194,7 +195,7 @@ public final class MainActivity extends Activity {
             if (isFinishing()) return;
             // Gerbang login: wajib hanya bila server KeeyX sudah dikonfigurasi dan belum ada sesi akun.
             if (KxLoginGate.required(this)) {
-                KxLoginGate.show(this, () -> WhatsNew.showIfNew(this));
+                KxLoginGate.show(this, () -> { refreshServerVip(); WhatsNew.showIfNew(this); });
                 return;
             }
             WhatsNew.showIfNew(this);
@@ -208,6 +209,8 @@ public final class MainActivity extends Activity {
 
     private GameShell shell;
     private GameScreens screens;
+    private NativeAccountVipRuntime accountVipRuntime;
+    private static final ExecutorService VIP_EXECUTOR = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "keeyx-vip-refresh"); t.setPriority(Thread.NORM_PRIORITY - 1); return t; });
     private boolean installingRoot;
     private CareerScreens career;
 
@@ -1193,7 +1196,36 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
 
-    @Override protected void onResume() { super.onResume(); KxBackgroundSoundtrack.start(this); KxMusicBubble.setAppVisible(this, true); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); syncVolumeButton(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
+    private void configureServerVipRuntime() {
+        NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
+        if (!config.isVipConfigured()) {
+            VipStatus.setServerRuntime(null);
+            accountVipRuntime = null;
+            return;
+        }
+        NativeVipEntitlement.Clock vipClock = () -> System.currentTimeMillis() / 1000L;
+        NativeAccountTokenLifecycle.Clock tokenClock = () -> System.currentTimeMillis() / 1000L;
+        NativeAccountSessionStore store = new NativeAccountSessionStore(this, vipClock);
+        NativeAccountTokenApiClient tokenApi = new NativeAccountTokenApiClient(config.refreshEndpoint(), config.logoutEndpoint());
+        NativeVipApiClient vipApi = new NativeVipApiClient(config.vipEntitlementEndpoint());
+        accountVipRuntime = new NativeAccountVipRuntime(store, tokenApi, () -> { },
+                tokenClock, vipClock, config.vipEntitlementEndpoint(),
+                config.vipPublicKeyBase64, vipApi, VIP_EXECUTOR);
+        VipStatus.setServerRuntime(accountVipRuntime);
+    }
+
+    private void refreshServerVip() {
+        NativeAccountVipRuntime runtime = accountVipRuntime;
+        if (runtime == null) return;
+        runtime.refreshVip(active -> {
+            if (active) {
+                String tier = runtime.getVerifiedVipTier();
+                android.util.Log.i("KeeyX-VIP", "Server entitlement verified" + (tier == null ? "" : " (" + tier + ")"));
+            }
+        });
+    }
+
+    @Override protected void onResume() { super.onResume(); refreshServerVip(); KxBackgroundSoundtrack.start(this); KxMusicBubble.setAppVisible(this, true); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); syncVolumeButton(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (hasFocus && shell != null) shell.reapplySystemBars(); }
     @Override protected void onPause() {
         // Soundtrack gratis hanya berjalan saat KeeyX berada di depan.
