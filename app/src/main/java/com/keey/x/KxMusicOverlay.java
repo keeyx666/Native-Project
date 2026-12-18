@@ -408,17 +408,17 @@ public final class KxMusicOverlay {
         addClubMark(card);
 
         LinearLayout main = col();
-        main.setPadding(dp(14), dp(14), dp(14), dp(12));
+        main.setPadding(dp(12), dp(12), dp(12), dp(10));
         main.addView(headerRow());
         LinearLayout top = col();
-        top.addView(ytBox(), lp(-1, -2, 0, 12, 0, 0));
+        top.addView(ytBox(), lp(-1, -2, 0, 8, 0, 0));
         if (ytKeep != null && videoOn()) ytBox.post(this::attachYoutube);
-        top.addView(videoBox(), lp(-1, -2, 0, 12, 0, 0));
-        top.addView(nowRow(), lp(-1, -2, 0, 12, 0, 0));
-        top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
-        top.addView(seekRow(), lp(-1, -2, 0, 8, 0, 0));
-        top.addView(controls(), lp(-1, dp(42), 0, 6, 0, 0));
-        top.addView(volumeRow(), lp(-1, -2, 0, 10, 0, 0));
+        top.addView(videoBox(), lp(-1, -2, 0, 8, 0, 0));
+        top.addView(nowRow(), lp(-1, -2, 0, 8, 0, 0));
+        top.addView(lyricsBox(), lp(-1, -2, 0, 7, 0, 0));
+        top.addView(seekRow(), lp(-1, -2, 0, 5, 0, 0));
+        top.addView(controls(), lp(-1, dp(40), 0, 4, 0, 0));
+        top.addView(volumeRow(), lp(-1, -2, 0, 5, 0, 0));
         main.addView(top);
         topPart = land ? null : top;
 
@@ -776,9 +776,9 @@ public final class KxMusicOverlay {
         art.setBackground(f);
         art.setClipToOutline(true);
         art.setImageResource(com.keey.x.R.drawable.keeyx_icon);
-        r.addView(art, new LinearLayout.LayoutParams(dp(56), dp(56)));
+        r.addView(art, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout t = col();
-        t.setPadding(dp(12), 0, 0, 0);
+        t.setPadding(dp(10), 0, 0, 0);
         title = ui.text("Tidak ada musik diputar", 14.5f, ui.TEXT, true);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -803,14 +803,14 @@ public final class KxMusicOverlay {
     private View lyricsBox() {
         LinearLayout b = col();
         b.setGravity(Gravity.CENTER_HORIZONTAL);
-        b.setPadding(dp(10), dp(8), dp(10), dp(8));
+        b.setPadding(dp(8), dp(5), dp(8), dp(5));
         b.setBackground(ui.rect(KxUi.alpha(ui.BG, 0.5f), 12, ui.LINE));
         TextView lab = ui.single("LIRIK", 10, ui.ACCENT, true);
         lab.setLetterSpacing(0.15f);
         b.addView(lab, lp(-1, -2, 0, 0, 0, 4));
-        lyrPrev = lyricLine(12, ui.MUTED, false, 0.7f);
-        lyrCur = lyricLine(15, ui.ACCENT, true, 1f);
-        lyrNext = lyricLine(12, ui.MUTED, false, 0.7f);
+        lyrPrev = lyricLine(11, ui.MUTED, false, 0.7f);
+        lyrCur = lyricLine(13, ui.ACCENT, true, 1f);
+        lyrNext = lyricLine(11, ui.MUTED, false, 0.7f);
         b.addView(lyrPrev);
         b.addView(lyrCur, lp(-1, -2, 0, 3, 0, 3));
         b.addView(lyrNext);
@@ -818,14 +818,14 @@ public final class KxMusicOverlay {
         lyrPlainScroll = new ScrollView(a);
         lyrPlainScroll.addView(lyrPlain);
         lyrPlainScroll.setVisibility(View.GONE);
-        b.addView(lyrPlainScroll, new LinearLayout.LayoutParams(-1, dp(96)));
+        b.addView(lyrPlainScroll, new LinearLayout.LayoutParams(-1, dp(72)));
         return b;
     }
 
     private TextView lyricLine(float sp, int color, boolean bold, float alpha) {
         TextView t = ui.text("", sp, color, bold);
         t.setGravity(Gravity.CENTER);
-        t.setMaxLines(2);
+        t.setMaxLines(1);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setAlpha(alpha);
         return t;
@@ -968,7 +968,7 @@ public final class KxMusicOverlay {
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) { listKey = ""; }
             @Override public void afterTextChanged(Editable e) { }
         });
-        sr.addView(search, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        sr.addView(search, new LinearLayout.LayoutParams(0, dp(36), 1f));
         timerBtn = smallBtn("⏱ Timer");
         timerBtn.setOnClickListener(v -> timer());
         sr.addView(timerBtn, wrapLp(dp(40), 6));
@@ -977,7 +977,7 @@ public final class KxMusicOverlay {
         ScrollView ls = new ScrollView(a);
         ls.setVerticalScrollBarEnabled(false);
         ls.addView(list);
-        int listHeight = Math.min(dp(170), Math.max(dp(84), Math.round(decor().getHeight() * 0.34f)));
+        int listHeight = Math.min(dp(148), Math.max(dp(76), Math.round(decor().getHeight() * 0.30f)));
         p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, listHeight));
         // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
         // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
@@ -985,20 +985,14 @@ public final class KxMusicOverlay {
             LinearLayout br = row();
             TextView add = smallBtn("＋ Tambah lagu dari HP");
             add.setOnClickListener(v -> host.addSongs());
-            br.addView(add, new LinearLayout.LayoutParams(0, dp(40), 1.4f));
+            br.addView(add, new LinearLayout.LayoutParams(0, dp(36), 1.4f));
             TextView clr = smallBtn("Kosongkan playlist");
             clr.setOnClickListener(v -> clearQueue());
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(36), 1f);
             cl.leftMargin = dp(6);
             br.addView(clr, cl);
             p.addView(br, lp(-1, -2, 0, 8, 0, 0));
         }
-        LinearLayout ft = row();
-        ft.setGravity(Gravity.CENTER);
-        ft.addView(ui.single("Designed by ", 11, ui.MUTED, false));
-        ft.addView(ui.single("Keey", 11, ui.TEXT, true));
-        { KxBoltX bx = new KxBoltX(a, 11, ui.ACCENT, true); ft.addView(bx, bx.tight(ft)); }
-        p.addView(ft, lp(-1, -2, 0, 10, 0, 0));
         return p;
     }
 
