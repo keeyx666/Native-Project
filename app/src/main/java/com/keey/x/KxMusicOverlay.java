@@ -104,12 +104,23 @@ public final class KxMusicOverlay {
     };
     private SharedPreferences registeredPosPrefs;
     private boolean installed;
+    private boolean active = true;
     private final android.view.ViewTreeObserver.OnGlobalLayoutListener imeWatch = this::checkIme;
+
+    /** UI polling hanya berjalan saat Activity terlihat; saat pindah aplikasi, bubble/service mengambil alih. */
+    public void setActive(boolean value) {
+        if (active == value) return;
+        active = value;
+        h.removeCallbacks(tick);
+        if (active && installed) h.post(tick);
+    }
 
     private final Runnable tick = new Runnable() {
         @Override public void run() {
+            if (!active || !installed || a.isFinishing() || a.isDestroyed()) return;
             try { update(); } catch (RuntimeException ignored) { }
-            h.postDelayed(this, open ? 400 : 1000);
+            long delay = open ? 400L : (MusicPlaybackService.isPlaying() ? 1200L : 4000L);
+            h.postDelayed(this, delay);
         }
     };
 
@@ -171,7 +182,7 @@ public final class KxMusicOverlay {
         }
         installed = true;
         h.removeCallbacks(tick);
-        h.post(tick);
+        if (active) h.post(tick);
     }
 
     private int[] insets() {
