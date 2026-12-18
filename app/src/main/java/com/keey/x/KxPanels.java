@@ -55,7 +55,10 @@ public final class KxPanels {
         card.setPadding(p, p, p, dp(a, 12));
         // index: gradasi aksen samar di pojok kanan atas di atas warna kartu, garis putih 16 %, sudut 14
         GradientDrawable base = new GradientDrawable();
-        base.setColor(ui.PANEL);
+        boolean glass = KxUi.glass(a);
+        int glassT = Math.max(0, Math.min(85, a.getSharedPreferences("keeyx_prefs", 0).getInt("glass_t", 45)));
+        float surfaceAlpha = glass ? 1f - glassT / 100f : 1f;
+        base.setColor(KxUi.alpha(ui.PANEL, surfaceAlpha));
         base.setCornerRadius(dp(a, 14));
         base.setStroke(Math.max(1, dp(a, 1)), 0x29FFFFFF);
         GradientDrawable glow = new GradientDrawable();
