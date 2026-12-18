@@ -18,7 +18,7 @@ CREATE TABLE IF NOT EXISTS online_european_seasons (
 );
 CREATE TABLE IF NOT EXISTS online_european_entries (
   season_id UUID NOT NULL REFERENCES online_european_seasons(id) ON DELETE CASCADE,
-  account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   source_season_id UUID NOT NULL REFERENCES online_league_seasons(id) ON DELETE RESTRICT,
   source_position SMALLINT NOT NULL CHECK (source_position BETWEEN 1 AND 8),
   club_name VARCHAR(40) NOT NULL,
@@ -34,8 +34,8 @@ CREATE TABLE IF NOT EXISTS online_european_fixtures (
   stage VARCHAR(24) NOT NULL CHECK (stage IN ('league_phase','round_of_16','quarter_final','semi_final','final')),
   matchday SMALLINT NOT NULL CHECK (matchday > 0),
   leg SMALLINT NOT NULL DEFAULT 1 CHECK (leg IN (1,2)),
-  home_account UUID NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-  away_account UUID NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
+  home_account BIGINT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
+  away_account BIGINT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
   kickoff_at TIMESTAMPTZ,
   status VARCHAR(16) NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','pending','played','void')),
   home_score SMALLINT,
@@ -49,7 +49,7 @@ CREATE INDEX IF NOT EXISTS online_european_fixtures_due_idx
   ON online_european_fixtures(kickoff_at,status) WHERE status IN ('scheduled','pending');
 CREATE TABLE IF NOT EXISTS online_european_standings (
   season_id UUID NOT NULL REFERENCES online_european_seasons(id) ON DELETE CASCADE,
-  account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   played INTEGER NOT NULL DEFAULT 0 CHECK (played >= 0),
   won INTEGER NOT NULL DEFAULT 0 CHECK (won >= 0),
   drawn INTEGER NOT NULL DEFAULT 0 CHECK (drawn >= 0),
