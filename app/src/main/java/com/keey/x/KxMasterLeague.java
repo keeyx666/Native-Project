@@ -2182,13 +2182,50 @@ public final class KxMasterLeague {
         LinearLayout info = new LinearLayout(a);
         info.setOrientation(LinearLayout.VERTICAL);
         info.setPadding(land ? ui.dp(14) : 0, land ? 0 : ui.dp(12), 0, 0);
+        final View[] detailAnchors = new View[5];
+        final TextView[] detailTabs = new TextView[5];
         TextView nm = label(a, name, land ? 28 : 26, YEL, true);
         nm.setShadowLayer(ui.dp(6), 0, ui.dp(2), 0x99000000);
         info.addView(nm);
+        // Tab detail native: mengikuti pola Overview / Rating / Position / Skills / Style
+        // pada referensi Master League; setiap tab menggulir ke bagian data yang relevan.
+        String[] detailTabNames = {"Overview", "Rating", "Position", "Skills", "Style"};
+        LinearLayout detailTabRow = new LinearLayout(a);
+        detailTabRow.setGravity(Gravity.CENTER_VERTICAL);
+        for (int ti = 0; ti < detailTabNames.length; ti++) {
+            final int tabIndex = ti;
+            TextView tab = label(a, detailTabNames[ti], 11.5f, ti == 0 ? TXT : MUT, ti == 0);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(ui.dp(11), ui.dp(8), ui.dp(11), ui.dp(8));
+            tab.setBackground(rect(ui, ti == 0 ? KxUi.alpha(BLUE_HI, 0.18f) : PANEL, 99,
+                    ti == 0 ? BLUE_HI : LINE));
+            tab.setOnClickListener(v -> {
+                for (int j = 0; j < detailTabs.length; j++) {
+                    boolean selected = j == tabIndex;
+                    detailTabs[j].setTextColor(selected ? TXT : MUT);
+                    detailTabs[j].setTypeface(heavy());
+                    detailTabs[j].setBackground(rect(ui, selected ? KxUi.alpha(BLUE_HI, 0.18f) : PANEL,
+                            99, selected ? BLUE_HI : LINE));
+                }
+                View target = detailAnchors[tabIndex];
+                if (target != null) target.requestRectangleOnScreen(
+                        new Rect(0, 0, Math.max(1, target.getWidth()), Math.max(1, target.getHeight())), true);
+            });
+            detailTabs[ti] = tab;
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, ui.dp(34));
+            if (ti > 0) tl.leftMargin = ui.dp(5);
+            detailTabRow.addView(tab, tl);
+        }
+        HorizontalScrollView detailTabScroll = new HorizontalScrollView(a);
+        detailTabScroll.setHorizontalScrollBarEnabled(false);
+        detailTabScroll.addView(detailTabRow);
+        info.addView(detailTabScroll, margins(0, 8, 0, 8));
         JSONArray ps = p.optJSONArray("play_style");
         String style = ps == null ? null : GameData.PLAY_STYLE_ATTACK.get(ps.optInt(0, -1));
         if (style == null && ps != null) style = GameData.PLAY_STYLE_DEFENCE.get(ps.optInt(1, -1));
-        info.addView(label(a, style == null ? "Gaya bermain: -" : style, 13, GRN, true), margins(0, 4, 0, 8));
+        TextView styleLine = label(a, style == null ? "Gaya bermain: -" : style, 13, GRN, true);
+        detailAnchors[4] = styleLine;
+        info.addView(styleLine, margins(0, 4, 0, 8));
 
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
@@ -2212,6 +2249,7 @@ public final class KxMasterLeague {
             bioRow.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));
         }
         top.addView(bioRow, new LinearLayout.LayoutParams(0, -2, 1f));
+        detailAnchors[0] = top;
         info.addView(top);
         String nat = GameData.nationName(p.optInt("_nation_id", 0));
         boolean inj = repo.isInjured(card);
@@ -2244,7 +2282,9 @@ public final class KxMasterLeague {
         info.addView(label(a, "Kontrak berakhir: " + contractText, 11.5f, MUT, false), margins(0, 7, 0, 0));
 
         // kemampuan per kelompok — kartu atribut memakai permukaan kartu index.html
-        info.addView(label(a, "Atribut pemain", 14, TXT, true), margins(0, 12, 0, 7));
+        TextView attributesTitle = label(a, "Atribut pemain", 14, TXT, true);
+        detailAnchors[1] = attributesTitle;
+        info.addView(attributesTitle, margins(0, 12, 0, 7));
         boolean gk = "GK".equals(pos);
         LinearLayout grid = new LinearLayout(a);
         grid.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
@@ -2311,7 +2351,9 @@ public final class KxMasterLeague {
         info.addView(radar, new LinearLayout.LayoutParams(-1, ui.dp(220)));
 
         // Peta posisi native sederhana; menyorot posisi utama pemain pada lapangan.
-        info.addView(label(a, "Peta posisi", 14, TXT, true), margins(0, 14, 0, 7));
+        TextView positionTitle = label(a, "Peta posisi", 14, TXT, true);
+        detailAnchors[2] = positionTitle;
+        info.addView(positionTitle, margins(0, 14, 0, 7));
         View pitch = new View(a) {
             final Paint paint = new Paint(3);
             @Override protected void onDraw(Canvas c) {
@@ -2330,7 +2372,9 @@ public final class KxMasterLeague {
         // skill
         List<String> skills = NativeCareerRepository.skills(p);
         if (!skills.isEmpty()) {
-            info.addView(label(a, "Skill pemain", 14, TXT, true), margins(0, 12, 0, 7));
+            TextView skillsTitle = label(a, "Skill pemain", 14, TXT, true);
+            detailAnchors[3] = skillsTitle;
+            info.addView(skillsTitle, margins(0, 12, 0, 7));
             LinearLayout wrapRow = null;
             int k = 0, per = land ? 4 : 2;
             for (String s : skills) {
@@ -2350,6 +2394,7 @@ public final class KxMasterLeague {
             }
         }
 
+        if (detailAnchors[3] == null) detailAnchors[3] = positionTitle;
         // aksi
         LinearLayout btns = new LinearLayout(a);
         TextView edit = whiteButton(a, ui, "Edit pemain");
