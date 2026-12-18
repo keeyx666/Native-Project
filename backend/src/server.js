@@ -12,6 +12,7 @@ import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints } from './online-league-management.mjs';
 import { scheduleSeasonRounds, nextMondayWibDate } from './online-match-scheduler.mjs';
+import { developOnlinePlayerSeason, onlinePlayerIdentity } from './online-player-development.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
@@ -845,6 +846,51 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
       ON m.season_id=st.season_id AND m.account_id=st.account_id
     WHERE st.season_id=$1 ORDER BY position`,[seasonId]);
   if(standings.rowCount!==20) throw new Error('invalid_league_standings_count');
+  // Apply Online career progression exactly once, after all 380 fixtures are complete.
+  // This uses only persisted season aggregates; client-submitted development values are ignored.
+  for (const row of standings.rows) {
+    const roster = Array.isArray(row.roster_snapshot) ? structuredClone(row.roster_snapshot) : [];
+    let changed = false;
+    for (const entry of roster) {
+      if (!entry || typeof entry.card_id !== 'string' || typeof entry.serial_id !== 'string' || !entry.player || typeof entry.player !== 'object') continue;
+      let playerKey;
+      try { playerKey = onlinePlayerIdentity(entry); } catch { continue; }
+      const stats = await client.query(`SELECT matches, CASE WHEN matches>0 THEN rating_sum/matches ELSE 0 END AS average_rating
+        FROM online_player_season_stats WHERE season_id=$1 AND player_key=$2`,[seasonId,playerKey]);
+      const performance = stats.rows[0] || {matches:0,average_rating:0};
+      const before = entry.player;
+      // Only develop a player when the official catalog exposes the required career fields.
+      if (!Number.isInteger(Number(before.age)) || !Number.isFinite(Number(before.potential)) ||
+          !before.attributes || typeof before.attributes !== 'object' || Array.isArray(before.attributes)) continue;
+      const result = developOnlinePlayerSeason(before, {
+        matches:Number(performance.matches),
+        average_rating:Number(performance.average_rating)
+      });
+      const event = await client.query(`INSERT INTO online_player_development_events
+        (account_id,season_id,player_key,age_before,age_after,matches,average_rating,attributes_before,attributes_after,improved_attributes,declined_attributes)
+        VALUES($1,$2,$3,$4,$5,$6,$7,$8::jsonb,$9::jsonb,$10,$11)
+        ON CONFLICT(season_id,account_id,player_key) DO NOTHING RETURNING id`,
+        [row.account_id,seasonId,playerKey,result.development.age_before,result.development.age_after,
+         result.development.matches,result.development.average_rating,JSON.stringify(before.attributes),
+         JSON.stringify(result.player.attributes),result.development.improved_attributes,result.development.declined_attributes]);
+      if (!event.rowCount) continue;
+      entry.player = result.player;
+      changed = true;
+      const playerDigest = sha(JSON.stringify(result.player));
+      await client.query(`INSERT INTO online_player_career_state(account_id,player_key,player_snapshot,player_sha256,last_developed_season_id)
+        VALUES($1,$2,$3::jsonb,$4,$5)
+        ON CONFLICT(account_id,player_key) DO UPDATE SET player_snapshot=EXCLUDED.player_snapshot,
+        player_sha256=EXCLUDED.player_sha256,last_developed_season_id=EXCLUDED.last_developed_season_id,updated_at=now()`,
+        [row.account_id,playerKey,JSON.stringify(result.player),playerDigest,seasonId]);
+    }
+    if (changed) {
+      const rosterDigest = sha(JSON.stringify(roster));
+      await client.query(`UPDATE online_league_members SET roster_snapshot=$3::jsonb,roster_sha256=$4
+        WHERE season_id=$1 AND account_id=$2`,[seasonId,row.account_id,JSON.stringify(roster),rosterDigest]);
+      row.roster_snapshot = roster;
+      row.roster_sha256 = rosterDigest;
+    }
+  }
   const destinations=[];
   for(const row of standings.rows) {
     const movement=classifyLeagueMovement(Number(row.position),Number(season.division));
