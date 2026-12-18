@@ -1326,12 +1326,7 @@ public final class KxMasterLeague {
         List<Integer> order = new ArrayList<>();
         for (int i = 0; i < repo.playerCount(); i++) order.add(i);
         final Map<Integer, Integer> ov = new HashMap<>();
-        final Map<Integer, JSONObject> playerViews = new HashMap<>();
-        for (int i : order) {
-            JSONObject pl = repo.playerView(i);
-            playerViews.put(i, pl);
-            ov.put(i, pl.optInt("_overall", 0));
-        }
+        for (int i : order) ov.put(i, repo.playerView(i).optInt("_overall", 0));
         Collections.sort(order, (x, y) -> {
             try {
                 boolean bx = ind.has(repo.cardAt(x)), by = ind.has(repo.cardAt(y));
@@ -1342,7 +1337,7 @@ public final class KxMasterLeague {
         int[] kit = kit();
         for (int i : order) {
             final String card = repo.cardAt(i);
-            JSONObject pl = playerViews.get(i);
+            JSONObject pl = repo.playerView(i);
             String name = repo.displayName(i), pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
             int attr = ind.optInt(card, -1);
             LinearLayout r = new LinearLayout(a);
@@ -1761,15 +1756,9 @@ public final class KxMasterLeague {
         }
         // cadangan
         List<Integer> bench = new ArrayList<>();
+        for (int i = 0; i < repo.playerCount(); i++) if (!starters.contains(repo.cardAt(i))) bench.add(i);
         final Map<Integer, Integer> ovr = new HashMap<>();
-        final Map<Integer, JSONObject> benchViews = new HashMap<>();
-        for (int i = 0; i < repo.playerCount(); i++) {
-            if (starters.contains(repo.cardAt(i))) continue;
-            JSONObject pl = repo.playerView(i);
-            bench.add(i);
-            benchViews.put(i, pl);
-            ovr.put(i, pl.optInt("_overall", 0));
-        }
+        for (int i : bench) ovr.put(i, repo.playerView(i).optInt("_overall", 0));
         Collections.sort(bench, (x, y) -> ovr.get(y) - ovr.get(x));
         LinearLayout subs = new LinearLayout(a);
         subs.setOrientation(LinearLayout.VERTICAL);
@@ -1780,7 +1769,7 @@ public final class KxMasterLeague {
         for (int i : bench) {
             if (n % cols == 0) { row = new LinearLayout(a); subs.addView(row, margins(0, 0, 0, 6)); }
             String c = repo.cardAt(i);
-            JSONObject pl = benchViews.get(i);
+            JSONObject pl = repo.playerView(i);
             String pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
             View card = playerCard(c, repo.displayName(i), pos, ovr.get(i), kit, c.equals(selCard), 50);
             card.setContentDescription("kx-player:" + c);
