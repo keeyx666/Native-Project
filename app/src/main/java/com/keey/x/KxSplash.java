@@ -64,7 +64,7 @@ public final class KxSplash extends View {
         corp.setLetterSpacing(0.06f);
         tag.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tag.setColor(0xFF6B7A90);
-        tag.setLetterSpacing(0.38f);
+        tag.setLetterSpacing(0.08f);
         tag.setTextAlign(Paint.Align.CENTER);
         small.setColor(0xFF8794A8);
         small.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
@@ -194,7 +194,7 @@ public final class KxSplash extends View {
         float tg = ease(span(t, 1.35f, 1.95f));
         if (tg > 0) {
             tag.setAlpha((int) (255 * tg * fade));
-            c.drawText("INTERACTIVE ENTERTAINMENT", cx, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
+            c.drawText("Your Football Career, Your Control", cx, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
         }
 
         // bar loading
