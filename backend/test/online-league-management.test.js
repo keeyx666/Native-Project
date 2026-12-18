@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { systemDivisionForPopulation, systemLeagueName, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints } from '../src/online-league-management.mjs';
+import { systemDivisionForPopulation, systemLeagueName, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, europeanQualification } from '../src/online-league-management.mjs';
 test('system assigns division from population',()=> {
  assert.equal(systemDivisionForPopulation(0),10);
  assert.equal(systemDivisionForPopulation(199),10);
@@ -60,4 +60,17 @@ test('season reward points are deterministic and include promotion bonus',()=> {
  assert.equal(seasonRewardPoints(8,'promotion_candidate'),40);
  assert.equal(seasonRewardPoints(8,'relegation_candidate'),10);
  assert.throws(()=>seasonRewardPoints(21,'stay'),TypeError);
+});
+
+test('Division 1 top four qualify for UCL and places five to eight for UEL', () => {
+ const standings=Array.from({length:20},(_,i)=>({
+  position:i+1,account_id:String(i+1),club_name:'Club '+(i+1),
+  roster_snapshot:[{card_id:'p'+(i+1)}],roster_sha256:'a'.repeat(64)
+ }));
+ const qualified=europeanQualification(standings);
+ assert.deepEqual(qualified.ucl.map(x=>x.position),[1,2,3,4]);
+ assert.deepEqual(qualified.uel.map(x=>x.position),[5,6,7,8]);
+ assert.ok(qualified.ucl.every(x=>x.competition_code==='UCL'));
+ assert.ok(qualified.uel.every(x=>x.competition_code==='UEL'));
+ assert.throws(()=>europeanQualification(standings.slice(0,19)),TypeError);
 });
