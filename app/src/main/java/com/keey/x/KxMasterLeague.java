@@ -1800,6 +1800,11 @@ public final class KxMasterLeague {
         }
 
         if (land) {
+            LinearLayout heading = new LinearLayout(a);
+            heading.setGravity(Gravity.CENTER_VERTICAL);
+            heading.addView(title("Susunan Pemain"), new LinearLayout.LayoutParams(0, -2, 1f));
+            heading.addView(label(a, "FORMASI AKTIF", 10.5f, MUT, true));
+            p.addView(heading);
             LinearLayout r = new LinearLayout(a);
             ScrollView ss = new ScrollView(a);
             ss.addView(subs);
