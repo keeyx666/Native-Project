@@ -56,3 +56,16 @@ export function seasonRewardPoints(position, movement) {
   const placement = position===1?100:position===2?75:position===3?50:10;
   return placement + (movement==='promotion_candidate'?30:0);
 }
+
+/**
+ * Distributes the 38 league rounds across a 14-day season:
+ * 3 rounds/day for days 1-10, then 2 rounds/day for days 11-14.
+ * Returns zero-based day and slot within that day.
+ */
+export function scheduleLeagueRound(roundNo) {
+  if (!Number.isInteger(roundNo) || roundNo < 1 || roundNo > 38) {
+    throw new TypeError('round number must be between 1 and 38');
+  }
+  if (roundNo <= 30) return { day: Math.floor((roundNo - 1) / 3), slot: (roundNo - 1) % 3 };
+  return { day: 10 + Math.floor((roundNo - 31) / 2), slot: (roundNo - 31) % 2 };
+}
