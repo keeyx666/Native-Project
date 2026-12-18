@@ -505,7 +505,6 @@ public class VolumeService extends Service {
             lastHeight = height;
         }
         int s = sizePx();
-        int hidden = 0;
         boolean bubble = prefs.getBoolean("bubble", false);
         int gap = dp(prefs.getInt("gap", 12));
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
