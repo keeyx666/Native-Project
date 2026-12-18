@@ -58,7 +58,7 @@ public final class MusicNow {
     }
 
     public static synchronized Snap poll(Context ctx) {
-        return poll(ctx, true);
+        return poll(ctx, false);
     }
 
     /**
