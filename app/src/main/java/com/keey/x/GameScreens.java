@@ -342,7 +342,7 @@ public final class GameScreens implements GameShell.Renderer {
         TextView h = ui.text("Buka file save", 20, ui.TEXT, true);
         h.setGravity(Gravity.CENTER);
         dz.addView(h, ui.margins(0, 12, 0, 0));
-        TextView hint = ui.text("Pilih file .Xsave, atau mulai karier baru tanpa file.", 12.5f, ui.MUTED, false);
+        TextView hint = ui.text("Mode Offline: buka atau buat karier lokal menggunakan .Xsave.", 12.5f, ui.MUTED, false);
         hint.setGravity(Gravity.CENTER);
         dz.addView(hint, ui.margins(0, 4, 0, 12));
         LinearLayout btns = ui.hbox();
@@ -356,7 +356,7 @@ public final class GameScreens implements GameShell.Renderer {
         nl.leftMargin = ui.dp(8);
         btns.addView(nc, nl);
         dz.addView(btns);
-        TextView priv = ui.text("\uD83D\uDD12  Semua diproses di perangkat Anda, tidak ada yang diunggah.", 11.5f, ui.MUTED, false);
+        TextView priv = ui.text("\uD83D\uDD12  Karier Offline dan file .Xsave tersimpan di perangkat. Online memakai akun KeeyX.", 11.5f, ui.MUTED, false);
         priv.setBackground(ui.rect(KxUi.alpha(KxUi.GREEN, 0.08f), 10, KxUi.alpha(KxUi.GREEN, 0.3f)));
         priv.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
         dz.addView(priv, ui.margins(0, 14, 0, 0));
@@ -368,7 +368,7 @@ public final class GameScreens implements GameShell.Renderer {
                 qaTile("knight", "Pelatih", "Data dan taktik pelatih", v -> needCareer()),
                 qaTile("starf", "Sejarah", "Riwayat musim dan trofi", v -> needCareer()),
                 qaTile("pitch", "Match", "Laga pekan berikutnya", v -> needCareer()),
-                qaTile("trophy", "Online", "Laga online & tanding lokal", v -> needCareer())}), ui.margins(0, 12, 0, 0));
+                qaTile("trophy", "Online", "Masuk dengan akun KeeyX", v -> shell.open("home", "Online"))}), ui.margins(0, 12, 0, 0));
 
         LinearLayout how = idxCard("Cara pakai");
         String[] steps = {"Ketuk Karier baru untuk memulai tanpa file, atau Pilih file untuk membuka .Xsave.",
@@ -4172,6 +4172,15 @@ public final class GameScreens implements GameShell.Renderer {
     /** Tab Beranda › Online: semua mode main bersama. */
     private View onlineScreen() {
         LinearLayout page=newPage();
+        if (!KxAccount.signedIn(a)) {
+            LinearLayout gate=ui.section("KEEYX ONLINE","Mode Online menggunakan akun KeeyX, bukan file .Xsave.");
+            gate.addView(ui.text("Login dengan Google atau Email / OTP untuk membuka liga, pertandingan, peringkat, dan progres Online. Karier Offline dan file .Xsave tetap terpisah.",12,ui.MUTED,false));
+            android.widget.Button login=ui.accentButton("Login akun KeeyX");
+            login.setOnClickListener(v->shell.open("settings","Akun"));
+            gate.addView(login,ui.margins(0,12,0,0));
+            page.addView(gate);
+            return wrap(page);
+        }
         LinearLayout hero=ui.section("KEEYX ONLINE LEAGUE","Liga resmi · dikelola otomatis oleh sistem");
         hero.addView(ui.text("Gunakan skuad Master League. Divisi, grup, jadwal, klasemen, promosi, dan degradasi diatur otomatis oleh KeeyX.",12,ui.MUTED,false));
         TextView status=ui.text("Memuat data liga...",12,ui.MUTED,false); hero.addView(status,ui.margins(0,10,0,0));
@@ -4211,7 +4220,13 @@ public final class GameScreens implements GameShell.Renderer {
         page.addView(transferPanel,ui.margins(0,10,0,0));
         if(host.save()!=null) page.addView(playTogetherPanel(),ui.margins(0,10,0,0));
         refresh.setOnClickListener(v->loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory));
-        register.setOnClickListener(v->registerMasterLeague(status,register,totals,league,table,fixtures,awards,performance,seasonHistory));
+        register.setOnClickListener(v->{
+            if (host.save()==null) {
+                status.setText("Akun Online siap. Pilih skuad dari katalog resmi server KeeyX; file .Xsave Offline tidak diperlukan. Integrasi katalog skuad server masih perlu diselesaikan.");
+                return;
+            }
+            registerMasterLeague(status,register,totals,league,table,fixtures,awards,performance,seasonHistory);
+        });
         loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory);
         return wrap(page);
     }
