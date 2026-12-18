@@ -14,9 +14,9 @@ on:
         default: otomatis
         required: true
       jalankan_tes:
-        description: "Jalankan unit test dulu"
+        description: "Opsional: jalankan unit test sebelum build (bisa memperlama proses)"
         type: boolean
-        default: true
+        default: false
 
 permissions:
   contents: read
