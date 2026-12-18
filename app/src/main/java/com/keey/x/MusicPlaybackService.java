@@ -178,10 +178,13 @@ public final class MusicPlaybackService extends Service {
         if(destroyed)return;
         releasePlayer();
         if(queue.isEmpty())return;
-        final MediaPlayer candidate=new MediaPlayer();
-        player=candidate;prepared=false;
-        fx=MusicEqualizer.attach(this,candidate.getAudioSessionId());
+        final MediaPlayer candidate;
         try{
+            candidate=new MediaPlayer();
+            player=candidate;prepared=false;
+            // Native audio effects and session creation can fail on some device/ROM combinations.
+            // MusicEqualizer.attach is internally guarded; keep it inside the same startup boundary.
+            fx=MusicEqualizer.attach(this,candidate.getAudioSessionId());
             candidate.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             // Keep the CPU available during background playback and release the wake lock
             // automatically when MediaPlayer is released.
@@ -213,8 +216,16 @@ public final class MusicPlaybackService extends Service {
             candidate.setOnErrorListener((mp,what,extra)->{if(!destroyed&&mp==player)skipFailedTrack();return true;});
             candidate.prepareAsync();
             goForeground();
-        }catch(IOException|SecurityException|IllegalStateException e){
+        }catch(IOException|SecurityException|IllegalStateException|RuntimeException e){
+            android.util.Log.e("KeeyXMusic","Unable to start track at index "+index,e);
             if(candidate==player)skipFailedTrack();
+            else{
+                try{candidate.release();}catch(RuntimeException ignored){}
+                playbackRequested=false;
+                abandonFocus();
+                persistPlaybackState();
+                notifyState();
+            }
         }
     }
     private void skipFailedTrack(){
