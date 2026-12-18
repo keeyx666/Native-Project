@@ -1210,7 +1210,9 @@ async function careerCloudSync(req, res) {
     const row = q.rows[0];
     return send(res, 200, { revision: Number(row.revision), snapshot: row.snapshot, checksum_sha256: row.checksum_sha256, updated_at: row.updated_at });
   }
-  const input = await bodyLimited(req, 64 * 1024 * 1024);
+  let input;
+  try { input = await bodyLimited(req, 64 * 1024 * 1024); }
+  catch { return send(res, 413, { error: 'snapshot_too_large' }); }
   if (!Number.isSafeInteger(input.base_revision) || input.base_revision < 0
       || !input.snapshot || typeof input.snapshot !== 'object' || Array.isArray(input.snapshot)) {
     return send(res, 400, { error: 'invalid_snapshot' });
