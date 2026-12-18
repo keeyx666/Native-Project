@@ -507,6 +507,7 @@ public class VolumeService extends Service {
         int s = sizePx();
         boolean bubble = prefs.getBoolean("bubble", false);
         int gap = dp(prefs.getInt("gap", 12));
+        int hidden = Math.round(s * (1f - show()));
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
         ball.setBackground(withLogo(skin(0), s, hidden, 0.95f));
         up.setBackground(skin(1));   // + dan − tanpa gambar supaya tetap jelas terbaca
@@ -531,7 +532,6 @@ public class VolumeService extends Service {
         boolean controlsVisible = !bubble || open;
         up.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
         down.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
-        int hidden = Math.round(s * (1f - show()));
         lp.x = rightSide() ? targetX() + hidden : targetX() - hidden;
         lp.y = Math.min(Math.max(0, lp.y), Math.max(0, screenHeight() - stackHeight()));
         if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
