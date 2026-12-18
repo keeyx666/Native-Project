@@ -1,6 +1,6 @@
 const ID_RE = /^[A-Za-z0-9._:-]{1,160}$/;
-const SERIAL_RE = /^\\d{1,20}$/;
-const KEY_RE = /^[A-Za-z0-9._:-]{1,160}:\\d{1,20}$/;
+const SERIAL_RE = /^\d{1,20}$/;
+const KEY_RE = /^[A-Za-z0-9._:-]{1,160}:\d{1,20}$/;
 
 /**
  * Resolve a first-login Online squad exclusively from server-owned official baselines.
