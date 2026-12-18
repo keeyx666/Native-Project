@@ -14,10 +14,10 @@ import { ageRosterForNextSeason } from './online-player-aging.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
+const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
 const { Pool } = pg;
-const env = process.env;
 const required = ['DATABASE_URL', 'GOOGLE_WEB_CLIENT_ID', 'OTP_HMAC_SECRET', 'VIP_RSA_PRIVATE_KEY_PATH', 'SMTP_HOST', 'SMTP_USER', 'SMTP_PASS', 'SMTP_FROM'];
 const missing = required.filter(k => !env[k]);
 if (missing.length) { console.error(`Missing required environment: ${missing.join(', ')}`); process.exit(1); }
