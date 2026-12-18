@@ -407,7 +407,7 @@ public final class KxMasterLeague {
     }
 
     public View page(String tab) throws JSONException {
-        final View content;
+        View content;
         switch (tab == null ? "Beranda" : tab) {
             case "Jadwal": content = schedule(); break;
             case "Skuad": content = squad(); break;
