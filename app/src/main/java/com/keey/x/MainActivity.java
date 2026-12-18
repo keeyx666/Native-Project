@@ -1009,6 +1009,47 @@ public final class MainActivity extends Activity {
                 .show();
     }
 
+    /** Offers a non-destructive cloud restore only when no local career/autosave is present. */
+    private void offerCloudCareerRestore() {
+        if (isFinishing() || isDestroyed() || activeSave != null || !KxAccount.hasLogin(this)) return;
+        File local = autosaveFile();
+        if (local != null && local.isFile() && local.length() > 0) return;
+        final String account = KxAccount.accountId(this);
+        CLOUD_SYNC_EXECUTOR.execute(() -> {
+            NativeCareerCloudSyncApi.Result remote;
+            try {
+                NativeCareerCloudSyncApi api = KxAccount.careerCloudSyncApi(this);
+                if (api == null) return;
+                remote = api.download();
+            } catch (Exception failure) { return; }
+            if (!remote.success || remote.conflict || remote.snapshot == null
+                    || account == null || !account.equals(KxAccount.accountId(this))) return;
+            final SaveFileCodec.SaveDocument candidate;
+            try {
+                byte[] bytes = remote.snapshot.toString().getBytes(StandardCharsets.UTF_8);
+                candidate = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes));
+            } catch (Exception invalidSnapshot) {
+                runOnUiThread(() -> Toast.makeText(this, "Data cloud tidak valid; tidak ada data lokal yang diubah.", Toast.LENGTH_LONG).show());
+                return;
+            }
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || activeSave != null) return;
+                new KxDialog(this)
+                        .setTitle("Pulihkan karier dari cloud?")
+                        .setMessage("Ditemukan karier tersimpan untuk akun ini (versi " + remote.revision
+                                + "). Karier hanya akan dipulihkan setelah kamu memilih Pulihkan.")
+                        .setNegativeButton("Nanti", null)
+                        .setPositiveButton("Pulihkan", (dialog, which) -> {
+                            if (activeSave != null || !account.equals(KxAccount.accountId(this))) return;
+                            getSharedPreferences("kx_cloud_sync", MODE_PRIVATE).edit()
+                                    .putLong("career_revision_" + account, remote.revision).apply();
+                            loadSaveDocument(candidate);
+                            lastCloudSyncedChange = candidate.changeCount();
+                        }).show();
+            });
+        });
+    }
+
     private void restoreAutosave() {
         File f = autosaveFile();
         if (f == null || !f.isFile()) return;
@@ -1025,7 +1066,10 @@ public final class MainActivity extends Activity {
 
     @Override protected void onPostCreate(Bundle state) {
         super.onPostCreate(state);
-        if (state == null) getWindow().getDecorView().post(this::offerAutosaveRestore);
+        if (state == null) getWindow().getDecorView().post(() -> {
+            offerAutosaveRestore();
+            new Handler(Looper.getMainLooper()).postDelayed(this::offerCloudCareerRestore, 900L);
+        });
     }
 
     @Override protected void onStop() {
