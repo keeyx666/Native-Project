@@ -575,13 +575,19 @@ public final class GameShell {
         return f;
     }
 
+    /** Header Master League mengikuti referensi video/index: crest klub, identitas KeeyX,
+     * aksi utama dan tab. Seluruh tombol tetap memakai handler native yang sudah ada. */
     private View mlTopBar(int g) {
         String[] gtabs = mlTabsOf(g);
         LinearLayout bar = ui.vbox();
-        bar.setBackgroundColor(KxUi.alpha(ui.BG2, 0.75f));
+        bar.setPadding(0, ui.dp(4), 0, ui.dp(4));
+        bar.setBackgroundColor(KxUi.alpha(ui.BG2, 0.82f));
+        bar.addView(mlIdentityRow(), new LinearLayout.LayoutParams(-1, -2));
+        bar.addView(mlQuickActions(), new LinearLayout.LayoutParams(-1, ui.dp(38)));
+
         LinearLayout row = ui.hbox();
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(14), ui.dp(5), ui.dp(14), ui.dp(5));
+        row.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
         if ((gtabs.length > 1 || g == 0 || KxMasterLeague.topSubTabs(tab) != null)) {
             row.addView(mlTabs(gtabs), new LinearLayout.LayoutParams(0, ui.dp(36), 1f));
         } else {
@@ -589,39 +595,112 @@ public final class GameShell {
             title.setLetterSpacing(0.06f);
             row.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         }
-        // status: peringkat dan dana klub
-        {
-            try {
-                SeasonData sd = SeasonData.of(NativeCareerRepository.of(host.save()));
-                NativeCareerRepository r = NativeCareerRepository.of(host.save());
-                if (sd.displayRank() > 0) row.addView(ui.chip("Peringkat " + sd.displayRank(), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
-                row.addView(ui.chip(KxUi.money(r.budget()), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
-            } catch (Exception ignored) { }
-        }
-        // tombol Lanjut dengan keterangan laga berikutnya
+        try {
+            SeasonData sd = SeasonData.of(NativeCareerRepository.of(host.save()));
+            NativeCareerRepository r = NativeCareerRepository.of(host.save());
+            if (sd.displayRank() > 0) row.addView(ui.chip("Peringkat " + sd.displayRank(), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
+            row.addView(ui.chip(KxUi.money(r.budget()), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
+        } catch (Exception ignored) { }
         LinearLayout go = ui.vbox();
         go.setGravity(Gravity.CENTER);
-        go.setPadding(ui.dp(14), ui.dp(5), ui.dp(14), ui.dp(5));
-        go.setBackground(ui.ripple(ui.rect(ui.ACCENT, 4, 0), 4));
-        go.addView(ui.single("Lanjut", 14, ui.ON_ACCENT, true));
+        go.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
+        go.setBackground(ui.ripple(ui.rect(ui.ACCENT, 8, 0), 8));
+        go.addView(ui.single("Lanjut", 13, ui.ON_ACCENT, true));
         String cap = mlNextCaption();
         if (cap != null) {
-            TextView c = ui.single(cap, 9.5f, KxUi.alpha(ui.ON_ACCENT, 0.8f), false);
-            c.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            go.addView(c);
+            TextView sub = ui.single(cap, 9, KxUi.alpha(ui.ON_ACCENT, 0.8f), false);
+            sub.setMaxLines(1);
+            go.addView(sub);
         }
         go.setOnClickListener(v -> { if (mlNext != null) mlNext.run(); });
         LinearLayout.LayoutParams gl = headerLp(-2);
-        gl.leftMargin = ui.dp(8);
+        gl.leftMargin = ui.dp(6);
         row.addView(go, gl);
-        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34));
-        il.leftMargin = ui.dp(6);
-        row.addView(mlIcon("save", "Simpan", v -> { if (host.save() == null) host.openSave(); else host.exportSave(); }), il);
-        LinearLayout.LayoutParams il2 = new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34));
-        il2.leftMargin = ui.dp(6);
-        row.addView(mlIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())), il2);
         bar.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        View line = new View(a);
+        line.setBackgroundColor(ui.LINE);
+        bar.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1))));
         return bar;
+    }
+
+    /** Crest klub aktif + logo KeeyX di kiri; Keluar, mode tampilan dan pengaturan di kanan. */
+    private View mlIdentityRow() {
+        LinearLayout row = ui.hbox();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(ui.dp(12), ui.dp(5), ui.dp(12), ui.dp(5));
+        CrestView crest = new CrestView(a);
+        bindMyCrest(crest);
+        crest.setContentDescription("Logo klub aktif");
+        crest.setOnClickListener(v -> open("ml", "Klub"));
+        row.addView(crest, new LinearLayout.LayoutParams(ui.dp(50), ui.dp(50)));
+
+        LinearLayout identity = ui.vbox();
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout brand = ui.hbox();
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        brand.setPadding(ui.dp(9), ui.dp(4), ui.dp(9), ui.dp(4));
+        brand.setBackground(ui.rect(KxUi.alpha(ui.BG2, 0.25f), 8, KxUi.alpha(ui.ACCENT, 0.8f)));
+        brand.addView(logoText(16));
+        identity.addView(brand, new LinearLayout.LayoutParams(-2, -2));
+        String[] info = clubIdentity();
+        TextView club = ui.single(info[0], 11.5f, ui.ACCENT, true);
+        club.setMaxLines(1);
+        club.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        identity.addView(club, new LinearLayout.LayoutParams(ui.dp(150), -2));
+        TextView season = ui.single(info[1], 10, ui.MUTED, false);
+        season.setMaxLines(1);
+        season.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        identity.addView(season, new LinearLayout.LayoutParams(ui.dp(150), -2));
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(0, -2, 1f);
+        il.leftMargin = ui.dp(9);
+        row.addView(identity, il);
+
+        TextView exit = ui.single("Keluar", 11.5f, 0xFFFF8D9A, true);
+        exit.setGravity(Gravity.CENTER);
+        exit.setPadding(ui.dp(8), 0, ui.dp(8), 0);
+        exit.setBackground(ui.ripple(ui.rect(KxUi.alpha(0xFFE3182E, 0.12f), 18, KxUi.alpha(0xFFFF6B7B, 0.7f)), 18));
+        exit.setOnClickListener(v -> open("home", null));
+        row.addView(exit, new LinearLayout.LayoutParams(ui.dp(58), ui.dp(32)));
+        LinearLayout.LayoutParams dropLp = new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32));
+        dropLp.leftMargin = ui.dp(5);
+        row.addView(roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav())), dropLp);
+        LinearLayout.LayoutParams setLp = new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32));
+        setLp.leftMargin = ui.dp(5);
+        row.addView(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())), setLp);
+        return row;
+    }
+
+    /** Empat tombol cepat seperti header referensi: ID, XI, Buka, Simpan. */
+    private View mlQuickActions() {
+        LinearLayout row = ui.hbox();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(2));
+        android.widget.Button id = headerButton(Lang.current().toUpperCase(java.util.Locale.ROOT));
+        id.setOnClickListener(v -> host.languagePicker());
+        row.addView(id, new LinearLayout.LayoutParams(0, ui.dp(34), 1f));
+
+        android.widget.Button xi = headerButton("XI");
+        xi.setLetterSpacing(0.2f);
+        xi.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
+        xi.setEnabled(host.save() != null);
+        xi.setAlpha(host.save() != null ? 1f : 0.4f);
+        xi.setOnClickListener(v -> open("ml", "Skuad"));
+        LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(0, ui.dp(34), 1f);
+        xlp.leftMargin = ui.dp(6);
+        row.addView(xi, xlp);
+
+        android.widget.Button open = headerButton("Buka");
+        open.setOnClickListener(v -> host.openSave());
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0, ui.dp(34), 1f);
+        olp.leftMargin = ui.dp(6);
+        row.addView(open, olp);
+
+        android.widget.Button save = ui.button("Simpan", true);
+        save.setOnClickListener(v -> { if (host.save() == null) host.openSave(); else host.exportSave(); });
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ui.dp(34), 1f);
+        slp.leftMargin = ui.dp(6);
+        row.addView(save, slp);
+        return row;
     }
 
     private String mlNextCaption() {
