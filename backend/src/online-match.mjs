@@ -48,6 +48,32 @@ export function normalizeGoals(match, goals) {
   return out;
 }
 
+/** Laporan lengkap: kompatibel dengan laporan lama berupa array gol. */
+export function normalizeMatchReport(match, input) {
+  const raw = Array.isArray(input) ? { goals: input } : input;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const goals = normalizeGoals(match, raw.goals ?? []);
+  if (!goals) return null;
+  const teams = [match.home_team, match.away_team];
+  const rosters = teams.map(team => new Map([
+    ...team.xi, ...(team.bench ?? []), ...(team.t?.subs ?? []).map(s => s.in)
+  ].map(p => [p.k, p])));
+  const cards = [], saves = [];
+  if (!Array.isArray(raw.cards ?? []) || (raw.cards ?? []).length > 30) return null;
+  for (const card of raw.cards ?? []) {
+    const side = card?.s, player = String(card?.p ?? ''), type = card?.type;
+    if ((side !== 0 && side !== 1) || !rosters[side].has(player) || !['yellow','red'].includes(type)) return null;
+    cards.push({ s: side, p: player, type, m: Math.round(clamp(card.m, 0, 130, 0)) });
+  }
+  if (!Array.isArray(raw.saves ?? []) || (raw.saves ?? []).length > 50) return null;
+  for (const save of raw.saves ?? []) {
+    const side = save?.s, player = String(save?.p ?? '');
+    if ((side !== 0 && side !== 1) || rosters[side].get(player)?.g !== 'GK') return null;
+    saves.push({ s: side, p: player, m: Math.round(clamp(save.m, 0, 130, 0)) });
+  }
+  return { goals, cards, saves };
+}
+
 export const sameReport = (x, y) => JSON.stringify(x) === JSON.stringify(y);
 
 /** Rating pemain per laga (3,0–10,0), dihitung server dari laporan yang cocok di kedua sisi. */
@@ -56,7 +82,7 @@ export function matchRating(goals, assists, result) {
 }
 
 /** Baris statistik per pemain dari satu laga terverifikasi. */
-export function statRows(match, goals) {
+export function statRows(match, report) {\n  const normalized = Array.isArray(report) ? { goals: report, cards: [], saves: [] } : report;\n  const goals = normalized.goals;
   const rows = new Map();
   const teams = [match.home_team, match.away_team];
   const score = [0, 0];
@@ -66,7 +92,7 @@ export function statRows(match, goals) {
     for (const sub of team.t?.subs ?? []) played.set(sub.in.k, sub.in);
     for (const p of played.values()) {
       const key = `${team.clubId}:${p.k}`;
-      rows.set(key, { key, name: p.n, club: team.club, goals: 0, assists: 0, appearances: 1, side, k: p.k });
+      rows.set(key, { key, name: p.n, club: team.club, goals: 0, assists: 0, appearances: 1, clean_sheets: 0, yellow_cards: 0, red_cards: 0, saves: 0, side, k: p.k });
     }
   });
   const find = (side, k) => {
@@ -77,7 +103,7 @@ export function statRows(match, goals) {
     }
     return rows.get(key);
   };
-  for (const g of goals) { find(g.s, g.p).goals++; if (g.a) find(g.s, g.a).assists++; }
+  for (const g of goals) { find(g.s, g.p).goals++; if (g.a) find(g.s, g.a).assists++; }\n  for (const card of normalized.cards ?? []) { const row = find(card.s, card.p); if (card.type === 'yellow') row.yellow_cards++; else row.red_cards++; }\n  for (const save of normalized.saves ?? []) find(save.s, save.p).saves++;\n  for (const row of rows.values()) if (teams[row.side].xi.concat((teams[row.side].t?.subs ?? []).map(s => s.in)).some(p => p.k === row.k && p.g === 'GK') && score[1-row.side] === 0) row.clean_sheets = 1;
   return [...rows.values()].map(r => {
     const diff = score[r.side] - score[1 - r.side];
     return { ...r, rating: matchRating(r.goals, r.assists, diff) };
