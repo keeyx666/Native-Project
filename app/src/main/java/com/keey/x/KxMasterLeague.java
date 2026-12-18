@@ -553,13 +553,13 @@ public final class KxMasterLeague {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(ui.dp(14), ui.dp(12), ui.dp(12), ui.dp(10));
-        c.setBackground(ui.ripple(rect(ui, first ? CARD_HI : panel2A(0.9f), 6, first ? 0 : LINE), 6));
+        c.setBackground(ui.ripple(rect(ui, KxUi.alpha(BLUE_HI, first ? 0.14f : 0.035f), 14, LINE), 14));
         KxIconView ic = new KxIconView(a, icon, first ? BLUE : BLUE_HI);
         c.addView(ic, new LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)));
-        TextView tt = label(a, t, 18, first ? INK : TXT, true);
+        TextView tt = label(a, t, 16, TXT, true);
         tt.setPadding(0, ui.dp(10), 0, ui.dp(3));
         c.addView(tt);
-        TextView st = label(a, sub, 11.5f, first ? KxUi.mix(INK, 0xFFFFFFFF, 0.4f) : MUT, false);
+        TextView st = label(a, sub, 11.5f, MUT, false);
         c.addView(st);
         c.setOnClickListener(l);
         return c;
@@ -568,7 +568,7 @@ public final class KxMasterLeague {
     View emptyPanel(String s) {
         LinearLayout b = new LinearLayout(a);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(rect(ui, panelA(0.9f), 6, LINE));
+        b.setBackground(cardSurface(ui));
         b.addView(label(a, s, 14, MUT, true));
         b.setMinimumHeight(ui.dp(150));
         return b;
@@ -578,7 +578,7 @@ public final class KxMasterLeague {
     private View matchPanel(SeasonData.Match m, long me) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(rect(ui, KxUi.mix(BLUE, PANEL, 0.82f), 6, KxUi.alpha(BLUE_HI, 0.35f)));
+        box.setBackground(rect(ui, PANEL, 14, LINE));
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(4));
@@ -676,7 +676,7 @@ public final class KxMasterLeague {
     private View recent(long me) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(rect(ui, panelA(0.9f), 6, LINE));
+        box.setBackground(cardSurface(ui));
         box.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(6));
         box.addView(label(a, "Hasil terakhir", 14, YEL, true), margins(0, 0, 0, 6));
         JSONObject st = sd.myState();
