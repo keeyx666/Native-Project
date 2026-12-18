@@ -11,7 +11,7 @@ import { startPromoSync } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints } from './online-league-management.mjs';
-import { scheduleSeasonRounds, wibDateAfter } from './online-match-scheduler.mjs';
+import { scheduleSeasonRounds, nextMondayWibDate } from './online-match-scheduler.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
@@ -816,12 +816,12 @@ async function registerSystemLeague(req,res) {
     const membersQ=await c.query(`SELECT account_id FROM online_league_members WHERE season_id=$1 ORDER BY joined_at,account_id`,[target.rows[0].season_id]);
     if (membersQ.rowCount === 20) {
       const rounds=buildRoundRobinFixtures(membersQ.rows.map(row=>String(row.account_id)));
-      const scheduled=scheduleSeasonRounds(rounds,wibDateAfter(1));
+      const scheduled=scheduleSeasonRounds(rounds,nextMondayWibDate());
       for (const fixture of scheduled) {
         await c.query(`INSERT INTO online_league_fixtures(season_id,round_no,home_account,away_account,kickoff_at) VALUES($1,$2,$3,$4,$5)`,
           [target.rows[0].season_id,fixture.round_no,fixture.home,fixture.away,fixture.kickoff_at]);
       }
-      await c.query(`UPDATE online_league_seasons SET status='active',starts_at=now() WHERE id=$1`,[target.rows[0].season_id]);
+      await c.query(`UPDATE online_league_seasons SET status='active',starts_at=(SELECT min(kickoff_at) FROM online_league_fixtures WHERE season_id=$1) WHERE id=$1`,[target.rows[0].season_id]);
       await c.query(`UPDATE online_leagues SET status='active' WHERE id=$1`,[target.rows[0].id]);
     }
     await c.query('COMMIT');
@@ -911,11 +911,11 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
     const memberQ=await client.query(`SELECT account_id FROM online_league_members WHERE season_id=$1 ORDER BY joined_at,account_id`,[target.rows[0].season_id]);
     if(memberQ.rowCount===20) {
       const rounds=buildRoundRobinFixtures(memberQ.rows.map(x=>String(x.account_id)));
-      const scheduled=scheduleSeasonRounds(rounds,wibDateAfter(1));
+      const scheduled=scheduleSeasonRounds(rounds,nextMondayWibDate());
       for(const f of scheduled)
         await client.query(`INSERT INTO online_league_fixtures(season_id,round_no,home_account,away_account,kickoff_at)
           VALUES($1,$2,$3,$4,$5) ON CONFLICT DO NOTHING`,[target.rows[0].season_id,f.round_no,f.home,f.away,f.kickoff_at]);
-      await client.query(`UPDATE online_league_seasons SET status='active',starts_at=now() WHERE id=$1`,[target.rows[0].season_id]);
+      await client.query(`UPDATE online_league_seasons SET status='active',starts_at=(SELECT min(kickoff_at) FROM online_league_fixtures WHERE season_id=$1) WHERE id=$1`,[target.rows[0].season_id]);
       await client.query(`UPDATE online_leagues SET status='active' WHERE id=$1`,[target.rows[0].id]);
     }
   }
