@@ -673,9 +673,12 @@ public final class MainActivity extends Activity {
         if (floatingMusicPopup != null && floatingMusicPopup.isShowing()) { floatingMusicPopup.dismiss(); return; }
         LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(16), dp(15), dp(16), dp(13));
+        boolean glassPopup = KxUi.glass(this);
+        int glassT = Math.max(0, Math.min(85, getSharedPreferences("keeyx_prefs", 0).getInt("glass_t", 45)));
+        float popupAlpha = glassPopup ? 1f - glassT / 100f : 1f;
         GradientDrawable panelBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{PANEL, blendColor(PANEL, ACCENT, 0.16f)});
-        panelBg.setCornerRadius(dp(14)); panelBg.setStroke(dp(1), blendColor(ACCENT, Color.WHITE, 0.35f));
+                new int[]{KxUi.alpha(PANEL, popupAlpha), KxUi.alpha(blendColor(PANEL, ACCENT, 0.16f), popupAlpha)});
+        panelBg.setCornerRadius(dp(14)); panelBg.setStroke(dp(1), glassPopup ? 0x29FFFFFF : blendColor(ACCENT, Color.WHITE, 0.35f));
         panel.setBackground(panelBg);
 
         LinearLayout header = new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
