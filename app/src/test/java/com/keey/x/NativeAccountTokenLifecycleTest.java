@@ -1,6 +1,7 @@
 package com.keey.x;
 
 import org.junit.Test; import static org.junit.Assert.*;
+import java.io.IOException;
 
 public class NativeAccountTokenLifecycleTest {
     static class Store implements NativeAccountTokenLifecycle.TokenStore {
@@ -15,6 +16,30 @@ public class NativeAccountTokenLifecycleTest {
     @Test public void rejectsDifferentAccountAndClearsSession(){Store s=new Store();final boolean[] vip={false};
         NativeAccountTokenLifecycle l=new NativeAccountTokenLifecycle(s,new Backend(false),()->vip[0]=true,()->95);
         assertFalse(l.refreshIfNeeded(10));assertNull(s.access);assertTrue(vip[0]);}
+    @Test public void temporaryRefreshFailurePreservesEncryptedSession() {
+        Store s=new Store(); final boolean[] vip={false};
+        NativeAccountTokenLifecycle.Backend backend=new Backend(true) {
+            @Override public NativeAccountTokenLifecycle.TokenGrant refresh(String token) throws Exception {
+                throw new IOException("offline");
+            }
+        };
+        NativeAccountTokenLifecycle l=new NativeAccountTokenLifecycle(s,backend,()->vip[0]=true,()->95);
+        assertFalse(l.refreshIfNeeded(10));
+        assertEquals("acct-1",s.account); assertEquals("old-access",s.access);
+        assertEquals("old-refresh",s.refresh); assertFalse(vip[0]);
+    }
+    @Test public void serverRejectedRefreshInvalidatesSession() {
+        Store s=new Store(); final boolean[] vip={false};
+        NativeAccountTokenLifecycle.Backend backend=new Backend(true) {
+            @Override public NativeAccountTokenLifecycle.TokenGrant refresh(String token)
+                    throws NativeAccountTokenLifecycle.InvalidSessionException {
+                throw new NativeAccountTokenLifecycle.InvalidSessionException("revoked");
+            }
+        };
+        NativeAccountTokenLifecycle l=new NativeAccountTokenLifecycle(s,backend,()->vip[0]=true,()->95);
+        assertFalse(l.refreshIfNeeded(10));
+        assertNull(s.account); assertNull(s.access); assertNull(s.refresh); assertTrue(vip[0]);
+    }
     @Test public void logoutAlwaysClearsEvenIfServerFails(){Store s=new Store();final boolean[] vip={false};
         NativeAccountTokenLifecycle l=new NativeAccountTokenLifecycle(s,new Backend(false),()->vip[0]=true,()->95);
         assertFalse(l.logoutFromServer());assertNull(s.refresh);assertTrue(vip[0]);}
