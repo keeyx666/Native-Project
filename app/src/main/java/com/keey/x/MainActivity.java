@@ -960,10 +960,10 @@ public final class MainActivity extends Activity {
             if (isFinishing() || isDestroyed() || activeSave != localDocument
                     || !account.equals(KxAccount.accountId(this))) return;
             prefs.edit().putString("last_cloud_resolution_prompt", marker).apply();
-            KxDialog dialog = new KxDialog(this)
-                    .setTitle("Konflik sinkronisasi KeeyX")
-                    .setMessage("Ada dua versi karier untuk akun ini. Pilih versi yang ingin dipakai. Versi lokal tidak akan dihapus tanpa membuat salinan pemulihan.")
-                    .setPositiveButton("Gunakan versi lokal", (d, w) -> {
+            KxDialog dialog = new KxDialog(this);
+            dialog.setTitle("Konflik sinkronisasi KeeyX");
+            dialog.setMessage("Ada dua versi karier untuk akun ini. Pilih versi yang ingin dipakai. Versi lokal tidak akan dihapus tanpa membuat salinan pemulihan.");
+            dialog.setPositiveButton("Gunakan versi lokal", (d, w) -> {
                         CLOUD_SYNC_EXECUTOR.execute(() -> {
                             try {
                                 NativeCareerCloudSyncApi api = KxAccount.careerCloudSyncApi(this);
@@ -1043,6 +1043,7 @@ public final class MainActivity extends Activity {
         final SaveFileCodec.SaveDocument local = activeSave;
         if (local == null) { offerCloudCareerRestore(); return; }
         final String account = KxAccount.accountId(this);
+        if (account == null || account.trim().isEmpty()) return;
         final String snapshot;
         try { snapshot = local.autosaveJsonSnapshot(); }
         catch (Exception failure) { return; }
