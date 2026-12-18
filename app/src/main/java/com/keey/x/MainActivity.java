@@ -104,7 +104,7 @@ public final class MainActivity extends Activity {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
             syncFloatingMusicUi();
-            floatingMusicHandler.postDelayed(this, 850);
+            floatingMusicHandler.postDelayed(this, 1600);
         }
     };
 
