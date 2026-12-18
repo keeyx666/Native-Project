@@ -1877,9 +1877,12 @@ public final class GameScreens implements GameShell.Renderer {
             for (int k = 0; k < counts.length; k++) if (repo.hasTrophy(x, NativeCareerRepository.TROPHY_TYPES[k][0])) counts[k]++;
         }
         LinearLayout room = ui.section("RUANG TROFI", h.length() + " musim karier");
+        // Rak trofi mengikuti tema klub/aksen aktif, bukan palet cokelat statis.
         android.graphics.drawable.GradientDrawable shelf = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM, new int[]{0xFF2A1A12, 0xFF120C09});
+                android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{KxUi.mix(ui.PANEL, ui.ACCENT, 0.16f), KxUi.mix(ui.BG2, ui.ACCENT, 0.08f)});
         shelf.setCornerRadius(ui.dp(4));
+        shelf.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
         LinearLayout grid = ui.hbox();
         grid.setBackground(shelf);
         grid.setPadding(ui.dp(8), ui.dp(16), ui.dp(8), ui.dp(12));
@@ -1887,7 +1890,7 @@ public final class GameScreens implements GameShell.Renderer {
         for (int k = 0; k < counts.length; k++) {
             LinearLayout cell = ui.vbox();
             cell.setGravity(Gravity.CENTER);
-            KxIconView cup = new KxIconView(a, "trophy", counts[k] > 0 ? colors[k] : 0xFF4A4036);
+            KxIconView cup = new KxIconView(a, "trophy", counts[k] > 0 ? colors[k] : ui.DIM);
             cell.addView(cup, new LinearLayout.LayoutParams(ui.dp(land ? 54 : 40), ui.dp(land ? 54 : 40)));
             TextView n = ui.num("×" + counts[k], land ? 22 : 18, counts[k] > 0 ? ui.TEXT : ui.DIM);
             n.setPadding(0, ui.dp(6), 0, ui.dp(2));
@@ -1899,7 +1902,7 @@ public final class GameScreens implements GameShell.Renderer {
         }
         room.addView(grid);
         View ledge = new View(a);
-        ledge.setBackgroundColor(0xFF5A3A22);
+        ledge.setBackgroundColor(ui.ACCENT);
         room.addView(ledge, new LinearLayout.LayoutParams(-1, ui.dp(5)));
         android.widget.Button edit = ui.button("Edit trofi & bersihkan riwayat", false);
         edit.setOnClickListener(v -> host.career().showHistory());
@@ -1933,7 +1936,7 @@ public final class GameScreens implements GameShell.Renderer {
             LinearLayout cups = ui.hbox();
             for (int k = 0; k < NativeCareerRepository.TROPHY_TYPES.length; k++) {
                 boolean on = repo.hasTrophy(x, NativeCareerRepository.TROPHY_TYPES[k][0]);
-                KxIconView c = new KxIconView(a, "trophy", on ? colors[k] : 0xFF2E3036);
+                KxIconView c = new KxIconView(a, "trophy", on ? colors[k] : ui.DIM);
                 cups.addView(c, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
             }
             r.addView(cups);
