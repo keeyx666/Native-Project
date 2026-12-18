@@ -233,9 +233,11 @@ public final class ClubCrests {
             Bitmap b = null;
             try {
                 b = readDisk(clubId, TARGET_PX / 2);
-                if (b == null && enabled()) {
+                if (b == null && enabled() && !recentlyMissed(clubId)) {
                     b = download(clubId, name);
-                    if (b != null) {
+                    if (b == null) {
+                        prefs.edit().putLong(KEY_MISS + clubId, System.currentTimeMillis()).apply();
+                    } else {
                         Bitmap sized = readDisk(clubId, TARGET_PX / 2);
                         if (sized != null) b = sized;
                     }
