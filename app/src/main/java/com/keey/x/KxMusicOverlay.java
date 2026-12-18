@@ -454,7 +454,7 @@ public final class KxMusicOverlay {
         int[] in = insets();
 
         scrim = new FrameLayout(a);
-        scrim.setBackgroundColor(0x55000000);
+        scrim.setBackgroundColor(KxUi.glass(a) ? 0x33000000 : 0x55000000);
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> close());
 
@@ -468,9 +468,12 @@ public final class KxMusicOverlay {
         // Samakan #muPanel di index.html: permukaan --card solid, garis --line,
         // radius 14dp, padding 14dp dan bayangan lembut. Aksen hanya pada kontrol.
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(ui.PANEL);
+        boolean glass = KxUi.glass(a);
+        int glassT = Math.max(0, Math.min(85, a.getSharedPreferences("keeyx_prefs", 0).getInt("glass_t", 45)));
+        float surfaceAlpha = glass ? 1f - glassT / 100f : 1f;
+        bg.setColor(KxUi.alpha(ui.PANEL, surfaceAlpha));
         bg.setCornerRadius(dp(14));
-        bg.setStroke(Math.max(1, dp(1)), ui.LINE);
+        bg.setStroke(Math.max(1, dp(1)), glass ? 0x29FFFFFF : ui.LINE);
         card.setBackground(bg);
         card.setElevation(dp(12));
         card.setClipToOutline(true);
