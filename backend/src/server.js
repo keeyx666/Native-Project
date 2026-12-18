@@ -10,6 +10,7 @@ import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
 import { startPromoSync } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
+import { ageRosterForNextSeason } from './online-player-aging.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
@@ -861,6 +862,19 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
       ON m.season_id=st.season_id AND m.account_id=st.account_id
     WHERE st.season_id=$1 ORDER BY position`,[seasonId]);
   if(standings.rowCount!==20) throw new Error('invalid_league_standings_count');
+  // Age each server-owned roster once when this season is finalized. This runs
+  // in the same transaction as completion, so retries cannot double-advance age.
+  for (const row of standings.rows) {
+    const currentRoster = Array.isArray(row.roster_snapshot) ? row.roster_snapshot : [];
+    const nextRoster = ageRosterForNextSeason(currentRoster);
+    const nextRosterHash = sha(JSON.stringify(nextRoster));
+    await client.query(`UPDATE online_league_members
+      SET roster_snapshot=$3::jsonb,roster_sha256=$4
+      WHERE season_id=$1 AND account_id=$2`,
+      [seasonId,row.account_id,JSON.stringify(nextRoster),nextRosterHash]);
+    row.roster_snapshot = nextRoster;
+    row.roster_sha256 = nextRosterHash;
+  }
   const destinations=[];
   for(const row of standings.rows) {
     const movement=classifyLeagueMovement(Number(row.position),Number(season.division));
