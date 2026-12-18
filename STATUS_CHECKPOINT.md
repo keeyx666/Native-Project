@@ -518,3 +518,10 @@ Belum ada klaim build berhasil atau uji perangkat: lingkungan kerja ini tidak me
 - MusicNow memisahkan pemuatan metadata/sampul dari pencarian lirik. Metadata dan sampul hanya dimuat saat musik berjalan atau panel terlihat; lirik hanya dimuat saat panel musik terbuka.
 - Saat aplikasi dibuka dengan musik berhenti dan panel tertutup, tidak ada ekstraksi metadata, decode sampul, maupun permintaan lirik jaringan otomatis.
 - Status: source diubah dan dicatat; BELUM dikompilasi Gradle, BELUM diuji perangkat.
+
+
+## Update 18 Des 2026 — Penghematan render kaset dan cache logo
+- KxCassetteView memakai ulang Path/RectF saat render, mengurangi alokasi per frame; spokes reel memakai rotasi Canvas dan titik unit tetap.
+- NowPlayingPanel memanggil MusicNow dengan status panel terlihat agar metadata/lirik dapat dimuat ketika panel ini aktif; teks status tidak di-set ulang bila tidak berubah.
+- ClubCrests.fetch membaca dan menyimpan cache memori, menggabungkan fetch paralel untuk ID klub sama, dan menahan percobaan ulang logo yang gagal selama masa cache miss. Invalidation override kini menghapus cache small dan large.
+- Status: source berubah di main; BELUM dikompilasi Gradle dan BELUM diuji perangkat.
