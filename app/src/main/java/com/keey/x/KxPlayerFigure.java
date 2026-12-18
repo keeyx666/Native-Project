@@ -37,6 +37,8 @@ public final class KxPlayerFigure extends View {
     private boolean goalkeeper;
     private boolean tattoos;
     private int tattooSeed;
+    private int bootColor = 0xFF111318;
+    private int hairStyle = 0;
     /** sudut putar dalam derajat, 0 = menghadap depan. */
     private float angle = -18f, breath;
     private float lastX;
@@ -69,6 +71,17 @@ public final class KxPlayerFigure extends View {
     public void setKit(int primary, int secondary) {
         kit1 = primary;
         kit2 = secondary;
+        invalidate();
+    }
+
+    /** Terapkan pilihan rambut dan sepatu pada preview Canvas native. */
+    public void setAppearance(String bootsId, String hairId) {
+        if ("white".equals(bootsId)) bootColor = 0xFFF2F2F2;
+        else if ("red".equals(bootsId)) bootColor = 0xFFD73535;
+        else bootColor = 0xFF111318;
+        if ("short".equals(hairId)) hairStyle = 1;
+        else if ("curly".equals(hairId)) hairStyle = 2;
+        else hairStyle = 0;
         invalidate();
     }
 
@@ -211,7 +224,7 @@ public final class KxPlayerFigure extends View {
             p.setColor(kit2);
             rf.set(lx - 3.6f * u, top + 74f * u, lx + 3.6f * u, top + 93f * u);
             c.drawRoundRect(rf, 3f * u, 3f * u, p);
-            p.setColor(0xFF111318);
+            p.setColor(bootColor);
             float toe = back ? -2.5f : 3.5f;
             rf.set(lx - 4.2f * u, top + 92f * u, lx + 4.2f * u + toe * u * Math.abs(cos) * 0.4f, top + 97.5f * u);
             c.drawRoundRect(rf, 2.5f * u, 2.5f * u, p);
@@ -364,6 +377,26 @@ public final class KxPlayerFigure extends View {
             tx.setColor(0xCC000000);
             tx.setTextSize(5.2f * u);
             c.drawText(initials, hx, hy + 3.6f * u, tx);
+        }
+        if (!back) drawFrontHair(c, hx, hy, hr, u);
+    }
+
+    /** Bentuk rambut depan sederhana; pilihan tetap terlihat walau foto wajah tersedia. */
+    private void drawFrontHair(Canvas c, float hx, float hy, float hr, float u) {
+        p.setColor(hair);
+        path.reset();
+        float hairline = hairStyle == 1 ? 0.18f : (hairStyle == 2 ? 0.02f : -0.08f);
+        path.moveTo(hx - hr * 0.94f, hy + hr * 0.12f);
+        path.quadTo(hx - hr * 0.88f, hy - hr * 1.12f, hx, hy - hr * 1.08f);
+        path.quadTo(hx + hr * 0.92f, hy - hr * 1.05f, hx + hr * 0.94f, hy + hr * 0.12f);
+        path.quadTo(hx + hr * 0.42f, hy + hr * hairline, hx, hy + hr * (hairline + 0.04f));
+        path.quadTo(hx - hr * 0.48f, hy + hr * hairline, hx - hr * 0.94f, hy + hr * 0.12f);
+        path.close();
+        c.drawPath(path, p);
+        if (hairStyle == 2) {
+            for (int i = -2; i <= 2; i++) {
+                c.drawCircle(hx + i * hr * 0.31f, hy - hr * 0.83f + Math.abs(i) * hr * 0.07f, hr * 0.23f, p);
+            }
         }
     }
 }
