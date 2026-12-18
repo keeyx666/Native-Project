@@ -58,7 +58,7 @@ public final class NativeAccountVipRuntime {
             @Override public String currentAccessToken() { return tokenStore.accessToken(); }
         };
         NativeVipRsaSignatureVerifier verifier = new NativeVipRsaSignatureVerifier(vipRsaPublicKeyBase64);
-        this.vipCoordinator = new NativeVipSessionCoordinator(source, vipFetcher, vipClock, verifier);
+        this.vipCoordinator = new NativeVipSessionCoordinator(source, vipFetcher, vipClock, (NativeVipEntitlement.TierSignatureVerifier) verifier);
         vipHolder[0] = this.vipCoordinator;
     }
 
@@ -72,6 +72,9 @@ public final class NativeAccountVipRuntime {
 
     /** Synchronous, local-only check; safe to use at a feature-entry boundary. */
     public boolean hasActiveVip() { return vipCoordinator.hasActiveVip(); }
+
+    /** Returns only the tier from the currently verified server signature. */
+    public String getVerifiedVipTier() { return vipCoordinator.getVipTier(); }
 
     /** Call immediately after a successful account switch or identity replacement. */
     public void onAccountChanged() { vipCoordinator.clear(); }
