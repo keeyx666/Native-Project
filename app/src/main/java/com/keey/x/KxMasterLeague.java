@@ -2360,6 +2360,72 @@ public final class KxMasterLeague {
         }
         info.addView(btns, margins(0, 12, 0, 0));
 
+        // Susun ulang detail menjadi tab native. Semua view lama dipertahankan,
+        // hanya dipindahkan ke kelompok sesuai fungsi; data tetap dari objek pemain yang sama.
+        ArrayList<View> detailParts = new ArrayList<>();
+        for (int i = 0; i < info.getChildCount(); i++) detailParts.add(info.getChildAt(i));
+        info.removeAllViews();
+
+        final String[] detailTabs = {"Overview", "Rating", "Position", "Skills", "Style"};
+        final LinearLayout[] pages = new LinearLayout[detailTabs.length];
+        for (int i = 0; i < pages.length; i++) {
+            pages[i] = new LinearLayout(a);
+            pages[i].setOrientation(LinearLayout.VERTICAL);
+        }
+        // Overview: identitas, kondisi, kontribusi, dan kontrak.
+        int[] overviewParts = {0, 2, 3, 4, 5, 6};
+        for (int part : overviewParts) if (part < detailParts.size()) pages[0].addView(detailParts.get(part));
+        // Rating: seluruh kelompok atribut dan radar.
+        for (int part = 7; part <= 10 && part < detailParts.size(); part++) pages[1].addView(detailParts.get(part));
+        // Position: peta posisi lapangan.
+        for (int part = 11; part <= 12 && part < detailParts.size(); part++) pages[2].addView(detailParts.get(part));
+        // Skills: daftar skill pemain jika tersedia.
+        int actionIndex = detailParts.size() - 1;
+        for (int part = 13; part < actionIndex; part++) pages[3].addView(detailParts.get(part));
+        // Style: gaya bermain aktif.
+        if (detailParts.size() > 1) pages[4].addView(detailParts.get(1));
+        pages[4].addView(label(a, "Gaya bermain pemain", 12, MUT, false), margins(0, 4, 0, 0));
+
+        HorizontalScrollView tabScroll = new HorizontalScrollView(a);
+        tabScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout tabRow = new LinearLayout(a);
+        tabRow.setOrientation(LinearLayout.HORIZONTAL);
+        final TextView[] tabButtons = new TextView[detailTabs.length];
+        FrameLayout tabContent = new FrameLayout(a);
+        final int selectedTabBg = KxUi.mix(PANEL, YEL, 0.20f);
+        for (int i = 0; i < detailTabs.length; i++) {
+            final int tabIndex = i;
+            TextView tab = label(a, detailTabs[i], 12, MUT, true);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10));
+            tab.setBackground(rect(ui, panel2A(0.72f), 8, LINE));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, ui.dp(40));
+            if (i > 0) tl.leftMargin = ui.dp(6);
+            tabRow.addView(tab, tl);
+            tabButtons[i] = tab;
+            pages[i].setVisibility(i == 0 ? View.VISIBLE : View.GONE);
+            tabContent.addView(pages[i], new FrameLayout.LayoutParams(-1, -2));
+            tab.setOnClickListener(v -> {
+                for (int k = 0; k < pages.length; k++) {
+                    boolean active = k == tabIndex;
+                    pages[k].setVisibility(active ? View.VISIBLE : View.GONE);
+                    tabButtons[k].setTextColor(active ? YEL : MUT);
+                    tabButtons[k].setBackground(rect(ui, active ? selectedTabBg : panel2A(0.72f), 8, active ? YEL : LINE));
+                }
+            });
+        }
+        for (int i = 0; i < tabButtons.length; i++) {
+            boolean active = i == 0;
+            tabButtons[i].setTextColor(active ? YEL : MUT);
+            tabButtons[i].setBackground(rect(ui, active ? selectedTabBg : panel2A(0.72f), 8, active ? YEL : LINE));
+        }
+        tabScroll.addView(tabRow);
+        info.addView(tabScroll, margins(0, 0, 0, 10));
+        info.addView(tabContent, new LinearLayout.LayoutParams(-1, -2));
+        // Aksi edit dan unduh wajah tetap tersedia di bawah konten tab.
+        if (actionIndex >= 0 && actionIndex < detailParts.size())
+            info.addView(detailParts.get(actionIndex), margins(0, 12, 0, 0));
+
         if (land) {
             ScrollView s = new ScrollView(a);
             s.addView(info);
