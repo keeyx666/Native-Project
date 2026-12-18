@@ -92,6 +92,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/payments/paypal/webhook') return await paypalWebhook(req, res);
     if (req.method === 'POST' && req.url === '/v1/payments/paypal/capture') return await capturePaypalOrder(req, res);
     if (req.method === 'GET' && req.url === '/v1/payments/catalog') return send(res, 200, { currency: 'IDR', plans: await paymentPlans() });
+    if (req.method === 'GET' && req.url === '/v1/payments/vip-tiers') return send(res, 200, { currency: 'IDR', plans: await vipTierPlans() });
     if (req.method === 'POST' && req.url === '/v1/payments/orders') return await createPaymentOrder(req, res);
     if (req.method === 'GET' && req.url === '/v1/payments/orders') return await listPaymentOrders(req, res);
     const paymentStatusMatch = req.method === 'GET' && req.url.match(/^\/v1\/payments\/orders\/([A-Za-z0-9-]{1,64})\/status$/);
@@ -176,13 +177,22 @@ async function paymentPlans() {
   const q = await pool.query(`SELECT c.plan_id,c.days,c.amount,p.enabled,p.discount_percent,p.starts_at,p.ends_at FROM vip_catalog c LEFT JOIN vip_promotions p ON p.plan_id=c.plan_id AND p.enabled=true AND now() BETWEEN p.starts_at AND p.ends_at ORDER BY c.days`);
   return q.rows.map(r => ({ id:r.plan_id, days:r.days, amount:Math.max(1, Math.round(Number(r.amount)*(1-(Number(r.discount_percent||0)/100)))), currency:'IDR', providers:{midtrans:midtransConfigured()?{enabled:true,environment:env.MIDTRANS_ENV||'sandbox'}:{enabled:false}} }));
 }
-async function getVipPlan(id) { const q=await pool.query(`SELECT c.plan_id AS id,c.days,GREATEST(1,round(c.amount*(1-coalesce(p.discount_percent,0)::numeric/100)))::bigint AS amount FROM vip_catalog c LEFT JOIN vip_promotions p ON p.plan_id=c.plan_id AND p.enabled=true AND now() BETWEEN p.starts_at AND p.ends_at WHERE c.plan_id=$1`,[id]); return q.rows[0] ? {...q.rows[0],days:Number(q.rows[0].days),amount:Number(q.rows[0].amount)} : null; }
+async function getVipPlan(id) { const q=await pool.query(`SELECT c.plan_id AS id,c.days,GREATEST(1,round(c.amount*(1-coalesce(p.discount_percent,0)::numeric/100)))::bigint AS amount FROM vip_catalog c LEFT JOIN vip_promotions p ON p.plan_id=c.plan_id AND p.enabled=true AND now() BETWEEN p.starts_at AND p.ends_at WHERE c.plan_id=$1`,[id]); return q.rows[0] ? {...q.rows[0],days:Number(q.rows[0].days),amount:Number(q.rows[0].amount),tier:null} : null; }
+async function getTierVipPlan(id) { const q=await pool.query(`SELECT plan_id AS id,tier,days,amount FROM vip_tier_catalog WHERE plan_id=$1 AND enabled=true`,[id]); return q.rows[0] ? {...q.rows[0],days:Number(q.rows[0].days),amount:Number(q.rows[0].amount)} : null; }
+async function getCheckoutVipPlan(id) { return await getTierVipPlan(id) || await getVipPlan(id); }
+async function vipTierPlans() { const q=await pool.query(`SELECT plan_id AS id,tier,days,amount,currency FROM vip_tier_catalog WHERE enabled=true ORDER BY CASE tier WHEN 'silver' THEN 1 WHEN 'gold' THEN 2 ELSE 3 END,days`); return q.rows.map(p=>({...p,days:Number(p.days),amount:Number(p.amount),providers:{midtrans:midtransConfigured()?{enabled:true,environment:env.MIDTRANS_ENV||'sandbox'}:{enabled:false}}})); }
 async function createPaymentOrder(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured', checkout_available: false });
-  const b = await body(req); const plan = await getVipPlan(b.plan_id);
+  const b = await body(req); const plan = await getCheckoutVipPlan(b.plan_id);
   if (!plan) return send(res, 400, { error: 'invalid_plan' });
-  const q = await pool.query(`INSERT INTO payment_orders(account_id,plan_id,amount,currency,status,provider) VALUES($1,$2,$3,'IDR','pending','midtrans') RETURNING id,plan_id,amount,currency,status,created_at`, [account.id, plan.id, plan.amount]);
+  if (plan.tier) {
+    const current = await pool.query('SELECT vip_tier,vip_expires_at FROM accounts WHERE id=$1',[account.id]);
+    const rank = { silver:1, gold:2, ultimate:3 };
+    const activeTier = current.rows[0]?.vip_tier;
+    if (activeTier && Number(current.rows[0].vip_expires_at)>epoch() && rank[activeTier]>rank[plan.tier]) return send(res,409,{error:'lower_tier_during_active_vip',active_tier:activeTier});
+  }
+  const q = await pool.query(`INSERT INTO payment_orders(account_id,plan_id,amount,currency,status,provider,vip_tier) VALUES($1,$2,$3,'IDR','pending','midtrans',$4) RETURNING id,plan_id,amount,currency,status,created_at,vip_tier`, [account.id, plan.id, plan.amount, plan.tier || null]);
   const local = q.rows[0];
   try {
     const snap = await midtransRequest('/snap/v1/transactions', {
@@ -190,7 +200,7 @@ async function createPaymentOrder(req, res) {
       headers: { 'Idempotency-Key': `keeyx-${local.id}` },
       body: JSON.stringify({
         transaction_details: { order_id: local.id, gross_amount: plan.amount },
-        item_details: [{ id: plan.id, price: plan.amount, quantity: 1, name: `KeeyX VIP ${plan.days} hari` }],
+        item_details: [{ id: plan.id, price: plan.amount, quantity: 1, name: `KeeyX VIP ${plan.tier ? plan.tier.toUpperCase() + ' ' : ''}${plan.days} hari` }],
         customer_details: { email: account.email },
         callbacks: { finish: env.MIDTRANS_FINISH_URL || undefined }
       })
@@ -238,10 +248,11 @@ async function midtransWebhook(req, res) {
     const ev = await c.query(`INSERT INTO payment_events(provider,provider_event_id,order_id,payload_hash) VALUES('midtrans',$1,$2,$3) ON CONFLICT(provider,provider_event_id) DO NOTHING RETURNING id`, [eventId, order.id, sha(JSON.stringify(status))]);
     if (!ev.rowCount) { await c.query('COMMIT'); return send(res, 200, { received: true, duplicate: true }); }
     if (settled) {
-      const plan = await getVipPlan(order.plan_id); if (!plan) throw new Error('Unknown stored VIP plan');
+      const plan = await getCheckoutVipPlan(order.plan_id); if (!plan || (order.vip_tier && plan.tier !== order.vip_tier)) throw new Error('Unknown stored VIP plan');
       const a = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [order.account_id]);
       const expiry = Math.max(epoch(), Number(a.rows[0]?.vip_expires_at || 0)) + plan.days * 86400;
-      await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [order.account_id, expiry]);
+      if (order.vip_tier) await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=$3 WHERE id=$1', [order.account_id, expiry, order.vip_tier]);
+      else await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [order.account_id, expiry]);
       await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [order.id, status.transaction_id || null]);
     } else {
       await c.query(`UPDATE payment_orders SET status='failed',provider_reference=$2 WHERE id=$1 AND status='pending'`, [order.id, status.transaction_id || null]);
@@ -363,7 +374,7 @@ function publicTopup(t) { return { id: t.id, amount: Number(t.amount), currency:
 async function getPaymentOrderStatus(req, res, orderId) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured' });
-  const found = await pool.query(`SELECT id,plan_id,amount,currency,status,provider,created_at,paid_at FROM payment_orders WHERE id=$1 AND account_id=$2 LIMIT 1`, [orderId, account.id]);
+  const found = await pool.query(`SELECT id,plan_id,vip_tier,amount,currency,status,provider,created_at,paid_at FROM payment_orders WHERE id=$1 AND account_id=$2 LIMIT 1`, [orderId, account.id]);
   const order = found.rows[0]; if (!order) return send(res, 404, { error: 'order_not_found' });
   if (order.provider !== 'midtrans') return send(res, 409, { error: 'unsupported_payment_provider' });
   if (order.status === 'paid' || order.status === 'failed') return send(res, 200, { order: publicPaymentStatus(order), provider_status: order.status });
@@ -382,10 +393,11 @@ async function getPaymentOrderStatus(req, res, orderId) {
       if (current.status === 'pending') {
         await c.query(`INSERT INTO payment_events(provider,provider_event_id,order_id,payload_hash) VALUES('midtrans',$1,$2,$3) ON CONFLICT(provider,provider_event_id) DO NOTHING`, [eventId, current.id, sha(JSON.stringify(status))]);
         if (settled) {
-          const plan = await getVipPlan(current.plan_id); if (!plan) throw new Error('Unknown stored VIP plan');
+          const plan = await getCheckoutVipPlan(current.plan_id); if (!plan || (current.vip_tier && plan.tier !== current.vip_tier)) throw new Error('Unknown stored VIP plan');
           const a = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [current.account_id]);
           const expiry = Math.max(epoch(), Number(a.rows[0]?.vip_expires_at || 0)) + plan.days * 86400;
-          await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [current.account_id, expiry]);
+          if (current.vip_tier) await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=$3 WHERE id=$1', [current.account_id, expiry, current.vip_tier]);
+          else await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [current.account_id, expiry]);
           await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [current.id, status.transaction_id || null]);
         } else {
           await c.query(`UPDATE payment_orders SET status='failed',provider_reference=$2 WHERE id=$1 AND status='pending'`, [current.id, status.transaction_id || null]);
@@ -394,16 +406,16 @@ async function getPaymentOrderStatus(req, res, orderId) {
       await c.query('COMMIT');
     } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
   }
-  const refreshed = await pool.query(`SELECT id,plan_id,amount,currency,status,created_at,paid_at FROM payment_orders WHERE id=$1 AND account_id=$2`, [order.id, account.id]);
+  const refreshed = await pool.query(`SELECT id,plan_id,vip_tier,amount,currency,status,created_at,paid_at FROM payment_orders WHERE id=$1 AND account_id=$2`, [order.id, account.id]);
   send(res, 200, { order: publicPaymentStatus(refreshed.rows[0]), provider_status: status.transaction_status || 'pending' });
 }
 function publicPaymentStatus(order) {
-  return { id: order.id, plan_id: order.plan_id, amount: Number(order.amount), currency: order.currency, status: order.status, created_at: order.created_at, paid_at: order.paid_at || null };
+  return { id: order.id, plan_id: order.plan_id, vip_tier: order.vip_tier || null, amount: Number(order.amount), currency: order.currency, status: order.status, created_at: order.created_at, paid_at: order.paid_at || null };
 }
 
 async function listPaymentOrders(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
-  const q = await pool.query(`SELECT id,plan_id,amount,currency,status,created_at,paid_at FROM payment_orders WHERE account_id=$1 ORDER BY created_at DESC LIMIT 50`, [account.id]);
+  const q = await pool.query(`SELECT id,plan_id,vip_tier,amount,currency,status,created_at,paid_at FROM payment_orders WHERE account_id=$1 ORDER BY created_at DESC LIMIT 50`, [account.id]);
   send(res, 200, { orders: q.rows });
 }
 let paypalTokenCache = null;
@@ -1246,11 +1258,14 @@ async function validateCompetitiveSave(req, res) {
 
 async function entitlement(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
-  const q = await pool.query('SELECT vip_active,vip_expires_at FROM accounts WHERE id=$1', [account.id]); const row = q.rows[0];
+  const q = await pool.query('SELECT vip_active,vip_tier,vip_expires_at FROM accounts WHERE id=$1', [account.id]); const row = q.rows[0];
   const active = !!row?.vip_active && Number(row.vip_expires_at) > epoch(); const expiry = Math.max(1, Number(row?.vip_expires_at || 1));
-  const payload = `keeyx-vip-v1\n${account.id}\n${active ? 'true' : 'false'}\n${expiry}`;
-  const signer = createSign('RSA-SHA256'); signer.update(payload, 'utf8'); signer.end();
-  send(res, 200, { account_id: account.id, active, expires_at: expiry, signature: signer.sign(vipPrivateKey, 'base64') });
+  const tier = active ? (row?.vip_tier || null) : null;
+  const legacyPayload = `keeyx-vip-v1\n${account.id}\n${active ? 'true' : 'false'}\n${expiry}`;
+  const legacySigner = createSign('RSA-SHA256'); legacySigner.update(legacyPayload, 'utf8'); legacySigner.end();
+  const tierPayload = `keeyx-vip-v2\n${account.id}\n${active ? 'true' : 'false'}\n${tier || 'free'}\n${expiry}`;
+  const tierSigner = createSign('RSA-SHA256'); tierSigner.update(tierPayload, 'utf8'); tierSigner.end();
+  send(res, 200, { account_id: account.id, active, tier, expires_at: expiry, signature: legacySigner.sign(vipPrivateKey, 'base64'), tier_signature: tierSigner.sign(vipPrivateKey, 'base64') });
 }
 async function sendPushToAccount(accountId, category, title, message, data = {}) {
   if (!firebaseAuth || !env.FIREBASE_PROJECT_ID) return { sent: 0, configured: false };
