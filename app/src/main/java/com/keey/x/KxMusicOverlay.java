@@ -1183,8 +1183,8 @@ public final class KxMusicOverlay {
     private void update() {
         if (disc != null && !open && imeShown <= 0 && (disc.getVisibility() == View.VISIBLE) != discWanted()) place();
         SharedPreferences sp = prefs();
-        MusicNow.Snap s = MusicNow.poll(a);
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
+        MusicNow.Snap s = MusicNow.poll(a, open);
         int size = sp.getInt("ui_queue_size", 0);
         boolean has = size > 0 && s.uri.length() > 0;
         KxUi cur = KxUi.current();
