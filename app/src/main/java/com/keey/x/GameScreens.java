@@ -1438,7 +1438,7 @@ public final class GameScreens implements GameShell.Renderer {
                 : Lang.t("Kapten") + ": " + KxUi.shortName(repo.displayName(capIdx)));
         java.util.HashSet<String> placed = new java.util.HashSet<>();
         lineup.addView(fmGroup("STARTER"));
-        for (int s = 0; s < 23; s++) {
+        for (int s = 0; s < 24; s++) {
             if (s == 11) lineup.addView(fmGroup("CADANGAN"), ui.margins(0, 12, 0, 0));
             int k = sv.listIndexOfSlot(s);
             String c = k < 0 ? null : sv.cardOf(k);
@@ -1558,7 +1558,7 @@ public final class GameScreens implements GameShell.Renderer {
             JSONArray pts = repo.formationPoints(fmPreset, fmDefensive);
             Map<String, Integer> idxOf = new HashMap<>();
             for (int i = 0; i < repo.playerCount(); i++) idxOf.put(repo.cardAt(i), i);
-            String[] labels = new String[23];
+            String[] labels = new String[24];
             for (int s = 0; s < 23; s++) {
                 int k = sv.listIndexOfSlot(s);
                 String c = k < 0 ? null : sv.cardOf(k);
@@ -1694,7 +1694,7 @@ public final class GameScreens implements GameShell.Renderer {
                 if (repo.cardAt(i).equals(sv.cardOf(k))) {
                     num = sv.list.optJSONObject(k).optInt("uniform_number", -1);
                     int slot = sv.slotOf(k);
-                    status = slot < 11 ? "Starter" : slot < 23 ? "Cadangan" : "Reserve";
+                    status = slot < 11 ? "Starter" : slot < 24 ? "Cadangan" : "Reserve";
                 }
             }
             JSONObject ct = pl.optJSONObject("_iml_contract");
