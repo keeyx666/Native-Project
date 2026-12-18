@@ -33,7 +33,7 @@ Additional durations should be added only after their pricing and tier-upgrade b
 
 ### Phase A — Database compatibility migration
 
-<badge>Committed, not yet database-applied</badge>
+**Status:** Committed, not yet database-applied.
 
 - Migration `037_vip_tiers_kxp_wallet.sql` adds constrained VIP tier fields to accounts and payment orders.
 - Adds `vip_tier_catalog` and seeds the five proposed packages.
