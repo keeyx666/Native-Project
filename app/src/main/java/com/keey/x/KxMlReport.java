@@ -66,28 +66,20 @@ final class KxMlReport {
 
         View list = roundList(played, me);
         View detail = detail(sel, me);
-        if (a.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-        LinearLayout r = new LinearLayout(a);
-        ScrollView ls = new ScrollView(a);
-        ls.setVerticalScrollBarEnabled(false);
-        ls.addView(list);
-        r.addView(ls, new LinearLayout.LayoutParams(ui.dp(150), -1));
-        ScrollView ds = new ScrollView(a);
-        ds.addView(detail);
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, -1, 1f);
-        dl.leftMargin = ui.dp(12);
-        r.addView(ds, dl);
-        p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // Master League selalu lanskap: daftar pekan di kiri, laporan di kanan.
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        ScrollView listScroll = new ScrollView(a);
+        listScroll.setVerticalScrollBarEnabled(false);
+        listScroll.addView(list);
+        row.addView(listScroll, new LinearLayout.LayoutParams(ui.dp(150), -1));
+        ScrollView detailScroll = new ScrollView(a);
+        detailScroll.addView(detail);
+        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(0, -1, 1f);
+        detailParams.leftMargin = ui.dp(12);
+        row.addView(detailScroll, detailParams);
+        p.addView(row, new LinearLayout.LayoutParams(-1, 0, 1f));
         return p;
-        }
-        HorizontalScrollView hs = new HorizontalScrollView(a);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(list);
-        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
-        hl.bottomMargin = ui.dp(10);
-        p.addView(hs, hl);
-        p.addView(detail);
-        return ml.scroll(p);
     }
 
     // ------------------------------------------------------------------ daftar pekan
