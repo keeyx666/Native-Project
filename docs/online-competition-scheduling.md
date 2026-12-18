@@ -5,6 +5,9 @@
 - Online League, UEFA Champions League (UCL), and UEFA Europa League (UEL) fixtures are scheduled and processed by KeeyX services.
 - Kick-off slots use Indonesia western time (WIB, `Asia/Jakarta`): 09:00, 16:00, and 19:00.
 - A club may have at most one competitive fixture on a calendar day. The three slots distribute different fixtures across the competition calendar; they do not require a club to play three times per day.
+- Each 20-club domestic pool plays a 38-round home-and-away season. With one fixture per club per day, the season spans 38 matchdays, not seven days.
+- A new domestic season is aligned to Monday in `Asia/Jakarta`. The first round starts on the next Monday; each following round is scheduled on the next WIB calendar day.
+- Sunday is the weekly review boundary for standings and summaries, not a season reset. Promotion/relegation and the next season are processed only after all 380 fixtures in the pool are complete; the next season starts on the next Monday.
 - Users do not need to sign in, open the app, or keep a device online for a scheduled match to run.
 - The server persists the match result, standings, player statistics, competition progress, and notification event. The app reads the latest state when the user next opens it; push notifications are optional delivery, not a dependency for match execution.
 
@@ -49,9 +52,11 @@ For each full system-managed Division 1 league pool:
 - Only the server match runner can mark a scheduled fixture as automatically played.
 - Re-running a completed match job does not duplicate standings, player statistics, awards, or notifications.
 - All kick-off timestamps are stored in UTC and displayed in `Asia/Jakarta`.
+- Initial and subsequent domestic seasons begin on Monday WIB; Sunday is a weekly summary boundary, never an early reset.
+- A 38-round season does not reset after seven days while preserving the one-match-per-club-per-day limit.
 - Season finalization and European qualification are transactional or safely retryable.
 - Tests cover the three daily slots, date boundaries, daylight/time-zone handling, worker contention, crash recovery, and qualification boundaries (places 4/5 and 8/9).
 
 ## Implementation status
 
-This document records the requested product behavior and implementation contract. It does not claim that the scheduler, simulation worker, UCL/UEL tables, or automatic results are implemented yet. The existing backend currently generates domestic round-robin fixtures, but the audited result flow still relies on participant reports; that flow must not be mistaken for the trusted server simulation described here.
+This document records the requested product behavior and implementation contract. The Monday-aligned domestic fixture planner and European competition schema/qualification rules have been added. The simulation worker, automatic result processing, and complete UCL/UEL draw and knockout progression are not implemented yet. The existing backend currently generates domestic round-robin fixtures, but the audited result flow still relies on participant reports; that flow must not be mistaken for the trusted server simulation described here.
