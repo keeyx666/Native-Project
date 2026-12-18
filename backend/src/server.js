@@ -105,6 +105,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/online/leagues/register') return await registerSystemLeague(req, res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/fixtures?')) return await onlineLeagueFixtures(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/standings?')) return await onlineLeagueStandings(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/roster?')) return await myOnlineLeagueRoster(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/movements?')) return await onlineLeagueMovements(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/stats')) return await onlineLeagueStats(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/transfers?')) return await onlineLeagueTransfers(req,res);
@@ -1153,6 +1154,21 @@ async function onlineLeagueStandings(req,res) {
   if(!member.rowCount) return send(res,404,{error:'league_not_found'});
   const q=await pool.query(`SELECT s.account_id,m.club_name,s.played,s.won,s.drawn,s.lost,s.goals_for,s.goals_against,(s.goals_for-s.goals_against) AS goal_difference,s.points FROM online_league_standings s JOIN online_league_members m ON m.season_id=s.season_id AND m.account_id=s.account_id WHERE s.season_id=$1 ORDER BY s.points DESC,(s.goals_for-s.goals_against) DESC,s.goals_for DESC,s.won DESC,m.club_name ASC`,[seasonId]);
   return send(res,200,{standings:q.rows});
+}
+
+async function myOnlineLeagueRoster(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'),seasonId=url.searchParams.get('season_id');
+  if(!seasonId || !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const q=await pool.query(`SELECT m.club_name,m.roster_snapshot,s.status AS season_status,l.division
+    FROM online_league_members m JOIN online_league_seasons s ON s.id=m.season_id
+    JOIN online_leagues l ON l.id=s.league_id
+    WHERE m.season_id=$1 AND m.account_id=$2`,[seasonId,account.id]);
+  if(!q.rowCount) return send(res,404,{error:'league_not_found'});
+  const players=Array.isArray(q.rows[0].roster_snapshot)?q.rows[0].roster_snapshot:[];
+  return send(res,200,{season_id:seasonId,club_name:q.rows[0].club_name,division:q.rows[0].division,
+    season_status:q.rows[0].season_status,players:players.map(x=>({card_id:x.card_id,serial_id:x.serial_id,
+      player:x.player||{}}))});
 }
 
 async function myOnlineLeagues(req,res) {
