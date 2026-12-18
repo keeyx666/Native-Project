@@ -928,7 +928,7 @@ public final class MainActivity extends Activity {
      */
     private void syncCareerToCloud() {
         final SaveFileCodec.SaveDocument document = activeSave;
-        if (document == null || !document.hasUnexportedChanges() || !KxAccount.hasLogin(this)
+        if (document == null || !KxAccount.hasLogin(this)
                 || !cloudSyncInFlight.compareAndSet(false, true)) return;
         final int change = document.changeCount();
         final String account = KxAccount.accountId(this);
