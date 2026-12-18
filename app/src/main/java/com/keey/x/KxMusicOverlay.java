@@ -423,7 +423,7 @@ public final class KxMusicOverlay {
         topPart = land ? null : top;
 
         LinearLayout pl = playlist(land);
-        int maxH = hgt - in[1] - in[3] - dp(land ? 20 : 40);
+        int maxH = Math.max(dp(220), hgt - in[1] - in[3] - dp(land ? 20 : 156));
         int cw;
         if (land) {
             cw = Math.min(dp(680), w - in[0] - in[2] - dp(120));
@@ -457,7 +457,7 @@ public final class KxMusicOverlay {
         int side = land ? dp(104) : dp(12);
         if (right) cl.rightMargin = in[2] + (land ? dp(16) : dp(12)); else cl.leftMargin = in[0] + side;
         cl.topMargin = in[1] + dp(10);
-        cl.bottomMargin = in[3] + dp(136);
+        cl.bottomMargin = in[3] + dp(land ? 10 : 136);
         scrim.addView(card, cl);
         if (!land) card.post(() -> {
             if (card.getHeight() > maxH) { cl.height = maxH; card.setLayoutParams(cl); }
@@ -776,7 +776,7 @@ public final class KxMusicOverlay {
         art.setBackground(f);
         art.setClipToOutline(true);
         art.setImageResource(com.keey.x.R.drawable.keeyx_icon);
-        r.addView(art, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        r.addView(art, new LinearLayout.LayoutParams(dp(56), dp(56)));
         LinearLayout t = col();
         t.setPadding(dp(12), 0, 0, 0);
         title = ui.text("Tidak ada musik diputar", 14.5f, ui.TEXT, true);
@@ -977,7 +977,8 @@ public final class KxMusicOverlay {
         ScrollView ls = new ScrollView(a);
         ls.setVerticalScrollBarEnabled(false);
         ls.addView(list);
-        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, dp(170)));
+        int listHeight = Math.min(dp(170), Math.max(dp(84), Math.round(decor().getHeight() * 0.34f)));
+        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, listHeight));
         // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
         // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
         if (!standalone) {
