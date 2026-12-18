@@ -133,6 +133,11 @@ public final class NativeOnlineApiClient {
     public JSONObject leagueStats(String token) throws Exception {
         return request("GET", "/v1/online/leagues/stats", token, null);
     }
+    /** Status dan jadwal bursa transfer musim online yang ditetapkan server. */
+    public JSONObject leagueTransferWindow(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/transfer-window?season_id=" + seasonId, token, null);
+    }
     /** Riwayat transfer resmi yang dicatat server untuk musim anggota. */
     public JSONArray leagueTransfers(String token, String seasonId) throws Exception {
         checkId(seasonId);
