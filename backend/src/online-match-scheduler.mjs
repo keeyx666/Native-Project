@@ -53,3 +53,15 @@ export function scheduleSeasonRounds(rounds, firstDate) {
 }
 
 export const ONLINE_KICKOFF_SLOTS_WIB = Object.freeze(['09:00', '16:00', '19:00']);
+
+export function wibDateAfter(days = 1, now = new Date()) {
+  if (!Number.isInteger(days) || days < 0 || !(now instanceof Date) || !Number.isFinite(now.getTime())) {
+    throw new TypeError('date offset invalid');
+  }
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'Asia/Jakarta', year: 'numeric', month: '2-digit', day: '2-digit'
+  }).formatToParts(now);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  const base = new Date(Date.UTC(Number(values.year), Number(values.month)-1, Number(values.day) + days));
+  return base.toISOString().slice(0,10);
+}
