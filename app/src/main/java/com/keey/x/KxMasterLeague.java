@@ -1320,6 +1320,13 @@ public final class KxMasterLeague {
 
     // ------------------------------------------------------------------ Jadwal
 
+    /** Landscape bila lebar layar > tinggi (sama dengan GameShell.isLandNow). */
+    private boolean land() {
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        if (dm.widthPixels > 0 && dm.heightPixels > 0 && dm.widthPixels != dm.heightPixels) return dm.widthPixels > dm.heightPixels;
+        return a.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+    }
+
     private View schedule() throws JSONException {
         LinearLayout p = pageBox();
         p.addView(title("Jadwal"));
@@ -1371,6 +1378,7 @@ public final class KxMasterLeague {
         if (row != null) padRow(row, inRow, cols);
 
         View panel = sel == null ? emptyPanel("Tidak ada laga") : matchPanel(sel, me);
+        if (land()) {
         LinearLayout r = new LinearLayout(a);
         ScrollView ms = new ScrollView(a);
         ms.addView(months);
@@ -1383,6 +1391,7 @@ public final class KxMasterLeague {
         r.addView(right, pl);
         p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
         return p;
+        }
         p.addView(panel);
         p.addView(months, margins(0, 12, 0, 0));
         return scroll(p);
@@ -1455,6 +1464,7 @@ public final class KxMasterLeague {
             row.addView(an, new LinearLayout.LayoutParams(0, -2, 1f));
             panel.addView(row);
         }
+        if (land()) {
         LinearLayout r = new LinearLayout(a);
         ScrollView ls = new ScrollView(a);
         ls.setVerticalScrollBarEnabled(false);
@@ -1467,6 +1477,7 @@ public final class KxMasterLeague {
         r.addView(ps, pl);
         p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
         return p;
+        }
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
         hs.addView(list);

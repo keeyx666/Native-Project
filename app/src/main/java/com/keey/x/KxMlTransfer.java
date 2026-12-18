@@ -88,7 +88,7 @@ final class KxMlTransfer {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
-        r.setBackground(ui.ripple(KxMasterLeague.rect(ui, on &&KxUi.alpha(KxMasterLeague.RED, 0.20f), 0, 0), 0));
+        r.setBackground(ui.ripple(KxMasterLeague.rect(ui, on ? KxUi.alpha(KxMasterLeague.RED, 0.20f) : 0, 0, 0), 0));
         String pos = o.optString("position", "");
         String name = o.optString("name", "Pemain");
         int ovr = o.optInt("overall");
