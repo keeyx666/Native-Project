@@ -16,7 +16,6 @@ import android.view.View;
 public final class KxCassetteView extends View {
     private final int accent;
     private final int bgColor, cardColor, textColor, mutedColor, lineColor;
-    private final boolean lite;
     private Bitmap art;
     private int artTone = 0xFF555555;
     private String title = "", artist = "";
@@ -37,7 +36,6 @@ public final class KxCassetteView extends View {
         this.textColor = palette[2];
         this.mutedColor = palette[3];
         this.lineColor = palette[6];
-        this.lite = KxPerf.lite(c);
         stroke.setStyle(Paint.Style.STROKE);
         txt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     }
