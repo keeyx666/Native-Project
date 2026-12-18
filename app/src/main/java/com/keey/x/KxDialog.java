@@ -120,8 +120,8 @@ public final class KxDialog extends AlertDialog.Builder {
             TextView text = (TextView) view;
             text.setTextColor(ui.TEXT);
             text.setTextSize(14);
-            text.setPadding(Math.max(text.getPaddingLeft(), 16), text.getPaddingTop(),
-                    Math.max(text.getPaddingRight(), 16), text.getPaddingBottom());
+            text.setPadding(Math.max(text.getPaddingLeft(), ui.dp(16)), text.getPaddingTop(),
+                    Math.max(text.getPaddingRight(), ui.dp(16)), text.getPaddingBottom());
         } else if (view instanceof android.view.ViewGroup) {
             android.view.ViewGroup group = (android.view.ViewGroup) view;
             for (int i = 0; i < group.getChildCount(); i++) styleListRow(group.getChildAt(i), ui);
