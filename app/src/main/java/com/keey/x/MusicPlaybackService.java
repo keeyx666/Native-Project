@@ -287,10 +287,10 @@ public final class MusicPlaybackService extends Service {
         if(destroyed||player==null||!prepared||!playbackRequested||!hasAudioFocus)return;
         try{
             if(!player.isPlaying()){
-                // Mulai dari nol lalu naikkan gain secara terukur agar pergantian track
-                // tidak menghasilkan lonjakan mendadak pada speaker, headset, atau Bluetooth.
-                fadeGain=0f;
-                fadeStartAt=android.os.SystemClock.uptimeMillis();
+                // Terapkan volume akhir sebelum audio dimulai. Tidak ada fade-in per lagu,
+                // karena ramp dari nol membuat volume terdengar naik sendiri setelah track berganti.
+                fadeGain=1f;
+                fadeStartAt=0L;
                 applyPlayerVolume();
                 player.start();
                 startFade();
@@ -401,21 +401,14 @@ public final class MusicPlaybackService extends Service {
     public static void setPlayMode(android.content.Context c,int mode){Intent i=new Intent(c,MusicPlaybackService.class).setAction("MODE").putExtra(EXTRA_MODE,mode);safeStart(c,i);}
     public static int getPlayMode(android.content.Context c){int m=c.getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);return m<MODE_NORMAL||m>MODE_REPEAT?MODE_NORMAL:m;}
     public static String playModeLabel(int mode){switch(mode){case MODE_SHUFFLE:return "Acak lagu";case MODE_REPEAT:return "Ulang playlist";default:return "Normal";}}
-    // ---- Gain ramp saat mulai track + fade-out menjelang akhir lagu ----
-    private static final int FADE_IN_MS=450,FADE_OUT_MS=2500;
+    // ---- Volume konstan saat mulai track + fade-out menjelang akhir lagu ----
+    private static final int FADE_OUT_MS=2500;
     private volatile float fadeGain=1f;
     private long fadeStartAt;
     private final Runnable fadeTick=new Runnable(){@Override public void run(){
         if(destroyed||player==null||!prepared)return;
         try{
             if(!player.isPlaying())return;
-            if(fadeStartAt>0){
-                long elapsed=android.os.SystemClock.uptimeMillis()-fadeStartAt;
-                fadeGain=Math.min(1f,Math.max(0f,elapsed/(float)FADE_IN_MS));
-                applyPlayerVolume();
-                if(fadeGain<1f){stateHandler.postDelayed(this,40L);return;}
-                fadeStartAt=0L;
-            }
             int dur=player.getDuration(),pos=player.getCurrentPosition();
             int left=dur-pos;
             if(dur<=FADE_OUT_MS+4000||left>FADE_OUT_MS){
@@ -433,8 +426,6 @@ public final class MusicPlaybackService extends Service {
         if(player==null||!prepared)return;
         try{
             if(!player.isPlaying())return;
-            // Fade-in sedang berjalan; tick berikutnya akan menjadwalkan fade-out.
-            if(fadeStartAt>0){stateHandler.post(fadeTick);return;}
             int duration=player.getDuration(),position=player.getCurrentPosition();
             if(duration>FADE_OUT_MS+4000)
                 stateHandler.postDelayed(fadeTick,Math.max(120L,duration-position-FADE_OUT_MS));
