@@ -53,7 +53,7 @@ public final class NativeClubSwitchService {
         Iterator<String> keys = meta.keys();
         while (keys.hasNext()) {
             String key = keys.next();
-            if (!key.matches("iml_world(_v1|_lg_\\\\d+)")) continue;
+            if (!key.matches("iml_world(_v1|_lg_\\d+)")) continue;
             JSONObject world = metaObject(meta, key, false);
             JSONObject clubs = world == null ? null : world.optJSONObject("clubs");
             if (clubs == null) continue;
