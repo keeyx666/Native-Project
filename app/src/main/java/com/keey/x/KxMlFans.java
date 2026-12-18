@@ -33,7 +33,7 @@ final class KxMlFans {
     private JSONObject st;
     private boolean inSub;
 
-    KxMlFans(KxMasterLeague ml, Activity a, KxUi ui, boolean land, NativeCareerRepository repo,
+    KxMlFans(KxMasterLeague ml, Activity a, KxUi ui, NativeCareerRepository repo,
              SeasonData sd, KxMasterLeague.Actions act) {
         this.ml = ml; this.a = a; this.ui = ui; this.repo = repo; this.sd = sd; this.act = act;
     }

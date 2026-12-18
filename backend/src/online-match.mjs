@@ -101,7 +101,7 @@ export function statRows(match, report) {
     const team = teams[side], key = `${team.clubId}:${k}`;
     if (!rows.has(key)) {
       const sub = (team.t?.subs ?? []).find(s => s.in.k === k)?.in ?? (team.bench ?? []).find(p => p.k === k);
-      rows.set(key, { key, name: sub?.n ?? '?', club: team.club, goals: 0, assists: 0, appearances: 1, side, k });
+      rows.set(key, { key, name: sub?.n ?? '?', club: team.club, goals: 0, assists: 0, appearances: 1, clean_sheets: 0, yellow_cards: 0, red_cards: 0, saves: 0, side, k });
     }
     return rows.get(key);
   };

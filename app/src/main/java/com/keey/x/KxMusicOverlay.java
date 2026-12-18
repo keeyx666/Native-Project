@@ -68,7 +68,16 @@ public final class KxMusicOverlay {
     private ImageView art;
     private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, count, timerBtn;
     private FrameLayout videoBox, ytBox;
-    private View ytBtn, vidTog;
+    private View ytBtn;
+    private KxIconView muteIcon;
+
+    /** Ikon speaker mengikuti status bisu (merah saat bisu, seperti index). */
+    private void syncMute() {
+        if (muteIcon == null) return;
+        boolean m = MusicPlaybackService.isMuted(a);
+        muteIcon.setIcon(m ? "volmute" : "vol");
+        muteIcon.setColor(m ? 0xFFFF8A8A : 0xFFFFFFFF);
+    }
     private android.webkit.WebView ytWeb;
     private android.view.TextureView videoView;
     private KxIconView outIcon, batIcon;
@@ -270,7 +279,6 @@ public final class KxMusicOverlay {
         private final Matrix m = new Matrix();
         private Bitmap art;
         private int accent = 0xFF5AA2FF;
-        private ObjectAnimator spin;
         private boolean playing;
 
         Disc(Context c) { super(c); setClickable(true); }
@@ -286,25 +294,32 @@ public final class KxMusicOverlay {
         }
 
         void setPlaying(boolean on) {
-            if (playing == on) return;
             playing = on;
-            syncSpin();
+            syncSpin(); // dipanggil tiap refresh: memulihkan putaran bila view baru terpasang/terlihat
         }
 
-        // ObjectAnimator mengikuti frame/vsync Android; hanya aktif saat view benar-benar terlihat.
-        private void syncSpin() {
-            if (spin == null) {
-                spin = ObjectAnimator.ofFloat(this, "rotation", 0f, 360f);
-                spin.setDuration(2400L);
-                spin.setRepeatCount(ValueAnimator.INFINITE);
-                spin.setInterpolator(new LinearInterpolator());
+        // Putaran digerakkan per frame (postOnAnimation), jadi tetap jalan walau skala animasi sistem/hemat daya = 0,
+        // sama seperti CSS animation di index. Hanya aktif saat view terpasang dan terlihat.
+        private boolean spinning;
+        private long spinT0;
+        private final Runnable spinTick = new Runnable() {
+            @Override public void run() {
+                if (!spinning) return;
+                long t = android.os.SystemClock.uptimeMillis() - spinT0;
+                setRotation((t % 2400L) / 2400f * 360f);
+                postOnAnimation(this);
             }
+        };
+
+        private void syncSpin() {
             boolean shouldRun = playing && isAttachedToWindow() && isShown();
-            if (shouldRun) {
-                if (spin.isPaused()) spin.resume();
-                else if (!spin.isStarted()) spin.start();
-            } else if (spin.isStarted()) {
-                spin.cancel();
+            if (shouldRun && !spinning) {
+                spinning = true;
+                spinT0 = android.os.SystemClock.uptimeMillis() - (long) (getRotation() / 360f * 2400f);
+                postOnAnimation(spinTick);
+            } else if (!shouldRun && spinning) {
+                spinning = false;
+                removeCallbacks(spinTick);
                 setRotation(0f);
             }
         }
@@ -315,7 +330,8 @@ public final class KxMusicOverlay {
         }
 
         @Override protected void onDetachedFromWindow() {
-            if (spin != null) spin.cancel();
+            spinning = false;
+            removeCallbacks(spinTick);
             super.onDetachedFromWindow();
         }
 
@@ -509,12 +525,51 @@ public final class KxMusicOverlay {
         d.getViewTreeObserver().addOnGlobalLayoutListener(imeWatch);
         if (disc != null) disc.bringToFront();
         open = true;
-        card.setAlpha(0f);
-        card.setScaleX(0.96f);
-        card.setScaleY(0.96f);
-        card.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).start();
+        animateOpen(card, main, top, pl);
         h.removeCallbacks(tick);
         h.post(tick);
+    }
+
+    // ---- Animasi buka panel, mengikuti index.html (mpDown / mpIn / mpInL, kurva .2,.8,.2,1) ----
+    private boolean animRows;
+
+    private void animateOpen(View card, ViewGroup main, ViewGroup top, View pl) {
+        final android.view.animation.Interpolator eo = new android.view.animation.PathInterpolator(0.2f, 0.8f, 0.2f, 1f);
+        // Panel turun dari atas sambil muncul (0,6 dtk).
+        card.setAlpha(0f);
+        card.setTranslationY(-dp(120));
+        card.animate().alpha(1f).translationY(0f).setDuration(600).setInterpolator(eo).start();
+        // Tiap bagian naik 12 dp + membesar dari 97%, bergantian (jeda 0,12 dtk lalu +0,05 dtk, lama 0,45 dtk).
+        java.util.ArrayList<View> secs = new java.util.ArrayList<>();
+        if (main.getChildCount() > 0) secs.add(main.getChildAt(0)); // judul
+        for (int i = 0; i < top.getChildCount(); i++) {
+            View c = top.getChildAt(i);
+            if (c.getVisibility() != View.GONE) secs.add(c);
+        }
+        secs.add(pl);
+        int k = 0;
+        for (View v : secs) {
+            v.setAlpha(0f);
+            v.setTranslationY(dp(12));
+            v.setScaleX(0.97f);
+            v.setScaleY(0.97f);
+            v.animate().alpha(1f).translationY(0f).scaleX(1f).scaleY(1f)
+                    .setStartDelay(120L + 50L * Math.min(k, 6)).setDuration(450).setInterpolator(eo).start();
+            k++;
+        }
+        animRows = true; // baris lagu pertama masuk dari kiri setelah daftar dibangun
+    }
+
+    /** 5 baris lagu pertama masuk dari kiri berurutan (mpInL). */
+    private void animateRowsIn() {
+        final android.view.animation.Interpolator eo = new android.view.animation.PathInterpolator(0.2f, 0.8f, 0.2f, 1f);
+        int n = Math.min(5, list.getChildCount());
+        for (int k = 0; k < n; k++) {
+            View rv = list.getChildAt(k);
+            rv.setAlpha(0f);
+            rv.setTranslationX(-dp(14));
+            rv.animate().alpha(1f).translationX(0f).setStartDelay(150L + 50L * k).setDuration(400).setInterpolator(eo).start();
+        }
     }
 
     /**
@@ -559,15 +614,8 @@ public final class KxMusicOverlay {
     /** Logo klub samar di pojok kanan atas (index.html: hanya untuk VIP). */
     private void addClubMark(FrameLayout card) {
         try {
-            if (!VipStatus.active(a) || ClubCrests.activeClub <= 0) return;
-            CrestView cv = new CrestView(a);
-            cv.setAlpha(0.2f);
-            // lebih besar (≈ setengah lebar panel), sedikit keluar pojok seperti watermark
-            FrameLayout.LayoutParams l = new FrameLayout.LayoutParams(dp(240), dp(240), Gravity.TOP | Gravity.END);
-            l.topMargin = -dp(30);
-            l.rightMargin = -dp(40);
-            card.addView(cv, l);
-            ClubCrests.get(a).bind(cv, ClubCrests.activeClub, ClubCrests.activeName);
+            // index #muPanel: logo klub 58% lebar, pojok kanan atas, memudar ke kiri; di belakang isi panel
+            card.addView(KxCornerLogo.layer(a, dp(14)), 0, new FrameLayout.LayoutParams(-1, -1));
         } catch (RuntimeException ignored) { }
     }
 
@@ -928,7 +976,7 @@ public final class KxMusicOverlay {
         modeBtn.setOnClickListener(v -> {
             int n = (MusicPlaybackService.getPlayMode(a) + 1) % 3;
             MusicPlaybackService.setPlayMode(a, n);
-            android.widget.Toast.makeText(a, MusicPlaybackService.playModeLabel(n), android.widget.Toast.LENGTH_SHORT).show();
+            KxToast.make(a, MusicPlaybackService.playModeLabel(n), android.widget.Toast.LENGTH_SHORT).show();
         });
         r.addView(modeBtn, weight(6));
         return r;
@@ -951,7 +999,16 @@ public final class KxMusicOverlay {
     private View volumeRow() {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.addView(new KxIconView(a, "vol", 0xFFFFFFFF), new LinearLayout.LayoutParams(dp(20), dp(20)));
+        muteIcon = new KxIconView(a, MusicPlaybackService.isMuted(a) ? "volmute" : "vol", MusicPlaybackService.isMuted(a) ? 0xFFFF8A8A : 0xFFFFFFFF);
+        FrameLayout muteBtn = new FrameLayout(a);
+        muteBtn.setContentDescription("Bisu");
+        muteBtn.setOnClickListener(v -> {
+            boolean on = !MusicPlaybackService.isMuted(a);
+            MusicPlaybackService.setMuted(a, on);
+            syncMute();
+        });
+        muteBtn.addView(muteIcon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        r.addView(muteBtn, new LinearLayout.LayoutParams(dp(34), dp(34)));
         vol = new SeekBar(a);
         vol.setMax(100);
         tintMusicSeekBar(vol);
@@ -970,21 +1027,6 @@ public final class KxMusicOverlay {
         LinearLayout hdr = row();
         hdr.setGravity(Gravity.CENTER_VERTICAL);
         hdr.addView(ui.single("Playlist", 14, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        vidTog = iconBtn(videoOn() ? "video" : "videooff", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
-        vidTog.setOnClickListener(v -> {
-            boolean on = !videoOn();
-            prefs().edit().putBoolean("video_on", on).apply();
-            ((KxIconView) ((FrameLayout) vidTog).getChildAt(0)).setIcon(on ? "video" : "videooff");
-            if (ytBtn != null) ytBtn.setVisibility(on ? View.VISIBLE : View.GONE);
-            if (!on) closeYoutube();
-            updateVideo();
-            android.widget.Toast.makeText(a, Lang.t(on ? "Video aktif" : "Video mati"), android.widget.Toast.LENGTH_SHORT).show();
-        });
-        hdr.addView(vidTog, lp(dp(34), dp(30), 0, 0, 6, 0));
-        ytBtn = iconBtn("yt", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
-        ytBtn.setOnClickListener(v -> askYoutube());
-        ytBtn.setVisibility(videoOn() ? View.VISIBLE : View.GONE);
-        hdr.addView(ytBtn, lp(dp(34), dp(30), 0, 0, 8, 0));
         count = ui.single("0 lagu", 12, ui.MUTED, false);
         hdr.addView(count);
         p.addView(hdr);
@@ -1015,7 +1057,7 @@ public final class KxMusicOverlay {
         ScrollView ls = new ScrollView(a);
         ls.setVerticalScrollBarEnabled(false);
         ls.addView(list);
-        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, dp(220)));
+        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, dp(240))); // tepat 6 baris (38 dp + 2 dp jarak), tidak ada baris terpotong
         // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
         // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
         if (!standalone) {
@@ -1052,7 +1094,7 @@ public final class KxMusicOverlay {
         String[] labels = {"15 menit", "30 menit", "45 menit", "60 menit", "90 menit", "Matikan timer"};
         new KxDialog(a).setTitle("Timer tidur").setItems(labels, (dlg, w) -> {
             MusicPlaybackService.setSleepTimer(a, mins[w]);
-            android.widget.Toast.makeText(a, mins[w] == 0 ? "Timer dimatikan" : "Musik dijeda dalam " + mins[w] + " menit",
+            KxToast.make(a, mins[w] == 0 ? "Timer dimatikan" : "Musik dijeda dalam " + mins[w] + " menit",
                     android.widget.Toast.LENGTH_SHORT).show();
         }).setNegativeButton("Batal", null).show();
     }
@@ -1155,6 +1197,7 @@ public final class KxMusicOverlay {
             seek.setProgress(dur > 0 ? (int) Math.min(1000, (long) pos * 1000 / dur) : 0);
         }
         if (!vol.isPressed()) vol.setProgress(sp.getInt("volume", 80));
+        syncMute();
 
         // lirik
         if (!has) lyr("", "", "", null);
@@ -1200,6 +1243,7 @@ public final class KxMusicOverlay {
                 list.addView(e);
             }
             markedIdx = -1;
+            if (animRows) { animRows = false; if (q.isEmpty() && shown > 0) animateRowsIn(); }
         }
         int want = has ? idx : -1;
         if (want != markedIdx) {
@@ -1228,11 +1272,12 @@ public final class KxMusicOverlay {
         if (!(v instanceof LinearLayout)) return;
         LinearLayout r = (LinearLayout) v;
         r.setBackground(current ? ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 9, KxUi.alpha(ui.ACCENT, 0.5f)) : null);
-        if (r.getChildCount() >= 2 && r.getChildAt(0) instanceof TextView && r.getChildAt(1) instanceof TextView) {
-            TextView no = (TextView) r.getChildAt(0), t = (TextView) r.getChildAt(1);
-            no.setText(current ? "▶\uFE0E" : String.valueOf(i + 1));
-            no.setTextColor(current ? ui.ACCENT : ui.MUTED);
+        if (r.getChildCount() >= 1 && r.getChildAt(0) instanceof TextView) {
+            TextView t = (TextView) r.getChildAt(0);
+            Object nm = t.getTag();
+            if (nm instanceof String) t.setText(current ? "♪ " + nm : (String) nm);
             t.setTextColor(current ? ui.ACCENT : ui.TEXT);
+            t.setTypeface(t.getTypeface(), current ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         }
     }
 
@@ -1253,14 +1298,20 @@ public final class KxMusicOverlay {
     private View songRow(final int i, String name, boolean current) {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(10), dp(7), dp(10), dp(7));
+        r.setPadding(dp(10), dp(4), dp(4), dp(4));
+        r.setMinimumHeight(dp(38));
         if (current) r.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 9, KxUi.alpha(ui.ACCENT, 0.5f)));
-        TextView no = ui.single(current ? "▶\uFE0E" : String.valueOf(i + 1), 12, current ? ui.ACCENT : ui.MUTED, current);
-        no.setMinWidth(dp(26));
-        r.addView(no);
-        TextView t = ui.single(name, 13, current ? ui.ACCENT : ui.TEXT, current);
+        // Seperti index: tanpa nomor; lagu yang diputar diberi "♪ " di depan judul dan diwarnai aksen.
+        TextView t = ui.single(current ? "♪ " + name : name, 13, current ? ui.ACCENT : ui.TEXT, current);
+        t.setTag(name);
+        t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView del = ui.single("✕", 12, ui.MUTED, false);
+        del.setGravity(Gravity.CENTER);
+        del.setContentDescription("Hapus");
+        del.setOnClickListener(v -> MusicPlaybackService.removeAt(a, i));
+        r.addView(del, new LinearLayout.LayoutParams(dp(30), dp(30)));
         r.setOnClickListener(v -> playIndex(i));
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
         l.bottomMargin = dp(2);

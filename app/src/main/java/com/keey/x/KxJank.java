@@ -40,7 +40,7 @@ public final class KxJank implements Choreographer.FrameCallback {
             if (gov.shouldDegrade()) {
                 gov.reset();
                 if (app != null && KxPerf.learnDegrade(app)) {
-                    try { Toast.makeText(app, "Grafis diturunkan otomatis agar tetap lancar", Toast.LENGTH_SHORT).show(); } catch (RuntimeException ignored) { }
+                    try { KxToast.make(app, "Grafis diturunkan otomatis agar tetap lancar", Toast.LENGTH_SHORT).show(); } catch (RuntimeException ignored) { }
                 }
             } else {
                 gov.windowDone();

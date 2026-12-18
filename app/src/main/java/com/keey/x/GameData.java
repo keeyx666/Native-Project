@@ -156,6 +156,27 @@ public final class GameData {
         m.put("shadowHunt", "Pengejar Senyap");
         m.put("trickster", "Seniman Kocek");
         m.put("visionaryPass", "Umpan Mata Elang");
+        m.put("soleControl", "Kontrol Telapak Kaki");
+        m.put("dippingShot", "Sepakan Menukik");
+        m.put("sombrero", "Kocek Sombrero");
+        m.put("knuckleShot", "Sepakan Knuckle");
+        m.put("rabona", "Umpan Rabona");
+        // Kunci yang dipakai save game (revival) tetapi belum punya nama di aplikasi.
+        m.put("hellTrick", "Trik Tumit");
+        m.put("earlyCross", "Crossing Sekejap");
+        m.put("attackingSurge", "Lonjakan Serangan");
+        m.put("chipShotControl", "Kontrol Tendangan Chip");
+        m.put("crossOverTurn", "Putar Silang Lintas");
+        m.put("noLookPass", "Umpan Tanpa Menoleh");
+        m.put("willPower", "Tekad Baja");
+        m.put("scotchMove", "Gerakan Scotch");
+        m.put("gkDirectDefending", "Kiper: Bertahan Langsung");
+        m.put("gameChangingPass", "Umpan Penentu Laga");
+        m.put("snapStrike", "Sepakan Jepret");
+        m.put("tapTrick", "Trik Ketukan");
+        m.put("improviser", "Sang Improvisator");
+        m.put("powerTackle", "Tekel Bertenaga");
+        m.put("maestroSignal", "Isyarat Maestro");
         SKILL_NAMES = Collections.unmodifiableMap(m);
     }
     public static final Map<Integer,String> NATIONS;
@@ -327,8 +348,27 @@ public final class GameData {
         return n == null ? (id > 0 ? "Negara #" + id : "-") : Lang.t(n);
     }
 
+    /**
+     * Nama lain untuk skill yang sama. Save game hanya memakai kunci kanonik (di kanan); PESDB/versi lama
+     * menulis kunci di kiri. Bukti: di save game 1.703 kartu, kunci kiri muncul 0 kali.
+     */
+    public static final Map<String,String> SKILL_ALIASES;
+    static {
+        LinkedHashMap<String,String> a = new LinkedHashMap<>();
+        a.put("soleControl", "stepOnSkillControl");
+        a.put("longRangeCurler", "longRangeDrive");
+        a.put("earlyCrosser", "earlyCross");
+        SKILL_ALIASES = Collections.unmodifiableMap(a);
+    }
+
+    public static String canonicalSkill(String key) {
+        if (key == null) return null;
+        String c = SKILL_ALIASES.get(key);
+        return c == null ? key : c;
+    }
+
     public static String skillName(String key) {
-        String n = SKILL_NAMES.get(key);
+        String n = SKILL_NAMES.get(canonicalSkill(key));
         return n == null ? key : Lang.t(n);
     }
 

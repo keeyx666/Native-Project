@@ -26,7 +26,19 @@ test('normalizes cards and goalkeeper saves against match rosters', () => {
   const rows = new Map(statRows(match, report).map(row => [row.k, row]));
   assert.equal(rows.get('sub').yellow_cards, 1);
   assert.equal(rows.get('keeper').saves, 1);
-  assert.equal(rows.get('keeper').clean_sheets, 0);
+  // Home scored and away did not, so the home keeper keeps a clean sheet.
+  assert.equal(rows.get('keeper').clean_sheets, 1);
+});
+
+test('card for an unused bench player still yields numeric stat counters', () => {
+  const m = { ...match, home_team: { ...match.home_team, t: { subs: [] } } };
+  const report = normalizeMatchReport(m, { goals: [], cards: [{ s: 0, p: 'sub', type: 'yellow', m: 10 }] });
+  assert.ok(report);
+  const row = statRows(m, report).find(r => r.k === 'sub');
+  for (const f of ['goals', 'assists', 'clean_sheets', 'yellow_cards', 'red_cards', 'saves']) {
+    assert.ok(Number.isInteger(row[f]), `${f} must be an integer, got ${row[f]}`);
+  }
+  assert.equal(row.yellow_cards, 1);
 });
 
 test('rejects saves credited to a non-goalkeeper or unknown player', () => {

@@ -90,6 +90,13 @@ public final class NativeCareerRepository {
     public JSONObject metaKeysHolder() { return meta; }
 
     /** Objek meta yang sudah di-parse (hidup). Ubah lalu panggil {@link #commitMeta}. */
+    /** Baris tabel iml_player_ratings (kolom: scope, season, fixture, team_id, player, opponent, rating, minutes, ...); null bila tidak ada. */
+    public JSONArray ratingRows() {
+        JSONObject tables = root.optJSONObject("tables");
+        JSONObject rt = tables == null ? null : tables.optJSONObject("iml_player_ratings");
+        return rt == null ? null : rt.optJSONArray("rows");
+    }
+
     public JSONObject metaObject(String key) throws JSONException {
         Object v = metaValue(key);
         return v instanceof JSONObject ? (JSONObject) v : null;
@@ -346,6 +353,7 @@ public final class NativeCareerRepository {
             String scanned = scannedNames().get(cardAt(i));
             if (scanned != null) n = clean(scanned);
         }
+        if (n.isEmpty()) n = clean(PlayerNames.get(cardAt(i))); // cadangan terakhir: daftar nama bawaan app
         return n;
     }
 
@@ -799,7 +807,9 @@ public final class NativeCareerRepository {
     public static void applySkills(JSONObject p, List<String> keys) throws JSONException {
         JSONArray s = new JSONArray();
         java.util.LinkedHashSet<String> u = new java.util.LinkedHashSet<>(keys);
-        for (String k : u) if (k != null && !k.trim().isEmpty()) s.put(k.trim());
+        java.util.LinkedHashSet<String> canon = new java.util.LinkedHashSet<>();
+        for (String k : u) if (k != null && !k.trim().isEmpty()) canon.add(GameData.canonicalSkill(k.trim()));
+        for (String k : canon) s.put(k);
         p.put("_skills", s);
     }
 

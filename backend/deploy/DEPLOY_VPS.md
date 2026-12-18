@@ -79,6 +79,6 @@ lalu: `docker compose up -d --build api`
 
 
 ## Promo VIP (semua paket)
-Isi di `.env`: `PROMO_JSON_URL=https://raw.githubusercontent.com/<user>/<repo>/main/promo/promo.json`
+Isi di `.env`: `PROMO_JSON_URL=https://raw.githubusercontent.com/<user>/<repo>/main/promo/promo.json`. Repo privat: isi juga `PROMO_JSON_TOKEN` (fine-grained token, izin Contents: read untuk repo ini saja). Untuk aplikasi Android, isi variable repo `KEEYX_PROMO_URL=https://<domain-api>/v1/promo` (endpoint publik, tidak perlu token).
 (repo harus publik). Server mengecek tiap 10 menit dan memberi diskon yang sama ke semua paket, sesuai workflow
 **Atur Promo VIP** (isi `lama` hari dan `diskon` persen; `lama` = 0 mematikan promo).

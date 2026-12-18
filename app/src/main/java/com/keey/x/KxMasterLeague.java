@@ -83,17 +83,29 @@ public final class KxMasterLeague {
         return rect(ui, KxUi.alpha(TXT, fillAlpha), r, stroke);
     }
 
-    /** Item navigasi terpilih: tint aksen transparan + garis aksen, teks tetap warna tema. */
-    static GradientDrawable glassOn(KxUi ui, float r) {
-        return rect(ui, KxUi.alpha(BLUE_HI, 0.16f), r, KxUi.alpha(BLUE_HI, 0.72f));
-    }
-
     public static final String[][] MENU = {
             {"Beranda", "home"}, {"Klub", "club"}, {"Jadwal", "calendar"},
             {"Skuad", "pitch"}, {"Pemain", "person"}, {"Taktik", "tactics"}, {"Kontrak", "contract"},
             {"Penghargaan", "star"}, {"Klasemen", "trophy"}, {"Transfer", "transfer"},
             {"Perkembangan", "dev"}, {"Keuangan", "finance"}, {"Pelatih", "coach"},
-            {"Musim", "season"}, {"Laporan", "chart"}};
+            {"Musim", "season"}, {"Laporan", "chart"},
+            {"Dewan direksi", "contract"}, {"Taruhan", "chart"}, {"Berita", "calendar"},
+            {"Kotak masuk", "calendar"}};
+
+    /** Menu samping seperti ml.zip: 6 bagian; tiap bagian punya sub-tab. Semua 15 layar lama tetap terjangkau. */
+    static final String[][] SECTIONS = {
+            {"Beranda", "home", "Beranda", "Klub", "Laporan"},
+            {"Transfer", "transfer", "Transfer", "Kontrak"},
+            {"Perkembangan", "dev", "Perkembangan", "Skuad", "Pemain", "Taktik", "Pelatih"},
+            {"Keuangan", "finance", "Keuangan"},
+            {"Me", "person", "Penghargaan"},
+            {"Musim", "trophy", "Klasemen", "Jadwal", "Musim"}};
+
+    static int sectionOf(String tab) {
+        for (int i = 0; i < SECTIONS.length; i++)
+            for (int j = 2; j < SECTIONS[i].length; j++) if (SECTIONS[i][j].equals(tab)) return i;
+        return 0;
+    }
 
     public static String[] tabs() {
         String[] t = new String[MENU.length];
@@ -103,6 +115,8 @@ public final class KxMasterLeague {
 
     static final String[] MONTHS = {"Agustus", "September", "Oktober", "November", "Desember", "Januari",
             "Februari", "Maret", "April", "Mei"};
+
+    static String groupOf(String pos) { return GameLabels.group(pos); }
 
     static Typeface heavy() { return Typeface.create("sans-serif-condensed", Typeface.BOLD); }
 
@@ -115,169 +129,39 @@ public final class KxMasterLeague {
         void next();
     }
 
-    public static View chrome(Activity a, KxUi ui, boolean land, String tab, FrameLayout content,
-                              SaveFileCodec.SaveDocument doc, Chrome ch) {
-        applyTheme(ui);
-        FrameLayout root = new FrameLayout(a);
-        root.setBackground(new Bg(ui.dp(1)));
-        LinearLayout col = new LinearLayout(a);
-        col.setOrientation(LinearLayout.VERTICAL);
-        col.addView(topBar(a, ui, land, doc), new LinearLayout.LayoutParams(-1, ui.dp(land ? 54 : 58)));
-        if (land) {
-            LinearLayout row = new LinearLayout(a);
-            row.addView(sideMenu(a, ui, tab, ch), new LinearLayout.LayoutParams(ui.dp(168), -1));
-            row.addView(content, new LinearLayout.LayoutParams(0, -1, 1f));
-            col.addView(row, new LinearLayout.LayoutParams(-1, 0, 1f));
-        } else {
-            col.addView(pillMenu(a, ui, tab, ch), new LinearLayout.LayoutParams(-1, ui.dp(46)));
-            col.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
-        }
-        col.addView(bottomBar(a, ui, land, tab, ch), new LinearLayout.LayoutParams(-1, ui.dp(52)));
-        root.addView(col, new FrameLayout.LayoutParams(-1, -1));
-        return root;
-    }
-
-    private static View topBar(Activity a, KxUi ui, boolean land, SaveFileCodec.SaveDocument doc) {
-        FrameLayout f = new FrameLayout(a);
+    /** Rel samping ml.zip: ikon di atas label, bagian aktif diberi garis aksen di kiri; Kembali di dasar. */
+    /** Sub-tab teks di atas konten (seperti Ikhtisar/Kotak masuk di ml.zip); null bila bagian hanya punya satu layar. */
+    private static View subTabs(Activity a, KxUi ui, String tab, Chrome ch) {
+        final String[] sec = SECTIONS[sectionOf(tab)];
+        if (sec.length <= 3) return null;
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(14), ui.dp(6), ui.dp(12), ui.dp(6));
-        String club = "Master League", sub = "";
-        long team = -1;
-        int rank = 0;
-        double funds = 0;
-        boolean window = false;
-        try {
-            NativeCareerRepository r = NativeCareerRepository.of(doc);
-            SeasonData sd = SeasonData.of(r);
-            team = sd.myTeam();
-            club = sd.clubName(team);
-            sub = "Musim " + sd.season() + "  ·  " + sd.myLeagueName();
-            rank = sd.displayRank();
-            funds = r.budget();
-            window = transferWindow(sd);
-        } catch (Exception ignored) { }
-        CrestView cr = new CrestView(a);
-        cr.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)));
-        ClubCrests.get(a).bind(cr, team, club);
-        row.addView(cr);
-        LinearLayout tl = new LinearLayout(a);
-        tl.setOrientation(LinearLayout.VERTICAL);
-        tl.setPadding(ui.dp(10), 0, 0, 0);
-        TextView n = label(a, club, 17, TXT, true);
-        tl.addView(n);
-        tl.addView(label(a, sub, 11.5f, MUT, false));
-        row.addView(tl, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (rank > 0) row.addView(statusChip(a, ui, "#" + rank, "Peringkat"));
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
-        cl.leftMargin = ui.dp(6);
-        row.addView(statusChip(a, ui, KxUi.money(funds), "Dana"), cl);
-        if (window) {
-            TextView w = label(a, "■ Jendela Transfer", 11.5f, TXT, true);
-            w.setPadding(ui.dp(18), ui.dp(6), ui.dp(12), ui.dp(6));
-            w.setBackground(new Slant(RED, ui.dp(12)));
-            LinearLayout.LayoutParams wl = new LinearLayout.LayoutParams(-2, -2);
-            wl.leftMargin = ui.dp(8);
-            row.addView(w, wl);
-        }
-        f.addView(row, new FrameLayout.LayoutParams(-1, -1));
-        return f;
-    }
-
-    private static View statusChip(Activity a, KxUi ui, String value, String desc) {
-        LinearLayout c = new LinearLayout(a);
-        c.setGravity(Gravity.CENTER_VERTICAL);
-        c.setPadding(ui.dp(10), ui.dp(5), ui.dp(12), ui.dp(5));
-        c.setBackground(glass(ui, 0.06f, 99, LINE));
-        View dot = new View(a);
-        dot.setBackground(rect(ui, desc.equals("Dana") ? 0xFFB8C2D8 : YEL, 8, 0));
-        c.addView(dot, new LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)));
-        TextView t = label(a, value, 12.5f, TXT, true);
-        t.setPadding(ui.dp(7), 0, 0, 0);
-        c.addView(t);
-        c.setContentDescription(desc + " " + value);
-        return c;
-    }
-
-    private static View sideMenu(Activity a, KxUi ui, String tab, Chrome ch) {
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(ui.dp(10), ui.dp(10), ui.dp(6), ui.dp(10));
-        for (String[] m : MENU) {
-            boolean on = m[0].equals(tab);
-            LinearLayout it = new LinearLayout(a);
-            it.setGravity(Gravity.CENTER_VERTICAL);
-            it.setPadding(ui.dp(12), 0, ui.dp(10), 0);
-            it.setBackground(ui.ripple(on ? rect(ui, KxUi.alpha(BLUE_HI, 0.18f), 10, KxUi.alpha(BLUE_HI, 0.55f)) : rect(ui, 0x00000000, 10, 0), 10));
-            KxIconView ic = new KxIconView(a, m[1], on ? BLUE_HI : MUT);
-            it.addView(ic, new LinearLayout.LayoutParams(ui.dp(17), ui.dp(17)));
-            TextView t = label(a, m[0], 13.5f, TXT, true);
-            t.setPadding(ui.dp(10), 0, 0, 0);
-            it.addView(t);
-            it.setOnClickListener(v -> ch.open(m[0]));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(42));
-            lp.bottomMargin = ui.dp(4);
-            box.addView(it, lp);
-        }
-        ScrollView sv = new ScrollView(a);
-        sv.setVerticalScrollBarEnabled(false);
-        sv.addView(box);
-        return sv;
-    }
-
-    private static View pillMenu(Activity a, KxUi ui, String tab, Chrome ch) {
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
-        View sel = null;
-        for (String[] m : MENU) {
-            boolean on = m[0].equals(tab);
-            TextView t = label(a, m[0], 13, on ? TXT : MUT, on);
+        row.setPadding(ui.dp(12), 0, ui.dp(12), 0);
+        for (int j = 2; j < sec.length; j++) {
+            final String name = sec[j];
+            boolean on = name.equals(tab);
+            LinearLayout cell = new LinearLayout(a);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_HORIZONTAL);
+            TextView t = label(a, name, 13.5f, on ? TXT : MUT, on);
             t.setGravity(Gravity.CENTER);
             t.setPadding(ui.dp(14), 0, ui.dp(14), 0);
-            t.setBackground(ui.ripple(on ? rect(ui, KxUi.alpha(BLUE_HI, 0.20f), 99, KxUi.alpha(BLUE_HI, 0.65f)) : rect(ui, PANEL, 99, LINE), 99));
-            t.setOnClickListener(v -> ch.open(m[0]));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -1);
-            lp.rightMargin = ui.dp(6);
-            lp.height = ui.dp(36);
-            row.addView(t, lp);
-            if (on) sel = t;
+            cell.addView(t, new LinearLayout.LayoutParams(-2, 0, 1f));
+            View line = new View(a);
+            line.setBackgroundColor(on ? RED : 0x00000000);
+            cell.addView(line, new LinearLayout.LayoutParams(-1, ui.dp(2)));
+            cell.setOnClickListener(v -> ch.open(name));
+            row.addView(cell, new LinearLayout.LayoutParams(-2, -1));
         }
-        final HorizontalScrollView hs = new HorizontalScrollView(a);
+        HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(row);
-        final View s = sel;
-        if (s != null) hs.post(() -> hs.scrollTo(Math.max(0, s.getLeft() - ui.dp(40)), 0));
+        hs.addView(row, new FrameLayout.LayoutParams(-2, -1));
         return hs;
-    }
-
-    private static View bottomBar(Activity a, KxUi ui, boolean land, String tab, Chrome ch) {
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(8));
-        TextView back = label(a, "‹   Kembali", 14, TXT, true);
-        back.setGravity(Gravity.CENTER);
-        back.setBackground(ui.ripple(rect(ui, PANEL, 10, LINE), 10));
-        back.setOnClickListener(v -> ch.back());
-        row.addView(back, new LinearLayout.LayoutParams(ui.dp(land ? 160 : 130), -1));
-        row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
-        TextView next = label(a, "Lanjut   ›", 14, TXT, true);
-        next.setGravity(Gravity.CENTER);
-        next.setBackground(ui.ripple(rect(ui, BLUE_HI, 10, 0), 10));
-        next.setTextColor(ON_BTN);
-        next.setOnClickListener(v -> ch.next());
-        row.addView(next, new LinearLayout.LayoutParams(ui.dp(land ? 170 : 140), -1));
-        return row;
     }
 
     /** Surface kartu mengikuti .card pada index.html: --card, --line, radius 14dp. */
     static GradientDrawable cardSurface(KxUi ui) {
         return rect(ui, PANEL, 14, LINE);
-    }
-
-    /** Surface statistik mengikuti .stat pada index.html: --bg2, --line, radius 12dp. */
-    static GradientDrawable statSurface(KxUi ui) {
-        return rect(ui, BG_TOP, 12, LINE);
     }
 
     static TextView blueButton(Activity a, KxUi ui, String s, boolean strong) {
@@ -378,6 +262,7 @@ public final class KxMasterLeague {
     /** Aksi layar ke aplikasi (dipasang GameScreens). */
     public interface Actions {
         void editPlayer(int index);
+        void editContract(int index);
         /** Isi tab lama (Transfer, Perkembangan, Keuangan) di dalam kerangka Master League. */
         View delegate(String section, String tab);
         void refresh();
@@ -386,11 +271,16 @@ public final class KxMasterLeague {
         SaveFileCodec.SaveDocument doc();
         void buy(String worldId, String name, boolean free);
         void sell(String worldId, String name, long club, double value);
+        /** Buka editor pelatih (nama, kemampuan). */
+        void editCoach();
+        /** Buka dialog ubah saldo dompet pelatih. */
+        void editWallet();
+        /** Buka tab Master League lain (mis. dari Kotak masuk). */
+        void openTab(String tab);
     }
 
     private final Activity a;
     private final KxUi ui;
-    private final boolean land;
     private final NativeCareerRepository repo;
     private final SeasonData sd;
     private final Actions act;
@@ -398,10 +288,9 @@ public final class KxMasterLeague {
     private static String selCard;
     private Map<Long, Integer> strengthCache;
 
-    public KxMasterLeague(Activity a, KxUi ui, boolean land, NativeCareerRepository repo, SeasonData sd, Actions act) {
+    public KxMasterLeague(Activity a, KxUi ui, NativeCareerRepository repo, SeasonData sd, Actions act) {
         this.a = a;
         this.ui = ui;
-        this.land = land;
         this.repo = repo;
         this.sd = sd;
         this.act = act;
@@ -416,14 +305,24 @@ public final class KxMasterLeague {
             case "Klasemen": content = table(); break;
             case "Transfer": content = transfer(); break;
             case "Perkembangan": content = development(); break;
-            case "Keuangan": content = new KxMlPages(this, a, ui, land, repo, sd, act).finance(); break;
-            case "Musim": content = new KxMlPages(this, a, ui, land, repo, sd, act).season(); break;
-            case "Klub": content = act.delegate("club", "Ikhtisar"); break;
-            case "Pemain": content = act.delegate("club", "Pemain"); break;
+            case "Keuangan": content = new KxMlPages(this, a, ui, repo, sd, act).finance(); break;
+            case "Musim": content = new KxMlPages(this, a, ui, repo, sd, act).season(); break;
+            case "Liga": content = liga(); break;
+            case "Statistik": case "Eropa":
+                content = new KxMlPages(this, a, ui, repo, sd, act).seasonSection(tab); break;
+            case "Klub": content = new KxMlClub(this, a, ui, repo, sd).page(); break;
+            case "Pemain": content = new KxMlPages(this, a, ui, repo, sd, act).players(); break;
             case "Taktik": content = act.delegate("club", "Taktik"); break;
-            case "Kontrak": content = act.delegate("club", "Kontrak"); break;
-            case "Penghargaan": content = act.delegate("hist", "Penghargaan"); break;
-            case "Pelatih": content = act.delegate("coach", "Profil"); break;
+            case "Kontrak": content = new KxMlPages(this, a, ui, repo, sd, act).contracts(); break;
+            case "Penghargaan": content = new KxMlHonors(this, a, ui, repo, sd, act).page(); break;
+            case "Pelatih": content = new KxMlCoach(this, a, ui, repo, sd, act).profile(); break;
+            case "Dompet": content = new KxMlCoach(this, a, ui, repo, sd, act).wallet(); break;
+            case "Kursus": content = new KxMlPages(this, a, ui, repo, sd, act).courses(); break;
+            case "Dewan direksi": content = new KxMlMe(this, a, ui, repo, sd).board(); break;
+            case "Taruhan": content = new KxMlMe(this, a, ui, repo, sd).bets(); break;
+            case "Berita": content = new KxMlNews(this, a, ui, repo, sd, act).page(); break;
+            case "Kotak masuk": content = new KxMlInbox(this, a, ui, repo, sd, act).page(); break;
+            case "Editor": content = act.delegate("editor", "Aksi cepat"); break;
             case "Laporan": content = act.delegate("season", "Statistik"); break;
             default: content = home(); break;
         }
@@ -437,7 +336,7 @@ public final class KxMasterLeague {
     LinearLayout pageBox() {
         LinearLayout p = new LinearLayout(a);
         p.setOrientation(LinearLayout.VERTICAL);
-        p.setPadding(ui.dp(land ? 14 : 12), ui.dp(10), ui.dp(land ? 18 : 12), ui.dp(16));
+        p.setPadding(ui.dp(14), ui.dp(10), ui.dp(18), ui.dp(16));
         return p;
     }
 
@@ -449,7 +348,7 @@ public final class KxMasterLeague {
     }
 
     TextView title(String s) {
-        TextView t = label(a, s, land ? 24 : 22, TXT, true);
+        TextView t = label(a, s,24, TXT, true);
         t.setShadowLayer(0, 0, 0, 0);
         t.setPadding(0, 0, 0, ui.dp(10));
         return t;
@@ -510,54 +409,229 @@ public final class KxMasterLeague {
 
     private View home() throws JSONException {
         LinearLayout p = pageBox();
-        p.addView(title("Master League"));
         long me = sd.myTeam();
         SeasonData.Match next = sd.nextMatch();
-        View hero = next != null ? matchPanel(next, me) : emptyPanel("Musim liga selesai");
-        LinearLayout tiles = new LinearLayout(a);
-        tiles.setOrientation(LinearLayout.VERTICAL);
-        String[][] items = {
-                {"Jadwal", "calendar", "Kalender laga per bulan"},
-                {"Skuad", "pitch", "Susunan pemain & cadangan"},
-                {"Klasemen", "trophy", "Peringkat liga"},
-                {"Transfer", "transfer", "Pasar, tawaran, pemain bebas"},
-                {"Perkembangan", "dev", "Catatan, akademi, latihan"},
-                {"Keuangan", "finance", "Dana, gaji, riwayat"},
-                {"Musim", "season", "Statistik, Eropa, riwayat"}};
-        int cols = land ? 3 : 2;
-        LinearLayout row = null;
-        for (int i = 0; i < items.length; i++) {
-            if (i % cols == 0) {
-                row = new LinearLayout(a);
-                LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, ui.dp(land ? 112 : 104));
-                rl.bottomMargin = ui.dp(8);
-                tiles.addView(row, rl);
-            }
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -1, 1f);
-            if (i % cols > 0) tl.leftMargin = ui.dp(8);
-            final String tab = items[i][0];
-            row.addView(menuTile(items[i][0], items[i][1], items[i][2], i == 0, v -> openTab(tab)), tl);
-        }
-        if (land) {
-            LinearLayout r = new LinearLayout(a);
-            r.addView(hero, new LinearLayout.LayoutParams(0, -2, 1.05f));
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1.5f);
-            tl.leftMargin = ui.dp(12);
-            r.addView(tiles, tl);
-            p.addView(r);
-        } else {
-            p.addView(hero);
-            p.addView(tiles, margins(0, 12, 0, 0));
-        }
-        try { p.addView(new KxMlFans(this, a, ui, land, repo, sd, act).card(), margins(0, 12, 0, 0)); }
+        LinearLayout main = new LinearLayout(a);
+        main.setOrientation(LinearLayout.VERTICAL);
+        main.addView(next != null ? heroPanel(next, me) : emptyPanel("Musim liga selesai"));
+        main.addView(statTiles(me), margins(0, 10, 0, 0));
+        View fx = fixtureStrip(me);
+        if (fx != null) main.addView(fx, margins(0, 10, 0, 0));
+        LinearLayout side = new LinearLayout(a);
+        side.setOrientation(LinearLayout.VERTICAL);
+        side.addView(recent(me));
+        try { side.addView(new KxMlFans(this, a, ui, repo, sd, act).card(), margins(0, 10, 0, 0)); }
         catch (RuntimeException ignored) { }
-        p.addView(recent(me), margins(0, 12, 0, 0));
+        LinearLayout r = new LinearLayout(a);
+        r.addView(main, new LinearLayout.LayoutParams(0, -2, 2.1f));
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1f);
+        sl.leftMargin = ui.dp(12);
+        r.addView(side, sl);
+        p.addView(r);
         return scroll(p);
     }
 
-    private void openTab(String tab) {
-        GameShell sh = shellRef;
-        if (sh != null) sh.open("ml", tab);
+    /** Kartu laga berikutnya: dua klub di sisi, tengah berisi tanggal, bawah peluang dan tombol Lanjut. */
+    private View heroPanel(SeasonData.Match m, long me) {
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setBackground(rect(ui, PANEL, 6, LINE));
+        LinearLayout head = new LinearLayout(a);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(8));
+        head.addView(label(a, "Pekan " + m.round, 15, TXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        head.addView(label(a, sd.myLeagueName(), 11.5f, MUT, false));
+        box.addView(head);
+
+        LinearLayout stage = new LinearLayout(a);
+        stage.setGravity(Gravity.CENTER);
+        stage.setPadding(ui.dp(10), ui.dp(26), ui.dp(10), ui.dp(26));
+        stage.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{KxUi.mix(BLUE, BG_BOT, 0.55f), BG_BOT, KxUi.mix(BLUE_HI, BG_BOT, 0.62f)}));
+        stage.addView(heroTeam(m.home, me), new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout mid = new LinearLayout(a);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setGravity(Gravity.CENTER_HORIZONTAL);
+        mid.setPadding(ui.dp(6), 0, ui.dp(6), 0);
+        String when = m.date == null || m.date.isEmpty() ? "Pekan " + m.round : m.date;
+        mid.addView(label(a, m.played() ? m.hg + " - " + m.ag : when,20, TXT, true));
+        TextView ven = label(a, m.home == me ? "Kandang" : m.away == me ? "Tandang" : "Liga", 11.5f, MUT, false);
+        ven.setLetterSpacing(0.2f);
+        ven.setPadding(0, ui.dp(3), 0, ui.dp(5));
+        mid.addView(ven);
+        TextView left = label(a, "Pekan " + m.round + " dari " + sd.rounds(), 11, TXT, true);
+        left.setPadding(ui.dp(10), ui.dp(3), ui.dp(10), ui.dp(3));
+        left.setBackground(rect(ui, KxUi.alpha(TXT, 0.08f), 12, LINE));
+        mid.addView(left);
+        stage.addView(mid, new LinearLayout.LayoutParams(0, -2,0.9f));
+        stage.addView(heroTeam(m.away, me), new LinearLayout.LayoutParams(0, -2, 1f));
+        box.addView(stage);
+
+        // peluang (Elo sederhana dari selisih kekuatan + keuntungan kandang)
+        int sh = strength(m.home), sa = strength(m.away);
+        double d = (sh > 0 && sa > 0 ? sh - sa : 0) + 2;
+        double ph = 1 / (1 + Math.pow(10, -d / 10.0));
+        double draw = Math.max(0.12, 0.28 - Math.abs(ph - 0.5) * 0.3);
+        int pH = (int) Math.round(ph * (1 - draw) * 100), pD = (int) Math.round(draw * 100), pA = Math.max(0, 100 - pH - pD);
+        LinearLayout strip = new LinearLayout(a);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        strip.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(12));
+        strip.setBackgroundColor(KxUi.alpha(BG_BOT, 0.6f));
+        String[] names = {"Menang kandang", "Seri", "Menang tandang"};
+        int[] vals = {pH, pD, pA};
+        for (int i = 0; i < 3; i++) {
+            LinearLayout c = new LinearLayout(a);
+            c.setOrientation(LinearLayout.VERTICAL);
+            LinearLayout lr = new LinearLayout(a);
+            lr.addView(label(a, names[i] + " ", 10.5f, MUT, false));
+            lr.addView(label(a, vals[i] + "%", 12.5f, TXT, true));
+            c.addView(lr);
+            android.widget.ProgressBar bar = new android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
+            bar.setMax(100);
+            bar.setProgress(vals[i]);
+            bar.setProgressTintList(android.content.res.ColorStateList.valueOf(i == 1 ? MUT : BLUE_HI));
+            bar.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(LINE));
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, ui.dp(5));
+            bl.topMargin = ui.dp(4);
+            c.addView(bar, bl);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i > 0) cl.leftMargin = ui.dp(10);
+            strip.addView(c, cl);
+        }
+        TextView go = label(a, "Lanjut", 13, ON_BTN, true);
+        go.setLetterSpacing(0.1f);
+        go.setGravity(Gravity.CENTER);
+        go.setPadding(ui.dp(18), ui.dp(9), ui.dp(18), ui.dp(9));
+        go.setBackground(ui.ripple(rect(ui, BLUE_HI, 4, 0), 4));
+        go.setOnClickListener(v -> { GameShell sh2 = shellRef; if (sh2 != null && sh2.mlNext != null) sh2.mlNext.run(); });
+        LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-2, -2);
+        gl.leftMargin = ui.dp(12);
+        strip.addView(go, gl);
+        box.addView(strip);
+        return box;
+    }
+
+    private View heroTeam(long id, long me) {
+        LinearLayout t = new LinearLayout(a);
+        t.setOrientation(LinearLayout.VERTICAL);
+        t.setGravity(Gravity.CENTER_HORIZONTAL);
+        t.addView(crest(id,84));
+        TextView nm = label(a, sd.clubName(id),15, id == me ? YEL : TXT, true);
+        nm.setGravity(Gravity.CENTER);
+        nm.setPadding(0, ui.dp(8), 0, 0);
+        t.addView(nm, new LinearLayout.LayoutParams(-1, -2));
+        int st = strength(id);
+        TextView sv = label(a, "Kekuatan " + (st > 0 ? st : "-"), 11.5f, MUT, false);
+        sv.setGravity(Gravity.CENTER);
+        sv.setPadding(0, ui.dp(2), 0, ui.dp(6));
+        t.addView(sv, new LinearLayout.LayoutParams(-1, -2));
+        t.addView(formDots(sd.form(id, 5)));
+        return t;
+    }
+
+    private View formDots(String form) {
+        LinearLayout r = new LinearLayout(a);
+        String f = form == null ? "" : form;
+        for (int i = 0; i < 5; i++) {
+            char c = i < f.length() ? f.charAt(i) : 0;
+            View dot = new View(a);
+            GradientDrawable g = new GradientDrawable();
+            g.setShape(GradientDrawable.OVAL);
+            g.setColor(c == 'M' ? 0xFF2EE58A : c == 'S' ? 0xFFE4B93A : c == 'K' ? RED : KxUi.alpha(TXT, 0.18f));
+            dot.setBackground(g);
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ui.dp(11), ui.dp(11));
+            l.leftMargin = ui.dp(2);
+            l.rightMargin = ui.dp(2);
+            r.addView(dot, l);
+        }
+        return r;
+    }
+
+    private View statTile(String icon, String value, String name, int ring) {
+        LinearLayout t = new LinearLayout(a);
+        t.setGravity(Gravity.CENTER_VERTICAL);
+        t.setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10));
+        t.setBackground(rect(ui, KxUi.alpha(PANEL, 0.9f), 6, LINE));
+        FrameLayout ic = new FrameLayout(a);
+        GradientDrawable g = new GradientDrawable();
+        g.setShape(GradientDrawable.OVAL);
+        g.setColor(0);
+        g.setStroke(Math.max(2, ui.dp(3)), ring);
+        ic.setBackground(g);
+        KxIconView iv = new KxIconView(a, icon, ring);
+        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(20), ui.dp(20));
+        il.gravity = Gravity.CENTER;
+        ic.addView(iv, il);
+        t.addView(ic, new LinearLayout.LayoutParams(ui.dp(42), ui.dp(42)));
+        LinearLayout tx = new LinearLayout(a);
+        tx.setOrientation(LinearLayout.VERTICAL);
+        tx.setPadding(ui.dp(10), 0, 0, 0);
+        TextView v = label(a, value, 18, TXT, true);
+        v.setSingleLine(true);
+        v.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tx.addView(v);
+        TextView n = label(a, name, 11, MUT, false);
+        n.setPadding(0, ui.dp(2), 0, 0);
+        tx.addView(n);
+        t.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
+        return t;
+    }
+
+    private View statTiles(long me) throws JSONException {
+        JSONObject s = repo.summary();
+        int cur = Math.min(sd.rounds(), Math.max(1, sd.currentRound(sd.myState())));
+        View[] tiles = {
+                statTile("trophy", sd.displayRank() > 0 ? String.valueOf(sd.displayRank()) : "-", "Peringkat", 0xFF2EE58A),
+                statTile("star", s.optString("points", "0"), "Poin", 0xFFE4B93A),
+                statTile("chart", s.optInt("won") + "-" + s.optInt("drawn") + "-" + s.optInt("lost"), "Rekor", BLUE_HI),
+                statTile("finance", KxUi.money(repo.budget()), "Dana klub", RED),
+                statTile("person", String.valueOf(repo.playerCount()), "Pemain", 0xFF3D9BFF),
+                statTile("calendar", String.valueOf(Math.max(0, sd.rounds() - cur + 1)), "Laga tersisa", 0xFFB06BFF)};
+        int cols =3;
+        LinearLayout grid = new LinearLayout(a);
+        grid.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout row = null;
+        for (int i = 0; i < tiles.length; i++) {
+            if (i % cols == 0) {
+                row = new LinearLayout(a);
+                grid.addView(row, margins(0, i == 0 ? 0 : 8, 0, 0));
+            }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i % cols > 0) lp.leftMargin = ui.dp(8);
+            row.addView(tiles[i], lp);
+        }
+        return grid;
+    }
+
+    /** Tiga laga mendatang setelah laga berikutnya. */
+    private View fixtureStrip(long me) {
+        JSONObject st = sd.myState();
+        if (st == null) return null;
+        List<SeasonData.Match> up = new ArrayList<>();
+        for (SeasonData.Match m : sd.teamMatches(st, me)) if (!m.played()) up.add(m);
+        if (up.size() < 2) return null;
+        LinearLayout box = new LinearLayout(a);
+        box.setGravity(Gravity.CENTER_VERTICAL);
+        box.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        box.setBackground(rect(ui, KxUi.alpha(PANEL, 0.9f), 6, LINE));
+        box.addView(new KxIconView(a, "calendar", MUT), new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
+        for (int i = 1; i < Math.min(4, up.size()); i++) {
+            SeasonData.Match m = up.get(i);
+            long opp = m.home == me ? m.away : m.home;
+            LinearLayout chip = new LinearLayout(a);
+            chip.setGravity(Gravity.CENTER_VERTICAL);
+            chip.setPadding(ui.dp(8), ui.dp(5), ui.dp(10), ui.dp(5));
+            chip.setBackground(rect(ui, PANEL2, 16, 0));
+            chip.addView(crestSmall(opp));
+            TextView ha = label(a, m.home == me ? "K" : "T", 10.5f, TXT, true);
+            ha.setPadding(ui.dp(6), 0, ui.dp(6), 0);
+            chip.addView(ha);
+            chip.addView(label(a, "P" + m.round, 12, MUT, true));
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+            cl.leftMargin = ui.dp(8);
+            box.addView(chip, cl);
+        }
+        return box;
     }
 
     /** Buka layar di luar Master League (mis. editor dana). */
@@ -568,22 +642,6 @@ public final class KxMasterLeague {
 
     private static GameShell shellRef;
     public static void bindShell(GameShell s) { shellRef = s; }
-
-    private View menuTile(String t, String icon, String sub, boolean first, View.OnClickListener l) {
-        LinearLayout c = new LinearLayout(a);
-        c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(ui.dp(14), ui.dp(12), ui.dp(12), ui.dp(10));
-        c.setBackground(ui.ripple(rect(ui, KxUi.alpha(BLUE_HI, first ? 0.14f : 0.035f), 14, LINE), 14));
-        KxIconView ic = new KxIconView(a, icon, first ? BLUE : BLUE_HI);
-        c.addView(ic, new LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)));
-        TextView tt = label(a, t, 16, TXT, true);
-        tt.setPadding(0, ui.dp(10), 0, ui.dp(3));
-        c.addView(tt);
-        TextView st = label(a, sub, 11.5f, MUT, false);
-        c.addView(st);
-        c.setOnClickListener(l);
-        return c;
-    }
 
     View emptyPanel(String s) {
         LinearLayout b = new LinearLayout(a);
@@ -624,7 +682,7 @@ public final class KxMasterLeague {
             LinearLayout t = new LinearLayout(a);
             t.setOrientation(LinearLayout.VERTICAL);
             t.setGravity(Gravity.CENTER_HORIZONTAL);
-            CrestView c = crest(id, land ? 72 : 64);
+            CrestView c = crest(id,72);
             t.addView(c);
             TextView nm = label(a, sd.clubName(id), 13.5f, TXT, true);
             nm.setGravity(Gravity.CENTER);
@@ -743,7 +801,7 @@ public final class KxMasterLeague {
 
     // ------------------------------------------------------------------ Transfer & Scouting
 
-    static final String[] TR_TABS = {"Pasar", "Scouting", "Daftar jual", "Pemain bebas", "Riwayat"};
+    static final String[] TR_TABS = {"Pasar", "Scouting", "Tawaran", "Daftar jual", "Pemain liga", "Pemain bebas", "Riwayat"};
     private static String trTab = "Pasar", trPos = "Semua", trQuery = "";
     private static int trStars = 0;
     private static boolean trByValue;
@@ -762,6 +820,12 @@ public final class KxMasterLeague {
             default: return "Depan";
         }
     }
+
+    /** Umur pemain dari tanggal lahir di data pasar; 0 bila tidak ada. */
+    int ageOf(JSONObject o) { return ageFromBorn(o.optString("born", "")); }
+
+    /** Laporan scout pemain (dipakai KxMlTransfer). */
+    View scoutView(JSONObject o, boolean mine) { return new KxMlTransferDetail(this, a, ui, sd, act).view(o, mine); }
 
     private int ageFromBorn(String born) {
         try {
@@ -786,23 +850,7 @@ public final class KxMasterLeague {
         fund.setBackground(rect(ui, panelA(0.85f), 3, LINE));
         head.addView(fund);
         p.addView(head);
-        // sub-tab
-        LinearLayout tabs = new LinearLayout(a);
-        for (String t : TR_TABS) {
-            boolean on = t.equals(trTab);
-            TextView b = label(a, t, 12.5f, on ? INK : TXT, true);
-            b.setGravity(Gravity.CENTER);
-            b.setPadding(ui.dp(12), 0, ui.dp(12), 0);
-            b.setBackground(ui.ripple(rect(ui, on ? CARD_HI : panelA(0.6f), 3, on ? 0 : LINE), 3));
-            b.setOnClickListener(v -> { trTab = t; act.refresh(); });
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, ui.dp(34));
-            l.rightMargin = ui.dp(6);
-            tabs.addView(b, l);
-        }
-        HorizontalScrollView hs = new HorizontalScrollView(a);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(tabs);
-        p.addView(hs, margins(0, 0, 0, 10));
+        // sub-tab dipindah ke bilah atas (GameShell), seperti referensi
         JSONObject win = tr.getWindowStatus();
         boolean open = transferWindow(sd);
         TextView ws = label(a, (open ? "■ Jendela transfer terbuka" : "■ Jendela transfer tutup — tawaran diproses saat jendela buka")
@@ -811,6 +859,8 @@ public final class KxMasterLeague {
         long me = sd.myTeam();
         switch (trTab) {
             case "Scouting": scouting(p, tr, me); break;
+            case "Tawaran": new KxMlTransferMore(this, a, ui, repo, sd, act).offers(p); break;
+            case "Pemain liga": new KxMlTransferMore(this, a, ui, repo, sd, act).leaguePlayers(p); break;
             case "Daftar jual": sellList(p, tr, me); break;
             case "Pemain bebas": freeList(p, tr); break;
             case "Riwayat": history(p, tr); break;
@@ -868,9 +918,7 @@ public final class KxMasterLeague {
         }
         if (trByValue) Collections.sort(rows, (x, y) -> Double.compare(y.optDouble("value"), x.optDouble("value")));
         p.addView(label(a, rows.size() + " pemain", 11.5f, MUT, false), margins(0, 0, 0, 6));
-        int n = Math.min(rows.size(), 80);
-        for (int i = 0; i < n; i++) p.addView(marketRow(rows.get(i), false), margins(0, 0, 0, 6));
-        if (rows.size() > n) p.addView(label(a, "Tampil 80 teratas. Persempit dengan filter atau cari nama.", 11.5f, MUT, false));
+        new KxMlTransfer(this, a, ui, sd, act).list(p, rows, false);
     }
 
     private TextView chip(String s, boolean on, View.OnClickListener l) {
@@ -886,54 +934,6 @@ public final class KxMasterLeague {
         return t;
     }
 
-    /** Baris pemain seperti daftar "Standard Player": foto kartu, OVR/posisi, nama, klub, bintang, nilai. */
-    private View marketRow(JSONObject o, boolean mine) {
-        LinearLayout r = new LinearLayout(a);
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(ui.dp(8), ui.dp(6), ui.dp(10), ui.dp(6));
-        r.setBackground(ui.ripple(rect(ui, panel2A(0.92f), 4, LINE), 4));
-        String card = String.valueOf(o.opt("card"));
-        String name = o.optString("name", "Pemain"), pos = o.optString("position", "");
-        int ovr = o.optInt("overall");
-        FrameLayout pic = new FrameLayout(a);
-        pic.setBackground(rect(ui, KxUi.mix(BLUE, PANEL, 0.5f), 3, 0));
-        PlayerPhotoView ph = new PlayerPhotoView(a);
-        ph.setPlayer(name, pos);
-        ph.setCard(card);
-        FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(ui.dp(40), ui.dp(40));
-        pl.gravity = Gravity.BOTTOM | Gravity.END;
-        pic.addView(ph, pl);
-        TextView ot = label(a, ovr + "\n" + pos, 10.5f, TXT, true);
-        ot.setSingleLine(false);
-        ot.setMaxLines(2);
-        ot.setShadowLayer(ui.dp(2), 0, 0, 0xCC000000);
-        FrameLayout.LayoutParams otl = new FrameLayout.LayoutParams(-2, -2);
-        otl.setMargins(ui.dp(3), ui.dp(2), 0, 0);
-        pic.addView(ot, otl);
-        r.addView(pic, new LinearLayout.LayoutParams(ui.dp(54), ui.dp(48)));
-        LinearLayout mid = new LinearLayout(a);
-        mid.setOrientation(LinearLayout.VERTICAL);
-        mid.setPadding(ui.dp(10), 0, ui.dp(6), 0);
-        mid.addView(label(a, name, 14, TXT, true));
-        long club = o.optLong("club_id", -1);
-        int age = ageFromBorn(o.optString("born", ""));
-        String sub = (club > 0 ? sd.clubName(club) : "Bebas kontrak") + (age > 0 ? "  ·  " + age + " th" : "");
-        mid.addView(label(a, sub, 11.5f, MUT, false), margins(0, 3, 0, 0));
-        StringBuilder sb = new StringBuilder();
-        int st = stars(ovr);
-        for (int i = 0; i < 5; i++) sb.append(i < st ? '★' : '☆');
-        mid.addView(label(a, sb.toString(), 11, YEL, false), margins(0, 2, 0, 0));
-        r.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-        LinearLayout right = new LinearLayout(a);
-        right.setOrientation(LinearLayout.VERTICAL);
-        right.setGravity(Gravity.END);
-        right.addView(label(a, KxUi.moneyM(o.optDouble("value")), 13.5f, TXT, true));
-        right.addView(label(a, "Gaji " + KxUi.moneyK(o.optDouble("wage")) + "/mg", 10.5f, MUT, false), margins(0, 3, 0, 0));
-        r.addView(right);
-        r.setOnClickListener(v -> act.showSub(scoutReport(o, mine)));
-        return r;
-    }
-
     private void scouting(LinearLayout p, NativeTransferRepository tr, long me) throws JSONException {
         p.addView(label(a, "Bakat muda terbaik (umur ≤ 21, potensi tertinggi)", 12.5f, TXT, true), margins(0, 0, 0, 8));
         JSONArray all = tr.listMarket(me, 3000);
@@ -946,7 +946,7 @@ public final class KxMasterLeague {
         }
         Collections.sort(young, (x, y) -> y.optInt("pa") - x.optInt("pa"));
         if (young.isEmpty()) p.addView(emptyPanel("Belum ada laporan scout"));
-        for (int i = 0; i < Math.min(40, young.size()); i++) p.addView(marketRow(young.get(i), false), margins(0, 0, 0, 6));
+        if (!young.isEmpty()) new KxMlTransfer(this, a, ui, sd, act).list(p, young.subList(0, Math.min(40, young.size())), false);
     }
 
     private void sellList(LinearLayout p, NativeTransferRepository tr, long me) throws JSONException {
@@ -956,14 +956,16 @@ public final class KxMasterLeague {
         Collections.sort(l, (x, y) -> Double.compare(y.optDouble("value"), x.optDouble("value")));
         p.addView(label(a, "Ketuk pemain untuk laporan & jual", 11.5f, MUT, false), margins(0, 0, 0, 6));
         if (l.isEmpty()) p.addView(emptyPanel("Tidak ada pemain klub"));
-        for (JSONObject o : l) p.addView(marketRow(o, true), margins(0, 0, 0, 6));
+        if (!l.isEmpty()) new KxMlTransfer(this, a, ui, sd, act).list(p, l, true);
     }
 
     private void freeList(LinearLayout p, NativeTransferRepository tr) throws JSONException {
         JSONArray fa = tr.listFreeAgents(150);
         p.addView(label(a, fa.length() + " pemain bebas kontrak · tanpa biaya transfer", 11.5f, MUT, false), margins(0, 0, 0, 6));
         if (fa.length() == 0) p.addView(emptyPanel("Tidak ada pemain bebas"));
-        for (int i = 0; i < fa.length(); i++) if (fa.optJSONObject(i) != null) p.addView(marketRow(fa.optJSONObject(i), false), margins(0, 0, 0, 6));
+        List<JSONObject> faRows = new ArrayList<>();
+        for (int i = 0; i < fa.length(); i++) if (fa.optJSONObject(i) != null) faRows.add(fa.optJSONObject(i));
+        if (!faRows.isEmpty()) new KxMlTransfer(this, a, ui, sd, act).list(p, faRows, false);
     }
 
     private void history(LinearLayout p, NativeTransferRepository tr) throws JSONException {
@@ -993,123 +995,39 @@ public final class KxMasterLeague {
         }
     }
 
-    /** Laporan scout: kartu, wajah, data kontrak, penilaian, lalu tombol tawar / jual. */
-    private View scoutReport(JSONObject o, boolean mine) {
-        LinearLayout p = pageBox();
-        String id = o.optString("world_player_id"), name = o.optString("name", "Pemain"), pos = o.optString("position", "");
-        String card = String.valueOf(o.opt("card"));
-        int ovr = o.optInt("overall"), pa = o.optInt("pa"), ca = o.optInt("ca");
-        long club = o.optLong("club_id", -1);
-        boolean free = club == 0;
-        LinearLayout top = new LinearLayout(a);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        FrameLayout figBox = new FrameLayout(a);
-        figBox.setBackground(rect(ui, panelA(0.4f), 6, LINE));
-        KxPlayerFigure fig = new KxPlayerFigure(a);
-        List<String> sw = ThemeManager.clubSwatches(club);
-        int k1 = sw.isEmpty() ? BLUE : ThemeManager.hex(sw.get(0));
-        fig.setKit(k1, sw.size() > 1 ? ThemeManager.hex(sw.get(1)) : 0xFFFFFFFF);
-        fig.setPlayer(name, 0, "GK".equals(pos));
-        fig.setTattoos(o.optBoolean("tattoos", o.optBoolean("has_tattoos", false)));
-        fig.setCard(card);
-        figBox.addView(fig, new FrameLayout.LayoutParams(-1, -1));
-        top.addView(figBox, new LinearLayout.LayoutParams(ui.dp(land ? 190 : 140), ui.dp(land ? 230 : 190)));
-        LinearLayout info = new LinearLayout(a);
-        info.setOrientation(LinearLayout.VERTICAL);
-        info.setPadding(ui.dp(14), 0, 0, 0);
-        TextView nm = label(a, name, land ? 26 : 22, YEL, true);
-        nm.setSingleLine(false);
-        nm.setMaxLines(2);
-        info.addView(nm);
-        LinearLayout cr = new LinearLayout(a);
-        cr.setGravity(Gravity.CENTER_VERTICAL);
-        if (club > 0) cr.addView(crest(club, 22));
-        TextView cn = label(a, club > 0 ? sd.clubName(club) : "Bebas kontrak", 13, TXT, false);
-        cn.setPadding(ui.dp(6), 0, 0, 0);
-        cr.addView(cn);
-        info.addView(cr, margins(0, 6, 0, 8));
-        LinearLayout big = new LinearLayout(a);
-        big.setGravity(Gravity.BOTTOM);
-        big.addView(label(a, String.valueOf(ovr), 38, TXT, true));
-        TextView pp = label(a, pos, 17, TXT, true);
-        pp.setPadding(ui.dp(8), 0, 0, ui.dp(4));
-        big.addView(pp);
-        StringBuilder sb = new StringBuilder("  ");
-        for (int i = 0; i < 5; i++) sb.append(i < stars(ovr) ? '★' : '☆');
-        TextView stv = label(a, sb.toString(), 15, YEL, false);
-        stv.setPadding(0, 0, 0, ui.dp(5));
-        big.addView(stv);
-        info.addView(big);
-        top.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
-        p.addView(top);
-
-        int age = ageFromBorn(o.optString("born", ""));
-        String[][] kv = {
-                {"Umur", age > 0 ? age + " th" : "-"},
-                {"Nilai pasar", KxUi.moneyM(o.optDouble("value"))},
-                {"Gaji", KxUi.moneyK(o.optDouble("wage")) + "/mg"},
-                {"Kontrak s/d", o.opt("contract_until") == null || o.opt("contract_until") == JSONObject.NULL ? "-" : "Musim " + o.opt("contract_until")}};
-        LinearLayout grid = new LinearLayout(a);
-        for (String[] k : kv) {
-            LinearLayout c = new LinearLayout(a);
-            c.setOrientation(LinearLayout.VERTICAL);
-            c.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
-            c.setBackground(rect(ui, panel2A(0.9f), 4, LINE));
-            c.addView(label(a, k[0], 10.5f, MUT, false));
-            c.addView(label(a, k[1], 14, TXT, true), margins(0, 3, 0, 0));
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -2, 1f);
-            if (grid.getChildCount() > 0) l.leftMargin = ui.dp(6);
-            grid.addView(c, l);
-        }
-        p.addView(grid, margins(0, 12, 0, 10));
-
-        // penilaian scout (dari OVR, CA/PA, umur)
-        LinearLayout rep = new LinearLayout(a);
-        rep.setOrientation(LinearLayout.VERTICAL);
-        rep.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
-        rep.setBackground(rect(ui, panelA(0.9f), 4, LINE));
-        rep.addView(label(a, "Laporan scout", 14, YEL, true), margins(0, 0, 0, 6));
-        int growth = pa > 0 && ca > 0 ? Math.max(0, (pa - ca) / 2) : 0;
-        String pot = growth >= 25 ? "Potensi sangat tinggi" : growth >= 12 ? "Masih bisa berkembang" : growth > 0 ? "Hampir di puncak" : "Sudah di puncak";
-        String verdict = ovr >= 90 ? "Pemain kelas dunia, langsung jadi starter." : ovr >= 85 ? "Pemain inti untuk klub papan atas."
-                : ovr >= 80 ? "Pelapis kuat atau starter klub menengah." : ovr >= 75 ? "Pemain rotasi." : "Cadangan atau proyek jangka panjang.";
-        TextView vt = new TextView(a);
-        vt.setText(Lang.t(verdict) + "\n" + Lang.t(pot) + (growth > 0 ? " (±" + growth + " OVR)" : "") + "."
-                + (age > 0 && age >= 31 ? "\n" + Lang.t("Umur 31+: nilai akan turun, kontrak pendek lebih aman.") : ""));
-        vt.setTextColor(TXT);
-        vt.setTextSize(13);
-        vt.setLineSpacing(0, 1.2f);
-        rep.addView(vt);
-        p.addView(rep);
-
-        LinearLayout btns = new LinearLayout(a);
-        if (mine) {
-            TextView s = blueButton(a, ui, "Jual / daftarkan", true);
-            s.setOnClickListener(v -> act.sell(id, name, club, o.optDouble("value")));
-            btns.addView(s, new LinearLayout.LayoutParams(0, ui.dp(42), 1f));
-        } else {
-            TextView b = blueButton(a, ui, free ? "Rekrut gratis" : "Ajukan tawaran", true);
-            b.setOnClickListener(v -> act.buy(id, name, free));
-            btns.addView(b, new LinearLayout.LayoutParams(0, ui.dp(42), 1f));
-        }
-        if (!KxFaces.has(a, card)) {
-            TextView d = whiteButton(a, ui, "Unduh wajah");
-            d.setOnClickListener(v -> KxFaces.ensure(a, card, ok -> a.runOnUiThread(() -> {
-                act.toast(ok ? "Wajah pemain terpasang" : "Wajah tidak ditemukan di pesdb (periksa internet)");
-                if (ok) fig.setCard(card);
-            })));
-            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, ui.dp(42), 1f);
-            dl.leftMargin = ui.dp(8);
-            btns.addView(d, dl);
-        }
-        p.addView(btns, margins(0, 12, 0, 0));
-        return scroll(p);
-    }
-
     // ------------------------------------------------------------------ Perkembangan
 
     static final String[] DEV_TABS = {"Rencana mingguan", "Latihan individu", "Catatan", "Akademi"};
     private static String devTab = "Rencana mingguan";
+
+    /** Sub-tab yang ditampilkan di bilah atas untuk halaman ini; null bila halaman tak punya sub-tab. */
+    static String[] topSubTabs(String tab) {
+        if ("Transfer".equals(tab)) return TR_TABS;
+        if ("Perkembangan".equals(tab)) return DEV_TABS;
+        if ("Keuangan".equals(tab)) return KxMlPages.FIN_TABS;
+        return null;
+    }
+
+    static String topSubCur(String tab) {
+        if ("Transfer".equals(tab)) return trTab;
+        if ("Perkembangan".equals(tab)) return devTab;
+        if ("Keuangan".equals(tab)) return KxMlPages.finTab;
+        return null;
+    }
+
+    static void topSubSet(String tab, String v) {
+        if ("Transfer".equals(tab)) trTab = v;
+        else if ("Perkembangan".equals(tab)) devTab = v;
+        else if ("Keuangan".equals(tab)) KxMlPages.finTab = v;
+    }
+
+    static String topSubLabel(String v) {
+        switch (v) {
+            case "Pemain bebas": return "Pemain bebas transfer";
+            case "Catatan": return "Catatan perkembangan";
+            default: return v;
+        }
+    }
 
     View subTabs(String[] tabs, String cur, java.util.function.Consumer<String> pick) {
         LinearLayout row = new LinearLayout(a);
@@ -1133,11 +1051,10 @@ public final class KxMasterLeague {
     private View development() throws JSONException {
         LinearLayout p = pageBox();
         p.addView(title(devTab));
-        p.addView(subTabs(DEV_TABS, devTab, t -> { devTab = t; act.refresh(); }), margins(0, 0, 0, 10));
         switch (devTab) {
-            case "Latihan individu": individual(p); break;
-            case "Catatan": growthNotes(p); break;
-            case "Akademi": academy(p); break;
+            case "Latihan individu": new KxMlDev(this, a, ui, repo, act).individual(p); break;
+            case "Catatan": new KxMlDev(this, a, ui, repo, act).notes(p); break;
+            case "Akademi": new KxMlDev(this, a, ui, repo, act).academy(p, sd); break;
             default: weeklyPlan(p);
         }
         return scroll(p);
@@ -1145,7 +1062,7 @@ public final class KxMasterLeague {
 
     static String dayLabel(String d) {
         switch (d == null ? "" : d) {
-            case "intense": case "hard": return "Intens";
+            case "intense": case "hard": case "high": return "Intens";
             case "normal": return "Normal";
             case "recovery": return "Pemulihan";
             default: return "Libur";
@@ -1154,11 +1071,79 @@ public final class KxMasterLeague {
 
     static int dayColor(String d) {
         switch (d == null ? "" : d) {
-            case "intense": case "hard": return 0xFFFF5A5A;
+            case "intense": case "hard": case "high": return 0xFFFF5A5A;
             case "normal": return 0xFF46E37A;
             case "recovery": return 0xFF3FB8FF;
             default: return 0xFF7A8099;
         }
+    }
+
+    private static String presetSel;
+
+    /** Pilihan preset rencana: Persiapan seimbang / Rotasi pemulihan / Fokus pengembangan + Pakai / Pulihkan yang terakhir. */
+    private View planPresets(final JSONObject plan, final JSONArray days, int roster, int injured, int tired) {
+        final String suggested = TrainingPresets.suggest(roster, injured, tired);
+        if (presetSel == null) presetSel = suggested;
+        final String sel = presetSel;
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout cards = new LinearLayout(a);
+        for (final String id : TrainingPresets.IDS) {
+            boolean on = id.equals(sel);
+            LinearLayout c = new LinearLayout(a);
+            c.setOrientation(LinearLayout.VERTICAL);
+            c.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+            c.setBackground(ui.ripple(rect(ui, on ? CARD_HI : panel2A(0.9f), 4, on ? 0 : LINE), 4));
+            c.setContentDescription("kx-preset:" + id);
+            LinearLayout head = new LinearLayout(a);
+            head.setGravity(Gravity.CENTER_VERTICAL);
+            head.addView(label(a, TrainingPresets.title(id), 13.5f, on ? INK : TXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+            if (id.equals(suggested)) head.addView(label(a, "Saran", 10, on ? INK : GRN, true));
+            c.addView(head);
+            c.addView(label(a, TrainingPresets.desc(id), 11, on ? KxUi.mix(INK, 0xFFFFFFFF, 0.4f) : MUT, false), margins(0, 3, 0, 0));
+            c.setOnClickListener(v -> { presetSel = id; act.refresh(); });
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (cards.getChildCount() > 0) l.leftMargin = ui.dp(6);
+            cards.addView(c, l);
+        }
+        box.addView(cards);
+        LinearLayout acts = new LinearLayout(a);
+        acts.setGravity(Gravity.CENTER_VERTICAL);
+        TextView use = blueButton(a, ui, "Pakai " + TrainingPresets.title(sel), true);
+        use.setOnClickListener(v -> {
+            if (repo.readOnlyReason() != null) { act.toast(repo.readOnlyReason()); return; }
+            try {
+                String[] nd = TrainingPresets.days(sel);
+                plan.put("prev_days", new JSONArray(days.toString()));
+                for (int i = 0; i < 5; i++) days.put(i, nd[i]);
+                plan.put("auto", false);
+                KxTraining.commit(repo);
+                act.toast("Rencana dipakai: " + TrainingPresets.title(sel));
+                act.refresh();
+            } catch (JSONException e) { act.toast(GameLabels.msg(e)); }
+        });
+        acts.addView(use, new LinearLayout.LayoutParams(-2, ui.dp(36)));
+        final JSONArray prev = plan.optJSONArray("prev_days");
+        if (prev != null && prev.length() >= 5) {
+            TextView back = blueButton(a, ui, "Pulihkan yang terakhir", false);
+            back.setOnClickListener(v -> {
+                if (repo.readOnlyReason() != null) { act.toast(repo.readOnlyReason()); return; }
+                try {
+                    JSONArray cur = new JSONArray(days.toString());
+                    for (int i = 0; i < 5; i++) days.put(i, prev.optString(i, "normal"));
+                    plan.put("prev_days", cur);
+                    plan.put("auto", false);
+                    KxTraining.commit(repo);
+                    act.refresh();
+                } catch (JSONException e) { act.toast(GameLabels.msg(e)); }
+            });
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-2, ui.dp(36));
+            bl.leftMargin = ui.dp(8);
+            acts.addView(back, bl);
+        }
+        box.addView(acts, margins(0, 8, 0, 0));
+        box.addView(label(a, "Saran dihitung KeeyX dari jumlah pemain lelah/cedera; isi preset adalah rancangan KeeyX, bukan data game.", 10.5f, MUT, false), margins(0, 6, 0, 0));
+        return box;
     }
 
     private void weeklyPlan(LinearLayout p) throws JSONException {
@@ -1183,7 +1168,7 @@ public final class KxMasterLeague {
             int h = match ? 0 : off ? 8 : 18 + KxTraining.load(d) * 26;
             View bar = new View(a);
             bar.setBackground(rect(ui, match ? 0 : dayColor(d), 2, 0));
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ui.dp(land ? 34 : 22), ui.dp(Math.max(1, h)));
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ui.dp(34), ui.dp(Math.max(1, h)));
             bl.topMargin = ui.dp(100 - h);
             if (match) {
                 TextView m = label(a, "Laga", 13, TXT, true);
@@ -1229,6 +1214,7 @@ public final class KxMasterLeague {
             else if (fatigue >= 50) tired++;
         }
         int ready = Math.max(0, roster - injured - tired);
+        p.addView(planPresets(plan, days, roster, injured, tired), margins(0, 0, 0, 12));
         LinearLayout prep = new LinearLayout(a);
         prep.setOrientation(LinearLayout.VERTICAL);
         prep.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
@@ -1290,7 +1276,7 @@ public final class KxMasterLeague {
                 {"defense", "Organisasi pertahanan", "Latihan individu bertahan +25%"},
                 {"stamina", "Cadangan stamina", "Latihan individu fisik +25%"}};
         LinearLayout fr = new LinearLayout(a);
-        fr.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        fr.setOrientation(LinearLayout.HORIZONTAL);
         for (String[] it : fs) {
             boolean on = it[0].equals(f) || ("defense".equals(it[0]) && "defence".equals(f));
             LinearLayout c = new LinearLayout(a);
@@ -1303,8 +1289,8 @@ public final class KxMasterLeague {
                 if (repo.readOnlyReason() != null) { act.toast(repo.readOnlyReason()); return; }
                 try { plan.put("focus", it[0]); KxTraining.commit(repo); act.refresh(); } catch (JSONException e) { act.toast(GameLabels.msg(e)); }
             });
-            LinearLayout.LayoutParams l = land ? new LinearLayout.LayoutParams(0, -2, 1f) : new LinearLayout.LayoutParams(-1, -2);
-            if (fr.getChildCount() > 0) { if (land) l.leftMargin = ui.dp(6); else l.topMargin = ui.dp(6); }
+            LinearLayout.LayoutParams l =new LinearLayout.LayoutParams(0, -2, 1f);
+            if (fr.getChildCount() > 0) { l.leftMargin = ui.dp(6); }
             fr.addView(c, l);
         }
         p.addView(fr);
@@ -1315,66 +1301,7 @@ public final class KxMasterLeague {
         p.addView(note, margins(0, 10, 0, 0));
     }
 
-    private void individual(LinearLayout p) throws JSONException {
-        final JSONObject t;
-        try { t = KxTraining.root(repo); } catch (JSONException e) { p.addView(emptyPanel("Data latihan tidak ada di save")); return; }
-        final JSONObject plan = t.getJSONObject("plan");
-        final JSONObject ind = plan.getJSONObject("individual");
-        JSONObject pts = t.getJSONObject("points");
-        int load = KxTraining.weekLoad(plan);
-        p.addView(label(a, ind.length() + " pemain berlatih · ketuk untuk pilih atribut", 11.5f, MUT, false), margins(0, 0, 0, 8));
-        List<Integer> order = new ArrayList<>();
-        for (int i = 0; i < repo.playerCount(); i++) order.add(i);
-        final Map<Integer, Integer> ov = new HashMap<>();
-        for (int i : order) ov.put(i, repo.playerView(i).optInt("_overall", 0));
-        Collections.sort(order, (x, y) -> {
-            try {
-                boolean bx = ind.has(repo.cardAt(x)), by = ind.has(repo.cardAt(y));
-                if (bx != by) return bx ? -1 : 1;
-            } catch (JSONException ignored) { }
-            return ov.get(y) - ov.get(x);
-        });
-        int[] kit = kit();
-        for (int i : order) {
-            final String card = repo.cardAt(i);
-            JSONObject pl = repo.playerView(i);
-            String name = repo.displayName(i), pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
-            int attr = ind.optInt(card, -1);
-            LinearLayout r = new LinearLayout(a);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPadding(ui.dp(8), ui.dp(6), ui.dp(10), ui.dp(6));
-            r.setBackground(ui.ripple(rect(ui, panel2A(0.92f), 4, attr >= 0 ? KxUi.alpha(YEL, 0.6f) : LINE), 4));
-            View c = playerCard(card, name, pos, ov.get(i), kit, false, 44);
-            r.addView(c, new LinearLayout.LayoutParams(ui.dp(44), ui.dp(58)));
-            LinearLayout mid = new LinearLayout(a);
-            mid.setOrientation(LinearLayout.VERTICAL);
-            mid.setPadding(ui.dp(10), 0, ui.dp(8), 0);
-            mid.addView(label(a, name, 14, TXT, true));
-            int age = NativeCareerRepository.age(pl);
-            JSONObject cc = pl.optJSONObject("_iml_ca");
-            int ca = cc == null ? 0 : cc.optInt("ca"), pa = cc == null ? 0 : cc.optInt("pa");
-            if (attr >= 0) {
-                int v = NativeCareerRepository.param(pl, attr);
-                mid.addView(label(a, attrLabel(attr) + "  " + v, 12, YEL, true), margins(0, 3, 0, 3));
-                android.widget.ProgressBar pb = new android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
-                pb.setMax(100);
-                pb.setProgress((int) Math.min(100, pts.optDouble(card, 0)));
-                pb.setProgressTintList(android.content.res.ColorStateList.valueOf(YEL));
-                pb.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(LINE));
-                mid.addView(pb, new LinearLayout.LayoutParams(-1, ui.dp(6)));
-                double wk = KxTraining.weeklyPoints(load, age, ca, pa, KxTraining.inFocus(plan.optString("focus"), attr));
-                int weeks = wk <= 0 ? -1 : (int) Math.ceil(Math.max(0, 100 - pts.optDouble(card, 0)) / wk);
-                mid.addView(label(a, weeks < 0 ? "Muatan pekan 0 · tidak ada progres" : "+1 dalam ±" + weeks + " pekan", 10.5f, MUT, false), margins(0, 3, 0, 0));
-            } else {
-                mid.addView(label(a, pos + "  ·  " + age + " th  ·  Tidak berlatih", 11.5f, MUT, false), margins(0, 3, 0, 0));
-            }
-            r.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-            r.setOnClickListener(v -> pickTraining(card, name, pl, ind));
-            p.addView(r, margins(0, 0, 0, 6));
-        }
-    }
-
-    private void pickTraining(String card, String name, JSONObject pl, JSONObject ind) {
+    void pickTraining(String card, String name, JSONObject pl, JSONObject ind) {
         if (repo.readOnlyReason() != null) { act.toast(repo.readOnlyReason()); return; }
         boolean gk = "GK".equals(GameData.positionName(NativeCareerRepository.param(pl, 0)));
         List<Integer> opts = new ArrayList<>();
@@ -1391,122 +1318,6 @@ public final class KxMasterLeague {
         }).setNegativeButton(Lang.t("Batal"), null).show();
     }
 
-    private void growthNotes(LinearLayout p) throws JSONException {
-        JSONObject g = repo.metaObject("iml_growth_v1");
-        JSONArray ev = g == null ? null : g.optJSONArray("events");
-        if (ev == null || ev.length() == 0) { p.addView(emptyPanel("Belum ada catatan perkembangan")); return; }
-        Map<String, Integer> idx = new HashMap<>();
-        for (int i = 0; i < repo.playerCount(); i++) idx.put(repo.cardAt(i), i);
-        java.util.LinkedHashMap<String, List<JSONObject>> groups = new java.util.LinkedHashMap<>();
-        for (int i = ev.length() - 1; i >= 0 && groups.size() < 80; i--) {
-            JSONObject e = ev.optJSONObject(i);
-            if (e == null) continue;
-            String key = e.optString("card") + "|" + e.optInt("season") + "|" + e.optInt("fixture");
-            List<JSONObject> l = groups.get(key);
-            if (l == null) groups.put(key, l = new ArrayList<>());
-            l.add(e);
-        }
-        int[] kit = kit();
-        for (List<JSONObject> l : groups.values()) {
-            JSONObject e0 = l.get(0);
-            String card = e0.optString("card");
-            Integer i = idx.get(card);
-            String name = i == null ? "#" + card : repo.displayName(i);
-            String pos = i == null ? "?" : GameData.positionName(NativeCareerRepository.param(repo.playerView(i), 0));
-            int o = i == null ? 0 : repo.playerView(i).optInt("_overall");
-            LinearLayout r = new LinearLayout(a);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPadding(ui.dp(8), ui.dp(6), ui.dp(10), ui.dp(6));
-            r.setBackground(rect(ui, panel2A(0.92f), 4, LINE));
-            r.addView(playerCard(card, name, pos, o, kit, false, 40), new LinearLayout.LayoutParams(ui.dp(40), ui.dp(52)));
-            LinearLayout mid = new LinearLayout(a);
-            mid.setOrientation(LinearLayout.VERTICAL);
-            mid.setPadding(ui.dp(10), 0, 0, 0);
-            mid.addView(label(a, name, 13.5f, TXT, true));
-            mid.addView(label(a, "Musim " + e0.optInt("season") + " · Pekan " + e0.optInt("fixture"), 10.5f, MUT, false), margins(0, 2, 0, 4));
-            StringBuilder sb = new StringBuilder();
-            boolean up = true;
-            for (JSONObject e : l) {
-                double dlt = e.optDouble("delta");
-                if (dlt < 0) up = false;
-                if (sb.length() > 0) sb.append("   ");
-                if ("potential".equals(e.optString("kind"))) sb.append("Potensi ").append(dlt >= 0 ? "+" : "").append(String.format(Locale.US, "%.1f", dlt));
-                else sb.append(attrLabel(e.optInt("index"))).append(' ').append(KxUi.signed(e.optInt("delta")));
-                if ("training".equals(e.optString("reason"))) sb.append(" (latihan)");
-            }
-            TextView ch = label(a, sb.toString(), 11.5f, up ? 0xFF46E37A : 0xFFFF5A5A, true);
-            ch.setSingleLine(false);
-            ch.setMaxLines(3);
-            mid.addView(ch);
-            r.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-            if (i != null) { final int ii = i; r.setOnClickListener(v -> showDetail(ii)); }
-            p.addView(r, margins(0, 0, 0, 6));
-        }
-    }
-
-    private void academy(LinearLayout p) throws JSONException {
-        JSONObject y = repo.metaObject("iml_youth_v1");
-        JSONObject seasons = y == null ? null : y.optJSONObject("seasons");
-        if (seasons == null) { p.addView(emptyPanel("Data akademi belum ada di save")); return; }
-        String latest = null;
-        int ls = -1, total = 0;
-        java.util.Iterator<String> it = seasons.keys();
-        while (it.hasNext()) {
-            String k = it.next();
-            JSONObject s = seasons.optJSONObject(k);
-            JSONArray dr = s == null ? null : s.optJSONArray("drawn");
-            if (dr != null) total += dr.length();
-            try {
-                int n = Integer.parseInt(k.replaceAll("[^0-9].*$", ""));
-                if (n > ls || (n == ls && k.length() > (latest == null ? 0 : latest.length()))) { ls = n; latest = k; }
-            } catch (NumberFormatException ignored) { }
-        }
-        JSONObject cur = latest == null ? null : seasons.optJSONObject(latest);
-        JSONArray drawn = cur == null ? null : cur.optJSONArray("drawn");
-        if (drawn == null) drawn = new JSONArray();
-        LinearLayout stats = new LinearLayout(a);
-        String[][] kv = {{"Angkatan terbaru", String.valueOf(drawn.length())}, {"Total lulusan", String.valueOf(total)},
-                {"Tanggal", cur == null ? "-" : cur.optString("date", "-")}};
-        for (String[] k : kv) {
-            LinearLayout c = new LinearLayout(a);
-            c.setOrientation(LinearLayout.VERTICAL);
-            c.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
-            c.setBackground(rect(ui, panel2A(0.9f), 4, LINE));
-            c.addView(label(a, k[0], 10.5f, MUT, false));
-            c.addView(label(a, k[1], 15, TXT, true), margins(0, 3, 0, 0));
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -2, 1f);
-            if (stats.getChildCount() > 0) l.leftMargin = ui.dp(6);
-            stats.addView(c, l);
-        }
-        p.addView(stats, margins(0, 0, 0, 10));
-        if (drawn.length() == 0) { p.addView(emptyPanel("Belum ada pemain akademi")); return; }
-        int[] kit = kit();
-        for (int i = 0; i < drawn.length(); i++) {
-            JSONObject d = drawn.optJSONObject(i);
-            if (d == null) continue;
-            String pos = d.optString("position", "?"), name = d.optString("name");
-            LinearLayout r = new LinearLayout(a);
-            r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPadding(ui.dp(8), ui.dp(6), ui.dp(10), ui.dp(6));
-            r.setBackground(rect(ui, panel2A(0.92f), 4, LINE));
-            r.addView(playerCard(d.optString("card"), name, pos, d.optInt("ovr", d.optInt("overall", 0)), kit, false, 44), new LinearLayout.LayoutParams(ui.dp(44), ui.dp(58)));
-            LinearLayout mid = new LinearLayout(a);
-            mid.setOrientation(LinearLayout.VERTICAL);
-            mid.setPadding(ui.dp(10), 0, 0, 0);
-            mid.addView(label(a, name, 14, TXT, true));
-            JSONObject club = d.optJSONObject("club");
-            mid.addView(label(a, pos + (club == null ? "" : "  ·  dari " + club.optString("name")), 11.5f, MUT, false), margins(0, 3, 0, 3));
-            mid.addView(label(a, "Potensi " + d.optInt("pa") + "  ·  " + d.optString("tier_key", "-"), 12, YEL, true));
-            r.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
-            String state = d.optString("state");
-            TextView st = label(a, "joined".equals(state) ? "Bergabung" : "released".equals(state) ? "Dilepas" : state, 11, TXT, true);
-            st.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4));
-            st.setBackground(rect(ui, "joined".equals(state) ? 0xFF13A35A : panelA(0.8f), 3, 0));
-            r.addView(st);
-            p.addView(r, margins(0, 0, 0, 6));
-        }
-    }
-
     // ------------------------------------------------------------------ Jadwal
 
     private View schedule() throws JSONException {
@@ -1518,6 +1329,9 @@ public final class KxMasterLeague {
         List<SeasonData.Match> all = sd.teamMatches(st, me);
         int n = Math.max(1, sd.totalRounds(st));
         int cur = sd.currentRound(st);
+        p.addView(subTabs(JAD_SEGS, jadSeg, t -> { jadSeg = t; act.refresh(); }), margins(0, 0, 0, 10));
+        if ("Hasil".equals(jadSeg)) return hasil(p, st, me, all);
+        if ("Laporan".equals(jadSeg)) return new KxMlReport(this, a, ui, repo, sd, act).page(p, me, all);
         p.addView(agendaSummary(all, cur, n), margins(0, 0, 0, 10));
         SeasonData.Match sel = null;
         for (SeasonData.Match m : all) if (m.round == selRound) sel = m;
@@ -1526,7 +1340,7 @@ public final class KxMasterLeague {
 
         LinearLayout months = new LinearLayout(a);
         months.setOrientation(LinearLayout.VERTICAL);
-        int cols = land ? 4 : 4;
+        int cols =4;
         int lastMonth = -1;
         LinearLayout row = null;
         int inRow = 0;
@@ -1549,7 +1363,7 @@ public final class KxMasterLeague {
                 months.addView(row, margins(0, 6, 0, 0));
                 inRow = 0;
             }
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ui.dp(land ? 70 : 66), 1f);
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, ui.dp(70), 1f);
             if (inRow > 0) tl.leftMargin = ui.dp(6);
             row.addView(fixtureTile(m, me, sel != null && m.round == sel.round, m.round == cur), tl);
             inRow++;
@@ -1557,25 +1371,109 @@ public final class KxMasterLeague {
         if (row != null) padRow(row, inRow, cols);
 
         View panel = sel == null ? emptyPanel("Tidak ada laga") : matchPanel(sel, me);
-        if (land) {
-            LinearLayout r = new LinearLayout(a);
-            ScrollView ms = new ScrollView(a);
-            ms.addView(months);
-            r.addView(ms, new LinearLayout.LayoutParams(0, -1, 1.25f));
-            LinearLayout right = new LinearLayout(a);
-            right.setOrientation(LinearLayout.VERTICAL);
-            right.addView(panel);
-            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, -2, 1f);
-            pl.leftMargin = ui.dp(12);
-            r.addView(right, pl);
-            p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
-            return p;
-        }
+        LinearLayout r = new LinearLayout(a);
+        ScrollView ms = new ScrollView(a);
+        ms.addView(months);
+        r.addView(ms, new LinearLayout.LayoutParams(0, -1, 1.25f));
+        LinearLayout right = new LinearLayout(a);
+        right.setOrientation(LinearLayout.VERTICAL);
+        right.addView(panel);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, -2, 1f);
+        pl.leftMargin = ui.dp(12);
+        r.addView(right, pl);
+        p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
+        return p;
         p.addView(panel);
         p.addView(months, margins(0, 12, 0, 0));
         return scroll(p);
     }
 
+
+    private static final String[] JAD_SEGS = {"Hasil", "Kalender", "Laporan"};
+    private static String jadSeg = "Hasil";
+    private static int hasilRound = -1;
+
+    /** Hasil: daftar pekan yang sudah dimainkan (kiri) dan seluruh skor liga di pekan itu (kanan). */
+    private View hasil(LinearLayout p, JSONObject st, long me, List<SeasonData.Match> mine) {
+        List<SeasonData.Match> played = new ArrayList<>();
+        for (SeasonData.Match m : mine) if (m.played()) played.add(m);
+        if (played.isEmpty()) { p.addView(emptyPanel("Belum ada pertandingan yang dimainkan")); return scroll(p); }
+        java.util.Collections.sort(played, (x, y) -> y.round - x.round);
+        boolean found = false;
+        for (SeasonData.Match m : played) if (m.round == hasilRound) found = true;
+        if (!found) hasilRound = played.get(0).round;
+
+        LinearLayout list = new LinearLayout(a);
+        list.setOrientation(LinearLayout.VERTICAL);
+        for (SeasonData.Match m : played) {
+            boolean on = m.round == hasilRound;
+            char r = m.resultFor(me);
+            LinearLayout it = new LinearLayout(a);
+            it.setGravity(Gravity.CENTER_VERTICAL);
+            it.setPadding(ui.dp(12), 0, ui.dp(10), 0);
+            it.setBackground(ui.ripple(rect(ui, on ? KxUi.alpha(RED, 0.22f) : 0x00000000, 4, 0), 4));
+            TextView t = label(a, "Pekan " + m.round, 13, on ? TXT : MUT, on);
+            it.addView(t, new LinearLayout.LayoutParams(0, -2,1f));
+            TextView bd = label(a, String.valueOf(r), 10.5f, 0xFF0B0F18, true);
+            bd.setGravity(Gravity.CENTER);
+            bd.setBackground(rect(ui, r == 'M' ? 0xFF3DDC97 : r == 'K' ? 0xFFFF5A6E : 0xFFE4B43A, 3, 0));
+            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ui.dp(20), ui.dp(18));
+            bl.leftMargin = ui.dp(8);
+            it.addView(bd, bl);
+            it.setOnClickListener(v -> { hasilRound = m.round; act.refresh(); });
+            list.addView(it, new LinearLayout.LayoutParams(-1, ui.dp(36)));
+        }
+
+        LinearLayout panel = new LinearLayout(a);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackground(rect(ui, panelA(0.92f), 4, LINE));
+        TextView hd = label(a, "Pekan " + hasilRound + " · Semua liga", 12, MUT, true);
+        hd.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(8));
+        panel.addView(hd);
+        for (SeasonData.Match m : sd.round(st, hasilRound)) {
+            boolean mineRow = m.home == me || m.away == me;
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
+            if (mineRow) row.setBackgroundColor(KxUi.alpha(RED, 0.22f));
+            TextView hn = label(a, sd.clubName(m.home), 13, TXT, mineRow);
+            hn.setGravity(Gravity.END);
+            hn.setSingleLine(true);
+            row.addView(hn, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24));
+            c1.leftMargin = ui.dp(8);
+            row.addView(crest(m.home, 24), c1);
+            TextView sc = label(a, m.played() ? m.hg + " - " + m.ag : "v", 15, TXT, true);
+            sc.setGravity(Gravity.CENTER);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ui.dp(64), -2);
+            row.addView(sc, sl);
+            LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24));
+            c2.rightMargin = ui.dp(8);
+            row.addView(crest(m.away, 24), c2);
+            TextView an = label(a, sd.clubName(m.away), 13, TXT, mineRow);
+            an.setSingleLine(true);
+            row.addView(an, new LinearLayout.LayoutParams(0, -2, 1f));
+            panel.addView(row);
+        }
+        LinearLayout r = new LinearLayout(a);
+        ScrollView ls = new ScrollView(a);
+        ls.setVerticalScrollBarEnabled(false);
+        ls.addView(list);
+        r.addView(ls, new LinearLayout.LayoutParams(ui.dp(150), -1));
+        ScrollView ps = new ScrollView(a);
+        ps.addView(panel);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, -1, 1f);
+        pl.leftMargin = ui.dp(12);
+        r.addView(ps, pl);
+        p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
+        return p;
+        HorizontalScrollView hs = new HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(list);
+        p.addView(hs, margins(0, 0, 0, 10));
+        p.addView(panel);
+        return scroll(p);
+    }
 
     /** Ringkasan agenda musim dari fixture tim yang sudah ada di save. */
     private View agendaSummary(List<SeasonData.Match> matches, int currentRound, int totalRounds) {
@@ -1657,69 +1555,579 @@ public final class KxMasterLeague {
 
     // ------------------------------------------------------------------ Klasemen
 
+    private static final int FORM_M = 0xFF3DDC97, FORM_S = 0xFFE4B43A, FORM_K = 0xFFFF5A6E;
+
+    private int zoneColorOf(long comp, int pos, int teams) {
+        boolean top = comp == 113 || comp == 119 || comp == 116 || comp == 122 || comp == 900307;
+        if (top) {
+            if (pos <= 4) return KxUi.BLUE;
+            if (pos <= 6) return 0xFFFF9F43;
+            if (pos > teams - 3) return KxUi.RED;
+        } else {
+            if (pos <= 2) return KxUi.GREEN;
+            if (pos > teams - 3) return KxUi.RED;
+        }
+        return 0;
+    }
+
+    /** Kotak performa: lima laga terakhir (lama → baru), M hijau, S kuning, K merah. */
+    private View formBoxes(String form, int sizeDp) {
+        LinearLayout r = new LinearLayout(a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        String f = form == null ? "" : form.length() > 5 ? form.substring(form.length() - 5) : form;
+        for (int i = 0; i < f.length(); i++) {
+            char c = f.charAt(i);
+            TextView b = label(a, String.valueOf(c), sizeDp >= 16 ? 10.5f : 8.5f, 0xFF0B0F18, true);
+            b.setGravity(Gravity.CENTER);
+            b.setIncludeFontPadding(false);
+            b.setBackground(rect(ui, c == 'M' ? FORM_M : c == 'K' ? FORM_K : FORM_S, 2, 0));
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(ui.dp(sizeDp), ui.dp(sizeDp));
+            if (i > 0) l.leftMargin = ui.dp(3);
+            r.addView(b, l);
+        }
+        return r;
+    }
+
+    private TextView cell(String s, int widthDp, boolean bold, int color) {
+        TextView t = label(a, s, 12.5f, color, bold);
+        t.setGravity(Gravity.CENTER);
+        t.setSingleLine(true);
+        t.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(widthDp), -2));
+        return t;
+    }
+
     private View table() throws JSONException {
         LinearLayout p = pageBox();
         p.addView(title("Klasemen"));
         JSONObject st = sd.myState();
         if (st == null) { p.addView(emptyPanel("Data liga belum ada di save")); return scroll(p); }
         long me = sd.myTeam();
-        List<SeasonData.Row> rows = sd.standings(st, sd.competition());
+        long comp = sd.competition();
+        List<SeasonData.Row> rows = sd.standings(st, comp);
+
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(rect(ui, CARD_HI, 4, 0));
-        box.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
-        TextView lg = label(a, sd.myLeagueName() + "  ·  Musim " + sd.season(), 13, BLUE, true);
-        lg.setPadding(ui.dp(4), 0, 0, ui.dp(6));
+        box.setBackground(rect(ui, panelA(0.92f), 4, LINE));
+        TextView lg = label(a, sd.myLeagueName() + "  ·  Musim " + sd.season(), 12, MUT, true);
+        lg.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(4));
         box.addView(lg);
-        String[] hd = land ? new String[]{"Poin", "M", "S", "K", "GM", "GK", "SG"} : new String[]{"Poin", "M", "S", "K", "SG"};
-        box.addView(tableRow(null, "#", "Tim", hd, false, true, -1));
+
+        // header
+        LinearLayout hd = new LinearLayout(a);
+        hd.setGravity(Gravity.CENTER_VERTICAL);
+        hd.setPadding(ui.dp(14), ui.dp(6), ui.dp(8), ui.dp(6));
+        hd.addView(cell("#",30, true, MUT));
+        TextView ht = label(a, "Tim", 11.5f, MUT, true);
+        hd.addView(ht, new LinearLayout.LayoutParams(0, -2, 1f));
+        hd.addView(cell("Main",44, true, MUT));
+        hd.addView(cell("M", 34, true, MUT)); hd.addView(cell("S", 34, true, MUT)); hd.addView(cell("K", 34, true, MUT)); hd.addView(cell("GM:GK", 64, true, MUT));
+        hd.addView(cell("SG",44, true, MUT));
+        hd.addView(cell("Poin",48, true, MUT));
+        TextView hp = label(a, "Performa", 11.5f, MUT, true);
+        hp.setPadding(ui.dp(12), 0, 0, 0);
+        hd.addView(hp, new LinearLayout.LayoutParams(ui.dp(130), -2));
+        box.addView(hd);
+
         int i = 0;
         for (SeasonData.Row r : rows) {
             i++;
-            String[] v = land
-                    ? new String[]{String.valueOf(r.pts), String.valueOf(r.w), String.valueOf(r.d), String.valueOf(r.l), String.valueOf(r.gf), String.valueOf(r.ga), KxUi.signed(r.gd())}
-                    : new String[]{String.valueOf(r.pts), String.valueOf(r.w), String.valueOf(r.d), String.valueOf(r.l), KxUi.signed(r.gd())};
-            box.addView(tableRow(r, String.valueOf(i), sd.clubName(r.id), v, r.id == me, false, i % 2));
+            boolean mine = r.id == me;
+            int zone = zoneColorOf(comp, i, rows.size());
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, 0, ui.dp(8), 0);
+            if (mine) row.setBackgroundColor(KxUi.alpha(RED, 0.22f));
+            else if (zone != 0) row.setBackgroundColor(KxUi.alpha(zone, 0.08f));
+            View bar = new View(a);
+            bar.setBackgroundColor(zone != 0 ? zone : 0x00000000);
+            row.addView(bar, new LinearLayout.LayoutParams(ui.dp(3), -1));
+            LinearLayout.LayoutParams rk = new LinearLayout.LayoutParams(ui.dp(27), -2);
+            rk.leftMargin = ui.dp(8);
+            TextView rn = label(a, String.valueOf(i), 12.5f, zone != 0 ? zone : MUT, true);
+            rn.setGravity(Gravity.CENTER);
+            row.addView(rn, rk);
+            LinearLayout tm = new LinearLayout(a);
+            tm.setGravity(Gravity.CENTER_VERTICAL);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.dp(24), ui.dp(24));
+            cl.rightMargin = ui.dp(8);
+            tm.addView(crest(r.id,24), cl);
+            TextView nm = label(a, sd.clubName(r.id), 13, TXT, mine);
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tm.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(tm, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(cell(String.valueOf(r.p),44, false, TXT));
+            row.addView(cell(String.valueOf(r.w), 34, false, TXT));
+            row.addView(cell(String.valueOf(r.d), 34, false, TXT));
+            row.addView(cell(String.valueOf(r.l), 34, false, TXT));
+            row.addView(cell(r.gf + ":" + r.ga, 64, false, TXT));
+            row.addView(cell(KxUi.signed(r.gd()),44, false, TXT));
+            row.addView(cell(String.valueOf(r.pts),48, true, TXT));
+            LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(ui.dp(130), -2);
+            fl.leftMargin = ui.dp(12);
+            row.addView(formBoxes(r.form,18), fl);
+            box.addView(row, new LinearLayout.LayoutParams(-1, ui.dp(42)));
         }
-        p.addView(box);
+        box.addView(tableLegend(comp), margins(12, 8, 12, 10));
+
+        View mineP = jadwalku(st, me);
+        LinearLayout r = new LinearLayout(a);
+        r.addView(box, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ui.dp(250), -2);
+        pl.leftMargin = ui.dp(12);
+        r.addView(mineP, pl);
+        p.addView(r);
         return scroll(p);
     }
 
-    private View tableRow(SeasonData.Row r, String rank, String team, String[] vals, boolean mine, boolean head, int zebra) {
-        LinearLayout row = new LinearLayout(a);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(6), ui.dp(head ? 4 : 6), ui.dp(6), ui.dp(head ? 4 : 6));
-        int bg = head ? BLUE : mine ? SOFT : zebra == 1 ? CARD_HI : KxUi.mix(SOFT, CARD_HI, 0.6f);
-        row.setBackgroundColor(bg);
-        int fg = head ? ThemeManager.onColor(BLUE) : INK;
-        TextView rk = label(a, rank, 12.5f, mine ? BLUE : fg, true);
-        rk.setGravity(Gravity.CENTER);
-        row.addView(rk, new LinearLayout.LayoutParams(ui.dp(26), -2));
-        if (r != null) {
-            CrestView c = crest(r.id, 20);
+    private View tableLegend(long comp) {
+        LinearLayout l = new LinearLayout(a);
+        l.setGravity(Gravity.CENTER_VERTICAL);
+        boolean top = comp == 113 || comp == 119 || comp == 116 || comp == 122 || comp == 900307;
+        String[] names = top ? new String[]{"Liga Champions", "Liga Europa", "Degradasi"} : new String[]{"Promosi", "Degradasi"};
+        int[] cols = top ? new int[]{KxUi.BLUE, 0xFFFF9F43, KxUi.RED} : new int[]{KxUi.GREEN, KxUi.RED};
+        for (int k = 0; k < names.length; k++) {
+            View sw = new View(a);
+            sw.setBackgroundColor(cols[k]);
+            l.addView(sw, new LinearLayout.LayoutParams(ui.dp(10), ui.dp(10)));
+            TextView t = label(a, names[k], 11, MUT, false);
+            t.setPadding(ui.dp(6), 0, ui.dp(14), 0);
+            l.addView(t);
+        }
+        return l;
+    }
+
+    /** Panel Jadwalku: laga klub Anda di sekitar pekan berjalan. */
+    private View jadwalku(JSONObject st, long me) {
+        LinearLayout panel = new LinearLayout(a);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackground(rect(ui, panelA(0.92f), 4, LINE));
+        int cur = sd.currentRound(st);
+        LinearLayout hd = new LinearLayout(a);
+        hd.setGravity(Gravity.CENTER_VERTICAL);
+        hd.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(8));
+        View bar = new View(a);
+        bar.setBackgroundColor(RED);
+        hd.addView(bar, new LinearLayout.LayoutParams(ui.dp(3), ui.dp(14)));
+        TextView h = label(a, "Jadwalku", 13, TXT, true);
+        h.setPadding(ui.dp(8), 0, 0, 0);
+        hd.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
+        hd.addView(label(a, "Pekan " + cur + " / " + sd.totalRounds(st), 12, MUT, false));
+        panel.addView(hd);
+        for (SeasonData.Match m : sd.teamMatches(st, me)) {
+            if (m.round < cur - 4 || m.round > cur + 3) continue;
+            boolean now = m.round == cur;
+            long opp = m.home == me ? m.away : m.home;
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(ui.dp(12), 0, ui.dp(12), 0);
+            if (now) row.setBackgroundColor(KxUi.alpha(RED, 0.22f));
+            TextView rd = label(a, "Pekan " + m.round, 12.5f, now ? TXT : MUT, now);
+            row.addView(rd, new LinearLayout.LayoutParams(ui.dp(62), -2));
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22));
+            cl.rightMargin = ui.dp(8);
+            row.addView(crest(opp, 22), cl);
+            TextView nm = label(a, sd.clubName(opp), 13, TXT, now);
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            if (m.played()) {
+                char res = m.resultFor(me);
+                int my = m.home == me ? m.hg : m.ag, ot = m.home == me ? m.ag : m.hg;
+                TextView sc = label(a, my + ":" + ot, 13, res == 'M' ? FORM_M : res == 'K' ? FORM_K : FORM_S, true);
+                sc.setGravity(Gravity.END);
+                row.addView(sc);
+            } else {
+                TextView ha = label(a, m.home == me ? "K" : "T", 11, TXT, true);
+                ha.setGravity(Gravity.CENTER);
+                ha.setBackground(rect(ui, 0x00000000, 4, LINE));
+                row.addView(ha, new LinearLayout.LayoutParams(ui.dp(26), ui.dp(22)));
+            }
+            panel.addView(row, new LinearLayout.LayoutParams(-1, ui.dp(40)));
+        }
+        return panel;
+    }
+
+    // ------------------------------------------------------------------ Liga (pilih divisi)
+
+    private static long ligaSel = -1;
+    private static int ligaRound = -1;
+    private static String ligaStat = "Pencetak gol";
+    private static final long[] DIV_TOP = {113, 119, 116, 900307, 122};
+
+    private static boolean isTopDivision(long comp) {
+        for (long t : DIV_TOP) if (t == comp) return true;
+        return false;
+    }
+
+    private View liga() throws JSONException {
+        LinearLayout p = pageBox();
+        p.addView(title("Liga"));
+        List<Long> leagues = sd.availableLeagues();
+        if (leagues.isEmpty()) { p.addView(emptyPanel("Data liga belum ada di save")); return scroll(p); }
+        if (!leagues.contains(ligaSel)) { ligaSel = leagues.contains(sd.competition()) ? sd.competition() : leagues.get(0); ligaRound = -1; }
+        final JSONObject st = sd.otherState(ligaSel);
+
+        // pemilih divisi
+        LinearLayout strip = new LinearLayout(a);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        for (int grp = 0; grp < 2; grp++) {
+            boolean top = grp == 0;
+            boolean any = false;
+            for (long id : leagues) if (isTopDivision(id) == top) any = true;
+            if (!any) continue;
+            TextView gl = label(a, top ? "Divisi teratas" : "Divisi kedua", 11.5f, MUT, true);
+            gl.setPadding(ui.dp(4), 0, ui.dp(10), 0);
+            strip.addView(gl);
+            for (long id : leagues) {
+                if (isTopDivision(id) != top) continue;
+                boolean on = id == ligaSel;
+                JSONObject ls = sd.otherState(id);
+                LinearLayout card = new LinearLayout(a);
+                card.setOrientation(LinearLayout.VERTICAL);
+                card.setGravity(Gravity.CENTER_VERTICAL);
+                card.setPadding(ui.dp(12), ui.dp(4), ui.dp(14), ui.dp(4));
+                card.setBackground(ui.ripple(rect(ui, on ? KxUi.alpha(RED, 0.18f) : panelA(0.7f), 4, on ? RED : LINE), 4));
+                card.addView(label(a, SeasonData.leagueName(id), 13, TXT, true));
+                int tr = sd.totalRounds(ls);
+                card.addView(label(a, "Pekan " + sd.currentRound(ls) + (tr > 0 ? " / " + tr : ""), 11, MUT, false));
+                card.setOnClickListener(v -> { ligaSel = id; ligaRound = -1; act.refresh(); });
+                LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, ui.dp(50));
+                cl.rightMargin = ui.dp(8);
+                strip.addView(card, cl);
+            }
+            View gap = new View(a);
+            strip.addView(gap, new LinearLayout.LayoutParams(ui.dp(8), 1));
+        }
+        HorizontalScrollView hs = new HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(strip);
+        p.addView(hs, margins(0, 0, 0, 10));
+
+        long me = sd.myTeam();
+        List<SeasonData.Row> rows = sd.standings(st, ligaSel);
+        int total = sd.totalRounds(st);
+        if (ligaRound < 1 || (total > 0 && ligaRound > total)) {
+            int last = 0;
+            for (int r : SeasonData.playedRounds(st).keySet()) last = Math.max(last, r);
+            ligaRound = last > 0 ? last : sd.currentRound(st);
+        }
+        View left = ligaStandings(rows, ligaSel, me);
+        View mid = ligaRoundPanel(st, me, total);
+        View right = ligaStatsPanel();
+        LinearLayout r = new LinearLayout(a);
+        r.setBaselineAligned(false);
+        r.addView(left, new LinearLayout.LayoutParams(0, -2, 1.15f));
+        LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(0, -2, 1f);
+        ml.leftMargin = ui.dp(12);
+        r.addView(mid, ml);
+        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, -2, 0.85f);
+        rl.leftMargin = ui.dp(12);
+        r.addView(right, rl);
+        r.setGravity(Gravity.TOP);
+        p.addView(r);
+        return scroll(p);
+    }
+
+    private View panelHead(String title, String right) {
+        LinearLayout hd = new LinearLayout(a);
+        hd.setGravity(Gravity.CENTER_VERTICAL);
+        hd.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(8));
+        View bar = new View(a);
+        bar.setBackgroundColor(RED);
+        hd.addView(bar, new LinearLayout.LayoutParams(ui.dp(3), ui.dp(14)));
+        TextView h = label(a, title, 13, TXT, true);
+        h.setPadding(ui.dp(8), 0, 0, 0);
+        hd.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (right != null) hd.addView(label(a, right, 12, MUT, false));
+        return hd;
+    }
+
+    private LinearLayout panelBox() {
+        LinearLayout panel = new LinearLayout(a);
+        panel.setOrientation(LinearLayout.VERTICAL);
+        panel.setBackground(rect(ui, panelA(0.92f), 4, LINE));
+        return panel;
+    }
+
+    private View ligaStandings(List<SeasonData.Row> rows, long comp, long me) {
+        LinearLayout box = panelBox();
+        box.addView(panelHead("Klasemen " + SeasonData.leagueName(comp), "Musim " + sd.season()));
+        LinearLayout hd = new LinearLayout(a);
+        hd.setGravity(Gravity.CENTER_VERTICAL);
+        hd.setPadding(ui.dp(11), ui.dp(4), ui.dp(8), ui.dp(6));
+        hd.addView(cell("#", 24, true, MUT));
+        hd.addView(label(a, "Tim", 11.5f, MUT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        hd.addView(cell("Main", 36, true, MUT));
+        hd.addView(cell("M", 28, true, MUT)); hd.addView(cell("S", 28, true, MUT)); hd.addView(cell("K", 28, true, MUT));
+        hd.addView(cell("SG", 38, true, MUT));
+        hd.addView(cell("Poin", 38, true, MUT));
+        box.addView(hd);
+        int i = 0;
+        for (SeasonData.Row r : rows) {
+            i++;
+            boolean mine = r.id == me;
+            int zone = zoneColorOf(comp, i, rows.size());
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(0, 0, ui.dp(8), 0);
+            if (mine) row.setBackgroundColor(KxUi.alpha(RED, 0.22f));
+            else if (zone != 0) row.setBackgroundColor(KxUi.alpha(zone, 0.08f));
+            View bar = new View(a);
+            bar.setBackgroundColor(zone != 0 ? zone : 0x00000000);
+            row.addView(bar, new LinearLayout.LayoutParams(ui.dp(3), -1));
+            LinearLayout.LayoutParams rk = new LinearLayout.LayoutParams(ui.dp(21), -2);
+            rk.leftMargin = ui.dp(4);
+            TextView rn = label(a, String.valueOf(i), 12.5f, zone != 0 ? zone : MUT, true);
+            rn.setGravity(Gravity.CENTER);
+            row.addView(rn, rk);
+            LinearLayout tm = new LinearLayout(a);
+            tm.setGravity(Gravity.CENTER_VERTICAL);
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.dp(20), ui.dp(20));
-            cl.rightMargin = ui.dp(6);
-            row.addView(c, cl);
+            cl.rightMargin = ui.dp(8);
+            tm.addView(crest(r.id, 20), cl);
+            TextView nm = label(a, sd.clubName(r.id), 12.5f, TXT, mine);
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tm.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(tm, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(cell(String.valueOf(r.p), 36, false, TXT));
+            row.addView(cell(String.valueOf(r.w), 28, false, TXT));
+            row.addView(cell(String.valueOf(r.d), 28, false, TXT));
+            row.addView(cell(String.valueOf(r.l), 28, false, TXT));
+            row.addView(cell(KxUi.signed(r.gd()), 38, false, TXT));
+            row.addView(cell(String.valueOf(r.pts), 38, true, TXT));
+            box.addView(row, new LinearLayout.LayoutParams(-1, ui.dp(36)));
         }
-        TextView tn = label(a, head ? team : team.toUpperCase(Locale.ROOT), 12.5f, mine ? BLUE : fg, true);
-        row.addView(tn, new LinearLayout.LayoutParams(0, -2, 1f));
-        for (String v : vals) {
-            TextView t = label(a, v, 12.5f, fg, head || mine);
-            t.setGravity(Gravity.CENTER);
-            row.addView(t, new LinearLayout.LayoutParams(ui.dp(land ? 44 : 34), -2));
+        if (rows.isEmpty()) box.addView(note2("Belum ada klub di divisi ini"));
+        box.addView(tableLegend(comp), margins(12, 8, 12, 10));
+        return box;
+    }
+
+    private TextView note2(String s) {
+        TextView t = label(a, s, 12.5f, MUT, false);
+        t.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(12));
+        return t;
+    }
+
+    private View ligaRoundPanel(JSONObject st, long me, int total) {
+        LinearLayout panel = panelBox();
+        LinearLayout nav = new LinearLayout(a);
+        nav.setGravity(Gravity.CENTER_VERTICAL);
+        nav.setPadding(ui.dp(10), ui.dp(10), ui.dp(12), ui.dp(8));
+        TextView prev = label(a, "‹", 18, TXT, true);
+        prev.setGravity(Gravity.CENTER);
+        prev.setBackground(ui.ripple(rect(ui, panelA(0.6f), 4, LINE), 4));
+        prev.setEnabled(ligaRound > 1);
+        prev.setAlpha(ligaRound > 1 ? 1f : 0.35f);
+        prev.setOnClickListener(v -> { if (ligaRound > 1) { ligaRound--; act.refresh(); } });
+        nav.addView(prev, new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)));
+        TextView t = label(a, "Pekan " + ligaRound, 15, TXT, true);
+        t.setGravity(Gravity.CENTER);
+        nav.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView next = label(a, "›", 18, TXT, true);
+        next.setGravity(Gravity.CENTER);
+        next.setBackground(ui.ripple(rect(ui, panelA(0.6f), 4, LINE), 4));
+        boolean canNext = total > 0 && ligaRound < total;
+        next.setAlpha(canNext ? 1f : 0.35f);
+        next.setOnClickListener(v -> { if (total > 0 && ligaRound < total) { ligaRound++; act.refresh(); } });
+        nav.addView(next, new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)));
+        panel.addView(nav);
+        List<SeasonData.Match> ms = sd.round(st, ligaRound);
+        if (ms.isEmpty()) panel.addView(note2("Tidak ada laga di pekan ini"));
+        for (SeasonData.Match m : ms) {
+            boolean mineRow = m.home == me || m.away == me;
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6));
+            if (mineRow) row.setBackgroundColor(KxUi.alpha(RED, 0.22f));
+            TextView hn = label(a, sd.clubName(m.home), 12.5f, TXT, mineRow);
+            hn.setGravity(Gravity.END);
+            hn.setSingleLine(true);
+            hn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(hn, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams c1 = new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22));
+            c1.leftMargin = ui.dp(6);
+            row.addView(crest(m.home, 22), c1);
+            TextView sc = label(a, m.played() ? m.hg + " - " + m.ag : "v", 14, TXT, true);
+            sc.setGravity(Gravity.CENTER);
+            row.addView(sc, new LinearLayout.LayoutParams(ui.dp(52), -2));
+            LinearLayout.LayoutParams c2 = new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22));
+            c2.rightMargin = ui.dp(6);
+            row.addView(crest(m.away, 22), c2);
+            TextView an = label(a, sd.clubName(m.away), 12.5f, TXT, mineRow);
+            an.setSingleLine(true);
+            an.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row.addView(an, new LinearLayout.LayoutParams(0, -2, 1f));
+            panel.addView(row);
         }
-        return row;
+        View pad = new View(a);
+        panel.addView(pad, new LinearLayout.LayoutParams(1, ui.dp(8)));
+        return panel;
+    }
+
+    /** Pencetak gol / assist: datanya hanya ada untuk liga klub Anda sendiri di save. */
+    private View ligaStatsPanel() {
+        LinearLayout panel = panelBox();
+        panel.addView(panelHead(ligaStat, null));
+        if (ligaSel != sd.competition()) {
+            panel.addView(note2("Statistik pemain hanya tersedia untuk liga klub Anda (" + sd.myLeagueName() + ")."));
+            return panel;
+        }
+        LinearLayout tabs = new LinearLayout(a);
+        tabs.setPadding(ui.dp(10), 0, ui.dp(10), ui.dp(8));
+        for (String s : new String[]{"Pencetak gol", "Assist"}) {
+            boolean on = s.equals(ligaStat);
+            TextView b = label(a, s, 12, TXT, true);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(ui.dp(12), 0, ui.dp(12), 0);
+            b.setBackground(ui.ripple(rect(ui, on ? KxUi.alpha(RED, 0.22f) : 0x00000000, 3, on ? RED : LINE), 3));
+            b.setOnClickListener(v -> { ligaStat = s; act.refresh(); });
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, ui.dp(30));
+            l.rightMargin = ui.dp(6);
+            tabs.addView(b, l);
+        }
+        panel.addView(tabs);
+        boolean assists = "Assist".equals(ligaStat);
+        List<SeasonData.Scorer> list;
+        try { list = sd.scorers(assists, 10); } catch (JSONException e) { list = new ArrayList<>(); }
+        if (list.isEmpty()) panel.addView(note2("Belum ada data"));
+        int n = 0;
+        for (SeasonData.Scorer s : list) {
+            n++;
+            LinearLayout row = new LinearLayout(a);
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setPadding(ui.dp(10), 0, ui.dp(12), 0);
+            if (s.mine) row.setBackgroundColor(KxUi.alpha(RED, 0.22f));
+            TextView rn = label(a, String.valueOf(n), 12, n <= 3 ? YEL : MUT, true);
+            rn.setGravity(Gravity.CENTER);
+            row.addView(rn, new LinearLayout.LayoutParams(ui.dp(22), -2));
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.dp(20), ui.dp(20));
+            cl.rightMargin = ui.dp(8);
+            row.addView(crest(s.team, 20), cl);
+            LinearLayout nm = new LinearLayout(a);
+            nm.setOrientation(LinearLayout.VERTICAL);
+            TextView pn = label(a, s.name, 12.5f, TXT, true);
+            pn.setSingleLine(true);
+            pn.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            nm.addView(pn);
+            nm.addView(label(a, sd.clubName(s.team), 10.5f, MUT, false));
+            row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(label(a, String.valueOf(assists ? s.assists : s.goals), 16, TXT, true));
+            panel.addView(row, new LinearLayout.LayoutParams(-1, ui.dp(44)));
+        }
+        View pad = new View(a);
+        panel.addView(pad, new LinearLayout.LayoutParams(1, ui.dp(8)));
+        return panel;
     }
 
     // ------------------------------------------------------------------ Skuad
 
+    private static String squadMode = "Skuad";
+
+    /** Pengalih Skuad | Kedalaman di atas halaman Skuad (di referensi berada di bilah atas). */
+    private View squadModeBar() {
+        LinearLayout seg = new LinearLayout(a);
+        seg.setGravity(Gravity.CENTER_VERTICAL);
+        for (final String m : new String[]{"Skuad", "Kedalaman"}) {
+            boolean on = m.equals(squadMode);
+            TextView b = label(a, m, 12.5f, on ? INK : TXT, true);
+            b.setGravity(Gravity.CENTER);
+            b.setPadding(ui.dp(16), 0, ui.dp(16), 0);
+            b.setBackground(ui.ripple(rect(ui, on ? CARD_HI : panelA(0.6f), 3, on ? 0 : LINE), 3));
+            b.setContentDescription("kx-squadmode:" + m);
+            b.setOnClickListener(v -> { squadMode = m; act.refresh(); });
+            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-2, ui.dp(32));
+            l.rightMargin = ui.dp(6);
+            seg.addView(b, l);
+        }
+        return seg;
+    }
+
+    /** Bagan kedalaman: per posisi, pemain yang bisa memainkannya (alami dulu, lalu bisa dimainkan), urut OVR. */
+    private View depthView() throws JSONException {
+        NativeCareerRepository.SquadView sv = repo.squad();
+        Map<String, Integer> slotOf = new HashMap<>();
+        for (int k = 0; k < sv.list.length(); k++) {
+            String c = sv.cardOf(k);
+            if (c != null) slotOf.put(c, sv.slotOf(k));
+        }
+        List<SquadDepth.Entry> es = new ArrayList<>();
+        for (int i = 0; i < repo.playerCount(); i++) {
+            String c = repo.cardAt(i);
+            JSONObject pl = repo.playerView(i);
+            int[] fit = new int[GameData.POS.length];
+            for (int q = 0; q < fit.length; q++) fit[q] = NativeCareerRepository.positionFit(pl, GameData.POS[q]);
+            Integer sl = slotOf.get(c);
+            es.add(new SquadDepth.Entry(c, repo.displayName(i), pl.optInt("_overall", 0), sl == null ? 255 : sl, fit));
+        }
+        Map<String, SquadDepth.Line> lines = SquadDepth.build(es);
+        List<String> thin = SquadDepth.thinPositions(lines);
+
+        LinearLayout col = new LinearLayout(a);
+        col.setOrientation(LinearLayout.VERTICAL);
+        TextView note = new TextView(a);
+        note.setTextColor(MUT);
+        note.setTextSize(11.5f);
+        note.setText(Lang.t("Urutan: posisi alami dulu, lalu pemain yang bisa memainkannya; sama-sama diurut OVR. OVR ditampilkan apa adanya, tanpa penalti posisi.")
+                + (thin.isEmpty() ? "" : "\n" + Lang.t("Kurang dari 2 pemain alami: ") + android.text.TextUtils.join(", ", thin)));
+        col.addView(note, margins(0, 0, 0, 8));
+        for (String[] g : SquadDepth.GROUPS) {
+            col.addView(label(a, g[0], 13, TXT, true), margins(0, 8, 0, 4));
+            LinearLayout rowBox = new LinearLayout(a);
+            rowBox.setOrientation(LinearLayout.VERTICAL);
+            for (int k = 1; k < g.length; k++) {
+                SquadDepth.Line ln = lines.get(g[k]);
+                LinearLayout line = new LinearLayout(a);
+                line.setGravity(Gravity.CENTER_VERTICAL);
+                line.setPadding(ui.dp(8), ui.dp(5), ui.dp(8), ui.dp(5));
+                line.setBackground(rect(ui, panelA(0.9f), 4, ln.thin() ? RED : LINE));
+                line.addView(ui.posChip(ln.pos), new LinearLayout.LayoutParams(ui.dp(48), -2));
+                LinearLayout chips = new LinearLayout(a);
+                chips.setGravity(Gravity.CENTER_VERTICAL);
+                List<SquadDepth.Entry> all = ln.all();
+                int shown = 0;
+                for (SquadDepth.Entry e : all) {
+                    if (shown >= 8) break;
+                    boolean nat = ln.natural.contains(e);
+                    TextView t = label(a, KxUi.shortName(e.name) + "  " + e.ovr, 11.5f, e.starter() ? INK : (nat ? TXT : MUT), e.starter());
+                    t.setSingleLine(true);
+                    t.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4));
+                    t.setBackground(rect(ui, e.starter() ? CARD_HI : KxUi.alpha(TXT, nat ? 0.10f : 0.04f), 3, nat ? 0 : LINE));
+                    t.setContentDescription("kx-depth:" + ln.pos + ":" + e.card);
+                    LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+                    cl.rightMargin = ui.dp(5);
+                    chips.addView(t, cl);
+                    shown++;
+                }
+                if (all.isEmpty()) chips.addView(label(a, Lang.t("Tidak ada pemain"), 11.5f, RED, true));
+                if (all.size() > shown) chips.addView(label(a, "+" + (all.size() - shown), 11.5f, MUT, true));
+                HorizontalScrollView hs = new HorizontalScrollView(a);
+                hs.setHorizontalScrollBarEnabled(false);
+                hs.addView(chips);
+                line.addView(hs, new LinearLayout.LayoutParams(0, -2, 1f));
+                rowBox.addView(line, margins(0, 0, 0, 4));
+            }
+            col.addView(rowBox);
+        }
+        col.addView(label(a, Lang.t("Terang = starter. Samar = hanya bisa dimainkan (bukan posisi alami). Bingkai merah = kurang dari 2 pemain alami."), 10.5f, MUT, false), margins(0, 8, 0, 0));
+        ScrollView sc = new ScrollView(a);
+        sc.addView(col);
+        return sc;
+    }
+
     private View squad() throws JSONException {
         LinearLayout p = pageBox();
+        p.addView(squadModeBar(), margins(0, 0, 0, 8));
+        if ("Kedalaman".equals(squadMode)) {
+            p.addView(depthView(), new LinearLayout.LayoutParams(-1, 0, 1f));
+            return p;
+        }
         NativeCareerRepository.SquadView sv = repo.squad();
         Map<String, Integer> idxOf = new HashMap<>();
         for (int i = 0; i < repo.playerCount(); i++) idxOf.put(repo.cardAt(i), i);
         int[] kit = kit();
-        Pct pitch = new Pct(a, land ? 1.0f : 1.18f);
+        Pct pitch = new Pct(a,1.0f);
         pitch.setBackground(new Pitch(ui.dp(1)));
         Set<String> starters = new HashSet<>();
         int sum = 0, cnt = 0;
@@ -1744,7 +2152,7 @@ public final class KxMasterLeague {
                 JSONObject pl = repo.playerView(i);
                 int o = pl.optInt("_overall", 0);
                 sum += o; cnt++;
-                card = playerCard(c, repo.displayName(i), role, o, kit, c.equals(selCard), land ? 54 : 50);
+                card = playerCard(c, repo.displayName(i), role, o, kit, c.equals(selCard),54);
                 final String cc = c;
                 card.setContentDescription("kx-player:" + cc);
                 card.setOnClickListener(v -> tapSlot(slot, cc));
@@ -1752,7 +2160,7 @@ public final class KxMasterLeague {
                 final int ii = i;
                 card.setOnLongClickListener(v -> { showDetail(ii); return true; });
             }
-            pitch.add(card, left, bottom, ui.dp(land ? 54 : 50), ui.dp(land ? 72 : 66));
+            pitch.add(card, left, bottom, ui.dp(54), ui.dp(72));
         }
         // cadangan
         List<Integer> bench = new ArrayList<>();
@@ -1763,7 +2171,7 @@ public final class KxMasterLeague {
         LinearLayout subs = new LinearLayout(a);
         subs.setOrientation(LinearLayout.VERTICAL);
         subs.addView(label(a, "Cadangan", 17, YEL, true), margins(0, 0, 0, 8));
-        int cols = land ? 2 : 5;
+        int cols =2;
         LinearLayout row = null;
         int n = 0;
         for (int i : bench) {
@@ -1813,34 +2221,98 @@ public final class KxMasterLeague {
             ((LinearLayout.LayoutParams) d.getLayoutParams()).topMargin = ui.dp(10);
         }
 
-        if (land) {
-            LinearLayout r = new LinearLayout(a);
-            ScrollView ss = new ScrollView(a);
-            ss.addView(subs);
-            r.addView(ss, new LinearLayout.LayoutParams(ui.dp(160), -1));
-            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, -1, 1f);
-            pl.leftMargin = ui.dp(10);
-            pl.rightMargin = ui.dp(10);
-            FrameLayout pf = new FrameLayout(a);
-            FrameLayout.LayoutParams pfl = new FrameLayout.LayoutParams(-2, -1);
-            pfl.gravity = Gravity.CENTER_HORIZONTAL;
-            pf.addView(pitch, pfl);
-            pitch.fitHeight = true;
-            r.addView(pf, pl);
-            r.addView(side, new LinearLayout.LayoutParams(ui.dp(130), -2));
-            p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
-            return p;
+        // lanskap: lapangan di kiri, tabel cadangan (Posisi · Pemain · OVR) di kanan
+        LinearLayout r = new LinearLayout(a);
+        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, -1, 1.15f);
+        FrameLayout pf = new FrameLayout(a);
+        FrameLayout.LayoutParams pfl = new FrameLayout.LayoutParams(-2, -1);
+        pfl.gravity = Gravity.CENTER_HORIZONTAL;
+        pf.addView(pitch, pfl);
+        pitch.fitHeight = true;
+        TextView avg = label(a, "Rata-rata rating  " + (cnt == 0 ? "-" : String.valueOf(Math.round(sum / (float) cnt))), 12.5f, TXT, true);
+        avg.setPadding(ui.dp(10), ui.dp(5), ui.dp(10), ui.dp(5));
+        avg.setBackground(rect(ui, KxUi.alpha(BG_BOT, 0.75f), 3, LINE));
+        FrameLayout.LayoutParams al = new FrameLayout.LayoutParams(-2, -2);
+        al.gravity = Gravity.TOP | Gravity.START;
+        al.setMargins(ui.dp(8), ui.dp(8), 0, 0);
+        pf.addView(avg, al);
+        r.addView(pf, pl);
+
+        LinearLayout table = new LinearLayout(a);
+        table.setOrientation(LinearLayout.VERTICAL);
+        table.setBackground(rect(ui, panelA(0.9f), 6, LINE));
+        table.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8));
+        LinearLayout hd = new LinearLayout(a);
+        hd.setGravity(Gravity.CENTER_VERTICAL);
+        TextView h1 = label(a, "Posisi", 10.5f, MUT, true);
+        h1.setLetterSpacing(0.15f);
+        hd.addView(h1, new LinearLayout.LayoutParams(ui.dp(56), -2));
+        TextView h2 = label(a, "Pemain", 10.5f, MUT, true);
+        h2.setLetterSpacing(0.15f);
+        hd.addView(h2, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView h3 = label(a, "OVR", 10.5f, MUT, true);
+        h3.setLetterSpacing(0.15f);
+        h3.setGravity(Gravity.CENTER);
+        hd.addView(h3, new LinearLayout.LayoutParams(ui.dp(52), -2));
+        table.addView(hd, margins(0, 0, 0, 6));
+        table.addView(label(a, "Cadangan  " + bench.size(), 13, TXT, true), margins(0, 2, 0, 6));
+        LinearLayout rows = new LinearLayout(a);
+        rows.setOrientation(LinearLayout.VERTICAL);
+        for (int bi : bench) {
+            final String c = repo.cardAt(bi);
+            final int ii = bi;
+            JSONObject pl2 = repo.playerView(bi);
+            String pos = GameData.positionName(NativeCareerRepository.param(pl2, 0));
+            LinearLayout row2 = new LinearLayout(a);
+            row2.setGravity(Gravity.CENTER_VERTICAL);
+            row2.setPadding(0, ui.dp(5), 0, ui.dp(5));
+            row2.setBackground(c.equals(selCard) ? rect(ui, KxUi.alpha(BLUE_HI, 0.2f), 4, 0) : null);
+            row2.setContentDescription("kx-player:" + c);
+            TextView pc = ui.posChip(pos);
+            row2.addView(pc, new LinearLayout.LayoutParams(ui.dp(48), -2));
+            PlayerPhotoView face = new PlayerPhotoView(a);
+            face.setPlayer(repo.displayName(bi), pos);
+            face.setKit(kit[0], kit[1]);
+            face.setCard(c); // foto dari penyimpanan app yang diisi sinkron PESDB (sama dengan kartu di lapangan)
+            LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40));
+            fl.leftMargin = ui.dp(4);
+            fl.rightMargin = ui.dp(10);
+            row2.addView(face, fl);
+            TextView nm = label(a, repo.displayName(bi), 14, TXT, true);
+            nm.setSingleLine(true);
+            nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            row2.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView ob = label(a, String.valueOf(ovr.get(bi)), 16, 0xFF15171F, true);
+            ob.setGravity(Gravity.CENTER);
+            ob.setBackground(rect(ui, KxUi.tierColor(ovr.get(bi)), 3, 0));
+            row2.addView(ob, new LinearLayout.LayoutParams(ui.dp(48), ui.dp(30)));
+            row2.setOnClickListener(v -> tapBench(c));
+            row2.setOnLongClickListener(v -> { showDetail(ii); return true; });
+            enableSquadDrag(row2, c, pitch);
+            rows.addView(row2, new LinearLayout.LayoutParams(-1, ui.dp(52)));
         }
-        LinearLayout top = new LinearLayout(a);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        top.addView(title("Susunan Pemain"), new LinearLayout.LayoutParams(0, -2, 1f));
-        top.addView(sb, new LinearLayout.LayoutParams(ui.dp(96), -2));
-        side.removeView(sb);
-        p.addView(top);
-        p.addView(pitch, new LinearLayout.LayoutParams(-1, -2));
-        p.addView(side, margins(0, 10, 0, 12));
-        p.addView(subs);
-        return scroll(p);
+        ScrollView rs = new ScrollView(a);
+        rs.addView(rows);
+        table.addView(rs, new LinearLayout.LayoutParams(-1, 0, 1f));
+        TextView hint2 = new TextView(a);
+        hint2.setText(Lang.t("Ketuk 2 pemain untuk tukar. Tahan = detail."));
+        hint2.setTextColor(MUT);
+        hint2.setTextSize(11);
+        hint2.setPadding(0, ui.dp(6), 0, 0);
+        table.addView(hint2);
+        if (selCard != null && idxOf.containsKey(selCard)) {
+            final int si2 = idxOf.get(selCard);
+            TextView d2 = blueButton(a, ui, "Detail pemain", true);
+            d2.setOnClickListener(v -> showDetail(si2));
+            LinearLayout.LayoutParams dl2 = new LinearLayout.LayoutParams(-1, ui.dp(40));
+            dl2.topMargin = ui.dp(8);
+            table.addView(d2, dl2);
+        }
+        LinearLayout.LayoutParams tl2 = new LinearLayout.LayoutParams(0, -1, 1f);
+        tl2.leftMargin = ui.dp(12);
+        r.addView(table, tl2);
+        p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
+        return p;
     }
 
     private int[] kit() {
@@ -2086,7 +2558,8 @@ public final class KxMasterLeague {
     // ------------------------------------------------------------------ Detail pemain
 
     public void showDetail(int index) {
-        try { act.showSub(detail(index)); } catch (Exception e) { act.toast(GameLabels.msg(e)); }
+        try { act.showSub(new KxMlPlayer(this, a, ui, repo, sd, act).page(index)); }
+        catch (Exception e) { act.toast(GameLabels.msg(e)); }
     }
 
     private static final int[][] GROUPS = {
@@ -2140,300 +2613,6 @@ public final class KxMasterLeague {
         if (v >= 70) return 0xFFE4F20F;
         if (v >= 60) return 0xFFFFA43A;
         return 0xFFFF5A5A;
-    }
-
-    private View detail(final int index) throws JSONException {
-        JSONObject p = repo.playerView(index);
-        final String card = repo.cardAt(index);
-        String name = repo.displayName(index);
-        String pos = GameData.positionName(NativeCareerRepository.param(p, 0));
-        int ovr = p.optInt("_overall", 0);
-        int[] kit = kit();
-        int number = p.optInt("uniform_number", 0);
-        try {
-            NativeCareerRepository.SquadView sv = repo.squad();
-            for (int k = 0; k < sv.list.length(); k++)
-                if (card.equals(sv.cardOf(k))) { number = sv.list.getJSONObject(k).optInt("uniform_number", number); break; }
-        } catch (Exception ignored) { }
-
-        LinearLayout root = new LinearLayout(a);
-        root.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        root.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(12));
-
-        // figur pemain (wajah asli)
-        FrameLayout figBox = new FrameLayout(a);
-        figBox.setBackground(rect(ui, panelA(0.25f), 6, LINE));
-        final KxPlayerFigure fig = new KxPlayerFigure(a);
-        fig.setPlayer(name, number, "GK".equals(pos));
-        fig.setTattoos(p.optBoolean("tattoos", p.optBoolean("has_tattoos", false)));
-        fig.setKit(kit[0], kit[1]);
-        fig.setCard(card);
-        figBox.addView(fig, new FrameLayout.LayoutParams(-1, -1));
-        // kartu kecil kiri atas
-        View mini = playerCard(card, name, pos, ovr, kit, false, 64);
-        FrameLayout.LayoutParams ml = new FrameLayout.LayoutParams(ui.dp(64), ui.dp(84));
-        ml.setMargins(ui.dp(8), ui.dp(8), 0, 0);
-        figBox.addView(mini, ml);
-        TextView rot = blueButton(a, ui, "⟲  Putar", false);
-        rot.setOnClickListener(v -> fig.flip());
-        FrameLayout.LayoutParams rl = new FrameLayout.LayoutParams(ui.dp(96), ui.dp(34));
-        rl.gravity = Gravity.BOTTOM | Gravity.START;
-        rl.setMargins(ui.dp(8), 0, 0, ui.dp(8));
-        figBox.addView(rot, rl);
-        TextView drag = label(a, "Geser untuk memutar", 10.5f, MUT, false);
-        FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-2, -2);
-        dl.gravity = Gravity.BOTTOM | Gravity.END;
-        dl.setMargins(0, 0, ui.dp(10), ui.dp(16));
-        figBox.addView(drag, dl);
-        if (land) root.addView(figBox, new LinearLayout.LayoutParams(0, -1, 0.85f));
-        else root.addView(figBox, new LinearLayout.LayoutParams(-1, ui.dp(330)));
-
-        // info
-        LinearLayout info = new LinearLayout(a);
-        info.setOrientation(LinearLayout.VERTICAL);
-        info.setPadding(land ? ui.dp(14) : 0, land ? 0 : ui.dp(12), 0, 0);
-        final View[] detailAnchors = new View[5];
-        final TextView[] detailTabs = new TextView[5];
-        TextView nm = label(a, name, land ? 28 : 26, YEL, true);
-        nm.setShadowLayer(ui.dp(6), 0, ui.dp(2), 0x99000000);
-        info.addView(nm);
-        // Tab detail native: mengikuti pola Overview / Rating / Position / Skills / Style
-        // pada referensi Master League; setiap tab menggulir ke bagian data yang relevan.
-        String[] detailTabNames = {"Overview", "Rating", "Position", "Skills", "Style"};
-        LinearLayout detailTabRow = new LinearLayout(a);
-        detailTabRow.setGravity(Gravity.CENTER_VERTICAL);
-        for (int ti = 0; ti < detailTabNames.length; ti++) {
-            final int tabIndex = ti;
-            TextView tab = label(a, detailTabNames[ti], 11.5f, ti == 0 ? TXT : MUT, ti == 0);
-            tab.setGravity(Gravity.CENTER);
-            tab.setPadding(ui.dp(11), ui.dp(8), ui.dp(11), ui.dp(8));
-            tab.setBackground(rect(ui, ti == 0 ? KxUi.alpha(BLUE_HI, 0.18f) : PANEL, 99,
-                    ti == 0 ? BLUE_HI : LINE));
-            tab.setOnClickListener(v -> {
-                for (int j = 0; j < detailTabs.length; j++) {
-                    boolean selected = j == tabIndex;
-                    detailTabs[j].setTextColor(selected ? TXT : MUT);
-                    detailTabs[j].setTypeface(heavy());
-                    detailTabs[j].setBackground(rect(ui, selected ? KxUi.alpha(BLUE_HI, 0.18f) : PANEL,
-                            99, selected ? BLUE_HI : LINE));
-                }
-                View target = detailAnchors[tabIndex];
-                if (target != null) target.requestRectangleOnScreen(
-                        new Rect(0, 0, Math.max(1, target.getWidth()), Math.max(1, target.getHeight())), true);
-            });
-            detailTabs[ti] = tab;
-            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, ui.dp(34));
-            if (ti > 0) tl.leftMargin = ui.dp(5);
-            detailTabRow.addView(tab, tl);
-        }
-        HorizontalScrollView detailTabScroll = new HorizontalScrollView(a);
-        detailTabScroll.setHorizontalScrollBarEnabled(false);
-        detailTabScroll.addView(detailTabRow);
-        info.addView(detailTabScroll, margins(0, 8, 0, 8));
-        JSONArray ps = p.optJSONArray("play_style");
-        String style = ps == null ? null : GameData.PLAY_STYLE_ATTACK.get(ps.optInt(0, -1));
-        if (style == null && ps != null) style = GameData.PLAY_STYLE_DEFENCE.get(ps.optInt(1, -1));
-        TextView styleLine = label(a, style == null ? "Gaya bermain: -" : style, 13, GRN, true);
-        detailAnchors[4] = styleLine;
-        info.addView(styleLine, margins(0, 4, 0, 8));
-
-        LinearLayout top = new LinearLayout(a);
-        top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView o = label(a, String.valueOf(ovr), 40, TXT, true);
-        top.addView(o);
-        TextView pp = label(a, pos, 18, TXT, true);
-        pp.setPadding(ui.dp(10), 0, ui.dp(16), 0);
-        top.addView(pp);
-        String[][] bio = {
-                {"Tinggi", NativeCareerRepository.param(p, 47) + " cm"},
-                {"Berat", NativeCareerRepository.param(p, 48) + " kg"},
-                {"Umur", String.valueOf(NativeCareerRepository.age(p))},
-                {"Kaki", NativeCareerRepository.param(p, 43) == 1 ? "Kiri" : "Kanan"},
-                {"Nomor", number > 0 ? String.valueOf(number) : "-"}};
-        LinearLayout bioRow = new LinearLayout(a);
-        for (String[] b : bio) {
-            LinearLayout c = new LinearLayout(a);
-            c.setOrientation(LinearLayout.VERTICAL);
-            c.addView(label(a, b[0], 10.5f, MUT, false));
-            c.addView(label(a, b[1], 15, TXT, true));
-            bioRow.addView(c, new LinearLayout.LayoutParams(0, -2, 1f));
-        }
-        top.addView(bioRow, new LinearLayout.LayoutParams(0, -2, 1f));
-        detailAnchors[0] = top;
-        info.addView(top);
-        String nat = GameData.nationName(p.optInt("_nation_id", 0));
-        boolean inj = repo.isInjured(card);
-        info.addView(label(a, (nat == null || nat.isEmpty() ? "" : nat + "  ·  ") + (inj ? "Cedera" : "Fit")
-                + "  ·  Lelah " + repo.fatigue(card), 12, inj ? RED : MUT, false), margins(0, 6, 0, 10));
-
-        // Ringkasan kontribusi musim ini diambil dari ledger SeasonData yang sama dengan tabel liga.
-        int seasonGoals = 0, seasonAssists = 0;
-        try {
-            int[] contributionStats = sd.playerContribution(card);
-            seasonGoals = contributionStats[0];
-            seasonAssists = contributionStats[1];
-        } catch (Exception ignored) { }
-        info.addView(label(a, "Kontribusi musim ini", 14, TXT, true), margins(0, 8, 0, 6));
-        LinearLayout contribution = new LinearLayout(a);
-        contribution.setOrientation(LinearLayout.HORIZONTAL);
-        String[][] contributionItems = {{"Gol", String.valueOf(seasonGoals)}, {"Assist", String.valueOf(seasonAssists)},
-                {"Kondisi", inj ? "Cedera" : "Fit"}, {"Kelelahan", String.valueOf(repo.fatigue(card))}};
-        for (String[] item : contributionItems) {
-            LinearLayout tile = new LinearLayout(a); tile.setOrientation(LinearLayout.VERTICAL);
-            tile.setPadding(ui.dp(9), ui.dp(7), ui.dp(9), ui.dp(7)); tile.setBackground(cardSurface(ui));
-            tile.addView(label(a, item[0], 10.5f, MUT, false));
-            tile.addView(label(a, item[1], 15, TXT, true));
-            LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, -2, 1f);
-            if (contribution.getChildCount() > 0) tp.leftMargin = ui.dp(5);
-            contribution.addView(tile, tp);
-        }
-        info.addView(contribution);
-        Object contractUntil = p.opt("contract_until");
-        String contractText = contractUntil == null || contractUntil == JSONObject.NULL ? "Tidak tersedia" : "Musim " + String.valueOf(contractUntil);
-        info.addView(label(a, "Kontrak berakhir: " + contractText, 11.5f, MUT, false), margins(0, 7, 0, 0));
-
-        // kemampuan per kelompok — kartu atribut memakai permukaan kartu index.html
-        TextView attributesTitle = label(a, "Atribut pemain", 14, TXT, true);
-        detailAnchors[1] = attributesTitle;
-        info.addView(attributesTitle, margins(0, 12, 0, 7));
-        boolean gk = "GK".equals(pos);
-        LinearLayout grid = new LinearLayout(a);
-        grid.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        int[] order = gk ? new int[]{3, 2, 0, 1} : new int[]{0, 1, 2, 3};
-        LinearLayout pair = null;
-        int shown = 0;
-        for (int gi : order) {
-            LinearLayout g = new LinearLayout(a);
-            g.setOrientation(LinearLayout.VERTICAL);
-            g.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
-            g.setBackground(cardSurface(ui));
-            g.addView(label(a, GROUP_NAMES[gi], 12.5f, YEL, true), margins(0, 0, 0, 4));
-            for (int idx : GROUPS[gi]) {
-                int v = NativeCareerRepository.param(p, idx);
-                LinearLayout r = new LinearLayout(a);
-                r.setPadding(0, ui.dp(2), 0, ui.dp(2));
-                r.addView(label(a, attrLabel(idx), 11.5f, KxUi.mix(TXT, MUT, 0.4f), false), new LinearLayout.LayoutParams(0, -2, 1f));
-                TextView tv = label(a, String.valueOf(v), 12.5f, valueColor(v), true);
-                r.addView(tv);
-                g.addView(r);
-            }
-            if (land) {
-                LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(0, -2, 1f);
-                if (shown > 0) gl.leftMargin = ui.dp(6);
-                grid.addView(g, gl);
-            } else {
-                if (shown % 2 == 0) { pair = new LinearLayout(a); grid.addView(pair, margins(0, 0, 0, 6)); }
-                LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(0, -2, 1f);
-                if (shown % 2 == 1) gl.leftMargin = ui.dp(6);
-                pair.addView(g, gl);
-            }
-            shown++;
-        }
-        info.addView(grid);
-
-        // Radar atribut native — ringkasan enam aspek dari data pemain yang sama.
-        info.addView(label(a, "Radar atribut", 14, TXT, true), margins(0, 14, 0, 7));
-        final int[] radarValues = new int[]{
-                avg(p, new int[]{18,17,19,20,21,22,23,27,28,37}),
-                avg(p, new int[]{15,24,25,26}),
-                avg(p, new int[]{34,38,36,35,39,40}),
-                avg(p, new int[]{16,29,30,31,32}),
-                avg(p, new int[]{17,18,19,34,38}),
-                avg(p, new int[]{20,21,22,23,37})};
-        View radar = new View(a) {
-            final Paint paint = new Paint(3);
-            @Override protected void onDraw(Canvas c) {
-                super.onDraw(c);
-                float cx=getWidth()/2f, cy=getHeight()/2f, r=Math.min(getWidth(),getHeight())*.31f;
-                String[] labels={"Teknik","Bertahan","Fisik","Kiper","Kontrol","Serangan"};
-                for(int ring=1;ring<=4;ring++){
-                    Path path=new Path();
-                    for(int i=0;i<6;i++){ double ang=-Math.PI/2+i*Math.PI/3; float x=cx+(float)Math.cos(ang)*r*ring/4, y=cy+(float)Math.sin(ang)*r*ring/4; if(i==0)path.moveTo(x,y);else path.lineTo(x,y); }
-                    path.close(); paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(ui.dp(1)); paint.setColor(LINE); c.drawPath(path,paint);
-                }
-                Path poly=new Path();
-                for(int i=0;i<6;i++){double ang=-Math.PI/2+i*Math.PI/3;float x=cx+(float)Math.cos(ang)*r*Math.max(0,Math.min(100,radarValues[i]))/100f;float y=cy+(float)Math.sin(ang)*r*Math.max(0,Math.min(100,radarValues[i]))/100f;if(i==0)poly.moveTo(x,y);else poly.lineTo(x,y);}
-                poly.close(); paint.setStyle(Paint.Style.FILL); paint.setColor(KxUi.alpha(BLUE_HI,.22f)); c.drawPath(poly,paint); paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(ui.dp(2)); paint.setColor(BLUE_HI); c.drawPath(poly,paint);
-                paint.setStyle(Paint.Style.FILL); paint.setTextSize(ui.dp(10)); paint.setColor(MUT); paint.setTextAlign(Paint.Align.CENTER);
-                for(int i=0;i<6;i++){double ang=-Math.PI/2+i*Math.PI/3;float x=cx+(float)Math.cos(ang)*(r+ui.dp(18));float y=cy+(float)Math.sin(ang)*(r+ui.dp(18))+ui.dp(4);c.drawText(labels[i],x,y,paint);}
-            }
-        };
-        radar.setBackground(cardSurface(ui));
-        info.addView(radar, new LinearLayout.LayoutParams(-1, ui.dp(220)));
-
-        // Peta posisi native sederhana; menyorot posisi utama pemain pada lapangan.
-        TextView positionTitle = label(a, "Peta posisi", 14, TXT, true);
-        detailAnchors[2] = positionTitle;
-        info.addView(positionTitle, margins(0, 14, 0, 7));
-        View pitch = new View(a) {
-            final Paint paint = new Paint(3);
-            @Override protected void onDraw(Canvas c) {
-                super.onDraw(c); float w=getWidth(),h=getHeight(); RectF b=new RectF(ui.dp(14),ui.dp(10),w-ui.dp(14),h-ui.dp(10));
-                paint.setStyle(Paint.Style.FILL); paint.setColor(KxUi.alpha(GRN,.10f)); c.drawRoundRect(b,ui.dp(8),ui.dp(8),paint);
-                paint.setStyle(Paint.Style.STROKE); paint.setStrokeWidth(ui.dp(1)); paint.setColor(KxUi.alpha(TXT,.55f)); c.drawRect(b,paint); c.drawLine(b.centerX(),b.top,b.centerX(),b.bottom,paint); c.drawCircle(b.centerX(),b.centerY(),ui.dp(25),paint);
-                c.drawRect(b.left,b.centerY()-ui.dp(38),b.left+ui.dp(30),b.centerY()+ui.dp(38),paint); c.drawRect(b.right-ui.dp(30),b.centerY()-ui.dp(38),b.right,b.centerY()+ui.dp(38),paint);
-                String q=pos.toUpperCase(Locale.ROOT); float px=b.centerX(), py=b.centerY();
-                if(q.contains("GK")) {px=b.left+ui.dp(15);py=b.centerY();} else if(q.contains("CB")||q.contains("DF")) {px=b.left+w*.24f;py=b.centerY();} else if(q.contains("LB")||q.contains("RB")||q.contains("SB")){px=b.left+w*.24f;py=b.centerY()+(q.contains("LB")?-ui.dp(42):ui.dp(42));} else if(q.contains("DMF")||q.contains("CMF")){px=b.centerX();py=b.centerY();} else if(q.contains("AMF")||q.contains("SS")){px=b.left+w*.68f;py=b.centerY();} else if(q.contains("LWF")||q.contains("RWF")){px=b.right-ui.dp(38);py=b.centerY()+(q.contains("LWF")?-ui.dp(48):ui.dp(48));} else if(q.contains("CF")||q.contains("ST")){px=b.right-ui.dp(24);py=b.centerY();}
-                paint.setStyle(Paint.Style.FILL); paint.setColor(BLUE_HI); c.drawCircle(px,py,ui.dp(9),paint); paint.setColor(TXT); paint.setTextSize(ui.dp(10)); paint.setTextAlign(Paint.Align.CENTER); c.drawText(pos,px,py-ui.dp(15),paint);
-            }
-        };
-        pitch.setBackground(cardSurface(ui));
-        info.addView(pitch, new LinearLayout.LayoutParams(-1, ui.dp(190)));
-
-        // skill
-        List<String> skills = NativeCareerRepository.skills(p);
-        if (!skills.isEmpty()) {
-            TextView skillsTitle = label(a, "Skill pemain", 14, TXT, true);
-            detailAnchors[3] = skillsTitle;
-            info.addView(skillsTitle, margins(0, 12, 0, 7));
-            LinearLayout wrapRow = null;
-            int k = 0, per = land ? 4 : 2;
-            for (String s : skills) {
-                if (k % per == 0) { wrapRow = new LinearLayout(a); info.addView(wrapRow, margins(0, 0, 0, 4)); }
-                TextView t = label(a, GameData.skillName(s), 11.5f, TXT, false);
-                t.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4));
-                t.setBackground(rect(ui, panel2A(0.88f), 10, LINE));
-                LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
-                if (k % per > 0) tl.leftMargin = ui.dp(4);
-                wrapRow.addView(t, tl);
-                k++;
-            }
-            if (wrapRow != null && k % per != 0) for (int j = k % per; j < per; j++) {
-                LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, 1, 1f);
-                tl.leftMargin = ui.dp(4);
-                wrapRow.addView(new View(a), tl);
-            }
-        }
-
-        if (detailAnchors[3] == null) detailAnchors[3] = positionTitle;
-        // aksi
-        LinearLayout btns = new LinearLayout(a);
-        TextView edit = whiteButton(a, ui, "Edit pemain");
-        edit.setOnClickListener(v -> act.editPlayer(index));
-        btns.addView(edit, new LinearLayout.LayoutParams(0, ui.dp(40), 1f));
-        if (!KxFaces.has(a, card)) {
-            TextView dl2 = blueButton(a, ui, "Unduh wajah", true);
-            dl2.setOnClickListener(v -> {
-                act.toast("Mengunduh wajah pemain…");
-                KxFaces.ensure(a, card, ok -> a.runOnUiThread(() -> {
-                    act.toast(ok ? "Wajah pemain terpasang" : "Wajah tidak ditemukan di pesdb (periksa internet)");
-                    if (ok) fig.setCard(card);
-                }));
-            });
-            LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(0, ui.dp(40), 1f);
-            bl.leftMargin = ui.dp(8);
-            btns.addView(dl2, bl);
-        }
-        info.addView(btns, margins(0, 12, 0, 0));
-
-        if (land) {
-            ScrollView s = new ScrollView(a);
-            s.addView(info);
-            root.addView(s, new LinearLayout.LayoutParams(0, -1, 1.6f));
-            return root;
-        }
-        root.addView(info);
-        return scroll(root);
     }
 
     LinearLayout.LayoutParams margins(int l, int t, int r, int b) {

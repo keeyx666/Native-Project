@@ -74,6 +74,7 @@ public final class MusicPlaybackService extends Service {
     private final ArrayList<Integer> shuffleBag=new ArrayList<>();
     private MediaPlayer player;
     private int index=0, volume=80, playMode=MODE_NORMAL;
+    private boolean muted=false; // bisu: volume slider tidak berubah, hanya keluaran yang dinolkan
     private boolean prepared=false;
     private AudioManager audio;
     private MediaSession mediaSession;
@@ -125,7 +126,7 @@ public final class MusicPlaybackService extends Service {
         });
         mediaSession.setActive(true);
         MusicNow.listener=()->{if(!destroyed&&player!=null&&!queue.isEmpty())notifyState();};
-        volume=getSharedPreferences(PREF,0).getInt("volume",80);playMode=getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);if(playMode<MODE_NORMAL||playMode>MODE_REPEAT)playMode=MODE_NORMAL;restorePlaybackState();
+        volume=getSharedPreferences(PREF,0).getInt("volume",80);muted=getSharedPreferences(PREF,0).getBoolean("muted",false);playMode=getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);if(playMode<MODE_NORMAL||playMode>MODE_REPEAT)playMode=MODE_NORMAL;restorePlaybackState();
         // Restore playlist and position as paused: never start audio unexpectedly after process death.
         // Biarkan Android memilih rute media (speaker/kabel/Bluetooth). Saat perangkat
         // output berubah, sinkronkan ulang level volume tanpa memaksa speakerphone.
@@ -164,7 +165,28 @@ public final class MusicPlaybackService extends Service {
             return START_NOT_STICKY;
         }
         if(ACTION_JUMP.equals(a)){int n=in.getIntExtra(EXTRA_INDEX,-1);if(n>=0&&n<queue.size()){goForeground();index=n;consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{goForeground();if(queue.isEmpty()){stopForeground(true);stopSelf();}}}
-        else if(ACTION_QUEUE.equals(a)){goForeground();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(hasReadableAccess(u)){queue.add(u);names.add(resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
+        else if(ACTION_QUEUE.equals(a)){goForeground();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(quickAccess(u,perm)){queue.add(u);String nm=known.get(s);names.add(nm!=null?nm:resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
+        else if("REMOVE".equals(a)){
+            int r=in.getIntExtra(EXTRA_INDEX,-1);
+            if(r>=0&&r<queue.size()){
+                boolean wasCurrent=r==index;
+                queue.remove(r);if(r<names.size())names.remove(r);
+                shuffleBag.clear();
+                if(queue.isEmpty()){
+                    index=0;playbackRequested=false;restorePositionMs=0;resumeOnFocusGain=false;
+                    abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();
+                }else if(r<index){
+                    index--;if(playMode==MODE_SHUFFLE)rebuildShuffleBag();persistPlaybackState();notifyState();
+                }else if(wasCurrent){
+                    // Lagu yang diputar dihapus: lanjut ke lagu yang menggantikan posisinya (status putar/jeda dipertahankan).
+                    index=Math.min(r,queue.size()-1);restorePositionMs=0;consecutiveTrackFailures=0;
+                    if(playMode==MODE_SHUFFLE)rebuildShuffleBag();
+                    persistPlaybackState();playCurrent();
+                }else{
+                    if(playMode==MODE_SHUFFLE)rebuildShuffleBag();persistPlaybackState();notifyState();
+                }
+            }
+        }
         else if(ACTION_PLAY.equals(a)){
             if(queue.isEmpty()){
                 playbackRequested=false;
@@ -180,7 +202,8 @@ public final class MusicPlaybackService extends Service {
         else if(ACTION_PAUSE.equals(a)){playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
         else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
         else if(ACTION_EQ.equals(a)){if(fx!=null)fx.apply(this);}
-        else if("VOLUME".equals(a)){volume=Math.max(0,Math.min(100,in.getIntExtra("volume",volume)));getSharedPreferences(PREF,0).edit().putInt("volume",volume).apply();if(player!=null)applyPlayerVolume();notifyState();}
+        else if("MUTE".equals(a)){muted=in.getBooleanExtra("muted",false);getSharedPreferences(PREF,0).edit().putBoolean("muted",muted).apply();if(player!=null)applyPlayerVolume();notifyState();}
+        else if("VOLUME".equals(a)){volume=Math.max(0,Math.min(100,in.getIntExtra("volume",volume)));getSharedPreferences(PREF,0).edit().putInt("volume",volume).putBoolean("muted",false).apply();muted=false;if(player!=null)applyPlayerVolume();notifyState();}
         return START_NOT_STICKY;}
     private void playCurrent(){
         if(destroyed)return;
@@ -264,12 +287,12 @@ public final class MusicPlaybackService extends Service {
         if(destroyed||player==null||!prepared||!playbackRequested||!hasAudioFocus)return;
         try{
             if(!player.isPlaying()){
-                // Atur gain rendah sebelum start agar output tidak sempat melonjak
-                // saat lagu baru atau audio focus Bluetooth/headset kembali.
-                fadeGain=0.02f;
+                // Tanpa fade: lagu baru langsung memakai volume yang diatur pengguna,
+                // jadi volume tidak merayap naik sendiri saat lagu ganti.
+                fadeGain=1f;
                 applyPlayerVolume();
                 player.start();
-                startFade();
+                startFade(); // tidak lagi fade, hanya memastikan gain penuh
             }
             stateHandler.removeCallbacks(checkpointRunnable);
             stateHandler.postDelayed(checkpointRunnable,5000);
@@ -378,7 +401,7 @@ public final class MusicPlaybackService extends Service {
     public static int getPlayMode(android.content.Context c){int m=c.getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);return m<MODE_NORMAL||m>MODE_REPEAT?MODE_NORMAL:m;}
     public static String playModeLabel(int mode){switch(mode){case MODE_SHUFFLE:return "Acak lagu";case MODE_REPEAT:return "Ulang playlist";default:return "Normal";}}
     // ---- Fade in / fade out antar lagu ----
-    private static final int FADE_IN_MS=2200,FADE_OUT_MS=2500;
+    private static final int FADE_IN_MS=0,FADE_OUT_MS=2500;
     private volatile float fadeGain=1f;
     private long fadeStartAt;
     private final Runnable fadeTick=new Runnable(){@Override public void run(){
@@ -386,18 +409,16 @@ public final class MusicPlaybackService extends Service {
         float g=1f;
         try{
             if(!player.isPlaying()){fadeGain=1f;return;}
-            long sinceStart=android.os.SystemClock.uptimeMillis()-fadeStartAt;
-            if(sinceStart<FADE_IN_MS){float x=Math.max(0f,Math.min(1f,sinceStart/(float)FADE_IN_MS));g=Math.max(0.005f,x*x*(3f-2f*x));}
             int dur=player.getDuration(),pos=player.getCurrentPosition();
-            if(dur>FADE_IN_MS+FADE_OUT_MS+4000){int left=dur-pos;if(left<FADE_OUT_MS)g=Math.min(g,Math.max(0f,left/(float)FADE_OUT_MS));}
+            if(dur>FADE_OUT_MS+4000){int left=dur-pos;if(left<FADE_OUT_MS)g=Math.min(g,Math.max(0f,left/(float)FADE_OUT_MS));}
         }catch(IllegalStateException e){return;}
         fadeGain=g;applyPlayerVolume();
         stateHandler.postDelayed(this,60);
     }};
-    private void startFade(){fadeStartAt=android.os.SystemClock.uptimeMillis();fadeGain=0f;applyPlayerVolume();stateHandler.removeCallbacks(fadeTick);stateHandler.post(fadeTick);}
+    private void startFade(){stateHandler.removeCallbacks(fadeTick);fadeGain=1f;applyPlayerVolume();stateHandler.post(fadeTick);} // hanya fade-out di akhir lagu; awal lagu langsung volume penuh
     private void applyPlayerVolume(){
         if(player==null||!prepared)return;
-        float f=fadeGain;
+        float f=muted?0f:fadeGain;
         try{player.setVolume(AudioVolumePolicy.left(volume,audioDucked)*f,AudioVolumePolicy.right(volume,audioDucked)*f);}catch(IllegalStateException ignored){}
     }
     private void onAudioFocusChange(int change){
@@ -502,6 +523,32 @@ public final class MusicPlaybackService extends Service {
         }catch(RuntimeException ignored){}
     }
     private void notifyState(){persistPlaybackState();((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(41,buildNotification());}
+    // ---- Pemeriksaan massal playlist (tanpa IPC per lagu) ----
+    // Dulu tiap lagu memanggil getPersistedUriPermissions() + openFileDescriptor() + query nama di thread utama, dua kali
+    // (onCreate lalu antrean pertama). Untuk ratusan lagu itu membuat aplikasi macet saat play pertama sampai ANR.
+    /** Semua URI yang izin bacanya tersimpan, diambil SEKALI per proses muat antrean. */
+    private java.util.HashSet<String> persistedReadable(){
+        java.util.HashSet<String> set=new java.util.HashSet<>();
+        try{for(android.content.UriPermission p:getContentResolver().getPersistedUriPermissions())if(p.isReadPermission())set.add(p.getUri().toString());}catch(Exception ignored){}
+        return set;
+    }
+    /** Akses lagu cukup dicek dari daftar izin di memori; file yang hilang ditangani saat lagu dimuat (gagal -> lewati). */
+    private boolean quickAccess(Uri uri,java.util.HashSet<String> persisted){
+        String sc=uri.getScheme();
+        if("https".equalsIgnoreCase(sc)||"file".equalsIgnoreCase(sc))return hasReadableAccess(uri);
+        return persisted.contains(uri.toString());
+    }
+    /** URI -> nama lagu yang sudah diketahui (antrean sekarang + antrean tersimpan), supaya tidak query ulang ke provider. */
+    private java.util.HashMap<String,String> knownNames(){
+        java.util.HashMap<String,String> map=new java.util.HashMap<>();
+        try{
+            for(int i=0;i<queue.size()&&i<names.size();i++)map.put(queue.get(i).toString(),names.get(i));
+            android.content.SharedPreferences sp=getSharedPreferences(PREF,0);
+            JSONArray qa=new JSONArray(sp.getString("queue_json","[]")),na=new JSONArray(sp.getString("queue_names","[]"));
+            if(qa.length()==na.length())for(int i=0;i<qa.length();i++){String nm=na.optString(i,"");if(!nm.isEmpty()&&!map.containsKey(qa.getString(i)))map.put(qa.getString(i),nm);}
+        }catch(Exception ignored){}
+        return map;
+    }
     private boolean hasReadableAccess(Uri uri){
         try {
             if ("https".equalsIgnoreCase(uri.getScheme())) return AudiusApi.isAllowedHost(uri.getScheme(), uri.getHost());
@@ -519,7 +566,11 @@ public final class MusicPlaybackService extends Service {
         }catch(Exception denied){return false;}
     }
     private String resolveName(Uri uri){if("https".equalsIgnoreCase(uri.getScheme())){String t=AudiusApi.titleFromFragment(uri.getFragment());return t==null?"Audius":t;}String n=uri.getLastPathSegment();try(Cursor c=getContentResolver().query(uri,null,null,null,null)){if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(col>=0)n=c.getString(col);}}catch(Exception ignored){}return n==null?"Audio":n;}
-    public static void setVolume(android.content.Context c,int v){c.getSharedPreferences(PREF,0).edit().putInt("volume",Math.max(0,Math.min(100,v))).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("VOLUME").putExtra("volume",v);safeStart(c,i);}
+    /** Hapus satu lagu dari playlist (file di HP tidak dihapus). */
+    public static void removeAt(android.content.Context c,int idx){Intent i=new Intent(c,MusicPlaybackService.class).setAction("REMOVE").putExtra(EXTRA_INDEX,idx);safeStart(c,i);}
+    public static boolean isMuted(android.content.Context c){return c.getSharedPreferences(PREF,0).getBoolean("muted",false);}
+    public static void setMuted(android.content.Context c,boolean on){c.getSharedPreferences(PREF,0).edit().putBoolean("muted",on).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("MUTE").putExtra("muted",on);safeStart(c,i);}
+    public static void setVolume(android.content.Context c,int v){c.getSharedPreferences(PREF,0).edit().putInt("volume",Math.max(0,Math.min(100,v))).putBoolean("muted",false).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("VOLUME").putExtra("volume",v);safeStart(c,i);}
     private void persistPlaybackState(){
         try{
             JSONArray arr=new JSONArray();for(Uri u:queue)arr.put(u.toString());
@@ -547,7 +598,7 @@ public final class MusicPlaybackService extends Service {
     private boolean safeIsPlaying(){try{return player!=null&&player.isPlaying();}catch(IllegalStateException e){return false;}}
     private void restorePlaybackState(){
         android.content.SharedPreferences sp=getSharedPreferences(PREF,0);
-        try{JSONArray arr=new JSONArray(sp.getString("queue_json","[]"));for(int i=0;i<arr.length();i++){Uri u=Uri.parse(arr.getString(i));if(hasReadableAccess(u)){queue.add(u);names.add(resolveName(u));}}}
+        try{java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();JSONArray arr=new JSONArray(sp.getString("queue_json","[]"));for(int i=0;i<arr.length();i++){String us=arr.getString(i);Uri u=Uri.parse(us);if(quickAccess(u,perm)){queue.add(u);String nm=known.get(us);names.add(nm!=null?nm:resolveName(u));}}}
         catch(JSONException ignored){queue.clear();names.clear();}
         index=queue.isEmpty()?0:Math.max(0,Math.min(sp.getInt("queue_index",0),queue.size()-1));
         restoreShuffleBag(sp);

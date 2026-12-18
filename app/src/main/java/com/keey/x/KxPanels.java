@@ -100,7 +100,7 @@ public final class KxPanels {
     private static void addClubWatermark(Activity a, LinearLayout card, KxUi ui,
                                          GradientDrawable base, GradientDrawable glow) {
         final long clubId = ClubCrests.activeClub;
-        if (clubId <= 0) return;
+        if (clubId <= 0 || !VipStatus.active(a)) return; // index: logo hanya Pro
         final String clubName = ClubCrests.activeName == null ? "" : ClubCrests.activeName;
         android.graphics.Bitmap cached = ClubCrests.get(a).peek(clubId);
         if (cached != null) {
@@ -116,14 +116,9 @@ public final class KxPanels {
 
     private static LayerDrawable panelWatermark(Activity a, GradientDrawable base,
                                                  GradientDrawable glow, android.graphics.Bitmap bitmap) {
-        android.graphics.drawable.BitmapDrawable crest = new android.graphics.drawable.BitmapDrawable(a.getResources(), bitmap);
-        crest.setAlpha(42); crest.setFilterBitmap(true);
-        LayerDrawable layers = new LayerDrawable(new android.graphics.drawable.Drawable[]{base, glow, crest});
-        int size = dp(a, 104);
-        layers.setLayerSize(2, size, size);
-        layers.setLayerGravity(2, Gravity.TOP | Gravity.END);
-        layers.setLayerInsetTop(2, -dp(a, 10));
-        layers.setLayerInsetEnd(2, -dp(a, 10));
+        // index: logo lebar 58%, geser 9% kanan / 12% atas, opasitas .26, memudar ke kiri, dipotong sudut kartu
+        LayerDrawable layers = new LayerDrawable(new android.graphics.drawable.Drawable[]{base, glow,
+                new KxCornerLogo(bitmap, 0.58f, 0.09f, 0.12f, 0.26f, dp(a, 14))});
         return layers;
     }
 

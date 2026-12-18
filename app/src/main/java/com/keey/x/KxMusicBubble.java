@@ -54,6 +54,23 @@ public final class KxMusicBubble {
     private ImageView cover;
     private WindowManager.LayoutParams lp;
     private int discX;
+    private int discSize, discHide; // ukuran piringan dan bagian yang menyelip keluar layar (px)
+
+    /** Ukuran (60–160%) dan bagian terlihat (30–100%) dari Pengaturan › Tombol musik, sama dengan di dalam aplikasi. */
+    private void readLook() {
+        SharedPreferences sp = c.getSharedPreferences(KxMusicOverlay.POS, 0);
+        int sizePct = Math.max(60, Math.min(160, sp.getInt("size", 100)));
+        int showPct = Math.max(30, Math.min(100, sp.getInt("show", 100)));
+        discSize = Math.round(dp(56) * sizePct / 100f);
+        discHide = Math.round(discSize * (1f - showPct / 100f));
+    }
+
+    /** x piringan yang menempel di tepi kiri/kanan; sebagian menyelip keluar bila Bagian yang terlihat < 100%. */
+    private int dockX(boolean right, int screenW) {
+        int inset = discHide > 0 ? 0 : dp(4);
+        return right ? screenW - discSize + discHide - inset : -discHide + inset;
+    }
+
 
     private static int clamp(int v, int max) { return Math.max(0, Math.min(Math.max(0, max), v)); }
 
@@ -130,7 +147,8 @@ public final class KxMusicBubble {
     private void show() {
         if (root != null) { refresh(); return; }
         SharedPreferences p = c.getSharedPreferences(PREF, 0);
-        int size = dp(56);
+        readLook();
+        int size = discSize;
         root = new LinearLayout(c);
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setGravity(Gravity.CENTER_VERTICAL);
@@ -141,11 +159,12 @@ public final class KxMusicBubble {
         lp = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
+        KxFps.applyTo(c, lp); // putaran ikut refresh rate layar HP
         // posisi bebas: x/y = sudut kiri-atas piringan
         boolean right = p.getBoolean("right", true); // posisi awal dari versi lama
         lp.gravity = Gravity.TOP | Gravity.START;
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
-        discX = clamp(Math.round(dm.widthPixels * p.getFloat("x", right ? 1f : 0f)), dm.widthPixels - size);
+        discX = dockX(right, dm.widthPixels);
         lp.x = discX;
         lp.y = clamp(Math.round(dm.heightPixels * p.getFloat("y", 0.62f)), dm.heightPixels - size);
         wm.addView(root, lp);
@@ -331,7 +350,7 @@ public final class KxMusicBubble {
                     if (!moved && Math.hypot(dx, dy) > dp(8)) { moved = true; h.removeCallbacks(longPress); closePanel(); }
                     if (moved) {
                         DisplayMetrics m = c.getResources().getDisplayMetrics();
-                        discX = clamp(px + Math.round(dx), m.widthPixels - disc.getWidth());
+                        discX = Math.max(-discHide, Math.min(m.widthPixels - disc.getWidth() + discHide, px + Math.round(dx)));
                         lp.x = discX;
                         lp.y = clamp(py + Math.round(dy), m.heightPixels - disc.getHeight());
                         try { wm.updateViewLayout(root, lp); } catch (Throwable ignored) { }
@@ -346,9 +365,7 @@ public final class KxMusicBubble {
                         // Setelah digeser, kembalikan tombol ke tepi kiri/kanan terdekat.
                         // Posisi vertikal tetap mengikuti lokasi terakhir pengguna.
                         boolean right = discX + disc.getWidth() / 2f > dm.widthPixels / 2f;
-                        int edgeInset = dp(4);
-                        int maxX = Math.max(edgeInset, dm.widthPixels - disc.getWidth() - edgeInset);
-                        discX = right ? maxX : edgeInset;
+                        discX = dockX(right, dm.widthPixels);
                         lp.x = discX;
                         lp.y = clamp(lp.y, dm.heightPixels - disc.getHeight());
                         try { wm.updateViewLayout(root, lp); } catch (Throwable ignored) { }
@@ -376,7 +393,6 @@ public final class KxMusicBubble {
         private int accent;
         private boolean playing;
         private float angle;
-        private ObjectAnimator spin;
 
         Disc(Context c, int accent) { super(c); this.accent = accent; }
 
@@ -389,22 +405,30 @@ public final class KxMusicBubble {
             if (changed) invalidate();
         }
 
-        // Animasi frame-synced hanya berjalan ketika bubble benar-benar terpasang dan terlihat.
-        private void syncSpin() {
-            if (spin == null) {
-                spin = ObjectAnimator.ofFloat(this, "discAngle", 0f, 360f);
-                spin.setDuration(2400L);
-                spin.setRepeatCount(ValueAnimator.INFINITE);
-                spin.setInterpolator(new LinearInterpolator());
+        // Putaran per frame, tidak ikut skala animasi sistem (seperti CSS di index).
+        private boolean spinning;
+        private long spinT0;
+        private final Runnable spinTick = new Runnable() {
+            @Override public void run() {
+                if (!spinning) return;
+                long t = android.os.SystemClock.uptimeMillis() - spinT0;
+                // rotation view = properti RenderThread: tidak menggambar ulang bitmap tiap frame dan
+                // mengikuti vsync, jadi mulus di 60/90/120 Hz sesuai layar HP.
+                setRotation((t % 2400L) / 2400f * 360f);
+                postOnAnimation(this);
             }
+        };
+
+        private void syncSpin() {
             boolean shouldRun = playing && isAttachedToWindow() && isShown();
-            if (shouldRun) {
-                if (spin.isPaused()) spin.resume();
-                else if (!spin.isStarted()) spin.start();
-            } else if (spin.isStarted()) {
-                spin.cancel();
-                angle = 0f;
-                invalidate();
+            if (shouldRun && !spinning) {
+                spinning = true;
+                spinT0 = android.os.SystemClock.uptimeMillis() - (long) (getRotation() / 360f * 2400f);
+                postOnAnimation(spinTick);
+            } else if (!shouldRun && spinning) {
+                spinning = false;
+                removeCallbacks(spinTick);
+                setRotation(0f);
             }
         }
 
@@ -414,7 +438,8 @@ public final class KxMusicBubble {
         }
 
         @Override protected void onDetachedFromWindow() {
-            if (spin != null) spin.cancel();
+            spinning = false;
+            removeCallbacks(spinTick);
             super.onDetachedFromWindow();
         }
 

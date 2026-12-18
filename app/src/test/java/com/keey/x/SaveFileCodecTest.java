@@ -105,6 +105,17 @@ public class SaveFileCodecTest {
         }
     }
 
+    @Test public void exportWithoutPasswordRoundTrips() throws Exception {
+        SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
+                legacySave().toString().getBytes(StandardCharsets.UTF_8)));
+        ByteArrayOutputStream plain = new ByteArrayOutputStream();
+        SaveFileCodec.write(source, plain);
+        byte[] file = plain.toByteArray();
+        assertFalse(SaveFileCodec.isEncrypted(file));
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(new ByteArrayInputStream(file));
+        assertEquals(source.getData().toString(), reopened.getData().toString());
+    }
+
     @Test public void encryptedXsaveRejectsModifiedCiphertext() throws Exception {
         SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
                 legacySave().toString().getBytes(StandardCharsets.UTF_8)));

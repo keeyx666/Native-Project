@@ -1,5 +1,21 @@
 # KeeyX Change Log
 
+## Tahap 19 (belum dikompilasi Gradle/diuji perangkat)
+- Klub > Pemain: daftar kartu gaya index (foto, posisi/umur/negara, statistik, nomor + kaki, Detail CA/PA/Skill), cari, urut + arah, kelompok Starters/Substitutes/Reserves.
+
+## Tahap 17 (belum dikompilasi Gradle/diuji perangkat)
+- Transfer: detail pemain satu halaman tiga panel (`KxMlTransferDetail`, `ScoutText`); laporan scout lama dihapus.
+- Eropa: pencetak gol klub sendiri per laga (Matchday dan leg babak gugur); `GoalSummary` + `GoalSummaryTest`.
+- Eropa: tampilan Bagan babak gugur (kolom per babak) di samping Kartu; `KoBracket` + `KoBracketTest`.
+- Papan statistik: baris dengan logo klub, foto pemain, bilah warna dan nilai (Top skor, Assist, Rating). Logika bilah di `StatBars` + `StatBarsTest`.
+
+## Tahap 16 (belum dikompilasi/diuji perangkat)
+- Skuad: pengalih Skuad | Kedalaman dan bagan kedalaman per posisi.
+- Beranda: tab Kotak masuk (tugas diturunkan dari kondisi save).
+- Rencana mingguan: preset latihan + Pulihkan yang terakhir; alias hari "high" (nilai asli save) untuk intens.
+- Eropa: zona tabel fase liga dan pemilih matchday.
+- Perbaikan: hapus kode tak terjangkau setelah return di KxMasterLeague.squad().
+
 ## Phase 14 — Auto-play setting
 - Added persistent background soundtrack auto-play toggle in Pengaturan > Umum.
 - Toggle state is saved and applied immediately; off stops playback, on enables playback when app is opened.
@@ -58,3 +74,21 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Explicitly marked as a reference-only static assembly, not a complete or skinned player.
 
 - Phase 155: exported and round-trip-validated 19 additional static FMDL body/clothing component GLBs; added per-asset SHA-256 manifest. These remain reference meshes, not complete skinned player models.
+
+## Desember 2026 — ML entry & chrome parity (belum di-build / belum diuji perangkat)
+- Baru `KxMlEntry.java`: layar Menu ML, Game baru (liga + grid klub), Simpanan (5 slot + otomatis + cadangan sebelum memuat). Warna dari tema KxUi.
+- `GameShell`: kerangka khusus Master League (rel samping 6 grup, bilah atas dengan tab grup, Lanjut, dock bawah di potret).
+- `KxMasterLeague.home()`: kartu laga, peluang, 6 kotak statistik, strip laga mendatang, kolom hasil terakhir/fans.
+- `CareerScreens.backup()` juga mengisi slot "Simpan otomatis".
+- `KxMasterLeague.squad()` lanskap: lapangan kiri + tabel cadangan (Posisi · Pemain · OVR) kanan, label rata-rata rating di lapangan.
+- Baris cadangan Skuad memakai PlayerPhotoView (foto hasil sinkron PESDB, sama dengan kartu lapangan).
+
+## ML UI parity tahap 1 (rangka & tab) — mengikuti screenshot ml.zip
+- Lambang klub di rel/bilah atas kini membuka grup Klub (Ikhtisar, Skuad, Pemain, Kontrak, Penghargaan, Taktik); grup Beranda hanya "Ikhtisar".
+- Grup Musim: Klasemen, Jadwal, Papan statistik, Liga, Europe, Ringkasan (menggantikan Musim/Laporan lama).
+- Rel: label "Saya" menjadi "Me". Belum dikompilasi/diuji di perangkat.
+- Tahap 1b: sub-tab Transfer (Pasar/Scouting/Daftar jual/Pemain bebas transfer/Riwayat), Perkembangan (Rencana mingguan/Latihan individu/Catatan perkembangan/Akademi) dan Keuangan (Ikhtisar/Gaji/Riwayat) dipindah dari dalam halaman ke bilah tab atas.
+- Tahap 1c: tab Sponsor di Keuangan (kontrak dari club.sponsors bila ada; pendapatan sponsor per musim dari buku kas). Nama field kontrak sponsor belum diverifikasi terhadap save asli.
+- Tahap 1d: grup Me kini berisi Beranda (profil pelatih), Dompet, Editor (aksi cepat). Taruhan dan Kursus belum ada (butuh logika & skema save baru).
+- Tahap 1e (berdasarkan save HTML contoh): Sponsor diturunkan dari pendapatan sponsor bulanan x12, dibagi 50/30/20 (jersey/produsen/stadion); tab Kursus (hanya baca) di grup Me.
+- Tahap 2: Jadwal punya segmen Hasil (daftar pekan + skor semua liga) dan Kalender (tampilan lama). Segmen Laporan laga belum ada (butuh data statistik per laga dari server).

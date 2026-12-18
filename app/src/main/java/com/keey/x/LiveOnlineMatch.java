@@ -319,7 +319,7 @@ final class LiveOnlineMatch {
                 a.runOnUiThread(() -> note.setText("Aksi dikirim · berlaku menit " + at + "'"));
             } catch (Exception e) {
                 final String msg = e.getMessage() == null ? "Gagal mengirim aksi" : e.getMessage();
-                a.runOnUiThread(() -> Toast.makeText(a, msg, Toast.LENGTH_SHORT).show());
+                a.runOnUiThread(() -> KxToast.make(a, msg, Toast.LENGTH_SHORT).show());
             }
         }, "keeyx-live-action").start();
     }
@@ -339,7 +339,7 @@ final class LiveOnlineMatch {
             for (MatchEngine.Player f : field) if (f.key.equals(p.key)) on = true;
             if (!on) avail.add(p);
         }
-        if (avail.isEmpty()) { Toast.makeText(a, "Bangku cadangan kosong.", Toast.LENGTH_SHORT).show(); return; }
+        if (avail.isEmpty()) { KxToast.make(a, "Bangku cadangan kosong.", Toast.LENGTH_SHORT).show(); return; }
         String[] items = new String[avail.size()];
         for (int i = 0; i < items.length; i++) items[i] = nm(avail.get(i).key) + "  ·  " + avail.get(i).group + " " + Math.round(avail.get(i).ca);
         new KxDialog(a).setTitle("Masuk menggantikan " + nm(out.key)).setItems(items, (d, which) ->

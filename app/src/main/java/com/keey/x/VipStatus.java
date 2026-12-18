@@ -10,8 +10,10 @@ import android.content.Context;
  *
  * Pembagian fitur (bisa diubah di sini saja):
  * - VIP: aksi massal semua pemain (ADVANCED_PLAYER_EDITOR), ubah dana klub & saldo pelatih (ADVANCED_CLUB_EDITOR),
+ *   ganti warna tema (THEME_CUSTOMIZATION),
  *   serta nanti Lewati laga, tanding lokal, dan main langsung.
- * - Gratis: lihat semua data, edit pemain satu per satu, susunan, kontrak, trofi, impor/ekspor save, data pack, musik, tema.
+ * - Gratis: lihat semua data, edit pemain satu per satu, susunan, kontrak, trofi, impor/ekspor save, data pack, musik.
+ *   Tema gratis = otomatis mengikuti warna klub; mengganti warna tema (THEME_CUSTOMIZATION) khusus VIP.
  */
 public final class VipStatus {
     private static volatile NativeAccountVipRuntime serverRuntime;
@@ -61,6 +63,7 @@ public final class VipStatus {
             case MATCH_SIMULATION: return "Lewati laga (simulasi)";
             case LOCAL_MULTIPLAYER: return "Tanding lokal antarpemain";
             case LIVE_MATCH: return "Main langsung";
+            case THEME_CUSTOMIZATION: return "Mengganti warna tema";
             default: return "Fitur ini";
         }
     }

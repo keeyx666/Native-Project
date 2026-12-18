@@ -7,7 +7,7 @@ import pg from 'pg';
 import { collectStorageReport } from '../ops/storage-report.mjs';
 import { readBackupStatusStore } from '../ops/backup-status-store.mjs';
 import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
-import { startPromoSync } from './promo-sync.mjs';
+import { startPromoSync, promoFromRows } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
@@ -90,6 +90,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/payments/paypal/webhook') return await paypalWebhook(req, res);
     if (req.method === 'POST' && req.url === '/v1/payments/paypal/capture') return await capturePaypalOrder(req, res);
     if (req.method === 'GET' && req.url === '/v1/payments/catalog') return send(res, 200, { currency: 'IDR', plans: await paymentPlans() });
+    if (req.method === 'GET' && req.url === '/v1/promo') { const q = await pool.query(`SELECT discount_percent,starts_at,ends_at FROM vip_promotions WHERE enabled=true AND ends_at>now()`); return send(res, 200, promoFromRows(q.rows)); }
     if (req.method === 'POST' && req.url === '/v1/payments/orders') return await createPaymentOrder(req, res);
     if (req.method === 'GET' && req.url === '/v1/payments/orders') return await listPaymentOrders(req, res);
     const paymentStatusMatch = req.method === 'GET' && req.url.match(/^\/v1\/payments\/orders\/([A-Za-z0-9-]{1,64})\/status$/);
@@ -617,7 +618,7 @@ async function adminSecurityIncidents(req,res){const admin=await requireAdmin(re
 async function updateAdminSecurityIncident(req,res,id,action){const admin=await requireAdmin(req,res,'operator');if(!admin)return;const status=action==='acknowledge'?'acknowledged':'resolved';const q=await pool.query(`UPDATE admin_security_incidents SET status=$2,acknowledged_by=CASE WHEN $2='acknowledged' THEN $3 ELSE acknowledged_by END,acknowledged_at=CASE WHEN $2='acknowledged' THEN now() ELSE acknowledged_at END,resolved_by=CASE WHEN $2='resolved' THEN $3 ELSE resolved_by END,resolved_at=CASE WHEN $2='resolved' THEN now() ELSE resolved_at END,updated_at=now() WHERE id=$1 AND status<> 'resolved' RETURNING id,status`,[id,status,admin.id]);if(!q.rowCount)return send(res,404,{error:'incident_not_found_or_resolved'});await auditAdmin(admin.id,`security.incident.${action}`,'security_incident',String(id),{});send(res,200,{incident:q.rows[0]});}
 async function drainAdminAlertOutbox(){if(!env.ADMIN_ALERT_EMAILS)return;const c=await pool.connect();try{await c.query('BEGIN');const q=await c.query(`SELECT id,recipient_email,subject,body FROM admin_alert_outbox WHERE status='pending' AND attempts<5 ORDER BY created_at LIMIT 10 FOR UPDATE SKIP LOCKED`);for(const row of q.rows){try{await mailer.sendMail({from:env.SMTP_FROM,to:row.recipient_email,subject:row.subject,text:row.body});await c.query(`UPDATE admin_alert_outbox SET status='sent',sent_at=now(),last_error=NULL WHERE id=$1`,[row.id]);}catch(e){await c.query(`UPDATE admin_alert_outbox SET attempts=attempts+1,last_error=$2,status=CASE WHEN attempts+1>=5 THEN 'failed' ELSE 'pending' END WHERE id=$1`,[row.id,String(e?.message||'mail_failed').slice(0,300)]);}}await c.query('COMMIT');}catch(e){await c.query('ROLLBACK');console.error('admin_alert_delivery_failed',e?.name||'Error');}finally{c.release();}}
 setInterval(()=>void drainAdminAlertOutbox(),30000).unref();
-startPromoSync(pool, env.PROMO_JSON_URL); // promo VIP dari workflow "Atur Promo VIP" (semua paket)
+startPromoSync(pool, env.PROMO_JSON_URL, globalThis.fetch, env.PROMO_JSON_TOKEN || ''); // promo VIP dari workflow "Atur Promo VIP" (semua paket)
 
 async function auditAdmin(adminId, action, targetType, targetId, details={}) {
   await pool.query(`INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details) VALUES($1,$2,$3,$4,$5::jsonb)`, [adminId,action,targetType,targetId,JSON.stringify(details)]);
@@ -1422,6 +1423,11 @@ async function onlineQueueJoin(req, res) {
     await c.query('BEGIN');
     await c.query(`DELETE FROM online_queue WHERE created_at < now() - interval '45 seconds' OR account_id=$1`, [account.id]);
     const opp = await c.query(`SELECT q.account_id,q.team FROM online_queue q WHERE q.account_id<>$1 AND q.live=$2
+        AND ((SELECT count(*) FROM online_matches pm WHERE pm.status<>'void' AND pm.created_at > now() - interval '24 hours'
+              AND ((pm.home_account=$1 AND pm.away_account=q.account_id) OR (pm.home_account=q.account_id AND pm.away_account=$1))) < 3
+          OR EXISTS(SELECT 1 FROM online_league_fixtures f
+            WHERE f.status='scheduled' AND f.scheduled_at<=now() AND ((f.home_account=$1 AND f.away_account=q.account_id)
+              OR (f.away_account=$1 AND f.home_account=q.account_id))))
       ORDER BY EXISTS(SELECT 1 FROM online_league_fixtures f
         WHERE f.status='scheduled' AND f.scheduled_at<=now() AND ((f.home_account=$1 AND f.away_account=q.account_id)
           OR (f.away_account=$1 AND f.home_account=q.account_id))) DESC,q.created_at

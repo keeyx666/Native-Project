@@ -93,6 +93,34 @@ public final class KxFps {
         } catch (RuntimeException ignored) { }
     }
 
+    /**
+     * Sama dengan {@link #apply} tetapi untuk jendela overlay (tanpa Activity), mis. piringan musik di luar aplikasi,
+     * supaya putarannya ikut refresh rate layar HP (pilihan Frame rate; bawaan = tertinggi yang didukung layar).
+     */
+    public static void applyTo(Context c, WindowManager.LayoutParams lp) {
+        try {
+            int hz = chosen(c);
+            if (hz == 0) { lp.preferredDisplayModeId = 0; lp.preferredRefreshRate = 0; return; }
+            android.hardware.display.DisplayManager dm = (android.hardware.display.DisplayManager) c.getSystemService(Context.DISPLAY_SERVICE);
+            Display d = dm == null ? null : dm.getDisplay(Display.DEFAULT_DISPLAY);
+            if (d == null) return;
+            if (Build.VERSION.SDK_INT >= 23) {
+                Display.Mode cur = d.getMode(), best = null;
+                for (Display.Mode m : d.getSupportedModes()) {
+                    if (m.getPhysicalWidth() != cur.getPhysicalWidth() || m.getPhysicalHeight() != cur.getPhysicalHeight()) continue;
+                    if (best == null) { best = m; continue; }
+                    if (hz == MAX ? m.getRefreshRate() > best.getRefreshRate()
+                            : Math.abs(m.getRefreshRate() - hz) < Math.abs(best.getRefreshRate() - hz)) best = m;
+                }
+                if (hz == MAX) hz = best == null ? 0 : Math.round(best.getRefreshRate());
+                lp.preferredDisplayModeId = best == null ? 0 : best.getModeId();
+                lp.preferredRefreshRate = hz;
+            } else {
+                lp.preferredRefreshRate = hz == MAX ? 0 : hz;
+            }
+        } catch (RuntimeException ignored) { }
+    }
+
     public static String describe(Activity a) {
         int hz = chosen(a);
         if (hz == MAX) return "Maksimal · " + target(a) + " Hz";

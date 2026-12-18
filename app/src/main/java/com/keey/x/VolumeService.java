@@ -177,18 +177,28 @@ public class VolumeService extends Service {
     private void goForeground() {
         Lang.refresh(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
-        // Notifikasi disembunyikan: kanal IMPORTANCE_NONE tidak tampil di bilah notifikasi, layanan tetap hidup.
-        // Gunakan ID versi baru: Android tidak mengubah importance channel yang sudah pernah dibuat.
-        // ID baru memastikan perangkat lama menerima konfigurasi tersembunyi IMPORTANCE_NONE.
-        final String channelId = "volume_hidden_v2";
-        nm.createNotificationChannel(new NotificationChannel(channelId,
+        // Layanan HARUS berstatus foreground supaya tombol volume tetap hidup saat aplikasi ditutup, dan Android mewajibkan
+        // notifikasi untuk itu. Dibuat sesenyap mungkin: kanal IMPORTANCE_MIN = tanpa ikon di bilah status, tanpa suara,
+        // tanpa pop-up, ditaruh paling bawah. (IMPORTANCE_NONE sebelumnya diabaikan sebagian ROM sehingga tetap muncul.)
+        final String channelId = "volume_min_v3";
+        NotificationChannel ch = new NotificationChannel(channelId,
                 !"id".equals(Lang.current()) ? "Volume buttons" : "Tombol volume",
-                NotificationManager.IMPORTANCE_NONE));
+                NotificationManager.IMPORTANCE_MIN);
+        ch.setShowBadge(false);
+        ch.setSound(null, null);
+        ch.enableVibration(false);
+        ch.enableLights(false);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        nm.createNotificationChannel(ch);
         Notification.Builder b = new Notification.Builder(this, channelId)
                 .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
                 .setContentTitle(!"id".equals(Lang.current()) ? "Volume buttons are on" : "Tombol volume aktif")
                 .setOngoing(true)
+                .setShowWhen(false)
+                .setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_SERVICE)
                 .setVisibility(Notification.VISIBILITY_SECRET);
+        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED);
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (open != null) b.setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE));
         if (Build.VERSION.SDK_INT >= 34) startForeground(74, b.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);

@@ -34,14 +34,39 @@ export async function applyPromo(pool, promo) {
   return true;
 }
 
-export function startPromoSync(pool, url, fetchImpl = globalThis.fetch) {
+/**
+ * Ringkas baris vip_promotions (yang enabled) menjadi bentuk promo.json skema 2 untuk aplikasi.
+ * Aplikasi memakai satu diskon untuk semua paket, jadi diambil diskon terkecil dan jendela waktu irisan
+ * semua baris supaya tampilan di aplikasi tidak pernah lebih besar daripada yang ditagih server.
+ */
+export function promoFromRows(rows, now = new Date()) {
+  const off = { schema: 2, active: false, start_ms: 0, end_ms: 0 };
+  if (!Array.isArray(rows) || !rows.length) return off;
+  const discount = Math.min(...rows.map(r => Number(r.discount_percent)));
+  const start = Math.max(...rows.map(r => new Date(r.starts_at).getTime()));
+  const end = Math.min(...rows.map(r => new Date(r.ends_at).getTime()));
+  if (!Number.isInteger(discount) || discount < 1 || discount > 80) return off;
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start <= 0 || end <= start || end <= now.getTime()) return off;
+  return { schema: 2, active: true, start_ms: start, end_ms: end, discount };
+}
+
+/** Token hanya dikirim ke raw.githubusercontent.com (repo privat), tidak pernah ke host lain. */
+export function promoHeaders(url, token) {
+  const headers = { 'Cache-Control': 'no-cache' };
+  try {
+    if (token && new URL(url).hostname === 'raw.githubusercontent.com') headers.Authorization = `token ${token}`;
+  } catch { /* url tidak sah: tanpa token */ }
+  return headers;
+}
+
+export function startPromoSync(pool, url, fetchImpl = globalThis.fetch, token = '') {
   if (!url || !/^https:\/\//.test(url)) return null;
   let last = '';
   const tick = async () => {
     try {
       const r = await fetchImpl(url + (url.includes('?') ? '&' : '?') + 't=' + Math.floor(Date.now() / PROMO_EVERY_MS),
-        { signal: AbortSignal.timeout(8000), headers: { 'Cache-Control': 'no-cache' } });
-      if (!r.ok) return;
+        { signal: AbortSignal.timeout(8000), headers: promoHeaders(url, token) });
+      if (!r.ok) { console.error('promo_sync_http', { status: r.status }); return; }
       const text = await r.text();
       if (text.length > 65536 || text === last) return;
       const promo = parsePromo(JSON.parse(text));

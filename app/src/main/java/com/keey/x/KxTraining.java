@@ -32,7 +32,7 @@ public final class KxTraining {
     public static int load(String d) {
         if (d == null) return 0;
         switch (d) {
-            case "intense": case "hard": return 3;
+            case "intense": case "hard": case "high": return 3;
             case "normal": return 2;
             case "recovery": return 1;
             default: return 0;
@@ -40,6 +40,7 @@ public final class KxTraining {
     }
 
     public static String next(String d) {
+        if ("high".equals(d) || "hard".equals(d)) d = "intense";
         for (int i = 0; i < DAYS.length; i++) if (DAYS[i].equals(d)) return DAYS[(i + 1) % DAYS.length];
         return "normal";
     }

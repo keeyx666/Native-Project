@@ -84,7 +84,7 @@ public final class KxAccount {
         return false;
     }
 
-    private static void toast(Activity a, String m) { Toast.makeText(a, m, Toast.LENGTH_LONG).show(); }
+    private static void toast(Activity a, String m) { KxToast.make(a, m, Toast.LENGTH_LONG).show(); }
 
     private static void onLoggedIn(Activity a, NativeAccountAuthCoordinator.SessionGrant g, Runnable done) {
         if (g == null || !store(a).storeVerifiedSession(g.accountId, g.accessToken, g.refreshToken, g.expiresAtEpochSeconds)) {

@@ -19,6 +19,14 @@ public class NativeVipAccessPolicyTest {
                 policy.check(NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR));
     }
 
+    @Test public void themeCustomizationIsVipOnly() {
+        assertEquals(NativeVipAccessPolicy.Decision.VIP_REQUIRED,
+                new NativeVipAccessPolicy(() -> false).check(NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION));
+        assertEquals(NativeVipAccessPolicy.Decision.ALLOWED_VIP,
+                new NativeVipAccessPolicy(() -> true).check(NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION));
+        assertEquals("Mengganti warna tema", VipStatus.describe(NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION));
+    }
+
     @Test public void saveMetadataCanNeverGrantVip() {
         NativeVipAccessPolicy policy = new NativeVipAccessPolicy(() -> false);
         assertFalse(policy.canUnlockVipFromSaveMetadata("vip=true"));
