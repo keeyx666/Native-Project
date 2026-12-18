@@ -194,3 +194,8 @@ export function officialClub(clubId, clubName) {
   return null;
 }
 export function officialClubCount() { return CLUBS.size; }
+
+/** Public, canonical club choices for first-login Full Online onboarding. */
+export function officialClubs() {
+  return [...CLUBS.entries()].map(([club_id, club_name]) => ({ club_id, club_name }));
+}
