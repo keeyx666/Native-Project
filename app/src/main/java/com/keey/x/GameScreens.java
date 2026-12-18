@@ -4204,7 +4204,7 @@ public final class GameScreens implements GameShell.Renderer {
         rankActions.addView(topGoals,ui.weight(1,0));rankActions.addView(topAssists,ui.weight(1,6));rankActions.addView(topRating,ui.weight(1,6));
         playerStats.addView(rankActions,ui.margins(0,10,0,0));page.addView(playerStats,ui.margins(0,10,0,0));
         LinearLayout transferPanel=ui.section("BURSA TRANSFER LIGA ONLINE","Penawaran pemain antarklub · diproses server");
-        transferPanel.addView(ui.text("Pilih klub tujuan, ajukan pemain dari skuad Master League, atau tinjau penawaran yang masuk. Transfer baru berlaku setelah klub tujuan menyetujui.",11,ui.MUTED,false));
+        transferPanel.addView(ui.text("Pilih klub tujuan, ajukan pemain dari skuad online resmi, atau tinjau penawaran yang masuk. Transfer baru berlaku setelah klub tujuan menyetujui.",11,ui.MUTED,false));
         android.widget.Button manageTransfers=ui.button("Buka bursa transfer online",true);
         transferPanel.addView(manageTransfers,ui.margins(0,10,0,0));
         manageTransfers.setOnClickListener(v->openOnlineTransferMarket(manageTransfers));
@@ -4296,9 +4296,7 @@ public final class GameScreens implements GameShell.Renderer {
                 .setMultiChoiceItems(labels.toArray(new String[0]), checked, (d, which, isChecked) -> {
                     int count = 0; for (boolean value : checked) if (value) count++;
                     if (count > 30) { checked[which] = false; ((AlertDialog)d).getListView().setItemChecked(which, false); toast("Maksimal 30 pemain."); }
-                }).setPositiveButton("Lanjut", null).setNegativeButton("Kembali", (d,w) ->
-                    chooseOfficialClub(token, api, officialClubCache, status, button, totals, league, table, fixtures, awards, performance, seasonHistory)
-                ).create();
+                }).setPositiveButton("Lanjut", null).setNegativeButton("Batal", null).create();
         dialog.setOnShowListener(ignored -> dialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             ArrayList<JSONObject> selected = new ArrayList<>();
             for (int i = 0; i < checked.length; i++) if (checked[i]) selected.add(players.get(i));
