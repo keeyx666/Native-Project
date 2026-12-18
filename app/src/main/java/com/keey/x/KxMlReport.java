@@ -66,7 +66,7 @@ final class KxMlReport {
 
         View list = roundList(played, me);
         View detail = detail(sel, me);
-        if (ml.land()) {
+        if (a.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
         LinearLayout r = new LinearLayout(a);
         ScrollView ls = new ScrollView(a);
         ls.setVerticalScrollBarEnabled(false);
