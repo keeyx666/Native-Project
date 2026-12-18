@@ -162,7 +162,6 @@ public final class CareerScreens {
 
     private void showClubSwitch() {
         if (!requireSave()) return;
-        if (!VipStatus.require(host.activity(), NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
         try {
             SaveFileCodec.SaveDocument document = host.save();
             long current = document.getData().optJSONObject("summary").optLong("team", -1);
@@ -186,7 +185,7 @@ public final class CareerScreens {
                                     try {
                                         backup("sebelum-ganti-klub");
                                         NativeClubSwitchService.Result result =
-                                                NativeClubSwitchService.switchClub(host.save(), selected.id, false);
+                                                NativeClubSwitchService.switchClub(host.save(), selected.id, useTargetBudget.isChecked());
                                         toast("Berhasil pindah ke " + result.clubName + " · skuad ditukar "
                                                 + result.movedPlayers + "/" + result.receivedPlayers);
                                         host.refreshCurrent();
