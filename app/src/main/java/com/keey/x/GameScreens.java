@@ -36,6 +36,9 @@ import java.util.LinkedHashSet;
 import java.util.TreeSet;
 import java.util.List;
 import java.util.Locale;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.Map;
@@ -2084,6 +2087,14 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(ui.text(m, 13, ui.MUTED, false));
         p.addView(box);
         return wrap(p);
+    }
+
+    private String formatOnlineSchedule(String iso) {
+        if (iso == null || iso.trim().isEmpty()) return "Waktu belum ditentukan";
+        try {
+            return DateTimeFormatter.ofPattern("dd MMM · HH:mm", Locale.getDefault())
+                .withZone(ZoneId.systemDefault()).format(Instant.parse(iso));
+        } catch (Exception ignored) { return iso; }
     }
 
     private View fixtures() {
@@ -4476,7 +4487,8 @@ public final class GameScreens implements GameShell.Renderer {
                             for(int i=0;i<Math.min(8,fa.length());i++){
                                 JSONObject r=fa.optJSONObject(i);if(r!=null)b.append("R").append(r.optInt("round_no")).append(" · ")
                                     .append(r.optString("home_club","Kandang")).append(" vs ").append(r.optString("away_club","Tandang"))
-                                    .append(" · ").append("played".equals(r.optString("status"))?"Selesai":"Belum dimainkan").append("\n");}
+                                    .append(" · ").append("played".equals(r.optString("status"))?"Selesai":"Belum dimainkan")
+                                    .append(" · ").append(formatOnlineSchedule(r.optString("scheduled_at",""))).append("\n");}
                             fixtureText=b.toString().trim();}
                         else fixtureText="Jadwal aktif setelah grup berisi 20 klub.";
                         JSONObject mv=api.leagueMovements(token,sid);JSONArray ma=mv.optJSONArray("movements");
@@ -4585,6 +4597,7 @@ public final class GameScreens implements GameShell.Renderer {
             String line=f.optString("home_club","Kandang")+" vs "+f.optString("away_club","Tandang");
             if("played".equals(f.optString("status")))line+=" · "+f.optInt("home_score")+"-"+f.optInt("away_score");
             else line+=" · Belum dimainkan";
+            line+=" · "+formatOnlineSchedule(f.optString("scheduled_at",""));
             rows.add(line);
         }
         new KxDialog(a).setTitle("AGENDA RONDE "+round)
