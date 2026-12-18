@@ -62,13 +62,18 @@ export function statRows(match, goals) {
   const score = [0, 0];
   for (const g of goals) score[g.s]++;
   teams.forEach((team, side) => {
-    for (const p of team.xi) rows.set(`${team.clubId}:${p.k}`, { key: `${team.clubId}:${p.k}`, name: p.n, club: team.club, goals: 0, assists: 0, side, k: p.k });
+    const played = new Map(team.xi.map(p => [p.k, p]));
+    for (const sub of team.t?.subs ?? []) played.set(sub.in.k, sub.in);
+    for (const p of played.values()) {
+      const key = `${team.clubId}:${p.k}`;
+      rows.set(key, { key, name: p.n, club: team.club, goals: 0, assists: 0, appearances: 1, side, k: p.k });
+    }
   });
   const find = (side, k) => {
     const team = teams[side], key = `${team.clubId}:${k}`;
     if (!rows.has(key)) {
       const sub = (team.t?.subs ?? []).find(s => s.in.k === k)?.in ?? (team.bench ?? []).find(p => p.k === k);
-      rows.set(key, { key, name: sub?.n ?? '?', club: team.club, goals: 0, assists: 0, side, k });
+      rows.set(key, { key, name: sub?.n ?? '?', club: team.club, goals: 0, assists: 0, appearances: 1, side, k });
     }
     return rows.get(key);
   };
