@@ -163,6 +163,8 @@ public final class ClubCrests {
         final int target = targetFor(view);
         final long key = clubId * 4 + (target > SMALL_PX ? 1 : 0);
         Bitmap hit = memory.get(key);
+        // Logo resolusi besar juga dapat dipakai untuk view kecil tanpa decode disk kedua.
+        if (hit == null && target <= SMALL_PX) hit = memory.get(clubId * 4 + 1);
         if (hit != null) { view.setCrest(clubId, hit); return; }
         synchronized (waiting) { waiting.put(view, clubId); }
         synchronized (inflight) {
