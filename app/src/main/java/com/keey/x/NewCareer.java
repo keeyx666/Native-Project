@@ -128,6 +128,8 @@ public final class NewCareer {
         public JSONObject sourceWorld;
         /** card -> JSON gameplayer asli (skill, atribut, gaya main) dari save sumber. */
         public java.util.Map<String, JSONObject> sourceCards;
+        /** Jika true, karier hanya boleh dibuat bila semua klub liga punya 30 pemain sumber asli. */
+        public boolean requireOfficialSquads;
     }
 
     /** Pemain asli klub cid dari save sumber, urut susunan 4-3-3 (11 starter terbaik per lini) lalu cadangan. */
@@ -193,6 +195,13 @@ public final class NewCareer {
         if (o.league < 0 || o.league >= LEAGUES.length) throw new IllegalArgumentException("Liga tidak valid");
         League lg = LEAGUES[o.league];
         if (o.club < 0 || o.club >= lg.clubs.length) throw new IllegalArgumentException("Klub tidak valid");
+        if (o.requireOfficialSquads) {
+            for (int c = 0; c < lg.clubs.length; c++) {
+                int available = realSquad(o.sourceWorld, clubId(o.league, c)).size();
+                if (available < SQUAD_SIZE) throw new IllegalStateException(
+                        "Skuad resmi " + lg.clubs[c] + " belum lengkap (" + available + "/" + SQUAD_SIZE + "). Muat save sumber resmi yang lengkap dulu.");
+            }
+        }
         String coach = o.coachName == null || o.coachName.trim().isEmpty() ? "Pelatih KeeyX" : o.coachName.trim();
         Random rnd = new Random(o.seed * 31 + o.league * 977L + o.club);
         long me = clubId(o.league, o.club);
