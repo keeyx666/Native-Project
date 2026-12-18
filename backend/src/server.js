@@ -1563,13 +1563,14 @@ async function onlineClubProfile(req,res) {
 async function onlineRank(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   const sort = new URL(req.url, 'http://localhost').searchParams.get('sort') || 'goals';
-  const order = RANK_SORTS[sort]; if (!order) return send(res, 400, { error: 'invalid_sort' });
+  const baseOrder = RANK_SORTS[sort]; if (!baseOrder) return send(res, 400, { error: 'invalid_sort' });
   const params = new URL(req.url, 'http://localhost').searchParams;
   const term = (params.get('q') || '').trim().slice(0, 60);
   const divisionRaw=params.get('division')||'', seasonId=params.get('season_id')||'';
   const division=divisionRaw===''?null:Number(divisionRaw);
   if (division!==null && (!Number.isInteger(division)||division<1||division>10)) return send(res,400,{error:'invalid_division'});
   if (seasonId && !/^[0-9a-fA-F-]{36}$/.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const order = sort === 'rating' && (division !== null || seasonId) ? 'rating DESC, matches DESC, goals DESC' : baseOrder;
   let q;
   if (division!==null || seasonId) {
     q=await pool.query(`SELECT player_key,name,club,SUM(goals)::int AS goals,SUM(assists)::int AS assists,SUM(matches)::int AS matches,
