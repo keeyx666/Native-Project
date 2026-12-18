@@ -98,6 +98,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/auth/refresh') return await refresh(req, res);
     if (req.method === 'POST' && req.url === '/v1/auth/logout') return await logout(req, res);
     if (req.method === 'GET' && req.url === '/v1/me/entitlement') return await entitlement(req, res);
+    if ((req.method === 'GET' || req.method === 'PUT') && req.url === '/v1/me/career-sync') return await careerCloudSync(req, res);
     if (req.method === 'POST' && req.url === '/v1/competitive/save/validate') return await validateCompetitiveSave(req, res);
     if (req.method === 'POST' && req.url === '/v1/notifications/push/register') return await registerPushDevice(req,res);
     if (req.method === 'DELETE' && req.url === '/v1/notifications/push/register') return await unregisterPushDevice(req,res);
@@ -1198,6 +1199,67 @@ async function unregisterPushDevice(req,res) {
   if(!isString(token,4096)) return send(res,400,{error:'invalid_push_token'});
   await pool.query(`UPDATE push_device_tokens SET active=false,updated_at=now() WHERE account_id=$1 AND token_hash=$2`,[account.id,sha(token)]);
   return send(res,200,{unregistered:true});
+}
+
+async function careerCloudSync(req, res) {
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res, 401, { error: 'unauthorized' });
+  if (req.method === 'GET') {
+    const q = await pool.query('SELECT revision,snapshot,checksum_sha256,updated_at FROM career_cloud_snapshots WHERE account_id=$1 LIMIT 1', [account.id]);
+    if (!q.rowCount) return send(res, 404, { error: 'cloud_snapshot_not_found' });
+    const row = q.rows[0];
+    return send(res, 200, { revision: Number(row.revision), snapshot: row.snapshot, checksum_sha256: row.checksum_sha256, updated_at: row.updated_at });
+  }
+  const input = await bodyLimited(req, 64 * 1024 * 1024);
+  if (!Number.isSafeInteger(input.base_revision) || input.base_revision < 0
+      || !input.snapshot || typeof input.snapshot !== 'object' || Array.isArray(input.snapshot)) {
+    return send(res, 400, { error: 'invalid_snapshot' });
+  }
+  const serialized = JSON.stringify(input.snapshot);
+  const bytes = Buffer.byteLength(serialized, 'utf8');
+  if (bytes < 2 || bytes > 64 * 1024 * 1024) return send(res, 413, { error: 'snapshot_too_large' });
+  const checksum = createHash('sha256').update(serialized, 'utf8').digest('hex');
+  const c = await pool.connect();
+  try {
+    await c.query('BEGIN');
+    await c.query('SELECT pg_advisory_xact_lock(hashtext($1))', [account.id]);
+    const current = await c.query('SELECT revision,snapshot,checksum_sha256,updated_at FROM career_cloud_snapshots WHERE account_id=$1 FOR UPDATE', [account.id]);
+    if (!current.rowCount) {
+      if (input.base_revision !== 0) {
+        await c.query('ROLLBACK');
+        return send(res, 409, { error: 'revision_conflict', revision: 0, snapshot: null });
+      }
+      const inserted = await c.query(
+        'INSERT INTO career_cloud_snapshots(account_id,revision,snapshot,checksum_sha256) VALUES($1,1,$2::jsonb,$3) RETURNING revision,updated_at',
+        [account.id, serialized, checksum]);
+      await c.query('COMMIT');
+      return send(res, 200, { revision: Number(inserted.rows[0].revision), checksum_sha256: checksum, updated_at: inserted.rows[0].updated_at });
+    }
+    const row = current.rows[0];
+    if (Number(row.revision) !== input.base_revision) {
+      await c.query('ROLLBACK');
+      return send(res, 409, { error: 'revision_conflict', revision: Number(row.revision), snapshot: row.snapshot, checksum_sha256: row.checksum_sha256, updated_at: row.updated_at });
+    }
+    const updated = await c.query(
+      'UPDATE career_cloud_snapshots SET revision=revision+1,snapshot=$2::jsonb,checksum_sha256=$3,updated_at=now() WHERE account_id=$1 RETURNING revision,updated_at',
+      [account.id, serialized, checksum]);
+    await c.query('COMMIT');
+    return send(res, 200, { revision: Number(updated.rows[0].revision), checksum_sha256: checksum, updated_at: updated.rows[0].updated_at });
+  } catch (e) {
+    await c.query('ROLLBACK').catch(() => {});
+    throw e;
+  } finally { c.release(); }
+}
+
+async function bodyLimited(req, limit) {
+  const chunks = []; let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > limit) throw new Error('request body too large');
+    chunks.push(chunk);
+  }
+  try { return JSON.parse(Buffer.concat(chunks).toString('utf8') || '{}'); }
+  catch { return {}; }
 }
 
 async function authenticatedAccount(req) {
