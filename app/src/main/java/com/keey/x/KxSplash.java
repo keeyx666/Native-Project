@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
+import android.graphics.Matrix;
 import android.graphics.Path;
 import android.graphics.RectF;
 import android.graphics.Paint;
@@ -38,7 +39,10 @@ public final class KxSplash extends View {
             shine = new Paint(Paint.ANTI_ALIAS_FLAG), corp = new Paint(Paint.ANTI_ALIAS_FLAG), tag = new Paint(Paint.ANTI_ALIAS_FLAG),
             line = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float cx, cy, wordSize, keeyW, xW, corpW;
-    private LinearGradient silver, gold;
+    private LinearGradient silver, gold, shineGradient, barGradient, lineGradient;
+    private final Matrix shineMatrix = new Matrix();
+    private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private String footer;
     // dekorasi: warna aksen mengikuti tema, lapangan, pita miring, kilau X, partikel
     private final int acc, acc2;
     private final Paint pitch = new Paint(Paint.ANTI_ALIAS_FLAG), band = new Paint(Paint.ANTI_ALIAS_FLAG),
@@ -47,6 +51,7 @@ public final class KxSplash extends View {
     private final RectF arc = new RectF();
     private float glowX;
     private static final int DUST = 22;
+    private static final float[][] BANDS = {{0.55f, 0.16f, 0.10f}, {0.74f, 0.09f, 0.07f}, {0.08f, 0.07f, 0.05f}};
     private final float[] dx = new float[DUST], dy = new float[DUST], dr = new float[DUST], dv = new float[DUST], dp = new float[DUST];
 
     public KxSplash(Context c, Runnable onDone) {
@@ -54,6 +59,7 @@ public final class KxSplash extends View {
         this.onDone = onDone;
         this.lite = KxPerf.lite(c);
         this.version = KxVersion.label();
+        this.footer = "© 2026 KeeyX.Corp  ·  v" + version;
         this.status = new String[]{Lang.t("Menyiapkan mesin laga…"), Lang.t("Memuat data klub…"), Lang.t("Menyusun jadwal musim…"), Lang.t("Siap")};
         Typeface black = Typeface.create("sans-serif-black", Typeface.NORMAL);
         word.setTypeface(black);
@@ -108,6 +114,13 @@ public final class KxSplash extends View {
         silver = new LinearGradient(0, top, 0, bottom, new int[]{0xFFFFFFFF, 0xFFDCE2EC, 0xFF9AA4B5, 0xFFE9EDF3},
                 new float[]{0f, 0.45f, 0.55f, 1f}, Shader.TileMode.CLAMP);
         gold = new LinearGradient(0, top, 0, bottom, new int[]{KxUi.mix(acc, 0xFFFFFFFF, 0.72f), acc, acc2}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
+        float lineHalf = (keeyW + xW + corpW * 0.98f) * 0.62f;
+        lineGradient = new LinearGradient(cx - lineHalf, 0, cx + lineHalf, 0,
+                new int[]{(acc & 0x00FFFFFF), ((0xCC << 24) | (acc & 0x00FFFFFF)), (acc & 0x00FFFFFF)}, null, Shader.TileMode.CLAMP);
+        shineGradient = new LinearGradient(-wordSize * 0.5f, -wordSize, wordSize * 0.5f, 0,
+                new int[]{0x00FFFFFF, 0xAAFFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP);
+        float splashBarWidth = Math.min(w * 0.42f, wordSize * 3.2f);
+        barGradient = new LinearGradient(cx - splashBarWidth / 2f, 0, cx + splashBarWidth / 2f, 0, acc2, acc, Shader.TileMode.CLAMP);
         word.setShader(silver);
         x.setShader(gold);
         hint.setTextSize(Math.max(10f, wordSize * 0.11f));
@@ -147,7 +160,7 @@ public final class KxSplash extends View {
         // garis cahaya di bawah wordmark
         float lw = ease(span(t, 0.0f, 0.6f)) * total * 0.62f;
         if (lw > 1) {
-            line.setShader(new LinearGradient(cx - lw, 0, cx + lw, 0, new int[]{(acc & 0x00FFFFFF), ((0xCC << 24) | (acc & 0x00FFFFFF)), (acc & 0x00FFFFFF)}, null, Shader.TileMode.CLAMP));
+            line.setShader(lineGradient);
             line.setStrokeWidth(Math.max(2f, wordSize * 0.025f));
             line.setAlpha((int) (255 * fade));
             float ly = baseY + wordSize * 0.32f;
@@ -175,8 +188,9 @@ public final class KxSplash extends View {
             float st = span(t, 1.15f, 1.9f);
             if (st > 0 && st < 1) {
                 float sx = left - wordSize + (wordEnd - left + wordSize * 2) * st;
-                shine.setShader(new LinearGradient(sx - wordSize * 0.5f, baseY - wordSize, sx + wordSize * 0.5f, baseY,
-                        new int[]{0x00FFFFFF, 0xAAFFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP));
+                shineMatrix.setTranslate(sx, baseY);
+                shineGradient.setLocalMatrix(shineMatrix);
+                shine.setShader(shineGradient);
                 shine.setAlpha((int) (255 * fade));
                 c.drawText("KeeyX", left, baseY, shine);
             }
@@ -204,12 +218,12 @@ public final class KxSplash extends View {
             float bw = Math.min(w * 0.42f, wordSize * 3.2f), bx = cx - bw / 2, by = h * 0.82f, bh = Math.max(3f, wordSize * 0.03f);
             int alpha = (int) (255 * lt * fade);
             float rad = bh / 2f;
-            bar.setShader(null);
-            bar.setColor(0x33FFFFFF);
-            bar.setAlpha((int) (0x33 * lt * fade));
+            track.setShader(null);
+            track.setColor(0x33FFFFFF);
+            track.setAlpha((int) (0x33 * lt * fade));
             arc.set(bx, by, bx + bw, by + bh);
-            c.drawRoundRect(arc, rad, rad, bar);
-            bar.setShader(new LinearGradient(bx, 0, bx + bw, 0, acc2, acc, Shader.TileMode.CLAMP));
+            c.drawRoundRect(arc, rad, rad, track);
+            bar.setShader(barGradient);
             bar.setAlpha(alpha);
             arc.set(bx, by, bx + Math.max(bh, bw * p), by + bh);
             c.drawRoundRect(arc, rad, rad, bar);
@@ -240,7 +254,7 @@ public final class KxSplash extends View {
         // footer
         small.setTextAlign(Paint.Align.CENTER);
         small.setAlpha((int) (160 * fade * span(t, 0.8f, 1.4f)));
-        c.drawText("© 2026 KeeyX.Corp  ·  v" + version, cx, h - Math.max(24f, h * 0.04f), small);
+        c.drawText(footer, cx, h - Math.max(24f, h * 0.04f), small);
 
         if (t >= TOTAL) {
             // Jangan melepas view dari dalam onDraw (bisa membuat app tertutup); tunda ke antrean berikutnya.
@@ -254,8 +268,7 @@ public final class KxSplash extends View {
     private void drawBackdrop(Canvas c, float t, int w, int h, float fade) {
         // pita miring meluncur dari kanan (seperti Master League)
         float slide = 1f - ease(span(t, 0.0f, 1.1f));
-        float[][] bands = {{0.55f, 0.16f, 0.10f}, {0.74f, 0.09f, 0.07f}, {0.08f, 0.07f, 0.05f}};
-        for (float[] b : bands) {
+        for (float[] b : BANDS) {
             band.setColor(acc);
             band.setAlpha((int) (255 * b[2] * fade * (1f - slide)));
             float x0 = w * b[0] + slide * w * 0.25f, bw = w * b[1], sk = h * 0.30f;
