@@ -60,7 +60,7 @@ export function developOnlinePlayerSeason(player, performance = {}) {
 /** Stable player identity for season snapshots; never use a mutable display name. */
 export function onlinePlayerIdentity(player) {
   if (!player || typeof player.card_id !== 'string' || typeof player.serial_id !== 'string' ||
-      !/^[A-Za-z0-9._:-]{1,160}$/.test(player.card_id) || !/^\\d{1,20}$/.test(player.serial_id)) {
+      !/^[A-Za-z0-9._:-]{1,160}$/.test(player.card_id) || !/^\d{1,20}$/.test(player.serial_id)) {
     throw new TypeError('player identity invalid');
   }
   return `${player.card_id}:${player.serial_id}`;
