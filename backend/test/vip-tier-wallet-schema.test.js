@@ -4,6 +4,7 @@ import { readFile } from 'node:fs/promises';
 
 const migration = await readFile(new URL('../migrations/037_vip_tiers_kxp_wallet.sql', import.meta.url), 'utf8');
 const runner = await readFile(new URL('../src/migrate.js', import.meta.url), 'utf8');
+const server = await readFile(new URL('../src/server.js', import.meta.url), 'utf8');
 
 test('VIP tier migration keeps legacy IDR wallet separate from KXP', () => {
   assert.match(migration, /CREATE TABLE IF NOT EXISTS vip_tier_catalog/);
@@ -28,4 +29,13 @@ test('VIP tier catalog seeds only the five proposed server-owned products', () =
 test('migration runner applies VIP tier and KXP schema after existing migrations', () => {
   assert.ok(runner.includes("'036_online_initial_squad_selection.sql'"));
   assert.ok(runner.includes("'037_vip_tiers_kxp_wallet.sql'"));
+});
+
+test('tiered checkout is server-priced and entitlement signs the VIP tier', () => {
+  assert.ok(server.includes("req.url === '/v1/payments/vip-tiers'"));
+  assert.ok(server.includes("FROM vip_tier_catalog WHERE plan_id=$1 AND enabled=true"));
+  assert.ok(server.includes("INSERT INTO payment_orders(account_id,plan_id,amount,currency,status,provider,vip_tier)"));
+  assert.ok(server.includes("keeyx-vip-v2\\n"));
+  assert.ok(server.includes("tier_signature"));
+  assert.ok(server.includes("function effectiveVipTier"));
 });
