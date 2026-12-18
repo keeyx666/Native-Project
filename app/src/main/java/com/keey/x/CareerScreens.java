@@ -164,7 +164,8 @@ public final class CareerScreens {
         if (!requireSave()) return;
         try {
             SaveFileCodec.SaveDocument document = host.save();
-            long current = document.getData().optJSONObject("summary").optLong("team", -1);
+            JSONObject summary = document.getData().optJSONObject("summary");
+            long current = summary == null ? -1 : summary.optLong("team", -1);
             List<NativeClubSwitchService.ClubOption> options = NativeClubSwitchService.availableClubs(document);
             List<NativeClubSwitchService.ClubOption> choices = new ArrayList<>();
             List<String> labels = new ArrayList<>();
@@ -178,8 +179,13 @@ public final class CareerScreens {
                     .setItems(labels.toArray(new String[0]), (dialog, which) -> {
                         if (which < 0 || which >= choices.size()) return;
                         NativeClubSwitchService.ClubOption selected = choices.get(which);
+                        CheckBox useTargetBudget = new CheckBox(a);
+                        useTargetBudget.setText("Gunakan anggaran klub tujuan (default: pertahankan anggaran aktif)");
+                        useTargetBudget.setTextColor(TEXT);
+                        useTargetBudget.setButtonTintList(ColorStateList.valueOf(ACCENT));
                         new KxDialog(a).setTitle("Konfirmasi ganti klub")
-                                .setMessage("Pindah ke " + selected.name + " (" + selected.league + ")?\\n\\nSkuad kedua klub, data pemain, anggaran klub, jadwal, klasemen, dan identitas karier akan disinkronkan. Anggaran aktif dipertahankan. Proses ini tidak bisa dibatalkan tanpa memulihkan backup.")
+                                .setMessage("Pindah ke " + selected.name + " (" + selected.league + ")?\n\nSkuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disinkronkan. Proses ini tidak bisa dibatalkan tanpa memulihkan backup.")
+                                .setView(useTargetBudget)
                                 .setNegativeButton("Batal", null)
                                 .setPositiveButton("Buat backup & pindah", (confirm, button) -> {
                                     try {
