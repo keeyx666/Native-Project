@@ -406,16 +406,34 @@ public final class MusicPlaybackService extends Service {
     private long fadeStartAt;
     private final Runnable fadeTick=new Runnable(){@Override public void run(){
         if(destroyed||player==null||!prepared)return;
-        float g=1f;
         try{
             if(!player.isPlaying()){fadeGain=1f;return;}
             int dur=player.getDuration(),pos=player.getCurrentPosition();
-            if(dur>FADE_OUT_MS+4000){int left=dur-pos;if(left<FADE_OUT_MS)g=Math.min(g,Math.max(0f,left/(float)FADE_OUT_MS));}
-        }catch(IllegalStateException e){return;}
-        fadeGain=g;applyPlayerVolume();
-        stateHandler.postDelayed(this,60);
+            int left=dur-pos;
+            if(dur<=FADE_OUT_MS+4000||left>FADE_OUT_MS){
+                // Hindari polling tiap 60 ms sepanjang lagu; jadwalkan tepat menjelang fade-out.
+                fadeGain=1f;
+                stateHandler.postDelayed(this,Math.max(120L,left-FADE_OUT_MS));
+                return;
+            }
+            fadeGain=Math.max(0f,left/(float)FADE_OUT_MS);
+            applyPlayerVolume();
+            if(left>0)stateHandler.postDelayed(this,100L);
+        }catch(IllegalStateException ignored){}
     }};
-    private void startFade(){stateHandler.removeCallbacks(fadeTick);fadeGain=1f;applyPlayerVolume();stateHandler.post(fadeTick);} // hanya fade-out di akhir lagu; awal lagu langsung volume penuh
+    private void startFade(){
+        stateHandler.removeCallbacks(fadeTick);
+        fadeGain=1f;
+        applyPlayerVolume();
+        if(player==null||!prepared)return;
+        try{
+            if(!player.isPlaying())return;
+            int duration=player.getDuration(),position=player.getCurrentPosition();
+            if(duration>FADE_OUT_MS+4000){
+                stateHandler.postDelayed(fadeTick,Math.max(120L,duration-position-FADE_OUT_MS));
+            }
+        }catch(IllegalStateException ignored){}
+    } // Fade-out dijadwalkan hanya menjelang akhir lagu, bukan polling sepanjang pemutaran.
     private void applyPlayerVolume(){
         if(player==null||!prepared)return;
         float f=muted?0f:fadeGain;
