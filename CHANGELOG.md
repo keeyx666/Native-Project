@@ -1,3 +1,9 @@
+## Audit performa — kaset dan cache logo klub
+- `KxCassetteView` menggunakan `Path` dan batas `RectF` yang dipakai ulang; tidak lagi mengalokasikan objek-objek gambar tersebut pada setiap frame. Garis reel memakai rotasi Canvas dengan titik unit tetap, bukan menghitung sin/cos tiap spoke pada setiap frame.
+- `NowPlayingPanel` memberi tahu `MusicNow` bahwa panel lirik terlihat, sehingga metadata dan lirik tetap muncul saat panel kaset aktif. Pembaruan teks status hanya dilakukan bila nilainya berubah.
+- `ClubCrests.fetch()` kini memeriksa cache memori, menyimpan hasil decode ke LruCache, menggabungkan callback untuk permintaan klub yang sama, dan mengingat logo yang tidak ditemukan agar tidak mengulang request jaringan terus-menerus. Pergantian slug menghapus kedua variasi kunci cache.
+- Status: source di branch main diperbarui; belum dikompilasi Gradle atau diverifikasi di perangkat.
+
 ## Audit performa — pemuatan musik sesuai kebutuhan
 - MusicNow kini memisahkan pemuatan metadata/sampul dari permintaan lirik. Metadata dan sampul hanya diproses saat musik sedang berjalan atau panel musik terlihat; lirik hanya diminta saat panel musik terbuka.
 - Saat aplikasi dibuka dengan musik berhenti dan panel tertutup, tidak ada ekstraksi metadata, decode sampul, atau permintaan LRCLIB yang otomatis berjalan.
