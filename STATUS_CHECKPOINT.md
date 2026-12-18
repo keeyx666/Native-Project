@@ -1,3 +1,34 @@
+# KeeyX Native — Checkpoint 18 Desember 2026 (audit lanjutan)
+
+## Status acuan terbaru
+- Repository: `keeyx666/Native-Project`.
+- Branch kerja: `feature/ml-index-ui`.
+- PR #4 (`Unify Master League UI with index layout`) masih terbuka; branch saat audit 21 commit di depan `main`, 0 di belakang.
+- Build APK #118: run `50238616433`, commit `c89a7b7a50c1de11670ef1cf063202ad0f4e143d`, hasil `success`, artifact `KeeyX-1.0.0` sekitar 20.4 MB. Commit build tersebut hanya mengubah `MainActivity.java` (animasi kaset dari status player).
+- Catatan penting: langkah unit test pada build #118 berstatus `skipped`; keberhasilan assemble/sign bukan bukti semua fitur bekerja.
+- Perbaikan proses QA: `.github/workflows/build-native.yml` kini mengaktifkan unit test secara default. Commit perubahan: `74f8f453ec6e4241c9e9e9751ee5e0dcc16ebbd6`. PR validation run #15 (`50239624204`) dipicu untuk commit ini dan perlu ditunggu hasil akhirnya.
+
+## Temuan audit yang harus ditindaklanjuti
+1. Home Native menampilkan layar awal bila belum ada save aktif. Layar itu menyediakan `Pilih file .Xsave` dan `Karier baru`; fitur karier lain baru terbuka setelah save/karier dimuat.
+2. Alur `Karier baru` meminta liga, klub, dan nama pelatih. Jika tidak ada save sumber dengan data dunia/pemain asli, pesan implementasinya menyatakan pemain akan dibuat oleh KeeyX, bukan roster eFootball resmi. Ini belum memenuhi kebutuhan skuad resmi yang pernah diminta; jangan klaim roster resmi tersedia sebelum sumber data resmi terintegrasi dan diuji.
+3. Dashboard Online League memerlukan akun KeeyX, sesi token, dan backend API yang dikonfigurasi. Tanpa konfigurasi tersebut, pendaftaran/fitur server tidak dapat berfungsi penuh. Periksa GitHub Actions variables/secrets dan backend sebelum menyatakan Online League siap.
+4. Master League dirender native melalui `KxMasterLeague` dan `GameScreens`; UI Native ada di source, tetapi uji visual/interaksi pada perangkat masih wajib.
+5. `.Xsave` codec dan VIP offline code ada di source. Uji impor/ekspor, restore, entitlement Free/VIP, dan kompatibilitas wajib dilakukan dengan save uji sebelum rilis.
+6. Optimasi performa belum dinyatakan selesai. Perlu profiling di perangkat target: waktu cold start, frame drops saat navigasi, penggunaan heap/bitmap, kerja background, serta waktu render daftar pemain/klasemen. Jangan mengurangi fitur untuk mengejar performa.
+
+## Urutan kerja berikutnya
+- Tunggu dan periksa hasil PR validation #15 (unit test + assembleDebug).
+- Audit serta lengkapi onboarding/karier baru agar kebutuhan roster resmi, 30 pemain skuad dan 24 pemain matchday dipenuhi dengan sumber data yang benar.
+- Audit konfigurasi dan alur Online League server-side.
+- Profiling performa dan perbaikan terukur; jangan melakukan optimasi spekulatif.
+- Verifikasi seluruh halaman Home dan Master League, tombol, VIP/Free, musik/volume, dan `.Xsave` di perangkat Android.
+- Setelah semua tes lulus, build APK baru dari commit yang tercatat dan uji APK itu di perangkat. Siapkan ZIP proyek dan catatan rilis setelah validasi final.
+
+## Aturan klaim
+Jangan menyebut fitur selesai hanya karena file/class ada atau build sukses. Catat status tiap fitur sebagai: source tersedia, terhubung ke UI, diuji unit, diuji perangkat, atau belum tersedia. Catat commit, branch, run Actions, hasil tes, dan blocker setiap checkpoint.
+
+---
+
 # KeeyX Native — Checkpoint 13 Desember 2026
 
 ## Build entry
