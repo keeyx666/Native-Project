@@ -1,0 +1,55 @@
+const SLOTS = Object.freeze([
+  { label: '09:00', hourUtc: 2 },
+  { label: '16:00', hourUtc: 9 },
+  { label: '19:00', hourUtc: 12 }
+]);
+
+/**
+ * Assign one round (10 fixtures for a 20-club pool) to one WIB calendar day.
+ * Four/three/three fixtures use the three published kick-off slots. Each club
+ * appears exactly once in a round, so no club is scheduled twice that day.
+ */
+export function scheduleRoundInWib(roundFixtures, date, roundNo) {
+  if (!Array.isArray(roundFixtures) || roundFixtures.length < 1 || roundFixtures.length > 10 ||
+      !Number.isInteger(roundNo) || roundNo < 1 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+    throw new TypeError('round schedule invalid');
+  }
+  const [year, month, day] = date.split('-').map(Number);
+  const calendar = new Date(Date.UTC(year, month - 1, day));
+  if (calendar.getUTCFullYear() !== year || calendar.getUTCMonth() !== month - 1 || calendar.getUTCDate() !== day) {
+    throw new TypeError('calendar date invalid');
+  }
+  const seen = new Set();
+  return roundFixtures.map((fixture, index) => {
+    if (!fixture || !/^[1-9][0-9]*$/.test(String(fixture.home)) ||
+        !/^[1-9][0-9]*$/.test(String(fixture.away)) || String(fixture.home) === String(fixture.away)) {
+      throw new TypeError('fixture invalid');
+    }
+    if (seen.has(String(fixture.home)) || seen.has(String(fixture.away))) throw new TypeError('club scheduled more than once in round');
+    seen.add(String(fixture.home)); seen.add(String(fixture.away));
+    const slotIndex = Math.min(2, Math.floor(index * 3 / roundFixtures.length));
+    const slot = SLOTS[slotIndex];
+    const kickoff = new Date(Date.UTC(year, month - 1, day, slot.hourUtc));
+    return {
+      round_no: roundNo,
+      home: String(fixture.home),
+      away: String(fixture.away),
+      kickoff_at: kickoff.toISOString(),
+      kickoff_wib: slot.label,
+      timezone: 'Asia/Jakarta'
+    };
+  });
+}
+
+export function scheduleSeasonRounds(rounds, firstDate) {
+  if (!Array.isArray(rounds) || rounds.length < 1) throw new TypeError('rounds invalid');
+  const [year, month, day] = String(firstDate).split('-').map(Number);
+  const start = new Date(Date.UTC(year, month - 1, day));
+  if (!Number.isFinite(start.getTime()) || start.toISOString().slice(0, 10) !== firstDate) throw new TypeError('start date invalid');
+  return rounds.flatMap((fixtures, index) => {
+    const date = new Date(start.getTime() + index * 86400000).toISOString().slice(0, 10);
+    return scheduleRoundInWib(fixtures, date, index + 1);
+  });
+}
+
+export const ONLINE_KICKOFF_SLOTS_WIB = Object.freeze(['09:00', '16:00', '19:00']);
