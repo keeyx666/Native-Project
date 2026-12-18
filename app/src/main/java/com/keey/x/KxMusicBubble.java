@@ -376,7 +376,17 @@ public final class KxMusicBubble {
         private int accent;
         private boolean playing;
         private float angle;
-        private ObjectAnimator spin;
+        private long lastFrameAt;
+        private final Runnable spinFrame = new Runnable() {
+            @Override public void run() {
+                if (!playing || !isAttachedToWindow()) return;
+                long now = android.os.SystemClock.uptimeMillis();
+                if (lastFrameAt > 0) angle = (angle + (now - lastFrameAt) * 0.15f) % 360f;
+                lastFrameAt = now;
+                invalidate();
+                postOnAnimation(this);
+            }
+        };
 
         Disc(Context c, int accent) { super(c); this.accent = accent; }
 
@@ -384,24 +394,18 @@ public final class KxMusicBubble {
             boolean changed = art != this.art || accent != this.accent || playing != this.playing;
             this.art = art;
             this.accent = accent;
-            this.playing = playing;
-            if (spin == null) {
-                spin = ObjectAnimator.ofFloat(this, "discAngle", 0f, 360f);
-                spin.setDuration(2400L); // Selaras dengan index.html dan piringan di dalam aplikasi.
-                spin.setRepeatCount(ValueAnimator.INFINITE);
-                spin.setInterpolator(new LinearInterpolator());
-            }
-            if (playing) {
-                if (spin.isPaused()) spin.resume();
-                else if (!spin.isStarted()) spin.start();
-            } else if (spin.isRunning()) {
-                spin.pause();
+            if (playing != this.playing) {
+                this.playing = playing;
+                removeCallbacks(spinFrame);
+                if (playing) {
+                    lastFrameAt = android.os.SystemClock.uptimeMillis();
+                    postOnAnimation(spinFrame);
+                } else {
+                    lastFrameAt = 0;
+                }
             }
             if (changed) invalidate();
         }
-
-        public float getDiscAngle() { return angle; }
-        public void setDiscAngle(float value) { angle = value % 360f; invalidate(); }
 
         @Override protected void onDraw(Canvas canvas) {
             float w = getWidth(), h = getHeight();
