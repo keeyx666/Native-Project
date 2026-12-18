@@ -1060,11 +1060,38 @@ async function onlineLeagueStats(req,res) {
     const member=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[seasonId,account.id]);
     if(!member.rowCount) return send(res,404,{error:'league_not_found'});
     const q=await pool.query(`SELECT a.final_position,a.movement,a.reward_points,a.awarded_at,
-      s.season_no,l.division,l.name AS league_name
+      s.season_no,s.status AS season_status,s.starts_at,s.ends_at,l.division,l.name AS league_name
       FROM online_league_season_awards a JOIN online_league_seasons s ON s.id=a.season_id
       JOIN online_leagues l ON l.id=s.league_id
       WHERE a.season_id=$1 AND a.account_id=$2`,[seasonId,account.id]);
-    return send(res,200,{season:q.rows[0]||null});
+    if(!q.rowCount) return send(res,404,{error:'season_report_not_found'});
+    const [leaders,clubSummary,standings]=await Promise.all([
+      pool.query(`SELECT player_key,name,club,SUM(goals)::int AS goals,SUM(assists)::int AS assists,
+        SUM(matches)::int AS matches,SUM(appearances)::int AS appearances,
+        SUM(clean_sheets)::int AS clean_sheets,SUM(yellow_cards)::int AS yellow_cards,
+        SUM(red_cards)::int AS red_cards,SUM(saves)::int AS saves,
+        ROUND(SUM(rating_sum)/NULLIF(SUM(matches),0),1) AS rating
+        FROM online_player_season_stats WHERE season_id=$1 GROUP BY player_key,name,club
+        HAVING SUM(matches)>0 ORDER BY goals DESC,assists DESC,matches ASC LIMIT 50`,[seasonId]),
+      pool.query(`SELECT club,COUNT(DISTINCT player_key)::int AS players,SUM(goals)::int AS goals,
+        SUM(assists)::int AS assists,SUM(matches)::int AS player_appearances,
+        ROUND(SUM(rating_sum)/NULLIF(SUM(matches),0),1) AS avg_rating
+        FROM online_player_season_stats WHERE season_id=$1 GROUP BY club
+        ORDER BY goals DESC,assists DESC,club ASC LIMIT 20`,[seasonId]),
+      pool.query(`SELECT st.account_id,m.club_name,st.played,st.won,st.drawn,st.lost,
+        st.goals_for,st.goals_against,(st.goals_for-st.goals_against) AS goal_difference,st.points,
+        a.final_position,a.movement,a.reward_points
+        FROM online_league_standings st JOIN online_league_members m
+          ON m.season_id=st.season_id AND m.account_id=st.account_id
+        LEFT JOIN online_league_season_awards a ON a.season_id=st.season_id AND a.account_id=st.account_id
+        WHERE st.season_id=$1
+        ORDER BY st.points DESC,(st.goals_for-st.goals_against) DESC,st.goals_for DESC,st.won DESC,m.club_name ASC`,[seasonId])
+    ]);
+    return send(res,200,{season:q.rows[0],report:{
+      top_scorers:leaders.rows.map(x=>({...x,rating:Number(x.rating)})),
+      club_summary:clubSummary.rows.map(x=>({...x,avg_rating:Number(x.avg_rating)})),
+      standings:standings.rows
+    }});
   }
   const [totals,history]=await Promise.all([
     pool.query(`SELECT seasons_played,titles,podiums,promotions,relegations,reward_points
@@ -1546,13 +1573,20 @@ async function onlineRank(req, res) {
   let q;
   if (division!==null || seasonId) {
     q=await pool.query(`SELECT player_key,name,club,SUM(goals)::int AS goals,SUM(assists)::int AS assists,SUM(matches)::int AS matches,
+      SUM(appearances)::int AS appearances,SUM(clean_sheets)::int AS clean_sheets,
+      SUM(yellow_cards)::int AS yellow_cards,SUM(red_cards)::int AS red_cards,SUM(saves)::int AS saves,
       ROUND(SUM(rating_sum)/NULLIF(SUM(matches),0),1) AS rating FROM online_player_season_stats
       WHERE ($1::int IS NULL OR division=$1) AND ($2='' OR season_id=$2::uuid) AND ($3='' OR name ILIKE $4 OR club ILIKE $4)
       GROUP BY player_key,name,club HAVING SUM(matches)>0 ORDER BY ${order} LIMIT 50`,[division,seasonId,term,`%${term}%`]);
   } else {
-    q=await pool.query(`SELECT player_key,name,club,goals,assists,matches,ROUND(rating_sum/matches,1) AS rating FROM online_player_stats WHERE matches>0 AND ($1='' OR name ILIKE $2 OR club ILIKE $2) ORDER BY ${order} LIMIT 50`, [term, `%${term}%`]);
+    q=await pool.query(`SELECT player_key,name,club,goals,assists,matches,appearances,clean_sheets,yellow_cards,red_cards,saves,
+      ROUND(rating_sum/NULLIF(matches,0),1) AS rating FROM online_player_stats WHERE matches>0 AND ($1='' OR name ILIKE $2 OR club ILIKE $2) ORDER BY ${order} LIMIT 50`, [term, `%${term}%`]);
   }
-  send(res, 200, { sort, query: term, division, season_id:seasonId||null, players: q.rows.map(r => ({ key: r.player_key, name: r.name, club: r.club, goals: r.goals, assists: r.assists, matches: r.matches, rating: Number(r.rating) })) });
+  send(res, 200, { sort, query: term, division, season_id:seasonId||null, players: q.rows.map(r => ({
+    key:r.player_key,name:r.name,club:r.club,goals:Number(r.goals),assists:Number(r.assists),matches:Number(r.matches),
+    appearances:Number(r.appearances||0),clean_sheets:Number(r.clean_sheets||0),yellow_cards:Number(r.yellow_cards||0),
+    red_cards:Number(r.red_cards||0),saves:Number(r.saves||0),rating:Number(r.rating)
+  })) });
 }
 
 async function liveMatchFor(accountId, id) {
