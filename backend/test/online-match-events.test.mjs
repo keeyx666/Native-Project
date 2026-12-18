@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeMatchReport, statRows } from '../src/online-match.mjs';
+import { normalizeMatchReport, statRows, RANK_SORTS } from '../src/online-match.mjs';
 
 const match = {
   home_team: {
@@ -39,4 +39,12 @@ test('counts goalkeeper clean sheet only when opponent scores zero', () => {
   const rows = new Map(statRows(match, report).map(row => [row.k, row]));
   assert.equal(rows.get('keeper').clean_sheets, 1);
   assert.equal(rows.get('away-gk').clean_sheets, 1);
+});
+
+
+test('exposes safe leaderboard sorts for all verified player events', () => {
+  for (const key of ['goals','assists','rating','appearances','clean_sheets','saves','yellow_cards','red_cards']) {
+    assert.equal(typeof RANK_SORTS[key], 'string');
+    assert.match(RANK_SORTS[key], /^[a-z_() /,]+ (?:ASC|DESC)(?:, [a-z_() /]+ (?:ASC|DESC))*$/);
+  }
 });
