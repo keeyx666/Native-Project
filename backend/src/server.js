@@ -131,6 +131,7 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url.startsWith('/v1/online/rank/seasons')) return await onlineRankSeasons(req, res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/rank/player?')) return await onlinePlayerProfile(req, res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/rank/club?')) return await onlineClubProfile(req, res);
+    if (req.method === 'GET' && req.url === '/v1/online/rank/clubs') return await onlineGlobalClubRank(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/rank')) return await onlineRank(req, res);
     send(res, 404, { error: 'not_found' });
   } catch (e) {
@@ -1416,6 +1417,26 @@ async function onlineMatchResult(req, res, id) {
       }
     }
     const score=[0,0]; for (const goal of goals) score[goal.s]++;
+    // One cross-user club leaderboard for every confirmed Online match (casual and league).
+    const globalSides=[
+      {account:m.home_account,club:m.home_team.club,gf:score[0],ga:score[1]},
+      {account:m.away_account,club:m.away_team.club,gf:score[1],ga:score[0]}
+    ];
+    for (const side of globalSides) {
+      const won=side.gf>side.ga,drawn=side.gf===side.ga;
+      await c.query(`INSERT INTO online_global_club_rank
+        (account_id,club_name,matches,wins,draws,losses,goals_for,goals_against,points)
+        VALUES($1,$2,1,$3,$4,$5,$6,$7,$8)
+        ON CONFLICT(account_id) DO UPDATE SET club_name=EXCLUDED.club_name,
+          matches=online_global_club_rank.matches+1,
+          wins=online_global_club_rank.wins+EXCLUDED.wins,
+          draws=online_global_club_rank.draws+EXCLUDED.draws,
+          losses=online_global_club_rank.losses+EXCLUDED.losses,
+          goals_for=online_global_club_rank.goals_for+EXCLUDED.goals_for,
+          goals_against=online_global_club_rank.goals_against+EXCLUDED.goals_against,
+          points=online_global_club_rank.points+EXCLUDED.points,updated_at=now()`,
+        [side.account,side.club,won?1:0,drawn?1:0,!won&&!drawn?1:0,side.gf,side.ga,won?3:drawn?1:0]);
+    }
     if (fixtureQ.rowCount) {
       const fixture=fixtureQ.rows[0];
       const homeScore=fixture.home_account===m.home_account?score[0]:score[1];
@@ -1489,6 +1510,25 @@ async function onlineClubProfile(req,res) {
     FROM online_player_season_stats WHERE lower(club)=lower($1) AND ($2::int IS NULL OR division=$2)
       AND ($3='' OR season_id=$3::uuid) ORDER BY goals DESC,assists DESC,matches DESC LIMIT 20`,[club,division,seasonId]);
   return send(res,200,{club:q.rows[0],division,season_id:seasonId||null,top_players:players.rows.map(x=>({...x,rating:Number(x.rating)}))});
+}
+
+async function onlineGlobalClubRank(req,res) {
+  const account=await authenticatedAccount(req);
+  if(!account) return send(res,401,{error:'unauthorized'});
+  const params=new URL(req.url,'http://localhost').searchParams;
+  const term=(params.get('q')||'').trim().slice(0,60);
+  const q=await pool.query(`SELECT account_id,club_name,matches,wins,draws,losses,goals_for,goals_against,points,
+      (goals_for-goals_against) AS goal_difference,
+      row_number() OVER (ORDER BY points DESC,(goals_for-goals_against) DESC,goals_for DESC,wins DESC,club_name ASC,account_id ASC) AS position
+    FROM online_global_club_rank
+    WHERE matches>0 AND ($1='' OR club_name ILIKE $2)
+    ORDER BY points DESC,(goals_for-goals_against) DESC,goals_for DESC,wins DESC,club_name ASC,account_id ASC
+    LIMIT 100`,[term,`%${term}%`]);
+  const mine=await pool.query(`SELECT position,matches,wins,draws,losses,goals_for,goals_against,points
+    FROM (SELECT account_id,row_number() OVER (ORDER BY points DESC,(goals_for-goals_against) DESC,goals_for DESC,wins DESC,club_name ASC,account_id ASC) AS position,
+      matches,wins,draws,losses,goals_for,goals_against,points FROM online_global_club_rank WHERE matches>0) ranked
+    WHERE account_id=$1`,[account.id]);
+  return send(res,200,{scope:'global_all_users',ranking:q.rows.map(x=>({...x,position:Number(x.position)})),my_rank:mine.rows[0]||null,limit:100});
 }
 
 async function onlineRank(req, res) {
