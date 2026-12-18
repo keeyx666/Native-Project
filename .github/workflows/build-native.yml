@@ -1,8 +1,13 @@
-name: Build KeeyX 1.0.0
+name: Build KeeyX
 
 on:
   workflow_dispatch:
     inputs:
+      versi:
+        description: "Isi versi aplikasi, contoh 1.0.0 (angka/huruf, titik, minus)"
+        type: string
+        default: "1.0.0"
+        required: true
       varian:
         description: "Isi varian APK: otomatis, debug, atau release"
         type: string
@@ -53,16 +58,20 @@ jobs:
         with:
           gradle-version: '9.6.1'
 
-      - name: Baca versi aplikasi
+      - name: Atur versi aplikasi
+        env:
+          VERSI_INPUT: ${{ inputs.versi }}
         run: |
-          VERSION_NAME="$(grep -E '^appVersionName=' gradle.properties | head -1 | cut -d= -f2 | tr -d '[:space:]')"
-          if [ -z "$VERSION_NAME" ]; then
-            VERSION_NAME="$(sed -n "s/.*findProperty('appVersionName') ?: '\([^']*\)'.*/\1/p" app/build.gradle | head -1)"
+          VERSION_NAME="$(printf '%s' "$VERSI_INPUT" | xargs)"
+          if ! printf '%s' "$VERSION_NAME" | grep -Eq '^[0-9A-Za-z][0-9A-Za-z._+-]{0,30}$'; then
+            echo "::error::Versi tidak valid. Contoh: 1.0.0 atau 1.2.3-beta"; exit 1
           fi
-          test -n "$VERSION_NAME" || { echo "::error::versionName tidak ditemukan"; exit 1; }
           VERSION_FILE="$(printf '%s' "$VERSION_NAME" | tr -c 'A-Za-z0-9._-' '_')"
           echo "VERSION_NAME=$VERSION_NAME" >> "$GITHUB_ENV"
           echo "VERSION_FILE=$VERSION_FILE" >> "$GITHUB_ENV"
+          # Gradle membaca ORG_GRADLE_PROJECT_* sebagai project property (dipakai app/build.gradle).
+          echo "ORG_GRADLE_PROJECT_appVersionName=$VERSION_NAME" >> "$GITHUB_ENV"
+          echo "Versi APK: $VERSION_NAME" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Validasi varian APK
         env:
