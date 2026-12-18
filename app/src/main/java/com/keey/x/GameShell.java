@@ -390,7 +390,14 @@ public final class GameShell {
             side.setPadding(ui.dp(8), ui.dp(8), ui.dp(4), ui.dp(8));
             side.addView(dock(true), new FrameLayout.LayoutParams(-1, -1));
             row.addView(side, new LinearLayout.LayoutParams(ui.dp(92), -1));
-            row.addView(inner, new LinearLayout.LayoutParams(0, -1, 1f));
+            // Padanan index.html: area utama (tab + konten) dibatasi 860dp dan
+            // dipusatkan pada ruang di sebelah dock, bukan melebar tanpa batas.
+            FrameLayout mainFrame = new FrameLayout(a);
+            int mainMax = ui.dp(860);
+            FrameLayout.LayoutParams mainLp = new FrameLayout.LayoutParams(
+                    mainMax, -1, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            mainFrame.addView(inner, mainLp);
+            row.addView(mainFrame, new LinearLayout.LayoutParams(0, -1, 1f));
             col.addView(row, new LinearLayout.LayoutParams(-1, 0, 1f));
             return col;
         }
