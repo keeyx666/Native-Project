@@ -11,7 +11,7 @@ Branch: `main`
 
 ### Home
 - Native Home contains the club/league summary, standings and season statistics, quick actions, next-match card, online/career/Master League shortcuts, notifications, recent results, additional navigation, and save note.
-- The reference Home's club-change workflow (`clubHTML()`) is not yet present as a native equivalent. Do not route a fake "change club" button to the club overview; that would misrepresent the action. This remains a feature-parity item to port with its complete save migration logic.
+- The reference Home's club-change workflow (`clubHTML()`) now has a native dashboard action backed by `NativeClubSwitchService`. It creates a backup first, validates the season boundary and destination schedule, and migrates roster/world/league references transactionally. Cross-competition coverage has been added to JVM tests; automated verification is still running.
 - The summary-card crest watermark remains behind the card content and is VIP-gated, matching the reference `clubLogoHTML()` behavior.
 
 ### Header and Master League
@@ -32,8 +32,12 @@ Branch: `main`
 ## Changes in this phase
 - `KxMusicOverlay`: removed the corner-crest layer from the music panel.
 - `MainActivity`: legacy fallback music popup now uses the panel directly without a floating club-crest overlay.
+- `CareerScreens` and `NativeClubSwitchService`: added the native club-switch flow with pre-operation backup and optional budget selection.
+- `NativeCareerRepository`: added cache invalidation after save transactions.
+- `NativeClubSwitchServiceTest`: added same-league, cross-competition, and mid-season rejection coverage.
 
 ## Validation
 - Static source checks only: music overlay no longer calls `KxCornerLogo.layer()`; fallback popup no longer adds a `KxCornerLogo` layer; Home and Master League header crest slots remain.
-- No Gradle build, screenshot comparison, device glass/wallpaper validation, or on-device UI test is claimed.
-- Full parity is not claimed until the native club-change workflow is ported and the UI is checked against the supplied reference videos on-device.
+- The first CI attempt exposed a Java source formatting error; it was fixed. The corrected branch has a new JVM test run in progress.
+- No successful APK build, screenshot comparison, device glass/wallpaper validation, or on-device UI test is claimed.
+- Full parity is not claimed until CI passes and the native UI is checked against the supplied reference videos on-device.
