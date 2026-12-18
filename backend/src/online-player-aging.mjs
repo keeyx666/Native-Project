@@ -31,6 +31,7 @@ export function ageRosterForNextSeason(roster) {
     const decline = declineForAge(currentAge);
     parameters[AGE_INDEX] = currentAge + 1;
     if (decline) {
+      if (Number.isFinite(player._overall)) player._overall = Math.max(1, player._overall - decline);
       for (let i = ABILITY_START; i <= ABILITY_END; i++) {
         if (Number.isFinite(parameters[i])) parameters[i] = Math.max(1, parameters[i] - decline);
       }
