@@ -301,12 +301,12 @@ public final class KxMusicOverlay {
         // Putaran digerakkan per frame (postOnAnimation), jadi tetap jalan walau skala animasi sistem/hemat daya = 0,
         // sama seperti CSS animation di index. Hanya aktif saat view terpasang dan terlihat.
         private boolean spinning;
-        private long spinT0;
         private final Runnable spinTick = new Runnable() {
             @Override public void run() {
                 if (!spinning) return;
-                long t = android.os.SystemClock.uptimeMillis() - spinT0;
-                setRotation((t % 2400L) / 2400f * 360f);
+                // Semua visual musik membaca jam fase yang sama: posisi piringan tetap
+                // identik saat berpindah antara tampilan dalam dan bubble luar aplikasi.
+                setRotation(KxMusicAnimationClock.angleDegrees());
                 postOnAnimation(this);
             }
         };
@@ -315,7 +315,7 @@ public final class KxMusicOverlay {
             boolean shouldRun = playing && isAttachedToWindow() && isShown();
             if (shouldRun && !spinning) {
                 spinning = true;
-                spinT0 = android.os.SystemClock.uptimeMillis() - (long) (getRotation() / 360f * 2400f);
+                setRotation(KxMusicAnimationClock.angleDegrees());
                 postOnAnimation(spinTick);
             } else if (!shouldRun && spinning) {
                 spinning = false;
@@ -514,7 +514,7 @@ public final class KxMusicOverlay {
         int side = land ? dp(104) : dp(12);
         if (right) cl.rightMargin = in[2] + (land ? dp(16) : dp(12)); else cl.leftMargin = in[0] + side;
         cl.topMargin = in[1] + dp(10);
-        cl.bottomMargin = in[3] + dp(136);
+        cl.bottomMargin = in[3] + dp(28);
         scrim.addView(card, cl);
         if (!land) card.post(() -> {
             if (card.getHeight() > maxH) { cl.height = maxH; card.setLayoutParams(cl); }
@@ -1072,12 +1072,6 @@ public final class KxMusicOverlay {
             br.addView(clr, cl);
             p.addView(br, lp(-1, -2, 0, 8, 0, 0));
         }
-        LinearLayout ft = row();
-        ft.setGravity(Gravity.CENTER);
-        ft.addView(ui.single("Designed by ", 11, ui.MUTED, false));
-        ft.addView(ui.single("Keey", 11, ui.TEXT, true));
-        { KxBoltX bx = new KxBoltX(a, 11, ui.ACCENT, true); ft.addView(bx, bx.tight(ft)); }
-        p.addView(ft, lp(-1, -2, 0, 10, 0, 0));
         return p;
     }
 
