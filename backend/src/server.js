@@ -85,6 +85,8 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/wallet/topups') return await createWalletTopup(req, res);
     if (req.method === 'GET' && req.url === '/v1/wallet') return await getWallet(req, res);
     if (req.method === 'GET' && req.url === '/v1/wallet/transactions') return await listWalletTransactions(req, res);
+    if (req.method === 'GET' && req.url === '/v1/kxp-wallet') return await getKxpWallet(req, res);
+    if (req.method === 'GET' && req.url === '/v1/kxp-wallet/transactions') return await listKxpTransactions(req, res);
     if (req.method === 'POST' && req.url === '/v1/wallet/vip-purchases') return send(res, 410, { error: 'wallet_vip_purchase_disabled', message: 'VIP dibeli terpisah melalui katalog VIP dan checkout resmi.' });
     const walletStatusMatch = req.method === 'GET' && req.url.match(/^\/v1\/wallet\/topups\/([A-Za-z0-9-]{1,64})\/status$/);
     if (walletStatusMatch) return await getWalletTopupStatus(req, res, walletStatusMatch[1]);
@@ -335,6 +337,19 @@ async function listWalletTransactions(req, res) {
   const q = await pool.query(`SELECT id,topup_id,entry_type,amount,currency,description,created_at FROM wallet_ledger WHERE account_id=$1 ORDER BY created_at DESC LIMIT 100`, [account.id]);
   send(res, 200, { transactions: q.rows.map(x => ({ ...x, amount: Number(x.amount) })), currency: 'IDR' });
 }
+async function getKxpWallet(req,res) {
+  const account=await authenticatedAccount(req); if(!account)return send(res,401,{error:'unauthorized'});
+  await pool.query('INSERT INTO kxp_wallet_accounts(account_id,balance) VALUES($1,0) ON CONFLICT(account_id) DO NOTHING',[account.id]);
+  const q=await pool.query('SELECT balance,updated_at FROM kxp_wallet_accounts WHERE account_id=$1',[account.id]);
+  const row=q.rows[0]||{balance:0,updated_at:null};
+  return send(res,200,{balance:Number(row.balance),currency:'KXP',updated_at:row.updated_at});
+}
+async function listKxpTransactions(req,res) {
+  const account=await authenticatedAccount(req); if(!account)return send(res,401,{error:'unauthorized'});
+  const q=await pool.query('SELECT id,entry_type,amount,balance_after,reference_type,reference_id,description,created_at FROM kxp_wallet_ledger WHERE account_id=$1 ORDER BY created_at DESC LIMIT 100',[account.id]);
+  return send(res,200,{transactions:q.rows.map(x=>({...x,amount:Number(x.amount),balance_after:Number(x.balance_after)})),currency:'KXP'});
+}
+
 async function getWalletTopupStatus(req, res, id) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   const q = await pool.query(`SELECT id,amount,currency,status,provider_order_id,created_at,paid_at FROM wallet_topups WHERE id=$1 AND account_id=$2`, [id, account.id]);
