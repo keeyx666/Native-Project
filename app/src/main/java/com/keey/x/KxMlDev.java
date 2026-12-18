@@ -127,7 +127,7 @@ final class KxMlDev {
         return t;
     }
 
-    private View row(int i, String card, JSONObject ind, JSONObject pts, int load, String focus, int ovr, Integer seasonGain) {
+    private View row(int i, String card, JSONObject ind, JSONObject pts, int load, String focus, int ovr, Integer seasonGain) throws JSONException {
         JSONObject pl = repo.playerView(i);
         String name = repo.displayName(i);
         String pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
@@ -434,7 +434,7 @@ final class KxMlDev {
         p.addView(both);
     }
 
-    private View youthCard(JSONObject d, Map<String, Integer> idx) {
+    private View youthCard(JSONObject d, Map<String, Integer> idx) throws JSONException {
         String card = String.valueOf(d.opt("card"));
         String pos = d.optString("position", "?"), name = d.optString("name");
         int pa = d.optInt("pa");
