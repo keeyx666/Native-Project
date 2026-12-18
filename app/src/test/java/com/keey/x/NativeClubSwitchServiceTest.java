@@ -1,0 +1,81 @@
+package com.keey.x;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.Assert.*;
+
+public class NativeClubSwitchServiceTest {
+    private SaveFileCodec.SaveDocument fixture(boolean played) throws Exception {
+        JSONObject clubs = new JSONObject()
+                .put("10", new JSONObject().put("name", "Old FC").put("league", "League A")
+                        .put("budget", 100).put("level", 1))
+                .put("20", new JSONObject().put("name", "New FC").put("league", "League A")
+                        .put("budget", 200).put("level", 2));
+        JSONObject players = new JSONObject()
+                .put("p1", new JSONObject().put("club", 10).put("name", "Player One"))
+                .put("p2", new JSONObject().put("club", 20).put("name", "Player Two"));
+        JSONArray schedule = new JSONArray().put(new JSONObject().put("fixture", 1)
+                .put("match_list", new JSONArray()
+                        .put(new JSONObject().put("home_team_id", 10).put("away_team_id", 20)
+                                .put("home_goals", 0).put("away_goals", 0))));
+        JSONObject state = new JSONObject().put("team_id", 10).put("competition_id", 1)
+                .put("season", 1).put("fixture", 1).put("completed", false)
+                .put("members", new JSONObject().put("1", new JSONArray().put(10).put(20)))
+                .put("played", played ? new JSONObject().put("1", new JSONObject()
+                        .put("matches", new JSONArray().put(new JSONObject()
+                                .put("home_team_id", 10).put("away_team_id", 20)
+                                .put("home_goals", 1).put("away_goals", 0)))) : new JSONObject())
+                .put("schedule_v2", schedule);
+        JSONObject meta = new JSONObject()
+                .put("iml_world_v1", new JSONObject().put("competition", 1)
+                        .put("clubs", clubs).put("players", players).toString())
+                .put("my_league_state_v1", state.toString());
+        JSONObject squad = new JSONObject().put("squad_data", new JSONObject())
+                .put("base_team", new JSONArray().put(new JSONObject().put("base_team_id", 10)
+                        .put("team_name", "Old FC").put("team_name_short", "OLD")));
+        JSONObject root = new JSONObject().put("format", "73ml-save").put("schema", 6)
+                .put("summary", new JSONObject().put("team", 10).put("comp", 1)
+                        .put("team_name", "Old FC").put("league_name", "League A").put("finished", false))
+                .put("meta", meta)
+                .put("tables", new JSONObject()
+                        .put("gameplayers", new JSONObject().put("cols", new JSONArray().put("id").put("serial").put("json")).put("rows", new JSONArray()))
+                        .put("squads", new JSONObject().put("cols", new JSONArray().put("id").put("json"))
+                                .put("rows", new JSONArray().put(new JSONArray().put(1).put(squad.toString())))));
+        return SaveFileCodec.read(new ByteArrayInputStream(root.toString().getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test public void sameLeagueSwitchSwapsRostersAndClubAssets() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(false);
+        NativeClubSwitchService.Result result = NativeClubSwitchService.switchClub(doc, 20, false);
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
+        assertEquals(20, doc.getData().getJSONObject("summary").getLong("team"));
+        assertEquals(20, new JSONObject(meta.getString("my_league_state_v1")).getLong("team_id"));
+        assertEquals(20, world.getJSONObject("players").getJSONObject("p1").getLong("club"));
+        assertEquals(10, world.getJSONObject("players").getJSONObject("p2").getLong("club"));
+        assertEquals(200, world.getJSONObject("clubs").getJSONObject("10").getInt("budget"));
+        assertEquals(100, world.getJSONObject("clubs").getJSONObject("20").getInt("budget"));
+        assertEquals(1, result.movedPlayers);
+        assertEquals(1, result.receivedPlayers);
+        assertFalse(result.crossCompetition);
+        assertTrue(doc.isDirty());
+    }
+
+    @Test public void rejectsMidSeasonWithoutMutatingSave() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(true);
+        String before = doc.getData().toString();
+        try {
+            NativeClubSwitchService.switchClub(doc, 20, false);
+            fail("Expected mid-season switch to be rejected");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("awal musim"));
+        }
+        assertEquals(before, doc.getData().toString());
+        assertFalse(doc.isDirty());
+    }
+}
