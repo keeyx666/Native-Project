@@ -1445,16 +1445,16 @@ async function onlineMatchResult(req, res, id) {
     if (!sameReport(home, away)) { await c.query(`UPDATE online_matches SET status='void' WHERE id=$1`, [id]); await c.query('COMMIT'); return send(res, 200, { status: 'void' }); }
     const fixtureQ=await c.query(`SELECT id,season_id,home_account,away_account FROM online_league_fixtures WHERE match_id=$1 AND status='pending' FOR UPDATE`,[id]);
     for (const r of statRows(m, goals)) {
-      await c.query(`INSERT INTO online_player_stats(player_key,name,club,goals,assists,matches,rating_sum) VALUES($1,$2,$3,$4,$5,1,$6)
-        ON CONFLICT (player_key) DO UPDATE SET name=EXCLUDED.name, club=EXCLUDED.club, goals=online_player_stats.goals+EXCLUDED.goals, assists=online_player_stats.assists+EXCLUDED.assists, matches=online_player_stats.matches+1, rating_sum=online_player_stats.rating_sum+EXCLUDED.rating_sum, updated_at=now()`,
-        [r.key, r.name, r.club, r.goals, r.assists, r.rating.toFixed(2)]);
+      await c.query(`INSERT INTO online_player_stats(player_key,name,club,goals,assists,matches,rating_sum,appearances) VALUES($1,$2,$3,$4,$5,1,$6,$7)
+        ON CONFLICT (player_key) DO UPDATE SET name=EXCLUDED.name, club=EXCLUDED.club, goals=online_player_stats.goals+EXCLUDED.goals, assists=online_player_stats.assists+EXCLUDED.assists, matches=online_player_stats.matches+1, appearances=online_player_stats.appearances+EXCLUDED.appearances, rating_sum=online_player_stats.rating_sum+EXCLUDED.rating_sum, updated_at=now()`,
+        [r.key, r.name, r.club, r.goals, r.assists, r.rating.toFixed(2), r.appearances]);
       if (fixtureQ.rowCount) {
-        await c.query(`INSERT INTO online_player_season_stats(season_id,division,player_key,name,club,goals,assists,matches,rating_sum)
-          SELECT $1,l.division,$2,$3,$4,$5,$6,1,$7 FROM online_league_seasons s JOIN online_leagues l ON l.id=s.league_id WHERE s.id=$1
+        await c.query(`INSERT INTO online_player_season_stats(season_id,division,player_key,name,club,goals,assists,matches,rating_sum,appearances)
+          SELECT $1,l.division,$2,$3,$4,$5,$6,1,$7,$8 FROM online_league_seasons s JOIN online_leagues l ON l.id=s.league_id WHERE s.id=$1
           ON CONFLICT (season_id,player_key) DO UPDATE SET name=EXCLUDED.name,club=EXCLUDED.club,goals=online_player_season_stats.goals+EXCLUDED.goals,
           assists=online_player_season_stats.assists+EXCLUDED.assists,matches=online_player_season_stats.matches+1,
-          rating_sum=online_player_season_stats.rating_sum+EXCLUDED.rating_sum,updated_at=now()`,
-          [fixtureQ.rows[0].season_id,r.key,r.name,r.club,r.goals,r.assists,r.rating.toFixed(2)]);
+          appearances=online_player_season_stats.appearances+EXCLUDED.appearances,rating_sum=online_player_season_stats.rating_sum+EXCLUDED.rating_sum,updated_at=now()`,
+          [fixtureQ.rows[0].season_id,r.key,r.name,r.club,r.goals,r.assists,r.rating.toFixed(2),r.appearances]);
       }
     }
     const score=[0,0]; for (const goal of goals) score[goal.s]++;
