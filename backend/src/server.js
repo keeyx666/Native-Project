@@ -10,7 +10,7 @@ import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
 import { startPromoSync } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { buildOfficialOnlineSquad } from './online-official-squad.mjs';
-import { officialClub } from './official-club-catalog.mjs';
+import { officialClub, officialClubs } from './official-club-catalog.mjs';
 import { transferWindowStatus } from './online-transfer-windows.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints } from './online-league-management.mjs';
 import { scheduleSeasonRounds, nextMondayWibDate } from './online-match-scheduler.mjs';
@@ -106,6 +106,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/competitive/save/validate') return await validateCompetitiveSave(req, res);
     if (req.method === 'POST' && req.url === '/v1/notifications/push/register') return await registerPushDevice(req,res);
     if (req.method === 'DELETE' && req.url === '/v1/notifications/push/register') return await unregisterPushDevice(req,res);
+    if (req.method === 'GET' && req.url === '/v1/online/catalog/clubs') return await onlineOfficialClubCatalog(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/catalog/players')) return await onlineOfficialPlayerCatalog(req,res);
     if (req.method === 'POST' && req.url === '/v1/online/leagues/register') return await registerSystemLeague(req, res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/fixtures?')) return await onlineLeagueFixtures(req,res);
@@ -786,6 +787,11 @@ async function logout(req, res) {
   send(res, 200, { revoked: true });
 }
 
+async function onlineOfficialClubCatalog(req,res) {
+  const account=await authenticatedAccount(req);
+  if(!account) return send(res,401,{error:'unauthorized'});
+  return send(res,200,{source:'official_keeyx_club_catalog',clubs:officialClubs()});
+}
 async function onlineOfficialPlayerCatalog(req,res) {
   const account=await authenticatedAccount(req);
   if(!account) return send(res,401,{error:'unauthorized'});
