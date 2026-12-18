@@ -66,6 +66,7 @@ final class KxMlReport {
 
         View list = roundList(played, me);
         View detail = detail(sel, me);
+        if (ml.land()) {
         LinearLayout r = new LinearLayout(a);
         ScrollView ls = new ScrollView(a);
         ls.setVerticalScrollBarEnabled(false);
@@ -78,6 +79,7 @@ final class KxMlReport {
         r.addView(ds, dl);
         p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
         return p;
+        }
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
         hs.addView(list);
