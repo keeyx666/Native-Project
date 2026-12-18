@@ -75,6 +75,24 @@ public final class KxAccount {
     }
 
     public static String accountId(Activity a) { return store(a).currentAccountId(); }
+    /** Creates an authenticated cloud-sync client for the currently signed-in account. */
+    public static NativeCareerCloudSyncApi careerCloudSyncApi(Activity a) {
+        NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+        if (!cfg.hasApiEndpoint() || !hasLogin(a)) return null;
+        NativeAccountSessionStore session = store(a);
+        try {
+            NativeAccountTokenLifecycle lifecycle = new NativeAccountTokenLifecycle(session,
+                    new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint()),
+                    () -> {
+                        runtime = null;
+                        VipStatus.setServerRuntime(null);
+                    }, KxAccount::nowSec);
+            NativeAuthenticatedRequestGuard guard = new NativeAuthenticatedRequestGuard(lifecycle,
+                    session, KxAccount::nowSec);
+            return new NativeCareerCloudSyncApi(cfg.careerCloudSyncEndpoint(), guard);
+        } catch (RuntimeException invalidConfig) { return null; }
+    }
+
 
     private static boolean configured(Activity a) {
         if (NativeBackendConfig.fromBuildConfig().isAuthConfigured()) return true;
