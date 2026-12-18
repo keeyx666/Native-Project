@@ -92,7 +92,7 @@ public class NativeClubSwitchServiceTest {
         assertEquals(2, promoted.getLong("competition"));
         assertEquals(1, archived.getLong("competition"));
         assertEquals(30, doc.getData().getJSONObject("summary").getLong("team"));
-        assertEquals(30, new JSONObject(savedMeta.getString("my_league_state_v1")).getLong("competition_id"));
+        assertEquals(2, new JSONObject(savedMeta.getString("my_league_state_v1")).getLong("competition_id"));
         assertEquals(30, promoted.getJSONObject("players").getJSONObject("p1").getLong("club"));
         assertEquals(10, archived.getJSONObject("players").getJSONObject("p3").getLong("club"));
         assertTrue(result.crossCompetition);
