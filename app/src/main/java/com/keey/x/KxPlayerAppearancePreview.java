@@ -108,6 +108,7 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         if(selected[0]==0) figure.setKit(kitColors[0],kitColors[1]);
         else if(selected[0]==1) figure.setKit(0xFFF2F2F2,0xFF222222);
         else figure.setKit(0xFF20A060,0xFFFFFFFF);
+        figure.setAppearance(bootsId, hairId);
         figure.setTattoos(selected[3]!=0);
     }
 
