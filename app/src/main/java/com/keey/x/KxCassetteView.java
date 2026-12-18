@@ -23,6 +23,7 @@ public final class KxCassetteView extends View {
     private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG), bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final TextPaint txt = new TextPaint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
+    private final RectF labelBounds = new RectF(), artBounds = new RectF(), windowBounds = new RectF();
     private final Rect src = new Rect(), dst = new Rect();
     private final Path clip = new Path();
     private final Path basePath = new Path();
@@ -86,11 +87,13 @@ public final class KxCassetteView extends View {
         c.drawRoundRect(r, h * 0.06f, h * 0.06f, stroke);
 
         // label
-        RectF lab = new RectF(w * 0.07f, h * 0.08f, w * 0.93f, h * 0.52f);
+        RectF lab = labelBounds;
+        lab.set(w * 0.07f, h * 0.08f, w * 0.93f, h * 0.52f);
         fill.setColor(art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.68f) : KxUi.mix(cardColor, bgColor, 0.30f));
         c.drawRoundRect(lab, h * 0.03f, h * 0.03f, fill);
         float pic = lab.height() - h * 0.04f;
-        RectF ar = new RectF(lab.left + h * 0.02f, lab.top + h * 0.02f, lab.left + h * 0.02f + pic, lab.top + h * 0.02f + pic);
+        RectF ar = artBounds;
+        ar.set(lab.left + h * 0.02f, lab.top + h * 0.02f, lab.left + h * 0.02f + pic, lab.top + h * 0.02f + pic);
         drawArt(c, ar);
         float tx = ar.right + w * 0.035f, tw = lab.right - tx - w * 0.025f;
         txt.setColor(art != null && !art.isRecycled() ? textColor : accent); txt.setTextSize(h * 0.062f); txt.setFakeBoldText(true);
@@ -104,7 +107,8 @@ public final class KxCassetteView extends View {
         c.drawLine(tx, lab.bottom - h * 0.06f, lab.right - w * 0.025f, lab.bottom - h * 0.06f, stroke);
 
         // jendela pita + reel
-        RectF win = new RectF(w * 0.20f, h * 0.55f, w * 0.80f, h * 0.80f);
+        RectF win = windowBounds;
+        win.set(w * 0.20f, h * 0.55f, w * 0.80f, h * 0.80f);
         fill.setColor(bgColor);
         c.drawRoundRect(win, win.height() / 2f, win.height() / 2f, fill);
         float cy = win.centerY(), rr = win.height() * 0.42f;
