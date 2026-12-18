@@ -11,6 +11,7 @@ import { startPromoSync } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
+import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
@@ -972,6 +973,73 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
   }
   return true;
 }
+// Server-owned scheduler: resolves due league fixtures even when neither club is online.
+let leagueSimulationRunning = false;
+async function simulateDueOnlineLeagueFixtures() {
+  if (leagueSimulationRunning) return;
+  leagueSimulationRunning = true;
+  try {
+    for (let processed = 0; processed < 20; processed++) {
+      const client = await pool.connect();
+      let found = false;
+      try {
+        await client.query('BEGIN');
+        const due = await client.query(`SELECT f.id,f.season_id,f.home_account,f.away_account,
+            hm.roster_snapshot AS home_roster,am.roster_snapshot AS away_roster
+          FROM online_league_fixtures f
+          JOIN online_league_seasons s ON s.id=f.season_id
+          JOIN online_league_members hm ON hm.season_id=f.season_id AND hm.account_id=f.home_account
+          JOIN online_league_members am ON am.season_id=f.season_id AND am.account_id=f.away_account
+          WHERE f.status='scheduled' AND f.scheduled_at<=now() AND s.status='active'
+          ORDER BY f.scheduled_at,f.id
+          FOR UPDATE OF f SKIP LOCKED LIMIT 1`);
+        if (!due.rowCount) {
+          await client.query('COMMIT');
+          break;
+        }
+        found = true;
+        const fixture = due.rows[0];
+        const result = simulateScheduledFixture(fixture);
+        const updated = await client.query(`UPDATE online_league_fixtures
+          SET status='played',home_score=$2,away_score=$3,played_at=now()
+          WHERE id=$1 AND status='scheduled' RETURNING id`,
+          [fixture.id,result.home_score,result.away_score]);
+        if (updated.rowCount) {
+          const sides = [
+            { account:fixture.home_account, gf:result.home_score, ga:result.away_score },
+            { account:fixture.away_account, gf:result.away_score, ga:result.home_score }
+          ];
+          for (const side of sides) {
+            const won=side.gf>side.ga, drawn=side.gf===side.ga;
+            await client.query(`UPDATE online_league_standings
+              SET played=played+1,won=won+$3,drawn=drawn+$4,lost=lost+$5,
+                  goals_for=goals_for+$6,goals_against=goals_against+$7,
+                  points=points+$8,updated_at=now()
+              WHERE season_id=$1 AND account_id=$2`,
+              [fixture.season_id,side.account,won?1:0,drawn?1:0,(!won&&!drawn)?1:0,
+                side.gf,side.ga,won?3:drawn?1:0]);
+          }
+          await finalizeOnlineLeagueSeason(client,fixture.season_id);
+        }
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK').catch(()=>{});
+        throw error;
+      } finally {
+        client.release();
+      }
+      if (!found) break;
+    }
+  } finally {
+    leagueSimulationRunning = false;
+  }
+}
+const leagueSimulationTimer = setInterval(() => {
+  void simulateDueOnlineLeagueFixtures().catch(error =>
+    console.error('Online league simulation failed:',error?.message||error));
+}, 15000);
+leagueSimulationTimer.unref();
+
 async function onlineLeagueMovements(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
   const url=new URL(req.url,'http://localhost'); const seasonId=url.searchParams.get('season_id');
