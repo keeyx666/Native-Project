@@ -926,6 +926,19 @@ public final class MainActivity extends Activity {
      * retried by the existing autosave tick; cloud revisions are isolated per signed-in account.
      * A first-time device never overwrites an already-existing cloud career automatically.
      */
+    /** Avoids repeating the same cloud-conflict notice on every autosave retry. */
+    private void notifyCloudConflictOnce(String account, long revision, String kind, String message) {
+        if (account == null || account.trim().isEmpty()) return;
+        android.content.SharedPreferences prefs = getSharedPreferences("kx_cloud_sync", MODE_PRIVATE);
+        String marker = account + "|" + kind + "|" + revision;
+        if (marker.equals(prefs.getString("last_cloud_notice", ""))) return;
+        prefs.edit().putString("last_cloud_notice", marker).apply();
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed())
+                Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+        });
+    }
+
     private void syncCareerToCloud() {
         final SaveFileCodec.SaveDocument document = activeSave;
         if (document == null || !KxAccount.hasLogin(this)
@@ -949,9 +962,8 @@ public final class MainActivity extends Activity {
                     if (!remote.success || remote.conflict) return;
                     if (remote.snapshot != null) {
                         // Cloud already has a career. Keep both copies untouched until user chooses restore/merge.
-                        runOnUiThread(() -> Toast.makeText(this,
-                                "Ada karier di cloud. Data lokal aman; pemulihan perlu dipilih terlebih dahulu.",
-                                Toast.LENGTH_LONG).show());
+                        notifyCloudConflictOnce(account, remote.revision, "existing",
+                                "Ada karier di cloud. Data lokal aman; pemulihan perlu dipilih terlebih dahulu.");
                         return;
                     }
                     revision = 0L;
@@ -961,9 +973,8 @@ public final class MainActivity extends Activity {
                     prefs.edit().putLong(revisionKey, result.revision).apply();
                     synced = true;
                 } else if (result.conflict) {
-                    runOnUiThread(() -> Toast.makeText(this,
-                            "Versi cloud berbeda. Data lokal tidak ditimpa; perlu penyelesaian konflik.",
-                            Toast.LENGTH_LONG).show());
+                    notifyCloudConflictOnce(account, result.revision, "revision",
+                            "Versi cloud berbeda. Data lokal tidak ditimpa; perlu penyelesaian konflik.");
                 }
             } catch (Exception ignored) {
                 // Offline/network errors are retried by the next autosave tick; local autosave remains intact.
