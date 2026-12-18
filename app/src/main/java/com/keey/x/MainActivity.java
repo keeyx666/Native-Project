@@ -1030,6 +1030,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStop() {
         autosaveNow();
+        syncCareerToCloud();
         super.onStop();
     }
 
