@@ -2734,12 +2734,33 @@ public final class GameScreens implements GameShell.Renderer {
         sleep.addView(ui.text(a.getString(R.string.music_note), 11, ui.MUTED, false), ui.margins(0, 12, 0, 0));
         LinearLayout now = nowPlayingCard();
         LinearLayout eqBox = equalizerCard();
-        // index.html: Pengaturan › Tombol musik (ukuran, bagian piringan yang terlihat di tepi layar)
+        // Pengaturan tombol musik mengikuti pola index.html: baris Atur membuka popup, Selesai menutupnya.
         final android.content.SharedPreferences mp = a.getSharedPreferences(KxMusicOverlay.POS, android.content.Context.MODE_PRIVATE);
         LinearLayout btnBox = ui.section("TOMBOL MUSIK", "piringan");
-        btnBox.addView(volSlider(mp, "size", "Ukuran tombol musik", 60, 160, 100, "%"));
-        btnBox.addView(volSlider(mp, "show", "Bagian yang terlihat", 30, 100, 100, "%"));
-        btnBox.addView(ui.text("Geser piringan untuk memindahkannya ke mana saja.", 11, ui.MUTED, false), ui.margins(0, 6, 0, 0));
+        LinearLayout musicSetRow = ui.hbox();
+        musicSetRow.addView(ui.text("Atur tampilan piringan musik", 13, ui.TEXT, true),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        android.widget.Button musicSet = ui.button("Atur", true);
+        musicSet.setOnClickListener(v -> {
+            LinearLayout body = ui.vbox();
+            body.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0);
+            body.addView(volSlider(mp, "size", "Ukuran tombol musik", 60, 160, 100, "%"));
+            body.addView(volSlider(mp, "show", "Bagian yang terlihat", 30, 100, 100, "%"));
+            android.widget.Switch visible = new android.widget.Switch(a);
+            visible.setText("Tampilkan tombol musik");
+            visible.setTextColor(ui.TEXT);
+            visible.setChecked(!mp.getBoolean("hidden", false));
+            visible.setOnCheckedChangeListener((b, checked) -> KxMusicOverlay.setDiscShown(a, checked));
+            body.addView(visible, ui.margins(0, 8, 0, 0));
+            body.addView(ui.text("Piringan dapat digeser ke posisi yang nyaman. Menyembunyikannya tidak menghentikan musik.",
+                    11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+            new KxDialog(a).setTitle("Tombol musik").setView(body)
+                    .setPositiveButton("Selesai", (d, w) -> KxDialog.close(d)).show();
+        });
+        musicSetRow.addView(musicSet);
+        btnBox.addView(musicSetRow);
+        btnBox.addView(ui.text("Geser piringan untuk memindahkannya ke mana saja.", 11, ui.MUTED, false),
+                ui.margins(0, 6, 0, 0));
         // Piringan juga melayang di luar KeeyX (di atas aplikasi lain) selama musik aktif.
         boolean outOn = KxMusicBubble.enabled(a), outPerm = KxMusicBubble.permitted(a);
         btnBox.addView(ui.divider(), ui.margins(0, 12, 0, 10));
@@ -3925,67 +3946,72 @@ public final class GameScreens implements GameShell.Renderer {
         p.addView(st);
 
         LinearLayout look = idxCard("Tampilan tombol");
-        boolean custom = "custom".equals(vp.getString("cmode", "app"));
-        look.addView(ui.text("Warna", 12, ui.MUTED, false), ui.margins(0, 0, 0, 4));
-        look.addView(chipRow(new String[]{"Ikut tema KeeyX", "Warna sendiri"}, custom ? "Warna sendiri" : "Ikut tema KeeyX",
-                it -> { vp.edit().putString("cmode", it.startsWith("Warna") ? "custom" : "app").apply(); shell.refresh(); }));
-        if (custom) {
-            final int[] colors = {0xFF1565C0, 0xFF5AA2FF, 0xFFD3245A, 0xFFE53935, 0xFF43A047, 0xFFFFB454, 0xFF8E24AA, 0xFF00ACC1, 0xFF212121, 0xFFEEEEEE};
-            LinearLayout cr = ui.hbox();
-            int curC = vp.getInt("color", VolumeService.DEF_CUSTOM);
-            for (int c : colors) {
-                View sw = new View(a);
-                sw.setBackground(ui.rect(c, 15, (c | 0xFF000000) == (curC | 0xFF000000) ? ui.TEXT : ui.LINE));
-                sw.setOnClickListener(v -> { vp.edit().putInt("color", c).apply(); shell.refresh(); });
-                LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, ui.dp(30), 1f);
-                sl.rightMargin = ui.dp(5);
-                cr.addView(sw, sl);
+        LinearLayout setRow = ui.hbox();
+        setRow.addView(ui.text("Atur tampilan dan gambar tombol volume", 13, ui.TEXT, true),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        android.widget.Button setButton = ui.button("Atur", true);
+        setButton.setOnClickListener(v -> {
+            LinearLayout body = ui.vbox();
+            body.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0);
+            boolean custom = "custom".equals(vp.getString("cmode", "app"));
+            body.addView(ui.text("Warna", 12, ui.MUTED, false));
+            body.addView(chipRow(new String[]{"Ikut tema KeeyX", "Warna sendiri"}, custom ? "Warna sendiri" : "Ikut tema KeeyX",
+                    it -> { vp.edit().putString("cmode", it.startsWith("Warna") ? "custom" : "app").apply(); }));
+            if (custom) {
+                final int[] colors = {0xFF1565C0,0xFF5AA2FF,0xFFD3245A,0xFFE53935,0xFF43A047,0xFFFFB454,0xFF8E24AA,0xFF00ACC1,0xFF212121,0xFFEEEEEE};
+                LinearLayout cr = ui.hbox();
+                for (int color : colors) {
+                    View swatch = new View(a);
+                    swatch.setBackground(ui.rect(color, 15, ui.LINE));
+                    swatch.setOnClickListener(x -> vp.edit().putInt("color", color).apply());
+                    cr.addView(swatch, new LinearLayout.LayoutParams(0, ui.dp(30), 1f));
+                }
+                body.addView(cr, ui.margins(0, 8, 0, 0));
             }
-            look.addView(cr, ui.margins(0, 8, 0, 0));
-        }
-        look.addView(volSlider(vp, "size", "Ukuran", 32, 96, 48, " dp"), ui.margins(0, 12, 0, 0));
-        look.addView(volSlider(vp, "transp", "Transparansi", 0, 80, 0, "%"));
-        look.addView(volSlider(vp, "show", "Ukuran tombol", 50, 100, 100, "%"));
-        look.addView(volSlider(vp, "gap", "Jarak tombol", 0, 100, 12, " dp"));
-        String[] models = new String[30];
-        for (int i = 0; i < 30; i++) models[i] = "Model " + (i + 1);
-        look.addView(ui.text("Model (6 bentuk × 5 gaya)", 12, ui.MUTED, false), ui.margins(0, 10, 0, 4));
-        look.addView(chipRow(models, models[Math.max(0, Math.min(29, vp.getInt("model", 0)))], it -> {
-            vp.edit().putInt("model", Integer.parseInt(it.substring(6)) - 1).apply(); shell.refresh();
-        }));
-        look.addView(volSwitch(vp, "bubble", "Gelembung (bulatan saat ditutup)", false), ui.margins(0, 10, 0, 0));
+            body.addView(volSlider(vp, "size", "Ukuran", 32, 96, 48, " dp"));
+            body.addView(volSlider(vp, "transp", "Transparansi", 0, 80, 0, "%"));
+            body.addView(volSlider(vp, "show", "Ukuran tombol", 50, 100, 100, "%"));
+            body.addView(volSlider(vp, "gap", "Jarak tombol", 0, 100, 12, " dp"));
+            String[] models = new String[30];
+            for (int n = 0; n < 30; n++) models[n] = "Model " + (n + 1);
+            body.addView(ui.text("Model (6 bentuk × 5 gaya)", 12, ui.MUTED, false), ui.margins(0, 10, 0, 4));
+            body.addView(chipRow(models, models[Math.max(0, Math.min(29, vp.getInt("model", 0)))], it ->
+                    vp.edit().putInt("model", Integer.parseInt(it.substring(6)) - 1).apply()));
+            body.addView(volSwitch(vp, "bubble", "Gelembung (bulatan saat ditutup)", false), ui.margins(0, 8, 0, 0));
+            body.addView(ui.divider(), ui.margins(0, 12, 0, 8));
+            body.addView(ui.text("Gambar di tombol", 13, ui.TEXT, true));
+            final String[] srcs = {"Logo klub", "Gambar album", "Gambar dari HP", "Tanpa gambar"};
+            final String[] keys = {"club", "album", "image", "none"};
+            String cur = vp.getBoolean("logo", true) ? vp.getString("logo_src", "club") : "none";
+            int ci = 0;
+            for (int n = 0; n < keys.length; n++) if (keys[n].equals(cur)) ci = n;
+            body.addView(chipRow(srcs, srcs[ci], it -> {
+                for (int n = 0; n < srcs.length; n++) if (srcs[n].equals(it)) {
+                    vp.edit().putString("logo_src", keys[n]).putBoolean("logo", !"none".equals(keys[n]))
+                            .putLong("logo_ts", System.currentTimeMillis()).apply();
+                    if ("club".equals(keys[n]) && ClubCrests.activeClub > 0) useClubLogo(ClubCrests.activeClub, ClubCrests.activeName);
+                    if ("image".equals(keys[n])) host.pickVolumeImage();
+                }
+            }));
+            body.addView(ui.text("Gambar album mengikuti lagu yang sedang diputar. Gambar HP dipilih dari galeri.",
+                    11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+            android.widget.Switch visible = new android.widget.Switch(a);
+            visible.setText("Tampilkan tombol volume");
+            visible.setTextColor(ui.TEXT);
+            visible.setChecked(vp.getBoolean("visible", true));
+            visible.setOnCheckedChangeListener((b, checked) -> {
+                vp.edit().putBoolean("visible", checked).apply();
+                if (VolumeService.instance != null) VolumeService.instance.applyVisibility();
+            });
+            body.addView(visible, ui.margins(0, 8, 0, 0));
+            new KxDialog(a).setTitle("Tombol volume").setView(body)
+                    .setPositiveButton("Selesai", (d, w) -> { shell.refresh(); KxDialog.close(d); }).show();
+        });
+        setRow.addView(setButton);
+        look.addView(setRow);
         p.addView(look, ui.margins(0, 12, 0, 0));
+        // Pilihan gambar tetap disimpan pada preferensi yang sama; popup Atur menampilkannya.
 
-        // ---- gambar di tombol
-        LinearLayout img = idxCard("Gambar di tombol");
-        final String[] srcs = {"Logo klub", "Gambar album", "Gambar dari HP", "Tanpa gambar"};
-        final String[] keys = {"club", "album", "image", "none"};
-        String cur = vp.getBoolean("logo", true) ? vp.getString("logo_src", "club") : "none";
-        int ci = 0;
-        for (int i = 0; i < keys.length; i++) if (keys[i].equals(cur)) ci = i;
-        img.addView(chipRow(srcs, srcs[ci], it -> {
-            for (int i = 0; i < srcs.length; i++) if (srcs[i].equals(it)) {
-                vp.edit().putString("logo_src", keys[i]).putBoolean("logo", !"none".equals(keys[i]))
-                        .putLong("logo_ts", System.currentTimeMillis()).apply();
-                if ("club".equals(keys[i]) && ClubCrests.activeClub > 0) useClubLogo(ClubCrests.activeClub, ClubCrests.activeName);
-                if ("image".equals(keys[i])) host.pickVolumeImage();
-            }
-            shell.refresh();
-        }));
-        String note = "club".equals(cur) ? "Logo klub karier aktif, atau pilih klub lain di bawah."
-                : "album".equals(cur) ? "Sampul album lagu yang sedang diputar; ikut berganti tiap lagu. Kosong bila lagu tanpa sampul."
-                : "image".equals(cur) ? "Gambar pilihanmu dari galeri/berkas HP." : "Tombol polos tanpa gambar.";
-        img.addView(ui.text(note, 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
-        if ("club".equals(cur)) {
-            android.widget.Button other = ui.button("Pilih logo klub lain", false);
-            other.setOnClickListener(v -> pickClubLogo());
-            img.addView(other, ui.margins(0, 10, 0, 0));
-        } else if ("image".equals(cur)) {
-            android.widget.Button pickImg = ui.button("Ganti gambar", false);
-            pickImg.setOnClickListener(v -> host.pickVolumeImage());
-            img.addView(pickImg, ui.margins(0, 10, 0, 0));
-        }
-        p.addView(img, ui.margins(0, 12, 0, 0));
         return wrap(p);
     }
 
