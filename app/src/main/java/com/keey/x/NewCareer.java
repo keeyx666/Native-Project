@@ -104,11 +104,11 @@ public final class NewCareer {
 
     // ------------------------------------------------------------------ skuad template
 
-    /** Posisi 25 pemain: 11 starter (urutan sama dengan titik formasi 4-3-3), 12 cadangan, 2 cadangan luar. */
+    /** Posisi 30 pemain: 11 starter, 13 cadangan matchday, 6 reserve di luar matchday. */
     private static final int[] SQUAD_POS = {
             0, 2, 1, 1, 3, 5, 4, 5, 9, 12, 10,      // starter 4-3-3
-            0, 1, 2, 3, 4, 5, 8, 6, 7, 11, 12, 1,   // cadangan (slot 11-22)
-            0, 8};                                  // di luar susunan
+            0, 1, 2, 3, 4, 5, 8, 6, 7, 11, 12, 1, 0, // cadangan matchday (slot 11-23)
+            0, 8, 1, 5, 9, 12};                       // reserve di luar matchday (slot 24-29)
     /** Titik formasi 4-3-3 (x = kedalaman 3..43, y = kiri 16 .. kanan 88). */
     private static final int[][] F433 = {{3, 52}, {14, 16}, {10, 38}, {10, 66}, {14, 88}, {24, 30}, {19, 52}, {24, 74}, {38, 20}, {42, 52}, {38, 84}};
 
@@ -214,9 +214,10 @@ public final class NewCareer {
             double payroll = 0;
             List<JSONObject> real = realSquad(o.sourceWorld, cid);
             boolean useReal = real.size() >= 16;
-            int count = useReal ? real.size() : SQUAD_SIZE;
+            int count = SQUAD_SIZE;
             for (int k = 0; k < count; k++) {
-                JSONObject rec = useReal ? real.get(k) : null;
+                // Pakai seluruh data pemain asli yang tersedia; slot tanpa data sumber memakai template.
+                JSONObject rec = k < real.size() ? real.get(k) : null;
                 int slotPos = SQUAD_POS[Math.min(k, SQUAD_POS.length - 1)];
                 int pos = rec != null ? recPos(rec, slotPos) : slotPos;
                 int ovr = rec != null ? recOvr(rec) : playerOvr(power, k, rnd);
@@ -275,7 +276,7 @@ public final class NewCareer {
                     squadList.put(new JSONObject()
                             .put("gameplayer_id", new JSONObject().put("id", card).put("serial", 1))
                             .put("uniform_number", p.getInt("uniform_number")));
-                    order.put(k < 23 ? k : 255);
+                    order.put(k < 24 ? k : 255);
                     relPlayers.put(String.valueOf(card), new JSONObject().put("card", card).put("wage", wage).put("until", until));
                     myPayroll += wage;
                     int score = k < 11 && pos != 0 ? age * 3 + ovr : -1;
@@ -443,14 +444,14 @@ public final class NewCareer {
     static int playerOvr(int power, int slot, Random r) {
         int base;
         if (slot < 11) base = power + r.nextInt(7) - 3;
-        else if (slot < 18) base = power - 3 - r.nextInt(4);
-        else if (slot < 23) base = power - 6 - r.nextInt(5);
+        else if (slot < 24) base = power - 3 - r.nextInt(4);
+        else if (slot < 30) base = power - 12 - r.nextInt(6);
         else base = power - 12 - r.nextInt(6);
         return clamp(base, 45, 95);
     }
 
     static int playerAge(int slot, int ovr, int power, Random r) {
-        if (slot >= 23) return 17 + r.nextInt(3);
+        if (slot >= 24) return 17 + r.nextInt(3);
         int age = 21 + r.nextInt(12);
         if (ovr < power - 6 && r.nextBoolean()) age = 18 + r.nextInt(4);
         return age;
