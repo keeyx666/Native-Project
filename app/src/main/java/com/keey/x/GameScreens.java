@@ -1271,14 +1271,31 @@ public final class GameScreens implements GameShell.Renderer {
         java.util.HashSet<String> starters = new java.util.HashSet<>();
         for (int s = 0; s < 11; s++) { int k = sv.listIndexOfSlot(s); if (k >= 0) starters.add(sv.cardOf(k)); }
         for (int i = 0; i < repo.playerCount(); i++) if (!starters.contains(repo.cardAt(i))) others.add(i);
+        // Samakan pembagian skuad dengan mode game pada index: 12 slot substitutes,
+        // lalu pemain lain sebagai reserves. Pemain yang belum diberi slot tidak hilang.
         Collections.sort(others, (x, y) -> {
+            int sx = sv.listIndexOfSlot(x), sy = sv.listIndexOfSlot(y);
+            int gx = sx >= 11 && sx < 23 ? 0 : 1;
+            int gy = sy >= 11 && sy < 23 ? 0 : 1;
+            if (gx != gy) return Integer.compare(gx, gy);
             try { return repo.playerView(y).optInt("_overall") - repo.playerView(x).optInt("_overall"); }
             catch (JSONException e) { return 0; }
         });
-        bench.addView(ui.header("CADANGAN  " + others.size(), "OVR  ·  Status  ·  Lelah"));
+        int substituteCount = 0;
+        for (int i : others) { int slot = sv.listIndexOfSlot(i); if (slot >= 11 && slot < 23) substituteCount++; }
+        bench.addView(ui.header("SKUAD CADANGAN", "OVR  ·  Status  ·  Lelah"));
         JSONObject formX = null;
         try { JSONObject fm = repo.metaObject("iml_form_v1"); formX = fm == null ? null : fm.optJSONObject("x"); } catch (JSONException ignored) { }
+        int previousGroup = -1;
         for (int i : others) {
+            int slotGroup = sv.listIndexOfSlot(i);
+            int group = slotGroup >= 11 && slotGroup < 23 ? 0 : 1;
+            if (group != previousGroup) {
+                int count = group == 0 ? substituteCount : others.size() - substituteCount;
+                bench.addView(ui.text(group == 0 ? "SUBSTITUTES  " + count : "RESERVES  " + count,
+                        12, ui.ACCENT, true), ui.margins(2, previousGroup < 0 ? 2 : 12, 0, 7));
+                previousGroup = group;
+            }
             String c = repo.cardAt(i);
             JSONObject pl = repo.playerView(i);
             String pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
