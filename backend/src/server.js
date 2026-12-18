@@ -992,7 +992,7 @@ async function simulateDueOnlineLeagueFixtures() {
           JOIN online_league_members am ON am.season_id=f.season_id AND am.account_id=f.away_account
           WHERE f.status='scheduled' AND f.scheduled_at<=now() AND s.status='active'
           ORDER BY f.scheduled_at,f.id
-          FOR UPDATE OF f SKIP LOCKED LIMIT 1`);
+          LIMIT 1 FOR UPDATE OF f SKIP LOCKED`);
         if (!due.rowCount) {
           await client.query('COMMIT');
           break;
