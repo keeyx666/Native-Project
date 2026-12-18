@@ -1,0 +1,387 @@
+package com.keey.x;
+
+import android.app.Activity;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Laporan pertandingan (Jadwal > Laporan) bergaya Master League: skor, hasil, pencetak gol dan
+ * rating pemain kedua tim. Hanya membaca save (tabel iml_player_ratings), tidak mengubahnya.
+ * Statistik laga (penguasaan bola, tembakan, xG) tidak ada sebagai data terbaca di save, jadi tidak ditampilkan.
+ */
+final class KxMlReport {
+    private static int repRound = -1;
+
+    /** Satu baris rating pemain dari iml_player_ratings. */
+    private static final class Row {
+        String player;
+        double rating, minutes;
+        boolean started;
+        int goals, assists;
+        boolean best;
+    }
+
+    private final KxMasterLeague ml;
+    private final Activity a;
+    private final KxUi ui;
+    private final NativeCareerRepository repo;
+    private final SeasonData sd;
+    private final KxMasterLeague.Actions act;
+
+    KxMlReport(KxMasterLeague ml, Activity a, KxUi ui, NativeCareerRepository repo,
+               SeasonData sd, KxMasterLeague.Actions act) {
+        this.ml = ml;
+        this.a = a;
+        this.ui = ui;
+        this.repo = repo;
+        this.sd = sd;
+        this.act = act;
+    }
+
+    /** Menambahkan isi Laporan ke p (judul dan pemilih segmen sudah ada) dan mengembalikan layar. */
+    View page(LinearLayout p, long me, List<SeasonData.Match> mine) {
+        List<SeasonData.Match> played = new ArrayList<>();
+        for (SeasonData.Match m : mine) if (m.played()) played.add(m);
+        if (played.isEmpty()) { p.addView(ml.emptyPanel("Belum ada pertandingan yang dimainkan")); return ml.scroll(p); }
+        Collections.sort(played, (x, y) -> y.round - x.round);
+        SeasonData.Match sel = played.get(0);
+        for (SeasonData.Match m : played) if (m.round == repRound) sel = m;
+        repRound = sel.round;
+
+        View list = roundList(played, me);
+        View detail = detail(sel, me);
+        if (ml.land()) {
+        LinearLayout r = new LinearLayout(a);
+        ScrollView ls = new ScrollView(a);
+        ls.setVerticalScrollBarEnabled(false);
+        ls.addView(list);
+        r.addView(ls, new LinearLayout.LayoutParams(ui.dp(150), -1));
+        ScrollView ds = new ScrollView(a);
+        ds.addView(detail);
+        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, -1, 1f);
+        dl.leftMargin = ui.dp(12);
+        r.addView(ds, dl);
+        p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
+        return p;
+        }
+        HorizontalScrollView hs = new HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(list);
+        LinearLayout.LayoutParams hl = new LinearLayout.LayoutParams(-1, -2);
+        hl.bottomMargin = ui.dp(10);
+        p.addView(hs, hl);
+        p.addView(detail);
+        return ml.scroll(p);
+    }
+
+    // ------------------------------------------------------------------ daftar pekan
+
+    private View roundList(List<SeasonData.Match> played, long me) {
+        LinearLayout list = new LinearLayout(a);
+        list.setOrientation(LinearLayout.VERTICAL);
+        for (SeasonData.Match m : played) {
+            boolean on = m.round == repRound;
+            long opp = m.home == me ? m.away : m.home;
+            int f = m.home == me ? m.hg : m.ag, g = m.home == me ? m.ag : m.hg;
+            int col = f > g ? KxMasterLeague.GRN : f < g ? KxMasterLeague.RED : 0xFFE4B43A;
+            LinearLayout it = new LinearLayout(a);
+            it.setGravity(Gravity.CENTER_VERTICAL);
+            it.setPadding(ui.dp(10), 0, ui.dp(10), 0);
+            it.setBackground(ui.ripple(KxMasterLeague.rect(ui, on ? KxUi.alpha(KxMasterLeague.RED, 0.22f) : 0x00000000, 4, 0), 4));
+            it.addView(ml.crest(opp, 22));
+            TextView t = KxMasterLeague.label(a, "Pekan " + m.round, 12, on ? KxMasterLeague.TXT : KxMasterLeague.MUT, on);
+            t.setPadding(ui.dp(8), 0, ui.dp(6), 0);
+            it.addView(t, new LinearLayout.LayoutParams(0, -2,1f));
+            it.addView(KxMasterLeague.label(a, f + ":" + g, 12.5f, col, true));
+            final int round = m.round;
+            it.setOnClickListener(v -> { repRound = round; act.refresh(); });
+            list.addView(it, new LinearLayout.LayoutParams(-1, ui.dp(40)));
+        }
+        return list;
+    }
+
+    // ------------------------------------------------------------------ laporan satu laga
+
+    private View detail(SeasonData.Match m, long me) {
+        long opp = m.home == me ? m.away : m.home;
+        List<Row> mineRows = new ArrayList<>(), oppRows = new ArrayList<>();
+        boolean haveRatings = loadRatings(m, me, opp, mineRows, oppRows);
+
+        LinearLayout box = new LinearLayout(a);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(header(m, me));
+        LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, -2);
+        gap.topMargin = ui.dp(10);
+        if (!haveRatings) {
+            LinearLayout card = card("Rating pemain");
+            card.addView(note("Rating pemain untuk laga ini belum tercatat di save."));
+            box.addView(card, gap);
+            return box;
+        }
+        box.addView(highlights(m, me, mineRows, oppRows), gap);
+        LinearLayout.LayoutParams gap2 = new LinearLayout.LayoutParams(-1, -2);
+        gap2.topMargin = ui.dp(10);
+        box.addView(ratingTables(m, me, opp, mineRows, oppRows), gap2);
+        return box;
+    }
+
+    private View header(SeasonData.Match m, long me) {
+        LinearLayout c = card(null);
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER);
+        row.addView(teamBlock(m.home), new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout mid = new LinearLayout(a);
+        mid.setOrientation(LinearLayout.VERTICAL);
+        mid.setGravity(Gravity.CENTER_HORIZONTAL);
+        mid.addView(KxMasterLeague.label(a, m.hg + " : " + m.ag, 30, KxMasterLeague.TXT, true));
+        char r = m.resultFor(me);
+        TextView bd = KxMasterLeague.label(a, String.valueOf(r), 11, 0xFF0B0F18, true);
+        bd.setGravity(Gravity.CENTER);
+        bd.setBackground(KxMasterLeague.rect(ui, r == 'M' ? 0xFF3DDC97 : r == 'K' ? 0xFFFF5A6E : 0xFFE4B43A, 3, 0));
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(ui.dp(22), ui.dp(18));
+        bl.topMargin = ui.dp(4);
+        mid.addView(bd, bl);
+        row.addView(mid, new LinearLayout.LayoutParams(ui.dp(96), -2));
+        row.addView(teamBlock(m.away), new LinearLayout.LayoutParams(0, -2, 1f));
+        c.addView(row);
+        TextView sub = KxMasterLeague.label(a, "Pekan " + m.round + (m.date == null || m.date.isEmpty() ? "" : " · " + m.date), 12, KxMasterLeague.MUT, false);
+        sub.setGravity(Gravity.CENTER);
+        sub.setPadding(0, ui.dp(8), 0, 0);
+        c.addView(sub);
+        // Penanda ringkas diturunkan dari skor (bukan dari data statistik laga).
+        List<String> tags = new ArrayList<>();
+        int f = m.home == me ? m.hg : m.ag, g = m.home == me ? m.ag : m.hg;
+        if (g == 0) tags.add("Clean sheet");
+        if (f == 0) tags.add("Tak mencetak gol");
+        if (f - g >= 3) tags.add("Menang telak");
+        if (g - f >= 3) tags.add("Kalah telak");
+        if (m.hg + m.ag >= 6) tags.add("Pesta gol");
+        if (!tags.isEmpty()) {
+            LinearLayout tr = new LinearLayout(a);
+            tr.setGravity(Gravity.CENTER);
+            for (String t : tags) {
+                TextView chip = KxMasterLeague.label(a, t, 11.5f, KxMasterLeague.GRN, true);
+                chip.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
+                chip.setBackground(KxMasterLeague.rect(ui, KxUi.alpha(KxMasterLeague.GRN, 0.12f), 12, KxUi.alpha(KxMasterLeague.GRN, 0.6f)));
+                LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
+                cl.leftMargin = ui.dp(3);
+                cl.rightMargin = ui.dp(3);
+                tr.addView(chip, cl);
+            }
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-1, -2);
+            tl.topMargin = ui.dp(8);
+            c.addView(tr, tl);
+        }
+        return c;
+    }
+
+    private View teamBlock(long team) {
+        LinearLayout b = new LinearLayout(a);
+        b.setOrientation(LinearLayout.VERTICAL);
+        b.setGravity(Gravity.CENTER_HORIZONTAL);
+        b.addView(ml.crest(team, 44));
+        TextView n = KxMasterLeague.label(a, sd.clubName(team), 12.5f, KxMasterLeague.TXT, true);
+        n.setGravity(Gravity.CENTER);
+        n.setPadding(0, ui.dp(4), 0, 0);
+        b.addView(n);
+        return b;
+    }
+
+    /** Pemain terbaik dan pencetak gol/assist laga, dari baris rating kedua tim. */
+    private View highlights(SeasonData.Match m, long me, List<Row> mineRows, List<Row> oppRows) {
+        LinearLayout c = card("Sorotan laga");
+        Row best = null;
+        boolean bestMine = true;
+        for (Row r : mineRows) if (best == null || r.rating > best.rating) { best = r; bestMine = true; }
+        for (Row r : oppRows) if (best == null || r.rating > best.rating) { best = r; bestMine = false; }
+        if (best != null) c.addView(line("Pemain terbaik laga", name(best.player) + "  " + fmt(best.rating)));
+        List<String> goals = new ArrayList<>(), assists = new ArrayList<>();
+        for (Row r : mineRows) collect(r, goals, assists);
+        for (Row r : oppRows) collect(r, goals, assists);
+        c.addView(head("Gol"));
+        if (goals.isEmpty()) c.addView(note("Tidak ada pencetak gol tercatat"));
+        for (String s : goals) c.addView(line(s, ""));
+        if (!assists.isEmpty()) {
+            c.addView(head("Assist"));
+            for (String s : assists) c.addView(line(s, ""));
+        }
+        return c;
+    }
+
+    private void collect(Row r, List<String> goals, List<String> assists) {
+        if (r.goals > 0) goals.add((r.goals > 1 ? "×" + r.goals + "  " : "") + name(r.player));
+        if (r.assists > 0) assists.add((r.assists > 1 ? "×" + r.assists + "  " : "") + name(r.player));
+    }
+
+    private View ratingTables(SeasonData.Match m, long me, long opp, List<Row> mineRows, List<Row> oppRows) {
+        LinearLayout mine = ratingCard(sd.clubName(me), mineRows);
+        LinearLayout other = ratingCard(sd.clubName(opp), oppRows);
+        LinearLayout wrap = new LinearLayout(a);
+        wrap.setOrientation(LinearLayout.HORIZONTAL);
+        View first = m.home == me ? mine : other, second = m.home == me ? other : mine;
+        LinearLayout.LayoutParams l1 =new LinearLayout.LayoutParams(0, -2, 1f);
+        LinearLayout.LayoutParams l2 =new LinearLayout.LayoutParams(0, -2, 1f);
+        l2.leftMargin = ui.dp(10);
+        wrap.addView(first, l1);
+        wrap.addView(second, l2);
+        return wrap;
+    }
+
+    private LinearLayout ratingCard(String club, List<Row> rows) {
+        LinearLayout c = card("Rating pemain · " + club);
+        List<Row> sorted = new ArrayList<>(rows);
+        Collections.sort(sorted, (x, y) -> {
+            if (x.started != y.started) return x.started ? -1 : 1;
+            return Double.compare(y.rating, x.rating);
+        });
+        for (Row r : sorted) c.addView(playerRow(r));
+        c.addView(note("Rating simulasi"));
+        return c;
+    }
+
+    private View playerRow(Row r) {
+        LinearLayout row = new LinearLayout(a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, ui.dp(5), 0, ui.dp(5));
+        TextView n = KxMasterLeague.label(a, name(r.player), 13, r.started ? KxMasterLeague.TXT : KxMasterLeague.MUT, r.started);
+        row.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (!r.started) {
+            TextView sub = KxMasterLeague.label(a, "Cadangan", 10.5f, KxMasterLeague.GRN, true);
+            sub.setPadding(ui.dp(6), ui.dp(2), ui.dp(6), ui.dp(2));
+            sub.setBackground(KxMasterLeague.rect(ui, 0x00000000, 8, KxUi.alpha(KxMasterLeague.GRN, 0.7f)));
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-2, -2);
+            sl.rightMargin = ui.dp(6);
+            row.addView(sub, sl);
+        }
+        if (r.goals > 0 || r.assists > 0) {
+            String ev = (r.goals > 0 ? "Gol" + (r.goals > 1 ? " ×" + r.goals : "") : "")
+                    + (r.goals > 0 && r.assists > 0 ? " · " : "")
+                    + (r.assists > 0 ? "Ast" + (r.assists > 1 ? " ×" + r.assists : "") : "");
+            TextView e = KxMasterLeague.label(a, ev, 10.5f, KxMasterLeague.MUT, false);
+            LinearLayout.LayoutParams el = new LinearLayout.LayoutParams(-2, -2);
+            el.rightMargin = ui.dp(6);
+            row.addView(e, el);
+        }
+        int col = r.rating >= 7.5 ? 0xFF3DDC97 : r.rating >= 6.5 ? 0xFFE4B43A : 0xFFF08A5D;
+        TextView pill = KxMasterLeague.label(a, fmt(r.rating), 12.5f, 0xFF0B0F18, true);
+        pill.setGravity(Gravity.CENTER);
+        pill.setBackground(KxMasterLeague.rect(ui, col, 3, 0));
+        row.addView(pill, new LinearLayout.LayoutParams(ui.dp(38), ui.dp(22)));
+        return row;
+    }
+
+    // ------------------------------------------------------------------ data
+
+    /**
+     * Baris rating satu laga: musim berjalan, fixture = pekan. Dianggap valid hanya bila skor di baris rating
+     * tim sendiri sama dengan skor laga; bila tidak, penomoran fixture tidak cocok dan data tidak ditampilkan.
+     */
+    private boolean loadRatings(SeasonData.Match m, long me, long opp, List<Row> mineRows, List<Row> oppRows) {
+        try {
+            JSONObject tables = act.doc().getData().optJSONObject("tables");
+            JSONObject rt = tables == null ? null : tables.optJSONObject("iml_player_ratings");
+            JSONArray rows = rt == null ? null : rt.optJSONArray("rows");
+            if (rows == null) return false;
+            int season = sd.season();
+            int myGoals = m.home == me ? m.hg : m.ag, oppGoals = m.home == me ? m.ag : m.hg;
+            boolean scoreOk = false;
+            for (int i = 0; i < rows.length(); i++) {
+                JSONArray r = rows.optJSONArray(i);
+                if (r == null || r.optInt(1) != season || r.optInt(2) != m.round || r.optDouble(7, 0) <= 0) continue;
+                long team = r.optLong(3);
+                if (team != me && team != opp) continue;
+                Row x = new Row();
+                x.player = String.valueOf(r.opt(4));
+                x.rating = r.optDouble(6, 0);
+                x.minutes = r.optDouble(7, 0);
+                x.started = r.optInt(8) == 1;
+                x.goals = r.optInt(9);
+                x.assists = r.optInt(10);
+                x.best = r.optInt(14) == 1;
+                if (team == me) {
+                    mineRows.add(x);
+                    if (r.optInt(12) == myGoals && r.optInt(13) == oppGoals) scoreOk = true;
+                } else {
+                    oppRows.add(x);
+                }
+            }
+            if (!scoreOk) { mineRows.clear(); oppRows.clear(); return false; }
+            return !mineRows.isEmpty() || !oppRows.isEmpty();
+        } catch (Exception e) {
+            mineRows.clear();
+            oppRows.clear();
+            return false;
+        }
+    }
+
+    private Map<String, String> ownNames;
+
+    /** Nama pemain dari id baris rating: c&lt;kartu&gt; = pemain sendiri, selain itu id dunia (n/w + angka). */
+    private String name(String id) {
+        if (id == null || id.isEmpty()) return "-";
+        try {
+            if (id.charAt(0) == 'c') {
+                if (ownNames == null) {
+                    ownNames = new HashMap<>();
+                    for (int i = 0; i < repo.playerCount(); i++) ownNames.put(repo.cardAt(i), repo.displayName(i));
+                }
+                String n = ownNames.get(id.substring(1));
+                return n == null ? "Pemain #" + id.substring(1) : n;
+            }
+        } catch (JSONException e) { /* jatuh ke nama cadangan */ }
+        String raw = id.length() > 1 ? id.substring(1) : id;
+        String n = sd.playerName(raw);
+        return n == null ? "Pemain #" + raw : n;
+    }
+
+    private static String fmt(double v) { return String.format(Locale.US, "%.1f", v); }
+
+    // ------------------------------------------------------------------ komponen
+
+    private LinearLayout card(String name) {
+        LinearLayout c = new LinearLayout(a);
+        c.setOrientation(LinearLayout.VERTICAL);
+        c.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12));
+        c.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panelA(0.92f), 4, KxMasterLeague.LINE));
+        if (name != null) c.addView(head(name));
+        return c;
+    }
+
+    private TextView head(String s) {
+        TextView t = KxMasterLeague.label(a, s, 12, KxMasterLeague.MUT, true);
+        t.setPadding(0, ui.dp(4), 0, ui.dp(6));
+        return t;
+    }
+
+    private TextView note(String s) {
+        TextView t = KxMasterLeague.label(a, s, 12, KxMasterLeague.MUT, false);
+        t.setSingleLine(false);
+        t.setPadding(0, ui.dp(6), 0, 0);
+        return t;
+    }
+
+    private LinearLayout line(String left, String right) {
+        LinearLayout r = new LinearLayout(a);
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(0, ui.dp(4), 0, ui.dp(4));
+        r.addView(KxMasterLeague.label(a, left, 13, KxMasterLeague.TXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        if (!right.isEmpty()) r.addView(KxMasterLeague.label(a, right, 13, KxMasterLeague.TXT, true));
+        return r;
+    }
+}

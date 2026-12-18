@@ -1321,7 +1321,7 @@ public final class KxMasterLeague {
     // ------------------------------------------------------------------ Jadwal
 
     /** Landscape bila lebar layar > tinggi (sama dengan GameShell.isLandNow). */
-    private boolean land() {
+    boolean land() {
         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
         if (dm.widthPixels > 0 && dm.heightPixels > 0 && dm.widthPixels != dm.heightPixels) return dm.widthPixels > dm.heightPixels;
         return a.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
