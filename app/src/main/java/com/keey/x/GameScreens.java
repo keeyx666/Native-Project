@@ -4218,10 +4218,21 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button topGoals=ui.button("Top skor",false);
         android.widget.Button topAssists=ui.button("Assist",false);
         android.widget.Button topRating=ui.button("Rating",false);
+        android.widget.Button topAppear=ui.button("Penampilan",false);
         topGoals.setOnClickListener(v->showOnlineRank("goals"));
         topAssists.setOnClickListener(v->showOnlineRank("assists"));
         topRating.setOnClickListener(v->showOnlineRank("rating"));
+        topAppear.setOnClickListener(v->showOnlineRank("appearances"));
         rankActions.addView(topGoals,ui.weight(1,0));rankActions.addView(topAssists,ui.weight(1,6));rankActions.addView(topRating,ui.weight(1,6));
+        LinearLayout rankActions2=ui.hbox();
+        android.widget.Button clean=ui.button("Clean sheet",false), saves=ui.button("Save kiper",false), cards=ui.button("Kartu",false);
+        clean.setOnClickListener(v->showOnlineRank("clean_sheets"));
+        saves.setOnClickListener(v->showOnlineRank("saves"));
+        cards.setOnClickListener(v->showOnlineRank("yellow_cards"));
+        rankActions2.addView(topAppear,ui.weight(1,0));rankActions2.addView(clean,ui.weight(1,6));rankActions2.addView(saves,ui.weight(1,6));
+        playerStats.addView(rankActions,ui.margins(0,10,0,0));
+        playerStats.addView(rankActions2,ui.margins(0,6,0,0));
+        playerStats.addView(cards,ui.margins(0,6,0,0));
         playerStats.addView(rankActions,ui.margins(0,10,0,0));page.addView(playerStats,ui.margins(0,10,0,0));
         LinearLayout transferPanel=ui.section("BURSA TRANSFER LIGA ONLINE","Penawaran pemain antarklub · diproses server");
         transferPanel.addView(ui.text("Pilih klub tujuan, ajukan pemain dari skuad Master League, atau tinjau penawaran yang masuk. Transfer baru berlaku setelah klub tujuan menyetujui.",11,ui.MUTED,false));
@@ -5225,14 +5236,21 @@ public final class GameScreens implements GameShell.Renderer {
         filterRow.addView(seasonPicker,ui.weight(1.5f,0));
         android.widget.Button filter=ui.button("Terapkan",false);
         filter.setOnClickListener(v->{int d=0;try{String raw=divInput.getText().toString().trim();if(!raw.isEmpty())d=Integer.parseInt(raw);if(d<0||d>10)throw new NumberFormatException();}catch(Exception ex){toast("Divisi harus 1 sampai 10.");return;}showOnlineRank(sort,search.getText().toString().trim(),d,selectedSeason[0]);});
-        filterRow.addView(filter,new LinearLayout.LayoutParams(-2,-2));box.addView(filterRow,ui.margins(0,0,0,10));
+        filterRow.addView(filter,new LinearLayout.LayoutParams(-2,-2));
+        android.widget.Button report=ui.button("Laporan musim",false);
+        report.setEnabled(!selectedSeason[0].isEmpty());
+        report.setOnClickListener(v->{if(selectedSeason[0].isEmpty()){toast("Pilih musim tertentu terlebih dahulu.");return;}showOnlineSeasonReport(selectedSeason[0]);});
+        filterRow.addView(report,new LinearLayout.LayoutParams(-2,-2));
+        box.addView(filterRow,ui.margins(0,0,0,10));
         box.addView(ui.text(division>0?"Filter divisi "+division+(seasonId.isEmpty()?"":" · musim terpilih"):"Tanpa filter divisi: semua divisi",10,ui.MUTED,false));
         LinearLayout head = ui.hbox();
         head.addView(rankCell("#", false, null, Gravity.START), ui.weight(0.6f, 0));
         head.addView(rankCell("Pemain", false, null, Gravity.START), ui.weight(3f, 0));
-        head.addView(rankCell("Gol", "goals".equals(sort), "goals", Gravity.CENTER), ui.weight(1f, 0));
-        head.addView(rankCell("Ast", "assists".equals(sort), "assists", Gravity.CENTER), ui.weight(1f, 0));
-        head.addView(rankCell("Rating", "rating".equals(sort), "rating", Gravity.CENTER), ui.weight(1.4f, 0));
+        head.addView(rankCell("Gol", "goals".equals(sort), "goals", Gravity.CENTER), ui.weight(0.8f, 0));
+        head.addView(rankCell("Ast", "assists".equals(sort), "assists", Gravity.CENTER), ui.weight(0.8f, 0));
+        head.addView(rankCell("Main", "appearances".equals(sort), "appearances", Gravity.CENTER), ui.weight(0.8f, 0));
+        head.addView(rankCell("CS", "clean_sheets".equals(sort), "clean_sheets", Gravity.CENTER), ui.weight(0.8f, 0));
+        head.addView(rankCell("Rating", "rating".equals(sort), "rating", Gravity.CENTER), ui.weight(1f, 0));
         box.addView(head, ui.margins(0, 0, 0, 6));
         box.addView(ui.divider());
         if (rows.isEmpty()) {
@@ -5249,9 +5267,11 @@ public final class GameScreens implements GameShell.Renderer {
             who.addView(ui.text(r.club + " · " + r.matches + " laga", 10, ui.MUTED, false));
             row.addView(who, ui.weight(3f, 0));
             row.setOnClickListener(v -> showOnlinePlayerProfile(r.key));
-            row.addView(num(String.valueOf(r.goals), "goals".equals(sort)), ui.weight(1f, 0));
-            row.addView(num(String.valueOf(r.assists), "assists".equals(sort)), ui.weight(1f, 0));
-            row.addView(num(String.format(Locale.US, "%.1f", r.rating), "rating".equals(sort)), ui.weight(1.4f, 0));
+            row.addView(num(String.valueOf(r.goals), "goals".equals(sort)), ui.weight(0.8f, 0));
+            row.addView(num(String.valueOf(r.assists), "assists".equals(sort)), ui.weight(0.8f, 0));
+            row.addView(num(String.valueOf(r.appearances), "appearances".equals(sort)), ui.weight(0.8f, 0));
+            row.addView(num(String.valueOf(r.cleanSheets), "clean_sheets".equals(sort)), ui.weight(0.8f, 0));
+            row.addView(num(String.format(Locale.US, "%.1f", r.rating), "rating".equals(sort)), ui.weight(1f, 0));
             box.addView(row);
             box.addView(ui.divider());
             no++;
@@ -5260,6 +5280,45 @@ public final class GameScreens implements GameShell.Renderer {
         sv.addView(box);
         if (rankDialog != null) KxDialog.close(rankDialog);
         rankDialog = new KxDialog(a).setTitle("Rank online").setView(sv).setNegativeButton("Tutup", null).show();
+    }
+
+    private void showOnlineSeasonReport(final String seasonId) {
+        final NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
+        final String token=onlineToken(cfg);
+        if(token==null||seasonId==null||seasonId.isEmpty())return;
+        new Thread(()->{
+            try{
+                JSONObject response=new NativeOnlineApiClient(cfg.apiBaseUrl).leagueSeasonReport(token,seasonId);
+                JSONObject season=response.optJSONObject("season");
+                JSONObject report=response.optJSONObject("report");
+                if(season==null)throw new IllegalStateException("Laporan musim belum tersedia atau musim belum selesai.");
+                a.runOnUiThread(()->{
+                    LinearLayout content=ui.vbox();content.setPadding(ui.dp(16),ui.dp(8),ui.dp(16),ui.dp(12));
+                    content.addView(ui.text(season.optString("league_name","Liga KeeyX")+" · Divisi "+season.optInt("division")+" · Musim "+season.optInt("season_no"),14,ui.TEXT,true));
+                    content.addView(ui.text("Posisi akhir: "+season.optInt("final_position")+" · "+season.optString("movement","-")+" · "+season.optInt("reward_points")+" poin penghargaan",12,ui.MUTED,false),ui.margins(0,4,0,12));
+                    addSeasonReportRows(content,"TOP SKOR",report==null?null:report.optJSONArray("top_scorers"),"goals");
+                    addSeasonReportRows(content,"STATISTIK KLUB",report==null?null:report.optJSONArray("club_summary"),"clubs");
+                    addSeasonReportRows(content,"KLASEMEN AKHIR",report==null?null:report.optJSONArray("standings"),"table");
+                    android.widget.ScrollView scroll=new android.widget.ScrollView(a);scroll.addView(content);
+                    new KxDialog(a).setTitle("LAPORAN AKHIR MUSIM").setView(scroll).setPositiveButton("Tutup",null).show();
+                });
+            }catch(Exception e){a.runOnUiThread(()->toast(GameLabels.msg(e)));}
+        },"keeyx-season-report").start();
+    }
+
+    private void addSeasonReportRows(LinearLayout parent,String title,JSONArray rows,String type){
+        LinearLayout section=ui.section(title,null);
+        if(rows==null||rows.length()==0){section.addView(ui.text("Belum ada data.",12,ui.MUTED,false));parent.addView(section,ui.margins(0,8,0,0));return;}
+        int limit=Math.min(rows.length(),type.equals("table")?20:10);
+        for(int i=0;i<limit;i++){
+            JSONObject x=rows.optJSONObject(i);if(x==null)continue;
+            String left,right;
+            if("goals".equals(type)){left=(i+1)+". "+x.optString("name","Pemain")+" · "+x.optString("club","-");right=x.optInt("goals")+" G / "+x.optInt("assists")+" A";}
+            else if("clubs".equals(type)){left=x.optString("club","Klub");right=x.optInt("goals")+" gol · "+x.optInt("players")+" pemain";}
+            else {left=(i+1)+". "+x.optString("club_name","Klub");right=x.optInt("points")+" poin · "+x.optInt("goals_for")+":"+x.optInt("goals_against");}
+            section.addView(ui.text(left+"     "+right,11.5f,ui.TEXT,i<3),ui.margins(0,4,0,4));
+        }
+        parent.addView(section,ui.margins(0,8,0,0));
     }
 
     private void showOnlinePlayerProfile(final String playerKey) {
@@ -5275,7 +5334,12 @@ public final class GameScreens implements GameShell.Renderer {
                     String details = data.optString("club", "-") + "\n\n" +
                         "Gol: " + data.optInt("goals") + "\n" +
                         "Assist: " + data.optInt("assists") + "\n" +
-                        "Penampilan: " + data.optInt("matches") + "\n" +
+                        "Pertandingan: " + data.optInt("matches") + "\n" +
+                        "Penampilan: " + data.optInt("appearances") + "\n" +
+                        "Clean sheet: " + data.optInt("clean_sheets") + "\n" +
+                        "Kartu kuning: " + data.optInt("yellow_cards") + "\n" +
+                        "Kartu merah: " + data.optInt("red_cards") + "\n" +
+                        "Penyelamatan: " + data.optInt("saves") + "\n" +
                         "Rating rata-rata: " + String.format(Locale.US, "%.1f", data.optDouble("rating")) + "\n" +
                         "Gol/laga: " + String.format(Locale.US, "%.2f", data.optDouble("goals_per_match")) + "\n" +
                         "Assist/laga: " + String.format(Locale.US, "%.2f", data.optDouble("assists_per_match"));
