@@ -1198,7 +1198,22 @@ public final class GameScreens implements GameShell.Renderer {
         int[] kit = kitColors();
         pitch.setKit(kit[0], kit[1]);
         pitch.setTokens(tokens);
+        // Mode XI mengikuti perilaku editor game: pemain dapat dipindahkan langsung di lapangan.
+        // Koordinat disimpan ke formation_offensive yang sama dengan susunan XI aktif.
+        pitch.setDraggable(true, false);
         pitch.setListener(new PitchView.Listener() {
+            @Override public void onSlotMoved(int slot, float left, float bottom) {
+                try {
+                    int x = fmX(bottom);
+                    int y = fmY(left);
+                    repo.setFormationPoint(0, false, slot, x, y);
+                    toast("Posisi pemain diperbarui");
+                    shell.refreshStatus();
+                } catch (Exception e) {
+                    toast(GameLabels.msg(e));
+                    shell.refresh();
+                }
+            }
             @Override public void onSlotTapped(int slot) {
                 try {
                     int k = sv.listIndexOfSlot(slot);
@@ -1249,7 +1264,7 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout leftCol = ui.vbox();
         leftCol.addView(pitchFrame);
-        leftCol.addView(ui.text("Ketuk 2 pemain untuk tukar · tahan = kapten", 11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        leftCol.addView(ui.text("Geser pemain untuk atur posisi · ketuk 2 pemain untuk tukar · tahan = kapten", 11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
 
         LinearLayout bench = ui.panel();
         List<Integer> others = new ArrayList<>();
