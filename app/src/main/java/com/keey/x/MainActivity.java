@@ -834,11 +834,15 @@ public final class MainActivity extends Activity {
     });
     private final AtomicBoolean autosaveInFlight = new AtomicBoolean(false);
     private final AtomicLong autosaveGeneration = new AtomicLong(0L);
+    private static final ExecutorService CLOUD_SYNC_EXECUTOR = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "keeyx-cloud-sync"); t.setPriority(Thread.NORM_PRIORITY - 1); return t; });
+    private final AtomicBoolean cloudSyncInFlight = new AtomicBoolean(false);
+    private int lastCloudSyncedChange = -1;
     private final Object autosaveFileLock = new Object();
     private final Runnable autosaveTick = new Runnable() {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
             autosaveNow();
+            syncCareerToCloud();
             autosaveHandler.postDelayed(this, AUTOSAVE_INTERVAL_MS);
         }
     };
@@ -911,6 +915,62 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (didSave && activeSave == document) lastAutosavedChange = snapshotChange;
                     autosaveInFlight.set(false);
+                });
+            }
+        });
+    }
+
+    /**
+     * Syncs the active career after local autosave. Failed/offline attempts remain local and are
+     * retried by the existing autosave tick; cloud revisions are isolated per signed-in account.
+     * A first-time device never overwrites an already-existing cloud career automatically.
+     */
+    private void syncCareerToCloud() {
+        final SaveFileCodec.SaveDocument document = activeSave;
+        if (document == null || !document.hasUnexportedChanges() || !KxAccount.hasLogin(this)
+                || !cloudSyncInFlight.compareAndSet(false, true)) return;
+        final int change = document.changeCount();
+        if (change == lastCloudSyncedChange) { cloudSyncInFlight.set(false); return; }
+        final String account = KxAccount.accountId(this);
+        final String snapshotText;
+        try { snapshotText = document.autosaveJsonSnapshot(); }
+        catch (Exception failure) { cloudSyncInFlight.set(false); return; }
+        CLOUD_SYNC_EXECUTOR.execute(() -> {
+            boolean synced = false;
+            try {
+                NativeCareerCloudSyncApi api = KxAccount.careerCloudSyncApi(this);
+                if (api == null || account == null || !account.equals(KxAccount.accountId(this))) return;
+                String revisionKey = "career_revision_" + account;
+                android.content.SharedPreferences prefs = getSharedPreferences("kx_cloud_sync", MODE_PRIVATE);
+                long revision = prefs.getLong(revisionKey, -1L);
+                if (revision < 0L) {
+                    NativeCareerCloudSyncApi.Result remote = api.download();
+                    if (!remote.success || remote.conflict) return;
+                    if (remote.snapshot != null) {
+                        // Cloud already has a career. Keep both copies untouched until user chooses restore/merge.
+                        runOnUiThread(() -> Toast.makeText(this,
+                                "Ada karier di cloud. Data lokal aman; pemulihan perlu dipilih terlebih dahulu.",
+                                Toast.LENGTH_LONG).show());
+                        return;
+                    }
+                    revision = 0L;
+                }
+                NativeCareerCloudSyncApi.Result result = api.upload(new JSONObject(snapshotText), revision);
+                if (result.success && !result.conflict && result.revision > revision) {
+                    prefs.edit().putLong(revisionKey, result.revision).apply();
+                    synced = true;
+                } else if (result.conflict) {
+                    runOnUiThread(() -> Toast.makeText(this,
+                            "Versi cloud berbeda. Data lokal tidak ditimpa; perlu penyelesaian konflik.",
+                            Toast.LENGTH_LONG).show());
+                }
+            } catch (Exception ignored) {
+                // Offline/network errors are retried by the next autosave tick; local autosave remains intact.
+            } finally {
+                final boolean didSync = synced;
+                runOnUiThread(() -> {
+                    if (didSync && activeSave == document) lastCloudSyncedChange = change;
+                    cloudSyncInFlight.set(false);
                 });
             }
         });
