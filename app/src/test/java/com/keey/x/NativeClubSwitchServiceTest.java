@@ -51,6 +51,7 @@ public class NativeClubSwitchServiceTest {
 
     @Test public void sameLeagueSwitchSwapsRostersAndClubAssets() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture(false);
+        NativeCareerRepository before = NativeCareerRepository.of(doc);
         NativeClubSwitchService.Result result = NativeClubSwitchService.switchClub(doc, 20, false);
         JSONObject meta = doc.getData().getJSONObject("meta");
         JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
@@ -64,6 +65,9 @@ public class NativeClubSwitchServiceTest {
         assertEquals(1, result.receivedPlayers);
         assertFalse(result.crossCompetition);
         assertTrue(doc.isDirty());
+        NativeCareerRepository after = NativeCareerRepository.of(doc);
+        assertNotSame(before, after);
+        assertEquals(20, after.summary().optLong("team"));
     }
 
     @Test public void rejectsMidSeasonWithoutMutatingSave() throws Exception {
