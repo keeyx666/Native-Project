@@ -390,6 +390,7 @@ public final class KxMusicBubble {
         private final Paint artP = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Matrix matrix = new Matrix();
         private Bitmap art;
+        private BitmapShader artShader;
         private int accent;
         private boolean playing;
         private float angle;
@@ -397,10 +398,16 @@ public final class KxMusicBubble {
         Disc(Context c, int accent) { super(c); this.accent = accent; }
 
         void set(Bitmap art, int accent, boolean playing) {
-            boolean changed = art != this.art || accent != this.accent || playing != this.playing;
+            boolean artChanged = art != this.art;
+            boolean changed = artChanged || accent != this.accent || playing != this.playing;
             this.art = art;
             this.accent = accent;
             this.playing = playing;
+            if (artChanged) {
+                artShader = art != null && !art.isRecycled()
+                        ? new BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP) : null;
+                artP.setShader(artShader);
+            }
             syncSpin();
             if (changed) invalidate();
         }
@@ -458,16 +465,13 @@ public final class KxMusicBubble {
             canvas.drawCircle(cx, cy, radius, p);
             canvas.save();
             canvas.rotate(angle, cx, cy);
-            if (art != null && !art.isRecycled()) {
+            if (art != null && !art.isRecycled() && artShader != null) {
                 float scale = 2f * radius / Math.min(art.getWidth(), art.getHeight());
                 matrix.reset();
                 matrix.setScale(scale, scale);
                 matrix.postTranslate(cx - art.getWidth() * scale / 2f, cy - art.getHeight() * scale / 2f);
-                BitmapShader shader = new BitmapShader(art, Shader.TileMode.CLAMP, Shader.TileMode.CLAMP);
-                shader.setLocalMatrix(matrix);
-                artP.setShader(shader);
+                artShader.setLocalMatrix(matrix);
                 canvas.drawCircle(cx, cy, radius, artP);
-                artP.setShader(null);
                 // Mode cover album: tampilkan artwork bersih tanpa garis/cincin aksen.
             } else {
                 p.setStyle(Paint.Style.STROKE);
