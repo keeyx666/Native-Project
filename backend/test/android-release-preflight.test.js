@@ -31,8 +31,8 @@ test('release CI uses keystore secrets and verifies the resulting signature', ()
   }
   assert.ok(workflow.indexOf('testDebugUnitTest') < workflow.indexOf('assembleRelease'));
   assert.match(workflow, /apksigner" verify/);
-  assert.match(workflow, /KeeyX-\$\{VERSION_FILE\}\.apk/);
-  assert.match(workflow, /VERSION_FILE=.*VERSION_NAME/);
+  assert.match(workflow, /KeeyX-1\.0\.0\.apk/);
+  assert.match(workflow, /name: KeeyX-1\.0\.0/);
   assert.equal(fs.existsSync(path.join(repoRoot, '.github/workflows/build-native-update.yml')), false,
     'workflow lama build-native-update.yml harus dihapus dari repo');
 });
