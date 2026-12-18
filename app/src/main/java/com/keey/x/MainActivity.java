@@ -837,6 +837,7 @@ public final class MainActivity extends Activity {
     private static final ExecutorService CLOUD_SYNC_EXECUTOR = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "keeyx-cloud-sync"); t.setPriority(Thread.NORM_PRIORITY - 1); return t; });
     private final AtomicBoolean cloudSyncInFlight = new AtomicBoolean(false);
     private int lastCloudSyncedChange = -1;
+    private String lastCloudSyncedAccount = null;
     private final Object autosaveFileLock = new Object();
     private final Runnable autosaveTick = new Runnable() {
         @Override public void run() {
@@ -930,8 +931,8 @@ public final class MainActivity extends Activity {
         if (document == null || !document.hasUnexportedChanges() || !KxAccount.hasLogin(this)
                 || !cloudSyncInFlight.compareAndSet(false, true)) return;
         final int change = document.changeCount();
-        if (change == lastCloudSyncedChange) { cloudSyncInFlight.set(false); return; }
         final String account = KxAccount.accountId(this);
+        if (change == lastCloudSyncedChange && account != null && account.equals(lastCloudSyncedAccount)) { cloudSyncInFlight.set(false); return; }
         final String snapshotText;
         try { snapshotText = document.autosaveJsonSnapshot(); }
         catch (Exception failure) { cloudSyncInFlight.set(false); return; }
@@ -969,7 +970,7 @@ public final class MainActivity extends Activity {
             } finally {
                 final boolean didSync = synced;
                 runOnUiThread(() -> {
-                    if (didSync && activeSave == document) lastCloudSyncedChange = change;
+                    if (didSync && activeSave == document) { lastCloudSyncedChange = change; lastCloudSyncedAccount = account; }
                     cloudSyncInFlight.set(false);
                 });
             }
@@ -1045,6 +1046,7 @@ public final class MainActivity extends Activity {
                                     .putLong("career_revision_" + account, remote.revision).apply();
                             loadSaveDocument(candidate);
                             lastCloudSyncedChange = candidate.changeCount();
+                            lastCloudSyncedAccount = account;
                         }).show();
             });
         });
