@@ -734,7 +734,28 @@ public final class MainActivity extends Activity {
         volumeRow.addView(floatingMusicVolume, new LinearLayout.LayoutParams(0, dp(34), 1));
         panel.addView(volumeRow, margin(0, dp(7), 0, 0));
 
-        floatingMusicPopup = new PopupWindow(panel, dp(304), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        // Watermark logo klub aktif di pojok kanan atas popup musik.
+        FrameLayout popupLayer = new FrameLayout(this);
+        popupLayer.addView(panel, new FrameLayout.LayoutParams(-1, -2));
+        ImageView clubWatermark = new ImageView(this);
+        clubWatermark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        clubWatermark.setAlpha(0.14f);
+        clubWatermark.setClickable(false);
+        clubWatermark.setFocusable(false);
+        FrameLayout.LayoutParams crestLp = new FrameLayout.LayoutParams(dp(66), dp(66), Gravity.TOP | Gravity.END);
+        crestLp.setMargins(0, dp(5), dp(8), 0);
+        popupLayer.addView(clubWatermark, crestLp);
+        long popupClubId = ClubCrests.activeClub;
+        String popupClubName = ClubCrests.activeName;
+        if (popupClubId > 0) {
+            android.graphics.Bitmap cachedCrest = ClubCrests.get(this).peek(popupClubId);
+            if (cachedCrest != null) clubWatermark.setImageBitmap(cachedCrest);
+            else ClubCrests.get(this).fetch(popupClubId, popupClubName, bitmap -> {
+                if (bitmap != null && clubWatermark.getParent() == popupLayer
+                        && ClubCrests.activeClub == popupClubId) clubWatermark.setImageBitmap(bitmap);
+            });
+        }
+        floatingMusicPopup = new PopupWindow(popupLayer, dp(304), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
         floatingMusicPopup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         floatingMusicPopup.setOutsideTouchable(true); floatingMusicPopup.setElevation(dp(16));
         floatingMusicPopup.setOnDismissListener(() -> { stopFloatingDiscAnimation(); floatingMusicPopup = null; floatingArtShown = null; floatingMusicLyric = null; });
