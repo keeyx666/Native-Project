@@ -16,7 +16,7 @@ test('regeneration does not run before its full interval', () => {
   assert.equal(isPlayerRegenerationDue(10, 10 - interval, 1), true);
 });
 
-test('first regeneration can run once the first season exists', () => { assert.equal(isPlayerRegenerationDue(1, null, 1), true); });
+test('first regeneration waits for the first five- or six-season interval', () => {\n  const interval = regenerationIntervalForCycle(1);\n  assert.equal(isPlayerRegenerationDue(interval - 1, null, 1), false);\n  assert.equal(isPlayerRegenerationDue(interval, null, 1), true);\n});
 
 test('invalid season inputs do not trigger regeneration', () => {
   assert.equal(isPlayerRegenerationDue(5, 5, 1), false);
