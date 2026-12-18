@@ -49,3 +49,12 @@ test('pergantian live: hanya dari bangku, tidak dobel, maksimal 5', () => {
   assert.equal(validateLiveAction(t, evs.slice(0, 1), { kind: 'S', out: 'p2', in: 'b0' }), null); // b0 sudah masuk
   assert.ok(fieldOf(t, evs).field.includes('b4'));
 });
+
+test('menit gol harus bilangan bulat 1–90; nilai di luar rentang ditolak', () => {
+  const m = match();
+  assert.ok(normalizeGoals(m, [{ s: 0, m: 1, p: 'p1', a: null }]));
+  assert.ok(normalizeGoals(m, [{ s: 1, m: 90, p: 'p2', a: null }]));
+  for (const minute of [0, -1, 91, 130, 1.5, '45', null]) {
+    assert.equal(normalizeGoals(m, [{ s: 0, m: minute, p: 'p1', a: null }]), null, String(minute));
+  }
+});
