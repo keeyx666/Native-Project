@@ -36,6 +36,15 @@ test('reduces ability values by three from age 36 and clamps at one', () => {
   assert.equal(after[0].player.parameters[14], 1);
 });
 
+test('preserves zero-valued abilities and overall', () => {
+  const before = rosterAt(36);
+  before[0].player.parameters[14] = 0;
+  before[0].player._overall = 0;
+  const after = ageRosterForNextSeason(before);
+  assert.equal(after[0].player.parameters[14], 0);
+  assert.equal(after[0].player._overall, 0);
+});
+
 test('rejects a player whose age field is missing', () => {
   const before = rosterAt(25);
   before[0].player.parameters[46] = null;
