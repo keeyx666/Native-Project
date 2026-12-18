@@ -179,9 +179,13 @@ public final class MusicPlaybackService extends Service {
         releasePlayer();
         if(queue.isEmpty())return;
         final MediaPlayer candidate;
+        try{ candidate=new MediaPlayer(); }
+        catch(RuntimeException createFailure){
+            android.util.Log.e("KeeyXMusic","Unable to create MediaPlayer",createFailure);
+            playbackRequested=false;abandonFocus();persistPlaybackState();notifyState();return;
+        }
+        player=candidate;prepared=false;
         try{
-            candidate=new MediaPlayer();
-            player=candidate;prepared=false;
             // Native audio effects and session creation can fail on some device/ROM combinations.
             // MusicEqualizer.attach is internally guarded; keep it inside the same startup boundary.
             fx=MusicEqualizer.attach(this,candidate.getAudioSessionId());
@@ -216,7 +220,7 @@ public final class MusicPlaybackService extends Service {
             candidate.setOnErrorListener((mp,what,extra)->{if(!destroyed&&mp==player)skipFailedTrack();return true;});
             candidate.prepareAsync();
             goForeground();
-        }catch(IOException|SecurityException|IllegalStateException|RuntimeException e){
+        }catch(IOException|RuntimeException e){
             android.util.Log.e("KeeyXMusic","Unable to start track at index "+index,e);
             if(candidate==player)skipFailedTrack();
             else{
