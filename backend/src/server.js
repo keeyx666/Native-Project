@@ -117,6 +117,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/online/leagues/transfers/resolve') return await resolveOnlineTransfer(req,res);
     if (req.method === 'POST' && ['/v1/online/leagues','/v1/online/leagues/join'].includes(req.url)) return send(res,410,{error:'player_created_leagues_disabled'});
     if (req.method === 'GET' && req.url === '/v1/online/leagues/mine') return await myOnlineLeagues(req, res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/competitions/qualifications?')) return await myOnlineCompetitionQualifications(req,res);
     if (req.method === 'POST' && req.url === '/v1/online/queue') return await onlineQueueJoin(req, res);
     if (req.method === 'GET' && req.url === '/v1/online/queue') return await onlineQueuePoll(req, res);
     if (req.method === 'DELETE' && req.url === '/v1/online/queue') return await onlineQueueLeave(req, res);
@@ -869,6 +870,19 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
       RETURNING next_season_id,applied_at`,[seasonId,row.account_id,row.position,movement,nextDivision]);
     destinations.push({row,nextDivision,alreadyApplied:!!saved.rows[0]?.applied_at});
   }
+  // Division 1 European qualification is awarded from the final table, once per season.
+  if (Number(season.division) === 1) {
+    for (const row of standings.rows) {
+      const position = Number(row.position);
+      const competition = position <= 4 ? 'UCL' : position <= 8 ? 'UEL' : null;
+      if (!competition) continue;
+      await client.query(`INSERT INTO online_competition_qualifications
+        (season_id,account_id,competition,final_position,club_name,roster_snapshot)
+        VALUES($1,$2,$3,$4,$5,$6::jsonb)
+        ON CONFLICT(season_id,account_id,competition) DO NOTHING`,
+        [seasonId,row.account_id,competition,position,row.club_name,JSON.stringify(row.roster_snapshot)]);
+    }
+  }
   // Season rewards are competitive points only; they do not alter wallets or purchases.
   for (const item of destinations) {
     const row=item.row, movement=classifyLeagueMovement(Number(row.position),Number(season.division));
@@ -1145,6 +1159,23 @@ async function myOnlineLeagues(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
   const q=await pool.query(`SELECT l.id,l.name,l.division,l.status AS league_status,s.id AS season_id,s.season_no,s.status AS season_status,m.club_name,(SELECT count(*)::int FROM online_league_members mm WHERE mm.season_id=s.id) AS member_count FROM online_league_members m JOIN online_league_seasons s ON s.id=m.season_id JOIN online_leagues l ON l.id=s.league_id WHERE m.account_id=$1 ORDER BY s.created_at DESC`,[account.id]);
   return send(res,200,{leagues:q.rows});
+}
+
+async function myOnlineCompetitionQualifications(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost');
+  const seasonId=url.searchParams.get('season_id');
+  if(seasonId && !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const params=[account.id]; let where='q.account_id=$1';
+  if(seasonId){params.push(seasonId);where+=' AND q.season_id=$2';}
+  const q=await pool.query(`SELECT q.competition,q.final_position,q.club_name,q.created_at,
+      s.season_no,l.division,l.name AS league_name,q.season_id
+    FROM online_competition_qualifications q
+    JOIN online_league_seasons s ON s.id=q.season_id
+    JOIN online_leagues l ON l.id=s.league_id
+    WHERE ${where}
+    ORDER BY q.created_at DESC,q.competition ASC LIMIT 50`,params);
+  return send(res,200,{qualifications:q.rows,policy:{UCL:'division_1_positions_1_to_4',UEL:'division_1_positions_5_to_8'}});
 }
 
 async function validateCompetitiveSave(req, res) {
