@@ -4173,7 +4173,7 @@ public final class GameScreens implements GameShell.Renderer {
     private View onlineScreen() {
         LinearLayout page=newPage();
         if (!KxAccount.signedIn(a)) {
-            LinearLayout gate=ui.section("KEEYX ONLINE","Mode Online menggunakan akun KeeyX, bukan file .Xsave.");
+            LinearLayout gate=ui.section("KeeyX Online","Mode Online menggunakan akun KeeyX, bukan file .Xsave.");
             gate.addView(ui.text("Login dengan Google atau Email / OTP untuk membuka liga, pertandingan, peringkat, dan progres Online. Karier Offline dan file .Xsave tetap terpisah.",12,ui.MUTED,false));
             android.widget.Button login=ui.accentButton("Login akun KeeyX");
             login.setOnClickListener(v->shell.open("settings","Akun"));
@@ -4181,7 +4181,7 @@ public final class GameScreens implements GameShell.Renderer {
             page.addView(gate);
             return wrap(page);
         }
-        LinearLayout hero=ui.section("KEEYX ONLINE LEAGUE","Liga resmi · dikelola otomatis oleh sistem");
+        LinearLayout hero=ui.section("KeeyX Online","Liga resmi · dikelola otomatis oleh sistem");
         hero.addView(ui.text("Gunakan skuad Master League. Divisi, grup, jadwal, klasemen, promosi, dan degradasi diatur otomatis oleh KeeyX.",12,ui.MUTED,false));
         TextView status=ui.text("Memuat data liga...",12,ui.MUTED,false); hero.addView(status,ui.margins(0,10,0,0));
         android.widget.Button refresh=ui.button("Muat ulang dashboard",true);hero.addView(refresh,ui.margins(0,12,0,0));
