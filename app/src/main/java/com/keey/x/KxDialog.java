@@ -115,6 +115,19 @@ public final class KxDialog extends AlertDialog.Builder {
         d.getWindow().setBackgroundDrawable(new InsetDrawable(ld, in, in, in, in));
     }
 
+    private static void styleListRow(android.view.View view, KxUi ui) {
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            text.setTextColor(ui.TEXT);
+            text.setTextSize(14);
+            text.setPadding(Math.max(text.getPaddingLeft(), 16), text.getPaddingTop(),
+                    Math.max(text.getPaddingRight(), 16), text.getPaddingBottom());
+        } else if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleListRow(group.getChildAt(i), ui);
+        }
+    }
+
     static void styleContent(AlertDialog d) {
         KxUi ui = KxUi.current();
         if (ui == null) return;
@@ -133,6 +146,32 @@ public final class KxDialog extends AlertDialog.Builder {
             }
             TextView m = d.findViewById(android.R.id.message);
             if (m != null) m.setTextColor(KxUi.alpha(ui.TEXT, 0.85f));
+
+            // Semua daftar pilihan AlertDialog (setItems/setAdapter) ikut palet aktif,
+            // termasuk dropdown pilihan yang dipakai Beranda dan Master League.
+            android.widget.ListView list = d.getListView();
+            if (list != null) {
+                list.setBackgroundColor(ui.PANEL);
+                list.setDivider(new android.graphics.drawable.ColorDrawable(ui.LINE));
+                list.setDividerHeight(Math.max(1, Math.round(d.getContext().getResources()
+                        .getDisplayMetrics().density)));
+                list.setSelector(new android.graphics.drawable.StateListDrawable() {{
+                    android.graphics.drawable.GradientDrawable pressed = new android.graphics.drawable.GradientDrawable();
+                    pressed.setColor(KxUi.alpha(ui.ACCENT, 0.18f));
+                    pressed.setCornerRadius(8 * d.getContext().getResources().getDisplayMetrics().density);
+                    addState(new int[]{android.R.attr.state_pressed}, pressed);
+                    android.graphics.drawable.GradientDrawable normal = new android.graphics.drawable.GradientDrawable();
+                    normal.setColor(android.graphics.Color.TRANSPARENT);
+                    addState(new int[]{}, normal);
+                }});
+                list.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
+                    @Override public void onChildViewAdded(android.view.View parent, android.view.View child) {
+                        styleListRow(child, ui);
+                    }
+                    @Override public void onChildViewRemoved(android.view.View parent, android.view.View child) { }
+                });
+                for (int i = 0; i < list.getChildCount(); i++) styleListRow(list.getChildAt(i), ui);
+            }
         } catch (RuntimeException ignored) {
             // Gaya hanya kosmetik: dialog tetap tampil dengan gaya bawaan.
         }
