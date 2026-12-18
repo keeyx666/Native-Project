@@ -25,6 +25,7 @@ public final class SaveGuard {
     public static String problem(JSONObject root) {
         if (root == null) return "Save kosong.";
         int schema = root.optInt("schema", -1);
+        if (schema < 0) return "Schema save tidak diketahui. KeeyX hanya mengedit save dengan schema yang sudah dikenali.";
         if (schema > KNOWN_SCHEMA_MAX)
             return "Save dari versi game yang lebih baru (schema " + schema + "). KeeyX baru mengenal sampai schema " + KNOWN_SCHEMA_MAX + ".";
         JSONObject tables = root.optJSONObject("tables");
