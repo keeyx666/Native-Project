@@ -427,6 +427,34 @@ public final class SeasonData {
         return s.length() > n ? s.substring(s.length() - n) : s;
     }
 
+    /** Gol dan assist satu pemain dihitung dalam satu lintasan ledger musim. */
+    public int[] playerContribution(String card) throws JSONException {
+        int[] result = new int[2];
+        JSONObject state = myState();
+        JSONObject played = state == null ? null : state.optJSONObject("played");
+        if (played == null || card == null) return result;
+        Iterator<String> it = played.keys();
+        while (it.hasNext()) {
+            JSONObject row = played.optJSONObject(it.next());
+            JSONObject userMatch = row == null ? null : row.optJSONObject("user_match");
+            if (userMatch == null) continue;
+            result[0] += countCard(userMatch.optJSONArray("goals"), card);
+            result[1] += countCard(userMatch.optJSONArray("assists"), card);
+        }
+        return result;
+    }
+
+    private static int countCard(JSONArray events, String card) {
+        if (events == null) return 0;
+        int count = 0;
+        for (int i = 0; i < events.length(); i++) {
+            JSONArray pair = events.optJSONArray(i);
+            Object value = pair != null && pair.length() > 0 ? pair.opt(0) : events.opt(i);
+            if (value != null && card.equals(String.valueOf(value))) count++;
+        }
+        return count;
+    }
+
     /** Pencetak gol / assist musim ini di liga sendiri. */
     public List<Scorer> scorers(boolean assists, int limit) throws JSONException {
         Map<String, Scorer> map = new HashMap<>();
