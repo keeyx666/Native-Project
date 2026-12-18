@@ -373,12 +373,6 @@ public final class GameShell {
         LinearLayout inner = ui.vbox();
         if (multi) inner.addView(tabStrip(), new LinearLayout.LayoutParams(-1, ui.dp(landscape ? 42 : 46)));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, 0, 1f);
-        // Landscape harus mengisi seluruh lebar area konten yang tersedia. Batas 860dp
-        // hanya berlaku pada layout potret/tablet; sebelumnya batas ini menyisakan bidang kosong
-        // di sisi kanan pada ponsel landscape lebar.
-        int maxW = ui.dp(860);
-        int screenW = a.getResources().getDisplayMetrics().widthPixels - (landscape ? ui.dp(92) : 0);
-        if (!landscape && screenW > maxW) { cl.width = maxW; cl.gravity = Gravity.CENTER_HORIZONTAL; }
         inner.addView(content, cl);
 
         if (landscape) {
@@ -407,7 +401,13 @@ public final class GameShell {
         FrameLayout frame = new FrameLayout(a);
         LinearLayout col = ui.vbox();
         col.addView(headerBand(), new LinearLayout.LayoutParams(-1, -2));
-        col.addView(inner, new LinearLayout.LayoutParams(-1, 0, 1f));
+        FrameLayout mainFrame = new FrameLayout(a);
+        int screenWidth = a.getResources().getDisplayMetrics().widthPixels;
+        int mainWidth = Math.min(ui.dp(860), screenWidth);
+        FrameLayout.LayoutParams mainLp = new FrameLayout.LayoutParams(
+                mainWidth, -1, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        mainFrame.addView(inner, mainLp);
+        col.addView(mainFrame, new LinearLayout.LayoutParams(-1, 0, 1f));
         frame.addView(col, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-1, ui.dp(70));
         dl.gravity = Gravity.BOTTOM;
