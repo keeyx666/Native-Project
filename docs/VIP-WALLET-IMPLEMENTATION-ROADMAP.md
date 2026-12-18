@@ -1,7 +1,7 @@
 # VIP & KXP Wallet Implementation Roadmap
 
 **Branch:** `feature/email-cloud-sync`  
-**Status:** In progress. Database schema phase committed; payment and Android integration are not complete.
+**Status:** In progress. Database schema and tiered VIP checkout integration are committed; deployment and CI verification remain blocked.
 
 ## Architecture findings
 
@@ -43,14 +43,17 @@ Additional durations should be added only after their pricing and tier-upgrade b
 
 The migration has been committed to the feature branch. It has not been applied to any hosted database from this chat.
 
-### Phase B — Server-authoritative VIP (next)
+### Phase B — Server-authoritative VIP
 
-- Read checkout plans from `vip_tier_catalog`.
-- Create Midtrans orders using server-owned plan IDs, prices, tier, and duration.
-- On verified settlement, atomically extend VIP expiry and set the tier.
-- Include tier in the signed entitlement payload and update Android verification to reject unsigned or mismatched tier data.
-- Preserve idempotent webhook settlement and account locking.
-- Define safe tier upgrade/downgrade and renewal rules before enabling purchase.
+**Status:** Implementation committed; not yet deployment- or CI-verified.
+
+- Added `GET /v1/payments/vip-tiers`; Android loads package IDs and prices from this server catalog rather than hardcoding prices.
+- Midtrans order creation now accepts the five tiered plan IDs and stores the tier on the order.
+- Verified settlement and status refresh grant the server-owned tier; a lower tier cannot replace a higher active tier.
+- Entitlements return the legacy v1 signature plus a v2 tier-aware signature. Android verifies v2 for account VIP feature gates while retaining v1 compatibility for legacy status readers.
+- The native account runtime now refreshes signed VIP entitlements on app resume and after login.
+- VIP checkout UI now displays Silver, Gold, and Ultimate packages from the server. VIP is no longer purchased from the legacy IDR Wallet; that endpoint returns HTTP 410.
+- Legacy active VIP accounts and old tierless grants map to Silver to preserve access.
 
 ### Phase C — KXP wallet
 
@@ -80,7 +83,8 @@ The migration has been committed to the feature branch. It has not been applied 
 ## Release blockers
 
 - KXP package denominations, prices, and cosmetic item catalogue are not yet defined.
-- Tier renewal and upgrade/downgrade rules need server-side implementation.
+- The current tier rule preserves the higher tier while its paid term remains active; more complex scheduled tier changes are not implemented.
 - The migration has not been applied to a production database.
 - Production Midtrans merchant credentials, webhook configuration, refunds/reconciliation, and operational review must be completed by the responsible account owner.
+- The latest GitHub Actions runs failed before any job steps started (runner ID 0 and no step logs); backend tests and Android compilation therefore remain unverified. No passing CI claim is made.
 - No feature is considered production-ready until integration tests and deployment checks pass.
