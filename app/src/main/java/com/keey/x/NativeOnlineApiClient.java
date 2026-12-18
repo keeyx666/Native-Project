@@ -101,6 +101,11 @@ public final class NativeOnlineApiClient {
     }
 
 
+    /** Katalog klub resmi KeeyX untuk onboarding Full Online. */
+    public JSONObject officialClubs(String token) throws Exception {
+        return request("GET", "/v1/online/catalog/clubs", token, null);
+    }
+
     /** Katalog pemain resmi KeeyX untuk onboarding Full Online. */
     public JSONObject officialPlayers(String token, String query) throws Exception {
         String path = "/v1/online/catalog/players";
