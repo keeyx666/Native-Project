@@ -258,7 +258,7 @@ async function midtransWebhook(req, res) {
       if (order.vip_tier) {
         const tier = effectiveVipTier(a.rows[0]?.vip_tier, a.rows[0]?.vip_expires_at, order.vip_tier);
         await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=$3 WHERE id=$1', [order.account_id, expiry, tier]);
-      } else await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [order.account_id, expiry]);
+      } else await c.query("UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=COALESCE(vip_tier,'silver') WHERE id=$1", [order.account_id, expiry]);
       await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [order.id, status.transaction_id || null]);
     } else {
       await c.query(`UPDATE payment_orders SET status='failed',provider_reference=$2 WHERE id=$1 AND status='pending'`, [order.id, status.transaction_id || null]);
@@ -315,7 +315,7 @@ async function createWalletVipPurchase(req, res) {
     const expiry = Math.max(epoch(), Number(accountRow.rows[0].vip_expires_at || 0)) + plan.days * 86400;
     await c.query('UPDATE wallet_accounts SET balance=balance-$2,updated_at=now() WHERE account_id=$1', [account.id, plan.amount]);
     await c.query(`INSERT INTO wallet_ledger(account_id,vip_purchase_id,entry_type,amount,currency,description) VALUES($1,$2,'debit',$3,'IDR',$4)`, [account.id, purchase.id, plan.amount, `KeeyX VIP ${plan.days} hari`]);
-    await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [account.id, expiry]);
+    await c.query("UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=COALESCE(vip_tier,'silver') WHERE id=$1", [account.id, expiry]);
     await c.query(`UPDATE wallet_vip_purchases SET status='paid',vip_expires_at=$2,paid_at=now() WHERE id=$1`, [purchase.id, expiry]);
     const updatedWallet = await c.query('SELECT balance FROM wallet_accounts WHERE account_id=$1', [account.id]);
     await c.query('COMMIT');
@@ -405,7 +405,7 @@ async function getPaymentOrderStatus(req, res, orderId) {
           if (current.vip_tier) {
             const tier = effectiveVipTier(a.rows[0]?.vip_tier, a.rows[0]?.vip_expires_at, current.vip_tier);
             await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=$3 WHERE id=$1', [current.account_id, expiry, tier]);
-          } else await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [current.account_id, expiry]);
+          } else await c.query("UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=COALESCE(vip_tier,'silver') WHERE id=$1", [current.account_id, expiry]);
           await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [current.id, status.transaction_id || null]);
         } else {
           await c.query(`UPDATE payment_orders SET status='failed',provider_reference=$2 WHERE id=$1 AND status='pending'`, [current.id, status.transaction_id || null]);
@@ -494,7 +494,7 @@ async function finalizePaypalPayment({ orderId, eventId, captureId, amount }) {
     const plan = await getVipPlan(order.plan_id); if (!plan) throw new Error('Unknown stored VIP plan');
     const a = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [order.account_id]);
     const start = Math.max(epoch(), Number(a.rows[0]?.vip_expires_at || 0)); const expiry = start + plan.days * 86400;
-    await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [order.account_id, expiry]);
+    await c.query("UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=COALESCE(vip_tier,'silver') WHERE id=$1", [order.account_id, expiry]);
     await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paypal_capture_id=$2,paid_at=now() WHERE id=$1`, [order.id, captureId]);
     await c.query('COMMIT');
   } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
@@ -751,7 +751,7 @@ async function approveAdminAction(req,res,approvalId) {
     if(item.requested_by===admin.id){await c.query('ROLLBACK');return send(res,403,{error:'independent_approver_required'});}
     const account=await c.query('SELECT id FROM accounts WHERE id=$1 FOR UPDATE',[item.target_account_id]);
     if(!account.rowCount){await c.query('UPDATE admin_action_approvals SET status=' + "'rejected'" + ',decided_by=$2,decided_at=now() WHERE id=$1',[approvalId,admin.id]);await c.query('COMMIT');return send(res,404,{error:'account_not_found'});}
-    await c.query('UPDATE accounts SET vip_active=$2,vip_expires_at=$3 WHERE id=$1',[item.target_account_id,item.action==='grant',Number(item.expires_at||0)]);
+    await c.query("UPDATE accounts SET vip_active=$2,vip_expires_at=$3,vip_tier=CASE WHEN $2 THEN COALESCE(vip_tier,'silver') ELSE NULL END WHERE id=$1",[item.target_account_id,item.action==='grant',Number(item.expires_at||0)]);
     await c.query(`UPDATE admin_action_approvals SET status='approved',decided_by=$2,decided_at=now() WHERE id=$1`,[approvalId,admin.id]);
     await c.query(`INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details) VALUES($1,'vip.change_approved','account',$2,$3::jsonb)`,[admin.id,item.target_account_id,JSON.stringify({approval_id:approvalId,requested_by:item.requested_by,action:item.action,reason:item.reason,expires_at:item.expires_at})]);
     await c.query('COMMIT');send(res,200,{approved:true,action:item.action});
