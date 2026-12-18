@@ -16,6 +16,10 @@ public final class NativeAccountTokenLifecycle {
     }
     public interface VipInvalidator { void clear(); }
     public interface Clock { long nowEpochSeconds(); }
+    /** Backend-confirmed invalid/revoked refresh credential; unlike network errors this clears auth. */
+    public static final class InvalidSessionException extends Exception {
+        public InvalidSessionException(String message) { super(message); }
+    }
     public static final class TokenGrant {
         public final String accountId, accessToken, refreshToken;
         public final long expiresAt;
@@ -41,7 +45,11 @@ public final class NativeAccountTokenLifecycle {
                 invalidate(); return false;
             }
             return true;
-        } catch(Exception failure) { invalidate(); return false; }
+        } catch(InvalidSessionException rejected) { invalidate(); return false; }
+          catch(Exception temporaryFailure) {
+              // Network/server interruptions must not erase the user's local refresh token.
+              return false;
+          }
     }
     /** Attempts server revocation, then always clears local tokens and cached VIP. */
     public synchronized boolean logoutFromServer() {
