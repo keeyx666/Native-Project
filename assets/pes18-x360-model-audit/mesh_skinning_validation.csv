@@ -1,0 +1,21 @@
+sample,model,mesh,geometry_index,vertices,bone_group_size,skin_mode,weight_sums_valid,max_weighted_influences
+100117,face_high_x360.model,0,0,1374,33,indices+weights,True,4
+100117,face_high_x360.model,1,1,134,9,indices+weights,True,4
+100117,face_high_x360.model,2,2,40,9,indices+weights,True,4
+100117,face_high_x360.model,3,3,630,8,indices+weights,True,4
+100117,hair_high_x360.model,0,0,4,1,indices-only (implicit first influence),,1
+100117,hair_high_x360.model,1,1,341,5,indices+weights,True,4
+100117,hair_high_x360.model,2,2,1532,3,indices+weights,True,2
+100140,face_high_x360.model,0,0,1388,33,indices+weights,True,4
+100140,face_high_x360.model,1,1,134,9,indices+weights,True,4
+100140,face_high_x360.model,2,2,40,9,indices+weights,True,4
+100140,face_high_x360.model,3,3,636,8,indices+weights,True,4
+100140,hair_high_x360.model,0,0,4,1,indices-only (implicit first influence),,1
+100140,hair_high_x360.model,1,1,341,5,indices+weights,True,4
+100148,face_high_x360.model,0,0,1375,33,indices+weights,True,4
+100148,face_high_x360.model,1,1,134,9,indices+weights,True,4
+100148,face_high_x360.model,2,2,40,9,indices+weights,True,4
+100148,face_high_x360.model,3,3,630,8,indices+weights,True,4
+100148,hair_high_x360.model,0,0,4,1,indices-only (implicit first influence),,1
+100148,hair_high_x360.model,1,1,341,5,indices+weights,True,4
+100148,hair_high_x360.model,2,2,1035,1,indices-only (implicit first influence),,1
