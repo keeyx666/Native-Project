@@ -341,7 +341,7 @@ public final class CareerScreens {
                         JSONObject e = sv.list.optJSONObject(k);
                         x.num = e == null ? 999 : e.optInt("uniform_number", 999);
                         int slot = sv.slotOf(k);
-                        x.squad = slot >= 0 && slot < 23 ? slot * 100 + k : 100000 + k;
+                        x.squad = slot >= 0 && slot < 24 ? slot * 100 + k : 100000 + k;
                     }
                 }
                 if (!q.isEmpty()) {
@@ -1321,7 +1321,7 @@ public final class CareerScreens {
                 String c = r.cardAt(i);
                 JSONObject p = r.player(i);
                 int slot = slotRank(sv, c);
-                String where = slot >= 11 && slot < 23 ? "Cadangan " + (slot - 10) : "Reserve";
+                String where = slot >= 11 && slot < 24 ? "Cadangan " + (slot - 10) : "Reserve";
                 LinearLayout row = card();
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
