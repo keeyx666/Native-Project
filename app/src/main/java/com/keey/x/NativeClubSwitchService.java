@@ -111,6 +111,7 @@ public final class NativeClubSwitchService {
 
         Target target = findTarget(meta, targetId);
         if (target == null) throw new IllegalArgumentException("Klub tujuan tidak ditemukan di data save");
+        if (target.competition < 0) throw new JSONException("ID kompetisi klub tujuan tidak valid");
         JSONObject oldClubs = requiredObject(oldWorld, "clubs");
         JSONObject oldPlayers = requiredObject(oldWorld, "players");
         JSONObject oldClub = oldClubs.optJSONObject(String.valueOf(oldId));
@@ -295,6 +296,7 @@ public final class NativeClubSwitchService {
         summary.put("rounds", schedule.length());
         if (nextCompleted) {
             summary.put("round", schedule.length());
+            summary.put("rank", 0).put("points", 0).put("won", 0).put("drawn", 0).put("lost", 0);
             summary.put("points", 0); summary.put("won", 0);
             summary.put("drawn", 0); summary.put("lost", 0);
         } else {
