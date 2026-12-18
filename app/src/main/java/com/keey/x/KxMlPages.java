@@ -6,7 +6,6 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.view.Gravity;
 import android.view.View;
-import android.view.View;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
