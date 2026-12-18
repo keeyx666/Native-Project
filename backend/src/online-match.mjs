@@ -42,8 +42,11 @@ export function normalizeGoals(match, goals) {
   const rosters = [rosterOf(match.home_team), rosterOf(match.away_team)], out = [];
   for (const g of goals) {
     const side = g?.s, p = String(g?.p ?? ''), a = g?.a == null ? null : String(g.a);
-    if ((side !== 0 && side !== 1) || !rosters[side].has(p) || (a !== null && (!rosters[side].has(a) || a === p))) return null;
-    out.push({ s: side, m: Math.round(clamp(g.m, 0, 130, 0)), p, a });
+    const minute = g?.m;
+    // Menit gol adalah data kompetitif: tolak nilai rusak, jangan diam-diam meng-clamp.
+    if ((side !== 0 && side !== 1) || !Number.isInteger(minute) || minute < 1 || minute > 90
+        || !rosters[side].has(p) || (a !== null && (!rosters[side].has(a) || a === p))) return null;
+    out.push({ s: side, m: minute, p, a });
   }
   return out;
 }
