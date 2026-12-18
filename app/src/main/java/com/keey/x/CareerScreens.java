@@ -153,9 +153,50 @@ public final class CareerScreens {
             quick.addView(wideButton("Perpanjang semua kontrak…", false, this::contractAll), lp(0, 8, 0, 0));
             quick.addView(wideButton("Ubah umur semua pemain…", false, this::ageAll), lp(0, 8, 0, 0));
             quick.addView(text("Perubahan masuk ke file saat Anda menekan Ekspor Save. File asli tidak diubah.", 11, MUTED, false), lp(0, 10, 0, 0));
+            quick.addView(wideButton("Ganti klub", false, this::showClubSwitch), lp(0, 8, 0, 0));
             page.addView(quick, lp(0, 0, 0, 14));
         } catch (Exception e) {
             page.addView(text("Ringkasan karier tidak bisa dibaca: " + msg(e), 12, MUTED, false), lp(0, 0, 0, 12));
+        }
+    }
+
+    private void showClubSwitch() {
+        if (!requireSave()) return;
+        if (!VipStatus.require(host.activity(), NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
+        try {
+            SaveFileCodec.SaveDocument document = host.save();
+            long current = document.getData().optJSONObject("summary").optLong("team", -1);
+            List<NativeClubSwitchService.ClubOption> options = NativeClubSwitchService.availableClubs(document);
+            List<NativeClubSwitchService.ClubOption> choices = new ArrayList<>();
+            List<String> labels = new ArrayList<>();
+            for (NativeClubSwitchService.ClubOption option : options) {
+                if (option.id == current) continue;
+                choices.add(option);
+                labels.add(option.name + " · " + option.league);
+            }
+            if (choices.isEmpty()) { toast("Tidak ada klub tujuan yang tersedia di save ini."); return; }
+            new KxDialog(a).setTitle("Pilih klub tujuan")
+                    .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                        if (which < 0 || which >= choices.size()) return;
+                        NativeClubSwitchService.ClubOption selected = choices.get(which);
+                        new KxDialog(a).setTitle("Konfirmasi ganti klub")
+                                .setMessage("Pindah ke " + selected.name + " (" + selected.league + ")?\\n\\nSkuad kedua klub, data pemain, anggaran klub, jadwal, klasemen, dan identitas karier akan disinkronkan. Anggaran aktif dipertahankan. Proses ini tidak bisa dibatalkan tanpa memulihkan backup.")
+                                .setNegativeButton("Batal", null)
+                                .setPositiveButton("Buat backup & pindah", (confirm, button) -> {
+                                    try {
+                                        backup("sebelum-ganti-klub");
+                                        NativeClubSwitchService.Result result =
+                                                NativeClubSwitchService.switchClub(host.save(), selected.id, false);
+                                        toast("Berhasil pindah ke " + result.clubName + " · skuad ditukar "
+                                                + result.movedPlayers + "/" + result.receivedPlayers);
+                                        host.refreshCurrent();
+                                    } catch (Exception e) {
+                                        toast("Ganti klub gagal: " + msg(e));
+                                    }
+                                }).show();
+                    }).setNegativeButton("Tutup", null).show();
+        } catch (Exception e) {
+            toast("Daftar klub tidak bisa dibaca: " + msg(e));
         }
     }
 
