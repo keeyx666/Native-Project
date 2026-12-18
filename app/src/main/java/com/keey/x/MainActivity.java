@@ -1005,13 +1005,26 @@ public final class MainActivity extends Activity {
         super.onStop();
     }
 
-    @Override protected void onResume() { super.onResume(); KxBackgroundSoundtrack.start(this); KxMusicBubble.setAppVisible(this, true); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); syncVolumeButton(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
+    @Override protected void onResume() {
+        super.onResume();
+        KxBackgroundSoundtrack.start(this);
+        KxMusicBubble.setAppVisible(this, true);
+        autosaveHandler.removeCallbacks(autosaveTick);
+        autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS);
+        KxFps.apply(this);
+        installFloatingMusicControl();
+        if (musicOverlay != null) musicOverlay.setActive(true);
+        syncVolumeButton();
+        floatingMusicHandler.removeCallbacks(floatingMusicSync);
+        floatingMusicHandler.post(floatingMusicSync);
+    }
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (hasFocus && shell != null) shell.reapplySystemBars(); }
     @Override protected void onPause() {
         // Soundtrack gratis hanya berjalan saat KeeyX berada di depan.
         // VIP boleh melanjutkan soundtrack saat pengguna berpindah aplikasi.
         if (!VipStatus.active(this)) KxBackgroundSoundtrack.stop(this);
         KxMusicBubble.setAppVisible(this, false);
+        if (musicOverlay != null) musicOverlay.setActive(false);
         autosaveHandler.removeCallbacks(autosaveTick);
         floatingMusicHandler.removeCallbacks(floatingMusicSync);
         super.onPause();
