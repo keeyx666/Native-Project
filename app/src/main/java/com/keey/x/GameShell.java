@@ -510,7 +510,7 @@ public final class GameShell {
         actions.add(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
                 v -> toggleOrientation()));
         // Pertahankan aksi Lanjut pekan Master League yang sebelumnya berada di chrome khusus.
-        if ("ml".equals(section) && mlNext != null) {
+        if ("ml".equals(section)) {
             android.widget.Button next = headerButton("Lanjut");
             next.setOnClickListener(v -> { if (mlNext != null) mlNext.run(); });
             actions.add(next);
