@@ -1669,9 +1669,9 @@ public final class KxMasterLeague {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(ui.dp(6), ui.dp(head ? 4 : 6), ui.dp(6), ui.dp(head ? 4 : 6));
-        int bg = head ? BLUE : mine ? SOFT : zebra == 1 ? 0xFFFFFFFF : KxUi.mix(SOFT, 0xFFFFFFFF, 0.6f);
+        int bg = head ? BLUE : mine ? KxUi.mix(PANEL, BLUE_HI, 0.20f) : (zebra == 1 ? PANEL : BG_TOP);
         row.setBackgroundColor(bg);
-        int fg = head ? ThemeManager.onColor(BLUE) : INK;
+        int fg = head ? ThemeManager.onColor(BLUE) : TXT;
         TextView rk = label(a, rank, 12.5f, mine ? BLUE : fg, true);
         rk.setGravity(Gravity.CENTER);
         row.addView(rk, new LinearLayout.LayoutParams(ui.dp(26), -2));
