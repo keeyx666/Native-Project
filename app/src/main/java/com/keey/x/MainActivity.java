@@ -1042,11 +1042,12 @@ public final class MainActivity extends Activity {
                         .setNegativeButton("Nanti", null)
                         .setPositiveButton("Pulihkan", (dialog, which) -> {
                             if (activeSave != null || !account.equals(KxAccount.accountId(this))) return;
-                            getSharedPreferences("kx_cloud_sync", MODE_PRIVATE).edit()
-                                    .putLong("career_revision_" + account, remote.revision).apply();
-                            loadSaveDocument(candidate);
-                            lastCloudSyncedChange = candidate.changeCount();
-                            lastCloudSyncedAccount = account;
+                            if (loadSaveDocument(candidate)) {
+                                getSharedPreferences("kx_cloud_sync", MODE_PRIVATE).edit()
+                                        .putLong("career_revision_" + account, remote.revision).apply();
+                                lastCloudSyncedChange = candidate.changeCount();
+                                lastCloudSyncedAccount = account;
+                            }
                         }).show();
             });
         });
@@ -2310,7 +2311,7 @@ public final class MainActivity extends Activity {
         return output.toByteArray();
     }
 
-    private void loadSaveDocument(SaveFileCodec.SaveDocument loaded) {
+    private boolean loadSaveDocument(SaveFileCodec.SaveDocument loaded) {
         try {
             NativeSaveRepository repository = new NativeSaveRepository(loaded);
             // Nilai asli untuk Match Online: dicap sekali selama editor pemain belum pernah dipakai di save ini.
@@ -2328,8 +2329,10 @@ public final class MainActivity extends Activity {
             showHome();
             Toast.makeText(this, uiLabel("Save berhasil diimpor.") + " • " + players + " pemain • schema " + schema
                     + " • " + rows + " baris", Toast.LENGTH_SHORT).show();
+            return true;
         } catch (Exception error) {
             Toast.makeText(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            return false;
         }
     }
 
