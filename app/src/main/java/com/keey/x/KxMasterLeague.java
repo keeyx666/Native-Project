@@ -2393,7 +2393,10 @@ public final class KxMasterLeague {
         // Skills: daftar skill pemain jika tersedia.
         int actionIndex = detailParts.size() - 1;
         for (int part = 13; part < actionIndex; part++) pages[3].addView(detailParts.get(part));
-        // Style: gaya bermain aktif.
+        if (pages[3].getChildCount() == 0) {
+            pages[3].addView(emptyPanel("Data skill pemain belum tersedia"));
+        }
+        // Style: tampilkan gaya bermain aktif dan keadaan kosong secara eksplisit.
         if (detailParts.size() > 1) pages[4].addView(detailParts.get(1));
         pages[4].addView(label(a, "Gaya bermain pemain", 12, MUT, false), margins(0, 4, 0, 0));
 
