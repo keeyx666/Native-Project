@@ -371,7 +371,7 @@ public final class GameScreens implements GameShell.Renderer {
                 qaTile("trophy", "Online", "Laga online & tanding lokal", v -> needCareer())}), ui.margins(0, 12, 0, 0));
 
         LinearLayout how = idxCard("Cara pakai");
-        String[] steps = {"Ketuk Karier baru untuk memulai tanpa file, atau Pilih file untuk membuka .Xsave.",
+        String[] steps = {"Daftar Liga Online dengan klub dan skuad resmi, atau buka file .Xsave yang sudah ada.",
                 "Lihat dan atur klub: pemain, keuangan, pelatih, sejarah, laga.",
                 "Edit data lewat Editor; Match Online selalu memakai nilai asli pemain.",
                 "Ketuk Simpan. File .Xsave baru dibuat, file asli tidak diubah."};
@@ -619,8 +619,8 @@ public final class GameScreens implements GameShell.Renderer {
             } catch (Exception ignored) { }
         }
 
-        p.addView(menuItem("01", "play", "Lanjutkan", hasCareer ? "Masuk ke karier yang sedang berjalan" : "Belum ada karier aktif · buka Simpanan atau buat karier baru", true,
-                v -> { if (hasCareer) shell.open("ml", "Beranda"); else toast("Belum ada karier aktif. Buka Simpanan atau pilih Game baru."); }), ui.margins(0, 0, 0, 10));
+        p.addView(menuItem("01", "play", "Lanjutkan", hasCareer ? "Masuk ke karier yang sedang berjalan" : "Belum ada sesi Liga Online · buka pendaftaran klub resmi", true,
+                v -> { if (hasCareer) shell.open("ml", "Beranda"); else toast("Belum ada karier aktif. Buka Liga Online untuk mendaftar."); }), ui.margins(0, 0, 0, 10));
         p.addView(menuItem("02", "trophy", "Liga Online", "Pilih klub dan skuad resmi untuk mendaftar ke liga otomatis", false,
                 v -> newCareerWizard()), ui.margins(0, 0, 0, 10));
         p.addView(menuItem("03", "save", "Simpanan", "Buka / impor .Xsave atau ekspor karier aktif", false,
@@ -725,7 +725,7 @@ public final class GameScreens implements GameShell.Renderer {
                         v -> { if (canPlay) confirmSkip(); else toast("Tidak ada pekan yang bisa dimainkan"); }),
                 qaTile("trophy", "Online", "Realtime · Simulasi · Rank · Lokal", v -> shell.open("home", "Online")),
                 qaTile("star", "Liga Online", "Pilih klub & skuad resmi", v -> newCareerWizard()),
-                qaTile("season", "Master League", "Mode gaya eFootball PC", v -> shell.open("ml", null))}));
+                qaTile("season", "Liga Online", "Kompetisi resmi KeeyX", v -> shell.open("home", "Online"))}));
         p.addView(match, ui.margins(0, 12, 0, 0));
 
         p.addView(notifications(), ui.margins(0, 12, 0, 0));
@@ -4962,87 +4962,6 @@ public final class GameScreens implements GameShell.Renderer {
      */
     private void newCareerWizard() {
         shell.open("home", "Online");
-    }
-
-    private void pickNewClub(final int li) {
-        final NewCareer.League lg = NewCareer.LEAGUES[li];
-        final Integer[] order = new Integer[lg.clubs.length];
-        for (int i = 0; i < order.length; i++) order[i] = i;
-        java.util.Arrays.sort(order, (x, y) -> lg.power[y] != lg.power[x] ? lg.power[y] - lg.power[x] : lg.clubs[x].compareToIgnoreCase(lg.clubs[y]));
-        String[] labels = new String[order.length];
-        for (int i = 0; i < order.length; i++) labels[i] = NewCareer.clubLabel(li, order[i]);
-        new KxDialog(a)
-                .setTitle(lg.name + " · pilih klub")
-                .setItems(labels, (d, w) -> askCoachName(li, order[w]))
-                .setNegativeButton("Kembali", (d, w) -> newCareerWizard())
-                .show();
-    }
-
-    private void askCoachName(final int li, final int ci) {
-        final EditText in = new EditText(a);
-        ui.styleInput(in);
-        in.setSingleLine(true);
-        in.setHint("Nama pelatih");
-        in.setText("Pelatih KeeyX");
-        LinearLayout f = ui.vbox();
-        f.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
-        f.addView(in, ui.match());
-        String club = NewCareer.LEAGUES[li].clubs[ci];
-        new KxDialog(a)
-                .setTitle(club)
-                .setMessage("Musim 1 dimulai dari pekan 1. Pemain dibuat KeeyX (nama & foto bukan dari eFootball).")
-                .setView(f)
-                .setNegativeButton("Kembali", (d, w) -> pickNewClub(li))
-                .setPositiveButton("Mulai", (d, w) -> startNewCareer(li, ci, in.getText().toString()))
-                .show();
-    }
-
-    private void startNewCareer(int li, int ci, String coach) {
-        SaveFileCodec.SaveDocument cur = host.save();
-        Runnable go = () -> {
-            try {
-                NewCareer.Options o = new NewCareer.Options();
-                o.league = li;
-                o.club = ci;
-                o.coachName = coach;
-                o.seed = System.currentTimeMillis() & 0x7fffffffL;
-                // Pemain asli: ambil dari save yang sedang terbuka (data dunia semua klub + data lengkap skuad).
-                int realClubs = 0;
-                if (cur != null) {
-                    try {
-                        NativeCareerRepository src = NativeCareerRepository.of(cur);
-                        JSONObject w = src.metaObject("iml_world_v1");
-                        if (w != null && w.optJSONObject("players") != null && !w.optBoolean("keeyx_generated", false)) {
-                            o.sourceWorld = w;
-                            o.sourceCards = new java.util.HashMap<>();
-                            for (int i = 0; i < src.playerCount(); i++) o.sourceCards.put(src.cardAt(i), src.player(i));
-                            for (int c = 0; c < NewCareer.LEAGUES[li].clubs.length; c++)
-                                if (NewCareer.realSquad(w, NewCareer.clubId(li, c)).size() >= 16) realClubs++;
-                        }
-                    } catch (Exception ignored) { o.sourceWorld = null; o.sourceCards = null; }
-                }
-                final int realN = realClubs;
-                JSONObject root = NewCareer.build(o);
-                SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(
-                        root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-                doc.markDirty();
-                host.loadDocument(doc);
-                shell.open("home", "Ikhtisar");
-                toast(realN > 0 ? "Karier baru dimulai dengan pemain asli (" + realN + " klub). Tekan Simpan untuk membuat file .Xsave."
-                        : "Karier baru dimulai. Buka save asli dulu bila ingin pemain asli. Tekan Simpan untuk membuat file .Xsave.");
-            } catch (Exception e) {
-                toast("Gagal membuat karier: " + GameLabels.msg(e));
-            }
-        };
-        if (cur != null && cur.hasUnexportedChanges()) {
-            new KxDialog(a)
-                    .setTitle("Ganti karier?")
-                    .setMessage("Save aktif punya perubahan yang belum disimpan ke file. Simpan dulu, atau lanjut dan buang perubahan itu.")
-                    .setNegativeButton("Batal", null)
-                    .setNeutralButton("Simpan dulu", (d, w) -> host.exportSave())
-                    .setPositiveButton("Lanjut", (d, w) -> go.run())
-                    .show();
-        } else go.run();
     }
 
     // ------------------------------------------------------------------ lewati laga
