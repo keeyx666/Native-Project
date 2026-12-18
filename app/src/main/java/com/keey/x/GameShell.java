@@ -679,8 +679,8 @@ public final class GameShell {
             vg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
             holder.setBackground(vg);
         } else {
-            // Bilah tab bawah transparan; hanya ikon, label, dan indikator tab yang tampil.
-            holder.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            // Padanan index.html nav: bidang penuh BG2 dengan garis batas atas/tepi tipis.
+            holder.setBackground(ui.rect(ui.BG2, 0, ui.LINE));
             items.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(4));
         }
         if (vertical && !ui.lite) holder.setElevation(ui.dp(12));
