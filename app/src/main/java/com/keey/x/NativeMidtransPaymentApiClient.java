@@ -29,6 +29,29 @@ public final class NativeMidtransPaymentApiClient {
         if (!checked.hasApiEndpoint()) throw new IllegalArgumentException("Backend HTTPS belum dikonfigurasi");
         this.baseUrl=checked.apiBaseUrl;
     }
+    public static final class VipPlan {
+        public final String id,tier,currency;
+        public final int days;
+        public final long amount;
+        public VipPlan(String id,String tier,int days,long amount,String currency){this.id=id;this.tier=tier;this.days=days;this.amount=amount;this.currency=currency;}
+    }
+    /** Fetches the server-owned Silver/Gold/Ultimate catalog; prices are never hardcoded in the APK. */
+    public VipPlan[] getVipTierCatalog(String accessToken) throws Exception {
+        JSONObject result=request("GET","/v1/payments/vip-tiers",accessToken,null);
+        JSONArray rows=result.optJSONArray("plans");
+        if(rows==null)throw new IllegalStateException("Katalog VIP tidak tersedia");
+        int n=Math.min(rows.length(),50);VipPlan[] plans=new VipPlan[n];
+        for(int i=0;i<n;i++){
+            JSONObject p=rows.optJSONObject(i);if(p==null)throw new IllegalStateException("Data paket VIP tidak valid");
+            String id=p.optString("id",""),tier=p.optString("tier",""),currency=p.optString("currency","");
+            int days=p.optInt("days",0);long amount=p.optLong("amount",0);
+            if(!id.matches("(silver|gold|ultimate)-(30|90|365)d")||
+                    !("silver".equals(tier)||"gold".equals(tier)||"ultimate".equals(tier))||
+                    days<=0||amount<=0||!"IDR".equals(currency))throw new IllegalStateException("Paket VIP tidak valid");
+            plans[i]=new VipPlan(id,tier,days,amount,currency);
+        }
+        return plans;
+    }
     public Order createOrder(String accessToken, String planId) throws Exception {
         if (blank(accessToken) || blank(planId) || planId.length()>32) throw new IllegalArgumentException("Sesi atau paket tidak valid");
         JSONObject body=new JSONObject(); body.put("plan_id",planId);
