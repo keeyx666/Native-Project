@@ -306,19 +306,13 @@ public final class GameShell {
         // Seperti index.html: potret dan lanskap memakai kerangka yang sama (header, tab, menu bawah).
         // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
         content.setPadding(0, 0, 0, landscape ? 0 : ui.dp(76));
-        if ("ml".equals(section)) {
-            // Master League: kerangka sendiri gaya eFootball PC (terpisah dari tampilan index)
-            content.setPadding(0, 0, 0, 0);
-            KxMasterLeague.bindShell(this);
-            root = KxMasterLeague.chrome(a, ui, landscape, tab, content, host.save(), new KxMasterLeague.Chrome() {
-                @Override public void open(String t) { GameShell.this.open("ml", t); }
-                @Override public void back() { handleBack(); }
-                @Override public void next() { if (mlNext != null) mlNext.run(); }
-            });
-        } else {
-            root = buildPortrait();
-            root.setBackground(ui.pageBackground());
-        }
+        // Semua modul, termasuk Master League, memakai satu kerangka native yang sama
+        // dengan index.html: header KeeyX, tab, konten, dan dock navigasi responsif.
+        // Konten Master League tetap dirender oleh KxMasterLeague; hanya chrome duplikatnya
+        // yang dilepas agar navigasi dan hierarki visual konsisten di seluruh aplikasi.
+        if ("ml".equals(section)) KxMasterLeague.bindShell(this);
+        root = buildPortrait();
+        root.setBackground(ui.pageBackground());
         try {
             if (KxUi.glass(a)) {
                 a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
@@ -515,6 +509,12 @@ public final class GameShell {
         actions.add(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())));
         actions.add(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
                 v -> toggleOrientation()));
+        // Pertahankan aksi Lanjut pekan Master League yang sebelumnya berada di chrome khusus.
+        if ("ml".equals(section) && mlNext != null) {
+            android.widget.Button next = headerButton("Lanjut");
+            next.setOnClickListener(v -> { if (mlNext != null) mlNext.run(); });
+            actions.add(next);
+        }
 
         float wDp = a.getResources().getDisplayMetrics().widthPixels /
                 a.getResources().getDisplayMetrics().density;
