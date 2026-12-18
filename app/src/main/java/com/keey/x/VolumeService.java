@@ -445,9 +445,9 @@ public class VolumeService extends Service {
     }
 
     // ---------- ukuran & posisi ----------
-    private int sizePx() { return Math.max(dp(16), Math.round(dp(prefs.getInt("size", 48)) * show())); }
-    /** Skala ukuran tombol. Tombol selalu tampil utuh; 50% berarti setengah ukuran dasar. */
-    private float show() { return Math.max(50, Math.min(100, prefs.getInt("show", 100))) / 100f; }
+    private int sizePx() { return Math.max(dp(16), dp(Math.max(32, Math.min(96, prefs.getInt("size", 48))))); }
+    /** Persentase tombol yang tetap terlihat saat menempel di tepi layar. */
+    private float show() { return Math.max(30, Math.min(100, prefs.getInt("show", 100))) / 100f; }
     private boolean rightSide() { return "right".equals(prefs.getString("side", "right")); }
 
     private int screenWidth() {
@@ -532,7 +532,8 @@ public class VolumeService extends Service {
         boolean controlsVisible = !bubble || open;
         up.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
         down.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
-        lp.x = targetX();
+        int hidden = Math.round(s * (1f - show()));
+        lp.x = rightSide() ? targetX() + hidden : targetX() - hidden;
         lp.y = Math.min(Math.max(0, lp.y), Math.max(0, screenHeight() - stackHeight()));
         if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
     }
