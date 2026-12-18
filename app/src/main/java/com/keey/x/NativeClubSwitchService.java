@@ -287,7 +287,9 @@ public final class NativeClubSwitchService {
                 meta.put("iml_europe_v1", europe.toString());
             }
         }
-        String clubName = targetClubCopy.optString("name", "Klub " + targetId);
+        String rawClubName = targetClubCopy.optString("name", "Klub " + targetId);
+        String youthName = clubYouthField(meta, targetId, "name");
+        String clubName = youthName.isEmpty() ? cleanClub(rawClubName) : youthName;
         summary.put("team", targetId);
         summary.put("comp", target.competition);
         summary.put("team_name", cleanClub(clubName));
@@ -304,7 +306,7 @@ public final class NativeClubSwitchService {
             summary.put("won", 0); summary.put("drawn", 0); summary.put("lost", 0);
         }
 
-        updateSquadIdentity(root, targetId, clubName);
+        updateSquadIdentity(root, targetId, clubName, clubYouthField(meta, targetId, "code"), rawClubName);
         String mark = root.optString("mark", "");
         String[] markParts = mark.split("\\|", -1);
         if (markParts.length >= 5) { markParts[0] = String.valueOf(targetId); root.put("mark", join(markParts, "|")); }
@@ -534,7 +536,7 @@ public final class NativeClubSwitchService {
         return false;
     }
 
-    private static void updateSquadIdentity(JSONObject root, long id, String name) throws JSONException {
+    private static void updateSquadIdentity(JSONObject root, long id, String name, String youthCode, String rawName) throws JSONException {
         JSONObject tables = root.optJSONObject("tables");
         JSONObject squadTable = tables == null ? null : tables.optJSONObject("squads");
         JSONArray rows = squadTable == null ? null : squadTable.optJSONArray("rows");
@@ -550,10 +552,42 @@ public final class NativeClubSwitchService {
             first.put("base_team_id", id);
             first.put("team_name", name);
             first.put("base_team_license", name.matches(".*\\s(?!FC$)[A-Z]{1,3}$") ? "NOT_LICENSED" : "LICENSED");
-            first.put("team_name_short", cleanClub(name).replaceAll("[^A-Za-z]", "").substring(
-                    0, Math.min(3, cleanClub(name).replaceAll("[^A-Za-z]", "").length())).toUpperCase(java.util.Locale.ROOT));
+            String code = youthCode;
+            if (code == null || code.isEmpty()) {
+                String base = cleanClub(rawName).replaceFirst("^(FC|AC|AS|SC|CF|RC|SD|UD|CD|US|SS|SV|VfB|VfL|RB|FK|SK|AFC|1\\\\.)\\\\s+", "");
+                code = base.replaceAll("[^A-Za-z]", "");
+                code = code.substring(0, Math.min(3, code.length())).toUpperCase(java.util.Locale.ROOT);
+                if (code.isEmpty()) code = "CLB";
+            }
+            first.put("team_name_short", code);
         }
         row.put(1, squad.toString());
+    }
+
+    private static String clubYouthField(JSONObject meta, long id, String field) throws JSONException {
+        JSONObject youth = metaObject(meta, "iml_youth_v1", false);
+        Object found = findYouthField(youth, id, field);
+        return found == null ? "" : String.valueOf(found);
+    }
+
+    private static Object findYouthField(Object value, long id, String field) {
+        if (value instanceof JSONArray) {
+            JSONArray array = (JSONArray) value;
+            for (int i = 0; i < array.length(); i++) {
+                Object found = findYouthField(array.opt(i), id, field);
+                if (found != null) return found;
+            }
+        } else if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            JSONObject club = object.optJSONObject("club");
+            if (club != null && club.optLong("id", Long.MIN_VALUE) == id && club.has(field)) return club.opt(field);
+            Iterator<String> keys = object.keys();
+            while (keys.hasNext()) {
+                Object found = findYouthField(object.opt(keys.next()), id, field);
+                if (found != null) return found;
+            }
+        }
+        return null;
     }
 
     private static String cleanClub(String name) {
