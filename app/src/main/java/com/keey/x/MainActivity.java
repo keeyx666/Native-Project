@@ -1067,6 +1067,12 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** Called after email/Google sign-in so first-time devices can discover their cloud career. */
+    void onAccountSignedIn() {
+        if (isFinishing() || isDestroyed() || activeSave != null) return;
+        new Handler(Looper.getMainLooper()).postDelayed(this::offerCloudCareerRestore, 250L);
+    }
+
     @Override protected void onPostCreate(Bundle state) {
         super.onPostCreate(state);
         if (state == null) getWindow().getDecorView().post(() -> {
