@@ -250,7 +250,32 @@ public final class GameShell {
         if (content == null) buildChrome();
         if (v.getParent() instanceof ViewGroup && v.getParent() != content) ((ViewGroup) v.getParent()).removeView(v);
         content.removeAllViews();
-        content.addView(v, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout pageLayer = new FrameLayout(a);
+        pageLayer.setClipChildren(false);
+        pageLayer.setClipToPadding(false);
+        pageLayer.addView(v, new FrameLayout.LayoutParams(-1, -1));
+
+        // Watermark logo klub aktif di pojok kanan atas setiap halaman native.
+        final long watermarkClub = ClubCrests.activeClub;
+        final String watermarkName = ClubCrests.activeName;
+        if (watermarkClub > 0) {
+            final android.widget.ImageView watermark = new android.widget.ImageView(a);
+            watermark.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            watermark.setAlpha(0.12f);
+            watermark.setClickable(false);
+            watermark.setFocusable(false);
+            int mark = ui.dp(112);
+            FrameLayout.LayoutParams wm = new FrameLayout.LayoutParams(mark, mark,
+                    android.view.Gravity.TOP | android.view.Gravity.END);
+            wm.setMargins(0, ui.dp(8), ui.dp(10), 0);
+            pageLayer.addView(watermark, wm);
+            android.graphics.Bitmap cached = ClubCrests.get(a).peek(watermarkClub);
+            if (cached != null) watermark.setImageBitmap(cached);
+            else ClubCrests.get(a).fetch(watermarkClub, watermarkName, loaded -> {
+                if (loaded != null && watermark.getParent() == pageLayer) watermark.setImageBitmap(loaded);
+            });
+        }
+        content.addView(pageLayer, new FrameLayout.LayoutParams(-1, -1));
         currentContent = v;
         currentRebuildable = rebuildable;
         currentTabRoot = rebuildable || rendering;
