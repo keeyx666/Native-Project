@@ -11,7 +11,7 @@ const SLOTS = Object.freeze([
  */
 export function scheduleRoundInWib(roundFixtures, date, roundNo) {
   if (!Array.isArray(roundFixtures) || roundFixtures.length < 1 || roundFixtures.length > 10 ||
-      !Number.isInteger(roundNo) || roundNo < 1 || !/^\\d{4}-\\d{2}-\\d{2}$/.test(date)) {
+      !Number.isInteger(roundNo) || roundNo < 1 || !/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/.test(date)) {
     throw new TypeError('round schedule invalid');
   }
   const [year, month, day] = date.split('-').map(Number);
