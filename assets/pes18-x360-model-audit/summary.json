@@ -1,0 +1,10 @@
+{
+  "sample_model_files": 6,
+  "mesh_count": 20,
+  "total_vertices": 10157,
+  "weighted_meshes": 16,
+  "indices_only_meshes": 4,
+  "all_explicit_weight_sums_valid": true,
+  "all_bone_indices_valid": true,
+  "errors": []
+}
