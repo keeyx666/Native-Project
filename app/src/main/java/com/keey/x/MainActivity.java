@@ -304,12 +304,12 @@ public final class MainActivity extends Activity {
         LinearLayout accountPanel = panel();
         accountPanel.addView(text("STATUS AKUN", 11, ACCENT, true));
         accountPanel.addView(text(signedIn ? "Sesi lokal terdeteksi" : "Belum login", 18, TEXT, true), margin(0, 8, 0, 4));
-        accountPanel.addView(text(signedIn ? ("ID akun: " + accountId) : "Login Google dan email OTP belum aktif karena konfigurasi backend belum tersedia.", 12, MUTED, false));
+        accountPanel.addView(text(signedIn ? ("ID akun: " + accountId) : (NativeBackendConfig.fromBuildConfig().isAuthConfigured() ? "Pilih Login Google atau Email / OTP untuk masuk ke akun KeeyX." : "Server KeeyX belum dikonfigurasi. Isi KEEYX_API_BASE_URL di GitHub Variables dan build ulang untuk mengaktifkan login."), 12, MUTED, false));
         page.addView(accountPanel, margin(0, 0, 0, 12));
 
         LinearLayout vipPanel = panel();
         vipPanel.addView(text("KEEY X VIP", 11, ACCENT, true));
-        vipPanel.addView(text("Status: Terkunci / belum diverifikasi server", 16, TEXT, true), margin(0, 8, 0, 4));
+        vipPanel.addView(text(VipStatus.active(this) ? "Status: VIP aktif dan diverifikasi" : "Status: Belum aktif / belum diverifikasi server", 16, TEXT, true), margin(0, 8, 0, 4));
         vipPanel.addView(text("Status VIP tidak dapat diaktifkan dari file save atau data lokal. Server KeeyX dan kunci verifikasi resmi harus tersedia.", 12, MUTED, false));
         page.addView(vipPanel, margin(0, 0, 0, 12));
 
@@ -339,7 +339,7 @@ public final class MainActivity extends Activity {
             });
             page.addView(logout, margin(0, 8, 0, 0));
         }
-        page.addView(text("Catatan: layar ini belum mengirim permintaan login. Aktivasi login memerlukan Google Identity SDK, endpoint backend HTTPS, dan layanan email OTP resmi.", 11, MUTED, false), margin(2, 14, 2, 0));
+        page.addView(text(NativeBackendConfig.fromBuildConfig().isAuthConfigured() ? "Login diverifikasi oleh server KeeyX. Pilih metode Google atau Email / OTP di atas." : "Login memerlukan server HTTPS. Atur KEEYX_API_BASE_URL di GitHub Variables, lalu build ulang aplikasi.", 11, MUTED, false), margin(2, 14, 2, 0));
         setContentView(scroll);
     }
 
