@@ -194,7 +194,7 @@ public final class KxMusicBubble {
     private void refresh() {
         if (disc == null) return;
         MusicNow.Snap now = null;
-        try { now = MusicNow.poll(c); } catch (Throwable ignored) { }
+        try { now = MusicNow.poll(c, panel != null); } catch (Throwable ignored) { }
         boolean playing = MusicPlaybackService.isPlaying();
         disc.set(now == null ? null : now.art, accent(), playing);
         if (panel == null) return;
