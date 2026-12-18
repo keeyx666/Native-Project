@@ -79,7 +79,8 @@ public final class KxMusicBubble {
     public static void shutdownAll(Context ctx) {
         final Context c = ctx.getApplicationContext();
         shutting = true;
-        KxMusicOverlay.stopYoutubeAll();
+        // YouTube dibuka di aplikasi eksternal melalui ACTION_VIEW; KeeyX tidak dapat
+        // menghentikan proses aplikasi lain. Hentikan hanya pemutar KeeyX di bawah.
         try { MusicPlaybackService.command(c, MusicPlaybackService.ACTION_STOP); } catch (Throwable ignored) { }
         try { if (inst != null) inst.hide(); } catch (Throwable ignored) { }
         if (ctx instanceof android.app.Activity) {
