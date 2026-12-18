@@ -287,12 +287,13 @@ public final class MusicPlaybackService extends Service {
         if(destroyed||player==null||!prepared||!playbackRequested||!hasAudioFocus)return;
         try{
             if(!player.isPlaying()){
-                // Tanpa fade: lagu baru langsung memakai volume yang diatur pengguna,
-                // jadi volume tidak merayap naik sendiri saat lagu ganti.
-                fadeGain=1f;
+                // Mulai dari nol lalu naikkan gain secara terukur agar pergantian track
+                // tidak menghasilkan lonjakan mendadak pada speaker, headset, atau Bluetooth.
+                fadeGain=0f;
+                fadeStartAt=android.os.SystemClock.uptimeMillis();
                 applyPlayerVolume();
                 player.start();
-                startFade(); // tidak lagi fade, hanya memastikan gain penuh
+                startFade();
             }
             stateHandler.removeCallbacks(checkpointRunnable);
             stateHandler.postDelayed(checkpointRunnable,5000);
@@ -400,18 +401,24 @@ public final class MusicPlaybackService extends Service {
     public static void setPlayMode(android.content.Context c,int mode){Intent i=new Intent(c,MusicPlaybackService.class).setAction("MODE").putExtra(EXTRA_MODE,mode);safeStart(c,i);}
     public static int getPlayMode(android.content.Context c){int m=c.getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);return m<MODE_NORMAL||m>MODE_REPEAT?MODE_NORMAL:m;}
     public static String playModeLabel(int mode){switch(mode){case MODE_SHUFFLE:return "Acak lagu";case MODE_REPEAT:return "Ulang playlist";default:return "Normal";}}
-    // ---- Fade in / fade out antar lagu ----
-    private static final int FADE_IN_MS=0,FADE_OUT_MS=2500;
+    // ---- Gain ramp saat mulai track + fade-out menjelang akhir lagu ----
+    private static final int FADE_IN_MS=450,FADE_OUT_MS=2500;
     private volatile float fadeGain=1f;
     private long fadeStartAt;
     private final Runnable fadeTick=new Runnable(){@Override public void run(){
         if(destroyed||player==null||!prepared)return;
         try{
-            if(!player.isPlaying()){fadeGain=1f;return;}
+            if(!player.isPlaying())return;
+            if(fadeStartAt>0){
+                long elapsed=android.os.SystemClock.uptimeMillis()-fadeStartAt;
+                fadeGain=Math.min(1f,Math.max(0f,elapsed/(float)FADE_IN_MS));
+                applyPlayerVolume();
+                if(fadeGain<1f){stateHandler.postDelayed(this,40L);return;}
+                fadeStartAt=0L;
+            }
             int dur=player.getDuration(),pos=player.getCurrentPosition();
             int left=dur-pos;
             if(dur<=FADE_OUT_MS+4000||left>FADE_OUT_MS){
-                // Hindari polling tiap 60 ms sepanjang lagu; jadwalkan tepat menjelang fade-out.
                 fadeGain=1f;
                 stateHandler.postDelayed(this,Math.max(120L,left-FADE_OUT_MS));
                 return;
@@ -423,17 +430,16 @@ public final class MusicPlaybackService extends Service {
     }};
     private void startFade(){
         stateHandler.removeCallbacks(fadeTick);
-        fadeGain=1f;
-        applyPlayerVolume();
         if(player==null||!prepared)return;
         try{
             if(!player.isPlaying())return;
+            // Fade-in sedang berjalan; tick berikutnya akan menjadwalkan fade-out.
+            if(fadeStartAt>0){stateHandler.post(fadeTick);return;}
             int duration=player.getDuration(),position=player.getCurrentPosition();
-            if(duration>FADE_OUT_MS+4000){
+            if(duration>FADE_OUT_MS+4000)
                 stateHandler.postDelayed(fadeTick,Math.max(120L,duration-position-FADE_OUT_MS));
-            }
         }catch(IllegalStateException ignored){}
-    } // Fade-out dijadwalkan hanya menjelang akhir lagu, bukan polling sepanjang pemutaran.
+    }
     private void applyPlayerVolume(){
         if(player==null||!prepared)return;
         float f=muted?0f:fadeGain;
@@ -495,7 +501,7 @@ public final class MusicPlaybackService extends Service {
         }
         return hasAudioFocus;
     }
-    private void releasePlayer(){stateHandler.removeCallbacks(completionNext);stateHandler.removeCallbacks(checkpointRunnable);stateHandler.removeCallbacks(fadeTick);fadeGain=1f;if(fx!=null){fx.release();fx=null;}if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
+    private void releasePlayer(){stateHandler.removeCallbacks(completionNext);stateHandler.removeCallbacks(checkpointRunnable);stateHandler.removeCallbacks(fadeTick);fadeGain=1f;fadeStartAt=0L;if(fx!=null){fx.release();fx=null;}if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
     private android.content.Context localizedContext(){return KeeyXLocale.wrap(this);}
     private void createChannel(){if(Build.VERSION.SDK_INT>=26){android.content.Context ctx=localizedContext();NotificationChannel c=new NotificationChannel(CHANNEL,ctx.getString(R.string.music_channel_name),NotificationManager.IMPORTANCE_NONE);c.setDescription(ctx.getString(R.string.music_channel_description));NotificationManager nmg=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);try{nmg.deleteNotificationChannel("keeyx_music");}catch(RuntimeException ignored){}nmg.createNotificationChannel(c);}}
     private PendingIntent action(String a,int request){Intent i=new Intent(this,MusicPlaybackService.class).setAction(a);return PendingIntent.getService(this,request,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
