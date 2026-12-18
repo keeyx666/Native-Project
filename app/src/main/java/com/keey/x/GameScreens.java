@@ -4220,41 +4220,58 @@ public final class GameScreens implements GameShell.Renderer {
         page.addView(transferPanel,ui.margins(0,10,0,0));
         if(host.save()!=null) page.addView(playTogetherPanel(),ui.margins(0,10,0,0));
         refresh.setOnClickListener(v->loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory));
-        register.setOnClickListener(v->{
-            if (host.save()==null) {
-                status.setText("Akun Online siap. Pilih skuad dari katalog resmi server KeeyX; file .Xsave Offline tidak diperlukan. Integrasi katalog skuad server masih perlu diselesaikan.");
-                return;
-            }
-            registerMasterLeague(status,register,totals,league,table,fixtures,awards,performance,seasonHistory);
-        });
+        register.setOnClickListener(v->selectOfficialOnlineClub(status,register,totals,league,table,fixtures,awards,performance,seasonHistory));
         loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory);
         return wrap(page);
     }
 
-    private void registerMasterLeague(TextView status,android.widget.Button button,TextView totals,
+    /** Pilih klub dan skuad dari katalog resmi server; tidak menyentuh save Offline. */
+    private void selectOfficialOnlineClub(TextView status,android.widget.Button button,TextView totals,
             TextView league,TextView table,TextView fixtures,TextView awards,TextView performance,TextView seasonHistory) {
         if(!KxAccount.signedIn(a)){status.setText("Login akun KeeyX terlebih dahulu.");return;}
-        if(host.save()==null||repo==null||sd==null){status.setText("Buka save Master League terlebih dahulu.");return;}
         final String token=KxAccount.store(a).currentAccessToken();
         if(token==null||token.trim().isEmpty()){status.setText("Sesi akun belum siap. Login ulang.");return;}
-        final long clubId=sd.myTeam();final String clubName=sd.clubName(clubId);
-        final JSONArray roster=new JSONArray();
-        try {
-            for(int i=0;i<repo.playerCount();i++) {
-                JSONObject player=repo.player(i);
-                if(player.optLong("club_id",-1L)!=clubId) continue;
-                long serial=repo.serialAt(i);String card=repo.cardAt(i);
-                if(serial<=0||card==null||card.trim().isEmpty()) continue;
-                roster.put(new JSONObject().put("card_id",card).put("serial_id",String.valueOf(serial)));
-            }
-        } catch(Exception e){status.setText("Gagal membaca skuad Master League: "+e.getMessage());return;}
-        if(roster.length()<11){status.setText("Skuad klub belum lengkap. Minimal 11 pemain dengan ID resmi diperlukan.");return;}
-        button.setEnabled(false);button.setText("Mendaftarkan...");
-        status.setText("Mengirim identitas skuad. Nilai pemain dinormalisasi oleh server KeeyX.");
+        button.setEnabled(false);button.setText("Memuat klub resmi...");
         leagueExecutor.execute(()->{
             try {
                 NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
-                JSONObject result=api.registerLeague(token,clubName,roster);
+                JSONArray clubs=api.onlineCatalogClubs(token);
+                ArrayList<JSONObject> available=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
+                for(int i=0;clubs!=null&&i<clubs.length();i++){
+                    JSONObject club=clubs.optJSONObject(i);if(club==null)continue;
+                    String id=club.optString("club_id",""),name=club.optString("club_name","");
+                    if(id.isEmpty()||name.isEmpty()||club.optInt("player_count")<30)continue;
+                    available.add(club);labels.add(name+" · 30 pemain resmi");
+                }
+                leagueMain.post(()->{
+                    button.setEnabled(true);button.setText("Daftar Liga Online");
+                    if(available.isEmpty()){
+                        status.setText("Katalog klub resmi belum tersedia atau belum memiliki 30 pemain tervalidasi. Pendaftaran ditahan; tidak memakai data .Xsave Offline.");
+                        return;
+                    }
+                    new KxDialog(a).setTitle("PILIH KLUB RESMI").setMessage("Pilih klub dari katalog server KeeyX. Skuad Online akan dibuat server dan terpisah dari Offline.")
+                        .setItems(labels.toArray(new String[0]),(d,w)->{
+                            if(w<0||w>=available.size())return;
+                            registerOfficialOnlineClub(status,button,totals,league,table,fixtures,awards,performance,seasonHistory,
+                                token,available.get(w));
+                        }).setNegativeButton("Batal",null).show();
+                });
+            }catch(Exception e){String msg=e.getMessage()==null?"Gagal memuat katalog resmi":e.getMessage();
+                leagueMain.post(()->{button.setEnabled(true);button.setText("Daftar Liga Online");status.setText(msg);});}
+        });
+    }
+
+    private void registerOfficialOnlineClub(TextView status,android.widget.Button button,TextView totals,
+            TextView league,TextView table,TextView fixtures,TextView awards,TextView performance,TextView seasonHistory,
+            String token,JSONObject club) {
+        final String clubId=club.optString("club_id",""),clubName=club.optString("club_name","");
+        if(clubId.isEmpty()||clubName.isEmpty()){status.setText("Identitas klub resmi tidak valid.");return;}
+        button.setEnabled(false);button.setText("Mendaftarkan...");
+        status.setText("Server sedang menyiapkan 30 pemain resmi dan menormalkan atribut kompetitif.");
+        leagueExecutor.execute(()->{
+            try {
+                NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
+                JSONObject result=api.registerLeague(token,clubId,clubName);
                 String message=result.optBoolean("already_registered")?"Akun sudah terdaftar di liga aktif.":
                     "Pendaftaran berhasil. Divisi "+result.optInt("division")+".";
                 leagueMain.post(()->{button.setEnabled(true);button.setText("Daftar Liga Online");status.setText(message);
