@@ -85,7 +85,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/wallet/topups') return await createWalletTopup(req, res);
     if (req.method === 'GET' && req.url === '/v1/wallet') return await getWallet(req, res);
     if (req.method === 'GET' && req.url === '/v1/wallet/transactions') return await listWalletTransactions(req, res);
-    if (req.method === 'POST' && req.url === '/v1/wallet/vip-purchases') return await createWalletVipPurchase(req, res);
+    if (req.method === 'POST' && req.url === '/v1/wallet/vip-purchases') return send(res, 410, { error: 'wallet_vip_purchase_disabled', message: 'VIP dibeli terpisah melalui katalog VIP dan checkout resmi.' });
     const walletStatusMatch = req.method === 'GET' && req.url.match(/^\/v1\/wallet\/topups\/([A-Za-z0-9-]{1,64})\/status$/);
     if (walletStatusMatch) return await getWalletTopupStatus(req, res, walletStatusMatch[1]);
     if (req.method === 'POST' && req.url === '/v1/payments/webhook') return await paymentWebhook(req, res);
