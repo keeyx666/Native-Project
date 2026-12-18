@@ -597,9 +597,6 @@ public final class KxMusicOverlay {
             pw.setOnClickListener(v -> confirmShutdown());
             r.addView(pw, lp(dp(36), dp(36), 0, 0, 8, 0));
         }
-        View x = iconBtn("close", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
-        x.setOnClickListener(v -> close());
-        r.addView(x, new LinearLayout.LayoutParams(dp(36), dp(36)));
         return r;
     }
 
@@ -613,7 +610,7 @@ public final class KxMusicOverlay {
         outLabel.setText(o.name);
         batLabel.setText(o.battery >= 0 ? o.battery + "%" : "");
         batIcon.setVisibility(o.battery >= 0 ? View.VISIBLE : View.GONE);
-        batLabel.setTextColor(o.battery >= 0 && o.battery <= 15 ? 0xFFFF8A8A : ui.MUTED);
+        batLabel.setTextColor(o.battery >= 0 && o.battery <= 20 ? 0xFFFF5252 : ui.MUTED);
         if (o.type.equals("bt") && KxAudioOut.btPermissionMissing(a)
                 && !prefs().getBoolean("bt_asked", false) && android.os.Build.VERSION.SDK_INT >= 31) {
             prefs().edit().putBoolean("bt_asked", true).apply();
@@ -1018,7 +1015,7 @@ public final class KxMusicOverlay {
         ScrollView ls = new ScrollView(a);
         ls.setVerticalScrollBarEnabled(false);
         ls.addView(list);
-        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, dp(170)));
+        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, dp(220)));
         // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
         // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
         if (!standalone) {
@@ -1256,7 +1253,7 @@ public final class KxMusicOverlay {
     private View songRow(final int i, String name, boolean current) {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(8), dp(8), dp(8), dp(8));
+        r.setPadding(dp(10), dp(7), dp(10), dp(7));
         if (current) r.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 9, KxUi.alpha(ui.ACCENT, 0.5f)));
         TextView no = ui.single(current ? "▶\uFE0E" : String.valueOf(i + 1), 12, current ? ui.ACCENT : ui.MUTED, current);
         no.setMinWidth(dp(26));
