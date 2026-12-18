@@ -4874,7 +4874,7 @@ public final class GameScreens implements GameShell.Renderer {
         String club = NewCareer.LEAGUES[li].clubs[ci];
         new KxDialog(a)
                 .setTitle(club)
-                .setMessage("Musim 1 dimulai dari pekan 1. Pemain dibuat KeeyX (nama & foto bukan dari eFootball).")
+                .setMessage("Musim 1 dimulai dari pekan 1. KeeyX memakai skuad resmi dari save sumber; karier baru tidak dibuat dengan pemain sintetis.")
                 .setView(f)
                 .setNegativeButton("Kembali", (d, w) -> pickNewClub(li))
                 .setPositiveButton("Mulai", (d, w) -> startNewCareer(li, ci, in.getText().toString()))
@@ -4890,6 +4890,7 @@ public final class GameScreens implements GameShell.Renderer {
                 o.club = ci;
                 o.coachName = coach;
                 o.seed = System.currentTimeMillis() & 0x7fffffffL;
+                o.requireOfficialSquads = true;
                 // Pemain asli: ambil dari save yang sedang terbuka (data dunia semua klub + data lengkap skuad).
                 int realClubs = 0;
                 if (cur != null) {
@@ -4901,7 +4902,7 @@ public final class GameScreens implements GameShell.Renderer {
                             o.sourceCards = new java.util.HashMap<>();
                             for (int i = 0; i < src.playerCount(); i++) o.sourceCards.put(src.cardAt(i), src.player(i));
                             for (int c = 0; c < NewCareer.LEAGUES[li].clubs.length; c++)
-                                if (NewCareer.realSquad(w, NewCareer.clubId(li, c)).size() >= 16) realClubs++;
+                                if (NewCareer.realSquad(w, NewCareer.clubId(li, c)).size() >= NewCareer.SQUAD_SIZE) realClubs++;
                         }
                     } catch (Exception ignored) { o.sourceWorld = null; o.sourceCards = null; }
                 }
