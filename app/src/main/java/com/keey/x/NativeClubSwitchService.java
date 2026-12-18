@@ -36,6 +36,46 @@ public final class NativeClubSwitchService {
         }
     }
 
+    public static final class ClubOption {
+        public final long id, competition;
+        public final String name, league;
+        ClubOption(long id, long competition, String name, String league) {
+            this.id = id; this.competition = competition; this.name = name; this.league = league;
+        }
+        @Override public String toString() { return name + " · " + league; }
+    }
+
+    public static List<ClubOption> availableClubs(SaveFileCodec.SaveDocument document) throws JSONException {
+        if (document == null) return Collections.emptyList();
+        JSONObject meta = document.getData().optJSONObject("meta");
+        if (meta == null) return Collections.emptyList();
+        List<ClubOption> result = new ArrayList<>();
+        Iterator<String> keys = meta.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            if (!key.matches("iml_world(_v1|_lg_\\\\d+)")) continue;
+            JSONObject world = metaObject(meta, key, false);
+            JSONObject clubs = world == null ? null : world.optJSONObject("clubs");
+            if (clubs == null) continue;
+            Iterator<String> ids = clubs.keys();
+            while (ids.hasNext()) {
+                String rawId = ids.next();
+                JSONObject club = clubs.optJSONObject(rawId);
+                if (club == null) continue;
+                try {
+                    result.add(new ClubOption(Long.parseLong(rawId), world.optLong("competition", -1),
+                            club.optString("name", "Klub " + rawId),
+                            club.optString("league", "Liga " + world.optLong("competition", -1))));
+                } catch (NumberFormatException ignored) { }
+            }
+        }
+        Collections.sort(result, (a, b) -> {
+            int league = a.league.compareToIgnoreCase(b.league);
+            return league != 0 ? league : a.name.compareToIgnoreCase(b.name);
+        });
+        return result;
+    }
+
     private static final class Target {
         final String key;
         final long id, competition;
