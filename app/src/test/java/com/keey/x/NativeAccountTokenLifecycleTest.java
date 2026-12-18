@@ -71,6 +71,6 @@ public class NativeAccountTokenLifecycleTest {
         NativeAccountTokenLifecycle l=new NativeAccountTokenLifecycle(s,new Backend(false),()->vip[0]=true,()->95);
         assertFalse(l.logoutFromServer());assertNull(s.refresh);assertTrue(vip[0]);}
     static class Backend implements NativeAccountTokenLifecycle.Backend { final boolean ok; Backend(boolean o){ok=o;}
-        public NativeAccountTokenLifecycle.TokenGrant refresh(String r){return ok?new NativeAccountTokenLifecycle.TokenGrant("acct-1","new-access","new-refresh",500):new NativeAccountTokenLifecycle.TokenGrant("other","bad","bad",500);}
+        public NativeAccountTokenLifecycle.TokenGrant refresh(String r) throws Exception {return ok?new NativeAccountTokenLifecycle.TokenGrant("acct-1","new-access","new-refresh",500):new NativeAccountTokenLifecycle.TokenGrant("other","bad","bad",500);}
         public boolean revoke(String a,String r){return ok;}}
 }
