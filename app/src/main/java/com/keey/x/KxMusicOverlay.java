@@ -269,16 +269,42 @@ public final class KxMusicOverlay {
         }
 
         void setPlaying(boolean on) {
-            if (on == playing) return;
+            if (playing == on) return;
             playing = on;
+            syncSpin();
+        }
+
+        // ObjectAnimator mengikuti frame/vsync Android; hanya aktif saat view benar-benar terlihat.
+        private void syncSpin() {
             if (spin == null) {
                 spin = ObjectAnimator.ofFloat(this, "rotation", 0f, 360f);
-                spin.setDuration(2400); // Sama dengan REV=2400ms pada index.html; ikut skala animasi sistem Android.
+                spin.setDuration(2400L);
                 spin.setRepeatCount(ValueAnimator.INFINITE);
                 spin.setInterpolator(new LinearInterpolator());
             }
-            if (on) { if (spin.isPaused()) spin.resume(); else if (!spin.isStarted()) spin.start(); }
-            else if (spin.isRunning()) spin.pause();
+            boolean shouldRun = playing && isAttachedToWindow() && isShown();
+            if (shouldRun) {
+                if (spin.isPaused()) spin.resume();
+                else if (!spin.isStarted()) spin.start();
+            } else if (spin.isStarted()) {
+                spin.cancel();
+                setRotation(0f);
+            }
+        }
+
+        @Override protected void onAttachedToWindow() {
+            super.onAttachedToWindow();
+            syncSpin();
+        }
+
+        @Override protected void onDetachedFromWindow() {
+            if (spin != null) spin.cancel();
+            super.onDetachedFromWindow();
+        }
+
+        @Override protected void onVisibilityChanged(View changedView, int visibility) {
+            super.onVisibilityChanged(changedView, visibility);
+            syncSpin();
         }
 
         @Override protected void onDraw(Canvas c) {
