@@ -9,10 +9,10 @@
 | Area | Decision |
 |---|---|
 | Wallet | KeeyX Points (KXP) is a separate wallet and balance. |
-| VIP term options | Offer both monthly and annual subscriptions/memberships. |
+| VIP term options | Offer 7-day, 14-day, 1-month, 3-month, 6-month, and 12-month fixed-term options. |
 | Free access | Free accounts retain full access to all online leagues and competitions. |
 
-These are the approved baseline decisions. Prices, exact VIP tier names, KXP package sizes, and cosmetic catalogue contents remain **TBD** and must not be treated as approved until separately decided.
+These are the approved baseline decisions. VIP prices below are approved product pricing. Exact tier benefits, KXP package sizes, and cosmetic catalogue contents remain **TBD**.
 
 ## 2. Product principles
 
@@ -36,7 +36,7 @@ These are the approved baseline decisions. Prices, exact VIP tier names, KXP pac
 
 ## 4. VIP membership
 
-- Offer both monthly and annual membership terms.
+- Offer fixed-term VIP durations of 7 days, 14 days, 1 month, 3 months, 6 months, and 12 months for each tier.\n- Approved VIP prices (IDR):\n\n  | Tier | 7 days | 14 days | 1 month | 3 months | 6 months | 12 months |\n  |---|---:|---:|---:|---:|---:|---:|\n  | Silver | Rp15.000 | Rp30.000 | Rp60.000 | Rp170.000 | Rp325.000 | Rp600.000 |\n  | Gold | Rp22.500 | Rp45.000 | Rp90.000 | Rp255.000 | Rp485.000 | Rp900.000 |\n  | Ultimate | Rp30.000 | Rp60.000 | Rp120.000 | Rp340.000 | Rp650.000 | Rp1.200.000 |\n\n- These are fixed-term purchases; do not imply automatic renewal. Display the exact duration and total price before purchase.\n- When a user purchases another term while VIP is active, add the purchased duration to the existing expiry date, subject to server validation.
 - VIP status is an account entitlement, verified and time-bounded by the server.
 - The client displays the current plan, active/expired status, and next renewal or expiry date when available.
 - Support restore/refresh entitlement after reinstall or login on another device.
@@ -70,7 +70,7 @@ VIP-only cosmetic customization may be limited, but this must not restrict parti
 
 ## 6. Purchase and entitlement flow
 
-1. The user selects an available KXP package or VIP monthly/annual plan.
+1. The user selects an available KXP package or one of the approved VIP tier/duration combinations.
 2. The Android app starts the supported Google Play Billing purchase flow.
 3. The app sends the purchase token and product identifier to the KeeyX backend.
 4. The backend verifies the purchase with the billing provider before crediting KXP or granting VIP.
@@ -83,7 +83,7 @@ Never grant paid currency or VIP based solely on a client-side success callback.
 ## 7. Suggested native screens
 
 - **Wallet:** KXP balance, available KXP packages, cosmetic catalogue, transaction history.
-- **VIP:** monthly and annual plans, benefit comparison, current membership status, restore purchase.
+- **VIP:** Silver, Gold, and Ultimate plans with 7-day, 14-day, 1-month, 3-month, 6-month, and 12-month choices; benefit comparison, current membership status, and restore purchase.
 - **Purchase result:** pending/success/failure state with server-confirmed status.
 - **Account entitlements:** a unified server-synced view of VIP and KXP, while keeping their balances and lifecycle separate.
 
@@ -101,7 +101,7 @@ Use database transactions or equivalent atomic operations for ledger writes and 
 
 - A Free account can access and compete in every standard online league and competition.
 - VIP and KXP are independent: either can exist without the other.
-- Monthly and annual VIP options can be configured and shown.
+- All six approved VIP durations and their tier-specific prices can be configured and shown.
 - KXP balance changes only after a verified server-side event.
 - Duplicate purchase callbacks cannot duplicate KXP credits or VIP grants.
 - Refund/revocation updates the relevant entitlement safely and leaves an auditable record.
