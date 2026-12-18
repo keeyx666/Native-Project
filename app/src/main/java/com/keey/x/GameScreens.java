@@ -499,24 +499,35 @@ public final class GameScreens implements GameShell.Renderer {
     // =================================================================== BERANDA
 
     /** Ringkasan, persis index.html vHome(): kartu liga + kotak stat, lalu kartu Match dan menu lain. */
-    /** Kekuatan tim = rata-rata OVR 11 pemain terbaik (data dunia). */
-    private int clubStrength(long club) {
+    /** Hitung kekuatan kedua klub dalam satu pemindaian data pemain, bukan dua kali. */
+    private int[] clubStrengths(long homeClub, long awayClub) {
         try {
-            JSONObject w = repo.metaObject("iml_world_v1");
-            JSONObject ps = w == null ? null : w.optJSONObject("players");
-            if (ps == null) return 0;
-            List<Integer> o = new ArrayList<>();
-            java.util.Iterator<String> it = ps.keys();
+            JSONObject world = repo.metaObject("iml_world_v1");
+            JSONObject players = world == null ? null : world.optJSONObject("players");
+            if (players == null) return new int[]{0, 0};
+            List<Integer> home = new ArrayList<>();
+            List<Integer> away = new ArrayList<>();
+            java.util.Iterator<String> it = players.keys();
             while (it.hasNext()) {
-                JSONObject r = ps.optJSONObject(it.next());
-                if (r != null && r.optLong("club", -1) == club && !"retired".equals(r.optString("status"))) o.add(NewCareer.recOvr(r));
+                JSONObject player = players.optJSONObject(it.next());
+                if (player == null || "retired".equals(player.optString("status"))) continue;
+                long club = player.optLong("club", -1);
+                if (club == homeClub) home.add(NewCareer.recOvr(player));
+                else if (club == awayClub) away.add(NewCareer.recOvr(player));
             }
-            if (o.isEmpty()) return 0;
-            Collections.sort(o, Collections.reverseOrder());
-            int n = Math.min(11, o.size()), sum = 0;
-            for (int i = 0; i < n; i++) sum += o.get(i);
-            return Math.round(sum / (float) n);
-        } catch (Exception e) { return 0; }
+            return new int[]{topElevenAverage(home), topElevenAverage(away)};
+        } catch (Exception ignored) {
+            return new int[]{0, 0};
+        }
+    }
+
+    private int topElevenAverage(List<Integer> ratings) {
+        if (ratings == null || ratings.isEmpty()) return 0;
+        Collections.sort(ratings, Collections.reverseOrder());
+        int count = Math.min(11, ratings.size());
+        int total = 0;
+        for (int i = 0; i < count; i++) total += ratings.get(i);
+        return Math.round(total / (float) count);
     }
 
     /** Lima bulatan performa (M hijau, S kuning, K merah, belum = abu). */
@@ -538,7 +549,8 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View nextMatchHero(SeasonData.Match m, long me) {
         LinearLayout box = ui.vbox();
-        int sh = clubStrength(m.home), sa = clubStrength(m.away);
+        int[] strengths = clubStrengths(m.home, m.away);
+        int sh = strengths[0], sa = strengths[1];
         LinearLayout teams = ui.hbox();
         teams.setGravity(Gravity.CENTER_VERTICAL);
         for (int side = 0; side < 2; side++) {
