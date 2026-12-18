@@ -60,3 +60,12 @@ For each full system-managed Division 1 league pool:
 ## Implementation status
 
 This document records the requested product behavior and implementation contract. The Monday-aligned domestic fixture planner and European competition schema/qualification rules have been added. The simulation worker, automatic result processing, and complete UCL/UEL draw and knockout progression are not implemented yet. The existing backend currently generates domestic round-robin fixtures, but the audited result flow still relies on participant reports; that flow must not be mistaken for the trusted server simulation described here.
+
+## Unified casual Online matches and global club ranking
+
+- Regular Online matchmaking remains separate from scheduled Online League fixtures: any authenticated user can queue a casual match, and the queue pairs users across the entire user population (not by division).
+- Every mutually confirmed completed Online match contributes to the same global club ranking, regardless of whether it was a casual match or a league fixture.
+- Global club ranking is account-wide and ordered by points, goal difference, goals scored, wins, then stable club/account tie-breakers. Win = 3 points, draw = 1, loss = 0.
+- Global club ranking endpoint: GET /v1/online/rank/clubs. The existing player leaderboard without division/season filters remains the global player leaderboard.
+- Division and season filters remain optional scoped views; they do not split or reset the all-user global leaderboard.
+- The existing two-participant result-report mechanism is still a trust limitation for casual matches; production-grade anti-cheat requires server-authoritative match simulation before ranking is considered tamper-resistant.
