@@ -4002,9 +4002,14 @@ public final class GameScreens implements GameShell.Renderer {
             visible.setOnCheckedChangeListener((b, checked) -> {
                 vp.edit().putBoolean("visible", checked).apply();
                 if (VolumeService.instance != null) VolumeService.instance.applyVisibility();
+                else if (checked && VolumeService.wanted(a)) VolumeService.start(a);
             });
             body.addView(visible, ui.margins(0, 8, 0, 0));
-            new KxDialog(a).setTitle("Tombol volume").setView(body)
+            android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+            scroll.setFillViewport(false);
+            scroll.setVerticalScrollBarEnabled(false);
+            scroll.addView(body);
+            new KxDialog(a).setTitle("Tombol volume").setView(scroll)
                     .setPositiveButton("Selesai", (d, w) -> { shell.refresh(); KxDialog.close(d); }).show();
         });
         setRow.addView(setButton);
