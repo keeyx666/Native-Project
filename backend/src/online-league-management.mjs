@@ -56,3 +56,17 @@ export function seasonRewardPoints(position, movement) {
   const placement = position===1?100:position===2?75:position===3?50:10;
   return placement + (movement==='promotion_candidate'?30:0);
 }
+
+/** Select system-managed European qualifiers from a finalized 20-club Division 1 pool. */
+export function europeanQualification(standings) {
+  if (!Array.isArray(standings) || standings.length !== 20) throw new TypeError('complete standings required');
+  const rows = [...standings].sort((a,b) => Number(a.position)-Number(b.position));
+  if (rows.some((row,index) => Number(row.position)!==index+1 ||
+      !/^[1-9][0-9]*$/.test(String(row.account_id)) || typeof row.club_name!=='string' ||
+      !row.club_name.trim() || !row.roster_snapshot || typeof row.roster_snapshot!=='object' ||
+      !/^[0-9a-f]{64}$/.test(String(row.roster_sha256)))) throw new TypeError('invalid finalized standings');
+  return {
+    ucl: rows.slice(0,4).map(row => ({...row, competition_code:'UCL'})),
+    uel: rows.slice(4,8).map(row => ({...row, competition_code:'UEL'}))
+  };
+}
