@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       versi:
-        description: "Isi versi aplikasi, contoh 1.0.0 (angka/huruf, titik, minus)"
+        description: "Isi versi aplikasi sendiri setiap build, contoh 1.0.0 atau 1.2.3-beta"
         type: string
-        default: "1.0.0"
+        default: ""
         required: true
       varian:
         description: "Isi varian APK: otomatis, debug, atau release"
