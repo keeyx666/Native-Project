@@ -28,6 +28,7 @@ public final class NativeBackendConfig {
     public String refreshEndpoint() { return endpoint("/v1/auth/refresh"); }
     public String logoutEndpoint() { return endpoint("/v1/auth/logout"); }
     public String vipEntitlementEndpoint() { return endpoint("/v1/me/entitlement"); }
+    public String careerCloudSyncEndpoint() { return endpoint("/v1/me/career-sync"); }
 
     private String endpoint(String path) {
         if (apiBaseUrl == null) throw new IllegalStateException("Backend KeeyX belum dikonfigurasi");
