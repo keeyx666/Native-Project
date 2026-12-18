@@ -82,7 +82,9 @@ export function matchRating(goals, assists, result) {
 }
 
 /** Baris statistik per pemain dari satu laga terverifikasi. */
-export function statRows(match, report) {\n  const normalized = Array.isArray(report) ? { goals: report, cards: [], saves: [] } : report;\n  const goals = normalized.goals;
+export function statRows(match, report) {
+  const normalized = Array.isArray(report) ? { goals: report, cards: [], saves: [] } : report;
+  const goals = normalized.goals;
   const rows = new Map();
   const teams = [match.home_team, match.away_team];
   const score = [0, 0];
@@ -103,7 +105,10 @@ export function statRows(match, report) {\n  const normalized = Array.isArray(re
     }
     return rows.get(key);
   };
-  for (const g of goals) { find(g.s, g.p).goals++; if (g.a) find(g.s, g.a).assists++; }\n  for (const card of normalized.cards ?? []) { const row = find(card.s, card.p); if (card.type === 'yellow') row.yellow_cards++; else row.red_cards++; }\n  for (const save of normalized.saves ?? []) find(save.s, save.p).saves++;\n  for (const row of rows.values()) if (teams[row.side].xi.concat((teams[row.side].t?.subs ?? []).map(s => s.in)).some(p => p.k === row.k && p.g === 'GK') && score[1-row.side] === 0) row.clean_sheets = 1;
+  for (const g of goals) { find(g.s, g.p).goals++; if (g.a) find(g.s, g.a).assists++; }
+  for (const card of normalized.cards ?? []) { const row = find(card.s, card.p); if (card.type === 'yellow') row.yellow_cards++; else row.red_cards++; }
+  for (const save of normalized.saves ?? []) find(save.s, save.p).saves++;
+  for (const row of rows.values()) if (teams[row.side].xi.concat((teams[row.side].t?.subs ?? []).map(s => s.in)).some(p => p.k === row.k && p.g === 'GK') && score[1-row.side] === 0) row.clean_sheets = 1;
   return [...rows.values()].map(r => {
     const diff = score[r.side] - score[1 - r.side];
     return { ...r, rating: matchRating(r.goals, r.assists, diff) };
