@@ -740,12 +740,8 @@ public final class MainActivity extends Activity {
         volumeRow.addView(floatingMusicVolume, new LinearLayout.LayoutParams(0, dp(34), 1));
         panel.addView(volumeRow, margin(0, dp(7), 0, 0));
 
-        // Watermark logo klub aktif di pojok kanan atas popup musik.
-        FrameLayout popupLayer = new FrameLayout(this);
-        popupLayer.addView(panel, new FrameLayout.LayoutParams(-1, -2));
-        // panel punya latar sendiri (gradasi pekat), jadi logo samar ditaruh di atasnya (tak bisa disentuh)
-        popupLayer.addView(KxCornerLogo.layer(this, dp(14)), new FrameLayout.LayoutParams(-1, -1));
-        floatingMusicPopup = new PopupWindow(popupLayer, dp(304), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        // Panel musik mengikuti index.html: logo klub tetap di kolom header, tidak mengambang di atas panel.
+        floatingMusicPopup = new PopupWindow(panel, dp(304), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
         floatingMusicPopup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         floatingMusicPopup.setOutsideTouchable(true); floatingMusicPopup.setElevation(dp(16));
         floatingMusicPopup.setOnDismissListener(() -> { stopFloatingDiscAnimation(); floatingMusicPopup = null; floatingArtShown = null; floatingMusicLyric = null; });
