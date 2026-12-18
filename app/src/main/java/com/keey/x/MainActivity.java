@@ -312,7 +312,9 @@ public final class MainActivity extends Activity {
 
         LinearLayout vipPanel = panel();
         vipPanel.addView(text("KEEY X VIP", 11, ACCENT, true));
-        vipPanel.addView(text(VipStatus.active(this) ? "Status: VIP aktif dan diverifikasi" : "Status: Belum aktif / belum diverifikasi server", 16, TEXT, true), margin(0, 8, 0, 4));
+        String verifiedTier = accountVipRuntime == null ? null : accountVipRuntime.getVerifiedVipTier();
+        String vipLabel = VipStatus.active(this) ? (verifiedTier == null ? "Status: VIP aktif" : "Status: VIP " + verifiedTier.toUpperCase(java.util.Locale.ROOT) + " aktif dan diverifikasi server") : "Status: Belum aktif / belum diverifikasi server";
+        vipPanel.addView(text(vipLabel, 16, TEXT, true), margin(0, 8, 0, 4));
         vipPanel.addView(text("Status VIP tidak dapat diaktifkan dari file save atau data lokal. Server KeeyX dan kunci verifikasi resmi harus tersedia.", 12, MUTED, false));
         page.addView(vipPanel, margin(0, 0, 0, 12));
 
