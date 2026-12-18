@@ -121,6 +121,7 @@ public final class NativeClubSwitchService {
                 ? oldClubs.optJSONObject(String.valueOf(targetId))
                 : target.club;
         if (targetClub == null) throw new JSONException("Data klub tujuan tidak lengkap");
+        JSONObject targetWorld = same ? oldWorld : target.world;
         JSONObject targetPlayers = requiredObject(targetWorld, "players");
 
         JSONObject news = meta.has(NEWS) ? metaObject(meta, NEWS, true) : null;
@@ -564,8 +565,8 @@ public final class NativeClubSwitchService {
             first.put("base_team_license", name.matches(".*\\s(?!FC$)[A-Z]{1,3}$") ? "NOT_LICENSED" : "LICENSED");
             String code = youthCode;
             if (code == null || code.isEmpty()) {
-                String base = cleanClub(rawName).replaceFirst("^(FC|AC|AS|SC|CF|RC|SD|UD|CD|US|SS|SV|VfB|VfL|RB|FK|SK|AFC|1\\.)\\s+", "");
-                code = base.replaceAll("[^A-Za-z]", "");
+                String baseName = cleanClub(rawName).replaceFirst("^(FC|AC|AS|SC|CF|RC|SD|UD|CD|US|SS|SV|VfB|VfL|RB|FK|SK|AFC|1\\.)\\s+", "");
+                code = baseName.replaceAll("[^A-Za-z]", "");
                 code = code.substring(0, Math.min(3, code.length())).toUpperCase(java.util.Locale.ROOT);
                 if (code.isEmpty()) code = "CLB";
             }
