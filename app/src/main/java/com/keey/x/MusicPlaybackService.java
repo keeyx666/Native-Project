@@ -390,6 +390,10 @@ public final class MusicPlaybackService extends Service {
     }
     private boolean requestFocus(){
         if(destroyed||audio==null)return false;
+        // Keep the existing grant while switching tracks. Re-requesting focus for
+        // every MediaPlayer instance can briefly duck or interrupt audio on some
+        // Bluetooth/headset routes and can reset the effective output level.
+        if(hasAudioFocus)return true;
         // A delayed request is already registered with Android. Do not issue a
         // second request when MediaPlayer finishes preparing before focus arrives.
         if(focusRequestPending)return false;
