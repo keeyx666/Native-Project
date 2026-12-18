@@ -17,7 +17,7 @@ export function regenerationIntervalForCycle(cycleNo) {
 /** Returns true only after the full interval since the previous regeneration. */
 export function isPlayerRegenerationDue(currentSeason, lastRegenerationSeason, cycleNo = 1) {
   if (!Number.isInteger(currentSeason) || currentSeason < 1) throw new TypeError('current season must be a positive integer');
-  if (lastRegenerationSeason == null) return currentSeason >= 1;
+  if (lastRegenerationSeason == null) return currentSeason >= regenerationIntervalForCycle(cycleNo);
   if (!Number.isInteger(lastRegenerationSeason) || lastRegenerationSeason < 1 || lastRegenerationSeason >= currentSeason) return false;
   return currentSeason - lastRegenerationSeason >= regenerationIntervalForCycle(cycleNo);
 }
