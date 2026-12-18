@@ -85,6 +85,15 @@ public final class KxMusicOverlay {
     private FrameLayout cardView;
     private View topPart;
     private int imeShown = -1;
+    private ViewGroup installedDecor;
+    private final View.OnLayoutChangeListener decorLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
+        if (r - l != or - ol || b - t != ob - ot) {
+            place();
+            if (open) close();
+        }
+    };
+    private SharedPreferences registeredPosPrefs;
+    private boolean installed;
     private final android.view.ViewTreeObserver.OnGlobalLayoutListener imeWatch = this::checkIme;
 
     private final Runnable tick = new Runnable() {
@@ -131,18 +140,26 @@ public final class KxMusicOverlay {
     // ================================================================== piringan
 
     public void install() {
-        if (disc != null && disc.getParent() != null) { place(); return; }
+        ViewGroup target = decor();
+        if (disc != null && disc.getParent() == target) { place(); return; }
+        if (installedDecor != null) installedDecor.removeOnLayoutChangeListener(decorLayoutListener);
+        if (disc != null && disc.getParent() instanceof ViewGroup) {
+            ((ViewGroup) disc.getParent()).removeView(disc);
+        }
+        installedDecor = target;
         disc = new Disc(a);
         disc.setElevation(dp(10));
         disc.setContentDescription("KeeyX Musik");
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(58), dp(58), Gravity.TOP | Gravity.START);
-        decor().addView(disc, lp);
+        target.addView(disc, lp);
         disc.setOnTouchListener(new DragTouch());
-        decor().addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
-            if (r - l != or - ol || b - t != ob - ot) { place(); if (open) close(); }
-        });
+        target.addOnLayoutChangeListener(decorLayoutListener);
         disc.post(this::place);
-        a.getSharedPreferences(POS, 0).registerOnSharedPreferenceChangeListener(posListener);
+        if (registeredPosPrefs == null) {
+            registeredPosPrefs = a.getSharedPreferences(POS, 0);
+            registeredPosPrefs.registerOnSharedPreferenceChangeListener(posListener);
+        }
+        installed = true;
         h.removeCallbacks(tick);
         h.post(tick);
     }
@@ -384,6 +401,17 @@ public final class KxMusicOverlay {
         onClose = null;
         if (open) close();
         h.removeCallbacksAndMessages(null);
+        if (registeredPosPrefs != null) {
+            registeredPosPrefs.unregisterOnSharedPreferenceChangeListener(posListener);
+            registeredPosPrefs = null;
+        }
+        if (installedDecor != null) {
+            installedDecor.removeOnLayoutChangeListener(decorLayoutListener);
+            if (disc != null && disc.getParent() == installedDecor) installedDecor.removeView(disc);
+        }
+        installedDecor = null;
+        disc = null;
+        installed = false;
     }
 
     /** Tombol Kembali Android menutup panel dulu. */
