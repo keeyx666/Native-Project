@@ -24,7 +24,7 @@ export function ageRosterForNextSeason(roster) {
     const parameters = player.parameters;
     if (!Array.isArray(parameters) || parameters.length <= AGE_INDEX ||
         !Number.isInteger(parameters[AGE_INDEX]) || parameters[AGE_INDEX] < 15 ||
-        parameters[AGE_INDEX] > 60) {
+        parameters[AGE_INDEX] > 100) {
       throw new TypeError('player age missing or invalid in parameters[46]');
     }
     const currentAge = parameters[AGE_INDEX];
