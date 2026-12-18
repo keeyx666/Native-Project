@@ -22,7 +22,7 @@ function rosterStrength(roster) {
 }
 
 function seededRandom(seed) {
-  let state = 216-hashSeed(seed);
+  let state = hashSeed(seed) || 1;
   return () => {
     state = (state + 0x6D2B79F5) | 0;
     let t = state;
