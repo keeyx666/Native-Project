@@ -45,9 +45,12 @@ The reference implementation:
 9. Coach employment, Europe ownership, save summary, squad base-team, and save integrity metadata all point to the new club.
 10. Export and re-import the resulting save; verify it remains a valid `.Xsave`-compatible save through the existing codec.
 
-## Current status
+## Implementation status
 
-- Audit completed against the legacy reference and current native repository.
-- No incomplete or cosmetic club-switch button has been added.
-- The native transaction and automated tests are still required before the feature can be considered implemented.
-- No APK build, emulator test, or physical-device test is claimed by this audit.
+- Added `NativeClubSwitchService` with detached-copy preparation and validation before committing the modified save.
+- Added same-world and cross-competition roster transfer, club numeric-field exchange, schedule validation/generation, played-round conversion, league-news archival, Europe reference update, save summary and squad identity updates, coach employment update, optional destination-budget selection, and save-integrity marking.
+- Added a native Home dashboard action. It creates a private backup before applying the switch, lets the user select a destination club, and defaults to keeping the current budget.
+- Added repository-cache invalidation after the transaction so refreshed native screens do not reuse stale metadata/table references.
+- Added unit tests for same-league roster/asset exchange and rejection during an active season without partial mutation.
+- Added a GitHub Actions unit-test workflow for pushes and pull requests to `main`. Its first run is currently in progress.
+- Cross-competition cases, full export/re-import validation, APK build, emulator testing, and physical-device testing still require verification. Do not treat the feature as device-validated until those checks pass.
