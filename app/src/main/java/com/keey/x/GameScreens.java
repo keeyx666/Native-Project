@@ -3509,7 +3509,10 @@ public final class GameScreens implements GameShell.Renderer {
             t.addView(ui.text(it[2], 11.5f, ui.MUTED, false), ui.margins(0, 3, 0, 0));
             r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
             android.widget.Button go = ui.button("Jalankan", true);
-            go.setOnClickListener(v -> host.career().quickAction(it[0]));
+            go.setOnClickListener(v -> {
+                if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
+                host.career().quickAction(it[0]);
+            });
             r.addView(go);
             box.addView(r, ui.margins(0, 0, 0, 8));
         }
@@ -3518,14 +3521,23 @@ public final class GameScreens implements GameShell.Renderer {
         money.addView(ui.text("Dana klub", 12, ui.MUTED, false), ui.margins(0, 2, 0, 10));
         LinearLayout mr = ui.hbox();
         android.widget.Button b1 = ui.button("+€1.000M", false);
-        b1.setOnClickListener(v -> host.career().quickAction("budget1"));
+        b1.setOnClickListener(v -> {
+            if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
+            host.career().quickAction("budget1");
+        });
         android.widget.Button b2 = ui.button("+€10.000M", false);
-        b2.setOnClickListener(v -> host.career().quickAction("budget10"));
+        b2.setOnClickListener(v -> {
+            if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
+            host.career().quickAction("budget10");
+        });
         mr.addView(b1, ui.weight(1, 0));
         mr.addView(b2, ui.weight(1, 8));
         money.addView(mr);
         android.widget.Button w1 = ui.button("Saldo pelatih +€1.000M", false);
-        w1.setOnClickListener(v -> host.career().quickAction("wallet1"));
+        w1.setOnClickListener(v -> {
+            if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
+            host.career().quickAction("wallet1");
+        });
         money.addView(w1, ui.margins(0, 8, 0, 0));
         android.widget.Button exact = ui.accentButton("Atur nilai pasti…");
         exact.setOnClickListener(v -> shell.open("finance", "Dana"));
