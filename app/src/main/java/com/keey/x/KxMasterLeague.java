@@ -647,7 +647,7 @@ public final class KxMasterLeague {
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1f);
             if (s == 1) cl.leftMargin = ui.dp(2);
             str.addView(c, cl);
-            if (s == 0) { View d = new View(a); d.setBackgroundColor(0x55FFFFFF); str.addView(d, new LinearLayout.LayoutParams(ui.dp(1), -1)); }
+            if (s == 0) { View d = new View(a); d.setBackgroundColor(KxUi.alpha(TXT, 0.22f)); str.addView(d, new LinearLayout.LayoutParams(ui.dp(1), -1)); }
         }
         box.addView(str);
         // performa 5 laga
