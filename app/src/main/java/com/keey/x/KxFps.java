@@ -12,7 +12,7 @@ import java.util.Collections;
 import java.util.List;
 
 /**
- * Pengaturan frame rate. 0 = ikut sistem (default), selain itu Hz pilihan pemain (hanya yang didukung layar).
+ * Pengaturan frame rate. 0 = ikut sistem (default), MAX = refresh tertinggi manual, selain itu Hz pilihan pemain.
  * Diterapkan ke jendela aplikasi lewat preferredDisplayModeId (Android 6+). Laga langsung nanti juga membaca
  * {@link #target(Context)} untuk membatasi gambar; logika laga tetap tick tetap sehingga hasil tidak berubah.
  */
@@ -20,11 +20,11 @@ public final class KxFps {
     public static final String PREF = "kx_fps";
     private KxFps() { }
 
-    /** -1 = maksimal (bawaan, refresh tertinggi layar), 0 = ikut sistem, lainnya = Hz pilihan. */
+    /** -1 = maksimal (pilihan manual), 0 = ikut sistem (bawaan), lainnya = Hz pilihan. */
     public static final int MAX = -1;
 
     public static int chosen(Context c) {
-        return c.getSharedPreferences(GameShell.PREFS, Context.MODE_PRIVATE).getInt(PREF, MAX);
+        return c.getSharedPreferences(GameShell.PREFS, Context.MODE_PRIVATE).getInt(PREF, 0);
     }
 
     public static void set(Activity a, int hz) {
