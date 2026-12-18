@@ -479,16 +479,26 @@ public final class KxMasterLeague {
                         int o = NewCareer.recOvr(r);
                         if (c < 0 || o <= 0) continue;
                         List<Integer> l = by.get(c);
-                        if (l == null) by.put(c, l = new ArrayList<>());
-                        l.add(o);
+                        if (l == null) by.put(c, l = new ArrayList<>(11));
+                        // Simpan hanya 11 OVR tertinggi per klub. Kekuatan tim hanya
+                        // memakai starting XI terbaik; menyimpan seluruh pemain lalu
+                        // mengurutkannya setiap membuka Beranda memboroskan alokasi.
+                        if (l.size() < 11) {
+                            l.add(o);
+                        } else {
+                            int minAt = 0;
+                            for (int i = 1; i < l.size(); i++) {
+                                if (l.get(i) < l.get(minAt)) minAt = i;
+                            }
+                            if (o > l.get(minAt)) l.set(minAt, o);
+                        }
                     }
                 }
                 for (Map.Entry<Long, List<Integer>> e : by.entrySet()) {
-                    List<Integer> o = e.getValue();
-                    Collections.sort(o, Collections.reverseOrder());
-                    int n = Math.min(11, o.size()), sum = 0;
-                    for (int i = 0; i < n; i++) sum += o.get(i);
-                    strengthCache.put(e.getKey(), Math.round(sum / (float) n));
+                    List<Integer> best = e.getValue();
+                    int sum = 0;
+                    for (int o : best) sum += o;
+                    strengthCache.put(e.getKey(), Math.round(sum / (float) best.size()));
                 }
             } catch (Exception ignored) { }
         }
