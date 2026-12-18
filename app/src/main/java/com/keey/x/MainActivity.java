@@ -325,6 +325,12 @@ public final class MainActivity extends Activity {
         page.addView(payments, margin(0, 8, 0, 8));
 
         if (signedIn) {
+            Button resolveCloud = actionButton("Periksa Konflik / Pulihkan Cloud");
+            resolveCloud.setOnClickListener(v -> checkCloudConflictManually());
+            page.addView(resolveCloud, margin(0, 8, 0, 8));
+        }
+
+        if (signedIn) {
             Button logout = actionButton("Keluar dari Akun");
             logout.setOnClickListener(v -> {
                 sessions.clear();
@@ -926,6 +932,135 @@ public final class MainActivity extends Activity {
      * retried by the existing autosave tick; cloud revisions are isolated per signed-in account.
      * A first-time device never overwrites an already-existing cloud career automatically.
      */
+    /**
+     * Explicit local-vs-cloud resolution. The current local snapshot is captured before showing
+     * the dialog; choosing cloud first writes a compressed local recovery copy.
+     */
+    private void promptCloudConflictResolution(String account, long remoteRevision, JSONObject remoteJson,
+            SaveFileCodec.SaveDocument localDocument, String localSnapshotText, int localChange, boolean force) {
+        if (account == null || localSnapshotText == null) return;
+        final String marker = account + "|resolve|" + remoteRevision;
+        android.content.SharedPreferences prefs = getSharedPreferences("kx_cloud_sync", MODE_PRIVATE);
+        if (!force && marker.equals(prefs.getString("last_cloud_resolution_prompt", ""))) return;
+        final SaveFileCodec.SaveDocument cloudCandidate;
+        if (remoteJson != null) {
+            try {
+                cloudCandidate = SaveFileCodec.read(new java.io.ByteArrayInputStream(
+                        remoteJson.toString().getBytes(StandardCharsets.UTF_8)));
+            } catch (Exception invalid) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Versi cloud tidak valid. Save lokal tetap aman dan tidak diubah.",
+                        Toast.LENGTH_LONG).show());
+                return;
+            }
+        } else {
+            cloudCandidate = null;
+        }
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || activeSave != localDocument
+                    || !account.equals(KxAccount.accountId(this))) return;
+            prefs.edit().putString("last_cloud_resolution_prompt", marker).apply();
+            KxDialog dialog = new KxDialog(this)
+                    .setTitle("Konflik sinkronisasi KeeyX")
+                    .setMessage("Ada dua versi karier untuk akun ini. Pilih versi yang ingin dipakai. Versi lokal tidak akan dihapus tanpa membuat salinan pemulihan.")
+                    .setPositiveButton("Gunakan versi lokal", (d, w) -> {
+                        CLOUD_SYNC_EXECUTOR.execute(() -> {
+                            try {
+                                NativeCareerCloudSyncApi api = KxAccount.careerCloudSyncApi(this);
+                                if (api == null || !account.equals(KxAccount.accountId(this))) return;
+                                NativeCareerCloudSyncApi.Result uploaded = api.upload(new JSONObject(localSnapshotText), remoteRevision);
+                                if (uploaded.success && !uploaded.conflict && uploaded.revision > remoteRevision) {
+                                    prefs.edit().putLong("career_revision_" + account, uploaded.revision).apply();
+                                    runOnUiThread(() -> {
+                                        if (activeSave == localDocument) {
+                                            lastCloudSyncedChange = localChange;
+                                            lastCloudSyncedAccount = account;
+                                        }
+                                        Toast.makeText(this, "Versi lokal berhasil menjadi versi cloud.", Toast.LENGTH_LONG).show();
+                                    });
+                                } else if (uploaded.conflict) {
+                                    promptCloudConflictResolution(account, uploaded.revision, uploaded.snapshot,
+                                            localDocument, localSnapshotText, localChange, true);
+                                } else {
+                                    runOnUiThread(() -> Toast.makeText(this,
+                                            "Belum berhasil mengirim versi lokal. Data lokal tetap aman; coba lagi nanti.",
+                                            Toast.LENGTH_LONG).show());
+                                }
+                            } catch (Exception ignored) { }
+                        });
+                    });
+            if (cloudCandidate != null) {
+                dialog.setNeutralButton("Pulihkan versi cloud", (d, w) -> {
+                    CLOUD_SYNC_EXECUTOR.execute(() -> {
+                        boolean backedUp = writeCloudConflictLocalBackup(account, localSnapshotText);
+                        runOnUiThread(() -> {
+                            if (!backedUp) {
+                                Toast.makeText(this, "Salinan pemulihan lokal gagal dibuat. Versi cloud tidak dipulihkan.", Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                            if (activeSave != localDocument || !account.equals(KxAccount.accountId(this))) return;
+                            if (loadSaveDocument(cloudCandidate)) {
+                                prefs.edit().putLong("career_revision_" + account, remoteRevision).apply();
+                                lastCloudSyncedChange = cloudCandidate.changeCount();
+                                lastCloudSyncedAccount = account;
+                                Toast.makeText(this, "Versi cloud dipulihkan. Salinan versi lokal disimpan untuk pemulihan.", Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    });
+                });
+            }
+            dialog.setNegativeButton("Nanti", null).show();
+        });
+    }
+
+    private boolean writeCloudConflictLocalBackup(String account, String snapshotText) {
+        try {
+            File dir = new File(getFilesDir(), "autosave");
+            if (!dir.exists() && !dir.mkdirs()) return false;
+            String safeAccount = Integer.toHexString(account.hashCode());
+            File target = new File(dir, "cloud-conflict-local-" + safeAccount + ".json.gz");
+            File temp = new File(dir, target.getName() + ".tmp");
+            try (FileOutputStream file = new FileOutputStream(temp);
+                 GZIPOutputStream gzip = new GZIPOutputStream(file);
+                 BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(gzip, StandardCharsets.UTF_8))) {
+                writer.write(snapshotText);
+                writer.flush();
+                gzip.finish();
+                file.getFD().sync();
+            }
+            try {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
+        } catch (Exception failure) { return false; }
+    }
+
+    private void checkCloudConflictManually() {
+        if (!KxAccount.hasLogin(this)) return;
+        final SaveFileCodec.SaveDocument local = activeSave;
+        if (local == null) { offerCloudCareerRestore(); return; }
+        final String account = KxAccount.accountId(this);
+        final String snapshot;
+        try { snapshot = local.autosaveJsonSnapshot(); }
+        catch (Exception failure) { return; }
+        CLOUD_SYNC_EXECUTOR.execute(() -> {
+            try {
+                NativeCareerCloudSyncApi api = KxAccount.careerCloudSyncApi(this);
+                if (api == null) return;
+                NativeCareerCloudSyncApi.Result remote = api.download();
+                if (!remote.success || remote.snapshot == null || !account.equals(KxAccount.accountId(this))) {
+                    runOnUiThread(() -> Toast.makeText(this, "Tidak ada versi cloud atau cloud belum dapat diakses.", Toast.LENGTH_LONG).show());
+                    return;
+                }
+                promptCloudConflictResolution(account, remote.revision, remote.snapshot, local, snapshot,
+                        local.changeCount(), true);
+            } catch (Exception ignored) { }
+        });
+    }
+
     /** Avoids repeating the same cloud-conflict notice on every autosave retry. */
     private void notifyCloudConflictOnce(String account, long revision, String kind, String message) {
         if (account == null || account.trim().isEmpty()) return;
@@ -961,9 +1096,8 @@ public final class MainActivity extends Activity {
                     NativeCareerCloudSyncApi.Result remote = api.download();
                     if (!remote.success || remote.conflict) return;
                     if (remote.snapshot != null) {
-                        // Cloud already has a career. Keep both copies untouched until user chooses restore/merge.
-                        notifyCloudConflictOnce(account, remote.revision, "existing",
-                                "Ada karier di cloud. Data lokal aman; pemulihan perlu dipilih terlebih dahulu.");
+                        // Never overwrite an existing cloud career without an explicit user choice.
+                        promptCloudConflictResolution(account, remote.revision, remote.snapshot, document, snapshotText, change, false);
                         return;
                     }
                     revision = 0L;
@@ -973,8 +1107,7 @@ public final class MainActivity extends Activity {
                     prefs.edit().putLong(revisionKey, result.revision).apply();
                     synced = true;
                 } else if (result.conflict) {
-                    notifyCloudConflictOnce(account, result.revision, "revision",
-                            "Versi cloud berbeda. Data lokal tidak ditimpa; perlu penyelesaian konflik.");
+                    promptCloudConflictResolution(account, result.revision, result.snapshot, document, snapshotText, change, false);
                 }
             } catch (Exception ignored) {
                 // Offline/network errors are retried by the next autosave tick; local autosave remains intact.
