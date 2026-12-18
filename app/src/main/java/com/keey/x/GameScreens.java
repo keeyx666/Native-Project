@@ -4336,21 +4336,37 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private void showOnlineTransferPlayer(String token,String seasonId,JSONObject target) {
-        if(repo==null||sd==null||host.save()==null){new KxDialog(a).setTitle("SKUAD MASTER LEAGUE").setMessage("Buka save Master League terlebih dahulu.").setPositiveButton("Tutup",null).show();return;}
-        ArrayList<Integer> indices=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();long clubId=sd.myTeam();
-        try{for(int i=0;i<repo.playerCount();i++){JSONObject p=repo.player(i);if(p.optLong("club_id",-1L)!=clubId)continue;
-            String card=repo.cardAt(i);long serial=repo.serialAt(i);if(card==null||card.trim().isEmpty()||serial<=0)continue;
-            indices.add(i);String name=p.optString("name",p.optString("short_name","Pemain"));labels.add(name+" · ID resmi tersedia");}}
-        catch(Exception e){labels.clear();}
-        if(indices.isEmpty()){new KxDialog(a).setTitle("SKUAD TIDAK TERSEDIA").setMessage("Tidak ditemukan pemain dengan identitas resmi di skuad klub.").setPositiveButton("Tutup",null).show();return;}
-        String targetName=target.optString("club_name","Klub tujuan");
-        new KxDialog(a).setTitle("PILIH PEMAIN · "+targetName).setMessage("Pemain akan ditawarkan ke klub tujuan. Skuad belum berubah sampai penawaran diterima.")
-            .setItems(labels.toArray(new String[0]),(d,w)->{
-                if(w<0||w>=indices.size())return;int ix=indices.get(w);
-                try{String key=repo.cardAt(ix)+":"+repo.serialAt(ix);long account=target.optLong("account_id",0);
-                    showOnlineTransferFee(token,seasonId,account,key,labels.get(w),targetName);
-                }catch(Exception e){new KxDialog(a).setTitle("GAGAL").setMessage("Identitas pemain tidak valid.").setPositiveButton("Tutup",null).show();}
-            }).setNegativeButton("Batal",null).show();
+        leagueExecutor.execute(()->{
+            try {
+                NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
+                JSONObject ownRoster=api.leagueRoster(token,seasonId);
+                JSONArray players=ownRoster.optJSONArray("players");
+                ArrayList<String> labels=new ArrayList<>();ArrayList<String> keys=new ArrayList<>();
+                if(players!=null)for(int i=0;i<players.length();i++){
+                    JSONObject entry=players.optJSONObject(i);if(entry==null)continue;
+                    JSONObject p=entry.optJSONObject("player");if(p==null)p=new JSONObject();
+                    String card=entry.optString("card_id",""),serial=entry.optString("serial_id","");
+                    if(card.isEmpty()||serial.isEmpty())continue;
+                    String name=p.optString("name",p.optString("short_name","Pemain"));
+                    keys.add(card+":"+serial);labels.add(name+" · skuad Online");
+                }
+                leagueMain.post(()->{
+                    if(keys.isEmpty()){new KxDialog(a).setTitle("SKUAD ONLINE KOSONG")
+                        .setMessage("Server belum memiliki roster Online untuk musim ini. Save Offline tidak digunakan.")
+                        .setPositiveButton("Tutup",null).show();return;}
+                    String targetName=target.optString("club_name","Klub tujuan");
+                    new KxDialog(a).setTitle("PILIH PEMAIN · "+targetName)
+                        .setMessage("Sumber pemain adalah skuad Online yang tersimpan di server.")
+                        .setItems(labels.toArray(new String[0]),(d,w)->{
+                            if(w<0||w>=keys.size())return;
+                            showOnlineTransferFee(token,seasonId,target.optLong("account_id",0),
+                                keys.get(w),labels.get(w),targetName);
+                        }).setNegativeButton("Batal",null).show();
+                });
+            }catch(Exception e){String msg=e.getMessage()==null?"Gagal memuat skuad Online":e.getMessage();
+                leagueMain.post(()->new KxDialog(a).setTitle("SKUAD ONLINE")
+                    .setMessage(msg).setPositiveButton("Tutup",null).show());}
+        });
     }
 
     private void showOnlineTransferFee(String token,String seasonId,long target,String playerKey,String playerName,String clubName) {
