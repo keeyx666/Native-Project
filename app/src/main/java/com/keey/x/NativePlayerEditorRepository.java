@@ -167,7 +167,7 @@ public final class NativePlayerEditorRepository {
         for (String id : skillIds) {
             if (id == null || id.trim().length() == 0)
                 throw new IllegalArgumentException("ID skill kosong");
-            unique.add(id);
+            unique.add(GameData.canonicalSkill(id));
         }
         JSONArray skills = new JSONArray();
         for (String id : unique) skills.put(id);

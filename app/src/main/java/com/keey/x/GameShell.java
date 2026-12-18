@@ -116,6 +116,7 @@ public final class GameShell {
 
     /** Tombol putar: ganti potret ↔ lanskap tanpa perlu rotasi otomatis sistem. */
     public void toggleOrientation() {
+        if ("ml".equals(section)) return; // Master League dikunci lanskap
         SharedPreferences p = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         boolean toLandscape = !landscape;
         p.edit().putString(PREF_ORIENTATION, toLandscape ? "landscape" : "portrait").apply();
@@ -220,8 +221,15 @@ public final class GameShell {
         section = sectionKey == null ? "home" : sectionKey;
         String[] tabs = tabs(section);
         tab = tabKey != null ? tabKey : tabs[0];
+        enforceOrientation();
         buildChrome();
         renderCurrent();
+    }
+
+    /** Master League selalu lanskap (tidak mengubah preferensi tersimpan); bagian lain memakai preferensi pengguna. */
+    private void enforceOrientation() {
+        if ("ml".equals(section)) a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        else applySavedOrientation(a);
     }
 
     public void openTab(String tabKey) { open(section, tabKey); }
@@ -250,7 +258,32 @@ public final class GameShell {
         if (content == null) buildChrome();
         if (v.getParent() instanceof ViewGroup && v.getParent() != content) ((ViewGroup) v.getParent()).removeView(v);
         content.removeAllViews();
-        content.addView(v, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout pageLayer = new FrameLayout(a);
+        pageLayer.setClipChildren(false);
+        pageLayer.setClipToPadding(false);
+        pageLayer.addView(v, new FrameLayout.LayoutParams(-1, -1));
+
+        // Watermark logo klub aktif di pojok kanan atas setiap halaman native.
+        final long watermarkClub = ClubCrests.activeClub;
+        final String watermarkName = ClubCrests.activeName;
+        if (watermarkClub > 0) {
+            final android.widget.ImageView watermark = new android.widget.ImageView(a);
+            watermark.setScaleType(android.widget.ImageView.ScaleType.FIT_CENTER);
+            watermark.setAlpha(0.12f);
+            watermark.setClickable(false);
+            watermark.setFocusable(false);
+            int mark = ui.dp(112);
+            FrameLayout.LayoutParams wm = new FrameLayout.LayoutParams(mark, mark,
+                    android.view.Gravity.TOP | android.view.Gravity.END);
+            wm.setMargins(0, ui.dp(8), ui.dp(10), 0);
+            pageLayer.addView(watermark, wm);
+            android.graphics.Bitmap cached = ClubCrests.get(a).peek(watermarkClub);
+            if (cached != null) watermark.setImageBitmap(cached);
+            else ClubCrests.get(a).fetch(watermarkClub, watermarkName, loaded -> {
+                if (loaded != null && watermark.getParent() == pageLayer) watermark.setImageBitmap(loaded);
+            });
+        }
+        content.addView(pageLayer, new FrameLayout.LayoutParams(-1, -1));
         currentContent = v;
         currentRebuildable = rebuildable;
         currentTabRoot = rebuildable || rendering;
@@ -261,6 +294,10 @@ public final class GameShell {
     public boolean handleBack() {
         // Sub-layar (mis. editor pemain dari tabel) kembali ke tabnya; layar utama tab lanjut ke tab pertama/Beranda.
         if (!currentTabRoot) { open(section, tab); return true; }
+        if ("ml".equals(section) && tab != null && !"Menu".equals(tab)) {
+            open("ml", "Beranda".equals(tab) ? "Menu" : "Beranda");
+            return true;
+        }
         String[] tabs = tabs(section);
         if (tab != null && !tab.equals(tabs[0])) { open(section, tabs[0]); return true; }
         if (!"home".equals(section)) { open("home", null); return true; }
@@ -305,20 +342,14 @@ public final class GameShell {
         content = new FrameLayout(a);
         // Seperti index.html: potret dan lanskap memakai kerangka yang sama (header, tab, menu bawah).
         // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
-        content.setPadding(0, 0, 0, landscape ? 0 : ui.dp(76));
-        if ("ml".equals(section)) {
-            // Master League: kerangka sendiri gaya eFootball PC (terpisah dari tampilan index)
-            content.setPadding(0, 0, 0, 0);
-            KxMasterLeague.bindShell(this);
-            root = KxMasterLeague.chrome(a, ui, landscape, tab, content, host.save(), new KxMasterLeague.Chrome() {
-                @Override public void open(String t) { GameShell.this.open("ml", t); }
-                @Override public void back() { handleBack(); }
-                @Override public void next() { if (mlNext != null) mlNext.run(); }
-            });
-        } else {
-            root = buildPortrait();
-            root.setBackground(ui.pageBackground());
-        }
+        content.setPadding(0, 0, 0, landscape || "ml".equals(section) ? 0 : ui.dp(76));
+        // Semua modul, termasuk Master League, memakai satu kerangka native yang sama
+        // dengan index.html: header KeeyX, tab, konten, dan dock navigasi responsif.
+        // Konten Master League tetap dirender oleh KxMasterLeague; hanya chrome duplikatnya
+        // yang dilepas agar navigasi dan hierarki visual konsisten di seluruh aplikasi.
+        if ("ml".equals(section)) KxMasterLeague.bindShell(this);
+        root = buildPortrait();
+        root.setBackground(ui.pageBackground());
         try {
             if (KxUi.glass(a)) {
                 a.getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WALLPAPER);
@@ -369,6 +400,7 @@ public final class GameShell {
      * Potret: menu di bawah. Lanskap: menu di samping kiri (vertikal), header tetap di atas.
      */
     private View buildPortrait() {
+        if ("ml".equals(section)) return mlChromeActive() ? buildMl() : bareMl();
         boolean multi = tabs(section).length > 1;
         LinearLayout inner = ui.vbox();
         if (multi) inner.addView(tabStrip(), new LinearLayout.LayoutParams(-1, ui.dp(landscape ? 42 : 46)));
@@ -403,6 +435,233 @@ public final class GameShell {
         dl.gravity = Gravity.BOTTOM;
         frame.addView(dock(false), dl);
         return frame;
+    }
+
+    // ------------------------------------------------------------------ kerangka Master League
+
+    /** Kelompok menu samping Master League: {kunci, label, ikon, tab (dipisah koma)}. */
+    private static final String[][] ML_GROUPS = {
+            {"home", "Beranda", "home", "Beranda,Kotak masuk,Berita,Dewan direksi"},
+            {"transfer", "Transfer", "transfer", "Transfer"},
+            {"dev", "Perkembangan", "dev", "Perkembangan"},
+            {"finance", "Keuangan", "finance", "Keuangan"},
+            {"me", "Me", "coach", "Pelatih,Dompet,Taruhan,Kursus,Editor"},
+            {"season", "Musim", "season", "Klasemen,Jadwal,Statistik,Liga,Eropa,Musim"}};
+
+    /** Tab Klub (dibuka lewat lambang klub, bukan lewat rel): sama seperti referensi ml.zip. */
+    private static final String ML_CLUB_TABS = "Klub,Skuad,Pemain,Kontrak,Penghargaan,Taktik";
+
+    /** Nama tab di layar mengikuti referensi; kunci internal tab tidak berubah. */
+    private static String mlTabLabel(String t) {
+        switch (t) {
+            case "Beranda": case "Klub": return "Ikhtisar";
+            case "Statistik": return "Papan statistik";
+            case "Eropa": return "Europe";
+            case "Musim": return "Ringkasan";
+            case "Pelatih": return "Beranda";
+            default: return t;
+        }
+    }
+
+    private static boolean isClubTab(String t) {
+        if (t == null) return false;
+        for (String x : ML_CLUB_TABS.split(",")) if (x.equals(t)) return true;
+        return false;
+    }
+
+    private String[] mlTabsOf(int g) { return (g < 0 ? ML_CLUB_TABS : ML_GROUPS[g][3]).split(","); }
+
+    private boolean mlChromeActive() { return host.save() != null && tab != null && !"Menu".equals(tab); }
+
+    /** Indeks grup rel untuk tab ini; -1 berarti grup Klub (tidak ada item rel yang aktif). */
+    private int mlGroupOf(String t) {
+        if (isClubTab(t)) return -1;
+        for (int i = 0; i < ML_GROUPS.length; i++)
+            for (String x : ML_GROUPS[i][3].split(",")) if (x.equals(t)) return i;
+        return 0;
+    }
+
+    /** Menu / Game baru / Simpanan: layar penuh tanpa rel dan bilah atas. */
+    private View bareMl() {
+        FrameLayout f = new FrameLayout(a);
+        f.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        return f;
+    }
+
+    private View buildMl() {
+        final int g = mlGroupOf(tab);
+        LinearLayout main = ui.vbox();
+        View accent = new View(a);
+        accent.setBackgroundColor(ui.ACCENT);
+        main.addView(accent, new LinearLayout.LayoutParams(-1, ui.dp(2)));
+        main.addView(mlTopBar(g), new LinearLayout.LayoutParams(-1, -2));
+        main.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
+        if (landscape) {
+            LinearLayout row = ui.hbox();
+            row.addView(mlRail(g), new LinearLayout.LayoutParams(ui.dp(82), -1));
+            row.addView(main, new LinearLayout.LayoutParams(0, -1, 1f));
+            return row;
+        }
+        LinearLayout col = ui.vbox();
+        col.addView(main, new LinearLayout.LayoutParams(-1, 0, 1f));
+        LinearLayout dock = ui.hbox();
+        dock.setBackgroundColor(KxUi.alpha(ui.BG2, 0.96f));
+        for (int i = 0; i < ML_GROUPS.length; i++)
+            dock.addView(mlNavItem(i, g, false), new LinearLayout.LayoutParams(0, ui.dp(60), 1f));
+        col.addView(dock, new LinearLayout.LayoutParams(-1, -2));
+        return col;
+    }
+
+    private View mlNavItem(final int i, int active, boolean rail) {
+        String[] gr = ML_GROUPS[i];
+        boolean on = i == active;
+        LinearLayout item = ui.vbox();
+        item.setGravity(Gravity.CENTER);
+        if (on) item.setBackground(rail ? ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 6, 0) : null);
+        item.addView(new KxIconView(a, gr[2], on ? ui.ACCENT : ui.MUTED), new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
+        String label = !rail && "dev".equals(gr[0]) ? "Progres" : gr[1];
+        TextView t = ui.single(label, rail ? 10.5f : 10, on ? ui.ACCENT : ui.MUTED, on);
+        t.setGravity(Gravity.CENTER);
+        t.setPadding(ui.dp(2), ui.dp(4), ui.dp(2), 0);
+        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        item.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        item.setContentDescription(gr[1]);
+        final String first = gr[3].split(",")[0];
+        item.setOnClickListener(v -> { if (i != mlGroupOf(tab)) open("ml", first); });
+        return item;
+    }
+
+    private View mlRail(int active) {
+        LinearLayout items = ui.vbox();
+        items.setGravity(Gravity.CENTER_HORIZONTAL);
+        items.setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(8));
+        CrestView crest = new CrestView(a);
+        bindMyCrest(crest);
+        crest.setOnClickListener(v -> open("ml", "Klub"));
+        crest.setContentDescription("Klub");
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.dp(44), ui.dp(44));
+        cl.bottomMargin = ui.dp(8);
+        items.addView(crest, cl);
+        for (int i = 0; i < ML_GROUPS.length; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(54));
+            lp.bottomMargin = ui.dp(3);
+            items.addView(mlNavItem(i, active, true), lp);
+        }
+        LinearLayout st = ui.vbox();
+        st.setGravity(Gravity.CENTER);
+        st.addView(new KxIconView(a, "settings", ui.MUTED), new LinearLayout.LayoutParams(ui.dp(20), ui.dp(20)));
+        TextView stt = ui.single("Pengaturan", 10, ui.MUTED, false);
+        stt.setGravity(Gravity.CENTER);
+        stt.setPadding(0, ui.dp(3), 0, 0);
+        st.addView(stt);
+        st.setOnClickListener(v -> open("settings", null));
+        items.addView(st, new LinearLayout.LayoutParams(-1, ui.dp(50)));
+        ScrollView sv = new ScrollView(a);
+        sv.setVerticalScrollBarEnabled(false);
+        sv.setBackgroundColor(KxUi.alpha(ui.BG2, 0.9f));
+        sv.addView(items, new ScrollView.LayoutParams(-1, -2));
+        return sv;
+    }
+
+    private View mlIcon(String icon, String desc, View.OnClickListener l) {
+        FrameLayout f = new FrameLayout(a);
+        f.setBackground(ui.ripple(ui.rect(KxUi.alpha(ui.PANEL, 0.6f), 4, ui.LINE), 4));
+        KxIconView ic = new KxIconView(a, icon, ui.TEXT);
+        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18));
+        il.gravity = Gravity.CENTER;
+        f.addView(ic, il);
+        f.setContentDescription(desc);
+        f.setOnClickListener(l);
+        return f;
+    }
+
+    private View mlTopBar(int g) {
+        String[] gtabs = mlTabsOf(g);
+        LinearLayout bar = ui.vbox();
+        bar.setBackgroundColor(KxUi.alpha(ui.BG2, 0.75f));
+        LinearLayout row = ui.hbox();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(ui.dp(14), ui.dp(5), ui.dp(14), ui.dp(5));
+        if ((gtabs.length > 1 || g == 0 || KxMasterLeague.topSubTabs(tab) != null)) {
+            row.addView(mlTabs(gtabs), new LinearLayout.LayoutParams(0, ui.dp(36), 1f));
+        } else {
+            TextView title = ui.single(g < 0 ? "Klub" : ML_GROUPS[g][1], 15, ui.TEXT, true);
+            title.setLetterSpacing(0.06f);
+            row.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        // status: peringkat dan dana klub
+        {
+            try {
+                SeasonData sd = SeasonData.of(NativeCareerRepository.of(host.save()));
+                NativeCareerRepository r = NativeCareerRepository.of(host.save());
+                if (sd.displayRank() > 0) row.addView(ui.chip("Peringkat " + sd.displayRank(), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
+                row.addView(ui.chip(KxUi.money(r.budget()), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
+            } catch (Exception ignored) { }
+        }
+        // tombol Lanjut dengan keterangan laga berikutnya
+        LinearLayout go = ui.vbox();
+        go.setGravity(Gravity.CENTER);
+        go.setPadding(ui.dp(14), ui.dp(5), ui.dp(14), ui.dp(5));
+        go.setBackground(ui.ripple(ui.rect(ui.ACCENT, 4, 0), 4));
+        go.addView(ui.single("Lanjut", 14, ui.ON_ACCENT, true));
+        String cap = mlNextCaption();
+        if (cap != null) {
+            TextView c = ui.single(cap, 9.5f, KxUi.alpha(ui.ON_ACCENT, 0.8f), false);
+            c.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            go.addView(c);
+        }
+        go.setOnClickListener(v -> { if (mlNext != null) mlNext.run(); });
+        LinearLayout.LayoutParams gl = headerLp(-2);
+        gl.leftMargin = ui.dp(8);
+        row.addView(go, gl);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34));
+        il.leftMargin = ui.dp(6);
+        row.addView(mlIcon("save", "Simpan", v -> { if (host.save() == null) host.openSave(); else host.exportSave(); }), il);
+        LinearLayout.LayoutParams il2 = new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34));
+        il2.leftMargin = ui.dp(6);
+        row.addView(mlIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())), il2);
+        bar.addView(row, new LinearLayout.LayoutParams(-1, -2));
+        return bar;
+    }
+
+    private String mlNextCaption() {
+        try {
+            SeasonData sd = SeasonData.of(NativeCareerRepository.of(host.save()));
+            SeasonData.Match m = sd.nextMatch();
+            if (m == null) return null;
+            long opp = m.home == sd.myTeam() ? m.away : m.home;
+            return "Pekan " + m.round + " · " + KxUi.shortName(sd.clubName(opp));
+        } catch (Exception e) { return null; }
+    }
+
+    /** Tab teks dengan garis bawah aksen pada tab aktif. */
+    private View mlTabs(String[] gtabs) {
+        final String[] subs = KxMasterLeague.topSubTabs(tab);
+        final String subCur = subs == null ? null : KxMasterLeague.topSubCur(tab);
+        if (subs != null) gtabs = subs;
+        LinearLayout tabsRow = ui.hbox();
+        tabsRow.setGravity(Gravity.CENTER_VERTICAL);
+        for (final String t : gtabs) {
+            boolean on = subs != null ? t.equals(subCur) : t.equals(tab);
+            LinearLayout cell = ui.vbox();
+            cell.setGravity(Gravity.CENTER);
+            TextView tv = ui.single(subs != null ? KxMasterLeague.topSubLabel(t) : mlTabLabel(t), 13, on ? ui.TEXT : ui.MUTED, on);
+            tv.setLetterSpacing(0.04f);
+            tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(6));
+            cell.addView(tv);
+            View ul = new View(a);
+            ul.setBackgroundColor(on ? ui.ACCENT : 0x00000000);
+            cell.addView(ul, new LinearLayout.LayoutParams(-1, ui.dp(2)));
+            cell.setOnClickListener(v -> {
+                if (subs != null) { KxMasterLeague.topSubSet(tab, t); open("ml", tab); }
+                else open("ml", t);
+            });
+            tabsRow.addView(cell, new LinearLayout.LayoutParams(-2, -1));
+        }
+        HorizontalScrollView hs = new HorizontalScrollView(a);
+        hs.setHorizontalScrollBarEnabled(false);
+        hs.addView(tabsRow, new HorizontalScrollView.LayoutParams(-2, -1));
+        return hs;
     }
 
     /** Header mengikuti index.html: crest besar, identitas, lalu aksi dalam grid responsif. */
@@ -513,8 +772,14 @@ public final class GameShell {
 
         actions.add(roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav())));
         actions.add(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())));
-        actions.add(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
+        if (!"ml".equals(section)) actions.add(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
                 v -> toggleOrientation()));
+        // Pertahankan aksi Lanjut pekan Master League yang sebelumnya berada di chrome khusus.
+        if ("ml".equals(section)) {
+            android.widget.Button next = headerButton("Lanjut");
+            next.setOnClickListener(v -> { if (mlNext != null) mlNext.run(); });
+            actions.add(next);
+        }
 
         float wDp = a.getResources().getDisplayMetrics().widthPixels /
                 a.getResources().getDisplayMetrics().density;

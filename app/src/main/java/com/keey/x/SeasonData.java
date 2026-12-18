@@ -52,6 +52,8 @@ public final class SeasonData {
         public int hg = -1, ag = -1;
         public String date = "";
         public String label = "";
+        /** Gol klub sendiri dari save ({nama, assist atau ""}); kosong untuk laga lain: save tidak mencatat pencetak gol lawan/CPU. */
+        public final List<String[]> goals = new ArrayList<>();
         public boolean played() { return hg >= 0 && ag >= 0; }
         /** Hasil dari sudut pandang tim: 'M', 'S', 'K' atau 0 bila belum dimainkan. */
         public char resultFor(long team) {
@@ -427,6 +429,34 @@ public final class SeasonData {
         return s.length() > n ? s.substring(s.length() - n) : s;
     }
 
+    /** Gol dan assist satu pemain dihitung dalam satu lintasan ledger musim. */
+    public int[] playerContribution(String card) throws JSONException {
+        int[] result = new int[2];
+        JSONObject state = myState();
+        JSONObject played = state == null ? null : state.optJSONObject("played");
+        if (played == null || card == null) return result;
+        Iterator<String> it = played.keys();
+        while (it.hasNext()) {
+            JSONObject row = played.optJSONObject(it.next());
+            JSONObject userMatch = row == null ? null : row.optJSONObject("user_match");
+            if (userMatch == null) continue;
+            result[0] += countCard(userMatch.optJSONArray("goals"), card);
+            result[1] += countCard(userMatch.optJSONArray("assists"), card);
+        }
+        return result;
+    }
+
+    private static int countCard(JSONArray events, String card) {
+        if (events == null) return 0;
+        int count = 0;
+        for (int i = 0; i < events.length(); i++) {
+            JSONArray pair = events.optJSONArray(i);
+            Object value = pair != null && pair.length() > 0 ? pair.opt(0) : events.opt(i);
+            if (value != null && card.equals(String.valueOf(value))) count++;
+        }
+        return count;
+    }
+
     /** Pencetak gol / assist musim ini di liga sendiri. */
     public List<Scorer> scorers(boolean assists, int limit) throws JSONException {
         Map<String, Scorer> map = new HashMap<>();
@@ -496,6 +526,105 @@ public final class SeasonData {
         }
     }
 
+    // ------------------------------------------------------------------ rating pemain liga
+
+    /** Rata-rata rating satu pemain di liga sendiri musim ini (dari iml_player_ratings). */
+    public static final class Rated {
+        public String key, name;
+        public long team;
+        public int apps;
+        public double avg;
+        public boolean mine;
+    }
+
+    /**
+     * Rata-rata rating per pemain: baris musim {@code season} dengan scope berawalan {@code scopePrefix}
+     * (mis. "119:"), menit &gt; 0, minimal {@code minApps} laga. Urut rata-rata turun; nama belum diisi.
+     */
+    static List<Rated> aggregateRatings(JSONArray rows, int season, String scopePrefix, int minApps) {
+        Map<String, Rated> map = new LinkedHashMap<>();
+        if (rows != null) for (int i = 0; i < rows.length(); i++) {
+            JSONArray r = rows.optJSONArray(i);
+            if (r == null || r.optInt(1) != season || r.optDouble(7, 0) <= 0 || r.optDouble(6, 0) <= 0) continue;
+            if (!String.valueOf(r.opt(0)).startsWith(scopePrefix)) continue;
+            String key = String.valueOf(r.opt(4));
+            Rated x = map.get(key);
+            if (x == null) { x = new Rated(); x.key = key; map.put(key, x); }
+            x.apps++;
+            x.avg += r.optDouble(6);
+            x.team = r.optLong(3);
+        }
+        List<Rated> out = new ArrayList<>();
+        for (Rated x : map.values()) {
+            if (x.apps < minApps) continue;
+            x.avg /= x.apps;
+            out.add(x);
+        }
+        Collections.sort(out, (a, b) -> {
+            int c = Double.compare(b.avg, a.avg);
+            if (c != 0) return c;
+            return b.apps - a.apps;
+        });
+        return out;
+    }
+
+    /** Statistik satu pemain di satu musim/scope dari tabel rating. */
+    public static final class PlayerSeason {
+        public int apps, goals, assists;
+        public double avg;
+    }
+
+    /**
+     * Jumlah laga (menit &gt; 0), gol, assist, rata-rata rating untuk kunci {@code key} (mis. "n123")
+     * pada musim {@code season} dan scope berawalan {@code scopePrefix}. Kolom: 9 = gol, 10 = assist.
+     */
+    static PlayerSeason aggregatePlayer(JSONArray rows, int season, String scopePrefix, String key) {
+        PlayerSeason x = new PlayerSeason();
+        double sum = 0;
+        if (rows != null) for (int i = 0; i < rows.length(); i++) {
+            JSONArray r = rows.optJSONArray(i);
+            if (r == null || r.optInt(1) != season || r.optDouble(7, 0) <= 0) continue;
+            if (!String.valueOf(r.opt(0)).startsWith(scopePrefix) || !key.equals(String.valueOf(r.opt(4)))) continue;
+            x.apps++;
+            x.goals += r.optInt(9);
+            x.assists += r.optInt(10);
+            sum += r.optDouble(6);
+        }
+        x.avg = x.apps == 0 ? 0 : sum / x.apps;
+        return x;
+    }
+
+    /** Statistik liga sendiri musim ini untuk pemain dunia dengan id {@code worldId}. */
+    public PlayerSeason playerSeason(String worldId) {
+        return aggregatePlayer(repo.ratingRows(), season(), competition() + ":", "n" + worldId);
+    }
+
+    /** Pemain dengan rata-rata rating tertinggi di liga sendiri musim ini. Kunci 'c'+kartu = pemain sendiri, 'n'+id = dunia. */
+    public List<Rated> ratingLeaders(int limit, int minApps) {
+        List<Rated> all = aggregateRatings(repo.ratingRows(), season(), competition() + ":", minApps);
+        Map<String, String> ownNames = new HashMap<>();
+        try {
+            for (int i = 0; i < repo.playerCount(); i++) ownNames.put(repo.cardAt(i), repo.displayName(i));
+        } catch (JSONException ignored) { }
+        List<Rated> out = new ArrayList<>();
+        for (Rated x : all) {
+            String id = x.key.length() > 1 ? x.key.substring(1) : x.key;
+            if (x.key.startsWith("c")) {
+                String n = ownNames.get(id);
+                x.name = n == null ? "#" + id : n;
+                x.mine = true;
+            } else if (x.key.startsWith("n")) {
+                String n = playerName(id);
+                x.name = n == null ? "#" + id : n;
+            } else {
+                continue; // jenis kunci lain tidak dikenal: tidak ditebak
+            }
+            out.add(x);
+            if (out.size() >= limit) break;
+        }
+        return out;
+    }
+
     // ------------------------------------------------------------------ Eropa
 
     public JSONObject europeComp(String key) {
@@ -549,6 +678,7 @@ public final class SeasonData {
             if (!m.isNull("ag") && m.has("ag")) x.ag = m.optInt("ag", -1);
             x.date = m.optString("date", "");
             x.label = m.optString("id", "");
+            parseGoals(m.optJSONArray("scorers"), x.goals);
             out.add(x);
         }
         return out;
@@ -584,5 +714,115 @@ public final class SeasonData {
             if (raw.startsWith(e.getKey())) return e.getValue() + " " + raw.substring(e.getKey().length()).replace("第", "#");
         }
         return raw;
+    }
+
+    // ------------------------------------------------------------------ Eropa: babak gugur
+
+    /** Satu pertemuan babak gugur (dua leg). Hanya membaca save; tidak mengarang skor. */
+    public static final class Tie {
+        public String stage = "";
+        public long a, b;
+        public long winner = -1;
+        public final List<Match> legs = new ArrayList<>();
+        /** Skor babak tambahan / adu penalti apa adanya dari save ("" bila tidak ada). */
+        public String extraTime = "", penalties = "";
+        public boolean legPlayed(int i) { return i < legs.size() && legs.get(i).played(); }
+        public boolean anyPlayed() { for (Match m : legs) if (m.played()) return true; return false; }
+        /** Agregat gol tim t dari leg yang sudah dimainkan. */
+        public int aggregate(long t) {
+            int g = 0;
+            for (Match m : legs) {
+                if (!m.played()) continue;
+                if (m.home == t) g += m.hg; else if (m.away == t) g += m.ag;
+            }
+            return g;
+        }
+        public boolean involves(long t) { return a == t || b == t; }
+    }
+
+    private static final String[] KO_ORDER = {"po", "r16", "qf", "sf", "f", "final"};
+
+    public static String koStageName(String stage) {
+        switch (stage) {
+            case "po": return "Play-off";
+            case "r16": return "16 besar";
+            case "qf": return "Perempat final";
+            case "sf": return "Semifinal";
+            case "f": case "final": return "Final";
+            default: return stage.toUpperCase(Locale.ROOT);
+        }
+    }
+
+    /** Babak gugur kompetisi Eropa, berurutan po -> final; babak kosong dilewati. */
+    public List<Tie> europeKnockout(String key) {
+        List<Tie> out = new ArrayList<>();
+        JSONObject c = europeComp(key);
+        JSONObject ko = c == null ? null : c.optJSONObject("ko");
+        if (ko == null) return out;
+        for (String st : KO_ORDER) {
+            JSONArray arr = ko.optJSONArray(st);
+            if (arr == null) continue;
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject t = arr.optJSONObject(i);
+                if (t == null) continue;
+                out.add(parseTie(st, t));
+            }
+        }
+        return out;
+    }
+
+    static Tie parseTie(String stage, JSONObject t) {
+        Tie x = new Tie();
+        x.stage = stage;
+        x.a = t.optLong("a");
+        x.b = t.optLong("b");
+        if (!t.isNull("winner") && t.has("winner")) x.winner = t.optLong("winner", -1);
+        x.extraTime = pair(t.optJSONArray("et"));
+        x.penalties = pair(t.optJSONArray("pens"));
+        JSONArray legs = t.optJSONArray("legs");
+        if (legs != null) for (int i = 0; i < legs.length(); i++) {
+            JSONObject m = legs.optJSONObject(i);
+            if (m == null) continue;
+            Match g = new Match();
+            g.round = i + 1;
+            g.home = m.optLong("home");
+            g.away = m.optLong("away");
+            if (!m.isNull("hg") && m.has("hg")) g.hg = m.optInt("hg", -1);
+            if (!m.isNull("ag") && m.has("ag")) g.ag = m.optInt("ag", -1);
+            g.date = m.optString("date", "");
+            g.label = m.optString("id", "");
+            parseGoals(m.optJSONArray("scorers"), g.goals);
+            x.legs.add(g);
+        }
+        return x;
+    }
+
+    /** Isi {nama, assist} dari array "scorers" save; entri tanpa nama dilewati. */
+    static void parseGoals(JSONArray arr, List<String[]> into) {
+        if (arr == null) return;
+        for (int i = 0; i < arr.length(); i++) {
+            JSONObject o = arr.optJSONObject(i);
+            if (o == null) continue;
+            String name = o.isNull("name") ? "" : o.optString("name", "");
+            if (name.isEmpty()) continue;
+            String as = o.isNull("assist") ? "" : o.optString("assist", "");
+            into.add(new String[]{name, as});
+        }
+    }
+
+    private static String pair(JSONArray a) {
+        if (a == null || a.length() < 2) return "";
+        return a.optInt(0) + "-" + a.optInt(1);
+    }
+
+    /** Juara/finalis bila sudah ada di save; -1 bila belum. */
+    public long europeChampion(String key) {
+        JSONObject c = europeComp(key);
+        return c == null || c.isNull("champion") ? -1 : c.optLong("champion", -1);
+    }
+
+    public long europeRunnerUp(String key) {
+        JSONObject c = europeComp(key);
+        return c == null || c.isNull("runner_up") ? -1 : c.optLong("runner_up", -1);
     }
 }

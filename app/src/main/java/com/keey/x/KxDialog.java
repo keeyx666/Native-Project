@@ -55,23 +55,35 @@ public final class KxDialog extends AlertDialog.Builder {
         return d;
     }
 
+    /**
+     * Latar popup/dropdown seperti index.html: kartu pekat, bingkai aksen, dan (hanya VIP) logo klub aktif samar di
+     * pojok kanan atas (lebar 58%, geser keluar 9% kanan / 12% atas, opasitas .26, memudar ke kiri).
+     */
+    private static android.graphics.drawable.Drawable cardBody(android.content.Context ctx, KxUi ui, android.graphics.Bitmap logo) {
+        float den = ctx.getResources().getDisplayMetrics().density;
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(ui.PANEL);
+        bg.setCornerRadius(18 * den);
+        bg.setStroke(Math.max(1, Math.round(den)), KxUi.mix(ui.ACCENT, ui.LINE, 0.5f));
+        android.graphics.drawable.Drawable body = bg;
+        if (logo != null) {
+            body = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
+                    bg, new KxCornerLogo(logo, 0.58f, 0.09f, 0.12f, 0.26f, 18 * den)});
+        }
+        int in = Math.round(16 * den);
+        return new InsetDrawable(body, in, in, in, in);
+    }
+
     private static void styleWindow(AlertDialog d) {
         KxUi ui = KxUi.current();
         Window w = d.getWindow();
         if (ui == null || w == null) return;
         try {
-            float den = d.getContext().getResources().getDisplayMetrics().density;
-            GradientDrawable bg = new GradientDrawable();
-            bg.setColor(ui.PANEL);
-            bg.setCornerRadius(18 * den);
-            bg.setStroke(Math.max(1, Math.round(den)), ui.LINE);
-            int in = Math.round(16 * den);
-            android.graphics.drawable.Drawable body = bg;
-            // index.html: logo klub aktif samar di pojok kanan atas setiap dialog/popup.
-            try {
-                android.graphics.Bitmap logo = ClubCrests.activeClub > 0
-                        ? ClubCrests.get(d.getContext()).peek(ClubCrests.activeClub) : null;
-                if (logo == null && ClubCrests.activeClub > 0) {
+            android.graphics.Bitmap logo = null;
+            // index.html: logo klub hanya untuk Pro (--clogo kosong di Basic)
+            if (VipStatus.active(d.getContext()) && ClubCrests.activeClub > 0) {
+                logo = ClubCrests.get(d.getContext()).peek(ClubCrests.activeClub);
+                if (logo == null) {
                     final long clubId = ClubCrests.activeClub;
                     final String clubName = ClubCrests.activeName;
                     ClubCrests.get(d.getContext()).fetch(clubId, clubName, loaded -> {
@@ -80,39 +92,31 @@ public final class KxDialog extends AlertDialog.Builder {
                         }
                     });
                 }
-                if (logo != null) {
-                    android.graphics.drawable.BitmapDrawable bd = new android.graphics.drawable.BitmapDrawable(d.getContext().getResources(), logo);
-                    bd.setAlpha(46);
-                    bd.setFilterBitmap(true);
-                    android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(
-                            new android.graphics.drawable.Drawable[]{bg, bd});
-                    int sz = Math.round(120 * den);
-                    ld.setLayerSize(1, sz, sz);
-                    ld.setLayerGravity(1, android.view.Gravity.TOP | android.view.Gravity.END);
-                    ld.setLayerInsetTop(1, -Math.round(18 * den));
-                    ld.setLayerInsetEnd(1, -Math.round(18 * den));
-                    body = ld;
-                }
-            } catch (RuntimeException ignored) { }
-            w.setBackgroundDrawable(new InsetDrawable(body, in, in, in, in));
+            }
+            w.setBackgroundDrawable(cardBody(d.getContext(), ui, logo));
         } catch (RuntimeException ignored) { }
     }
 
     private static void applyClubWatermark(AlertDialog d, android.graphics.Bitmap logo) {
         KxUi ui = KxUi.current();
         if (ui == null || d.getWindow() == null || logo == null) return;
-        float den = d.getContext().getResources().getDisplayMetrics().density;
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(ui.PANEL); bg.setCornerRadius(18 * den);
-        bg.setStroke(Math.max(1, Math.round(den)), ui.LINE);
-        android.graphics.drawable.BitmapDrawable bd = new android.graphics.drawable.BitmapDrawable(d.getContext().getResources(), logo);
-        bd.setAlpha(46); bd.setFilterBitmap(true);
-        android.graphics.drawable.LayerDrawable ld = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{bg, bd});
-        int sz = Math.round(120 * den); ld.setLayerSize(1, sz, sz);
-        ld.setLayerGravity(1, android.view.Gravity.TOP | android.view.Gravity.END);
-        ld.setLayerInsetTop(1, -Math.round(18 * den)); ld.setLayerInsetEnd(1, -Math.round(18 * den));
-        int in = Math.round(16 * den);
-        d.getWindow().setBackgroundDrawable(new InsetDrawable(ld, in, in, in, in));
+        d.getWindow().setBackgroundDrawable(cardBody(d.getContext(), ui, logo));
+    }
+
+    private static void styleListRow(android.view.View view, KxUi ui) {
+        if (view instanceof TextView) {
+            TextView text = (TextView) view;
+            text.setTextColor(ui.TEXT);
+            text.setTextSize(14);
+            // index.html .selrow: padding 13/20, tinggi minimal 52
+            text.setPadding(Math.max(text.getPaddingLeft(), ui.dp(20)), Math.max(text.getPaddingTop(), ui.dp(13)),
+                    Math.max(text.getPaddingRight(), ui.dp(20)), Math.max(text.getPaddingBottom(), ui.dp(13)));
+            text.setMinHeight(ui.dp(52));
+            text.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        } else if (view instanceof android.view.ViewGroup) {
+            android.view.ViewGroup group = (android.view.ViewGroup) view;
+            for (int i = 0; i < group.getChildCount(); i++) styleListRow(group.getChildAt(i), ui);
+        }
     }
 
     static void styleContent(AlertDialog d) {
@@ -133,6 +137,31 @@ public final class KxDialog extends AlertDialog.Builder {
             }
             TextView m = d.findViewById(android.R.id.message);
             if (m != null) m.setTextColor(KxUi.alpha(ui.TEXT, 0.85f));
+
+            // Semua daftar pilihan AlertDialog (setItems/setAdapter) ikut palet aktif,
+            // termasuk dropdown pilihan yang dipakai Beranda dan Master League.
+            android.widget.ListView list = d.getListView();
+            if (list != null) {
+                list.setBackgroundColor(ui.PANEL);
+                list.setDivider(new android.graphics.drawable.ColorDrawable(ui.LINE));
+                list.setDividerHeight(Math.max(1, Math.round(d.getContext().getResources()
+                        .getDisplayMetrics().density)));
+                list.setSelector(new android.graphics.drawable.StateListDrawable() {{
+                    android.graphics.drawable.GradientDrawable pressed = new android.graphics.drawable.GradientDrawable();
+                    pressed.setColor(KxUi.alpha(ui.ACCENT, 0.14f)); // .selrow:active = aksen 14%
+                    addState(new int[]{android.R.attr.state_pressed}, pressed);
+                    android.graphics.drawable.GradientDrawable normal = new android.graphics.drawable.GradientDrawable();
+                    normal.setColor(android.graphics.Color.TRANSPARENT);
+                    addState(new int[]{}, normal);
+                }});
+                list.setOnHierarchyChangeListener(new android.view.ViewGroup.OnHierarchyChangeListener() {
+                    @Override public void onChildViewAdded(android.view.View parent, android.view.View child) {
+                        styleListRow(child, ui);
+                    }
+                    @Override public void onChildViewRemoved(android.view.View parent, android.view.View child) { }
+                });
+                for (int i = 0; i < list.getChildCount(); i++) styleListRow(list.getChildAt(i), ui);
+            }
         } catch (RuntimeException ignored) {
             // Gaya hanya kosmetik: dialog tetap tampil dengan gaya bawaan.
         }

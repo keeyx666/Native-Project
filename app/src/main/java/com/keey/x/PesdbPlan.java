@@ -27,8 +27,10 @@ public final class PesdbPlan {
     public static PesdbPlan build(PesdbParser.Result r, Set<String> knownSkills,
                                   Set<Integer> attackStyles, Set<Integer> defenceStyles, Set<Integer> nations) {
         PesdbPlan p = new PesdbPlan(r);
-        for (String k : r.skills) {
-            if (knownSkills.contains(k)) p.skills.add(k); else p.skippedSkills.add(k);
+        for (String raw : r.skills) {
+            String k = GameData.canonicalSkill(raw);
+            if (knownSkills.contains(k)) { if (!p.skills.contains(k)) p.skills.add(k); }
+            else p.skippedSkills.add(raw);
         }
         if (r.nat != null) {
             if (nations.contains(r.nat)) p.natId = r.nat;

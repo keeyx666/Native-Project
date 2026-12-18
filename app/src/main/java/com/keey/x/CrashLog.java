@@ -81,7 +81,7 @@ public final class CrashLog {
                     cm.setPrimaryClip(ClipData.newPlainText("KeeyX crash", text));
                     //noinspection ResultOfMethodCallIgnored
                     file.delete();
-                    Toast.makeText(a, "Laporan disalin", Toast.LENGTH_SHORT).show();
+                    KxToast.make(a, "Laporan disalin", Toast.LENGTH_SHORT).show();
                 })
                 .setNeutralButton("Hapus", (d, w) -> file.delete())
                 .setNegativeButton("Nanti", null)

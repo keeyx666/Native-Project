@@ -7,12 +7,12 @@ import org.json.JSONObject;
 /**
  * Native squad operations based on the 73ml save's observed squad_data layout.
  * order[i] maps player_list[i] to a match-plan slot: 0-10 starter,
- * 11-22 substitute, and 255 reserve.
+ * 11-23 substitute, and 255 reserve.
  */
 public final class NativeSquadRepository {
     public static final int RESERVE_SLOT = 255;
     public static final int STARTER_COUNT = 11;
-    public static final int MAX_MATCH_SQUAD = 23;
+    public static final int MAX_MATCH_SQUAD = 24;
 
     private final SaveFileCodec.SaveDocument document;
     private final JSONObject squadRecord;
@@ -106,7 +106,7 @@ public final class NativeSquadRepository {
     public void assignPlayerToSlot(long gameplayerId, long serial, int targetSlot)
             throws JSONException {
         if (targetSlot < 0 || targetSlot >= MAX_MATCH_SQUAD)
-            throw new IllegalArgumentException("Slot harus 0–22");
+            throw new IllegalArgumentException("Slot harus 0–23");
         int sourceIndex = findPlayerIndex(gameplayerId, serial);
         if (sourceIndex < 0) throw new JSONException("Pemain tidak ditemukan di player_list");
         ensureOrderLength();

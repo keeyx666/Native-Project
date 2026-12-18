@@ -55,7 +55,9 @@ public class NativeSquadRepositoryTest {
         NativeSquadRepository repo = new NativeSquadRepository(fixture());
         try { repo.assignPlayerToSlot(999, 1, 0); fail("expected missing player"); }
         catch (org.json.JSONException expected) { }
-        try { repo.assignPlayerToSlot(101, 1, 23); fail("expected invalid slot"); }
+        repo.assignPlayerToSlot(101, 1, 23);
+        assertEquals(23, repo.getSlotForPlayer(0));
+        try { repo.assignPlayerToSlot(101, 1, 24); fail("expected invalid slot"); }
         catch (IllegalArgumentException expected) { }
     }
 }

@@ -104,12 +104,13 @@ public final class MainActivity extends Activity {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
             syncFloatingMusicUi();
-            floatingMusicHandler.postDelayed(this, 850);
+            floatingMusicHandler.postDelayed(this, 1600);
         }
     };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        PlayerNames.init(this);
         applyTheme();
         GameShell.applySavedOrientation(this);
         shell = new GameShell(new GameShell.Host() {
@@ -159,7 +160,7 @@ public final class MainActivity extends Activity {
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("image/*");
                 try { startActivityForResult(i, REQUEST_VOLUME_IMAGE); }
-                catch (RuntimeException e) { Toast.makeText(MainActivity.this, "Pemilih gambar tidak tersedia.", Toast.LENGTH_SHORT).show(); }
+                catch (RuntimeException e) { KxToast.make(MainActivity.this, "Pemilih gambar tidak tersedia.", Toast.LENGTH_SHORT).show(); }
             }
             @Override public void pickPlaylistJson() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
@@ -175,6 +176,7 @@ public final class MainActivity extends Activity {
                 savePickedColor(t, hex == null ? "" : hex);
                 applyTheme();
             }
+            @Override public void reapplyTheme() { applyTheme(); }
             @Override public void pickModZip() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -328,7 +330,7 @@ public final class MainActivity extends Activity {
             Button logout = actionButton("Keluar dari Akun");
             logout.setOnClickListener(v -> {
                 sessions.clear();
-                Toast.makeText(this, "Sesi lokal dibersihkan. Status VIP tetap terkunci sampai diverifikasi server.", Toast.LENGTH_LONG).show();
+                KxToast.make(this, "Sesi lokal dibersihkan. Status VIP tetap terkunci sampai diverifikasi server.", Toast.LENGTH_LONG).show();
                 showAccountScreen();
             });
             page.addView(logout, margin(0, 8, 0, 0));
@@ -402,15 +404,15 @@ public final class MainActivity extends Activity {
                                         String expiryLabel = new java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(verifiedStatus.expiresAtEpochSeconds * 1000L));
                                         status.setText("Pembelian " + result.id + " berhasil. Status VIP terverifikasi aktif sampai " + expiryLabel + ".");
                                         walletNote.setText("Status VIP diverifikasi melalui tanda tangan server.");
-                                        Toast.makeText(this, "Pembelian berhasil dan VIP terverifikasi aktif.", Toast.LENGTH_LONG).show();
+                                        KxToast.make(this, "Pembelian berhasil dan VIP terverifikasi aktif.", Toast.LENGTH_LONG).show();
                                     } else if (verifiedStatus.state == NativeWalletVipStatusSync.State.INACTIVE) {
                                         status.setText("Pembelian " + result.id + " berhasil, tetapi server melaporkan VIP belum aktif. Periksa kembali status akun.");
                                         walletNote.setText("Pembayaran tercatat; status VIP belum aktif menurut server.");
-                                        Toast.makeText(this, "Pembelian tercatat. Status VIP belum aktif.", Toast.LENGTH_LONG).show();
+                                        KxToast.make(this, "Pembelian tercatat. Status VIP belum aktif.", Toast.LENGTH_LONG).show();
                                     } else {
                                         status.setText("Pembelian " + result.id + " berhasil. Status VIP belum dapat diverifikasi; periksa kembali saat koneksi tersedia.");
                                         walletNote.setText("Pembelian berhasil, tetapi sinkronisasi status VIP belum tersedia.");
-                                        Toast.makeText(this, "Pembelian berhasil; status VIP menunggu verifikasi server.", Toast.LENGTH_LONG).show();
+                                        KxToast.make(this, "Pembelian berhasil; status VIP menunggu verifikasi server.", Toast.LENGTH_LONG).show();
                                     }
                                     refresh.performClick();
                                 });
@@ -492,7 +494,7 @@ public final class MainActivity extends Activity {
             buy.setAlpha(buy.isEnabled() ? 1f : 0.55f);
             buy.setOnClickListener(v -> {
                 String token = sessions.accessToken();
-                if (token == null || token.trim().isEmpty()) { Toast.makeText(this, "Sesi akun tidak valid. Silakan login kembali.", Toast.LENGTH_LONG).show(); return; }
+                if (token == null || token.trim().isEmpty()) { KxToast.make(this, "Sesi akun tidak valid. Silakan login kembali.", Toast.LENGTH_LONG).show(); return; }
                 buy.setEnabled(false); buy.setText("Membuat order...");
                 new Thread(() -> {
                     try {
@@ -506,14 +508,14 @@ public final class MainActivity extends Activity {
                                 checkStatus.setEnabled(true); checkStatus.setAlpha(1f);
                                 paymentStatus.setText("Order " + order.id + " • Menunggu pembayaran. Kembali ke sini lalu periksa status.");
                                 startActivity(intent);
-                                Toast.makeText(this, "Checkout dibuat. Selesaikan pembayaran di Midtrans.", Toast.LENGTH_LONG).show();
+                                KxToast.make(this, "Checkout dibuat. Selesaikan pembayaran di Midtrans.", Toast.LENGTH_LONG).show();
                             } catch (Exception openFailure) {
-                                Toast.makeText(this, "Checkout dibuat, tetapi browser tidak dapat dibuka.", Toast.LENGTH_LONG).show();
+                                KxToast.make(this, "Checkout dibuat, tetapi browser tidak dapat dibuka.", Toast.LENGTH_LONG).show();
                             }
                         });
                     } catch (Exception failure) {
                         runOnUiThread(() -> { buy.setEnabled(true); buy.setText("Coba Lagi");
-                            Toast.makeText(this, failure.getMessage() == null ? "Checkout gagal." : failure.getMessage(), Toast.LENGTH_LONG).show(); });
+                            KxToast.make(this, failure.getMessage() == null ? "Checkout gagal." : failure.getMessage(), Toast.LENGTH_LONG).show(); });
                     }
                 }, "keeyx-payment-order").start();
             });
@@ -604,7 +606,7 @@ public final class MainActivity extends Activity {
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 try { startActivityForResult(i, REQUEST_MUSIC_FILES); }
-                catch (RuntimeException e) { Toast.makeText(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show(); }
+                catch (RuntimeException e) { KxToast.make(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show(); }
             });
             musicOverlay.install();
             floatingMusicButton = musicOverlay.button();
@@ -734,7 +736,12 @@ public final class MainActivity extends Activity {
         volumeRow.addView(floatingMusicVolume, new LinearLayout.LayoutParams(0, dp(34), 1));
         panel.addView(volumeRow, margin(0, dp(7), 0, 0));
 
-        floatingMusicPopup = new PopupWindow(panel, dp(304), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
+        // Watermark logo klub aktif di pojok kanan atas popup musik.
+        FrameLayout popupLayer = new FrameLayout(this);
+        popupLayer.addView(panel, new FrameLayout.LayoutParams(-1, -2));
+        // panel punya latar sendiri (gradasi pekat), jadi logo samar ditaruh di atasnya (tak bisa disentuh)
+        popupLayer.addView(KxCornerLogo.layer(this, dp(14)), new FrameLayout.LayoutParams(-1, -1));
+        floatingMusicPopup = new PopupWindow(popupLayer, dp(304), android.view.ViewGroup.LayoutParams.WRAP_CONTENT, true);
         floatingMusicPopup.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         floatingMusicPopup.setOutsideTouchable(true); floatingMusicPopup.setElevation(dp(16));
         floatingMusicPopup.setOnDismissListener(() -> { stopFloatingDiscAnimation(); floatingMusicPopup = null; floatingArtShown = null; floatingMusicLyric = null; });
@@ -748,7 +755,7 @@ public final class MainActivity extends Activity {
             floatingMusicPopup.showAtLocation(decorView, Gravity.BOTTOM | Gravity.END, fromRight, fromBottom);
         } catch (RuntimeException e) {
             floatingMusicPopup = null;
-            Toast.makeText(this, "Panel musik gagal dibuka: " + safeMessage(e), Toast.LENGTH_SHORT).show();
+            KxToast.make(this, "Panel musik gagal dibuka: " + safeMessage(e), Toast.LENGTH_SHORT).show();
             return;
         }
         syncFloatingMusicUi();
@@ -784,7 +791,10 @@ public final class MainActivity extends Activity {
         if (floatingMusicButton == null) installFloatingMusicControl();
         android.content.SharedPreferences p = musicPrefs();
         String title = p.getString("ui_title", "Belum ada lagu");
-        String state = p.getString("ui_state", "Paused");
+        // Status animasi kaset ambil langsung dari MediaPlayer, bukan cache SharedPreferences
+        // yang bisa tertinggal satu siklus saat lagu mulai/jeda atau audio focus berubah.
+        boolean musicActuallyPlaying = MusicPlaybackService.isPlaying();
+        String state = musicActuallyPlaying ? "Playing" : "Paused";
         int count = p.getInt("ui_queue_size", 0), mode = p.getInt("play_mode",0);
         if (floatingMusicTitle != null) floatingMusicTitle.setText(title);
         updateFloatingMusicArtwork(p);
@@ -979,9 +989,9 @@ public final class MainActivity extends Activity {
             doc.markDirty();
             loadSaveDocument(doc);
             lastAutosavedChange = -1;
-            Toast.makeText(this, uiLabel("Sesi terakhir dipulihkan. Ekspor untuk menyimpan ke file .Xsave."), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Sesi terakhir dipulihkan. Ekspor untuk menyimpan ke file .Xsave."), Toast.LENGTH_LONG).show();
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Gagal memulihkan sesi: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Gagal memulihkan sesi: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1037,10 +1047,10 @@ public final class MainActivity extends Activity {
         LinearLayout sleepRow=new LinearLayout(this);
         int[] mins={15,30,45,60,90};
         for(int k=0;k<mins.length;k++){final int m=mins[k];Button b=actionButton(m+"m");b.setTextSize(12);b.setPadding(dp(2),dp(2),dp(2),dp(2));
-            b.setOnClickListener(v->{MusicPlaybackService.setSleepTimer(this,m);Toast.makeText(this,"Musik akan dijeda dalam "+m+" menit",Toast.LENGTH_SHORT).show();showMusicScreen();});
+            b.setOnClickListener(v->{MusicPlaybackService.setSleepTimer(this,m);KxToast.make(this,"Musik akan dijeda dalam "+m+" menit",Toast.LENGTH_SHORT).show();showMusicScreen();});
             LinearLayout.LayoutParams sl=new LinearLayout.LayoutParams(0,dp(42),1f);if(k>0)sl.leftMargin=dp(6);sleepRow.addView(b,sl);}
         sleep.addView(sleepRow);
-        Button sleepOff=actionButton("Matikan timer");sleepOff.setOnClickListener(v->{MusicPlaybackService.setSleepTimer(this,0);Toast.makeText(this,"Timer tidur dimatikan",Toast.LENGTH_SHORT).show();showMusicScreen();});
+        Button sleepOff=actionButton("Matikan timer");sleepOff.setOnClickListener(v->{MusicPlaybackService.setSleepTimer(this,0);KxToast.make(this,"Timer tidur dimatikan",Toast.LENGTH_SHORT).show();showMusicScreen();});
         sleep.addView(sleepOff,margin(0,8,0,0));
         page.addView(sleep,margin(0,12,0,0));
         page.addView(text(getString(R.string.music_note),11,MUTED,false),margin(2,12,2,0));setContentView(scroll);
@@ -1048,7 +1058,7 @@ public final class MainActivity extends Activity {
 
     private void showFinanceScreen() {
         if (activeSave == null) {
-            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            KxToast.make(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -1083,13 +1093,13 @@ public final class MainActivity extends Activity {
             page.addView(text("Data hanya dibaca dari save. Belum ada transaksi yang diubah oleh layar ini.", 10, MUTED, false), margin(0, 10, 0, 0));
             setContentView(scroll);
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Data keuangan tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Data keuangan tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
     private void showTransferScreen() {
         if (activeSave == null) {
-            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            KxToast.make(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -1135,7 +1145,7 @@ public final class MainActivity extends Activity {
                     }
                     if (found.length() == 0) results.addView(text("Tidak ada pemain yang cocok.", 12, MUTED, false));
                 } catch (Exception e) {
-                    Toast.makeText(this, safeMessage(e), Toast.LENGTH_LONG).show();
+                    KxToast.make(this, safeMessage(e), Toast.LENGTH_LONG).show();
                 }
             });
 
@@ -1191,7 +1201,7 @@ public final class MainActivity extends Activity {
             page.addView(text("Transaksi yang berhasil akan mengubah kepemilikan pemain, kontrak, payroll, anggaran klub, antrean jendela, dan riwayat pada save aktif. Ekspor .Xsave untuk menyimpan perubahan ke file.", 10, MUTED, false), margin(0, 12, 0, 0));
             setContentView(scroll);
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Pasar transfer tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Pasar transfer tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1217,10 +1227,10 @@ public final class MainActivity extends Activity {
                                 ? repository.signFreeAgent(playerId, target, weeklyWage, contractYears)
                                 : repository.commitTransfer(playerId, target, transferFee, weeklyWage, contractYears);
                         if (!result.optBoolean("committed")) throw new IllegalStateException("Transaksi belum tersimpan.");
-                        Toast.makeText(this, "Transaksi berhasil. Ekspor .Xsave untuk menyimpan file.", Toast.LENGTH_LONG).show();
+                        KxToast.make(this, "Transaksi berhasil. Ekspor .Xsave untuk menyimpan file.", Toast.LENGTH_LONG).show();
                         if (shell != null) shell.open("transfer", "Pasar"); else showTransferScreen();
                     } catch (Exception error) {
-                        Toast.makeText(this, "Transaksi ditolak: " + safeMessage(error), Toast.LENGTH_LONG).show();
+                        KxToast.make(this, "Transaksi ditolak: " + safeMessage(error), Toast.LENGTH_LONG).show();
                     }
                 }).show();
     }
@@ -1253,11 +1263,11 @@ public final class MainActivity extends Activity {
                                 transferFee, weeklyWage, contractYears);
                         if (!result.optBoolean("committed"))
                             throw new IllegalStateException("Penjualan belum tersimpan.");
-                        Toast.makeText(this, "Pemain berhasil dijual. Ekspor .Xsave untuk menyimpan file.",
+                        KxToast.make(this, "Pemain berhasil dijual. Ekspor .Xsave untuk menyimpan file.",
                                 Toast.LENGTH_LONG).show();
                         if (shell != null) shell.open("transfer", "Pasar"); else showTransferScreen();
                     } catch (Exception error) {
-                        Toast.makeText(this, "Penjualan ditolak: " + safeMessage(error),
+                        KxToast.make(this, "Penjualan ditolak: " + safeMessage(error),
                                 Toast.LENGTH_LONG).show();
                     }
                 }).show();
@@ -1265,7 +1275,7 @@ public final class MainActivity extends Activity {
 
     private void showContractScreen() {
         if (activeSave == null) {
-            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            KxToast.make(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -1300,7 +1310,7 @@ public final class MainActivity extends Activity {
                     10, MUTED, false), margin(0, 12, 0, 0));
             setContentView(scroll);
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Data kontrak tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Data kontrak tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1310,7 +1320,7 @@ public final class MainActivity extends Activity {
 
     private void showClubLeagueScreen() {
         if (activeSave == null) {
-            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            KxToast.make(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -1391,7 +1401,7 @@ public final class MainActivity extends Activity {
                     10, MUTED, false), margin(0, 10, 0, 0));
             setContentView(scroll);
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Data klub/liga tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Data klub/liga tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1412,7 +1422,7 @@ public final class MainActivity extends Activity {
     private void showPlayerList() {
         if (activeSave != null) { career().showPlayers(); return; }
         if (activeSave == null) {
-            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            KxToast.make(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -1451,13 +1461,13 @@ public final class MainActivity extends Activity {
             page.addView(text("Seluruh " + players.size() + " pemain ditampilkan dari save aktif.", 11, MUTED, false), margin(0, 8, 0, 0));
             setContentView(scroll);
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Gagal membaca pemain: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Gagal membaca pemain: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
     private void showSquadScreen() {
         if (activeSave == null) {
-            Toast.makeText(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            KxToast.make(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
             return;
         }
         try {
@@ -1526,16 +1536,16 @@ public final class MainActivity extends Activity {
                 LinearLayout.LayoutParams reserveLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
                 reserveLp.leftMargin = dp(6);
                 reserve.setOnClickListener(v -> {
-                    try { squad.movePlayerToReserve(gameId, serial); Toast.makeText(this, uiLabel("Pemain dipindahkan ke cadangan."), Toast.LENGTH_SHORT).show(); showSquadScreen(); }
-                    catch (Exception e) { Toast.makeText(this, safeMessage(e), Toast.LENGTH_LONG).show(); }
+                    try { squad.movePlayerToReserve(gameId, serial); KxToast.make(this, uiLabel("Pemain dipindahkan ke cadangan."), Toast.LENGTH_SHORT).show(); showSquadScreen(); }
+                    catch (Exception e) { KxToast.make(this, safeMessage(e), Toast.LENGTH_LONG).show(); }
                 });
                 actions.addView(reserve, reserveLp);
                 Button captain = compactButton("Kapten");
                 LinearLayout.LayoutParams captainLp = new LinearLayout.LayoutParams(0, dp(44), 1f);
                 captainLp.leftMargin = dp(6);
                 captain.setOnClickListener(v -> {
-                    try { squad.setCaptain(gameId, serial); Toast.makeText(this, uiLabel("Kapten diperbarui."), Toast.LENGTH_SHORT).show(); showSquadScreen(); }
-                    catch (Exception e) { Toast.makeText(this, safeMessage(e), Toast.LENGTH_LONG).show(); }
+                    try { squad.setCaptain(gameId, serial); KxToast.make(this, uiLabel("Kapten diperbarui."), Toast.LENGTH_SHORT).show(); showSquadScreen(); }
+                    catch (Exception e) { KxToast.make(this, safeMessage(e), Toast.LENGTH_LONG).show(); }
                 });
                 actions.addView(captain, captainLp);
                 card.addView(actions);
@@ -1546,7 +1556,7 @@ public final class MainActivity extends Activity {
                     12, MUTED, false), margin(0, 12, 0, 0));
             setContentView(scroll);
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Gagal membaca skuad: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Gagal membaca skuad: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1555,7 +1565,7 @@ public final class MainActivity extends Activity {
             NativeSquadRepository repo = new NativeSquadRepository(activeSave);
             int count = repo.getFormationPointCount(formationIndex, defensive);
             if (count == 0) {
-                Toast.makeText(this, uiLabel("Titik formasi tidak tersedia."), Toast.LENGTH_SHORT).show();
+                KxToast.make(this, uiLabel("Titik formasi tidak tersedia."), Toast.LENGTH_SHORT).show();
                 return;
             }
             String[] labels = new String[count];
@@ -1569,7 +1579,7 @@ public final class MainActivity extends Activity {
                     .setItems(labels, (dialog, which) -> showFormationPointEditor(formationIndex, defensive, which))
                     .show();
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Gagal membaca titik formasi: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Gagal membaca titik formasi: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1602,14 +1612,14 @@ public final class MainActivity extends Activity {
                             int y = Integer.parseInt(yInput.getText().toString().trim());
                             new NativeSquadRepository(activeSave).setFormationPosition(
                                     formationIndex, defensive, pointIndex, x, y);
-                            Toast.makeText(this, uiLabel("Koordinat formasi diperbarui."), Toast.LENGTH_SHORT).show();
+                            KxToast.make(this, uiLabel("Koordinat formasi diperbarui."), Toast.LENGTH_SHORT).show();
                             showSquadScreen();
                         } catch (Exception error) {
-                            Toast.makeText(this, uiLabel("Gagal menyimpan titik: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+                            KxToast.make(this, uiLabel("Gagal menyimpan titik: ") + safeMessage(error), Toast.LENGTH_LONG).show();
                         }
                     }).show();
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Titik formasi tidak dapat dibuka: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Titik formasi tidak dapat dibuka: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1623,10 +1633,10 @@ public final class MainActivity extends Activity {
                     try {
                         NativeSquadRepository repo = new NativeSquadRepository(activeSave);
                         repo.assignPlayerToSlot(gameplayerId, serial, which);
-                        Toast.makeText(this, uiLabel("Susunan skuad diperbarui."), Toast.LENGTH_SHORT).show();
+                        KxToast.make(this, uiLabel("Susunan skuad diperbarui."), Toast.LENGTH_SHORT).show();
                         showSquadScreen();
                     } catch (Exception error) {
-                        Toast.makeText(this, uiLabel("Gagal mengatur slot: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+                        KxToast.make(this, uiLabel("Gagal mengatur slot: ") + safeMessage(error), Toast.LENGTH_LONG).show();
                     }
                 }).show();
     }
@@ -1709,14 +1719,14 @@ public final class MainActivity extends Activity {
                             repo.setPhysicalProfile(card, height, weight, foot);
                             repo.setAttributes(card, attributeIndexes, attributeValues);
                             repo.setLocked(card, lockedInput.isChecked());
-                            Toast.makeText(this, uiLabel("Profil pemain diperbarui di memori save. Ekspor save untuk menyimpan file."), Toast.LENGTH_LONG).show();
+                            KxToast.make(this, uiLabel("Profil pemain diperbarui di memori save. Ekspor save untuk menyimpan file."), Toast.LENGTH_LONG).show();
                             showPlayerList();
                         } catch (Exception error) {
-                            Toast.makeText(this, uiLabel("Perubahan gagal: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+                            KxToast.make(this, uiLabel("Perubahan gagal: ") + safeMessage(error), Toast.LENGTH_LONG).show();
                         }
                     }).show();
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Editor pemain tidak dapat dibuka: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Editor pemain tidak dapat dibuka: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -1778,6 +1788,8 @@ public final class MainActivity extends Activity {
     }
 
     private String pickedColor(long team) {
+        // Warna klub pilihan hanya berlaku untuk VIP; non-VIP selalu otomatis (warna klub bawaan).
+        if (!VipStatus.active(this)) return "";
         String v = themePicks().optString(String.valueOf(team), "");
         return ThemeManager.isHex(v) ? v.toLowerCase(java.util.Locale.ROOT) : "";
     }
@@ -1848,7 +1860,7 @@ public final class MainActivity extends Activity {
                     getSharedPreferences(PREFS, MODE_PRIVATE).edit().remove(PREF_THEME_PICKS).apply();
                     applyTheme();
                     showSettingsScreen();
-                    Toast.makeText(this, getString(R.string.theme_reset_done), Toast.LENGTH_SHORT).show();
+                    KxToast.make(this, getString(R.string.theme_reset_done), Toast.LENGTH_SHORT).show();
                 })
                 .setNegativeButton(getString(R.string.cancel), null)
                 .show());
@@ -1898,7 +1910,7 @@ public final class MainActivity extends Activity {
             int originalIndex = allLabels.indexOf(selected);
             KeeyXLocale.setTag(this, originalIndex <= 0 ? "" : tags[originalIndex - 1]);
             dialog.dismiss();
-            Toast.makeText(this, getString(R.string.language_saved), Toast.LENGTH_LONG).show();
+            KxToast.make(this, getString(R.string.language_saved), Toast.LENGTH_LONG).show();
             recreate();
         });
         search.addTextChangedListener(new TextWatcher() {
@@ -1942,12 +1954,16 @@ public final class MainActivity extends Activity {
         String picked = pickedColor(team);
         LinearLayout box = panel();
         box.addView(text("Warna tema", 17, TEXT, true));
-        box.addView(text("Mengubah warna seluruh tampilan: latar, kartu, dan garis. Disimpan untuk klub ini (ID " + team + ").", 12, MUTED, false), margin(0, 6, 0, 10));
+        box.addView(text("Mengubah warna seluruh tampilan: latar, kartu, dan garis. Disimpan untuk klub ini (ID " + team + ")."
+                + (VipStatus.active(this) ? "" : " Ganti tema khusus VIP; tanpa VIP tampilan mengikuti warna klub otomatis."), 12, MUTED, false), margin(0, 6, 0, 10));
         box.addView(text(picked.isEmpty() ? "Sekarang: Otomatis (warna klub)" : "Sekarang: " + picked.toUpperCase(java.util.Locale.ROOT), 13, TEXT, true));
         page.addView(box, margin(0, 0, 0, 12));
 
         Button auto = actionButton("Otomatis — ikut warna logo klub");
-        auto.setOnClickListener(v -> { savePickedColor(team, ""); applyTheme(); showThemeScreen(); });
+        auto.setOnClickListener(v -> {
+            if (!VipStatus.require(this, NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION)) return;
+            savePickedColor(team, ""); applyTheme(); showThemeScreen();
+        });
         page.addView(auto, margin(0, 0, 0, 12));
 
         java.util.List<String> clubColors = ThemeManager.clubSwatches(team);
@@ -1979,7 +1995,10 @@ public final class MainActivity extends Activity {
             dot.setContentDescription(c);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(44), dp(44));
             lp.setMargins(0, 0, dp(12), 0);
-            dot.setOnClickListener(v -> { savePickedColor(team, c); applyTheme(); showThemeScreen(); });
+            dot.setOnClickListener(v -> {
+                if (!VipStatus.require(this, NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION)) return;
+                savePickedColor(team, c); applyTheme(); showThemeScreen();
+            });
             row.addView(dot, lp);
         }
         holder.addView(row);
@@ -1991,7 +2010,7 @@ public final class MainActivity extends Activity {
         try {
             super.startActivityForResult(intent, requestCode, options);
         } catch (android.content.ActivityNotFoundException | SecurityException e) {
-            Toast.makeText(this, Lang.t("Aplikasi untuk membuka ini tidak tersedia di HP"), Toast.LENGTH_LONG).show();
+            KxToast.make(this, Lang.t("Aplikasi untuk membuka ini tidak tersedia di HP"), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2003,7 +2022,7 @@ public final class MainActivity extends Activity {
             i.setType("*/*");
             startActivityForResult(i, pack == DataPackManager.Pack.DATA ? REQUEST_PACK_DATA : REQUEST_PACK_KOMENTATOR);
         } catch (RuntimeException e) {
-            Toast.makeText(this, Lang.t("Pemilih file tidak tersedia"), Toast.LENGTH_SHORT).show();
+            KxToast.make(this, Lang.t("Pemilih file tidak tersedia"), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -2017,77 +2036,21 @@ public final class MainActivity extends Activity {
     }
 
     private void changeXsavePassword() {
-        if (activeSave == null) {
-            Toast.makeText(this, uiLabel("Buka file .Xsave terlebih dahulu."), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        LinearLayout fields = new LinearLayout(this);
-        fields.setOrientation(LinearLayout.VERTICAL);
-        fields.setPadding(dp(20), dp(8), dp(20), 0);
-        EditText newPassword = new EditText(this);
-        newPassword.setSingleLine(true);
-        newPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        newPassword.setHint(uiLabel("Kata sandi baru (minimal 8 karakter)"));
-        EditText confirmPassword = new EditText(this);
-        confirmPassword.setSingleLine(true);
-        confirmPassword.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        confirmPassword.setHint(uiLabel("Ulangi kata sandi baru"));
-        fields.addView(newPassword);
-        fields.addView(confirmPassword);
-        new KxDialog(this)
-                .setTitle(uiLabel("Ganti Password .Xsave"))
-                .setMessage(uiLabel("Save aktif akan diekspor ulang dengan kata sandi baru. File lama tidak berubah; ganti file lama secara manual setelah memastikan file baru berhasil dibuka."))
-                .setView(fields)
-                .setNegativeButton(uiLabel("Batal"), (d, w) -> { })
-                .setPositiveButton(uiLabel("Lanjut"), (d, w) -> {
-                    String first = newPassword.getText().toString();
-                    String second = confirmPassword.getText().toString();
-                    if (first.length() < 8) {
-                        Toast.makeText(this, uiLabel("Kata sandi minimal 8 karakter."), Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    if (!first.equals(second)) {
-                        Toast.makeText(this, uiLabel("Konfirmasi kata sandi tidak cocok."), Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    pendingXsavePassword = first.toCharArray();
-                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    intent.setType("application/octet-stream");
-                    intent.putExtra(Intent.EXTRA_TITLE, "KeeyX-save-updated.Xsave");
-                    startActivityForResult(intent, REQUEST_EXPORT_SAVE);
-                })
-                .show();
+        // Password .Xsave sudah dihapus: ekspor ulang langsung tanpa kata sandi.
+        exportSavePicker();
     }
 
     private void exportSavePicker() {
         if (activeSave == null) {
-            Toast.makeText(this, uiLabel("Buka file save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            KxToast.make(this, uiLabel("Buka file save terlebih dahulu."), Toast.LENGTH_SHORT).show();
             return;
         }
-        EditText password = new EditText(this);
-        password.setSingleLine(true);
-        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        password.setHint("Minimal 8 karakter");
-        new KxDialog(this)
-                .setTitle(uiLabel("Lindungi file .Xsave"))
-                .setMessage(uiLabel("Buat kata sandi untuk mengenkripsi save. Gunakan kata sandi yang sama saat membuka di HP lain. KeeyX tidak dapat memulihkan kata sandi yang hilang."))
-                .setView(password)
-                .setNegativeButton(uiLabel("Batal"), (d, w) -> { })
-                .setPositiveButton(uiLabel("Lanjut Ekspor"), (d, w) -> {
-                    String value = password.getText().toString();
-                    if (value.length() < 8) {
-                        Toast.makeText(this, uiLabel("Kata sandi minimal 8 karakter."), Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    pendingXsavePassword = value.toCharArray();
-                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                    intent.addCategory(Intent.CATEGORY_OPENABLE);
-                    intent.setType("application/octet-stream");
-                    intent.putExtra(Intent.EXTRA_TITLE, "KeeyX-save.Xsave");
-                    startActivityForResult(intent, REQUEST_EXPORT_SAVE);
-                })
-                .show();
+        pendingXsavePassword = null;
+        Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+        intent.addCategory(Intent.CATEGORY_OPENABLE);
+        intent.setType("application/octet-stream");
+        intent.putExtra(Intent.EXTRA_TITLE, "KeeyX-save.Xsave");
+        startActivityForResult(intent, REQUEST_EXPORT_SAVE);
     }
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
@@ -2107,10 +2070,10 @@ public final class MainActivity extends Activity {
                 android.graphics.Bitmap b = android.graphics.BitmapFactory.decodeStream(in, null, o);
                 if (b != null && VolumeService.saveLogo(this, b)) {
                     getSharedPreferences(VolumeService.PREFS, MODE_PRIVATE).edit().putString("logo_src", "image").putBoolean("logo", true).apply();
-                    Toast.makeText(this, "Gambar dipasang di tombol volume.", Toast.LENGTH_SHORT).show();
-                } else Toast.makeText(this, "Gambar tidak bisa dibuka.", Toast.LENGTH_SHORT).show();
+                    KxToast.make(this, "Gambar dipasang di tombol volume.", Toast.LENGTH_SHORT).show();
+                } else KxToast.make(this, "Gambar tidak bisa dibuka.", Toast.LENGTH_SHORT).show();
             } catch (Exception e) {
-                Toast.makeText(this, "Gambar tidak bisa dibuka: " + safeMessage(e), Toast.LENGTH_SHORT).show();
+                KxToast.make(this, "Gambar tidak bisa dibuka: " + safeMessage(e), Toast.LENGTH_SHORT).show();
             }
             if (shell != null) shell.refresh();
             return;
@@ -2160,9 +2123,9 @@ public final class MainActivity extends Activity {
             Intent service = new Intent(this, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE)
                 .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, imported);
             MusicPlaybackService.startQueue(this, service);
-            Toast.makeText(this, uiLabel(imported.size() + " lagu berhasil diimpor dari backup."), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel(imported.size() + " lagu berhasil diimpor dari backup."), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(this, uiLabel("Gagal mengimpor backup: ") + safeMessage(e), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Gagal mengimpor backup: ") + safeMessage(e), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2188,17 +2151,25 @@ public final class MainActivity extends Activity {
                                     final SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes), pass);
                                     runOnUiThread(() -> { KxDialog.close(busy); loadSaveDocument(doc); });
                                 } catch (Exception error) {
-                                    runOnUiThread(() -> { KxDialog.close(busy); Toast.makeText(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
+                                    runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
                                 } finally {
                                     java.util.Arrays.fill(pass, '\0');
                                 }
                             }, "keeyx-open").start();
                         }).show();
             } else {
-                throw new java.io.IOException("Format save ini tidak didukung. Gunakan file .Xsave dari KeeyX.");
+                final AlertDialog busy = busyDialog("Membuka save…");
+                new Thread(() -> {
+                    try {
+                        final SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes));
+                        runOnUiThread(() -> { KxDialog.close(busy); loadSaveDocument(doc); });
+                    } catch (Exception error) {
+                        runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
+                    }
+                }, "keeyx-open").start();
             }
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
@@ -2241,37 +2212,30 @@ public final class MainActivity extends Activity {
             int schema = repository.getSchemaVersion();
             applyTheme();
             showHome();
-            Toast.makeText(this, uiLabel("Save berhasil diimpor.") + " • " + players + " pemain • schema " + schema
+            KxToast.make(this, uiLabel("Save berhasil diimpor.") + " • " + players + " pemain • schema " + schema
                     + " • " + rows + " baris", Toast.LENGTH_SHORT).show();
         } catch (Exception error) {
-            Toast.makeText(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            KxToast.make(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
 
     private void exportSave(Uri uri) {
-        char[] pass = pendingXsavePassword;
         pendingXsavePassword = null;
-        if (pass == null || pass.length < 8) {
-            Toast.makeText(this, uiLabel("Kata sandi ekspor tidak tersedia. Ulangi ekspor."), Toast.LENGTH_LONG).show();
-            return;
-        }
         final SaveFileCodec.SaveDocument doc = activeSave;
-        final AlertDialog busy = busyDialog("Mengenkripsi & menyimpan…");
+        final AlertDialog busy = busyDialog("Menyimpan…");
         new Thread(() -> {
             try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
                 if (output == null) throw new IllegalStateException("Lokasi ekspor tidak dapat dibuka.");
-                SaveFileCodec.write(doc, output, pass);
+                SaveFileCodec.write(doc, output);
                 runOnUiThread(() -> {
                     KxDialog.close(busy);
                     doc.markExported();
                     clearAutosave();
                     if (shell != null) shell.refreshStatus();
-                    Toast.makeText(this, uiLabel("Save terenkripsi berhasil diekspor."), Toast.LENGTH_SHORT).show();
+                    KxToast.make(this, uiLabel("Save berhasil diekspor."), Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception error) {
-                runOnUiThread(() -> { KxDialog.close(busy); Toast.makeText(this, uiLabel("Gagal ekspor save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
-            } finally {
-                java.util.Arrays.fill(pass, '\0');
+                runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal ekspor save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
             }
         }, "keeyx-export").start();
     }

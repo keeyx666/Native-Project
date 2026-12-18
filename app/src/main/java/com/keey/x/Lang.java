@@ -109,7 +109,7 @@ public final class Lang {
         put("Tanpa rencana: ganti otomatis menit 65, 75, 85.", "No plan: automatic subs at 65, 75, 85.");
         put("Pergantian otomatis.", "Automatic substitutions.");
         put("Tidak layak mode kompetitif/online.", "Not eligible for competitive/online mode.");
-        put("Ekspor membuat file baru terenkripsi. File asli tidak diubah.", "Export creates a new encrypted file. The original is untouched.");
+        put("Ekspor membuat file baru. File asli tidak diubah.", "Export creates a new file. The original is untouched.");
         put("Kode VIP berlaku offline untuk perangkat ini.", "VIP codes work offline on this device.");
         put("Audius · butuh internet", "Audius · needs internet");
         put("Belum ada mod.", "No mods yet.");
@@ -405,10 +405,8 @@ public final class Lang {
         put("Impor file .Xsave untuk mulai.", "Import an .Xsave file to start.");
         put("Buka / impor save", "Open / import save");
         put("Ekspor save (.Xsave)", "Export save (.Xsave)");
-        put("Ganti password .Xsave", "Change .Xsave password");
         put("Pulihkan cadangan otomatis terakhir", "Restore last auto-backup");
         put("CATATAN", "NOTE");
-        put("Ekspor selalu membuat file baru yang dienkripsi dengan kata sandi. File asli di HP tidak diubah. Simpan cadangan sebelum menimpa save di game.", "Export always makes a new password-encrypted file. The original on your phone is untouched. Keep a backup before overwriting the save in the game.");
         put("Save ini sudah diubah KeeyX, jadi ditandai tidak layak untuk mode kompetitif/online. Mode offline tidak terpengaruh.", "This save was edited in KeeyX, so it's marked ineligible for competitive/online mode. Offline mode is unaffected.");
         put("MODE RINGAN", "LITE MODE");
         put("Mematikan gradasi, bayangan, kilau, dan glow; logo dimuat setengah ukuran. Semua fitur tetap ada.", "Turns off gradients, shadows, gloss and glow; logos load at half size. All features remain.");

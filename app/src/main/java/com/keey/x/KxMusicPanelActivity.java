@@ -36,7 +36,7 @@ public final class KxMusicPanelActivity extends Activity {
             i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             try { startActivityForResult(i, REQUEST_SONGS); }
-            catch (RuntimeException e) { Toast.makeText(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show(); }
+            catch (RuntimeException e) { KxToast.make(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show(); }
         });
         overlay.openStandalone(this::finish);
     }
@@ -94,7 +94,7 @@ public final class KxMusicPanelActivity extends Activity {
                 } catch (Exception inaccessible) { rejected++; }
             }
             if (uris.isEmpty()) {
-                Toast.makeText(c, Lang.t("Tidak ada file audio atau video yang dapat diakses. Pilih ulang file yang izinnya tersedia."), Toast.LENGTH_LONG).show();
+                KxToast.make(c, Lang.t("Tidak ada file audio atau video yang dapat diakses. Pilih ulang file yang izinnya tersedia."), Toast.LENGTH_LONG).show();
                 return;
             }
             // Seperti index.html "Tambah lagu dari HP": lagu baru ditambahkan ke playlist (bukan mengganti),
@@ -113,9 +113,9 @@ public final class KxMusicPanelActivity extends Activity {
             MusicPlaybackService.startQueue(c, service);
             String message = uris.size() + " lagu ditambahkan ke playlist.";
             if (rejected > 0) message += " " + rejected + " file dilewati karena izin tidak tersedia.";
-            Toast.makeText(c, Lang.t(message), Toast.LENGTH_LONG).show();
+            KxToast.make(c, Lang.t(message), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
-            Toast.makeText(c, Lang.t("Gagal memuat audio: ") + e.getMessage(), Toast.LENGTH_LONG).show();
+            KxToast.make(c, Lang.t("Gagal memuat audio: ") + e.getMessage(), Toast.LENGTH_LONG).show();
         }
     }
 }

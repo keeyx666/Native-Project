@@ -16,7 +16,6 @@ import android.view.View;
 public final class KxCassetteView extends View {
     private final int accent;
     private final int bgColor, cardColor, textColor, mutedColor, lineColor;
-    private final boolean lite;
     private Bitmap art;
     private int artTone = 0xFF555555;
     private String title = "", artist = "";
@@ -37,7 +36,6 @@ public final class KxCassetteView extends View {
         this.textColor = palette[2];
         this.mutedColor = palette[3];
         this.lineColor = palette[6];
-        this.lite = KxPerf.lite(c);
         stroke.setStyle(Paint.Style.STROKE);
         txt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
     }
@@ -108,7 +106,7 @@ public final class KxCassetteView extends View {
         fill.setColor(bgColor);
         c.drawRoundRect(win, win.height() / 2f, win.height() / 2f, fill);
         float cy = win.centerY(), rr = win.height() * 0.42f;
-        float ang = (playing && !lite) ? ((System.nanoTime() - t0) / 1e9f * 140f) % 360f : 0f;
+        float ang = playing ? ((System.nanoTime() - t0) / 1e9f * 140f) % 360f : 0f;
         drawReel(c, win.left + win.height() * 0.55f, cy, rr, ang, 0.9f);
         drawReel(c, win.right - win.height() * 0.55f, cy, rr, ang, 0.6f);
         stroke.setColor(lineColor); stroke.setStrokeWidth(h * 0.012f);
@@ -129,7 +127,8 @@ public final class KxCassetteView extends View {
         c.drawCircle(w * 0.04f, h * 0.06f, s, fill); c.drawCircle(w * 0.96f, h * 0.06f, s, fill);
         c.drawCircle(w * 0.04f, h * 0.94f, s, fill); c.drawCircle(w * 0.96f, h * 0.94f, s, fill);
 
-        if (playing && !lite && isAttachedToWindow()) KxPerf.nextFrame(this, false);
+        // Kaset mengikuti frame vsync layar (refresh rate sistem), bukan timer 30 FPS mode hemat.
+        if (playing && isAttachedToWindow()) postInvalidateOnAnimation();
     }
 
     private void drawReel(Canvas c, float cx, float cy, float rad, float angDeg, float tape) {

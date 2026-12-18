@@ -33,12 +33,25 @@ public class NewCareerTest {
             SeasonData sd = SeasonData.of(r);
             int n = NewCareer.LEAGUES[lg].clubs.length;
             assertEquals(2 * (n - 1), sd.totalRounds(sd.myState()));
+            assertEquals(30, r.playerCount());
             assertEquals(11, MatchDay.xiIndexes(r).size());
-            assertEquals(12, MatchDay.benchIndexes(r).size());
+            assertEquals(13, MatchDay.benchIndexes(r).size());
+            assertEquals(24, MatchDay.xiIndexes(r).size() + MatchDay.benchIndexes(r).size());
             int played = 0;
             while (MatchDay.nextRound(r) > 0) { MatchDay.playNextRound(r, null, null); played++; }
             assertEquals(2 * (n - 1), played);
             assertEquals(n, SeasonData.of(r).standings(SeasonData.of(r).myState(), sd.competition()).size());
+        }
+    }
+
+    @Test public void officialCareerRejectsMissingSourceRoster() throws Exception {
+        NewCareer.Options o = opts(0, 0);
+        o.requireOfficialSquads = true;
+        try {
+            NewCareer.build(o);
+            fail("official career must not generate synthetic squads without source data");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("Skuad resmi"));
         }
     }
 

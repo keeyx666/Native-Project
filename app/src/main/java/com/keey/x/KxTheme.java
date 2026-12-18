@@ -70,6 +70,8 @@ public final class KxTheme {
 
     /** Terapkan override ke KxUi (dipanggil di akhir konstruktor). */
     static void apply(KxUi ui, Context c) {
+        // Ganti tema khusus VIP: tanpa VIP, override tersimpan diabaikan (tidak dihapus; aktif lagi saat VIP kembali).
+        if (!VipStatus.active(c)) return;
         int ac = get(c, "ac"), bg = get(c, "bg"), panel = get(c, "panel"), text = get(c, "text");
         if (ac != 0) {
             ui.ACCENT = ac;

@@ -174,9 +174,18 @@ public final class SaveFileCodec {
         return new SaveDocument(root, json, null);
     }
 
+    /** Ekspor .Xsave tanpa kata sandi (gzip biasa). File lama yang terenkripsi tetap bisa dibuka lewat read(input, password). */
     public static void write(SaveDocument document, OutputStream output)
             throws IOException, JSONException {
-        throw new IOException("Ekspor .Xsave wajib menggunakan kata sandi");
+        if (document == null) throw new IllegalArgumentException("Dokumen save kosong");
+        if (output == null) throw new IllegalArgumentException("Output save kosong");
+        String guard = SaveGuard.exportProblem(document.getData());
+        if (guard != null) throw new IOException("Mode lihat saja, save tidak diekspor: " + guard);
+        byte[] json = document.jsonForExport().getBytes(StandardCharsets.UTF_8);
+        GZIPOutputStream gzip = new GZIPOutputStream(output);
+        gzip.write(json);
+        gzip.finish();
+        output.flush();
     }
 
     public static void write(SaveDocument document, OutputStream output, char[] password)

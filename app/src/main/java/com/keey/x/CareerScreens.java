@@ -341,7 +341,7 @@ public final class CareerScreens {
                         JSONObject e = sv.list.optJSONObject(k);
                         x.num = e == null ? 999 : e.optInt("uniform_number", 999);
                         int slot = sv.slotOf(k);
-                        x.squad = slot >= 0 && slot < 23 ? slot * 100 + k : 100000 + k;
+                        x.squad = slot >= 0 && slot < 24 ? slot * 100 + k : 100000 + k;
                     }
                 }
                 if (!q.isEmpty()) {
@@ -620,24 +620,25 @@ public final class CareerScreens {
             final LinearLayout tProf = panes[0], tPos = panes[1], tAbil = panes[2], tSkill = panes[3], tAppearance = panes[4], tPes = panes[5];
 
             // ---------- Penampilan pemain: pilihan disimpan sebagai metadata profil
-            final String[] appearance = new String[]{"home_red", "classic_black", "default", "none"};
+            final String[] appearance = new String[]{"home_red", "classic_black", "default", "none", "short"};
             JSONObject savedAppearance = p.optJSONObject("_kx_appearance");
             if (savedAppearance != null) {
                 appearance[0] = savedAppearance.optString("kit", appearance[0]);
                 appearance[1] = savedAppearance.optString("boots", appearance[1]);
                 appearance[2] = savedAppearance.optString("hair", appearance[2]);
                 appearance[3] = savedAppearance.optString("tattoo", appearance[3]);
+                appearance[4] = savedAppearance.optString("sleeve", appearance[4]);
             }
             int[] appearanceColors = new int[]{ACCENT, TEXT};
             KxPlayerAppearancePreview appearancePreview = new KxPlayerAppearancePreview(
                     a, kx, p.optString("player_id", card), originalName, originalNumber, "GK".equalsIgnoreCase(pos0), card,
-                    NativeCareerRepository.param(p, 47), NativeCareerRepository.param(p, 48), appearanceColors, (kitId, bootsId, hairId, tattooId) -> {
+                    NativeCareerRepository.param(p, 47), NativeCareerRepository.param(p, 48), appearanceColors, (kitId, bootsId, hairId, tattooId, sleeveId) -> {
                         appearance[0] = kitId; appearance[1] = bootsId;
-                        appearance[2] = hairId; appearance[3] = tattooId;
+                        appearance[2] = hairId; appearance[3] = tattooId; appearance[4] = sleeveId;
                     });
-            appearancePreview.setInitialAppearance(appearance[0], appearance[1], appearance[2], appearance[3]);
+            appearancePreview.setInitialAppearance(appearance[0], appearance[1], appearance[2], appearance[3], appearance[4]);
             tAppearance.addView(appearancePreview, lp(0, 0, 0, 12));
-            tAppearance.addView(text("Proporsi preview GLB mengikuti tinggi (cm) dan berat (kg) pemain. Model masih referensi sampai GLB individual tersedia.", 11, MUTED, false), lp(0, 0, 0, 8));
+            tAppearance.addView(text("Proporsi preview GLB mengikuti tinggi (cm) dan berat (kg) pemain. Pilihan lengan, sepatu, dan lainnya tersimpan sebagai catatan KeeyX, belum mengubah tampilan di dalam game.", 11, MUTED, false), lp(0, 0, 0, 8));
 
             // ---------- Profil: identitas, data diri, kesehatan
             LinearLayout id = section(tProf, "IDENTITAS");
@@ -938,6 +939,7 @@ public final class CareerScreens {
                     appearanceData.put("boots", appearance[1]);
                     appearanceData.put("hair", appearance[2]);
                     appearanceData.put("tattoo", appearance[3]);
+                    appearanceData.put("sleeve", appearance[4]);
                     p.put("_kx_appearance", appearanceData);
                     boolean nameChanged = !nm.isEmpty() && !nm.equals(originalName);
                     if (nameChanged) {
@@ -1198,7 +1200,8 @@ public final class CareerScreens {
     }
 
     private void pickSkills(List<String> skills, Runnable after) {
-        List<String> keys = new ArrayList<>(GameData.SKILL_NAMES.keySet());
+        List<String> keys = new ArrayList<>();
+        for (String k : GameData.SKILL_NAMES.keySet()) if (!GameData.SKILL_ALIASES.containsKey(k)) keys.add(k);
         for (String s : skills) if (!keys.contains(s)) keys.add(s);
         String[] labels = new String[keys.size()];
         boolean[] checked = new boolean[keys.size()];
@@ -1321,7 +1324,7 @@ public final class CareerScreens {
                 String c = r.cardAt(i);
                 JSONObject p = r.player(i);
                 int slot = slotRank(sv, c);
-                String where = slot >= 11 && slot < 23 ? "Cadangan " + (slot - 10) : "Reserve";
+                String where = slot >= 11 && slot < 24 ? "Cadangan " + (slot - 10) : "Reserve";
                 LinearLayout row = card();
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
@@ -1575,6 +1578,7 @@ public final class CareerScreens {
         byte[] bytes = SaveFileCodec.toGzipBytes(host.save());
         File f = new File(backupDir(), "KeeyX-" + reason + "-" + System.currentTimeMillis() + ".json.gz");
         try (FileOutputStream out = new FileOutputStream(f)) { out.write(bytes); }
+        try { KxMlEntry.writeSlot(a, KxMlEntry.AUTO, host.save()); } catch (Exception ignored) { }
         File[] all = backupDir().listFiles();
         if (all != null && all.length > 3) {
             Arrays.sort(all, (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
@@ -1859,7 +1863,7 @@ public final class CareerScreens {
 
     private int dp(float v) { return (int) (v * a.getResources().getDisplayMetrics().density + 0.5f); }
 
-    private void toast(String m) { Toast.makeText(a, m, Toast.LENGTH_SHORT).show(); }
+    private void toast(String m) { KxToast.make(a, m, Toast.LENGTH_SHORT).show(); }
 
     private static String msg(Exception e) {
         String m = e.getMessage();

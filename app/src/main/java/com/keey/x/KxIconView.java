@@ -272,6 +272,13 @@ public final class KxIconView extends View {
                 r.set(8f, 8f, 17f, 16f); c.drawArc(r, -50f, 100f, false, stroke);
                 r.set(5f, 5f, 21f, 19f); c.drawArc(r, -50f, 100f, false, stroke);
                 break;
+            case "volmute":
+                path.moveTo(4f, 9.5f); path.lineTo(8f, 9.5f); path.lineTo(13f, 5f); path.lineTo(13f, 19f);
+                path.lineTo(8f, 14.5f); path.lineTo(4f, 14.5f); path.close();
+                c.drawPath(path, fill);
+                c.drawLine(16f, 9f, 21f, 15f, stroke);
+                c.drawLine(21f, 9f, 16f, 15f, stroke);
+                break;
             case "close":
                 stroke.setStrokeWidth(2.2f);
                 c.drawLine(6f, 6f, 18f, 18f, stroke);

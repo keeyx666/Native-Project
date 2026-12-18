@@ -388,13 +388,13 @@ public final class MatchDay {
         return out;
     }
 
-    /** Indeks pemain (di repo) untuk cadangan: slot 11..22 susunan. */
+    /** Indeks pemain (di repo) untuk 13 cadangan matchday: slot 11..23 susunan. */
     public static List<Integer> benchIndexes(NativeCareerRepository repo) throws JSONException {
         Map<String, Integer> idx = new HashMap<>();
         for (int i = 0; i < repo.playerCount(); i++) idx.put(repo.cardAt(i), i);
         NativeCareerRepository.SquadView sv = repo.squad();
         List<Integer> out = new ArrayList<>();
-        for (int s = 11; s < 23; s++) {
+        for (int s = 11; s < 24; s++) {
             int k = sv.listIndexOfSlot(s);
             String c = k < 0 ? null : sv.cardOf(k);
             Integer i = c == null ? null : idx.get(c);

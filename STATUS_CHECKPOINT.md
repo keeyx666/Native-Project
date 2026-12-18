@@ -1,3 +1,255 @@
+# KeeyX Native — Checkpoint 18 Desember 2026 (tahap 22: sisa tab Pemain disamakan dengan index)
+
+## Status verifikasi (baca dulu)
+- BELUM dikompilasi Gradle dan BELUM diuji perangkat (tidak ada Android SDK). `javac` pada GameScreens.java: tidak ada galat sintaks; sisa galat hanya kelas Android/org.json yang tidak ada.
+
+## Tahap 22: Klub > Pemain
+- Pilihan urut kini sama dengan index: Squad, Usia, CA, PA, Gaji, Habis, Main, Gol, Assist, Skill, Nomor, Posisi, Cedera, Nama. Arah bawaan mengikuti SORT_ASC index (Squad/Usia/Nama/Nomor/Habis/Posisi naik; lainnya turun).
+- Tag jenis kartu (Standard / Big Time / Epic / Highlight / Show Time / Trending, warna seperti TYPE_COL) di bawah baris posisi, sebelum tag "cedera". Hanya dari awalan ID kartu (guessType); override/katalog index belum ada.
+- Peringatan "N kartu bernama sama (ganda)" di atas daftar (hanya tanpa pencarian).
+- Belum: tombol "+ Tambah" dan "Hapus ganda". Keduanya butuh penghapusan/penambahan kartu yang membersihkan squad_data dan meta lain (purgeCard/squadAdd di index); repo native belum punya API itu, jadi tidak dikerjakan tanpa kompilasi/uji.
+
+---
+
+# KeeyX Native — Checkpoint 18 Desember 2026 (tahap 19: tab Pemain disamakan dengan index)
+
+## Status verifikasi (baca dulu)
+- Perubahan tahap 19 BELUM dikompilasi Gradle dan BELUM diuji perangkat (tidak ada Android SDK). `javac` pada GameScreens.java: tidak ada galat sintaks; sisa galat hanya kelas Android/org.json yang tidak ada.
+
+## Tahap 19: Klub > Pemain (padanan vPlayers index.html)
+- `GameScreens.playersTable()` ditulis ulang: tabel diganti daftar kartu (`playerCard`): foto 46x62, nama, chip posisi + umur + negara, tag "cedera", statistik Main/Gol/Assist, nomor punggung + kaki (param 43), dan baris "Detail  CA x · PA y · Skill n/5 ›". Kartu ditekan = editor pemain.
+- Kolom cari (nama, posisi, negara, ID kartu; jalankan dengan tombol cari di keyboard), pilihan urut ditambah "Squad" (bawaan, seperti index), tombol arah ↓ Turun / ↑ Naik (bawaan arah per kunci mengikuti index: Squad/Usia/Posisi/Habis/Nomor naik, lainnya turun).
+- Pengelompokan Starters / Substitutes / Reserves dengan jumlah (hanya tanpa pencarian, seperti index); teks "N kartu pemain." di bawah.
+- Belum ada (index punya): chip gaya main (PS1/PS2), lingkaran kondisi form A–E, ganti nomor punggung dari kartu, tombol "+ Tambah", peringatan kartu ganda + "Hapus ganda", tag jenis kartu. Garis putus-putus di atas baris Detail diganti garis tipis.
+- Status kolom lama (Starter/Cadangan/Reserve, Level) tidak ditampilkan lagi; pengelompokan menggantikannya.
+
+## Sisa selisih terhadap index (hasil croscek, belum dikerjakan)
+- Game (vGame, papan token + daftar Substitutes/Reserves dengan urut Status/Lelah): native punya `squad()`/PitchView, kolom Status (form A–E) dan Lelah belum ada di daftar.
+- Keuangan (vMoney): index punya "Nilai baru" + +100 jt/+1 M/+10 M/−100 jt; native di Keuangan > Dana (tidak dibandingkan baris per baris).
+- Pelatih (vCoach): index slider 0–90 langsung di halaman + "Maksimalkan semua"; native: bilah + tombol Edit pelatih (dialog).
+- Sejarah (vHist): index tabel Mus/Pos/Poin/M-S-K/Gol/Top skor/Trofi + kartu Bersihkan (ukuran gzip, daftar item); native: Penghargaan (ruang trofi, tren) + Editor > Bersihkan.
+- "Ganti klub", kartu "Save di folder", splash gaya index.
+
+---
+
+# KeeyX Native — Checkpoint 18 Desember 2026 (tahap 18: layar depan disamakan dengan index)
+
+## Status verifikasi (baca dulu)
+- Perubahan tahap 18 BELUM dikompilasi Gradle dan BELUM diuji perangkat (tidak ada Android SDK).
+
+## Tahap 18e: logo klub di semua kartu mengambang, termasuk overlay musik
+- Satu komponen logo (`KxCornerLogo`, lebar 58%, geser 9% kanan / 12% atas, opasitas .26, memudar ke kiri, dipotong sudut kartu, hanya VIP) kini dipakai di: popup/dropdown (`KxDialog`), toast (`KxToast`), panel mengambang Pengaturan/Mode tampilan (`KxPanels`), overlay musik dalam aplikasi dan panel musik di atas aplikasi lain (`KxMusicOverlay`, dipakai juga oleh `KxMusicPanelActivity`), serta popup musik kecil di `MainActivity`. Sebelumnya tiap tempat punya ukuran/opasitas sendiri, sebagian tanpa pudar dan tanpa batas VIP.
+- Toast di `KxMusicOverlay` kini lewat `KxToast`. Tetap bawaan: `KxMusicBubble` dan `MusicPlaybackService` (latar).
+- Popup musik kecil di `MainActivity`: logo ditaruh DI ATAS isi (latar panelnya pekat), tidak bisa disentuh.
+- Belum ada logo: layar penuh `LiveMatchView`/`PlayMatchView` (bukan kartu). Belum dikompilasi/diuji perangkat.
+
+## Tahap 18d: toast bergaya index
+- `KxToast.java` (baru, pengganti `Toast.makeText`): kartu pekat sudut 12, garis aksen (merah bila pesan berisi gagal/tidak dapat/tidak bisa/tidak valid/error), padding 10/16, lebar maks 90%, tengah bawah 86dp dari dasar, logo klub samar di pojok kanan atas (hanya VIP, hanya bila logo sudah ada di cache). Dipakai di MainActivity, GameScreens, CareerScreens, KxAccount, KxJank, KxMlEntry, LiveOnlineMatch, CrashLog, KxMusicPanelActivity.
+- Sengaja tetap `Toast.makeText` bawaan: `KxMusicOverlay`, `KxMusicBubble`, `MusicPlaybackService` (jalan di luar jendela aplikasi/latar; Android 11+ memblokir tampilan toast kustom dari latar).
+- Beda dengan index: tanpa animasi masuk/geser dan tanpa getar saat galat; merah ditentukan dari kata kunci, bukan flag `err`. Belum dikompilasi/diuji perangkat.
+
+## Tahap 18c: logo klub kartu ringkasan, popup, dropdown (Master League tidak disentuh)
+- `KxCornerLogo.java` (baru): logo klub samar di pojok kanan atas, dipotong mengikuti sudut kartu dan memudar ke kiri (padanan `mask-image` index).
+- Kartu ringkasan (`GameScreens.home`): logo lebar 66%, geser keluar 9% kanan / 6% atas, opasitas .30, hanya saat VIP aktif (index: hanya Pro). Latar kartu kini gradasi radial `--ac2` 55% dari pojok kanan atas + garis aksen 28% (sebelumnya gradasi vertikal).
+- Popup/dropdown (`KxDialog`): latar pekat, bingkai aksen, logo klub aktif lebar 58%, geser 9% kanan / 12% atas, opasitas .26, memudar ke kiri, hanya VIP (sebelumnya selalu tampil, 120dp, tanpa pudar). Baris daftar pilihan: padding 13/20, tinggi minimal 52, tekan = aksen 14% (index `.selrow`).
+- Belum: judul grup lengket di daftar pilihan (`.selgrp`), toast dengan logo, dialog di `MainActivity` yang tidak lewat `KxDialog` (belum dihitung). Belum dikompilasi/diuji perangkat; periksa ukuran logo di dialog sempit dan performa saveLayer.
+
+## Tahap 18b: Ringkasan dengan save disamakan dengan index (Master League tidak disentuh)
+- `GameScreens.home()`: ditambah kartu "Tindakan cepat" (Dana klub dan Saldo pelatih dengan tombol tambah, lalu Pulihkan semua pemain, Naikkan kemampuan semua, Set CA/PA semua, Perpanjang semua kontrak, Ubah umur semua) tepat di bawah kartu ringkasan, dan kartu "Catatan" di bagian bawah. Aksi memakai `host.career().quickAction` dan aturan VIP yang sama dengan Editor > Aksi cepat. Label tombol uang memakai "+€1.000M"/"+€10.000M" (label index "+€1 M" salah satuan).
+- Belum: "Ganti klub" (kartu clubHTML di index): native belum punya mesin pindah klub, jadi tidak dibuat. Splash gaya index dan kartu "Save di folder" menyusul.
+- Belum dikompilasi/diuji perangkat.
+
+## Croscek layar depan (tanpa save) terhadap source-reference/index.html
+- Disamakan (GameScreens.welcome): kotak "Buka file save" memakai latar --card, sudut 20, padding 28/20/20; ikon folder 64dp sudut 20 (latar --inp2, garis --ac2, emoji 30); jarak judul/petunjuk 12/6/16; tombol "Pilih file" lebar minimal 150dp; catatan privasi berbentuk pil penuh (--ok 12% / garis 30%).
+- Tidak bisa sama persis: bingkai gradasi (ac -> ok -> ac) di web; Android tidak mendukung garis bergradasi, jadi dipakai garis aksen satu warna.
+- Sengaja BEDA (fitur native yang tidak ada di index, tidak dihapus): tombol "Karier baru", petunjuk Mode Offline/.Xsave, 6 kartu fitur (index 4: Pemain, Keuangan, Pelatih, Sejarah; native menambah Match dan Online), Cara pakai 4 langkah (index 3), teks privasi menyebut Online.
+- Belum ada di native: kartu "Save di folder" (folderSaves) dan splash gaya index (ikon + "Your Football Save, Your Control." + bilah muat + foto stadion); native memakai intro KeeyX.Corp (KxSplash).
+- Ringkasan dengan save (home/Ikhtisar) vs vHome index: native belum punya kartu klub (clubHTML), "Tindakan cepat" (Dana klub +1M/+10M, Saldo pelatih +1M, Pulihkan semua, Naikkan kemampuan, Set CA/PA, Perpanjang kontrak, Ubah umur), dan kartu Catatan di halaman itu; fungsi serupa ada di Editor > Aksi cepat. Native menambah kartu Match, notifikasi, hasil terakhir, Menu lainnya.
+
+---
+
+# KeeyX Native — Checkpoint 18 Desember 2026 (tahap 17: Papan statistik bergaya referensi)
+
+## Status verifikasi (baca dulu)
+- Perubahan tahap 15, 16, dan 17 BELUM dikompilasi Gradle dan BELUM diuji perangkat (tidak ada Android SDK). Jalankan PR validation (tes + assembleDebug) sebelum membangun APK.
+- Koreksi catatan lama: jar JUnit ADA di lingkungan kerja (`/opt/gradle-8.14.3/lib/junit-4.13.2.jar` + `hamcrest-core-1.3.jar`). `StatBarsTest` dan `EuropePhaseTest` dijalankan dengan `org.junit.runner.JUnitCore`: 7 tes lulus. Tes tahap 16 lain yang murni (`SquadDepthTest`, `MlInboxTest`, `TrainingPresetsTest`) belum dijalankan ulang dengan JUnit asli; yang bergantung pada `Lang`/Android butuh stub.
+- `KxMlPages` dikompilasi dengan `javac -sourcepath`: tidak ada simbol proyek yang gagal di baris yang diubah; sisa error hanya kelas Android/`org.json` (tanpa SDK). Itu bukan bukti kompilasi bersih.
+
+## Perubahan tahap 17 (source)
+- **Papan statistik**: tiga kolom (Top skor, Assist terbanyak, Rating) kini berbaris seperti screenshot referensi: nomor urut, logo klub, foto pemain, nama (dipotong), bilah warna (kuning gol, biru assist, hijau rating), dan nilai di kanan. Baris klub sendiri tetap disorot.
+- `StatBars.java` (baru, logika murni): rasio bilah. Gol/assist = nilai / nilai tertinggi; rating = (rating - 5.0) / (tertinggi - 5.0). Bilah minimum 6% agar nilai kecil tetap terlihat. Dasar 5.0 adalah rancangan KeeyX, bukan rumus game.
+- `KxMlPages.statRow/cardOf`: foto lewat `PlayerPhotoView.setCard(id)`. Kunci `c<kartu>`, `n<id>`, `p<id>` dipakai sebagai id kartu; untuk pemain dunia kecocokan id pemain = id kartu belum diverifikasi, jadi bila file foto tidak ada, tampil huruf/siluet bawaan. Logo klub tidak ditampilkan bila `team` kosong (0).
+- Tes: `StatBarsTest` (4 tes, lulus lewat JUnitCore). `cardOf` hanya dicoba lewat harness manual, belum ada tes JUnit.
+- Belum dicek di perangkat: lebar kolom di layar sempit (tiga kolom berdampingan), ukuran bilah/foto, performa 45 `PlayerPhotoView`.
+
+- **Bagan babak gugur Eropa**: pengalih Kartu | Bagan di bawah babak gugur. Bagan = kolom per babak (Play-off, 16 besar, Perempat final, Semifinal, Final) yang digeser mendatar; tiap pertemuan dua baris (logo, nama, agregat). Pemenang tebal, yang kalah diredupkan, hanya bila save menyimpan `winner`; tanpa itu netral. Klub sendiri disorot. Bukan bagan bercabang bergaris: screenshot referensi tidak memuat bagan, jadi tata letak ini rancangan KeeyX. `KoBracket.java`, `KoBracketTest` (2 tes lulus via JUnitCore), `KxMlPages.bracket/bracketTie`. Belum dicek di perangkat (lebar kolom 190dp, geser mendatar di dalam scroll vertikal).
+
+- **Pencetak gol laga Eropa (klub sendiri)**: save (`iml_europe_v1`, `matches[].scorers` dan `ko.*[].legs[].scorers`) hanya mencatat pencetak gol KLUB SENDIRI pada laga yang dimainkan/disimulasikan pengguna (`src` = sim/play): `{name, assist, ref, aref}`, tanpa menit dan tanpa sisi. Laga CPU dan gol lawan tidak tercatat, jadi tidak ditampilkan dan tidak ditebak. Dicek pada save contoh (musim 7): di 12 laga klub sendiri, jumlah entri `scorers` = gol klub sendiri pada skor.
+  - Tampil di bawah laga klub sendiri pada panel Matchday dan pada leg babak gugur (tampilan Kartu): satu baris per pencetak ("Nama ×2 · assist: A, B"). Bila jumlah tidak cocok dengan skor, ada catatan ketidakcocokan.
+  - Kode: `SeasonData.Match.goals` + `parseGoals`, `GoalSummary.java`, `KxMlPages.goalLines`. Tes: `GoalSummaryTest` (4 tes lulus via JUnitCore). `parseGoals` belum dijalankan di Java (tidak ada jar org.json di sini); logikanya dicek lewat skrip terhadap save asli.
+  - Pada laga `play` kolom `ref`/`aref` kadang kosong tetapi nama tetap ada; yang dipakai hanya nama dan assist.
+
+- **Detail pemain transfer (satu halaman, tiga panel)**: `KxMlTransferDetail` menggantikan laporan scout lama (`scoutReport`, ±110 baris dihapus dari `KxMasterLeague`; `scoutView` kini memanggil kelas baru; satu-satunya pemanggil: tombol "Laporan scout" di `KxMlTransfer`). Panel 1: foto bulat, nama, chip posisi + klub, Usia / Kontrak s/d / OVR. Panel 2: Laporan scouting (bintang Kemampuan saat ini + label, bintang Potensi + label, peta lapangan dengan posisi terdaftar disorot). Panel 3: Liga musim ini (Gol/Assist/Laga dari `iml_player_ratings`, kunci `n<id>`, scope liga sendiri) dan Nilai & transfer (nilai pasar, gaji/minggu, tombol Ajukan tawaran / Rekrut gratis / Jual lewat callback lama).
+  - Sengaja tidak ditampilkan karena tidak ada di data pemain dunia: Kaki dominan, Tinggi/berat, Jenis kartu, posisi alami/bisa dimainkan, "Peran", dan "Harga permintaan" terpisah (save hanya punya `value`). Peta posisi hanya menyorot posisi terdaftar; ada keterangan di layar.
+  - Logika murni: `ScoutText.java` (`ScoutTextTest`, 4 tes lulus via JUnitCore); `SeasonData.aggregatePlayer/playerSeason` + tes di `SeasonRatingTest` (BELUM dijalankan: tidak ada jar org.json di sini). Padanan skrip pada save asli menghasilkan angka masuk akal (mis. Raúl García 12 laga, 8 gol, 2 assist musim 7).
+  - `KxMlPlayer.FIELD/FIELD_XY` kini package-private agar peta lapangan dipakai bersama. Tombol "Unduh wajah" lama (KxFaces) tidak ada di layar baru; foto lewat `PlayerPhotoView` seperti layar lain.
+  - Belum dicek di perangkat: proporsi tiga kolom (1.0 : 1.7 : 1.15), tinggi kolom, tombol Kembali (memakai `act.refresh()` seperti detail pemain skuad).
+
+## Masih belum
+- Kompilasi Gradle, tes JUnit penuh, dan uji perangkat untuk tahap 15-17.
+- Ikon rel kompetisi Eropa; pencetak gol LAWAN/laga CPU di Eropa (tidak ada di save).
+- Taktik: tidak ada screenshot referensi (layar native `tacticsScreen` sudah ada; taktik disimpan di preferensi aplikasi lewat `TacticsStore`, bukan di save), jadi tidak dirapikan tanpa referensi. "Delegasikan satu musim penuh" (arti `plan.auto` belum diketahui).
+- Skor babak tambahan/penalti Eropa tetap apa adanya (urutan angka belum terverifikasi).
+
+---
+
+# KeeyX Native — Checkpoint 18 Desember 2026 (lanjutan: Kedalaman, Kotak masuk, Rencana, Eropa)
+
+## Status verifikasi (baca dulu)
+- Semua perubahan tahap 15 dan 16 BELUM dikompilasi dan BELUM diuji perangkat: tidak ada Gradle/Android SDK. Jalankan PR validation (tes + assembleDebug) sebelum membangun APK.
+- Yang dijalankan di lingkungan kerja: kelas logika murni (`SquadDepth`, `MlInbox`, `TrainingPresets`, `EuropePhase`) dikompilasi lewat modul `jdk.compiler` dengan stub `Lang` di luar repo, dan dicoba dengan harness manual yang meniru isi tesnya (semua lulus). Itu BUKAN tes JUnit (tidak ada jar JUnit). Seluruh source utama dipindai untuk error sintaksis (tidak ada); kompilasi penuh tidak mungkin tanpa android.jar.
+
+## Perubahan tahap 16 (source)
+- **Perbaikan kompilasi**: `KxMasterLeague.squad()` punya 10 baris kode setelah `return p;` (error "unreachable statement" menurut aturan Java). Dihapus.
+- **Kedalaman (Skuad)**: pengalih Skuad | Kedalaman di halaman Skuad (di referensi ada di bilah atas; screenshot tidak menunjukkan isi layarnya, jadi tata letak adalah rancangan KeeyX). Per posisi: pemain alami dulu, lalu yang bisa dimainkan, diurut OVR, tanpa penalti posisi (rumus game tidak diketahui). Bingkai merah bila < 2 pemain alami. `SquadDepth.java`, `SquadDepthTest`, `KxMasterLeague.squadModeBar/depthView`.
+- **Kotak masuk** (grup Beranda): daftar tugas DITURUNKAN dari save (starter cedera, slot starter kosong, starter lelah >= 50, kontrak habis musim ini, tawaran menunggu, cadangan cedera). Save tidak punya data inbox asli. Tombol hanya membuka tab terkait (tidak ada mesin saran rotasi). "Tawaran menunggu" = bid dengan `state` kosong; di save contoh tidak ada yang kosong, jadi belum teruji dengan data nyata. `MlInbox.java`, `KxMlInbox.java`, `MlInboxTest`, hook baru `Actions.openTab`.
+- **Rencana mingguan**: tiga preset (Persiapan seimbang, Rotasi pemulihan, Fokus pengembangan) dengan label "Saran" (heuristik KeeyX dari jumlah pemain lelah/cedera), tombol Pakai dan "Pulihkan yang terakhir" (memakai `plan.prev_days`). Isi preset rancangan KeeyX, bukan data game; hari intens ditulis `"high"`. Tidak dibuat: "Delegasikan satu musim penuh" (arti `plan.auto` belum diketahui). `TrainingPresets.java`, `TrainingPresetsTest`.
+- **Bug nilai hari**: save asli memakai `"high"` untuk hari intens (contoh: normal, high, high, normal, recovery), tetapi `KxTraining.load/next` dan `dayLabel/dayColor` hanya mengenal `intense`/`hard`, jadi hari "high" terbaca Libur dan muatan pekan terhitung rendah. Alias `high` ditambahkan. Catatan: mengetuk hari untuk berganti masih menulis `"intense"` (perilaku lama); belum diverifikasi apakah game menerima nilai itu.
+- **Eropa**: penanda zona di tabel fase liga (1-8 langsung, 9-24 play-off, sisanya tersingkir; hanya untuk format 36 tim, selain itu tanpa zona) dan panel Matchday dengan pemilih 1..N, hasil laga, klub sendiri disorot, matchday awal = terakhir yang dimainkan. `EuropePhase.java`, `EuropePhaseTest`, `KxMlPages.matchdayPanel`. Belum: bagan (bracket) visual babak gugur (babak gugur tetap ditampilkan sebagai kartu per babak, tahap 15), daftar pencetak gol per laga seperti referensi (data tidak diperiksa), ikon rel kompetisi.
+- **Layar masuk Master League**: ternyata SUDAH ada dan terpasang (`KxMlEntry`: Menu, Game baru, Simpanan dengan 5 slot, otomatis, cadangan, Simpan di sini/Timpa/Muat/Ekspor/Impor/Hapus). Baris audit tahap 15 yang menyebutnya belum ada keliru. Kesesuaian visual dengan screenshot belum dinilai di perangkat.
+
+## Masih belum
+- Kompilasi, tes JUnit, dan uji perangkat untuk semua item di atas dan tahap 15.
+- Bagan bracket Eropa visual, pencetak gol per laga Eropa, bilah warna rating dan logo klub per baris di Papan statistik.
+- Skor babak tambahan/penalti Eropa tetap ditampilkan apa adanya (urutan angka belum terverifikasi).
+
+---
+
+# KeeyX Native — Checkpoint 18 Desember 2026 (lanjutan: Rating di Papan statistik)
+
+## Kolom Rating di Papan statistik (source, belum dikompilasi, belum diuji perangkat)
+- Perbandingan dengan screenshot `ml.zip`: Papan statistik referensi punya tiga kolom (Top skor, Assist terbanyak, Rating). Native baru punya dua; kolom Rating ditambahkan.
+- Sumber: tabel `iml_player_ratings` (kolom 0 scope `komp:tim`, 1 musim, 3 tim pemain, 4 kunci pemain, 6 rating, 7 menit). Rata-rata per pemain untuk musim berjalan dan liga sendiri, menit > 0, minimal 5 laga, 15 teratas. Kunci `c<kartu>` = pemain sendiri (nama dari skuad), `n<id>` = pemain dunia (nama dari `SeasonData.playerName`); kunci jenis lain (`w...`) dilewati, tidak ditebak.
+- Kode: `NativeCareerRepository.ratingRows()`, `SeasonData.aggregateRatings/ratingLeaders/Rated`, `KxMlPages.ratings()`. Tes: `SeasonRatingTest`. Belum dijalankan (tidak ada Gradle/SDK).
+- Perhitungan pada save contoh (skrip, bukan tes Java) menghasilkan 828 pemain bermain di liga 119 musim 7; nilai teratas sekitar 7.4.
+- Perbedaan dengan referensi yang belum ditangani: bilah warna rating dan logo klub per baris.
+- Hasil audit sisa beda dengan screenshot: Kotak masuk (Beranda), Kedalaman/Depth (Skuad), pilihan Rencana minggu, tampilan Eropa penuh (bagan babak gugur, pemilih matchday), layar masuk Master League (Game baru, Simpanan).
+
+---
+
+# KeeyX Native — Checkpoint 18 Desember 2026 (lanjutan: Berita)
+
+## Layar Berita Master League (source, belum dikompilasi, belum diuji perangkat)
+- `KxMlNews.java`; tab baru "Berita" di grup Beranda (`GameShell.ML_GROUPS`: Beranda, Berita, Dewan direksi) dan `KxMasterLeague.MENU/page`.
+- Sumber (hanya baca): `iml_calendar_v1.log` (keuangan bulanan, bursa transfer, tawaran disepakati/ditolak/gagal, pemain memilih klub lain, hari akademi) dan hasil klub sendiri di Eropa dari data terstruktur (`iml_europe_v1`, memakai `SeasonData.europeMatches/europeKnockout`). Terbaru di atas, filter Semua/Transfer/Keuangan/Eropa/Lainnya, maks 80 baris.
+- Teks log di save berbahasa Mandarin diterjemahkan lewat pola. Semua 18 baris non-penanda di save contoh cocok dengan pola (dicek dengan skrip terhadap save asli, bukan dengan tes Java).
+- Nama klub Mandarin pada log tawaran tidak diterjemahkan dari kamus (save tidak punya pemetaan): baris dicocokkan ke `iml_market_v1.bids` (agreed: tanggal `agreed_on` + biaya; rejected: `reply_date` + nama pemain), lalu nama asli diambil dari ID klub lewat `SeasonData.clubName`. Pada save contoh keempat klub (Fulham, CA Osasuna, Preston North End, Millwall) ter-resolve (dicek dengan skrip, bukan tes Java). Bila tidak ada kecocokan pasti, nama klub dihilangkan, tidak ditebak.
+- Keterbatasan: "Transfer gagal" dan "memilih klub lain" tidak memuat klub Mandarin, jadi tidak terpengaruh. Jenis log yang tidak dikenal tidak ditebak: dilewati dan jumlahnya ditampilkan di layar. Penanda "bulan mulai" dan log Eropa teks dilewati (Eropa diganti data terstruktur).
+- Tes: `KxMlNewsTest` (terjemahan tiap jenis, jenis tak dikenal). Belum dijalankan: tidak ada Gradle/SDK di lingkungan ini.
+
+---
+
+# KeeyX Native — Checkpoint 18 Desember 2026 (lanjutan: babak gugur Eropa)
+
+## Fase gugur Liga Champions / Liga Europa (source, belum dikompilasi, belum diuji perangkat)
+- Tab Eropa (`KxMlPages.europe`) sebelumnya hanya menampilkan klasemen fase liga. Kini ditambah kartu per babak dari `iml_europe_v1.cur.comps.<kompetisi>.ko`: Play-off, 16 besar, Perempat final, Semifinal, Final (babak kosong dilewati).
+- Tiap pertemuan menampilkan agregat, skor tiap leg + tanggal, babak tambahan/penalti bila ada, dan tim yang lolos; pertemuan klub sendiri disorot. Kartu juara/runner-up muncul bila `champion`/`runner_up` terisi (di save contoh masih kosong: musim 7 berhenti di semifinal, leg belum dimainkan).
+- Model baru: `SeasonData.Tie`, `europeKnockout`, `europeChampion`, `europeRunnerUp`, `koStageName`.
+- Skor `et` (babak tambahan) dan `pens` ditampilkan apa adanya; orientasi pasangan angkanya (tim a dulu atau tim kandang leg kedua dulu) belum terverifikasi, jadi tidak ditafsirkan.
+- Tes: `KxMlEuropeKnockoutTest` (agregat, leg belum main, et/penalti, nama babak). Belum dijalankan: tidak ada Gradle/SDK di lingkungan ini.
+- Masih belum: Kotak masuk, Depth, pilihan Rencana minggu. Draf fantasi dikeluarkan dari rencana (keputusan pengguna, 18 Des 2026); tidak ada kodenya di source. Pendahulu: lihat checkpoint di bawah.
+
+---
+
+# KeeyX Native — Checkpoint 18 Desember 2026 (lanjutan: tema khusus VIP)
+
+## Transfer: Tawaran dan Pemain liga (source, belum dikompilasi, belum diuji perangkat)
+- `KxMlTransferMore.java`; tab ditambahkan di `KxMasterLeague.TR_TABS` (Pasar, Scouting, Tawaran, Daftar jual, Pemain liga, Pemain bebas, Riwayat).
+- **Tawaran**: riwayat bid saya dari `iml_market_v1.bids` (status, alasan, biaya, gaji/tahun/peran bila diterima) + ringkasan. Tawaran masuk (`offers`) kosong di save contoh; bila terisi, layar hanya menampilkan jumlahnya (struktur field belum diketahui, tidak ditebak).
+- **Pemain liga**: pemain klub liga lain dari `iml_world_lg_*`, hanya untuk dilihat (filter posisi, cari, urut OVR/Nilai, maks 100 baris). Pembelian tetap lewat Pasar karena `commitTransfer` hanya bekerja di `iml_world_v1` (liga sendiri).
+- Sebagian bid merujuk pemain yang tidak lagi ada di dunia yang dimuat; namanya tampil `Pemain #id`.
+- Tes: `KxMlTransferMoreTest`. Belum dijalankan.
+
+## Layar Master League baru dari data save (source, belum dikompilasi, belum diuji perangkat)
+- `KxMlMe.java`: **Dewan direksi** (evaluasi musim dari `iml_coach_v1.employment.reviews` + kontrak) dan **Taruhan** (riwayat + ringkasan dari `bets`/`bet_stats`). Hanya membaca save. Memasang taruhan baru belum ada.
+- Menu: grup Beranda = Beranda, Dewan direksi; grup Me = Pelatih, Dompet, Taruhan, Kursus, Editor (`GameShell.ML_GROUPS`, `KxMasterLeague.page/MENU`).
+- Nama trofi bahasa Mandarin di save dipetakan ke Indonesia (`KxMlMe.trophies`); tes `KxMlMeTest`.
+- Save hanya menyimpan 60 taruhan terakhir dari total `bet_stats.count`; layar menampilkan keterangannya.
+- Koreksi audit: rel aktif ada di `GameShell.ML_GROUPS`; `KxMasterLeague.SECTIONS` bukan menu yang dipakai. Dompet/Kursus/Editor sudah terjangkau.
+- Belum: Kotak masuk, Berita, Tawaran, Pemain liga, fase liga Eropa, Depth, Rating di Papan statistik, pilihan Rencana minggu.
+
+## Ganti tema = khusus VIP (source, belum dikompilasi, belum diuji perangkat)
+- Fitur baru `NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION`; teks di `VipStatus.describe`.
+- Non-VIP: tema otomatis mengikuti warna klub. `MainActivity.pickedColor()` mengembalikan kosong dan `KxTheme.apply()` mengabaikan override bila VIP tidak aktif. Pilihan lama tidak dihapus; aktif lagi saat VIP kembali.
+- Gate `VipStatus.require(...)` dipasang di: pilih warna klub, Ubah warna bebas, Simpan/Pakai preset, Reset, Perbaiki warna teks (`GameScreens`), serta layar tema lama (`MainActivity.showThemeScreen`).
+- Hook `Host.reapplyTheme()` dipanggil setelah kode VIP diaktifkan/dihapus agar palet langsung berubah.
+- Tes: `NativeVipAccessPolicyTest.themeCustomizationIsVipOnly`. Belum dijalankan (tidak ada Gradle/SDK di lingkungan ini); jalankan lewat PR validation.
+- Status lainnya (Skuad 30/24, CI #15, dsb.) tidak berubah dari checkpoint di bawah.
+
+---
+
+# KeeyX Native — Checkpoint 18 Desember 2026 (audit lanjutan)
+
+## Status acuan terbaru
+- Repository: `keeyx666/Native-Project`.
+- Branch kerja: `feature/ml-index-ui`.
+- PR #4 (`Unify Master League UI with index layout`) masih terbuka; branch saat audit 21 commit di depan `main`, 0 di belakang.
+- Build APK #118: run `50238616433`, commit `c89a7b7a50c1de11670ef1cf063202ad0f4e143d`, hasil `success`, artifact `KeeyX-1.0.0` sekitar 20.4 MB. Commit build tersebut hanya mengubah `MainActivity.java` (animasi kaset dari status player).
+- Catatan penting: langkah unit test pada build #118 berstatus `skipped`; keberhasilan assemble/sign bukan bukti semua fitur bekerja.
+- Perbaikan proses QA: `.github/workflows/build-native.yml` kini mengaktifkan unit test secara default. Commit perubahan: `74f8f453ec6e4241c9e9e9751ee5e0dcc16ebbd6`. PR validation run #15 (`50239624204`) dipicu untuk commit ini dan perlu ditunggu hasil akhirnya.
+
+## Temuan audit yang harus ditindaklanjuti
+1. Home Native menampilkan layar awal bila belum ada save aktif. Layar itu menyediakan `Pilih file .Xsave` dan `Karier baru`; fitur karier lain baru terbuka setelah save/karier dimuat.
+2. Alur `Karier baru` meminta liga, klub, dan nama pelatih. Jika tidak ada save sumber dengan data dunia/pemain asli, pesan implementasinya menyatakan pemain akan dibuat oleh KeeyX, bukan roster eFootball resmi. Ini belum memenuhi kebutuhan skuad resmi yang pernah diminta; jangan klaim roster resmi tersedia sebelum sumber data resmi terintegrasi dan diuji.
+3. Dashboard Online League memerlukan akun KeeyX, sesi token, dan backend API yang dikonfigurasi. Tanpa konfigurasi tersebut, pendaftaran/fitur server tidak dapat berfungsi penuh. Periksa GitHub Actions variables/secrets dan backend sebelum menyatakan Online League siap.
+4. Master League dirender native melalui `KxMasterLeague` dan `GameScreens`; UI Native ada di source, tetapi uji visual/interaksi pada perangkat masih wajib.
+5. `.Xsave` codec dan VIP offline code ada di source. Uji impor/ekspor, restore, entitlement Free/VIP, dan kompatibilitas wajib dilakukan dengan save uji sebelum rilis.
+6. Optimasi performa belum dinyatakan selesai. Perlu profiling di perangkat target: waktu cold start, frame drops saat navigasi, penggunaan heap/bitmap, kerja background, serta waktu render daftar pemain/klasemen. Jangan mengurangi fitur untuk mengejar performa.
+
+
+### Temuan spesifik skuad (perlu perbaikan lintas modul)
+- `NewCareer.java` saat ini mendefinisikan `SQUAD_POS` sebanyak 25 entri: 11 starter, 12 cadangan, 2 di luar susunan. Ini tidak sama dengan spesifikasi pengguna: total 30 pemain, 24 pemain matchday (11 starter + 13 cadangan), dan 6 di luar matchday.
+- `realSquad()` membatasi sumber pemain asli maksimal 30, tetapi `build()` hanya memakai skuad asli bila tersedia minimal 16 pemain; selain itu ia membuat skuad sintetis. Label alur karier baru juga menyebut pemain dibuat KeeyX bila tidak ada save sumber.
+- Perbaikan harus menyelaraskan model skuad, layar susunan, daftar cadangan, validasi matchday, simulasi pertandingan, dan tes. Jangan hanya mengganti konstanta `SQUAD_SIZE`; telusuri semua batas slot 23/25 di modul terkait dan tambahkan tes 30/24 sebelum build.
+
+
+### Implementasi skuad 30 / matchday 24 (source sudah diubah, CI masih berjalan)
+- `NewCareer.SQUAD_POS` kini berisi 30 posisi: 11 starter, 13 cadangan matchday (slot 11–23), dan 6 reserve di luar matchday (slot 24–29).
+- Save karier baru menandai hanya slot 0–23 sebagai matchday; slot 24–29 disimpan sebagai reserve (`255`).
+- `MatchDay.benchIndexes()` mengambil 13 pemain cadangan (slot 11–23).
+- Layar susunan dan pemilih slot Master League kini menyediakan 24 slot matchday; daftar pemain memberi label reserve di luar 24.
+- `NativeSquadRepository.MAX_MATCH_SQUAD` menjadi 24 dan menolak slot 24 ke atas.
+- Tes diperbarui untuk memeriksa 30 pemain, 11 starter, 13 cadangan, total 24 pemain matchday, dan batas slot repository.
+- Mode karier produksi sekarang mengaktifkan `requireOfficialSquads`: semua klub pada liga pilihan harus punya minimal 30 pemain dari `iml_world_v1`; jika tidak, pembuatan karier ditolak dan tidak mengarang roster sintetis. Tes generator lama tetap dapat memakai fixture sintetis secara eksplisit karena opsi tersebut default false.
+- Penting: validasi data sumber masih bergantung pada save resmi yang dimuat pengguna. File `squad_registry.json` yang ada berisi 1.750 ID pemain tetapi nama pemain belum dipetakan/terverifikasi; itu belum bisa dipakai sebagai roster resmi mandiri.
+
+### Temuan CI selama perubahan
+- Run #18 (commit `153931de`) gagal karena tes lama masih mengharapkan 12 cadangan setelah aturan diubah menjadi 13; tes tersebut kemudian diperbarui di commit `f613a742`.
+- Run #18 juga mengungkap bug terpisah: `SaveGuard.problem()` menerima schema yang hilang. Sudah diperbaiki agar schema tak dikenal ditolak dengan alasan yang benar pada commit `d56e1f67`.
+- Build #118 tetap bukan bukti untuk perubahan ini; run validasi baru yang mencakup seluruh commit terbaru harus selesai lulus sebelum APK baru dibuat/dipasang.
+
+### Klasemen ML (source, belum dikompilasi)
+- Tab Klasemen: kolom Performa M/S/K, penanda zona, panel Jadwalku.
+- Tab Liga: pemilih divisi (teratas/kedua), klasemen, hasil per pekan dengan tombol sebelum/berikut, pencetak gol/assist (hanya liga klub sendiri; data liga lain tidak ada di save). Belum dikompilasi.
+
+### Sinkron skill dengan save game (source, belum dikompilasi)
+- Save game (1.703 kartu) memakai 74 kunci skill. 15 kunci belum punya nama di GameData (sinkron PESDB sebelumnya membuang hellTrick, chipShotControl, crossOverTurn, noLookPass, scotchMove). Sudah ditambahkan.
+- Alias soleControl, longRangeCurler, earlyCrosser tidak pernah muncul di save game; kini dikanonikkan ke stepOnSkillControl, longRangeDrive, earlyCross saat tulis dan tampil. Tes: SkillVocabularyTest (belum dijalankan).
+- Belum disentuh: flag skill di parameters indeks 64-143 dan additional_skill_id (pemetaan sebagian masih dugaan).
+
+## Urutan kerja berikutnya
+- Tunggu dan periksa hasil PR validation #15 (unit test + assembleDebug).
+- Audit serta lengkapi onboarding/karier baru agar kebutuhan roster resmi, 30 pemain skuad dan 24 pemain matchday dipenuhi dengan sumber data yang benar.
+- Audit konfigurasi dan alur Online League server-side.
+- Profiling performa dan perbaikan terukur; jangan melakukan optimasi spekulatif.
+- Verifikasi seluruh halaman Home dan Master League, tombol, VIP/Free, musik/volume, dan `.Xsave` di perangkat Android.
+- Setelah semua tes lulus, build APK baru dari commit yang tercatat dan uji APK itu di perangkat. Siapkan ZIP proyek dan catatan rilis setelah validasi final.
+
+## Aturan klaim
+Jangan menyebut fitur selesai hanya karena file/class ada atau build sukses. Catat status tiap fitur sebagai: source tersedia, terhubung ke UI, diuji unit, diuji perangkat, atau belum tersedia. Catat commit, branch, run Actions, hasil tes, dan blocker setiap checkpoint.
+
+---
+
 # KeeyX Native — Checkpoint 13 Desember 2026
 
 ## Build entry
@@ -94,3 +346,163 @@ Belum ada klaim build berhasil atau uji perangkat: lingkungan kerja ini tidak me
 - Fixed registry behavior so absent player-specific GLBs are not assigned. Static component reference is separately labeled and not treated as a player model.
 - Backend tests: 130/130 passed.
 - Remaining blockers: verified SKL hierarchy/bind transforms, skinned GLB export, FTEX/material conversion, complete body assembly, native editor/viewer connection, and APK build.
+
+
+## Update 18 Des 2026 — Layar ML Pemain & Kontrak (native)
+- `KxMlPages.players()`: tab Daftar/Cedera, filter GK/DF/MF/FW, urut Rating/Usia/Posisi/Gaji/Habis/Kelelahan, foto pemain lewat `PlayerPhotoView` (jalur foto PESDB yang sama dengan skuad), kolom No./Posisi/Pemain/Rating/Level/Main/Gol/Assist/Status, tombol Jual (alur transfer yang sudah ada).
+- `KxMlPages.contracts()`: ringkasan kontrak habis + total gaji/batas gaji, urut, kolom Gaji/Nilai pasar/Peran/Habis, tombol Sesuaikan (dialog kontrak lama via `Actions.editContract`).
+- `KxMasterLeague.page()` kini memakai dua layar ini, tidak lagi mendelegasikan ke tabel lama.
+- Status: source tersedia, terhubung ke UI. BELUM dikompilasi, BELUM diuji unit, BELUM diuji perangkat.
+- Belum dikerjakan: detail pemain, Ikhtisar klub, Penghargaan, Transfer/Perkembangan/Keuangan/Musim versi tata letak screenshot.
+
+## Update 18 Des 2026 — Password .Xsave dihapus
+- Ekspor `.Xsave` kini gzip biasa tanpa kata sandi (`SaveFileCodec.write(doc, out)`); dialog password ekspor dan "Ganti Password" diganti ekspor langsung.
+- Impor menerima file tanpa enkripsi; file lama yang terenkripsi (KXSV2) tetap meminta password agar masih bisa dibuka.
+- Tes baru `exportWithoutPasswordRoundTrips`. Status: source berubah, BELUM dikompilasi/diuji perangkat.
+
+## Update 18 Des 2026 — Detail pemain ML (native)
+- `KxMlPlayer` (baru): detail pemain dengan tab Ikhtisar / Rating / Posisi / Skill / Gaya dan tombol Kembali, mengikuti screenshot ML.
+- Ikhtisar: profil, radar enam atribut, kondisi (cedera/kebugaran), musim ini, kontrak. Rating: radar + bar atribut per kelompok. Posisi: peta lapangan (terdaftar/alami/bisa dimainkan dari parameter kecocokan posisi 1–13). Skill: daftar skill. Gaya: gaya menyerang/bertahan.
+- Musim ini / Rating terbaru dibaca dari tabel save `iml_player_ratings` (rating, menit, gol, assist, pemain terbaik per laga; bila musim berjalan belum ada laga, dipakai musim terakhir yang punya data). Kondisi "Form" dari meta `iml_form_v1` (bukan moral; moral tidak ada di save). Kecocokan posisi dicek dengan save nyata: 2=alami, 1=bisa dimainkan. Gaya AI tidak ada di save.
+- Ketuk baris di daftar Pemain kini membuka detail ini; tombol Edit pemain ada di bawah detail.
+- Status: source tersedia, terhubung ke UI; BELUM dikompilasi, BELUM diuji perangkat.
+
+
+## Update 18 Des 2026 — Nama pemain bawaan
+- `assets/player_names.tsv`: 4.093 pasangan ID kartu -> nama, diambil dari save ML (.imlsave musim 7, .Xsave musim 9) dan save eFootball 73. `PlayerNames` memuatnya; `NativeCareerRepository.resolvedName()` memakainya sebagai cadangan terakhir (setelah nama di save/data dunia), sehingga tidak lagi muncul "KeeyX #id" untuk pemain yang ada di daftar.
+- Tes JVM `PlayerNamesTest` lulus (parser + isi asset). Status: source tersedia, terhubung ke UI; BELUM dikompilasi Gradle, BELUM diuji perangkat.
+- Sekitar 1.150 ID di save eFootball 73 masih tanpa nama (butuh data PESDB).
+
+
+## Update 18 Des 2026 — Ikhtisar klub ML (native)
+- `KxMlClub` (baru): tab Klub di Master League kini memakai layar Ikhtisar klub native (kartu klub + form 5 laga + pelatih + gelar liga, peringkat/poin/gol/kebobolan/kekuatan/komposisi skuad, Hasil terbaru, Selanjutnya, keuangan ringkas, pencetak gol klub), tidak lagi memanggil `act.delegate("club","Ikhtisar")`. Hanya membaca save.
+- Tidak ada di save: tahun berdiri, stadion, moral/kebugaran dewan, dan target dewan; bagian itu sengaja tidak ditampilkan.
+- Status: source tersedia, terhubung ke UI; syntax diperiksa, BELUM dikompilasi Gradle, BELUM diuji perangkat.
+- Belum dirapikan: Penghargaan, Taktik, Pelatih, Laporan, Transfer/Perkembangan.
+
+
+## Update 18 Des 2026 — Penghargaan ML (native)
+- `KxMlHonors` (baru): tab Penghargaan di Master League kini native bergaya screenshot: Ruang trofi (rak 5 jenis trofi dari `iml_honors_v1`), baris ringkasan Karier, Tren posisi liga (memakai `GameScreens.TrendView`, kini package-private), dan tombol "Musim-musim lalu" yang membuka daftar per musim. Hanya membaca save.
+- Tidak ada di save: trofi piala/kontinental selain Juara Liga, Top Skor, Empat Besar, UCL, UEL; jadi rak hanya menampilkan 5 jenis itu.
+- Status: source tersedia, terhubung ke UI; syntax diperiksa, BELUM dikompilasi Gradle, BELUM diuji perangkat.
+- Belum dirapikan: Taktik, Pelatih, Laporan, Transfer/Perkembangan.
+
+
+## Update 18 Des 2026 — Pelatih & Dompet ML (native)
+- `KxMlCoach` (baru): tab Pelatih (kartu pelatih + Keseluruhan, Dompet pribadi, gaji kontrak/minggu, gajian berikutnya, bar Kemampuan batas 90, tombol Edit pelatih) dan tab Dompet (saldo, gaji kontrak, total gaji, diselesaikan sampai, riwayat transaksi 60 terbaru) bergaya screenshot ML. Hanya membaca `iml_coach_v1`.
+- `Actions` mendapat `editCoach()` dan `editWallet()` supaya Edit pelatih dan Ubah saldo tetap bisa dipakai; implementasi di `GameScreens`.
+- Gajian berikutnya dihitung = `paid_through` + 7 hari (sesuai pola screenshot). Teks bonus per kemampuan di screenshot tidak ditampilkan karena rumusnya tidak ada di save.
+- Status: source tersedia, terhubung ke UI; syntax diperiksa dengan javac (tanpa Android SDK), BELUM dikompilasi Gradle, BELUM diuji perangkat.
+- Belum dirapikan: Taktik, Laporan, Transfer/Perkembangan.
+
+
+## Update 18 Des 2026 — Laporan pertandingan ML (native)
+- `KxMlReport` (baru): segmen "Laporan" di Jadwal (Hasil / Kalender / Laporan). Daftar pekan yang sudah dimainkan, header skor + hasil (M/S/K), penanda ringkas, sorotan (pemain terbaik, pencetak gol/assist), dan tabel rating pemain kedua tim (starter lalu cadangan). Hanya membaca `iml_player_ratings`.
+- Penanda "Clean sheet / Menang telak (selisih 3+) / Pesta gol (6+ gol)" diturunkan dari skor, bukan dari data statistik laga.
+- Tidak ada di save sebagai data terbaca: penguasaan bola, tembakan, xG, umpan kunci, penyelamatan (telemetri laga tersimpan terkompresi, formatnya belum didekode), jadi bagian "Statistik laga" di screenshot sengaja tidak ditampilkan.
+- Rating hanya ditampilkan bila skor pada baris rating tim sendiri sama dengan skor laga (pengaman bila penomoran fixture tidak cocok); musim berjalan yang belum ada laga menampilkan "belum ada pertandingan".
+- Status: source tersedia, terhubung ke UI; syntax diperiksa dengan javac (tanpa Android SDK), BELUM dikompilasi Gradle, BELUM diuji perangkat.
+- Belum dirapikan: Taktik, Transfer/Perkembangan.
+
+
+## Update 18 Des 2026 — Transfer ML (native)
+- `KxMlTransfer` (baru): daftar pemain transfer bergaya screenshot — tabel Posisi / Pemain (foto) / Klub / Usia / Rating (bintang) / Potensi (bintang) / Harga; di lanskap ada panel "Detail pemain" di kanan (rating, potensi, harga klub, gaji diharapkan, tombol Ajukan tawaran/Rekrut gratis/Jual dan Laporan scout). Di potret ketuk baris tetap membuka laporan scout seperti sebelumnya.
+- Dipakai oleh tab Pasar, Scouting, Daftar jual, dan Pemain bebas; filter, pencarian dan urutan di Pasar tidak berubah. Alur beli/jual memakai callback lama (`act.buy` / `act.sell`).
+- Bintang potensi = OVR + (PA − CA) / 2 (rumus yang sama dengan laporan scout). Tidak ada di save/belum dibuat: status "Tidak dijual", tombol Pantau dan Bandingkan, tab Tawaran dan Pemain liga dari screenshot.
+- Status: source tersedia, terhubung ke UI; syntax diperiksa dengan javac (tanpa Android SDK), BELUM dikompilasi Gradle, BELUM diuji perangkat.
+- Belum dirapikan: Taktik, Perkembangan (Rencana mingguan, Latihan individu, Catatan, Akademi), detail pemain transfer versi screenshot.
+
+
+## Update 18 Des 2026 — Hapus aset HTML tak terpakai
+- `app/src/main/assets/kx_glb_viewer.html` dihapus: tidak ada referensi di kode Java, manifest, build.gradle, tes, maupun workflow. Satu-satunya WebView yang tersisa adalah pemutar YouTube di `KxMusicOverlay`.
+
+
+## Update 18 Des 2026 — Latihan individu ML (native)
+- `KxMlDev` (baru): tab Perkembangan → Latihan individu kini berupa tabel bergaya screenshot ML: Posisi / Pemain (foto) / Usia / Rating / Potensi / Target / Akumulasi periode ini / Musim ini. Di potret kolom Usia, Potensi, Akumulasi dan Musim ini disembunyikan agar muat (usia dan potensi dipindah ke baris nama).
+- Data hanya dibaca dari `iml_training_v1` (target, poin) dan `iml_growth_v1` (kenaikan latihan musim terakhir). Ketuk baris tetap membuka dialog pilih atribut lama (`KxMasterLeague.pickTraining`, kini package-private).
+- Potensi = OVR + (PA − CA) / 2 (rumus sama dengan scout/transfer). "Fase" diturunkan dari usia dan CA/PA; teks alasan dari screenshot (menit bermain, "sedang diamati", skill terbaru) tidak ditampilkan karena tidak ada di save. Batas slot "0 / 5" di screenshot juga tidak ditiru: save tidak membatasi jumlah pemain berlatih.
+- Status: source tersedia, terhubung ke UI; sintaks diperiksa dengan javac (tanpa Android SDK), BELUM dikompilasi Gradle, BELUM diuji perangkat. `individual()` lama di `KxMasterLeague` tidak lagi dipanggil.
+- Belum dirapikan: Taktik, Rencana mingguan, Catatan perkembangan, Akademi, detail pemain transfer.
+
+
+## Update 18 Des 2026 — Master League dikunci lanskap
+- `GameShell.open()` kini memanggil `enforceOrientation()`: section `ml` (semua tab ML, termasuk menu ML) meminta `SCREEN_ORIENTATION_SENSOR_LANDSCAPE`; section lain kembali memakai preferensi orientasi tersimpan (`applySavedOrientation`). Preferensi tersimpan tidak diubah oleh ML.
+- Tombol putar disembunyikan di header ML, dan `toggleOrientation()` tidak berbuat apa-apa saat di ML.
+- Status: source berubah, sintaks diperiksa javac, BELUM dikompilasi Gradle, BELUM diuji perangkat. Perlu dicek di perangkat: transisi Home(potret) ↔ ML, dan kembali dari ML ke Home.
+
+
+## Update 18 Des 2026 — Kode potret Master League dihapus
+- Semua cabang potret dihapus dari `KxMasterLeague`, `KxMlClub/Coach/Entry/Fans/Honors/Pages/Player/Report/Transfer/Dev` (ternary `land ? A : B` → A, `if (land)/else` → cabang lanskap). Parameter dan field `land` dihapus dari konstruktor dan pemanggil (`GameScreens`).
+- `KxMasterLeague.bottomBar()` (navigasi bawah potret) dihapus; header ML di `GameShell.mlTopBar()` kini hanya versi lanskap (tanpa crest kecil, tab potret, tombol putar).
+- Bagian `GameShell` untuk section lain tetap punya mode potret.
+- Koreksi catatan: sebelum update ini `javac` tidak terpasang di lingkungan kerja, sehingga pemeriksaan "sintaks javac" pada KxMlDev dan kunci lanskap sebenarnya belum berjalan. Kini diperiksa dengan `java -m jdk.compiler` pada 13 file terkait: tidak ada error struktural baru dibanding source asli (sisa 2 error "valueOf ambiguous" juga ada di source asli, akibat tidak adanya Android SDK).
+- Status: source berubah, BELUM dikompilasi Gradle, BELUM diuji perangkat.
+- Sisa kosmetik: indentasi blok yang dilipat belum dirapikan; `KxMasterLeague.chrome()` lama tidak punya pemanggil; `individual()` lama di `KxMasterLeague` tidak terpakai.
+
+
+## Update 18 Des 2026 — Pembersihan kode mati ML
+- Source ML dilipat ulang dari versi sebelum penghapusan potret, kini dengan indentasi blok yang sudah dirapikan.
+- Dihapus dari `KxMasterLeague`: `chrome()`, `bottomBar()`, `topBar()`, `sideRail()`, `statusChip()`, `individual()` lama, serta metode privat tanpa pemanggil: `statSurface`, `glassOn`, `marketRow`, `pillMenu`, `sideMenu`, `menuTile`, `openTab`, `detail(int)` (≈280 baris).
+- Verifikasi: kompilasi `jdk.compiler` pada file terkait tidak menambah error struktural, dan tidak ada simbol tak terselesaikan baru dibanding source asli (selain yang berasal dari ketiadaan Android SDK).
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat.
+
+
+## Update 18 Des 2026 — Catatan perkembangan & Akademi ML (native)
+- `KxMlDev.notes()`: Catatan perkembangan berupa tabel bergaya screenshot (chip posisi, foto + nama, "Musim S · Pekan P", chip kenaikan atribut/potensi hijau-merah di kanan, header "N item"). Ketuk baris membuka detail pemain. Sumber: `iml_growth_v1.events` (maks 80 grup terbaru). Tanggal kalender (mis. 12/4) tidak ditampilkan karena tidak ada di event.
+- `KxMlDev.academy()`: Akademi dua panel — kiri ringkasan (lambang klub, Angkatan terbaru / Bergabung / Total lulusan, tanggal angkatan), kanan kartu pemain akademi 2 kolom (foto, posisi, status Bergabung/Dilepas, asal klub, Rating → Potensi, bar progres). Sumber: `iml_youth_v1`.
+- Tidak ditampilkan karena tidak ada di data: usia pemain akademi, skill, "+N musim ini", "Hari akademi berikutnya", tombol Pratinjau pengungkapan, dan teks aturan akademi dari screenshot. Rating hanya muncul bila pemain sudah ada di skuad.
+- Dihapus: `growthNotes()` dan `academy()` lama di `KxMasterLeague`.
+- Verifikasi: kompilasi `jdk.compiler` dengan sourcepath proyek — semua referensi ke kelas/anggota proyek dari `KxMlDev` terselesaikan; sisa error hanya kelas Android (tanpa SDK).
+- Status: source tersedia, terhubung ke UI; BELUM dikompilasi Gradle, BELUM diuji perangkat.
+- Belum dirapikan: Taktik, Rencana mingguan, detail pemain transfer.
+
+
+## Update 18 Des 2026 — Overlay musik: header playlist, baris, putaran piringan
+- Dihapus dari header Playlist: tombol toggle video dan tombol YouTube (`vidTog`, `ytBtn`). Daftar playlist kini hanya judul + jumlah lagu.
+- Baris playlist: judul satu baris dengan elipsis, tinggi minimum 36 dp; tinggi daftar potret 228 dp (tepat 6 baris, tidak terpotong).
+- Piringan (`KxMusicOverlay.Disc` dan `KxMusicBubble.Disc`): putaran kini digerakkan per frame (`postOnAnimation`, 2,4 dtk/putaran), tidak lagi memakai `ObjectAnimator`, jadi tidak mati saat skala animasi sistem/hemat daya = 0. `setPlaying` memanggil `syncSpin()` tiap refresh agar putaran pulih bila view baru terpasang.
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat.
+
+## Update 18 Des 2026 — Volume tidak naik sendiri saat lagu ganti
+- Penyebab: `MusicPlaybackService` memakai fade-in 2,2 dtk (gain 0 → penuh) tiap lagu mulai, plus fade-out 2,5 dtk di akhir lagu, sehingga volume terdengar merayap naik.
+- Perbaikan: `startFade()` kini hanya memastikan gain penuh dan tidak menjalankan `fadeTick`; `startIfReady()` memakai gain 1. Volume mengikuti slider (dan ducking fokus audio) langsung.
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat.
+
+## Update 18 Des 2026 — Fade-out akhir lagu dikembalikan
+- Fade-in tetap dihapus (lagu baru langsung volume slider). Fade-out 2,5 dtk di akhir lagu aktif lagi lewat `fadeTick` (hanya untuk lagu lebih dari 6,5 dtk). `startFade()` kini memulai `fadeTick` dengan gain awal penuh.
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat.
+
+## Update 18 Des 2026 — Tombol musik luar aplikasi ikut ukuran & bagian terlihat
+- `KxMusicBubble` kini membaca `size` (60–160%) dan `show` (30–100%) dari pref `kx_mu_pos` (sama dengan Pengaturan › Tombol musik di dalam aplikasi). Setelah digeser, piringan menempel ke tepi kiri/kanan terdekat dan menyelip keluar sebesar (100 − show)%. Pada 100% tetap terlihat penuh dengan jarak 4 dp.
+- Perubahan slider berlaku saat piringan luar dimunculkan lagi (saat keluar dari aplikasi). Tombol volume melayang (`VolumeService`) sudah punya slider Ukuran dan Bagian yang terlihat sendiri.
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat.
+
+## Update 18 Des 2026 — Tombol bisu di panel musik (1/4 penyamaan dengan index)
+- Ikon speaker di samping slider volume kini tombol: ketuk = bisu/bunyi, ikon jadi `volmute` merah (0xFF8A8A) saat bisu. Ikon baru `volmute` di `KxIconView`.
+- `MusicPlaybackService`: field `muted` (pref `muted` di PREF), aksi `MUTE`, `isMuted()/setMuted()`; `applyPlayerVolume()` memakai gain 0 saat bisu. Nilai slider volume tidak berubah; menggeser slider membatalkan bisu (seperti index).
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat.
+
+## Update 18 Des 2026 — Hapus per lagu di playlist (2/4 penyamaan dengan index)
+- Tiap baris playlist di `KxMusicOverlay.songRow` punya tombol ✕ (30 dp). Ketuk = hapus dari playlist saja, file di HP tidak dihapus, tanpa dialog (seperti index).
+- `MusicPlaybackService`: aksi `REMOVE` + `removeAt(ctx, idx)`. Hapus lagu sebelum yang diputar → indeks digeser; hapus lagu yang diputar → lanjut ke lagu pengganti di posisi sama (putar/jeda dipertahankan); hapus lagu terakhir → playlist kosong dan layanan berhenti.
+- Tinggi daftar potret jadi 240 dp (6 baris × 38 dp + jarak).
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat.
+
+## Update 18 Des 2026 — Play pertama macet lalu force close
+- Dugaan penyebab (dari kode, belum direproduksi): saat layanan musik baru hidup, `restorePlaybackState()` (onCreate) lalu aksi `QUEUE` (play pertama) masing-masing memeriksa SETIAP lagu di thread utama dengan `getPersistedUriPermissions()` + `openFileDescriptor()` + query nama ke provider. Untuk ratusan lagu itu ratusan panggilan IPC dua kali → UI macet → ANR/force close. Play berikutnya cepat karena `jump()` memakai antrean yang sudah ada.
+- Perbaikan: `persistedReadable()` mengambil daftar izin sekali per muat; `quickAccess()` hanya cek di memori (file hilang ditangani saat lagu dimuat); `knownNames()` memakai nama tersimpan (`queue_names`) sehingga tidak query ulang. Query nama hanya untuk lagu yang belum dikenal.
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat. Bila masih macet, ambil log crash (`CrashLog`) untuk penyebab pastinya.
+
+## Update 18 Des 2026 — Putaran ikut refresh rate HP, notifikasi volume diminimalkan
+- `KxFps.applyTo(Context, LayoutParams)` baru: menerapkan pilihan Frame rate (bawaan = refresh tertinggi layar) ke jendela overlay. Dipakai `KxMusicBubble` (piringan di luar aplikasi). Putaran piringan luar kini memakai `setRotation` (RenderThread, vsync) alih-alih menggambar ulang bitmap tiap frame; kecepatan berbasis waktu (2,4 dtk/putaran) sehingga sama di 60/90/120 Hz.
+- `VolumeService`: kanal notifikasi baru `volume_min_v3` dengan IMPORTANCE_MIN (tanpa ikon bilah status, tanpa suara/pop-up, tersembunyi di layar kunci), `CATEGORY_SERVICE`, `FOREGROUND_SERVICE_DEFERRED`. Layanan tetap foreground sehingga tombol volume tetap aktif saat aplikasi ditutup. Notifikasi tidak bisa dihapus total (aturan Android untuk foreground service); `volume_hidden_v2` lama dibiarkan.
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat. Perlu dicek di HP (MIUI): ikon bilah status hilang, tombol volume tetap hidup setelah aplikasi disapu dari recent.
+
+## Update 18 Des 2026 — Penanda lagu aktif "♪" (3/4 penyamaan dengan index)
+- Baris playlist (`KxMusicOverlay.songRow/styleRow`) tanpa kolom nomor; lagu yang diputar diberi "♪ " di depan judul, warna aksen, tebal, latar aksen. Judul asli disimpan di tag TextView sehingga ganti lagu cukup mewarnai ulang 2 baris.
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat.
+
+## Update 18 Des 2026 — Animasi buka panel musik (4/4 penyamaan dengan index)
+- `KxMusicOverlay.animateOpen`: panel turun dari atas sambil muncul (0,6 dtk, kurva .2/.8/.2/1 seperti `mpDown`); judul, tiap bagian atas, dan playlist naik 12 dp + membesar dari 97% bergantian (jeda 0,12 dtk, +0,05 dtk per bagian, 0,45 dtk, seperti `mpIn`); 5 baris lagu pertama masuk dari kiri berurutan (`mpInL`) setelah daftar dibangun.
+- Bagian yang disembunyikan saat dibuka (kotak video/YouTube) tidak dianimasikan. Bila skala animasi sistem = 0, animasi langsung selesai dan panel tetap tampil.
+- Status: BELUM dikompilasi Gradle, BELUM diuji perangkat.

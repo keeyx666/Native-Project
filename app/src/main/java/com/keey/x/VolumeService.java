@@ -169,17 +169,36 @@ public class VolumeService extends Service {
         applyStyle();
     }
 
+    /** Sinkronkan visibilitas tombol tanpa menghentikan layanan atau musik. */
+    void applyVisibility() {
+        if (ready) applyStyle();
+    }
+
     private void goForeground() {
         Lang.refresh(this);
         NotificationManager nm = getSystemService(NotificationManager.class);
-        // Notifikasi disembunyikan: kanal IMPORTANCE_NONE tidak tampil di bilah notifikasi, layanan tetap hidup.
-        try { nm.deleteNotificationChannel("volume"); } catch (RuntimeException ignored) { }
-        nm.createNotificationChannel(new NotificationChannel("volume_hidden", !"id".equals(Lang.current()) ? "Volume buttons" : "Tombol volume", NotificationManager.IMPORTANCE_NONE));
-        Notification.Builder b = new Notification.Builder(this, "volume_hidden")
+        // Layanan HARUS berstatus foreground supaya tombol volume tetap hidup saat aplikasi ditutup, dan Android mewajibkan
+        // notifikasi untuk itu. Dibuat sesenyap mungkin: kanal IMPORTANCE_MIN = tanpa ikon di bilah status, tanpa suara,
+        // tanpa pop-up, ditaruh paling bawah. (IMPORTANCE_NONE sebelumnya diabaikan sebagian ROM sehingga tetap muncul.)
+        final String channelId = "volume_min_v3";
+        NotificationChannel ch = new NotificationChannel(channelId,
+                !"id".equals(Lang.current()) ? "Volume buttons" : "Tombol volume",
+                NotificationManager.IMPORTANCE_MIN);
+        ch.setShowBadge(false);
+        ch.setSound(null, null);
+        ch.enableVibration(false);
+        ch.enableLights(false);
+        ch.setLockscreenVisibility(Notification.VISIBILITY_SECRET);
+        nm.createNotificationChannel(ch);
+        Notification.Builder b = new Notification.Builder(this, channelId)
                 .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
                 .setContentTitle(!"id".equals(Lang.current()) ? "Volume buttons are on" : "Tombol volume aktif")
                 .setOngoing(true)
+                .setShowWhen(false)
+                .setOnlyAlertOnce(true)
+                .setCategory(Notification.CATEGORY_SERVICE)
                 .setVisibility(Notification.VISIBILITY_SECRET);
+        if (Build.VERSION.SDK_INT >= 31) b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED);
         Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
         if (open != null) b.setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE));
         if (Build.VERSION.SDK_INT >= 34) startForeground(74, b.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
@@ -436,9 +455,9 @@ public class VolumeService extends Service {
     }
 
     // ---------- ukuran & posisi ----------
-    private int sizePx() { return Math.max(dp(16), Math.round(dp(prefs.getInt("size", 48)) * show())); }
-    /** Skala ukuran tombol. Tombol selalu tampil utuh; 50% berarti setengah ukuran dasar. */
-    private float show() { return Math.max(50, Math.min(100, prefs.getInt("show", 100))) / 100f; }
+    private int sizePx() { return Math.max(dp(16), dp(Math.max(32, Math.min(96, prefs.getInt("size", 48))))); }
+    /** Persentase tombol yang tetap terlihat saat menempel di tepi layar. */
+    private float show() { return Math.max(30, Math.min(100, prefs.getInt("show", 100))) / 100f; }
     private boolean rightSide() { return "right".equals(prefs.getString("side", "right")); }
 
     private int screenWidth() {
@@ -487,6 +506,7 @@ public class VolumeService extends Service {
 
     private void applyStyle() {
         if (!ready) return;
+        root.setVisibility(prefs.getBoolean("visible", true) ? View.VISIBLE : View.GONE);
         int width = screenWidth(), height = screenHeight();
         if (width != lastWidth || height != lastHeight) {
             lp.x = targetX();
@@ -495,9 +515,9 @@ public class VolumeService extends Service {
             lastHeight = height;
         }
         int s = sizePx();
-        int hidden = 0;
         boolean bubble = prefs.getBoolean("bubble", false);
         int gap = dp(prefs.getInt("gap", 12));
+        int hidden = Math.round(s * (1f - show()));
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
         ball.setBackground(withLogo(skin(0), s, hidden, 0.95f));
         up.setBackground(skin(1));   // + dan − tanpa gambar supaya tetap jelas terbaca
@@ -522,7 +542,7 @@ public class VolumeService extends Service {
         boolean controlsVisible = !bubble || open;
         up.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
         down.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
-        lp.x = targetX();
+        lp.x = rightSide() ? targetX() + hidden : targetX() - hidden;
         lp.y = Math.min(Math.max(0, lp.y), Math.max(0, screenHeight() - stackHeight()));
         if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
     }

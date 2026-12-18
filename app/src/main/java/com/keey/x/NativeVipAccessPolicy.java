@@ -23,7 +23,9 @@ public final class NativeVipAccessPolicy {
         /** Tanding antarpemain di dekat (Wi-Fi/hotspot yang sama atau satu HP). */
         LOCAL_MULTIPLAYER,
         /** Mode laga yang dimainkan langsung (sentuh/gamepad). */
-        LIVE_MATCH
+        LIVE_MATCH,
+        /** Mengganti warna tema (klub, warna bebas, preset). Pengguna gratis memakai tema otomatis klub. */
+        THEME_CUSTOMIZATION
     }
 
     /** Supplies account entitlement from a trusted verifier/cache. */
