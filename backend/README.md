@@ -11,7 +11,8 @@ This is a deployable backend foundation, not a live hosted service. It requires 
 - `POST /v1/auth/refresh`: refresh-token rotation; previous token revoked transactionally.
 - `POST /v1/auth/logout`: revoke by supplied bearer/access and/or refresh token.
 - `GET /v1/me/entitlement`: authenticated account lookup and RSA-SHA256 signature in the exact canonical format expected by Android.
-- `GET /v1/payments/catalog`: server-owned IDR VIP plan catalog.
+- `GET /v1/payments/catalog`: legacy duration-only IDR VIP catalog.
+- `GET /v1/payments/vip-tiers`: server-owned Silver/Gold/Ultimate IDR catalog; Android checkout uses these product IDs and prices.
 - `POST /v1/payments/orders`: authenticated PayPal Checkout order creation; returns an approval URL only when provider configuration is complete.
 - `POST /v1/payments/paypal/capture`: authenticated server-side PayPal capture after payer approval; verifies completed capture and exact USD amount before granting VIP.
 - `POST /v1/payments/paypal/webhook`: PayPal webhook verification through PayPal's official verification API; only `PAYMENT.CAPTURE.COMPLETED` can settle a matching order.
@@ -128,3 +129,8 @@ Run `npm run backup:recovery-policy` from the backend directory to print a read-
 Failed backup, verification, recovery-drill, and recovery-scheduler status events are appended to a local alert queue (`BACKUP_ALERT_FILE`, defaulting to `<BACKUP_STATUS_FILE>.alerts.json`). The queue is durable on the configured filesystem and retains up to 500 recent alerts. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, optional `SMTP_USER`/`SMTP_PASS`, `SMTP_FROM`, and comma-separated `BACKUP_ALERT_EMAILS` to enable email delivery. Run `npm run backup:alerts:dispatch` from a trusted operator scheduler to send pending alerts; delivery retries are capped at five attempts per alert. Without SMTP configuration, alerts remain pending and the dispatcher reports `not_configured`. Protect the queue file with the same filesystem permissions and persistence policy as the backup status store. This is an operator-run dispatcher, not an automatically installed cron job.
 
 Alert queue records are separate from the operational status history. The dispatcher sends only failed-operation notices; it never includes connection strings, passphrases, tokens, or backup contents in email. Review the queue file and delivery result as part of routine operations.
+
+
+## VIP tiers and separate KXP wallet (Phase 56)
+
+Migration `037_vip_tiers_kxp_wallet.sql` adds the tier-aware VIP catalog and a separate KXP ledger without reinterpreting existing IDR wallet balances. The tiered catalog endpoint is `GET /v1/payments/vip-tiers`; Midtrans orders created with these plan IDs store their tier and grant it only after verified settlement. The account entitlement response includes a v2 tier signature alongside the legacy v1 signature. The old `POST /v1/wallet/vip-purchases` route returns HTTP 410 so the IDR wallet is not used to purchase VIP. The KXP tables are schema-only at this stage: KXP top-up packages, credit settlement, cosmetics, and the KXP Android screen are not implemented yet. Apply migration 037 before deploying this code. The migration has not been applied to a hosted database from this chat.
