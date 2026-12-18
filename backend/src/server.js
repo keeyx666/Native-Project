@@ -526,7 +526,7 @@ async function paymentWebhook(req, res) {
       const plan = await getVipPlan(order.plan_id); if (!plan) throw new Error('unknown stored payment plan');
       const a = await c.query('SELECT vip_expires_at FROM accounts WHERE id=$1 FOR UPDATE', [order.account_id]);
       const start = Math.max(epoch(), Number(a.rows[0]?.vip_expires_at || 0)); const expiry = start + plan.days * 86400;
-      await c.query('UPDATE accounts SET vip_active=true,vip_expires_at=$2 WHERE id=$1', [order.account_id, expiry]);
+      await c.query("UPDATE accounts SET vip_active=true,vip_expires_at=$2,vip_tier=COALESCE(vip_tier,'silver') WHERE id=$1", [order.account_id, expiry]);
       await c.query(`UPDATE payment_orders SET status='paid',provider_reference=$2,paid_at=now() WHERE id=$1`, [order.id, isString(event.provider_reference, 200) ? event.provider_reference : null]);
     } else {
       await c.query(`UPDATE payment_orders SET status='failed',provider_reference=$2 WHERE id=$1`, [order.id, isString(event.provider_reference, 200) ? event.provider_reference : null]);
