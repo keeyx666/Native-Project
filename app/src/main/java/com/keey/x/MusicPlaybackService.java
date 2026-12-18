@@ -378,7 +378,7 @@ public final class MusicPlaybackService extends Service {
     public static int getPlayMode(android.content.Context c){int m=c.getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);return m<MODE_NORMAL||m>MODE_REPEAT?MODE_NORMAL:m;}
     public static String playModeLabel(int mode){switch(mode){case MODE_SHUFFLE:return "Acak lagu";case MODE_REPEAT:return "Ulang playlist";default:return "Normal";}}
     // ---- Fade in / fade out antar lagu ----
-    private static final int FADE_IN_MS=1500,FADE_OUT_MS=2500;
+    private static final int FADE_IN_MS=2200,FADE_OUT_MS=2500;
     private volatile float fadeGain=1f;
     private long fadeStartAt;
     private final Runnable fadeTick=new Runnable(){@Override public void run(){
@@ -387,14 +387,14 @@ public final class MusicPlaybackService extends Service {
         try{
             if(!player.isPlaying()){fadeGain=1f;return;}
             long sinceStart=android.os.SystemClock.uptimeMillis()-fadeStartAt;
-            if(sinceStart<FADE_IN_MS)g=Math.max(0.02f,sinceStart/(float)FADE_IN_MS);
+            if(sinceStart<FADE_IN_MS){float x=Math.max(0f,Math.min(1f,sinceStart/(float)FADE_IN_MS));g=Math.max(0.005f,x*x*(3f-2f*x));}
             int dur=player.getDuration(),pos=player.getCurrentPosition();
             if(dur>FADE_IN_MS+FADE_OUT_MS+4000){int left=dur-pos;if(left<FADE_OUT_MS)g=Math.min(g,Math.max(0f,left/(float)FADE_OUT_MS));}
         }catch(IllegalStateException e){return;}
         fadeGain=g;applyPlayerVolume();
         stateHandler.postDelayed(this,60);
     }};
-    private void startFade(){fadeStartAt=android.os.SystemClock.uptimeMillis();fadeGain=0.02f;applyPlayerVolume();stateHandler.removeCallbacks(fadeTick);stateHandler.post(fadeTick);}
+    private void startFade(){fadeStartAt=android.os.SystemClock.uptimeMillis();fadeGain=0f;applyPlayerVolume();stateHandler.removeCallbacks(fadeTick);stateHandler.post(fadeTick);}
     private void applyPlayerVolume(){
         if(player==null||!prepared)return;
         float f=fadeGain;
