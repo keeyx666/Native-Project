@@ -1953,7 +1953,7 @@ public final class KxMasterLeague {
                 new int[]{KxUi.mix(kit[0], 0xFFFFFFFF, 0.12f), KxUi.mix(kit[0], 0xFF000000, 0.55f)});
         g.setCornerRadius(ui.dp(4));
         if (sel) g.setStroke(ui.dp(2), YEL);
-        else g.setStroke(Math.max(1, ui.dp(1)), 0x55FFFFFF);
+        else g.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(TXT, 0.34f));
         f.setBackground(g);
         PlayerPhotoView ph = new PlayerPhotoView(a);
         ph.setPlayer(name, pos);
@@ -1988,7 +1988,7 @@ public final class KxMasterLeague {
         t.setSingleLine(false);
         t.setMaxLines(2);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(rect(ui, 0x55000000, 4, 0x55FFFFFF));
+        t.setBackground(rect(ui, panelA(0.72f), 4, LINE));
         return t;
     }
 
