@@ -3,7 +3,6 @@ package com.keey.x;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
-import android.os.Build;
 import android.provider.Settings;
 
 /** Restores the user's explicitly enabled floating volume controls after device boot/app update. */
@@ -21,11 +20,7 @@ public final class VolumeBootReceiver extends BroadcastReceiver {
 
         try {
             Intent service = new Intent(context, VolumeService.class);
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(service);
-            } else {
-                context.startService(service);
-            }
+            context.startService(service);
         } catch (RuntimeException ignored) {
             // Android/device policy may defer background service starts; VolumeService.start()
             // will also restore it the next time the app is opened.
