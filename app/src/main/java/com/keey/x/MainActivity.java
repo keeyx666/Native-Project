@@ -355,11 +355,11 @@ public final class MainActivity extends Activity {
         boolean signedIn = sessions.hasValidSession();
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
         LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(dp(18), dp(20), dp(18), dp(24)); scroll.addView(page);
-        page.addView(text("KEEY X WALLET • INDONESIA", 12, ACCENT, true));
+        page.addView(text("KEEY X WALLET IDR • INDONESIA", 12, ACCENT, true));
         if (!embedded) { Button back = actionButton("Kembali ke Beranda"); back.setOnClickListener(v -> { showHome(); }); page.addView(back, margin(0, 10, 0, 14)); }
-        LinearLayout balancePanel = panel(); balancePanel.addView(text("SALDO KEEYX", 11, ACCENT, true));
+        LinearLayout balancePanel = panel(); balancePanel.addView(text("SALDO IDR WALLET LAMA", 11, ACCENT, true));
         TextView balance = text("Rp—", 27, TEXT, true); balancePanel.addView(balance, margin(0, 8, 0, 3));
-        TextView walletNote = text(!signedIn ? "Login diperlukan untuk melihat saldo." : (!config.hasApiEndpoint() ? "Backend HTTPS belum dikonfigurasi." : "Saldo ditampilkan dari server KeeyX."), 12, MUTED, false); balancePanel.addView(walletNote);
+        TextView walletNote = text(!signedIn ? "Login diperlukan untuk melihat saldo." : (!config.hasApiEndpoint() ? "Backend HTTPS belum dikonfigurasi." : "Saldo IDR lama ditampilkan dari server. KXP akan memakai dompet terpisah."), 12, MUTED, false); balancePanel.addView(walletNote);
         page.addView(balancePanel, margin(0, 0, 0, 12));
         EditText amountInput = new EditText(this); amountInput.setSingleLine(true); amountInput.setInputType(InputType.TYPE_CLASS_NUMBER); amountInput.setHint("Nominal top-up (Rp10.000–Rp5.000.000)"); amountInput.setTextColor(TEXT); amountInput.setHintTextColor(MUTED); amountInput.setPadding(dp(12), dp(10), dp(12), dp(10));
         page.addView(amountInput, margin(0, 0, 0, 8));
