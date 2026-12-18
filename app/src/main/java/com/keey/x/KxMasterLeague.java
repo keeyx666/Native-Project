@@ -89,8 +89,11 @@ public final class KxMasterLeague {
     }
 
     public static final String[][] MENU = {
-            {"Menu", "home"}, {"Beranda", "home"}, {"Jadwal", "calendar"}, {"Skuad", "pitch"}, {"Klasemen", "trophy"},
-            {"Transfer", "transfer"}, {"Perkembangan", "dev"}, {"Keuangan", "finance"}, {"Musim", "season"}};
+            {"Menu", "home"}, {"Beranda", "home"}, {"Klub", "club"}, {"Jadwal", "calendar"},
+            {"Skuad", "pitch"}, {"Pemain", "person"}, {"Taktik", "tactics"}, {"Kontrak", "contract"},
+            {"Penghargaan", "star"}, {"Klasemen", "trophy"}, {"Transfer", "transfer"},
+            {"Perkembangan", "dev"}, {"Keuangan", "finance"}, {"Pelatih", "coach"},
+            {"Musim", "season"}, {"Laporan", "chart"}};
 
     public static String[] tabs() {
         String[] t = new String[MENU.length];
@@ -415,6 +418,13 @@ public final class KxMasterLeague {
             case "Perkembangan": content = development(); break;
             case "Keuangan": content = new KxMlPages(this, a, ui, land, repo, sd, act).finance(); break;
             case "Musim": content = new KxMlPages(this, a, ui, land, repo, sd, act).season(); break;
+            case "Klub": content = act.delegate("club", "Ikhtisar"); break;
+            case "Pemain": content = act.delegate("club", "Pemain"); break;
+            case "Taktik": content = act.delegate("club", "Taktik"); break;
+            case "Kontrak": content = act.delegate("club", "Kontrak"); break;
+            case "Penghargaan": content = act.delegate("hist", "Penghargaan"); break;
+            case "Pelatih": content = act.delegate("coach", "Profil"); break;
+            case "Laporan": content = act.delegate("season", "Statistik"); break;
             default: content = home(); break;
         }
         // Transisi halaman native yang ringan; tidak mengubah state atau listener layar.
