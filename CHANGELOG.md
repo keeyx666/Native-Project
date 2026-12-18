@@ -1,3 +1,8 @@
+## Audit performa — pemuatan musik sesuai kebutuhan
+- MusicNow kini memisahkan pemuatan metadata/sampul dari permintaan lirik. Metadata dan sampul hanya diproses saat musik sedang berjalan atau panel musik terlihat; lirik hanya diminta saat panel musik terbuka.
+- Saat aplikasi dibuka dengan musik berhenti dan panel tertutup, tidak ada ekstraksi metadata, decode sampul, atau permintaan LRCLIB yang otomatis berjalan.
+- Status: source di branch main diperbarui; menunggu kompilasi Gradle, unit test, dan uji perangkat.
+
 ## Audit audio — volume stabil saat pergantian lagu
 - Menghapus fade-out 2,5 detik yang masih menurunkan gain menjelang akhir setiap lagu. Gain sebelumnya kembali ke 100% saat lagu berikutnya mulai, sehingga perubahan itu dapat terdengar seperti volume mendadak naik.
 - Tidak ada fade-in maupun fade-out otomatis; volume keluaran hanya mengikuti slider, mute, dan ducking Audio Focus. Jeda 2 detik antar-lagu tetap dipertahankan.
