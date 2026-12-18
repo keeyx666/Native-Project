@@ -51,7 +51,9 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+        <!-- Jangan hentikan tombol volume saat pengguna menghapus task KeeyX dari Recent Apps. -->
         <service android:name=".VolumeService" android:exported="false"
+            android:stopWithTask="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Floating volume buttons" />
