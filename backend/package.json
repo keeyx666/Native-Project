@@ -20,11 +20,12 @@
     "backup:recovery-policy": "node ops/recovery-drill-policy.mjs",
     "backup:recovery-scheduler": "node ops/recovery-drill-scheduler.mjs",
     "backup:alerts:dispatch": "node ops/backup-alerts.mjs",
-    "catalog:import": "node src/official-catalog-import.mjs"
+    "catalog:import": "node src/official-catalog-import.mjs",
+    "catalog:import:keeyx": "node src/keeyx-catalog-import.mjs"
   },
   "dependencies": {
     "google-auth-library": "^9.15.1",
     "nodemailer": "^6.9.16",
     "pg": "^8.13.1"
   }
-}
+}\n
