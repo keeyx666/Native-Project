@@ -8,6 +8,9 @@ ALTER TABLE accounts
   ADD CONSTRAINT accounts_vip_tier_check
   CHECK (vip_tier IS NULL OR vip_tier IN ('silver','gold','ultimate'));
 
+-- Preserve access for legacy active VIP accounts by mapping them to the base tier.
+UPDATE accounts SET vip_tier='silver' WHERE vip_active=true AND vip_expires_at>extract(epoch from now())::bigint AND vip_tier IS NULL;
+
 ALTER TABLE payment_orders
   DROP CONSTRAINT IF EXISTS payment_orders_plan_id_check;
 ALTER TABLE payment_orders
