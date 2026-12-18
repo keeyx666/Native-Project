@@ -3993,7 +3993,7 @@ public final class GameScreens implements GameShell.Renderer {
             }
             body.addView(volSlider(vp, "size", "Ukuran", 32, 96, 48, " dp"));
             body.addView(volSlider(vp, "transp", "Transparansi", 0, 80, 0, "%"));
-            body.addView(volSlider(vp, "show", "Ukuran tombol", 50, 100, 100, "%"));
+            body.addView(volSlider(vp, "show", "Bagian yang terlihat", 30, 100, 100, "%"));
             body.addView(volSlider(vp, "gap", "Jarak tombol", 0, 100, 12, " dp"));
             String[] models = new String[30];
             for (int n = 0; n < 30; n++) models[n] = "Model " + (n + 1);
