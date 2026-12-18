@@ -415,6 +415,10 @@ public final class KxMasterLeague {
             case "Perkembangan": content = development(); break;
             case "Keuangan": content = new KxMlPages(this, a, ui, land, repo, sd, act).finance(); break;
             case "Musim": content = new KxMlPages(this, a, ui, land, repo, sd, act).season(); break;
+            case "Online":
+                content = act.delegate("home", "Online");
+                if (content == null) content = emptyPanel("Halaman Online belum tersedia");
+                break;
             default: content = home(); break;
         }
         // Transisi halaman native yang ringan; tidak mengubah state atau listener layar.
@@ -503,7 +507,8 @@ public final class KxMasterLeague {
                 {"Transfer", "transfer", "Pasar, tawaran, pemain bebas"},
                 {"Perkembangan", "dev", "Catatan, akademi, latihan"},
                 {"Keuangan", "finance", "Dana, gaji, riwayat"},
-                {"Musim", "season", "Statistik, Eropa, riwayat"}};
+                {"Musim", "season", "Statistik, Eropa, riwayat"},
+                {"Online", "trophy", "Liga resmi KeeyX · skuad tervalidasi"}};
         int cols = land ? 3 : 2;
         LinearLayout row = null;
         for (int i = 0; i < items.length; i++) {
