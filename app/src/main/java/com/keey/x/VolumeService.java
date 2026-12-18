@@ -67,21 +67,29 @@ public class VolumeService extends Service {
     private int lastWidth = 0, lastHeight = 0;
     private final SharedPreferences.OnSharedPreferenceChangeListener listener =
             new SharedPreferences.OnSharedPreferenceChangeListener() {
-                public void onSharedPreferenceChanged(SharedPreferences p, String k) { applyStyle(); }
+                public void onSharedPreferenceChanged(SharedPreferences p, String k) {
+                    applyStyle();
+                    if ("logo_src".equals(k)) {
+                        h.removeCallbacks(albumWatch);
+                        if ("album".equals(p.getString("logo_src", "club")) && ready)
+                            h.postDelayed(albumWatch, 1200);
+                        else albumShown = null;
+                    }
+                }
             };
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
-    /** Mode "Gambar album": tombol ikut berganti saat lagu (sampul) berganti. */
+    /** Polling sampul hanya aktif saat sumber logo memang disetel ke album. */
     private final Runnable albumWatch = new Runnable() {
         public void run() {
+            if (!ready || prefs == null || !"album".equals(prefs.getString("logo_src", "club"))) return;
             try {
-                if (ready && "album".equals(prefs.getString("logo_src", "club"))) {
-                    android.graphics.Bitmap now = logo();
-                    if (now != albumShown) { albumShown = now; applyStyle(); }
-                }
+                android.graphics.Bitmap now = logo();
+                if (now != albumShown) { albumShown = now; applyStyle(); }
             } catch (Throwable ignored) { }
-            h.postDelayed(this, 2000);
+            if (ready && "album".equals(prefs.getString("logo_src", "club")))
+                h.postDelayed(this, 3000);
         }
     };
 
@@ -244,7 +252,7 @@ public class VolumeService extends Service {
         ready = true;
         applyStyle();
         prefs.registerOnSharedPreferenceChangeListener(listener);
-        h.postDelayed(albumWatch, 1500);
+        if ("album".equals(prefs.getString("logo_src", "club"))) h.postDelayed(albumWatch, 1200);
     }
 
     // ---------- warna ----------
