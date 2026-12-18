@@ -65,3 +65,14 @@ export function wibDateAfter(days = 1, now = new Date()) {
   const base = new Date(Date.UTC(Number(values.year), Number(values.month)-1, Number(values.day) + days));
   return base.toISOString().slice(0,10);
 }
+
+/** Return the next Monday in Asia/Jakarta; an existing Monday is retained only when explicitly requested. */
+export function nextMondayWibDate(now = new Date(), includeToday = false) {
+  if (!(now instanceof Date) || !Number.isFinite(now.getTime())) throw new TypeError('current date invalid');
+  const today = wibDateAfter(0, now);
+  const [year, month, day] = today.split('-').map(Number);
+  const weekday = new Date(Date.UTC(year, month - 1, day)).getUTCDay();
+  const daysUntilMonday = (8 - weekday) % 7;
+  const offset = daysUntilMonday === 0 && !includeToday ? 7 : daysUntilMonday;
+  return new Date(Date.UTC(year, month - 1, day + offset)).toISOString().slice(0, 10);
+}
