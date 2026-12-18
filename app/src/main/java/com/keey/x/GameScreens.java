@@ -356,7 +356,7 @@ public final class GameScreens implements GameShell.Renderer {
         nl.leftMargin = ui.dp(8);
         btns.addView(nc, nl);
         dz.addView(btns);
-        TextView priv = ui.text("\uD83D\uDD12  Semua diproses di perangkat Anda, tidak ada yang diunggah.", 11.5f, ui.MUTED, false);
+        TextView priv = ui.text("\uD83D\uDD12  File .Xsave tetap di perangkat. Jika Anda login, salinan karier dapat disinkronkan ke akun KeeyX.", 11.5f, ui.MUTED, false);
         priv.setBackground(ui.rect(KxUi.alpha(KxUi.GREEN, 0.08f), 10, KxUi.alpha(KxUi.GREEN, 0.3f)));
         priv.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
         dz.addView(priv, ui.margins(0, 14, 0, 0));
