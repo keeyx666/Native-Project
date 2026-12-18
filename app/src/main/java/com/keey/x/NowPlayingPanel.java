@@ -20,7 +20,7 @@ public final class NowPlayingPanel extends LinearLayout {
     private final LinearLayout syncBox;
     private final Handler h = new Handler(Looper.getMainLooper());
     private boolean running;
-    private String lastKey = "", lastLyr = "";
+    private String lastKey = "", lastLyr = "", lastStatus = "";
     private final Runnable tick = new Runnable() {
         @Override public void run() {
             if (!running) return;
@@ -105,7 +105,7 @@ public final class NowPlayingPanel extends LinearLayout {
 
     private void update() {
         Context c = getContext();
-        MusicNow.Snap s = MusicNow.poll(c);
+        MusicNow.Snap s = MusicNow.poll(c, true);
         SharedPreferences sp = c.getSharedPreferences("keeyx_native_music", 0);
         String st = sp.getString("ui_state", "");
         boolean playing = "Playing".equals(st);
@@ -124,7 +124,13 @@ public final class NowPlayingPanel extends LinearLayout {
         }
         cassette.setPlaying(playing);
         String stLabel = playing ? "Memutar" : "Paused".equals(st) ? "Dijeda" : "Preparing".equals(st) ? "Menyiapkan" : "";
-        status.setText(has ? ((stLabel.length() > 0 ? stLabel + " · " : "") + "Lagu " + (Math.min(idx, size - 1) + 1) + " dari " + size) : "Pilih file musik atau cari di Audius.");
+        String statusText = has
+                ? ((stLabel.length() > 0 ? stLabel + " · " : "") + "Lagu " + (Math.min(idx, size - 1) + 1) + " dari " + size)
+                : "Pilih file musik atau cari di Audius.";
+        if (!statusText.equals(lastStatus)) {
+            lastStatus = statusText;
+            status.setText(statusText);
+        }
 
         Lrc l = s.lrc;
         if (!has) { showMsg(""); return; }
