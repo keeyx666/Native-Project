@@ -59,6 +59,8 @@ public final class ClubCrests {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Set<Long> inflight = new HashSet<>();
     private final Map<CrestView, Long> waiting = new WeakHashMap<>();
+    // Deduplicate corner-logo loads and deliver the same cached bitmap to every waiting card.
+    private final Map<Long, List<java.util.function.Consumer<Bitmap>>> fetchWaiters = new HashMap<>();
 
     public static synchronized ClubCrests get(Context c) {
         if (instance == null) instance = new ClubCrests(c.getApplicationContext());
@@ -200,16 +202,60 @@ public final class ClubCrests {
         });
     }
 
-    /** Muat logo (disk/unduh) di latar, hasil dikirim di thread UI (null bila tidak ada). */
+    /** Muat logo (cache memori → cache disk → unduh) di latar, lalu kirim ke semua pemanggil. */
     public void fetch(final long clubId, final String name, final java.util.function.Consumer<Bitmap> done) {
+        if (clubId <= 0) {
+            main.post(() -> done.accept(null));
+            return;
+        }
+
+        Bitmap cached = memory.get(clubId * 4 + 1);
+        if (cached == null) cached = memory.get(clubId * 4);
+        if (cached != null) {
+            final Bitmap hit = cached;
+            main.post(() -> done.accept(hit));
+            return;
+        }
+
+        boolean launch;
+        synchronized (fetchWaiters) {
+            List<java.util.function.Consumer<Bitmap>> callbacks = fetchWaiters.get(clubId);
+            launch = callbacks == null;
+            if (callbacks == null) {
+                callbacks = new ArrayList<>();
+                fetchWaiters.put(clubId, callbacks);
+            }
+            callbacks.add(done);
+        }
+        if (!launch) return;
+
         pool.execute(() -> {
             Bitmap b = null;
             try {
                 b = readDisk(clubId, TARGET_PX / 2);
-                if (b == null && enabled()) { b = download(clubId, name); if (b != null) { Bitmap sized = readDisk(clubId, TARGET_PX / 2); if (sized != null) b = sized; } }
-            } catch (Throwable ignored) { b = null; }
-            final Bitmap r = b;
-            main.post(() -> done.accept(r));
+                if (b == null && enabled()) {
+                    b = download(clubId, name);
+                    if (b != null) {
+                        Bitmap sized = readDisk(clubId, TARGET_PX / 2);
+                        if (sized != null) b = sized;
+                    }
+                }
+            } catch (Throwable ignored) {
+                b = null;
+            }
+            final Bitmap result = b;
+            if (result != null) memory.put(clubId * 4 + 1, result);
+            main.post(() -> {
+                List<java.util.function.Consumer<Bitmap>> callbacks;
+                synchronized (fetchWaiters) {
+                    callbacks = fetchWaiters.remove(clubId);
+                }
+                if (callbacks == null) return;
+                for (java.util.function.Consumer<Bitmap> callback : callbacks) {
+                    if (callback == null) continue;
+                    try { callback.accept(result); } catch (RuntimeException ignored) { }
+                }
+            });
         });
     }
 
