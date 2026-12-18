@@ -75,7 +75,7 @@ public final class NativeClubSwitchService {
         JSONObject oldPlayers = requiredObject(oldWorld, "players");
         JSONObject oldClub = oldClubs.optJSONObject(String.valueOf(oldId));
         if (oldClub == null) throw new JSONException("Data klub aktif tidak ditemukan");
-        JSONObject targetClub = target.club;
+        JSONObject targetClub = same\n                ? requiredObject(oldWorld, "clubs").optJSONObject(String.valueOf(targetId))\n                : target.club;\n        if (targetClub == null) throw new JSONException("Data klub tujuan tidak lengkap");
         boolean same = MAIN_WORLD.equals(target.key);
         JSONObject targetWorld = same ? oldWorld : target.world;
         JSONObject targetPlayers = requiredObject(targetWorld, "players");
@@ -386,6 +386,36 @@ public final class NativeClubSwitchService {
             result.put(round, entry);
         }
         return result;
+    }
+
+    private static JSONObject standings(JSONObject played) throws JSONException {
+        JSONObject table = new JSONObject();
+        Iterator<String> rounds = played.keys();
+        while (rounds.hasNext()) {
+            JSONObject round = played.getJSONObject(rounds.next());
+            JSONArray matches = round.optJSONArray("matches");
+            if (matches == null) continue;
+            for (int i = 0; i < matches.length(); i++) {
+                JSONObject match = matches.optJSONObject(i);
+                if (match == null) continue;
+                long home = match.optLong("home_team_id", -1), away = match.optLong("away_team_id", -1);
+                int hg = match.optInt("home_goals", -1), ag = match.optInt("away_goals", -1);
+                if (home < 0 || away < 0 || hg < 0 || ag < 0) continue;
+                JSONObject h = table.optJSONObject(String.valueOf(home));
+                if (h == null) { h = new JSONObject().put("id", home).put("played", 0).put("won", 0)
+                        .put("drawn", 0).put("lost", 0).put("gf", 0).put("ga", 0).put("gd", 0).put("points", 0); table.put(String.valueOf(home), h); }
+                JSONObject a = table.optJSONObject(String.valueOf(away));
+                if (a == null) { a = new JSONObject().put("id", away).put("played", 0).put("won", 0)
+                        .put("drawn", 0).put("lost", 0).put("gf", 0).put("ga", 0).put("gd", 0).put("points", 0); table.put(String.valueOf(away), a); }
+                h.put("played", h.optInt("played") + 1).put("gf", h.optInt("gf") + hg).put("ga", h.optInt("ga") + ag);
+                a.put("played", a.optInt("played") + 1).put("gf", a.optInt("gf") + ag).put("ga", a.optInt("ga") + hg);
+                if (hg > ag) { h.put("won", h.optInt("won") + 1).put("points", h.optInt("points") + 3); a.put("lost", a.optInt("lost") + 1); }
+                else if (hg < ag) { a.put("won", a.optInt("won") + 1).put("points", a.optInt("points") + 3); h.put("lost", h.optInt("lost") + 1); }
+                else { h.put("drawn", h.optInt("drawn") + 1).put("points", h.optInt("points") + 1); a.put("drawn", a.optInt("drawn") + 1).put("points", a.optInt("points") + 1); }
+                h.put("gd", h.optInt("gf") - h.optInt("ga")); a.put("gd", a.optInt("gf") - a.optInt("ga"));
+            }
+        }
+        return table;
     }
 
     private static String roundResult(JSONArray matches, long club) {
