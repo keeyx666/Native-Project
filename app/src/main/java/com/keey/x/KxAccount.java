@@ -62,7 +62,7 @@ public final class KxAccount {
         runtime.refreshVip(active -> { if (done != null) MAIN.post(done); });
     }
 
-    public static boolean signedIn(Activity a) { return store(a).hasValidSession(); }
+    public static boolean signedIn(Activity a) { return hasLogin(a); }
 
     /**
      * Ada sesi akun tersimpan (ID akun + refresh token). Dipakai gerbang login: token akses hanya hidup
