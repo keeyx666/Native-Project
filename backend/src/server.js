@@ -11,6 +11,7 @@ import { startPromoSync } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
 import { officialClub } from './official-club-catalog.mjs';
+import { transferWindowStatus } from './online-transfer-windows.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints } from './online-league-management.mjs';
 import { scheduleSeasonRounds, nextMondayWibDate } from './online-match-scheduler.mjs';
 import { developOnlinePlayerSeason, onlinePlayerIdentity } from './online-player-development.mjs';
@@ -110,6 +111,7 @@ async function route(req, res) {
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/standings?')) return await onlineLeagueStandings(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/movements?')) return await onlineLeagueMovements(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/stats')) return await onlineLeagueStats(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/transfer-window?')) return await onlineTransferWindow(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/transfers?')) return await onlineLeagueTransfers(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/transfers/offers?')) return await onlineTransferOffers(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/transfers/budget?')) return await onlineTransferBudget(req,res);
@@ -1008,6 +1010,18 @@ async function onlineLeagueStats(req,res) {
   return send(res,200,{totals:totals.rows[0]||{seasons_played:0,titles:0,podiums:0,promotions:0,relegations:0,reward_points:0},history:history.rows});
 }
 
+async function onlineTransferWindow(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost'), seasonId=url.searchParams.get('season_id');
+  if(!seasonId || !/^[0-9a-f-]{36}$/i.test(seasonId)) return send(res,400,{error:'invalid_season_id'});
+  const member=await pool.query(`SELECT s.id,s.status,s.starts_at,
+    (SELECT min(kickoff_at) FROM online_league_fixtures WHERE season_id=s.id AND round_no IN (19,20)) AS midseason_at
+    FROM online_league_members m JOIN online_league_seasons s ON s.id=m.season_id
+    WHERE m.season_id=$1 AND m.account_id=$2`,[seasonId,account.id]);
+  if(!member.rowCount) return send(res,404,{error:'league_not_found'});
+  return send(res,200,{season_id:seasonId,...transferWindowStatus(member.rows[0].starts_at,member.rows[0].midseason_at)});
+}
+
 async function proposeOnlineTransfer(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
   const b=await body(req);
@@ -1016,6 +1030,9 @@ async function proposeOnlineTransfer(req,res) {
   const q=await pool.query(`SELECT m.roster_snapshot,m.club_name,l.division,s.status FROM online_league_members m JOIN online_league_seasons s ON s.id=m.season_id JOIN online_leagues l ON l.id=s.league_id WHERE m.season_id=$1 AND m.account_id=$2`,[b.season_id,account.id]);
   if(!q.rowCount) return send(res,404,{error:'league_not_found'});
   if(q.rows[0].status!=='active') return send(res,409,{error:'season_not_active'});
+  const windowRow=await pool.query(`SELECT starts_at,(SELECT min(kickoff_at) FROM online_league_fixtures WHERE season_id=$1 AND round_no IN (19,20)) AS midseason_at FROM online_league_seasons WHERE id=$1`,[b.season_id]);
+  const windowState=transferWindowStatus(windowRow.rows[0]?.starts_at,windowRow.rows[0]?.midseason_at);
+  if(!windowState.is_open) return send(res,409,{error:'transfer_window_closed',window:windowState});
   const target=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[b.season_id,b.to_account]);
   if(!target.rowCount) return send(res,404,{error:'target_club_not_found'});
   const roster=Array.isArray(q.rows[0].roster_snapshot)?q.rows[0].roster_snapshot:[];
@@ -1039,6 +1056,11 @@ async function resolveOnlineTransfer(req,res) {
     if(String(o.to_account)!==String(account.id)){await c.query('ROLLBACK');return send(res,403,{error:'not_transfer_recipient'});}
     if(o.status!=='pending'){await c.query('ROLLBACK');return send(res,409,{error:'offer_already_resolved'});}
     if(new Date(o.expires_at).getTime()<=Date.now()){await c.query(`UPDATE online_player_transfer_offers SET status='expired',resolved_at=now() WHERE id=$1`,[o.id]);await c.query('COMMIT');return send(res,410,{error:'offer_expired'});}
+    if(b.decision==='accept') {
+      const season=await c.query(`SELECT starts_at,(SELECT min(kickoff_at) FROM online_league_fixtures WHERE season_id=$1 AND round_no IN (19,20)) AS midseason_at FROM online_league_seasons WHERE id=$1`,[o.season_id]);
+      const windowState=transferWindowStatus(season.rows[0]?.starts_at,season.rows[0]?.midseason_at);
+      if(!windowState.is_open){await c.query('ROLLBACK');return send(res,409,{error:'transfer_window_closed',window:windowState});}
+    }
     if(b.decision==='reject') {await c.query(`UPDATE online_player_transfer_offers SET status='rejected',resolved_at=now() WHERE id=$1`,[o.id]);await c.query('COMMIT');void sendPushToAccount(o.from_account,'TRANSFER','Penawaran transfer ditolak','Klub tujuan menolak penawaran pemain.',{offer_id:o.id});return send(res,200,{status:'rejected'});}
     const members=await c.query(`SELECT account_id,club_name,roster_snapshot FROM online_league_members WHERE season_id=$1 AND account_id=ANY($2::bigint[]) ORDER BY account_id FOR UPDATE`,[o.season_id,[o.from_account,o.to_account]]);
     if(members.rowCount!==2){await c.query('ROLLBACK');return send(res,409,{error:'club_membership_changed'});}
