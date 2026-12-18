@@ -73,6 +73,8 @@ public final class KxTheme {
         int ac = get(c, "ac"), bg = get(c, "bg"), panel = get(c, "panel"), text = get(c, "text");
         if (ac != 0) {
             ui.ACCENT = ac;
+            // Derive the secondary accent from the selected color so gradients and active states stay coherent.
+            ui.ACCENT2 = KxUi.mix(ac, 0xFF070B14, 0.28f);
             ui.ON_ACCENT = ThemeManager.onColor(ac);
             ui.BG = KxUi.mix(ac, 0xFF070B14, 0.05f);
             ui.BG2 = KxUi.mix(ac, 0xFF0B1220, 0.06f);
