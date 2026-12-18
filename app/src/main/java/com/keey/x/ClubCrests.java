@@ -133,7 +133,8 @@ public final class ClubCrests {
         else if (isSlug(s)) e.putString(KEY_OVERRIDE + clubId, s);
         else throw new IllegalArgumentException("Slug FootyLogos tidak valid");
         e.remove(KEY_MISS + clubId).apply();
-        memory.remove(clubId);
+        memory.remove(clubId * 4);
+        memory.remove(clubId * 4 + 1);
         //noinspection ResultOfMethodCallIgnored
         cacheFile(clubId).delete();
     }
