@@ -328,6 +328,7 @@ public final class NativeClubSwitchService {
             live.put(key, root.get(key));
         }
         document.markDirty();
+        NativeCareerRepository.invalidate(document);
         return new Result(mine.size(), theirs.size(), !same, clubName);
     }
 
