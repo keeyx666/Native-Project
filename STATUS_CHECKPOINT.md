@@ -22,6 +22,22 @@
 - `realSquad()` membatasi sumber pemain asli maksimal 30, tetapi `build()` hanya memakai skuad asli bila tersedia minimal 16 pemain; selain itu ia membuat skuad sintetis. Label alur karier baru juga menyebut pemain dibuat KeeyX bila tidak ada save sumber.
 - Perbaikan harus menyelaraskan model skuad, layar susunan, daftar cadangan, validasi matchday, simulasi pertandingan, dan tes. Jangan hanya mengganti konstanta `SQUAD_SIZE`; telusuri semua batas slot 23/25 di modul terkait dan tambahkan tes 30/24 sebelum build.
 
+
+### Implementasi skuad 30 / matchday 24 (source sudah diubah, CI masih berjalan)
+- `NewCareer.SQUAD_POS` kini berisi 30 posisi: 11 starter, 13 cadangan matchday (slot 11–23), dan 6 reserve di luar matchday (slot 24–29).
+- Save karier baru menandai hanya slot 0–23 sebagai matchday; slot 24–29 disimpan sebagai reserve (`255`).
+- `MatchDay.benchIndexes()` mengambil 13 pemain cadangan (slot 11–23).
+- Layar susunan dan pemilih slot Master League kini menyediakan 24 slot matchday; daftar pemain memberi label reserve di luar 24.
+- `NativeSquadRepository.MAX_MATCH_SQUAD` menjadi 24 dan menolak slot 24 ke atas.
+- Tes diperbarui untuk memeriksa 30 pemain, 11 starter, 13 cadangan, total 24 pemain matchday, dan batas slot repository.
+- Mode karier produksi sekarang mengaktifkan `requireOfficialSquads`: semua klub pada liga pilihan harus punya minimal 30 pemain dari `iml_world_v1`; jika tidak, pembuatan karier ditolak dan tidak mengarang roster sintetis. Tes generator lama tetap dapat memakai fixture sintetis secara eksplisit karena opsi tersebut default false.
+- Penting: validasi data sumber masih bergantung pada save resmi yang dimuat pengguna. File `squad_registry.json` yang ada berisi 1.750 ID pemain tetapi nama pemain belum dipetakan/terverifikasi; itu belum bisa dipakai sebagai roster resmi mandiri.
+
+### Temuan CI selama perubahan
+- Run #18 (commit `153931de`) gagal karena tes lama masih mengharapkan 12 cadangan setelah aturan diubah menjadi 13; tes tersebut kemudian diperbarui di commit `f613a742`.
+- Run #18 juga mengungkap bug terpisah: `SaveGuard.problem()` menerima schema yang hilang. Sudah diperbaiki agar schema tak dikenal ditolak dengan alasan yang benar pada commit `d56e1f67`.
+- Build #118 tetap bukan bukti untuk perubahan ini; run validasi baru yang mencakup seluruh commit terbaru harus selesai lulus sebelum APK baru dibuat/dipasang.
+
 ## Urutan kerja berikutnya
 - Tunggu dan periksa hasil PR validation #15 (unit test + assembleDebug).
 - Audit serta lengkapi onboarding/karier baru agar kebutuhan roster resmi, 30 pemain skuad dan 24 pemain matchday dipenuhi dengan sumber data yang benar.
