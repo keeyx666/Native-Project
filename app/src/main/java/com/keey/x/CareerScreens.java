@@ -716,11 +716,11 @@ public final class CareerScreens {
                     final String ps = order[k];
                     int lv = NativeCareerRepository.positionFit(p, ps);
                     boolean isMain = GameData.positionName(NativeCareerRepository.param(p, 0)).equals(ps);
+                    int col = lv == 2 ? ACCENT : lv == 1 ? KxUi.mix(ACCENT, kx.PANEL2, 0.42f) : kx.PANEL2;
                     TextView b = text(ps + "\n" + Lang.t(isMain ? "Utama" : lv == 2 ? "Alami" : lv == 1 ? "Bisa" : "Buruk"),
-                            12, lv > 0 ? 0xFFFFFFFF : MUTED, true);
+                            12, lv > 0 ? ThemeManager.onColor(col) : MUTED, true);
                     b.setGravity(Gravity.CENTER);
                     b.setPadding(dp(4), dp(8), dp(4), dp(8));
-                    int col = lv == 2 ? 0xFF1E9E63 : lv == 1 ? 0xFF1F5E3E : kx.PANEL2;
                     GradientDrawable gd = new GradientDrawable();
                     gd.setColor(col);
                     gd.setCornerRadius(dp(10));
