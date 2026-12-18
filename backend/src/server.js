@@ -1502,15 +1502,15 @@ async function onlinePlayerProfile(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
   const key = new URL(req.url, 'http://localhost').searchParams.get('key') || '';
   if (!key || key.length > 180 || /[\u0000-\u001f]/.test(key)) return send(res, 400, { error: 'invalid_player_key' });
-  const q = await pool.query(`SELECT player_key,name,club,goals,assists,matches,ROUND(rating_sum/matches,1) AS rating FROM online_player_stats WHERE player_key=$1 AND matches>0 LIMIT 1`, [key]);
+  const q = await pool.query(`SELECT player_key,name,club,goals,assists,matches,appearances,clean_sheets,yellow_cards,red_cards,saves,ROUND(rating_sum/matches,1) AS rating FROM online_player_stats WHERE player_key=$1 AND matches>0 LIMIT 1`, [key]);
   if (!q.rowCount) return send(res, 404, { error: 'player_not_found' });
   const r = q.rows[0];
-  const history = await pool.query(`SELECT ps.club,ps.season_id,s.season_no,l.division,ps.goals,ps.assists,ps.matches,
+  const history = await pool.query(`SELECT ps.club,ps.season_id,s.season_no,l.division,ps.goals,ps.assists,ps.matches,ps.appearances,ps.clean_sheets,ps.yellow_cards,ps.red_cards,ps.saves,
       ROUND(ps.rating_sum/NULLIF(ps.matches,0),1) AS rating
     FROM online_player_season_stats ps JOIN online_league_seasons s ON s.id=ps.season_id
     JOIN online_leagues l ON l.id=s.league_id WHERE ps.player_key=$1
     ORDER BY s.season_no DESC,l.division ASC,s.starts_at DESC NULLS LAST LIMIT 30`,[key]);
-  send(res, 200, { player: { key:r.player_key, name:r.name, club:r.club, goals:r.goals, assists:r.assists, matches:r.matches, rating:Number(r.rating), goals_per_match:Number((r.goals/r.matches).toFixed(2)), assists_per_match:Number((r.assists/r.matches).toFixed(2)), club_history:history.rows.map(x=>({...x,rating:Number(x.rating)})) } });
+  send(res, 200, { player: { key:r.player_key, name:r.name, club:r.club, goals:r.goals, assists:r.assists, matches:r.matches, appearances:r.appearances, clean_sheets:r.clean_sheets, yellow_cards:r.yellow_cards, red_cards:r.red_cards, saves:r.saves, rating:Number(r.rating), goals_per_match:Number((r.goals/r.matches).toFixed(2)), assists_per_match:Number((r.assists/r.matches).toFixed(2)), club_history:history.rows.map(x=>({...x,rating:Number(x.rating)})) } });
 }
 
 async function onlineClubProfile(req,res) {
