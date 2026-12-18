@@ -62,7 +62,7 @@ public final class KxAccount {
         runtime.refreshVip(active -> { if (done != null) MAIN.post(done); });
     }
 
-    public static boolean signedIn(Activity a) { return store(a).hasValidSession(); }
+    public static boolean signedIn(Activity a) { return hasLogin(a); }
 
     /**
      * Ada sesi akun tersimpan (ID akun + refresh token). Dipakai gerbang login: token akses hanya hidup
@@ -75,6 +75,29 @@ public final class KxAccount {
     }
 
     public static String accountId(Activity a) { return store(a).currentAccountId(); }
+    /** Creates an authenticated cloud-sync client for the currently signed-in account. */
+    public static NativeCareerCloudSyncApi careerCloudSyncApi(Activity a) {
+        NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+        if (!cfg.hasApiEndpoint() || !hasLogin(a)) return null;
+        NativeAccountSessionStore session = store(a);
+        try {
+            NativeAccountTokenLifecycle lifecycle = new NativeAccountTokenLifecycle(session,
+                    new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint()),
+                    () -> {
+                        runtime = null;
+                        VipStatus.setServerRuntime(null);
+                    }, KxAccount::nowSec);
+            NativeAuthenticatedRequestGuard.SessionView sessionView = new NativeAuthenticatedRequestGuard.SessionView() {
+                @Override public String accountId() { return session.currentAccountId(); }
+                @Override public String accessToken() { return session.currentAccessToken(); }
+                @Override public long expiresAtEpochSeconds() { return session.accessExpiresAt(); }
+            };
+            NativeAuthenticatedRequestGuard guard = new NativeAuthenticatedRequestGuard(lifecycle,
+                    sessionView, KxAccount::nowSec);
+            return new NativeCareerCloudSyncApi(cfg.careerCloudSyncEndpoint(), guard);
+        } catch (RuntimeException invalidConfig) { return null; }
+    }
+
 
     private static boolean configured(Activity a) {
         if (NativeBackendConfig.fromBuildConfig().isAuthConfigured()) return true;
@@ -93,7 +116,10 @@ public final class KxAccount {
         }
         if (runtime != null) runtime.onAccountChanged();
         toast(a, "Login berhasil.");
-        refresh(a, done);
+        refresh(a, () -> {
+            if (a instanceof MainActivity) ((MainActivity) a).onAccountSignedIn();
+            if (done != null) done.run();
+        });
     }
 
     // ------------------------------------------------------------------ Email OTP

@@ -101,10 +101,41 @@ public final class NativeOnlineApiClient {
     }
 
 
-    public JSONObject registerLeague(String token, String clubName, JSONArray masterRoster) throws Exception {
-        if (clubName == null || clubName.trim().isEmpty() || masterRoster == null) throw new IllegalArgumentException("Skuad Master League tidak valid");
+    /** Katalog klub resmi KeeyX untuk onboarding Full Online. */
+    public JSONObject officialClubs(String token) throws Exception {
+        return request("GET", "/v1/online/catalog/clubs", token, null);
+    }
+
+    /** Katalog pemain resmi KeeyX untuk onboarding Full Online. */
+    public JSONObject officialPlayers(String token, String query) throws Exception {
+        String path = "/v1/online/catalog/players";
+        if (query != null && !query.trim().isEmpty()) path += "?q=" + URLEncoder.encode(query.trim(), "UTF-8");
+        return request("GET", path, token, null);
+    }
+
+    /** Daftar 30 pemain dari katalog resmi; 24 key pertama pilihan matchday (11 starter + 13 cadangan). */
+    public JSONObject registerLeague(String token, long clubId, JSONArray squadPlayerKeys, JSONArray matchdayPlayerKeys) throws Exception {
+        String clubName = ClubNames.real(clubId);
+        if (clubName == null || squadPlayerKeys == null || squadPlayerKeys.length() != 30 ||
+                matchdayPlayerKeys == null || matchdayPlayerKeys.length() != 24) {
+            throw new IllegalArgumentException("Pilih klub resmi, 30 pemain, dan 24 pemain pertandingan.");
+        }
         return request("POST", "/v1/online/leagues/register", token,
-                new JSONObject().put("club_name", clubName.trim()).put("master_roster", masterRoster));
+                new JSONObject().put("club_id", clubId).put("club_name", clubName)
+                        .put("squad_player_keys", squadPlayerKeys)
+                        .put("matchday_player_keys", matchdayPlayerKeys));
+    }
+
+    /** Master League/offline roster import dinonaktifkan pada build Full Online. */
+    @Deprecated
+    public JSONObject registerLeague(String token, String clubName, JSONArray masterRoster) {
+        throw new UnsupportedOperationException("KeeyX Full Online hanya menerima skuad resmi dari katalog KeeyX.");
+    }
+
+    /** Registrasi lama berbasis save Master League sengaja dinonaktifkan. */
+    @Deprecated
+    public JSONObject registerLeague(String token, long clubId, JSONArray masterRoster) {
+        throw new UnsupportedOperationException("Impor Master League tidak tersedia pada KeeyX Full Online.");
     }
 
     public JSONObject myLeagues(String token) throws Exception {
@@ -124,6 +155,11 @@ public final class NativeOnlineApiClient {
     }
     public JSONObject leagueStats(String token) throws Exception {
         return request("GET", "/v1/online/leagues/stats", token, null);
+    }
+    /** Status dan jadwal bursa transfer musim online yang ditetapkan server. */
+    public JSONObject leagueTransferWindow(String token, String seasonId) throws Exception {
+        checkId(seasonId);
+        return request("GET", "/v1/online/leagues/transfer-window?season_id=" + seasonId, token, null);
     }
     /** Riwayat transfer resmi yang dicatat server untuk musim anggota. */
     public JSONArray leagueTransfers(String token, String seasonId) throws Exception {

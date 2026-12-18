@@ -8,45 +8,34 @@ import java.security.interfaces.RSAPublicKey;
 import java.security.Signature;
 import java.security.spec.X509EncodedKeySpec;
 
-/** Verifies server-issued VIP entitlements with an embedded RSA public key. */
-public final class NativeVipRsaSignatureVerifier implements NativeVipEntitlement.SignatureVerifier {
+/** Verifies both legacy and tier-aware server-issued VIP signatures. */
+public final class NativeVipRsaSignatureVerifier implements NativeVipEntitlement.SignatureVerifier, NativeVipEntitlement.TierSignatureVerifier {
     private final PublicKey publicKey;
-
-    /** @param publicKeyBase64 X.509 SubjectPublicKeyInfo DER, Base64 encoded. */
     public NativeVipRsaSignatureVerifier(String publicKeyBase64) {
-        if (publicKeyBase64 == null || publicKeyBase64.trim().isEmpty()) {
-            throw new IllegalArgumentException("Kunci publik VIP belum dikonfigurasi");
-        }
+        if(publicKeyBase64==null||publicKeyBase64.trim().isEmpty())throw new IllegalArgumentException("Kunci publik VIP belum dikonfigurasi");
         try {
-            byte[] encoded = Base64.getDecoder().decode(publicKeyBase64);
-            this.publicKey = KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(encoded));
-            if (!(this.publicKey instanceof RSAPublicKey)
-                    || ((RSAPublicKey) this.publicKey).getModulus().bitLength() < 2048) {
-                throw new IllegalArgumentException("Kunci publik RSA minimal 2048-bit");
-            }
-        } catch (Exception invalidKey) {
-            throw new IllegalArgumentException("Kunci publik VIP tidak valid", invalidKey);
-        }
+            publicKey=KeyFactory.getInstance("RSA").generatePublic(new X509EncodedKeySpec(Base64.getDecoder().decode(publicKeyBase64)));
+            if(!(publicKey instanceof RSAPublicKey)||((RSAPublicKey)publicKey).getModulus().bitLength()<2048)throw new IllegalArgumentException("Kunci publik RSA minimal 2048-bit");
+        } catch(Exception e){throw new IllegalArgumentException("Kunci publik VIP tidak valid",e);}
     }
-
-    @Override public boolean verify(String accountId, boolean active, long expiresAtEpochSeconds,
-                                    String signatureBase64) {
-        if (accountId == null || accountId.trim().isEmpty() || signatureBase64 == null
-                || signatureBase64.trim().isEmpty() || expiresAtEpochSeconds <= 0L) return false;
-        try {
-            Signature verifier = Signature.getInstance("SHA256withRSA");
-            verifier.initVerify(publicKey);
-            verifier.update(canonicalPayload(accountId, active, expiresAtEpochSeconds));
-            return verifier.verify(Base64.getDecoder().decode(signatureBase64));
-        } catch (Exception invalidSignature) {
-            return false;
-        }
+    @Override public boolean verify(String accountId,boolean active,long expiry,String signatureBase64){
+        return verifyPayload(canonicalPayload(accountId,active,expiry),signatureBase64);
     }
-
-    /** Must exactly match the backend's signing contract. */
-    static byte[] canonicalPayload(String accountId, boolean active, long expiry) {
-        String payload = "keeyx-vip-v1\n" + accountId + "\n" + (active ? "true" : "false")
-                + "\n" + expiry;
-        return payload.getBytes(StandardCharsets.UTF_8);
+    @Override public boolean verify(String accountId,boolean active,String tier,long expiry,String signatureBase64){
+        if(tier==null||(!"free".equals(tier)&&!"silver".equals(tier)&&!"gold".equals(tier)&&!"ultimate".equals(tier)))return false;
+        return verifyPayload(canonicalTierPayload(accountId,active,tier,expiry),signatureBase64);
+    }
+    private boolean verifyPayload(byte[] payload,String signatureBase64){
+        if(payload==null||signatureBase64==null||signatureBase64.trim().isEmpty())return false;
+        try{Signature v=Signature.getInstance("SHA256withRSA");v.initVerify(publicKey);v.update(payload);return v.verify(Base64.getDecoder().decode(signatureBase64));}
+        catch(Exception e){return false;}
+    }
+    static byte[] canonicalPayload(String accountId,boolean active,long expiry){
+        if(accountId==null||accountId.trim().isEmpty()||expiry<=0)return null;
+        return ("keeyx-vip-v1\n"+accountId+"\n"+(active?"true":"false")+"\n"+expiry).getBytes(StandardCharsets.UTF_8);
+    }
+    static byte[] canonicalTierPayload(String accountId,boolean active,String tier,long expiry){
+        if(accountId==null||accountId.trim().isEmpty()||tier==null||expiry<=0)return null;
+        return ("keeyx-vip-v2\n"+accountId+"\n"+(active?"true":"false")+"\n"+tier+"\n"+expiry).getBytes(StandardCharsets.UTF_8);
     }
 }

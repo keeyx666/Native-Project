@@ -115,7 +115,7 @@ public class VolumeService extends Service {
     /** Aman dipanggil berkali-kali; dipakai tiap aplikasi dibuka supaya tombol muncul lagi. */
     static void start(Context c) {
         try {
-            if (instance == null && wanted(c)) c.startForegroundService(new Intent(c, VolumeService.class));
+            if (instance == null && wanted(c)) c.startService(new Intent(c, VolumeService.class));
         } catch (Throwable t) {}
     }
 
@@ -150,7 +150,6 @@ public class VolumeService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         try {
-            goForeground();
             if (!wanted(this)) { stopSelf(); return START_NOT_STICKY; }
             if (!ready) attach();
             instance = this;
@@ -158,7 +157,7 @@ public class VolumeService extends Service {
             stopSelf();
             return START_NOT_STICKY;
         }
-        return START_STICKY; // aplikasi ditutup / proses dimatikan sistem: layanan dihidupkan lagi, tombol tetap ada
+        return START_STICKY; // Android dapat memulihkan layanan; kebijakan OEM tetap berlaku
     }
 
     /** Segarkan gambar pada tombol setelah logo klub aktif selesai dimuat. */
@@ -169,22 +168,6 @@ public class VolumeService extends Service {
         applyStyle();
     }
 
-    private void goForeground() {
-        Lang.refresh(this);
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        // Notifikasi disembunyikan: kanal IMPORTANCE_NONE tidak tampil di bilah notifikasi, layanan tetap hidup.
-        try { nm.deleteNotificationChannel("volume"); } catch (RuntimeException ignored) { }
-        nm.createNotificationChannel(new NotificationChannel("volume_hidden", !"id".equals(Lang.current()) ? "Volume buttons" : "Tombol volume", NotificationManager.IMPORTANCE_NONE));
-        Notification.Builder b = new Notification.Builder(this, "volume_hidden")
-                .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
-                .setContentTitle(!"id".equals(Lang.current()) ? "Volume buttons are on" : "Tombol volume aktif")
-                .setOngoing(true)
-                .setVisibility(Notification.VISIBILITY_SECRET);
-        Intent open = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        if (open != null) b.setContentIntent(PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE));
-        if (Build.VERSION.SDK_INT >= 34) startForeground(74, b.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE);
-        else startForeground(74, b.build());
-    }
 
     private void attach() {
         wm = (WindowManager) getSystemService(WINDOW_SERVICE);
@@ -194,7 +177,8 @@ public class VolumeService extends Service {
         ball = new View(this);
         up = label("+");
         down = label("−");
-        ball.setOnTouchListener(new Touch(false, new Runnable() { public void run() { setOpen(true); } }));
+        ball.setContentDescription("Tombol volume: ketuk untuk buka atau tutup tombol + dan −");
+        ball.setOnTouchListener(new Touch(false, new Runnable() { public void run() { setOpen(!open); } }));
         up.setOnTouchListener(new Touch(true, new Runnable() {
             public void run() { adjust(AudioManager.ADJUST_RAISE); } }));
         down.setOnTouchListener(new Touch(true, new Runnable() {
@@ -518,7 +502,8 @@ public class VolumeService extends Service {
             t.setPadding(0, 0, 0, 0);
         }
 
-        ball.setVisibility(bubble && !open ? View.VISIBLE : View.GONE);
+        // Dalam mode gelembung, bulatan tetap terlihat saat terbuka agar bisa diketuk lagi untuk menutup.
+        ball.setVisibility(bubble ? View.VISIBLE : View.GONE);
         boolean controlsVisible = !bubble || open;
         up.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
         down.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);

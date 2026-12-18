@@ -94,11 +94,10 @@ public final class NativeAccountSessionStore implements NativeVipSessionCoordina
     }
 
     private String readSessionString(String field) {
+        // Keep the refresh token and account identity readable after access-token expiry.
+        // NativeAccountTokenLifecycle must be able to rotate the expired access token.
         JSONObject payload = decryptPayload();
-        if (payload == null || payload.optLong("expires_at", 0L) <= clock.nowEpochSeconds()) {
-            clear();
-            return null;
-        }
+        if (payload == null) return null;
         String value = payload.optString(field, null);
         return blank(value) ? null : value;
     }

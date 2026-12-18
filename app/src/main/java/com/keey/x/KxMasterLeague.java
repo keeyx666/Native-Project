@@ -90,7 +90,8 @@ public final class KxMasterLeague {
 
     public static final String[][] MENU = {
             {"Menu", "home"}, {"Beranda", "home"}, {"Jadwal", "calendar"}, {"Skuad", "pitch"}, {"Klasemen", "trophy"},
-            {"Transfer", "transfer"}, {"Perkembangan", "dev"}, {"Keuangan", "finance"}, {"Musim", "season"}};
+            {"Transfer", "transfer"}, {"Perkembangan", "dev"}, {"Keuangan", "finance"}, {"Musim", "season"},
+            {"Online", "trophy"}};
 
     public static String[] tabs() {
         String[] t = new String[MENU.length];
@@ -406,7 +407,7 @@ public final class KxMasterLeague {
     }
 
     public View page(String tab) throws JSONException {
-        final View content;
+        View content;
         switch (tab == null ? "Beranda" : tab) {
             case "Jadwal": content = schedule(); break;
             case "Skuad": content = squad(); break;
@@ -415,6 +416,10 @@ public final class KxMasterLeague {
             case "Perkembangan": content = development(); break;
             case "Keuangan": content = new KxMlPages(this, a, ui, land, repo, sd, act).finance(); break;
             case "Musim": content = new KxMlPages(this, a, ui, land, repo, sd, act).season(); break;
+            case "Online":
+                content = act.delegate("home", "Online");
+                if (content == null) content = emptyPanel("Halaman Online belum tersedia");
+                break;
             default: content = home(); break;
         }
         // Transisi halaman native yang ringan; tidak mengubah state atau listener layar.
@@ -503,7 +508,8 @@ public final class KxMasterLeague {
                 {"Transfer", "transfer", "Pasar, tawaran, pemain bebas"},
                 {"Perkembangan", "dev", "Catatan, akademi, latihan"},
                 {"Keuangan", "finance", "Dana, gaji, riwayat"},
-                {"Musim", "season", "Statistik, Eropa, riwayat"}};
+                {"Musim", "season", "Statistik, Eropa, riwayat"},
+                {"Online", "trophy", "Liga resmi KeeyX · skuad tervalidasi"}};
         int cols = land ? 3 : 2;
         LinearLayout row = null;
         for (int i = 0; i < items.length; i++) {
@@ -1506,7 +1512,8 @@ public final class KxMasterLeague {
 
         LinearLayout months = new LinearLayout(a);
         months.setOrientation(LinearLayout.VERTICAL);
-        int cols = land ? 4 : 4;
+        // Empat kolom di landscape; tiga di portrait agar crest dan skor tidak terlalu sempit.
+        int cols = land ? 4 : 3;
         int lastMonth = -1;
         LinearLayout row = null;
         int inRow = 0;
@@ -1669,9 +1676,9 @@ public final class KxMasterLeague {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(ui.dp(6), ui.dp(head ? 4 : 6), ui.dp(6), ui.dp(head ? 4 : 6));
-        int bg = head ? BLUE : mine ? SOFT : zebra == 1 ? 0xFFFFFFFF : KxUi.mix(SOFT, 0xFFFFFFFF, 0.6f);
+        int bg = head ? BLUE : mine ? KxUi.mix(PANEL, BLUE_HI, 0.20f) : (zebra == 1 ? PANEL : BG_TOP);
         row.setBackgroundColor(bg);
-        int fg = head ? ThemeManager.onColor(BLUE) : INK;
+        int fg = head ? ThemeManager.onColor(BLUE) : TXT;
         TextView rk = label(a, rank, 12.5f, mine ? BLUE : fg, true);
         rk.setGravity(Gravity.CENTER);
         row.addView(rk, new LinearLayout.LayoutParams(ui.dp(26), -2));
@@ -1794,6 +1801,11 @@ public final class KxMasterLeague {
         }
 
         if (land) {
+            LinearLayout heading = new LinearLayout(a);
+            heading.setGravity(Gravity.CENTER_VERTICAL);
+            heading.addView(title("Susunan Pemain"), new LinearLayout.LayoutParams(0, -2, 1f));
+            heading.addView(label(a, "FORMASI AKTIF", 10.5f, MUT, true));
+            p.addView(heading);
             LinearLayout r = new LinearLayout(a);
             ScrollView ss = new ScrollView(a);
             ss.addView(subs);
@@ -2359,6 +2371,75 @@ public final class KxMasterLeague {
             btns.addView(dl2, bl);
         }
         info.addView(btns, margins(0, 12, 0, 0));
+
+        // Susun ulang detail menjadi tab native. Semua view lama dipertahankan,
+        // hanya dipindahkan ke kelompok sesuai fungsi; data tetap dari objek pemain yang sama.
+        ArrayList<View> detailParts = new ArrayList<>();
+        for (int i = 0; i < info.getChildCount(); i++) detailParts.add(info.getChildAt(i));
+        info.removeAllViews();
+
+        final String[] detailTabs = {"Overview", "Rating", "Position", "Skills", "Style"};
+        final LinearLayout[] pages = new LinearLayout[detailTabs.length];
+        for (int i = 0; i < pages.length; i++) {
+            pages[i] = new LinearLayout(a);
+            pages[i].setOrientation(LinearLayout.VERTICAL);
+        }
+        // Overview: identitas, kondisi, kontribusi, dan kontrak.
+        int[] overviewParts = {0, 2, 3, 4, 5, 6};
+        for (int part : overviewParts) if (part < detailParts.size()) pages[0].addView(detailParts.get(part));
+        // Rating: seluruh kelompok atribut dan radar.
+        for (int part = 7; part <= 10 && part < detailParts.size(); part++) pages[1].addView(detailParts.get(part));
+        // Position: peta posisi lapangan.
+        for (int part = 11; part <= 12 && part < detailParts.size(); part++) pages[2].addView(detailParts.get(part));
+        // Skills: daftar skill pemain jika tersedia.
+        int actionIndex = detailParts.size() - 1;
+        for (int part = 13; part < actionIndex; part++) pages[3].addView(detailParts.get(part));
+        if (pages[3].getChildCount() == 0) {
+            pages[3].addView(emptyPanel("Data skill pemain belum tersedia"));
+        }
+        // Style: tampilkan gaya bermain aktif dan keadaan kosong secara eksplisit.
+        if (detailParts.size() > 1) pages[4].addView(detailParts.get(1));
+        pages[4].addView(label(a, "Gaya bermain pemain", 12, MUT, false), margins(0, 4, 0, 0));
+
+        HorizontalScrollView tabScroll = new HorizontalScrollView(a);
+        tabScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout tabRow = new LinearLayout(a);
+        tabRow.setOrientation(LinearLayout.HORIZONTAL);
+        final TextView[] tabButtons = new TextView[detailTabs.length];
+        FrameLayout tabContent = new FrameLayout(a);
+        final int selectedTabBg = KxUi.mix(PANEL, YEL, 0.20f);
+        for (int i = 0; i < detailTabs.length; i++) {
+            final int tabIndex = i;
+            TextView tab = label(a, detailTabs[i], 12, MUT, true);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10));
+            tab.setBackground(rect(ui, panel2A(0.72f), 8, LINE));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(-2, ui.dp(40));
+            if (i > 0) tl.leftMargin = ui.dp(6);
+            tabRow.addView(tab, tl);
+            tabButtons[i] = tab;
+            pages[i].setVisibility(i == 0 ? View.VISIBLE : View.GONE);
+            tabContent.addView(pages[i], new FrameLayout.LayoutParams(-1, -2));
+            tab.setOnClickListener(v -> {
+                for (int k = 0; k < pages.length; k++) {
+                    boolean active = k == tabIndex;
+                    pages[k].setVisibility(active ? View.VISIBLE : View.GONE);
+                    tabButtons[k].setTextColor(active ? YEL : MUT);
+                    tabButtons[k].setBackground(rect(ui, active ? selectedTabBg : panel2A(0.72f), 8, active ? YEL : LINE));
+                }
+            });
+        }
+        for (int i = 0; i < tabButtons.length; i++) {
+            boolean active = i == 0;
+            tabButtons[i].setTextColor(active ? YEL : MUT);
+            tabButtons[i].setBackground(rect(ui, active ? selectedTabBg : panel2A(0.72f), 8, active ? YEL : LINE));
+        }
+        tabScroll.addView(tabRow);
+        info.addView(tabScroll, margins(0, 0, 0, 10));
+        info.addView(tabContent, new LinearLayout.LayoutParams(-1, -2));
+        // Aksi edit dan unduh wajah tetap tersedia di bawah konten tab.
+        if (actionIndex >= 0 && actionIndex < detailParts.size())
+            info.addView(detailParts.get(actionIndex), margins(0, 12, 0, 0));
 
         if (land) {
             ScrollView s = new ScrollView(a);

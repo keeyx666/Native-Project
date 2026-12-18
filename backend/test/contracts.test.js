@@ -186,9 +186,12 @@ test('admin API routes require authenticated allowlisted admin identity', async 
   assert.ok(source.includes('ADMIN_EMAILS'));
   assert.ok(source.includes("send(res, 403, { error: 'admin_forbidden' })"));
 });
-test('admin catalog controls the same server-side VIP plan price lookup used by checkout', async () => {
+test('legacy and tiered VIP catalogs use server-side price lookups for checkout', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
   assert.ok(source.includes('async function getVipPlan(id)'));
+  assert.ok(source.includes('const plan = await getCheckoutVipPlan(b.plan_id)'));
+  assert.ok(source.includes('async function getTierVipPlan(id)'));
+  assert.ok(source.includes('FROM vip_tier_catalog WHERE plan_id=$1 AND enabled=true'));
   assert.ok(source.includes('const plan = await getVipPlan(b.plan_id)'));
   assert.ok(source.includes('UPDATE vip_catalog SET amount=$2'));
   assert.ok(source.includes('Math.round(Number(r.amount)*(1-(Number(r.discount_percent||0)/100)))'));

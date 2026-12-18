@@ -373,12 +373,6 @@ public final class GameShell {
         LinearLayout inner = ui.vbox();
         if (multi) inner.addView(tabStrip(), new LinearLayout.LayoutParams(-1, ui.dp(landscape ? 42 : 46)));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, 0, 1f);
-        // Landscape harus mengisi seluruh lebar area konten yang tersedia. Batas 860dp
-        // hanya berlaku pada layout potret/tablet; sebelumnya batas ini menyisakan bidang kosong
-        // di sisi kanan pada ponsel landscape lebar.
-        int maxW = ui.dp(860);
-        int screenW = a.getResources().getDisplayMetrics().widthPixels - (landscape ? ui.dp(92) : 0);
-        if (!landscape && screenW > maxW) { cl.width = maxW; cl.gravity = Gravity.CENTER_HORIZONTAL; }
         inner.addView(content, cl);
 
         if (landscape) {
@@ -390,14 +384,30 @@ public final class GameShell {
             side.setPadding(ui.dp(8), ui.dp(8), ui.dp(4), ui.dp(8));
             side.addView(dock(true), new FrameLayout.LayoutParams(-1, -1));
             row.addView(side, new LinearLayout.LayoutParams(ui.dp(92), -1));
-            row.addView(inner, new LinearLayout.LayoutParams(0, -1, 1f));
+            // Padanan index.html: area utama (tab + konten) dibatasi 860dp dan
+            // dipusatkan pada ruang di sebelah dock, bukan melebar tanpa batas.
+            FrameLayout mainFrame = new FrameLayout(a);
+            int mainMax = ui.dp(860);
+            int available = Math.max(ui.dp(1),
+                    a.getResources().getDisplayMetrics().widthPixels - ui.dp(92));
+            int mainWidth = Math.min(mainMax, available);
+            FrameLayout.LayoutParams mainLp = new FrameLayout.LayoutParams(
+                    mainWidth, -1, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+            mainFrame.addView(inner, mainLp);
+            row.addView(mainFrame, new LinearLayout.LayoutParams(0, -1, 1f));
             col.addView(row, new LinearLayout.LayoutParams(-1, 0, 1f));
             return col;
         }
         FrameLayout frame = new FrameLayout(a);
         LinearLayout col = ui.vbox();
         col.addView(headerBand(), new LinearLayout.LayoutParams(-1, -2));
-        col.addView(inner, new LinearLayout.LayoutParams(-1, 0, 1f));
+        FrameLayout mainFrame = new FrameLayout(a);
+        int screenWidth = a.getResources().getDisplayMetrics().widthPixels;
+        int mainWidth = Math.min(ui.dp(860), screenWidth);
+        FrameLayout.LayoutParams mainLp = new FrameLayout.LayoutParams(
+                mainWidth, -1, Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        mainFrame.addView(inner, mainLp);
+        col.addView(mainFrame, new LinearLayout.LayoutParams(-1, 0, 1f));
         frame.addView(col, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-1, ui.dp(70));
         dl.gravity = Gravity.BOTTOM;
@@ -669,8 +679,8 @@ public final class GameShell {
             vg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
             holder.setBackground(vg);
         } else {
-            // Bilah tab bawah transparan; hanya ikon, label, dan indikator tab yang tampil.
-            holder.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+            // Padanan index.html nav: bidang penuh BG2 dengan garis batas atas/tepi tipis.
+            holder.setBackground(ui.rect(ui.BG2, 0, ui.LINE));
             items.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(4));
         }
         if (vertical && !ui.lite) holder.setElevation(ui.dp(12));

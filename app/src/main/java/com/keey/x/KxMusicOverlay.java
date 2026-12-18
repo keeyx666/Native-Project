@@ -67,9 +67,8 @@ public final class KxMusicOverlay {
     // panel
     private ImageView art;
     private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, count, timerBtn;
-    private FrameLayout videoBox, ytBox;
+    private FrameLayout videoBox;
     private View ytBtn, vidTog;
-    private android.webkit.WebView ytWeb;
     private android.view.TextureView videoView;
     private KxIconView outIcon, batIcon;
     private TextView outLabel, batLabel;
@@ -253,8 +252,19 @@ public final class KxMusicOverlay {
         private final Matrix m = new Matrix();
         private Bitmap art;
         private int accent = 0xFF5AA2FF;
-        private ObjectAnimator spin;
         private boolean playing;
+        private float angle;
+        private long lastFrameAt;
+        private final Runnable spinFrame = new Runnable() {
+            @Override public void run() {
+                if (!playing || !isAttachedToWindow()) return;
+                long now = android.os.SystemClock.uptimeMillis();
+                if (lastFrameAt > 0) angle = (angle + (now - lastFrameAt) * 0.15f) % 360f;
+                lastFrameAt = now;
+                invalidate();
+                postOnAnimation(this);
+            }
+        };
 
         Disc(Context c) { super(c); setClickable(true); }
 
@@ -271,14 +281,13 @@ public final class KxMusicOverlay {
         void setPlaying(boolean on) {
             if (on == playing) return;
             playing = on;
-            if (spin == null) {
-                spin = ObjectAnimator.ofFloat(this, "rotation", 0f, 360f);
-                spin.setDuration(2400); // Sama dengan REV=2400ms pada index.html; ikut skala animasi sistem Android.
-                spin.setRepeatCount(ValueAnimator.INFINITE);
-                spin.setInterpolator(new LinearInterpolator());
+            removeCallbacks(spinFrame);
+            if (on) {
+                lastFrameAt = android.os.SystemClock.uptimeMillis();
+                postOnAnimation(spinFrame);
+            } else {
+                lastFrameAt = 0;
             }
-            if (on) { if (spin.isPaused()) spin.resume(); else if (!spin.isStarted()) spin.start(); }
-            else if (spin.isRunning()) spin.pause();
         }
 
         @Override protected void onDraw(Canvas c) {
@@ -288,6 +297,8 @@ public final class KxMusicOverlay {
             int[] palette = KxUi.lastColors(getContext());
             p.setColor(palette[0]);
             c.drawCircle(cx, cy, r, p);
+            c.save();
+            c.rotate(angle, cx, cy);
             if (art != null) {
                 float s = 2 * r / Math.min(art.getWidth(), art.getHeight());
                 m.reset();
@@ -312,6 +323,7 @@ public final class KxMusicOverlay {
                 p.setTextSize(r * 0.22f);
                 c.drawText("KeeyX", cx, cy - r * 0.08f, p);
             }
+            c.restore();
             // lubang tengah
             p.setStyle(Paint.Style.FILL);
             p.setColor(palette[0]);
@@ -333,7 +345,6 @@ public final class KxMusicOverlay {
                 if (im != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
             }
         } catch (RuntimeException ignored) { }
-        detachYoutube();
         cardView = null; topPart = null;
         if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
         scrim = null;
@@ -395,22 +406,20 @@ public final class KxMusicOverlay {
         addClubMark(card);
 
         LinearLayout main = col();
-        main.setPadding(dp(14), dp(14), dp(14), dp(12));
+        main.setPadding(dp(12), dp(12), dp(12), dp(10));
         main.addView(headerRow());
         LinearLayout top = col();
-        top.addView(ytBox(), lp(-1, -2, 0, 12, 0, 0));
-        if (ytKeep != null && videoOn()) ytBox.post(this::attachYoutube);
-        top.addView(videoBox(), lp(-1, -2, 0, 12, 0, 0));
-        top.addView(nowRow(), lp(-1, -2, 0, 12, 0, 0));
-        top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
-        top.addView(seekRow(), lp(-1, -2, 0, 8, 0, 0));
-        top.addView(controls(), lp(-1, dp(42), 0, 6, 0, 0));
-        top.addView(volumeRow(), lp(-1, -2, 0, 10, 0, 0));
+        top.addView(videoBox(), lp(-1, -2, 0, 8, 0, 0));
+        top.addView(nowRow(), lp(-1, -2, 0, 8, 0, 0));
+        top.addView(lyricsBox(), lp(-1, -2, 0, 7, 0, 0));
+        top.addView(seekRow(), lp(-1, -2, 0, 5, 0, 0));
+        top.addView(controls(), lp(-1, dp(40), 0, 4, 0, 0));
+        top.addView(volumeRow(), lp(-1, -2, 0, 5, 0, 0));
         main.addView(top);
         topPart = land ? null : top;
 
         LinearLayout pl = playlist(land);
-        int maxH = hgt - in[1] - in[3] - dp(land ? 20 : 40);
+        int maxH = Math.max(dp(220), hgt - in[1] - in[3] - dp(land ? 20 : 156));
         int cw;
         if (land) {
             cw = Math.min(dp(680), w - in[0] - in[2] - dp(120));
@@ -444,7 +453,7 @@ public final class KxMusicOverlay {
         int side = land ? dp(104) : dp(12);
         if (right) cl.rightMargin = in[2] + (land ? dp(16) : dp(12)); else cl.leftMargin = in[0] + side;
         cl.topMargin = in[1] + dp(10);
-        cl.bottomMargin = in[3] + dp(136);
+        cl.bottomMargin = in[3] + dp(land ? 10 : 136);
         scrim.addView(card, cl);
         if (!land) card.post(() -> {
             if (card.getHeight() > maxH) { cl.height = maxH; card.setLayoutParams(cl); }
@@ -583,15 +592,7 @@ public final class KxMusicOverlay {
                 .show();
     }
 
-    // ---- YouTube: player web resmi YouTube (IFrame) di WebView; tidak melewati pemutar/equalizer KeeyX ----
-    private FrameLayout ytBox() {
-        ytBox = new FrameLayout(a);
-        ytBox.setBackground(ui.rect(0xFF000000, 10, ui.LINE));
-        ytBox.setClipToOutline(true);
-        ytBox.setVisibility(View.GONE);
-        return ytBox;
-    }
-
+    // ---- YouTube: gunakan aplikasi YouTube/browser eksternal agar UI KeeyX tetap 100% native ----
     private static String youtubeId(String t) {
         if (t == null) return null;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile(
@@ -616,99 +617,35 @@ public final class KxMusicOverlay {
         } catch (RuntimeException ignored) { }
         new KxDialog(a)
                 .setTitle("YouTube")
-                .setMessage(Lang.t("Ketik judul untuk mencari, atau tempel link. Video diputar oleh YouTube, bukan pemutar KeeyX."))
+                .setMessage(Lang.t("Masukkan judul atau tautan. YouTube akan dibuka di aplikasi YouTube atau browser; pemutar musik KeeyX tetap berjalan terpisah."))
                 .setView(in)
                 .setNegativeButton(Lang.t("Batal"), null)
-                .setPositiveButton(Lang.t("Cari / Putar"), (d, w) -> {
+                .setPositiveButton(Lang.t("Buka YouTube"), (d, w) -> {
                     String q = in.getText().toString().trim();
                     if (q.isEmpty()) return;
                     String id = youtubeId(q);
-                    if (id != null) openYoutube("https://www.youtube.com/embed/" + id + "?autoplay=1&playsinline=1&rel=0&modestbranding=1", true);
+                    String url;
+                    if (id != null) url = "https://www.youtube.com/watch?v=" + id;
                     else {
-                        try { openYoutube("https://m.youtube.com/results?search_query=" + java.net.URLEncoder.encode(q, "UTF-8"), false); }
-                        catch (java.io.UnsupportedEncodingException ignored) { }
+                        try { url = "https://m.youtube.com/results?search_query=" + java.net.URLEncoder.encode(q, "UTF-8"); }
+                        catch (java.io.UnsupportedEncodingException ignored) { return; }
                     }
+                    openYoutube(url);
                 })
                 .show();
     }
 
-    // WebView YouTube dipertahankan di luar panel: menutup panel tidak menghentikan video.
-    private static android.webkit.WebView ytKeep;
-    private static android.content.MutableContextWrapper ytCtx;
-    private static boolean ytEmbed;
-
-    @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    private void openYoutube(String url, boolean embed) {
-        if (ytBox == null) return;
-        MusicPlaybackService.command(a, MusicPlaybackService.ACTION_PAUSE); // satu suara saja
-        destroyYoutube();
-        ytCtx = new android.content.MutableContextWrapper(a.getApplicationContext());
-        ytKeep = new android.webkit.WebView(ytCtx);
-        ytEmbed = embed;
-        android.webkit.WebSettings ws = ytKeep.getSettings();
-        ws.setJavaScriptEnabled(true);
-        ws.setMediaPlaybackRequiresUserGesture(false);
-        ws.setDomStorageEnabled(true);
-        ytKeep.setBackgroundColor(0xFF000000);
-        ytKeep.setWebChromeClient(new android.webkit.WebChromeClient());
-        ytKeep.setWebViewClient(new android.webkit.WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
-                String u = r.getUrl().toString();
-                return !(u.startsWith("https://") || u.startsWith("http://")); // intent:// dll diabaikan, tetap di kotak ini
-            }
-        });
-        if (embed) {
-            String html = "<html><body style='margin:0;background:#000'><iframe style='position:absolute;inset:0;width:100%;height:100%;border:0' src='" + url
-                    + "' allow='autoplay; encrypted-media; picture-in-picture; fullscreen' allowfullscreen referrerpolicy='strict-origin-when-cross-origin'></iframe></body></html>";
-            ytKeep.loadDataWithBaseURL("https://www.youtube.com/", html, "text/html", "utf-8", null);
-        } else ytKeep.loadUrl(url);
-        attachYoutube();
-    }
-
-    /** Pasang WebView yang sedang hidup (baru atau dari panel sebelumnya) ke kotak ini. */
-    private void attachYoutube() {
-        if (ytKeep == null || ytBox == null) return;
-        if (ytKeep.getParent() instanceof ViewGroup) ((ViewGroup) ytKeep.getParent()).removeView(ytKeep);
-        if (ytCtx != null) ytCtx.setBaseContext(a);
-        ytBox.removeAllViews();
-        ytBox.addView(ytKeep, new FrameLayout.LayoutParams(-1, -1));
-        View x = iconBtn("close", 0xFFFFFFFF, 0xAA000000, 0x55FFFFFF);
-        x.setOnClickListener(v -> closeYoutube());
-        ytBox.addView(x, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP | Gravity.END));
-        int w = ytBox.getWidth() > 0 ? ytBox.getWidth() : a.getResources().getDisplayMetrics().widthPixels - dp(40);
-        ViewGroup.LayoutParams lp = ytBox.getLayoutParams();
-        if (lp != null) lp.height = ytEmbed ? Math.min(Math.round(w * 9f / 16f), dp(230)) : dp(380);
-        ytBox.setVisibility(View.VISIBLE);
-        ytKeep.onResume();
-    }
-
-    /** Panel ditutup: lepas dari jendela, tapi biarkan video terus berjalan. */
-    private void detachYoutube() {
-        if (ytKeep != null) {
-            if (ytKeep.getParent() instanceof ViewGroup) ((ViewGroup) ytKeep.getParent()).removeView(ytKeep);
-            if (ytCtx != null) ytCtx.setBaseContext(a.getApplicationContext());
-        }
-        if (ytBox != null) { ytBox.removeAllViews(); ytBox.setVisibility(View.GONE); }
-    }
-
-    private static void destroyYoutube() {
-        if (ytKeep != null) {
-            try {
-                if (ytKeep.getParent() instanceof ViewGroup) ((ViewGroup) ytKeep.getParent()).removeView(ytKeep);
-                ytKeep.loadUrl("about:blank"); ytKeep.stopLoading(); ytKeep.destroy();
-            } catch (RuntimeException ignored) { }
-            ytKeep = null; ytCtx = null;
+    private void openYoutube(String url) {
+        try {
+            MusicPlaybackService.command(a, MusicPlaybackService.ACTION_PAUSE);
+            android.content.Intent intent = new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse(url));
+            intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            a.startActivity(intent);
+        } catch (android.content.ActivityNotFoundException | SecurityException e) {
+            android.widget.Toast.makeText(a, Lang.t("Aplikasi YouTube atau browser tidak tersedia."), android.widget.Toast.LENGTH_LONG).show();
         }
     }
-
-    /** Tombol X pada kotak YouTube: benar-benar hentikan. */
-    private void closeYoutube() {
-        destroyYoutube();
-        if (ytBox != null) { ytBox.removeAllViews(); ytBox.setVisibility(View.GONE); }
-    }
-
-    /** Dipanggil tombol power: matikan YouTube juga. */
-    static void stopYoutubeAll() { destroyYoutube(); }
 
     /** Pemutar video 16:9 di atas info lagu, seperti YouTube; hanya tampil bila file yang diputar berupa video. */
     private View videoBox() {
@@ -763,9 +700,9 @@ public final class KxMusicOverlay {
         art.setBackground(f);
         art.setClipToOutline(true);
         art.setImageResource(com.keey.x.R.drawable.keeyx_icon);
-        r.addView(art, new LinearLayout.LayoutParams(dp(64), dp(64)));
+        r.addView(art, new LinearLayout.LayoutParams(dp(48), dp(48)));
         LinearLayout t = col();
-        t.setPadding(dp(12), 0, 0, 0);
+        t.setPadding(dp(10), 0, 0, 0);
         title = ui.text("Tidak ada musik diputar", 14.5f, ui.TEXT, true);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -790,14 +727,14 @@ public final class KxMusicOverlay {
     private View lyricsBox() {
         LinearLayout b = col();
         b.setGravity(Gravity.CENTER_HORIZONTAL);
-        b.setPadding(dp(10), dp(8), dp(10), dp(8));
+        b.setPadding(dp(8), dp(5), dp(8), dp(5));
         b.setBackground(ui.rect(KxUi.alpha(ui.BG, 0.5f), 12, ui.LINE));
         TextView lab = ui.single("LIRIK", 10, ui.ACCENT, true);
         lab.setLetterSpacing(0.15f);
         b.addView(lab, lp(-1, -2, 0, 0, 0, 4));
-        lyrPrev = lyricLine(12, ui.MUTED, false, 0.7f);
-        lyrCur = lyricLine(15, ui.ACCENT, true, 1f);
-        lyrNext = lyricLine(12, ui.MUTED, false, 0.7f);
+        lyrPrev = lyricLine(11, ui.MUTED, false, 0.7f);
+        lyrCur = lyricLine(13, ui.ACCENT, true, 1f);
+        lyrNext = lyricLine(11, ui.MUTED, false, 0.7f);
         b.addView(lyrPrev);
         b.addView(lyrCur, lp(-1, -2, 0, 3, 0, 3));
         b.addView(lyrNext);
@@ -805,14 +742,14 @@ public final class KxMusicOverlay {
         lyrPlainScroll = new ScrollView(a);
         lyrPlainScroll.addView(lyrPlain);
         lyrPlainScroll.setVisibility(View.GONE);
-        b.addView(lyrPlainScroll, new LinearLayout.LayoutParams(-1, dp(96)));
+        b.addView(lyrPlainScroll, new LinearLayout.LayoutParams(-1, dp(72)));
         return b;
     }
 
     private TextView lyricLine(float sp, int color, boolean bold, float alpha) {
         TextView t = ui.text("", sp, color, bold);
         t.setGravity(Gravity.CENTER);
-        t.setMaxLines(2);
+        t.setMaxLines(1);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.setAlpha(alpha);
         return t;
@@ -925,7 +862,6 @@ public final class KxMusicOverlay {
             prefs().edit().putBoolean("video_on", on).apply();
             ((KxIconView) ((FrameLayout) vidTog).getChildAt(0)).setIcon(on ? "video" : "videooff");
             if (ytBtn != null) ytBtn.setVisibility(on ? View.VISIBLE : View.GONE);
-            if (!on) closeYoutube();
             updateVideo();
             android.widget.Toast.makeText(a, Lang.t(on ? "Video aktif" : "Video mati"), android.widget.Toast.LENGTH_SHORT).show();
         });
@@ -955,7 +891,7 @@ public final class KxMusicOverlay {
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) { listKey = ""; }
             @Override public void afterTextChanged(Editable e) { }
         });
-        sr.addView(search, new LinearLayout.LayoutParams(0, dp(40), 1f));
+        sr.addView(search, new LinearLayout.LayoutParams(0, dp(36), 1f));
         timerBtn = smallBtn("⏱ Timer");
         timerBtn.setOnClickListener(v -> timer());
         sr.addView(timerBtn, wrapLp(dp(40), 6));
@@ -964,27 +900,22 @@ public final class KxMusicOverlay {
         ScrollView ls = new ScrollView(a);
         ls.setVerticalScrollBarEnabled(false);
         ls.addView(list);
-        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, dp(170)));
+        int listHeight = Math.min(dp(148), Math.max(dp(76), Math.round(decor().getHeight() * 0.30f)));
+        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f) : new LinearLayout.LayoutParams(-1, listHeight));
         // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
         // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
         if (!standalone) {
             LinearLayout br = row();
             TextView add = smallBtn("＋ Tambah lagu dari HP");
             add.setOnClickListener(v -> host.addSongs());
-            br.addView(add, new LinearLayout.LayoutParams(0, dp(40), 1.4f));
+            br.addView(add, new LinearLayout.LayoutParams(0, dp(36), 1.4f));
             TextView clr = smallBtn("Kosongkan playlist");
             clr.setOnClickListener(v -> clearQueue());
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(36), 1f);
             cl.leftMargin = dp(6);
             br.addView(clr, cl);
             p.addView(br, lp(-1, -2, 0, 8, 0, 0));
         }
-        LinearLayout ft = row();
-        ft.setGravity(Gravity.CENTER);
-        ft.addView(ui.single("Designed by ", 11, ui.MUTED, false));
-        ft.addView(ui.single("Keey", 11, ui.TEXT, true));
-        { KxBoltX bx = new KxBoltX(a, 11, ui.ACCENT, true); ft.addView(bx, bx.tight(ft)); }
-        p.addView(ft, lp(-1, -2, 0, 10, 0, 0));
         return p;
     }
 

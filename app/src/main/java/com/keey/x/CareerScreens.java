@@ -716,11 +716,11 @@ public final class CareerScreens {
                     final String ps = order[k];
                     int lv = NativeCareerRepository.positionFit(p, ps);
                     boolean isMain = GameData.positionName(NativeCareerRepository.param(p, 0)).equals(ps);
+                    int col = lv == 2 ? ACCENT : lv == 1 ? KxUi.mix(ACCENT, kx.PANEL2, 0.42f) : kx.PANEL2;
                     TextView b = text(ps + "\n" + Lang.t(isMain ? "Utama" : lv == 2 ? "Alami" : lv == 1 ? "Bisa" : "Buruk"),
-                            12, lv > 0 ? 0xFFFFFFFF : MUTED, true);
+                            12, lv > 0 ? ThemeManager.onColor(col) : MUTED, true);
                     b.setGravity(Gravity.CENTER);
                     b.setPadding(dp(4), dp(8), dp(4), dp(8));
-                    int col = lv == 2 ? 0xFF1E9E63 : lv == 1 ? 0xFF1F5E3E : kx.PANEL2;
                     GradientDrawable gd = new GradientDrawable();
                     gd.setColor(col);
                     gd.setCornerRadius(dp(10));
@@ -1326,9 +1326,10 @@ public final class CareerScreens {
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 String pos = GameData.positionName(NativeCareerRepository.param(p, 0));
-                TextView chip = text(pos, 11, 0xFF0B1320, true);
+                int roleColor = GameData.roleColor(pos);
+                TextView chip = text(pos, 11, ThemeManager.onColor(roleColor), true);
                 GradientDrawable g = new GradientDrawable();
-                g.setColor(GameData.roleColor(pos));
+                g.setColor(roleColor);
                 g.setCornerRadius(dp(10));
                 chip.setBackground(g);
                 chip.setPadding(dp(6), dp(2), dp(6), dp(2));
@@ -1500,10 +1501,11 @@ public final class CareerScreens {
                     final String kind = NativeCareerRepository.TROPHY_TYPES[t][0];
                     boolean on = r.hasTrophy(x, kind);
                     if (on) totals[t]++;
-                    TextView chip = text((on ? "🏆 " : "") + NativeCareerRepository.TROPHY_TYPES[t][1], 12, on ? 0xFF0B1320 : MUTED, true);
+                    int awardColor = trophyColor(kind);
+                    TextView chip = text((on ? "🏆 " : "") + NativeCareerRepository.TROPHY_TYPES[t][1], 12, on ? ThemeManager.onColor(awardColor) : MUTED, true);
                     GradientDrawable g = new GradientDrawable();
-                    g.setColor(on ? trophyColor(kind) : PANEL);
-                    g.setStroke(dp(1), on ? trophyColor(kind) : LINE);
+                    g.setColor(on ? awardColor : PANEL);
+                    g.setStroke(dp(1), on ? awardColor : LINE);
                     g.setCornerRadius(dp(12));
                     chip.setBackground(g);
                     chip.setPadding(dp(10), dp(6), dp(10), dp(6));

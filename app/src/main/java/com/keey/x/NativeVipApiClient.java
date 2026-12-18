@@ -7,73 +7,36 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
 
-/** Small HTTPS-only client for GET /v1/me/entitlement. Fails closed on all errors. */
+/** HTTPS-only authenticated client for signed VIP entitlement. */
 public final class NativeVipApiClient {
-    private static final int CONNECT_TIMEOUT_MS = 10_000;
-    private static final int READ_TIMEOUT_MS = 10_000;
-    private static final int MAX_RESPONSE_BYTES = 16 * 1024;
-
-    public interface ConnectionFactory { HttpURLConnection open(URL url) throws Exception; }
-
+    private static final int CONNECT_TIMEOUT_MS=10000,READ_TIMEOUT_MS=10000,MAX_RESPONSE_BYTES=16384;
+    public interface ConnectionFactory { HttpURLConnection open(URL url)throws Exception; }
     private final String endpoint;
     private final ConnectionFactory connectionFactory;
-
-    public NativeVipApiClient(String endpoint) {
-        this(endpoint, url -> (HttpURLConnection) url.openConnection());
+    public NativeVipApiClient(String endpoint){this(endpoint,url->(HttpURLConnection)url.openConnection());}
+    NativeVipApiClient(String endpoint,ConnectionFactory factory){
+        if(endpoint==null||!endpoint.startsWith("https://")||factory==null)throw new IllegalArgumentException("Endpoint VIP wajib HTTPS");
+        this.endpoint=endpoint;connectionFactory=factory;
     }
-
-    NativeVipApiClient(String endpoint, ConnectionFactory factory) {
-        if (endpoint == null || !endpoint.startsWith("https://") || factory == null) {
-            throw new IllegalArgumentException("Endpoint VIP wajib HTTPS");
-        }
-        this.endpoint = endpoint;
-        this.connectionFactory = factory;
+    public NativeVipEntitlement.EntitlementResponse fetch(String token){
+        if(token==null||token.trim().isEmpty()||token.indexOf('\r')>=0||token.indexOf('\n')>=0)return null;
+        HttpURLConnection c=null;
+        try{
+            c=connectionFactory.open(new URL(endpoint));c.setRequestMethod("GET");c.setConnectTimeout(CONNECT_TIMEOUT_MS);c.setReadTimeout(READ_TIMEOUT_MS);
+            c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setRequestProperty("Accept","application/json");
+            c.setRequestProperty("Authorization","Bearer "+token);c.setRequestProperty("Cache-Control","no-store");
+            if(c.getResponseCode()!=HttpURLConnection.HTTP_OK)return null;
+            JSONObject j=new JSONObject(readLimited(c.getInputStream()));
+            String account=j.getString("account_id");boolean active=j.getBoolean("active");long expiry=j.getLong("expires_at");
+            String tier=j.isNull("tier")?null:j.getString("tier");String legacy=j.optString("signature","");String tierSig=j.optString("tier_signature","");
+            if(account.trim().isEmpty()||expiry<=0||tierSig.trim().isEmpty())return null;
+            return new NativeVipEntitlement.EntitlementResponse(account,active,tier,expiry,legacy,tierSig);
+        }catch(Exception e){return null;}finally{if(c!=null)c.disconnect();}
     }
-
-    /** Returns null on network, HTTP, parsing, or validation failure. */
-    public NativeVipEntitlement.EntitlementResponse fetch(String bearerToken) {
-        if (bearerToken == null || bearerToken.trim().isEmpty()
-                || bearerToken.indexOf('\r') >= 0 || bearerToken.indexOf('\n') >= 0) return null;
-        HttpURLConnection connection = null;
-        try {
-            URL url = new URL(endpoint);
-            connection = connectionFactory.open(url);
-            connection.setRequestMethod("GET");
-            connection.setConnectTimeout(CONNECT_TIMEOUT_MS);
-            connection.setReadTimeout(READ_TIMEOUT_MS);
-            connection.setInstanceFollowRedirects(false);
-            connection.setUseCaches(false);
-            connection.setRequestProperty("Accept", "application/json");
-            connection.setRequestProperty("Authorization", "Bearer " + bearerToken);
-            connection.setRequestProperty("Cache-Control", "no-store");
-            int status = connection.getResponseCode();
-            if (status != HttpURLConnection.HTTP_OK) return null;
-            String body = readLimited(connection.getInputStream());
-            JSONObject json = new JSONObject(body);
-            String accountId = json.getString("account_id");
-            boolean active = json.getBoolean("active");
-            long expiry = json.getLong("expires_at");
-            String signature = json.getString("signature");
-            if (accountId.trim().isEmpty() || expiry <= 0L || signature.trim().isEmpty()) return null;
-            return new NativeVipEntitlement.EntitlementResponse(accountId, active, expiry, signature);
-        } catch (Exception failure) {
-            return null;
-        } finally {
-            if (connection != null) connection.disconnect();
-        }
-    }
-
-    private static String readLimited(InputStream input) throws Exception {
-        try (InputStream in = input; ByteArrayOutputStream out = new ByteArrayOutputStream()) {
-            byte[] buffer = new byte[2048];
-            int total = 0;
-            int count;
-            while ((count = in.read(buffer)) != -1) {
-                total += count;
-                if (total > MAX_RESPONSE_BYTES) throw new IllegalArgumentException("Respons VIP terlalu besar");
-                out.write(buffer, 0, count);
-            }
-            return new String(out.toByteArray(), StandardCharsets.UTF_8);
+    private static String readLimited(InputStream input)throws Exception{
+        try(InputStream in=input;ByteArrayOutputStream out=new ByteArrayOutputStream()){
+            byte[] buf=new byte[2048];int total=0,n;while((n=in.read(buf))!=-1){total+=n;if(total>MAX_RESPONSE_BYTES)throw new IllegalArgumentException("Respons VIP terlalu besar");out.write(buf,0,n);}
+            return new String(out.toByteArray(),StandardCharsets.UTF_8);
         }
     }
 }

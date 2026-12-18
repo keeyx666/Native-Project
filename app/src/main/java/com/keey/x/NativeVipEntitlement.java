@@ -1,88 +1,71 @@
 package com.keey.x;
 
-/**
- * Fail-closed account entitlement adapter. A backend adapter must construct an
- * EntitlementResponse from the authenticated server response and provide a
- * cryptographic verifier backed by the app's pinned server public key.
- * Local save metadata is never an input to this class.
- */
+/** Fail-closed server-verified VIP entitlement. */
 public final class NativeVipEntitlement implements NativeVipAccessPolicy.EntitlementSource {
     public interface Clock { long nowEpochSeconds(); }
     public interface SignatureVerifier {
-        boolean verify(String accountId, boolean active, long expiresAtEpochSeconds,
-                       String signatureBase64);
+        boolean verify(String accountId, boolean active, long expiresAtEpochSeconds, String signatureBase64);
     }
-
+    public interface TierSignatureVerifier {
+        boolean verify(String accountId, boolean active, String tier, long expiresAtEpochSeconds, String signatureBase64);
+    }
     public static final class EntitlementResponse {
-        public final String accountId;
+        public final String accountId, tier, signatureBase64, tierSignatureBase64;
         public final boolean active;
         public final long expiresAtEpochSeconds;
-        public final String signatureBase64;
-
-        public EntitlementResponse(String accountId, boolean active,
-                                  long expiresAtEpochSeconds, String signatureBase64) {
-            this.accountId = accountId;
-            this.active = active;
-            this.expiresAtEpochSeconds = expiresAtEpochSeconds;
-            this.signatureBase64 = signatureBase64;
+        public EntitlementResponse(String accountId, boolean active, long expiry, String signature) {
+            this(accountId, active, null, expiry, signature, null);
+        }
+        public EntitlementResponse(String accountId, boolean active, String tier, long expiry, String legacySignature, String tierSignature) {
+            this.accountId=accountId; this.active=active; this.tier=tier;
+            this.expiresAtEpochSeconds=expiry; this.signatureBase64=legacySignature; this.tierSignatureBase64=tierSignature;
         }
     }
-
     private final String signedInAccountId;
     private final Clock clock;
-    private final SignatureVerifier verifier;
+    private final SignatureVerifier legacyVerifier;
+    private final TierSignatureVerifier tierVerifier;
     private volatile boolean activeVerified;
     private volatile long verifiedExpiry;
+    private volatile String verifiedTier;
 
-    public NativeVipEntitlement(String signedInAccountId, Clock clock,
-                                SignatureVerifier verifier) {
-        if (isBlank(signedInAccountId) || clock == null || verifier == null) {
-            throw new IllegalArgumentException("Konfigurasi verifikasi VIP tidak lengkap");
-        }
-        this.signedInAccountId = signedInAccountId;
-        this.clock = clock;
-        this.verifier = verifier;
+    public NativeVipEntitlement(String accountId, Clock clock, SignatureVerifier verifier) {
+        this(accountId,clock,verifier,null);
     }
-
-    /** Accepts only a correctly signed response for the currently signed-in account. */
+    public NativeVipEntitlement(String accountId, Clock clock, TierSignatureVerifier verifier) {
+        this(accountId,clock,null,verifier);
+    }
+    private NativeVipEntitlement(String accountId, Clock clock, SignatureVerifier legacy, TierSignatureVerifier tier) {
+        if(isBlank(accountId)||clock==null||(legacy==null&&tier==null)) throw new IllegalArgumentException("Konfigurasi verifikasi VIP tidak lengkap");
+        signedInAccountId=accountId; this.clock=clock; legacyVerifier=legacy; tierVerifier=tier;
+    }
     public synchronized boolean acceptServerResponse(EntitlementResponse response) {
-        activeVerified = false;
-        verifiedExpiry = 0L;
-        if (response == null || !signedInAccountId.equals(response.accountId)
-                || response.expiresAtEpochSeconds <= clock.nowEpochSeconds()
-                || isBlank(response.signatureBase64)) {
-            return false;
-        }
-        boolean valid;
+        clear();
+        if(response==null||!signedInAccountId.equals(response.accountId)||response.expiresAtEpochSeconds<=clock.nowEpochSeconds()) return false;
+        boolean valid=false;
         try {
-            valid = verifier.verify(response.accountId, response.active,
-                    response.expiresAtEpochSeconds, response.signatureBase64);
-        } catch (RuntimeException verificationFailure) {
-            return false;
-        }
-        if (!valid || !response.active) return false;
-        verifiedExpiry = response.expiresAtEpochSeconds;
-        activeVerified = true;
+            if(tierVerifier!=null) {
+                if(isBlank(response.tierSignatureBase64)) return false;
+                String tier=response.active?response.tier:"free";
+                if(response.active&&!isValidTier(tier)) return false;
+                valid=tierVerifier.verify(response.accountId,response.active,tier,response.expiresAtEpochSeconds,response.tierSignatureBase64);
+            } else {
+                if(isBlank(response.signatureBase64)) return false;
+                valid=legacyVerifier.verify(response.accountId,response.active,response.expiresAtEpochSeconds,response.signatureBase64);
+            }
+        } catch(RuntimeException ignored) { return false; }
+        if(!valid||!response.active) return false;
+        activeVerified=true; verifiedExpiry=response.expiresAtEpochSeconds;
+        verifiedTier=response.tier;
         return true;
     }
-
     @Override public boolean hasActiveVip() {
-        if (!activeVerified) return false;
-        if (clock.nowEpochSeconds() >= verifiedExpiry) {
-            activeVerified = false;
-            verifiedExpiry = 0L;
-            return false;
-        }
+        if(!activeVerified) return false;
+        if(clock.nowEpochSeconds()>=verifiedExpiry){clear();return false;}
         return true;
     }
-
-    /** Call on logout/account switch so a previous account's entitlement cannot carry over. */
-    public synchronized void clear() {
-        activeVerified = false;
-        verifiedExpiry = 0L;
-    }
-
-    private static boolean isBlank(String value) {
-        return value == null || value.trim().isEmpty();
-    }
+    public String getVerifiedTier(){return hasActiveVip()?verifiedTier:null;}
+    public synchronized void clear(){activeVerified=false;verifiedExpiry=0L;verifiedTier=null;}
+    private static boolean isValidTier(String t){return "silver".equals(t)||"gold".equals(t)||"ultimate".equals(t);}
+    private static boolean isBlank(String s){return s==null||s.trim().isEmpty();}
 }

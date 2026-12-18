@@ -187,6 +187,7 @@ public final class MainActivity extends Activity {
         VipStatus.setVipScreenOpener(() -> shell.open("settings", "VIP"));
         shell.open("home", null);
         KxAccount.init(this);
+        configureServerVipRuntime();
         installFloatingMusicControl();
         KxFps.apply(this);
         // Intro KeeyX.Corp hanya saat app baru dibuka; dialog (Data Pack, laporan crash) menunggu intro selesai.
@@ -194,7 +195,7 @@ public final class MainActivity extends Activity {
             if (isFinishing()) return;
             // Gerbang login: wajib hanya bila server KeeyX sudah dikonfigurasi dan belum ada sesi akun.
             if (KxLoginGate.required(this)) {
-                KxLoginGate.show(this, () -> WhatsNew.showIfNew(this));
+                KxLoginGate.show(this, () -> { refreshServerVip(); WhatsNew.showIfNew(this); });
                 return;
             }
             WhatsNew.showIfNew(this);
@@ -208,6 +209,8 @@ public final class MainActivity extends Activity {
 
     private GameShell shell;
     private GameScreens screens;
+    private NativeAccountVipRuntime accountVipRuntime;
+    private static final ExecutorService VIP_EXECUTOR = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "keeyx-vip-refresh"); t.setPriority(Thread.NORM_PRIORITY - 1); return t; });
     private boolean installingRoot;
     private CareerScreens career;
 
@@ -303,13 +306,15 @@ public final class MainActivity extends Activity {
 
         LinearLayout accountPanel = panel();
         accountPanel.addView(text("STATUS AKUN", 11, ACCENT, true));
-        accountPanel.addView(text(signedIn ? "Sesi lokal terdeteksi" : "Belum login", 18, TEXT, true), margin(0, 8, 0, 4));
-        accountPanel.addView(text(signedIn ? ("ID akun: " + accountId) : "Login Google dan email OTP belum aktif karena konfigurasi backend belum tersedia.", 12, MUTED, false));
+        accountPanel.addView(text(signedIn ? "Sesi akun aktif" : "Belum login", 18, TEXT, true), margin(0, 8, 0, 4));
+        accountPanel.addView(text(signedIn ? ("ID akun: " + accountId) : (NativeBackendConfig.fromBuildConfig().isAuthConfigured() ? "Pilih Login Google atau Email / OTP untuk masuk ke akun KeeyX." : "Server KeeyX belum dikonfigurasi. Isi KEEYX_API_BASE_URL di GitHub Variables dan build ulang untuk mengaktifkan login."), 12, MUTED, false));
         page.addView(accountPanel, margin(0, 0, 0, 12));
 
         LinearLayout vipPanel = panel();
         vipPanel.addView(text("KEEY X VIP", 11, ACCENT, true));
-        vipPanel.addView(text("Status: Terkunci / belum diverifikasi server", 16, TEXT, true), margin(0, 8, 0, 4));
+        String verifiedTier = accountVipRuntime == null ? null : accountVipRuntime.getVerifiedVipTier();
+        String vipLabel = VipStatus.active(this) ? (verifiedTier == null ? "Status: VIP aktif" : "Status: VIP " + verifiedTier.toUpperCase(java.util.Locale.ROOT) + " aktif dan diverifikasi server") : "Status: Belum aktif / belum diverifikasi server";
+        vipPanel.addView(text(vipLabel, 16, TEXT, true), margin(0, 8, 0, 4));
         vipPanel.addView(text("Status VIP tidak dapat diaktifkan dari file save atau data lokal. Server KeeyX dan kunci verifikasi resmi harus tersedia.", 12, MUTED, false));
         page.addView(vipPanel, margin(0, 0, 0, 12));
 
@@ -325,15 +330,22 @@ public final class MainActivity extends Activity {
         page.addView(payments, margin(0, 8, 0, 8));
 
         if (signedIn) {
+            Button resolveCloud = actionButton("Periksa Konflik / Pulihkan Cloud");
+            resolveCloud.setOnClickListener(v -> checkCloudConflictManually());
+            page.addView(resolveCloud, margin(0, 8, 0, 8));
+        }
+
+        if (signedIn) {
             Button logout = actionButton("Keluar dari Akun");
             logout.setOnClickListener(v -> {
-                sessions.clear();
-                Toast.makeText(this, "Sesi lokal dibersihkan. Status VIP tetap terkunci sampai diverifikasi server.", Toast.LENGTH_LONG).show();
-                showAccountScreen();
+                KxAccount.logout(this, () -> {
+                    Toast.makeText(this, "Berhasil keluar dari akun KeeyX.", Toast.LENGTH_SHORT).show();
+                    showAccountScreen();
+                });
             });
             page.addView(logout, margin(0, 8, 0, 0));
         }
-        page.addView(text("Catatan: layar ini belum mengirim permintaan login. Aktivasi login memerlukan Google Identity SDK, endpoint backend HTTPS, dan layanan email OTP resmi.", 11, MUTED, false), margin(2, 14, 2, 0));
+        page.addView(text(NativeBackendConfig.fromBuildConfig().isAuthConfigured() ? "Login diverifikasi oleh server KeeyX. Pilih metode Google atau Email / OTP di atas." : "Login memerlukan server HTTPS. Atur KEEYX_API_BASE_URL di GitHub Variables, lalu build ulang aplikasi.", 11, MUTED, false), margin(2, 14, 2, 0));
         setContentView(scroll);
     }
 
@@ -348,11 +360,11 @@ public final class MainActivity extends Activity {
         boolean signedIn = sessions.hasValidSession();
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
         LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(dp(18), dp(20), dp(18), dp(24)); scroll.addView(page);
-        page.addView(text("KEEY X WALLET • INDONESIA", 12, ACCENT, true));
+        page.addView(text("KEEY X WALLET IDR • INDONESIA", 12, ACCENT, true));
         if (!embedded) { Button back = actionButton("Kembali ke Beranda"); back.setOnClickListener(v -> { showHome(); }); page.addView(back, margin(0, 10, 0, 14)); }
-        LinearLayout balancePanel = panel(); balancePanel.addView(text("SALDO KEEYX", 11, ACCENT, true));
+        LinearLayout balancePanel = panel(); balancePanel.addView(text("SALDO IDR WALLET LAMA", 11, ACCENT, true));
         TextView balance = text("Rp—", 27, TEXT, true); balancePanel.addView(balance, margin(0, 8, 0, 3));
-        TextView walletNote = text(!signedIn ? "Login diperlukan untuk melihat saldo." : (!config.hasApiEndpoint() ? "Backend HTTPS belum dikonfigurasi." : "Saldo ditampilkan dari server KeeyX."), 12, MUTED, false); balancePanel.addView(walletNote);
+        TextView walletNote = text(!signedIn ? "Login diperlukan untuk melihat saldo." : (!config.hasApiEndpoint() ? "Backend HTTPS belum dikonfigurasi." : "Saldo IDR lama ditampilkan dari server. KXP akan memakai dompet terpisah."), 12, MUTED, false); balancePanel.addView(walletNote);
         page.addView(balancePanel, margin(0, 0, 0, 12));
         EditText amountInput = new EditText(this); amountInput.setSingleLine(true); amountInput.setInputType(InputType.TYPE_CLASS_NUMBER); amountInput.setHint("Nominal top-up (Rp10.000–Rp5.000.000)"); amountInput.setTextColor(TEXT); amountInput.setHintTextColor(MUTED); amountInput.setPadding(dp(12), dp(10), dp(12), dp(10));
         page.addView(amountInput, margin(0, 0, 0, 8));
@@ -364,70 +376,12 @@ public final class MainActivity extends Activity {
         TextView history = text("Riwayat wallet belum dimuat.", 12, MUTED, false); page.addView(history, margin(0, 0, 0, 10));
 
         LinearLayout vipPanel = panel();
-        vipPanel.addView(text("BELI VIP DENGAN SALDO WALLET", 11, ACCENT, true));
-        vipPanel.addView(text("Pilih paket. Harga dan kelayakan pembelian tetap divalidasi oleh server.", 12, MUTED, false), margin(0, 6, 0, 10));
-        String[][] walletVipPlans = vipPlans(); // katalog + harga promo (semua paket)
-        for (String[] plan : walletVipPlans) {
-            Button purchase = actionButton("Beli VIP " + plan[0] + " • " + plan[2]);
-            boolean purchaseEnabled = signedIn && config.hasApiEndpoint();
-            purchase.setEnabled(purchaseEnabled); purchase.setAlpha(purchaseEnabled ? 1f : 0.55f);
-            purchase.setOnClickListener(v -> {
-                new KxDialog(this)
-                    .setTitle("Konfirmasi pembelian VIP")
-                    .setMessage("Beli paket " + plan[0] + " seharga " + plan[2] + " menggunakan saldo KeeyX Wallet?\n\nSaldo akan dipotong hanya jika server mengonfirmasi transaksi berhasil.")
-                    .setNegativeButton("Batal", (dialog, which) -> dialog.dismiss())
-                    .setPositiveButton("Konfirmasi", (dialog, which) -> {
-                        String token = sessions.accessToken();
-                        if (token == null || token.trim().isEmpty()) { status.setText("Sesi akun berakhir. Login kembali."); return; }
-                        purchase.setEnabled(false); purchase.setText("Memproses pembelian...");
-                        new Thread(() -> {
-                            try {
-                                NativeWalletApiClient.VipPurchase result = new NativeWalletApiClient(config.apiBaseUrl).purchaseVipWithWallet(token, plan[1]);
-                                NativeWalletVipStatusSync.Result vipStatus = NativeWalletVipStatusSync.Result.unavailable();
-                                if (config.isVipConfigured()) {
-                                    NativeVipApiClient vipApi = new NativeVipApiClient(config.vipEntitlementEndpoint());
-                                    NativeVipRsaSignatureVerifier verifier = new NativeVipRsaSignatureVerifier(config.vipPublicKeyBase64);
-                                    NativeWalletVipStatusSync sync = new NativeWalletVipStatusSync(
-                                            new NativeWalletVipStatusSync.Session() {
-                                                @Override public String accountId() { return sessions.currentAccountId(); }
-                                                @Override public String accessToken() { return sessions.currentAccessToken(); }
-                                            }, vipApi::fetch, clock, verifier);
-                                    vipStatus = sync.refresh();
-                                }
-                                final NativeWalletVipStatusSync.Result verifiedStatus = vipStatus;
-                                runOnUiThread(() -> {
-                                    purchase.setEnabled(true); purchase.setText("Beli VIP " + plan[0] + " • " + plan[2]);
-                                    balance.setText("Rp" + String.format(java.util.Locale.US, "%,d", result.balance));
-                                    if (verifiedStatus.state == NativeWalletVipStatusSync.State.ACTIVE) {
-                                        String expiryLabel = new java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(verifiedStatus.expiresAtEpochSeconds * 1000L));
-                                        status.setText("Pembelian " + result.id + " berhasil. Status VIP terverifikasi aktif sampai " + expiryLabel + ".");
-                                        walletNote.setText("Status VIP diverifikasi melalui tanda tangan server.");
-                                        Toast.makeText(this, "Pembelian berhasil dan VIP terverifikasi aktif.", Toast.LENGTH_LONG).show();
-                                    } else if (verifiedStatus.state == NativeWalletVipStatusSync.State.INACTIVE) {
-                                        status.setText("Pembelian " + result.id + " berhasil, tetapi server melaporkan VIP belum aktif. Periksa kembali status akun.");
-                                        walletNote.setText("Pembayaran tercatat; status VIP belum aktif menurut server.");
-                                        Toast.makeText(this, "Pembelian tercatat. Status VIP belum aktif.", Toast.LENGTH_LONG).show();
-                                    } else {
-                                        status.setText("Pembelian " + result.id + " berhasil. Status VIP belum dapat diverifikasi; periksa kembali saat koneksi tersedia.");
-                                        walletNote.setText("Pembelian berhasil, tetapi sinkronisasi status VIP belum tersedia.");
-                                        Toast.makeText(this, "Pembelian berhasil; status VIP menunggu verifikasi server.", Toast.LENGTH_LONG).show();
-                                    }
-                                    refresh.performClick();
-                                });
-                            } catch (Exception failure) {
-                                runOnUiThread(() -> {
-                                    purchase.setEnabled(true); purchase.setText("Coba Beli Lagi • " + plan[0]);
-                                    status.setText(failure.getMessage() == null ? "Pembelian VIP belum berhasil." : failure.getMessage());
-                                });
-                            }
-                        }, "keeyx-wallet-vip-purchase").start();
-                    }).show();
-            });
-            vipPanel.addView(purchase, margin(0, 0, 0, 7));
-        }
-        if (!signedIn || !config.hasApiEndpoint()) {
-            vipPanel.addView(text("Login dan backend HTTPS diperlukan untuk membeli VIP.", 11, MUTED, false), margin(0, 4, 0, 0));
-        }
+        vipPanel.addView(text("VIP TERPISAH DARI SALDO WALLET", 11, ACCENT, true));
+        vipPanel.addView(text("Pembelian Silver, Gold, dan Ultimate menggunakan checkout Midtrans. Saldo IDR Wallet lama tidak dipakai untuk membeli VIP atau dikonversi menjadi KXP.", 12, MUTED, false), margin(0, 6, 0, 10));
+        Button vipShop = actionButton("Lihat Paket VIP");
+        vipShop.setEnabled(signedIn && config.hasApiEndpoint()); vipShop.setAlpha(vipShop.isEnabled()?1f:0.55f);
+        vipShop.setOnClickListener(v -> showVipPaymentScreen());
+        vipPanel.addView(vipShop, margin(0, 0, 0, 4));
         page.addView(vipPanel, margin(0, 0, 0, 12));
         page.addView(text("Top-up menggunakan Rupiah melalui Midtrans. Saldo hanya bertambah setelah server memverifikasi pembayaran. Saldo merupakan kredit internal aplikasi, bukan uang tunai dan tidak dapat ditarik ke rekening.", 11, MUTED, false), margin(2, 8, 2, 0));
         topup.setOnClickListener(v -> {
@@ -443,18 +397,6 @@ public final class MainActivity extends Activity {
     }
 
     /** Indonesia-first VIP checkout. Network work always runs away from the UI thread. */
-    /** {label, id, harga tampil}. Promo workflow "Atur Promo VIP" berlaku untuk semua paket; server menagih harga yang sama. */
-    private String[][] vipPlans() {
-        String[][] out = new String[KxPromo.PLANS.length][];
-        for (int i = 0; i < out.length; i++) {
-            Object[] pl = KxPromo.PLANS[i];
-            long normal = (Long) pl[3], now = KxPromo.priceNow(this, normal);
-            out[i] = new String[]{(String) pl[0], (String) pl[1], KxPromo.rupiah(now, false)
-                    + (now < normal ? " (normal " + KxPromo.rupiah(normal, false) + ")" : "")};
-        }
-        return out;
-    }
-
     private void showVipPaymentScreen() {
         NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
         NativeAccountSessionStore sessions = new NativeAccountSessionStore(this, clock);
@@ -478,46 +420,76 @@ public final class MainActivity extends Activity {
             page.addView(text("Backend pembayaran belum dikonfigurasi. Checkout dinonaktifkan dengan aman.", 13, MUTED, false), margin(0, 0, 0, 12));
         }
 
-        String[][] plans = vipPlans(); // katalog + harga promo (semua paket)
         final String[] latestOrderId = {null};
         Button checkStatus = actionButton("Periksa Status Pembayaran Terakhir");
         checkStatus.setEnabled(false); checkStatus.setAlpha(0.55f);
         TextView paymentStatus = text("Status: belum ada order yang dipilih.", 12, MUTED, false);
-        for (String[] plan : plans) {
-            LinearLayout card = panel();
-            card.addView(text(plan[0], 16, TEXT, true));
-            card.addView(text(plan[2], 14, ACCENT, true), margin(0, 4, 0, 8));
-            Button buy = actionButton(signedIn && config.hasApiEndpoint() ? "Lanjut ke Pembayaran" : "Belum Tersedia");
-            buy.setEnabled(signedIn && config.hasApiEndpoint());
-            buy.setAlpha(buy.isEnabled() ? 1f : 0.55f);
-            buy.setOnClickListener(v -> {
-                String token = sessions.accessToken();
-                if (token == null || token.trim().isEmpty()) { Toast.makeText(this, "Sesi akun tidak valid. Silakan login kembali.", Toast.LENGTH_LONG).show(); return; }
-                buy.setEnabled(false); buy.setText("Membuat order...");
-                new Thread(() -> {
-                    try {
-                        NativeMidtransPaymentApiClient client = new NativeMidtransPaymentApiClient(config.apiBaseUrl);
-                        NativeMidtransPaymentApiClient.Order order = client.createOrder(token, plan[1]);
-                        runOnUiThread(() -> {
-                            buy.setEnabled(true); buy.setText("Lanjut ke Pembayaran");
-                            try {
-                                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(order.checkoutUrl));
-                                latestOrderId[0] = order.id;
-                                checkStatus.setEnabled(true); checkStatus.setAlpha(1f);
-                                paymentStatus.setText("Order " + order.id + " • Menunggu pembayaran. Kembali ke sini lalu periksa status.");
-                                startActivity(intent);
-                                Toast.makeText(this, "Checkout dibuat. Selesaikan pembayaran di Midtrans.", Toast.LENGTH_LONG).show();
-                            } catch (Exception openFailure) {
-                                Toast.makeText(this, "Checkout dibuat, tetapi browser tidak dapat dibuka.", Toast.LENGTH_LONG).show();
-                            }
-                        });
-                    } catch (Exception failure) {
-                        runOnUiThread(() -> { buy.setEnabled(true); buy.setText("Coba Lagi");
-                            Toast.makeText(this, failure.getMessage() == null ? "Checkout gagal." : failure.getMessage(), Toast.LENGTH_LONG).show(); });
-                    }
-                }, "keeyx-payment-order").start();
-            });
-            card.addView(buy, matchWrap()); page.addView(card, margin(0, 0, 0, 9));
+        LinearLayout plansContainer = new LinearLayout(this); plansContainer.setOrientation(LinearLayout.VERTICAL);
+        page.addView(plansContainer, margin(0, 0, 0, 10));
+        if (signedIn && config.hasApiEndpoint()) {
+            TextView loading = text("Memuat paket VIP dari server...", 12, MUTED, false);
+            plansContainer.addView(loading, margin(0, 0, 0, 8));
+            new Thread(() -> {
+                try {
+                    NativeMidtransPaymentApiClient client = new NativeMidtransPaymentApiClient(config.apiBaseUrl);
+                    NativeMidtransPaymentApiClient.VipPlan[] plans = client.getVipTierCatalog(sessions.accessToken());
+                    runOnUiThread(() -> {
+                        plansContainer.removeAllViews();
+                        if (plans.length == 0) {
+                            plansContainer.addView(text("Paket VIP belum tersedia.", 12, MUTED, false));
+                            return;
+                        }
+                        for (NativeMidtransPaymentApiClient.VipPlan plan : plans) {
+                            String tierName = plan.tier.toUpperCase(java.util.Locale.ROOT);
+                            String planName = tierName + " • " + plan.days + " hari";
+                            String priceLabel = "Rp" + String.format(java.util.Locale.US, "%,d", plan.amount);
+                            LinearLayout card = panel();
+                            card.addView(text(planName, 16, TEXT, true));
+                            card.addView(text(priceLabel, 14, ACCENT, true), margin(0, 4, 0, 8));
+                            Button buy = actionButton("Lanjut ke Pembayaran");
+                            buy.setOnClickListener(v -> {
+                                String token = sessions.accessToken();
+                                if (token == null || token.trim().isEmpty()) {
+                                    paymentStatus.setText("Sesi akun tidak valid. Silakan login kembali.");
+                                    return;
+                                }
+                                buy.setEnabled(false); buy.setText("Membuat order...");
+                                new Thread(() -> {
+                                    try {
+                                        NativeMidtransPaymentApiClient.Order order = new NativeMidtransPaymentApiClient(config.apiBaseUrl).createOrder(token, plan.id);
+                                        runOnUiThread(() -> {
+                                            buy.setEnabled(true); buy.setText("Lanjut ke Pembayaran");
+                                            latestOrderId[0] = order.id;
+                                            checkStatus.setEnabled(true); checkStatus.setAlpha(1f);
+                                            paymentStatus.setText(planName + " • Order " + order.id + " menunggu pembayaran.");
+                                            try {
+                                                startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(order.checkoutUrl)));
+                                                Toast.makeText(this, "Checkout dibuat. Selesaikan pembayaran di Midtrans.", Toast.LENGTH_LONG).show();
+                                            } catch (Exception openFailure) {
+                                                paymentStatus.setText("Order dibuat, tetapi browser tidak dapat dibuka.");
+                                            }
+                                        });
+                                    } catch (Exception failure) {
+                                        runOnUiThread(() -> {
+                                            buy.setEnabled(true); buy.setText("Coba Lagi");
+                                            paymentStatus.setText(failure.getMessage() == null ? "Checkout gagal." : failure.getMessage());
+                                        });
+                                    }
+                                }, "keeyx-payment-order").start();
+                            });
+                            card.addView(buy, matchWrap());
+                            plansContainer.addView(card, margin(0, 0, 0, 9));
+                        }
+                    });
+                } catch (Exception failure) {
+                    runOnUiThread(() -> {
+                        plansContainer.removeAllViews();
+                        plansContainer.addView(text(failure.getMessage() == null ? "Katalog VIP gagal dimuat." : failure.getMessage(), 12, MUTED, false));
+                    });
+                }
+            }, "keeyx-vip-catalog").start();
+        } else {
+            plansContainer.addView(text("Login dan backend HTTPS diperlukan untuk memuat paket VIP.", 12, MUTED, false));
         }
 
         Button history = actionButton("Muat Riwayat Pembayaran");
@@ -834,11 +806,16 @@ public final class MainActivity extends Activity {
     });
     private final AtomicBoolean autosaveInFlight = new AtomicBoolean(false);
     private final AtomicLong autosaveGeneration = new AtomicLong(0L);
+    private static final ExecutorService CLOUD_SYNC_EXECUTOR = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "keeyx-cloud-sync"); t.setPriority(Thread.NORM_PRIORITY - 1); return t; });
+    private final AtomicBoolean cloudSyncInFlight = new AtomicBoolean(false);
+    private int lastCloudSyncedChange = -1;
+    private String lastCloudSyncedAccount = null;
     private final Object autosaveFileLock = new Object();
     private final Runnable autosaveTick = new Runnable() {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
             autosaveNow();
+            syncCareerToCloud();
             autosaveHandler.postDelayed(this, AUTOSAVE_INTERVAL_MS);
         }
     };
@@ -918,6 +895,201 @@ public final class MainActivity extends Activity {
         });
     }
 
+    /**
+     * Syncs the active career after local autosave. Failed/offline attempts remain local and are
+     * retried by the existing autosave tick; cloud revisions are isolated per signed-in account.
+     * A first-time device never overwrites an already-existing cloud career automatically.
+     */
+    /**
+     * Explicit local-vs-cloud resolution. The current local snapshot is captured before showing
+     * the dialog; choosing cloud first writes a compressed local recovery copy.
+     */
+    private void promptCloudConflictResolution(String account, long remoteRevision, JSONObject remoteJson,
+            SaveFileCodec.SaveDocument localDocument, String localSnapshotText, int localChange, boolean force) {
+        if (account == null || localSnapshotText == null) return;
+        final String marker = account + "|resolve|" + remoteRevision;
+        android.content.SharedPreferences prefs = getSharedPreferences("kx_cloud_sync", MODE_PRIVATE);
+        if (!force && marker.equals(prefs.getString("last_cloud_resolution_prompt", ""))) return;
+        final SaveFileCodec.SaveDocument cloudCandidate;
+        if (remoteJson != null) {
+            try {
+                cloudCandidate = SaveFileCodec.read(new java.io.ByteArrayInputStream(
+                        remoteJson.toString().getBytes(StandardCharsets.UTF_8)));
+            } catch (Exception invalid) {
+                runOnUiThread(() -> Toast.makeText(this,
+                        "Versi cloud tidak valid. Save lokal tetap aman dan tidak diubah.",
+                        Toast.LENGTH_LONG).show());
+                return;
+            }
+        } else {
+            cloudCandidate = null;
+        }
+        runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed() || activeSave != localDocument
+                    || !account.equals(KxAccount.accountId(this))) return;
+            prefs.edit().putString("last_cloud_resolution_prompt", marker).apply();
+            KxDialog dialog = new KxDialog(this);
+            dialog.setTitle("Konflik sinkronisasi KeeyX");
+            dialog.setMessage("Ada dua versi karier untuk akun ini. Pilih versi yang ingin dipakai. Versi lokal tidak akan dihapus tanpa membuat salinan pemulihan.");
+            dialog.setPositiveButton("Gunakan versi lokal", (d, w) -> {
+                        CLOUD_SYNC_EXECUTOR.execute(() -> {
+                            try {
+                                NativeCareerCloudSyncApi api = KxAccount.careerCloudSyncApi(this);
+                                if (api == null || !account.equals(KxAccount.accountId(this))) return;
+                                NativeCareerCloudSyncApi.Result uploaded = api.upload(new JSONObject(localSnapshotText), remoteRevision);
+                                if (uploaded.success && !uploaded.conflict && uploaded.revision > remoteRevision) {
+                                    prefs.edit().putLong("career_revision_" + account, uploaded.revision).apply();
+                                    runOnUiThread(() -> {
+                                        if (activeSave == localDocument) {
+                                            lastCloudSyncedChange = localChange;
+                                            lastCloudSyncedAccount = account;
+                                        }
+                                        Toast.makeText(this, "Versi lokal berhasil menjadi versi cloud.", Toast.LENGTH_LONG).show();
+                                    });
+                                } else if (uploaded.conflict) {
+                                    promptCloudConflictResolution(account, uploaded.revision, uploaded.snapshot,
+                                            localDocument, localSnapshotText, localChange, true);
+                                } else {
+                                    runOnUiThread(() -> Toast.makeText(this,
+                                            "Belum berhasil mengirim versi lokal. Data lokal tetap aman; coba lagi nanti.",
+                                            Toast.LENGTH_LONG).show());
+                                }
+                            } catch (Exception ignored) { }
+                        });
+                    });
+            if (cloudCandidate != null) {
+                dialog.setNeutralButton("Pulihkan versi cloud", (d, w) -> {
+                    CLOUD_SYNC_EXECUTOR.execute(() -> {
+                        boolean backedUp = writeCloudConflictLocalBackup(account, localSnapshotText);
+                        runOnUiThread(() -> {
+                            if (!backedUp) {
+                                Toast.makeText(this, "Salinan pemulihan lokal gagal dibuat. Versi cloud tidak dipulihkan.", Toast.LENGTH_LONG).show();
+                                return;
+                            }
+                            if (activeSave != localDocument || !account.equals(KxAccount.accountId(this))) return;
+                            if (loadSaveDocument(cloudCandidate)) {
+                                prefs.edit().putLong("career_revision_" + account, remoteRevision).apply();
+                                lastCloudSyncedChange = cloudCandidate.changeCount();
+                                lastCloudSyncedAccount = account;
+                                Toast.makeText(this, "Versi cloud dipulihkan. Salinan versi lokal disimpan untuk pemulihan.", Toast.LENGTH_LONG).show();
+                            }
+                        });
+                    });
+                });
+            }
+            dialog.setNegativeButton("Nanti", null).show();
+        });
+    }
+
+    private boolean writeCloudConflictLocalBackup(String account, String snapshotText) {
+        try {
+            File dir = new File(getFilesDir(), "autosave");
+            if (!dir.exists() && !dir.mkdirs()) return false;
+            String safeAccount = Integer.toHexString(account.hashCode());
+            File target = new File(dir, "cloud-conflict-local-" + safeAccount + ".json.gz");
+            File temp = new File(dir, target.getName() + ".tmp");
+            try (FileOutputStream file = new FileOutputStream(temp);
+                 GZIPOutputStream gzip = new GZIPOutputStream(file);
+                 BufferedWriter writer = new BufferedWriter(new OutputStreamWriter(gzip, StandardCharsets.UTF_8))) {
+                writer.write(snapshotText);
+                writer.flush();
+                gzip.finish();
+                file.getFD().sync();
+            }
+            try {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                        StandardCopyOption.REPLACE_EXISTING);
+            } catch (AtomicMoveNotSupportedException unsupported) {
+                Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+            }
+            return true;
+        } catch (Exception failure) { return false; }
+    }
+
+    private void checkCloudConflictManually() {
+        if (!KxAccount.hasLogin(this)) return;
+        final SaveFileCodec.SaveDocument local = activeSave;
+        if (local == null) { offerCloudCareerRestore(); return; }
+        final String account = KxAccount.accountId(this);
+        if (account == null || account.trim().isEmpty()) return;
+        final String snapshot;
+        try { snapshot = local.autosaveJsonSnapshot(); }
+        catch (Exception failure) { return; }
+        CLOUD_SYNC_EXECUTOR.execute(() -> {
+            try {
+                NativeCareerCloudSyncApi api = KxAccount.careerCloudSyncApi(this);
+                if (api == null) return;
+                NativeCareerCloudSyncApi.Result remote = api.download();
+                if (!remote.success || remote.snapshot == null || !account.equals(KxAccount.accountId(this))) {
+                    runOnUiThread(() -> Toast.makeText(this, "Tidak ada versi cloud atau cloud belum dapat diakses.", Toast.LENGTH_LONG).show());
+                    return;
+                }
+                promptCloudConflictResolution(account, remote.revision, remote.snapshot, local, snapshot,
+                        local.changeCount(), true);
+            } catch (Exception ignored) { }
+        });
+    }
+
+    /** Avoids repeating the same cloud-conflict notice on every autosave retry. */
+    private void notifyCloudConflictOnce(String account, long revision, String kind, String message) {
+        if (account == null || account.trim().isEmpty()) return;
+        android.content.SharedPreferences prefs = getSharedPreferences("kx_cloud_sync", MODE_PRIVATE);
+        String marker = account + "|" + kind + "|" + revision;
+        if (marker.equals(prefs.getString("last_cloud_notice", ""))) return;
+        prefs.edit().putString("last_cloud_notice", marker).apply();
+        runOnUiThread(() -> {
+            if (!isFinishing() && !isDestroyed())
+                Toast.makeText(MainActivity.this, message, Toast.LENGTH_LONG).show();
+        });
+    }
+
+    private void syncCareerToCloud() {
+        final SaveFileCodec.SaveDocument document = activeSave;
+        if (document == null || !KxAccount.hasLogin(this)
+                || !cloudSyncInFlight.compareAndSet(false, true)) return;
+        final int change = document.changeCount();
+        final String account = KxAccount.accountId(this);
+        if (change == lastCloudSyncedChange && account != null && account.equals(lastCloudSyncedAccount)) { cloudSyncInFlight.set(false); return; }
+        final String snapshotText;
+        try { snapshotText = document.autosaveJsonSnapshot(); }
+        catch (Exception failure) { cloudSyncInFlight.set(false); return; }
+        CLOUD_SYNC_EXECUTOR.execute(() -> {
+            boolean synced = false;
+            try {
+                NativeCareerCloudSyncApi api = KxAccount.careerCloudSyncApi(this);
+                if (api == null || account == null || !account.equals(KxAccount.accountId(this))) return;
+                String revisionKey = "career_revision_" + account;
+                android.content.SharedPreferences prefs = getSharedPreferences("kx_cloud_sync", MODE_PRIVATE);
+                long revision = prefs.getLong(revisionKey, -1L);
+                if (revision < 0L) {
+                    NativeCareerCloudSyncApi.Result remote = api.download();
+                    if (!remote.success || remote.conflict) return;
+                    if (remote.snapshot != null) {
+                        // Never overwrite an existing cloud career without an explicit user choice.
+                        promptCloudConflictResolution(account, remote.revision, remote.snapshot, document, snapshotText, change, false);
+                        return;
+                    }
+                    revision = 0L;
+                }
+                NativeCareerCloudSyncApi.Result result = api.upload(new JSONObject(snapshotText), revision);
+                if (result.success && !result.conflict && result.revision > revision) {
+                    prefs.edit().putLong(revisionKey, result.revision).apply();
+                    synced = true;
+                } else if (result.conflict) {
+                    promptCloudConflictResolution(account, result.revision, result.snapshot, document, snapshotText, change, false);
+                }
+            } catch (Exception ignored) {
+                // Offline/network errors are retried by the next autosave tick; local autosave remains intact.
+            } finally {
+                final boolean didSync = synced;
+                runOnUiThread(() -> {
+                    if (didSync && activeSave == document) { lastCloudSyncedChange = change; lastCloudSyncedAccount = account; }
+                    cloudSyncInFlight.set(false);
+                });
+            }
+        });
+    }
+
     private void clearAutosave() {
         synchronized (autosaveFileLock) {
             autosaveGeneration.incrementAndGet();
@@ -958,6 +1130,49 @@ public final class MainActivity extends Activity {
                 .show();
     }
 
+    /** Offers a non-destructive cloud restore only when no local career/autosave is present. */
+    private void offerCloudCareerRestore() {
+        if (isFinishing() || isDestroyed() || activeSave != null || !KxAccount.hasLogin(this)) return;
+        File local = autosaveFile();
+        if (local != null && local.isFile() && local.length() > 0) return;
+        final String account = KxAccount.accountId(this);
+        CLOUD_SYNC_EXECUTOR.execute(() -> {
+            NativeCareerCloudSyncApi.Result remote;
+            try {
+                NativeCareerCloudSyncApi api = KxAccount.careerCloudSyncApi(this);
+                if (api == null) return;
+                remote = api.download();
+            } catch (Exception failure) { return; }
+            if (!remote.success || remote.conflict || remote.snapshot == null
+                    || account == null || !account.equals(KxAccount.accountId(this))) return;
+            final SaveFileCodec.SaveDocument candidate;
+            try {
+                byte[] bytes = remote.snapshot.toString().getBytes(StandardCharsets.UTF_8);
+                candidate = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes));
+            } catch (Exception invalidSnapshot) {
+                runOnUiThread(() -> Toast.makeText(this, "Data cloud tidak valid; tidak ada data lokal yang diubah.", Toast.LENGTH_LONG).show());
+                return;
+            }
+            runOnUiThread(() -> {
+                if (isFinishing() || isDestroyed() || activeSave != null) return;
+                new KxDialog(this)
+                        .setTitle("Pulihkan karier dari cloud?")
+                        .setMessage("Ditemukan karier tersimpan untuk akun ini (versi " + remote.revision
+                                + "). Karier hanya akan dipulihkan setelah kamu memilih Pulihkan.")
+                        .setNegativeButton("Nanti", null)
+                        .setPositiveButton("Pulihkan", (dialog, which) -> {
+                            if (activeSave != null || !account.equals(KxAccount.accountId(this))) return;
+                            if (loadSaveDocument(candidate)) {
+                                getSharedPreferences("kx_cloud_sync", MODE_PRIVATE).edit()
+                                        .putLong("career_revision_" + account, remote.revision).apply();
+                                lastCloudSyncedChange = candidate.changeCount();
+                                lastCloudSyncedAccount = account;
+                            }
+                        }).show();
+            });
+        });
+    }
+
     private void restoreAutosave() {
         File f = autosaveFile();
         File legacy = legacyAutosaveFile();
@@ -985,17 +1200,56 @@ public final class MainActivity extends Activity {
         }
     }
 
+    /** Called after email/Google sign-in so first-time devices can discover their cloud career. */
+    void onAccountSignedIn() {
+        if (isFinishing() || isDestroyed() || activeSave != null) return;
+        new Handler(Looper.getMainLooper()).postDelayed(this::offerCloudCareerRestore, 250L);
+    }
+
     @Override protected void onPostCreate(Bundle state) {
         super.onPostCreate(state);
-        if (state == null) getWindow().getDecorView().post(this::offerAutosaveRestore);
+        if (state == null) getWindow().getDecorView().post(() -> {
+            offerAutosaveRestore();
+            new Handler(Looper.getMainLooper()).postDelayed(this::offerCloudCareerRestore, 900L);
+        });
     }
 
     @Override protected void onStop() {
         autosaveNow();
+        syncCareerToCloud();
         super.onStop();
     }
 
-    @Override protected void onResume() { super.onResume(); KxBackgroundSoundtrack.start(this); KxMusicBubble.setAppVisible(this, true); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); syncVolumeButton(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
+    private void configureServerVipRuntime() {
+        NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
+        if (!config.isVipConfigured()) {
+            VipStatus.setServerRuntime(null);
+            accountVipRuntime = null;
+            return;
+        }
+        NativeVipEntitlement.Clock vipClock = () -> System.currentTimeMillis() / 1000L;
+        NativeAccountTokenLifecycle.Clock tokenClock = () -> System.currentTimeMillis() / 1000L;
+        NativeAccountSessionStore store = new NativeAccountSessionStore(this, vipClock);
+        NativeAccountTokenApiClient tokenApi = new NativeAccountTokenApiClient(config.refreshEndpoint(), config.logoutEndpoint());
+        NativeVipApiClient vipApi = new NativeVipApiClient(config.vipEntitlementEndpoint());
+        accountVipRuntime = new NativeAccountVipRuntime(store, tokenApi, () -> { },
+                tokenClock, vipClock, config.vipEntitlementEndpoint(),
+                config.vipPublicKeyBase64, vipApi, VIP_EXECUTOR);
+        VipStatus.setServerRuntime(accountVipRuntime);
+    }
+
+    private void refreshServerVip() {
+        NativeAccountVipRuntime runtime = accountVipRuntime;
+        if (runtime == null) return;
+        runtime.refreshVip(active -> {
+            if (active) {
+                String tier = runtime.getVerifiedVipTier();
+                android.util.Log.i("KeeyX-VIP", "Server entitlement verified" + (tier == null ? "" : " (" + tier + ")"));
+            }
+        });
+    }
+
+    @Override protected void onResume() { super.onResume(); refreshServerVip(); KxBackgroundSoundtrack.start(this); KxMusicBubble.setAppVisible(this, true); autosaveHandler.removeCallbacks(autosaveTick); autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS); KxFps.apply(this); installFloatingMusicControl(); syncVolumeButton(); floatingMusicHandler.removeCallbacks(floatingMusicSync); floatingMusicHandler.post(floatingMusicSync); }
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (hasFocus && shell != null) shell.reapplySystemBars(); }
     @Override protected void onPause() {
         // Soundtrack gratis hanya berjalan saat KeeyX berada di depan.
@@ -2225,7 +2479,7 @@ public final class MainActivity extends Activity {
         return output.toByteArray();
     }
 
-    private void loadSaveDocument(SaveFileCodec.SaveDocument loaded) {
+    private boolean loadSaveDocument(SaveFileCodec.SaveDocument loaded) {
         try {
             NativeSaveRepository repository = new NativeSaveRepository(loaded);
             // Nilai asli untuk Match Online: dicap sekali selama editor pemain belum pernah dipakai di save ini.
@@ -2243,8 +2497,10 @@ public final class MainActivity extends Activity {
             showHome();
             Toast.makeText(this, uiLabel("Save berhasil diimpor.") + " • " + players + " pemain • schema " + schema
                     + " • " + rows + " baris", Toast.LENGTH_SHORT).show();
+            return true;
         } catch (Exception error) {
             Toast.makeText(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            return false;
         }
     }
 

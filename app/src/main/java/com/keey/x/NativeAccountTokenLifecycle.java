@@ -16,6 +16,10 @@ public final class NativeAccountTokenLifecycle {
     }
     public interface VipInvalidator { void clear(); }
     public interface Clock { long nowEpochSeconds(); }
+    /** Backend-confirmed invalid/revoked refresh credential; unlike network errors this clears auth. */
+    public static final class InvalidSessionException extends Exception {
+        public InvalidSessionException(String message) { super(message); }
+    }
     public static final class TokenGrant {
         public final String accountId, accessToken, refreshToken;
         public final long expiresAt;
@@ -23,32 +27,42 @@ public final class NativeAccountTokenLifecycle {
             this.accountId=accountId; this.accessToken=accessToken; this.refreshToken=refreshToken; this.expiresAt=expiresAt;
         }
     }
+    // Shared across runtime instances because VIP and cloud sync can both refresh the same rotating token.
+    private static final Object SESSION_OPERATION_LOCK = new Object();
     private final TokenStore store; private final Backend backend; private final VipInvalidator vip; private final Clock clock;
     public NativeAccountTokenLifecycle(TokenStore store, Backend backend, VipInvalidator vip, Clock clock) {
         if(store==null||backend==null||vip==null||clock==null) throw new IllegalArgumentException("Komponen token belum lengkap");
         this.store=store; this.backend=backend; this.vip=vip; this.clock=clock;
     }
     /** Refreshes only when expiry is within the requested safety window; failure clears local auth and VIP. */
-    public synchronized boolean refreshIfNeeded(long safetyWindowSeconds) {
-        if(safetyWindowSeconds<0 || safetyWindowSeconds>3600) throw new IllegalArgumentException("Jendela refresh tidak valid");
-        String account=store.accountId(), access=store.accessToken(), refresh=store.refreshToken();
-        if(blank(account)||blank(access)||blank(refresh)){ invalidate(); return false; }
-        if(store.accessExpiresAt()>clock.nowEpochSeconds()+safetyWindowSeconds) return true;
-        try {
-            TokenGrant grant=backend.refresh(refresh);
-            if(!valid(grant)||!account.equals(grant.accountId)||grant.expiresAt<=clock.nowEpochSeconds()
-                    || !store.replaceTokens(account,grant.accessToken,grant.refreshToken,grant.expiresAt)) {
-                invalidate(); return false;
-            }
-            return true;
-        } catch(Exception failure) { invalidate(); return false; }
+    public boolean refreshIfNeeded(long safetyWindowSeconds) {
+        synchronized (SESSION_OPERATION_LOCK) {
+            if(safetyWindowSeconds<0 || safetyWindowSeconds>3600) throw new IllegalArgumentException("Jendela refresh tidak valid");
+            String account=store.accountId(), access=store.accessToken(), refresh=store.refreshToken();
+            if(blank(account)||blank(access)||blank(refresh)){ invalidate(); return false; }
+            if(store.accessExpiresAt()>clock.nowEpochSeconds()+safetyWindowSeconds) return true;
+            try {
+                TokenGrant grant=backend.refresh(refresh);
+                if(!valid(grant)||!account.equals(grant.accountId)||grant.expiresAt<=clock.nowEpochSeconds()
+                        || !store.replaceTokens(account,grant.accessToken,grant.refreshToken,grant.expiresAt)) {
+                    invalidate(); return false;
+                }
+                return true;
+            } catch(InvalidSessionException rejected) { invalidate(); return false; }
+              catch(Exception temporaryFailure) {
+                  // Network/server interruptions must not erase the user's local refresh token.
+                  return false;
+              }
+        }
     }
     /** Attempts server revocation, then always clears local tokens and cached VIP. */
-    public synchronized boolean logoutFromServer() {
-        String access=store.accessToken(), refresh=store.refreshToken(); boolean revoked=false;
-        try { if(!blank(access)||!blank(refresh)) revoked=backend.revoke(access,refresh); }
-        catch(Exception ignored) { revoked=false; }
-        invalidate(); return revoked;
+    public boolean logoutFromServer() {
+        synchronized (SESSION_OPERATION_LOCK) {
+            String access=store.accessToken(), refresh=store.refreshToken(); boolean revoked=false;
+            try { if(!blank(access)||!blank(refresh)) revoked=backend.revoke(access,refresh); }
+            catch(Exception ignored) { revoked=false; }
+            invalidate(); return revoked;
+        }
     }
     private void invalidate(){ store.clear(); vip.clear(); }
     private static boolean valid(TokenGrant g){ return g!=null&&!blank(g.accountId)&&!blank(g.accessToken)&&!blank(g.refreshToken)
