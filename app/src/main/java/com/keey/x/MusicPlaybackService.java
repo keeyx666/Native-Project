@@ -444,7 +444,7 @@ public final class MusicPlaybackService extends Service {
         if(focusRequestPending)return false;
         final int result;
         if(Build.VERSION.SDK_INT>=26){
-            if(focusRequest==null){AudioAttributes attrs=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();focusRequest=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs).setOnAudioFocusChangeListener(focusListener).setWillPauseWhenDucked(true).setAcceptsDelayedFocusGain(true).build();}
+            if(focusRequest==null){AudioAttributes attrs=new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build();focusRequest=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(attrs).setOnAudioFocusChangeListener(focusListener).setWillPauseWhenDucked(false).setAcceptsDelayedFocusGain(true).build();}
             result=audio.requestAudioFocus(focusRequest);
         }else{result=audio.requestAudioFocus(focusListener,AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN);}
         hasAudioFocus=result==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
