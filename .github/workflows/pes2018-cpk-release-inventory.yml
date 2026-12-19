@@ -43,13 +43,18 @@ jobs:
             echo "Downloading $asset"
             curl --fail --location --retry 3 --retry-delay 2 "$base/$asset" -o "/tmp/$asset"
             python tools/pes_model/cpk_utf_inventory.py "/tmp/$asset" --output "reports/$asset.json" --scan-mb 64
+            if [ "$asset" = "dt32_x36.cpk" ]; then
+              python tools/pes_model/cpk_extract_face_candidates.py "/tmp/$asset" "reports/$asset.json" --output "candidate-files"
+            fi
             rm -f "/tmp/$asset"
           done
 
-      - name: Upload inventory reports
+      - name: Upload inventory and candidate files
         uses: actions/upload-artifact@v4
         with:
           name: pes2018-cpk-inventory
-          path: |\n            reports/*.json\n            candidate-files/**
+          path: |
+            reports/*.json
+            candidate-files/**
           if-no-files-found: error
           retention-days: 14
