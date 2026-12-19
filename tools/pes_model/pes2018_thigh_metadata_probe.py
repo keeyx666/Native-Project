@@ -35,7 +35,7 @@ def main():
             resolved=[]
             for value in offsets:
                 pos=base+value
-                endnul=data.find(b"\\x00",start+pos)
+                endnul=data.find(bytes((0,)),start+pos)
                 raw=data[start+pos:endnul] if endnul!=-1 else b""
                 try: text=raw.decode("ascii")
                 except UnicodeDecodeError: text=""
@@ -47,7 +47,7 @@ def main():
         for value,expected in zip(offsets,EXPECTED):
             relative=chosen_base+value
             absolute=start+relative
-            token=expected.encode("ascii")+b"\\x00"
+            token=expected.encode("ascii")+bytes((0,))
             if data[absolute:absolute+len(token)]!=token:
                 raise SystemExit(f"Offset hypothesis failed for {filename}: base 24 + {value} != {expected}")
             resolved_records.append({"stored_value":value,"base":chosen_base,
