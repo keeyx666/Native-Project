@@ -244,6 +244,7 @@ final class KxMlPlayer {
         PlayerPhotoView ph = new PlayerPhotoView(a);
         ph.setPlayer(name, pos);
         ph.setCard(card);
+        ph.setPesdbCard(p.optString("_pesdb_card_id", ""));
         FrameLayout pic = new FrameLayout(a);
         pic.setBackground(KxMasterLeague.rect(ui, KxUi.mix(KxMasterLeague.BLUE, KxMasterLeague.PANEL, 0.5f), 48, 0));
         pic.addView(ph, new FrameLayout.LayoutParams(ui.dp(96), ui.dp(96)));
