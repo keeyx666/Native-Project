@@ -2,6 +2,7 @@
 """Bounded nested CPK sample probe with header values and offset-basis checks."""
 from __future__ import annotations
 import argparse, json
+import hashlib
 from pathlib import Path
 from cpk_utf_inventory import read_packet, parse_utf
 
@@ -31,6 +32,8 @@ def main():
             and isinstance(r.get("file_size"), int)]
     a.output.mkdir(parents=True, exist_ok=True)
     results = []
+    extracted_root = a.output / "extracted-assets"
+    extracted_root.mkdir(parents=True, exist_ok=True)
     with a.outer_cpk.open("rb") as src:
         for row in rows[:a.limit]:
             src.seek(row["file_offset"])
@@ -87,12 +90,36 @@ def main():
                     item["toc_candidates"].append({"field": field, "tag": label,
                                                    "raw_value": raw, "attempts": attempts})
                 item["status"] = "valid_cpk_header_values"
+                extracted = []
+                for entry in entries:
+                    rel = Path(entry["path"])
+                    # Keep each nested player package isolated and prevent path traversal.
+                    safe_parts = [p for p in rel.parts if p not in ("", ".", "..")]
+                    if not safe_parts:
+                        continue
+                    target = extracted_root / Path(row["path"]).stem / Path(*safe_parts[-2:])
+                    offset, size = entry.get("file_offset"), entry.get("file_size")
+                    if not isinstance(offset, int) or not isinstance(size, int) or offset < 0 or size < 0 or offset + size > len(blob):
+                        extracted.append({"path": entry["path"], "status": "out_of_bounds"})
+                        continue
+                    payload = blob[offset:offset + size]
+                    if len(payload) != size:
+                        extracted.append({"path": entry["path"], "status": "short_read"})
+                        continue
+                    target.parent.mkdir(parents=True, exist_ok=True)
+                    target.write_bytes(payload)
+                    extracted.append({"path": entry["path"], "status": "extracted",
+                                      "stored_size": size, "sha256": hashlib.sha256(payload).hexdigest(),
+                                      "output": str(target)})
+                item["extracted_files"] = extracted
+                item["extracted_count"] = sum(x["status"] == "extracted" for x in extracted)
+                item["extract_errors"] = [x for x in extracted if x["status"] != "extracted"]
                 break
             results.append(item)
     out = a.output / "nested-cpk-sample.json"
     out.write_text(json.dumps({"outer_cpk": a.outer_cpk.name, "sample_limit": a.limit,
         "sampled_count": len(results), "results": results,
-        "limitations": "Bounded sample; header values and plausible packet offset bases are reported. No nested payload decompression."}, indent=2), encoding="utf-8")
+        "limitations": "Bounded sample; extracts listed file payloads by validated offset and size. WESYS decompression is a separate workflow step."}, indent=2), encoding="utf-8")
     print(json.dumps({"sampled": len(results),
         "valid_headers": sum(x.get("status") == "valid_cpk_header_values" for x in results),
         "toc_tables": sum(bool(x.get("tables")) for x in results), "output": str(out)}))
