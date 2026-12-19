@@ -109,6 +109,49 @@ jobs:
                                       for i in (0,4,8)
                                   ]
                               endian_probe[endian]=fields
+                      # Inspect section-array and section-record bounds in both byte orders.
+                      section_probe={}
+                      for endian,fields in endian_probe.items():
+                          base=8+fields["section_array_offset"]
+                          probe={"base":base,"valid":False}
+                          if 0<=base and base+12<=len(decoded):
+                              rec_off,rec_count,rec_size=[
+                                  int.from_bytes(decoded[base+i:base+i+4],endian)
+                                  for i in (0,4,8)
+                              ]
+                              probe.update({"record_offset":rec_off,
+                                            "record_count":rec_count,
+                                            "record_size":rec_size})
+                              records_start=base+rec_off
+                              records_end=records_start+rec_count*rec_size
+                              probe["records_start"]=records_start
+                              probe["records_end"]=records_end
+                              probe["valid"]=(rec_off>=12 and rec_size==4 and
+                                              records_start<=len(decoded) and
+                                              records_end<=len(decoded))
+                              section_rows=[]
+                              if probe["valid"]:
+                                  for i in range(min(rec_count,32)):
+                                      rel=int.from_bytes(
+                                          decoded[records_start+i*4:records_start+(i+1)*4],
+                                          endian)
+                                      start=base+rel
+                                      entry={"index":i,"relative_offset":rel,"start":start,
+                                             "valid":False}
+                                      if 0<=start and start+12<=len(decoded):
+                                          r_off,r_count,r_size=[
+                                              int.from_bytes(decoded[start+j:start+j+4],endian)
+                                              for j in (0,4,8)
+                                          ]
+                                          entry.update({"record_offset":r_off,
+                                                        "record_count":r_count,
+                                                        "record_size":r_size})
+                                          entry["valid"]=(r_off>=12 and
+                                              start+r_off+r_count*r_size<=len(decoded))
+                                      section_rows.append(entry)
+                              probe["sections"]=section_rows
+                          section_probe[endian]=probe
+                      row["section_probe"]=section_probe
                       row["endian_probe"]=endian_probe
                       model,warnings=parser.readModelBuffer(raw,settings)
                       row["parser_status"]="ok"
