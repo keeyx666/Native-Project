@@ -26,6 +26,7 @@ final class KxMlClub {
     private final KxUi ui;
     private final NativeCareerRepository repo;
     private final SeasonData sd;
+    private boolean compact;
 
     KxMlClub(KxMasterLeague ml, Activity a, KxUi ui, NativeCareerRepository repo, SeasonData sd) {
         this.ml = ml;
@@ -36,6 +37,7 @@ final class KxMlClub {
     }
 
     View page() throws JSONException {
+        compact = a.getResources().getConfiguration().screenWidthDp < 700;
         long me = sd.myTeam();
         LinearLayout p = ml.pageBox();
         p.addView(ml.title("Ikhtisar klub"));
@@ -68,15 +70,22 @@ final class KxMlClub {
         right.addView(financeCard());
         right.addView(scorersCard(), ml.margins(0, 10, 0, 0));
 
-        LinearLayout row = new LinearLayout(a);
-        row.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
-        LinearLayout.LayoutParams ml1 = new LinearLayout.LayoutParams(0, -2, 2.3f);
-        ml1.leftMargin = ui.dp(10);
-        row.addView(mid, ml1);
-        LinearLayout.LayoutParams ml2 = new LinearLayout.LayoutParams(0, -2, 1.3f);
-        ml2.leftMargin = ui.dp(10);
-        row.addView(right, ml2);
-        p.addView(row);
+        if (compact) {
+            // Layar potret: susun kartu ke bawah agar tidak terjepit dalam tiga kolom.
+            p.addView(left, ml.match());
+            p.addView(mid, ml.margins(0, 10, 0, 0));
+            p.addView(right, ml.margins(0, 10, 0, 0));
+        } else {
+            LinearLayout row = new LinearLayout(a);
+            row.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams ml1 = new LinearLayout.LayoutParams(0, -2, 2.3f);
+            ml1.leftMargin = ui.dp(10);
+            row.addView(mid, ml1);
+            LinearLayout.LayoutParams ml2 = new LinearLayout.LayoutParams(0, -2, 1.3f);
+            ml2.leftMargin = ui.dp(10);
+            row.addView(right, ml2);
+            p.addView(row);
+        }
         return ml.scroll(p);
     }
 
@@ -209,7 +218,7 @@ final class KxMlClub {
                 tile("Kebobolan", String.valueOf(ga), gaSub, KxMasterLeague.MUT),
                 tile("Kekuatan tim", String.valueOf(ml.strength(me)), "Rata-rata OVR 11 terbaik", KxMasterLeague.MUT),
                 tile("Komposisi skuad", n + " pemain", ageSub + "\n" + comp, KxMasterLeague.MUT)};
-        int cols =3;
+        int cols = compact ? 2 : 3;
         LinearLayout grid = new LinearLayout(a);
         grid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout row = null;
@@ -278,11 +287,16 @@ final class KxMlClub {
         View l = listPanel("Hasil terbaru", last, me, true, "Belum ada laga dimainkan musim ini.");
         View r = listPanel("Selanjutnya", next, me, false, "Tidak ada laga tersisa musim ini.");
         LinearLayout row = new LinearLayout(a);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.addView(l,new LinearLayout.LayoutParams(0, -2, 1f));
-        LinearLayout.LayoutParams rl =new LinearLayout.LayoutParams(0, -2, 1f);
-        rl.leftMargin = ui.dp(8);
-        row.addView(r, rl);
+        row.setOrientation(compact ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        if (compact) {
+            row.addView(l, new LinearLayout.LayoutParams(-1, -2));
+            row.addView(r, ml.margins(0, 8, 0, 0));
+        } else {
+            row.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, -2, 1f);
+            rl.leftMargin = ui.dp(8);
+            row.addView(r, rl);
+        }
         return row;
     }
 
