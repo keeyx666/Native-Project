@@ -22,7 +22,7 @@ def main():
         start,end=bounds[4],bounds[5]; section=data[start:end]
         # Recognize exact NUL-terminated printable ASCII string starts.
         starts={}
-        for m in re.finditer(rb"[ -~]+bytes((0,))",section):
+        for m in re.finditer(rb"[ -~]+" + bytes((0,)),section):
             try: value=m.group()[:-1].decode("ascii")
             except UnicodeDecodeError: continue
             starts[m.start()]=value
