@@ -3900,6 +3900,9 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button export = ui.accentButton("Ekspor save (.Xsave)");
         export.setOnClickListener(v -> host.exportSave());
         box.addView(export, ui.margins(0, 8, 0, 0));
+        android.widget.Button protectedExport = ui.button("Ekspor .Xsave dengan kata sandi", false);
+        protectedExport.setOnClickListener(v -> host.changePassword());
+        box.addView(protectedExport, ui.margins(0, 8, 0, 0));
         android.widget.Button restore = ui.button("Pulihkan cadangan otomatis terakhir", false);
         restore.setOnClickListener(v -> host.career().restoreBackup());
         box.addView(restore, ui.margins(0, 8, 0, 0));
