@@ -1,0 +1,101 @@
+name: Release Asset Inventory
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: GitHub Release tag to inspect
+        required: true
+        default: leeyx-body-v11
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-asset-inventory.yml
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    steps:
+      - name: Prepare tools
+        run: |
+          python3 --version
+          gh --version
+          mkdir -p inventory work
+
+      - name: Read release asset list
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.tag }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          TAG="${INPUT_TAG:-leeyx-body-v11}"
+          gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}" > release.json
+          python3 - <<'PY'
+          import json, csv
+          d=json.load(open("release.json"))
+          assets=d.get("assets", [])
+          with open("inventory/release-assets.csv","w",newline="",encoding="utf-8") as f:
+              w=csv.writer(f); w.writerow(["name","size_bytes","content_type","download_url"])
+              for a in assets: w.writerow([a["name"],a["size"],a.get("content_type",""),a["browser_download_url"]])
+          print(f"Release {d.get('tag_name')}: {len(assets)} assets, {sum(a['size'] for a in assets):,} bytes")
+          PY
+          echo "RELEASE_TAG=${TAG}" >> "$GITHUB_ENV"
+
+      - name: Download and inspect assets sequentially
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY'
+          import json, os, subprocess, zipfile, csv, hashlib, re, pathlib, shutil
+          assets=json.load(open("release.json")).get("assets", [])
+          out=pathlib.Path("inventory")
+          work=pathlib.Path("work")
+          rows=[]
+          keywords=re.compile(r'face|facial|skin|head|hair|eye|eyebrow|mouth|lip|teeth|ear|neck|bone|skeleton|skl|fmdl|ftex|texture|montage|diff|tattoo|player|body|manager|coach',re.I)
+          for i,a in enumerate(assets,1):
+              name=a["name"]; size=a["size"]
+              print(f"[{i}/{len(assets)}] {name} ({size:,} bytes)", flush=True)
+              dest=work/name
+              try:
+                  subprocess.run(["gh","release","download",os.environ["RELEASE_TAG"],"-R",os.environ["GITHUB_REPOSITORY"],"-p",name,"-D",str(work)],check=True)
+                  row={"asset":name,"size_bytes":size,"status":"downloaded","archive_entries":0,"candidate_entries":0,"notes":""}
+                  if zipfile.is_zipfile(dest):
+                      with zipfile.ZipFile(dest) as z:
+                          infos=z.infolist()
+                          row["archive_entries"]=len(infos)
+                          candidates=[]
+                          for x in infos:
+                              if keywords.search(x.filename):
+                                  candidates.append({"path":x.filename,"size":x.file_size,"compressed":x.compress_size})
+                          row["candidate_entries"]=len(candidates)
+                          safe=re.sub(r'[^A-Za-z0-9_.-]+','_',name)
+                          with open(out/(safe+".entries.json"),"w",encoding="utf-8") as f:
+                              json.dump({"asset":name,"entries":candidates},f,ensure_ascii=False,indent=2)
+                          row["notes"]="ZIP central directory indexed; candidate paths saved"
+                  else:
+                      with open(dest,"rb") as f: magic=f.read(16)
+                      row["notes"]="signature="+magic.hex()
+                      if b"CPK " in magic or name.lower().endswith(".cpk"):
+                          row["notes"] += "; CPK detected; detailed TOC extraction pending"
+                  rows.append(row)
+              except Exception as e:
+                  rows.append({"asset":name,"size_bytes":size,"status":"error","archive_entries":0,"candidate_entries":0,"notes":str(e)[:500]})
+              finally:
+                  if dest.exists(): dest.unlink()
+          with open(out/"asset-summary.csv","w",newline="",encoding="utf-8") as f:
+              w=csv.DictWriter(f,fieldnames=["asset","size_bytes","status","archive_entries","candidate_entries","notes"])
+              w.writeheader(); w.writerows(rows)
+          with open(out/"asset-summary.json","w",encoding="utf-8") as f: json.dump(rows,f,ensure_ascii=False,indent=2)
+          PY
+
+      - name: Upload inventory report
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeyx-release-asset-inventory
+          path: inventory/
+          if-no-files-found: error
+          retention-days: 30
