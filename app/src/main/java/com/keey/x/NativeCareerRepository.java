@@ -167,7 +167,14 @@ public final class NativeCareerRepository {
 
     public int playerCount() { return rows.length(); }
 
+    /** ID internal gameplayer; jangan diganti dengan ID provider PESDB karena dipakai referensi squad/save. */
     public String cardAt(int i) throws JSONException { return String.valueOf(rows.getJSONArray(i).opt(0)); }
+
+    /** ID kartu PESDB yang dipetakan ke pemain internal, kosong bila belum tersinkron. */
+    public String pesdbCardId(int i) throws JSONException {
+        String id = playerView(i).optString("_pesdb_card_id", "").trim();
+        return id.matches("\\d{4,18}") ? id : "";
+    }
 
     public long serialAt(int i) throws JSONException { return rows.getJSONArray(i).optLong(1, 0L); }
 
