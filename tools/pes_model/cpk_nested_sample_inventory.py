@@ -149,8 +149,9 @@ def main():
                                       "stored_size": size, "sha256": hashlib.sha256(payload).hexdigest(),
                                       "output": str(target)})
                 item["extracted_files"] = extracted
-                item["extracted_count"] = sum(x["status"] == "extracted" for x in extracted)
-                item["extract_errors"] = [x for x in extracted if x["status"] != "extracted"]
+                item["extracted_count"] = sum(x["status"] == "signature_verified" for x in extracted)
+                item["ambiguous_count"] = sum(x["status"].startswith("ambiguous_") for x in extracted)
+                item["extract_errors"] = [x for x in extracted if not x["status"].startswith("ambiguous_") and x["status"] != "signature_verified"]
                 break
             results.append(item)
     out = a.output / "nested-cpk-sample.json"
