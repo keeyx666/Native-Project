@@ -74,6 +74,9 @@ def main():
                 else:
                     candidates.append(str((mtl_dir/rp).as_posix()).replace("\\","/"))
                     candidates.append(ref.lstrip("./"))
+                    normalized=ref.replace("\\\\","/").lstrip("./")
+                    if normalized.startswith("model/"):
+                        candidates.append("common/character1/"+normalized)
                 matches=[]
                 for candidate in dict.fromkeys(candidates):
                     if candidate in by_path: matches.append(candidate)
