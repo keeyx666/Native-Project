@@ -1,0 +1,55 @@
+name: PES2018 Release CPK Inventory
+
+on:
+  workflow_dispatch:
+    inputs:
+      asset_set:
+        description: "Choose a small first pass or include the large dt36 archive"
+        required: true
+        type: choice
+        options:
+          - small
+          - all
+        default: small
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Scan release CPK assets one at a time
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          if [ "${{ inputs.asset_set }}" = "all" ]; then
+            assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk dt36_x36.cpk"
+          else
+            assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk"
+          fi
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          for asset in $assets; do
+            echo "Downloading $asset"
+            curl --fail --location --retry 3 --retry-delay 2 "$base/$asset" -o "/tmp/$asset"
+            python tools/pes_model/cpk_release_inventory.py "/tmp/$asset" --output "reports/$asset.json"
+            rm -f "/tmp/$asset"
+          done
+
+      - name: Upload inventory reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes2018-cpk-inventory
+          path: reports/*.json
+          if-no-files-found: error
+          retention-days: 14
