@@ -206,7 +206,8 @@ final class KxMlReport {
         List<String> goals = new ArrayList<>(), assists = new ArrayList<>();
         collectSide(sd.clubName(me), mineRows, goals, assists);
         collectSide(sd.clubName(m.home == me ? m.away : m.home), oppRows, goals, assists);
-        if (goals.isEmpty() && assists.isEmpty()) loadStoredEvents(m, me, goals, assists);
+        // Gabungkan ledger pertandingan agar pencetak gol dari kedua tim tidak hilang saat tabel rating parsial.
+        loadStoredEvents(m, me, goals, assists);
         c.addView(head("Gol"));
         if (goals.isEmpty()) c.addView(note("Tidak ada pencetak gol tercatat"));
         for (String s : goals) c.addView(line(s, ""));
