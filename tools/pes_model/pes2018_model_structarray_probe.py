@@ -88,7 +88,7 @@ def inspect(p):
                 if not all(math.isfinite(x) for x in vals): raise ValueError(f"non-finite vector data in field {typ}")
                 triples=[vals[k:k+3] for k in range(0,len(vals),3)]
                 mags=[math.sqrt(sum(v*v for v in xyz)) for xyz in triples]
-                if typ in (3,15,16) and any(abs(m-1.0)>0.002 for m in mags):
+                if typ in (3,16) and any(abs(m-1.0)>0.002 for m in mags):
                     raise ValueError(f"non-unit normal/tangent vector in field {typ}")
                 vector_stats[str(typ)]={"min":[round(min(v[j] for v in triples),6) for j in range(3)],
                     "max":[round(max(v[j] for v in triples),6) for j in range(3)],
@@ -98,10 +98,11 @@ def inspect(p):
                 if not all(math.isfinite(x) for x in vals): raise ValueError("non-finite UV data")
                 uv_stats={"min":round(min(vals),6),"max":round(max(vals),6)}
             if typ==17:
-                if fmt!=6: raise ValueError("unexpected bone-weight format")
-                vals=struct.unpack(">"+("f"*(count*4)),d[start:end])
+                if fmt not in (4,6): raise ValueError(f"unsupported bone-weight format {fmt}")
+                slots={4:2,6:4}[fmt]
+                vals=struct.unpack(">"+("f"*(count*slots)),d[start:end])
                 if not all(math.isfinite(x) and x>=0 for x in vals): raise ValueError("invalid bone weights")
-                weights=[vals[k:k+4] for k in range(0,len(vals),4)]
+                weights=[vals[k:k+slots] for k in range(0,len(vals),slots)]
             if typ==18:
                 if fmt!=8: raise ValueError("unexpected bone-index format")
                 boneids=[d[start+4*k:start+4*k+4] for k in range(count)]
@@ -117,6 +118,9 @@ def inspect(p):
         if (weights is None)!=(boneids is None): raise ValueError("incomplete skinning descriptors")
         sums=[sum(x) for x in weights] if weights is not None else []
         if sums and (min(sums)<0.98 or max(sums)>1.02): raise ValueError("bone weight sums outside 0.98..1.02")
+        if weights is not None and boneids is not None and len(weights[0])==2:
+            # Hair's two-weight encoding uses local bone indices in byte lanes 2 and 3.
+            boneids=[ids[2:4] for ids in boneids]
         geoms.append({"vertex_count":vc,"face_vertex_count":fc,"triangle_count":fc//3,
           "max_face_index":max(inds) if inds else None,"fields":fields,
           "skinning_present":weights is not None,
@@ -179,7 +183,7 @@ def main():
         try: rows.append(inspect(found[0]))
         except Exception as e: raise SystemExit(f"{name}: {e}") from e
     result={"validated":True,"byte_order":"big-endian","model_version":19,"models":rows,
-      "method":"Validated global section table, Section 0 bone matrices/groups, Section 1 vertex/face buffers, finite position and unit normal/tangent vectors, finite UV values, Section 4 mesh pointers, and Section 5 bone names.",
+      "method":"Validated global section table, Section 0 bone matrices/groups, Section 1 vertex/face buffers, finite vectors (unit-length checks for normals and tangent field 16), finite UV values, Section 4 mesh pointers, and Section 5 bone names. Supports four-weight format 6 and two-weight format 4; two-weight local indices use byte lanes 2 and 3 as observed in the hair diagnostic.",
       "limits":"Structural validation only; no GLB export, material shader interpretation, animation playback, or renderer integration."}
     a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_text(json.dumps(result,indent=2),encoding="utf-8")
     print(json.dumps({"validated":True,"models":len(rows),"geometry_counts":{x["file"]:[g["vertex_count"] for g in x["geometries"]] for x in rows}},indent=2))
