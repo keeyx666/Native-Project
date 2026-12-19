@@ -28,8 +28,8 @@ def main():
     i=j
    else:i+=1
   rows.append({"file":name,"range_start":start,"range_end":end,"length":len(chunk),
-   "hex":chunk.hex(),"u32_be_0_to_63":[{"offset":i,"value":v} for i,v in enumerate(struct.unpack(">16I",chunk[:64])) for _ in [0]],
-   "u32_le_0_to_63":[{"offset":i,"value":v} for i,v in enumerate(struct.unpack("<16I",chunk[:64])) for _ in [0]],
+   "hex":chunk.hex(),"u32_be_0_to_63":[{"byte_offset":i*4,"value":v} for i,v in enumerate(struct.unpack(">16I",chunk[:64]))],
+   "u32_le_0_to_63":[{"byte_offset":i*4,"value":v} for i,v in enumerate(struct.unpack("<16I",chunk[:64]))],
    "printable_strings":strings,"exact_bytes_shared":True,
    "interpretation_limit":"Raw 32-bit values and printable strings only; no offset base or field semantics assigned."})
  a.output.parent.mkdir(parents=True,exist_ok=True)
