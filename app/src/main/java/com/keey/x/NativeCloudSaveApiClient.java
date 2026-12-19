@@ -7,6 +7,7 @@ import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 
 /** HTTPS client for account-scoped, revisioned, password-free .Xsave cloud storage. Use off the UI thread. */
 public final class NativeCloudSaveApiClient {
@@ -79,6 +80,9 @@ public final class NativeCloudSaveApiClient {
             String digest = c.getHeaderField("X-KeeyX-SHA256");
             if (revision < 1 || digest == null || !digest.matches("[0-9a-f]{64}"))
                 throw new IllegalStateException("Metadata cloud save tidak valid");
+            String actualDigest = hex(MessageDigest.getInstance("SHA-256").digest(bytes));
+            if (!MessageDigest.isEqual(actualDigest.getBytes(StandardCharsets.US_ASCII), digest.getBytes(StandardCharsets.US_ASCII)))
+                throw new IllegalStateException("Integritas cloud save tidak cocok");
             return new Download(bytes, revision, digest);
         } finally { c.disconnect(); }
     }
@@ -132,7 +136,7 @@ public final class NativeCloudSaveApiClient {
     private static void checkSlot(String slot) {
         if (slot == null || !slot.matches("[a-zA-Z0-9_-]{1,48}")) throw new IllegalArgumentException("ID slot tidak valid");
     }
-    private static long parseLongHeader(String value) {
+    private static String hex(byte[] bytes) {\n        StringBuilder out = new StringBuilder(bytes.length * 2);\n        for (byte value : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", value & 255));\n        return out.toString();\n    }\n    private static long parseLongHeader(String value) {
         try { return Long.parseLong(value); } catch (Exception ignored) { return -1; }
     }
     public static final class CloudSaveApiException extends Exception {
