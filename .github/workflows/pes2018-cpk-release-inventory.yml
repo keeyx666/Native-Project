@@ -11,6 +11,12 @@ on:
           - small
           - all
         default: small
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/pes2018-cpk-release-inventory.yml
+      - tools/pes_model/cpk_extract_face_candidates.py
+      - tools/pes_model/pes2018_wesys_skl_parser.py
 
 permissions:
   contents: read
@@ -51,6 +57,9 @@ jobs:
                 "candidate-files/common/character1/model/character/face/montage/facial.model" \
                 "candidate-files/common/character1/model/character/face/montage/facial2d.model" \
                 --output "reports/rig-candidate-probe.json"
+              python tools/pes_model/pes2018_wesys_skl_parser.py \
+                "candidate-files/common/character1/model/character/body/body.skl" \
+                --output "reports/body-skeleton.json"
             fi
             rm -f "/tmp/$asset"
           done
