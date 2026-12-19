@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Extract a tiny allowlist of uncompressed CPK entries for forensic inspection."""
+"""Extract selected body/face CPK entries, including referenced skin texture candidates."""
 import argparse, json
 from pathlib import Path
 
@@ -9,6 +9,17 @@ TARGETS={
  "common/character1/model/character/body/arm_cap.model",
  "common/character1/model/character/body/arm_half.model",
  "common/character1/model/character/body/body.mtl",
+ "common/character1/model/character/body/skin_bsm_1.dds",
+ "common/character1/model/character/body/skin_bsm_2.dds",
+ "common/character1/model/character/body/skin_bsm_3.dds",
+ "common/character1/model/character/body/skin_bsm_4.dds",
+ "common/character1/model/character/body/skin_bsm_5.dds",
+ "common/character1/model/character/body/skin_bsm_6.dds",
+ "common/character1/model/character/body/skin_normal_detail.dds",
+ "common/character1/model/character/body/skin_nrm.dds",
+ "common/character1/model/character/body/skin_specular_roughness.dds",
+ "common/character1/model/character/body/skin_sweat_mask.dds",
+ "common/character1/model/character/body/sweat_reflection.dds",
  "common/character1/model/character/body/thigh_long.model",
  "common/character1/model/character/body/thigh_middle.model",
  "common/character1/model/character/body/thigh_short.model",
