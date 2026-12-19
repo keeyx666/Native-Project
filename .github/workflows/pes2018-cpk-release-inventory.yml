@@ -42,7 +42,7 @@ jobs:
           for asset in $assets; do
             echo "Downloading $asset"
             curl --fail --location --retry 3 --retry-delay 2 "$base/$asset" -o "/tmp/$asset"
-            python tools/pes_model/cpk_release_inventory.py "/tmp/$asset" --output "reports/$asset.json"
+            python tools/pes_model/cpk_utf_inventory.py "/tmp/$asset" --output "reports/$asset.json" --scan-mb 64
             rm -f "/tmp/$asset"
           done
 
