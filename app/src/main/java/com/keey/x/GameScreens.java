@@ -653,6 +653,7 @@ public final class GameScreens implements GameShell.Renderer {
             @Override public void editCoach() { host.career().showCoach(); }
             @Override public void editWallet() { shell.open("finance", "Dana"); }
             @Override public void openTab(String t) { shell.open("ml", t); }
+            @Override public void showClubSwitch() { host.career().showClubSwitch(); }
         });
         return ml.page(tab);
     }
