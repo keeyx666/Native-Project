@@ -28,6 +28,7 @@ on:
       - tools/pes_model/pes2018_model_stride_probe.py
       - tools/pes_model/pes2018_model_section_crosscheck.py
       - tools/pes_model/pes2018_thigh_metadata_probe.py
+      - tools/pes_model/pes2018_model_string_offset_crosscheck.py
       - docs/PHASE252_PES_MODEL_HEADER_BOUNDARY_FINDINGS.md
       - docs/PHASE250_PES2018_RELEASE_BODY_SKELETON_VALIDATION.md
       - docs/PHASE251_WESYS_BODY_CANDIDATE_DECODE_RESULTS.md
@@ -93,6 +94,7 @@ jobs:
           python tools/pes_model/pes2018_model_stride_probe.py decoded-assets --output reports/model-stride-probe.json
           python tools/pes_model/pes2018_model_section_crosscheck.py decoded-assets --output reports/model-section-crosscheck.json
           python tools/pes_model/pes2018_thigh_metadata_probe.py decoded-assets --output reports/thigh-metadata-probe.json
+          python tools/pes_model/pes2018_model_string_offset_crosscheck.py decoded-assets --output reports/model-string-offset-crosscheck.json
 
       - name: Upload inventory and candidate files
         uses: actions/upload-artifact@v4
@@ -112,5 +114,6 @@ jobs:
             reports/model-stride-probe.json
             reports/model-section-crosscheck.json
             reports/thigh-metadata-probe.json
+            reports/model-string-offset-crosscheck.json
           if-no-files-found: error
           retention-days: 14
