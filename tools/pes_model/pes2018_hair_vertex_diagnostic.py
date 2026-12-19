@@ -18,6 +18,46 @@ def inspect(p):
     root=8+u32(d,8); sec_records,nsec,sstride=array(d,root)
     if nsec != 11: raise ValueError(f"section count {nsec}")
     sec=[root+u32(d,sec_records+4*i) for i in range(nsec)]
+    # Resolve the model-local bone names, groups, and mesh links for comparison.
+    names=[]
+    try:
+        nr,nn,ns=array(d,sec[5])
+        for i in range(nn):
+            rel=u32(d,nr+4*i); pos=sec[5]+rel
+            end=d.find(b"\\0",pos,sec[6])
+            names.append(d[pos:end].decode("ascii",errors="replace") if end>=0 else "<unterminated>")
+    except Exception:
+        names=[]
+    groups={}
+    try:
+        gr,gn,gs=array(d,sec[0])
+        for i in range(gn):
+            cb=sec[0]+u32(d,gr+4*i)
+            cr,cn,cs=array(d,cb)
+            for j in range(cn):
+                rel,typ,n=struct.unpack_from(">3I",d,cr+j*cs)
+                if typ==1:
+                    raw=d[cb+rel:cb+rel+n*2]
+                    groups[cb]=list(struct.unpack(">"+("H"*(len(raw)//2)),raw))
+    except Exception:
+        pass
+    mesh_links=[]
+    try:
+        mr,mn,ms=array(d,sec[4])
+        for i in range(mn):
+            row=mr+i*ms
+            geom_rel,group_rel,*_=struct.unpack_from(">iIIII",d,row)
+            geom_addr=sec[4]+geom_rel
+            group_ids=[]
+            if group_rel:
+                ar,ac,astride=array(d,sec[4]+group_rel)
+                if ac==1:
+                    group_addr=sec[4]+struct.unpack_from(">i",d,ar)[0]
+                    group_ids=groups.get(group_addr,[])
+            mesh_links.append({"mesh":i,"geometry_address":geom_addr,"bone_group_ids":group_ids,
+                               "bone_group_names":[names[x] for x in group_ids if x<len(names)]})
+    except Exception as exc:
+        mesh_links=[{"error":str(exc)}]
     recs,ng,gstride=array(d,sec[1]); geometries=[]
     for gi in range(ng):
         g=recs+gi*gstride
@@ -72,9 +112,12 @@ def inspect(p):
                     "little_endian_value_min":min(flat_le),"little_endian_value_max":max(flat_le),
                     "big_endian_value_min":min(flat_be),"big_endian_value_max":max(flat_be)
                 }
+                item["group_comparison"]=[{"mesh":m["mesh"],"bone_group_size":len(m.get("bone_group_ids",[])),
+                    "bone_group_ids":m.get("bone_group_ids",[]),"bone_group_names":m.get("bone_group_names",[]),
+                    "u8_values_fit_group":bool(m.get("bone_group_ids")) and max(raw)<len(m["bone_group_ids"])} for m in mesh_links]
             fields.append(item)
         geometries.append({"vertex_count":nv,"fields":fields})
-    return {"file":str(p),"size_bytes":len(d),"version":struct.unpack_from(">H",d,14)[0],"geometry_count":ng,"geometries":geometries}
+    return {"file":str(p),"size_bytes":len(d),"version":struct.unpack_from(">H",d,14)[0],"geometry_count":ng,"bone_name_count":len(names),"bone_names":names,"bone_group_count":len(groups),"mesh_links":mesh_links,"geometries":geometries}
 
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument("directory",type=Path); ap.add_argument("--output",type=Path,required=True); a=ap.parse_args()
