@@ -1,17 +1,23 @@
 #!/usr/bin/env python3
-"""Read-only preflight for PES SKL record tables.
+"""Read-only preflight for PES Fox SKL files.
 
-The observed v11 files use a 12-byte header followed by fixed 56-byte records.
-Each record contains an absolute name-string offset, signed parent index, and
-12 finite float values. The float payload is retained as raw data; this tool
-does not assign matrix order, coordinate convention, local/global semantics,
-or bind/inverse-bind meaning.
+Format cross-checked against the independent PES reference parser in
+The4chancup/unlimited-tool-works (examples/skl.py):
+  u32 magic=12, u32 bone_count, u32 record_size=56
+  N records: u32 absolute_name_offset, i32 parent_index, 12 x f32
+  null-terminated ASCII name table follows the record array.
+
+The 12 floats are row-major 3x4 bind-pose data:
+[ r00 r01 r02 tx, r10 r11 r12 ty, r20 r21 r22 tz ].
+This tool reports those fields but does not generate glTF transforms or
+inverse-bind matrices. SKL parent_index is not interchangeable with a
+separate render/Blender hierarchy.
 """
 from __future__ import annotations
 import argparse, hashlib, json, math, struct
 from pathlib import Path
 
-HEADER = struct.Struct("<4I")
+HEADER = struct.Struct("<III")
 RECORD = struct.Struct("<Ii12f")
 
 def inspect(path: Path, root: Path):
@@ -20,24 +26,24 @@ def inspect(path: Path, root: Path):
            "size_bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
     if len(data) < HEADER.size:
         raise ValueError("truncated header")
-    header_bytes, count, record_bytes, names_offset = HEADER.unpack_from(data)
-    row["header"] = {"header_bytes": header_bytes, "record_count": count,
+    magic, count, record_bytes = HEADER.unpack_from(data)
+    names_offset = HEADER.size + count * record_bytes
+    row["header"] = {"magic": magic, "bone_count": count,
                      "record_bytes": record_bytes, "names_offset": names_offset}
-    if header_bytes != 12:
-        raise ValueError(f"unsupported header size {header_bytes}")
+    if magic != 12:
+        raise ValueError(f"unsupported SKL magic {magic}")
     if record_bytes != RECORD.size:
         raise ValueError(f"unsupported record size {record_bytes}")
-    expected_names_offset = header_bytes + count * record_bytes
-    if names_offset != expected_names_offset or names_offset > len(data):
-        raise ValueError("record table/name table boundary mismatch")
+    if names_offset > len(data):
+        raise ValueError("record table extends beyond file")
     records = []
     errors = []
     for index in range(count):
-        offset = header_bytes + index * record_bytes
+        offset = HEADER.size + index * record_bytes
         name_offset, parent, *values = RECORD.unpack_from(data, offset)
         if name_offset < names_offset or name_offset >= len(data):
             raise ValueError(f"record {index}: name offset out of range")
-        end = data.find(bytes((0,)), name_offset)
+        end = data.find(b"\\x00", name_offset)
         if end < 0:
             raise ValueError(f"record {index}: unterminated name")
         try:
@@ -50,7 +56,11 @@ def inspect(path: Path, root: Path):
             errors.append(f"record {index}: non-finite transform payload")
         if parent < -1 or parent >= count or parent == index:
             errors.append(f"record {index}: invalid parent index {parent}")
-        records.append({"index": index, "name": name, "parent": parent,
+        rotation = [values[0:3], values[4:7], values[8:11]]
+        translation = [values[3], values[7], values[11]]
+        records.append({"index": index, "name": name, "parent_index": parent,
+                        "rotation_3x3_row_major": rotation,
+                        "translation_model_space": translation,
                         "raw_float_payload": values})
     names = [r["name"] for r in records]
     if len(set(names)) != len(names):
@@ -63,12 +73,12 @@ def inspect(path: Path, root: Path):
                 errors.append(f"parent cycle from record {start}")
                 break
             seen.add(current)
-            current = records[current]["parent"]
+            current = records[current]["parent_index"]
     if errors:
         raise ValueError("; ".join(errors[:8]))
     row.update({"records_validated": len(records),
                 "unique_names": len(set(names)),
-                "root_records": sum(r["parent"] == -1 for r in records),
+                "root_records": sum(r["parent_index"] == -1 for r in records),
                 "parent_indices_valid": True,
                 "parent_chains_acyclic": True,
                 "float_payloads_finite": True,
@@ -91,20 +101,20 @@ def main():
                              "error": str(exc)})
     report = {
         "tool": "KeeyX SKL record-table preflight",
-        "scope": "Validates observed 12-byte header, fixed 56-byte record table, absolute name offsets, ASCII names, signed parent indices, acyclic parent chains, and finite 12-float payloads. Does not interpret transform layout/conventions or generate inverse-bind matrices.",
+        "scope": "Validates the independent 12-byte header, 56-byte records, absolute name offsets, ASCII names, signed parent indices, acyclic parent chains, and finite row-major 3x4 bind-pose payloads. It does not generate glTF node transforms or inverse-bind matrices.",
         "skl_total": len(files), "skl_parsed": len(rows),
         "record_total": sum(r["records_validated"] for r in rows),
         "file_errors": failures, "files": rows,
         "gate": {"record_table_layout_validated_for_supplied_files": not failures,
-                 "transform_semantics_verified": False,
-                 "fmdl_skl_index_equivalence_verified": False,
-                 "bind_pose_and_inverse_bind_verified": False,
+                 "matrix34_layout_and_translation_slots_documented": not failures,
+                 "render_hierarchy_equivalence_verified": False,
+                 "glb_inverse_bind_generation_verified": False,
                  "glb_skin_export_approved": False}
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + chr(10), encoding="utf-8")
     print(json.dumps({k: report[k] for k in
-          ("skl_total", "skl_parsed", "record_total", "file_errors")}, indent=2))
+          ("skl_total", "skl_parsed", "record_total", "file_errors", "gate")}, indent=2))
 
 if __name__ == "__main__":
     main()
