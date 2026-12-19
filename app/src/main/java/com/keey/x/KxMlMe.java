@@ -243,12 +243,18 @@ final class KxMlMe {
 
     /** Lanskap: berdampingan (ringkasan 1 : daftar 1,6). */
     private void columns(LinearLayout p, View left, View right) {
+        boolean compact = a.getResources().getConfiguration().screenWidthDp < 700;
         LinearLayout row = new LinearLayout(a);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        row.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, -2, 1.6f);
-        rl.leftMargin = ui.dp(10);
-        row.addView(right, rl);
+        row.setOrientation(compact ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        if (compact) {
+            row.addView(left, new LinearLayout.LayoutParams(-1, -2));
+            row.addView(right, ml.margins(0, 10, 0, 0));
+        } else {
+            row.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, -2, 1.6f);
+            rl.leftMargin = ui.dp(10);
+            row.addView(right, rl);
+        }
         p.addView(row);
     }
 }
