@@ -9,6 +9,7 @@ import { readBackupStatusStore } from '../ops/backup-status-store.mjs';
 import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
 import { startPromoSync, promoFromRows } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
+import { inspectCloudSave, validCloudSaveSlot } from './cloud-career-saves.mjs';
 import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
@@ -101,6 +102,10 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/auth/refresh') return await refresh(req, res);
     if (req.method === 'POST' && req.url === '/v1/auth/logout') return await logout(req, res);
     if (req.method === 'GET' && req.url === '/v1/me/entitlement') return await entitlement(req, res);
+    if (req.method === 'GET' && req.url === '/v1/cloud/saves') return await listCloudCareerSaves(req, res);
+    const cloudSaveMatch = req.url.match(/^\/v1\/cloud\/saves\/([a-zA-Z0-9_-]{1,48})$/);
+    if (cloudSaveMatch && req.method === 'PUT') return await putCloudCareerSave(req, res, cloudSaveMatch[1]);
+    if (cloudSaveMatch && req.method === 'GET') return await getCloudCareerSave(req, res, cloudSaveMatch[1]);
     if (req.method === 'POST' && req.url === '/v1/competitive/save/validate') return await validateCompetitiveSave(req, res);
     if (req.method === 'POST' && req.url === '/v1/notifications/push/register') return await registerPushDevice(req,res);
     if (req.method === 'DELETE' && req.url === '/v1/notifications/push/register') return await unregisterPushDevice(req,res);
@@ -1311,6 +1316,84 @@ async function myOnlineCompetitionQualifications(req,res) {
     WHERE ${where}
     ORDER BY q.created_at DESC,q.competition ASC LIMIT 50`,params);
   return send(res,200,{qualifications:q.rows,policy:{UCL:'division_1_positions_1_to_4',UEL:'division_1_positions_5_to_8'}});
+}
+
+async function listCloudCareerSaves(req, res) {
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res, 401, { error: 'unauthorized' });
+  const q = await pool.query(`SELECT DISTINCT ON (slot_id) slot_id,revision,payload_bytes,payload_sha256,created_at
+    FROM cloud_career_saves WHERE account_id=$1 ORDER BY slot_id,revision DESC`, [account.id]);
+  return send(res, 200, { saves: q.rows.map(row => ({
+    slot_id: row.slot_id, revision: Number(row.revision), bytes: Number(row.payload_bytes),
+    sha256: row.payload_sha256, updated_at: row.created_at
+  })) });
+}
+
+async function getCloudCareerSave(req, res, slot) {
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res, 401, { error: 'unauthorized' });
+  if (!validCloudSaveSlot(slot)) return send(res, 400, { error: 'invalid_slot' });
+  const q = await pool.query(`SELECT revision,payload,payload_bytes,payload_sha256,created_at
+    FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2
+    ORDER BY revision DESC LIMIT 1`, [account.id, slot]);
+  if (!q.rowCount) return send(res, 404, { error: 'cloud_save_not_found' });
+  const row = q.rows[0];
+  res.setHeader('Content-Type', 'application/gzip');
+  res.setHeader('Content-Length', String(row.payload_bytes));
+  res.setHeader('Content-Disposition', 'attachment; filename="KeeyX-' + slot + '.Xsave"');
+  res.setHeader('X-KeeyX-Revision', String(row.revision));
+  res.setHeader('X-KeeyX-SHA256', row.payload_sha256);
+  res.setHeader('Cache-Control', 'no-store');
+  res.writeHead(200).end(row.payload);
+}
+
+async function putCloudCareerSave(req, res, slot) {
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res, 401, { error: 'unauthorized' });
+  if (!validCloudSaveSlot(slot)) return send(res, 400, { error: 'invalid_slot' });
+  const expectedRaw = req.headers['x-keeyx-expected-revision'];
+  if (typeof expectedRaw !== 'string' || !/^(0|[1-9][0-9]{0,14})$/.test(expectedRaw))
+    return send(res, 400, { error: 'expected_revision_required' });
+  const expectedRevision = Number(expectedRaw);
+  if (!Number.isSafeInteger(expectedRevision)) return send(res, 400, { error: 'expected_revision_invalid' });
+  const contentType = String(req.headers['content-type'] || '').toLowerCase();
+  if (!contentType.startsWith('application/gzip') && !contentType.startsWith('application/octet-stream'))
+    return send(res, 415, { error: 'unsupported_media_type' });
+  let payload;
+  try { payload = await rawBodyLimit(req, 70 * 1024 * 1024); }
+  catch { return send(res, 413, { error: 'cloud_save_too_large' }); }
+  let inspected;
+  try { inspected = inspectCloudSave(payload); }
+  catch (error) { return send(res, 400, { error: error?.message || 'cloud_save_invalid' }); }
+  const client = await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))', [account.id + ':' + slot]);
+    const latest = await client.query('SELECT COALESCE(MAX(revision),0)::bigint AS revision FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2', [account.id, slot]);
+    const currentRevision = Number(latest.rows[0]?.revision || 0);
+    if (currentRevision !== expectedRevision) {
+      await client.query('ROLLBACK');
+      return send(res, 409, { error: 'cloud_save_revision_conflict', current_revision: currentRevision });
+    }
+    const nextRevision = currentRevision + 1;
+    await client.query(`INSERT INTO cloud_career_saves(account_id,slot_id,revision,payload,payload_sha256,payload_bytes)
+      VALUES($1,$2,$3,$4,$5,$6)`, [account.id, slot, nextRevision, payload, inspected.sha256, inspected.bytes]);
+    await client.query('COMMIT');
+    return send(res, 200, { saved: true, slot_id: slot, revision: nextRevision, bytes: inspected.bytes, sha256: inspected.sha256 });
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+}
+
+async function rawBodyLimit(req, maxBytes) {
+  const chunks = []; let size = 0;
+  for await (const chunk of req) {
+    size += chunk.length;
+    if (size > maxBytes) throw new Error('body too large');
+    chunks.push(chunk);
+  }
+  return Buffer.concat(chunks);
 }
 
 async function validateCompetitiveSave(req, res) {
