@@ -1,0 +1,89 @@
+name: Face CPK Extraction Probe
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/face-cpk-extraction.yml
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Download source archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work report
+          gh release download leeyx-body-v11 -R "${GITHUB_REPOSITORY}" -p "MINI.PATCH.PES18.V1.zip" -D work
+
+      - name: Install CRI archive reader
+        run: python3 -m pip install --disable-pip-version-check cricodecs
+
+      - name: Probe embedded CPK blocks
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, json, hashlib, re, traceback
+          from cricodecs import cpk
+
+          report = pathlib.Path("report")
+          extract_root = pathlib.Path("report/extracted")
+          extract_root.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile("work/MINI.PATCH.PES18.V1.zip") as z:
+              data = z.read("PATCH/face")
+
+          offsets = []
+          pos = 0
+          while True:
+              pos = data.find(b"CPK ", pos)
+              if pos < 0:
+                  break
+              offsets.append(pos)
+              pos += 4
+
+          results = []
+          for idx, offset in enumerate(offsets):
+              end = offsets[idx + 1] if idx + 1 < len(offsets) else len(data)
+              block = data[offset:end]
+              item = {"index": idx, "offset": offset, "span": len(block),
+                      "sha256": hashlib.sha256(block).hexdigest()}
+              try:
+                  archive = cpk.load(block)
+                  info = archive.info()
+                  item["info"] = str(info)[:12000]
+                  target = extract_root / f"cpk_{idx:03d}"
+                  target.mkdir(parents=True, exist_ok=True)
+                  archive.extract(str(target))
+                  files = []
+                  for p in target.rglob("*"):
+                      if p.is_file():
+                          rel = str(p.relative_to(target))
+                          files.append({"path": rel, "size": p.stat().st_size})
+                  item["extracted_count"] = len(files)
+                  item["candidate_files"] = [f for f in files if re.search(
+                      r"face|facial|skin|head|hair|eye|mouth|lip|teeth|ear|neck|bone|skl|fmdl|ftex|texture|montage|diff",
+                      f["path"], re.I)]
+                  item["sample_files"] = files[:80]
+                  item["status"] = "ok"
+              except Exception as e:
+                  item["status"] = "error"
+                  item["error"] = repr(e)
+                  item["traceback"] = traceback.format_exc()[-5000:]
+              results.append(item)
+              print(json.dumps({k:v for k,v in item.items() if k not in ("sample_files","candidate_files","traceback")}, ensure_ascii=False))
+
+          (report / "cpk-probe.json").write_text(json.dumps(results, ensure_ascii=False, indent=2))
+          print("CPK blocks:", len(offsets), "parsed:", sum(x["status"] == "ok" for x in results))
+          PY
+
+      - name: Upload extraction manifest and selected assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeyx-face-cpk-probe
+          path: report/
+          retention-days: 30
