@@ -131,7 +131,7 @@ def parse_file(p:Path, root:Path):
                 mesh_rows.append({'mesh':mi,'vertices':vc,'bone_group_id':bgid,'bone_group_size':0,'material_instance':material_instances[mat_id]['name'],'skin_status':'unskinned'})
             stats['meshes_validated']+=1
         except Exception as e: errors.append({'mesh':mi,'error':str(e)})
-    return {'file':p.relative_to(root).as_posix(),'bone_count':len(bones),'bone_names':[x['name'] for x in bones],'bone_group_count':len(bone_groups),'material_instance_count':len(material_instances),'mesh_count':len(entries(3)),'validated_meshes':stats['meshes_validated'],'skinned_meshes':skinned,'skinned_vertices':stats['skinned_vertices'],'weight_sum_histogram':dict(sorted(weight_sums.items())),'meshes':mesh_rows,'errors':errors}
+    return {'file':p.relative_to(root).as_posix(),'bone_count':len(bones),'bone_names':[x['name'] for x in bones],'bone_group_count':len(bone_groups),'material_instance_count':len(material_instances),'material_instances':material_instances,'mesh_count':len(entries(3)),'validated_meshes':stats['meshes_validated'],'skinned_meshes':skinned,'skinned_vertices':stats['skinned_vertices'],'weight_sum_histogram':dict(sorted(weight_sums.items())),'meshes':mesh_rows,'errors':errors}
 
 def main():
     ap=argparse.ArgumentParser(); ap.add_argument('asset_root',type=Path); ap.add_argument('--output',type=Path,default=Path('fmdl_skin_material_preflight.json')); a=ap.parse_args(); root=a.asset_root.resolve()
