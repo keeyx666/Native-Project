@@ -149,7 +149,7 @@ def main():
                     "file_size":r.get("FileSize"),"extract_size":r.get("ExtractSize"),
                     "file_offset":r.get("FileOffset"),"id":r.get("ID")})
     report={"file":a.cpk.name,"size_bytes":a.cpk.stat().st_size,"sha256":sha.hexdigest(),
-        "scan_prefix_bytes":limit,
+        "scan_prefix_bytes":limit,\n        "header_values":(tables[0]["rows"][0] if tables and tables[0]["table_name"]=="CpkHeader" else {}),
         "packets":packets,"tables":[{"name":t["table_name"],"offset":t["offset"],"row_count":len(t["rows"]),
                    "columns":[c["name"] for c in t["columns"]]} for t in tables],
         "directory_entry_count":len(entries),"directory_entries":entries,
