@@ -5,7 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       asset_set:
-        description: "Choose a small first pass or include the large dt36 archive"
+        description: "Choose the core CPK set or scan every CPK asset in the release"
         required: true
         type: choice
         options:
@@ -64,7 +64,7 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.asset_set }}" = "all" ]; then
-            assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk dt36_x36.cpk"
+            assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk dt36_x36.cpk dt40_all.cpk dt41_bra_all.cpk dt41_eng_all.cpk dt42_x36.cpk dt43_bra_x36.cpk dt43_eng_x36.cpk dt44_all.cpk dt70_x36.cpk dt90_x36.cpk"
           else
             assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk"
           fi
