@@ -24,7 +24,7 @@ def inspect(p):
         nr,nn,ns=array(d,sec[5])
         for i in range(nn):
             rel=u32(d,nr+4*i); pos=sec[5]+rel
-            end=d.find(b"\\0",pos,sec[6])
+            end=d.find(b"\0",pos,sec[6])
             names.append(d[pos:end].decode("ascii",errors="replace") if end>=0 else "<unterminated>")
     except Exception:
         names=[]
@@ -46,7 +46,7 @@ def inspect(p):
         mr,mn,ms=array(d,sec[4])
         for i in range(mn):
             row=mr+i*ms
-            geom_rel,group_rel,*_=struct.unpack_from(">iIIII",d,row)
+            geom_rel,group_rel,*_=struct.unpack_from(">iIIii",d,row)
             geom_addr=sec[4]+geom_rel
             group_ids=[]
             if group_rel:
@@ -63,12 +63,14 @@ def inspect(p):
         g=recs+gi*gstride
         _,vs,fd,_=struct.unpack_from(">4I",d,g)
         va=sec[1]+vs; vrec,nv,vstride=array(d,va)
+        if nv != 1: raise ValueError(f"geometry {gi}: vertex-set count {nv}, expected 1")
         fa=sec[1]+u32(d,vrec)
         frec,nf,fstride=array(d,fa)
-        fields=[]
+        fields=[]; vertex_counts=[]
         for fi in range(nf):
             off,typ,fmt,count,unknown=struct.unpack_from(">5I",d,frec+fi*fstride)
             item={"type":typ,"format":fmt,"count":count,"offset":off,"unknown":unknown}
+            vertex_counts.append(count)
             # Field 15 is often a tangent-like vector, but report magnitudes without assuming unit length.
             if typ in (2,3,15) and fmt==5 and count:
                 start=sec[1]+off
@@ -116,7 +118,11 @@ def inspect(p):
                     "bone_group_ids":m.get("bone_group_ids",[]),"bone_group_names":m.get("bone_group_names",[]),
                     "u8_values_fit_group":bool(m.get("bone_group_ids")) and max(raw)<len(m["bone_group_ids"])} for m in mesh_links]
             fields.append(item)
-        geometries.append({"vertex_count":nv,"fields":fields})
+        if vertex_counts and len(set(vertex_counts)) != 1:
+            raise ValueError(f"geometry {gi}: inconsistent vertex field counts {sorted(set(vertex_counts))}")
+        actual_vertex_count=vertex_counts[0] if vertex_counts else 0
+        matching_meshes=[m for m in mesh_links if m.get("geometry_address")==recs+gi*gstride]
+        geometries.append({"vertex_count":actual_vertex_count,"fields":fields,"mesh_links":matching_meshes})
     return {"file":str(p),"size_bytes":len(d),"version":struct.unpack_from(">H",d,14)[0],"geometry_count":ng,"bone_name_count":len(names),"bone_names":names,"bone_group_count":len(groups),"mesh_links":mesh_links,"geometries":geometries}
 
 def main():
@@ -125,7 +131,7 @@ def main():
     for p in sorted(a.directory.rglob("hair_d_x360.model")):
         try: rows.append(inspect(p))
         except Exception as e: rows.append({"file":str(p),"error":str(e)})
-    result={"files_seen":len(rows),"models":rows,"purpose":"Observe hair vertex descriptors, field-15 vector magnitudes, and field-17 packed payloads. No encoding is assumed or modified."}
+    result={"files_seen":len(rows),"models":rows,"purpose":"Observe hair vertex descriptors, field-15 vector magnitudes, and field-17/18 skinning payloads. Vertex count comes from consistent field descriptor counts; no encoding is assumed or modified."}
     a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_text(json.dumps(result,indent=2))
     print(json.dumps({"files_seen":len(rows),"errors":sum("error" in x for x in rows)}))
 if __name__=="__main__": main()
