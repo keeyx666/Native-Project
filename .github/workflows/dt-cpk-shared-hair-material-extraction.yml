@@ -1,5 +1,5 @@
 name: DT CPK Shared Hair Material Extraction
-
+# Triggered workflow revision: execute targeted shared hair MTL extraction on main.
 on:
   push:
     branches: [main]
