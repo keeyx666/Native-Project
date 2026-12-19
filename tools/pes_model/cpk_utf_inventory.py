@@ -66,6 +66,26 @@ def parse_utf(buf,start):
     except (IndexError,struct.error,ValueError):
         return None
 
+def decrypt_utf(packet):
+    out=bytearray(len(packet)); key=0x655F; mul=0x4115
+    for i,b in enumerate(packet):
+        out[i]=b^(key&0xFF)
+        key=(key*mul)&0xFFFFFFFF
+    return bytes(out)
+
+def read_packet(buf, offset, tag):
+    if offset<0 or offset+16>len(buf) or buf[offset:offset+4]!=tag:
+        return None
+    # CRI packet header: tag, reserved uint32 LE, payload length uint64 LE
+    length=struct.unpack_from("<Q",buf,offset+8)[0]
+    start=offset+16
+    if length<=0 or start+length>len(buf): return None
+    packet=buf[start:start+length]
+    if packet[:4]!=MAGIC:
+        packet=decrypt_utf(packet)
+    if packet[:4]!=MAGIC: return None
+    return packet
+
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("cpk",type=Path)
@@ -100,7 +120,7 @@ def main():
                     "file_offset":r.get("FileOffset"),"id":r.get("ID")})
     report={"file":a.cpk.name,"size_bytes":a.cpk.stat().st_size,"sha256":sha.hexdigest(),
         "scan_prefix_bytes":limit,
-        "tables":[{"name":t["table_name"],"offset":t["offset"],"row_count":len(t["rows"]),
+        "packets":packets,"tables":[{"name":t["table_name"],"offset":t["offset"],"row_count":len(t["rows"]),
                    "columns":[c["name"] for c in t["columns"]]} for t in tables],
         "directory_entry_count":len(entries),"directory_entries":entries,
         "limitations":"Read-only CRI UTF parser. Scans only the configured prefix; does not decompress or extract files. Encrypted or later directory tables may require additional handling."}
