@@ -131,7 +131,8 @@ public class NativeClubSwitchServiceTest {
                 .put("2", archivedDestination).put("99", datedLeague)).toString());
 
         NativeClubSwitchService.switchClub(doc, 30, false);
-        JSONObject news = new JSONObject(meta.getString("iml_news_leagues_v1"));
+        JSONObject savedMeta = doc.getData().getJSONObject("meta");
+        JSONObject news = new JSONObject(savedMeta.getString("iml_news_leagues_v1"));
         JSONObject archivedOld = news.getJSONObject("leagues").getJSONObject("1");
         assertEquals("2026-12-01", archivedOld.getJSONObject("played").getJSONObject("1").getString("date"));
     }
