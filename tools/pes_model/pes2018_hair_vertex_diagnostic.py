@@ -60,16 +60,15 @@ def inspect(p):
                 flat_le=[v for pair in pairs_le for v in pair]
                 flat_be=[v for pair in pairs_be for v in pair]
                 item["index_payload"]={
-                    "candidate_encoding":"two unsigned 16-bit values per vertex; little-endian candidate",
+                    "candidate_encodings":"four unsigned bytes per vertex; also inspect two u16 endian interpretations",
                     "first_32_bytes_hex":raw[:32].hex(),
+                    "first_8_u8_quads":[list(raw[i:i+4]) for i in range(0,min(32,len(raw)),4)],
+                    "u8_min":min(raw),"u8_max":max(raw),
+                    "u8_unique_values":sorted(set(raw))[:128],"u8_unique_count":len(set(raw)),
                     "first_8_le_u16_pairs":[list(x) for x in pairs_le[:8]],
                     "first_8_be_u16_pairs":[list(x) for x in pairs_be[:8]],
-                    "little_endian_value_min":min(flat_le),
-                    "little_endian_value_max":max(flat_le),
-                    "little_endian_unique_values":sorted(set(flat_le))[:128],
-                    "little_endian_unique_count":len(set(flat_le)),
-                    "big_endian_value_min":min(flat_be),
-                    "big_endian_value_max":max(flat_be)
+                    "little_endian_value_min":min(flat_le),"little_endian_value_max":max(flat_le),
+                    "big_endian_value_min":min(flat_be),"big_endian_value_max":max(flat_be)
                 }
             fields.append(item)
         geometries.append({"vertex_count":nv,"fields":fields})
