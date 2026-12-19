@@ -81,25 +81,25 @@ public class BodyMaterialAssetTest {
     @Test public void catalogRejectsUnsupportedSchemaVersion() throws Exception {
         try {
             BodyMaterialCatalog.fromJson(new JSONObject(
-                    "{\\"schemaVersion\\":2,\\"materials\\":[{\\"assetId\\":\\"x\\","
-                    + "\\"uvChannels\\":[\\"UV0\\"],\\"textureRoles\\":{}}]}"));
+                    "{\"schemaVersion\":2,\"materials\":[{\"assetId\":\"x\","
+                    + "\"uvChannels\":[\"UV0\"],\"textureRoles\":{}}]}"));
             fail("unsupported schema version must be rejected");
         } catch (JSONException expected) { }
     }
 
     @Test public void catalogRejectsDuplicateMaterialIds() throws Exception {
-        String record = "{\\"assetId\\":\\"same\\",\\"uvChannels\\":[\\"UV0\\"],\\"textureRoles\\":{}}";
+        String record = "{\"assetId\":\"same\",\"uvChannels\":[\"UV0\"],\"textureRoles\":{}}";
         try {
             BodyMaterialCatalog.fromJson(new JSONObject(
-                    "{\\"schemaVersion\\":1,\\"materials\\":[" + record + "," + record + "]}"));
+                    "{\"schemaVersion\":1,\"materials\":[" + record + "," + record + "]}"));
             fail("duplicate material IDs must be rejected");
         } catch (JSONException expected) { }
     }
 
     @Test public void catalogLookupAndCollectionAreStable() throws Exception {
         BodyMaterialCatalog catalog = BodyMaterialCatalog.fromJson(new JSONObject(
-                "{\\"schemaVersion\\":1,\\"materials\\":[{\\"assetId\\":\\"one\\","
-                + "\\"uvChannels\\":[\\"UV0\\"],\\"textureRoles\\":{}}]}"));
+                "{\"schemaVersion\":1,\"materials\":[{\"assetId\":\"one\","
+                + "\"uvChannels\":[\"UV0\"],\"textureRoles\":{}}]}"));
         assertNotNull(catalog.get("one"));
         assertNull(catalog.get("missing"));
         try {
