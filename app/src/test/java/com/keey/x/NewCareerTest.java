@@ -37,9 +37,13 @@ public class NewCareerTest {
             assertEquals(11, MatchDay.xiIndexes(r).size());
             assertEquals(13, MatchDay.benchIndexes(r).size());
             assertEquals(24, MatchDay.xiIndexes(r).size() + MatchDay.benchIndexes(r).size());
-            int played = 0;
-            while (MatchDay.nextRound(r) > 0) { MatchDay.playNextRound(r, null, null); played++; }
-            assertEquals(2 * (n - 1), played);
+            int expectedRounds = 2 * (n - 1);
+            for (int round = 0; round < expectedRounds; round++) {
+                assertEquals(round + 1, MatchDay.nextRound(r));
+                MatchDay.playNextRound(r, null, null);
+            }
+            // Jangan panggil nextRound() setelah pekan terakhir: method itu memang
+            // otomatis memulai rollover musim berikutnya ketika musim sudah selesai.
             assertEquals(n, SeasonData.of(r).standings(SeasonData.of(r).myState(), sd.competition()).size());
         }
     }
