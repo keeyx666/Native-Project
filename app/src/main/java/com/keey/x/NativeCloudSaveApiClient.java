@@ -126,7 +126,7 @@ public final class NativeCloudSaveApiClient {
         if (token == null || token.trim().isEmpty() || token.length() > 8192 || token.indexOf('\r') >= 0 || token.indexOf('\n') >= 0)
             throw new IllegalStateException("Sesi akun tidak tersedia");
         HttpURLConnection c = connections.open(new URL(baseUrl + path));
-        c.setRequestMethod(method); c.setConnectTimeout(15000); c.setReadTimeout(30000);
+        c.setRequestMethod(method); c.setConnectTimeout(15000); c.setReadTimeout(180000);
         c.setInstanceFollowRedirects(false); c.setUseCaches(false);
         c.setRequestProperty("Authorization", "Bearer " + token);
         c.setRequestProperty("Accept", "application/json, application/gzip");
