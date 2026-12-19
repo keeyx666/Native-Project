@@ -14,28 +14,32 @@ All three thigh candidates contain the exact same 112-byte range:
 - `thigh_middle.model`: [84344, 84456)
 - `thigh_short.model`: [142064, 142176)
 
-The range bytes are identical across all three files.
+SHA-256 for the shared range:
+`54da826c1d2693ccaa9afb30f4dfa0b01628b9b6d20f3e15273c2eb3700e608b`.
 
-## Raw structure
-The range contains:
-- 16 big-endian 32-bit words in its first 64 bytes
-- five null-terminated ASCII strings beginning at relative byte offsets 63, 72, 83, 92, and 103:
-  - `dsk_hip`
-  - `sk_thigh_l`
-  - `sk_leg_l`
-  - `sk_thigh_r`
-  - `sk_leg_r`
+## Exact name-byte validation
+The prior report described the first name as starting at relative byte 63. That was imprecise: byte 63 is `0x63` (ASCII `c`), the low byte of the final big-endian integer value `99`. The exact `dsk_hip\0` byte sequence starts at relative byte **64**.
 
-The first 16 big-endian values, listed with their actual byte offsets, are:
+Exact null-terminated name sequences:
+- byte 64: `dsk_hip\0`
+- byte 72: `sk_thigh_l\0`
+- byte 83: `sk_leg_l\0`
+- byte 92: `sk_thigh_r\0`
+- byte 103: `sk_leg_r\0`
+
+A generic printable-run scanner groups byte 63 with the first name and therefore reports `cdsk_hip`. The validator now checks the exact expected bytes at the offsets above, rather than treating printable-run boundaries as authoritative string boundaries.
+
+## Raw 32-bit words
+The first 16 big-endian values, with actual byte offsets:
 `(0,12), (4,0), (8,16), (12,12), (16,0), (20,4), (24,12), (28,7), (32,4), (36,40), (40,48), (44,59), (48,68), (52,79), (56,88), (60,99)`.
 
-These values look consistent with a compact descriptor plus string-offset/name area, but the exact offset base and field meanings are not yet proven. In particular, do not label them as counts, pointers, or bone indices without a validating parser.
+The integer meanings and any offset base remain unassigned. The values are retained as raw evidence only.
 
-## Probe correction
-Fixed `pes2018_thigh_metadata_probe.py` so its JSON now reports actual byte offsets (multiples of four), not word ordinals. Fix commit: `b3e2e6770b8858c4404600ad720e59b656f25569`.
+## Probe changes
+- `b3e2e6770b8858c4404600ad720e59b656f25569`: changed JSON word indices to actual byte offsets.
+- `c362eeab16476a1a1c20c86f870c9e1cf8e7bb7b`: added exact byte-sequence and NUL-terminator validation for all five names, plus an explicit distinction between printable runs and name bytes.
 
-## Next validation
-Implement a conservative validator that checks candidate string offsets against actual string starts and null terminators, testing plausible bases only as explicit hypotheses. Require all five names to resolve exactly and consistently before assigning offset semantics.
+The corrected validator has not yet been confirmed by a fresh CPK workflow run; CI evidence above refers to the earlier uncorrected probe artifact.
 
 ## Integration gate
-This range is a shared rig-name metadata candidate. It is not a skin-weight table and does not prove vertex-to-bone influence data. Renderer integration remains blocked.
+This is a repeated rig-name metadata candidate. It is not a skin-weight table and does not prove vertex-to-bone influence data. Renderer integration remains blocked.
