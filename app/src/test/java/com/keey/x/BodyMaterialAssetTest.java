@@ -64,17 +64,48 @@ public class BodyMaterialAssetTest {
             json = scanner.hasNext() ? scanner.next() : "";
         }
         JSONObject root = new JSONObject(json);
-        assertEquals(1, root.getInt("schemaVersion"));
-        org.json.JSONArray materials = root.getJSONArray("materials");
-        assertEquals(3, materials.length());
-        BodyMaterialAsset arm = BodyMaterialAsset.fromJson(materials.getJSONObject(0));
+        BodyMaterialCatalog catalog = BodyMaterialCatalog.fromJson(root);
+        assertEquals(BodyMaterialCatalog.SUPPORTED_SCHEMA_VERSION, catalog.getSchemaVersion());
+        assertEquals(3, catalog.size());
+        BodyMaterialAsset arm = catalog.get("arm_mat");
         assertEquals("pes3DDF_Skin_Occ", arm.getTechnique());
         assertTrue(arm.isRoleUnresolved("Base_Tex_SRGB"));
         assertTrue(arm.hasUvChannel("UV0"));
         assertFalse(arm.hasUvChannel("UV1"));
-        BodyMaterialAsset face = BodyMaterialAsset.fromJson(materials.getJSONObject(1));
+        BodyMaterialAsset face = catalog.get("facial_skin_montage");
         assertTrue(face.hasUvChannel("UV0"));
         assertTrue(face.hasUvChannel("UV1"));
+    }
+
+
+    @Test public void catalogRejectsUnsupportedSchemaVersion() throws Exception {
+        try {
+            BodyMaterialCatalog.fromJson(new JSONObject(
+                    "{\\"schemaVersion\\":2,\\"materials\\":[{\\"assetId\\":\\"x\\","
+                    + "\\"uvChannels\\":[\\"UV0\\"],\\"textureRoles\\":{}}]}"));
+            fail("unsupported schema version must be rejected");
+        } catch (JSONException expected) { }
+    }
+
+    @Test public void catalogRejectsDuplicateMaterialIds() throws Exception {
+        String record = "{\\"assetId\\":\\"same\\",\\"uvChannels\\":[\\"UV0\\"],\\"textureRoles\\":{}}";
+        try {
+            BodyMaterialCatalog.fromJson(new JSONObject(
+                    "{\\"schemaVersion\\":1,\\"materials\\":[" + record + "," + record + "]}"));
+            fail("duplicate material IDs must be rejected");
+        } catch (JSONException expected) { }
+    }
+
+    @Test public void catalogLookupAndCollectionAreStable() throws Exception {
+        BodyMaterialCatalog catalog = BodyMaterialCatalog.fromJson(new JSONObject(
+                "{\\"schemaVersion\\":1,\\"materials\\":[{\\"assetId\\":\\"one\\","
+                + "\\"uvChannels\\":[\\"UV0\\"],\\"textureRoles\\":{}}]}"));
+        assertNotNull(catalog.get("one"));
+        assertNull(catalog.get("missing"));
+        try {
+            catalog.getMaterials().clear();
+            fail("catalog map must be immutable");
+        } catch (UnsupportedOperationException expected) { }
     }
 
     private static void assertInvalid(String json) throws Exception {
