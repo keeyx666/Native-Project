@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Decode WESYS-wrapped PES2018 body candidates; preserve originals and emit hashes."""
+"""Decode WESYS-wrapped PES2018 body/model/material candidates, including DDS texture headers."""
 from __future__ import annotations
 import argparse, hashlib, json, zlib
 from pathlib import Path
@@ -14,7 +14,7 @@ def main() -> None:
     a = ap.parse_args()
     manifest = []
     for src in sorted(a.source.rglob("*")):
-        if not src.is_file() or src.suffix.lower() not in {".model", ".mtl", ".skl", ".bin"}:
+        if not src.is_file() or src.suffix.lower() not in {".model", ".mtl", ".skl", ".bin", ".dds"}:
             continue
         raw = src.read_bytes()
         item = {"source": str(src), "stored_size": len(raw), "stored_sha256": sha(raw)}
@@ -41,6 +41,20 @@ def main() -> None:
             "decoded_magic": decoded[:8].hex(),
             "format_tag": decoded[:5].decode("ascii", "replace") if decoded[:5].isalpha() else None,
         })
+        if decoded.startswith(b"DDS ") and len(decoded) >= 128:
+            import struct
+            dds_size, flags, height, width, pitch, depth, mip_count = struct.unpack_from("<7I", decoded, 4)
+            pf_size, pf_flags, fourcc = struct.unpack_from("<3I", decoded, 76)
+            if dds_size != 124 or pf_size != 32:
+                item["status"] = "invalid_dds_header"
+                item["error"] = f"unexpected DDS header sizes: {dds_size}/{pf_size}"
+                manifest.append(item)
+                continue
+            item["dds"] = {
+                "width": width, "height": height, "mip_count": mip_count,
+                "fourcc": fourcc.to_bytes(4, "little").decode("ascii", "replace"),
+                "pixel_format_flags": pf_flags, "decoded_size": len(decoded)
+            }
         if decoded.startswith(b"MODEL") and len(decoded) >= 48:
             # Preserve raw header words as evidence; do not assign semantic meaning yet.
             import struct
