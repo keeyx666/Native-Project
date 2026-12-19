@@ -135,26 +135,41 @@ def inspect(p):
             w0,w1=wvals[0::2],wvals[1::2]
             i0,i1=ipayload[2::4],ipayload[3::4]
             positive_slots=[0,0]; zero_weight_nonzero_index=[0,0]
+            active_index_hist=[{},{}]; active_out_of_range=[0,0]
+            group_size=(len(matching_meshes[0].get("bone_group_ids",[]))
+                        if len(matching_meshes)==1 else None)
             for a,b,x,y in zip(w0,w1,i0,i1):
-                if a>0: positive_slots[0]+=1
-                elif x!=0: zero_weight_nonzero_index[0]+=1
-                if b>0: positive_slots[1]+=1
-                elif y!=0: zero_weight_nonzero_index[1]+=1
+                for slot,(weight,bid) in enumerate(((a,x),(b,y))):
+                    if weight>0:
+                        positive_slots[slot]+=1
+                        key=str(bid)
+                        active_index_hist[slot][key]=active_index_hist[slot].get(key,0)+1
+                        if group_size is not None and bid>=group_size:
+                            active_out_of_range[slot]+=1
+                    elif bid!=0:
+                        zero_weight_nonzero_index[slot]+=1
+            active_names=[]
+            if len(matching_meshes)==1:
+                local_names=matching_meshes[0].get("bone_group_names",[])
+                active_names=[{"slot":slot,"local_index":int(idx),
+                               "bone_name":local_names[int(idx)] if int(idx)<len(local_names) else None,
+                               "active_vertex_count":count}
+                              for slot,hist in enumerate(active_index_hist)
+                              for idx,count in sorted(hist.items(),key=lambda x:int(x[0]))]
             skin_pairing={
                 "candidate_index_byte_lanes":[2,3],
                 "weight_slots":[0,1],
                 "vertex_count":wc,
-                "index_values_fit_local_group_for_all_meshes":[
-                    {"mesh":m.get("mesh"),"group_size":len(m.get("bone_group_ids",[])),
-                     "all_indices_in_range":bool(m.get("bone_group_ids")) and
-                       max(i0+i1,default=0)<len(m.get("bone_group_ids",[]))}
-                    for m in matching_meshes],
+                "mesh_group_size":group_size,
+                "active_index_histogram_by_weight_slot":active_index_hist,
+                "active_index_to_bone_name":active_names,
                 "positive_weight_vertex_counts_by_slot":positive_slots,
+                "active_index_out_of_range_counts_by_slot":active_out_of_range,
                 "zero_weight_with_nonzero_index_counts_by_slot":zero_weight_nonzero_index,
                 "first_12_weight_index_records":[
                     {"weights":[round(a,6),round(b,6)],"candidate_local_indices":[x,y]}
                     for a,b,x,y in list(zip(w0,w1,i0,i1))[:12]],
-                "interpretation":"Candidate only: lane 2/3 align positionally with weight slots 0/1; semantic mapping still requires independent confirmation."
+                "interpretation":"Counts include only positive-weight slots; nonzero indices in zero-weight slots are inactive data."
             }
         geometries.append({"vertex_count":actual_vertex_count,"fields":fields,
                            "mesh_links":matching_meshes,"skin_pairing_candidate":skin_pairing})
