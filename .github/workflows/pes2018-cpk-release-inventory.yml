@@ -17,6 +17,7 @@ on:
       - .github/workflows/pes2018-cpk-release-inventory.yml
       - tools/pes_model/cpk_extract_face_candidates.py
       - tools/pes_model/pes2018_wesys_skl_parser.py
+      - tools/pes_model/pes2018_wesys_asset_decoder.py
       - docs/PHASE250_PES2018_RELEASE_BODY_SKELETON_VALIDATION.md
 
 permissions:
@@ -65,12 +66,12 @@ jobs:
             rm -f "/tmp/$asset"
           done
 
-      - name: Upload inventory and candidate files
+      - name: Decode WESYS model and material candidates\n        shell: bash\n        run: |\n          set -euo pipefail\n          python tools/pes_model/pes2018_wesys_asset_decoder.py candidate-files --output decoded-assets\n\n      - name: Upload inventory and candidate files
         uses: actions/upload-artifact@v4
         with:
           name: pes2018-cpk-inventory
           path: |
             reports/*.json
-            candidate-files/**
+            candidate-files/**\n            decoded-assets/**
           if-no-files-found: error
           retention-days: 14
