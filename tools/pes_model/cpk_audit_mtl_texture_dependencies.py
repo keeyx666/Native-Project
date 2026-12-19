@@ -112,7 +112,13 @@ def main():
         "unique_toc_texture_match_count":len(report["unique_toc_texture_matches"]),
         "focus_mtl_count":len(focus_rows),
         "focus_texture_paths":focus_paths,
-        "focus_unresolved_references":focus_unresolved
+        "focus_unresolved_references":focus_unresolved,
+        "eye_occlusion_basename_diagnostics":[
+            {"mtl_path":u["mtl_path"],"reference":u["reference"],
+             "case_insensitive_basename_matches":u["case_insensitive_basename_matches"]}
+            for u in unresolved_suggestions
+            if Path(u["reference"]).name.casefold() in {"eyeocclusion00.dds","eyeocclusion01.dds"}
+        ]
     },indent=2))
 
 if __name__=="__main__": main()
