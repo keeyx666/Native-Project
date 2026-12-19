@@ -35,7 +35,7 @@ const refreshDays = clampInt(env.REFRESH_TOKEN_TTL_DAYS, 30, 1, 90);
 const otpTtl = clampInt(env.OTP_TTL_SECONDS, 300, 120, 600);
 const otpMax = clampInt(env.OTP_MAX_ATTEMPTS, 5, 3, 8);
 const server = http.createServer((req, res) => void route(req, res));
-server.headersTimeout = 10000; server.requestTimeout = 15000; server.maxRequestsPerSocket = 100;
+server.headersTimeout = 10000; server.requestTimeout = 180000; server.maxRequestsPerSocket = 100;
 server.listen(Number(env.PORT || 8080), '0.0.0.0', () => console.log(`KeeyX API listening on ${env.PORT || 8080}`));
 
 async function route(req, res) {
