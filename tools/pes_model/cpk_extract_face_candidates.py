@@ -5,6 +5,13 @@ from pathlib import Path
 
 TARGETS={
  "common/character1/model/character/body/body.skl",
+ "common/character1/model/character/body/arm.model",
+ "common/character1/model/character/body/arm_cap.model",
+ "common/character1/model/character/body/arm_half.model",
+ "common/character1/model/character/body/body.mtl",
+ "common/character1/model/character/body/thigh_long.model",
+ "common/character1/model/character/body/thigh_middle.model",
+ "common/character1/model/character/body/thigh_short.model",
  "common/character1/model/character/face/montage/facebonepoint.bin",
  "common/character1/model/character/face/montage/facial.model",
  "common/character1/model/character/face/montage/facial2d.model",
