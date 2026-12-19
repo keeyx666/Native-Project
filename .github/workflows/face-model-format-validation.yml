@@ -67,7 +67,27 @@ jobs:
                        "sha256":hashlib.sha256(raw).hexdigest()}
                   try:
                       if len(raw)<16 or raw[4:8]!=b"ESYS":
-                          raise ValueError("No recognised WESYS header")
+                          # Preserve and classify non-WESYS variants instead of silently
+                          # dropping them. Do not guess a decompressor or alter source bytes.
+                          row["container_status"]="unrecognised_header"
+                          row["header_ascii"]=raw[:32].decode("latin1","replace")
+                          row["header_hex_64"]=raw[:64].hex()
+                          row["known_signatures"]={
+                              "zlib_at_0":raw[:2] in (b"\\x78\\x01",b"\\x78\\x9c",b"\\x78\\xda"),
+                              "gzip_at_0":raw[:2]==b"\\x1f\\x8b",
+                              "zip_at_0":raw[:4]==b"PK\\x03\\x04",
+                              "wesys_at_0":raw[:4]==b"ESYS"
+                          }
+                          candidates=[]
+                          for marker in (b"MODEL",b"ESYS",b"CPK ",b"\\x78\\x9c",b"\\x78\\xda"):
+                              at=raw.find(marker,1,min(len(raw),4096))
+                              if at>=0: candidates.append({"signature":marker.hex(),"offset":at})
+                          row["embedded_signatures"]=candidates
+                          row["parser_status"]="not_attempted"
+                          rows.append(row)
+                          print(json.dumps({k:v for k,v in row.items() if k not in ("traceback","warnings")},ensure_ascii=False))
+                          continue
+                      row["container_status"]="wesys"
                       compressed_size=int.from_bytes(raw[8:12],"big")
                       uncompressed_size=int.from_bytes(raw[12:16],"big")
                       row["declared_compressed_size"]=compressed_size
