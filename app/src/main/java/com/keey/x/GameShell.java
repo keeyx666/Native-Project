@@ -753,7 +753,7 @@ public final class GameShell {
         markLp.gravity = Gravity.CENTER_VERTICAL;
         identity.addView(clubMark, markLp);
         clubMark.setContentDescription("Logo klub aktif");
-        clubMark.setOnClickListener(vw -> open("club", null));
+        clubMark.setOnClickListener(vw -> open("ml", "Klub"));
 
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
