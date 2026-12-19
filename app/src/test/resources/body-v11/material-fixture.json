@@ -1,0 +1,55 @@
+{
+  "schemaVersion": 1,
+  "source": "New.Body.Global.Model.v11.zip",
+  "provenance": {
+    "materialCensus": "docs/phases/PHASE202_BODY_V11_MATERIAL_FAMILY_CENSUS.md",
+    "uvAudit": "docs/phases/PHASE205_BODY_V11_UV_VALUE_RANGE_AUDIT.md",
+    "materialUvMatrix": "docs/phases/PHASE206_BODY_V11_MATERIAL_UV_EVIDENCE_MATRIX.md"
+  },
+  "materials": [
+    {
+      "assetId": "arm_mat",
+      "shader": "pes_3ddf_skin_occ",
+      "technique": "pes3DDF_Skin_Occ",
+      "uvChannels": ["UV0"],
+      "textureRoles": {
+        "NormalMap_Tex_NRM": "arm_nrm.tga",
+        "SpecularMap_Tex_LIN": "arm_srm.tga",
+        "Translucent_Tex_LIN": "arm_trm.tga",
+        "Base_Tex_SRGB": ""
+      },
+      "unresolvedRoles": ["Base_Tex_SRGB"]
+    },
+    {
+      "assetId": "facial_skin_montage",
+      "shader": "pes_3ddf_skin_montage",
+      "technique": "pes3DDF_Skin_Montage_LNM",
+      "uvChannels": ["UV0", "UV1"],
+      "textureRoles": {
+        "Base_Tex_SRGB": "dummy_black_bsm.tga",
+        "NormalMap_Tex_NRM": "dummy_nrm.tga",
+        "SpecularMap_Tex_LIN": "dummy_srm.tga",
+        "Translucent_Tex_LIN": "dummy_trm.tga"
+      },
+      "unresolvedRoles": []
+    },
+    {
+      "assetId": "uniform_shirt",
+      "shader": "pes_3ddf_uniform",
+      "technique": "pes3DDF_Uniform",
+      "uvChannels": ["UV0", "UV1"],
+      "textureRoles": {
+        "NormalMap_Tex_NRM": "socks_nrm.tga",
+        "SpecularMap_Tex_LIN": "dummy_srm.tga",
+        "Pattern_Tex_LIN": "uni_pattern.dds"
+      },
+      "unresolvedRoles": ["Base_Tex_SRGB"]
+    }
+  ],
+  "limitations": [
+    "Fixture is a representative normalized metadata sample, not a complete export of all 78 material instances.",
+    "UV channel sets reflect the audited mesh-family sample; texture role to sampler UV mapping is not asserted.",
+    "Dummy texture names are preserved as source references and are not declared final visual assets.",
+    "Skin_Occ Base texture remains unresolved."
+  ]
+}
