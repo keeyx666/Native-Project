@@ -43,7 +43,7 @@ The 99 nested package `hair.mtl` definitions previously examined in PHASE266 rem
 3. `hair_d.mtl` defines `modD_phone` with `Basic_C` and no explicit texture sampler.
 4. The 77-byte `hair_parts_roughness.dds` TOC entry is not enough evidence to claim a valid texture or a binding.
 5. The exact runtime/shader semantics of `Game_D` and `Basic_C`, and the relationship between `hair_d.mtl` and any per-player hair texture resources, remain unresolved.
-6.. No material renaming, shader remapping, texture substitution, or GLB export is approved by this phase.
+6. No material renaming, shader remapping, texture substitution, or GLB export is approved by this phase.
 
 ## Integrity
 
