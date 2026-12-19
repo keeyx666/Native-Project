@@ -89,6 +89,17 @@ jobs:
                       row["decoded_magic"]=decoded[:8].decode("latin1","replace")
                       row["decoded_size_matches"]=len(decoded)==uncompressed_size
                       row["parser_input_magic"]=decoded[:8].hex()
+                      row["decoded_header_hex"]=decoded[:24].hex()
+                      row["decoded_header_fields"]={}
+                      if len(decoded)>=24:
+                          for endian in ("big","little"):
+                              row["decoded_header_fields"][endian]={
+                                  "toc_offset":int.from_bytes(decoded[8:12],endian),
+                                  "unknown1":int.from_bytes(decoded[12:14],endian),
+                                  "major_version":int.from_bytes(decoded[14:16],endian),
+                                  "unknown2":int.from_bytes(decoded[16:20],endian),
+                                  "flags":int.from_bytes(decoded[20:24],endian)
+                              }
 
                       # Probe both byte orders before applying the PC reference parser.
                       # Xbox 360 model records may use a different endian convention.
