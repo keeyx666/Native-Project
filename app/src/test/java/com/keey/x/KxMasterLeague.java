@@ -42,7 +42,7 @@ import java.util.Set;
  * Menu samping (lanskap) / pil atas (potret), bilah status, dan navigasi bawah tetap native.
  */
 public final class KxMasterLeague {
-    // ---- palet: tata letak eFootball PC, warna mengikuti tema UI (logo klub / warna pilihan sendiri)
+    // ---- palet: tata letak referensi PC, warna mengikuti tema UI (logo klub / warna pilihan sendiri)
     static int BG_TOP = 0xFF0B1040, BG_BOT = 0xFF04061A, BAND = 0xFF1B2C9C;
     static int PANEL = 0xFF1C1F2E, PANEL2 = 0xFF272B3D, LINE = 0x2EFFFFFF;
     static int YEL = 0xFFE4F20F, BLUE = 0xFF1E2BD4, BLUE_HI = 0xFF3D4CFF, BLUE_DK = 0xFF141C8E, RED = 0xFFE3182E;
@@ -94,11 +94,11 @@ public final class KxMasterLeague {
 
     /** Menu samping seperti ml.zip: 6 bagian; tiap bagian punya sub-tab. Semua 15 layar lama tetap terjangkau. */
     static final String[][] SECTIONS = {
-            {"Beranda", "home", "Beranda", "Klub", "Laporan"},
+            {"Beranda", "home", "Beranda", "Klub", "Laporan", "Berita", "Kotak masuk"},
             {"Transfer", "transfer", "Transfer", "Kontrak"},
             {"Perkembangan", "dev", "Perkembangan", "Skuad", "Pemain", "Taktik", "Pelatih"},
-            {"Keuangan", "finance", "Keuangan"},
-            {"Me", "person", "Penghargaan"},
+            {"Keuangan", "finance", "Keuangan", "Taruhan"},
+            {"Me", "person", "Penghargaan", "Dewan direksi"},
             {"Musim", "trophy", "Klasemen", "Jadwal", "Musim"}};
 
     static int sectionOf(String tab) {
