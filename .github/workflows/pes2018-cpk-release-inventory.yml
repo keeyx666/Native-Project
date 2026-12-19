@@ -50,6 +50,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pes2018-cpk-inventory
-          path: reports/*.json
+          path: |\n            reports/*.json\n            candidate-files/**
           if-no-files-found: error
           retention-days: 14
