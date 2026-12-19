@@ -20,6 +20,8 @@ on:
       - tools/pes_model/pes2018_wesys_asset_decoder.py
       - tools/pes_model/pes2018_model_header_inventory.py
       - tools/pes_model/pes2018_model_header_bounds.py
+      - tools/pes_model/pes2018_model_range_fingerprint.py
+      - docs/PHASE252_PES_MODEL_HEADER_BOUNDARY_FINDINGS.md
       - docs/PHASE250_PES2018_RELEASE_BODY_SKELETON_VALIDATION.md
       - docs/PHASE251_WESYS_BODY_CANDIDATE_DECODE_RESULTS.md
 
@@ -76,6 +78,7 @@ jobs:
           python tools/pes_model/pes2018_wesys_asset_decoder.py candidate-files --output decoded-assets
           python tools/pes_model/pes2018_model_header_inventory.py decoded-assets --output reports/model-header-inventory.json
           python tools/pes_model/pes2018_model_header_bounds.py decoded-assets --output reports/model-header-bounds.json
+          python tools/pes_model/pes2018_model_range_fingerprint.py decoded-assets --output reports/model-range-fingerprints.json
 
       - name: Upload inventory and candidate files
         uses: actions/upload-artifact@v4
@@ -87,5 +90,6 @@ jobs:
             decoded-assets/**
             reports/model-header-inventory.json
             reports/model-header-bounds.json
+            reports/model-range-fingerprints.json
           if-no-files-found: error
           retention-days: 14
