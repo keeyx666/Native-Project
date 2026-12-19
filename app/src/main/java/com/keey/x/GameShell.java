@@ -156,9 +156,8 @@ public final class GameShell {
     private void applySystemBars() {
         Window w = a.getWindow();
         boolean ml = "ml".equals(section);
-        // KeeyX uses true edge-to-edge fullscreen in every section and orientation.
-        // The root keeps only display-cutout safe insets; status/navigation bars stay hidden.
-        boolean immersive = true;
+        // Portrait keeps Android status and navigation bars visible; landscape is immersive fullscreen.
+        boolean immersive = landscape;
         int sbColor = ml ? KxMasterLeague.BG_TOP : ui.BG;
         int nbColor = ml ? KxMasterLeague.BG_BOT : landscape ? ui.BG : navBottomColor();
         // Perubahan section juga mengubah mode immersive walau orientasi tetap landscape.
