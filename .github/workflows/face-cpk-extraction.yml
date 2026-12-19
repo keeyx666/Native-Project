@@ -15,6 +15,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 180
     steps:
+      - name: Checkout repository tools
+        uses: actions/checkout@v4
+
       - name: Download source archive
         env:
           GH_TOKEN: ${{ github.token }}
