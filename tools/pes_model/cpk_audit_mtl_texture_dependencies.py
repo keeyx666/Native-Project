@@ -86,11 +86,16 @@ def main():
                 else: unresolved.append({"mtl_path":mtl,"reference":ref,"candidates":candidates})
             row["bindings"]=bindings
             results.append(row)
+    unresolved_suggestions=[]
+    for item in unresolved:
+        basename=Path(item["reference"]).name.casefold()
+        basename_matches=sorted(p for p in by_path if Path(p).name.casefold()==basename)
+        unresolved_suggestions.append({**item,"case_insensitive_basename_matches":basename_matches})
     report={"source_cpk":a.cpk.name,"source_sha256":inv.get("sha256"),
             "toc_entry_count":len(entries),"mtl_entry_count":len(mtls),
             "mtl_xml_parsed_count":sum(r.get("status")=="xml_parsed" for r in results),
             "texture_reference_count":sum(len(r.get("texture_references",[])) for r in results),
-            "unique_toc_texture_matches":sorted(resolved),"unresolved_references":unresolved,
+            "unique_toc_texture_matches":sorted(resolved),"unresolved_references":unresolved_suggestions,
             "mtl_results":results,
             "limitations":"Read-only static XML scan. It reports explicit filename-like texture references only; shader/runtime-generated bindings, aliases, non-XML material formats, and semantic sampler interpretation are not inferred."}
     a.output.mkdir(parents=True,exist_ok=True)
