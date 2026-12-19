@@ -120,13 +120,14 @@ final class KxMlReport {
         box.addView(header(m, me));
         LinearLayout.LayoutParams gap = new LinearLayout.LayoutParams(-1, -2);
         gap.topMargin = ui.dp(10);
+        // Sorotan tidak bergantung pada tabel rating: gol/assist tetap tampil dari ledger pertandingan.
+        box.addView(highlights(m, me, mineRows, oppRows), gap);
         if (!haveRatings) {
             LinearLayout card = card("Rating pemain");
             card.addView(note("Rating pemain untuk laga ini belum tercatat di save."));
             box.addView(card, gap);
             return box;
         }
-        box.addView(highlights(m, me, mineRows, oppRows), gap);
         LinearLayout.LayoutParams gap2 = new LinearLayout.LayoutParams(-1, -2);
         gap2.topMargin = ui.dp(10);
         box.addView(ratingTables(m, me, opp, mineRows, oppRows), gap2);
@@ -199,13 +200,13 @@ final class KxMlReport {
     private View highlights(SeasonData.Match m, long me, List<Row> mineRows, List<Row> oppRows) {
         LinearLayout c = card("Sorotan laga");
         Row best = null;
-        boolean bestMine = true;
-        for (Row r : mineRows) if (best == null || r.rating > best.rating) { best = r; bestMine = true; }
-        for (Row r : oppRows) if (best == null || r.rating > best.rating) { best = r; bestMine = false; }
+        for (Row r : mineRows) if (best == null || r.rating > best.rating) best = r;
+        for (Row r : oppRows) if (best == null || r.rating > best.rating) best = r;
         if (best != null) c.addView(line("Pemain terbaik laga", name(best.player) + "  " + fmt(best.rating)));
         List<String> goals = new ArrayList<>(), assists = new ArrayList<>();
-        for (Row r : mineRows) collect(r, goals, assists);
-        for (Row r : oppRows) collect(r, goals, assists);
+        collectSide(sd.clubName(me), mineRows, goals, assists);
+        collectSide(sd.clubName(m.home == me ? m.away : m.home), oppRows, goals, assists);
+        if (goals.isEmpty() && assists.isEmpty()) loadStoredEvents(m, me, goals, assists);
         c.addView(head("Gol"));
         if (goals.isEmpty()) c.addView(note("Tidak ada pencetak gol tercatat"));
         for (String s : goals) c.addView(line(s, ""));
@@ -216,14 +217,64 @@ final class KxMlReport {
         return c;
     }
 
+    private void collectSide(String club, List<Row> rows, List<String> goals, List<String> assists) {
+        for (Row r : rows) {
+            if (r.goals > 0) goals.add(club + " · " + (r.goals > 1 ? "×" + r.goals + "  " : "") + name(r.player));
+            if (r.assists > 0) assists.add(club + " · " + (r.assists > 1 ? "×" + r.assists + "  " : "") + name(r.player));
+        }
+    }
+
+    /** Cadangan data kejadian dari ledger liga, termasuk pencetak gol CPU/lawan. */
+    private void loadStoredEvents(SeasonData.Match m, long me, List<String> goals, List<String> assists) {
+        try {
+            JSONObject st = repo.metaObject("my_league_state_v1");
+            JSONObject played = st == null ? null : st.optJSONObject("played");
+            JSONObject entry = played == null ? null : played.optJSONObject(String.valueOf(m.round));
+            JSONObject um = entry == null ? null : entry.optJSONObject("user_match");
+            JSONArray ownGoals = um == null ? null : um.optJSONArray("goals");
+            JSONArray ownAssists = um == null ? null : um.optJSONArray("assists");
+            appendOwnEvents(ownGoals, me, goals, true);
+            appendOwnEvents(ownAssists, me, assists, false);
+            JSONArray cpu = entry == null ? null : entry.optJSONArray("cpu_player_stats");
+            if (cpu != null) for (int i = 0; i < cpu.length(); i++) {
+                JSONObject x = cpu.optJSONObject(i);
+                if (x == null) continue;
+                long team = x.optLong("team_id", -1);
+                if (team != m.home && team != m.away) continue;
+                String club = sd.clubName(team), pid = String.valueOf(x.opt("player_id"));
+                String player = sd.playerName(pid);
+                if (player == null || player.isEmpty()) player = "Pemain #" + pid;
+                int g = x.optInt("goal"), as = x.optInt("assist");
+                if (g > 0) goals.add(club + " · " + (g > 1 ? "×" + g + "  " : "") + player);
+                if (as > 0) assists.add(club + " · " + (as > 1 ? "×" + as + "  " : "") + player);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    private void appendOwnEvents(JSONArray events, long team, List<String> out, boolean goal) {
+        if (events == null) return;
+        for (int i = 0; i < events.length(); i++) {
+            JSONArray pair = events.optJSONArray(i);
+            String player = null;
+            if (pair != null) {
+                long serial = pair.optLong(1, -1);
+                try {
+                    for (int p = 0; p < repo.playerCount(); p++) if (repo.serialAt(p) == serial) { player = repo.displayName(p); break; }
+                } catch (Exception ignored) { }
+                if (player == null) player = "Pemain #" + pair.optString(0, "?");
+            } else player = String.valueOf(events.opt(i));
+            out.add(sd.clubName(team) + " · " + player);
+        }
+    }
+
     private void collect(Row r, List<String> goals, List<String> assists) {
         if (r.goals > 0) goals.add((r.goals > 1 ? "×" + r.goals + "  " : "") + name(r.player));
         if (r.assists > 0) assists.add((r.assists > 1 ? "×" + r.assists + "  " : "") + name(r.player));
     }
 
     private View ratingTables(SeasonData.Match m, long me, long opp, List<Row> mineRows, List<Row> oppRows) {
-        LinearLayout mine = ratingCard(sd.clubName(me), mineRows);
-        LinearLayout other = ratingCard(sd.clubName(opp), oppRows);
+        LinearLayout mine = ratingCard(me, sd.clubName(me), mineRows);
+        LinearLayout other = ratingCard(opp, sd.clubName(opp), oppRows);
         LinearLayout wrap = new LinearLayout(a);
         wrap.setOrientation(LinearLayout.HORIZONTAL);
         View first = m.home == me ? mine : other, second = m.home == me ? other : mine;
@@ -235,8 +286,41 @@ final class KxMlReport {
         return wrap;
     }
 
-    private LinearLayout ratingCard(String club, List<Row> rows) {
-        LinearLayout c = card("Rating pemain · " + club);
+    /** Ambil warna dominan dari logo klub yang sudah berada di cache; tidak memicu unduhan baru. */
+    private int crestAccent(long team, int fallback) {
+        try {
+            android.graphics.Bitmap b = ClubCrests.get(a).peek(team);
+            if (b == null || b.isRecycled()) return fallback;
+            int w = b.getWidth(), h = b.getHeight();
+            if (w <= 0 || h <= 0) return fallback;
+            java.util.HashMap<Integer, Integer> counts = new java.util.HashMap<>();
+            int sx = Math.max(1, w / 36), sy = Math.max(1, h / 36);
+            for (int y = sy / 2; y < h; y += sy) for (int x = sx / 2; x < w; x += sx) {
+                int px = b.getPixel(x, y), alpha = android.graphics.Color.alpha(px);
+                if (alpha < 150) continue;
+                int red = android.graphics.Color.red(px), green = android.graphics.Color.green(px), blue = android.graphics.Color.blue(px);
+                int max = Math.max(red, Math.max(green, blue)), min = Math.min(red, Math.min(green, blue));
+                if (max < 65 || min > 232 || max - min < 38) continue;
+                int key = ((red >> 3) << 10) | ((green >> 3) << 5) | (blue >> 3);
+                counts.put(key, counts.containsKey(key) ? counts.get(key) + 1 : 1);
+            }
+            int best = 0, count = 0;
+            for (Map.Entry<Integer, Integer> e : counts.entrySet()) if (e.getValue() > count) { best = e.getKey(); count = e.getValue(); }
+            if (count == 0) return fallback;
+            int red = ((best >> 10) & 31) * 255 / 31;
+            int green = ((best >> 5) & 31) * 255 / 31;
+            int blue = (best & 31) * 255 / 31;
+            return android.graphics.Color.rgb(red, green, blue);
+        } catch (Exception ignored) { return fallback; }
+    }
+
+    private LinearLayout ratingCard(long team, String club, List<Row> rows) {
+        int accent = crestAccent(team, 0xFF4B91E8);
+        LinearLayout c = card(null);
+        c.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panelA(0.94f), 4, KxUi.alpha(accent, 0.78f)));
+        TextView title = head("Rating pemain · " + club);
+        title.setTextColor(accent);
+        c.addView(title);
         List<Row> sorted = new ArrayList<>(rows);
         Collections.sort(sorted, (x, y) -> {
             if (x.started != y.started) return x.started ? -1 : 1;
@@ -251,7 +335,9 @@ final class KxMlReport {
         LinearLayout row = new LinearLayout(a);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(0, ui.dp(5), 0, ui.dp(5));
-        TextView n = KxMasterLeague.label(a, name(r.player), 13, r.started ? KxMasterLeague.TXT : KxMasterLeague.MUT, r.started);
+        TextView n = KxMasterLeague.label(a, name(r.player), 12.5f, r.started ? KxMasterLeague.TXT : KxMasterLeague.MUT, r.started);
+        n.setSingleLine(true);
+        n.setEllipsize(android.text.TextUtils.TruncateAt.END);
         row.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
         if (!r.started) {
             TextView sub = KxMasterLeague.label(a, "Cadangan", 10.5f, KxMasterLeague.GRN, true);
