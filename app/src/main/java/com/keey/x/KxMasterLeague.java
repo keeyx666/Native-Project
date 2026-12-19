@@ -94,11 +94,11 @@ public final class KxMasterLeague {
 
     /** Menu samping seperti ml.zip: 6 bagian; tiap bagian punya sub-tab. Semua 15 layar lama tetap terjangkau. */
     static final String[][] SECTIONS = {
-            {"Beranda", "home", "Beranda", "Klub", "Laporan"},
+            {"Beranda", "home", "Beranda", "Klub", "Laporan", "Berita", "Kotak masuk"},
             {"Transfer", "transfer", "Transfer", "Kontrak"},
             {"Perkembangan", "dev", "Perkembangan", "Skuad", "Pemain", "Taktik", "Pelatih"},
-            {"Keuangan", "finance", "Keuangan"},
-            {"Me", "person", "Penghargaan"},
+            {"Keuangan", "finance", "Keuangan", "Taruhan"},
+            {"Me", "person", "Penghargaan", "Dewan direksi"},
             {"Musim", "trophy", "Klasemen", "Jadwal", "Musim"}};
 
     static int sectionOf(String tab) {
