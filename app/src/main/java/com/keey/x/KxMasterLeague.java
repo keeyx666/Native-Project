@@ -148,7 +148,7 @@ public final class KxMasterLeague {
             t.setPadding(ui.dp(14), 0, ui.dp(14), 0);
             cell.addView(t, new LinearLayout.LayoutParams(-2, 0, 1f));
             View line = new View(a);
-            line.setBackgroundColor(on ? RED : 0x00000000);
+            line.setBackgroundColor(on ? BLUE_HI : 0x00000000);
             cell.addView(line, new LinearLayout.LayoutParams(-1, ui.dp(2)));
             cell.setOnClickListener(v -> ch.open(name));
             row.addView(cell, new LinearLayout.LayoutParams(-2, -1));
