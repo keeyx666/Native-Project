@@ -66,7 +66,6 @@ public final class MainActivity extends Activity {
         CrashLog.install(newBase);
     }
     // Warna mengikuti tema klub (ThemeManager). Nilai awal = tampilan bawaan KeeyX native.
-    private char[] pendingXsavePassword;
     private int BG = ThemeManager.defaultPalette().bg;
     private int PANEL = ThemeManager.defaultPalette().card;
     private int TEXT = ThemeManager.defaultPalette().tx;
@@ -132,7 +131,6 @@ public final class MainActivity extends Activity {
             @Override public CareerScreens career() { return MainActivity.this.career(); }
             @Override public void openSave() { openSavePicker(); }
             @Override public void exportSave() { exportSavePicker(); }
-            @Override public void changePassword() { changeXsavePassword(); }
             @Override public void pickModTree() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, android.provider.DocumentsContract.buildDocumentUri(
@@ -2112,44 +2110,6 @@ public final class MainActivity extends Activity {
         startActivityForResult(intent, REQUEST_OPEN_SAVE);
     }
 
-    private void changeXsavePassword() {
-        if (activeSave == null) {
-            KxToast.make(this, uiLabel("Buka file save terlebih dahulu."), Toast.LENGTH_SHORT).show();
-            return;
-        }
-        EditText password = new EditText(this);
-        password.setSingleLine(true);
-        password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        password.setHint(uiLabel("Kata sandi baru (minimal 8 karakter)"));
-        EditText confirm = new EditText(this);
-        confirm.setSingleLine(true);
-        confirm.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-        confirm.setHint(uiLabel("Ulangi kata sandi"));
-        LinearLayout fields = new LinearLayout(this);
-        fields.setOrientation(LinearLayout.VERTICAL);
-        fields.addView(password);
-        fields.addView(confirm);
-        new KxDialog(this)
-                .setTitle(uiLabel("Ekspor .Xsave terlindungi"))
-                .setMessage(uiLabel("Buat kata sandi untuk file .Xsave yang akan diekspor. Kata sandi tidak disimpan oleh KeeyX."))
-                .setView(fields)
-                .setNegativeButton(uiLabel("Batal"), (d, w) -> { })
-                .setPositiveButton(uiLabel("Lanjut"), (d, w) -> {
-                    String first = password.getText().toString();
-                    String second = confirm.getText().toString();
-                    if (first.length() < 8) {
-                        KxToast.make(this, uiLabel("Kata sandi minimal 8 karakter."), Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    if (!first.equals(second)) {
-                        KxToast.make(this, uiLabel("Konfirmasi kata sandi tidak cocok."), Toast.LENGTH_LONG).show();
-                        return;
-                    }
-                    pendingXsavePassword = first.toCharArray();
-                    exportSavePicker();
-                }).show();
-    }
-
     private void exportSavePicker() {
         if (activeSave == null) {
             KxToast.make(this, uiLabel("Buka file save terlebih dahulu."), Toast.LENGTH_SHORT).show();
@@ -2165,10 +2125,6 @@ public final class MainActivity extends Activity {
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
         if (resultCode != RESULT_OK || data == null) {
-            if (requestCode == REQUEST_EXPORT_SAVE && pendingXsavePassword != null) {
-                java.util.Arrays.fill(pendingXsavePassword, '\0');
-                pendingXsavePassword = null;
-            }
             return;
         }
         if (requestCode == REQUEST_MUSIC_FILES) { KxMusicPanelActivity.importMusic(this, data); return; }
@@ -2243,23 +2199,18 @@ public final class MainActivity extends Activity {
             if (input == null) throw new IllegalStateException("File tidak dapat dibuka.");
             byte[] bytes = readSaveBytes(input);
             if (SaveFileCodec.isEncrypted(bytes)) {
-                EditText password = new EditText(this);
-                password.setSingleLine(true);
-                password.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
-                password.setHint(uiLabel("Kata sandi .Xsave"));
-                new KxDialog(this)
-                        .setTitle(uiLabel("Buka .Xsave terlindungi"))
-                        .setMessage(uiLabel("Masukkan kata sandi yang digunakan saat ekspor."))
-                        .setView(password)
-                        .setNegativeButton(uiLabel("Batal"), (d, w) -> { })
-                        .setPositiveButton(uiLabel("Buka"), (d, w) -> {
-                            final char[] pass = password.getText().toString().toCharArray();
-                            final AlertDialog busy = busyDialog("Membuka save…");
-                            new Thread(() -> {
-                                try {
-                                    final SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes), pass);
-                                    runOnUiThread(() -> { KxDialog.close(busy); loadSaveDocument(doc); });
-                                } catch (Exception error) {
+                throw new IOException("File .Xsave ini masih memakai enkripsi/password versi lama. Buka file lama di versi KeeyX yang masih mendukung password, lalu ekspor ulang tanpa password.");
+            }
+            final AlertDialog busy = busyDialog("Membuka save…");
+            new Thread(() -> {
+                try {
+                    final SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes));
+                    runOnUiThread(() -> { KxDialog.close(busy); loadSaveDocument(doc); });
+                } catch (Exception error) {
+                    runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
+                }
+            }, "keeyx-open").start();
+        } catch (Exception error) {
                                     runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
                                 } finally {
                                     java.util.Arrays.fill(pass, '\0');
@@ -2330,27 +2281,21 @@ public final class MainActivity extends Activity {
 
     private void exportSave(Uri uri) {
         final SaveFileCodec.SaveDocument doc = activeSave;
-        final char[] password = pendingXsavePassword;
-        pendingXsavePassword = null;
         final AlertDialog busy = busyDialog("Menyimpan…");
         new Thread(() -> {
             try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
                 if (output == null) throw new IllegalStateException("Lokasi ekspor tidak dapat dibuka.");
-                if (password == null) SaveFileCodec.write(doc, output);
-                else SaveFileCodec.write(doc, output, password);
+                SaveFileCodec.write(doc, output);
                 runOnUiThread(() -> {
                     KxDialog.close(busy);
                     doc.markExported();
                     clearAutosave();
                     if (shell != null) shell.refreshStatus();
-                    KxToast.make(this, uiLabel(password == null
-                            ? "Save berhasil diekspor."
-                            : "Save terenkripsi berhasil diekspor."), Toast.LENGTH_SHORT).show();
+                    KxToast.make(this, uiLabel("Save berhasil diekspor tanpa password."), Toast.LENGTH_SHORT).show();
                 });
             } catch (Exception error) {
                 runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal ekspor save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
             } finally {
-                if (password != null) java.util.Arrays.fill(password, '\0');
             }
         }, "keeyx-export").start();
     }
