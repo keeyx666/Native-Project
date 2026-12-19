@@ -152,6 +152,14 @@ public final class MainActivity extends Activity {
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 startActivityForResult(i, REQUEST_MUSIC_FILES);
             }
+            @Override public NativeCloudSaveApiClient cloudSaveApi() {
+                NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
+                if (!config.hasApiEndpoint()) return null;
+                NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
+                NativeAccountSessionStore sessions = new NativeAccountSessionStore(MainActivity.this, clock);
+                if (!sessions.hasValidSession()) return null;
+                return new NativeCloudSaveApiClient(config.apiBaseUrl, sessions::currentAccessToken);
+            }
             @Override public void loadDocument(SaveFileCodec.SaveDocument document) { loadSaveDocument(document); }
             @Override public void pickVolumeImage() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
