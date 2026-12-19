@@ -17,6 +17,23 @@ def parse_packet_at(blob, off, tag):
         return None
     return parse_utf(packet, 0)
 
+def signature_score(path, payload):
+    ext = Path(path).suffix.lower()
+    head = payload[:32]
+    if head.startswith(b"\x01\x10\x01WESYS"):
+        return 100, "wesys_wrapper"
+    if ext == ".dds" and head.startswith(b"DDS "):
+        return 100, "dds_magic"
+    if ext in (".xml", ".mtl") and payload.lstrip().startswith(b"<"):
+        return 100, "xml_text"
+    if ext == ".model" and head.startswith(b"MODEL\x00\x00\x00"):
+        return 100, "model_v19_magic"
+    if head.startswith(b"CPK "):
+        return -100, "nested_cpk_header_not_asset"
+    if head.startswith((b"TOC ", b"ETOC", b"ITOC", b"GTOC")):
+        return -100, "cpk_directory_packet_not_asset"
+    return 0, "unknown_signature"
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("outer_cpk", type=Path)
@@ -99,16 +116,36 @@ def main():
                         continue
                     target = extracted_root / Path(row["path"]).stem / Path(*safe_parts[-2:])
                     offset, size = entry.get("file_offset"), entry.get("file_size")
-                    if not isinstance(offset, int) or not isinstance(size, int) or offset < 0 or size < 0 or offset + size > len(blob):
-                        extracted.append({"path": entry["path"], "status": "out_of_bounds"})
+                    if not isinstance(offset, int) or not isinstance(size, int) or offset < 0 or size < 0:
+                        extracted.append({"path": entry["path"], "status": "invalid_offset_or_size"})
                         continue
-                    payload = blob[offset:offset + size]
-                    if len(payload) != size:
-                        extracted.append({"path": entry["path"], "status": "short_read"})
+                    content_base = hrow.get("ContentOffset", 0)
+                    candidates = []
+                    for basis, candidate in (("file_offset", offset),
+                                             ("content_offset_plus_file_offset", content_base + offset),
+                                             ("file_offset_minus_content_offset", offset - content_base)):
+                        if candidate < 0 or candidate + size > len(blob) or candidate in [q["offset"] for q in candidates]:
+                            continue
+                        payload_try = blob[candidate:candidate + size]
+                        score, sig = signature_score(entry["path"], payload_try)
+                        candidates.append({"basis": basis, "offset": candidate, "score": score, "signature": sig})
+                    ranked = sorted(candidates, key=lambda q: q["score"], reverse=True)
+                    if not ranked or ranked[0]["score"] <= 0:
+                        extracted.append({"path": entry["path"], "status": "ambiguous_no_known_signature",
+                                          "candidates": candidates})
                         continue
+                    best = ranked[0]
+                    tied = [q for q in ranked if q["score"] == best["score"]]
+                    if len(tied) > 1:
+                        extracted.append({"path": entry["path"], "status": "ambiguous_tied_signatures",
+                                          "candidates": candidates})
+                        continue
+                    payload = blob[best["offset"]:best["offset"] + size]
                     target.parent.mkdir(parents=True, exist_ok=True)
                     target.write_bytes(payload)
-                    extracted.append({"path": entry["path"], "status": "extracted",
+                    extracted.append({"path": entry["path"], "status": "signature_verified",
+                                      "offset_basis": best["basis"], "absolute_offset": best["offset"],
+                                      "signature": best["signature"], "candidate_offsets": candidates,
                                       "stored_size": size, "sha256": hashlib.sha256(payload).hexdigest(),
                                       "output": str(target)})
                 item["extracted_files"] = extracted
@@ -119,7 +156,7 @@ def main():
     out = a.output / "nested-cpk-sample.json"
     out.write_text(json.dumps({"outer_cpk": a.outer_cpk.name, "sample_limit": a.limit,
         "sampled_count": len(results), "results": results,
-        "limitations": "Bounded sample; extracts listed file payloads by validated offset and size. WESYS decompression is a separate workflow step."}, indent=2), encoding="utf-8")
+        "limitations": "Bounded sample; selects offsets only when payload signatures match extensions. Unknown or tied offsets are not extracted. WESYS decompression is separate."}, indent=2), encoding="utf-8")
     print(json.dumps({"sampled": len(results),
         "valid_headers": sum(x.get("status") == "valid_cpk_header_values" for x in results),
         "toc_tables": sum(bool(x.get("tables")) for x in results), "output": str(out)}))
