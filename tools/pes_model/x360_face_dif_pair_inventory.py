@@ -1,25 +1,41 @@
 #!/usr/bin/env python3
-"""Build a read-only inventory of per-player FACE DIF/model pairs.
-
-The DIF payload is kept opaque. This tool records file pairing and byte-level
-metadata only; it does not assign field semantics or modify source assets.
-"""
+"""Read-only inventory of WESYS-wrapped per-player FACE DIF/model pairs."""
 from __future__ import annotations
-import argparse, base64, hashlib, json, re
+import argparse, base64, hashlib, json, struct, zlib
 from pathlib import Path
 import xml.etree.ElementTree as ET
+
+def decode_wesys(raw: bytes) -> bytes:
+    if len(raw) < 16 or raw[4:8] != b"ESYS":
+        raise ValueError("face.xml is not a recognised WESYS wrapper")
+    compressed_size = int.from_bytes(raw[8:12], "big")
+    declared_size = int.from_bytes(raw[12:16], "big")
+    payload = raw[16:]
+    if compressed_size != len(payload):
+        raise ValueError(f"compressed-size mismatch: declared={compressed_size}, actual={len(payload)}")
+    dec = zlib.decompressobj()
+    decoded = dec.decompress(payload) + dec.flush()
+    if not dec.eof:
+        raise ValueError("WESYS zlib stream did not reach EOF")
+    if len(decoded) != declared_size:
+        raise ValueError(f"decoded-size mismatch: declared={declared_size}, actual={len(decoded)}")
+    return decoded
 
 def inspect_xml(path: Path):
     row = {"xml": str(path)}
     try:
-        root = ET.parse(path).getroot()
-        dif_nodes = [n for n in root.iter() if n.tag.lower().endswith("dif")]
+        xml_bytes = decode_wesys(path.read_bytes())
+        root = ET.fromstring(xml_bytes)
+        dif_nodes = [n for n in root.iter() if n.tag.split("}")[-1].lower() == "dif"]
         if not dif_nodes:
             row["dif_status"] = "no_dif_element"
             return row
-        raw = base64.b64decode("".join((dif_nodes[0].text or "").split()), validate=True)
+        encoded = "".join((dif_nodes[0].text or "").split())
+        raw = base64.b64decode(encoded, validate=True)
         row.update({
             "dif_status": "decoded_base64",
+            "xml_wrapper": "WESYS",
+            "xml_bytes": len(xml_bytes),
             "dif_bytes": len(raw),
             "dif_sha256": hashlib.sha256(raw).hexdigest(),
             "dif_magic": raw[:4].decode("ascii", "replace"),
@@ -69,7 +85,8 @@ def main():
         "dif_without_model":sum(r.get("pair_status")=="dif_without_model" for r in rows),
         "dif_lengths":sorted({r["dif_bytes"] for r in rows if "dif_bytes" in r}),
         "unique_dif_hashes":len({r["dif_sha256"] for r in rows if "dif_sha256" in r}),
-        "warning":"Pair presence is not proof that a model and DIF share semantics. Payload remains opaque."
+        "errors":sum(r.get("dif_status")=="error" for r in rows),
+        "warning":"Co-location is not proof of semantic pairing; DIF remains opaque."
     }
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps({"summary":summary,"pairs":rows},indent=2),encoding="utf-8")
