@@ -43,9 +43,23 @@ def inspect(p):
                     item["first_32_bytes_hex"]=raw[:32].hex()
                     item["first_16_u8"]=list(raw[:16])
                     item["first_8_u16_be"]=list(struct.unpack(">"+("H"*(min(8,len(raw)//2))),raw[:min(16,len(raw))]))
-                    if fmt==6:
-                        vals=struct.unpack(">"+("f"*(count*4)),raw)
-                        item["float4_range"]={"min":min(vals),"max":max(vals)}
+                    if fmt==4:
+                        vals=struct.unpack(">"+("f"*(count*2)),raw)
+                        pairs=list(zip(vals[0::2],vals[1::2]))
+                        sums=[x+y for x,y in pairs]
+                        item["float2_candidate"]={
+                            "value_min":round(min(vals),8),"value_max":round(max(vals),8),
+                            "sum_min":round(min(sums),8),"sum_max":round(max(sums),8),
+                            "sum_mean":round(sum(sums)/len(sums),8),
+                            "first_8_pairs":[[round(x,6),round(y,6)] for x,y in pairs[:8]]
+                        }
+            if typ==18 and fmt==8 and count:
+                raw=d[sec[1]+off:sec[1]+off+count*4]
+                item["index_payload"]={
+                    "first_32_bytes_hex":raw[:32].hex(),
+                    "first_16_bytes":list(raw[:16]),
+                    "first_8_be_u16_pairs":[list(struct.unpack_from(">HH",raw,i)) for i in range(0,min(32,len(raw)-3),4)]
+                }
             fields.append(item)
         geometries.append({"vertex_count":nv,"fields":fields})
     return {"file":str(p),"size_bytes":len(d),"version":struct.unpack_from(">H",d,14)[0],"geometry_count":ng,"geometries":geometries}
