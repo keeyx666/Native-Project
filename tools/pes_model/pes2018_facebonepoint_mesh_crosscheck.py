@@ -25,7 +25,7 @@ def main():
     for i in range(count):
         vals = struct.unpack_from(">6I", raw, 12 + i * stride)
         name_off = vals[1]
-        end = raw.find(b"\\0", name_off)
+        end = raw.find(bytes([0]), name_off)
         if name_off >= len(raw) or end < 0:
             raise ValueError(f"invalid name offset at record {i}")
         name = raw[name_off:end].decode("ascii")
