@@ -729,8 +729,7 @@ public final class GameScreens implements GameShell.Renderer {
         // ---- Tindakan cepat (index.html vHome): dana klub, saldo pelatih, lima aksi untuk semua pemain
         p.addView(quickCard(), ui.margins(0, 12, 0, 0));
 
-        // ---- Catatan (index.html vHome): setelah ringkasan, Ganti klub (dikelola di ML), dan tindakan cepat.
-        // ---- Catatan (index.html vHome)
+        // ---- Catatan (index.html vHome): menyusul kartu tindakan cepat.
         LinearLayout note = idxCard("Catatan");
         note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.", 12.5f, ui.MUTED, false));
         p.addView(note, ui.margins(0, 12, 0, 0));
