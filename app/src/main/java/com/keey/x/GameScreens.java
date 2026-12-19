@@ -83,6 +83,8 @@ public final class GameScreens implements GameShell.Renderer {
         void pickVolumeImage();
         /** Pasang dokumen save baru sebagai save aktif (karier baru). */
         void loadDocument(SaveFileCodec.SaveDocument document);
+        /** Cloud save client uses the currently verified account session; null means not signed in/configured. */
+        default NativeCloudSaveApiClient cloudSaveApi() { return null; }
     }
 
     private final Host host;
@@ -3868,6 +3870,12 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button export = ui.accentButton("Ekspor save (.Xsave tanpa password)");
         export.setOnClickListener(v -> host.exportSave());
         box.addView(export, ui.margins(0, 8, 0, 0));
+        android.widget.Button cloudUpload = ui.button("Cadangkan ke Cloud", false);
+        cloudUpload.setOnClickListener(v -> uploadCloudSave());
+        box.addView(cloudUpload, ui.margins(0, 8, 0, 0));
+        android.widget.Button cloudRestore = ui.button("Pulihkan dari Cloud", false);
+        cloudRestore.setOnClickListener(v -> restoreCloudSave());
+        box.addView(cloudRestore, ui.margins(0, 8, 0, 0));
         android.widget.Button restore = ui.button("Pulihkan cadangan otomatis terakhir", false);
         restore.setOnClickListener(v -> host.career().restoreBackup());
         box.addView(restore, ui.margins(0, 8, 0, 0));
@@ -3875,6 +3883,58 @@ public final class GameScreens implements GameShell.Renderer {
         info.addView(ui.text("Ekspor membuat file baru. File asli tidak diubah.", 12.5f, ui.MUTED, false));
         p.addView(ui.columns(land, new float[]{1.3f, 1f}, box, info));
         return wrap(p);
+    }
+
+    private void uploadCloudSave() {
+        NativeCloudSaveApiClient api = host.cloudSaveApi();
+        SaveFileCodec.SaveDocument document = host.save();
+        if (api == null) { Toast.makeText(a, "Login akun dan konfigurasi backend diperlukan.", Toast.LENGTH_LONG).show(); return; }
+        if (document == null) { Toast.makeText(a, "Belum ada save untuk dicadangkan.", Toast.LENGTH_SHORT).show(); return; }
+        Toast.makeText(a, "Mengunggah save ke Cloud…", Toast.LENGTH_SHORT).show();
+        leagueExecutor.execute(() -> {
+            try {
+                JSONArray saves = api.list(); long revision = 0;
+                for (int i = 0; i < saves.length(); i++) {
+                    JSONObject item = saves.optJSONObject(i);
+                    if (item != null && "career_main".equals(item.optString("slot_id"))) {
+                        revision = item.optLong("revision", 0); break;
+                    }
+                }
+                byte[] bytes = SaveFileCodec.toGzipBytes(document);
+                JSONObject result = api.upload("career_main", revision, bytes);
+                leagueMain.post(() -> Toast.makeText(a, "Cloud save tersimpan · revisi " + result.optLong("revision"), Toast.LENGTH_LONG).show());
+            } catch (NativeCloudSaveApiClient.CloudSaveApiException conflict) {
+                leagueMain.post(() -> Toast.makeText(a, conflict.httpStatus == 409
+                        ? "Save Cloud berubah di perangkat lain. Muat ulang daftar Cloud sebelum mengunggah."
+                        : "Gagal mengunggah: " + conflict.errorCode, Toast.LENGTH_LONG).show());
+            } catch (Exception failure) {
+                leagueMain.post(() -> Toast.makeText(a, "Gagal mengunggah save ke Cloud.", Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+    private void restoreCloudSave() {
+        NativeCloudSaveApiClient api = host.cloudSaveApi();
+        if (api == null) { Toast.makeText(a, "Login akun dan konfigurasi backend diperlukan.", Toast.LENGTH_LONG).show(); return; }
+        new AlertDialog.Builder(a).setTitle("Pulihkan save Cloud")
+                .setMessage("Save aktif akan diganti dengan versi Cloud terbaru. Cadangkan save saat ini terlebih dahulu.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Pulihkan", (dialog, which) -> {
+                    leagueExecutor.execute(() -> {
+                        try {
+                            NativeCloudSaveApiClient.Download download = api.download("career_main");
+                            SaveFileCodec.SaveDocument restored = SaveFileCodec.read(
+                                    new java.io.ByteArrayInputStream(download.bytes));
+                            leagueMain.post(() -> {
+                                host.loadDocument(restored);
+                                Toast.makeText(a, "Save Cloud dipulihkan · revisi " + download.revision, Toast.LENGTH_LONG).show();
+                                shell.refresh();
+                            });
+                        } catch (Exception failure) {
+                            leagueMain.post(() -> Toast.makeText(a, "Tidak dapat memulihkan save Cloud.", Toast.LENGTH_LONG).show());
+                        }
+                    });
+                }).show();
     }
 
     /** Tampilan: Mode tampilan (Biasa / Transparan) + Tema dalam satu tab. Performa & frame rate memakai bawaan penuh, logo klub otomatis. */
