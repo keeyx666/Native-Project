@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only, fail-closed extraction/probing of named PES2018 shared hair MTL entries."""
 from __future__ import annotations
-import argparse, hashlib, json
+import argparse, hashlib, json, zlib
 from pathlib import Path
 
 TARGETS = {
@@ -54,12 +54,29 @@ def main():
                     continue
                 src.seek(off)
                 payload = src.read(stored)
-                probe = {"basis": basis, "offset": off, "status": "xml_candidate" if xml_payload(payload) else "non_xml_signature",
-                         "bytes_read": len(payload), "prefix_hex": payload[:32].hex(),
-                         "prefix_ascii": payload[:32].decode("ascii", "backslashreplace")}
+                decoded = None
+                decode_status = "raw_non_xml"
                 if xml_payload(payload):
-                    probe["sha256"] = hashlib.sha256(payload).hexdigest()
-                    probe["_payload"] = payload
+                    decoded = payload
+                    decode_status = "raw_xml"
+                elif len(payload) >= 16 and payload[3:8] == b"WESYS":
+                    try:
+                        decoded = zlib.decompress(payload[16:])
+                        decode_status = "wesys_zlib_xml" if xml_payload(decoded) else "wesys_zlib_non_xml"
+                    except zlib.error as exc:
+                        decode_status = "wesys_zlib_failed"
+                        probe_error = str(exc)
+                probe = {"basis": basis, "offset": off,
+                         "status": "xml_candidate" if decoded is not None and xml_payload(decoded) else "non_xml_signature",
+                         "decode_status": decode_status, "bytes_read": len(payload),
+                         "prefix_hex": payload[:32].hex(),
+                         "prefix_ascii": payload[:32].decode("ascii", "backslashreplace")}
+                if decode_status == "wesys_zlib_failed":
+                    probe["decode_error"] = probe_error
+                if decoded is not None and xml_payload(decoded):
+                    probe["sha256"] = hashlib.sha256(decoded).hexdigest()
+                    probe["decoded_size"] = len(decoded)
+                    probe["_payload"] = decoded
                 probes.append(probe)
             valid = [p for p in probes if "_payload" in p]
             unique = {(p["offset"], p["sha256"]) for p in valid}
