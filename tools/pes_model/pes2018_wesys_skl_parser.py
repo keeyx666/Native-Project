@@ -57,7 +57,7 @@ def parse(path: Path) -> dict:
         name_offset, parent_index, *values = RECORD.unpack_from(data, offset)
         if name_offset < names_offset or name_offset >= len(data):
             raise ValueError(f"record {index}: name offset out of range")
-        end = data.find(b"\\0", name_offset)
+        end = data.find(b"\0", name_offset)
         if end < 0:
             raise ValueError(f"record {index}: bone name is not null-terminated")
         try:
@@ -128,7 +128,7 @@ def main() -> None:
     args = parser.parse_args()
     result = parse(args.skl)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(result, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({
         "source": result["source_file"],
         "bones": result["header"]["bone_count"],
