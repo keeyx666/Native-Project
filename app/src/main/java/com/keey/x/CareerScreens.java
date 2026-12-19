@@ -160,7 +160,7 @@ public final class CareerScreens {
         }
     }
 
-    private void showClubSwitch() {
+    public void showClubSwitch() {
         if (!requireSave()) return;
         try {
             SaveFileCodec.SaveDocument document = host.save();
