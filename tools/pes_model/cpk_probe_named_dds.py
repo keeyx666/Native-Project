@@ -7,6 +7,8 @@ from pathlib import Path
 TARGETS = {
     "common/character1/model/character/d/low_normal.dds",
     "common/character1/model/character/face/common/hair_parts_roughness.dds",
+    "common/character1/model/character/face/common/EyeOcclusion00.DDS",
+    "common/character1/model/character/face/common/EyeOcclusion01.DDS",
 }
 
 def inspect_dds(data: bytes) -> dict:
