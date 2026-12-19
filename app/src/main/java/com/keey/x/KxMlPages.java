@@ -74,6 +74,9 @@ final class KxMlPages {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(ui.dp(8), ui.dp(header ? 4 : 6), ui.dp(8), ui.dp(header ? 4 : 6));
+        boolean portrait = a.getResources().getConfiguration().orientation
+                != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        if (portrait) r.setMinimumWidth(ui.dp(720));
         for (int i = 0; i < cols.length; i++) {
             View v = cells[i];
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, cols[i].w);
@@ -100,6 +103,14 @@ final class KxMlPages {
                 r.setOnClickListener(clicks.get(k));
             }
             box.addView(r);
+        }
+        if (a.getResources().getConfiguration().orientation
+                != android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+            HorizontalScrollView horizontal = new HorizontalScrollView(a);
+            horizontal.setHorizontalScrollBarEnabled(false);
+            horizontal.setFillViewport(false);
+            horizontal.addView(box, new FrameLayout.LayoutParams(-2, -2));
+            return horizontal;
         }
         return box;
     }
