@@ -35,6 +35,7 @@ public final class PlayerPhotoView extends android.view.View {
     // Shader di-cache per ukuran/warna supaya onDraw tidak membuat objek baru (HP kentang).
     private Shader bgShader, shirtShader;
     private String card;
+    private String pesdbCard;
     private Bitmap photo;
     private final Rect srcR = new Rect();
     private final RectF dstR = new RectF();
@@ -75,24 +76,43 @@ public final class PlayerPhotoView extends android.view.View {
         String id = cardId == null ? null : cardId.trim();
         if (id != null && !id.matches("\\d{1,20}")) id = null;
         card = id;
-        photo = id == null ? null : MEM.get(id);
-        invalidate();
-        if (id != null && photo == null && !FAILED.contains(id)) load(id);
+        refreshPhoto();
     }
 
-    /** Muat ulang setelah foto baru ditulis ke penyimpanan (hapus cache & penanda gagal). */
+    /** PESDB card ID is provider identity, separate from the internal save ID. */
+    public void setPesdbCard(String pesdbCardId) {
+        String id = pesdbCardId == null ? null : pesdbCardId.trim();
+        if (id != null && !id.matches("\\d{4,18}")) id = null;
+        pesdbCard = id;
+        refreshPhoto();
+    }
+
+    private void refreshPhoto() {
+        photo = card == null ? null : MEM.get(card);
+        if (photo == null && pesdbCard != null) photo = MEM.get(pesdbCard);
+        invalidate();
+        if (photo == null && card != null && !FAILED.contains(card)) load(card);
+    }
+
+    /** Reload after a new photo is written to app storage. */
     public void reload() {
         if (card == null) return;
         MEM.remove(card);
         FAILED.remove(card);
+        if (pesdbCard != null) { MEM.remove(pesdbCard); FAILED.remove(pesdbCard); }
         photo = null;
         load(card);
     }
 
     private void load(final String id) {
         if (!LOADING.add(id)) {
-            // sudah diunduh view lain: coba lagi sebentar setelah selesai
-            postDelayed(() -> { if (id.equals(card) && photo == null) { Bitmap b = MEM.get(id); if (b != null) { photo = b; invalidate(); } } }, 1500);
+            postDelayed(() -> {
+                if (id.equals(card) && photo == null) {
+                    Bitmap b = MEM.get(id);
+                    if (b == null && pesdbCard != null) b = MEM.get(pesdbCard);
+                    if (b != null) { photo = b; invalidate(); }
+                }
+            }, 1500);
             return;
         }
         final Context app = getContext().getApplicationContext();
@@ -101,19 +121,23 @@ public final class PlayerPhotoView extends android.view.View {
             Bitmap b = null;
             try {
                 b = decodeFile(new File(dir, id + ".png")); // foto yang dipasang pemain sendiri (Impor pesdb)
+                if (b == null && pesdbCard != null) b = decodeFile(new File(dir, pesdbCard + ".png"));
                 if (b == null) { // lalu foto yang ikut di dalam Data Pack
                     File pf = PackPhotoIndex.find(app, id);
+                    if (pf == null && pesdbCard != null) pf = PackPhotoIndex.find(app, pesdbCard);
                     if (pf != null) b = decodeFile(pf);
                 }
             } catch (Throwable ignored) { }
             LOADING.remove(id);
-            if (b == null && KxFaces.auto(app)) {
-                // wajah asli dari pesdb (ID kartu save = ID pesdb), sekali unduh lalu tersimpan
-                KxFaces.ensure(app, id, ok -> {
-                    Bitmap nb = ok ? decodeFile(new File(dir, id + ".png")) : null;
+            if (b == null && pesdbCard != null && KxFaces.auto(app)) {
+                final String providerId = pesdbCard;
+                KxFaces.ensure(app, providerId, ok -> {
+                    Bitmap nb = ok ? decodeFile(new File(dir, providerId + ".png")) : null;
                     if (nb == null) { FAILED.add(id); return; }
-                    MEM.put(id, nb);
-                    post(() -> { if (id.equals(card)) { photo = nb; invalidate(); } });
+                    MEM.put(providerId, nb);
+                    post(() -> {
+                        if (id.equals(card) && providerId.equals(pesdbCard)) { photo = nb; invalidate(); }
+                    });
                 });
                 return;
             }
