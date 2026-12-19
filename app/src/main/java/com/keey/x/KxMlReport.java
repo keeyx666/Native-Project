@@ -208,6 +208,9 @@ final class KxMlReport {
         collectSide(sd.clubName(m.home == me ? m.away : m.home), oppRows, goals, assists);
         // Gabungkan ledger pertandingan agar pencetak gol dari kedua tim tidak hilang saat tabel rating parsial.
         loadStoredEvents(m, me, goals, assists);
+        // Rating table dan event ledger dapat mencatat kejadian yang sama; tampilkan sekali saja.
+        deduplicateEvents(goals);
+        deduplicateEvents(assists);
         c.addView(head("Gol"));
         if (goals.isEmpty()) c.addView(note("Tidak ada pencetak gol tercatat"));
         for (String s : goals) c.addView(line(s, ""));
@@ -216,6 +219,17 @@ final class KxMlReport {
             for (String s : assists) c.addView(line(s, ""));
         }
         return c;
+    }
+
+    private void deduplicateEvents(List<String> events) {
+        java.util.LinkedHashMap<String, String> unique = new java.util.LinkedHashMap<>();
+        for (String event : events) {
+            if (event == null || event.trim().isEmpty()) continue;
+            String key = event.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
+            if (!unique.containsKey(key)) unique.put(key, event.trim());
+        }
+        events.clear();
+        events.addAll(unique.values());
     }
 
     private void collectSide(String club, List<Row> rows, List<String> goals, List<String> assists) {
