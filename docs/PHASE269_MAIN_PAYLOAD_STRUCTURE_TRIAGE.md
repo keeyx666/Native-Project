@@ -11,7 +11,7 @@ The model payload start/end values used here are the first two candidate header 
 
 ## Confirmed observations
 
-1. Main payload sizes differ across model families: arm/arm_cap 98,160 bytes; arm_half 61,700 bytes; thigh_long 51,684 bytes; thigh_middle 83,676 bytes; thigh_short 141,396 bytes; facial 139,? bytes (see artifact report for exact value).
+1. Main payload sizes differ across model families: arm/arm_cap 98,160 bytes; arm_half 61,700 bytes; thigh_long 51,684 bytes; thigh_middle 83,676 bytes; thigh_short 141,396 bytes; facial 140,268 bytes; facial2d 54,860 bytes.
 2. The stride heuristic scans candidate strides 4–256 and ranks byte-lane entropy. The top candidates vary by model (for example, arm: 240; arm_half: 252; thigh_long: 256; thigh_middle: 240; thigh_short: 248; facial: 240; facial2d: 252). The score is not a stable schema proof.
 3. The u16 monotonic-run scan finds no qualifying monotonic runs in the three thigh payloads.
 4. Raw float interpretations are ambiguous. Big-endian float decoding yields finite values in the sampled payloads, but many initial values are subnormal and the same bytes also admit plausible integer interpretations. Plausibility alone cannot identify vertex coordinates.
