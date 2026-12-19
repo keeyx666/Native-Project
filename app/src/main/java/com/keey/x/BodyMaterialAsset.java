@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
+import java.util.Iterator;
 import java.util.Set;
 
 /**
@@ -59,7 +60,9 @@ public final class BodyMaterialAsset {
         JSONObject roles = source.optJSONObject("textureRoles");
         if (roles == null) throw new JSONException("textureRoles object is required");
         Map<String, String> textureRoles = new LinkedHashMap<>();
-        for (String key : roles.keySet()) {
+        Iterator<String> roleKeys = roles.keys();
+        while (roleKeys.hasNext()) {
+            String key = roleKeys.next();
             if (key == null || key.trim().isEmpty()) throw new JSONException("empty texture role");
             Object value = roles.opt(key);
             if (!(value instanceof String)) throw new JSONException("texture role must map to a string: " + key);
