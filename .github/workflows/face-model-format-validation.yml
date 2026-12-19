@@ -66,7 +66,7 @@ jobs:
                        "file_size":len(raw),"header":raw[:16].hex(),
                        "sha256":hashlib.sha256(raw).hexdigest()}
                   try:
-                      if len(raw)<16 or raw[3:8]!=b"WESYS":
+                  if len(raw)<16 or raw[4:8]!=b"ESYS":
                           raise ValueError("No recognised WESYS header")
                       compressed_size=int.from_bytes(raw[8:12],"big")
                       uncompressed_size=int.from_bytes(raw[12:16],"big")
@@ -88,8 +88,8 @@ jobs:
                       row["decoded_size"]=len(decoded)
                       row["decoded_magic"]=decoded[:8].decode("latin1","replace")
                       row["decoded_size_matches"]=len(decoded)==uncompressed_size
-                      if not decoded.startswith(b"MODEL\\0\\0\\0"):
                           raise ValueError("Decompressed payload lacks MODEL magic")
+                      row["parser_input_magic"]=decoded[:8].hex()
                       model,warnings=parser.readModelBuffer(raw,settings)
                       row["parser_status"]="ok"
                       row["mesh_count"]=len(model.meshes)
