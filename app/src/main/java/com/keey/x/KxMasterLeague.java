@@ -42,7 +42,7 @@ import java.util.Set;
  * Menu samping (lanskap) / pil atas (potret), bilah status, dan navigasi bawah tetap native.
  */
 public final class KxMasterLeague {
-    // ---- palet: tata letak eFootball PC, warna mengikuti tema UI (logo klub / warna pilihan sendiri)
+    // ---- palet: tata letak referensi PC, warna mengikuti tema UI (logo klub / warna pilihan sendiri)
     static int BG_TOP = 0xFF0B1040, BG_BOT = 0xFF04061A, BAND = 0xFF1B2C9C;
     static int PANEL = 0xFF1C1F2E, PANEL2 = 0xFF272B3D, LINE = 0x2EFFFFFF;
     static int YEL = 0xFFE4F20F, BLUE = 0xFF1E2BD4, BLUE_HI = 0xFF3D4CFF, BLUE_DK = 0xFF141C8E, RED = 0xFFE3182E;
@@ -167,7 +167,7 @@ public final class KxMasterLeague {
     static TextView blueButton(Activity a, KxUi ui, String s, boolean strong) {
         TextView b = label(a, s, 14, ON_BTN, true);
         b.setGravity(Gravity.CENTER);
-        // Match index.html button.pri: solid --ac2, 10dp radius, no legacy sharp eFootball bevel.
+        // Match index.html button.pri: solid --ac2, 10dp radius, clean rounded treatment.
         GradientDrawable g = new GradientDrawable();
         g.setColor(strong ? BLUE : PANEL);
         g.setCornerRadius(ui.dp(10));
@@ -652,7 +652,7 @@ public final class KxMasterLeague {
         return b;
     }
 
-    /** Panel laga seperti "Matchday 3" eFootball: logo besar, V, nama, kekuatan di pita hijau. */
+    /** Panel laga seperti referensi Matchday: logo besar, V, nama, kekuatan di pita hijau. */
     private View matchPanel(SeasonData.Match m, long me) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
@@ -806,7 +806,7 @@ public final class KxMasterLeague {
     private static int trStars = 0;
     private static boolean trByValue;
 
-    /** Bintang pasar ala eFootball dari OVR. */
+    /** Bintang pasar dari OVR. */
     static int stars(int ovr) {
         return ovr >= 90 ? 5 : ovr >= 85 ? 4 : ovr >= 80 ? 3 : ovr >= 75 ? 2 : 1;
     }
