@@ -1363,7 +1363,7 @@ public final class KxMasterLeague {
                 h.setPadding(ui.dp(2), ui.dp(lastMonth < 0 ? 0 : 10), 0, ui.dp(5));
                 months.addView(h);
                 View line = new View(a);
-                line.setBackgroundColor(mo == monthOfRound(cur, n) ? YEL : LINE);
+                line.setBackgroundColor(mo == monthOfRound(cur, n) ? BLUE_HI : LINE);
                 months.addView(line, new LinearLayout.LayoutParams(-1, ui.dp(2)));
                 lastMonth = mo;
                 row = null;
