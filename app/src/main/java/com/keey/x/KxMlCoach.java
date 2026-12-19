@@ -259,12 +259,19 @@ final class KxMlCoach {
 
     /** Lanskap: berdampingan; potret: bertumpuk. */
     private void columns(LinearLayout p, View... cards) {
+        boolean compact = a.getResources().getConfiguration().screenWidthDp < 700;
         LinearLayout row = new LinearLayout(a);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setOrientation(compact ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
         for (int i = 0; i < cards.length; i++) {
-            LinearLayout.LayoutParams lp =new LinearLayout.LayoutParams(0, -2, 1f);
-            if (i > 0) { lp.leftMargin = ui.dp(10); }
-            row.addView(cards[i], lp);
+            if (compact) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                if (i > 0) lp.topMargin = ui.dp(10);
+                row.addView(cards[i], lp);
+            } else {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+                if (i > 0) lp.leftMargin = ui.dp(10);
+                row.addView(cards[i], lp);
+            }
         }
         p.addView(row);
     }
