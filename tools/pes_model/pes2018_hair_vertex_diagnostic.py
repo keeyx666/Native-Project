@@ -55,10 +55,21 @@ def inspect(p):
                         }
             if typ==18 and fmt==8 and count:
                 raw=d[sec[1]+off:sec[1]+off+count*4]
+                pairs_le=[struct.unpack_from("<HH",raw,i) for i in range(0,len(raw),4)]
+                pairs_be=[struct.unpack_from(">HH",raw,i) for i in range(0,len(raw),4)]
+                flat_le=[v for pair in pairs_le for v in pair]
+                flat_be=[v for pair in pairs_be for v in pair]
                 item["index_payload"]={
+                    "candidate_encoding":"two unsigned 16-bit values per vertex; little-endian candidate",
                     "first_32_bytes_hex":raw[:32].hex(),
-                    "first_16_bytes":list(raw[:16]),
-                    "first_8_be_u16_pairs":[list(struct.unpack_from(">HH",raw,i)) for i in range(0,min(32,len(raw)-3),4)]
+                    "first_8_le_u16_pairs":[list(x) for x in pairs_le[:8]],
+                    "first_8_be_u16_pairs":[list(x) for x in pairs_be[:8]],
+                    "little_endian_value_min":min(flat_le),
+                    "little_endian_value_max":max(flat_le),
+                    "little_endian_unique_values":sorted(set(flat_le))[:128],
+                    "little_endian_unique_count":len(set(flat_le)),
+                    "big_endian_value_min":min(flat_be),
+                    "big_endian_value_max":max(flat_be)
                 }
             fields.append(item)
         geometries.append({"vertex_count":nv,"fields":fields})
