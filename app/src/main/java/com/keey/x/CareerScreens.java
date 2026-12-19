@@ -686,7 +686,7 @@ public final class CareerScreens {
                     });
             appearancePreview.setInitialAppearance(appearance[0], appearance[1], appearance[2], appearance[3], appearance[4]);
             tAppearance.addView(appearancePreview, lp(0, 0, 0, 12));
-            tAppearance.addView(text("Proporsi preview GLB mengikuti tinggi (cm) dan berat (kg) pemain. Pilihan lengan, sepatu, dan lainnya tersimpan sebagai catatan KeeyX, belum mengubah tampilan di dalam game.", 11, MUTED, false), lp(0, 0, 0, 8));
+            tAppearance.addView(text("Preview 3D pemain belum aktif. Pilihan seragam, sepatu, rambut, tato, dan lengan saat ini hanya tersimpan sebagai metadata; belum mengubah model 3D atau tampilan pertandingan.", 11, MUTED, false), lp(0, 0, 0, 8));
 
             // ---------- Profil: identitas, data diri, kesehatan
             LinearLayout id = section(tProf, "IDENTITAS");
