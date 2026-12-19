@@ -3928,7 +3928,6 @@ public final class GameScreens implements GameShell.Renderer {
                             leagueMain.post(() -> {
                                 host.loadDocument(restored);
                                 Toast.makeText(a, "Save Cloud dipulihkan · revisi " + download.revision, Toast.LENGTH_LONG).show();
-                                shell.refresh();
                             });
                         } catch (Exception failure) {
                             leagueMain.post(() -> Toast.makeText(a, "Tidak dapat memulihkan save Cloud.", Toast.LENGTH_LONG).show());
