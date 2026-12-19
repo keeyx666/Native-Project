@@ -63,9 +63,14 @@ public final class NativeClubSwitchService {
                 JSONObject club = clubs.optJSONObject(rawId);
                 if (club == null) continue;
                 try {
-                    result.add(new ClubOption(Long.parseLong(rawId), world.optLong("competition", -1),
+                    long competition = world.optLong("competition", -1);
+                    if (competition < 0 && key.startsWith("iml_world_lg_")) {
+                        try { competition = Long.parseLong(key.substring("iml_world_lg_".length())); }
+                        catch (NumberFormatException ignored) { }
+                    }
+                    result.add(new ClubOption(Long.parseLong(rawId), competition,
                             club.optString("name", "Klub " + rawId),
-                            club.optString("league", "Liga " + world.optLong("competition", -1))));
+                            club.optString("league", "Liga " + competition)));
                 } catch (NumberFormatException ignored) { }
             }
         }
