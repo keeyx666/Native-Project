@@ -5,9 +5,7 @@ Branch: main
 
 ## Finding
 
-The legacy `switchClub(X, opt)` in `index.html` is a multi-record save migration, not a presentation-only action. The current native `NativeClubLeagueRepository` is a read model: it reads `iml_world_v1`, `my_league_state_v1`, clubs, players, membership, played rounds, and schedule, but it does not yet expose a transactional club-switch operation. `CareerScreens.addDashboard()` also has no equivalent native club-switch workflow.
-
-A UI-only button or a change to `summary.team_name` would be incorrect: it would leave the roster, fixtures, standings, coach employment, and team identity out of sync.
+The legacy `switchClub(X, opt)` in `index.html` is a multi-record save migration, not a presentation-only action. The native port now exposes the transaction through `NativeClubSwitchService` and the Home dashboard. The operation must keep rosters, fixtures, league history, finance, coach employment, Europe references, and team identity synchronized.
 
 ## Legacy behavior that must be preserved
 
@@ -48,9 +46,9 @@ The reference implementation:
 ## Implementation status
 
 - Added `NativeClubSwitchService` with detached-copy preparation and validation before committing the modified save.
-- Added same-world and cross-competition roster transfer, club numeric-field exchange, schedule validation/generation, played-round conversion, league-news archival, Europe reference update, save summary and squad identity updates, coach employment update, optional destination-budget selection, and save-integrity marking.
+- Added same-world and cross-competition roster transfer, club numeric-field exchange, schedule validation/generation, played-round conversion, league-news archival (including legacy round-date recovery from other league news entries), Europe reference update, save summary and squad identity updates, coach employment update, optional destination-budget selection, and save-integrity marking.
 - Added a native Home dashboard action. It creates a private backup before applying the switch, lets the user select a destination club, and defaults to keeping the current budget.
 - Added repository-cache invalidation after the transaction so refreshed native screens do not reuse stale metadata/table references.
-- Added unit tests for same-league roster/asset exchange and rejection during an active season without partial mutation.
-- Added a GitHub Actions unit-test workflow for pushes and pull requests to `main`. Its first run is currently in progress.
-- Cross-competition cases, full export/re-import validation, APK build, emulator testing, and physical-device testing still require verification. Do not treat the feature as device-validated until those checks pass.
+- Added unit tests for same-league roster/asset exchange, cross-competition migration, rejection during an active season without partial mutation, and preservation of legacy news dates.
+- Added a GitHub Actions unit-test workflow for pushes and pull requests to `main`. The latest workflow status must be checked before treating the tests as passed.
+- Full export/re-import validation, APK build, emulator testing, and physical-device testing still require verification. Do not treat the feature as device-validated until those checks pass.
