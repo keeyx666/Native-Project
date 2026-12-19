@@ -37,7 +37,7 @@ def inspect(path: Path, root: Path):
         name_offset, parent, *values = RECORD.unpack_from(data, offset)
         if name_offset < names_offset or name_offset >= len(data):
             raise ValueError(f"record {index}: name offset out of range")
-        end = data.find(b"\\0", name_offset)
+        end = data.find(bytes((0,)), name_offset)
         if end < 0:
             raise ValueError(f"record {index}: unterminated name")
         try:
@@ -102,7 +102,7 @@ def main():
                  "glb_skin_export_approved": False}
     }
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2) + chr(10), encoding="utf-8")
     print(json.dumps({k: report[k] for k in
           ("skl_total", "skl_parsed", "record_total", "file_errors")}, indent=2))
 
