@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Read-only audit of MTL texture references and matching entries in a CRI CPK TOC."""
+from __future__ import annotations
+import argparse, hashlib, json, re, struct, zlib
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+TEXTURE_EXTS={".dds",".png",".tga",".bmp",".jpg",".jpeg",".ktx",".ktx2"}
+REF_RE=re.compile(r"""(?i)(?:[^\s"'<>]+\.(?:dds|png|tga|bmp|jpe?g|ktx2?))""")
+
+def decode_payload(raw: bytes):
+    if len(raw)>=16 and raw[3:8]==b"WESYS":
+        try: return zlib.decompress(raw[16:]), "wesys_zlib"
+        except zlib.error as e: return None, "wesys_zlib_failed:"+str(e)
+    return raw, "raw"
+
+def strings_from_xml(data: bytes):
+    try:
+        root=ET.fromstring(data.decode("utf-8-sig"))
+    except (UnicodeDecodeError, ET.ParseError):
+        return None, []
+    refs=set()
+    for elem in root.iter():
+        vals=list(elem.attrib.values())
+        if elem.text: vals.append(elem.text)
+        if elem.tail: vals.append(elem.tail)
+        for val in vals:
+            for match in REF_RE.findall(val):
+                cleaned=match.strip().replace("\\","/")
+                if Path(cleaned).suffix.lower() in TEXTURE_EXTS:
+                    refs.add(cleaned)
+    return root, sorted(refs)
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("cpk",type=Path)
+    ap.add_argument("inventory",type=Path)
+    ap.add_argument("--output",type=Path,required=True)
+    a=ap.parse_args()
+    inv=json.loads(a.inventory.read_text(encoding="utf-8"))
+    entries=inv.get("directory_entries",[])
+    by_path={e.get("path","").lstrip("/"):e for e in entries if e.get("path")}
+    mtls=sorted(p for p in by_path if p.lower().endswith(".mtl"))
+    size=a.cpk.stat().st_size
+    results=[]; resolved=set(); unresolved=[]
+    with a.cpk.open("rb") as src:
+        for mtl in mtls:
+            e=by_path[mtl]
+            stored, unpack, rel=e.get("file_size"),e.get("extract_size"),e.get("file_offset")
+            row={"mtl_path":mtl,"toc_file_offset":rel,"stored_size":stored}
+            if not all(isinstance(x,int) for x in (stored,unpack,rel)) or stored<0 or rel<0 or stored!=unpack:
+                row["status"]="skipped_invalid_or_compressed_toc_entry"; results.append(row); continue
+            off=0x800+rel
+            if off+stored>size:
+                row["status"]="out_of_bounds"; results.append(row); continue
+            src.seek(off); raw=src.read(stored)
+            payload,dec=decode_payload(raw)
+            row["decode_status"]=dec
+            if payload is None:
+                row["status"]="decode_failed"; results.append(row); continue
+            root,refs=strings_from_xml(payload)
+            if root is None:
+                row["status"]="not_parseable_xml"; row["payload_sha256"]=hashlib.sha256(payload).hexdigest()
+                results.append(row); continue
+            row["status"]="xml_parsed"; row["payload_sha256"]=hashlib.sha256(payload).hexdigest()
+            row["texture_references"]=refs
+            mtl_dir=Path(mtl).parent
+            bindings=[]
+            for ref in refs:
+                candidates=[]
+                rp=Path(ref)
+                if rp.is_absolute():
+                    candidates.append(str(rp).lstrip("/"))
+                else:
+                    candidates.append(str((mtl_dir/rp).as_posix()).replace("\\","/"))
+                    candidates.append(ref.lstrip("./"))
+                matches=[]
+                for candidate in dict.fromkeys(candidates):
+                    if candidate in by_path: matches.append(candidate)
+                bindings.append({"reference":ref,"candidate_paths":candidates,"toc_matches":matches,
+                                 "status":"resolved_exact_path" if matches else "unresolved_path"})
+                if matches: resolved.update(matches)
+                else: unresolved.append({"mtl_path":mtl,"reference":ref,"candidates":candidates})
+            row["bindings"]=bindings
+            results.append(row)
+    report={"source_cpk":a.cpk.name,"source_sha256":inv.get("sha256"),
+            "toc_entry_count":len(entries),"mtl_entry_count":len(mtls),
+            "mtl_xml_parsed_count":sum(r.get("status")=="xml_parsed" for r in results),
+            "texture_reference_count":sum(len(r.get("texture_references",[])) for r in results),
+            "unique_toc_texture_matches":sorted(resolved),"unresolved_references":unresolved,
+            "mtl_results":results,
+            "limitations":"Read-only static XML scan. It reports explicit filename-like texture references only; shader/runtime-generated bindings, aliases, non-XML material formats, and semantic sampler interpretation are not inferred."}
+    a.output.mkdir(parents=True,exist_ok=True)
+    (a.output/"mtl_texture_dependency_report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
+    print(json.dumps({k:report[k] for k in ("toc_entry_count","mtl_entry_count","mtl_xml_parsed_count","texture_reference_count","unique_toc_texture_matches")},indent=2))
+
+if __name__=="__main__": main()
