@@ -1,0 +1,49 @@
+import { createHash, timingSafeEqual } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
+
+export const MAX_CLOUD_SAVE_BYTES = 70 * 1024 * 1024;
+const MAX_PLAIN_BYTES = 64 * 1024 * 1024;
+const SLOT_ID = /^[a-zA-Z0-9_-]{1,48}$/;
+
+/** Validate the password-free gzip .Xsave container and return its immutable digest. */
+export function inspectCloudSave(input) {
+  const bytes = Buffer.isBuffer(input) ? input : Buffer.from(input ?? []);
+  if (bytes.length < 3 || bytes.length > MAX_CLOUD_SAVE_BYTES) throw new Error('cloud_save_size_invalid');
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) throw new Error('cloud_save_must_be_unencrypted_gzip');
+  let json;
+  try { json = gunzipSync(bytes, { maxOutputLength: MAX_PLAIN_BYTES }); }
+  catch { throw new Error('cloud_save_gzip_invalid'); }
+  let root;
+  try { root = JSON.parse(json.toString('utf8')); }
+  catch { throw new Error('cloud_save_json_invalid'); }
+  const source = root?.format === 'keeyx-career-save' ? root?.career?.sourceSave : root;
+  if (!source || source.format !== '73ml-save' || !Number.isInteger(source.schema)
+      || source.schema < 1 || !source.tables || typeof source.tables !== 'object'
+      || Array.isArray(source.tables)) throw new Error('cloud_save_schema_invalid');
+  const names = Object.keys(source.tables);
+  if (!names.length || names.length > 500) throw new Error('cloud_save_table_count_invalid');
+  let rows = 0;
+  for (const [name, table] of Object.entries(source.tables)) {
+    if (!name || !table || !Array.isArray(table.cols) || !Array.isArray(table.rows)
+        || table.cols.length > 500) throw new Error('cloud_save_table_invalid');
+    rows += table.rows.length;
+    if (rows > 2_000_000) throw new Error('cloud_save_row_count_invalid');
+    for (const row of table.rows) if (!Array.isArray(row) || row.length !== table.cols.length)
+      throw new Error('cloud_save_row_shape_invalid');
+  }
+  return Object.freeze({ bytes: bytes.length, sha256: createHash('sha256').update(bytes).digest('hex'), schema: source.schema });
+}
+
+export function validCloudSaveSlot(slot) {
+  return typeof slot === 'string' && SLOT_ID.test(slot);
+}
+
+export function cloudSaveRevisionMatches(expected, current) {
+  return Number.isSafeInteger(expected) && expected >= 0
+    && Number.isSafeInteger(current) && current >= 0 && expected === current;
+}
+
+export function equalCloudSaveDigest(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || !/^[0-9a-f]{64}$/.test(a) || !/^[0-9a-f]{64}$/.test(b)) return false;
+  return timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
+}
