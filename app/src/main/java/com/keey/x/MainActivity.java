@@ -2286,7 +2286,7 @@ public final class MainActivity extends Activity {
             } catch (Exception error) {
                 runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal ekspor save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
             } finally {
-                if (password != null) java.util.Arrays.fill(password, '\\0');
+                if (password != null) java.util.Arrays.fill(password, '\0');
             }
         }, "keeyx-export").start();
     }
