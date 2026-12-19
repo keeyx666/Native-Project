@@ -139,14 +139,8 @@ public final class GameShell {
     /** Dipanggil lagi saat jendela dapat fokus (MIUI/HyperOS kadang memunculkan kembali bilah sistem). */
     public void reapplySystemBars() {
         if (root == null) return;
-        // Potret: bilah sistem tidak berubah saat fokus kembali (mis. dari layar recents). Memanggil ulang
-        // setStatusBarColor/show() memaksa jendela menata ulang dan terlihat sebagai kedipan, jadi dilewati.
-        if (!landscape && barsDone && !barsLand) {
-            boolean ml = "ml".equals(section);
-            int sb = ml ? KxMasterLeague.BG_TOP : ui.BG;
-            int nb = ml ? KxMasterLeague.BG_BOT : navBottomColor();
-            if (sb == lastSb && nb == lastNb) return;
-        }
+        // Pastikan mode sesuai orientasi dipulihkan setiap kali jendela mendapat fokus.
+        // Warna bilah hanya diperbarui bila berubah; portrait selalu meminta system bars tampil.
         applySystemBars();
     }
 
@@ -182,7 +176,7 @@ public final class GameShell {
                     if (immersive) {
                         c.hide(WindowInsets.Type.systemBars());
                         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
-                    } else if (firstOrChanged) {
+                    } else {
                         c.show(WindowInsets.Type.systemBars());
                     }
                 }
