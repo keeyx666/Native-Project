@@ -32,10 +32,11 @@ def main():
         records.append({"index": i, "field_0": vals[0], "name": name,
                         "offsets": [vals[2], vals[3], vals[5]], "reserved": vals[4]})
     model_report = json.loads(a.model_report.read_text(encoding="utf-8"))
-    geometry_counts = model_report.get("geometry_counts", {})
-    mesh_counts = geometry_counts.get("facial.model")
-    if mesh_counts is None:
-        raise ValueError("facial.model geometry counts missing from model structarray report")
+    model = next((m for m in model_report.get("models", []) if m.get("file") == "facial.model"), None)
+    if model is None:
+        raise ValueError("facial.model entry missing from model structarray report")
+    geometries = model.get("geometries", [])
+    mesh_counts = [g.get("vertex_count") for g in geometries]
     arrays = []
     for r in records:
         if r["name"] != "sk_head":
@@ -65,7 +66,10 @@ def main():
     report = {
         "format": "keeyx-facebonepoint-mesh-crosscheck-v1",
         "header": {"magic": magic, "record_count": count, "record_size": stride},
-        "facial_model": {"geometry_count": len(mesh_counts), "vertex_counts": mesh_counts},
+        "facial_model": {"geometry_count": len(geometries), "vertex_counts": mesh_counts,
+                         "bone_name_count": model.get("bone_name_count"),
+                         "bone_matrix_count": model.get("bone_matrix_count"),
+                         "bone_group_sizes": model.get("bone_group_sizes")},
         "sk_head_candidate_arrays": arrays,
         "correlations": {
             "third_array_max_index_matches_primary_geometry_range": bool(
