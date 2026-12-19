@@ -1,0 +1,114 @@
+package com.keey.x;
+
+import android.app.Activity;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.view.Choreographer;
+import android.view.Gravity;
+import android.view.SurfaceView;
+import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.widget.Toast;
+
+import com.google.android.filament.utils.ModelViewer;
+
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+
+/**
+ * Native Filament GLB smoke-test viewer.
+ * The bundled asset is a static arm reference only, never a player identity/model.
+ */
+public final class KxGlbViewerActivity extends Activity implements Choreographer.FrameCallback {
+    public static final String EXTRA_ASSET = "kx_glb_asset";
+    private static final String DEFAULT_ASSET = "players/preflight_arm_reference.glb";
+
+    private SurfaceView surfaceView;
+    private ModelViewer modelViewer;
+    private boolean framePosted;
+    private boolean destroyed;
+    private TextView status;
+
+    @Override protected void onCreate(Bundle state) {
+        super.onCreate(state);
+        getWindow().getDecorView().setSystemUiVisibility(
+                android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
+                | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
+
+        FrameLayout root = new FrameLayout(this);
+        root.setBackgroundColor(Color.rgb(8, 12, 22));
+        surfaceView = new SurfaceView(this);
+        root.addView(surfaceView, new FrameLayout.LayoutParams(-1, -1));
+
+        status = new TextView(this);
+        status.setTextColor(Color.WHITE);
+        status.setTextSize(13);
+        status.setGravity(Gravity.CENTER);
+        status.setPadding(24, 12, 24, 12);
+        status.setBackgroundColor(0x99080C16);
+        status.setText("Memuat model uji GLB…");
+        FrameLayout.LayoutParams label = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
+        root.addView(status, label);
+        setContentView(root);
+
+        try {
+            modelViewer = new ModelViewer(surfaceView);
+            String asset = getIntent().getStringExtra(EXTRA_ASSET);
+            if (asset == null || asset.trim().isEmpty()) asset = DEFAULT_ASSET;
+            byte[] bytes = readAsset(asset);
+            modelViewer.loadModelGlb(bytes);
+            status.setText("Model uji GLB lokal • bukan model pemain");
+        } catch (Exception error) {
+            status.setText("Model GLB belum dapat dimuat");
+            Toast.makeText(this, "Preview GLB gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private byte[] readAsset(String path) throws IOException {
+        try (InputStream in = getAssets().open(path);
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] chunk = new byte[16 * 1024];
+            int count;
+            while ((count = in.read(chunk)) != -1) out.write(chunk, 0, count);
+            return out.toByteArray();
+        }
+    }
+
+    @Override protected void onResume() {
+        super.onResume();
+        if (modelViewer != null && !destroyed && !framePosted) {
+            framePosted = true;
+            Choreographer.getInstance().postFrameCallback(this);
+        }
+    }
+
+    @Override public void doFrame(long frameTimeNanos) {
+        framePosted = false;
+        if (destroyed || isFinishing() || modelViewer == null) return;
+        modelViewer.render(frameTimeNanos);
+        framePosted = true;
+        Choreographer.getInstance().postFrameCallback(this);
+    }
+
+    @Override protected void onPause() {
+        if (framePosted) {
+            Choreographer.getInstance().removeFrameCallback(this);
+            framePosted = false;
+        }
+        super.onPause();
+    }
+
+    @Override protected void onDestroy() {
+        destroyed = true;
+        if (framePosted) Choreographer.getInstance().removeFrameCallback(this);
+        framePosted = false;
+        if (modelViewer != null) {
+            modelViewer.destroy();
+            modelViewer = null;
+        }
+        super.onDestroy();
+    }
+}
