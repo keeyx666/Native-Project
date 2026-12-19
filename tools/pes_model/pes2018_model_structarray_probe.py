@@ -42,7 +42,7 @@ def inspect(p):
         names.append(cstr(d,sec[5]+u32(d,na["records"]+4*i),sec[6]))
 
     # Section 0: bone matrices and bone groups.
-    ba=arr(d,sec[0],{4},{0}); matrices=0; groups={}
+    ba=arr(d,sec[0],{4},{0}); matrices=0; groups={}; matrix_records=[]
     for i in range(ba["count"]):
         cb=sec[0]+u32(d,ba["records"]+4*i); ca=arr(d,cb,{12},{4})
         if u32(d,cb+12)!=2: raise ValueError("section 0 child header mismatch")
@@ -50,6 +50,10 @@ def inspect(p):
             er,typ,count=struct.unpack_from(">3I",d,ca["records"]+12*j)
             if typ==7:
                 if count!=1 or cb+er+48>sec[1]: raise ValueError("invalid bone matrix range")
+                vals=struct.unpack_from(">12f",d,cb+er)
+                if not all(math.isfinite(x) for x in vals): raise ValueError("non-finite bone matrix")
+                matrix_records.append({"bone_name":names[matrices] if matrices<len(names) else None,
+                    "values":[round(x,7) for x in vals]})
                 matrices+=1
             elif typ==1:
                 raw=d[cb+er:cb+er+count*2]
@@ -136,17 +140,32 @@ def inspect(p):
                 group_addr=sec[4]+struct.unpack_from(">i",d,bga["records"])[0]
                 if group_addr not in groups: raise ValueError(f"mesh bone-group pointer unresolved: {mi}")
                 group_size=len(groups[group_addr])
-        g=geoms[gi]
+        g=geoms[gi]; group_ids=groups.get(group_addr,[]) if bgr and bga["count"]==1 else []
         if g["skinning_present"]:
             if group_size is None: raise ValueError("skinned mesh has no bone group")
+            active_hist={}; active_slots=[0,0,0,0]
             for ids,ws in zip(g["_boneids"],g["_weights"]):
-                if any(w>0 and bid>=group_size for bid,w in zip(ids,ws)):
-                    raise ValueError(f"weighted bone index outside local group: mesh {mi}")
-        meshes.append({"geometry_index":gi,"bone_group_size":group_size,"material_pointer_nonzero":mr!=0})
+                for slot,(bid,w) in enumerate(zip(ids,ws)):
+                    if w>0:
+                        active_slots[slot]+=1
+                        if bid>=group_size:
+                            raise ValueError(f"weighted bone index outside local group: mesh {mi}")
+                        global_id=group_ids[bid]
+                        key="{}:{}:{}".format(bid,global_id,names[global_id])
+                        active_hist[key]=active_hist.get(key,0)+1
+            g.setdefault("active_bone_index_histograms",[]).append({
+                "mesh_index":mi,"active_vertex_counts_by_weight_slot":active_slots,
+                "active_local_to_global_bone_counts":active_hist})
+        meshes.append({"geometry_index":gi,"bone_group_size":group_size,
+            "bone_group_global_ids":group_ids,
+            "bone_group_names":[names[x] for x in group_ids],
+            "material_pointer_nonzero":mr!=0})
     for g in geoms:
         g.pop("_weights"); g.pop("_boneids")
     return {"file":p.name,"model_version":version,"section_count":len(sec),
-      "bone_name_count":len(names),"bone_matrix_count":matrices,
+      "bone_name_count":len(names),"bone_names":names,"bone_matrix_count":matrices,
+      "bone_matrices_in_file_order":matrix_records,
+      "bone_groups":[{"global_ids":ids,"names":[names[x] for x in ids]} for ids in groups.values()],
       "bone_group_sizes":[len(x) for x in groups.values()],
       "geometry_count":len(geoms),"mesh_count":len(meshes),
       "geometries":geoms,"meshes":meshes,"validated":True}
