@@ -37,16 +37,16 @@ public final class KxPesdbSync {
             "(?:https?://(?:www\\.)?pesdb\\.net)?(/[a-z0-9_-]+/players/([a-z0-9%._-]+?)-(\\d{6,18}))(?=[/\"'?#\\s<])",
             Pattern.CASE_INSENSITIVE);
 
-    /** Link halaman pemain dari halaman daftar pesdb, urut tampil, satu per nama (kartu versi lain dilewati). */
+    /** Link halaman pemain dari daftar PESDB, satu per ID kartu provider. */
     public static List<String> playerLinks(String html) {
-        Map<String, String> byName = new LinkedHashMap<>();
+        Map<String, String> byCardId = new LinkedHashMap<>();
         if (html == null) return new ArrayList<>();
         Matcher m = LINK.matcher(html);
         while (m.find()) {
-            String slug = m.group(2).toLowerCase(Locale.ROOT);
-            if (!byName.containsKey(slug)) byName.put(slug, "https://pesdb.net" + m.group(1));
+            String cardId = m.group(3);
+            if (!byCardId.containsKey(cardId)) byCardId.put(cardId, "https://pesdb.net" + m.group(1));
         }
-        return new ArrayList<>(byName.values());
+        return new ArrayList<>(byCardId.values());
     }
 
     /** URL halaman ke-n dari daftar (menambah / mengganti parameter page). */
@@ -76,14 +76,15 @@ public final class KxPesdbSync {
         }
         if (links.isEmpty()) throw new IllegalStateException("Tidak ada pemain di link itu. Pastikan itu link DAFTAR pemain pesdb yang sudah difilter Club.");
         List<Pick> out = new ArrayList<>();
-        Set<String> names = new java.util.HashSet<>();
+        Set<String> pesdbCardIds = new java.util.HashSet<>();
         int total = Math.min(links.size(), want + 5);
         for (int i = 0; i < total && out.size() < want; i++) {
             String url = links.get(i);
             try {
                 PesdbPlan pl = PesdbPlan.build(PesdbParser.parse(f.get(url)), skills, ps1, ps2, nations);
                 String nm = pl.r.name == null ? "" : pl.r.name.trim();
-                if (pl.hasData() && !nm.isEmpty() && names.add(nm.toLowerCase(Locale.ROOT))) {
+                String pesdbId = pl.r.card == null ? "" : pl.r.card.trim();
+                if (pl.hasData() && !nm.isEmpty() && pesdbId.matches("\\d{4,18}") && pesdbCardIds.add(pesdbId)) {
                     out.add(new Pick(url, pl));
                     if (pr != null) pr.at(out.size(), Math.min(want, total), nm);
                 }
@@ -122,11 +123,16 @@ public final class KxPesdbSync {
         return res;
     }
 
-    /** Terapkan satu pemain pesdb ke JSON pemain di save. Kartu (ID) & umur tidak diubah; nilai asli dicap ulang. */
+    /** Terapkan data PESDB. ID internal gameplayer tetap; ID kartu PESDB disimpan terpisah sebagai identitas provider. */
     public static void apply(JSONObject p, String card, Pick pk) throws JSONException {
         PesdbPlan pl = pk.plan;
         PesdbParser.Result r = pl.r;
+        if (r.card == null || !r.card.trim().matches("\\d{4,18}"))
+            throw new JSONException("ID kartu PESDB tidak valid; pemain tidak diterapkan");
         p.put("name", r.name.trim());
+        p.put("_pesdb_provider", "pesdb.net");
+        p.put("_pesdb_card_id", r.card.trim());
+        p.put("_pesdb_name", r.name.trim());
         if (r.pos != null) NativeCareerRepository.applyMainPosition(p, r.pos);
         if (pl.fits != null) {
             for (Map.Entry<String, Integer> e : pl.fits.entrySet()) {
