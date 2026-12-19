@@ -91,6 +91,13 @@ jobs:
         run: |
           python3 tools/pes_model/x360_model_structure.py report/extracted --output report/x360-model-structure.json
 
+      - name: Build read-only FACE DIF/model pairing inventory
+        if: always()
+        run: |
+          python3 tools/pes_model/x360_face_dif_pair_inventory.py report/extracted \
+            --structure-report report/x360-model-structure.json \
+            --output report/face-dif-model-pairs.json
+
       - name: Upload structural validation report
         uses: actions/upload-artifact@v4
         if: always()
