@@ -120,6 +120,9 @@ final class KxMlClub {
         TextView sub = text(sd.myLeagueName() + " · Musim " + sd.season(), 12.5f, KxMasterLeague.MUT, false);
         sub.setGravity(Gravity.CENTER);
         box.addView(sub, ml.margins(0, 2, 0, 8));
+        TextView changeClub = KxMasterLeague.whiteButton(a, ui, "Ganti klub");
+        changeClub.setOnClickListener(v -> ml.showClubSwitch());
+        box.addView(changeClub, ml.margins(0, 4, 0, 4));
 
         LinearLayout dots = new LinearLayout(a);
         dots.setGravity(Gravity.CENTER);
