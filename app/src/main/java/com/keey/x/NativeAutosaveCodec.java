@@ -23,8 +23,9 @@ import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * Device-bound encrypted autosave. Portable .Xsave files continue to use
- * SaveFileCodec's user-password encryption; this key never leaves Android Keystore.
+ * Cadangan sesi internal yang dienkripsi dengan kunci khusus perangkat melalui
+ * Android Keystore. Ini bukan file ekspor .Xsave dan tidak meminta password pengguna.
+ * File .Xsave portabel memakai ekspor gzip tanpa password melalui SaveFileCodec.
  */
 public final class NativeAutosaveCodec {
     private static final byte[] MAGIC = new byte[]{'K','X','A','U','T','O','1'};
