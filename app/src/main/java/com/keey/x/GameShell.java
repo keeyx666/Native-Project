@@ -151,7 +151,7 @@ public final class GameShell {
     }
 
     private int lastSb, lastNb;
-    private boolean barsDone, barsLand;
+    private boolean barsDone, barsLand, barsImmersive;
 
     private void applySystemBars() {
         Window w = a.getWindow();
@@ -159,7 +159,8 @@ public final class GameShell {
         boolean immersive = ml || landscape;
         int sbColor = ml ? KxMasterLeague.BG_TOP : ui.BG;
         int nbColor = ml ? KxMasterLeague.BG_BOT : landscape ? ui.BG : navBottomColor();
-        boolean firstOrChanged = !barsDone || barsLand != landscape;
+        // Perubahan section juga mengubah mode immersive walau orientasi tetap landscape.
+        boolean firstOrChanged = !barsDone || barsLand != landscape || barsImmersive != immersive;
         if (firstOrChanged || sbColor != lastSb) w.setStatusBarColor(sbColor);
         if (firstOrChanged || nbColor != lastNb) w.setNavigationBarColor(nbColor);
         lastSb = sbColor; lastNb = nbColor;
@@ -196,7 +197,7 @@ public final class GameShell {
         bars.run();
         // sekali lagi setelah jendela terpasang (panggilan pertama bisa diabaikan sistem); hanya saat perlu
         if (firstOrChanged || landscape) w.getDecorView().post(bars);
-        barsDone = true; barsLand = landscape;
+        barsDone = true; barsLand = landscape; barsImmersive = immersive;
         // Lanskap: isi menjauhi lubang kamera / bilah yang sedang tampil; latar tetap penuh (padding ada di root).
         if (root != null) {
             final View r = root;
