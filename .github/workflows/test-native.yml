@@ -33,3 +33,5 @@ jobs:
           gradle-version: '8.9'
       - name: Run native JVM unit tests
         run: gradle :app:testDebugUnitTest
+      - name: Run cloud .Xsave backend validation tests
+        run: node --test backend/test/cloud-career-saves.test.js
