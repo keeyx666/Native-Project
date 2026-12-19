@@ -61,6 +61,7 @@ jobs:
                   results[filename]={"total_entries":len(z.infolist()),"candidate_entries":entries}
           (report/"deep-inspection.json").write_text(json.dumps(results,ensure_ascii=False,indent=2))
           summary={k:{kk:vv for kk,vv in val.items() if kk not in ("strings","candidate_entries")} for k,val in results.items()}
+          summary={k:{kk:vv for kk,vv in val.items() if kk not in ("strings","candidate_entries")} for k,val in results.items()}
           print(json.dumps(summary,ensure_ascii=False,indent=2))
           PY
 
