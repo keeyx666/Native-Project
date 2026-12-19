@@ -37,20 +37,29 @@ def parse_utf(buf,start):
     try:
         for _ in range(ncols):
             flags=buf[cp]
-            if flags==0:
-                flags=buf[cp+4]
             name_rel_col=struct.unpack_from(">I",buf,cp+1)[0]
-            cols.append((cstring(buf,strings_off+name_rel_col,end),flags))
             cp+=5
+            name=cstring(buf,strings_off+name_rel_col,end)
+            storage,typ=flags&0xF0,flags&0x0F
+            const=None
+            if storage==0x30:
+                if typ not in SIZES or cp+SIZES[typ]>end: return None
+                if typ==11:
+                    rel,sz=struct.unpack_from(">II",buf,cp)
+                    const={"data_offset":data_off+rel,"data_size":sz}
+                else:
+                    const=value_at(buf,cp,typ,strings_off,data_off,end)
+                cp+=SIZES[typ]
+            cols.append((name,flags,const))
         if rows_off<cp or rows_off+nrows*rowlen>end or strings_off>=end: return None
         rows=[]
         for ri in range(nrows):
             p=rows_off+ri*rowlen; row={}
-            for name,flags in cols:
+            for name,flags,const in cols:
                 storage,typ=flags&0xF0,flags&0x0F
-                if storage in (0x00,0x10,0x30):
-                    if storage==0x10: row[name]=0
-                    continue
+                if storage==0x00: continue
+                if storage==0x10: row[name]=0; continue
+                if storage==0x30: row[name]=const; continue
                 if storage!=0x50 or typ not in SIZES: return None
                 n=SIZES[typ]
                 if p+n>rows_off+(ri+1)*rowlen: return None
@@ -62,7 +71,7 @@ def parse_utf(buf,start):
                 p+=n
             rows.append(row)
         return {"table_name":cstring(buf,strings_off+name_rel,end),"offset":start,
-                "table_size":size,"columns":[{"name":n,"flags":f} for n,f in cols],"rows":rows}
+                "table_size":size,"columns":[{"name":n,"flags":f,"constant":v} for n,f,v in cols],"rows":rows}
     except (IndexError,struct.error,ValueError):
         return None
 
