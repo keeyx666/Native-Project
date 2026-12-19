@@ -44,7 +44,11 @@ def main():
                 manifest.append({"path": path, "status": "skipped_compressed", "stored_size": stored, "extract_size": unpack})
                 continue
             probes = []
-            for basis, off in (("file_offset", rel), ("content_offset_plus_file_offset", content + rel)):
+            # PES CPK readers use a fixed 0x800 content base for TOC FileOffset.
+            # Keep ContentOffset as a separate diagnostic candidate; do not assume it is authoritative.
+            for basis, off in (("pes_effective_content_base_0x800", 0x800 + rel),
+                               ("file_offset", rel),
+                               ("header_content_offset_plus_file_offset", content + rel)):
                 if off < 0 or off + stored > file_size:
                     probes.append({"basis": basis, "offset": off, "status": "out_of_bounds"})
                     continue
