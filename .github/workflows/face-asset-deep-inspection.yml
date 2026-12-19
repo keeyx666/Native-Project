@@ -60,7 +60,8 @@ jobs:
                           entries.append({"path":x.filename,"size":x.file_size,"compressed":x.compress_size})
                   results[filename]={"total_entries":len(z.infolist()),"candidate_entries":entries}
           (report/"deep-inspection.json").write_text(json.dumps(results,ensure_ascii=False,indent=2))
-          print(json.dumps({k:({kk:vv for kk,vv in v.items() if kk not in ("strings","candidate_entries")} for k,v in val.items()) if isinstance(val,dict) else val for k,val in results.items()},indent=2))
+          summary={k:{kk:vv for kk,vv in val.items() if kk not in ("strings","candidate_entries")} for k,val in results.items()}
+          print(json.dumps(summary,ensure_ascii=False,indent=2))
           PY
 
       - name: Upload deep inspection report
