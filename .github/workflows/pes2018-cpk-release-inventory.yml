@@ -74,7 +74,7 @@ jobs:
             curl --fail --location --retry 3 --retry-delay 2 "$base/$asset" -o "/tmp/$asset"
             python tools/pes_model/cpk_utf_inventory.py "/tmp/$asset" --output "reports/$asset.json" --scan-mb 64
             if [ "$asset" = "dt36_x36.cpk" ]; then
-              python tools/pes_model/cpk_nested_sample_inventory.py "/tmp/$asset" "reports/$asset.json" --output "nested-cpk-sample" --limit 20 --scan-mb 16
+              python tools/pes_model/cpk_nested_sample_inventory.py "/tmp/$asset" "reports/$asset.json" --output "nested-cpk-sample" --limit 100 --scan-mb 16
               python tools/pes_model/pes2018_wesys_asset_decoder.py nested-cpk-sample/extracted-assets --output nested-cpk-sample/decoded-assets
               python tools/pes_model/pes2018_model_header_inventory.py nested-cpk-sample/decoded-assets --output nested-cpk-sample/model-header-inventory.json
               python tools/pes_model/pes2018_model_batch_structural_probe.py nested-cpk-sample/decoded-assets --output nested-cpk-sample/model-structural-probe.json
