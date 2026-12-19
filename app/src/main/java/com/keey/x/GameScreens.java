@@ -715,8 +715,7 @@ public final class GameScreens implements GameShell.Renderer {
                 idxStat("Poin", s.optString("points", "0")),
                 idxStat("M / S / K", s.optInt("won") + " / " + s.optInt("drawn") + " / " + s.optInt("lost")),
                 idxStat("Tanggal game", sd.date().isEmpty() ? "-" : sd.date()),
-                idxStat("Jumlah pemain", String.valueOf(repo.playerCount())),
-                idxStat("Dana klub", KxUi.money(repo.budget()))};
+                idxStat("Jumlah pemain", String.valueOf(repo.playerCount()))};
         sum.addView(idxGrid(stats, land ? 5 : 2));
         // index.html clubLogoBox: logo klub besar samar di pojok kanan atas kartu (hanya Pro)
         if (VipStatus.active(a)) {
