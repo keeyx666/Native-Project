@@ -27,7 +27,7 @@ All five share the same 11-section root-array layout:
 The section-array base and record-array boundaries are identical across all five payloads.
 
 ## Section-byte comparison
-The raw byte ranges occupied by the root arrays for sections 0, 1, 3, 4, 5, 6, and 7 are identical across all five decoded payloads. Sections 8–10 are identically empty in their validated array headers. Section 2 differs: players 1080 and 2137 share one section-2 byte signature; 3214, 881, and 922 have different section-2 signatures from that pair and from each other where measured.
+The raw byte ranges occupied by the root arrays for sections 0, 1, 3, 4, 5, 6, and 7 are identical across all five decoded payloads. Sections 8–10 are identically empty in their validated array headers. Section 2 differs: players 1080 and 2137 share one section-2 byte signature; players 881 and 922 share a second section-2 byte signature; player 3214 has a third section-2 byte signature.
 
 The full decoded payloads differ substantially: comparing each model with 1080 shows approximately 29,849–32,343 differing bytes across the 64,848-byte payload. The differences are distributed across many ranges, so these are not merely isolated header or metadata edits.
 
