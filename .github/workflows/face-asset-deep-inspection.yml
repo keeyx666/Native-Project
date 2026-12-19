@@ -1,0 +1,71 @@
+name: Face Asset Deep Inspection
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag
+        required: true
+        default: leeyx-body-v11
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/face-asset-deep-inspection.yml
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Download source archives
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work report
+          gh release download leeyx-body-v11 -R "${GITHUB_REPOSITORY}" -p "MINI.PATCH.PES18.V1.zip" -D work
+          gh release download leeyx-body-v11 -R "${GITHUB_REPOSITORY}" -p "New.Body.Global.Model.v11.zip" -D work
+          gh release download leeyx-body-v11 -R "${GITHUB_REPOSITORY}" -p "COACH-MANAGER.MASTERLEAGUE.zip" -D work
+
+      - name: Inspect nested face payload and asset names
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, json, re, hashlib, struct
+          report=pathlib.Path("report")
+          keywords=re.compile(r'face|facial|skin|head|hair|eye|mouth|lip|teeth|ear|neck|bone|skeleton|skl|fmdl|ftex|texture|montage|diff|player|body|coach|manager',re.I)
+          results={}
+          mini=zipfile.ZipFile("work/MINI.PATCH.PES18.V1.zip")
+          for info in mini.infolist():
+              if info.filename.lower()=="patch/face":
+                  data=mini.read(info)
+                  p=pathlib.Path("work/PATCH_face.bin"); p.write_bytes(data)
+                  strings=sorted(set(x.decode("ascii","ignore") for x in re.findall(rb'[ -~]{5,}',data)))
+                  markers=[]
+                  for token in (b"CPK ",b"TOC ",b"ITOC",b"ETOC",b"FMDL",b"FTEX",b"SKL ",b"CRILAYLA",b"PK\x03\x04"):
+                      pos=[]; start=0
+                      while True:
+                          i=data.find(token,start)
+                          if i<0: break
+                          pos.append(i); start=i+1
+                          if len(pos)>=1000: break
+                      if pos: markers.append({"marker":token.decode("latin1"),"count":len(pos),"first_offsets":pos[:30]})
+                  results["PATCH/face"]={"size":len(data),"sha256":hashlib.sha256(data).hexdigest(),"header_hex":data[:128].hex(),"header_ascii":data[:64].decode("latin1","replace"),"markers":markers,"strings":strings[:300]}
+          for filename in ("New.Body.Global.Model.v11.zip","COACH-MANAGER.MASTERLEAGUE.zip"):
+              with zipfile.ZipFile("work/"+filename) as z:
+                  entries=[]
+                  for x in z.infolist():
+                      if keywords.search(x.filename):
+                          entries.append({"path":x.filename,"size":x.file_size,"compressed":x.compress_size})
+                  results[filename]={"total_entries":len(z.infolist()),"candidate_entries":entries}
+          (report/"deep-inspection.json").write_text(json.dumps(results,ensure_ascii=False,indent=2))
+          print(json.dumps({k:({kk:vv for kk,vv in v.items() if kk not in ("strings","candidate_entries")} for k,v in val.items()) if isinstance(val,dict) else val for k,val in results.items()},indent=2))
+          PY
+
+      - name: Upload deep inspection report
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeyx-face-deep-inspection
+          path: report/
+          retention-days: 30
