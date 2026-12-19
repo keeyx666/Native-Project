@@ -6,6 +6,7 @@ on:
     branches: [main]
     paths:
       - .github/workflows/face-cpk-extraction.yml
+      - tools/pes_model/x360_model_structure.py
 
 permissions:
   contents: read
