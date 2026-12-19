@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Read-only extraction and structural validation of named DDS entries in a PES CPK."""
+"""Read-only extraction, WESYS decoding, and structural validation of named DDS entries."""
 from __future__ import annotations
-import argparse, hashlib, json, struct
+import argparse, hashlib, json, struct, zlib
 from pathlib import Path
 
 TARGETS = {
@@ -11,7 +11,7 @@ TARGETS = {
 
 def inspect_dds(data: bytes) -> dict:
     result = {"byte_length": len(data), "sha256": hashlib.sha256(data).hexdigest(),
-              "magic": data[:4].decode("ascii", "replace")}
+              "magic_hex": data[:4].hex(), "magic_ascii": data[:4].decode("ascii", "replace")}
     if len(data) < 128:
         result.update(status="truncated_before_dds_header", required_minimum=128)
         return result
@@ -69,13 +69,37 @@ def main():
                 report.append(item)
                 continue
             src.seek(off)
-            data = src.read(stored)
-            check = inspect_dds(data)
-            item.update(check)
+            payload = src.read(stored)
+            item["stored_sha256"] = hashlib.sha256(payload).hexdigest()
+            decoded = payload
+            if len(payload) >= 16 and payload[3:8] == b"WESYS":
+                item["container"] = "WESYS"
+                item["wesys_prefix_hex"] = payload[:16].hex()
+                try:
+                    decoded = zlib.decompress(payload[16:])
+                    item["decode_status"] = "wesys_zlib_decoded"
+                except zlib.error as exc:
+                    item["decode_status"] = "wesys_zlib_failed"
+                    item["decode_error"] = str(exc)
+                    item["status"] = "decode_failed"
+                    report.append(item)
+                    continue
+            else:
+                item["container"] = "raw"
+                item["decode_status"] = "not_wrapped"
+            check = inspect_dds(decoded)
+            item["decoded"] = check
             if check["status"] in ("dds_header_valid", "dds_dx10_header_present"):
                 out = a.output / Path(path).name
-                out.write_bytes(data)
+                out.write_bytes(decoded)
                 item["output"] = str(out)
+                item["status"] = "decoded_dds_valid"
+            else:
+                item["status"] = "decoded_payload_not_valid_dds"
+                # Preserve decoded bytes for inspection, but do not label them a valid DDS.
+                out = a.output / (Path(path).name + ".decoded.bin")
+                out.write_bytes(decoded)
+                item["decoded_output"] = str(out)
             report.append(item)
     (a.output / "manifest.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
     print(json.dumps(report, indent=2))
