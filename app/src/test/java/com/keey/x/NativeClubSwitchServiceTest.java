@@ -98,6 +98,44 @@ public class NativeClubSwitchServiceTest {
         assertTrue(result.crossCompetition);
     }
 
+    @Test public void crossCompetitionArchivePreservesLegacyNewsDates() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(false);
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        JSONObject state = new JSONObject(meta.getString("my_league_state_v1"));
+        state.put("played", new JSONObject().put("1", new JSONObject()
+                .put("matches", new JSONArray().put(new JSONObject()
+                        .put("home_team_id", 10).put("away_team_id", 20)
+                        .put("home_goals", 2).put("away_goals", 1)))));
+        meta.put("my_league_state_v1", state.toString());
+        doc.getData().getJSONObject("summary").put("finished", true);
+
+        JSONArray destinationSchedule = new JSONArray().put(new JSONObject().put("fixture", 1)
+                .put("match_list", new JSONArray().put(new JSONObject()
+                        .put("home_team_id", 30).put("away_team_id", 40)
+                        .put("home_goals", 0).put("away_goals", 0))));
+        JSONObject destination = new JSONObject().put("competition", 2)
+                .put("clubs", new JSONObject()
+                        .put("30", new JSONObject().put("name", "Destination FC").put("league", "League B").put("budget", 300))
+                        .put("40", new JSONObject().put("name", "Other FC").put("league", "League B").put("budget", 400)))
+                .put("players", new JSONObject().put("p3", new JSONObject().put("club", 30)));
+        meta.put("iml_world_lg_2", destination.toString());
+
+        JSONObject archivedDestination = new JSONObject().put("schedule_v2", destinationSchedule)
+                .put("played", new JSONObject().put("1", new JSONObject()
+                        .put("matches", new JSONArray().put(new JSONObject()
+                                .put("home_team_id", 30).put("away_team_id", 40)
+                                .put("home_goals", 1).put("away_goals", 0)))));
+        JSONObject datedLeague = new JSONObject().put("played", new JSONObject().put("1",
+                new JSONObject().put("date", "2026-12-01")));
+        meta.put("iml_news_leagues_v1", new JSONObject().put("leagues", new JSONObject()
+                .put("2", archivedDestination).put("99", datedLeague)).toString());
+
+        NativeClubSwitchService.switchClub(doc, 30, false);
+        JSONObject news = new JSONObject(meta.getString("iml_news_leagues_v1"));
+        JSONObject archivedOld = news.getJSONObject("leagues").getJSONObject("1");
+        assertEquals("2026-12-01", archivedOld.getJSONObject("played").getJSONObject("1").getString("date"));
+    }
+
     @Test public void rejectsMidSeasonWithoutMutatingSave() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture(true);
         String before = doc.getData().toString();
