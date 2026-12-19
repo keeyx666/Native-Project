@@ -55,6 +55,28 @@ public class BodyMaterialAssetTest {
         } catch (UnsupportedOperationException expected) { }
     }
 
+    @Test public void loadsProvenanceTrackedBodyV11Fixture() throws Exception {
+        java.io.InputStream input = getClass().getClassLoader()
+                .getResourceAsStream("body-v11/material-fixture.json");
+        assertNotNull("fixture resource must be on the test classpath", input);
+        String json;
+        try (java.util.Scanner scanner = new java.util.Scanner(input, "UTF-8").useDelimiter("\\A")) {
+            json = scanner.hasNext() ? scanner.next() : "";
+        }
+        JSONObject root = new JSONObject(json);
+        assertEquals(1, root.getInt("schemaVersion"));
+        org.json.JSONArray materials = root.getJSONArray("materials");
+        assertEquals(3, materials.length());
+        BodyMaterialAsset arm = BodyMaterialAsset.fromJson(materials.getJSONObject(0));
+        assertEquals("pes3DDF_Skin_Occ", arm.getTechnique());
+        assertTrue(arm.isRoleUnresolved("Base_Tex_SRGB"));
+        assertTrue(arm.hasUvChannel("UV0"));
+        assertFalse(arm.hasUvChannel("UV1"));
+        BodyMaterialAsset face = BodyMaterialAsset.fromJson(materials.getJSONObject(1));
+        assertTrue(face.hasUvChannel("UV0"));
+        assertTrue(face.hasUvChannel("UV1"));
+    }
+
     private static void assertInvalid(String json) throws Exception {
         try {
             BodyMaterialAsset.fromJson(new JSONObject(json));
