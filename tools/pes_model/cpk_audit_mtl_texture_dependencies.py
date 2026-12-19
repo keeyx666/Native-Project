@@ -92,6 +92,19 @@ def main():
             "limitations":"Read-only static XML scan. It reports explicit filename-like texture references only; shader/runtime-generated bindings, aliases, non-XML material formats, and semantic sampler interpretation are not inferred."}
     a.output.mkdir(parents=True,exist_ok=True)
     (a.output/"mtl_texture_dependency_report.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
-    print(json.dumps({k:report[k] for k in ("toc_entry_count","mtl_entry_count","mtl_xml_parsed_count","texture_reference_count","unique_toc_texture_matches")},indent=2))
+    focus_rows=[r for r in results if r.get("status")=="xml_parsed" and re.search(r"/(?:face|hair)/|hair",r["mtl_path"],re.I)]
+    focus_paths=sorted({m for r in focus_rows for b in r.get("bindings",[]) for m in b.get("toc_matches",[])})
+    focus_unresolved=[{"mtl_path":r["mtl_path"],"reference":b["reference"],"candidate_paths":b["candidate_paths"]}
+        for r in focus_rows for b in r.get("bindings",[]) if not b.get("toc_matches")]
+    print(json.dumps({
+        "toc_entry_count":report["toc_entry_count"],
+        "mtl_entry_count":report["mtl_entry_count"],
+        "mtl_xml_parsed_count":report["mtl_xml_parsed_count"],
+        "texture_reference_count":report["texture_reference_count"],
+        "unique_toc_texture_match_count":len(report["unique_toc_texture_matches"]),
+        "focus_mtl_count":len(focus_rows),
+        "focus_texture_paths":focus_paths,
+        "focus_unresolved_references":focus_unresolved
+    },indent=2))
 
 if __name__=="__main__": main()
