@@ -42,6 +42,15 @@ def record_array(buf: bytes, base: int, label: str, expected_size: int | None = 
     if base < 0 or base + 12 > len(buf):
         raise InvalidModel(f"{label}: array header out of bounds at 0x{base:x}")
     rel, count, size = struct.unpack_from(">III", buf, base)
+    # Optional section arrays use rel=0,count=0 to represent an empty array.
+    if rel == 0 and count == 0:
+        if expected_size is not None and size != expected_size:
+            raise InvalidModel(f"{label}: empty-array record size {size}, expected {expected_size}")
+        return {
+            "base": base, "header_bytes": 0, "count": 0,
+            "record_size": size, "records_start": base + 12,
+            "records_end": base + 12, "empty": True,
+        }
     if rel < 12:
         raise InvalidModel(f"{label}: header offset {rel} smaller than 12")
     if expected_size is not None and size != expected_size:
