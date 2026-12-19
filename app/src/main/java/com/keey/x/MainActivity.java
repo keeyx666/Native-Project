@@ -2211,24 +2211,6 @@ public final class MainActivity extends Activity {
                 }
             }, "keeyx-open").start();
         } catch (Exception error) {
-                                    runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
-                                } finally {
-                                    java.util.Arrays.fill(pass, '\0');
-                                }
-                            }, "keeyx-open").start();
-                        }).show();
-            } else {
-                final AlertDialog busy = busyDialog("Membuka save…");
-                new Thread(() -> {
-                    try {
-                        final SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes));
-                        runOnUiThread(() -> { KxDialog.close(busy); loadSaveDocument(doc); });
-                    } catch (Exception error) {
-                        runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
-                    }
-                }, "keeyx-open").start();
-            }
-        } catch (Exception error) {
             KxToast.make(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show();
         }
     }
