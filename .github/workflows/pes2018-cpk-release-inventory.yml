@@ -1,5 +1,5 @@
 name: PES2018 Release CPK Inventory
-# PHASE268: counted relative bone-name offset table validation
+# PHASE268: counted relative bone-name offset table validation; full table count enforced
 
 on:
   workflow_dispatch:
