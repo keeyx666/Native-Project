@@ -95,10 +95,11 @@ public final class NativeAccountSessionStore implements NativeVipSessionCoordina
 
     private String readSessionString(String field) {
         JSONObject payload = decryptPayload();
-        if (payload == null || payload.optLong("expires_at", 0L) <= clock.nowEpochSeconds()) {
-            clear();
-            return null;
-        }
+        if (payload == null) return null;
+        // An expired access token must not erase the still-valid refresh token.
+        // Keep account/refresh credentials so NativeAccountTokenLifecycle can rotate them.
+        if ("access_token".equals(field)
+                && payload.optLong("expires_at", 0L) <= clock.nowEpochSeconds()) return null;
         String value = payload.optString(field, null);
         return blank(value) ? null : value;
     }
