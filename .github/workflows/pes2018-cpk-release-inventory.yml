@@ -68,7 +68,14 @@ jobs:
             rm -f "/tmp/$asset"
           done
 
-      - name: Decode WESYS model and material candidates\n        shell: bash\n        run: |\n          set -euo pipefail\n          python tools/pes_model/pes2018_wesys_asset_decoder.py candidate-files --output decoded-assets\n          python tools/pes_model/pes2018_model_header_inventory.py decoded-assets --output reports/model-header-inventory.json\n\n      - name: Upload inventory and candidate files
+      - name: Decode WESYS model and material candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes2018_wesys_asset_decoder.py candidate-files --output decoded-assets
+          python tools/pes_model/pes2018_model_header_inventory.py decoded-assets --output reports/model-header-inventory.json
+
+      - name: Upload inventory and candidate files
         uses: actions/upload-artifact@v4
         with:
           name: pes2018-cpk-inventory
