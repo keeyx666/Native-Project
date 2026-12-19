@@ -2,6 +2,7 @@ package com.keey.x;
 import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.StatFs;
 import java.io.*;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -47,7 +48,11 @@ public final class ReleaseAssetManager {
  public static Asset findByName(String n){if(n!=null)for(Asset a:ASSETS)if(a.name.equals(n))return a;return null;}
  public static File directory(Context c){return new File(c.getApplicationContext().getFilesDir(),"release-v11");}
  public static File installedFile(Context c,Asset a){return new File(directory(c),a.name);}
- public static boolean isVerified(Context c,Asset a){File f=installedFile(c,a);return f.isFile()&&f.length()==a.size;}
+ public static boolean isVerified(Context c,Asset a){
+  File f=installedFile(c,a);
+  if(!f.isFile()||f.length()!=a.size)return false;
+  try{return a.sha256.equalsIgnoreCase(hash(f));}catch(Exception ignored){return false;}
+ }
  /** Download one selected asset off the UI thread; supports HTTP Range resume and SHA-256 verification. */
  public static void download(Context context,Asset asset,Listener listener){
   if(asset==null){listener.onError(null,"Aset tidak dikenal.");return;}
@@ -55,6 +60,10 @@ public final class ReleaseAssetManager {
   new Thread(()->{File dir=directory(app),part=new File(dir,asset.name+".part"),target=installedFile(app,asset);
    try{
     if(!dir.exists()&&!dir.mkdirs())throw new IOException("Folder data tidak dapat dibuat.");
+    long partial=part.isFile()?part.length():0L;
+    long required=Math.max(0L,asset.size-partial)+(32L<<20);
+    if(new StatFs(dir.getAbsolutePath()).getAvailableBytes()<required)
+     throw new IOException("Ruang penyimpanan tidak cukup untuk aset ini dan file sementara.");
     if(target.isFile()&&target.length()==asset.size&&asset.sha256.equalsIgnoreCase(hash(target))){main.post(()->listener.onComplete(asset,target));return;}
     if(target.exists()&&!target.delete())throw new IOException("File lama tidak dapat diganti.");
     transfer(asset,part,main,listener);
