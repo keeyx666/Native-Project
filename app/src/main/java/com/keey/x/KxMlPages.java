@@ -76,7 +76,7 @@ final class KxMlPages {
         r.setPadding(ui.dp(8), ui.dp(header ? 4 : 6), ui.dp(8), ui.dp(header ? 4 : 6));
         boolean portrait = a.getResources().getConfiguration().orientation
                 != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-        if (portrait) r.setMinimumWidth(ui.dp(720));
+        if (portrait) r.setMinimumWidth(ui.dp(560));
         for (int i = 0; i < cols.length; i++) {
             View v = cells[i];
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, cols[i].w);
@@ -90,14 +90,22 @@ final class KxMlPages {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panelA(0.9f), 4, KxMasterLeague.LINE));
-        View[] hs = new View[cols.length];
-        for (int i = 0; i < cols.length; i++) hs[i] = KxMasterLeague.label(a, cols[i].head, 11, KxMasterLeague.MUT, true);
-        box.addView(tableRow(cols, hs, true));
+        boolean portrait = a.getResources().getConfiguration().orientation
+                != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        List<Integer> visible = new ArrayList<>();
+        for (int i = 0; i < cols.length; i++) if (!portrait || !cols[i].landOnly) visible.add(i);
+        Col[] shownCols = new Col[visible.size()];
+        for (int i = 0; i < visible.size(); i++) shownCols[i] = cols[visible.get(i)];
+        View[] hs = new View[shownCols.length];
+        for (int i = 0; i < shownCols.length; i++) hs[i] = KxMasterLeague.label(a, shownCols[i].head, 11, KxMasterLeague.MUT, true);
+        box.addView(tableRow(shownCols, hs, true));
         for (int k = 0; k < rows.size(); k++) {
             View line = new View(a);
             line.setBackgroundColor(KxMasterLeague.LINE);
             box.addView(line, new LinearLayout.LayoutParams(-1, 1));
-            LinearLayout r = tableRow(cols, rows.get(k), false);
+            View[] source = rows.get(k), shown = new View[visible.size()];
+            for (int i = 0; i < visible.size(); i++) shown[i] = source[visible.get(i)];
+            LinearLayout r = tableRow(shownCols, shown, false);
             if (clicks.get(k) != null) {
                 r.setBackground(ui.ripple(new android.graphics.drawable.ColorDrawable(0x00000000), 0));
                 r.setOnClickListener(clicks.get(k));
@@ -257,7 +265,7 @@ final class KxMlPages {
                 new Col("Pemain", 3.2f, Gravity.START, false), new Col("Rating", 1f, Gravity.CENTER, false),
                 new Col("Level", 1f, Gravity.CENTER, true), new Col("Main", 0.8f, Gravity.CENTER, true),
                 new Col("Gol", 0.7f, Gravity.CENTER, true), new Col("Assist", 0.8f, Gravity.CENTER, true),
-                new Col("Status", 1.1f, Gravity.CENTER, true), new Col("", 1.2f, Gravity.CENTER, true)};
+                new Col("Status", 1.1f, Gravity.CENTER, true), new Col("", 1.2f, Gravity.CENTER, false)};
         List<View[]> rows = new ArrayList<>();
         List<View.OnClickListener> clicks = new ArrayList<>();
         for (Object[] r : items) {
@@ -353,7 +361,7 @@ final class KxMlPages {
                 new Col("Usia", 0.7f, Gravity.CENTER, false), new Col("Rating", 1f, Gravity.CENTER, true),
                 new Col("Gaji", 1.1f, Gravity.END, false), new Col("Nilai pasar", 1.2f, Gravity.END, true),
                 new Col("Peran", 2.2f, Gravity.START, true), new Col("Habis", 1.1f, Gravity.END, false),
-                new Col("Aksi", 1.4f, Gravity.CENTER, true)};
+                new Col("Aksi", 1.4f, Gravity.CENTER, false)};
         List<View[]> rows = new ArrayList<>();
         List<View.OnClickListener> clicks = new ArrayList<>();
         for (Object[] r : items) {
