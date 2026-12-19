@@ -1,0 +1,62 @@
+#!/usr/bin/env python3
+"""Non-destructive diagnostics for PES2018 hair MODEL v19 vertex encodings."""
+from __future__ import annotations
+import argparse, json, math, struct
+from pathlib import Path
+
+def u32(d, o): return struct.unpack_from(">I", d, o)[0]
+def array(d, o):
+    rel, count, stride = struct.unpack_from(">3I", d, o)
+    start = o + rel
+    if start < o + 12 or count > 100000 or stride > 4096 or start + count * stride > len(d):
+        raise ValueError(f"invalid array at {o}: {(rel,count,stride)}")
+    return start, count, stride
+
+def inspect(p):
+    d=p.read_bytes()
+    if d[:8] != b"MODEL\0\0\0": raise ValueError("not MODEL")
+    root=8+u32(d,8); sec_records,nsec,sstride=array(d,root)
+    if nsec != 11: raise ValueError(f"section count {nsec}")
+    sec=[root+u32(d,sec_records+4*i) for i in range(nsec)]
+    recs,ng,gstride=array(d,sec[1]); geometries=[]
+    for gi in range(ng):
+        g=recs+gi*gstride
+        _,vs,fd,_=struct.unpack_from(">4I",d,g)
+        va=sec[1]+vs; vrec,nv,vstride=array(d,va)
+        fa=sec[1]+u32(d,vrec)
+        frec,nf,fstride=array(d,fa)
+        fields=[]
+        for fi in range(nf):
+            off,typ,fmt,count,unknown=struct.unpack_from(">5I",d,frec+fi*fstride)
+            item={"type":typ,"format":fmt,"count":count,"offset":off,"unknown":unknown}
+            # Field 15 is often a tangent-like vector, but report magnitudes without assuming unit length.
+            if typ in (2,3,15) and fmt==5 and count:
+                start=sec[1]+off
+                vals=struct.unpack_from(">"+("f"*(count*3)),d,start)
+                mags=[math.sqrt(vals[k]**2+vals[k+1]**2+vals[k+2]**2) for k in range(0,len(vals),3)]
+                item["vector_magnitude"]={"min":round(min(mags),6),"max":round(max(mags),6),"mean":round(sum(mags)/len(mags),6)}
+            if typ==17:
+                size={4:8,6:16}.get(fmt)
+                if size:
+                    raw=d[sec[1]+off:sec[1]+off+count*size]
+                    item["payload_bytes"]=len(raw)
+                    item["first_32_bytes_hex"]=raw[:32].hex()
+                    item["first_16_u8"]=list(raw[:16])
+                    item["first_8_u16_be"]=list(struct.unpack(">"+("H"*(min(8,len(raw)//2))),raw[:min(16,len(raw))]))
+                    if fmt==6:
+                        vals=struct.unpack(">"+("f"*(count*4)),raw)
+                        item["float4_range"]={"min":min(vals),"max":max(vals)}
+            fields.append(item)
+        geometries.append({"vertex_count":nv,"fields":fields})
+    return {"file":str(p),"size_bytes":len(d),"version":struct.unpack_from(">H",d,14)[0],"geometry_count":ng,"geometries":geometries}
+
+def main():
+    ap=argparse.ArgumentParser(); ap.add_argument("directory",type=Path); ap.add_argument("--output",type=Path,required=True); a=ap.parse_args()
+    rows=[]
+    for p in sorted(a.directory.rglob("hair_d_x360.model")):
+        try: rows.append(inspect(p))
+        except Exception as e: rows.append({"file":str(p),"error":str(e)})
+    result={"files_seen":len(rows),"models":rows,"purpose":"Observe hair vertex descriptors, field-15 vector magnitudes, and field-17 packed payloads. No encoding is assumed or modified."}
+    a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_text(json.dumps(result,indent=2))
+    print(json.dumps({"files_seen":len(rows),"errors":sum("error" in x for x in rows)}))
+if __name__=="__main__": main()
