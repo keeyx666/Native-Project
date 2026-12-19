@@ -28,6 +28,11 @@ public final class NativeBackendConfig {
     public String refreshEndpoint() { return endpoint("/v1/auth/refresh"); }
     public String logoutEndpoint() { return endpoint("/v1/auth/logout"); }
     public String vipEntitlementEndpoint() { return endpoint("/v1/me/entitlement"); }
+    public String cloudSavesEndpoint() { return endpoint("/v1/cloud/saves"); }
+    public String cloudSaveEndpoint(String slotId) {
+        if (slotId == null || !slotId.matches("[a-zA-Z0-9_-]{1,48}")) throw new IllegalArgumentException("ID slot tidak valid");
+        return cloudSavesEndpoint() + "/" + slotId;
+    }
 
     private String endpoint(String path) {
         if (apiBaseUrl == null) throw new IllegalStateException("Backend KeeyX belum dikonfigurasi");
