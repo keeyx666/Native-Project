@@ -24,3 +24,10 @@ Added `tools/pes_model/pes2018_model_u16_run_scan.py`. It scans the thigh model 
 
 ## CI and tests
 The scanner is connected to the inventory workflow. A new run for the scanner commit was not yet visible when this report was created. Native Unit Tests #309 was cancelled, so it is not a passing test result.
+
+
+## Correction after scanner CI #27
+The new automated scan in PES2018 Release CPK Inventory #27 found **zero monotonic 16-bit runs meeting the minimum length of 8 elements** in all three thigh payloads, in both byte orders. Therefore the short increasing sequences in the first bytes are too short to qualify as a sustained index-like run. The earlier prefix observation remains a raw byte observation only; it must not be treated as evidence of an index buffer.
+
+CI #27: https://github.com/keeyx666/Native-Project/actions/runs/50488135178
+Artifact ID: 17309537161
