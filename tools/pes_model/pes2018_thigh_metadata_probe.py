@@ -24,7 +24,7 @@ def main():
         if len(chunk)!=112: raise SystemExit(f"Expected 112-byte range in {name}, got {len(chunk)}")
         names={}
         for label,offset in EXPECTED.items():
-            token=label.encode("ascii")+b"\\x00"
+            token=label.encode("ascii")+b"\x00"
             if chunk[offset:offset+len(token)]!=token:
                 raise SystemExit(f"Name mismatch in {name} at relative byte {offset}: {label}")
             names[label]={"byte_offset":offset,"null_terminated":True}
