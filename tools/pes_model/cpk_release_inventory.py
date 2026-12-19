@@ -35,18 +35,30 @@ def scan(path: Path):
                     if item not in hits:
                         hits.append(item)
             carry = data[-512:]
-    signatures = {}
+    signatures = {magic.decode("ascii", "replace"): [] for magic in MAGICS}
+    carry = b""
+    scanned = 0
+    max_magic = max(len(x) for x in MAGICS)
     with path.open("rb") as f:
-        data = f.read()
-    for magic in MAGICS:
-        offsets, start = [], 0
         while True:
-            pos = data.find(magic, start)
-            if pos < 0: break
-            offsets.append(pos)
-            start = pos + 1
-            if len(offsets) >= 200: break
-        signatures[magic.decode("ascii", "replace")] = offsets
+            block = f.read(4 * 1024 * 1024)
+            if not block:
+                break
+            data = carry + block
+            base = scanned - len(carry)
+            for magic in MAGICS:
+                key = magic.decode("ascii", "replace")
+                start = 0
+                while len(signatures[key]) < 200:
+                    pos = data.find(magic, start)
+                    if pos < 0:
+                        break
+                    absolute = base + pos
+                    if absolute not in signatures[key]:
+                        signatures[key].append(absolute)
+                    start = pos + 1
+            scanned += len(block)
+            carry = data[-(max_magic - 1):]
     return {
         "file": path.name, "size_bytes": size, "sha256": sha.hexdigest(),
         "signatures": signatures, "path_like_strings_count": len(hits),
