@@ -93,7 +93,7 @@ jobs:
                       # Probe both byte orders before applying the PC reference parser.
                       # Xbox 360 model records may use a different endian convention.
                       endian_probe={}
-                      if len(decoded)>=40 and decoded[:8]==b"MODEL\\x00\\x00\\x00":
+                      if len(decoded)>=40 and decoded[:5]==b"MODEL" and decoded[5:8]==bytes(3):
                           for endian in ("big","little"):
                               fields={
                                   "section_array_offset":int.from_bytes(decoded[8:12],endian),
