@@ -209,7 +209,7 @@ public final class SaveFileCodec {
 
     public static byte[] toGzipBytes(SaveDocument document) throws IOException, JSONException {
         ByteArrayOutputStream output = new ByteArrayOutputStream();
-        // Test/legacy helper only; production export uses password-protected write().
+        // Helper untuk membuat payload gzip tanpa kata sandi; ekspor standar memakai format yang sama.
         byte[] json = document.jsonForExport().getBytes(StandardCharsets.UTF_8);
         GZIPOutputStream gzip = new GZIPOutputStream(output);
         gzip.write(json);
