@@ -89,6 +89,27 @@ jobs:
                       row["decoded_magic"]=decoded[:8].decode("latin1","replace")
                       row["decoded_size_matches"]=len(decoded)==uncompressed_size
                       row["parser_input_magic"]=decoded[:8].hex()
+
+                      # Probe both byte orders before applying the PC reference parser.
+                      # Xbox 360 model records may use a different endian convention.
+                      endian_probe={}
+                      if len(decoded)>=40 and decoded[:8]==b"MODEL\\x00\\x00\\x00":
+                          for endian in ("big","little"):
+                              fields={
+                                  "section_array_offset":int.from_bytes(decoded[8:12],endian),
+                                  "unknown1":int.from_bytes(decoded[12:14],endian),
+                                  "format_version":int.from_bytes(decoded[14:16],endian),
+                                  "unknown2":int.from_bytes(decoded[16:20],endian),
+                                  "flags":int.from_bytes(decoded[20:24],endian),
+                              }
+                              toc=8+fields["section_array_offset"]
+                              if toc+12<=len(decoded):
+                                  fields["section_array_header"]=[
+                                      int.from_bytes(decoded[toc+i:toc+i+4],endian)
+                                      for i in (0,4,8)
+                                  ]
+                              endian_probe[endian]=fields
+                      row["endian_probe"]=endian_probe
                       model,warnings=parser.readModelBuffer(raw,settings)
                       row["parser_status"]="ok"
                       row["mesh_count"]=len(model.meshes)
