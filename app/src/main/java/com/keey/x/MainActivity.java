@@ -901,7 +901,7 @@ public final class MainActivity extends Activity {
                         } catch (AtomicMoveNotSupportedException unsupported) {
                             Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
                         }
-                        // Hapus format lama hanya setelah file .Xsave terenkripsi tersimpan.
+                        // Hapus format autosave lama hanya setelah autosave internal terenkripsi tersimpan.
                         File legacy = legacyAutosaveFile();
                         if (legacy.isFile()) {
                             //noinspection ResultOfMethodCallIgnored
@@ -977,7 +977,7 @@ public final class MainActivity extends Activity {
                     doc = SaveFileCodec.read(in);
                 }
             } else if (legacy.isFile()) {
-                // Kompatibilitas migrasi: baca gzip lama tanpa menghapusnya dahulu.
+                // Kompatibilitas migrasi: baca autosave gzip lama tanpa menghapusnya dahulu.
                 try (FileInputStream in = new FileInputStream(legacy)) {
                     doc = SaveFileCodec.read(in);
                 }
