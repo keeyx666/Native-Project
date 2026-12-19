@@ -57,7 +57,7 @@ jobs:
         run: |
           set -euo pipefail
           mkdir -p reports
-          if [ "${{ inputs.asset_set }}" = "all" ]; then
+          if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.asset_set }}" = "all" ]; then
             assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk dt36_x36.cpk"
           else
             assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk"
