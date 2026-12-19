@@ -30,7 +30,14 @@ public class NativeBackendConfigTest {
         assertRejected("https://api.example.test?debug=1");
     }
 
-    @Test public void cloudSaveSlotRejectsPathTraversal() {\n        try { new NativeBackendConfig("https://api.example.test", null).cloudSaveEndpoint("../other"); fail("Expected invalid slot"); }\n        catch (IllegalArgumentException expected) { }\n    }\n\n    @Test public void endpointAccessWithoutConfigFailsClosed() {
+    @Test public void cloudSaveSlotRejectsPathTraversal() {
+        try {
+            new NativeBackendConfig("https://api.example.test", null).cloudSaveEndpoint("../other");
+            fail("Expected invalid slot");
+        } catch (IllegalArgumentException expected) { }
+    }
+
+    @Test public void endpointAccessWithoutConfigFailsClosed() {
         try { new NativeBackendConfig(null, null).authSessionEndpoint(); fail("Expected disabled config"); }
         catch (IllegalStateException expected) { }
     }
