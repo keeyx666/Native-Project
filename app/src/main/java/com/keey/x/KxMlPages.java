@@ -1163,11 +1163,22 @@ final class KxMlPages {
 
     /** Lanskap: berdampingan; potret: bertumpuk. */
     private void columns(LinearLayout p, View... cards) {
+        boolean landscape = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        if (!landscape) {
+            // Portrait screens: stack cards at full width instead of compressing them.
+            for (int i = 0; i < cards.length; i++) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                if (i > 0) lp.topMargin = ui.dp(10);
+                p.addView(cards[i], lp);
+            }
+            return;
+        }
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
         for (int i = 0; i < cards.length; i++) {
-            LinearLayout.LayoutParams lp =new LinearLayout.LayoutParams(0, -2, 1f);
-            if (i > 0) { lp.leftMargin = ui.dp(10); }
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i > 0) lp.leftMargin = ui.dp(10);
             row.addView(cards[i], lp);
         }
         p.addView(row);
