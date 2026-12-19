@@ -12,6 +12,9 @@ public class NativeAccountTokenLifecycleTest {
     @Test public void rotatesTokensWhenNearExpiry(){Store s=new Store(); final boolean[] vip={false};
         NativeAccountTokenLifecycle l=new NativeAccountTokenLifecycle(s,new Backend(true),()->vip[0]=true,()->95);
         assertTrue(l.refreshIfNeeded(10));assertEquals("new-access",s.access);assertEquals("new-refresh",s.refresh);assertFalse(vip[0]);}
+    @Test public void refreshesWhenAccessTokenAlreadyExpiredButRefreshTokenRemains(){Store s=new Store();s.expiry=90;s.access=null;final boolean[] vip={false};
+        NativeAccountTokenLifecycle l=new NativeAccountTokenLifecycle(s,new Backend(true),()->vip[0]=true,()->95);
+        assertTrue(l.refreshIfNeeded(10));assertEquals("new-access",s.access);assertEquals("new-refresh",s.refresh);assertFalse(vip[0]);}
     @Test public void rejectsDifferentAccountAndClearsSession(){Store s=new Store();final boolean[] vip={false};
         NativeAccountTokenLifecycle l=new NativeAccountTokenLifecycle(s,new Backend(false),()->vip[0]=true,()->95);
         assertFalse(l.refreshIfNeeded(10));assertNull(s.access);assertTrue(vip[0]);}
