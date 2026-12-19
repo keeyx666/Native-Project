@@ -13,7 +13,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Penggemar & hadiah fans Master League (gaya eFootball: "Fan Rewards").
+ * Penggemar & hadiah fans Master League (gaya Fan Rewards).
  *
  * - Jumlah penggemar disimpan di save (meta "iml_fans_v1") dan dihitung bertahap dari laga yang sudah
  *   dimainkan musim ini: menang menambah, seri sedikit, kalah mengurangi; kandang lebih besar.
