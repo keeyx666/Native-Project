@@ -69,7 +69,7 @@ def inspect(p):
         if vsa["count"]!=1: raise ValueError(f"vertex set count mismatch: {gi}")
         flds=arr(d,sec[1]+u32(d,vsa["records"]),{20},{8})
         if any(flds["header"]): raise ValueError(f"vertex field header nonzero: {gi}")
-        fields=[]; vc=None; weights=None; boneids=None
+        fields=[]; vc=None; weights=None; boneids=None; vector_stats={}; uv_stats=None
         for fi in range(flds["count"]):
             off,typ,fmt,count,unknown5=struct.unpack_from(">5I",d,flds["records"]+20*fi)
             if unknown5 or fmt not in SIZES: raise ValueError(f"bad vertex descriptor {gi}:{fi}")
@@ -78,6 +78,21 @@ def inspect(p):
             size=SIZES[fmt]*count; start=sec[1]+off; end=start+size
             if start<sec[1] or end>sec[2]: raise ValueError(f"vertex buffer outside section 1 {gi}:{fi}")
             fields.append({"type":typ,"format":fmt,"count":count,"offset":off,"bytes":size})
+            if typ in (2,3,15,16):
+                if fmt!=5: raise ValueError(f"unexpected vector format for field type {typ}")
+                vals=struct.unpack(">"+("f"*(count*3)),d[start:end])
+                if not all(math.isfinite(x) for x in vals): raise ValueError(f"non-finite vector data in field {typ}")
+                triples=[vals[k:k+3] for k in range(0,len(vals),3)]
+                mags=[math.sqrt(sum(v*v for v in xyz)) for xyz in triples]
+                if typ in (3,15,16) and any(abs(m-1.0)>0.002 for m in mags):
+                    raise ValueError(f"non-unit normal/tangent vector in field {typ}")
+                vector_stats[str(typ)]={"min":[round(min(v[j] for v in triples),6) for j in range(3)],
+                    "max":[round(max(v[j] for v in triples),6) for j in range(3)],
+                    "magnitude_min":round(min(mags),6),"magnitude_max":round(max(mags),6)}
+            if typ==7 and fmt==4:
+                vals=struct.unpack(">"+("f"*(count*2)),d[start:end])
+                if not all(math.isfinite(x) for x in vals): raise ValueError("non-finite UV data")
+                uv_stats={"min":round(min(vals),6),"max":round(max(vals),6)}
             if typ==17:
                 if fmt!=6: raise ValueError("unexpected bone-weight format")
                 vals=struct.unpack(">"+("f"*(count*4)),d[start:end])
@@ -103,6 +118,7 @@ def inspect(p):
           "skinning_present":weights is not None,
           "weight_sum_min":round(min(sums),6) if sums else None,
           "weight_sum_max":round(max(sums),6) if sums else None,
+          "vector_stats":vector_stats,"uv_stats":uv_stats,
           "_weights":weights,"_boneids":boneids})
 
     # Section 4: resolve mesh -> geometry and mesh -> local bone group.
@@ -144,7 +160,7 @@ def main():
         try: rows.append(inspect(found[0]))
         except Exception as e: raise SystemExit(f"{name}: {e}") from e
     result={"validated":True,"byte_order":"big-endian","model_version":19,"models":rows,
-      "method":"Validated global section table, Section 0 bone matrices/groups, Section 1 vertex and face buffers, Section 4 mesh pointers, and Section 5 bone names.",
+      "method":"Validated global section table, Section 0 bone matrices/groups, Section 1 vertex/face buffers, finite position and unit normal/tangent vectors, finite UV values, Section 4 mesh pointers, and Section 5 bone names.",
       "limits":"Structural validation only; no GLB export, material shader interpretation, animation playback, or renderer integration."}
     a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_text(json.dumps(result,indent=2),encoding="utf-8")
     print(json.dumps({"validated":True,"models":len(rows),"geometry_counts":{x["file"]:[g["vertex_count"] for g in x["geometries"]] for x in rows}},indent=2))
