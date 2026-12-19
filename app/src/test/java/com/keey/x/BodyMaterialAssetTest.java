@@ -59,12 +59,12 @@ public class BodyMaterialAssetTest {
         java.io.InputStream input = getClass().getClassLoader()
                 .getResourceAsStream("body-v11/material-fixture.json");
         assertNotNull("fixture resource must be on the test classpath", input);
-        String json;
-        try (java.util.Scanner scanner = new java.util.Scanner(input, "UTF-8").useDelimiter("\\A")) {
-            json = scanner.hasNext() ? scanner.next() : "";
+        BodyMaterialCatalog catalog;
+        try {
+            catalog = BodyMaterialCatalog.fromInputStream(input);
+        } finally {
+            input.close();
         }
-        JSONObject root = new JSONObject(json);
-        BodyMaterialCatalog catalog = BodyMaterialCatalog.fromJson(root);
         assertEquals(BodyMaterialCatalog.SUPPORTED_SCHEMA_VERSION, catalog.getSchemaVersion());
         assertEquals(3, catalog.size());
         BodyMaterialAsset arm = catalog.get("arm_mat");
@@ -106,6 +106,23 @@ public class BodyMaterialAssetTest {
             catalog.getMaterials().clear();
             fail("catalog map must be immutable");
         } catch (UnsupportedOperationException expected) { }
+    }
+
+
+    @Test public void streamLoaderRejectsMalformedJson() throws Exception {
+        java.io.ByteArrayInputStream input = new java.io.ByteArrayInputStream(
+                "{not-json".getBytes("UTF-8"));
+        try {
+            BodyMaterialCatalog.fromInputStream(input);
+            fail("malformed JSON must be rejected");
+        } catch (JSONException expected) { }
+    }
+
+    @Test public void streamLoaderRejectsNullInput() throws Exception {
+        try {
+            BodyMaterialCatalog.fromInputStream(null);
+            fail("null input must be rejected");
+        } catch (JSONException expected) { }
     }
 
     private static void assertInvalid(String json) throws Exception {
