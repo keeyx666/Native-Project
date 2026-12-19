@@ -218,7 +218,7 @@ public final class KxMasterLeague {
         return Math.max(0, Math.min(MONTHS.length - 1, (round - 1) * MONTHS.length / n));
     }
 
-    /** Latar native mengikuti permukaan dasar index.html; tanpa pita dekoratif eFootball lama. */
+    /** Latar native mengikuti permukaan dasar index.html; tanpa pita dekoratif lama. */
     static final class Bg extends Drawable {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Path path = new Path();
