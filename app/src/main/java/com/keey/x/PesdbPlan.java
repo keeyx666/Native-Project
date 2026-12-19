@@ -60,7 +60,8 @@ public final class PesdbPlan {
 
     /** Ada sesuatu yang bisa diisi? Bila tidak, halaman kemungkinan bukan halaman pemain. */
     public boolean hasData() {
-        return !r.name.isEmpty() && (r.pos != null || !skills.isEmpty() || !r.attrs.isEmpty()
+        return !r.name.isEmpty() && r.card != null && r.card.matches("\\d{4,18}")
+                && (r.pos != null || !skills.isEmpty() || !r.attrs.isEmpty()
                 || attackStyle != null || defenceStyle != null || height != null);
     }
 
