@@ -188,6 +188,11 @@ public final class SaveFileCodec {
         output.flush();
     }
 
+    /**
+     * @deprecated Hanya dipertahankan untuk membuat fixture uji dan kompatibilitas
+     * format terenkripsi lama. UI ekspor KeeyX tidak memanggil metode ini.
+     */
+    @Deprecated
     public static void write(SaveDocument document, OutputStream output, char[] password)
             throws IOException, JSONException {
         if (document == null) throw new IllegalArgumentException("Dokumen save kosong");
