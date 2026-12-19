@@ -1,0 +1,120 @@
+name: Face Model Format Validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/face-model-format-validation.yml
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Download face archive
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p work report
+          gh release download leeyx-body-v11 -R "${GITHUB_REPOSITORY}" -p "MINI.PATCH.PES18.V1.zip" -D work
+
+      - name: Install CPK reader and fetch reference parser
+        run: |
+          python3 -m pip install --disable-pip-version-check cricodecs
+          curl -fsSL https://raw.githubusercontent.com/the4chancup/pes-model-blender/master/pes-model/ModelFile.py -o work/ModelFile.py
+
+      - name: Validate WESYS and parse model structure
+        run: |
+          python3 - <<'PY'
+          import zipfile, pathlib, json, hashlib, importlib.util, zlib, traceback
+          from cricodecs import cpk
+
+          spec = importlib.util.spec_from_file_location("pes_model_file", "work/ModelFile.py")
+          parser = importlib.util.module_from_spec(spec)
+          spec.loader.exec_module(parser)
+          settings = parser.ParserSettings()
+          settings.ignoreParserWarnings = True
+          settings.strictParsing = False
+
+          with zipfile.ZipFile("work/MINI.PATCH.PES18.V1.zip") as z:
+              payload = z.read("PATCH/face")
+
+          offsets=[]; pos=0
+          while True:
+              pos=payload.find(b"CPK ",pos)
+              if pos<0: break
+              offsets.append(pos); pos+=4
+
+          out=pathlib.Path("work/extracted"); out.mkdir(exist_ok=True)
+          rows=[]
+          for idx, off in enumerate(offsets):
+              end=offsets[idx+1] if idx+1<len(offsets) else len(payload)
+              try:
+                  archive=cpk.load(payload[off:end])
+                  target=out/f"cpk_{idx:03d}"; target.mkdir(exist_ok=True)
+                  archive.extract(str(target))
+              except Exception:
+                  continue
+
+              for model_path in target.rglob("face_high_x360.model"):
+                  raw=model_path.read_bytes()
+                  row={"cpk_index":idx,"path":str(model_path.relative_to(out)),
+                       "file_size":len(raw),"header":raw[:16].hex(),
+                       "sha256":hashlib.sha256(raw).hexdigest()}
+                  try:
+                      if len(raw)<16 or raw[3:8]!=b"WESYS":
+                          raise ValueError("No recognised WESYS header")
+                      compressed_size=int.from_bytes(raw[8:12],"big")
+                      uncompressed_size=int.from_bytes(raw[12:16],"big")
+                      row["declared_compressed_size"]=compressed_size
+                      row["declared_uncompressed_size"]=uncompressed_size
+                      row["actual_payload_size"]=len(raw)-16
+                      if compressed_size != len(raw)-16:
+                          row["size_check"]="mismatch"
+                      else:
+                          row["size_check"]="match"
+                      try:
+                          decoded=zlib.decompress(raw[16:])
+                          row["zlib_eof"]=True
+                      except zlib.error:
+                          dec=zlib.decompressobj()
+                          decoded=dec.decompress(raw[16:])
+                          decoded+=dec.flush()
+                          row["zlib_eof"]=dec.eof
+                      row["decoded_size"]=len(decoded)
+                      row["decoded_magic"]=decoded[:8].decode("latin1","replace")
+                      row["decoded_size_matches"]=len(decoded)==uncompressed_size
+                      if not decoded.startswith(b"MODEL\\0\\0\\0"):
+                          raise ValueError("Decompressed payload lacks MODEL magic")
+                      model,warnings=parser.readModelBuffer(raw,settings)
+                      row["parser_status"]="ok"
+                      row["mesh_count"]=len(model.meshes)
+                      row["bone_count"]=len(model.bones)
+                      row["material_count"]=len(model.materials)
+                      row["materials"]=model.materials
+                      row["meshes"]=[{"vertex_count":len(m.vertices),"face_count":len(m.faces),
+                                      "bone_group_count":len(m.boneGroup.bones) if m.boneGroup else 0,
+                                      "has_uv":bool(m.vertexFields and m.vertexFields.uvCount),
+                                      "has_normals":bool(m.vertexFields and m.vertexFields.hasNormal)}
+                                     for m in model.meshes]
+                      row["warnings"]=warnings[:40]
+                  except Exception as e:
+                      row["parser_status"]="failed"
+                      row["error"]=repr(e)
+                      row["traceback"]=traceback.format_exc()[-3000:]
+                  rows.append(row)
+                  print(json.dumps({k:v for k,v in row.items() if k not in ("traceback","warnings")},ensure_ascii=False))
+          (pathlib.Path("report")/"face-model-validation.json").write_text(json.dumps(rows,ensure_ascii=False,indent=2))
+          print("models checked:",len(rows),"parsed:",sum(r.get("parser_status")=="ok" for r in rows))
+          PY
+
+      - name: Upload validation report
+        uses: actions/upload-artifact@v4
+        with:
+          name: keeyx-face-model-validation
+          path: report/
+          retention-days: 30
