@@ -156,6 +156,7 @@ public final class GameShell {
     private void applySystemBars() {
         Window w = a.getWindow();
         boolean ml = "ml".equals(section);
+        boolean immersive = ml || landscape;
         int sbColor = ml ? KxMasterLeague.BG_TOP : ui.BG;
         int nbColor = ml ? KxMasterLeague.BG_BOT : landscape ? ui.BG : navBottomColor();
         boolean firstOrChanged = !barsDone || barsLand != landscape;
@@ -176,7 +177,7 @@ public final class GameShell {
             if (Build.VERSION.SDK_INT >= 30) {
                 WindowInsetsController c = w.getInsetsController();
                 if (c != null) {
-                    if (landscape) {
+                    if (immersive) {
                         c.hide(WindowInsets.Type.systemBars());
                         c.setSystemBarsBehavior(WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
                     } else if (firstOrChanged) {
@@ -184,9 +185,10 @@ public final class GameShell {
                     }
                 }
             } else {
-                int flags = landscape
+                int flags = immersive
                         ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
-                           | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE)
+                           | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                           | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
                         : 0;
                 w.getDecorView().setSystemUiVisibility(flags);
             }
@@ -200,10 +202,12 @@ public final class GameShell {
             final View r = root;
             r.setOnApplyWindowInsetsListener((v, in) -> {
                 int l = 0, t = 0, rt = 0, b = 0;
-                if (landscape && Build.VERSION.SDK_INT >= 30) {
-                    android.graphics.Insets i = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout());
+                // ML/landscape benar-benar edge-to-edge: bilah sistem tidak boleh mengecilkan
+                // area konten saat Android menampilkan bilah sementara. Hanya hormati cutout.
+                if (immersive && Build.VERSION.SDK_INT >= 30) {
+                    android.graphics.Insets i = in.getInsets(WindowInsets.Type.displayCutout());
                     l = i.left; t = i.top; rt = i.right; b = i.bottom;
-                } else if (landscape && Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) {
+                } else if (immersive && Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) {
                     android.view.DisplayCutout dc = in.getDisplayCutout();
                     l = dc.getSafeInsetLeft(); rt = dc.getSafeInsetRight();
                 }
