@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# Keep only the newest main/PR test run; rapid fix commits must not queue
+# several full JVM test suites against the same repository at once.
+concurrency:
+  group: native-unit-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   unit-tests:
     runs-on: ubuntu-latest
