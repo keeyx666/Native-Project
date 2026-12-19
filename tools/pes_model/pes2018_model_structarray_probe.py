@@ -1,0 +1,151 @@
+#!/usr/bin/env python3
+"""Validate PES MODEL v19 Big Endian sections, mesh geometry, vertex buffers and skinning references."""
+from __future__ import annotations
+import argparse, json, math, struct
+from pathlib import Path
+
+TARGETS=("arm.model","arm_cap.model","arm_half.model","thigh_long.model","thigh_middle.model","thigh_short.model","facial.model","facial2d.model")
+SIZES={1:2,2:4,3:4,4:8,5:12,6:16,7:48,8:4,9:4}
+
+def u32(d,o):
+    if o<0 or o+4>len(d): raise ValueError(f"u32 out of bounds: {o}")
+    return struct.unpack_from(">I",d,o)[0]
+
+def arr(d,b,sizes=None,headers=None):
+    if b<0 or b+12>len(d): raise ValueError(f"array header out of bounds: {b}")
+    ro,n,rs=struct.unpack_from(">3I",d,b); hs=ro-12
+    if hs<0 or (sizes is not None and rs not in sizes) or (headers is not None and hs not in headers):
+        raise ValueError(f"invalid array layout at {b}: {(ro,n,rs)}")
+    rb=b+ro
+    if rb+n*rs>len(d): raise ValueError(f"array exceeds file at {b}")
+    return {"count":n,"size":rs,"header":d[b+12:rb],"records":rb}
+
+def cstr(d,o,limit):
+    if o<0 or o>=limit: raise ValueError(f"string offset outside section: {o}")
+    e=d.find(b"\0",o,limit)
+    if e<0: raise ValueError(f"unterminated string at {o}")
+    return d[o:e].decode("ascii")
+
+def inspect(p):
+    d=p.read_bytes()
+    if len(d)<36 or d[:8]!=b"MODEL\0\0\0": raise ValueError("invalid MODEL header")
+    toc=u32(d,8); unknown,version,unknown2,flags=struct.unpack_from(">HHII",d,12)
+    if version!=19 or unknown!=0 or flags not in (0,4): raise ValueError(f"unexpected header: version={version}, fields={(unknown,unknown2,flags)}")
+    root=8+toc; a=arr(d,root,{4},{0})
+    if a["count"]!=11: raise ValueError(f"expected 11 sections, got {a['count']}")
+    sec=[root+u32(d,a["records"]+4*i) for i in range(11)]
+    if any(x<0 or x>=len(d) for x in sec): raise ValueError("section pointer out of file bounds")
+
+    # Bone-name table, section 5.
+    na=arr(d,sec[5],{4},{0}); names=[]
+    for i in range(na["count"]):
+        names.append(cstr(d,sec[5]+u32(d,na["records"]+4*i),sec[6]))
+
+    # Section 0: bone matrices and bone groups.
+    ba=arr(d,sec[0],{4},{0}); matrices=0; groups={}
+    for i in range(ba["count"]):
+        cb=sec[0]+u32(d,ba["records"]+4*i); ca=arr(d,cb,{12},{4})
+        if u32(d,cb+12)!=2: raise ValueError("section 0 child header mismatch")
+        for j in range(ca["count"]):
+            er,typ,count=struct.unpack_from(">3I",d,ca["records"]+12*j)
+            if typ==7:
+                if count!=1 or cb+er+48>sec[1]: raise ValueError("invalid bone matrix range")
+                matrices+=1
+            elif typ==1:
+                raw=d[cb+er:cb+er+count*2]
+                if len(raw)!=count*2 or cb+er+count*2>sec[1]: raise ValueError("invalid bone group range")
+                ids=list(struct.unpack(">"+("H"*count),raw)) if count else []
+                if any(x>=len(names) for x in ids): raise ValueError("bone group ID outside bone-name table")
+                groups[cb]=ids
+    if matrices!=len(names): raise ValueError(f"bone names/matrices mismatch: {len(names)}/{matrices}")
+
+    # Section 1: geometry records and all vertex/face buffers.
+    ga=arr(d,sec[1],{16,20},{0}); geoms=[]; gaddrs=[]
+    for gi in range(ga["count"]):
+        addr=ga["records"]+gi*ga["size"]; gaddrs.append(addr)
+        unk,vs,fd,unk2=struct.unpack_from(">4I",d,addr)
+        if unk!=1 or unk2!=0: raise ValueError(f"geometry constants mismatch: {gi}")
+        vsa=arr(d,sec[1]+vs,{4},{0})
+        if vsa["count"]!=1: raise ValueError(f"vertex set count mismatch: {gi}")
+        flds=arr(d,sec[1]+u32(d,vsa["records"]),{20},{8})
+        if any(flds["header"]): raise ValueError(f"vertex field header nonzero: {gi}")
+        fields=[]; vc=None; weights=None; boneids=None
+        for fi in range(flds["count"]):
+            off,typ,fmt,count,unknown5=struct.unpack_from(">5I",d,flds["records"]+20*fi)
+            if unknown5 or fmt not in SIZES: raise ValueError(f"bad vertex descriptor {gi}:{fi}")
+            if vc is None: vc=count
+            elif vc!=count: raise ValueError(f"vertex count mismatch {gi}:{fi}")
+            size=SIZES[fmt]*count; start=sec[1]+off; end=start+size
+            if start<sec[1] or end>sec[2]: raise ValueError(f"vertex buffer outside section 1 {gi}:{fi}")
+            fields.append({"type":typ,"format":fmt,"count":count,"offset":off,"bytes":size})
+            if typ==17:
+                if fmt!=6: raise ValueError("unexpected bone-weight format")
+                vals=struct.unpack(">"+("f"*(count*4)),d[start:end])
+                if not all(math.isfinite(x) and x>=0 for x in vals): raise ValueError("invalid bone weights")
+                weights=[vals[k:k+4] for k in range(0,len(vals),4)]
+            if typ==18:
+                if fmt!=8: raise ValueError("unexpected bone-index format")
+                boneids=[d[start+4*k:start+4*k+4] for k in range(count)]
+        if vc is None: raise ValueError("geometry has no vertex fields")
+        fa=arr(d,sec[1]+fd,{24},{0})
+        if fa["count"]!=1: raise ValueError("face descriptor count != 1")
+        fo,u,fmt,fc,lod,lo=struct.unpack_from(">6I",d,fa["records"])
+        if u!=1 or fmt!=1 or fc%3: raise ValueError("invalid face descriptor")
+        start=sec[1]+fo; end=start+2*fc
+        if start<sec[1] or end>sec[2]: raise ValueError("face buffer outside section 1")
+        inds=struct.unpack_from(">"+("H"*fc),d,start) if fc else ()
+        if inds and max(inds)>=vc: raise ValueError("face index outside vertex table")
+        if (weights is None)!=(boneids is None): raise ValueError("incomplete skinning descriptors")
+        sums=[sum(x) for x in weights] if weights is not None else []
+        if sums and (min(sums)<0.98 or max(sums)>1.02): raise ValueError("bone weight sums outside 0.98..1.02")
+        geoms.append({"vertex_count":vc,"face_vertex_count":fc,"triangle_count":fc//3,
+          "max_face_index":max(inds) if inds else None,"fields":fields,
+          "skinning_present":weights is not None,
+          "weight_sum_min":round(min(sums),6) if sums else None,
+          "weight_sum_max":round(max(sums),6) if sums else None,
+          "_weights":weights,"_boneids":boneids})
+
+    # Section 4: resolve mesh -> geometry and mesh -> local bone group.
+    ma=arr(d,sec[4],{20,24},{0}); meshes=[]
+    for mi in range(ma["count"]):
+        r=ma["records"]+mi*ma["size"]
+        gr,bgr,ann,mr,s10=struct.unpack_from(">iI I i i".replace(" ",""),d,r)
+        ga_addr=sec[4]+gr
+        if ga_addr not in gaddrs: raise ValueError(f"mesh geometry pointer unresolved: {mi}")
+        gi=gaddrs.index(ga_addr); group_size=None
+        if bgr:
+            bga=arr(d,sec[4]+bgr,{4},{0})
+            if bga["count"]>1: raise ValueError("unexpected bone-group pointer count")
+            if bga["count"]==1:
+                group_addr=sec[4]+struct.unpack_from(">i",d,bga["records"])[0]
+                if group_addr not in groups: raise ValueError(f"mesh bone-group pointer unresolved: {mi}")
+                group_size=len(groups[group_addr])
+        g=geoms[gi]
+        if g["skinning_present"]:
+            if group_size is None: raise ValueError("skinned mesh has no bone group")
+            for ids,ws in zip(g["_boneids"],g["_weights"]):
+                if any(w>0 and bid>=group_size for bid,w in zip(ids,ws)):
+                    raise ValueError(f"weighted bone index outside local group: mesh {mi}")
+        meshes.append({"geometry_index":gi,"bone_group_size":group_size,"material_pointer_nonzero":mr!=0})
+    for g in geoms:
+        g.pop("_weights"); g.pop("_boneids")
+    return {"file":p.name,"model_version":version,"section_count":len(sec),
+      "bone_name_count":len(names),"bone_matrix_count":matrices,
+      "bone_group_sizes":[len(x) for x in groups.values()],
+      "geometry_count":len(geoms),"mesh_count":len(meshes),
+      "geometries":geoms,"meshes":meshes,"validated":True}
+
+def main():
+    ap=argparse.ArgumentParser(); ap.add_argument("directory",type=Path); ap.add_argument("--output",type=Path,required=True); a=ap.parse_args()
+    rows=[]
+    for name in TARGETS:
+        found=list(a.directory.rglob(name))
+        if len(found)!=1: raise SystemExit(f"Expected one decoded {name}, found {len(found)}")
+        try: rows.append(inspect(found[0]))
+        except Exception as e: raise SystemExit(f"{name}: {e}") from e
+    result={"validated":True,"byte_order":"big-endian","model_version":19,"models":rows,
+      "method":"Validated global section table, Section 0 bone matrices/groups, Section 1 vertex and face buffers, Section 4 mesh pointers, and Section 5 bone names.",
+      "limits":"Structural validation only; no GLB export, material shader interpretation, animation playback, or renderer integration."}
+    a.output.parent.mkdir(parents=True,exist_ok=True); a.output.write_text(json.dumps(result,indent=2),encoding="utf-8")
+    print(json.dumps({"validated":True,"models":len(rows),"geometry_counts":{x["file"]:[g["vertex_count"] for g in x["geometries"]] for x in rows}},indent=2))
+if __name__=="__main__": main()
