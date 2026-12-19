@@ -45,6 +45,12 @@ jobs:
             python tools/pes_model/cpk_utf_inventory.py "/tmp/$asset" --output "reports/$asset.json" --scan-mb 64
             if [ "$asset" = "dt32_x36.cpk" ]; then
               python tools/pes_model/cpk_extract_face_candidates.py "/tmp/$asset" "reports/$asset.json" --output "candidate-files"
+              python tools/pes_model/pes2018_rig_candidate_probe.py \
+                "candidate-files/common/character1/model/character/body/body.skl" \
+                "candidate-files/common/character1/model/character/face/montage/facebonepoint.bin" \
+                "candidate-files/common/character1/model/character/face/montage/facial.model" \
+                "candidate-files/common/character1/model/character/face/montage/facial2d.model" \
+                --output "reports/rig-candidate-probe.json"
             fi
             rm -f "/tmp/$asset"
           done
