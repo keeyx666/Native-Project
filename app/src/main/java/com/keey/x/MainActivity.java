@@ -155,10 +155,9 @@ public final class MainActivity extends Activity {
             @Override public NativeCloudSaveApiClient cloudSaveApi() {
                 NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
                 if (!config.hasApiEndpoint()) return null;
-                NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
-                NativeAccountSessionStore sessions = new NativeAccountSessionStore(MainActivity.this, clock);
-                if (!sessions.hasValidSession()) return null;
-                return new NativeCloudSaveApiClient(config.apiBaseUrl, sessions::currentAccessToken);
+                if (!KxAccount.hasLogin(MainActivity.this)) return null;
+                return new NativeCloudSaveApiClient(config.apiBaseUrl,
+                        () -> KxAccount.prepareCloudAccessToken(MainActivity.this));
             }
             @Override public void loadDocument(SaveFileCodec.SaveDocument document) { loadSaveDocument(document); }
             @Override public void pickVolumeImage() {
