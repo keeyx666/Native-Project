@@ -17,6 +17,7 @@ on:
       - .github/workflows/pes2018-cpk-release-inventory.yml
       - tools/pes_model/cpk_extract_face_candidates.py
       - tools/pes_model/pes2018_wesys_skl_parser.py
+      - docs/PHASE250_PES2018_RELEASE_BODY_SKELETON_VALIDATION.md
 
 permissions:
   contents: read
