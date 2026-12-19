@@ -13,6 +13,7 @@ import android.widget.Toast;
 import com.google.android.filament.Engine;
 import com.google.android.filament.android.UiHelper;
 import com.google.android.filament.utils.ModelViewer;
+import com.google.android.filament.utils.Float3;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
@@ -67,7 +68,7 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
             if (asset == null || asset.trim().isEmpty()) asset = DEFAULT_ASSET;
             byte[] bytes = readAsset(asset);
             modelViewer.loadModelGlb(ByteBuffer.wrap(bytes));
-            modelViewer.transformToUnitCube();
+            modelViewer.transformToUnitCube(new Float3(0.0f, 0.0f, -4.0f));
             status.setText("Model uji GLB lokal • bukan model pemain");
         } catch (Exception error) {
             status.setText("Model GLB belum dapat dimuat");
