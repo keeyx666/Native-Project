@@ -27,7 +27,7 @@ PHASE267's arm counts (14/14/12) and facial count (15) were undercounts because 
 Added `tools/pes_model/pes2018_model_string_offset_crosscheck.py` and connected it to `.github/workflows/pes2018-cpk-release-inventory.yml`. The script records all declared offsets, resolved names, and section hashes; it does not assign geometry semantics to unmatched values or other fields.
 
 ## CI status
-The workflow run associated with the workflow wiring commit `8caf122814c7188d88ee0c64e90169a213b08dfa` completed successfully as CPK Inventory #37: https://github.com/keeyx666/Native-Project/actions/runs/50489388528. However, #37 ran before the latest counted-table scanner revision was committed. A fresh CI confirmation of the final scanner output is still pending.
+The final counted-table scanner was verified by CPK Inventory #40, run ID `50489480848`, triggered by workflow wiring commit `4ba08fe8ecb2471c992003d8f42397547abef5b3`: https://github.com/keeyx666/Native-Project/actions/runs/50489480848. The run completed successfully and its `pes2018-cpk-inventory` artifact (ID `17310272117`) contains `reports/model-string-offset-crosscheck.json`. Direct inspection of that report confirms all seven declared tables resolve every entry (16, 16, 14, 7, 7, 7, and 33); `facial2d.model` has no candidate table section.
 
 ## Interpretation boundary
 This strongly supports a counted relative string-offset table convention for bone-name strings across these model sections. It does not decode vertex buffers, indices, vertex attributes, skin weights, bind poses, or renderer-ready geometry. No GLB export or renderer integration is approved by this finding alone.
