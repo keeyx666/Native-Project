@@ -122,7 +122,42 @@ def inspect(p):
             raise ValueError(f"geometry {gi}: inconsistent vertex field counts {sorted(set(vertex_counts))}")
         actual_vertex_count=vertex_counts[0] if vertex_counts else 0
         matching_meshes=[m for m in mesh_links if m.get("geometry_address")==recs+gi*gstride]
-        geometries.append({"vertex_count":actual_vertex_count,"fields":fields,"mesh_links":matching_meshes})
+        # Test the candidate pairing of the final two byte lanes with the two float weights.
+        weight_desc=next((struct.unpack_from(">5I",d,frec+fi*fstride) for fi in range(nf)
+                          if struct.unpack_from(">5I",d,frec+fi*fstride)[1:3]==(17,4)),None)
+        index_desc=next((struct.unpack_from(">5I",d,frec+fi*fstride) for fi in range(nf)
+                         if struct.unpack_from(">5I",d,frec+fi*fstride)[1:3]==(18,8)),None)
+        skin_pairing=None
+        if weight_desc and index_desc and weight_desc[3]==index_desc[3]:
+            woff,_,_,wc,_=weight_desc; ioff,_,_,ic,_=index_desc
+            wvals=struct.unpack_from(">"+("f"*(wc*2)),d,sec[1]+woff)
+            ipayload=d[sec[1]+ioff:sec[1]+ioff+ic*4]
+            w0,w1=wvals[0::2],wvals[1::2]
+            i0,i1=ipayload[2::4],ipayload[3::4]
+            positive_slots=[0,0]; zero_weight_nonzero_index=[0,0]
+            for a,b,x,y in zip(w0,w1,i0,i1):
+                if a>0: positive_slots[0]+=1
+                elif x!=0: zero_weight_nonzero_index[0]+=1
+                if b>0: positive_slots[1]+=1
+                elif y!=0: zero_weight_nonzero_index[1]+=1
+            skin_pairing={
+                "candidate_index_byte_lanes":[2,3],
+                "weight_slots":[0,1],
+                "vertex_count":wc,
+                "index_values_fit_local_group_for_all_meshes":[
+                    {"mesh":m.get("mesh"),"group_size":len(m.get("bone_group_ids",[])),
+                     "all_indices_in_range":bool(m.get("bone_group_ids")) and
+                       max(i0+i1,default=0)<len(m.get("bone_group_ids",[]))}
+                    for m in matching_meshes],
+                "positive_weight_vertex_counts_by_slot":positive_slots,
+                "zero_weight_with_nonzero_index_counts_by_slot":zero_weight_nonzero_index,
+                "first_12_weight_index_records":[
+                    {"weights":[round(a,6),round(b,6)],"candidate_local_indices":[x,y]}
+                    for a,b,x,y in list(zip(w0,w1,i0,i1))[:12]],
+                "interpretation":"Candidate only: lane 2/3 align positionally with weight slots 0/1; semantic mapping still requires independent confirmation."
+            }
+        geometries.append({"vertex_count":actual_vertex_count,"fields":fields,
+                           "mesh_links":matching_meshes,"skin_pairing_candidate":skin_pairing})
     return {"file":str(p),"size_bytes":len(d),"version":struct.unpack_from(">H",d,14)[0],"geometry_count":ng,"bone_name_count":len(names),"bone_names":names,"bone_group_count":len(groups),"mesh_links":mesh_links,"geometries":geometries}
 
 def main():
