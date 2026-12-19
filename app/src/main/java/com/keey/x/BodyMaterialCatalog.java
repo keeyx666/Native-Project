@@ -7,6 +7,9 @@ import org.json.JSONObject;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
 
 /**
  * Versioned loader for normalized Body v11 material metadata.
@@ -21,6 +24,23 @@ public final class BodyMaterialCatalog {
 
     private BodyMaterialCatalog(Map<String, BodyMaterialAsset> materials) {
         this.materials = Collections.unmodifiableMap(new LinkedHashMap<>(materials));
+    }
+
+    /**
+     * Loads normalized catalog JSON from a caller-owned stream.
+     * The stream is not closed by this method; callers such as AssetManager
+     * integrations should close it with try-with-resources.
+     */
+    public static BodyMaterialCatalog fromInputStream(InputStream input)
+            throws JSONException, IOException {
+        if (input == null) throw new JSONException("catalog input stream is required");
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[4096];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            if (count > 0) output.write(buffer, 0, count);
+        }
+        return fromJson(new JSONObject(new String(output.toByteArray(), "UTF-8")));
     }
 
     public static BodyMaterialCatalog fromJson(JSONObject root) throws JSONException {
