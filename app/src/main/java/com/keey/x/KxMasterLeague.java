@@ -277,6 +277,8 @@ public final class KxMasterLeague {
         void editWallet();
         /** Buka tab Master League lain (mis. dari Kotak masuk). */
         void openTab(String tab);
+        /** Buka alur pindah klub yang sama dengan dashboard karier, termasuk backup. */
+        void showClubSwitch();
     }
 
     private final Activity a;
@@ -296,6 +298,8 @@ public final class KxMasterLeague {
         this.act = act;
         applyTheme(ui);
     }
+
+    void showClubSwitch() { act.showClubSwitch(); }
 
     public View page(String tab) throws JSONException {
         final View content;
