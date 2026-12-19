@@ -228,12 +228,13 @@ public final class NativeClubSwitchService {
         if (!same && news != null) {
             JSONObject leagues = news.optJSONObject("leagues");
             if (leagues == null) { leagues = new JSONObject(); news.put("leagues", leagues); }
+            JSONObject dates = collectNewsDates(news);
             JSONObject oldEntry = new JSONObject()
                     .put("season", state.optInt("season"))
                     .put("competition_id", oldCompetition)
                     .put("team_id", oldId)
                     .put("fixture", finished ? state.optJSONArray("schedule_v2").length() + 1 : 1)
-                    .put("played", finished ? playedForNews(played) : new JSONObject())
+                    .put("played", finished ? playedForNews(played, dates) : new JSONObject())
                     .put("source", "simulated")
                     .put("schedule_v2", state.optJSONArray("schedule_v2") == null
                             ? new JSONArray() : new JSONArray(state.getJSONArray("schedule_v2").toString()))
@@ -422,12 +423,35 @@ public final class NativeClubSwitchService {
         return result;
     }
 
-    private static JSONObject playedForNews(JSONObject source) throws JSONException {
+    private static JSONObject collectNewsDates(JSONObject news) throws JSONException {
+        JSONObject dates = new JSONObject();
+        if (news == null) return dates;
+        JSONObject leagues = news.optJSONObject("leagues");
+        if (leagues == null) return dates;
+        Iterator<String> leagueKeys = leagues.keys();
+        while (leagueKeys.hasNext()) {
+            JSONObject league = leagues.optJSONObject(leagueKeys.next());
+            JSONObject played = league == null ? null : league.optJSONObject("played");
+            if (played == null) continue;
+            Iterator<String> rounds = played.keys();
+            while (rounds.hasNext()) {
+                String round = rounds.next();
+                JSONObject entry = played.optJSONObject(round);
+                if (entry != null && !dates.has(round) && entry.has("date")
+                        && !entry.isNull("date")) dates.put(round, entry.opt("date"));
+            }
+        }
+        return dates;
+    }
+
+    private static JSONObject playedForNews(JSONObject source, JSONObject dates) throws JSONException {
         JSONObject result = new JSONObject();
         Iterator<String> keys = source.keys();
         while (keys.hasNext()) {
             String round = keys.next();
             JSONObject entry = new JSONObject(source.getJSONObject(round).toString());
+            if (!entry.has("date") && dates != null && dates.has(round))
+                entry.put("date", dates.get(round));
             if (!(entry.opt("ps") instanceof JSONArray)) {
                 JSONArray stats = new JSONArray();
                 JSONArray cpu = entry.optJSONArray("cpu_player_stats");
