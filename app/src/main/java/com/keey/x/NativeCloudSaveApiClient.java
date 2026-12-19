@@ -136,7 +136,12 @@ public final class NativeCloudSaveApiClient {
     private static void checkSlot(String slot) {
         if (slot == null || !slot.matches("[a-zA-Z0-9_-]{1,48}")) throw new IllegalArgumentException("ID slot tidak valid");
     }
-    private static String hex(byte[] bytes) {\n        StringBuilder out = new StringBuilder(bytes.length * 2);\n        for (byte value : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", value & 255));\n        return out.toString();\n    }\n    private static long parseLongHeader(String value) {
+    private static String hex(byte[] bytes) {
+        StringBuilder out = new StringBuilder(bytes.length * 2);
+        for (byte value : bytes) out.append(String.format(java.util.Locale.ROOT, "%02x", value & 255));
+        return out.toString();
+    }
+    private static long parseLongHeader(String value) {
         try { return Long.parseLong(value); } catch (Exception ignored) { return -1; }
     }
     public static final class CloudSaveApiException extends Exception {
