@@ -28,6 +28,8 @@ public final class KxAccount {
     private static final Handler MAIN = new Handler(Looper.getMainLooper());
     private static NativeAccountVipRuntime runtime;
     private static NativeAccountSessionStore store;
+    // Dedicated refresh lifecycle for authenticated APIs such as Cloud Save, independent of VIP setup.
+    private static NativeAccountTokenLifecycle cloudTokenLifecycle;
 
     private KxAccount() { }
 
@@ -41,6 +43,14 @@ public final class KxAccount {
     /** Dipanggil saat aplikasi dibuka: pasang VIP server dan perbarui statusnya bila sudah login. */
     public static void init(Activity a) {
         NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+        if (cfg.isAuthConfigured() && cloudTokenLifecycle == null) {
+            try {
+                NativeAccountSessionStore s = store(a);
+                cloudTokenLifecycle = new NativeAccountTokenLifecycle(s,
+                        new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint()),
+                        () -> { if (runtime != null) runtime.invalidateVip(); }, KxAccount::nowSec);
+            } catch (RuntimeException ignored) { cloudTokenLifecycle = null; }
+        }
         if (!cfg.isVipConfigured() || runtime != null) { refresh(a, null); return; }
         try {
             NativeAccountSessionStore s = store(a);
@@ -75,6 +85,26 @@ public final class KxAccount {
     }
 
     public static String accountId(Activity a) { return store(a).currentAccountId(); }
+
+    /** Obtain a fresh access token for a cloud request. Must be called from a background thread. */
+    public static String prepareCloudAccessToken(Activity a) {
+        NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
+        if (!cfg.isAuthConfigured()) return null;
+        NativeAccountSessionStore s = store(a);
+        if (cloudTokenLifecycle == null) {
+            synchronized (KxAccount.class) {
+                if (cloudTokenLifecycle == null) {
+                    try {
+                        cloudTokenLifecycle = new NativeAccountTokenLifecycle(s,
+                                new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint()),
+                                () -> { if (runtime != null) runtime.invalidateVip(); }, KxAccount::nowSec);
+                    } catch (RuntimeException ignored) { return null; }
+                }
+            }
+        }
+        if (!cloudTokenLifecycle.refreshIfNeeded(60)) return null;
+        return s.currentAccessToken();
+    }
 
     private static boolean configured(Activity a) {
         if (NativeBackendConfig.fromBuildConfig().isAuthConfigured()) return true;
