@@ -19,6 +19,7 @@ on:
       - tools/pes_model/pes2018_wesys_skl_parser.py
       - tools/pes_model/pes2018_wesys_asset_decoder.py
       - docs/PHASE250_PES2018_RELEASE_BODY_SKELETON_VALIDATION.md
+      - docs/PHASE251_WESYS_BODY_CANDIDATE_DECODE_RESULTS.md
 
 permissions:
   contents: read
