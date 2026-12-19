@@ -9,7 +9,7 @@ import java.util.Set;
 /**
  * Menyaring hasil PesdbParser menjadi isian yang BOLEH diterapkan ke editor: hanya skill/gaya/negara
  * yang dikenal game, ukuran dalam rentang valid. Yang dilewati dicatat supaya bisa dilaporkan.
- * ID kartu pesdb TIDAK pernah dipakai sebagai ID pemain di save. Java murni.
+ * ID kartu PESDB disimpan sebagai identitas provider terpisah; ID internal gameplayer pada save tetap dipertahankan. Java murni.
  */
 public final class PesdbPlan {
     public final PesdbParser.Result r;
