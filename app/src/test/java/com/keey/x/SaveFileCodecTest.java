@@ -111,7 +111,9 @@ public class SaveFileCodecTest {
         ByteArrayOutputStream plain = new ByteArrayOutputStream();
         SaveFileCodec.write(source, plain);
         byte[] file = plain.toByteArray();
-        assertFalse(SaveFileCodec.isEncrypted(file));
+        assertFalse("Ekspor standar .Xsave tidak boleh terenkripsi", SaveFileCodec.isEncrypted(file));
+        assertTrue("Ekspor standar .Xsave harus berupa gzip", file.length >= 2
+                && (file[0] & 0xff) == 0x1f && (file[1] & 0xff) == 0x8b);
         SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(new ByteArrayInputStream(file));
         assertEquals(source.getData().toString(), reopened.getData().toString());
     }
