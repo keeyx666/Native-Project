@@ -37,7 +37,7 @@ final class KxMlClub {
     }
 
     View page() throws JSONException {
-        compact = a.getResources().getConfiguration().screenWidthDp < 700;
+        compact = a.getResources().getConfiguration().orientation != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         long me = sd.myTeam();
         LinearLayout p = ml.pageBox();
         p.addView(ml.title("Ikhtisar klub"));
