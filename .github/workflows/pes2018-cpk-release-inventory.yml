@@ -35,6 +35,7 @@ on:
       - tools/pes_model/pes2018_model_string_offset_crosscheck.py
       - tools/pes_model/pes2018_model_structarray_probe.py
       - tools/pes_model/pes2018_rig_correspondence_audit.py
+      - tools/pes_model/pes2018_facebonepoint_record_audit.py
       - docs/PHASE252_PES_MODEL_HEADER_BOUNDARY_FINDINGS.md
       - docs/PHASE250_PES2018_RELEASE_BODY_SKELETON_VALIDATION.md
       - docs/PHASE251_WESYS_BODY_CANDIDATE_DECODE_RESULTS.md
@@ -110,6 +111,7 @@ jobs:
           python tools/pes_model/pes2018_model_string_offset_crosscheck.py decoded-assets --output reports/model-string-offset-crosscheck.json
           python tools/pes_model/pes2018_model_structarray_probe.py decoded-assets --output reports/model-structarray-probe.json
           python tools/pes_model/pes2018_rig_correspondence_audit.py reports/body-skeleton.json reports/model-structarray-probe.json reports/rig-candidate-probe.json --output reports/rig-correspondence-audit.json
+          python tools/pes_model/pes2018_facebonepoint_record_audit.py decoded-assets/common/character1/model/character/face/montage/facebonepoint.bin --output reports/facebonepoint-record-audit.json
 
       - name: Upload inventory and candidate files
         uses: actions/upload-artifact@v4
@@ -132,5 +134,6 @@ jobs:
             reports/thigh-metadata-probe.json
             reports/model-string-offset-crosscheck.json
             reports/rig-correspondence-audit.json
+            reports/facebonepoint-record-audit.json
           if-no-files-found: error
           retention-days: 14
