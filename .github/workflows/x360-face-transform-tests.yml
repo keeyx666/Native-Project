@@ -1,0 +1,29 @@
+name: X360 Face Transform Diagnostic Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - tools/pes_model/x360_face_transform_diagnostic.py
+      - tools/pes_model/tests/test_x360_face_transform_diagnostic.py
+      - .github/workflows/x360-face-transform-tests.yml
+
+permissions:
+  contents: read
+
+jobs:
+  diagnostic-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run transform diagnostic unit tests
+        run: python -m unittest discover -s tools/pes_model/tests -p "test_*.py" -v
