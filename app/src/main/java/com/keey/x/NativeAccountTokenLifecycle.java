@@ -32,8 +32,8 @@ public final class NativeAccountTokenLifecycle {
     public synchronized boolean refreshIfNeeded(long safetyWindowSeconds) {
         if(safetyWindowSeconds<0 || safetyWindowSeconds>3600) throw new IllegalArgumentException("Jendela refresh tidak valid");
         String account=store.accountId(), access=store.accessToken(), refresh=store.refreshToken();
-        if(blank(account)||blank(access)||blank(refresh)){ invalidate(); return false; }
-        if(store.accessExpiresAt()>clock.nowEpochSeconds()+safetyWindowSeconds) return true;
+        if(blank(account)||blank(refresh)){ invalidate(); return false; }
+        if(!blank(access) && store.accessExpiresAt()>clock.nowEpochSeconds()+safetyWindowSeconds) return true;
         try {
             TokenGrant grant=backend.refresh(refresh);
             if(!valid(grant)||!account.equals(grant.accountId)||grant.expiresAt<=clock.nowEpochSeconds()
