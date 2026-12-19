@@ -125,7 +125,8 @@ def parse_file(p:Path, root:Path):
                             if index>=len(group): bad+=1
                 if bad: raise ValueError(f'{bad} active vertex bone indices exceed bone group size {len(group)}')
                 weight_sums.update(sums); stats['skinned_vertices']+=vc; stats['bone_group_refs_valid']+=1
-                mesh_rows.append({'mesh':mi,'vertices':vc,'bone_group_id':bgid,'bone_group_size':len(group),'active_local_bone_indices':sorted(used),'material_instance':material_instances[mat_id]['name'],'skin_status':'local_indices_resolve_within_fmdl_bone_group'})
+                resolved = [{'local_slot':slot,'fmdl_bone_index':group[slot],'bone_name':bones[group[slot]]['name']} for slot in sorted(used) if slot < len(group)]
+                mesh_rows.append({'mesh':mi,'vertices':vc,'bone_group_id':bgid,'bone_group_size':len(group),'active_local_bone_indices':sorted(used),'resolved_active_influences':resolved,'material_instance':material_instances[mat_id]['name'],'skin_status':'active_local_indices_resolve_to_fmdl_bone_names'})
             else:
                 mesh_rows.append({'mesh':mi,'vertices':vc,'bone_group_id':bgid,'bone_group_size':0,'material_instance':material_instances[mat_id]['name'],'skin_status':'unskinned'})
             stats['meshes_validated']+=1
