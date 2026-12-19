@@ -100,13 +100,34 @@ def main():
             sha.update(b)
     limit=min(a.cpk.stat().st_size,a.scan_mb*1024*1024)
     with a.cpk.open("rb") as f: data=f.read(limit)
-    tables=[]; pos=0
-    while True:
-        pos=data.find(MAGIC,pos)
-        if pos<0: break
-        t=parse_utf(data,pos)
-        if t: tables.append(t)
-        pos+=4
+    tables=[]; packets=[]
+    cpk_packet=read_packet(data,0,b"CPK ")
+    if cpk_packet:
+        t=parse_utf(cpk_packet,0)
+        if t:
+            tables.append(t)
+            packets.append({"kind":"CPK_HDR","table_name":t["table_name"]})
+            header=t["rows"][0] if t["rows"] else {}
+            for key,tag,label in (("TocOffset",b"TOC ","TOC_HDR"),
+                                  ("EtocOffset",b"ETOC","ETOC_HDR"),
+                                  ("ItocOffset",b"ITOC","ITOC_HDR"),
+                                  ("GtocOffset",b"GTOC","GTOC_HDR")):
+                off=header.get(key)
+                if isinstance(off,int) and off not in (0xFFFFFFFFFFFFFFFF,0xFFFFFFFF):
+                    packet=read_packet(data,off,tag)
+                    if packet:
+                        sub=parse_utf(packet,0)
+                        if sub:
+                            tables.append(sub)
+                            packets.append({"kind":label,"offset":off,"table_name":sub["table_name"]})
+    else:
+        pos=0
+        while True:
+            pos=data.find(MAGIC,pos)
+            if pos<0: break
+            t=parse_utf(data,pos)
+            if t: tables.append(t)
+            pos+=4
     entries=[]
     for t in tables:
         if "toc" not in t["table_name"].lower(): continue
