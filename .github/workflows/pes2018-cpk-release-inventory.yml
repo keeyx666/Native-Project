@@ -81,6 +81,8 @@ jobs:
           name: pes2018-cpk-inventory
           path: |
             reports/*.json
-            candidate-files/**\n            decoded-assets/**\n            reports/model-header-inventory.json
+            candidate-files/**
+            decoded-assets/**
+            reports/model-header-inventory.json
           if-no-files-found: error
           retention-days: 14
