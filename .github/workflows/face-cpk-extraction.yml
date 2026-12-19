@@ -81,6 +81,21 @@ jobs:
           print("CPK blocks:", len(offsets), "parsed:", sum(x["status"] == "ok" for x in results))
           PY
 
+
+      - name: Run big-endian X360 structure preflight
+        continue-on-error: true
+        run: |
+          python3 tools/pes_model/x360_model_structure.py report/extracted --output report/x360-model-structure.json
+
+      - name: Upload structural validation report
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: keeyx-x360-structure-preflight
+          path: report/x360-model-structure.json
+          if-no-files-found: warn
+          retention-days: 30
+
       - name: Upload extraction manifest and selected assets
         uses: actions/upload-artifact@v4
         with:
