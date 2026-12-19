@@ -72,7 +72,7 @@ final class KxMlClub {
 
         if (compact) {
             // Layar potret: susun kartu ke bawah agar tidak terjepit dalam tiga kolom.
-            p.addView(left, ml.match());
+            p.addView(left, new LinearLayout.LayoutParams(-1, -2));
             p.addView(mid, ml.margins(0, 10, 0, 0));
             p.addView(right, ml.margins(0, 10, 0, 0));
         } else {
