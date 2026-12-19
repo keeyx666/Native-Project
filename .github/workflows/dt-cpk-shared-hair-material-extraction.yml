@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/dt-cpk-shared-hair-material-extraction.yml
       - tools/pes_model/cpk_extract_shared_hair_materials.py
+      - tools/pes_model/cpk_probe_named_dds.py
 
 permissions:
   contents: read
@@ -31,11 +32,13 @@ jobs:
           mkdir -p reports shared-hair-materials
           python tools/pes_model/cpk_utf_inventory.py /tmp/dt32_x36.cpk --output reports/dt32_x36.json --scan-mb 64
           python tools/pes_model/cpk_extract_shared_hair_materials.py /tmp/dt32_x36.cpk reports/dt32_x36.json --output shared-hair-materials
+          python tools/pes_model/cpk_probe_named_dds.py /tmp/dt32_x36.cpk reports/dt32_x36.json --output named-dds
       - uses: actions/upload-artifact@v4
         with:
           name: dt-cpk-shared-hair-materials
           path: |
             reports/dt32_x36.json
             shared-hair-materials/**
+            named-dds/**
           if-no-files-found: error
           retention-days: 14
