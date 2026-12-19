@@ -441,6 +441,7 @@ public final class CareerScreens {
         PlayerPhotoView ph = new PlayerPhotoView(a);
         ph.setPlayer(x.name, x.pos);
         ph.setCard(x.card);
+        ph.setPesdbCard(x.p.optString("_pesdb_card_id", ""));
         row.addView(ph, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout mid = new LinearLayout(a);
         mid.setOrientation(LinearLayout.VERTICAL);
@@ -595,6 +596,7 @@ public final class CareerScreens {
             PlayerPhotoView photo = new PlayerPhotoView(a);
             photo.setPlayer(originalName, pos0);
             photo.setCard(card);
+            photo.setPesdbCard(p.optString("_pesdb_card_id", ""));
             heroTop.addView(photo, new LinearLayout.LayoutParams(dp(72), dp(72)));
             LinearLayout heroMid = new LinearLayout(a);
             heroMid.setOrientation(LinearLayout.VERTICAL);
