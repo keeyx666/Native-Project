@@ -98,6 +98,22 @@ public class NativeClubSwitchServiceTest {
         assertTrue(result.crossCompetition);
     }
 
+    @Test public void archivedClubPickerResolvesCompetitionFromMetadataKey() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(false);
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        meta.put("iml_world_lg_22", new JSONObject().put("clubs", new JSONObject()
+                .put("30", new JSONObject().put("name", "Archived Club").put("league", "Archive League")))
+                .put("players", new JSONObject()).toString());
+
+        NativeClubSwitchService.ClubOption found = null;
+        for (NativeClubSwitchService.ClubOption option : NativeClubSwitchService.availableClubs(doc)) {
+            if (option.id == 30) { found = option; break; }
+        }
+        assertNotNull(found);
+        assertEquals(22, found.competition);
+        assertEquals("Archive League", found.league);
+    }
+
     @Test public void crossCompetitionArchivePreservesLegacyNewsDates() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture(false);
         JSONObject meta = doc.getData().getJSONObject("meta");
