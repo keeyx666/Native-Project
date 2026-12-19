@@ -59,12 +59,14 @@ def inspect(p):
                 pairs_be=[struct.unpack_from(">HH",raw,i) for i in range(0,len(raw),4)]
                 flat_le=[v for pair in pairs_le for v in pair]
                 flat_be=[v for pair in pairs_be for v in pair]
+                lane_values=[raw[i::4] for i in range(4)]
                 item["index_payload"]={
-                    "candidate_encodings":"four unsigned bytes per vertex; also inspect two u16 endian interpretations",
+                    "candidate_encodings":"four-byte records; lane distributions reported without assigning semantics",
                     "first_32_bytes_hex":raw[:32].hex(),
                     "first_8_u8_quads":[list(raw[i:i+4]) for i in range(0,min(32,len(raw)),4)],
                     "u8_min":min(raw),"u8_max":max(raw),
                     "u8_unique_values":sorted(set(raw))[:128],"u8_unique_count":len(set(raw)),
+                    "byte_lane_stats":[{"lane":i,"min":min(v),"max":max(v),"unique_values":sorted(set(v))[:128],"unique_count":len(set(v))} for i,v in enumerate(lane_values)],
                     "first_8_le_u16_pairs":[list(x) for x in pairs_le[:8]],
                     "first_8_be_u16_pairs":[list(x) for x in pairs_be[:8]],
                     "little_endian_value_min":min(flat_le),"little_endian_value_max":max(flat_le),
