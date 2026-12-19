@@ -10,11 +10,14 @@ import android.widget.FrameLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
+import com.google.android.filament.Engine;
+import com.google.android.filament.android.UiHelper;
 import com.google.android.filament.utils.ModelViewer;
 
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
 
 /**
  * Native Filament GLB smoke-test viewer.
@@ -55,11 +58,16 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
         setContentView(root);
 
         try {
-            modelViewer = new ModelViewer(surfaceView);
+            // Filament 1.56.0 exposes the four-argument Java constructor.
+            modelViewer = new ModelViewer(surfaceView, Engine.create(),
+                    new UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK), null);
+            surfaceView.setOnTouchListener(modelViewer);
+
             String asset = getIntent().getStringExtra(EXTRA_ASSET);
             if (asset == null || asset.trim().isEmpty()) asset = DEFAULT_ASSET;
             byte[] bytes = readAsset(asset);
-            modelViewer.loadModelGlb(bytes);
+            modelViewer.loadModelGlb(ByteBuffer.wrap(bytes));
+            modelViewer.transformToUnitCube();
             status.setText("Model uji GLB lokal • bukan model pemain");
         } catch (Exception error) {
             status.setText("Model GLB belum dapat dimuat");
@@ -105,10 +113,10 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
         destroyed = true;
         if (framePosted) Choreographer.getInstance().removeFrameCallback(this);
         framePosted = false;
-        if (modelViewer != null) {
-            modelViewer.destroy();
-            modelViewer = null;
-        }
+        // ModelViewer 1.56.0 owns and tears down its engine when its SurfaceView detaches.
+        // Do not call a nonexistent Java destroy() method or destroy the engine twice.
+        modelViewer = null;
+        surfaceView = null;
         super.onDestroy();
     }
 }
