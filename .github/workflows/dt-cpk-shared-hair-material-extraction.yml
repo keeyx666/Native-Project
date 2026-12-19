@@ -1,0 +1,41 @@
+name: DT CPK Shared Hair Material Extraction
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/dt-cpk-shared-hair-material-extraction.yml
+      - tools/pes_model/cpk_extract_shared_hair_materials.py
+
+permissions:
+  contents: read
+
+jobs:
+  extract-shared-hair-materials:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download original DT32 CPK release asset
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 --retry-delay 2 \
+            "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt32_x36.cpk" \
+            -o /tmp/dt32_x36.cpk
+      - name: Inventory CPK directory and extract only named shared hair MTL files
+        run: |
+          set -euo pipefail
+          mkdir -p reports shared-hair-materials
+          python tools/pes_model/cpk_utf_inventory.py /tmp/dt32_x36.cpk --output reports/dt32_x36.json --scan-mb 64
+          python tools/pes_model/cpk_extract_shared_hair_materials.py /tmp/dt32_x36.cpk reports/dt32_x36.json --output shared-hair-materials
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dt-cpk-shared-hair-materials
+          path: |
+            reports/dt32_x36.json
+            shared-hair-materials/**
+          if-no-files-found: error
+          retention-days: 14
