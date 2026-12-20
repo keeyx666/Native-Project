@@ -285,7 +285,7 @@ jobs:
             --output report/dt-cpk-face-v19-hybrid-cpu-skinning-audit.json
           python3 -c "import json; r=json.load(open('report/dt-cpk-face-v19-hybrid-cpu-skinning-audit.json')); assert r['strictly_audited_count'] >= 2, r; assert max(x['max_bind_pose_vertex_drift'] for x in r['models']) < 1e-5, r; print(json.dumps({'strictly_audited_count':r['strictly_audited_count'],'max_bind_pose_vertex_drift':max(x['max_bind_pose_vertex_drift'] for x in r['models']),'gate':r['gate']}, indent=2))"
 
-      - name: Export FACE hybrid skinned GLB trial
+      - name: Export FACE hybrid skinned GLB trial with strict DDS decode
         run: |
           FACE_DIR="report/extracted/cpk_068/common/character0/model/character/face/real/3214"
           python3 tools/pes_model/dt_cpk_face_v19_hybrid_glb_trial_export.py "$FACE_DIR/face_high_x360.model" \
