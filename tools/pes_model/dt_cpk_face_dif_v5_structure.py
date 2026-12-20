@@ -45,10 +45,10 @@ def inspect_dif(data: bytes):
     block_count=int.from_bytes(data[0x4C:0x50],"big")
     if (point_count,block_count)!=(POINT_COUNT,BLOCK_COUNT):
         raise ValueError(f"unexpected record counts: {point_count}, {block_count}")
-    offsets=[int.from_bytes(data[o:o+4],"big") for o in range(0x50,0xF0,4)]
+    offsets=[int.from_bytes(data[o:o+4],"big") for o in range(0x50,0xEC,4)]
     expected=[POINT_START+16*i for i in range(POINT_COUNT)]+[BLOCK_START+BLOCK_SIZE*i for i in range(BLOCK_COUNT)]
-    if offsets!=expected:
-        raise ValueError("offset directory does not match bounded v5 record layout")
+    if offsets!=expected or data[0xEC:0xF0]!=b"\\x00"*4:
+        raise ValueError("offset directory or terminal sentinel does not match bounded v5 record layout")
     point_records=[]
     for i in range(POINT_COUNT):
         off=offsets[i]
@@ -71,7 +71,7 @@ def inspect_dif(data: bytes):
     return {
         "magic":"FACE","version":version,"total_bytes":len(data),
         "directory":{"point_record_count":point_count,"fixed_block_count":block_count,
-                     "offset_count":len(offsets),"directory_start":0x50,"directory_end":0xF0},
+                     "offset_count":len(offsets),"terminal_sentinel_zero":True,"directory_start":0x50,"directory_end":0xF0},
         "point_records":{"start":POINT_START,"record_size":16,"count":point_count,
                          "xyz_float32_be":True,"trailing_u32_zero_count":sum(
                              int.from_bytes(data[offsets[i]+12:offsets[i]+16],"big")==0 for i in range(point_count)),
