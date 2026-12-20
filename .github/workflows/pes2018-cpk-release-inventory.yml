@@ -18,6 +18,7 @@ on:
       - .github/workflows/pes2018-cpk-release-inventory.yml
       - tools/pes_model/cpk_extract_face_candidates.py
       - tools/pes_model/cpk_body_candidate_inventory.py
+      - tools/pes_model/cpk_extract_body_candidates.py
       - tools/pes_model/tests/test_cpk_body_candidate_inventory.py
       - tools/pes_model/cpk_commentary_candidate_inventory.py
       - tools/pes_model/cpk_nested_sample_inventory.py
@@ -80,6 +81,7 @@ jobs:
             curl --fail --location --retry 3 --retry-delay 2 "$base/$asset" -o "/tmp/$asset"
             python tools/pes_model/cpk_utf_inventory.py "/tmp/$asset" --output "reports/$asset.json" --scan-mb 64
             python tools/pes_model/cpk_body_candidate_inventory.py "reports/$asset.json" --output "reports/body-candidates-${asset%.cpk}.json"
+            python tools/pes_model/cpk_extract_body_candidates.py "/tmp/$asset" "reports/$asset.json" --output "body-candidate-files" --max-size-mb 128
             if [ "$asset" = "dt36_x36.cpk" ]; then
               python tools/pes_model/cpk_nested_sample_inventory.py "/tmp/$asset" "reports/$asset.json" --output "nested-cpk-sample" --limit 2000 --scan-mb 16
               python tools/pes_model/pes2018_wesys_asset_decoder.py nested-cpk-sample/extracted-assets --output nested-cpk-sample/decoded-assets
@@ -140,6 +142,7 @@ jobs:
             reports/*.json
             nested-cpk-sample/**
             candidate-files/**
+            body-candidate-files/**
             decoded-assets/**
             reports/model-header-inventory.json
             reports/model-header-bounds.json
@@ -164,4 +167,4 @@ jobs:
           rm -f /tmp/dt32_x36.cpk /tmp/dt33_x36.cpk /tmp/dt34_x36.cpk /tmp/dt35_x36.cpk /tmp/dt36_x36.cpk
           rm -f /tmp/dt40_all.cpk /tmp/dt41_eng_all.cpk /tmp/dt42_x36.cpk
           rm -f /tmp/dt43_bra_x36.cpk /tmp/dt43_eng_x36.cpk /tmp/dt44_all.cpk /tmp/dt70_x36.cpk /tmp/dt90_x36.cpk
-          rm -rf candidate-files decoded-assets nested-cpk-sample
+          rm -rf candidate-files body-candidate-files decoded-assets nested-cpk-sample
