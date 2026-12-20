@@ -92,7 +92,7 @@ Added:
 
 The helper strictly checks the paired XML/DIF and MODEL v19 wrappers, array bounds, 33-entry face palette, 40-name table, position/weight/index attribute formats, active local influence bounds, and per-vertex weight sums before computing the comparison. Four synthetic regression tests cover wrapper acceptance/rejection, Pearson controls, and RMS controls.
 
-Local probe result: 2 strictly paired samples accepted; 27 incomplete/unsupported samples rejected. The four synthetic tests have been added but have not yet been executed in this environment. No CI success is claimed.
+Local probe result: 2 strictly paired samples accepted; 27 incomplete/unsupported samples rejected. The four synthetic regression tests passed in GitHub Actions workflow run #1 (run ID 50573598993): success. This verifies the helper's wrapper, correlation, and RMS unit tests; it does not increase the two-sample model population or prove DIF semantics.
 
 ## Next gate
 
