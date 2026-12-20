@@ -40,10 +40,10 @@ def inspect(path: Path, root: Path):
         row.update({"zlib_eof":dec.eof,"actual_decoded_bytes":len(decoded),
                     "decoded_length_matches":len(decoded)==declared,
                     "decoded_magic_hex":decoded[:8].hex(),
-                    "decoded_model_magic":decoded[:8]==b"MODEL\\0\\0\\0"})
-        if dec.eof and len(decoded)==declared and decoded.startswith(b"MODEL\\0\\0\\0"):
+                    "decoded_model_magic":decoded[:8]==b"MODEL\0\0\0"})
+        if dec.eof and len(decoded)==declared and decoded.startswith(b"MODEL\0\0\0"):
             row["classification"]="wesys_model_candidate_valid"
-        elif decoded.startswith(b"MODEL\\0\\0\\0"):
+        elif decoded.startswith(b"MODEL\0\0\0"):
             row["classification"]="wesys_model_stream_incomplete"
         else:
             row["classification"]="wesys_stream_nonmodel_or_incomplete"
