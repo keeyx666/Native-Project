@@ -66,3 +66,10 @@ The only safe use of this reference is as a semantic cross-check: the converter 
 - `PesSkeletonData.py`: https://github.com/the4chancup/pes-fmdl-blender/blob/master/pes-fmdl/PesSkeletonData.py
 - `IO.py`: https://github.com/the4chancup/pes-fmdl-blender/blob/master/pes-fmdl/IO.py
 - FMDL section/vertex-format reference implementation: https://github.com/pes-modding/fmdl-tools/blob/master/fmdl_skel.py
+
+
+## PHASE340 correction and stronger version-scoped evidence
+
+PHASE339's earlier references to a PES16 target are superseded for the selected `body.skl`: PHASE340 verifies an exact byte-for-byte match to the PES21 reference skeleton (175 bones, 12,560 bytes; identical Git blob SHA-1 `2d3a89a8e0122e853f14dee7b3ea07b8bd066546`). The archive's `Assets/pes16` directory name is not a reliable version marker for this member.
+
+A second reference, `the4chancup/unlimited-tool-works`, documents two distinct relationships: the SKL file's own parent index and a separately transcribed render-parent table. That table is names-only, hand-maintained, and explicitly not stored in the game files. It is useful as a PES community-tool candidate, not a direct runtime trace for this exact Body v11 package. Missing entries are render roots in that implementation; they must not be silently replaced by SKL-parent fallbacks. PHASE340 records the impact on the old diagnostic candidate.

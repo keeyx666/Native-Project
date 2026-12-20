@@ -93,3 +93,18 @@ The prior candidate file and builder script are retained as diagnostic work prod
 - No Android runtime asset, APK, player assignment, Master League data, or `.Xsave` was changed.
 - No unverified GLB was promoted.
 - The exact source archive hash remains unchanged.
+
+
+## PHASE340 correction — source skeleton generation
+
+The earlier provisional PES16 label must not be inferred from the archive directory component `Assets/pes16`. A byte-level comparison against the extracted PES-version reference skeletons has now established that this archive's `body.skl` is **byte-identical to PES21**:
+
+- Source archive member size: 12,560 bytes.
+- Header: `(magic=12, bone_count=175, record_size=56)`.
+- Local SHA-256: `1202802a485a728a87fbe672bc83a1bf5acbef6ef2833600d85e75880f949070`.
+- Git blob SHA-1 of the extracted local member: `2d3a89a8e0122e853f14dee7b3ea07b8bd066546`.
+- Exact reference: `the4chancup/unlimited-tool-works/resources/skeletons/pes21/body.skl`, Git blob SHA-1 `2d3a89a8e0122e853f14dee7b3ea07b8bd066546`.
+
+The reference inventory documents PES16 body skeletons as 70 bones and PES21 as 175. The exact byte match establishes the version identity of this `body.skl` file as PES21, notwithstanding the archive's `Assets/pes16` path. See PHASE340 for the full method and the remaining render-hierarchy gate.
+
+This correction does not by itself prove the version identity of every FMDL/FTEX member or authorize a production GLB. The diagnostic GLB remains blocked.
