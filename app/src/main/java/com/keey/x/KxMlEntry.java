@@ -78,8 +78,9 @@ final class KxMlEntry {
         TextView t = spaced(label, 12.5f, primary ? ui.ON_ACCENT : dim ? ui.MUTED : ui.TEXT, true, 0.1f);
         t.setGravity(Gravity.CENTER);
         t.setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9));
-        t.setBackground(ui.ripple(ui.rect(primary ? ui.ACCENT : KxUi.alpha(ui.PANEL2, 0.6f), 4,
-                primary ? 0 : ui.LINE), 4));
+        t.setBackground(ui.ripple(primary
+                ? ui.rect(ui.ACCENT, 14, KxUi.alpha(ui.ACCENT2, 0.75f))
+                : ui.card(KxUi.alpha(ui.PANEL2, 0.82f), 14), 14));
         t.setOnClickListener(l);
         return t;
     }
@@ -111,7 +112,7 @@ final class KxMlEntry {
     View menu() {
         final boolean has = hasCareer();
         LinearLayout left = ui.vbox();
-        left.setPadding(ui.dp(28), ui.dp(22), ui.dp(24), ui.dp(20));
+        left.setPadding(ui.dp(22), ui.dp(22), ui.dp(22), ui.dp(20));
 
         TextView back = ui.single("‹", 22, ui.TEXT, true);
         back.setGravity(Gravity.CENTER);
@@ -146,7 +147,7 @@ final class KxMlEntry {
 
         LinearLayout right = ui.vbox();
         right.setPadding(ui.dp(24), ui.dp(56), ui.dp(24), ui.dp(20));
-        right.setBackgroundColor(KxUi.alpha(ui.BG2, 0.55f));
+        right.setBackground(ui.card(ui.PANEL, 22));
         right.addView(spaced("KARIER OFFLINE", 12, ui.MUTED, true, 0.4f));
         right.addView(ui.text("Karier lokal memakai file .Xsave dan tetap terpisah dari keanggotaan Liga Online.", 12.5f, ui.MUTED, false),
                 ui.margins(0, 6, 0, 14));
