@@ -28,6 +28,10 @@ on:
       - tools/pes_model/dt_cpk_wesys_opaque_region_characterization.py
       - tools/pes_model/tests/test_dt_cpk_wesys_opaque_region_characterization.py
       - tools/pes_model/tests/test_dt_cpk_face_texture_readiness.py
+      - tools/pes_model/dt_cpk_face_dif_known_eye_mouth_offset_audit.py
+      - tools/pes_model/dt_cpk_face_dif_facial_anchor_name_crosscheck.py
+      - tools/pes_model/dt_cpk_face_dif_named_anchor_centroid_diagnostic.py
+      - tools/pes_model/dt_cpk_face_v19_inverse_matrix_centroid_crosscheck.py
       - tools/pes_model/dt_cpk_partial_model_material_probe.py
       - tools/pes_model/tests/test_dt_cpk_partial_model_material_probe.py
       - tools/pes_model/tests/test_dt_cpk_dds_payload_validation.py
@@ -232,6 +236,18 @@ jobs:
         run: |
           python3 tools/pes_model/dt_cpk_face_v19_section4_crosswalk.py report/extracted \\
             --output report/dt-cpk-face-v19-section4-crosswalk.json
+
+      - name: Crosscheck FACE DIF facial anchor candidates against mesh weighted centroids
+        if: always()
+        run: |
+          python3 tools/pes_model/dt_cpk_face_dif_named_anchor_centroid_diagnostic.py report/extracted \
+            --output report/dt-cpk-face-dif-named-anchor-centroid-diagnostic.json
+
+      - name: Crosscheck FACE v19 inverse matrix translations against named weighted centroids
+        if: always()
+        run: |
+          python3 tools/pes_model/dt_cpk_face_v19_inverse_matrix_centroid_crosscheck.py report/extracted \
+            --output report/dt-cpk-face-v19-inverse-matrix-centroid-crosscheck.json
 
       - name: Trace face MODEL material pointers to package-local MTL definitions
         if: always()
