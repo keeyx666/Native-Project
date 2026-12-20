@@ -8,6 +8,7 @@ on:
       - tools/pes_model/cpk_extract_shared_hair_materials.py
       - tools/pes_model/cpk_probe_named_dds.py
       - tools/pes_model/cpk_audit_mtl_texture_dependencies.py
+      - tools/pes_model/tests/test_cpk_mtl_audit.py
 
 permissions:
   contents: read
@@ -21,6 +22,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Test MTL dependency path resolution and sampler ownership
+        run: python -m unittest discover -s tools/pes_model/tests -p 'test_cpk_mtl_audit.py' -v
       - name: Download original DT32 CPK release asset
         run: |
           set -euo pipefail
