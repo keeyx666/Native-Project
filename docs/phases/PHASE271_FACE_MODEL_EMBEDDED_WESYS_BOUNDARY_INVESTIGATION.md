@@ -59,6 +59,25 @@ The same workflow's CPK probe records the companion nested CPK TOC entry for eac
 
 This means the nested CPK entry is not marked as CRI-compressed in the TOC, and the reader reports an equal stored/extracted length. It does not explain the internal 4 KiB/8 KiB prefix or prove whether a separate per-file envelope exists. The CPK `ContentOffset` is archive-level metadata and must not be conflated with the per-file prefix observed inside the extracted MODEL bytes.
 
+## Raw nested CPK byte-range cross-check
+
+The workflow was extended to retain the 29 raw nested CPK blocks containing the sampled face models. A direct read-only comparison was performed against the extracted model bytes using the CPK entry metadata captured by the same probe.
+
+For all 29 model entries:
+
+- TOC reports `is_compressed=false`;
+- `file_size=extract_size`;
+- the byte range beginning at `file_offset` from the start of the nested CPK matches the extracted model byte-for-byte and by SHA-256;
+- the alternative range `ContentOffset + file_offset` does not match.
+
+Therefore, for this sample and this CPK reader's entry metadata, `file_offset` is the matching absolute range from the nested CPK start. Do not add the archive `ContentOffset` to this field. The 4 KiB/8 KiB prefix is present in the actual stored MODEL entry; it is not introduced by the extraction output path or by an accidental offset added during extraction.
+
+This confirms byte provenance and narrows the unresolved issue to the model file's own internal framing/stream boundary. It still does not identify the purpose of the prefix or provide a valid decoder for the incomplete streams.
+
+The automated version of this comparison is now wired into the Face CPK Extraction Probe workflow in `tools/pes_model/dt_cpk_model_entry_byte_audit.py`. The workflow run that retains the raw nested CPK source blocks is:
+https://github.com/keeyx666/Native-Project/actions/runs/50558545493
+The next run executes the automated byte-range report.
+
 ## Interpretation
 
 The evidence supports a narrower hypothesis than "unknown file format":
