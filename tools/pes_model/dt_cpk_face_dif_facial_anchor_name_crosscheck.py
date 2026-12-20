@@ -74,6 +74,25 @@ def read_bone_names(payload: bytes) -> list[str]:
     return names
 
 
+def reconcile_reference_names(facial_names: list[str]) -> dict:
+    if len(facial_names) != 31 or len(set(facial_names)) != 31:
+        raise ValueError("expected 31 unique section-5 skf facial names")
+    reference_names = {name for name in REFERENCE_ORDER if name is not None}
+    eye_names = {"skf_eye_r", "skf_eye_l"}
+    if not eye_names.issubset(reference_names):
+        raise ValueError("reference list does not include both eye anchors")
+    missing = sorted((set(facial_names) | eye_names) - reference_names)
+    extra = sorted(reference_names - (set(facial_names) | eye_names))
+    if extra:
+        raise ValueError(f"reference has names outside section-5 facial set: {extra}")
+    if len(missing) != 1 or REFERENCE_ORDER[16] is not None:
+        raise ValueError("expected exactly one omitted reference item at slot 17")
+    return {"explicit_name_count": len(reference_names),
+            "missing_name_from_set_closure": missing[0],
+            "extra_names": extra,
+            "order_with_unresolved_slot_17": REFERENCE_ORDER}
+
+
 def inspect_player(xml_path: Path) -> dict:
     raw_xml = xml_path.read_bytes()
     if len(raw_xml) < 16 or raw_xml[4:8] != b"ESYS":
@@ -100,18 +119,7 @@ def inspect_player(xml_path: Path) -> dict:
     facial_names = [name for name in names if name.startswith("skf_")]
     if len(facial_names) != 31:
         raise ValueError(f"expected 31 skf facial bones, got {len(facial_names)}")
-    reference_names = {name for name in REFERENCE_ORDER if name is not None}
-    eye_names = {"skf_eye_r", "skf_eye_l"}
-    if not eye_names.issubset(reference_names):
-        raise ValueError("reference list does not include both eye anchors")
-    missing = sorted((set(facial_names) | eye_names) - reference_names)
-    extra = sorted(reference_names - (set(facial_names) | eye_names))
-    if extra:
-        raise ValueError(f"reference has names outside section-5 facial set: {extra}")
-    if len(missing) != 1:
-        raise ValueError(f"expected one omitted facial name at reference slot 17, got {missing}")
-    if REFERENCE_ORDER[16] is not None:
-        raise ValueError("reference's omitted item 17 was not retained")
+    reconciliation = reconcile_reference_names(facial_names)
 
     return {
         "player_id": xml_path.parent.name,
@@ -119,10 +127,10 @@ def inspect_player(xml_path: Path) -> dict:
         "bone_name_count": len(names),
         "section5_facial_bone_count": len(facial_names),
         "section5_facial_bone_names": facial_names,
-        "reference_explicit_name_count": len(reference_names),
-        "reference_missing_name_from_set_closure": missing[0],
-        "reference_extra_names": extra,
-        "reference_order_with_unresolved_slot_17": REFERENCE_ORDER,
+        "reference_explicit_name_count": reconciliation["explicit_name_count"],
+        "reference_missing_name_from_set_closure": reconciliation["missing_name_from_set_closure"],
+        "reference_extra_names": reconciliation["extra_names"],
+        "reference_order_with_unresolved_slot_17": reconciliation["order_with_unresolved_slot_17"],
         "dif_record_count": dif_report["repeated_record_count"],
         "right_eye_record_index": dif_report["eye_offset_to_record_crosswalk"]["right_eye"]["record_index"],
         "left_eye_record_index": dif_report["eye_offset_to_record_crosswalk"]["left_eye"]["record_index"],
