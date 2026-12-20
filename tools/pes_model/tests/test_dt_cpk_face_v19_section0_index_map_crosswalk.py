@@ -54,7 +54,7 @@ def make_model():
         payload[cursor:cursor + len(name)] = name
         cursor += len(name)
     # Use all 31 skf indices plus head/neck in mesh 0.
-    struct.pack_into(">3I", payload, 0x500 + 16, 0x20, 1, 33)
+    struct.pack_into(">3I", payload, 0x500 + 16, 0x300, 1, 33)
     struct.pack_into(">" + "H" * 33, payload, 0x800, *list(range(31)) + [31, 32])
     return bytes(payload)
 
