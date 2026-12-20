@@ -8,7 +8,7 @@ import xml.etree.ElementTree as ET
 
 TOTAL_SIZE=0x3C0
 HEADER_SIZE=0x50
-POINT_COUNT=33
+GROUP_A_RECORD_COUNT=33
 BLOCK_COUNT=6
 POINT_START=0xF0
 BLOCK_START=0x300
@@ -41,27 +41,27 @@ def inspect_dif(data: bytes):
     version=int.from_bytes(data[4:8],"big")
     if version!=5:
         raise ValueError(f"unsupported FACE version: {version}")
-    point_count=int.from_bytes(data[0x48:0x4C],"big")
+    group_a_record_count=int.from_bytes(data[0x48:0x4C],"big")
     block_count=int.from_bytes(data[0x4C:0x50],"big")
-    if (point_count,block_count)!=(POINT_COUNT,BLOCK_COUNT):
-        raise ValueError(f"unexpected record counts: {point_count}, {block_count}")
+    if (group_a_record_count,block_count)!=(GROUP_A_RECORD_COUNT,BLOCK_COUNT):
+        raise ValueError(f"unexpected record counts: {group_a_record_count}, {block_count}")
     offsets=[int.from_bytes(data[o:o+4],"big") for o in range(0x50,0xEC,4)]
-    expected=[POINT_START+16*i for i in range(POINT_COUNT)]+[BLOCK_START+BLOCK_SIZE*i for i in range(BLOCK_COUNT)]
+    expected=[POINT_START+16*i for i in range(GROUP_A_RECORD_COUNT)]+[BLOCK_START+BLOCK_SIZE*i for i in range(BLOCK_COUNT)]
     if offsets!=expected or data[0xEC:0xF0]!=b"\x00"*4:
         raise ValueError("offset directory or terminal sentinel does not match bounded v5 record layout")
-    point_records=[]
-    for i in range(POINT_COUNT):
+    group_a_records=[]
+    for i in range(GROUP_A_RECORD_COUNT):
         off=offsets[i]
         if off+16>len(data):
-            raise ValueError(f"point record {i} out of bounds")
+            raise ValueError(f"group A record {i} out of bounds")
         xyz=struct.unpack(">3f",data[off:off+12])
         pad=int.from_bytes(data[off+12:off+16],"big")
         if not all(math.isfinite(v) for v in xyz) or pad!=0:
-            raise ValueError(f"point record {i} invalid float/padding")
-        point_records.append(xyz)
+            raise ValueError(f"group A record {i} invalid float/padding")
+        group_a_records.append(xyz)
     blocks=[]
     for i in range(BLOCK_COUNT):
-        off=offsets[POINT_COUNT+i]
+        off=offsets[GROUP_A_RECORD_COUNT+i]
         if off+BLOCK_SIZE>len(data):
             raise ValueError(f"fixed block {i} out of bounds")
         values=struct.unpack(">8f",data[off:off+BLOCK_SIZE])
@@ -70,15 +70,15 @@ def inspect_dif(data: bytes):
         blocks.append(values)
     return {
         "magic":"FACE","version":version,"total_bytes":len(data),
-        "directory":{"point_record_count":point_count,"fixed_block_count":block_count,
+        "directory":{"point_record_count":group_a_record_count,"fixed_block_count":block_count,
                      "offset_count":len(offsets),"terminal_sentinel_zero":True,"directory_start":0x50,"directory_end":0xF0},
-        "point_records":{"start":POINT_START,"record_size":16,"count":point_count,
-                         "xyz_float32_be":True,"trailing_u32_zero_count":sum(
-                             int.from_bytes(data[offsets[i]+12:offsets[i]+16],"big")==0 for i in range(point_count)),
-                         "finite_xyz_count":len(point_records)},
+        "group_a_records":{"start":POINT_START,"record_size":16,"count":group_a_record_count,
+                         "three_float32_be":True,"trailing_u32_zero_count":sum(
+                             int.from_bytes(data[offsets[i]+12:offsets[i]+16],"big")==0 for i in range(group_a_record_count)),
+                         "finite_xyz_count":len(group_a_records)},
         "fixed_blocks":{"start":BLOCK_START,"record_size":BLOCK_SIZE,"count":block_count,
                         "all_match_observed_constant_pattern":all(v==EXPECTED_BLOCK for v in blocks),
-                        "unique_block_byte_sequences":len({data[offsets[POINT_COUNT+i]:offsets[POINT_COUNT+i]+BLOCK_SIZE] for i in range(block_count)})},
+                        "unique_block_byte_sequences":len({data[offsets[GROUP_A_RECORD_COUNT+i]:offsets[GROUP_A_RECORD_COUNT+i]+BLOCK_SIZE] for i in range(block_count)})},
         "opaque_header_bytes":{"start":8,"end":0x48,"sha256":hashlib.sha256(data[8:0x48]).hexdigest()},
         "sha256":hashlib.sha256(data).hexdigest()
     }
