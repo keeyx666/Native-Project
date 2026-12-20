@@ -1,0 +1,132 @@
+{
+  "phase": "PHASE349",
+  "status": "PASS_MAPPING_AUDIT_DIAGNOSTIC_ONLY",
+  "source": {
+    "archive": "New.Body.Global.Model.v11.zip",
+    "archiveSha256": "177d7350c27326b4b0f42c0d35ed165babb029cc16d6824985c3ed63fb6ca84a",
+    "armFmdlSha256": "805fc5b9035c8614c6801668498e09208643fafc6b04eb7d7e76f6628a6248be",
+    "bodySklSha256": "1202802a485a728a87fbe672bc83a1bf5acbef6ef2833600d85e75880f949070",
+    "vertices": 1690,
+    "triangles": 3146,
+    "bodySklBones": 175
+  },
+  "animationRigReference": {
+    "repository": "zocram4cc/GameplayFootball",
+    "commit": "efd50d91c71947ab85974ddccbf224514eeab32f",
+    "animatedBodyJoints": 20,
+    "scope": "community reference; not exact-package PES21 runtime trace"
+  },
+  "mapping": [
+    {
+      "sourceBone": "sk_upperarm_l",
+      "animationBone": "sk_upperarm_l",
+      "animationNode": "left_shoulder"
+    },
+    {
+      "sourceBone": "sk_upperarm_r",
+      "animationBone": "sk_upperarm_r",
+      "animationNode": "right_shoulder"
+    },
+    {
+      "sourceBone": "dsk_upperarm_skin_t_l",
+      "animationBone": "sk_upperarm_l",
+      "animationNode": "left_shoulder"
+    },
+    {
+      "sourceBone": "dsk_upperarm_skin_l",
+      "animationBone": "sk_upperarm_l",
+      "animationNode": "left_shoulder"
+    },
+    {
+      "sourceBone": "dsk_upperarm_skin_t_r",
+      "animationBone": "sk_upperarm_r",
+      "animationNode": "right_shoulder"
+    },
+    {
+      "sourceBone": "dsk_upperarm_skin_r",
+      "animationBone": "sk_upperarm_r",
+      "animationNode": "right_shoulder"
+    },
+    {
+      "sourceBone": "sk_forearm_l",
+      "animationBone": "sk_forearm_l",
+      "animationNode": "left_elbow"
+    },
+    {
+      "sourceBone": "dsk_elbow_l",
+      "animationBone": "sk_forearm_l",
+      "animationNode": "left_elbow"
+    },
+    {
+      "sourceBone": "dsk_forearm_t_l",
+      "animationBone": "sk_forearm_l",
+      "animationNode": "left_elbow"
+    },
+    {
+      "sourceBone": "dsk_forearm_l",
+      "animationBone": "sk_forearm_l",
+      "animationNode": "left_elbow"
+    },
+    {
+      "sourceBone": "sk_forearm_r",
+      "animationBone": "sk_forearm_r",
+      "animationNode": "right_elbow"
+    },
+    {
+      "sourceBone": "dsk_elbow_r",
+      "animationBone": "sk_forearm_r",
+      "animationNode": "right_elbow"
+    },
+    {
+      "sourceBone": "dsk_forearm_t_r",
+      "animationBone": "sk_forearm_r",
+      "animationNode": "right_elbow"
+    },
+    {
+      "sourceBone": "dsk_forearm_r",
+      "animationBone": "sk_forearm_r",
+      "animationNode": "right_elbow"
+    },
+    {
+      "sourceBone": "sk_hand_l",
+      "animationBone": "sk_hand_l",
+      "animationNode": "left_hand"
+    },
+    {
+      "sourceBone": "dsk_wrist_l",
+      "animationBone": "sk_hand_l",
+      "animationNode": "left_hand"
+    },
+    {
+      "sourceBone": "sk_hand_r",
+      "animationBone": "sk_hand_r",
+      "animationNode": "right_hand"
+    },
+    {
+      "sourceBone": "dsk_wrist_r",
+      "animationBone": "sk_hand_r",
+      "animationNode": "right_hand"
+    }
+  ],
+  "weightMassByAnimationNode": {
+    "left_shoulder": 346.564705883,
+    "right_shoulder": 346.564705883,
+    "left_elbow": 490.333333333,
+    "right_elbow": 490.333333333,
+    "left_hand": 8.101960784,
+    "right_hand": 8.101960784
+  },
+  "checks": {
+    "activeSourceBones": 18,
+    "distinctAnimationNodes": 6,
+    "allActiveBonesMapped": true,
+    "allActiveBonesHaveExplicitRenderParent": true,
+    "everyMappedAnimationBoneIsAncestor": true,
+    "totalWeightMass": 1690,
+    "perVertexRawWeightSum": 255,
+    "realGaniInUploadedArchive": false,
+    "knownPoseComparison": "NOT_PERFORMED",
+    "renderToAnimationPoseAlignment": "NOT_YET_REBUILT_OR_VERIFIED_FOR_THIS_EXACT_MODEL"
+  },
+  "decision": "Preserve 175-joint render/skin skeleton and original weights. Animate core joints and let helper nodes inherit via renderParent; do not collapse weights or promote production until bind-pose alignment and known PES21 motion validation are complete."
+}
