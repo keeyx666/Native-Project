@@ -1061,7 +1061,7 @@ public final class MainActivity extends Activity {
         autosaveNow();
         // onPause juga terpanggil saat dialog/Activity transparan tampil di atas KeeyX.
         // Bubble sistem baru boleh muncul setelah MainActivity benar-benar tidak terlihat.
-        KxMusicBubble.setAppVisible(this, false);
+        KxMusicBubble.setMainAppVisible(this, false);
         super.onStop();
     }
 
@@ -1069,7 +1069,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         lastMusicVipState = VipStatus.active(this);
         KxBackgroundSoundtrack.start(this);
-        KxMusicBubble.setAppVisible(this, true);
+        KxMusicBubble.setMainAppVisible(this, true);
         autosaveHandler.removeCallbacks(autosaveTick);
         autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS);
         KxFps.apply(this);
