@@ -928,8 +928,16 @@ public final class KxMusicOverlay {
             panelCassette = new KxCassetteView(a, ui.ACCENT);
             panelCassette.setInfo("Belum ada lagu", "");
             panelCassette.setPlaying(false);
-            panelCassette.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
-            return panelCassette;
+            LinearLayout cassetteWrap = col();
+            cassetteWrap.addView(panelCassette, new LinearLayout.LayoutParams(-1, -2));
+            // Referensi teks tetap tersedia untuk pembaruan judul/artis umum.
+            title = ui.text("", 1, ui.TEXT, false);
+            artist = ui.single("", 1, ui.MUTED, false);
+            title.setVisibility(View.GONE);
+            artist.setVisibility(View.GONE);
+            cassetteWrap.addView(title);
+            cassetteWrap.addView(artist);
+            return cassetteWrap;
         }
 
         // Panel mini tetap ringan: tombol vinyl kecil, informasi lagu, dan kontrol ringkas.
