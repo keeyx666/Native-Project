@@ -285,23 +285,60 @@ jobs:
             --output report/dt-cpk-face-v19-hybrid-cpu-skinning-audit.json
           python3 -c "import json; r=json.load(open('report/dt-cpk-face-v19-hybrid-cpu-skinning-audit.json')); assert r['strictly_audited_count'] >= 2, r; assert max(x['max_bind_pose_vertex_drift'] for x in r['models']) < 1e-5, r; print(json.dumps({'strictly_audited_count':r['strictly_audited_count'],'max_bind_pose_vertex_drift':max(x['max_bind_pose_vertex_drift'] for x in r['models']),'gate':r['gate']}, indent=2))"
 
-      - name: Export FACE hybrid skinned GLB trial with strict DDS decode
+      - name: Batch-export every supported FACE player to trial GLB
+        if: always()
         run: |
-          FACE_DIR="report/extracted/cpk_068/common/character0/model/character/face/real/3214"
-          python3 tools/pes_model/dt_cpk_face_v19_hybrid_glb_trial_export.py "$FACE_DIR/face_high_x360.model" \
-            --asset-dir "$FACE_DIR" \
-            --candidate assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json \
-            --output report/face-hybrid-player-3214-trial.glb \
-            --report report/face-hybrid-player-3214-trial.json
+          python3 - <<'PY'
+          import json, pathlib, subprocess, sys
+          root = pathlib.Path("report/extracted")
+          out = pathlib.Path("report/face-hybrid-batch")
+          out.mkdir(parents=True, exist_ok=True)
+          candidate = "assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json"
+          models = sorted(root.rglob("face_high_x360.model"))
+          rows = []
+          for model in models:
+              player = model.parent.name
+              target = out / f"player-{player}.glb"
+              report = out / f"player-{player}.json"
+              cmd = [
+                  sys.executable, "tools/pes_model/dt_cpk_face_v19_hybrid_glb_trial_export.py",
+                  str(model), "--asset-dir", str(model.parent), "--candidate", candidate,
+                  "--output", str(target), "--report", str(report)
+              ]
+              proc = subprocess.run(cmd, text=True, capture_output=True)
+              if proc.returncode == 0 and target.exists():
+                  detail = json.loads(report.read_text())
+                  detail["player_id"] = player
+                  detail["sample"] = player
+                  report.write_text(json.dumps(detail, indent=2))
+                  rows.append({"player_id": player, "status": "trial_glb_exported",
+                               "glb": str(target), "bytes": target.stat().st_size})
+              else:
+                  rows.append({"player_id": player, "status": "blocked_by_strict_decoder_or_geometry_gate",
+                               "error": (proc.stderr or proc.stdout)[-2500:]})
+              print(json.dumps(rows[-1], ensure_ascii=False))
+          summary = {
+              "scope": "all extracted FACE high-model samples",
+              "models_found": len(models),
+              "exported": sum(x["status"] == "trial_glb_exported" for x in rows),
+              "blocked": sum(x["status"] != "trial_glb_exported" for x in rows),
+              "production_ready": False,
+              "note": "Trial FACE GLBs only; Body Global torso attachment and full material readiness remain separate gates.",
+              "players": rows
+          }
+          (out / "batch-summary.json").write_text(json.dumps(summary, indent=2))
+          if not models or summary["exported"] < 2:
+              raise SystemExit("Batch gate failed: expected at least the two previously validated FACE samples.")
+          print(json.dumps({k:v for k,v in summary.items() if k != "players"}, indent=2))
+          PY
 
-      - name: Upload FACE hybrid GLB trial
+      - name: Upload all-player FACE batch trial
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: keeyx-face-hybrid-glb-trial
-          path: |
-            report/face-hybrid-player-3214-trial.glb
-            report/face-hybrid-player-3214-trial.json
-          if-no-files-found: error
+          name: keeyx-all-player-face-batch-trial
+          path: report/face-hybrid-batch/
+          if-no-files-found: warn
           retention-days: 30
 
       - name: Audit FACE v19 bone groups, vertex weights, and transform bases
