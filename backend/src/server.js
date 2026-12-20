@@ -14,7 +14,7 @@ import { normalizeMasterLeagueRosterForOnline, buildCanonicalOnlineMatchTeam } f
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
 import { ALL_RANK_SEASON_FEE_GM, REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_WIN_REWARD_GM, MATCH_DRAW_REWARD_GM, debitGm, creditGm } from './gm-ledger.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
-import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound } from './online-league-management.mjs';
+import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
@@ -868,8 +868,7 @@ async function registerSystemLeague(req,res) {
     if(!clubName || clubName.length>40) { await c.query('ROLLBACK'); return send(res,400,{error:'official_club_required'}); }
     const already=await c.query(`SELECT l.id,l.name,l.division,l.status AS league_status,s.id AS season_id,s.season_no,m.club_name FROM online_league_members m JOIN online_league_seasons s ON s.id=m.season_id JOIN online_leagues l ON l.id=s.league_id WHERE m.account_id=$1 AND s.status IN ('forming','active') ORDER BY s.created_at DESC LIMIT 1`,[account.id]);
     if(already.rowCount) { await c.query('ROLLBACK'); return send(res,200,{league:already.rows[0],already_registered:true,roster_normalized:true}); }
-    const countQ=await c.query(`SELECT count(*)::int AS n FROM online_league_members`);
-    const division=Math.max(1,10-Math.floor(countQ.rows[0].n/200));
+    const division=initialDivisionForNewEntrant();
     await c.query('SELECT pg_advisory_xact_lock($1,$2)',[74021,division]);
     let target=await c.query(`SELECT l.id,l.name,l.division,s.id AS season_id,s.season_no FROM online_leagues l JOIN online_league_seasons s ON s.league_id=l.id WHERE l.is_system=true AND l.division=$1 AND l.status='forming' AND s.status='forming' AND (SELECT count(*) FROM online_league_members m WHERE m.season_id=s.id)<20 ORDER BY l.created_at LIMIT 1 FOR UPDATE OF l,s`,[division]);
     if(!target.rowCount) {
