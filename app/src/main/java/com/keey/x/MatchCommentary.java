@@ -9,13 +9,21 @@ import java.util.Locale;
 public final class MatchCommentary implements TextToSpeech.OnInitListener {
     public static final String INDONESIAN = "id";
     public static final String ENGLISH = "en";
+    private static final String PREFS = "keeyx_match_commentary";
+    private final Context appContext;
     private TextToSpeech tts;
     private String language = INDONESIAN;
     private boolean ready, enabled = true, released;
     private float volume = 0.85f;
 
     public MatchCommentary(Context context) {
-        tts = new TextToSpeech(context.getApplicationContext(), this);
+        appContext = context.getApplicationContext();
+        android.content.SharedPreferences prefs = appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        language = prefs.getString("language", INDONESIAN);
+        if (!ENGLISH.equals(language)) language = INDONESIAN;
+        enabled = prefs.getBoolean("enabled", true);
+        volume = Math.max(0f, Math.min(1f, prefs.getFloat("volume", 0.85f)));
+        tts = new TextToSpeech(appContext, this);
     }
 
     @Override public void onInit(int status) {
@@ -32,13 +40,21 @@ public final class MatchCommentary implements TextToSpeech.OnInitListener {
 
     public void setLanguage(String value) {
         language = ENGLISH.equalsIgnoreCase(value) ? ENGLISH : INDONESIAN;
+        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString("language", language).apply();
         if (ready && tts != null) ready = applyLocale();
     }
 
     public String getLanguage() { return language; }
-    public void setEnabled(boolean value) { enabled = value; if (!value) stop(); }
+    public void setEnabled(boolean value) {
+        enabled = value;
+        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", value).apply();
+        if (!value) stop();
+    }
     public boolean isEnabled() { return enabled; }
-    public void setVolume(float value) { volume = Math.max(0f, Math.min(1f, value)); }
+    public void setVolume(float value) {
+        volume = Math.max(0f, Math.min(1f, value));
+        appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putFloat("volume", volume).apply();
+    }
 
     public void goal(boolean ownTeam, String scorer) {
         String name = safeName(scorer);
