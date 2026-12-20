@@ -2,8 +2,10 @@ import struct
 import tempfile
 import unittest
 import zlib
+import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dt_cpk_face_v19_section0_index_map_crosswalk import inspect
 
 
@@ -68,7 +70,7 @@ class Section0IndexMapTests(unittest.TestCase):
 
     def test_rejects_non_type1_descriptor(self):
         bad = bytearray(self.payload)
-        struct.pack_into(">I", bad, 0x558, 2)
+        struct.pack_into(">I", bad, 0x554, 2)
         self.path.write_bytes(wrap(bytes(bad)))
         with self.assertRaisesRegex(ValueError, "type-1"):
             inspect(self.path)
