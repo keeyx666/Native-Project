@@ -36,7 +36,7 @@ def inspect_package(xml_path: Path, root: Path):
     raw=xml_path.read_bytes()
     xml, stream=strict_wesys_xml(raw)
     rel=str(xml_path.relative_to(root))
-    row={"face_xml":rel,"package":xml_path.parents[4].name if len(xml_path.parents)>4 else None,
+    row={"face_xml":rel,"package":str(xml_path.relative_to(root)).split("/")[0],
          "player_id":xml_path.parent.name,"stream":stream,"model_declarations":[]}
     if xml is None:
         return row
