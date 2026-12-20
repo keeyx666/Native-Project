@@ -45,6 +45,7 @@ Updated `app/src/main/java/com/keey/x/KxMlEntry.java`:
 - Added a first-class **Online Master League** entry to the native Master League menu.
 - The entry routes to the existing KeeyX Online dashboard and official-club registration flow.
 - The Offline panel explicitly states that local career and `.Xsave` remain separate from Online league membership.
+- The new-career screen labels the local path as **OFFLINE CAREER** and explains that it consumes a qualifying official source save; PES visual models remain gated on asset validation.
 - Existing Continue, New Game, Save, import, and export paths are preserved.
 
 This is a navigation/UX integration only. It does not claim that the Online roster has already been replaced with the full PES roster or that the trial GLBs are production-ready.
@@ -53,7 +54,8 @@ This is a navigation/UX integration only. It does not claim that the Online rost
 
 - Face CPK Extraction Probe run `50582032595`: SUCCESS.
 - Native unit tests for batch workflow commit `accd846de13fa7da0acc70a00c61a9c1c46ebd0f`, run `50582032625`: SUCCESS.
-- Native unit tests for the Master League entry update commit `e3c4ec37809273e9137a8bce2979275eca5e445d`: queued at documentation time; verify the resulting run before claiming success.
+- Native UI follow-up commit `7f0e7c4a42fe95dc96f9715f27f6eefa17cc7c50`: added the explicit Offline Career label and PES roster/visual-asset readiness note.
+- Copy clarification commit `123aabec4f17e011fce50001ee729d9baa93b328`: clarifies that Offline requires a qualifying source save with official squads; CI run `50582443724` pending at documentation time.
 
 ## Next gates
 
