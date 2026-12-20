@@ -1360,7 +1360,7 @@ public final class KxMusicOverlay {
         if (panelCassette != null) {
             panelCassette.setArt(has ? s.art : null);
             panelCassette.setInfo(has ? s.title : "Belum ada lagu", has ? s.artist : "");
-            panelCassette.setPlaying(playing);
+            panelCassette.setPlaybackState(has ? sp.getString("ui_state", playing ? "Playing" : "Paused") : "Stopped");
         }
         if (!open || title == null) return;
 
