@@ -90,3 +90,4 @@ Dibuat otomatis dari judul tiap catatan fase.
 | 225 | Phase 225 — Final 1.0.0 (build 10003) | [PHASE225_FINAL_PERFORMA.md](PHASE225_FINAL_PERFORMA.md) |
 | 226 | Phase 226 — Skala huruf & radius seragam | [PHASE226_UI_SKALA_HURUF.md](PHASE226_UI_SKALA_HURUF.md) |
 | 309 | Phase 309 — DT CPK FACE vertex/index/mesh relationship audit | [PHASE309_DT_CPK_FACE_VERTEX_INDEX_MESH_RELATIONSHIP_AUDIT.md](PHASE309_DT_CPK_FACE_VERTEX_INDEX_MESH_RELATIONSHIP_AUDIT.md) |
+| 310 | Phase 310 — DT CPK FACE v19 descriptor-linked 48-byte region audit | [PHASE310_DT_CPK_FACE_V19_DESCRIPTOR_48BYTE_REGION_AUDIT.md](PHASE310_DT_CPK_FACE_V19_DESCRIPTOR_48BYTE_REGION_AUDIT.md) |
