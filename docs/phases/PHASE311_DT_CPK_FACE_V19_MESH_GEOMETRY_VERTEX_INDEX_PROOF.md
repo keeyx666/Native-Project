@@ -33,6 +33,12 @@ The signed field-3 displacement in each mesh record, also relative to the sectio
 
 The section-4 field-0 addresses previously listed as 0x0B0C, 0x0B38, 0x0B64, and 0x0B90 are therefore superseded. The corrected geometry-record starts are 0x0B00, 0x0B14, 0x0B28, and 0x0B3C.
 
+## Correction to the earlier section-4 candidate-base crosswalk
+
+The 0x7F0 candidate base used in PHASE308 was not the owning base for the section-4 mesh records. It must not be applied to mesh fields 1, 2, 3, or 5. The section-4 mesh-array stream base is the origin for these offsets.
+
+Correct mesh-record field roles are: field 0 = signed geometry pointer; field 1 = bone-group pointer-array offset; field 2 = annotation-array offset; field 3 = signed material pointer; field 4 = section-10 relative pointer; field 5 = auxiliary/unknown-data array offset. The earlier 0x085C-, 0x089C-, 0x0C58-, and 0x094C-series targets attributed to those fields in PHASE308 are retired as pointer claims.
+
 ## Geometry descriptor chain
 
 The section-1 geometry stream base is 0x0AF4 in both samples. Each geometry record contains:
