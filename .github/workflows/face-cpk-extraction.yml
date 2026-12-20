@@ -257,7 +257,7 @@ jobs:
       - name: Inventory FACE v19 bone names and transform records without inferring hierarchy
         if: always()
         run: |
-          python3 tools/pes_model/dt_cpk_face_v19_hierarchy_evidence_inventory.py report/extracted \\
+          python3 tools/pes_model/dt_cpk_face_v19_hierarchy_evidence_inventory.py report/extracted \
             --output report/dt-cpk-face-v19-hierarchy-evidence-inventory.json
 
       - name: Trace face MODEL material pointers to package-local MTL definitions
