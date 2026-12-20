@@ -78,6 +78,20 @@ No encryption algorithm, key, decryption operation, or custom decoder is inferre
 - Recover a complete source boundary before attempting strict decompression again.
 - Only after complete decompression should MODEL section parsing and material mapping be retried.
 
+## Regression tests
+
+Added `tools/pes_model/tests/test_dt_cpk_face_model_wrapper_inventory.py` and wired it into the Face CPK Extraction Probe workflow. The four tests cover:
+
+1. WESYS wrapper at byte offset 0;
+2. wrapper after a 4096-byte prefix;
+3. wrapper after an 8192-byte prefix;
+4. truncated zlib stream rejection.
+
+The test step and the full Face CPK Extraction Probe completed successfully in workflow run:
+https://github.com/keeyx666/Native-Project/actions/runs/50558458108
+
+This verifies the classifier's boundary arithmetic and incomplete-stream handling on synthetic fixtures. It does not turn any incomplete source model into a valid model.
+
 ## Integrity
 
 No original asset modified. No guessed decoder or brute-force transform used. No Body Global reference. No GLB exported. Runtime and Android integration unchanged.
