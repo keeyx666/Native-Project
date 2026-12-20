@@ -73,3 +73,18 @@ The statement in PHASE341 that the comparison supports a shared model-space posi
 - FMDL mesh-splitting use of `globalPosition`: https://github.com/the4chancup/pes-fmdl-blender/blob/master/pes-fmdl/FmdlMeshSplitting.py
 - Exact PES21 SKL identity: PHASE340.
 - Raw-value crosswalk: PHASE341.
+
+
+## PHASE343 refinement — modern FMDL codec semantics and PES21 template path
+
+A newer version-aware converter provides more specific field definitions than the older Blender plugin warning:
+
+- Its FMDL codec defines `local_position` as position relative to the parent bone and `world_position` as position in model space.
+- Its FMDL-to-IR path keeps those position fields separate from the bind matrix.
+- The bind matrix is read from a same-basename companion `.skl` by bone name, or otherwise from the PES21 template skeleton tables.
+- The converter's template lookup is explicitly `skeletons(PesVersion::Pes21)`, body first, then face and hands.
+- It treats the FMDL's parent as authoritative when a companion SKL parent disagrees.
+
+The Body v11 archive has no `arm.skl`; the ARM FMDL's section-1 bone-matrix block (block 1) is present but empty (0 bytes). Its 20 bone names all resolve in the exact PES21 body skeleton. Under this converter's documented path, the ARM bind matrices therefore come from the PES21 template by bone name, not from the FMDL position fields.
+
+This narrows the intended bind-source strategy, but does not complete GLB export: the render-parent table is still hand-transcribed rather than game-file/runtime-authored, and the source-to-glTF coordinate/matrix composition still needs independent validation.
