@@ -66,6 +66,22 @@ A2 points to \`0xAFC\`, exactly the section-1 record-width word (20) in the same
 - No vertex count exists yet to validate the candidate u16 values as indices.
 - Only two complete FACE-high models currently satisfy the strict decode and section-1 grammar.
 
+## Full sampled FACE-high scan and reproducibility
+
+The new audit script was run against all 29 extracted `face_high_x360.model` files in the available FACE CPK probe artifact:
+
+- 29 model files discovered.
+- 2 strictly decoded and accepted by the exact section-1 grammar.
+- 27 rejected as unsupported/incomplete by the strict byte-zero WESYS/EOF/size checks; no partial output was promoted to a complete sample.
+- Both accepted models have the same 12 target offsets and the same B1/A2 header overlap.
+- Candidate C's alternative 4 × 80-byte finite-float partition passes in 2/2 accepted models.
+
+Decoded payload SHA-256 values:
+- player 3214: `7b15af4c06c7a4dd0bfe10a71adac5763978edc4f72a83a2a4a12b3f4e07e2a1`.
+- player 881: `7fda26bc86b63a8c88f515e7b2c56b35068582429eb8d8a3845bc3b76f427f79`.
+
+The six regression tests pass locally, including strict wrapper validation, compressed-size rejection, section-1 target resolution, candidate C tiling, header-overlap reporting, out-of-bounds rejection, and mixed complete/rejected workflow reporting. GitHub Actions execution for this phase has not yet been observed, so this is not labelled CI-verified.
+
 ## Implementation gate
 
 Added a read-only audit script and six regression tests. The script validates the wrapper, exact decoded size, section-1 header/count/record width, candidate base, all target bounds, nearest-target windows, C's alternative 80-byte tiling, and the B1/A2 root-header overlap. It deliberately reports incomplete/unsupported samples rather than treating partial WESYS streams as valid geometry.
