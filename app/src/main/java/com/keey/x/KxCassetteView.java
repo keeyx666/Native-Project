@@ -27,6 +27,7 @@ public final class KxCassetteView extends View {
     private final RectF sleeve = new RectF();
     private final RectF window = new RectF();
     private final Path tape = new Path();
+    private final Path sleeveClip = new Path();
 
     public KxCassetteView(Context c, int accent) {
         super(c);
@@ -102,7 +103,9 @@ public final class KxCassetteView extends View {
             src.set(l, t, Math.min(bw, l + Math.round(sw)), Math.min(bh, t + Math.round(sh)));
             dst.set(Math.round(sleeve.left), Math.round(sleeve.top), Math.round(sleeve.right), Math.round(sleeve.bottom));
             c.save();
-            c.clipRoundRect(sleeve, r * 0.35f, r * 0.35f);
+            sleeveClip.reset();
+            sleeveClip.addRoundRect(sleeve, r * 0.35f, r * 0.35f, Path.Direction.CW);
+            c.clipPath(sleeveClip);
             c.drawBitmap(art, src, dst, bitmapPaint);
             c.restore();
         } else {
