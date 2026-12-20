@@ -1,0 +1,344 @@
+{
+  "schema": "keeyx.face.hybrid-render-hierarchy.candidate.v1",
+  "status": "candidate_not_glb_ready",
+  "sources": [
+    {
+      "role": "FACE geometry, section-5 names, section-0 matrices, mesh groups and weights",
+      "sample": "CPK068/player3214",
+      "payload_sha256": "7b15af4c06c7a4dd0bfe10a71adac5763978edc4f72a83a2a4a12b3f4e07e2a1"
+    },
+    {
+      "role": "FACE replication sample",
+      "sample": "CPK094/player881",
+      "payload_sha256": "7fda26bc86b63a8c88f515e7b2c56b35068582429eb8d8a3845bc3b76f427f79"
+    },
+    {
+      "role": "Body Global SKL hierarchy and reference transforms",
+      "source_sha256": "114e3d397e5c381047888627c0ec1fa643059c2f172753c37ae09215933b3e6e"
+    },
+    {
+      "role": "PES2018 render-parent reference",
+      "url": "https://github.com/the4chancup/pes-fmdl-blender/blob/master/pes-fmdl/PesSkeletonData.py"
+    }
+  ],
+  "face_bone_count": 40,
+  "helper_node_count": 5,
+  "nodes": [
+    {
+      "name": "sk_chest",
+      "render_parent": "sk_belly",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "sk_neck",
+      "render_parent": "sk_chest",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "sk_head",
+      "render_parent": "sk_neck",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "dsk_clavicle_l",
+      "render_parent": "sk_shoulder_l",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "dsk_clavicle_r",
+      "render_parent": "sk_shoulder_r",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "dsk_collar_l",
+      "render_parent": "sk_neck",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "dsk_collar_r",
+      "render_parent": "sk_neck",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "dsk_neckback",
+      "render_parent": "sk_neck",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "dsk_scm",
+      "render_parent": "sk_neck",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_jaw",
+      "render_parent": "sk_head",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_brow_o_l",
+      "render_parent": "skf_glabella",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_brow_i_l",
+      "render_parent": "skf_glabella",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_brow_i_r",
+      "render_parent": "skf_glabella",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_brow_o_r",
+      "render_parent": "skf_glabella",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_glabella",
+      "render_parent": "sk_head",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_eyelid_t_l",
+      "render_parent": "skf_eye_l",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_eyelid_b_l",
+      "render_parent": "skf_eye_l",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_eyelid_b_r",
+      "render_parent": "skf_eye_r",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_eyelid_t_r",
+      "render_parent": "skf_eye_r",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_nose",
+      "render_parent": "sk_head",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_nosewing_l",
+      "render_parent": "skf_nose",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_nosewing_r",
+      "render_parent": "skf_nose",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_cheek_l",
+      "render_parent": "skf_jaw",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_cheek_r",
+      "render_parent": "skf_jaw",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_orbicularisoculi_b_r",
+      "render_parent": "skf_glabella",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_orbicularisoculi_b_l",
+      "render_parent": "skf_glabella",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_cheek_s_l",
+      "render_parent": "skf_jaw",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_cheek_s_r",
+      "render_parent": "skf_jaw",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_nasolabialfold_t_l",
+      "render_parent": "skf_nose",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_nasolabialfold_t_r",
+      "render_parent": "skf_nose",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_lip_t_l",
+      "render_parent": "skf_lip_volume",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_lip_t_c",
+      "render_parent": "skf_lip_volume",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_lip_t_r",
+      "render_parent": "skf_lip_volume",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_lip_volume",
+      "render_parent": "skf_jaw",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_lip_s_l",
+      "render_parent": "skf_lip_volume",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_lip_s_r",
+      "render_parent": "skf_lip_volume",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_lip_b_l",
+      "render_parent": "skf_lip_volume",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_lip_b_r",
+      "render_parent": "skf_lip_volume",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_doublechin",
+      "render_parent": "skf_jaw",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "skf_lip_b_c",
+      "render_parent": "skf_lip_volume",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "body_global_record": null
+    },
+    {
+      "name": "sk_belly",
+      "render_parent": null,
+      "render_parent_source": "Body Global body.skl",
+      "body_global_record": {
+        "body_skl_index": 0,
+        "body_skl_parent": null
+      }
+    },
+    {
+      "name": "sk_shoulder_l",
+      "render_parent": "sk_chest",
+      "render_parent_source": "Body Global body.skl",
+      "body_global_record": {
+        "body_skl_index": 7,
+        "body_skl_parent": "sk_chest"
+      }
+    },
+    {
+      "name": "sk_shoulder_r",
+      "render_parent": "sk_chest",
+      "render_parent_source": "Body Global body.skl",
+      "body_global_record": {
+        "body_skl_index": 8,
+        "body_skl_parent": "sk_chest"
+      }
+    },
+    {
+      "name": "skf_eye_l",
+      "render_parent": "skf_glabella",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "face_model_section5": false,
+      "face_model_matrix": false,
+      "reference_position": [
+        0.027999000623822212,
+        1.6967898607254028,
+        0.1379556953907013
+      ],
+      "transform_status": "translation-only helper; rotation not supplied by FACE MODEL"
+    },
+    {
+      "name": "skf_eye_r",
+      "render_parent": "skf_glabella",
+      "render_parent_source": "PES2018 PesSkeletonData.py",
+      "face_model_section5": false,
+      "face_model_matrix": false,
+      "reference_position": [
+        -0.028001001104712486,
+        1.6967898607254028,
+        0.1379556953907013
+      ],
+      "transform_status": "translation-only helper; rotation not supplied by FACE MODEL"
+    }
+  ],
+  "validation": {
+    "all_face_bones_have_source_parent": true,
+    "all_parent_references_resolve": true,
+    "cycles_checked_by_name_graph": true,
+    "body_global_matrix_inverse_match": {
+      "matched_shared_bones": 9,
+      "aggregate_rms": 0.0000031293548759658166,
+      "max_abs_error": 0.000022636999347014353
+    },
+    "face_specific_inverse_matrix_translation_vs_reference_points": {
+      "matched_skf_bones": 31,
+      "rms_distance": 0.007471302349754441,
+      "max_distance": 0.012457344363472162
+    },
+    "eye_helpers_have_translation_only": true
+  },
+  "limitations": [
+    "PES2018 render-parent table is an external format-family reference; it is not an embedded hierarchy table in these FACE MODEL files.",
+    "The two skf_eye helper nodes are not present in FACE section 5 or its 40-matrix array; only reference positions are available here.",
+    "Do not synthesize rotations for eye helper nodes.",
+    "The Body Global shared transform comparison validates inverse-matrix convention for nine shared joints but does not alone prove all FACE matrix semantics.",
+    "A full CPU skinning/rest-pose parity test and visual validation are still required before production GLB."
+  ]
+}
