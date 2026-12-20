@@ -57,12 +57,14 @@ public final class LiveMatchView extends View {
     private String speech;
     private int speechTick = -1000;
     private boolean halfSaid;
+    private final MatchCommentary commentary;
 
     public LiveMatchView(Context c, String homeName, String awayName, List<MatchEngine.Player> home,
                          List<MatchEngine.Player> away, MatchEngine.Result result, Map<String, String> names,
                          Tactics mine, boolean mineIsHome, Runnable onFinish) {
         super(c);
         this.mine = mine;
+        this.commentary = new MatchCommentary(c);
         this.mineIsHome = mineIsHome;
         float[][] mySlots = mine == null ? null : Tactics.slots(mine.formation);
         List<Stamina.Sub> mySubs = mine == null ? null : mine.subs;
@@ -154,6 +156,7 @@ public final class LiveMatchView extends View {
         KxJank.release();
         super.onDetachedFromWindow();
         if (pitchCache != null) { pitchCache.recycle(); pitchCache = null; }
+        commentary.release();
     }
 
     @Override protected void onDraw(Canvas c) {
@@ -290,16 +293,19 @@ public final class LiveMatchView extends View {
             boolean ours = (sim.lastScorer >= 0 && sim.lastScorer < 11) == mineIsHome;
             speech = ours ? "Mantap!" : "Tenang, fokus!";
             speechTick = sim.tick;
+            commentary.goal(ours, sim.lastScorer >= 0 && sim.lastScorer < sim.label.length ? sim.label[sim.lastScorer] : null);
         }
         if (sim.event != null && sim.event.startsWith("Pergantian") && sim.eventTick != mgrSeenSub) {
             mgrSeenSub = sim.eventTick;
             speech = "Tenaga segar masuk!";
             speechTick = sim.tick;
+            commentary.substitution(null);
         }
         if (!halfSaid && sim.tick >= 2700) {
             halfSaid = true;
             speech = "Ikuti rencana, " + mine.formation;
             speechTick = sim.tick;
+            commentary.halfTime();
         }
         float h = rad * 4.4f;
         float cx = left + pw * 0.08f;
