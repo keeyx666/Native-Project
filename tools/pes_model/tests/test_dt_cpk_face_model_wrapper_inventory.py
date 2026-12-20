@@ -5,7 +5,7 @@ from pathlib import Path
 
 from dt_cpk_face_model_wrapper_inventory import inspect
 
-MODEL = b"MODEL\\0\\0\\0" + b"sample-model-payload"
+MODEL = b"MODEL\0\0\0" + b"sample-model-payload"
 
 def wrapped_model(prefix_size=0, truncate=False):
     compressed = zlib.compress(MODEL)
@@ -14,7 +14,7 @@ def wrapped_model(prefix_size=0, truncate=False):
     prefix = bytes((i * 37 + 11) & 0xFF for i in range(prefix_size))
     # PES WESYS header: 3-byte preamble, WESYS signature, sizes, zlib stream.
     # This fixture mirrors the observed file-origin size field when prefix exists.
-    total = prefix + b"\\x01\\x10\\x01WESYS"
+    total = prefix + b"\x01\x10\x01WESYS"
     declared_compressed = len(total) + 8 + len(compressed) - 16
     total += declared_compressed.to_bytes(4, "big")
     total += len(MODEL).to_bytes(4, "big")
