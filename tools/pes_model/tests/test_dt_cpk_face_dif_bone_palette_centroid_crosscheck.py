@@ -6,7 +6,7 @@ from dt_cpk_face_dif_bone_palette_centroid_crosscheck import decode_wesys, pears
 
 
 def wrapped(payload: bytes, model: bool = False) -> bytes:
-    prefix = b"\x01\x10\x01WESYS" if model else b"\x01\x10\x01WESYS"
+    prefix = b"\x01\x10\x01WESYS"
     compressed = zlib.compress(payload)
     return prefix + struct.pack(">II", len(compressed), len(payload)) + compressed
 
@@ -18,9 +18,11 @@ def test_decode_wesys_xml_and_model_signatures():
 
 
 def test_decode_wesys_rejects_truncated_stream():
-    raw = wrapped(b"FACE payload")
+    raw = bytearray(wrapped(b"FACE payload"))
+    raw = raw[:-2]
+    struct.pack_into(">I", raw, 8, len(raw) - 16)
     with pytest.raises(ValueError, match="incomplete"):
-        decode_wesys(raw[:-2], model=False)
+        decode_wesys(bytes(raw), model=False)
 
 
 def test_pearson_positive_and_constant_control():
