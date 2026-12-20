@@ -70,6 +70,13 @@ CI report confirms:
 
 The 73 valid DDS images are 51 DXT1 and 22 DXT5. Their dimensions group as 29 at 512×512, 21 at 512×256, 21 at 256×128, one at 1024×256, and one at 512×128. The workflow also passed all four DDS-specific regression tests.
 
+## Raw CPK provenance
+
+The expanded source-byte audit in workflow run:
+https://github.com/keeyx666/Native-Project/actions/runs/50560008024
+
+confirms all 342 selected model, texture, and MTL entries match their raw nested CPK byte ranges exactly. This includes 29 entries each for `face.dds`, `face_normal.dds`, `face_specular_roughness.dds`, `eye_occlusion.dds`, `hair_col.dds`, and `hair_spe.dds`, plus 26 each for the two hair-parts textures. The leading 4 KiB/8 KiB bytes are present in the source entries; they are not introduced by extraction. Their semantics remain unresolved.
+
 ## Integrity and limitations
 
 No DDS data is repaired, padded, cropped, or synthesized. No incomplete texture is treated as valid. Original CPK and extracted assets remain unchanged. Material references do not prove that every player-specific texture is selected by the runtime. No Body Global reference. No GLB exported.
