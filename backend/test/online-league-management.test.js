@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { systemDivisionForPopulation, systemLeagueName, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints } from '../src/online-league-management.mjs';
+import { systemDivisionForPopulation, systemLeagueName, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueKickoffWib } from '../src/online-league-management.mjs';
 test('system assigns division from population',()=> {
  assert.equal(systemDivisionForPopulation(0),10);
  assert.equal(systemDivisionForPopulation(199),10);
@@ -60,4 +60,22 @@ test('season reward points are deterministic and include promotion bonus',()=> {
  assert.equal(seasonRewardPoints(8,'promotion_candidate'),40);
  assert.equal(seasonRewardPoints(8,'relegation_candidate'),10);
  assert.throws(()=>seasonRewardPoints(21,'stay'),TypeError);
+});
+
+test('round robin accepts canonical UUID account identifiers',()=> {
+ const ids=Array.from({length:20},(_,i)=>`00000000-0000-4000-8000-${String(i+1).padStart(12,'0')}`);
+ assert.equal(buildRoundRobinFixtures(ids).length,38);
+});
+test('38 rounds use the three fixed daily WIB kick-off slots across 14 days',()=> {
+ const first='2026-12-21';
+ assert.deepEqual(scheduleLeagueKickoffWib(1,first),{
+  round:1,date:first,time_wib:'09:00',timezone:'Asia/Jakarta',
+  scheduled_at:'2026-12-21T02:00:00.000Z'
+ });
+ assert.equal(scheduleLeagueKickoffWib(2,first).time_wib,'16:00');
+ assert.equal(scheduleLeagueKickoffWib(3,first).time_wib,'19:00');
+ assert.equal(scheduleLeagueKickoffWib(31,first).date,'2027-01-01');
+ assert.equal(scheduleLeagueKickoffWib(38,first).date,'2027-01-04');
+ assert.throws(()=>scheduleLeagueKickoffWib(39,first),TypeError);
+ assert.throws(()=>scheduleLeagueKickoffWib(1,'2026-02-30'),TypeError);
 });
