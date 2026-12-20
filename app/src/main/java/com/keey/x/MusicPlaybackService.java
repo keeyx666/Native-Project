@@ -426,7 +426,19 @@ public final class MusicPlaybackService extends Service {
         }
         if(change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT){audioDucked=false;applyPlayerVolume();hasAudioFocus=false;resumeOnFocusGain=playbackRequested;if(player!=null&&prepared&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}notifyState();}return;}
         if(change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK){audioDucked=true;applyPlayerVolume();return;}
-        if(change==AudioManager.AUDIOFOCUS_LOSS){audioDucked=false;applyPlayerVolume();hasAudioFocus=false;resumeOnFocusGain=false;playbackRequested=false;if(player!=null&&prepared&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}notifyState();}}
+        if(change==AudioManager.AUDIOFOCUS_LOSS){
+            // A foreground video in another app can take permanent focus and later
+            // abandon it. Preserve the user's playback intent so AUDIOFOCUS_GAIN
+            // can resume the track. Explicit Pause/Stop still clears playbackRequested.
+            audioDucked=false;
+            applyPlayerVolume();
+            hasAudioFocus=false;
+            resumeOnFocusGain=playbackRequested;
+            if(player!=null&&prepared&&player.isPlaying()){
+                try{player.pause();}catch(IllegalStateException ignored){}
+                notifyState();
+            }
+        }
     }
     /** Release focus only when playback has reached a terminal stopped state. */
     private void abandonFocus(){
