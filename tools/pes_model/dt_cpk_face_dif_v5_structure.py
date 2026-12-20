@@ -1,0 +1,116 @@
+#!/usr/bin/env python3
+"""Bounds-checked structural inventory for FACE v5 DIF payloads in face.xml."""
+from __future__ import annotations
+import argparse, base64, hashlib, json, math, struct, zlib
+from collections import Counter
+from pathlib import Path
+import xml.etree.ElementTree as ET
+
+TOTAL_SIZE=0x3C0
+HEADER_SIZE=0x50
+POINT_COUNT=33
+BLOCK_COUNT=6
+POINT_START=0xF0
+BLOCK_START=0x300
+BLOCK_SIZE=0x20
+EXPECTED_BLOCK=(0.0,0.0,0.0,1.0,1.0,1.0,0.0,0.0)
+
+def decode_face_xml(raw: bytes):
+    if len(raw)<16 or raw[3:8]!=b"WESYS":
+        raise ValueError("not a byte-zero WESYS wrapper")
+    comp=int.from_bytes(raw[8:12],"big")
+    expected=int.from_bytes(raw[12:16],"big")
+    if comp!=len(raw)-16:
+        raise ValueError("WESYS compressed-size mismatch")
+    dec=zlib.decompressobj()
+    decoded=dec.decompress(raw[16:])+dec.flush()
+    if not dec.eof or dec.unused_data or dec.unconsumed_tail or len(decoded)!=expected:
+        raise ValueError("WESYS stream incomplete or decoded-size mismatch")
+    root=ET.fromstring(decoded)
+    nodes=[n for n in root.iter() if n.tag.split("}")[-1].lower()=="dif"]
+    if len(nodes)!=1:
+        raise ValueError(f"expected exactly one DIF element, found {len(nodes)}")
+    text="".join((nodes[0].text or "").split())
+    return base64.b64decode(text,validate=True)
+
+def inspect_dif(data: bytes):
+    if len(data)!=TOTAL_SIZE:
+        raise ValueError(f"DIF size mismatch: expected {TOTAL_SIZE}, got {len(data)}")
+    if data[:4]!=b"FACE":
+        raise ValueError("DIF magic mismatch")
+    version=int.from_bytes(data[4:8],"big")
+    if version!=5:
+        raise ValueError(f"unsupported FACE version: {version}")
+    point_count=int.from_bytes(data[0x48:0x4C],"big")
+    block_count=int.from_bytes(data[0x4C:0x50],"big")
+    if (point_count,block_count)!=(POINT_COUNT,BLOCK_COUNT):
+        raise ValueError(f"unexpected record counts: {point_count}, {block_count}")
+    offsets=[int.from_bytes(data[o:o+4],"big") for o in range(0x50,0xF0,4)]
+    expected=[POINT_START+16*i for i in range(POINT_COUNT)]+[BLOCK_START+BLOCK_SIZE*i for i in range(BLOCK_COUNT)]
+    if offsets!=expected:
+        raise ValueError("offset directory does not match bounded v5 record layout")
+    point_records=[]
+    for i in range(POINT_COUNT):
+        off=offsets[i]
+        if off+16>len(data):
+            raise ValueError(f"point record {i} out of bounds")
+        xyz=struct.unpack(">3f",data[off:off+12])
+        pad=int.from_bytes(data[off+12:off+16],"big")
+        if not all(math.isfinite(v) for v in xyz) or pad!=0:
+            raise ValueError(f"point record {i} invalid float/padding")
+        point_records.append(xyz)
+    blocks=[]
+    for i in range(BLOCK_COUNT):
+        off=offsets[POINT_COUNT+i]
+        if off+BLOCK_SIZE>len(data):
+            raise ValueError(f"fixed block {i} out of bounds")
+        values=struct.unpack(">8f",data[off:off+BLOCK_SIZE])
+        if not all(math.isfinite(v) for v in values):
+            raise ValueError(f"fixed block {i} contains non-finite values")
+        blocks.append(values)
+    return {
+        "magic":"FACE","version":version,"total_bytes":len(data),
+        "directory":{"point_record_count":point_count,"fixed_block_count":block_count,
+                     "offset_count":len(offsets),"directory_start":0x50,"directory_end":0xF0},
+        "point_records":{"start":POINT_START,"record_size":16,"count":point_count,
+                         "xyz_float32_be":True,"trailing_u32_zero_count":sum(
+                             int.from_bytes(data[offsets[i]+12:offsets[i]+16],"big")==0 for i in range(point_count)),
+                         "finite_xyz_count":len(point_records)},
+        "fixed_blocks":{"start":BLOCK_START,"record_size":BLOCK_SIZE,"count":block_count,
+                        "all_match_observed_constant_pattern":all(v==EXPECTED_BLOCK for v in blocks),
+                        "unique_block_byte_sequences":len({data[offsets[POINT_COUNT+i]:offsets[POINT_COUNT+i]+BLOCK_SIZE] for i in range(block_count)})},
+        "opaque_header_bytes":{"start":8,"end":0x48,"sha256":hashlib.sha256(data[8:0x48]).hexdigest()},
+        "sha256":hashlib.sha256(data).hexdigest()
+    }
+
+def main():
+    ap=argparse.ArgumentParser()
+    ap.add_argument("root",type=Path)
+    ap.add_argument("--output",type=Path,required=True)
+    a=ap.parse_args()
+    rows=[]
+    for path in sorted(a.root.rglob("face.xml")):
+        row={"path":str(path)}
+        try:
+            dif=decode_face_xml(path.read_bytes())
+            row.update({"status":"structurally_valid","player_folder":path.parent.name,
+                        "dif":inspect_dif(dif)})
+        except Exception as exc:
+            row.update({"status":"rejected","error":repr(exc)})
+        rows.append(row)
+    valid=[r for r in rows if r["status"]=="structurally_valid"]
+    summary={
+        "face_xml_count":len(rows),"dif_structurally_valid_count":len(valid),
+        "rejected_count":len(rows)-len(valid),
+        "dif_size_counts":dict(Counter(str(r["dif"]["total_bytes"]) for r in valid)),
+        "version_counts":dict(Counter(str(r["dif"]["version"]) for r in valid)),
+        "unique_dif_hashes":len({r["dif"]["sha256"] for r in valid}),
+        "point_record_count_values":dict(Counter(str(r["dif"]["directory"]["point_record_count"]) for r in valid)),
+        "fixed_block_count_values":dict(Counter(str(r["dif"]["directory"]["fixed_block_count"]) for r in valid)),
+        "all_fixed_blocks_match_observed_pattern":sum(r["dif"]["fixed_blocks"]["all_match_observed_constant_pattern"] for r in valid),
+        "warning":"Field semantics are not assigned. Record labels describe only observed byte layout."
+    }
+    a.output.parent.mkdir(parents=True,exist_ok=True)
+    a.output.write_text(json.dumps({"summary":summary,"files":rows},indent=2),encoding="utf-8")
+    print(json.dumps(summary,indent=2))
+if __name__=="__main__": main()
