@@ -952,6 +952,40 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
       RETURNING next_season_id,applied_at`,[seasonId,row.account_id,row.position,movement,nextDivision]);
     destinations.push({row,nextDivision,alreadyApplied:!!saved.rows[0]?.applied_at});
   }
+  // Individual awards have no minimum appearance threshold. Only positive goals/assists
+  // qualify those categories; Player of the Season requires a recorded rating.
+  const individualAwards = [
+    { category:'top_scorer', prize:10_000_000, sql:`SELECT player_key,name,club,goals,assists,matches,rating_sum
+      FROM online_player_season_stats WHERE season_id=$1 AND goals>0
+      ORDER BY goals DESC LIMIT 1`, metric:'goals', title:'Top Skor Liga' },
+    { category:'top_assist', prize:8_000_000, sql:`SELECT player_key,name,club,goals,assists,matches,rating_sum
+      FROM online_player_season_stats WHERE season_id=$1 AND assists>0
+      ORDER BY assists DESC LIMIT 1`, metric:'assists', title:'Top Assist Liga' },
+    { category:'player_of_season', prize:12_000_000, sql:`SELECT player_key,name,club,goals,assists,matches,rating_sum
+      FROM online_player_season_stats WHERE season_id=$1 AND matches>0
+      ORDER BY rating_sum/NULLIF(matches,0) DESC,goals DESC,assists DESC,matches DESC,player_key ASC LIMIT 1`, metric:'rating_sum', title:'Pemain Terbaik Musim Ini' }
+  ];
+  for (const award of individualAwards) {
+    const winner=await client.query(award.sql,[seasonId]);
+    if(!winner.rowCount) continue;
+    const player=winner.rows[0];
+    const saved=await client.query(`INSERT INTO online_player_season_awards
+      (season_id,category,player_key,player_name,club,metric_value,prize_gm)
+      VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(season_id,category,player_key) DO NOTHING
+      RETURNING player_key`,
+      [seasonId,award.category,player.player_key,player.name,player.club,
+       award.metric==='rating_sum'?Number(player.rating_sum)/Number(player.matches):Number(player[award.metric]),award.prize]);
+    if(saved.rowCount) {
+      const clubMember=await client.query(`SELECT account_id FROM online_league_members
+        WHERE season_id=$1 AND lower(club_name)=lower($2) LIMIT 1`,[seasonId,player.club]);
+      if(clubMember.rowCount) await creditGm(client,{
+        accountId:clubMember.rows[0].account_id,amount:award.prize,entryType:'reward',
+        idempotencyKey:`online-league-individual:${seasonId}:${award.category}:${player.player_key}`,
+        description:`Hadiah ${award.title}: ${player.name}`,
+        referenceType:'online_league_season',referenceId:String(seasonId)
+      });
+    }
+  }
   // Division 1 European qualification is awarded from the final table, once per season.
   if (Number(season.division) === 1) {
     for (const row of standings.rows) {
@@ -1238,7 +1272,8 @@ async function proposeOnlineTransfer(req,res) {
   if(String(b.to_account)===String(account.id)) return send(res,400,{error:'same_club_transfer'});
   const q=await pool.query(`SELECT m.roster_snapshot,m.club_name,l.division,s.status FROM online_league_members m JOIN online_league_seasons s ON s.id=m.season_id JOIN online_leagues l ON l.id=s.league_id WHERE m.season_id=$1 AND m.account_id=$2`,[b.season_id,account.id]);
   if(!q.rowCount) return send(res,404,{error:'league_not_found'});
-  if(q.rows[0].status!=='active') return send(res,409,{error:'season_not_active'});
+  if(q.rows[0].status==='active') return send(res,409,{error:'league_roster_locked_until_season_end'});
+  if(q.rows[0].status!=='forming') return send(res,409,{error:'season_not_open'});
   const target=await pool.query(`SELECT 1 FROM online_league_members WHERE season_id=$1 AND account_id=$2`,[b.season_id,b.to_account]);
   if(!target.rowCount) return send(res,404,{error:'target_club_not_found'});
   const roster=Array.isArray(q.rows[0].roster_snapshot)?q.rows[0].roster_snapshot:[];
@@ -1259,6 +1294,10 @@ async function resolveOnlineTransfer(req,res) {
     const oq=await c.query(`SELECT * FROM online_player_transfer_offers WHERE id=$1 FOR UPDATE`,[b.offer_id]);
     if(!oq.rowCount){await c.query('ROLLBACK');return send(res,404,{error:'offer_not_found'});}
     const o=oq.rows[0];
+    if(b.decision==='accept') {
+      const activeSeason=await c.query(`SELECT status FROM online_league_seasons WHERE id=$1 FOR UPDATE`,[o.season_id]);
+      if(activeSeason.rows[0]?.status==='active'){await c.query('ROLLBACK');return send(res,409,{error:'league_roster_locked_until_season_end'});}
+    }
     if(String(o.to_account)!==String(account.id)){await c.query('ROLLBACK');return send(res,403,{error:'not_transfer_recipient'});}
     if(o.status!=='pending'){await c.query('ROLLBACK');return send(res,409,{error:'offer_already_resolved'});}
     if(new Date(o.expires_at).getTime()<=Date.now()){await c.query(`UPDATE online_player_transfer_offers SET status='expired',resolved_at=now() WHERE id=$1`,[o.id]);await c.query('COMMIT');return send(res,410,{error:'offer_expired'});}
