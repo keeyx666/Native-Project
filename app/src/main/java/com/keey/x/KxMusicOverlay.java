@@ -1112,9 +1112,9 @@ public final class KxMusicOverlay {
         LinearLayout content = col();
         content.setPadding(dp(18), dp(8), dp(18), dp(8));
         android.widget.Switch enabled = new android.widget.Switch(a);
-        enabled.setText("Equalizer aktif");
         enabled.setTextColor(ui.TEXT);
         enabled.setChecked(MusicEqualizer.enabled(a));
+        enabled.setText(enabled.isChecked() ? "Equalizer: Hidup" : "Equalizer: Mati");
         content.addView(enabled, lp(-1, -2, 0, 0, 0, 10));
 
         TextView presetTitle = ui.single("Preset", 12, ui.MUTED, true);
@@ -1190,7 +1190,10 @@ public final class KxMusicOverlay {
             @Override public void onStopTrackingTouch(SeekBar seek) { }
         });
         content.addView(bass, lp(-1, dp(36), 0, 0, 0, 4));
-        enabled.setOnCheckedChangeListener((button, checked) -> MusicEqualizer.setEnabled(a, checked));
+        enabled.setOnCheckedChangeListener((button, checked) -> {
+            button.setText(checked ? "Equalizer: Hidup" : "Equalizer: Mati");
+            MusicEqualizer.setEnabled(a, checked);
+        });
 
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.setFillViewport(true);
