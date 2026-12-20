@@ -1043,6 +1043,23 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
   }
   return true;
 }
+async function notifyOnlineLeagueSeasonCompleted(seasonId) {
+  const q = await pool.query(`SELECT m.account_id,m.final_position,m.movement,m.next_division,
+      a.reward_points,COALESCE(gm.amount,0)::bigint AS prize_gm
+    FROM online_league_movements m
+    LEFT JOIN online_league_season_awards a ON a.season_id=m.season_id AND a.account_id=m.account_id
+    LEFT JOIN gm_ledger gm ON gm.idempotency_key=('online-league-prize:'||m.season_id||':'||m.account_id)
+    WHERE m.season_id=$1 ORDER BY m.final_position`,[seasonId]);
+  for (const row of q.rows) {
+    const movement = row.movement === 'promotion_candidate' ? `Promosi ke Divisi ${row.next_division}`
+      : row.movement === 'relegation_candidate' ? `Degradasi ke Divisi ${row.next_division}` : 'Bertahan di divisi';
+    const prize = Number(row.prize_gm) > 0 ? ` Hadiah: ${Number(row.prize_gm).toLocaleString('id-ID')} GM.` : '';
+    void sendPushToAccount(row.account_id,'LEAGUE','Musim Liga Online selesai',
+      `Posisi akhir: ${row.final_position}. ${movement}.${prize}`,
+      {season_id:seasonId,position:row.final_position,movement:row.movement,next_division:row.next_division});
+  }
+}
+
 // Server-owned scheduler: resolves due league fixtures even when neither club is online.
 let leagueSimulationRunning = false;
 async function simulateDueOnlineLeagueFixtures() {
@@ -1071,6 +1088,7 @@ async function simulateDueOnlineLeagueFixtures() {
         found = true;
         const fixture = due.rows[0];
         const result = simulateScheduledFixture(fixture);
+        let seasonFinalized = false;
         completedFixture = { ...fixture, home_score: result.home_score, away_score: result.away_score };
         const updated = await client.query(`UPDATE online_league_fixtures
           SET status='played',home_score=$2,away_score=$3,played_at=now()
@@ -1091,9 +1109,15 @@ async function simulateDueOnlineLeagueFixtures() {
               [fixture.season_id,side.account,won?1:0,drawn?1:0,(!won&&!drawn)?1:0,
                 side.gf,side.ga,won?3:drawn?1:0]);
           }
-          await finalizeOnlineLeagueSeason(client,fixture.season_id);
+          seasonFinalized = await finalizeOnlineLeagueSeason(client,fixture.season_id);
         }
         await client.query('COMMIT');
+        if (updated.rowCount) {
+          const scoreText = `${result.home_score}-${result.away_score}`;
+          void sendPushToAccount(fixture.home_account,'MATCH','Hasil pertandingan tersedia',`Pertandingan Liga Online selesai (${scoreText}).`,{season_id:fixture.season_id,fixture_id:fixture.id});
+          void sendPushToAccount(fixture.away_account,'MATCH','Hasil pertandingan tersedia',`Pertandingan Liga Online selesai (${scoreText}).`,{season_id:fixture.season_id,fixture_id:fixture.id});
+        }
+        if (seasonFinalized) await notifyOnlineLeagueSeasonCompleted(fixture.season_id);
       } catch (error) {
         await client.query('ROLLBACK').catch(()=>{});
         throw error;
@@ -1123,8 +1147,9 @@ async function simulateDueOnlineLeagueFixtures() {
       const client = await pool.connect();
       try {
         await client.query('BEGIN');
-        await finalizeOnlineLeagueSeason(client,row.id);
+        const finalized = await finalizeOnlineLeagueSeason(client,row.id);
         await client.query('COMMIT');
+        if (finalized) await notifyOnlineLeagueSeasonCompleted(row.id);
       } catch (error) {
         await client.query('ROLLBACK').catch(()=>{});
         throw error;
