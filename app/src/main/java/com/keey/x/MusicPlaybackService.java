@@ -92,6 +92,21 @@ public final class MusicPlaybackService extends Service {
     private int restorePositionMs=0;
     private final Handler stateHandler=new Handler(Looper.getMainLooper());
     private final Runnable checkpointRunnable=new Runnable(){@Override public void run(){if(destroyed)return;persistPlaybackState();if(!destroyed&&player!=null&&prepared&&player.isPlaying())stateHandler.postDelayed(this,5000);}};
+    private final Runnable vipExpiryCheck=new Runnable(){
+        @Override public void run(){
+            if(destroyed)return;
+            if(!VipStatus.active(MusicPlaybackService.this)){
+                playbackRequested=false;resumeOnFocusGain=false;
+                stateHandler.removeCallbacks(completionNext);
+                abandonFocus();releasePlayer();persistPlaybackState();
+                stopForeground(true);
+                KxMusicBubble.update(MusicPlaybackService.this);
+                stopSelf();
+                return;
+            }
+            stateHandler.postDelayed(this,15000L);
+        }
+    };
     // Jeda singkat antar lagu saat auto-advance; perintah manual membatalkan jeda ini.
     private static final long TRACK_GAP_MS = 2000L;
     private final Runnable completionNext = new Runnable() {
@@ -125,6 +140,7 @@ public final class MusicPlaybackService extends Service {
         });
         mediaSession.setActive(true);
         MusicNow.listener=()->{if(!destroyed&&player!=null&&!queue.isEmpty())notifyState();};
+        stateHandler.postDelayed(vipExpiryCheck,15000L);
         volume=getSharedPreferences(PREF,0).getInt("volume",80);muted=getSharedPreferences(PREF,0).getBoolean("muted",false);playMode=getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);if(playMode<MODE_NORMAL||playMode>MODE_REPEAT)playMode=MODE_NORMAL;restorePlaybackState();
         // Restore playlist and position as paused: never start audio unexpectedly after process death.
         // Biarkan Android memilih rute media (speaker/kabel/Bluetooth). Saat perangkat
