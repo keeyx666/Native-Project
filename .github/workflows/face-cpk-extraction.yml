@@ -277,7 +277,7 @@ jobs:
       - name: Test FACE hybrid render hierarchy candidate
         run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_face_hybrid_render_hierarchy_candidate.py' -v
 
-      - name: Audit FACE hybrid CPU rest-pose skinning consistency
+      - name: Audit FACE hybrid CPU rest-pose skinning consistency (candidate)
         if: always()
         run: |
           python3 tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py report/extracted \
