@@ -200,7 +200,10 @@ public class VolumeService extends Service {
         nm.createNotificationChannel(ch);
         Notification.Builder b = new Notification.Builder(this, channelId)
                 .setSmallIcon(android.R.drawable.ic_lock_silent_mode_off)
-                .setContentTitle(!"id".equals(Lang.current()) ? "Volume buttons are on" : "Tombol volume aktif")
+                // Keep the mandatory foreground-service notification minimal; do not expose
+                // the "Tombol volume aktif" status text in the notification shade.
+                .setContentTitle("")
+                .setContentText("")
                 .setOngoing(true)
                 .setShowWhen(false)
                 .setOnlyAlertOnce(true)
