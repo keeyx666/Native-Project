@@ -398,8 +398,12 @@ public class VolumeService extends Service {
     }
 
     private void adjust(int dir) {
-        // Tanpa panel volume sistem: Android menutupnya begitu layar di luar panel disentuh. Pakai bar sendiri.
-        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0);
+        // Floating control harus mengubah gain internal MediaPlayer KeeyX,
+        // bukan STREAM_MUSIC milik sistem yang tidak mengendalikan gain player ini.
+        SharedPreferences music = getSharedPreferences("keeyx_native_music", MODE_PRIVATE);
+        int current = Math.max(0, Math.min(100, music.getInt("volume", 80)));
+        int next = Math.max(0, Math.min(100, current + (dir == AudioManager.ADJUST_RAISE ? 5 : -5)));
+        MusicPlaybackService.setVolume(this, next);
         showBar();
     }
 
@@ -426,8 +430,9 @@ public class VolumeService extends Service {
             }
             barLp.x = rightSide() ? screenWidth() - shown - space - w : shown + space;
             barLp.y = Math.min(Math.max(0, lp.y + (stackHeight() - height) / 2), Math.max(0, screenHeight() - height));
-            int max = audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-            bar.level = max > 0 ? audio.getStreamVolume(AudioManager.STREAM_MUSIC) / (float) max : 0f;
+            int current = getSharedPreferences("keeyx_native_music", MODE_PRIVATE)
+                    .getInt("volume", 80);
+            bar.level = Math.max(0, Math.min(100, current)) / 100f;
             bar.color = colorA();
             bar.invalidate();
             if (bar.getParent() == null) wm.addView(bar, barLp);
