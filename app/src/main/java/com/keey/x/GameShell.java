@@ -563,7 +563,7 @@ public final class GameShell {
         String[] gtabs = mlTabsOf(g);
         LinearLayout bar = ui.vbox();
         bar.setPadding(0, ui.dp(4), 0, ui.dp(4));
-        bar.setBackgroundColor(KxUi.alpha(ui.BG2, 0.82f));
+        bar.setBackground(ui.card(KxUi.alpha(ui.BG2, 0.94f), 16));
         bar.addView(mlIdentityRow(), new LinearLayout.LayoutParams(-1, -2));
         bar.addView(mlQuickActions(), new LinearLayout.LayoutParams(-1, ui.dp(38)));
 
@@ -769,10 +769,12 @@ public final class GameShell {
 
         // Padanan header HTML: gradasi aksen -> BG2 dan sudut bawah 22px.
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{KxUi.mix(ui.ACCENT, ui.BG2, 0.22f), ui.BG2});
+                ui.lite
+                        ? new int[]{ui.BG2, ui.BG2}
+                        : new int[]{KxUi.mix(ui.ACCENT, ui.BG2, 0.16f), KxUi.mix(ui.BG2, ui.BG, 0.06f)});
         float radius = ui.dp(22);
         bg.setCornerRadii(new float[]{0, 0, 0, 0, radius, radius, radius, radius});
-        bg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
+        bg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.28f));
         wrap.setBackground(bg);
         return wrap;
     }
@@ -906,7 +908,7 @@ public final class GameShell {
 
     private View roundIcon(String icon, String desc, View.OnClickListener l) {
         FrameLayout f = new FrameLayout(a);
-        f.setBackground(ui.ripple(ui.rect(ui.PANEL, 18, ui.LINE), 18));
+        f.setBackground(ui.ripple(ui.rect(KxUi.alpha(ui.PANEL, 0.82f), 18, KxUi.alpha(ui.ACCENT, 0.24f)), 18));
         KxIconView ic = new KxIconView(a, icon, ui.TEXT);
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18));
         il.gravity = Gravity.CENTER;
@@ -917,7 +919,7 @@ public final class GameShell {
     }
 
     /** Warna dasar bilah navigasi bawah (#193465 di UI asli, mengikuti aksen). */
-    private int navBottomColor() { return KxUi.mix(ui.ACCENT, ui.BG2, 0.22f); }
+    private int navBottomColor() { return KxUi.mix(ui.ACCENT, ui.BG2, 0.12f); }
 
     private boolean musicTab() { return "settings".equals(section) && "Musik".equals(tab); }
 
@@ -995,9 +997,9 @@ public final class GameShell {
             vg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
             holder.setBackground(vg);
         } else {
-            // Bilah tab bawah transparan; hanya ikon, label, dan indikator tab yang tampil.
-            holder.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-            items.setPadding(ui.dp(4), 0, ui.dp(4), ui.dp(4));
+            // Dock bawah berupa kapsul glass tipis; tetap memberi ruang konten dan transparansi.
+            holder.setBackground(ui.rect(KxUi.alpha(ui.BG2, 0.92f), 22, KxUi.alpha(ui.ACCENT, 0.26f)));
+            items.setPadding(ui.dp(5), ui.dp(3), ui.dp(5), ui.dp(4));
         }
         if (vertical && !ui.lite) holder.setElevation(ui.dp(12));
         return holder;
@@ -1014,9 +1016,10 @@ public final class GameShell {
             // penanda kecil di atas ikon untuk tab aktif (seperti UI asli)
             View mark = new View(a);
             mark.setBackground(ui.rect(on ? ui.ACCENT : 0x00000000, 3, 0));
-            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ui.dp(26), ui.dp(4));
-            ml.bottomMargin = ui.dp(9);
+            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ui.dp(on ? 30 : 18), ui.dp(3));
+            ml.bottomMargin = ui.dp(6);
             item.addView(mark, ml);
+            if (on) item.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 14, KxUi.alpha(ui.ACCENT, 0.22f)));
         }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
