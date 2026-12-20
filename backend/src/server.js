@@ -907,7 +907,7 @@ async function registerSystemLeague(req,res) {
       await c.query(`UPDATE online_leagues SET status='active' WHERE id=$1`,[target.rows[0].id]);
     }
     await c.query('COMMIT');
-    return send(res,201,{league:target.rows[0],division,roster_normalized:true,system_managed:true,roster_source:'server_official_catalog'});
+    return send(res,201,{league:target.rows[0],division,roster_normalized:true,system_managed:true,roster_source:'server_official_catalog',entry_fee_gm:REGULAR_LEAGUE_ENTRY_FEE_GM,gm_balance:entryDebit.balance});
   } catch(e) { await c.query('ROLLBACK'); if(e.code==='23505') return send(res,409,{error:'already_registered'}); throw e; }
   finally { c.release(); }
 }
