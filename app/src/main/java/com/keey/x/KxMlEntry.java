@@ -239,10 +239,10 @@ final class KxMlEntry {
         page.setBackgroundColor(ui.BG);
         page.addView(topBar("Game baru", "Pilih liga dan klub"), ui.match());
 
-        // segmen "Dunia nyata"
+        // Mode Offline: karier lokal tetap terpisah dari keanggotaan Liga Online.
         LinearLayout seg = ui.hbox();
         seg.setBackground(ui.rect(KxUi.alpha(ui.PANEL, 0.7f), 18, ui.LINE));
-        TextView s1 = ui.single("Dunia nyata", 12.5f, ui.ON_ACCENT, true);
+        TextView s1 = ui.single("OFFLINE CAREER", 12.5f, ui.ON_ACCENT, true);
         s1.setPadding(ui.dp(16), ui.dp(7), ui.dp(16), ui.dp(7));
         s1.setBackground(ui.rect(ui.ACCENT, 18, 0));
         seg.addView(s1);
@@ -250,6 +250,9 @@ final class KxMlEntry {
         segRow.setPadding(ui.dp(24), ui.dp(8), ui.dp(12), ui.dp(4));
         segRow.addView(seg);
         page.addView(segRow, ui.match());
+        TextView modeNote = ui.text("Karier lokal disimpan di .Xsave. Roster dan aset PES resmi akan diaktifkan setelah paket pemain lolos validasi; Liga Online memakai katalog resmi server KeeyX.", 11.5f, ui.MUTED, false);
+        modeNote.setPadding(ui.dp(24), ui.dp(2), ui.dp(24), ui.dp(8));
+        page.addView(modeNote, ui.match());
 
         // daftar liga
         LinearLayout leagueList =ui.vbox();
