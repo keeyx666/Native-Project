@@ -1,6 +1,6 @@
-export function systemDivisionForPopulation(totalRegisteredPlayers) {
-  if (!Number.isInteger(totalRegisteredPlayers) || totalRegisteredPlayers < 0) throw new TypeError('population invalid');
-  return Math.max(1, 10 - Math.floor(totalRegisteredPlayers / 200));
+export function initialDivisionForNewEntrant() {
+  // Every first-time club starts at the bottom; only season results move divisions.
+  return 10;
 }
 export function systemLeagueName(division, poolNo) {
   if (!Number.isInteger(division) || division < 1 || division > 10 || !Number.isInteger(poolNo) || poolNo < 1)
