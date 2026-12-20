@@ -3,6 +3,7 @@
 from __future__ import annotations
 import argparse, base64, hashlib, json, math, struct, zlib
 from collections import Counter
+from statistics import mean
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -89,12 +90,20 @@ def main():
     ap.add_argument("--output",type=Path,required=True)
     a=ap.parse_args()
     rows=[]
+    triplets_by_slot=[[] for _ in range(GROUP_A_RECORD_COUNT)]
+    component_values=[[] for _ in range(3)]
     for path in sorted(a.root.rglob("face.xml")):
         row={"path":str(path)}
         try:
             dif=decode_face_xml(path.read_bytes())
+            details=inspect_dif(dif)
+            for slot in range(GROUP_A_RECORD_COUNT):
+                triplet=struct.unpack(">3f",dif[GROUP_A_START+slot*16:GROUP_A_START+slot*16+12])
+                triplets_by_slot[slot].append(triplet)
+                for component,value in enumerate(triplet):
+                    component_values[component].append(value)
             row.update({"status":"structurally_valid","player_folder":path.parent.name,
-                        "dif":inspect_dif(dif)})
+                        "dif":details})
         except Exception as exc:
             row.update({"status":"rejected","error":repr(exc)})
         rows.append(row)
@@ -108,6 +117,15 @@ def main():
         "group_a_record_count_values":dict(Counter(str(r["dif"]["directory"]["group_a_record_count"]) for r in valid)),
         "fixed_block_count_values":dict(Counter(str(r["dif"]["directory"]["fixed_block_count"]) for r in valid)),
         "all_fixed_blocks_match_observed_pattern":sum(r["dif"]["fixed_blocks"]["all_match_observed_constant_pattern"] for r in valid),
+        "triplet_component_statistics":[{"component_index":i,"value_count":len(values),
+            "unique_value_count":len(set(values)),"minimum":min(values) if values else None,
+            "maximum":max(values) if values else None,"mean":mean(values) if values else None,
+            "zero_count":sum(v==0.0 for v in values),"negative_count":sum(v<0.0 for v in values)}
+            for i,values in enumerate(component_values)],
+        "triplet_slot_variation":[{"slot_index":i,"sample_count":len(values),
+            "unique_triplet_count":len(set(values)),"all_samples_unique":len(values)>0 and len(set(values))==len(values)}
+            for i,values in enumerate(triplets_by_slot)],
+        "slots_unique_across_all_samples":sum(len(v)>0 and len(set(v))==len(v) for v in triplets_by_slot),
         "warning":"Field semantics are not assigned. Record labels describe only observed byte layout."
     }
     a.output.parent.mkdir(parents=True,exist_ok=True)
