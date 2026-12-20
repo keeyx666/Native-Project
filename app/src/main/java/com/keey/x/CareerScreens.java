@@ -184,7 +184,9 @@ public final class CareerScreens {
                         useTargetBudget.setTextColor(TEXT);
                         useTargetBudget.setButtonTintList(ColorStateList.valueOf(ACCENT));
                         new KxDialog(a).setTitle("Konfirmasi ganti klub")
-                                .setMessage("Pindah ke " + selected.name + " (" + selected.league + ")?\n\nSkuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disinkronkan. Proses ini tidak bisa dibatalkan tanpa memulihkan backup.")
+                                .setMessage("Pindah ke " + selected.name + " (" + selected.league + ")?
+
+Skuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disinkronkan. Proses ini tidak bisa dibatalkan tanpa memulihkan backup.")
                                 .setView(useTargetBudget)
                                 .setNegativeButton("Batal", null)
                                 .setPositiveButton("Buat backup & pindah", (confirm, button) -> {
@@ -675,7 +677,10 @@ public final class CareerScreens {
                 appearance[1] = savedAppearance.optString("boots", appearance[1]);
                 appearance[2] = savedAppearance.optString("hair", appearance[2]);
                 appearance[3] = savedAppearance.optString("tattoo", appearance[3]);
-                appearance[4] = savedAppearance.optString("sleeve", appearance[4]);\n                org.json.JSONArray savedAccessories = savedAppearance.optJSONArray("accessories");\n                if (savedAccessories != null && savedAccessories.length() > 0) appearance[5] = savedAccessories.optString(0, "none");\n                else appearance[5] = savedAppearance.optString("accessory", appearance[5]);
+                appearance[4] = savedAppearance.optString("sleeve", appearance[4]);
+                org.json.JSONArray savedAccessories = savedAppearance.optJSONArray("accessories");
+                if (savedAccessories != null && savedAccessories.length() > 0) appearance[5] = savedAccessories.optString(0, "none");
+                else appearance[5] = savedAppearance.optString("accessory", appearance[5]);
             }
             int[] appearanceColors = new int[]{ACCENT, TEXT};
             KxPlayerAppearancePreview appearancePreview = new KxPlayerAppearancePreview(
@@ -771,7 +776,8 @@ public final class CareerScreens {
                     final String ps = order[k];
                     int lv = NativeCareerRepository.positionFit(p, ps);
                     boolean isMain = GameData.positionName(NativeCareerRepository.param(p, 0)).equals(ps);
-                    TextView b = text(ps + "\n" + Lang.t(isMain ? "Utama" : lv == 2 ? "Alami" : lv == 1 ? "Bisa" : "Buruk"),
+                    TextView b = text(ps + "
+" + Lang.t(isMain ? "Utama" : lv == 2 ? "Alami" : lv == 1 ? "Bisa" : "Buruk"),
                             12, lv > 0 ? 0xFFFFFFFF : MUTED, true);
                     b.setGravity(Gravity.CENTER);
                     b.setPadding(dp(4), dp(8), dp(4), dp(8));
@@ -943,8 +949,10 @@ public final class CareerScreens {
                                     } catch (Exception e) { toast(msg(e)); return; }
                                     toast(Lang.t("Form terisi. Periksa lalu tekan Simpan."));
                                     final File dir = new File(a.getApplicationContext().getFilesDir(), "photos");
-                                    final String pageUrl = fHtml.startsWith("https://") && fHtml.indexOf('\n') > 0
-                                            ? fHtml.substring(0, fHtml.indexOf('\n')) : null;
+                                    final String pageUrl = fHtml.startsWith("https://") && fHtml.indexOf('
+') > 0
+                                            ? fHtml.substring(0, fHtml.indexOf('
+')) : null;
                                     new Thread(() -> {
                                         boolean ok = false;
                                         try { ok = PlayerPhotoFetcher.fetchTo(dir, card, fHtml, pl.r.card, pageUrl); }
@@ -993,7 +1001,11 @@ public final class CareerScreens {
                     appearanceData.put("boots", appearance[1]);
                     appearanceData.put("hair", appearance[2]);
                     appearanceData.put("tattoo", appearance[3]);
-                    appearanceData.put("sleeve", appearance[4]);\n                    org.json.JSONArray accessoryIds = new org.json.JSONArray();\n                    if (!"none".equals(appearance[5])) accessoryIds.put(appearance[5]);\n                    appearanceData.put("accessories", accessoryIds);\n                    appearanceData.put("schema", 2);
+                    appearanceData.put("sleeve", appearance[4]);
+                    org.json.JSONArray accessoryIds = new org.json.JSONArray();
+                    if (!"none".equals(appearance[5])) accessoryIds.put(appearance[5]);
+                    appearanceData.put("accessories", accessoryIds);
+                    appearanceData.put("schema", 2);
                     p.put("_kx_appearance", appearanceData);
                     boolean nameChanged = !nm.isEmpty() && !nm.equals(originalName);
                     if (nameChanged) {
@@ -1136,7 +1148,8 @@ public final class CareerScreens {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(4), dp(20), 0);
-        box.addView(text(Lang.t("1. Buka pesdb, isi filter Club dengan klubmu, lalu salin link halamannya.\n2. Tempel di sini, tekan Sinkron."), 12, MUTED, false));
+        box.addView(text(Lang.t("1. Buka pesdb, isi filter Club dengan klubmu, lalu salin link halamannya.
+2. Tempel di sini, tekan Sinkron."), 12, MUTED, false));
         Button open = wideButton("Buka pesdb.net", true, () -> {
             try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
                     android.net.Uri.parse("https://pesdb.net/efootball/players/"))); }
@@ -1168,7 +1181,8 @@ public final class CareerScreens {
             String err = null;
             try {
                 picks = KxPesdbSync.collect(raw, n, u -> { Thread.sleep(250); return PesdbFetcher.fetch(u); },
-                        (done, total, name) -> a.runOnUiThread(() -> status.setText(Lang.t("Membaca pemain") + " " + done + "/" + total + "\n" + name)),
+                        (done, total, name) -> a.runOnUiThread(() -> status.setText(Lang.t("Membaca pemain") + " " + done + "/" + total + "
+" + name)),
                         GameData.SKILL_NAMES.keySet(), GameData.PLAY_STYLE_ATTACK.keySet(),
                         GameData.PLAY_STYLE_DEFENCE.keySet(), GameData.NATIONS.keySet());
             } catch (Exception e) { err = e.getMessage() == null ? "Gagal membaca pesdb (periksa internet)" : e.getMessage(); }
@@ -1203,7 +1217,9 @@ public final class CareerScreens {
         }
         final int total = count;
         new KxDialog(a).setTitle(Lang.t("Ganti") + " " + total + " " + Lang.t("pemain?"))
-                .setMessage(KxPesdbSync.preview(lines) + "\n\n" + Lang.t("Umur dan nomor punggung tetap. Pemain yang tidak ada padanannya dibiarkan."))
+                .setMessage(KxPesdbSync.preview(lines) + "
+
+" + Lang.t("Umur dan nomor punggung tetap. Pemain yang tidak ada padanannya dibiarkan."))
                 .setNegativeButton(Lang.t("Batal"), null)
                 .setPositiveButton(Lang.t("Terapkan"), (d, w) -> {
                     try {
@@ -1648,7 +1664,9 @@ public final class CareerScreens {
         File latest = all[0];
         new KxDialog(a)
                 .setTitle("Pulihkan cadangan?")
-                .setMessage(latest.getName() + "\n\nSave aktif diganti dengan isi cadangan ini (belum ditulis ke file sampai Anda ekspor).")
+                .setMessage(latest.getName() + "
+
+Save aktif diganti dengan isi cadangan ini (belum ditulis ke file sampai Anda ekspor).")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Pulihkan", (d, w) -> {
                     try (FileInputStream in = new FileInputStream(latest)) {
