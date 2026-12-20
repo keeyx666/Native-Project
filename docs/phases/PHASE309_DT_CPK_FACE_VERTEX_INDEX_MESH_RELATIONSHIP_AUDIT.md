@@ -28,7 +28,7 @@ Section 5 resolves to 40 unique bone-name strings. Section 6 resolves to four ma
 | Section-4 field 5 | Four contiguous 12-byte finite-float windows within C3 | Whether triplets are positions, normals, or another vector; no vertex-array count |
 | Section-4 field 3 | Four consecutive raw u32 target words per sample | Whether values are counts, flags, IDs, or offsets |
 | Section-4 field 0 | Four in-bounds relative targets | Whether each target begins a mesh descriptor or any particular mesh structure |
-| Section 6 | Four material names | No verified binding from a section-4 record to a material slot |
+| Section 6 | Four material names; PHASE296 resolves mesh slots 0–3 to those names in two complete samples | Does not link any mesh to a vertex/index range |
 | B1 candidate | Only 28 bytes precede the known section-1 root header | No independent index-buffer extent or index count |
 | A2 candidate | Points at `0x0AFC`, inside the section-1 root header | Cannot be treated as an independent geometry buffer |
 | B3 candidate | In-bounds start at `0x0C44` | No next-target end bound in the current pointer set |
@@ -41,7 +41,7 @@ No independently established vertex count exists. Consequently, the 14 u16 value
 
 ### Mesh and material linkage
 
-The four section-4 records and four section-6 material names have matching cardinality, but cardinality alone does not establish a mapping. Section-4 field-0 targets are distinct bounded locations, but no independently decoded mesh descriptor schema, vertex/index ranges, or material-slot field has been demonstrated. No mesh-to-material association is asserted.
+Section-4 record count and section-6 material count matching is not, by itself, proof of a mapping. However, PHASE296 independently rechecked the two-stage section-6 reference path in both complete samples and supports mesh indices 0–3 mapping to material slots 0–3 and their four names. This material association does not identify the section-4 records as mesh descriptors and does not link any mesh to a vertex/index range.
 
 ## Count, stride, and buffer-bound conclusions
 
@@ -55,7 +55,7 @@ The four section-4 records and four section-6 material names have matching cardi
 - B1: 28 bytes before the known root header; the following bytes are header data.
 - A2: overlaps the known root header.
 - B3: no safe end bound from the current target set.
-- No independently proven vertex count, index count, index component type, topology, mesh range, or mesh/material link.
+- No independently proven vertex count, index count, index component type, topology, or mesh-to-vertex/index range. Mesh-to-material slot/name association is supported for the two complete PHASE296 samples only.
 
 ## Audit-tool correction
 
