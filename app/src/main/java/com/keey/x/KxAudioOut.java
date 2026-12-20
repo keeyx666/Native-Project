@@ -15,7 +15,7 @@ import android.os.Build;
 /** Perangkat keluaran suara saat ini (speaker HP, headset kabel, speaker/headset Bluetooth) beserta baterainya. */
 public final class KxAudioOut {
     public static final class Info {
-        /** "speaker", "headset", "bt_speaker", atau "bt_headset". */
+        /** "speaker", "headset", "bt_speaker", "bt_headset", atau "bt_tws". */
         public String type = "speaker";
         public String name = "";
         /** 0-100, atau -1 bila tidak diketahui. */
@@ -49,9 +49,9 @@ public final class KxAudioOut {
                 int btType = bt.getType();
                 boolean btSpeaker = btType == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
                         || (Build.VERSION.SDK_INT >= 31 && btType == AudioDeviceInfo.TYPE_BLE_SPEAKER);
-                in.type = btSpeaker ? "bt_speaker" : "bt_headset";
                 CharSequence n = bt.getProductName();
                 in.name = n == null ? (btSpeaker ? "Speaker Bluetooth" : "Headset Bluetooth") : n.toString();
+                in.type = btSpeaker ? "bt_speaker" : isTwsName(in.name) ? "bt_tws" : "bt_headset";
                 in.battery = btBattery(c, bt);
             } else if (wired != null) {
                 in.type = "headset";
@@ -64,8 +64,20 @@ public final class KxAudioOut {
         // Jangan pernah mengganti baterai perangkat audio dengan baterai HP.
         // Speaker kabel/salon tidak punya indikator baterai; Bluetooth hanya tampil
         // bila perangkat benar-benar menyediakan level baterai yang valid.
-        if (!"bt_speaker".equals(in.type) && !"bt_headset".equals(in.type)) in.battery = -1;
+        if (!"bt_speaker".equals(in.type) && !"bt_headset".equals(in.type) && !"bt_tws".equals(in.type)) in.battery = -1;
         return in;
+    }
+
+    /** Best-effort name hint only: Android does not expose a universal TWS device category. */
+    private static boolean isTwsName(String name) {
+        if (name == null) return false;
+        String n = name.toLowerCase(java.util.Locale.ROOT)
+                .replace('-', ' ').replace('_', ' ');
+        return n.contains("tws") || n.contains("earbud") || n.contains("airpods")
+                || n.contains("galaxy buds") || n.contains("redmi buds")
+                || n.contains("pixel buds") || n.contains("freebuds")
+                || n.contains("earbuds") || n.contains("soundcore liberty")
+                || n.contains("jabra elite") || n.contains("wf 1000");
     }
 
     private static int btBattery(Context c, AudioDeviceInfo d) {
