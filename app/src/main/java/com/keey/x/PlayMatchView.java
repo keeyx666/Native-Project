@@ -43,8 +43,10 @@ public final class PlayMatchView extends View {
             ctl = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF r = new RectF();
     private final GoalFx fx = new GoalFx();
+    private final MatchCommentary commentary;
     private int seenGoal;
     private long fxStart;
+    private boolean fullTimeCommentarySent;
 
     // sentuh
     private int stickId = -1;
@@ -61,6 +63,7 @@ public final class PlayMatchView extends View {
         this.awayName = awayName;
         this.mineIsHome = mineIsHome;
         this.cb = cb;
+        this.commentary = new MatchCommentary(c);
         this.lite = KxPerf.lite(c);
         setFocusable(true);
         setFocusableInTouchMode(true);
@@ -169,6 +172,10 @@ public final class PlayMatchView extends View {
 
         if (game.finished && !ended) {
             ended = true;
+            if (!fullTimeCommentarySent) {
+                fullTimeCommentarySent = true;
+                commentary.fullTime();
+            }
             postDelayed(() -> cb.finished(game), 1500);
         }
         if (!paused && !game.finished || fxStart != 0) KxPerf.nextFrame(this, true);
@@ -182,6 +189,7 @@ public final class PlayMatchView extends View {
         String assist = game.lastAssist >= 0 ? "  ·  assist " + game.nameOf(game.lastAssist) : "";
         fx.start(game.nameOf(sc), game.minute() + "'" + assist, game.scored[sc], mine ? MINE : CPU, mine ? MINE_GK : CPU_GK,
                 lite, 3.0f, game.goalSeq * 7919L + sc);
+        commentary.goal(mine == mineIsHome, game.nameOf(sc));
         fxStart = now;
     }
 
@@ -436,5 +444,9 @@ public final class PlayMatchView extends View {
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); KxJank.acquire(getContext()); }
 
-    @Override protected void onDetachedFromWindow() { KxJank.release(); super.onDetachedFromWindow(); }
+    @Override protected void onDetachedFromWindow() {
+        commentary.release();
+        KxJank.release();
+        super.onDetachedFromWindow();
+    }
 }
