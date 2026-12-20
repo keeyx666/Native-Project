@@ -10,8 +10,10 @@ def decode_wesys(raw: bytes, model: bool = False) -> bytes:
     signature = raw[3:8] if model else raw[4:8]
     if len(raw) < 16:
         raise ValueError("invalid WESYS wrapper")
-    if (signature != b"WESYS") if model else (signature != b"ESYS"):
-        raise ValueError("invalid WESYS wrapper")
+    if model and signature != b"WESYS":
+        raise ValueError("invalid WESYS model wrapper")
+    if not model and signature != b"ESYS":
+        raise ValueError("invalid WESYS XML wrapper")
     compressed = int.from_bytes(raw[8:12], "big")
     expected = int.from_bytes(raw[12:16], "big")
     if compressed != len(raw) - 16:
