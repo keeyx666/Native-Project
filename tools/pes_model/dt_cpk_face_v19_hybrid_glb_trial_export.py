@@ -17,6 +17,21 @@ import xml.etree.ElementTree as ET
 from dt_cpk_face_v19_mesh_geometry_audit import decode_wesys, inspect_payload
 from dt_cpk_face_v19_hybrid_cpu_skinning_audit import decode_face, candidate_globals, inverse_rigid
 
+def decode_wesys_any(raw: bytes) -> bytes:
+    if len(raw)<16 or raw[3:8]!=b"WESYS":
+        raise ValueError("not a byte-zero 16-byte WESYS wrapper")
+    compressed=int.from_bytes(raw[8:12],"big")
+    expected=int.from_bytes(raw[12:16],"big")
+    if compressed!=len(raw)-16:
+        raise ValueError("WESYS compressed-size mismatch")
+    dec=zlib.decompressobj()
+    payload=dec.decompress(raw[16:])+dec.flush()
+    if not dec.eof or dec.unused_data or dec.unconsumed_tail:
+        raise ValueError("WESYS zlib stream is not strictly complete")
+    if len(payload)!=expected:
+        raise ValueError("WESYS decoded-size mismatch")
+    return payload
+
 def png_chunk(kind: bytes, data: bytes) -> bytes:
     return struct.pack(">I",len(data))+kind+data+struct.pack(">I",zlib.crc32(kind+data)&0xffffffff)
 
@@ -161,7 +176,7 @@ def export(model_path:Path,asset_dir:Path,candidate_path:Path,out_path:Path,repo
         report_meshes.append({"mesh":mi,"vertices":vc,"triangles":ic//3,"material":mesh["material"]["name"],"group_size":group_size})
     # Embed the source FACE diffuse map as PNG; no guessed replacement for unavailable maps.
     diffuse_path=asset_dir/"face.dds"
-    diffuse=decode_wesys(diffuse_path.read_bytes())
+    diffuse=decode_wesys_any(diffuse_path.read_bytes())
     png=dxt1_png(diffuse)
     image_view=builder.add(png)
     material_names=geometry["materials"]
