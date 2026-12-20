@@ -15,7 +15,7 @@ import android.os.Build;
 /** Perangkat keluaran suara saat ini (speaker HP, headset kabel, speaker/headset Bluetooth) beserta baterainya. */
 public final class KxAudioOut {
     public static final class Info {
-        /** "speaker", "headset", atau "bt". */
+        /** "speaker", "headset", "bt_speaker", atau "bt_headset". */
         public String type = "speaker";
         public String name = "";
         /** 0-100, atau -1 bila tidak diketahui. */
@@ -46,9 +46,12 @@ public final class KxAudioOut {
                 }
             }
             if (bt != null) {
-                in.type = "bt";
+                int btType = bt.getType();
+                boolean btSpeaker = btType == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        || (Build.VERSION.SDK_INT >= 31 && btType == AudioDeviceInfo.TYPE_BLE_SPEAKER);
+                in.type = btSpeaker ? "bt_speaker" : "bt_headset";
                 CharSequence n = bt.getProductName();
-                in.name = n == null ? "Bluetooth" : n.toString();
+                in.name = n == null ? (btSpeaker ? "Speaker Bluetooth" : "Headset Bluetooth") : n.toString();
                 in.battery = btBattery(c, bt);
             } else if (wired != null) {
                 in.type = "headset";
@@ -61,7 +64,7 @@ public final class KxAudioOut {
         // Jangan pernah mengganti baterai perangkat audio dengan baterai HP.
         // Speaker kabel/salon tidak punya indikator baterai; Bluetooth hanya tampil
         // bila perangkat benar-benar menyediakan level baterai yang valid.
-        if (!"bt".equals(in.type)) in.battery = -1;
+        if (!"bt_speaker".equals(in.type) && !"bt_headset".equals(in.type)) in.battery = -1;
         return in;
     }
 
