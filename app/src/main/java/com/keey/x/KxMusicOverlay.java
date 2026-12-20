@@ -1324,7 +1324,15 @@ public final class KxMusicOverlay {
         TextView del = ui.single("✕", 12, ui.MUTED, false);
         del.setGravity(Gravity.CENTER);
         del.setContentDescription("Hapus");
-        del.setOnClickListener(v -> MusicPlaybackService.removeAt(a, i));
+        del.setOnClickListener(v -> new KxDialog(a)
+                .setTitle("Hapus lagu dari playlist?")
+                .setMessage("\"" + name + "\" akan dihapus dari daftar putar KeeyX. File asli di perangkat tidak akan dihapus.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Hapus", (dlg, w) -> {
+                    // Remove only after explicit confirmation.
+                    MusicPlaybackService.removeAt(a, i);
+                })
+                .show());
         r.addView(del, new LinearLayout.LayoutParams(dp(30), dp(30)));
         r.setOnClickListener(v -> playIndex(i));
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
