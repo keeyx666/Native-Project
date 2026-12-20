@@ -1144,7 +1144,11 @@ public final class KxMusicOverlay {
 
     private SharedPreferences prefs() { return a.getSharedPreferences(PREF, 0); }
 
-    private int queueSize() { return prefs().getInt("ui_queue_size", 0); }
+    private int queueSize() {
+        // The persisted URI list is authoritative; ui_queue_size is only a display cache.
+        try { return new JSONArray(prefs().getString("queue_json", "[]")).length(); }
+        catch (Exception ignored) { return 0; }
+    }
 
     private List<String> queueUris() {
         List<String> out = new ArrayList<>();
@@ -1176,7 +1180,7 @@ public final class KxMusicOverlay {
         SharedPreferences sp = prefs();
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
         MusicNow.Snap s = MusicNow.poll(a, open);
-        int size = sp.getInt("ui_queue_size", 0);
+        int size = queueSize();
         boolean has = size > 0 && s.uri.length() > 0;
         KxUi cur = KxUi.current();
         if (disc != null) {
