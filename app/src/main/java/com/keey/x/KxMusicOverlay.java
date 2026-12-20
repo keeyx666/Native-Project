@@ -949,7 +949,7 @@ public final class KxMusicOverlay {
         vol = new SeekBar(a);
         vol.setMax(100);
         tintMusicSeekBar(vol);
-        vol.setProgress(prefs().getInt("volume", 80));
+        vol.setProgress(MusicPlaybackService.getVolumePercent(a));
         vol.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar s, int v, boolean user) { if (user) MusicPlaybackService.setVolume(a, v); }
             @Override public void onStartTrackingTouch(SeekBar s) { }
@@ -1467,7 +1467,7 @@ public final class KxMusicOverlay {
             tDur.setText(dur > 0 ? time(dur) : "0:00");
             seek.setProgress(dur > 0 ? (int) Math.min(1000, (long) pos * 1000 / dur) : 0);
         }
-        if (!vol.isPressed()) vol.setProgress(sp.getInt("volume", 80));
+        if (!vol.isPressed()) vol.setProgress(MusicPlaybackService.getVolumePercent(a));
         syncMute();
 
         // lirik
