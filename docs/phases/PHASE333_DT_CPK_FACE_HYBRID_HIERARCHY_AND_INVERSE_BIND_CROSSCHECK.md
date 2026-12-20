@@ -103,3 +103,20 @@ A read-only CPU candidate audit is now implemented at `tools/pes_model/dt_cpk_fa
 - evaluates weighted skinning at the derived rest pose and reports maximum vertex drift.
 
 The workflow invokes this audit on the extracted CPK samples and requires at least two strictly audited models with rest-pose drift below `1e-5`. This is an algebraic consistency gate only; it does not replace independent posed-animation or visual validation.
+
+
+## CPU rest-pose consistency result — Run #75
+
+[FACE CPK workflow Run #75](https://github.com/keeyx666/Native-Project/actions/runs/50580296638) completed successfully.
+
+- Strictly audited complete FACE samples: 2 (player 3214 and 881).
+- Incomplete/unsupported entries retained as rejected: 27.
+- Candidate hierarchy parent graph: all references resolve; no cycles.
+- CPU weighted rest-pose maximum vertex drift: `4.410836602630752e-07`.
+- Required threshold: below `1e-5`.
+- Hierarchy structural test: 6/6 passed.
+- Existing skin-group and transform-basis audit also passed.
+
+This result confirms the candidate hierarchy and inverse-reference matrices compose consistently with the actual four mesh palettes and vertex influence data in both complete samples. It remains an algebraic rest-pose consistency check; animation deformation and rendered appearance still require a visual trial.
+
+The workflow completed successfully. The candidate remains non-production until the GLB trial is visually inspected and checked for coordinate orientation, materials, and texture bindings.
