@@ -19,7 +19,7 @@ def fixture_payload():
 
 def wrap(payload):
     packed = zlib.compress(payload)
-    return b"\\x01\\x10\\x01WESYS" + len(packed).to_bytes(4, "big") + len(payload).to_bytes(4, "big") + packed
+    return b"\x01\x10\x01WESYS" + len(packed).to_bytes(4, "big") + len(payload).to_bytes(4, "big") + packed
 
 
 class FaceV19Descriptor48ByteAuditTests(unittest.TestCase):
