@@ -167,24 +167,41 @@ def build_report(root: Path) -> dict:
     first, second = accepted[0], accepted[1]
     a = [x["indices"] for x in first["section0_type1_index_maps"]]
     b = [x["indices"] for x in second["section0_type1_index_maps"]]
+    palette_a = first["section4_mesh_palette_crosswalk"]
+    palette_b = second["section4_mesh_palette_crosswalk"]
     return {
-        "tool": "FACE v19 section-0 type-1 index-map to section-5 bone-name crosswalk",
+        "tool": "FACE v19 section-0 index maps to section-4 mesh palettes and section-5 bone names",
         "scope": "FACE-only; strict WESYS/MODEL v19; read-only; no parent inference",
         "accepted_complete_models": len(accepted),
         "rejected_or_incomplete_models": len(rejected),
         "cross_sample": {
             "sample_ids": [first["player_id"], second["player_id"]],
             "all_four_index_maps_identical": a == b,
-            "entry_counts": [len(x) for x in a]
+            "all_four_mesh_pointer_chains_resolve": all(
+                all(item["pointer_chain_resolved"] for item in model["section4_mesh_palette_crosswalk"])
+                for model in (first, second)
+            ),
+            "all_four_mesh_palettes_identical": [
+                x["resolved_names"] for x in palette_a
+            ] == [
+                x["resolved_names"] for x in palette_b
+            ],
+            "entry_counts": [len(x) for x in a],
+            "mesh0_palette_set_matches_31_face_skf_plus_head_neck": all(
+                model["mesh0_palette_set_matches_31_face_skf_plus_head_neck"]
+                for model in (first, second)
+            )
         },
         "interpretation": (
-            "Four section-0 type-1 lists contain big-endian 16-bit indices that all resolve "
-            "within the 40-entry section-5 bone-name table. These are proven name-index maps; "
-            "their higher-level role (for example, mesh palette/group usage) is not assigned here."
+            "All four section-0 type-1 big-endian uint16 index lists are independently reached "
+            "through the four section-4 mesh bone-group pointer chains and resolve to section-5 "
+            "bone names. The four list sizes are 33, 9, 9, and 10. Mesh 0 contains the 31 FACE "
+            "skf names plus sk_head and sk_neck. This establishes per-mesh bone palette mapping, "
+            "not parent-child hierarchy."
         ),
         "hierarchy_gate": (
-            "Index-to-name mapping is established, but no parent-child relationships are "
-            "established. Do not treat index order or list membership as hierarchy."
+            "Per-mesh index-to-name palettes are established, but no parent-child relationships "
+            "are established. Do not treat palette order or membership as hierarchy."
         ),
         "models": accepted,
         "rejected": rejected
