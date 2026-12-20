@@ -409,12 +409,19 @@ public final class GameScreens implements GameShell.Renderer {
     /** .card: latar --card, garis --line, sudut 14, padding 14, judul huruf kapital abu (h2). */
     private LinearLayout idxCard(String title) {
         LinearLayout c = ui.vbox();
-        c.setBackground(ui.rect(ui.PANEL, 14, ui.LINE));
-        c.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
+        c.setBackground(ui.card(ui.PANEL, 18));
+        c.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
         if (title != null) {
-            TextView h = ui.text(title.toUpperCase(Locale.ROOT), 13.5f, ui.BRAND ? ui.LG_RT : ui.MUTED, true);
-            h.setLetterSpacing(0.02f);
-            c.addView(h, ui.margins(0, 0, 0, 10));
+            LinearLayout heading = ui.hbox();
+            heading.setGravity(Gravity.CENTER_VERTICAL);
+            View accent = new View(a);
+            accent.setBackground(ui.rect(ui.ACCENT, 3, 0));
+            heading.addView(accent, new LinearLayout.LayoutParams(ui.dp(3), ui.dp(16)));
+            TextView h = ui.text(title.toUpperCase(Locale.ROOT), 13.5f, ui.TEXT, true);
+            h.setLetterSpacing(0.055f);
+            h.setPadding(ui.dp(9), 0, 0, 0);
+            heading.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
+            c.addView(heading, ui.margins(0, 0, 0, 12));
         }
         return c;
     }
@@ -422,7 +429,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** .stat: kotak --bg2, label kecil abu, nilai tebal 17. */
     private View idxStat(String label, String value) {
         LinearLayout t = ui.vbox();
-        t.setBackground(ui.rect(KxUi.alpha(ui.BG, 0.55f), 12, ui.LINE));
+        t.setBackground(ui.card(KxUi.alpha(ui.BG, 0.58f), 14));
         t.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
         t.addView(ui.single(label, 11, ui.MUTED, false));
         TextView v = ui.single(value, 17, ui.TEXT, true);
@@ -448,8 +455,8 @@ public final class GameScreens implements GameShell.Renderer {
     private View qaTile(String icon, String title, String desc, View.OnClickListener l) {
         LinearLayout t = ui.hbox();
         t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setBackground(ui.rect(ui.PANEL, 12, ui.LINE));
-        t.setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10));
+        t.setBackground(ui.card(ui.PANEL, 14));
+        t.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         FrameLayout box = new FrameLayout(a);
         box.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 10, KxUi.alpha(ui.ACCENT, 0.45f)));
         KxIconView ic = new KxIconView(a, icon, ui.ACCENT);
