@@ -49,12 +49,23 @@ The hair_high family is a useful contrast: its WESYS wrapper begins at byte 0 in
 
 This pattern narrows the next investigation to the per-file framing used by face_high and hair_d. It does not justify stripping 4096/8192 bytes, repairing compressed streams, or attempting a guessed decoder.
 
-## Automation
+## Confirmatory CI result
 
-The shared wrapper inventory tool has been extended to scan all three model families and report per-family counts plus face_high/hair_d offset-pair comparisons. The updated full workflow is:
+The three-family wrapper inventory completed successfully in workflow run:
 https://github.com/keeyx666/Native-Project/actions/runs/50558856801
 
-The workflow must complete before its generated report is treated as CI-verified. This document's counts above are the direct offline comparison of the retained artifact sample.
+The generated report confirms:
+- 87 MODEL files scanned (29 per family);
+- face_high/hair_d offset pair count: 29;
+- same wrapper offset: 28/29;
+- all 29 hair_high wrapper headers at offset 0;
+- family-specific strict decode counts match the table above.
+
+Artifact: `keeyx-face-cpk-probe`, ID `17338620823`.
+
+## Automation
+
+The shared wrapper inventory tool now scans all three model families and reports per-family counts plus face_high/hair_d offset-pair comparisons. The source-byte audit has also been expanded to compare all three model families against their raw nested CPK TOC ranges. Its new results will be added after the next workflow completes.
 
 ## Integrity
 
