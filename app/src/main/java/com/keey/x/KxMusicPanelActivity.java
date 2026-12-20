@@ -6,6 +6,8 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.widget.Toast;
 
 import java.io.IOException;
@@ -22,9 +24,22 @@ public final class KxMusicPanelActivity extends Activity {
 
     private KxMusicOverlay overlay;
     private KxUi ui; // ditahan: KxUi.current() hanya referensi lemah
+    private final Handler vipGuard = new Handler(Looper.getMainLooper());
+    private final Runnable vipGuardCheck = new Runnable() {
+        @Override public void run() {
+            if (isFinishing() || isDestroyed()) return;
+            if (!VipStatus.active(KxMusicPanelActivity.this)) {
+                KxMusicBubble.setAppVisible(KxMusicPanelActivity.this, false);
+                finish();
+                return;
+            }
+            vipGuard.postDelayed(this, 1500L);
+        }
+    };
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        if (!VipStatus.active(this)) { finish(); return; }
         shown = true;
         ui = KxUi.current();
         if (ui == null) ui = new KxUi(this, KxUi.lastColors(this));
@@ -43,16 +58,21 @@ public final class KxMusicPanelActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        if (!VipStatus.active(this)) { finish(); return; }
         KxMusicBubble.setAppVisible(this, true); // piringan luar disembunyikan selama panel terbuka
+        vipGuard.removeCallbacks(vipGuardCheck);
+        vipGuard.post(vipGuardCheck);
     }
 
     @Override protected void onPause() {
+        vipGuard.removeCallbacks(vipGuardCheck);
         KxMusicBubble.setAppVisible(this, false);
         super.onPause();
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        if (!VipStatus.active(this)) { finish(); return; }
         if (request == REQUEST_SONGS && result == RESULT_OK && data != null) importMusic(this, data);
     }
 
@@ -67,12 +87,15 @@ public final class KxMusicPanelActivity extends Activity {
     }
 
     @Override protected void onDestroy() {
+        vipGuard.removeCallbacksAndMessages(null);
+        KxMusicBubble.setAppVisible(this, false);
         if (overlay != null) overlay.dispose();
         shown = false;
         super.onDestroy();
     }
 
     static void importMusic(android.content.Context c, Intent data) {
+        if (!VipStatus.active(c)) return;
         java.util.ArrayList<String> uris = new java.util.ArrayList<>();
         int rejected = 0;
         final int grantFlags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
