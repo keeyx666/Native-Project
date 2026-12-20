@@ -927,7 +927,7 @@ public final class KxMusicOverlay {
         hero.setGravity(Gravity.CENTER_VERTICAL);
         hero.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         panelDisc = new Disc(a);
-        int vinyl = dp(land ? 164 : 142);
+        int vinyl = dp(compactPanel ? (land ? 116 : 104) : (land ? 164 : 142));
         LinearLayout.LayoutParams vinylLp = new LinearLayout.LayoutParams(vinyl, vinyl);
         if (land) vinylLp.rightMargin = dp(14);
         else vinylLp.bottomMargin = dp(10);
@@ -957,7 +957,9 @@ public final class KxMusicOverlay {
             artist.setGravity(Gravity.CENTER);
             out.setGravity(Gravity.CENTER);
         }
-        hero.addView(details, new LinearLayout.LayoutParams(0, -2, 1f));
+        hero.addView(details, land
+                ? new LinearLayout.LayoutParams(0, -2, 1f)
+                : new LinearLayout.LayoutParams(-1, -2));
         return hero;
     }
 
