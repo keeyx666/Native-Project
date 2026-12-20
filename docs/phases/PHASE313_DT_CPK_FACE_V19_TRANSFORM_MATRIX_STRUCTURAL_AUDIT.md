@@ -62,3 +62,8 @@ The audit checks all 40 matrix records, basis orthonormality, determinant sign/r
 - GLB export: STILL BLOCKED.
 - Original assets: UNCHANGED.
 - PR #3: untouched and unmerged.
+
+
+## PHASE314 follow-up
+
+PHASE314 confirms the four mesh/material/shader links and the MTL sampler paths. The core texture payload set remains incomplete, so rendered visual parity and GLB export remain blocked.
