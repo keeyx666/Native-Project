@@ -183,8 +183,8 @@ public final class KxMusicBubble {
         if (root != null) { refresh(); return; }
         SharedPreferences p = c.getSharedPreferences(PREF, 0);
         readLook();
-        int size = discSize;
         float sizeScale = Math.max(60, Math.min(160, p.getInt("size", 100))) / 100f;
+        int capsuleHeight = Math.round(dp(58) * sizeScale);
         root = new LinearLayout(c);
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setGravity(Gravity.CENTER);
@@ -211,7 +211,7 @@ public final class KxMusicBubble {
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
         discX = dockX(right, dm.widthPixels);
         lp.x = discX;
-        lp.y = clamp(Math.round(dm.heightPixels * p.getFloat("y", 0.62f)), dm.heightPixels - size);
+        lp.y = clamp(Math.round(dm.heightPixels * p.getFloat("y", 0.62f)), dm.heightPixels - capsuleHeight);
         wm.addView(root, lp);
         refresh();
         tick.run();
