@@ -184,9 +184,7 @@ public final class CareerScreens {
                         useTargetBudget.setTextColor(TEXT);
                         useTargetBudget.setButtonTintList(ColorStateList.valueOf(ACCENT));
                         new KxDialog(a).setTitle("Konfirmasi ganti klub")
-                                .setMessage("Pindah ke " + selected.name + " (" + selected.league + ")?
-
-Skuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disinkronkan. Proses ini tidak bisa dibatalkan tanpa memulihkan backup.")
+                                .setMessage("Pindah ke " + selected.name + " (" + selected.league + ")?\n\nSkuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disinkronkan. Proses ini tidak bisa dibatalkan tanpa memulihkan backup.")
                                 .setView(useTargetBudget)
                                 .setNegativeButton("Batal", null)
                                 .setPositiveButton("Buat backup & pindah", (confirm, button) -> {
@@ -776,8 +774,7 @@ Skuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disin
                     final String ps = order[k];
                     int lv = NativeCareerRepository.positionFit(p, ps);
                     boolean isMain = GameData.positionName(NativeCareerRepository.param(p, 0)).equals(ps);
-                    TextView b = text(ps + "
-" + Lang.t(isMain ? "Utama" : lv == 2 ? "Alami" : lv == 1 ? "Bisa" : "Buruk"),
+                    TextView b = text(ps + "\n" + Lang.t(isMain ? "Utama" : lv == 2 ? "Alami" : lv == 1 ? "Bisa" : "Buruk"),
                             12, lv > 0 ? 0xFFFFFFFF : MUTED, true);
                     b.setGravity(Gravity.CENTER);
                     b.setPadding(dp(4), dp(8), dp(4), dp(8));
@@ -949,10 +946,8 @@ Skuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disin
                                     } catch (Exception e) { toast(msg(e)); return; }
                                     toast(Lang.t("Form terisi. Periksa lalu tekan Simpan."));
                                     final File dir = new File(a.getApplicationContext().getFilesDir(), "photos");
-                                    final String pageUrl = fHtml.startsWith("https://") && fHtml.indexOf('
-') > 0
-                                            ? fHtml.substring(0, fHtml.indexOf('
-')) : null;
+                                    final String pageUrl = fHtml.startsWith("https://") && fHtml.indexOf('\n') > 0
+                                            ? fHtml.substring(0, fHtml.indexOf('\n')) : null;
                                     new Thread(() -> {
                                         boolean ok = false;
                                         try { ok = PlayerPhotoFetcher.fetchTo(dir, card, fHtml, pl.r.card, pageUrl); }
@@ -1148,8 +1143,7 @@ Skuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disin
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(20), dp(4), dp(20), 0);
-        box.addView(text(Lang.t("1. Buka pesdb, isi filter Club dengan klubmu, lalu salin link halamannya.
-2. Tempel di sini, tekan Sinkron."), 12, MUTED, false));
+        box.addView(text(Lang.t("1. Buka pesdb, isi filter Club dengan klubmu, lalu salin link halamannya.\n2. Tempel di sini, tekan Sinkron."), 12, MUTED, false));
         Button open = wideButton("Buka pesdb.net", true, () -> {
             try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
                     android.net.Uri.parse("https://pesdb.net/efootball/players/"))); }
@@ -1181,8 +1175,7 @@ Skuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disin
             String err = null;
             try {
                 picks = KxPesdbSync.collect(raw, n, u -> { Thread.sleep(250); return PesdbFetcher.fetch(u); },
-                        (done, total, name) -> a.runOnUiThread(() -> status.setText(Lang.t("Membaca pemain") + " " + done + "/" + total + "
-" + name)),
+                        (done, total, name) -> a.runOnUiThread(() -> status.setText(Lang.t("Membaca pemain") + " " + done + "/" + total + "\n" + name)),
                         GameData.SKILL_NAMES.keySet(), GameData.PLAY_STYLE_ATTACK.keySet(),
                         GameData.PLAY_STYLE_DEFENCE.keySet(), GameData.NATIONS.keySet());
             } catch (Exception e) { err = e.getMessage() == null ? "Gagal membaca pesdb (periksa internet)" : e.getMessage(); }
@@ -1217,9 +1210,7 @@ Skuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disin
         }
         final int total = count;
         new KxDialog(a).setTitle(Lang.t("Ganti") + " " + total + " " + Lang.t("pemain?"))
-                .setMessage(KxPesdbSync.preview(lines) + "
-
-" + Lang.t("Umur dan nomor punggung tetap. Pemain yang tidak ada padanannya dibiarkan."))
+                .setMessage(KxPesdbSync.preview(lines) + "\n\n" + Lang.t("Umur dan nomor punggung tetap. Pemain yang tidak ada padanannya dibiarkan."))
                 .setNegativeButton(Lang.t("Batal"), null)
                 .setPositiveButton(Lang.t("Terapkan"), (d, w) -> {
                     try {
@@ -1664,9 +1655,7 @@ Skuad kedua klub, data pemain, jadwal, klasemen, dan identitas karier akan disin
         File latest = all[0];
         new KxDialog(a)
                 .setTitle("Pulihkan cadangan?")
-                .setMessage(latest.getName() + "
-
-Save aktif diganti dengan isi cadangan ini (belum ditulis ke file sampai Anda ekspor).")
+                .setMessage(latest.getName() + "\n\nSave aktif diganti dengan isi cadangan ini (belum ditulis ke file sampai Anda ekspor).")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Pulihkan", (d, w) -> {
                     try (FileInputStream in = new FileInputStream(latest)) {
