@@ -37,11 +37,41 @@ Added `tools/pes_model/dt_cpk_face_model_mtl_provenance.py`. It is a read-only p
 
 The Face CPK Extraction Probe workflow now invokes this audit and uploads its JSON report with the existing extraction artifacts.
 
-## Evidence boundary / pending CI
+## Verified rerun results
 
-Workflow run for this change: https://github.com/keeyx666/Native-Project/actions/runs/50557769213
+The corrected audit completed successfully in workflow run:
+https://github.com/keeyx666/Native-Project/actions/runs/50557930944
 
-The workflow must complete before any sample counts, model-to-MTL matches, or package coverage are reported as verified. The audit script has not yet been independently validated against the new artifact at the time this document is authored.
+Artifact: `keeyx-face-cpk-probe` (artifact ID `17337562996`).
+
+- 29 `face_high_x360.model` files were inventoried.
+- 2 models parsed successfully as WESYS-wrapped MODEL v19.
+- 2 WESYS-wrapped models failed strict decompression-size/stream validation (IDs 1080 and 2137).
+- 25 models have non-WESYS/unrecognised 16-byte prefixes in this sample. Each observed prefix is distinct. No decryption, brute-force transform, or guessed decompressor was attempted.
+- The 2 successfully parsed models (player folders 3214 and 881) each have exactly one same-folder `face.mtl`; no `facial.mtl` was present for those models.
+- Each parsed model has 4 mesh records and all 4 names resolve to exactly one same-folder `face.mtl` definition. No hair MTL is included in face-material candidate selection.
+
+### Exact confirmed model-to-MTL mapping
+
+Both player models resolve identically:
+
+| Mesh | Material name | MTL shader | MTL sampler references |
+|---:|---|---|---|
+| 0 | `face_phong` | `Wrinkle_Face` | `face.dds`, `face_normal.dds`, `face_specular_roughness.dds` |
+| 1 | `eyelash_mat` | `Constant` | `model/character/face/common/face_eyelash.dds` |
+| 2 | `eyeocclusion_lambert` | `Overlay` | `eye_occlusion.dds` |
+| 3 | `head_phong` | `Wrinkle` | `face.dds`, `face_normal.dds`, `face_specular_roughness.dds` |
+
+The same-folder `face.mtl` SHA-256 is identical for both tested players:
+`6cb3ef5175e335219b657902b3607ffe975fab0debd434c361adada635dd91c6`.
+
+Model SHA-256:
+- Player 3214: `5bbc7aaff076ae515dc085ae2e0cac837860a569709171c2f73b03647758e677`
+- Player 881: `b5c2ea8ce6a703d79b149a654977a62085ab8051932e6462840237227a03dcb9`
+
+The exact MTL path `./eye_occlusion.dds` is a player-local reference for both parsed models. This is direct evidence for those two packages and does not establish that shared `EyeOcclusion00.DDS` or `EyeOcclusion01.DDS` is used by them.
+
+The audit workflow's success means the inventory/extraction/audit steps completed and artifacts were uploaded. It does not mean all 29 model payloads were decoded. The 27 model parse failures remain explicitly unresolved.
 
 ## Required interpretation after workflow completion
 
