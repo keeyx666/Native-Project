@@ -69,6 +69,8 @@ public final class MusicPlaybackService extends Service {
     private final ArrayList<String> names=new ArrayList<>();
     // Shuffle bag: each track is selected once per cycle before the bag is refilled.
     private final ArrayList<Integer> shuffleBag=new ArrayList<>();
+    // Riwayat lagu yang benar-benar diputar pada sesi shuffle; disimpan sebagai URI agar aman saat indeks berubah.
+    private final ArrayList<String> shuffleHistory=new ArrayList<>();
     private MediaPlayer player;
     private MusicEqualizer musicEqualizer;
     private int index=0, volume=80, playMode=MODE_NORMAL;
@@ -275,6 +277,8 @@ public final class MusicPlaybackService extends Service {
                     if(in.getBooleanExtra(EXTRA_PLAY_NOW,false)){
                         // Simpan antrean aktif sesuai sumbernya sebelum beralih.
                         persistPlaybackState();
+                        if(!SOURCE_ONLINE.equals(queueSource))shuffleHistory.clear();
+                        else if(!queue.isEmpty())ShuffleHistoryPolicy.record(shuffleHistory,queue.get(index).toString());
                         queueSource=SOURCE_ONLINE;
                         loadQueue(onlineUris,onlineNames);
                         int addedAt=queue.indexOf(online);
@@ -286,7 +290,7 @@ public final class MusicPlaybackService extends Service {
                 }
             }
         }
-        else if(ACTION_QUEUE.equals(a)){goForeground();queueSource=SOURCE_LOCAL;getSharedPreferences(PREF,0).edit().putString(KEY_SOURCE,SOURCE_LOCAL).apply();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(quickAccess(u,perm)&&!"https".equalsIgnoreCase(u.getScheme())){queue.add(u);String nm=known.get(s);names.add(nm!=null?nm:resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
+        else if(ACTION_QUEUE.equals(a)){goForeground();shuffleHistory.clear();queueSource=SOURCE_LOCAL;getSharedPreferences(PREF,0).edit().putString(KEY_SOURCE,SOURCE_LOCAL).apply();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(quickAccess(u,perm)&&!"https".equalsIgnoreCase(u.getScheme())){queue.add(u);String nm=known.get(s);names.add(nm!=null?nm:resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
         else if("REMOVE".equals(a)){
             int r=in.getIntExtra(EXTRA_INDEX,-1);
             String expected=in.getStringExtra("expected_uri");
@@ -298,7 +302,9 @@ public final class MusicPlaybackService extends Service {
             }
             if(r>=0&&r<queue.size()){
                 boolean wasCurrent=r==index;
+                String removedUri=queue.get(r).toString();
                 queue.remove(r);if(r<names.size())names.remove(r);
+                ShuffleHistoryPolicy.remove(shuffleHistory,removedUri);
                 shuffleBag.clear();
                 if(queue.isEmpty()){
                     index=0;playbackRequested=false;restorePositionMs=0;resumeOnFocusGain=false;
@@ -328,7 +334,7 @@ public final class MusicPlaybackService extends Service {
             else if(prepared){if(requestFocus())startIfReady();else notifyState();}
         }
         else if(ACTION_PAUSE.equals(a)){playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
-        else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
+        else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;shuffleHistory.clear();if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
         else if("MUTE".equals(a)){muted=in.getBooleanExtra("muted",false);getSharedPreferences(PREF,0).edit().putBoolean("muted",muted).apply();if(player!=null)applyPlayerVolume();notifyState();}
         else if("VOLUME".equals(a)){volume=Math.max(0,Math.min(100,in.getIntExtra("volume",volume)));getSharedPreferences(PREF,0).edit().putInt("volume",volume).putBoolean("muted",false).apply();muted=false;if(player!=null)applyPlayerVolume();notifyState();}
         else if(ACTION_EQ.equals(a)){if(musicEqualizer!=null)musicEqualizer.apply(this);}
@@ -445,14 +451,31 @@ public final class MusicPlaybackService extends Service {
             if(player!=null&&prepared){try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}}
             abandonFocus();persistPlaybackState();notifyState();return;
         }
-        if(playMode==MODE_SHUFFLE&&queue.size()>1)index=takeShuffleIndex();
-        else index=(index+1)%queue.size();
+        if(playMode==MODE_SHUFFLE&&queue.size()>1){
+            ShuffleHistoryPolicy.record(shuffleHistory,queue.get(index).toString());
+            index=takeShuffleIndex();
+        }else index=(index+1)%queue.size();
         restorePositionMs=0;persistPlaybackState();playCurrent();
     }
     private void previous(){
         stateHandler.removeCallbacks(completionNext);
         if(queue.isEmpty())return;
         persistPlaybackState();consecutiveTrackFailures=0;
+        if(playMode==MODE_SHUFFLE&&queue.size()>1){
+            int target=ShuffleHistoryPolicy.takePrevious(shuffleHistory,queueUris(),queue.get(index).toString());
+            if(target<0){
+                // Belum ada riwayat shuffle: Previous mengulang lagu aktif, bukan menebak indeks daftar.
+                restorePositionMs=0;
+                if(player!=null&&prepared){
+                    try{player.seekTo(0);if(playbackRequested&&requestFocus())startIfReady();else notifyState();}
+                    catch(IllegalStateException ignored){}
+                }else playCurrent();
+                persistPlaybackState();return;
+            }
+            index=target;
+            for(int i=shuffleBag.size()-1;i>=0;i--)if(shuffleBag.get(i)==index)shuffleBag.remove(i);
+            restorePositionMs=0;persistPlaybackState();playCurrent();return;
+        }
         int target=PlaybackModePolicy.previousIndex(playMode,index,queue.size());
         if(target<0)return;
         if(target==index&&playMode==MODE_NORMAL){
@@ -808,6 +831,7 @@ public final class MusicPlaybackService extends Service {
             editor.putString(KEY_SOURCE,queueSource).putString("queue_json",arr.toString())
                 .putInt("queue_index",index).putInt("position_ms",Math.max(0,pos))
                 .putString("shuffle_bag",shuffleBagJson().toString())
+                .putString("shuffle_history",ShuffleHistoryPolicy.toJson(shuffleHistory).toString())
                 .putBoolean("was_playing",playingNow)
                 .putString("ui_title",currentTitle).putString("ui_state",playingNow?"Playing":(prepared||player==null?"Paused":"Preparing"))
                 .putInt("ui_queue_size",queue.size()).putInt("play_mode",playMode)
@@ -821,6 +845,26 @@ public final class MusicPlaybackService extends Service {
         try{JSONArray a=new JSONArray(sp.getString("shuffle_bag","[]"));for(int i=0;i<a.length();i++){int v=a.optInt(i,-1);if(v>=0&&v<queue.size()&&v!=index&&!shuffleBag.contains(v))shuffleBag.add(v);}}
         catch(JSONException ignored){}
         if(playMode==MODE_SHUFFLE&&queue.size()>1&&shuffleBag.isEmpty())rebuildShuffleBag();
+        restoreShuffleHistory(sp);
+    }
+    private void restoreShuffleHistory(android.content.SharedPreferences sp){
+        shuffleHistory.clear();
+        if(playMode!=MODE_SHUFFLE||queue.isEmpty())return;
+        try{
+            JSONArray saved=new JSONArray(sp.getString("shuffle_history","[]"));
+            ArrayList<String> validQueue=queueUris();
+            String current=queue.get(index).toString();
+            for(int i=0;i<saved.length();i++){
+                String uri=saved.optString(i,"");
+                if(!uri.isEmpty()&&!uri.equals(current)&&validQueue.contains(uri))
+                    ShuffleHistoryPolicy.record(shuffleHistory,uri);
+            }
+        }catch(JSONException ignored){}
+    }
+    private ArrayList<String> queueUris(){
+        ArrayList<String> values=new ArrayList<>();
+        for(Uri uri:queue)values.add(uri.toString());
+        return values;
     }
     private boolean safeIsPlaying(){try{return player!=null&&player.isPlaying();}catch(IllegalStateException e){return false;}}
     private void restorePlaybackState(){
@@ -862,6 +906,8 @@ public final class MusicPlaybackService extends Service {
             shuffleBag.clear();
             if(playMode==MODE_SHUFFLE&&queue.size()>1)rebuildShuffleBag();
         }else restoreShuffleBag(sp);
+        if(queueFiltered)shuffleHistory.clear();
+        else restoreShuffleHistory(sp);
         restorePositionMs=restoredIndexStillPresent(storedCurrentUri)?Math.max(0,sp.getInt("position_ms",0)):0;
         // Pemulihan selalu dimulai dalam keadaan jeda. Sinkronkan juga status UI
         // agar tombol Play/Pause tidak tertinggal menampilkan "Playing" setelah proses dibuat ulang.
