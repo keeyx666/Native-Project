@@ -643,9 +643,6 @@ public final class GameShell {
         exit.setBackground(ui.ripple(ui.rect(KxUi.alpha(0xFFE3182E, 0.12f), 18, KxUi.alpha(0xFFFF6B7B, 0.7f)), 18));
         exit.setOnClickListener(v -> open("home", null));
         row.addView(exit, new LinearLayout.LayoutParams(ui.dp(58), ui.dp(32)));
-        LinearLayout.LayoutParams dropLp = new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32));
-        dropLp.leftMargin = ui.dp(5);
-        row.addView(roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav())), dropLp);
         LinearLayout.LayoutParams setLp = new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32));
         setLp.leftMargin = ui.dp(5);
         row.addView(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())), setLp);
@@ -833,7 +830,6 @@ public final class GameShell {
         int h = ui.dp(landscape ? 36 : 38);
         java.util.ArrayList<View> actions = new java.util.ArrayList<>();
 
-        actions.add(roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav())));
         actions.add(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())));
         if (!"ml".equals(section)) actions.add(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
                 v -> toggleOrientation()));
