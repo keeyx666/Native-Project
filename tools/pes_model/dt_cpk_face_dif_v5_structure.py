@@ -92,11 +92,16 @@ def main():
     rows=[]
     triplets_by_slot=[[] for _ in range(GROUP_A_RECORD_COUNT)]
     component_values=[[] for _ in range(3)]
+    header_words=[[] for _ in range(16)]
+    first_three_header_words_equal_count=0
     for path in sorted(a.root.rglob("face.xml")):
         row={"path":str(path)}
         try:
             dif=decode_face_xml(path.read_bytes())
             details=inspect_dif(dif)
+            first_three_header_words_equal_count += int(dif[0x08:0x0C]==dif[0x0C:0x10]==dif[0x10:0x14])
+            for word_index in range(16):
+                header_words[word_index].append(dif[0x08+word_index*4:0x0C+word_index*4])
             for slot in range(GROUP_A_RECORD_COUNT):
                 triplet=struct.unpack(">3f",dif[GROUP_A_START+slot*16:GROUP_A_START+slot*16+12])
                 triplets_by_slot[slot].append(triplet)
@@ -117,6 +122,12 @@ def main():
         "group_a_record_count_values":dict(Counter(str(r["dif"]["directory"]["group_a_record_count"]) for r in valid)),
         "fixed_block_count_values":dict(Counter(str(r["dif"]["directory"]["fixed_block_count"]) for r in valid)),
         "all_fixed_blocks_match_observed_pattern":sum(r["dif"]["fixed_blocks"]["all_match_observed_constant_pattern"] for r in valid),
+        "header_word_statistics":[{"word_index":i,"byte_offset":f"0x{0x08+i*4:02X}",
+            "unique_raw_word_count":len(set(values)),
+            "zero_word_count":sum(v==b"\\x00"*4 for v in values),
+            "most_common_word_frequency":Counter(values).most_common(1)[0][1] if values else 0}
+            for i,values in enumerate(header_words)],
+        "samples_with_first_three_header_words_equal":first_three_header_words_equal_count,
         "triplet_component_statistics":[{"component_index":i,"value_count":len(values),
             "unique_value_count":len(set(values)),"minimum":min(values) if values else None,
             "maximum":max(values) if values else None,"mean":mean(values) if values else None,
