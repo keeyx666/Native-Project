@@ -19,16 +19,24 @@ def make_model():
     sections = [0x50, 0x100, 0x120, 0x140, 0x160, 0x200, 0x300, 0x320, 0x340, 0x360, 0x380]
     for i, base in enumerate(sections):
         struct.pack_into(">I", payload, root + 12 + i * 4, base - root)
-    # Section 0: five pointers; pointer 0 is unused by this crosswalk.
+    # Section 0: five pointers; slots 1-4 are type-1 u16 name-index lists.
     struct.pack_into(">3I", payload, 0x50, 12, 5, 4)
     descriptors = [0x500, 0x540, 0x580, 0x5C0]
+    pointer_arrays = [0x460, 0x470, 0x480, 0x490]
     lists = [[0, 1, 2], [2, 3], [3, 4], [4, 5]]
-    for slot, (desc, values) in enumerate(zip(descriptors, lists), start=1):
+    for slot, (desc, pointer_array, values) in enumerate(zip(descriptors, pointer_arrays, lists), start=1):
         struct.pack_into(">I", payload, 0x50 + 12 + slot * 4, desc - 0x50)
         struct.pack_into(">3I", payload, desc, 16, 1, 12)
         data_rel = 0x20
         struct.pack_into(">3I", payload, desc + 16, data_rel, 1, len(values))
         struct.pack_into(">" + "H" * len(values), payload, desc + data_rel, *values)
+        struct.pack_into(">3I", payload, pointer_array, 12, 1, 4)
+        struct.pack_into(">i", payload, pointer_array + 12, desc - 0x160)
+    # Section 4: four mesh records point through one-entry pointer arrays
+    # to the four section-0 descriptors.
+    struct.pack_into(">3I", payload, 0x160, 12, 4, 24)
+    for i, pointer_array in enumerate(pointer_arrays):
+        struct.pack_into(">6I", payload, 0x16C + i * 24, 0, pointer_array - 0x160, 0, 0, 0, 0)
     # Section 5: 40 relative name pointers and unique NUL-terminated names.
     struct.pack_into(">3I", payload, 0x200, 12, 40, 4)
     cursor = 0x200 + 12 + 40 * 4
@@ -37,8 +45,18 @@ def make_model():
         struct.pack_into(">I", payload, 0x200 + 12 + i * 4, cursor - 0x200)
         payload[cursor:cursor + len(name)] = name
         cursor += len(name)
+    # The production invariant for mesh 0 is 31 skf names + head + neck.
+    # Replace names 0..30 with skf_ names, preserving 40 unique entries.
+    cursor = 0x200 + 12 + 40 * 4
+    for i in range(40):
+        name = (f"skf_bone_{i}" if i < 31 else ("sk_head" if i == 31 else "sk_neck" if i == 32 else f"other_{i}")).encode("ascii") + b"\\0"
+        struct.pack_into(">I", payload, 0x200 + 12 + i * 4, cursor - 0x200)
+        payload[cursor:cursor + len(name)] = name
+        cursor += len(name)
+    # Use all 31 skf indices plus head/neck in mesh 0.
+    struct.pack_into(">3I", payload, 0x500 + 16, 0x20, 1, 33)
+    struct.pack_into(">" + "H" * 33, payload, 0x520, *list(range(31)) + [31, 32])
     return bytes(payload)
-
 
 def wrap(payload):
     compressed = zlib.compress(payload)
@@ -58,8 +76,10 @@ class Section0IndexMapTests(unittest.TestCase):
 
     def test_resolves_all_four_type1_lists(self):
         report = inspect(self.path)
-        self.assertEqual([x["entry_count"] for x in report["section0_type1_index_maps"]], [3, 2, 2, 2])
-        self.assertEqual(report["section0_type1_index_maps"][0]["resolved_names"][1], "bone_1")
+        self.assertEqual([x["entry_count"] for x in report["section0_type1_index_maps"]], [33, 2, 2, 2])
+        self.assertEqual(report["section0_type1_index_maps"][0]["resolved_names"][1], "skf_bone_1")
+        self.assertTrue(report["mesh0_palette_set_matches_31_face_skf_plus_head_neck"])
+        self.assertEqual([x["entry_count"] for x in report["section4_mesh_palette_crosswalk"]], [33, 2, 2, 2])
 
     def test_rejects_out_of_range_name_index(self):
         bad = bytearray(self.payload)
