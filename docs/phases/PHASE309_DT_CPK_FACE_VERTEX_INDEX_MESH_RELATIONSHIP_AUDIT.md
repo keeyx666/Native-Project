@@ -70,3 +70,8 @@ This correction changes only audit code and test fixtures. It does not rewrite, 
 The observed float groups and pointer windows are not enough to prove vertex/index/mesh relationships. Next evidence must independently establish at least one vertex count and one index count, the index component type and topology, a bounded buffer end for each stream, and a verifiable mesh record that references those ranges. The proposed counts and ranges must then be cross-checked across additional complete FACE samples before any decoder or GLB exporter is enabled.
 
 No Body Global reference was used. Original assets remain unchanged. PR #3 remains untouched and unmerged. CI/build status is not claimed by this phase.
+
+
+## PHASE311 follow-up
+
+The relationship gate recorded here was unresolved at the time of PHASE309. PHASE311 now proves mesh-to-geometry, mesh-to-material, vertex/index counts, uint16 index bounds, and per-mesh packed buffer ranges for the two strictly complete FACE-high v19 samples. The 27 incomplete/unsupported samples remain outside that proof.
