@@ -25,6 +25,7 @@
         android:theme="@style/KeeyXTheme"
         android:supportsRtl="true">
         <service android:name=".MusicPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <receiver android:name=".SleepTimerReceiver" android:enabled="true" android:exported="false" />
         <!-- Panel musik di atas aplikasi lain (dibuka dari piringan luar). -->
         <activity
             android:name=".KxMusicPanelActivity"
