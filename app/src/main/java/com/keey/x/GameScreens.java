@@ -6060,7 +6060,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout.LayoutParams al = new LinearLayout.LayoutParams(-2, -2);
         al.rightMargin = ui.dp(10);
         row.addView(auto, al);
-        java.util.List<String> sw = ThemeManager.clubSwatches(team);
+        java.util.List<String> sw = VipStatus.active(a) ? ThemeManager.clubSwatches(team) : java.util.Collections.emptyList();
         for (String c : sw) {
             View dot = new View(a);
             boolean on = !free && c.equalsIgnoreCase(picked);
@@ -6076,7 +6076,12 @@ public final class GameScreens implements GameShell.Renderer {
             row.addView(dot, lp);
         }
         box.addView(ui.hscroll(row));
-        if (sw.isEmpty()) box.addView(ui.text("Klub ini belum punya tabel warna.", 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        if (!VipStatus.active(a)) {
+            box.addView(ui.text("Tema standar gratis · satu warna otomatis mengikuti klub.", 12, ui.MUTED, false),
+                    ui.margins(0, 8, 0, 0));
+        } else if (sw.isEmpty()) {
+            box.addView(ui.text("Klub ini belum punya tabel warna.", 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        }
         return box;
     }
 
@@ -6101,12 +6106,13 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** Satu kartu TEMA: warna klub, warna bebas, preset. */
     private View themeCard() {
-        LinearLayout box = ui.section("TEMA", VipStatus.active(a) ? null : "Ganti tema khusus VIP");
+        boolean vip = VipStatus.active(a);
+        LinearLayout box = ui.section("TEMA", vip ? null : "Satu tema standar · kustomisasi khusus VIP");
         View clubBox = clubColors();
-        if (clubBox != null) {
-            box.addView(clubBox);
-            box.addView(ui.divider(), ui.margins(0, 14, 0, 10));
-        }
+        if (clubBox != null) box.addView(clubBox);
+        if (!vip) return box;
+
+        if (clubBox != null) box.addView(ui.divider(), ui.margins(0, 14, 0, 10));
         box.addView(subHead("Warna bebas", "Ketuk Ubah"), ui.margins(0, 0, 0, 4));
         for (int i = 0; i < KxTheme.KEYS.length; i++) {
             final String key = KxTheme.KEYS[i], label = KxTheme.LABELS[i];
@@ -6130,7 +6136,6 @@ public final class GameScreens implements GameShell.Renderer {
             row.addView(edit);
             box.addView(row, ui.margins(0, 6, 0, 6));
         }
-        // cek kontras
         double cr = KxTheme.contrast(ui.TEXT, ui.BG);
         if (cr < 4.5) {
             box.addView(ui.text(Lang.t("Teks sulit dibaca di latar ini") + String.format(java.util.Locale.ROOT, " (%.1f:1)", cr), 12, KxUi.RED, true), ui.margins(0, 8, 0, 0));
@@ -6167,7 +6172,6 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(btns, ui.margins(0, 12, 0, 0));
 
         org.json.JSONArray pre = KxTheme.presets(a);
-        LinearLayout pl = box;
         if (pre.length() > 0) {
             box.addView(ui.divider(), ui.margins(0, 14, 0, 10));
             box.addView(subHead("Preset", "Ketuk Pakai"), ui.margins(0, 0, 0, 4));
@@ -6177,12 +6181,12 @@ public final class GameScreens implements GameShell.Renderer {
             if (o == null) continue;
             LinearLayout row = ui.hbox();
             for (String k : KxTheme.KEYS) {
-                int c = o.optInt(k, 0);
-                if (c == 0) continue;
+                int color = o.optInt(k, 0);
+                if (color == 0) continue;
                 View dot = new View(a);
                 android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
                 g.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-                g.setColor(c);
+                g.setColor(color);
                 g.setStroke(ui.dp(1), 0x55FFFFFF);
                 dot.setBackground(g);
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18));
@@ -6199,9 +6203,9 @@ public final class GameScreens implements GameShell.Renderer {
             });
             row.addView(use);
             android.widget.Button del = ui.button("Hapus", false);
-            del.setOnClickListener(v -> { KxTheme.deletePreset(a, o.optString("name")); shell.refresh(); });
+            del.setOnClickListener(v -> { if (VipStatus.require(a, NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION)) { KxTheme.deletePreset(a, o.optString("name")); shell.refresh(); } });
             row.addView(del);
-            pl.addView(row, ui.margins(0, 6, 0, 6));
+            box.addView(row, ui.margins(0, 6, 0, 6));
         }
         return box;
     }
