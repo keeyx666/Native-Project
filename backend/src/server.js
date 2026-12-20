@@ -12,7 +12,7 @@ import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { inspectCloudSave, validCloudSaveSlot } from './cloud-career-saves.mjs';
 import { normalizeMasterLeagueRosterForOnline, buildCanonicalOnlineMatchTeam } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
-import { ALL_RANK_SEASON_FEE_GM, REGULAR_LEAGUE_ENTRY_FEE_GM, MATCH_WIN_REWARD_GM, MATCH_DRAW_REWARD_GM, debitGm, creditGm } from './gm-ledger.mjs';
+import { ALL_RANK_SEASON_FEE_GM, REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_WIN_REWARD_GM, MATCH_DRAW_REWARD_GM, debitGm, creditGm } from './gm-ledger.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
@@ -272,6 +272,7 @@ async function getGmAccount(req, res) {
     currency: 'GM',
     all_rank_season_fee: ALL_RANK_SEASON_FEE_GM,
     regular_league_entry_fee: REGULAR_LEAGUE_ENTRY_FEE_GM,
+    league_prizes: LEAGUE_PRIZE_GM,
     match_win_reward: MATCH_WIN_REWARD_GM,
     match_draw_reward: MATCH_DRAW_REWARD_GM,
     match_loss_reward: 0,
@@ -972,18 +973,27 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
       (season_id,account_id,final_position,movement,reward_points)
       VALUES($1,$2,$3,$4,$5) ON CONFLICT(season_id,account_id) DO NOTHING RETURNING account_id`,
       [seasonId,row.account_id,position,movement,rewardPoints]);
-    if(award.rowCount) await client.query(`INSERT INTO online_league_account_totals
-      (account_id,seasons_played,titles,podiums,promotions,relegations,reward_points)
-      VALUES($1,1,$2,$3,$4,$5,$6)
-      ON CONFLICT(account_id) DO UPDATE SET
-        seasons_played=online_league_account_totals.seasons_played+1,
-        titles=online_league_account_totals.titles+EXCLUDED.titles,
-        podiums=online_league_account_totals.podiums+EXCLUDED.podiums,
-        promotions=online_league_account_totals.promotions+EXCLUDED.promotions,
-        relegations=online_league_account_totals.relegations+EXCLUDED.relegations,
-        reward_points=online_league_account_totals.reward_points+EXCLUDED.reward_points,
-        updated_at=now()`,
-      [row.account_id,position===1?1:0,position<=3?1:0,movement==='promotion_candidate'?1:0,movement==='relegation_candidate'?1:0,rewardPoints]);
+    if(award.rowCount) {
+      await client.query(`INSERT INTO online_league_account_totals
+        (account_id,seasons_played,titles,podiums,promotions,relegations,reward_points)
+        VALUES($1,1,$2,$3,$4,$5,$6)
+        ON CONFLICT(account_id) DO UPDATE SET
+          seasons_played=online_league_account_totals.seasons_played+1,
+          titles=online_league_account_totals.titles+EXCLUDED.titles,
+          podiums=online_league_account_totals.podiums+EXCLUDED.podiums,
+          promotions=online_league_account_totals.promotions+EXCLUDED.promotions,
+          relegations=online_league_account_totals.relegations+EXCLUDED.relegations,
+          reward_points=online_league_account_totals.reward_points+EXCLUDED.reward_points,
+          updated_at=now()`,
+        [row.account_id,position===1?1:0,position<=3?1:0,movement==='promotion_candidate'?1:0,movement==='relegation_candidate'?1:0,rewardPoints]);
+      const prizeGm = LEAGUE_PRIZE_GM[position] || 0;
+      if(prizeGm > 0) await creditGm(client, {
+        accountId: row.account_id, amount: prizeGm, entryType: 'reward',
+        idempotencyKey: `online-league-prize:${seasonId}:${row.account_id}`,
+        description: `Hadiah liga online posisi ${position}`,
+        referenceType: 'online_league_season', referenceId: String(seasonId)
+      });
+    }
   }
   await client.query(`UPDATE online_league_seasons SET status='completed',ends_at=now() WHERE id=$1`,[seasonId]);
   await client.query(`UPDATE online_leagues SET status='completed' WHERE id=$1`,[season.league_id]);
@@ -1069,15 +1079,6 @@ async function simulateDueOnlineLeagueFixtures() {
             { account:fixture.away_account, gf:result.away_score, ga:result.home_score }
           ];
           for (const side of sides) {
-            const rewardAmount = side.gf > side.ga ? MATCH_WIN_REWARD_GM : side.gf === side.ga ? MATCH_DRAW_REWARD_GM : 0;
-            if (rewardAmount > 0) {
-              await creditGm(client, {
-                accountId: side.account, amount: rewardAmount, entryType: 'reward',
-                idempotencyKey: `online-match-reward:${fixture.id}:${side.account}`,
-                description: side.gf > side.ga ? 'Hadiah kemenangan pertandingan liga' : 'Hadiah hasil seri pertandingan liga',
-                referenceType: 'online_league_fixture', referenceId: String(fixture.id)
-              });
-            }
             const won=side.gf>side.ga, drawn=side.gf===side.ga;
             await client.query(`UPDATE online_league_standings
               SET played=played+1,won=won+$3,drawn=drawn+$4,lost=lost+$5,
