@@ -214,7 +214,7 @@ def export(model_path:Path,asset_dir:Path,candidate_path:Path,out_path:Path,repo
     while len(js)%4:js+=b" "
     while len(builder.bin)%4:builder.bin.append(0)
     total=12+8+len(js)+8+len(builder.bin)
-    glb=struct.pack("<4sII",b"glTF",2,total)+struct.pack("<I4s",len(js),b"JSON")+js+struct.pack("<I4s",len(builder.bin),b"BIN\\0")+bytes(builder.bin)
+    glb=struct.pack("<4sII",b"glTF",2,total)+struct.pack("<I4s",len(js),b"JSON")+js+struct.pack("<I4s",len(builder.bin),b"BIN\0")+bytes(builder.bin)
     out_path.parent.mkdir(parents=True,exist_ok=True);out_path.write_bytes(glb)
     # Re-open and validate the GLB container and core skin references.
     magic,version,length=struct.unpack_from("<4sII",glb,0)
