@@ -642,8 +642,10 @@ public final class MusicPlaybackService extends Service {
             if(playMode==MODE_SHUFFLE&&queue.size()>1)rebuildShuffleBag();
         }else restoreShuffleBag(sp);
         restorePositionMs=restoredIndexStillPresent(storedCurrentUri)?Math.max(0,sp.getInt("position_ms",0)):0;
-        if(queue.size()!=safeStoredQueueSize(sp)||queueFiltered)persistPlaybackState();
+        // Pemulihan selalu dimulai dalam keadaan jeda. Sinkronkan juga status UI
+        // agar tombol Play/Pause tidak tertinggal menampilkan "Playing" setelah proses dibuat ulang.
         playbackRequested=false;resumeOnFocusGain=false;
+        persistPlaybackState();
     }
     private boolean restoredIndexStillPresent(String uri){
         if(uri==null)return false;
