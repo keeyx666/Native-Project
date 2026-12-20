@@ -398,12 +398,8 @@ public class VolumeService extends Service {
     }
 
     private void adjust(int dir) {
-        // Floating control harus mengubah gain internal MediaPlayer KeeyX,
-        // bukan STREAM_MUSIC milik sistem yang tidak mengendalikan gain player ini.
-        SharedPreferences music = getSharedPreferences("keeyx_native_music", MODE_PRIVATE);
-        int current = Math.max(0, Math.min(100, music.getInt("volume", 80)));
-        int next = Math.max(0, Math.min(100, current + (dir == AudioManager.ADJUST_RAISE ? 5 : -5)));
-        MusicPlaybackService.setVolume(this, next);
+        // Floating +/- controls Android's shared media stream, just like hardware keys.
+        if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0);
         showBar();
     }
 
@@ -430,9 +426,7 @@ public class VolumeService extends Service {
             }
             barLp.x = rightSide() ? screenWidth() - shown - space - w : shown + space;
             barLp.y = Math.min(Math.max(0, lp.y + (stackHeight() - height) / 2), Math.max(0, screenHeight() - height));
-            int current = getSharedPreferences("keeyx_native_music", MODE_PRIVATE)
-                    .getInt("volume", 80);
-            bar.level = Math.max(0, Math.min(100, current)) / 100f;
+            bar.level = MusicPlaybackService.getVolumePercent(this) / 100f;
             bar.color = colorA();
             bar.invalidate();
             if (bar.getParent() == null) wm.addView(bar, barLp);
