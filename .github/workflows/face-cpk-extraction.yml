@@ -277,6 +277,14 @@ jobs:
       - name: Test FACE hybrid render hierarchy candidate
         run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_face_hybrid_render_hierarchy_candidate.py' -v
 
+      - name: Audit FACE hybrid CPU rest-pose skinning consistency
+        if: always()
+        run: |
+          python3 tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py report/extracted \
+            --candidate assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json \
+            --output report/dt-cpk-face-v19-hybrid-cpu-skinning-audit.json
+          python3 -c "import json; r=json.load(open('report/dt-cpk-face-v19-hybrid-cpu-skinning-audit.json')); assert r['strictly_audited_count'] >= 2, r; assert max(x['max_bind_pose_vertex_drift'] for x in r['models']) < 1e-5, r; print(json.dumps({'strictly_audited_count':r['strictly_audited_count'],'max_bind_pose_vertex_drift':max(x['max_bind_pose_vertex_drift'] for x in r['models']),'gate':r['gate']}, indent=2))"
+
       - name: Audit FACE v19 bone groups, vertex weights, and transform bases
         if: always()
         run: |
