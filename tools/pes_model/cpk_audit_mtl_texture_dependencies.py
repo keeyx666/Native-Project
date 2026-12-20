@@ -64,6 +64,16 @@ def main():
                 results.append(row); continue
             row["status"]="xml_parsed"; row["payload_sha256"]=hashlib.sha256(payload).hexdigest()
             row["texture_references"]=refs
+            # Preserve explicit material/sampler structure for face occlusion binding review.
+            if mtl.lower().endswith(("/face.mtl", "/facial.mtl")):
+                material_nodes=[]
+                for elem in root.iter():
+                    tag=elem.tag.rsplit("}",1)[-1]
+                    attrs={k.rsplit("}",1)[-1]:v for k,v in elem.attrib.items()}
+                    if any(k.lower() in {"name","shader","type","texture","sampler","semantic","value"} for k in attrs):
+                        material_nodes.append({"tag":tag,"attributes":attrs,
+                            "text":(elem.text or "").strip()[:512]})
+                row["material_sampler_structure"]=material_nodes
             mtl_dir=Path(mtl).parent
             bindings=[]
             for ref in refs:
