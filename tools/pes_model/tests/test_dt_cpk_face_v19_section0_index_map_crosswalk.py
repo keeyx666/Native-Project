@@ -60,7 +60,7 @@ def make_model():
 
 def wrap(payload):
     compressed = zlib.compress(payload)
-    return b"\\x00\\x00\\x00WESYS" + len(compressed).to_bytes(4, "big") + len(payload).to_bytes(4, "big") + compressed
+    return b"\x00\x00\x00WESYS" + len(compressed).to_bytes(4, "big") + len(payload).to_bytes(4, "big") + compressed
 
 
 class Section0IndexMapTests(unittest.TestCase):
