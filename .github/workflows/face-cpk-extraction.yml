@@ -18,6 +18,8 @@ on:
       - tools/pes_model/tests/test_dt_cpk_wesys_region_inventory.py
       - tools/pes_model/dt_cpk_face_texture_readiness.py
       - tools/pes_model/tests/test_dt_cpk_face_texture_readiness.py
+      - tools/pes_model/dt_cpk_partial_model_material_probe.py
+      - tools/pes_model/tests/test_dt_cpk_partial_model_material_probe.py
       - tools/pes_model/tests/test_dt_cpk_dds_payload_validation.py
       - tools/pes_model/tests/test_dt_cpk_wesys_segment_inventory.py
 
@@ -52,6 +54,8 @@ jobs:
         run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_wesys_region_inventory.py' -v
       - name: Test per-player FACE texture readiness classification
         run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_face_texture_readiness.py' -v
+      - name: Test bounds-checked partial MODEL material probing
+        run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_partial_model_material_probe.py' -v
 
       - name: Probe embedded CPK blocks
         run: |
@@ -134,6 +138,12 @@ jobs:
         run: |
           python3 tools/pes_model/dt_cpk_face_model_wrapper_inventory.py report/extracted \
             --output report/dt-cpk-face-model-wrapper-inventory.json
+
+      - name: Probe partial FACE MODEL material sections without accepting incomplete models
+        if: always()
+        run: |
+          python3 tools/pes_model/dt_cpk_partial_model_material_probe.py report/extracted \
+            --output report/dt-cpk-partial-model-material-probe.json
 
       - name: Inventory all WESYS segments without merging independent payloads
         if: always()
