@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Compare extracted face/hair MODEL bytes against raw nested CPK TOC ranges."""
+"""Compare extracted FACE model and texture asset bytes against nested CPK TOC ranges."""
 from __future__ import annotations
 import argparse, hashlib, json
 from collections import defaultdict
 from pathlib import Path
 from cricodecs import cpk
 
-MODEL_NAMES={"face_high_x360.model","hair_d_x360.model","hair_high_x360.model"}
+ASSET_NAMES={"face_high_x360.model","hair_d_x360.model","hair_high_x360.model",\n             "face.dds","face_normal.dds","face_specular_roughness.dds",\n             "eye_occlusion.dds","hair_col.dds","hair_spe.dds",\n             "hair_parts_col.dds","hair_parts_spe.dds","face.mtl"}
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
@@ -24,7 +24,7 @@ def main():
             archive=cpk.load(raw)
             info=archive.info()
             content_offset=info.content_offset
-            entries=[e for e in info.files if e.filename.lower() in MODEL_NAMES]
+            entries=[e for e in info.files if e.filename.lower() in ASSET_NAMES]
             if not entries:
                 continue
             for e in entries:
@@ -73,7 +73,7 @@ def main():
     for row in rows:
         if "family" in row:
             per_family[row["family"]].append(row)
-    summary={"model_entry_count":sum(len(v) for v in per_family.values()),
+    summary={"asset_entry_count":sum(len(v) for v in per_family.values()),
              "family_summaries":{family:{
                  "entry_count":len(items),
                  "status_counts":{s:sum(x.get("status")==s for x in items) for s in sorted({x.get("status") for x in items})},
