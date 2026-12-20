@@ -159,7 +159,10 @@ public final class KxMusicBubble {
         lp = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
-        KxFps.applyTo(c, lp); // putaran ikut refresh rate layar HP
+        // Jangan kunci overlay ke FPS pilihan game. Biarkan Android memilih mode layar aktif
+        // dan menjadwalkan postOnAnimation() pada VSYNC/refresh rate sistem.
+        lp.preferredDisplayModeId = 0;
+        lp.preferredRefreshRate = 0;
         // posisi bebas: x/y = sudut kiri-atas piringan
         boolean right = p.getBoolean("right", true); // posisi awal dari versi lama
         lp.gravity = Gravity.TOP | Gravity.START;
