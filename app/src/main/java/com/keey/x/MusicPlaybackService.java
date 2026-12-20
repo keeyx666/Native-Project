@@ -845,7 +845,6 @@ public final class MusicPlaybackService extends Service {
         try{JSONArray a=new JSONArray(sp.getString("shuffle_bag","[]"));for(int i=0;i<a.length();i++){int v=a.optInt(i,-1);if(v>=0&&v<queue.size()&&v!=index&&!shuffleBag.contains(v))shuffleBag.add(v);}}
         catch(JSONException ignored){}
         if(playMode==MODE_SHUFFLE&&queue.size()>1&&shuffleBag.isEmpty())rebuildShuffleBag();
-        restoreShuffleHistory(sp);
     }
     private void restoreShuffleHistory(android.content.SharedPreferences sp){
         shuffleHistory.clear();
