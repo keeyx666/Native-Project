@@ -30,9 +30,9 @@ def wrap_xml(dif):
 class FaceDifV5StructureTests(unittest.TestCase):
     def test_observed_v5_layout(self):
         result=inspect_dif(make_dif())
-        self.assertEqual(result["directory"]["point_record_count"],33)
+        self.assertEqual(result["directory"]["group_a_record_count"],33)
         self.assertEqual(result["directory"]["fixed_block_count"],6)
-        self.assertEqual(result["point_records"]["finite_xyz_count"],33)
+        self.assertEqual(result["group_a_records"]["finite_triplet_count"],33)
         self.assertTrue(result["fixed_blocks"]["all_match_observed_constant_pattern"])
 
     def test_strict_face_xml_wrapper_decode(self):
@@ -48,7 +48,7 @@ class FaceDifV5StructureTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,"offset directory"):
             inspect_dif(bytes(b))
 
-    def test_non_finite_point_rejected(self):
+    def test_non_finite_triplet_value_rejected(self):
         b=bytearray(make_dif()); b[0xf0:0xf4]=bytes.fromhex("7f800000")
         with self.assertRaisesRegex(ValueError,"invalid float"):
             inspect_dif(bytes(b))
