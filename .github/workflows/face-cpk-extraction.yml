@@ -32,6 +32,8 @@ on:
       - tools/pes_model/dt_cpk_face_dif_facial_anchor_name_crosscheck.py
       - tools/pes_model/dt_cpk_face_dif_named_anchor_centroid_diagnostic.py
       - tools/pes_model/dt_cpk_face_v19_inverse_matrix_centroid_crosscheck.py
+      - tools/pes_model/dt_cpk_face_v19_hierarchy_evidence_inventory.py
+      - tools/pes_model/tests/test_dt_cpk_face_v19_hierarchy_evidence_inventory.py
       - tools/pes_model/dt_cpk_partial_model_material_probe.py
       - tools/pes_model/tests/test_dt_cpk_partial_model_material_probe.py
       - tools/pes_model/tests/test_dt_cpk_dds_payload_validation.py
@@ -248,6 +250,15 @@ jobs:
         run: |
           python3 tools/pes_model/dt_cpk_face_v19_inverse_matrix_centroid_crosscheck.py report/extracted \
             --output report/dt-cpk-face-v19-inverse-matrix-centroid-crosscheck.json
+
+      - name: Test FACE v19 hierarchy evidence inventory
+        run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_face_v19_hierarchy_evidence_inventory.py' -v
+
+      - name: Inventory FACE v19 bone names and transform records without inferring hierarchy
+        if: always()
+        run: |
+          python3 tools/pes_model/dt_cpk_face_v19_hierarchy_evidence_inventory.py report/extracted \\
+            --output report/dt-cpk-face-v19-hierarchy-evidence-inventory.json
 
       - name: Trace face MODEL material pointers to package-local MTL definitions
         if: always()
