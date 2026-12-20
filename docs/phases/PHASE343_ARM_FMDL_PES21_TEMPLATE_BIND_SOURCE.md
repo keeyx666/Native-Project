@@ -99,3 +99,17 @@ This candidate may be used for structural inspection and a visual comparison, bu
 - FMDL record layout: https://github.com/the4chancup/unlimited-tool-works/blob/main/crates/libs/fmdl/src/format/records.rs
 - PES21 skeleton inventory and extracted source: https://github.com/the4chancup/unlimited-tool-works/blob/main/resources/skeletons/README.md
 - PHASE340 exact SKL identity; PHASE341 raw FMDL/SKL position crosswalk; PHASE342 field-semantics qualification.
+
+
+## PHASE344 output — diagnostic-only GLB generated
+
+A new candidate was generated from the exact PES21 body SKL transforms and the inspected community `render_parents.rs` table. Every one of the 175 body.skl names is assigned either an explicit table edge or a render root; **no SKL-parent fallback** is used. The four ARM skin-helper names absent from the table are roots in this diagnostic candidate, not guessed children.
+
+Artifact: `KeeyX_Body_Global_Model_v11_arm_PES21_RENDER_PARENT_DIAGNOSTIC.glb`  
+SHA-256: `e50e3c39ec7b4f51fefabd1846809d0ee100f5f1c68c208bee0adddccc1ad040`  
+Size: 234,580 bytes.  
+Audit: `KeeyX_Body_Global_Model_v11_arm_PES21_RENDER_PARENT_DIAGNOSTIC.json`.
+
+The GLB parser check reads one geometry (1,690 vertices, 3,146 triangles) and a 175-joint skin. This proves structural readability only. The candidate has 67 explicit render-parent edges and 108 roots under the reference table's absent-entry rule. The CPU rest check is algebraic because inverse binds are computed from the same source matrices; the small forearm translation is a synthetic smoke test, not a known PES pose. No runtime animation or independent pose validation was performed.
+
+The artifact is therefore strictly `DIAGNOSTIC_ONLY_NOT_RELEASE_APPROVED`. It is not assigned to a player or included in Android runtime data. See PHASE344 for all checks and limitations.
