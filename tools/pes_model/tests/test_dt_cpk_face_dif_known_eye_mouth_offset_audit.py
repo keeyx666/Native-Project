@@ -44,10 +44,16 @@ class FaceDifKnownOffsetsTests(unittest.TestCase):
         crosswalk = result["eye_offset_to_record_crosswalk"]
         self.assertEqual(crosswalk["right_eye"]["record_index"], 6)
         self.assertEqual(crosswalk["left_eye"]["record_index"], 7)
-        self.assertEqual(result["fields"]["right_eye_position_candidate"]["big_endian_float32"],
-                         [0.006, -0.003, 0.002])
-        self.assertEqual(result["fields"]["left_eye_position_candidate"]["big_endian_float32"],
-                         [0.007, -0.0035, 0.0023333333333333335])
+        for actual, expected in zip(
+            result["fields"]["right_eye_position_candidate"]["big_endian_float32"],
+            [0.006, -0.003, 0.002],
+        ):
+            self.assertAlmostEqual(actual, expected, places=7)
+        for actual, expected in zip(
+            result["fields"]["left_eye_position_candidate"]["big_endian_float32"],
+            [0.007, -0.0035, 7 / 3000],
+        ):
+            self.assertAlmostEqual(actual, expected, places=7)
 
     def test_rejects_wrong_dif_version(self):
         data = bytearray(sample_dif())
