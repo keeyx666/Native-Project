@@ -89,6 +89,7 @@ public final class KxMusicOverlay {
     private SeekBar seek, vol;
     private LinearLayout list;
     private EditText search;
+    private ScrollView playlistScroll;
     private String listKey = "", artKey = "";
     private boolean seeking;
     // keyboard (cari lagu): panel naik ke atas keyboard, bagian atas dilipat supaya playlist tetap terlihat
@@ -620,13 +621,25 @@ public final class KxMusicOverlay {
             cl.gravity = hor | Gravity.BOTTOM;
             cl.bottomMargin = ime + in[3] + dp(8);
             int avail = d.getHeight() - cl.bottomMargin - in[1] - dp(8);
-            cl.height = land ? Math.max(dp(120), avail) : -2;
+            cl.height = Math.max(dp(120), avail);
+            if (playlistScroll != null && !land) {
+                ViewGroup.LayoutParams lp = playlistScroll.getLayoutParams();
+                lp.height = 0;
+                if (lp instanceof LinearLayout.LayoutParams) ((LinearLayout.LayoutParams) lp).weight = 1f;
+                playlistScroll.setLayoutParams(lp);
+            }
             if (topPart != null) topPart.setVisibility(View.GONE);
             if (disc != null) disc.setVisibility(View.INVISIBLE);
         } else {
             cl.gravity = hor | (land ? Gravity.CENTER_VERTICAL : Gravity.BOTTOM);
             cl.bottomMargin = in[3] + dp(136);
             cl.height = land ? d.getHeight() - in[1] - in[3] - dp(20) : -2;
+            if (playlistScroll != null && !land) {
+                ViewGroup.LayoutParams lp = playlistScroll.getLayoutParams();
+                lp.height = dp(compactPanel ? 132 : 240);
+                if (lp instanceof LinearLayout.LayoutParams) ((LinearLayout.LayoutParams) lp).weight = 0f;
+                playlistScroll.setLayoutParams(lp);
+            }
             if (topPart != null) topPart.setVisibility(View.VISIBLE);
             if (disc != null) disc.setVisibility(View.VISIBLE);
         }
@@ -1073,10 +1086,10 @@ public final class KxMusicOverlay {
         sr.addView(timerBtn, wrapLp(dp(40), 6));
         p.addView(sr, lp(-1, -2, 0, 8, 0, 8));
         list = col();
-        ScrollView ls = new ScrollView(a);
-        ls.setVerticalScrollBarEnabled(false);
-        ls.addView(list);
-        p.addView(ls, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
+        playlistScroll = new ScrollView(a);
+        playlistScroll.setVerticalScrollBarEnabled(false);
+        playlistScroll.addView(list);
+        p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
                 : new LinearLayout.LayoutParams(-1, dp(compactPanel ? 132 : 240))); // compact mode menampilkan sekitar 4 baris seperti referensi
         // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
         // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
