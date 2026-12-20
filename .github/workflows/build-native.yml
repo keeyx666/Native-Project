@@ -128,7 +128,7 @@ jobs:
           echo "VARIAN_INPUT=$VARIAN_INPUT" >> "$GITHUB_ENV"
 
       - name: Unit test
-        if: ${{ inputs.jalankan_tes }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.jalankan_tes }}
         run: gradle --no-daemon :app:testDebugUnitTest
 
       - name: Keystore rilis
