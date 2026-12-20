@@ -36,7 +36,7 @@ The previously agreed starter list is recorded here. Track names are metadata on
 | 7 | My Chemical Romance | Helena |
 | 8 | Ricky Montgomery | Line Without a Hook |
 | 9 | Saosin | You're Not Alone |
-| 10 | Savoir Adore | Savoir Adore (exact artist/title split still needs confirmation) |
+| 10 | Not confirmed | Savoir Adore (exact artist/title split still needs confirmation) |
 
 The user recalled the phrase “Savoir Adore”. The available prior context confirms the other seven artist/title pairs, but does not establish whether “Savoir Adore” is the artist or exact track title; do not silently turn it into “Dreamers” without confirmation.
 
@@ -135,13 +135,14 @@ Inspected source files and blob SHAs:
 - `MusicPlaybackService.resolveName()` uses Audius fragment metadata for HTTPS queue entries.
 - `MusicNow.resolveMetadata()` reads title/artist/artwork from Audius URI fragments; local SAF/file metadata is handled separately through `MediaMetadataRetriever`.
 - `AudiusApiTest.java` has tests for Audius URLs, queue metadata, host allowlisting, and JSON parsing.
-- The inspected `KxMusicOverlay` contains no call to Audius trending/search; its visible playlist is the persisted playback queue and local file picker. Therefore the helper and queue support exist, but a complete Audius browse/search screen was not found in the inspected active overlay.
+- The inspected `KxMusicOverlay` contains no call to Audius trending/search; its visible playlist is the persisted playback queue and local file picker. `AudiusApi` has no discovered active UI call site in the inspected music overlay. Therefore the helper and queue support exist, but a complete Audius browse/search screen was not found in the inspected active overlay.
 - No Audius route or dependency was found in the inspected backend server/package files. Current implementation is provider-direct from the Android client, not a KeeyX backend catalog.
 
 ### YouTube coupling and separate local video support
-- `KxMusicOverlay` adds `ytBox()` to the full panel and has `askYoutube()`, YouTube URL parsing, static `ytKeep` WebView/context state, embed/search navigation, attach/detach/destroy lifecycle, and `stopYoutubeAll()`.
+- `KxMusicOverlay` adds `ytBox()` to the full panel and contains `askYoutube()`, YouTube URL parsing, static `ytKeep` WebView/context state, embed/search navigation, attach/detach/destroy lifecycle, and `stopYoutubeAll()`.
+- In the inspected current `main` file, `askYoutube()` has no call site and `ytBtn` is declared but unused. The YouTube code appears unreachable from the visible UI at this baseline, although the hidden YouTube container is still added to the panel.
 - `KxMusicBubble.shutdownAll()` calls `KxMusicOverlay.stopYoutubeAll()`.
-- The panel's `close()` detaches the WebView rather than destroying it, so YouTube can continue while the panel is closed.
+- The panel's `close()` detaches the WebView rather than destroying it, so an already-open YouTube instance can continue while the panel is closed.
 - Separately, `MusicPlaybackService` supports a video surface and `KxMusicOverlay.videoBox()` displays video from a locally selected media file. This is not the YouTube WebView. Do not remove this local video capability merely because YouTube is removed unless product scope explicitly says so.
 - `KxMusicPanelActivity` uses SAF and accepts `audio/*` and `video/*`.
 
@@ -150,6 +151,12 @@ Inspected source files and blob SHAs:
 - A periodic `vipExpiryCheck` also stops playback once `VipStatus.active()` is false.
 - This conflicts with the PHASE352 product requirement that Non-VIP automatically plays the ten-track KeeyX Online sequence. The comment in `onCreate()` saying Non-VIP soundtrack uses `MediaPlayer` does not override the actual guard.
 - This must be redesigned deliberately: allow only the tightly scoped, server-authorized ten-track starter mode for Non-VIP; keep playlist editing, manual track selection, equalizer and personal/local playlist features VIP-only according to the agreed product rules. Never rely on hiding buttons as authorization.
+
+### Equalizer candidate audit — PHASE351 branch
+- `MusicEqualizer` attaches Android `Equalizer` and `BassBoost` effects to the active `MediaPlayer` audio session, and releases both on player release.
+- `MusicPlaybackService` creates the effects in `onPrepared()` and applies saved settings; `KxMusicOverlay` exposes five-band presets and Bass Boost controls.
+- This is an Android-device effect layer, so actual supported bands/ranges and BassBoost capability depend on the device audio implementation. CI compilation does not prove audible output or stability on every device.
+- PHASE351's successful CI run covers JVM tests, debug APK compilation, and backend `.Xsave` validation only; no device audio/equalizer test is recorded.
 
 ### Local playback and audio behavior to preserve
 - Native `MediaPlayer` owns queue playback, with persisted URI/name queue and SAF permissions.
