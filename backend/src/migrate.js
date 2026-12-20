@@ -38,7 +38,8 @@ export const MIGRATION_FILES = [
   "031_online_european_qualifications.sql",
   "032_online_league_14_day_schedule.sql",
   "033_online_player_extended_stats.sql",
-  "034_cloud_career_saves.sql"
+  "034_cloud_career_saves.sql",
+  "035_gm_accounts_ledger.sql"
 ];
 const LOCK_KEY = 'KEEYX_SCHEMA_MIGRATIONS_V1';
 const LEDGER_SQL = `
