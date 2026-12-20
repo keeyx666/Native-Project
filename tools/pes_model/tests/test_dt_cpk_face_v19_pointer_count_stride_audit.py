@@ -54,6 +54,7 @@ class FaceV19PointerCountStrideTests(unittest.TestCase):
         self.assertTrue(c["all_blocks_20_finite_float32_and_in_bounds"])
         self.assertEqual(c["stride_bytes"], 80)
         self.assertEqual(c["block_count"], 4)
+        self.assertEqual(result["candidate_C_arithmetic"]["pointer_to_next_pointer_or_A0_gaps"], [4, 0, 0, 0])
 
     def test_root_section_header_overlap_is_reported(self):
         result = inspect_payload(make_payload())
