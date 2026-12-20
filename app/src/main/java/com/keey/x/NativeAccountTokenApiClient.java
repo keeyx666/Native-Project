@@ -31,7 +31,10 @@ public final class NativeAccountTokenApiClient implements NativeAccountTokenLife
             c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setDoOutput(true);c.setRequestProperty("Accept","application/json");
             c.setRequestProperty("Content-Type","application/json; charset=utf-8");c.setRequestProperty("Cache-Control","no-store");
             byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);c.setFixedLengthStreamingMode(bytes.length);
-            try(java.io.OutputStream out=c.getOutputStream()){out.write(bytes);} if(c.getResponseCode()!=200)return null;
+            try(java.io.OutputStream out=c.getOutputStream()){out.write(bytes);}
+            int status=c.getResponseCode();
+            if(status==401) throw new NativeAccountTokenLifecycle.InvalidSessionException("Refresh token ditolak server");
+            if(status!=200) throw new java.io.IOException("Backend token sementara tidak tersedia (HTTP "+status+")");
             try(InputStream in=c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream()){
                 byte[] b=new byte[1024];int n,total=0;while((n=in.read(b))!=-1){total+=n;if(total>16384)return null;out.write(b,0,n);}
                 return new JSONObject(new String(out.toByteArray(),StandardCharsets.UTF_8));}
