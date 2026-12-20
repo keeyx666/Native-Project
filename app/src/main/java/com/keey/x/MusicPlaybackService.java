@@ -145,6 +145,7 @@ public final class MusicPlaybackService extends Service {
         }
         stateHandler.postDelayed(vipExpiryCheck,15000L);
         volume=getSharedPreferences(PREF,0).getInt("volume",80);muted=getSharedPreferences(PREF,0).getBoolean("muted",false);playMode=getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);if(playMode<MODE_NORMAL||playMode>MODE_REPEAT)playMode=MODE_NORMAL;restorePlaybackState();
+        restoreSleepTimer();
         // Restore playlist and position as paused: never start audio unexpectedly after process death.
         // Biarkan Android memilih rute media (speaker/kabel/Bluetooth). Saat perangkat
         // output berubah, sinkronkan ulang level volume tanpa memaksa speakerphone.
@@ -155,6 +156,14 @@ public final class MusicPlaybackService extends Service {
             };
             audio.registerAudioDeviceCallback(outputDeviceCallback,new Handler(Looper.getMainLooper()));
         }
+    }
+    /** Pulihkan timer dari waktu akhir absolut agar tidak hilang saat Android membuat ulang service. */
+    private void restoreSleepTimer(){
+        android.content.SharedPreferences sp=getSharedPreferences(PREF,0);
+        long endAt=sp.getLong("sleep_at",0L);
+        if(endAt<=0L){stateHandler.removeCallbacks(sleepStop);return;}
+        stateHandler.removeCallbacks(sleepStop);
+        stateHandler.postDelayed(sleepStop,Math.max(0L,endAt-System.currentTimeMillis()));
     }
     /** Jeda otomatis saat headset/Bluetooth audio terlepas agar suara tidak tiba-tiba keluar speaker. */
     private void registerAudioBecomingNoisyReceiver(){
@@ -299,7 +308,7 @@ public final class MusicPlaybackService extends Service {
             else if(prepared){if(requestFocus())startIfReady();else notifyState();}
         }
         else if(ACTION_PAUSE.equals(a)){playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
-        else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
+        else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
         else if("MUTE".equals(a)){muted=in.getBooleanExtra("muted",false);getSharedPreferences(PREF,0).edit().putBoolean("muted",muted).apply();if(player!=null)applyPlayerVolume();notifyState();}
         else if("VOLUME".equals(a)){volume=Math.max(0,Math.min(100,in.getIntExtra("volume",volume)));getSharedPreferences(PREF,0).edit().putInt("volume",volume).putBoolean("muted",false).apply();muted=false;if(player!=null)applyPlayerVolume();notifyState();}
         else if(ACTION_EQ.equals(a)){if(musicEqualizer!=null)musicEqualizer.apply(this);}
@@ -850,7 +859,8 @@ public final class MusicPlaybackService extends Service {
         // Mark teardown first: callbacks racing with release must become no-ops.
         destroyed=true;
         stateHandler.removeCallbacksAndMessages(null);
-        getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
+        // Jangan hapus sleep_at saat teardown: Android dapat menghentikan service karena tekanan memori.
+        // Jika service dibuat ulang, restoreSleepTimer() akan melanjutkan sisa waktunya.
         persistPlaybackState();playbackRequested=false;resumeOnFocusGain=false;
         releasePlayer();
         if(mediaSession!=null){try{mediaSession.setActive(false);mediaSession.release();}catch(RuntimeException ignored){}mediaSession=null;}
