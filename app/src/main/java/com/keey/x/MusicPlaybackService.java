@@ -684,6 +684,21 @@ public final class MusicPlaybackService extends Service {
         safeStart(c,i);
     }
     /** Hapus item hanya dari antrean Audius tersimpan; tidak menyentuh playlist lokal. */
+    /** Hapus dari daftar lokal tanpa pernah menghapus item Audius. */
+    public static void removeLocalTrackAt(android.content.Context c,int idx,String expectedUri){
+        if(c==null)return;
+        android.content.SharedPreferences p=c.getSharedPreferences(PREF,0);
+        if(SOURCE_LOCAL.equals(p.getString(KEY_SOURCE,SOURCE_LOCAL))){
+            removeAt(c,idx,expectedUri);
+            return;
+        }
+        ArrayList<String> u=readStringArray(p.getString(KEY_LOCAL_URIS,"[]"));
+        ArrayList<String> n=readStringArray(p.getString(KEY_LOCAL_NAMES,"[]"));
+        if(idx<0||idx>=u.size()||(expectedUri!=null&&!expectedUri.equals(u.get(idx))))return;
+        u.remove(idx);if(idx<n.size())n.remove(idx);
+        p.edit().putString(KEY_LOCAL_URIS,new JSONArray(u).toString())
+                .putString(KEY_LOCAL_NAMES,new JSONArray(n).toString()).apply();
+    }
     public static void removeOnlineTrackAt(android.content.Context c,int idx){
         if(c==null)return;
         android.content.SharedPreferences p=c.getSharedPreferences(PREF,0);
