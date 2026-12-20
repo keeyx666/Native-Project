@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Read-only classifier for per-player FACE MODEL wrappers; no guessed decoding."""
+"""Read-only WESYS boundary classifier for per-player face and hair MODEL files."""
 from __future__ import annotations
 import argparse, hashlib, json, zlib
 from collections import defaultdict
 from pathlib import Path
 
+MODEL_FAMILIES={"face_high_x360.model","hair_d_x360.model","hair_high_x360.model"}
+
 def inspect(path: Path, root: Path):
     raw=path.read_bytes()
-    row={"path":str(path.relative_to(root)),"size":len(raw),
+    row={"path":str(path.relative_to(root)),"family":path.name,"size":len(raw),
          "sha256":hashlib.sha256(raw).hexdigest(),"prefix16_hex":raw[:16].hex(),
          "wesys_magic_offsets":[]}
     pos=0
@@ -19,7 +21,6 @@ def inspect(path: Path, root: Path):
         row["classification"]="unrecognized_outer_prefix"
         return row
     off=row["wesys_magic_offsets"][0]
-    # PES WESYS byte layout has a three-byte preamble followed by "WESYS".
     wrapper_start=off-3
     if wrapper_start<0 or wrapper_start+16>len(raw) or raw[wrapper_start+4:wrapper_start+8]!=b"ESYS":
         row["classification"]="wesys_signature_without_valid_header_alignment"
@@ -40,10 +41,10 @@ def inspect(path: Path, root: Path):
         row.update({"zlib_eof":dec.eof,"actual_decoded_bytes":len(decoded),
                     "decoded_length_matches":len(decoded)==declared,
                     "decoded_magic_hex":decoded[:8].hex(),
-                    "decoded_model_magic":decoded[:8]==b"MODEL\0\0\0"})
-        if dec.eof and len(decoded)==declared and decoded.startswith(b"MODEL\0\0\0"):
+                    "decoded_model_magic":decoded[:8]==b"MODEL\\0\\0\\0"})
+        if dec.eof and len(decoded)==declared and decoded.startswith(b"MODEL\\0\\0\\0"):
             row["classification"]="wesys_model_candidate_valid"
-        elif decoded.startswith(b"MODEL\0\0\0"):
+        elif decoded.startswith(b"MODEL\\0\\0\\0"):
             row["classification"]="wesys_model_stream_incomplete"
         else:
             row["classification"]="wesys_stream_nonmodel_or_incomplete"
@@ -55,18 +56,36 @@ def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("root",type=Path); ap.add_argument("--output",type=Path,required=True)
     a=ap.parse_args()
-    rows=[inspect(p,a.root) for p in sorted(a.root.rglob("face_high_x360.model"))]
+    files=sorted(p for p in a.root.rglob("*.model") if p.name.lower() in MODEL_FAMILIES)
+    rows=[inspect(p,a.root) for p in files]
+    families={}
+    for family in sorted(MODEL_FAMILIES):
+        selected=[x for x in rows if x["family"].lower()==family]
+        families[family]={
+            "model_count":len(selected),
+            "classification_counts":{k:sum(x["classification"]==k for x in selected) for k in sorted({x["classification"] for x in selected})},
+            "wrapper_offset_counts":{str(k):sum(x.get("wrapper_header_offset")==k for x in selected) for k in sorted({x.get("wrapper_header_offset") for x in selected if x.get("wrapper_header_offset") is not None})},
+            "compressed_size_matches_file_minus_16":sum(x.get("declared_compressed_matches_file_minus_16") is True for x in selected)}
+    by_folder=defaultdict(dict)
+    for row in rows:
+        by_folder[str(Path(row["path"]).parent)][row["family"].lower()]=row
+    face_hair_d=[]
+    for folder, items in sorted(by_folder.items()):
+        face=items.get("face_high_x360.model"); hair=items.get("hair_d_x360.model")
+        if face and hair:
+            face_off=face.get("wrapper_header_offset"); hair_off=hair.get("wrapper_header_offset")
+            face_hair_d.append({"player_folder":folder,"face_wrapper_offset":face_off,
+                                "hair_d_wrapper_offset":hair_off,
+                                "same_wrapper_offset":face_off is not None and face_off==hair_off})
     groups=defaultdict(list)
     for r in rows: groups[r["prefix16_hex"]].append(r["path"])
-    summary={"model_count":len(rows),
+    summary={"model_count":len(rows),"family_summaries":families,
              "classification_counts":{k:sum(x["classification"]==k for x in rows) for k in sorted({x["classification"] for x in rows})},
-             "wrapper_offset_counts":{str(k):sum(x.get("wrapper_header_offset")==k for x in rows) for k in sorted({x.get("wrapper_header_offset") for x in rows if x.get("wrapper_header_offset") is not None})},
-             "compressed_size_basis_counts":{
-                 "matches_actual_payload":sum(x.get("declared_compressed_matches_payload") is True for x in rows),
-                 "matches_file_minus_16":sum(x.get("declared_compressed_matches_file_minus_16") is True for x in rows)},
+             "face_hair_d_paired_folder_count":len(face_hair_d),
+             "face_hair_d_same_wrapper_offset_count":sum(x["same_wrapper_offset"] for x in face_hair_d),
              "unique_prefix_count":len(groups),
              "prefix_groups":[{"prefix16_hex":k,"count":len(v),"paths":v} for k,v in sorted(groups.items())]}
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    a.output.write_text(json.dumps({"summary":summary,"models":rows},indent=2),encoding="utf-8")
+    a.output.write_text(json.dumps({"summary":summary,"face_hair_d_pairs":face_hair_d,"models":rows},indent=2),encoding="utf-8")
     print(json.dumps(summary,indent=2))
 if __name__=="__main__": main()
