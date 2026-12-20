@@ -30,7 +30,7 @@ import org.json.JSONException;
 
 /** Pemutar musik Android native: MediaPlayer, playlist SAF, notifikasi dan kontrol latar belakang. */
 public final class MusicPlaybackService extends Service {
-    public static final String ACTION_QUEUE="com.keey.x.music.QUEUE", ACTION_PLAY="com.keey.x.music.PLAY", ACTION_PAUSE="com.keey.x.music.PAUSE", ACTION_NEXT="com.keey.x.music.NEXT", ACTION_PREV="com.keey.x.music.PREV", ACTION_STOP="com.keey.x.music.STOP", ACTION_EQ="com.keey.x.music.EQ";
+    public static final String ACTION_QUEUE="com.keey.x.music.QUEUE", ACTION_PLAY="com.keey.x.music.PLAY", ACTION_PAUSE="com.keey.x.music.PAUSE", ACTION_NEXT="com.keey.x.music.NEXT", ACTION_PREV="com.keey.x.music.PREV", ACTION_STOP="com.keey.x.music.STOP";
     private static volatile boolean RUNNING;
     private static volatile MusicPlaybackService INSTANCE;
     // ---- Video klip (seperti YouTube): gambar tampil di panel musik, suara tetap dari layanan ini ----
@@ -53,7 +53,6 @@ public final class MusicPlaybackService extends Service {
     public static int durationMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getDuration();}catch(Exception ignored){}return -1;}
     /** Lompat ke posisi (ms) pada lagu sekarang (bilah waktu di overlay musik). */
     public static void seekTo(int ms){MusicPlaybackService s=INSTANCE;if(s==null)return;try{if(s.player!=null&&s.prepared){s.player.seekTo(Math.max(0,ms));s.persistPlaybackState();}}catch(Exception ignored){}}
-    private MusicEqualizer fx;
     public static final String EXTRA_URIS="uris", EXTRA_INDEX="index", EXTRA_MODE="mode";
     /** Timer tidur: jeda musik otomatis setelah N menit (0 = matikan timer). */
     public static final String ACTION_SLEEP="com.keey.x.music.SLEEP", EXTRA_MINUTES="minutes";
@@ -201,7 +200,6 @@ public final class MusicPlaybackService extends Service {
         }
         else if(ACTION_PAUSE.equals(a)){playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
         else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
-        else if(ACTION_EQ.equals(a)){if(fx!=null)fx.apply(this);}
         else if("MUTE".equals(a)){muted=in.getBooleanExtra("muted",false);getSharedPreferences(PREF,0).edit().putBoolean("muted",muted).apply();if(player!=null)applyPlayerVolume();notifyState();}
         else if("VOLUME".equals(a)){volume=Math.max(0,Math.min(100,in.getIntExtra("volume",volume)));getSharedPreferences(PREF,0).edit().putInt("volume",volume).putBoolean("muted",false).apply();muted=false;if(player!=null)applyPlayerVolume();notifyState();}
         return START_NOT_STICKY;}
@@ -217,9 +215,6 @@ public final class MusicPlaybackService extends Service {
         }
         player=candidate;prepared=false;
         try{
-            // Native audio effects and session creation can fail on some device/ROM combinations.
-            // MusicEqualizer.attach is internally guarded; keep it inside the same startup boundary.
-            fx=MusicEqualizer.attach(this,candidate.getAudioSessionId());
             candidate.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             // Keep the CPU available during background playback and release the wake lock
             // automatically when MediaPlayer is released.
@@ -466,7 +461,7 @@ public final class MusicPlaybackService extends Service {
         }
         return hasAudioFocus;
     }
-    private void releasePlayer(){stateHandler.removeCallbacks(completionNext);stateHandler.removeCallbacks(checkpointRunnable);if(fx!=null){fx.release();fx=null;}if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
+    private void releasePlayer(){stateHandler.removeCallbacks(completionNext);stateHandler.removeCallbacks(checkpointRunnable);if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
     private android.content.Context localizedContext(){return KeeyXLocale.wrap(this);}
     private void createChannel(){if(Build.VERSION.SDK_INT>=26){android.content.Context ctx=localizedContext();NotificationChannel c=new NotificationChannel(CHANNEL,ctx.getString(R.string.music_channel_name),NotificationManager.IMPORTANCE_NONE);c.setDescription(ctx.getString(R.string.music_channel_description));NotificationManager nmg=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);try{nmg.deleteNotificationChannel("keeyx_music");}catch(RuntimeException ignored){}nmg.createNotificationChannel(c);}}
     private PendingIntent action(String a,int request){Intent i=new Intent(this,MusicPlaybackService.class).setAction(a);return PendingIntent.getService(this,request,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
