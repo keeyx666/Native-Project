@@ -26,3 +26,74 @@ jobs:
       - name: Run backend test suite
         working-directory: backend
         run: npm test
+
+  postgres16-clean-install:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: keeyx_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d keeyx_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm install --no-audit --no-fund
+      - name: Apply complete migration chain to an empty PostgreSQL 16 database
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/keeyx_test
+          PGSSLMODE: disable
+        run: npm run migrate
+      - name: Verify critical schema contracts
+        working-directory: backend
+        env:
+          DATABASE_URL: postgres://postgres:postgres@localhost:5432/keeyx_test
+          PGSSLMODE: disable
+        run: |
+          node --input-type=module <<'NODE'
+          import pg from 'pg';
+          import assert from 'node:assert/strict';
+          const pool = new pg.Pool({ connectionString: process.env.DATABASE_URL });
+          try {
+            const q = await pool.query(`
+              SELECT table_name, column_name, data_type
+              FROM information_schema.columns
+              WHERE table_schema='public'
+                AND ( (table_name='accounts' AND column_name IN ('id','vip_tier'))
+                   OR (table_name='online_league_members' AND column_name='account_id')
+                   OR (table_name='gm_accounts' AND column_name IN ('account_id','balance'))
+                   OR (table_name='gm_ledger' AND column_name IN ('account_id','amount','balance_after')) )
+            `);
+            const types = new Map(q.rows.map(r => [`${r.table_name}.${r.column_name}`, r.data_type]));
+            assert.equal(types.get('accounts.id'), 'uuid');
+            assert.equal(types.get('accounts.vip_tier'), 'text');
+            assert.equal(types.get('online_league_members.account_id'), 'uuid');
+            assert.equal(types.get('gm_accounts.account_id'), 'uuid');
+            assert.equal(types.get('gm_accounts.balance'), 'bigint');
+            assert.equal(types.get('gm_ledger.account_id'), 'uuid');
+            assert.equal(types.get('gm_ledger.amount'), 'bigint');
+            assert.equal(types.get('gm_ledger.balance_after'), 'bigint');
+            const unique = await pool.query(`
+              SELECT 1 FROM pg_constraint
+              WHERE conrelid='public.gm_ledger'::regclass AND contype='u'
+                AND pg_get_constraintdef(oid) LIKE '%account_id, idempotency_key%'
+            `);
+            assert.equal(unique.rowCount, 1, 'GM ledger must enforce per-account idempotency');
+            console.log('PostgreSQL 16 clean-install schema contracts passed.');
+          } finally {
+            await pool.end();
+          }
+          NODE
