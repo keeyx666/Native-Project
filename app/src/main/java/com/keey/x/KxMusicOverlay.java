@@ -602,7 +602,7 @@ public final class KxMusicOverlay {
 
     /**
      * Keyboard terbuka? Tinggi keyboard dihitung dari area jendela yang terlihat. Saat terbuka: panel ditaruh tepat
-     * di atas keyboard, piringan disembunyikan, dan (potret) bagian sampul/lirik/kontrol dilipat (seperti .typing di index).
+     * di atas keyboard, piringan disembunyikan, dan bagian sampul/lirik/kontrol dilipat (seperti .typing di index), baik potret maupun lanskap.
      */
     private void checkIme() {
         if (!open || cardView == null) return;
@@ -622,7 +622,7 @@ public final class KxMusicOverlay {
             cl.bottomMargin = ime + in[3] + dp(8);
             int avail = d.getHeight() - cl.bottomMargin - in[1] - dp(8);
             cl.height = Math.max(dp(120), avail);
-            if (playlistScroll != null && !land) {
+            if (playlistScroll != null) {
                 ViewGroup.LayoutParams lp = playlistScroll.getLayoutParams();
                 lp.height = 0;
                 if (lp instanceof LinearLayout.LayoutParams) ((LinearLayout.LayoutParams) lp).weight = 1f;
@@ -634,10 +634,15 @@ public final class KxMusicOverlay {
             cl.gravity = hor | (land ? Gravity.CENTER_VERTICAL : Gravity.BOTTOM);
             cl.bottomMargin = in[3] + dp(136);
             cl.height = land ? d.getHeight() - in[1] - in[3] - dp(20) : -2;
-            if (playlistScroll != null && !land) {
+            if (playlistScroll != null) {
                 ViewGroup.LayoutParams lp = playlistScroll.getLayoutParams();
-                lp.height = dp(compactPanel ? 132 : 240);
-                if (lp instanceof LinearLayout.LayoutParams) ((LinearLayout.LayoutParams) lp).weight = 0f;
+                if (land) {
+                    lp.height = 0;
+                    if (lp instanceof LinearLayout.LayoutParams) ((LinearLayout.LayoutParams) lp).weight = 1f;
+                } else {
+                    lp.height = dp(compactPanel ? 132 : 240);
+                    if (lp instanceof LinearLayout.LayoutParams) ((LinearLayout.LayoutParams) lp).weight = 0f;
+                }
                 playlistScroll.setLayoutParams(lp);
             }
             if (topPart != null) topPart.setVisibility(View.VISIBLE);
