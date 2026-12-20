@@ -8,7 +8,9 @@ import xml.etree.ElementTree as ET
 
 def decode_wesys(raw: bytes, model: bool = False) -> bytes:
     signature = raw[3:8] if model else raw[4:8]
-    if len(raw) < 16 or signature != b"WESYS"[-5:] if model else signature != b"ESYS":
+    if len(raw) < 16:
+        raise ValueError("invalid WESYS wrapper")
+    if (signature != b"WESYS") if model else (signature != b"ESYS"):
         raise ValueError("invalid WESYS wrapper")
     compressed = int.from_bytes(raw[8:12], "big")
     expected = int.from_bytes(raw[12:16], "big")
