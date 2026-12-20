@@ -30,7 +30,7 @@ import org.json.JSONException;
 
 /** Pemutar musik Android native: MediaPlayer, playlist SAF, notifikasi dan kontrol latar belakang. */
 public final class MusicPlaybackService extends Service {
-    public static final String ACTION_QUEUE="com.keey.x.music.QUEUE", ACTION_PLAY="com.keey.x.music.PLAY", ACTION_PAUSE="com.keey.x.music.PAUSE", ACTION_NEXT="com.keey.x.music.NEXT", ACTION_PREV="com.keey.x.music.PREV", ACTION_STOP="com.keey.x.music.STOP";
+    public static final String ACTION_QUEUE="com.keey.x.music.QUEUE", ACTION_PLAY="com.keey.x.music.PLAY", ACTION_PAUSE="com.keey.x.music.PAUSE", ACTION_NEXT="com.keey.x.music.NEXT", ACTION_PREV="com.keey.x.music.PREV", ACTION_STOP="com.keey.x.music.STOP", ACTION_EQ="com.keey.x.music.EQUALIZER";
     private static volatile boolean RUNNING;
     private static volatile MusicPlaybackService INSTANCE;
     // ---- Video klip (seperti YouTube): gambar tampil di panel musik, suara tetap dari layanan ini ----
@@ -72,6 +72,7 @@ public final class MusicPlaybackService extends Service {
     // Shuffle bag: each track is selected once per cycle before the bag is refilled.
     private final ArrayList<Integer> shuffleBag=new ArrayList<>();
     private MediaPlayer player;
+    private MusicEqualizer musicEqualizer;
     private int index=0, volume=80, playMode=MODE_NORMAL;
     private boolean muted=false; // bisu: volume slider tidak berubah, hanya keluaran yang dinolkan
     private boolean prepared=false;
@@ -241,6 +242,7 @@ public final class MusicPlaybackService extends Service {
         else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
         else if("MUTE".equals(a)){muted=in.getBooleanExtra("muted",false);getSharedPreferences(PREF,0).edit().putBoolean("muted",muted).apply();if(player!=null)applyPlayerVolume();notifyState();}
         else if("VOLUME".equals(a)){volume=Math.max(0,Math.min(100,in.getIntExtra("volume",volume)));getSharedPreferences(PREF,0).edit().putInt("volume",volume).putBoolean("muted",false).apply();muted=false;if(player!=null)applyPlayerVolume();notifyState();}
+        else if(ACTION_EQ.equals(a)){if(musicEqualizer!=null)musicEqualizer.apply(this);}
         return START_NOT_STICKY;}
     private void playCurrent(){
         if(destroyed)return;
@@ -266,6 +268,8 @@ public final class MusicPlaybackService extends Service {
             candidate.setOnPreparedListener(mp->{
                 if(destroyed||mp!=player)return;
                 prepared=true;consecutiveTrackFailures=0;
+                if(musicEqualizer!=null){musicEqualizer.release();musicEqualizer=null;}
+                try{musicEqualizer=MusicEqualizer.attach(MusicPlaybackService.this,mp.getAudioSessionId());}catch(RuntimeException ignored){musicEqualizer=null;}
                 mp.setVolume(0f,0f);
                 if(restorePositionMs>0){int seek=restorePositionMs;restorePositionMs=0;try{mp.seekTo(Math.min(seek,Math.max(0,mp.getDuration()-1000)));}catch(IllegalStateException ignored){}}
                 persistPlaybackState();
@@ -516,7 +520,7 @@ public final class MusicPlaybackService extends Service {
         }
         return hasAudioFocus;
     }
-    private void releasePlayer(){stateHandler.removeCallbacks(completionNext);stateHandler.removeCallbacks(checkpointRunnable);if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
+    private void releasePlayer(){stateHandler.removeCallbacks(completionNext);stateHandler.removeCallbacks(checkpointRunnable);if(musicEqualizer!=null){musicEqualizer.release();musicEqualizer=null;}if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
     private android.content.Context localizedContext(){return KeeyXLocale.wrap(this);}
     private void createChannel(){if(Build.VERSION.SDK_INT>=26){android.content.Context ctx=localizedContext();NotificationChannel c=new NotificationChannel(CHANNEL,ctx.getString(R.string.music_channel_name),NotificationManager.IMPORTANCE_NONE);c.setDescription(ctx.getString(R.string.music_channel_description));NotificationManager nmg=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);try{nmg.deleteNotificationChannel("keeyx_music");}catch(RuntimeException ignored){}nmg.createNotificationChannel(c);}}
     private PendingIntent action(String a,int request){Intent i=new Intent(this,MusicPlaybackService.class).setAction(a);return PendingIntent.getService(this,request,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
