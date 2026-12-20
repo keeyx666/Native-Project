@@ -41,7 +41,7 @@ def make_model():
     struct.pack_into(">3I", payload, 0x200, 12, 40, 4)
     cursor = 0x200 + 12 + 40 * 4
     for i in range(40):
-        name = f"bone_{i}".encode("ascii") + b"\\0"
+        name = f"bone_{i}".encode("ascii") + b"\0"
         struct.pack_into(">I", payload, 0x200 + 12 + i * 4, cursor - 0x200)
         payload[cursor:cursor + len(name)] = name
         cursor += len(name)
@@ -49,7 +49,7 @@ def make_model():
     # Replace names 0..30 with skf_ names, preserving 40 unique entries.
     cursor = 0x200 + 12 + 40 * 4
     for i in range(40):
-        name = (f"skf_bone_{i}" if i < 31 else ("sk_head" if i == 31 else "sk_neck" if i == 32 else f"other_{i}")).encode("ascii") + b"\\0"
+        name = (f"skf_bone_{i}" if i < 31 else ("sk_head" if i == 31 else "sk_neck" if i == 32 else f"other_{i}")).encode("ascii") + b"\0"
         struct.pack_into(">I", payload, 0x200 + 12 + i * 4, cursor - 0x200)
         payload[cursor:cursor + len(name)] = name
         cursor += len(name)
