@@ -73,6 +73,7 @@ def inspect(path: Path) -> dict:
     ptr_records = sec0 + off
     if ptr_records > len(payload) or count * width > len(payload) - ptr_records:
         raise ValueError("section-0 pointer records outside payload")
+    descriptors = []
     arrays = []
     for slot in range(1, 5):
         rel = struct.unpack_from(">I", payload, ptr_records + slot * 4)[0]
@@ -94,6 +95,7 @@ def inspect(path: Path) -> dict:
             raise ValueError(f"section-0 pointer {slot} has an index outside section-5 names")
         if len(set(indices)) != len(indices):
             raise ValueError(f"section-0 pointer {slot} contains duplicate name indices")
+        descriptors.append(descriptor)
         arrays.append({
             "pointer_slot": slot, "descriptor_offset": f"0x{descriptor:X}",
             "data_offset": f"0x{data_start:X}", "entry_type": entry_type,
@@ -101,6 +103,46 @@ def inspect(path: Path) -> dict:
             "indices": indices, "resolved_names": [names[index] for index in indices],
             "all_indices_resolve_to_section5_names": True
         })
+
+    # Independently follow each section-4 mesh's bone-group pointer back to
+    # the matching section-0 descriptor. This proves the index lists are the
+    # mesh-specific palettes, not merely coincidental u16 sequences.
+    mesh_base = sections[4]
+    mesh_off, mesh_count, mesh_width = struct.unpack_from(">3I", payload, mesh_base)
+    if (mesh_off, mesh_count, mesh_width) != (12, 4, 24):
+        raise ValueError("unexpected section-4 mesh array")
+    mesh_records = mesh_base + mesh_off
+    if mesh_records > len(payload) or mesh_count * mesh_width > len(payload) - mesh_records:
+        raise ValueError("section-4 mesh records outside payload")
+    mesh_palettes = []
+    for mesh_index in range(mesh_count):
+        mesh_record = mesh_records + mesh_index * mesh_width
+        group_pointer_offset = struct.unpack_from(">I", payload, mesh_record + 4)[0]
+        pointer_array = mesh_base + group_pointer_offset
+        if pointer_array < mesh_base or pointer_array > len(payload) - 16:
+            raise ValueError(f"mesh {mesh_index} bone-group pointer array outside payload")
+        if struct.unpack_from(">3I", payload, pointer_array) != (12, 1, 4):
+            raise ValueError(f"mesh {mesh_index} bone-group pointer array header mismatch")
+        relative_group = struct.unpack_from(">i", payload, pointer_array + 12)[0]
+        group_base = mesh_base + relative_group
+        expected_descriptor = descriptors[mesh_index]
+        if group_base != expected_descriptor:
+            raise ValueError(f"mesh {mesh_index} bone-group pointer does not resolve to section-0 index map")
+        item = arrays[mesh_index]
+        mesh_palettes.append({
+            "mesh_index": mesh_index,
+            "bone_group_descriptor": f"0x{group_base:X}",
+            "section0_pointer_slot": item["pointer_slot"],
+            "entry_count": item["entry_count"],
+            "resolved_names": item["resolved_names"],
+            "pointer_chain_resolved": True
+        })
+    facial_names = {name for name in names if name.startswith("skf_")}
+    expected_mesh0 = facial_names | {"sk_head", "sk_neck"}
+    mesh0_names = set(mesh_palettes[0]["resolved_names"])
+    if len(facial_names) != 31 or len(mesh0_names) != 33 or mesh0_names != expected_mesh0:
+        raise ValueError("mesh-0 palette does not equal 31 FACE skf names plus sk_head/sk_neck")
+
     return {
         "player_id": path.parent.name,
         "source": path.as_posix(),
@@ -108,9 +150,10 @@ def inspect(path: Path) -> dict:
         "section0_pointer_table": {"record_count": count, "record_width": width},
         "section5_name_count": len(names),
         "section0_type1_index_maps": arrays,
+        "section4_mesh_palette_crosswalk": mesh_palettes,
+        "mesh0_palette_set_matches_31_face_skf_plus_head_neck": True,
         "hierarchy_status": "still_unresolved_no_parent_child_relation_proven"
     }
-
 
 def build_report(root: Path) -> dict:
     accepted, rejected = [], []
