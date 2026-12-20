@@ -50,7 +50,7 @@ def decode_face(payload):
     for i in range(40):
         relative=struct.unpack_from(">I",payload,section5+12+i*4)[0]
         start=section5+relative
-        end=payload.find(b"\\0",start)
+        end=payload.find(b"\0",start)
         if end<0:
             raise ValueError("unterminated FACE bone name")
         names.append(payload[start:end].decode("ascii"))
