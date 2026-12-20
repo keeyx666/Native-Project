@@ -20,6 +20,7 @@ on:
       - tools/pes_model/cpk_body_candidate_inventory.py
       - tools/pes_model/cpk_extract_body_candidates.py
       - tools/pes_model/tests/test_cpk_body_candidate_inventory.py
+      - tools/pes_model/tests/test_cpk_extract_body_candidates.py
       - tools/pes_model/cpk_commentary_candidate_inventory.py
       - tools/pes_model/cpk_nested_sample_inventory.py
       - tools/pes_model/pes2018_model_batch_structural_probe.py
@@ -63,7 +64,7 @@ jobs:
           python-version: "3.12"
 
       - name: Test expanded body candidate matching
-        run: python -m unittest tools.pes_model.tests.test_cpk_body_candidate_inventory -v
+        run: python -m unittest tools.pes_model.tests.test_cpk_body_candidate_inventory tools.pes_model.tests.test_cpk_extract_body_candidates -v
 
       - name: Scan release CPK assets one at a time
         shell: bash
