@@ -71,7 +71,6 @@ public final class KxMusicOverlay {
     // panel
     private ImageView art;
     private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, count, timerBtn;
-    private FrameLayout videoBox;
     private KxIconView muteIcon;
 
     /** Ikon speaker mengikuti status bisu (merah saat bisu, seperti index). */
@@ -81,7 +80,6 @@ public final class KxMusicOverlay {
         muteIcon.setIcon(m ? "volmute" : "vol");
         muteIcon.setColor(m ? 0xFFFF8A8A : 0xFFFFFFFF);
     }
-    private android.view.TextureView videoView;
     private KxIconView outIcon, batIcon;
     private TextView outLabel, batLabel;
     private long outAt;
@@ -518,9 +516,6 @@ public final class KxMusicOverlay {
                 dp(compactPanel ? 10 : 14), dp(compactPanel ? 9 : 12));
         main.addView(headerRow());
         LinearLayout top = col();
-        if (!compactPanel) {
-            top.addView(videoBox(), lp(-1, -2, 0, 12, 0, 0));
-        }
         top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 12, 0, 0));
         if (!compactPanel) top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
         top.addView(seekRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
@@ -768,46 +763,6 @@ public final class KxMusicOverlay {
     }
 
     /** Pemutar video lokal 16:9 di atas info lagu; hanya tampil bila file yang diputar berupa video. */
-    private View videoBox() {
-        videoBox = new FrameLayout(a);
-        videoBox.setBackground(ui.rect(0xFF000000, 10, ui.LINE));
-        videoBox.setClipToOutline(true);
-        videoBox.setVisibility(View.GONE);
-        videoView = new android.view.TextureView(a);
-        videoView.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
-            private android.view.Surface sf;
-            @Override public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture t, int w, int h) {
-                sf = new android.view.Surface(t);
-                MusicPlaybackService.setVideoSurface(sf);
-            }
-            @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture t, int w, int h) { }
-            @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture t) {
-                MusicPlaybackService.setVideoSurface(null); // panel ditutup: suara lanjut, gambar berhenti
-                if (sf != null) { sf.release(); sf = null; }
-                return true;
-            }
-            @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture t) { }
-        });
-        videoBox.addView(videoView, new FrameLayout.LayoutParams(-1, -1));
-        return videoBox;
-    }
-
-    private void updateVideo() {
-        if (videoBox == null) return;
-        boolean has = videoOn() && MusicPlaybackService.hasVideo();
-        if (has) {
-            int w = videoBox.getWidth();
-            if (w > 0) {
-                int h = Math.round(w / Math.max(0.5f, MusicPlaybackService.videoAspect()));
-                boolean ls = a.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-                h = Math.min(h, dp(ls ? 160 : 230));
-                ViewGroup.LayoutParams lp = videoBox.getLayoutParams();
-                if (lp != null && lp.height != h) { lp.height = h; videoBox.setLayoutParams(lp); }
-            } else if (videoBox.getLayoutParams() != null) videoBox.getLayoutParams().height = dp(180);
-        }
-        videoBox.setVisibility(has ? View.VISIBLE : View.GONE);
-    }
-
     private View nowRow() {
         boolean land = a.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
@@ -1431,7 +1386,6 @@ public final class KxMusicOverlay {
         title.setTextColor(has ? ui.TEXT : ui.MUTED);
         artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "KeeyX Online" : "Musik offline")) : "");
         updateOutput();
-        updateVideo();
         setIcon(playBtn, playing ? "pause" : "play");
         int mode = MusicPlaybackService.getPlayMode(a);
         setIcon(modeBtn, mode == MusicPlaybackService.MODE_SHUFFLE ? "shuffle" : mode == MusicPlaybackService.MODE_REPEAT ? "repeat" : "seq");
