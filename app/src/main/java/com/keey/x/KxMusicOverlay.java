@@ -103,7 +103,9 @@ public final class KxMusicOverlay {
     private final View.OnLayoutChangeListener decorLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
         if (r - l != or - ol || b - t != ob - ot) {
             place();
-            if (open) close();
+            // adjustResize changes the decor bounds when the keyboard opens/closes.
+            // Keep the music panel alive and let checkIme resize it instead of closing it.
+            if (open) v.post(this::checkIme);
         }
     };
     private SharedPreferences registeredPosPrefs;
@@ -530,7 +532,9 @@ public final class KxMusicOverlay {
         top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 42), 0, compactPanel ? 2 : 6, 0, 0));
         top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 10, 0, 0));
         main.addView(top);
-        topPart = land ? null : top;
+        // The playback controls are the collapsible section in both orientations.
+        // In landscape the playlist/search column remains visible while the keyboard is open.
+        topPart = top;
 
         LinearLayout pl = playlist(land);
         int maxH = hgt - in[1] - in[3] - dp(land ? 20 : 40);
@@ -644,7 +648,17 @@ public final class KxMusicOverlay {
         android.graphics.Rect r = new android.graphics.Rect();
         d.getWindowVisibleDisplayFrame(r);
         int[] in = insets();
-        int ime = Math.max(0, d.getHeight() - r.bottom - in[3]);
+        int ime = 0;
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            try {
+                android.view.WindowInsets wi = d.getRootWindowInsets();
+                if (wi != null && wi.isVisible(android.view.WindowInsets.Type.ime())) {
+                    ime = wi.getInsets(android.view.WindowInsets.Type.ime()).bottom;
+                }
+            } catch (RuntimeException ignored) { }
+        }
+        // Compatibility fallback for Android 9 and earlier / vendors with incomplete IME insets.
+        if (ime <= 0) ime = Math.max(0, d.getHeight() - r.bottom - in[3]);
         if (ime < dp(80)) ime = 0;
         if (ime == imeShown) return;
         imeShown = ime;
@@ -655,7 +669,8 @@ public final class KxMusicOverlay {
             cl.gravity = hor | Gravity.BOTTOM;
             cl.bottomMargin = ime + in[3] + dp(8);
             int avail = d.getHeight() - cl.bottomMargin - in[1] - dp(8);
-            cl.height = Math.max(dp(120), avail);
+            // Never let the card extend behind the keyboard on short landscape screens.
+            cl.height = Math.max(dp(1), avail);
             if (playlistScroll != null) {
                 ViewGroup.LayoutParams lp = playlistScroll.getLayoutParams();
                 lp.height = 0;
