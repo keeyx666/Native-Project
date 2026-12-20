@@ -9,6 +9,7 @@ on:
       - tools/pes_model/x360_model_structure.py
       - tools/pes_model/x360_face_dif_pair_inventory.py
       - tools/pes_model/dt_cpk_face_model_mtl_provenance.py
+      - tools/pes_model/dt_cpk_face_model_wrapper_inventory.py
 
 permissions:
   contents: read
@@ -99,6 +100,12 @@ jobs:
           python3 tools/pes_model/x360_face_dif_pair_inventory.py report/extracted \
             --structure-report report/x360-model-structure.json \
             --output report/face-dif-model-pairs.json
+
+      - name: Classify face MODEL outer wrappers without guessing decoders
+        if: always()
+        run: |
+          python3 tools/pes_model/dt_cpk_face_model_wrapper_inventory.py report/extracted \
+            --output report/dt-cpk-face-model-wrapper-inventory.json
 
       - name: Trace face MODEL material pointers to package-local MTL definitions
         if: always()
