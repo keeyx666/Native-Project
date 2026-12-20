@@ -56,18 +56,9 @@ public final class KxMusicBubble {
     private WindowManager.LayoutParams lp;
     private int discX;
     private int capsuleWidth, capsuleHide; // lebar kapsul aktual dan bagian yang diselipkan keluar layar (px)
-    private final SharedPreferences.OnSharedPreferenceChangeListener lookListener = (prefs, key) -> {
-        if (!"size".equals(key) && !"show".equals(key)) return;
-        h.post(() -> {
-            if (root == null) return;
-            // Terapkan ukuran dan bagian terlihat secara langsung tanpa mengubah status musik.
-            boolean right = c.getSharedPreferences(PREF, 0).getBoolean("right", true);
-            float yRatio = lp == null ? 0.62f : lp.y / (float) Math.max(1, c.getResources().getDisplayMetrics().heightPixels);
-            hide();
-            c.getSharedPreferences(PREF, 0).edit().putBoolean("right", right).putFloat("y", yRatio).apply();
-            show();
-        });
-    };
+    private final SharedPreferences.OnSharedPreferenceChangeListener lookListener;
+
+
 
     /** Ukuran (60–160%) dan bagian terlihat (30–100%) dari Pengaturan › Tombol musik, sama dengan di dalam aplikasi. */
     private void readLook() {
@@ -92,6 +83,20 @@ public final class KxMusicBubble {
     private KxMusicBubble(Context c) {
         this.c = c.getApplicationContext();
         wm = (WindowManager) this.c.getSystemService(Context.WINDOW_SERVICE);
+        lookListener = (prefs, key) -> {
+            if (!"size".equals(key) && !"show".equals(key)) return;
+            h.post(() -> {
+                if (root == null) return;
+                // Terapkan ukuran dan bagian terlihat secara langsung tanpa mengubah status musik.
+                boolean right = this.c.getSharedPreferences(PREF, 0).getBoolean("right", true);
+                float yRatio = lp == null ? 0.62f : lp.y / (float) Math.max(1,
+                        this.c.getResources().getDisplayMetrics().heightPixels);
+                hide();
+                this.c.getSharedPreferences(PREF, 0).edit().putBoolean("right", right)
+                        .putFloat("y", yRatio).apply();
+                show();
+            });
+        };
     }
 
     public static boolean enabled(Context c) {
