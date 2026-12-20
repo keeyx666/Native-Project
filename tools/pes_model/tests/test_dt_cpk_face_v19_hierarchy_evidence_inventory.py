@@ -21,12 +21,12 @@ class FaceV19HierarchyEvidenceTests(unittest.TestCase):
         self.assertEqual(len(parse_name_table(bytes(data), base)), 40)
 
     def test_reject_duplicate_names(self):
-        data = bytearray(256)
+        data = bytearray(512)
         base = 8
         struct.pack_into(">3I", data, base, 12, 40, 4)
         for i in range(40):
-            struct.pack_into(">I", data, base + 12 + i * 4, 172 - base)
-        data[172:177] = b"same" + bytes([0])
+            struct.pack_into(">I", data, base + 12 + i * 4, 240 - base)
+        data[240:245] = b"same" + bytes([0])
         with self.assertRaisesRegex(ValueError, "not unique"):
             parse_name_table(bytes(data), base)
 
