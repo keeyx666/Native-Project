@@ -43,6 +43,6 @@ Going forward, reports should call this value the **declared WESYS size field**,
 
 ## Validation and safety
 - Actual probe archive inspection: 35 entries; offset arithmetic passed 35/35.
-- Synthetic regression checks: 4/4 passed (offsets 0, 4096, 8192, and truncated zlib stream).
+- Synthetic regression checks: 4/4 passed locally (offsets 0, 4096, 8192, and truncated zlib stream). The committed helper's eight-byte WESYS signature check was verified against the probe archive.
 - Raw CPK and extracted texture bytes remain unchanged.
 - Body Global not used. GLB not generated; export remains blocked pending correct texture decoding, hierarchy/matrix-space semantics, and rendered validation.
