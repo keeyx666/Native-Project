@@ -683,6 +683,17 @@ public final class MusicPlaybackService extends Service {
         if(expectedUri!=null)i.putExtra("expected_uri",expectedUri);
         safeStart(c,i);
     }
+    /** Hapus item hanya dari antrean Audius tersimpan; tidak menyentuh playlist lokal. */
+    public static void removeOnlineTrackAt(android.content.Context c,int idx){
+        if(c==null)return;
+        android.content.SharedPreferences p=c.getSharedPreferences(PREF,0);
+        ArrayList<String> u=readStringArray(p.getString(KEY_ONLINE_URIS,"[]"));
+        ArrayList<String> n=readStringArray(p.getString(KEY_ONLINE_NAMES,"[]"));
+        if(idx<0||idx>=u.size())return;
+        u.remove(idx);if(idx<n.size())n.remove(idx);
+        p.edit().putString(KEY_ONLINE_URIS,new JSONArray(u).toString())
+                .putString(KEY_ONLINE_NAMES,new JSONArray(n).toString()).apply();
+    }
     public static boolean isMuted(android.content.Context c){return c.getSharedPreferences(PREF,0).getBoolean("muted",false);}
     public static void setMuted(android.content.Context c,boolean on){c.getSharedPreferences(PREF,0).edit().putBoolean("muted",on).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("MUTE").putExtra("muted",on);safeStart(c,i);}
     public static void setVolume(android.content.Context c,int v){c.getSharedPreferences(PREF,0).edit().putInt("volume",Math.max(0,Math.min(100,v))).putBoolean("muted",false).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("VOLUME").putExtra("volume",v);safeStart(c,i);}
