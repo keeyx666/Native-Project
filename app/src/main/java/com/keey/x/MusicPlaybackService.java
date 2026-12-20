@@ -738,15 +738,19 @@ public final class MusicPlaybackService extends Service {
         ArrayList<String> localU=new ArrayList<>(),localN=new ArrayList<>(),onlineU=new ArrayList<>(),onlineN=new ArrayList<>();
         ArrayList<String> oldU=readStringArray(sp.getString("queue_json","[]"));
         ArrayList<String> oldN=readStringArray(sp.getString("queue_names","[]"));
-        String current=oldU.isEmpty()?null:oldU.get(Math.max(0,Math.min(sp.getInt("queue_index",0),oldU.size()-1)));
+        int oldIndex=oldU.isEmpty()?0:Math.max(0,Math.min(sp.getInt("queue_index",0),oldU.size()-1));
+        String current=oldU.isEmpty()?null:oldU.get(oldIndex);
+        int activeIndex=0;
         for(int i=0;i<oldU.size();i++){
             String u=oldU.get(i),n=i<oldN.size()?oldN.get(i):MusicNow.cleanName(Uri.parse(u).getLastPathSegment());
-            if(isAllowedAudiusUri(Uri.parse(u))){onlineU.add(u);onlineN.add(n);}else if(!"https".equalsIgnoreCase(Uri.parse(u).getScheme())){localU.add(u);localN.add(n);}
+            boolean online=isAllowedAudiusUri(Uri.parse(u));
+            if(online){if(i==oldIndex)activeIndex=onlineU.size();onlineU.add(u);onlineN.add(n);}
+            else if(!"https".equalsIgnoreCase(Uri.parse(u).getScheme())){if(i==oldIndex)activeIndex=localU.size();localU.add(u);localN.add(n);}
         }
         String src=current!=null&&isAllowedAudiusUri(Uri.parse(current))?SOURCE_ONLINE:SOURCE_LOCAL;
         sp.edit().putString(KEY_LOCAL_URIS,new JSONArray(localU).toString()).putString(KEY_LOCAL_NAMES,new JSONArray(localN).toString())
                 .putString(KEY_ONLINE_URIS,new JSONArray(onlineU).toString()).putString(KEY_ONLINE_NAMES,new JSONArray(onlineN).toString())
-                .putString(KEY_SOURCE,src).apply();
+                .putInt("queue_index",activeIndex).putString(KEY_SOURCE,src).apply();
     }
     private void persistPlaybackState(){
         try{
