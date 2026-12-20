@@ -44,6 +44,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unduh dan verifikasi soundtrack Non-VIP
+        env:
+          SOUNDTRACK_URL: https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/KeeyX-NonVIP-Soundtrack-Pack.zip
+          SOUNDTRACK_SHA256: b8479104fff4e1cad41a284d4066474f6d80eab343a47840adc298204fb455ab
+        run: |
+          set -euo pipefail
+          PACK="$RUNNER_TEMP/KeeyX-NonVIP-Soundtrack-Pack.zip"
+          EXTRACT="$RUNNER_TEMP/keeyx-soundtrack"
+          curl --fail --location --retry 3 --retry-delay 2 "$SOUNDTRACK_URL" --output "$PACK"
+          echo "$SOUNDTRACK_SHA256  $PACK" | sha256sum --check -
+          rm -rf "$EXTRACT"
+          mkdir -p "$EXTRACT" app/src/main/assets/soundtrack
+          unzip -oq "$PACK" -d "$EXTRACT"
+          SOURCE="$EXTRACT/app/src/main/assets/soundtrack"
+          test -d "$SOURCE" || { echo "::error::Folder soundtrack tidak ditemukan dalam ZIP."; exit 1; }
+          COUNT=$(find "$SOURCE" -maxdepth 1 -type f -name '*.m4a' | wc -l | tr -d ' ')
+          test "$COUNT" = "10" || { echo "::error::Diharapkan 10 lagu .m4a, ditemukan $COUNT."; exit 1; }
+          cp "$SOURCE"/*.m4a app/src/main/assets/soundtrack/
+          INSTALLED=$(find app/src/main/assets/soundtrack -maxdepth 1 -type f -name '*.m4a' | wc -l | tr -d ' ')
+          test "$INSTALLED" = "10" || { echo "::error::Jumlah lagu di assets bukan 10."; exit 1; }
+          echo "Soundtrack Non-VIP terpasang: $INSTALLED lagu." | tee -a "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
