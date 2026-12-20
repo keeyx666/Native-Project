@@ -49,10 +49,10 @@ Added:
 
 The Face CPK Extraction Probe workflow now tests leading-region hashing, inter-segment gap hashing, zero-length prefixes, and files without WESYS headers. It emits `dt-cpk-wesys-region-inventory.json`.
 
-Latest workflow:
+The inventory completed successfully in:
 https://github.com/keeyx666/Native-Project/actions/runs/50560236150
 
-The counts above are direct analysis of the retained artifact. CI verification of the newly automated inventory is pending.
+The generated `dt-cpk-wesys-region-inventory.json` confirms all counts above: 374 files, 160 non-empty leading regions, 157 unique hashes, and six inter-segment gaps with the same repeated-group hashes. The four synthetic region-inventory regression tests also passed.
 
 ## Integrity
 
