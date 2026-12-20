@@ -678,7 +678,7 @@ public final class KxMusicOverlay {
         batLabel.setText(o.battery >= 0 ? o.battery + "%" : "");
         batIcon.setVisibility(o.battery >= 0 ? View.VISIBLE : View.GONE);
         batLabel.setTextColor(o.battery >= 0 && o.battery <= 20 ? 0xFFFF5252 : ui.MUTED);
-        if (o.type.equals("bt") && KxAudioOut.btPermissionMissing(a)
+        if ((o.type.equals("bt_speaker") || o.type.equals("bt_headset")) && KxAudioOut.btPermissionMissing(a)
                 && !prefs().getBoolean("bt_asked", false) && android.os.Build.VERSION.SDK_INT >= 31) {
             prefs().edit().putBoolean("bt_asked", true).apply();
             try { a.requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 77); } catch (RuntimeException ignored) { }
