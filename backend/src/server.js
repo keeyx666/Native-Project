@@ -884,8 +884,10 @@ async function registerSystemLeague(req,res) {
         const schedule=scheduleLeagueRound(ri+1);
         for (const fixture of rounds[ri])
           await c.query(`INSERT INTO online_league_fixtures(season_id,round_no,home_account,away_account,scheduled_at)
-            VALUES($1,$2,$3,$4,now()+make_interval(days=>$5,hours=>$6))`,
-            [target.rows[0].season_id,ri+1,fixture.home,fixture.away,schedule.day,Math.round(schedule.slot*24/(ri+1<=30?3:2))+2]);
+            VALUES($1,$2,$3,$4,
+              (date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta')
+                + make_interval(days=>$5,hours=>$6)) AT TIME ZONE 'Asia/Jakarta')`,
+            [target.rows[0].season_id,ri+1,fixture.home,fixture.away,schedule.day+1,[2,9,12][schedule.slot]]);
       }
       await c.query(`UPDATE online_league_seasons SET status='active',starts_at=now(),ends_at=now()+interval '14 days' WHERE id=$1`,[target.rows[0].season_id]);
       await c.query(`UPDATE online_leagues SET status='active' WHERE id=$1`,[target.rows[0].id]);
