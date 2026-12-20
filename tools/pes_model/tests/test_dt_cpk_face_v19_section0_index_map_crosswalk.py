@@ -27,7 +27,7 @@ def make_model():
     for slot, (desc, pointer_array, values) in enumerate(zip(descriptors, pointer_arrays, lists), start=1):
         struct.pack_into(">I", payload, 0x50 + 12 + slot * 4, desc - 0x50)
         struct.pack_into(">3I", payload, desc, 16, 1, 12)
-        data_rel = 0x20
+        data_rel = 0x300
         struct.pack_into(">3I", payload, desc + 16, data_rel, 1, len(values))
         struct.pack_into(">" + "H" * len(values), payload, desc + data_rel, *values)
         struct.pack_into(">3I", payload, pointer_array, 12, 1, 4)
@@ -55,7 +55,7 @@ def make_model():
         cursor += len(name)
     # Use all 31 skf indices plus head/neck in mesh 0.
     struct.pack_into(">3I", payload, 0x500 + 16, 0x20, 1, 33)
-    struct.pack_into(">" + "H" * 33, payload, 0x520, *list(range(31)) + [31, 32])
+    struct.pack_into(">" + "H" * 33, payload, 0x800, *list(range(31)) + [31, 32])
     return bytes(payload)
 
 def wrap(payload):
@@ -83,7 +83,7 @@ class Section0IndexMapTests(unittest.TestCase):
 
     def test_rejects_out_of_range_name_index(self):
         bad = bytearray(self.payload)
-        struct.pack_into(">H", bad, 0x520, 40)
+        struct.pack_into(">H", bad, 0x800, 40)
         self.path.write_bytes(wrap(bytes(bad)))
         with self.assertRaisesRegex(ValueError, "outside section-5"):
             inspect(self.path)
