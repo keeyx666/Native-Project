@@ -120,13 +120,13 @@ public final class NowPlayingPanel extends LinearLayout {
             cassette.setInfo(has ? s.title : "", s.artist);
             title.setText(has ? s.title : "Belum ada lagu");
             title.setTextColor(has ? ui.TEXT : ui.MUTED);
-            sub.setText(s.artist.length() > 0 ? s.artist : (has ? (s.uri.startsWith("https") ? "Audius" : "Musik offline") : ""));
+            sub.setText(s.artist.length() > 0 ? s.artist : (has ? (s.uri.startsWith("https") ? "Online" : "Musik offline") : ""));
         }
         cassette.setPlaying(playing);
         String stLabel = playing ? "Memutar" : "Paused".equals(st) ? "Dijeda" : "Preparing".equals(st) ? "Menyiapkan" : "";
         String statusText = has
                 ? ((stLabel.length() > 0 ? stLabel + " · " : "") + "Lagu " + (Math.min(idx, size - 1) + 1) + " dari " + size)
-                : "Pilih file musik atau cari di Audius.";
+                : "Pilih file musik atau cari musik Online.";
         if (!statusText.equals(lastStatus)) {
             lastStatus = statusText;
             status.setText(statusText);

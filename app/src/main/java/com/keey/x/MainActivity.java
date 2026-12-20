@@ -106,10 +106,15 @@ public final class MainActivity extends Activity {
             boolean vipNow = VipStatus.active(MainActivity.this);
             if (vipNow != lastMusicVipState) {
                 lastMusicVipState = vipNow;
-                if (vipNow) installFloatingMusicControl();
-                else {
-                    MusicPlaybackService.command(MainActivity.this, MusicPlaybackService.ACTION_STOP);
+                if (vipNow) {
+                    // Saat VIP aktif, hentikan soundtrack gratis agar tidak bertumpuk dengan pemutar VIP.
                     KxBackgroundSoundtrack.stop(MainActivity.this);
+                    installFloatingMusicControl();
+                } else {
+                    // Saat VIP berakhir ketika app masih terbuka, hentikan playlist VIP
+                    // lalu mulai soundtrack otomatis Non-VIP tanpa menunggu Activity dibuka ulang.
+                    MusicPlaybackService.command(MainActivity.this, MusicPlaybackService.ACTION_STOP);
+                    KxBackgroundSoundtrack.start(MainActivity.this);
                     installFloatingMusicControl();
                     KxMusicBubble.update(MainActivity.this);
                 }
@@ -162,8 +167,8 @@ public final class MainActivity extends Activity {
             @Override public void pickMusicFiles() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"});
+                i.setType("audio/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 startActivityForResult(i, REQUEST_MUSIC_FILES);
             }
@@ -200,7 +205,7 @@ public final class MainActivity extends Activity {
             @Override public void pickModZip() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
+                i.setType("audio/*");
                 i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
                 startActivityForResult(i, REQUEST_MOD_ZIP);
             }
@@ -619,14 +624,34 @@ public final class MainActivity extends Activity {
     private void installFloatingMusicControl() {
         // Seluruh kontrol musik visual hanya tersedia untuk VIP.
         if (!VipStatus.active(this)) {
+            // Bersihkan seluruh kontrol yang mungkin masih tertinggal setelah VIP berakhir,
+            // termasuk fallback bubble bila pemasangan overlay native sebelumnya gagal.
+            if (floatingMusicPopup != null) {
+                try { floatingMusicPopup.dismiss(); } catch (RuntimeException ignored) { }
+                floatingMusicPopup = null;
+            }
+            stopFloatingDiscAnimation();
             if (musicOverlay != null) {
+                musicOverlay.close();
                 musicOverlay.setActive(false);
-                View oldButton = musicOverlay.button();
-                if (oldButton != null && oldButton.getParent() instanceof android.view.ViewGroup) {
-                    ((android.view.ViewGroup) oldButton.getParent()).removeView(oldButton);
+                View overlayButton = musicOverlay.button();
+                if (overlayButton != null && overlayButton.getParent() instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) overlayButton.getParent()).removeView(overlayButton);
                 }
             }
+            View oldButton = floatingMusicButton;
+            if (oldButton != null && oldButton.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) oldButton.getParent()).removeView(oldButton);
+            }
             floatingMusicButton = null;
+            floatingMusicTitle = null;
+            floatingMusicState = null;
+            floatingMusicPlay = null;
+            floatingMusicMode = null;
+            floatingMusicArtwork = null;
+            floatingMusicLyric = null;
+            floatingMusicVolume = null;
+            floatingArtShown = null;
             return;
         }
         // Overlay musik model index.html (piringan + panel lengkap dengan album & lirik).
@@ -634,8 +659,8 @@ public final class MainActivity extends Activity {
             if (musicOverlay == null) musicOverlay = new KxMusicOverlay(this, () -> {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"});
+                i.setType("audio/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 try { startActivityForResult(i, REQUEST_MUSIC_FILES); }
@@ -1034,6 +1059,9 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStop() {
         autosaveNow();
+        // onPause juga terpanggil saat dialog/Activity transparan tampil di atas KeeyX.
+        // Bubble sistem baru boleh muncul setelah MainActivity benar-benar tidak terlihat.
+        KxMusicBubble.setMainAppVisible(this, false);
         super.onStop();
     }
 
@@ -1041,7 +1069,7 @@ public final class MainActivity extends Activity {
         super.onResume();
         lastMusicVipState = VipStatus.active(this);
         KxBackgroundSoundtrack.start(this);
-        KxMusicBubble.setAppVisible(this, true);
+        KxMusicBubble.setMainAppVisible(this, true);
         autosaveHandler.removeCallbacks(autosaveTick);
         autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS);
         KxFps.apply(this);
@@ -1061,7 +1089,8 @@ public final class MainActivity extends Activity {
                 MusicPlaybackService.command(this, MusicPlaybackService.ACTION_STOP);
             }
         }
-        KxMusicBubble.setAppVisible(this, false);
+        // Jangan munculkan bubble sistem di onPause: panel/dialog sementara dapat mem-pause
+        // Activity walau halaman KeeyX masih terlihat. onStop menangani perpindahan sungguhan.
         if (musicOverlay != null) musicOverlay.setActive(false);
         autosaveHandler.removeCallbacks(autosaveTick);
         floatingMusicHandler.removeCallbacks(floatingMusicSync);
@@ -1083,8 +1112,8 @@ public final class MainActivity extends Activity {
         Button back=actionButton(getString(R.string.music_back_home)); back.setOnClickListener(v->{showHome();}); page.addView(back,margin(0,10,0,14));
         LinearLayout box=panel(); box.addView(text(getString(R.string.music_player_title),17,TEXT,true));
         box.addView(text(getString(R.string.music_player_description),12,MUTED,false),margin(0,5,0,12));
-        Button choose=actionButton(getString(R.string.music_choose_files)); choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"});i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(i,REQUEST_MUSIC_FILES);}); box.addView(choose,matchWrap());
+        Button choose=actionButton(getString(R.string.music_choose_files)); choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(i,REQUEST_MUSIC_FILES);}); box.addView(choose,matchWrap());
         Button legacyImport=actionButton(uiLabel("Import Playlist Backup (.json)"));
         legacyImport.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,REQUEST_LEGACY_PLAYLIST);});
         box.addView(legacyImport,margin(0,8,0,0));
@@ -2144,7 +2173,7 @@ public final class MainActivity extends Activity {
         try {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("*/*");
+            i.setType("audio/*");
             startActivityForResult(i, pack == DataPackManager.Pack.DATA ? REQUEST_PACK_DATA : REQUEST_PACK_KOMENTATOR);
         } catch (RuntimeException e) {
             KxToast.make(this, Lang.t("Pemilih file tidak tersedia"), Toast.LENGTH_SHORT).show();

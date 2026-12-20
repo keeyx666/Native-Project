@@ -71,8 +71,6 @@ public final class KxMusicOverlay {
     // panel
     private ImageView art;
     private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, count, timerBtn;
-    private FrameLayout videoBox, ytBox;
-    private View ytBtn;
     private KxIconView muteIcon;
 
     /** Ikon speaker mengikuti status bisu (merah saat bisu, seperti index). */
@@ -82,8 +80,6 @@ public final class KxMusicOverlay {
         muteIcon.setIcon(m ? "volmute" : "vol");
         muteIcon.setColor(m ? 0xFFFF8A8A : 0xFFFFFFFF);
     }
-    private android.webkit.WebView ytWeb;
-    private android.view.TextureView videoView;
     private KxIconView outIcon, batIcon;
     private TextView outLabel, batLabel;
     private long outAt;
@@ -103,7 +99,9 @@ public final class KxMusicOverlay {
     private final View.OnLayoutChangeListener decorLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
         if (r - l != or - ol || b - t != ob - ot) {
             place();
-            if (open) close();
+            // adjustResize changes the decor bounds when the keyboard opens/closes.
+            // Keep the music panel alive and let checkIme resize it instead of closing it.
+            if (open) v.post(this::checkIme);
         }
     };
     private SharedPreferences registeredPosPrefs;
@@ -439,13 +437,12 @@ public final class KxMusicOverlay {
                 if (im != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
             }
         } catch (RuntimeException ignored) { }
-        detachYoutube();
         cardView = null; topPart = null;
         if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
         scrim = null;
         art = null; list = null; search = null;
         listKey = ""; artKey = "";
-        if (disc != null) disc.bringToFront();
+        if (disc != null) place();
         if (onClose != null) onClose.run();
     }
 
@@ -513,24 +510,24 @@ public final class KxMusicOverlay {
         card.setElevation(dp(12));
         card.setClipToOutline(true);
 
-        compactPanel = onClose != null;
+        // Panel mandiri dari tombol luar juga memakai layout penuh seperti referensi mobile.
+        // Tombol mini tetap hanya piringan; panel yang dibuka harus menampilkan cassette, lirik,
+        // kontrol lengkap, dan playlist tanpa dipersempit menjadi kartu 248dp.
+        compactPanel = false;
         LinearLayout main = col();
         main.setPadding(dp(compactPanel ? 10 : 14), dp(compactPanel ? 10 : 14),
                 dp(compactPanel ? 10 : 14), dp(compactPanel ? 9 : 12));
         main.addView(headerRow());
         LinearLayout top = col();
-        if (!compactPanel) {
-            top.addView(ytBox(), lp(-1, -2, 0, 12, 0, 0));
-            if (ytKeep != null && videoOn()) ytBox.post(this::attachYoutube);
-            top.addView(videoBox(), lp(-1, -2, 0, 12, 0, 0));
-        }
         top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 12, 0, 0));
         if (!compactPanel) top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
         top.addView(seekRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
         top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 42), 0, compactPanel ? 2 : 6, 0, 0));
         top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 10, 0, 0));
         main.addView(top);
-        topPart = land ? null : top;
+        // The playback controls are the collapsible section in both orientations.
+        // In landscape the playlist/search column remains visible while the keyboard is open.
+        topPart = top;
 
         LinearLayout pl = playlist(land);
         int maxH = hgt - in[1] - in[3] - dp(land ? 20 : 40);
@@ -551,7 +548,7 @@ public final class KxMusicOverlay {
             card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
         } else {
             // index.html: width:min(320px, calc(100vw - 24px))
-            cw = Math.min(dp(compactPanel ? 248 : 320), w - in[0] - in[2] - dp(24));
+            cw = Math.min(dp(380), w - in[0] - in[2] - dp(24));
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -582,10 +579,11 @@ public final class KxMusicOverlay {
             if (card.getHeight() > maxH) { cl.height = maxH; card.setLayoutParams(cl); }
         });
         d.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+        // Jangan biarkan tombol piringan ikut tampil di atas panel penuh.
+        if (disc != null) disc.setVisibility(View.GONE);
         cardView = card;
         imeShown = -1;
         d.getViewTreeObserver().addOnGlobalLayoutListener(imeWatch);
-        if (disc != null) disc.bringToFront();
         open = true;
         animateOpen(card, main, top, pl);
         h.removeCallbacks(tick);
@@ -644,18 +642,33 @@ public final class KxMusicOverlay {
         android.graphics.Rect r = new android.graphics.Rect();
         d.getWindowVisibleDisplayFrame(r);
         int[] in = insets();
-        int ime = Math.max(0, d.getHeight() - r.bottom - in[3]);
+        int[] decorOnScreen = new int[2];
+        d.getLocationOnScreen(decorOnScreen);
+        // Convert the visible-frame bottom to decor coordinates. This works with both
+        // adjustResize (decor already shortened) and adjustPan (decor remains full height).
+        int visibleBottom = r.bottom - decorOnScreen[1];
+        int ime = Math.max(0, d.getHeight() - visibleBottom - in[3]);
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            try {
+                android.view.WindowInsets wi = d.getRootWindowInsets();
+                // Some OEMs report the IME inset while also resizing the decor. In that
+                // case the visible-frame calculation correctly yields zero extra margin.
+                if (wi != null && !wi.isVisible(android.view.WindowInsets.Type.ime())) ime = 0;
+            } catch (RuntimeException ignored) { }
+        }
         if (ime < dp(80)) ime = 0;
         if (ime == imeShown) return;
         imeShown = ime;
         FrameLayout.LayoutParams cl = (FrameLayout.LayoutParams) cardView.getLayoutParams();
         int hor = cl.gravity & Gravity.HORIZONTAL_GRAVITY_MASK;
-        boolean land = d.getWidth() > d.getHeight();
+        boolean land = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         if (ime > 0) {
             cl.gravity = hor | Gravity.BOTTOM;
             cl.bottomMargin = ime + in[3] + dp(8);
             int avail = d.getHeight() - cl.bottomMargin - in[1] - dp(8);
-            cl.height = Math.max(dp(120), avail);
+            // Never let the card extend behind the keyboard on short landscape screens.
+            cl.height = Math.max(dp(1), avail);
             if (playlistScroll != null) {
                 ViewGroup.LayoutParams lp = playlistScroll.getLayoutParams();
                 lp.height = 0;
@@ -730,7 +743,7 @@ public final class KxMusicOverlay {
         batLabel.setText(o.battery >= 0 ? o.battery + "%" : "");
         batIcon.setVisibility(o.battery >= 0 ? View.VISIBLE : View.GONE);
         batLabel.setTextColor(o.battery >= 0 && o.battery <= 20 ? 0xFFFF5252 : ui.MUTED);
-        if ((o.type.equals("bt_speaker") || o.type.equals("bt_headset")) && KxAudioOut.btPermissionMissing(a)
+        if ((o.type.equals("bt_speaker") || o.type.equals("bt_headset") || o.type.equals("bt_tws")) && KxAudioOut.btPermissionMissing(a)
                 && !prefs().getBoolean("bt_asked", false) && android.os.Build.VERSION.SDK_INT >= 31) {
             prefs().edit().putBoolean("bt_asked", true).apply();
             try { a.requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 77); } catch (RuntimeException ignored) { }
@@ -753,191 +766,36 @@ public final class KxMusicOverlay {
                 .show();
     }
 
-    // ---- YouTube: player web resmi YouTube (IFrame) di WebView; tidak melewati pemutar/equalizer KeeyX ----
-    private FrameLayout ytBox() {
-        ytBox = new FrameLayout(a);
-        ytBox.setBackground(ui.rect(0xFF000000, 10, ui.LINE));
-        ytBox.setClipToOutline(true);
-        ytBox.setVisibility(View.GONE);
-        return ytBox;
-    }
-
-    private static String youtubeId(String t) {
-        if (t == null) return null;
-        java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-                "(?:youtu\\.be/|youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|embed/|live/)|music\\.youtube\\.com/watch\\?(?:.*&)?v=)([A-Za-z0-9_-]{11})").matcher(t.trim());
-        if (m.find()) return m.group(1);
-        return t.trim().matches("[A-Za-z0-9_-]{11}") ? t.trim() : null;
-    }
-
-    private boolean videoOn() { return prefs().getBoolean("video_on", true); }
-
-    private void askYoutube() {
-        final EditText in = new EditText(a);
-        in.setSingleLine(true);
-        in.setHint(Lang.t("Judul lagu atau link YouTube"));
-        in.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_GO);
-        try {
-            android.content.ClipboardManager cm = (android.content.ClipboardManager) a.getSystemService(Context.CLIPBOARD_SERVICE);
-            if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0) {
-                CharSequence cl = cm.getPrimaryClip().getItemAt(0).getText();
-                if (cl != null && youtubeId(cl.toString()) != null) in.setText(cl);
-            }
-        } catch (RuntimeException ignored) { }
-        new KxDialog(a)
-                .setTitle("YouTube")
-                .setMessage(Lang.t("Ketik judul untuk mencari, atau tempel link. Video diputar oleh YouTube, bukan pemutar KeeyX."))
-                .setView(in)
-                .setNegativeButton(Lang.t("Batal"), null)
-                .setPositiveButton(Lang.t("Cari / Putar"), (d, w) -> {
-                    String q = in.getText().toString().trim();
-                    if (q.isEmpty()) return;
-                    String id = youtubeId(q);
-                    if (id != null) openYoutube("https://www.youtube.com/embed/" + id + "?autoplay=1&playsinline=1&rel=0&modestbranding=1", true);
-                    else {
-                        try { openYoutube("https://m.youtube.com/results?search_query=" + java.net.URLEncoder.encode(q, "UTF-8"), false); }
-                        catch (java.io.UnsupportedEncodingException ignored) { }
-                    }
-                })
-                .show();
-    }
-
-    // WebView YouTube dipertahankan di luar panel: menutup panel tidak menghentikan video.
-    private static android.webkit.WebView ytKeep;
-    private static android.content.MutableContextWrapper ytCtx;
-    private static boolean ytEmbed;
-
-    @android.annotation.SuppressLint("SetJavaScriptEnabled")
-    private void openYoutube(String url, boolean embed) {
-        if (ytBox == null) return;
-        MusicPlaybackService.command(a, MusicPlaybackService.ACTION_PAUSE); // satu suara saja
-        destroyYoutube();
-        ytCtx = new android.content.MutableContextWrapper(a.getApplicationContext());
-        ytKeep = new android.webkit.WebView(ytCtx);
-        ytEmbed = embed;
-        android.webkit.WebSettings ws = ytKeep.getSettings();
-        ws.setJavaScriptEnabled(true);
-        ws.setMediaPlaybackRequiresUserGesture(false);
-        ws.setDomStorageEnabled(true);
-        ytKeep.setBackgroundColor(0xFF000000);
-        ytKeep.setWebChromeClient(new android.webkit.WebChromeClient());
-        ytKeep.setWebViewClient(new android.webkit.WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
-                String u = r.getUrl().toString();
-                return !(u.startsWith("https://") || u.startsWith("http://")); // intent:// dll diabaikan, tetap di kotak ini
-            }
-        });
-        if (embed) {
-            String html = "<html><body style='margin:0;background:#000'><iframe style='position:absolute;inset:0;width:100%;height:100%;border:0' src='" + url
-                    + "' allow='autoplay; encrypted-media; picture-in-picture; fullscreen' allowfullscreen referrerpolicy='strict-origin-when-cross-origin'></iframe></body></html>";
-            ytKeep.loadDataWithBaseURL("https://www.youtube.com/", html, "text/html", "utf-8", null);
-        } else ytKeep.loadUrl(url);
-        attachYoutube();
-    }
-
-    /** Pasang WebView yang sedang hidup (baru atau dari panel sebelumnya) ke kotak ini. */
-    private void attachYoutube() {
-        if (ytKeep == null || ytBox == null) return;
-        if (ytKeep.getParent() instanceof ViewGroup) ((ViewGroup) ytKeep.getParent()).removeView(ytKeep);
-        if (ytCtx != null) ytCtx.setBaseContext(a);
-        ytBox.removeAllViews();
-        ytBox.addView(ytKeep, new FrameLayout.LayoutParams(-1, -1));
-        View x = iconBtn("close", 0xFFFFFFFF, 0xAA000000, 0x55FFFFFF);
-        x.setOnClickListener(v -> closeYoutube());
-        ytBox.addView(x, new FrameLayout.LayoutParams(dp(30), dp(30), Gravity.TOP | Gravity.END));
-        int w = ytBox.getWidth() > 0 ? ytBox.getWidth() : a.getResources().getDisplayMetrics().widthPixels - dp(40);
-        ViewGroup.LayoutParams lp = ytBox.getLayoutParams();
-        if (lp != null) lp.height = ytEmbed ? Math.min(Math.round(w * 9f / 16f), dp(230)) : dp(380);
-        ytBox.setVisibility(View.VISIBLE);
-        ytKeep.onResume();
-    }
-
-    /** Panel ditutup: lepas dari jendela, tapi biarkan video terus berjalan. */
-    private void detachYoutube() {
-        if (ytKeep != null) {
-            if (ytKeep.getParent() instanceof ViewGroup) ((ViewGroup) ytKeep.getParent()).removeView(ytKeep);
-            if (ytCtx != null) ytCtx.setBaseContext(a.getApplicationContext());
-        }
-        if (ytBox != null) { ytBox.removeAllViews(); ytBox.setVisibility(View.GONE); }
-    }
-
-    private static void destroyYoutube() {
-        if (ytKeep != null) {
-            try {
-                if (ytKeep.getParent() instanceof ViewGroup) ((ViewGroup) ytKeep.getParent()).removeView(ytKeep);
-                ytKeep.loadUrl("about:blank"); ytKeep.stopLoading(); ytKeep.destroy();
-            } catch (RuntimeException ignored) { }
-            ytKeep = null; ytCtx = null;
-        }
-    }
-
-    /** Tombol X pada kotak YouTube: benar-benar hentikan. */
-    private void closeYoutube() {
-        destroyYoutube();
-        if (ytBox != null) { ytBox.removeAllViews(); ytBox.setVisibility(View.GONE); }
-    }
-
-    /** Dipanggil tombol power: matikan YouTube juga. */
-    static void stopYoutubeAll() { destroyYoutube(); }
-
-    /** Pemutar video 16:9 di atas info lagu, seperti YouTube; hanya tampil bila file yang diputar berupa video. */
-    private View videoBox() {
-        videoBox = new FrameLayout(a);
-        videoBox.setBackground(ui.rect(0xFF000000, 10, ui.LINE));
-        videoBox.setClipToOutline(true);
-        videoBox.setVisibility(View.GONE);
-        videoView = new android.view.TextureView(a);
-        videoView.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
-            private android.view.Surface sf;
-            @Override public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture t, int w, int h) {
-                sf = new android.view.Surface(t);
-                MusicPlaybackService.setVideoSurface(sf);
-            }
-            @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture t, int w, int h) { }
-            @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture t) {
-                MusicPlaybackService.setVideoSurface(null); // panel ditutup: suara lanjut, gambar berhenti
-                if (sf != null) { sf.release(); sf = null; }
-                return true;
-            }
-            @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture t) { }
-        });
-        videoBox.addView(videoView, new FrameLayout.LayoutParams(-1, -1));
-        return videoBox;
-    }
-
-    private void updateVideo() {
-        if (videoBox == null) return;
-        boolean has = videoOn() && MusicPlaybackService.hasVideo();
-        if (has) {
-            int w = videoBox.getWidth();
-            if (w > 0) {
-                int h = Math.round(w / Math.max(0.5f, MusicPlaybackService.videoAspect()));
-                boolean ls = a.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-                h = Math.min(h, dp(ls ? 160 : 230));
-                ViewGroup.LayoutParams lp = videoBox.getLayoutParams();
-                if (lp != null && lp.height != h) { lp.height = h; videoBox.setLayoutParams(lp); }
-            } else if (videoBox.getLayoutParams() != null) videoBox.getLayoutParams().height = dp(180);
-        }
-        videoBox.setVisibility(has ? View.VISIBLE : View.GONE);
-    }
-
     private View nowRow() {
         boolean land = a.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         if (!compactPanel) {
+            // Full player hero: prominent album/vinyl artwork beside readable track metadata.
+            LinearLayout hero = row();
+            hero.setGravity(Gravity.CENTER_VERTICAL);
             panelCassette = new KxCassetteView(a, ui.ACCENT);
             panelCassette.setInfo("Belum ada lagu", "");
             panelCassette.setPlaying(false);
-            LinearLayout cassetteWrap = col();
-            cassetteWrap.addView(panelCassette, new LinearLayout.LayoutParams(-1, -2));
-            // Referensi teks tetap tersedia untuk pembaruan judul/artis umum.
-            title = ui.text("", 1, ui.TEXT, false);
-            artist = ui.single("", 1, ui.MUTED, false);
-            title.setVisibility(View.GONE);
-            artist.setVisibility(View.GONE);
-            cassetteWrap.addView(title);
-            cassetteWrap.addView(artist);
-            return cassetteWrap;
+            int artWidth = dp(land ? 164 : 124);
+            int artHeight = dp(land ? 112 : 88);
+            LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(artWidth, artHeight);
+            artLp.rightMargin = dp(14);
+            hero.addView(panelCassette, artLp);
+            LinearLayout details = col();
+            details.setGravity(Gravity.CENTER_VERTICAL);
+            title = ui.text("Tidak ada musik diputar", 17, ui.TEXT, true);
+            title.setMaxLines(2);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            artist = ui.text("Pilih lagu dari HP atau Cari Online", 12, ui.MUTED, false);
+            artist.setMaxLines(2);
+            artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            details.addView(title);
+            details.addView(artist, lp(-1, -2, 0, 5, 0, 0));
+            TextView hint = ui.text("KEEY X  •  MUSIC PLAYER", 9, ui.ACCENT, true);
+            hint.setLetterSpacing(0.12f);
+            details.addView(hint, lp(-1, -2, 0, 12, 0, 0));
+            hero.addView(details, new LinearLayout.LayoutParams(0, -2, 1f));
+            return hero;
         }
 
         // Panel mini tetap ringan: tombol vinyl kecil, informasi lagu, dan kontrol ringkas.
@@ -1040,7 +898,11 @@ public final class KxMusicOverlay {
             if (i == 1) {
                 playBtn = b;
                 b.setOnClickListener(v -> {
-                    if (queueSize() == 0) { host.addSongs(); return; }
+                    if (activeQueueSize() == 0) {
+                        if ("online".equals(prefs().getString("queue_source", "local"))) showOnlineMusic();
+                        else host.addSongs();
+                        return;
+                    }
                     boolean playing = "Playing".equals(prefs().getString("ui_state", ""));
                     MusicPlaybackService.command(a, playing ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY);
                 });
@@ -1094,16 +956,174 @@ public final class KxMusicOverlay {
             @Override public void onStopTrackingTouch(SeekBar s) { }
         });
         r.addView(vol, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        TextView eqButton = ui.single("EQ", 12, ui.TEXT, true);
+        eqButton.setGravity(Gravity.CENTER);
+        eqButton.setPadding(dp(9), dp(5), dp(9), dp(5));
+        GradientDrawable eqBg = new GradientDrawable();
+        eqBg.setColor(ui.PANEL);
+        eqBg.setStroke(dp(1), ui.ACCENT);
+        eqBg.setCornerRadius(dp(8));
+        eqButton.setBackground(eqBg);
+        eqButton.setOnClickListener(v -> showEqualizerDialog());
+        r.addView(eqButton, new LinearLayout.LayoutParams(dp(44), dp(32)));
         return r;
     }
+
+    /** Dialog Equalizer native: 5 pita, preset, bass boost; hanya mengubah efek audio sesi aktif. */
+    private void showEqualizerDialog() {
+        LinearLayout content = col();
+        content.setPadding(dp(18), dp(8), dp(18), dp(8));
+
+        android.widget.Switch enabled = new android.widget.Switch(a);
+        enabled.setTextColor(ui.TEXT);
+        enabled.setChecked(MusicEqualizer.enabled(a));
+        enabled.setText(enabled.isChecked() ? "Equalizer: Hidup" : "Equalizer: Mati");
+        content.addView(enabled, lp(-1, -2, 0, 0, 0, 2));
+
+        TextView stateHint = ui.text(
+                "Saat Mati, preset dan nilai pita tetap tersimpan.",
+                11, ui.MUTED, false);
+        content.addView(stateHint, lp(-1, -2, 0, 0, 0, 10));
+
+        final int[] gains = MusicEqualizer.gains(a);
+        TextView presetTitle = ui.single("Preset", 12, ui.MUTED, true);
+        content.addView(presetTitle, lp(-1, -2, 0, 4, 0, 4));
+
+        android.widget.HorizontalScrollView presetScroll = new android.widget.HorizontalScrollView(a);
+        presetScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout presetRow = row();
+        final TextView[] presetChips = new TextView[EqPresets.CUSTOM];
+        final Runnable syncPresetSelection = () -> {
+            int selected = EqPresets.match(gains);
+            presetTitle.setText("Preset • " + EqPresets.NAMES[selected]);
+            for (int i = 0; i < presetChips.length; i++) {
+                styleEqualizerPresetChip(presetChips[i], i == selected);
+            }
+        };
+
+        for (int p = 0; p < EqPresets.CUSTOM; p++) {
+            final int preset = p;
+            TextView chip = ui.single(EqPresets.NAMES[p], 11, ui.TEXT, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(10), dp(7), dp(10), dp(7));
+            presetChips[p] = chip;
+            styleEqualizerPresetChip(chip, false);
+            chip.setOnClickListener(v -> {
+                int[] selected = EqPresets.preset(preset);
+                // Sinkronkan buffer UI juga. Tanpa ini, menggeser pita setelah memilih
+                // preset akan menulis ulang empat pita lain memakai nilai sebelum preset.
+                System.arraycopy(selected, 0, gains, 0, EqPresets.BANDS);
+                MusicEqualizer.setGains(a, gains);
+                for (int b = 0; b < bandBars.length; b++) {
+                    bandBars[b].setProgress(gains[b] + 12);
+                    bandValues[b].setText(gains[b] + " dB");
+                }
+                syncPresetSelection.run();
+            });
+            presetRow.addView(chip, lp(-2, -2, 0, 0, 6, 0));
+        }
+        presetScroll.addView(presetRow);
+        content.addView(presetScroll, lp(-1, -2, 0, 0, 0, 12));
+        syncPresetSelection.run();
+
+        bandBars = new SeekBar[EqPresets.BANDS];
+        bandValues = new TextView[EqPresets.BANDS];
+        for (int b = 0; b < EqPresets.BANDS; b++) {
+            final int band = b;
+            LinearLayout line = row();
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.addView(ui.single(EqPresets.LABELS[b], 12, ui.TEXT, true),
+                    new LinearLayout.LayoutParams(dp(62), -2));
+            SeekBar bar = new SeekBar(a);
+            bar.setMax(24);
+            bar.setProgress(gains[b] + 12);
+            tintMusicSeekBar(bar);
+            bandBars[b] = bar;
+            line.addView(bar, new LinearLayout.LayoutParams(0, dp(34), 1f));
+            TextView value = ui.single(gains[b] + " dB", 11, ui.MUTED, false);
+            value.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            bandValues[b] = value;
+            line.addView(value, new LinearLayout.LayoutParams(dp(48), -2));
+            bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
+                    if (!fromUser) return;
+                    gains[band] = EqPresets.clampDb(progress - 12);
+                    value.setText(gains[band] + " dB");
+                    MusicEqualizer.setGains(a, gains);
+                    syncPresetSelection.run();
+                }
+                @Override public void onStartTrackingTouch(SeekBar seek) { }
+                @Override public void onStopTrackingTouch(SeekBar seek) { }
+            });
+            content.addView(line, lp(-1, -2, 0, 2, 0, 2));
+        }
+
+        LinearLayout bassHeader = row();
+        bassHeader.setGravity(Gravity.CENTER_VERTICAL);
+        TextView bassTitle = ui.single("Bass Boost", 12, ui.TEXT, true);
+        bassHeader.addView(bassTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        int initialBass = MusicEqualizer.bass(a);
+        TextView bassValue = ui.single((initialBass / 10) + "%", 11, ui.MUTED, true);
+        bassValue.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        bassHeader.addView(bassValue, new LinearLayout.LayoutParams(dp(48), -2));
+        content.addView(bassHeader, lp(-1, -2, 0, 12, 0, 2));
+
+        SeekBar bass = new SeekBar(a);
+        bass.setMax(1000);
+        bass.setProgress(initialBass);
+        tintMusicSeekBar(bass);
+        bass.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
+                if (fromUser) {
+                    MusicEqualizer.setBass(a, progress);
+                    bassValue.setText((progress / 10) + "%");
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar seek) { }
+            @Override public void onStopTrackingTouch(SeekBar seek) { }
+        });
+        content.addView(bass, lp(-1, dp(36), 0, 0, 0, 4));
+
+        enabled.setOnCheckedChangeListener((button, checked) -> {
+            button.setText(checked ? "Equalizer: Hidup" : "Equalizer: Mati");
+            MusicEqualizer.setEnabled(a, checked);
+        });
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.setFillViewport(true);
+        scroll.addView(content);
+        new android.app.AlertDialog.Builder(a)
+                .setTitle("Equalizer")
+                .setView(scroll)
+                .setPositiveButton("Selesai", null)
+                .show();
+    }
+
+    private void styleEqualizerPresetChip(TextView chip, boolean selected) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(selected ? KxUi.alpha(ui.ACCENT, 0.14f) : ui.PANEL);
+        bg.setStroke(Math.max(1, dp(selected ? 2 : 1)), selected ? ui.ACCENT : ui.LINE);
+        bg.setCornerRadius(dp(9));
+        chip.setBackground(bg);
+        chip.setTextColor(selected ? ui.ACCENT : ui.TEXT);
+    }
+
+    private SeekBar[] bandBars;
+    private TextView[] bandValues;
 
     private LinearLayout playlist(boolean land) {
         LinearLayout p = col();
         LinearLayout hdr = row();
         hdr.setGravity(Gravity.CENTER_VERTICAL);
         hdr.addView(ui.single("Playlist", 14, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        count = ui.single("0 lagu", 12, ui.MUTED, false);
-        hdr.addView(count);
+        TextView onlineList = smallBtn("Daftar Online");
+        onlineList.setOnClickListener(v -> showOnlineQueue());
+        hdr.addView(onlineList, wrapLp(dp(76), 5));
+        TextView online = smallBtn("Cari Online");
+        online.setOnClickListener(v -> showOnlineMusic());
+        hdr.addView(online, wrapLp(dp(72), 5));
+        count = ui.single("0 lokal · 0 online", 10.5f, ui.MUTED, false);
+        hdr.addView(count, wrapLp(-2, 8));
         p.addView(hdr);
         LinearLayout sr = row();
         search = new EditText(a);
@@ -1133,22 +1153,183 @@ public final class KxMusicOverlay {
         playlistScroll.setVerticalScrollBarEnabled(false);
         playlistScroll.addView(list);
         p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
-                : new LinearLayout.LayoutParams(-1, dp(compactPanel ? 132 : 240))); // compact mode menampilkan sekitar 4 baris seperti referensi
-        // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
-        // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
-        if (!standalone) {
-            LinearLayout br = row();
+                : new LinearLayout.LayoutParams(-1, dp(standalone ? 168 : 200)));
+        // Impor file hanya tersedia pada panel di dalam aplikasi. Panel bubble luar tidak menampilkan tombol ini.
+        LinearLayout br = row();
+        if (onClose == null) {
             TextView add = smallBtn("＋ Tambah lagu dari HP");
             add.setOnClickListener(v -> host.addSongs());
             br.addView(add, new LinearLayout.LayoutParams(0, dp(40), 1.4f));
-            TextView clr = smallBtn("Kosongkan playlist");
-            clr.setOnClickListener(v -> clearQueue());
-            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
-            cl.leftMargin = dp(6);
-            br.addView(clr, cl);
-            p.addView(br, lp(-1, -2, 0, 8, 0, 0));
         }
+        TextView clr = smallBtn("Kosongkan playlist");
+        clr.setOnClickListener(v -> clearQueue());
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
+        if (!standalone) cl.leftMargin = dp(6);
+        br.addView(clr, cl);
+        p.addView(br, lp(-1, -2, 0, 8, 0, 0));
         return p;
+    }
+
+    /** Pencarian katalog musik Online (Audius API) tanpa mengganti antrean lokal. */
+    private void showOnlineQueue() {
+        android.content.SharedPreferences p = prefs();
+        ArrayList<String> uris = new ArrayList<>(), names = new ArrayList<>();
+        try {
+            org.json.JSONArray u = new org.json.JSONArray(p.getString("online_queue_json", "[]"));
+            org.json.JSONArray n = new org.json.JSONArray(p.getString("online_queue_names", "[]"));
+            for (int i=0;i<u.length();i++) uris.add(u.optString(i,""));
+            for (int i=0;i<n.length();i++) names.add(MusicNow.cleanName(n.optString(i,"")));
+        } catch(Exception ignored) { }
+        LinearLayout root=col(); root.setPadding(dp(12),dp(8),dp(12),dp(8));
+        TextView countOnline=ui.text(uris.size()+" lagu di playlist online",12,ui.MUTED,false); root.addView(countOnline);
+        ScrollView scroll=new ScrollView(a); LinearLayout rows=col(); scroll.addView(rows);
+        for(int i=0;i<uris.size();i++){
+            final int at=i; final String uri=uris.get(i);
+            final String label=i<names.size()&&!names.get(i).isEmpty()?names.get(i):"Lagu Online "+(i+1);
+            LinearLayout item=row(); item.setGravity(Gravity.CENTER_VERTICAL);
+            TextView name=ui.text(label,13,ui.TEXT,true); name.setMaxLines(1); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            item.addView(name,new LinearLayout.LayoutParams(0,-2,1f));
+            TextView play=smallBtn("Putar"); play.setOnClickListener(v->{MusicPlaybackService.addOnlineTrack(a,uri,true);KxToast.make(a,"Memutar: "+label,android.widget.Toast.LENGTH_SHORT).show();});
+            item.addView(play,wrapLp(dp(42),5));
+            TextView del=smallBtn("✕");
+            del.setTextSize(17); del.setTextColor(ui.ACCENT);
+            del.setContentDescription("Hapus lagu dari playlist online");
+            del.setOnClickListener(v->new KxDialog(a)
+                    .setTitle("Hapus lagu online?")
+.setMessage("\""+label+"\" akan dihapus dari playlist Online KeeyX. Lagu lokal tidak akan terpengaruh.")
+                    .setNegativeButton("Batal",null)
+                    .setPositiveButton("Ya, hapus",(dlg,w)->{
+                        MusicPlaybackService.removeOnlineTrackAt(a,at,uri);
+                        rows.removeView(item);
+                        countOnline.setText(Math.max(0,rows.getChildCount())+" lagu di playlist online");
+                    }).show());
+            item.addView(del,wrapLp(dp(36),4)); rows.addView(item);
+        }
+        if(uris.isEmpty()){TextView empty=ui.text("Playlist online kosong. Cari lagu lalu tekan + untuk menyimpan.",13,ui.MUTED,false);empty.setPadding(0,dp(12),0,dp(12));rows.addView(empty);}
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,dp(280)));
+        new android.app.AlertDialog.Builder(a).setTitle("Playlist Online").setView(root).setPositiveButton("Selesai",null).show();
+    }
+
+    private void showOnlineMusic() {
+        LinearLayout root = col();
+        root.setPadding(dp(14), dp(10), dp(14), dp(8));
+        LinearLayout searchRow = row();
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        EditText query = new EditText(a);
+        ui.styleInput(query);
+        query.setSingleLine(true);
+        query.setTextSize(14);
+        query.setHint("Cari judul atau artis…");
+        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        searchRow.addView(query, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        TextView searchButton = smallBtn("Cari");
+        searchRow.addView(searchButton, wrapLp(dp(40), 8));
+        root.addView(searchRow);
+
+        TextView status = ui.text("Memuat lagu populer…", 12, ui.MUTED, false);
+        status.setPadding(0, dp(8), 0, dp(6));
+        root.addView(status);
+        LinearLayout results = col();
+        ScrollView scroll = new ScrollView(a);
+        scroll.setFillViewport(false);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.addView(results);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        final android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(a)
+                .setTitle("Musik Online")
+                .setView(root)
+                .setNegativeButton("Tutup", null)
+                .create();
+        Runnable[] request = new Runnable[1];
+        request[0] = () -> {
+            String term = query.getText().toString().trim();
+            status.setText(term.isEmpty() ? "Memuat lagu populer…" : "Mencari: " + term);
+            results.removeAllViews();
+            TextView loading = ui.text("Mengambil daftar lagu…", 13, ui.MUTED, false);
+            loading.setGravity(Gravity.CENTER);
+            loading.setPadding(0, dp(18), 0, dp(18));
+            results.addView(loading);
+            String url = term.isEmpty() ? AudiusApi.trendingUrl() : AudiusApi.searchUrl(term);
+            new Thread(() -> {
+                List<AudiusApi.Track> tracks;
+                String error = null;
+                try { tracks = AudiusApi.fetch(url); }
+                catch (Exception e) { tracks = new ArrayList<>(); error = e.getMessage(); }
+                final List<AudiusApi.Track> found = tracks;
+                final String problem = error;
+                a.runOnUiThread(() -> {
+                    if (!dialog.isShowing()) return;
+                    results.removeAllViews();
+                    if (problem != null) {
+                        status.setText("Koneksi Online gagal. Periksa internet lalu coba lagi.");
+                        TextView detail = ui.text(problem, 11, ui.MUTED, false);
+                        results.addView(detail);
+                        return;
+                    }
+                    status.setText(found.size() + " lagu tersedia");
+                    if (found.isEmpty()) {
+                        TextView empty = ui.text("Tidak ada lagu yang ditemukan.", 13, ui.MUTED, false);
+                        empty.setGravity(Gravity.CENTER);
+                        empty.setPadding(0, dp(18), 0, dp(18));
+                        results.addView(empty);
+                        return;
+                    }
+                    for (AudiusApi.Track track : found) {
+                        LinearLayout item = row();
+                        item.setGravity(Gravity.CENTER_VERTICAL);
+                        item.setPadding(dp(8), dp(7), dp(4), dp(7));
+                        LinearLayout info = col();
+                        TextView name = ui.text(track.title, 13, ui.TEXT, true);
+                        name.setMaxLines(1);
+                        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        TextView by = ui.text(track.artist, 11, ui.MUTED, false);
+                        by.setMaxLines(1);
+                        by.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        info.addView(name);
+                        info.addView(by);
+                        item.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
+                        TextView add = smallBtn("+");
+                        add.setContentDescription("Tambahkan ke antrean");
+                        add.setOnClickListener(v -> {
+                            MusicPlaybackService.addOnlineTrack(a, AudiusApi.queueUri(track), false);
+                            KxToast.make(a, "Ditambahkan ke antrean: " + track.title,
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        });
+                        item.addView(add, wrapLp(dp(34), 5));
+                        item.setOnClickListener(v -> {
+                            MusicPlaybackService.addOnlineTrack(a, AudiusApi.queueUri(track), true);
+                            KxToast.make(a, "Memutar: " + track.title,
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                            dialog.dismiss();
+                        });
+                        View line = new View(a);
+                        line.setBackgroundColor(ui.LINE);
+                        results.addView(item);
+                        results.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+                    }
+                });
+            }, "KeeyX-OnlineMusic").start();
+        };
+        searchButton.setOnClickListener(v -> request[0].run());
+        query.setOnEditorActionListener((v, action, event) -> {
+            android.view.inputmethod.InputMethodManager im =
+                    (android.view.inputmethod.InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (im != null) im.hideSoftInputFromWindow(query.getWindowToken(), 0);
+            request[0].run();
+            return true;
+        });
+        dialog.setOnShowListener(d -> request[0].run());
+        dialog.show();
+        if (dialog.getWindow() != null) {
+            root.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
+            android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+            int width = Math.min(dp(520), dm.widthPixels - dp(28));
+            int height = Math.min(dp(620), dm.heightPixels - dp(48));
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            dialog.getWindow().setLayout(Math.max(dp(200), width), Math.max(dp(1), height));
+        }
     }
 
     private TextView smallBtn(String s) {
@@ -1175,18 +1356,18 @@ public final class KxMusicOverlay {
                 .setMessage("Semua lagu dihapus dari playlist. File di HP tidak dihapus.")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Kosongkan", (dlg, w) -> {
-                    android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
-                            .setAction(MusicPlaybackService.ACTION_QUEUE)
-                            .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, new ArrayList<>());
-                    MusicPlaybackService.startQueue(a, i);
-                    prefs().edit().putString("queue_json", "[]").putString("queue_names", "[]").putInt("ui_queue_size", 0)
-                            .putString("ui_title", "Belum ada lagu").putString("ui_state", "Paused").apply();
+                    prefs().edit().putString("local_queue_json", "[]").putString("local_queue_names", "[]").apply();
+                    if ("local".equals(prefs().getString("queue_source", "local"))) {
+                        android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
+                                .setAction(MusicPlaybackService.ACTION_QUEUE)
+                                .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, new ArrayList<>());
+                        MusicPlaybackService.startQueue(a, i);
+                    }
                     listKey = "";
                 }).show();
     }
 
     private void playIndex(int idx) {
-        if (MusicPlaybackService.jump(a, idx)) return; // cepat: antrean sudah ada di layanan
         List<String> uris = queueUris();
         if (idx < 0 || idx >= uris.size()) return;
         android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
@@ -1200,16 +1381,23 @@ public final class KxMusicOverlay {
 
     private SharedPreferences prefs() { return a.getSharedPreferences(PREF, 0); }
 
+    private int activeQueueSize() {
+        String source = prefs().getString("queue_source", "local");
+        String key = "online".equals(source) ? "online_queue_json" : "local_queue_json";
+        try { return new JSONArray(prefs().getString(key, "[]")).length(); }
+        catch (Exception ignored) { return 0; }
+    }
+
     private int queueSize() {
         // The persisted URI list is authoritative; ui_queue_size is only a display cache.
-        try { return new JSONArray(prefs().getString("queue_json", "[]")).length(); }
+        try { return new JSONArray(prefs().getString("local_queue_json", "[]")).length(); }
         catch (Exception ignored) { return 0; }
     }
 
     private List<String> queueUris() {
         List<String> out = new ArrayList<>();
         try {
-            JSONArray q = new JSONArray(prefs().getString("queue_json", "[]"));
+            JSONArray q = new JSONArray(prefs().getString("local_queue_json", "[]"));
             for (int i = 0; i < q.length(); i++) out.add(q.optString(i));
         } catch (Exception ignored) { }
         return out;
@@ -1218,7 +1406,7 @@ public final class KxMusicOverlay {
     private List<String> queueNames(int n) {
         List<String> out = new ArrayList<>();
         try {
-            JSONArray q = new JSONArray(prefs().getString("queue_names", "[]"));
+            JSONArray q = new JSONArray(prefs().getString("local_queue_names", "[]"));
             for (int i = 0; i < q.length(); i++) out.add(MusicNow.cleanName(q.optString(i)));
         } catch (Exception ignored) { }
         List<String> uris = queueUris();
@@ -1237,7 +1425,7 @@ public final class KxMusicOverlay {
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
         MusicNow.Snap s = MusicNow.poll(a, open);
         int size = queueSize();
-        boolean has = size > 0 && s.uri.length() > 0;
+        boolean has = s.uri.length() > 0;
         KxUi cur = KxUi.current();
         if (disc != null) {
             if (cur != null) disc.setAccent(cur.ACCENT);
@@ -1252,7 +1440,7 @@ public final class KxMusicOverlay {
         if (panelCassette != null) {
             panelCassette.setArt(has ? s.art : null);
             panelCassette.setInfo(has ? s.title : "Belum ada lagu", has ? s.artist : "");
-            panelCassette.setPlaying(playing);
+            panelCassette.setPlaybackState(has ? sp.getString("ui_state", playing ? "Playing" : "Paused") : "Stopped");
         }
         if (!open || title == null) return;
 
@@ -1266,7 +1454,6 @@ public final class KxMusicOverlay {
         title.setTextColor(has ? ui.TEXT : ui.MUTED);
         artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "KeeyX Online" : "Musik offline")) : "");
         updateOutput();
-        updateVideo();
         setIcon(playBtn, playing ? "pause" : "play");
         int mode = MusicPlaybackService.getPlayMode(a);
         setIcon(modeBtn, mode == MusicPlaybackService.MODE_SHUFFLE ? "shuffle" : mode == MusicPlaybackService.MODE_REPEAT ? "repeat" : "seq");
@@ -1297,12 +1484,14 @@ public final class KxMusicOverlay {
         }
 
         // playlist
-        int idx = sp.getInt("queue_index", 0);
+        int idx = "local".equals(sp.getString("queue_source", "local")) ? sp.getInt("queue_index", 0) : -1;
         String q = search == null ? "" : search.getText().toString().trim().toLowerCase(Locale.ROOT);
         // Daftar dibangun ulang hanya bila ISI antrean / pencarian berubah. Ganti lagu cukup mewarnai ulang 2 baris
         // (dulu 250 baris dibangun ulang tiap ganti lagu & tiap 0,4 detik dibuat string pembanding besar -> sentuhan macet).
-        String qj = sp.getString("queue_json", ""), qn = sp.getString("queue_names", "");
-        count.setText(size + " lagu");
+        String qj = sp.getString("local_queue_json", ""), qn = sp.getString("local_queue_names", "");
+        int onlineSize = 0;
+        try { onlineSize = new JSONArray(sp.getString("online_queue_json", "[]")).length(); } catch (Exception ignored) { }
+        count.setText(size + " lokal · " + onlineSize + " online");
         boolean dataChanged = listKey.isEmpty() || !(qj == lastQJson || qj.equals(lastQJson))
                 || !(qn == lastQNames || qn.equals(lastQNames)) || !q.equals(lastQuery);
         if (dataChanged) {
@@ -1321,7 +1510,7 @@ public final class KxMusicOverlay {
                 shown++;
             }
             if (shown == 0) {
-                TextView e = ui.text(size == 0 ? "Belum ada lagu. Ketuk Tambah lagu dari HP." : "Tidak ada lagu yang cocok.", 12, ui.MUTED, false);
+                TextView e = ui.text(size == 0 ? (standalone ? "Playlist lokal kosong. Tambahkan lagu dari HP atau buka Cari Online." : "Belum ada lagu. Ketuk Tambah lagu dari HP.") : "Tidak ada lagu yang cocok.", 12, ui.MUTED, false);
                 e.setGravity(Gravity.CENTER);
                 e.setPadding(0, dp(14), 0, dp(14));
                 list.addView(e);
@@ -1381,7 +1570,7 @@ public final class KxMusicOverlay {
 
     private String queueUriAt(int index) {
         try {
-            org.json.JSONArray arr = new org.json.JSONArray(prefs().getString("queue_json", "[]"));
+            org.json.JSONArray arr = new org.json.JSONArray(prefs().getString("local_queue_json", "[]"));
             return index >= 0 && index < arr.length() ? arr.optString(index, "") : "";
         } catch (org.json.JSONException ignored) { return ""; }
     }
@@ -1398,20 +1587,22 @@ public final class KxMusicOverlay {
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView del = ui.single("✕", 12, ui.MUTED, false);
-        del.setGravity(Gravity.CENTER);
-        del.setContentDescription("Hapus");
         final String expectedUri = queueUriAt(i);
+        TextView del = smallBtn("×");
+        del.setTextSize(18);
+        del.setTextColor(ui.ACCENT);
+        del.setGravity(Gravity.CENTER);
+        del.setContentDescription("Hapus lagu dari playlist lokal");
         del.setOnClickListener(v -> new KxDialog(a)
-                .setTitle("Hapus lagu dari playlist?")
-                .setMessage("\"" + name + "\" akan dihapus dari daftar putar KeeyX. File asli di perangkat tidak akan dihapus.")
+                .setTitle("Hapus lagu offline?")
+                .setMessage("\"" + name + "\" akan dihapus dari playlist lokal KeeyX. File musik asli di HP tetap aman dan tidak akan dihapus.")
                 .setNegativeButton("Batal", null)
-                .setPositiveButton("Hapus", (dlg, w) -> {
+                .setPositiveButton("Ya, hapus", (dlg, w) -> {
                     // Match the original URI too, so a changed playlist cannot delete another row.
-                    MusicPlaybackService.removeAt(a, i, expectedUri);
+                    MusicPlaybackService.removeLocalTrackAt(a, i, expectedUri);
                 })
                 .show());
-        r.addView(del, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        r.addView(del, new LinearLayout.LayoutParams(dp(36), dp(34)));
         r.setOnClickListener(v -> playIndex(i));
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
         l.bottomMargin = dp(2);

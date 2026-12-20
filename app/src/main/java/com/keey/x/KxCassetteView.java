@@ -3,182 +3,184 @@ package com.keey.x;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.graphics.Typeface;
-import android.text.TextUtils;
-import android.text.TextPaint;
 import android.view.View;
 
-/** Kaset digambar langsung: label berisi sampul album (offline/online), dua reel berputar saat lagu diputar. */
+/** Native cassette deck artwork: album sleeve, twin reels, tape path and playback motion. */
 public final class KxCassetteView extends View {
-    private final int accent;
-    private final int bgColor, cardColor, textColor, mutedColor, lineColor;
+    private final int accent, bgColor, cardColor, textColor, lineColor;
     private Bitmap art;
-    private int artTone = 0xFF555555;
-    private String title = "", artist = "";
-    private boolean playing;
-    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG), stroke = new Paint(Paint.ANTI_ALIAS_FLAG), bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
-    private final TextPaint txt = new TextPaint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF r = new RectF();
-    private final RectF labelBounds = new RectF(), artBounds = new RectF(), windowBounds = new RectF();
-    private final Rect src = new Rect(), dst = new Rect();
-    private final Path clip = new Path();
-    private final Path basePath = new Path();
-    private static final float[] REEL_X = {1f, 0.5f, -0.5f, -1f, -0.5f, 0.5f};
-    private static final float[] REEL_Y = {0f, 0.8660254f, 0.8660254f, 0f, -0.8660254f, -0.8660254f};
+    private boolean playing, paused;
+    private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint stroke = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint bitmapPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint labelPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Rect src = new Rect();
+    private final Rect dst = new Rect();
+    private final RectF box = new RectF();
+    private final RectF sleeve = new RectF();
+    private final RectF window = new RectF();
+    private final Path tape = new Path();
+    private final Path sleeveClip = new Path();
 
     public KxCassetteView(Context c, int accent) {
         super(c);
         this.accent = accent;
-        int[] palette = KxUi.lastColors(c);
-        this.bgColor = palette[0];
-        this.cardColor = palette[1];
-        this.textColor = palette[2];
-        this.mutedColor = palette[3];
-        this.lineColor = palette[6];
+        int[] colors = KxUi.lastColors(c);
+        bgColor = colors[0]; cardColor = colors[1]; textColor = colors[2]; lineColor = colors[6];
         stroke.setStyle(Paint.Style.STROKE);
-        txt.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        stroke.setStrokeCap(Paint.Cap.ROUND);
+        stroke.setStrokeJoin(Paint.Join.ROUND);
     }
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); KxJank.acquire(getContext()); }
-
     @Override protected void onDetachedFromWindow() { KxJank.release(); super.onDetachedFromWindow(); }
 
     public void setArt(Bitmap b) {
         if (b == art) return;
         art = b;
-        if (b != null && !b.isRecycled() && b.getWidth() > 0 && b.getHeight() > 0) {
-            // Ambil warna dari sampul album agar bodi kaset ikut artwork, bukan aksen UI.
-            int x = Math.max(0, Math.min(b.getWidth() - 1, b.getWidth() / 2));
-            int y = Math.max(0, Math.min(b.getHeight() - 1, b.getHeight() / 2));
-            artTone = b.getPixel(x, y);
-        }
         invalidate();
     }
-
-    private int cassetteTone() {
-        return art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.22f) : accent;
+    public void setInfo(String title, String artist) { /* Text is rendered by the native player layout. */ }
+    public void setPlaying(boolean value) { setPlaybackState(value ? "Playing" : "Paused"); }
+    public void setPlaybackState(String state) {
+        boolean nextPlaying = "Playing".equalsIgnoreCase(state);
+        boolean nextPaused = "Paused".equalsIgnoreCase(state) || "Preparing".equalsIgnoreCase(state) || "Buffering".equalsIgnoreCase(state);
+        if (playing != nextPlaying || paused != nextPaused) {
+            playing = nextPlaying; paused = nextPaused; invalidate();
+        }
     }
 
-    public void setInfo(String title, String artist) {
-        title = title == null ? "" : title; artist = artist == null ? "" : artist;
-        if (!title.equals(this.title) || !artist.equals(this.artist)) { this.title = title; this.artist = artist; invalidate(); }
-    }
-
-    public void setPlaying(boolean p) { if (p != playing) { playing = p; invalidate(); } }
-
-    @Override protected void onMeasure(int wSpec, int hSpec) {
-        int w = MeasureSpec.getSize(wSpec);
-        if (w <= 0 || MeasureSpec.getMode(wSpec) == MeasureSpec.UNSPECIFIED) w = Math.round(getResources().getDisplayMetrics().density * 300);
-        setMeasuredDimension(w, Math.round(w * 0.64f));
+    @Override protected void onMeasure(int ws, int hs) {
+        int w = MeasureSpec.getSize(ws);
+        if (w <= 0 || MeasureSpec.getMode(ws) == MeasureSpec.UNSPECIFIED)
+            w = Math.round(getResources().getDisplayMetrics().density * 300);
+        int desired = Math.round(w * 0.66f);
+        int h = MeasureSpec.getMode(hs) == MeasureSpec.EXACTLY ? MeasureSpec.getSize(hs)
+                : MeasureSpec.getMode(hs) == MeasureSpec.AT_MOST ? Math.min(desired, MeasureSpec.getSize(hs)) : desired;
+        setMeasuredDimension(w, h);
     }
 
     @Override protected void onDraw(Canvas c) {
+        super.onDraw(c);
         float w = getWidth(), h = getHeight();
-        float pad = w * 0.012f;
-        // Bodi kaset modern: shell kaca gelap dengan outline mengikuti warna artwork.
-        int tone = cassetteTone();
-        fill.setColor(KxUi.mix(tone, bgColor, 0.68f));
-        r.set(pad, pad, w - pad, h - pad);
-        c.drawRoundRect(r, h * 0.075f, h * 0.075f, fill);
-        RectF glass = new RectF(w * 0.025f, h * 0.025f, w * 0.975f, h * 0.975f);
-        fill.setColor(KxUi.alpha(KxUi.mix(tone, textColor, 0.22f), 0x24));
-        c.drawRoundRect(glass, h * 0.07f, h * 0.07f, fill);
-        stroke.setColor(KxUi.alpha(tone, 0xE8)); stroke.setStrokeWidth(w * 0.008f);
-        c.drawRoundRect(r, h * 0.075f, h * 0.075f, stroke);
-        stroke.setColor(KxUi.alpha(textColor, 0x55)); stroke.setStrokeWidth(w * 0.0025f);
-        c.drawRoundRect(glass, h * 0.07f, h * 0.07f, stroke);
+        float pad = Math.max(5f, w * 0.025f);
+        box.set(pad, pad, w - pad, h - pad);
+        float r = Math.min(w, h) * 0.055f;
+        int save = c.save();
 
-        // label
-        RectF lab = labelBounds;
-        lab.set(w * 0.07f, h * 0.07f, w * 0.93f, h * 0.48f);
-        fill.setColor(art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.68f) : KxUi.mix(cardColor, bgColor, 0.30f));
-        c.drawRoundRect(lab, h * 0.03f, h * 0.03f, fill);
-        float pic = lab.height() - h * 0.04f;
-        RectF ar = artBounds;
-        ar.set(lab.left + h * 0.02f, lab.top + h * 0.02f, lab.left + h * 0.02f + pic, lab.top + h * 0.02f + pic);
-        drawArt(c, ar);
-        float tx = ar.right + w * 0.035f, tw = lab.right - tx - w * 0.025f;
-        txt.setColor(art != null && !art.isRecycled() ? textColor : accent); txt.setTextSize(h * 0.062f); txt.setFakeBoldText(true);
-        c.drawText("KeeyX.Musik", tx, lab.top + h * 0.10f, txt);
-        txt.setFakeBoldText(false);
-        txt.setColor(textColor); txt.setTextSize(h * 0.082f);
-        c.drawText(TextUtils.ellipsize(title.length() == 0 ? "Belum ada lagu" : title, txt, tw, TextUtils.TruncateAt.END).toString(), tx, lab.top + h * 0.22f, txt);
-        txt.setColor(mutedColor); txt.setTextSize(h * 0.066f);
-        c.drawText(TextUtils.ellipsize(artist, txt, tw, TextUtils.TruncateAt.END).toString(), tx, lab.top + h * 0.31f, txt);
-        stroke.setColor(KxUi.alpha(lineColor, 0.55f)); stroke.setStrokeWidth(Math.max(1f, w * 0.004f));
-        c.drawLine(tx, lab.bottom - h * 0.06f, lab.right - w * 0.025f, lab.bottom - h * 0.06f, stroke);
+        // Soft outer accent glow and transparent cassette shell.
+        for (int i = 4; i >= 1; i--) {
+            stroke.setStrokeWidth(i * Math.max(1f, w * 0.003f));
+            stroke.setColor(KxUi.alpha(accent, 12 + (5 - i) * 7));
+            c.drawRoundRect(box, r, r, stroke);
+        }
+        fill.setShader(new LinearGradient(0, box.top, w, box.bottom,
+                new int[]{0xFF25283A, 0xFF0B0E19, 0xFF20243A}, null, Shader.TileMode.CLAMP));
+        c.drawRoundRect(box, r, r, fill);
+        fill.setShader(null);
+        stroke.setStrokeWidth(Math.max(1f, w * 0.004f));
+        stroke.setColor(KxUi.alpha(accent, 0xD8));
+        c.drawRoundRect(box, r, r, stroke);
 
-        // jendela pita + reel
-        RectF win = windowBounds;
-        win.set(w * 0.18f, h * 0.53f, w * 0.82f, h * 0.82f);
-        fill.setColor(bgColor);
-        c.drawRoundRect(win, win.height() / 2f, win.height() / 2f, fill);
-        float cy = win.centerY(), rr = win.height() * 0.42f;
-        float ang = playing ? KxMusicAnimationClock.angleDegrees() : 0f;
-        drawReel(c, win.left + win.height() * 0.55f, cy, rr, ang, 0.9f);
-        drawReel(c, win.right - win.height() * 0.55f, cy, rr, ang, 0.6f);
-        stroke.setColor(lineColor); stroke.setStrokeWidth(h * 0.012f);
-        c.drawLine(win.left + win.height() * 0.55f, cy + rr * 0.9f, win.right - win.height() * 0.55f, cy + rr * 0.9f, stroke);
+        // Album sleeve / label across the upper part of the cassette.
+        float side = w * 0.075f;
+        sleeve.set(box.left + side, box.top + h * 0.10f, box.right - side, box.top + h * 0.43f);
+        fill.setColor(0xFF090B13);
+        c.drawRoundRect(sleeve, r * 0.45f, r * 0.45f, fill);
+        if (art != null && !art.isRecycled() && art.getWidth() > 0 && art.getHeight() > 0) {
+            int bw = art.getWidth(), bh = art.getHeight();
+            float scale = Math.max(sleeve.width() / bw, sleeve.height() / bh);
+            float sw = sleeve.width() / scale, sh = sleeve.height() / scale;
+            int l = Math.max(0, Math.round((bw - sw) / 2f));
+            int t = Math.max(0, Math.round((bh - sh) / 2f));
+            src.set(l, t, Math.min(bw, l + Math.round(sw)), Math.min(bh, t + Math.round(sh)));
+            dst.set(Math.round(sleeve.left), Math.round(sleeve.top), Math.round(sleeve.right), Math.round(sleeve.bottom));
+            c.save();
+            sleeveClip.reset();
+            sleeveClip.addRoundRect(sleeve, r * 0.35f, r * 0.35f, Path.Direction.CW);
+            c.clipPath(sleeveClip);
+            c.drawBitmap(art, src, dst, bitmapPaint);
+            c.restore();
+        } else {
+            labelPaint.setColor(0xFFEAF0FF);
+            labelPaint.setTypeface(Typeface.DEFAULT_BOLD);
+            labelPaint.setTextSize(Math.min(w * 0.075f, h * 0.19f));
+            labelPaint.setTextAlign(Paint.Align.LEFT);
+            c.drawText("KEEYX", sleeve.left + w * 0.045f, sleeve.centerY() + labelPaint.getTextSize() * 0.34f, labelPaint);
+        }
+        stroke.setStrokeWidth(Math.max(1f, w * 0.003f));
+        stroke.setColor(KxUi.alpha(0xFFFFFFFF, 0x55));
+        c.drawRoundRect(sleeve, r * 0.45f, r * 0.45f, stroke);
 
-        // dasar kaset
-        basePath.reset();
-        basePath.moveTo(w * 0.18f, h - pad); basePath.lineTo(w * 0.82f, h - pad);
-        basePath.lineTo(w * 0.76f, h * 0.84f); basePath.lineTo(w * 0.24f, h * 0.84f); basePath.close();
-        fill.setColor(art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.30f) : KxUi.mix(accent, bgColor, 0.28f));
-        c.drawPath(basePath, fill);
-        fill.setColor(bgColor);
-        c.drawCircle(w * 0.34f, h * 0.915f, h * 0.022f, fill);
-        c.drawCircle(w * 0.66f, h * 0.915f, h * 0.022f, fill);
-        // sekrup
-        fill.setColor(KxUi.alpha(textColor, 0.35f));
-        float s = h * 0.016f;
-        c.drawCircle(w * 0.04f, h * 0.06f, s, fill); c.drawCircle(w * 0.96f, h * 0.06f, s, fill);
-        c.drawCircle(w * 0.04f, h * 0.94f, s, fill); c.drawCircle(w * 0.96f, h * 0.94f, s, fill);
+        // Transparent tape window and two reels.
+        window.set(box.left + w * 0.12f, box.top + h * 0.49f, box.right - w * 0.12f, box.bottom - h * 0.13f);
+        fill.setColor(0xCC050711);
+        c.drawRoundRect(window, r * 0.55f, r * 0.55f, fill);
+        stroke.setStrokeWidth(Math.max(1f, w * 0.003f));
+        stroke.setColor(KxUi.alpha(accent, 0x75));
+        c.drawRoundRect(window, r * 0.55f, r * 0.55f, stroke);
 
-        // Kaset mengikuti frame vsync layar (refresh rate sistem), bukan timer 30 FPS mode hemat.
+        float cy = window.centerY();
+        float reelR = Math.min(window.height() * 0.34f, window.width() * 0.18f);
+        float leftX = window.left + window.width() * 0.27f;
+        float rightX = window.right - window.width() * 0.27f;
+        tape.reset();
+        tape.moveTo(leftX + reelR * 0.65f, cy);
+        tape.cubicTo(w * 0.43f, cy - reelR * 0.75f, w * 0.57f, cy - reelR * 0.75f, rightX - reelR * 0.65f, cy);
+        stroke.setStrokeWidth(Math.max(2f, w * 0.012f));
+        stroke.setColor(KxUi.alpha(accent, 0xC0));
+        c.drawPath(tape, stroke);
+        drawReel(c, leftX, cy, reelR, playing ? KxMusicAnimationClock.angleDegrees() : 0f);
+        drawReel(c, rightX, cy, reelR, playing ? -KxMusicAnimationClock.angleDegrees() : 0f);
+
+        // Small screws and deck labels.
+        fill.setColor(KxUi.alpha(0xFFDCE4F5, 0xA0));
+        float screw = Math.max(1.5f, w * 0.008f);
+        c.drawCircle(box.left + w * 0.045f, box.top + h * 0.065f, screw, fill);
+        c.drawCircle(box.right - w * 0.045f, box.top + h * 0.065f, screw, fill);
+        c.drawCircle(box.left + w * 0.045f, box.bottom - h * 0.065f, screw, fill);
+        c.drawCircle(box.right - w * 0.045f, box.bottom - h * 0.065f, screw, fill);
+        labelPaint.setColor(KxUi.alpha(textColor, 0xD0));
+        labelPaint.setTypeface(Typeface.DEFAULT_BOLD);
+        labelPaint.setTextSize(Math.max(8f, w * 0.026f));
+        labelPaint.setTextAlign(Paint.Align.LEFT);
+        c.drawText("A SIDE", box.left + w * 0.09f, box.bottom - h * 0.035f, labelPaint);
+        labelPaint.setTextAlign(Paint.Align.RIGHT);
+        c.drawText("KXP STEREO", box.right - w * 0.09f, box.bottom - h * 0.035f, labelPaint);
+
+        c.restoreToCount(save);
         if (playing && isAttachedToWindow()) postInvalidateOnAnimation();
     }
 
-    private void drawReel(Canvas c, float cx, float cy, float rad, float angDeg, float tape) {
-        fill.setColor(KxUi.mix(cassetteTone(), bgColor, 0.48f));
-        c.drawCircle(cx, cy, rad * tape, fill);
-        fill.setColor(KxUi.mix(textColor, cardColor, 0.15f));
-        c.drawCircle(cx, cy, rad * 0.55f, fill);
-        fill.setColor(bgColor);
-        c.drawCircle(cx, cy, rad * 0.30f, fill);
-        stroke.setColor(textColor); stroke.setStrokeWidth(rad * 0.12f);
+    private void drawReel(Canvas c, float x, float y, float radius, float angle) {
+        fill.setColor(0xFF080A12);
+        c.drawCircle(x, y, radius * 1.10f, fill);
+        stroke.setStrokeWidth(Math.max(1f, radius * 0.07f));
+        stroke.setColor(KxUi.alpha(accent, 0xD0));
+        c.drawCircle(x, y, radius * 1.02f, stroke);
         int save = c.save();
-        c.rotate(angDeg, cx, cy);
-        for (int i = 0; i < 6; i++) {
-            float dx = REEL_X[i] * rad, dy = REEL_Y[i] * rad;
-            c.drawLine(cx + dx * 0.18f, cy + dy * 0.18f,
-                    cx + dx * 0.34f, cy + dy * 0.34f, stroke);
+        c.rotate(angle, x, y);
+        for (int i = 0; i < 8; i++) {
+            float a = (float) (Math.PI * 2 * i / 8.0);
+            stroke.setStrokeWidth(Math.max(1f, radius * 0.075f));
+            stroke.setColor(KxUi.alpha(0xFFE9EEFF, 0xA0));
+            c.drawLine(x + (float)Math.cos(a) * radius * 0.24f,
+                    y + (float)Math.sin(a) * radius * 0.24f,
+                    x + (float)Math.cos(a) * radius * 0.77f,
+                    y + (float)Math.sin(a) * radius * 0.77f, stroke);
         }
         c.restoreToCount(save);
-    }
-
-    private void drawArt(Canvas c, RectF box) {
-        float rad = box.width() * 0.08f;
-        if (art == null || art.isRecycled()) {
-            fill.setColor(KxUi.mix(accent, bgColor, 0.60f));
-            c.drawRoundRect(box, rad, rad, fill);
-            txt.setColor(accent); txt.setTextSize(box.height() * 0.62f); txt.setFakeBoldText(true);
-            txt.setTextAlign(Paint.Align.CENTER);
-            c.drawText("X", box.centerX(), box.centerY() + box.height() * 0.22f, txt);
-            txt.setTextAlign(Paint.Align.LEFT); txt.setFakeBoldText(false);
-            return;
-        }
-        int bw = art.getWidth(), bh = art.getHeight(), side = Math.min(bw, bh);
-        src.set((bw - side) / 2, (bh - side) / 2, (bw + side) / 2, (bh + side) / 2);
-        dst.set(Math.round(box.left), Math.round(box.top), Math.round(box.right), Math.round(box.bottom));
-        c.save();
-        clip.reset(); clip.addRoundRect(box, rad, rad, Path.Direction.CW);
-        c.clipPath(clip);
-        c.drawBitmap(art, src, dst, bmp);
-        c.restore();
+        fill.setColor(KxUi.mix(0xFF20263A, accent, 0.28f));
+        c.drawCircle(x, y, radius * 0.22f, fill);
+        stroke.setStrokeWidth(Math.max(1f, radius * 0.035f));
+        stroke.setColor(KxUi.alpha(0xFFFFFFFF, 0x99));
+        c.drawCircle(x, y, radius * 0.22f, stroke);
     }
 }

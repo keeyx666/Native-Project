@@ -175,6 +175,11 @@ public final class MusicNow {
                 }
             }
         } catch (Exception ignored) { }
+        // Some local audio files have no embedded cover. Try a strict title/artist match
+        // against the public iTunes catalog before falling back to the KeeyX placeholder.
+        if (art == null && title != null && !title.trim().isEmpty()) {
+            try { art = lookupCatalogArtwork(title, artist); } catch (Exception ignored) { }
+        }
         synchronized (MusicNow.class) {
             if (g != gen) return;
             S.title = title;
@@ -213,6 +218,52 @@ public final class MusicNow {
         while (o.outWidth / o.inSampleSize > 640 || o.outHeight / o.inSampleSize > 640) o.inSampleSize *= 2;
         o.inJustDecodeBounds = false;
         return BitmapFactory.decodeByteArray(bytes, 0, bytes.length, o);
+    }
+
+    private static Bitmap lookupCatalogArtwork(String title, String artist) {
+        HttpURLConnection h = null;
+        try {
+            String term = title + (artist == null || artist.trim().isEmpty() ? "" : " " + artist);
+            String endpoint = "https://itunes.apple.com/search?entity=song&limit=5&term="
+                    + URLEncoder.encode(term, "UTF-8");
+            h = (HttpURLConnection) new URL(endpoint).openConnection();
+            h.setConnectTimeout(6000);
+            h.setReadTimeout(7000);
+            h.setRequestProperty("Accept", "application/json");
+            if (h.getResponseCode() != 200) return null;
+            String body;
+            try (InputStream in = h.getInputStream()) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream();
+                byte[] buf = new byte[4096];
+                int n, total = 0;
+                while ((n = in.read(buf)) > 0) {
+                    total += n;
+                    if (total > 512_000) return null;
+                    out.write(buf, 0, n);
+                }
+                body = out.toString("UTF-8");
+            }
+            JSONArray results = new JSONObject(body).optJSONArray("results");
+            if (results == null) return null;
+            for (int i = 0; i < results.length(); i++) {
+                JSONObject item = results.optJSONObject(i);
+                if (item == null) continue;
+                String track = item.optString("trackName", "");
+                String by = item.optString("artistName", "");
+                if (!track.trim().equalsIgnoreCase(title.trim())) continue;
+                if (artist != null && !artist.trim().isEmpty()
+                        && !by.trim().equalsIgnoreCase(artist.trim())) continue;
+                String image = item.optString("artworkUrl100", "");
+                if (image.startsWith("https://")) {
+                    image = image.replace("100x100bb", "600x600bb");
+                    return downloadImage(image);
+                }
+            }
+        } catch (Exception ignored) {
+        } finally {
+            if (h != null) h.disconnect();
+        }
+        return null;
     }
 
     private static Bitmap downloadImage(String url) {

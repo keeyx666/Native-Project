@@ -328,6 +328,17 @@ public final class KxIconView extends View {
                 r.set(13f, 5f, 21f, 19f); c.drawRoundRect(r, 2f, 2f, stroke);
                 c.drawCircle(17f, 12f, 2.5f, stroke);
                 break;
+            case "bt_tws":
+                // True-wireless earbuds: Bluetooth mark plus two separate earbud pods.
+                path.moveTo(2.5f, 7f); path.lineTo(7f, 11f); path.lineTo(2.5f, 15f);
+                path.moveTo(5f, 3.5f); path.lineTo(5f, 20.5f); path.lineTo(9f, 16.5f);
+                path.lineTo(9f, 7.5f); path.close();
+                c.drawPath(path, stroke);
+                r.set(11f, 5f, 16f, 13f); c.drawRoundRect(r, 2.4f, 2.4f, stroke);
+                r.set(17f, 11f, 22f, 19f); c.drawRoundRect(r, 2.4f, 2.4f, stroke);
+                c.drawCircle(13.5f, 8f, 0.8f, fill);
+                c.drawCircle(19.5f, 14f, 0.8f, fill);
+                break;
             case "headset":
                 r.set(4f, 3.5f, 20f, 19.5f); c.drawArc(r, 180f, 180f, false, stroke);
                 r.set(3.5f, 11.5f, 7.5f, 19f); c.drawRoundRect(r, 1.5f, 1.5f, fill);

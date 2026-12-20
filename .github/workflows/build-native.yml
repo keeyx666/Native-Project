@@ -1,6 +1,24 @@
 name: Build KeeyX
 
 on:
+  push:
+    branches:
+      - feature/online-music-keyboard-layout
+    paths:
+      - '.github/workflows/build-native.yml'
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle/**'
+  pull_request:
+    branches:
+      - feature/equalizer-on-off-polish
+    paths:
+      - '.github/workflows/build-native.yml'
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle/**'
   workflow_dispatch:
     inputs:
       versi:
@@ -44,6 +62,28 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Unduh dan verifikasi soundtrack Non-VIP
+        env:
+          SOUNDTRACK_URL: https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/KeeyX-NonVIP-Soundtrack-Pack.zip
+          SOUNDTRACK_SHA256: b8479104fff4e1cad41a284d4066474f6d80eab343a47840adc298204fb455ab
+        run: |
+          set -euo pipefail
+          PACK="$RUNNER_TEMP/KeeyX-NonVIP-Soundtrack-Pack.zip"
+          EXTRACT="$RUNNER_TEMP/keeyx-soundtrack"
+          curl --fail --location --retry 3 --retry-delay 2 "$SOUNDTRACK_URL" --output "$PACK"
+          echo "$SOUNDTRACK_SHA256  $PACK" | sha256sum --check -
+          rm -rf "$EXTRACT"
+          mkdir -p "$EXTRACT" app/src/main/assets/soundtrack
+          unzip -oq "$PACK" -d "$EXTRACT"
+          SOURCE="$EXTRACT/app/src/main/assets/soundtrack"
+          test -d "$SOURCE" || { echo "::error::Folder soundtrack tidak ditemukan dalam ZIP."; exit 1; }
+          COUNT=$(find "$SOURCE" -maxdepth 1 -type f -name '*.m4a' | wc -l | tr -d ' ')
+          test "$COUNT" = "10" || { echo "::error::Diharapkan 10 lagu .m4a, ditemukan $COUNT."; exit 1; }
+          cp "$SOURCE"/*.m4a app/src/main/assets/soundtrack/
+          INSTALLED=$(find app/src/main/assets/soundtrack -maxdepth 1 -type f -name '*.m4a' | wc -l | tr -d ' ')
+          test "$INSTALLED" = "10" || { echo "::error::Jumlah lagu di assets bukan 10."; exit 1; }
+          echo "Soundtrack Non-VIP terpasang: $INSTALLED lagu." | tee -a "$GITHUB_STEP_SUMMARY"
+
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -60,7 +100,7 @@ jobs:
 
       - name: Atur versi aplikasi
         env:
-          VERSI_INPUT: ${{ inputs.versi }}
+          VERSI_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.versi || '0.0.0-ci' }}
         run: |
           VERSION_NAME="$(printf '%s' "$VERSI_INPUT" | xargs)"
           if ! printf '%s' "$VERSION_NAME" | grep -Eq '^[0-9A-Za-z][0-9A-Za-z._+-]{0,30}$'; then
@@ -75,7 +115,7 @@ jobs:
 
       - name: Validasi varian APK
         env:
-          VARIAN_INPUT: ${{ inputs.varian }}
+          VARIAN_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.varian || 'debug' }}
         run: |
           VARIAN_INPUT="$(printf '%s' "$VARIAN_INPUT" | tr '[:upper:]' '[:lower:]' | xargs)"
           case "$VARIAN_INPUT" in
@@ -88,7 +128,7 @@ jobs:
           echo "VARIAN_INPUT=$VARIAN_INPUT" >> "$GITHUB_ENV"
 
       - name: Unit test
-        if: ${{ inputs.jalankan_tes }}
+        if: ${{ github.event_name != 'workflow_dispatch' || inputs.jalankan_tes }}
         run: gradle --no-daemon :app:testDebugUnitTest
 
       - name: Keystore rilis

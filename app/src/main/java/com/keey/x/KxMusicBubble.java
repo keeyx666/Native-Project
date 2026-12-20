@@ -37,7 +37,8 @@ import android.widget.TextView;
  */
 public final class KxMusicBubble {
     static final String PREF = "kx_mu_bubble";
-    private static volatile boolean appVisible = true;
+    private static volatile boolean mainAppVisible = false;
+    private static volatile boolean musicPanelVisible = false;
     private static KxMusicBubble inst;
     private static volatile boolean shutting;
 
@@ -45,7 +46,7 @@ public final class KxMusicBubble {
     private final WindowManager wm;
     private final Handler h = new Handler(Looper.getMainLooper());
     private LinearLayout root;
-    private Disc disc;
+    private KxMusicOverlay.Disc disc;
     private LinearLayout panel;
     private View pp;
     private KxIconView ppIcon;
@@ -61,7 +62,7 @@ public final class KxMusicBubble {
         SharedPreferences sp = c.getSharedPreferences(KxMusicOverlay.POS, 0);
         int sizePct = Math.max(60, Math.min(160, sp.getInt("size", 100)));
         int showPct = Math.max(30, Math.min(100, sp.getInt("show", 100)));
-        discSize = Math.round(dp(56) * sizePct / 100f);
+        discSize = Math.round(dp(58) * sizePct / 100f);
         discHide = Math.round(discSize * (1f - showPct / 100f));
     }
 
@@ -96,7 +97,6 @@ public final class KxMusicBubble {
     public static void shutdownAll(Context ctx) {
         final Context c = ctx.getApplicationContext();
         shutting = true;
-        KxMusicOverlay.stopYoutubeAll();
         try { MusicPlaybackService.command(c, MusicPlaybackService.ACTION_STOP); } catch (Throwable ignored) { }
         try { if (inst != null) inst.hide(); } catch (Throwable ignored) { }
         if (ctx instanceof android.app.Activity) {
@@ -113,9 +113,14 @@ public final class KxMusicBubble {
         }, 900);
     }
 
-    /** Dipanggil MainActivity onResume (true) / onPause (false). */
-    public static void setAppVisible(Context c, boolean visible) {
-        appVisible = visible;
+    /** Visibilitas dua pemilik UI dipisah agar lifecycle Activity tidak saling menimpa. */
+    public static void setMainAppVisible(Context c, boolean visible) {
+        mainAppVisible = visible;
+        update(c);
+    }
+
+    public static void setPanelVisible(Context c, boolean visible) {
+        musicPanelVisible = visible;
         update(c);
     }
 
@@ -123,7 +128,7 @@ public final class KxMusicBubble {
     public static void update(Context ctx) {
         final Context c = ctx.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {
-            boolean want = VipStatus.active(c) && !appVisible && !shutting && enabled(c) && permitted(c); // VIP saja
+            boolean want = VipStatus.active(c) && !mainAppVisible && !musicPanelVisible && !shutting && enabled(c) && permitted(c); // VIP saja
             try {
                 if (want) {
                     if (inst == null) inst = new KxMusicBubble(c);
@@ -152,7 +157,8 @@ public final class KxMusicBubble {
         root = new LinearLayout(c);
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setGravity(Gravity.CENTER_VERTICAL);
-        disc = new Disc(c, accent());
+        disc = new KxMusicOverlay.Disc(c);
+        disc.setAccent(accent());
         root.addView(disc, new LinearLayout.LayoutParams(size, size));
         disc.setOnTouchListener(new Drag());
 
@@ -199,7 +205,9 @@ public final class KxMusicBubble {
         MusicNow.Snap now = null;
         try { now = MusicNow.poll(c, panel != null); } catch (Throwable ignored) { }
         boolean playing = MusicPlaybackService.isPlaying();
-        disc.set(now == null ? null : now.art, accent(), playing);
+        disc.setAccent(accent());
+        disc.setArt(now == null ? null : now.art);
+        disc.setPlaying(playing);
         if (panel == null) return;
         ppIcon.setIcon(playing ? "pause" : "play");
         if (now == null) return;
