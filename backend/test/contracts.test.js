@@ -653,3 +653,25 @@ test('backup alert dashboard escapes all alert metadata before rendering', async
   assert.ok(js.includes("['Pesan',x=>esc(x.message||'—')]"));
   assert.ok(js.includes("['Error terakhir',x=>esc(x.last_error||'—')]"));
 });
+
+
+test('GM account and ledger are server-owned, account-scoped, and expose the fixed All Rank season fee', async () => {
+ const source=await readFile(new URL('src/server.js',root),'utf8');
+ const migration=await readFile(new URL('migrations/035_gm_accounts_ledger.sql',root),'utf8');
+ assert.ok(source.includes("req.url === '/v1/gm'"));
+ assert.ok(source.includes("req.url === '/v1/gm/ledger'"));
+ assert.ok(source.includes('ALL_RANK_SEASON_FEE_GM'));
+ assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS gm_accounts'));
+ assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS gm_ledger'));
+ assert.ok(migration.includes('UNIQUE(account_id, idempotency_key)'));
+ assert.ok(migration.includes("DEFAULT 'GM' CHECK (currency = 'GM')"));
+});
+test('GM ledger service locks balances, prevents overdrafts, and makes entries idempotent', async () => {
+ const source=await readFile(new URL('src/gm-ledger.mjs',root),'utf8');
+ assert.ok(source.includes('FOR UPDATE'));
+ assert.ok(source.includes('insufficient_gm'));
+ assert.ok(source.includes('ON CONFLICT(account_id,idempotency_key) DO NOTHING'));
+ assert.ok(source.includes('export function creditGm'));
+ assert.ok(source.includes('export function debitGm'));
+ assert.ok(source.includes('25_000_000'));
+});
