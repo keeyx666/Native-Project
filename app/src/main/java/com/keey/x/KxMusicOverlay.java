@@ -1095,9 +1095,12 @@ public final class KxMusicOverlay {
         LinearLayout hdr = row();
         hdr.setGravity(Gravity.CENTER_VERTICAL);
         hdr.addView(ui.single("Playlist", 14, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView online = smallBtn("Online");
+        TextView onlineList = smallBtn("Daftar Online");
+        onlineList.setOnClickListener(v -> showOnlineQueue());
+        hdr.addView(onlineList, wrapLp(dp(76), 5));
+        TextView online = smallBtn("Cari Online");
         online.setOnClickListener(v -> showOnlineMusic());
-        hdr.addView(online, wrapLp(dp(32), 6));
+        hdr.addView(online, wrapLp(dp(72), 5));
         count = ui.single("0 lagu", 12, ui.MUTED, false);
         hdr.addView(count, wrapLp(-2, 8));
         p.addView(hdr);
@@ -1148,6 +1151,34 @@ public final class KxMusicOverlay {
     }
 
     /** Pencarian katalog musik Online (Audius API) tanpa mengganti antrean lokal. */
+    private void showOnlineQueue() {
+        android.content.SharedPreferences p = prefs();
+        ArrayList<String> uris = new ArrayList<>(), names = new ArrayList<>();
+        try {
+            org.json.JSONArray u = new org.json.JSONArray(p.getString("online_queue_json", "[]"));
+            org.json.JSONArray n = new org.json.JSONArray(p.getString("online_queue_names", "[]"));
+            for (int i=0;i<u.length();i++) uris.add(u.optString(i,""));
+            for (int i=0;i<n.length();i++) names.add(MusicNow.cleanName(n.optString(i,"")));
+        } catch(Exception ignored) { }
+        LinearLayout root=col(); root.setPadding(dp(12),dp(8),dp(12),dp(8));
+        TextView countOnline=ui.text(uris.size()+" lagu di playlist online Audius",12,ui.MUTED,false); root.addView(countOnline);
+        ScrollView scroll=new ScrollView(a); LinearLayout rows=col(); scroll.addView(rows);
+        for(int i=0;i<uris.size();i++){
+            final int at=i; final String uri=uris.get(i);
+            final String label=i<names.size()&&!names.get(i).isEmpty()?names.get(i):"Lagu Online "+(i+1);
+            LinearLayout item=row(); item.setGravity(Gravity.CENTER_VERTICAL);
+            TextView name=ui.text(label,13,ui.TEXT,true); name.setMaxLines(1); name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            item.addView(name,new LinearLayout.LayoutParams(0,-2,1f));
+            TextView play=smallBtn("Putar"); play.setOnClickListener(v->{MusicPlaybackService.addOnlineTrack(a,uri,true);KxToast.make(a,"Memutar: "+label,android.widget.Toast.LENGTH_SHORT).show();});
+            item.addView(play,wrapLp(dp(42),5));
+            TextView del=smallBtn("✕"); del.setOnClickListener(v->{MusicPlaybackService.removeOnlineTrackAt(a,at);rows.removeView(item);countOnline.setText(Math.max(0,uris.size()-1)+" lagu di playlist online Audius");});
+            item.addView(del,wrapLp(dp(32),4)); rows.addView(item);
+        }
+        if(uris.isEmpty()){TextView empty=ui.text("Playlist online kosong. Cari lagu Audius lalu tekan + untuk menyimpan.",13,ui.MUTED,false);empty.setPadding(0,dp(12),0,dp(12));rows.addView(empty);}
+        root.addView(scroll,new LinearLayout.LayoutParams(-1,dp(280)));
+        new android.app.AlertDialog.Builder(a).setTitle("Playlist Online").setView(root).setPositiveButton("Selesai",null).show();
+    }
+
     private void showOnlineMusic() {
         LinearLayout root = col();
         root.setPadding(dp(14), dp(10), dp(14), dp(8));
@@ -1294,18 +1325,18 @@ public final class KxMusicOverlay {
                 .setMessage("Semua lagu dihapus dari playlist. File di HP tidak dihapus.")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Kosongkan", (dlg, w) -> {
-                    android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
-                            .setAction(MusicPlaybackService.ACTION_QUEUE)
-                            .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, new ArrayList<>());
-                    MusicPlaybackService.startQueue(a, i);
-                    prefs().edit().putString("queue_json", "[]").putString("queue_names", "[]").putInt("ui_queue_size", 0)
-                            .putString("ui_title", "Belum ada lagu").putString("ui_state", "Paused").apply();
+                    prefs().edit().putString("local_queue_json", "[]").putString("local_queue_names", "[]").apply();
+                    if ("local".equals(prefs().getString("queue_source", "local"))) {
+                        android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
+                                .setAction(MusicPlaybackService.ACTION_QUEUE)
+                                .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, new ArrayList<>());
+                        MusicPlaybackService.startQueue(a, i);
+                    }
                     listKey = "";
                 }).show();
     }
 
     private void playIndex(int idx) {
-        if (MusicPlaybackService.jump(a, idx)) return; // cepat: antrean sudah ada di layanan
         List<String> uris = queueUris();
         if (idx < 0 || idx >= uris.size()) return;
         android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
@@ -1321,14 +1352,14 @@ public final class KxMusicOverlay {
 
     private int queueSize() {
         // The persisted URI list is authoritative; ui_queue_size is only a display cache.
-        try { return new JSONArray(prefs().getString("queue_json", "[]")).length(); }
+        try { return new JSONArray(prefs().getString("local_queue_json", "[]")).length(); }
         catch (Exception ignored) { return 0; }
     }
 
     private List<String> queueUris() {
         List<String> out = new ArrayList<>();
         try {
-            JSONArray q = new JSONArray(prefs().getString("queue_json", "[]"));
+            JSONArray q = new JSONArray(prefs().getString("local_queue_json", "[]"));
             for (int i = 0; i < q.length(); i++) out.add(q.optString(i));
         } catch (Exception ignored) { }
         return out;
@@ -1337,7 +1368,7 @@ public final class KxMusicOverlay {
     private List<String> queueNames(int n) {
         List<String> out = new ArrayList<>();
         try {
-            JSONArray q = new JSONArray(prefs().getString("queue_names", "[]"));
+            JSONArray q = new JSONArray(prefs().getString("local_queue_names", "[]"));
             for (int i = 0; i < q.length(); i++) out.add(MusicNow.cleanName(q.optString(i)));
         } catch (Exception ignored) { }
         List<String> uris = queueUris();
@@ -1356,7 +1387,7 @@ public final class KxMusicOverlay {
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
         MusicNow.Snap s = MusicNow.poll(a, open);
         int size = queueSize();
-        boolean has = size > 0 && s.uri.length() > 0;
+        boolean has = s.uri.length() > 0;
         KxUi cur = KxUi.current();
         if (disc != null) {
             if (cur != null) disc.setAccent(cur.ACCENT);
@@ -1415,11 +1446,11 @@ public final class KxMusicOverlay {
         }
 
         // playlist
-        int idx = sp.getInt("queue_index", 0);
+        int idx = "local".equals(sp.getString("queue_source", "local")) ? sp.getInt("queue_index", 0) : -1;
         String q = search == null ? "" : search.getText().toString().trim().toLowerCase(Locale.ROOT);
         // Daftar dibangun ulang hanya bila ISI antrean / pencarian berubah. Ganti lagu cukup mewarnai ulang 2 baris
         // (dulu 250 baris dibangun ulang tiap ganti lagu & tiap 0,4 detik dibuat string pembanding besar -> sentuhan macet).
-        String qj = sp.getString("queue_json", ""), qn = sp.getString("queue_names", "");
+        String qj = sp.getString("local_queue_json", ""), qn = sp.getString("local_queue_names", "");
         count.setText(size + " lagu");
         boolean dataChanged = listKey.isEmpty() || !(qj == lastQJson || qj.equals(lastQJson))
                 || !(qn == lastQNames || qn.equals(lastQNames)) || !q.equals(lastQuery);
@@ -1499,7 +1530,7 @@ public final class KxMusicOverlay {
 
     private String queueUriAt(int index) {
         try {
-            org.json.JSONArray arr = new org.json.JSONArray(prefs().getString("queue_json", "[]"));
+            org.json.JSONArray arr = new org.json.JSONArray(prefs().getString("local_queue_json", "[]"));
             return index >= 0 && index < arr.length() ? arr.optString(index, "") : "";
         } catch (org.json.JSONException ignored) { return ""; }
     }
@@ -1526,7 +1557,7 @@ public final class KxMusicOverlay {
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Hapus", (dlg, w) -> {
                     // Match the original URI too, so a changed playlist cannot delete another row.
-                    MusicPlaybackService.removeAt(a, i, expectedUri);
+                    MusicPlaybackService.removeLocalTrackAt(a, i, expectedUri);
                 })
                 .show());
         r.addView(del, new LinearLayout.LayoutParams(dp(30), dp(30)));
