@@ -67,8 +67,13 @@ public final class KxMusicPanelActivity extends Activity {
 
     @Override protected void onPause() {
         vipGuard.removeCallbacks(vipGuardCheck);
-        KxMusicBubble.setAppVisible(this, false);
+        // Pemilih file/dialog sementara tidak boleh memunculkan bubble kedua.
         super.onPause();
+    }
+
+    @Override protected void onStop() {
+        KxMusicBubble.setPanelVisible(this, false);
+        super.onStop();
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
@@ -89,7 +94,7 @@ public final class KxMusicPanelActivity extends Activity {
 
     @Override protected void onDestroy() {
         vipGuard.removeCallbacksAndMessages(null);
-        KxMusicBubble.setAppVisible(this, false);
+        KxMusicBubble.setPanelVisible(this, false);
         if (overlay != null) overlay.dispose();
         shown = false;
         super.onDestroy();
