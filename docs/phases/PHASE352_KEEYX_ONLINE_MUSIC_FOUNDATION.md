@@ -36,9 +36,9 @@ The previously agreed starter list is recorded here. Track names are metadata on
 | 7 | My Chemical Romance | Helena |
 | 8 | Ricky Montgomery | Line Without a Hook |
 | 9 | Saosin | You're Not Alone |
-| 10 | Savoir Adore | Dreamers |
+| 10 | Savoir Adore | Savoir Adore (exact artist/title split still needs confirmation) |
 
-The remembered phrase “Savoir Adore” is the artist name; the agreed track title is “Dreamers”.
+The user recalled the phrase “Savoir Adore”. The available prior context confirms the other seven artist/title pairs, but does not establish whether “Savoir Adore” is the artist or exact track title; do not silently turn it into “Dreamers” without confirmation.
 
 ## 3. Agreed product behavior
 
@@ -98,11 +98,11 @@ A public API or user-provided link is not evidence of permission to host or re-s
 
 ## 7. Audit checklist before implementation
 
-- [ ] Trace every Audius/provider reference in all active branches and backend code.
-- [ ] Trace all online/local source selection and queue transitions.
-- [ ] Trace Non-VIP/VIP UI gating and server-side entitlement checks.
-- [ ] Trace equalizer attachment and audio-focus behavior during online playback.
-- [ ] Trace YouTube UI, WebView lifecycle, static references, and shutdown call sites.
+- [x] Trace Audius references in the current `main` music implementation and tests; a full all-branch historical scan remains open.
+- [x] Trace current online/local source acceptance and queue handling in `MusicPlaybackService` and `MusicNow`.
+- [x] Trace current Non-VIP/VIP service gate; found a mismatch with the desired Non-VIP online soundtrack behavior.
+- [x] Trace YouTube UI, WebView lifecycle, and shutdown call site in current `main`.
+- [ ] Trace equalizer attachment and audio-focus behavior specifically for a future KeeyX Online source.
 - [ ] Locate the original approved 10-track decision in repository history/docs and compare it with this recovered list.
 - [ ] Verify rights evidence for all ten recordings before streaming is enabled.
 - [ ] Add backend contract tests and Android tests before enabling the service.
@@ -115,6 +115,52 @@ A public API or user-provided link is not evidence of permission to host or re-s
 - `MusicPlaybackService` on `main` uses native `MediaPlayer`, foreground playback, audio focus, volume policy, and temporary ducking. Preserve these behaviors.
 - No confirmed Audius API/backend route or KeeyX Online streaming backend was found in the inspected server/package search. This is an audit finding, not proof no such reference exists elsewhere.
 - PHASE351 native equalizer PR CI run 50631037215 completed successfully for JVM unit tests, debug APK compilation, and cloud `.Xsave` backend validation. No artifact was uploaded by that run, and no physical-device playback test was performed.
+
+## 8.1 Detailed source audit — current `main`
+
+Inspected source files and blob SHAs:
+- `AudiusApi.java` — `e78081d24d8bbd64d8d8c769ac2762d256599880`
+- `AudiusApiTest.java` — `00eb8212801ce5ed2b9af4c7ae80eee022d8fec7`
+- `MusicPlaybackService.java` — `861e625681230c2c638eae781c0a7a14f62db2b7`
+- `MusicNow.java` — `6d62405a4f1ae199b7913fd561b29d80dabb7f90`
+- `KxMusicOverlay.java` — `61e7b91b98d0d4ab40cba3087ee6c4dc07e55068`
+- `KxMusicBubble.java` — `83f6831bb9c43ac0b6aca5157b5c042186454fbb`
+- `KxMusicPanelActivity.java` — `1ae195e177a9871603805e7936a547bbfb6bd987`
+- `backend/src/server.js` — `d34d1c6ba97895cc0d7898ae5e46e047c6bf70eb`
+- `backend/package.json` — `cfbd0c485cc786f6f749993eddbe168dcbd91dfe`
+
+### Audius coupling
+- `AudiusApi.java` hardcodes `https://api.audius.co/v1`, builds trending/search URLs, builds track stream URLs, parses Audius JSON, and allowlists `audius.co` HTTPS hosts.
+- `MusicPlaybackService.hasReadableAccess()` accepts HTTPS only when `AudiusApi.isAllowedHost()` passes. It strips the URI fragment before giving the stream URL to `MediaPlayer`.
+- `MusicPlaybackService.resolveName()` uses Audius fragment metadata for HTTPS queue entries.
+- `MusicNow.resolveMetadata()` reads title/artist/artwork from Audius URI fragments; local SAF/file metadata is handled separately through `MediaMetadataRetriever`.
+- `AudiusApiTest.java` has tests for Audius URLs, queue metadata, host allowlisting, and JSON parsing.
+- The inspected `KxMusicOverlay` contains no call to Audius trending/search; its visible playlist is the persisted playback queue and local file picker. Therefore the helper and queue support exist, but a complete Audius browse/search screen was not found in the inspected active overlay.
+- No Audius route or dependency was found in the inspected backend server/package files. Current implementation is provider-direct from the Android client, not a KeeyX backend catalog.
+
+### YouTube coupling and separate local video support
+- `KxMusicOverlay` adds `ytBox()` to the full panel and has `askYoutube()`, YouTube URL parsing, static `ytKeep` WebView/context state, embed/search navigation, attach/detach/destroy lifecycle, and `stopYoutubeAll()`.
+- `KxMusicBubble.shutdownAll()` calls `KxMusicOverlay.stopYoutubeAll()`.
+- The panel's `close()` detaches the WebView rather than destroying it, so YouTube can continue while the panel is closed.
+- Separately, `MusicPlaybackService` supports a video surface and `KxMusicOverlay.videoBox()` displays video from a locally selected media file. This is not the YouTube WebView. Do not remove this local video capability merely because YouTube is removed unless product scope explicitly says so.
+- `KxMusicPanelActivity` uses SAF and accepts `audio/*` and `video/*`.
+
+### Critical VIP/non-VIP mismatch
+- `MusicPlaybackService.onStartCommand()` rejects every action for a non-VIP account except `ACTION_STOP`, releases the player, and stops the service.
+- A periodic `vipExpiryCheck` also stops playback once `VipStatus.active()` is false.
+- This conflicts with the PHASE352 product requirement that Non-VIP automatically plays the ten-track KeeyX Online sequence. The comment in `onCreate()` saying Non-VIP soundtrack uses `MediaPlayer` does not override the actual guard.
+- This must be redesigned deliberately: allow only the tightly scoped, server-authorized ten-track starter mode for Non-VIP; keep playlist editing, manual track selection, equalizer and personal/local playlist features VIP-only according to the agreed product rules. Never rely on hiding buttons as authorization.
+
+### Local playback and audio behavior to preserve
+- Native `MediaPlayer` owns queue playback, with persisted URI/name queue and SAF permissions.
+- Local SAF/file paths and Audius HTTPS paths currently share the same URI queue; KeeyX Online should introduce an explicit source/track model so server track IDs and local content URIs cannot be confused.
+- Existing implementation has a 2-second automatic track transition delay, immediate manual Next/Previous, persisted volume/mute, audio-focus ducking, and equalizer integration in the PHASE351 candidate. Preserve and regression-test these.
+- LRCLIB is used only for lyrics lookup in `MusicNow`; it is not the streaming provider. Keep lyrics lookup separable from the catalog/stream backend.
+
+### Rights and catalog warning
+- The current Audius client can discover and stream provider tracks, but that does not grant KeeyX rights to copy, proxy, host, or re-stream those recordings.
+- KeeyX Online should only stream recordings for which the required rights are documented, or use a service whose license expressly permits this product's intended use. Until then, keep stream endpoints disabled.
+
 
 ## 9. Exit criteria
 
