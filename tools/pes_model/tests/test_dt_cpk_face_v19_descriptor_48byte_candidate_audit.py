@@ -39,6 +39,12 @@ class FaceV19Descriptor48ByteAuditTests(unittest.TestCase):
         self.assertFalse(result["model_complete"])
         self.assertEqual(result["status"], "prefix_region_audited")
 
+    def test_trailing_zlib_data_does_not_count_as_complete(self):
+        raw = wrap(fixture_payload()) + b"trailing"
+        result = inspect_raw(raw, "trailing-fixture")
+        self.assertFalse(result["model_complete"])
+        self.assertGreater(result["zlib_unused_data_bytes"], 0)
+
     def test_wrong_descriptor_pattern_is_reported_not_reinterpreted(self):
         b = bytearray(fixture_payload())
         struct.pack_into(">I", b, 0x60, 0x211)
