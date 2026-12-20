@@ -31,8 +31,8 @@ public final class KxMusicPanelActivity extends Activity {
         overlay = new KxMusicOverlay(this, () -> {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"});
+            i.setType("audio/*");
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});
             i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             try { startActivityForResult(i, REQUEST_SONGS); }
@@ -84,6 +84,9 @@ public final class KxMusicPanelActivity extends Activity {
             } else if (data.getData() != null) selected.add(data.getData());
             for (Uri u : selected) {
                 try {
+                    String mime = c.getContentResolver().getType(u);
+                    if (mime != null && !mime.toLowerCase(java.util.Locale.ROOT).startsWith("audio/"))
+                        throw new IOException("File bukan audio");
                     if ((data.getFlags() & Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION) != 0) {
                         c.getContentResolver().takePersistableUriPermission(u, grantFlags & Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     }
@@ -94,7 +97,7 @@ public final class KxMusicPanelActivity extends Activity {
                 } catch (Exception inaccessible) { rejected++; }
             }
             if (uris.isEmpty()) {
-                KxToast.make(c, Lang.t("Tidak ada file audio atau video yang dapat diakses. Pilih ulang file yang izinnya tersedia."), Toast.LENGTH_LONG).show();
+                KxToast.make(c, Lang.t("Tidak ada file audio yang dapat diakses. Pilih ulang file yang izinnya tersedia."), Toast.LENGTH_LONG).show();
                 return;
             }
             // Seperti index.html "Tambah lagu dari HP": lagu baru ditambahkan ke playlist (bukan mengganti),
