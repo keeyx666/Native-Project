@@ -82,3 +82,7 @@ Local full-archive result:
 ## Next required evidence
 
 The next step is to obtain a complete authoritative CPK/source copy or another verified extraction of these exact texture entries, then compare source entry sizes and byte hashes against this probe. No speculative decryption, guessed texture replacement, or partial DDS use is authorized.
+
+## PHASE321 correction — WESYS size-field semantics remain open
+
+PHASE321 established that the first WESYS size field equals the whole extracted entry size minus 16 bytes for all 35 inspected FACE texture segments. For nonzero header offsets, that field exceeds the physical payload remaining after the header by exactly the header offset (4096 or 8192 bytes). Therefore the earlier `compressed_bytes` label must be read as a declared WESYS size field, not as a proven physical compressed-payload length. The 35 streams still do not reach zlib EOF; this arithmetic correction does not explain that condition or prove encryption/corruption. See [PHASE321](PHASE321_DT_CPK_FACE_WESYS_SIZE_FIELD_PHYSICAL_PAYLOAD_AUDIT.md).
