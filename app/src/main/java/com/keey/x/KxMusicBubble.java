@@ -37,7 +37,7 @@ import android.widget.TextView;
  */
 public final class KxMusicBubble {
     static final String PREF = "kx_mu_bubble";
-    private static volatile boolean mainAppVisible = true;
+    private static volatile boolean mainAppVisible = false;
     private static volatile boolean musicPanelVisible = false;
     private static KxMusicBubble inst;
     private static volatile boolean shutting;
