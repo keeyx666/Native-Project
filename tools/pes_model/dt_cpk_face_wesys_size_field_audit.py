@@ -27,13 +27,15 @@ def inspect_archive(path: str | Path) -> dict:
             decoded_len=0
             error=None
             try:
-                decoded_len=len(dec.decompress(payload))
+                for start in range(0,len(payload),1024):
+                    decoded_len+=len(dec.decompress(payload[start:start+1024]))
+            except zlib.error as exc:
+                error=str(exc)
+            if error is None:
                 try:
                     decoded_len+=len(dec.flush())
                 except zlib.error as exc:
                     error=str(exc)
-            except zlib.error as exc:
-                error=str(exc)
             rows.append({
                 "path":item["path"],"file_size":len(raw),"header_offset":offset,
                 "declared_compressed_field":declared_comp,
