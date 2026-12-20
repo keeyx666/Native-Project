@@ -1269,8 +1269,11 @@ public final class KxMusicOverlay {
         LinearLayout hdr = row();
         hdr.setGravity(Gravity.CENTER_VERTICAL);
         hdr.addView(ui.single("Playlist", 14, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView online = smallBtn("Online");
+        online.setOnClickListener(v -> showOnlineMusic());
+        hdr.addView(online, wrapLp(dp(32), 6));
         count = ui.single("0 lagu", 12, ui.MUTED, false);
-        hdr.addView(count);
+        hdr.addView(count, wrapLp(-2, 8));
         p.addView(hdr);
         LinearLayout sr = row();
         search = new EditText(a);
@@ -1316,6 +1319,121 @@ public final class KxMusicOverlay {
             p.addView(br, lp(-1, -2, 0, 8, 0, 0));
         }
         return p;
+    }
+
+    /** Pencarian katalog musik Online (Audius API) tanpa mengganti antrean lokal. */
+    private void showOnlineMusic() {
+        LinearLayout root = col();
+        root.setPadding(dp(14), dp(10), dp(14), dp(8));
+        LinearLayout searchRow = row();
+        searchRow.setGravity(Gravity.CENTER_VERTICAL);
+        EditText query = new EditText(a);
+        ui.styleInput(query);
+        query.setSingleLine(true);
+        query.setTextSize(14);
+        query.setHint("Cari judul atau artis…");
+        query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
+                | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        searchRow.addView(query, new LinearLayout.LayoutParams(0, dp(44), 1f));
+        TextView searchButton = smallBtn("Cari");
+        searchRow.addView(searchButton, wrapLp(dp(40), 8));
+        root.addView(searchRow);
+
+        TextView status = ui.text("Memuat lagu populer…", 12, ui.MUTED, false);
+        status.setPadding(0, dp(8), 0, dp(6));
+        root.addView(status);
+        LinearLayout results = col();
+        ScrollView scroll = new ScrollView(a);
+        scroll.setFillViewport(false);
+        scroll.setVerticalScrollBarEnabled(true);
+        scroll.addView(results);
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, dp(300)));
+
+        final android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(a)
+                .setTitle("Musik Online")
+                .setView(root)
+                .setNegativeButton("Tutup", null)
+                .create();
+        Runnable[] request = new Runnable[1];
+        request[0] = () -> {
+            String term = query.getText().toString().trim();
+            status.setText(term.isEmpty() ? "Memuat lagu populer…" : "Mencari: " + term);
+            results.removeAllViews();
+            TextView loading = ui.text("Mengambil daftar lagu…", 13, ui.MUTED, false);
+            loading.setGravity(Gravity.CENTER);
+            loading.setPadding(0, dp(18), 0, dp(18));
+            results.addView(loading);
+            String url = term.isEmpty() ? AudiusApi.trendingUrl() : AudiusApi.searchUrl(term);
+            new Thread(() -> {
+                List<AudiusApi.Track> tracks;
+                String error = null;
+                try { tracks = AudiusApi.fetch(url); }
+                catch (Exception e) { tracks = new ArrayList<>(); error = e.getMessage(); }
+                final List<AudiusApi.Track> found = tracks;
+                final String problem = error;
+                a.runOnUiThread(() -> {
+                    if (!dialog.isShowing()) return;
+                    results.removeAllViews();
+                    if (problem != null) {
+                        status.setText("Koneksi Online gagal. Periksa internet lalu coba lagi.");
+                        TextView detail = ui.text(problem, 11, ui.MUTED, false);
+                        results.addView(detail);
+                        return;
+                    }
+                    status.setText(found.size() + " lagu tersedia");
+                    if (found.isEmpty()) {
+                        TextView empty = ui.text("Tidak ada lagu yang ditemukan.", 13, ui.MUTED, false);
+                        empty.setGravity(Gravity.CENTER);
+                        empty.setPadding(0, dp(18), 0, dp(18));
+                        results.addView(empty);
+                        return;
+                    }
+                    for (AudiusApi.Track track : found) {
+                        LinearLayout item = row();
+                        item.setGravity(Gravity.CENTER_VERTICAL);
+                        item.setPadding(dp(8), dp(7), dp(4), dp(7));
+                        LinearLayout info = col();
+                        TextView name = ui.text(track.title, 13, ui.TEXT, true);
+                        name.setMaxLines(1);
+                        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        TextView by = ui.text(track.artist, 11, ui.MUTED, false);
+                        by.setMaxLines(1);
+                        by.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                        info.addView(name);
+                        info.addView(by);
+                        item.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
+                        TextView add = smallBtn("+");
+                        add.setContentDescription("Tambahkan ke antrean");
+                        add.setOnClickListener(v -> {
+                            MusicPlaybackService.addOnlineTrack(a, AudiusApi.queueUri(track), false);
+                            KxToast.make(a, "Ditambahkan ke antrean: " + track.title,
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        });
+                        item.addView(add, wrapLp(dp(34), 5));
+                        item.setOnClickListener(v -> {
+                            MusicPlaybackService.addOnlineTrack(a, AudiusApi.queueUri(track), true);
+                            KxToast.make(a, "Memutar: " + track.title,
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                            dialog.dismiss();
+                        });
+                        View line = new View(a);
+                        line.setBackgroundColor(ui.LINE);
+                        results.addView(item);
+                        results.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+                    }
+                });
+            }, "KeeyX-OnlineMusic").start();
+        };
+        searchButton.setOnClickListener(v -> request[0].run());
+        query.setOnEditorActionListener((v, action, event) -> {
+            android.view.inputmethod.InputMethodManager im =
+                    (android.view.inputmethod.InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+            if (im != null) im.hideSoftInputFromWindow(query.getWindowToken(), 0);
+            request[0].run();
+            return true;
+        });
+        dialog.setOnShowListener(d -> request[0].run());
+        dialog.show();
     }
 
     private TextView smallBtn(String s) {
