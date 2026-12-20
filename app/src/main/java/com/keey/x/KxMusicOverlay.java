@@ -1153,17 +1153,16 @@ public final class KxMusicOverlay {
         playlistScroll.addView(list);
         p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
                 : new LinearLayout.LayoutParams(-1, dp(standalone ? 220 : 240)));
-        // Impor file dari perangkat hanya tersedia saat panel dibuka di dalam KeeyX.
-        // Panel luar tetap dapat mengelola playlist, tetapi tidak menampilkan tombol Tambah lagu.
+        // Impor file hanya tersedia pada panel di dalam aplikasi. Panel bubble luar tidak menampilkan tombol ini.
         LinearLayout br = row();
-        if (!standalone) {
+        if (onClose == null) {
             TextView add = smallBtn("＋ Tambah lagu dari HP");
             add.setOnClickListener(v -> host.addSongs());
             br.addView(add, new LinearLayout.LayoutParams(0, dp(40), 1.4f));
         }
         TextView clr = smallBtn("Kosongkan playlist");
         clr.setOnClickListener(v -> clearQueue());
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), standalone ? 1f : 1f);
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
         if (!standalone) cl.leftMargin = dp(6);
         br.addView(clr, cl);
         p.addView(br, lp(-1, -2, 0, 8, 0, 0));
