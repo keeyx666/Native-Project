@@ -67,6 +67,46 @@ public final class NativeOnlineApiClient {
         return parseMatch(request("POST", "/v1/online/queue", token, new JSONObject().put("team", team).put("live", live)));
     }
 
+    /**
+     * Join using identity selections from the account's official server roster.
+     * Only player keys are submitted; names, ratings and attributes are never sent.
+     */
+    public Match joinOfficial(String token, String seasonId, JSONArray startingXiKeys,
+                              JSONArray substituteKeys, JSONObject tactics, boolean live) throws Exception {
+        JSONObject roster = leagueRoster(token, seasonId);
+        JSONArray officialPlayers = roster.optJSONArray("players");
+        if (officialPlayers == null || officialPlayers.length() != 30 ||
+                startingXiKeys == null || startingXiKeys.length() != 11 ||
+                substituteKeys == null || substituteKeys.length() != 13) {
+            throw new IllegalArgumentException("Roster resmi atau susunan 11+13 tidak valid");
+        }
+        java.util.HashSet<String> allowed = new java.util.HashSet<>();
+        for (int i = 0; i < officialPlayers.length(); i++) {
+            JSONObject row = officialPlayers.optJSONObject(i);
+            if (row == null) throw new IllegalArgumentException("Snapshot roster resmi rusak");
+            String card = row.optString("card_id", ""), serial = row.optString("serial_id", "");
+            if (card.isEmpty() || serial.isEmpty()) throw new IllegalArgumentException("Identitas pemain resmi tidak valid");
+            allowed.add(card + ":" + serial);
+        }
+        java.util.HashSet<String> selected = new java.util.HashSet<>();
+        JSONArray xi = new JSONArray(), bench = new JSONArray();
+        for (int i = 0; i < startingXiKeys.length(); i++) {
+            String key = startingXiKeys.optString(i, "");
+            if (!allowed.contains(key) || !selected.add(key)) throw new IllegalArgumentException("Starting XI bukan bagian roster resmi");
+            xi.put(new JSONObject().put("k", key));
+        }
+        for (int i = 0; i < substituteKeys.length(); i++) {
+            String key = substituteKeys.optString(i, "");
+            if (!allowed.contains(key) || !selected.add(key)) throw new IllegalArgumentException("Cadangan bukan bagian roster resmi");
+            bench.put(new JSONObject().put("k", key));
+        }
+        JSONObject selection = new JSONObject().put("xi", xi).put("bench", bench);
+        if (tactics != null) selection.put("t", new JSONObject()
+                .put("f", tactics.optString("f", ""))
+                .put("s", tactics.optString("s", "")));
+        return join(token, selection, live);
+    }
+
     public LiveState liveState(String token, String matchId, long since) throws Exception {
         checkId(matchId);
         JSONObject j = request("GET", "/v1/online/live/" + matchId + "?since=" + Math.max(0, since), token, null);
