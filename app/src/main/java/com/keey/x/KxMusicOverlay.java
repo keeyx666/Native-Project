@@ -775,8 +775,9 @@ public final class KxMusicOverlay {
             panelCassette = new KxCassetteView(a, ui.ACCENT);
             panelCassette.setInfo("Belum ada lagu", "");
             panelCassette.setPlaying(false);
-            int artSize = dp(land ? 184 : (standalone ? 156 : 148));
-            LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(artSize, artSize);
+            int artWidth = dp(land ? 196 : (standalone ? 156 : 148));
+            int artHeight = dp(land ? 132 : (standalone ? 112 : 106));
+            LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(artWidth, artHeight);
             artLp.rightMargin = dp(14);
             hero.addView(panelCassette, artLp);
             LinearLayout details = col();
