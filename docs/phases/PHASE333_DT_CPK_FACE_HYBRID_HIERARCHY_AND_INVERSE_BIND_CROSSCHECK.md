@@ -90,3 +90,16 @@ The FACE extraction workflow now runs this test.
 4. Validate both complete samples and a visual preview before export.
 
 No original CPK, MODEL, SKL, DIF, geometry, or texture bytes were modified. No production GLB or Android integration was created in this phase.
+
+
+## CPU rest-pose audit implementation
+
+A read-only CPU candidate audit is now implemented at `tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py`. It:
+
+- decodes each complete FACE v19 MODEL with strict WESYS validation;
+- resolves all 40 FACE names and type-7 inverse-reference matrices;
+- derives global candidate transforms and local transforms from the 45-node hierarchy;
+- checks every active local influence index against its mesh bone group;
+- evaluates weighted skinning at the derived rest pose and reports maximum vertex drift.
+
+The workflow invokes this audit on the extracted CPK samples and requires at least two strictly audited models with rest-pose drift below `1e-5`. This is an algebraic consistency gate only; it does not replace independent posed-animation or visual validation.
