@@ -209,6 +209,7 @@ public final class LiveMatchView extends View {
 
         if (sim.finished() && !finishedCalled) {
             finishedCalled = true;
+            commentary.fullTime();
             if (onFinish != null) postDelayed(onFinish, 1500);
         }
         if (cel >= 0f || (!paused && !sim.finished())) KxPerf.nextFrame(this, true);
