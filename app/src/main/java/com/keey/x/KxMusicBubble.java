@@ -223,8 +223,7 @@ public final class KxMusicBubble {
         boolean right = p.getBoolean("right", true); // posisi awal dari versi lama
         lp.gravity = Gravity.TOP | Gravity.START;
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
-        readLook(); // baca ulang ukuran/visibilitas saat pengguna selesai menggeser
-                        discX = dockX(right, dm.widthPixels);
+        discX = dockX(right, dm.widthPixels);
         lp.x = discX;
         lp.y = clamp(Math.round(dm.heightPixels * p.getFloat("y", 0.62f)), dm.heightPixels - capsuleHeight);
         wm.addView(root, lp);
