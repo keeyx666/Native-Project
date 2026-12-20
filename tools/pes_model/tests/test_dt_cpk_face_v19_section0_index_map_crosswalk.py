@@ -22,7 +22,7 @@ def make_model():
     # Section 0: five pointers; slots 1-4 are type-1 u16 name-index lists.
     struct.pack_into(">3I", payload, 0x50, 12, 5, 4)
     descriptors = [0x500, 0x540, 0x580, 0x5C0]
-    pointer_arrays = [0x460, 0x470, 0x480, 0x490]
+    pointer_arrays = [0x1000, 0x1010, 0x1020, 0x1030]
     lists = [[0, 1, 2], [2, 3], [3, 4], [4, 5]]
     for slot, (desc, pointer_array, values) in enumerate(zip(descriptors, pointer_arrays, lists), start=1):
         struct.pack_into(">I", payload, 0x50 + 12 + slot * 4, desc - 0x50)
