@@ -1309,6 +1309,13 @@ public final class KxMusicOverlay {
         if (!n.contentEquals(lyrNext.getText())) lyrNext.setText(n);
     }
 
+    private String queueUriAt(int index) {
+        try {
+            org.json.JSONArray arr = new org.json.JSONArray(prefs().getString("queue_json", "[]"));
+            return index >= 0 && index < arr.length() ? arr.optString(index, "") : "";
+        } catch (org.json.JSONException ignored) { return ""; }
+    }
+
     private View songRow(final int i, String name, boolean current) {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
@@ -1324,13 +1331,14 @@ public final class KxMusicOverlay {
         TextView del = ui.single("✕", 12, ui.MUTED, false);
         del.setGravity(Gravity.CENTER);
         del.setContentDescription("Hapus");
+        final String expectedUri = queueUriAt(i);
         del.setOnClickListener(v -> new KxDialog(a)
                 .setTitle("Hapus lagu dari playlist?")
                 .setMessage("\"" + name + "\" akan dihapus dari daftar putar KeeyX. File asli di perangkat tidak akan dihapus.")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Hapus", (dlg, w) -> {
-                    // Remove only after explicit confirmation.
-                    MusicPlaybackService.removeAt(a, i);
+                    // Match the original URI too, so a changed playlist cannot delete another row.
+                    MusicPlaybackService.removeAt(a, i, expectedUri);
                 })
                 .show());
         r.addView(del, new LinearLayout.LayoutParams(dp(30), dp(30)));
