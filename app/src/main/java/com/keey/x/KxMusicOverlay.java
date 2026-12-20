@@ -1432,11 +1432,11 @@ public final class KxMusicOverlay {
         return out;
     }
 
-    private int resolveMusicAccent(Bitmap bitmap) {
-        if (bitmap == null || bitmap.isRecycled()) return ui == null ? 0xFF5AA2FF : ui.ACCENT;
+    static int artworkAccent(Bitmap bitmap, int fallback) {
+        if (bitmap == null || bitmap.isRecycled()) return fallback;
         try {
             int w = bitmap.getWidth(), h = bitmap.getHeight();
-            if (w <= 0 || h <= 0) return ui == null ? 0xFF5AA2FF : ui.ACCENT;
+            if (w <= 0 || h <= 0) return fallback;
             long rr = 0, gg = 0, bb = 0, weight = 0;
             int sx = Math.max(1, w / 28), sy = Math.max(1, h / 28);
             for (int y = sy / 2; y < h; y += sy) for (int x = sx / 2; x < w; x += sx) {
@@ -1451,7 +1451,7 @@ public final class KxMusicOverlay {
                 bb += android.graphics.Color.blue(c) * wt;
                 weight += wt;
             }
-            if (weight == 0) return ui == null ? 0xFF5AA2FF : ui.ACCENT;
+            if (weight == 0) return fallback;
             int color = android.graphics.Color.rgb((int)(rr / weight), (int)(gg / weight), (int)(bb / weight));
             float[] hsv = new float[3];
             android.graphics.Color.colorToHSV(color, hsv);
@@ -1459,7 +1459,7 @@ public final class KxMusicOverlay {
             hsv[2] = Math.max(0.72f, Math.min(0.96f, hsv[2]));
             return android.graphics.Color.HSVToColor(hsv);
         } catch (RuntimeException ignored) {
-            return ui == null ? 0xFF5AA2FF : ui.ACCENT;
+            return fallback;
         }
     }
 
@@ -1470,7 +1470,7 @@ public final class KxMusicOverlay {
         MusicNow.Snap s = MusicNow.poll(a, open);
         int size = queueSize();
         boolean has = s.uri.length() > 0;
-        int resolvedAccent = has && s.art != null ? resolveMusicAccent(s.art) : (ui == null ? 0xFF5AA2FF : ui.ACCENT);
+        int resolvedAccent = has && s.art != null ? artworkAccent(s.art, ui == null ? 0xFF5AA2FF : ui.ACCENT) : (ui == null ? 0xFF5AA2FF : ui.ACCENT);
         musicAccent = resolvedAccent;
         KxUi cur = KxUi.current();
         if (disc != null) {
