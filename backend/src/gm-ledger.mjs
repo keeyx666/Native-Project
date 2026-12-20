@@ -1,4 +1,7 @@
 export const ALL_RANK_SEASON_FEE_GM = 25_000_000;
+export const REGULAR_LEAGUE_ENTRY_FEE_GM = 10_000_000;
+export const MATCH_WIN_REWARD_GM = 15_000_000;
+export const MATCH_DRAW_REWARD_GM = 10_000_000;
 
 function validAmount(amount) {
   return Number.isSafeInteger(amount) && amount > 0;
