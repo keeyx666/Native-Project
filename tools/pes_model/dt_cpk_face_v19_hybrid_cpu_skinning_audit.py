@@ -208,7 +208,7 @@ def main():
     a.output.write_text(json.dumps(result,indent=2),encoding="utf-8")
     print(json.dumps({"strictly_audited_count":len(rows),"rejected_count":len(rejected),
                       "max_bind_pose_vertex_drift":max((r["max_bind_pose_vertex_drift"] for r in rows),default=None),
-                      "gate":result["gate"]},indent=2))
+                      "rejection_samples":rejected[:5],"gate":result["gate"]},indent=2))
     return 0 if len(rows)>=2 else 2
 
 if __name__=="__main__":
