@@ -18,7 +18,7 @@ import java.net.URLEncoder;
 
 /**
  * Lagu yang sedang diputar: judul, artis, sampul album dan lirik. Satu sumber untuk kartu musik,
- * kaset, lirik dan popup overlay. Berlaku untuk lagu offline (SAF/file) maupun Audius.
+ * kaset, lirik dan popup overlay. Berlaku untuk lagu offline (SAF/file) maupun Online (Audius).
  * Pemanggil cukup memanggil {@link #poll} secara berkala di thread UI.
  */
 public final class MusicNow {
