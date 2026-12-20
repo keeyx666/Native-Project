@@ -73,8 +73,7 @@ public final class MusicPlaybackService extends Service {
     private final ArrayList<String> shuffleHistory=new ArrayList<>();
     private MediaPlayer player;
     private MusicEqualizer musicEqualizer;
-    private int index=0, volume=80, playMode=MODE_NORMAL;
-    private boolean muted=false; // bisu: volume slider tidak berubah, hanya keluaran yang dinolkan
+    private int index=0, playMode=MODE_NORMAL;
     private boolean prepared=false;
     private AudioManager audio;
     private MediaSession mediaSession;
@@ -151,7 +150,7 @@ public final class MusicPlaybackService extends Service {
             MusicNow.listener=()->{if(!destroyed&&player!=null&&!queue.isEmpty())notifyState();};
         }
         stateHandler.postDelayed(vipExpiryCheck,15000L);
-        volume=getSharedPreferences(PREF,0).getInt("volume",80);muted=getSharedPreferences(PREF,0).getBoolean("muted",false);playMode=getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);if(playMode<MODE_NORMAL||playMode>MODE_REPEAT)playMode=MODE_NORMAL;restorePlaybackState();
+        playMode=getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);if(playMode<MODE_NORMAL||playMode>MODE_REPEAT)playMode=MODE_NORMAL;restorePlaybackState();
         restoreSleepTimer();
         // Restore playlist and position as paused: never start audio unexpectedly after process death.
         // Biarkan Android memilih rute media (speaker/kabel/Bluetooth). Saat perangkat
@@ -335,8 +334,8 @@ public final class MusicPlaybackService extends Service {
         }
         else if(ACTION_PAUSE.equals(a)){playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
         else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;shuffleHistory.clear();if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
-        else if("MUTE".equals(a)){muted=in.getBooleanExtra("muted",false);getSharedPreferences(PREF,0).edit().putBoolean("muted",muted).apply();if(player!=null)applyPlayerVolume();notifyState();}
-        else if("VOLUME".equals(a)){volume=Math.max(0,Math.min(100,in.getIntExtra("volume",volume)));getSharedPreferences(PREF,0).edit().putInt("volume",volume).putBoolean("muted",false).apply();muted=false;if(player!=null)applyPlayerVolume();notifyState();}
+        else if("MUTE".equals(a)){setMuted(this,in.getBooleanExtra("muted",false));notifyState();}
+        else if("VOLUME".equals(a)){setVolume(this,in.getIntExtra("volume",getVolumePercent(this)));notifyState();}
         else if(ACTION_EQ.equals(a)){
             // Settings may be changed after MediaPlayer preparation or after an effect lost control.
             // Recreate the effect against the current player session before applying new values.
@@ -576,11 +575,13 @@ public final class MusicPlaybackService extends Service {
     // ---- Gain stabil: tidak ada fade-in/fade-out otomatis saat pergantian track ----
     private void applyPlayerVolume(){
         if(player==null||!prepared)return;
-        float factor=muted?0f:1f;
         try{
+            // Android STREAM_MUSIC is the single volume authority. MediaPlayer stays at
+            // unity gain except for audio-focus ducking, so hardware keys and system UI
+            // control KeeyX exactly like every other media app.
             player.setVolume(
-                    AudioVolumePolicy.left(volume,audioDucked)*factor,
-                    AudioVolumePolicy.right(volume,audioDucked)*factor
+                    AudioVolumePolicy.left(100,audioDucked),
+                    AudioVolumePolicy.right(100,audioDucked)
             );
         }catch(IllegalStateException ignored){}
     }
@@ -788,9 +789,43 @@ public final class MusicPlaybackService extends Service {
         p.edit().putString(KEY_ONLINE_URIS,new JSONArray(u).toString())
                 .putString(KEY_ONLINE_NAMES,new JSONArray(n).toString()).apply();
     }
-    public static boolean isMuted(android.content.Context c){return c.getSharedPreferences(PREF,0).getBoolean("muted",false);}
-    public static void setMuted(android.content.Context c,boolean on){c.getSharedPreferences(PREF,0).edit().putBoolean("muted",on).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("MUTE").putExtra("muted",on);safeStart(c,i);}
-    public static void setVolume(android.content.Context c,int v){c.getSharedPreferences(PREF,0).edit().putInt("volume",Math.max(0,Math.min(100,v))).putBoolean("muted",false).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("VOLUME").putExtra("volume",v);safeStart(c,i);}
+    /** Current Android media-stream volume normalized to 0..100. */
+    public static int getVolumePercent(android.content.Context c){
+        try{
+            AudioManager am=(AudioManager)c.getSystemService(android.content.Context.AUDIO_SERVICE);
+            if(am==null)return 0;
+            int max=am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            return max<=0?0:Math.max(0,Math.min(100,Math.round(am.getStreamVolume(AudioManager.STREAM_MUSIC)*100f/max)));
+        }catch(RuntimeException ignored){return 0;}
+    }
+    public static boolean isMuted(android.content.Context c){return getVolumePercent(c)==0;}
+    /** Mute/unmute the actual Android STREAM_MUSIC channel, remembering its previous level. */
+    public static void setMuted(android.content.Context c,boolean on){
+        try{
+            AudioManager am=(AudioManager)c.getSystemService(android.content.Context.AUDIO_SERVICE);
+            if(am==null)return;
+            int current=am.getStreamVolume(AudioManager.STREAM_MUSIC);
+            android.content.SharedPreferences sp=c.getSharedPreferences(PREF,0);
+            if(on){
+                if(current>0)sp.edit().putInt("system_volume_before_mute",current).apply();
+                am.setStreamVolume(AudioManager.STREAM_MUSIC,0,0);
+            }else if(current==0){
+                int max=am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+                int restore=Math.max(1,Math.min(max,sp.getInt("system_volume_before_mute",Math.max(1,max/2))));
+                am.setStreamVolume(AudioManager.STREAM_MUSIC,restore,0);
+            }
+        }catch(RuntimeException ignored){}
+    }
+    /** Set the shared Android media volume from a normalized 0..100 slider. */
+    public static void setVolume(android.content.Context c,int percent){
+        try{
+            AudioManager am=(AudioManager)c.getSystemService(android.content.Context.AUDIO_SERVICE);
+            if(am==null)return;
+            int max=am.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+            int level=Math.max(0,Math.min(max,Math.round(Math.max(0,Math.min(100,percent))*max/100f)));
+            am.setStreamVolume(AudioManager.STREAM_MUSIC,level,0);
+        }catch(RuntimeException ignored){}
+    }
     private static ArrayList<String> readStringArray(String raw){
         ArrayList<String> out=new ArrayList<>();
         try{JSONArray a=new JSONArray(raw);for(int i=0;i<a.length();i++){String v=a.optString(i,"");if(!v.isEmpty())out.add(v);}}catch(JSONException ignored){}
