@@ -12,7 +12,7 @@ import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { inspectCloudSave, validCloudSaveSlot } from './cloud-career-saves.mjs';
 import { normalizeMasterLeagueRosterForOnline, buildCanonicalOnlineMatchTeam } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
-import { ALL_RANK_SEASON_FEE_GM } from './gm-ledger.mjs';
+import { ALL_RANK_SEASON_FEE_GM, debitGm } from './gm-ledger.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
@@ -830,6 +830,8 @@ async function registerSystemLeague(req,res) {
   const c=await pool.connect();
   try {
     await c.query('BEGIN');
+    // Serialize registration per account so concurrent requests cannot charge twice.
+    await c.query('SELECT pg_advisory_xact_lock(hashtext($1)::bigint)',[String(account.id)]);
     const baseline=await c.query(`SELECT DISTINCT ON (card_id,serial_id) card_id,serial_id,player_data
       FROM competitive_player_baselines WHERE active=true AND player_data->>'club_id'=$1
       ORDER BY card_id,serial_id,catalog_version DESC LIMIT 30`,[String(b.club_id)]);
@@ -852,10 +854,24 @@ async function registerSystemLeague(req,res) {
       const season=await c.query(`INSERT INTO online_league_seasons(league_id,season_no,status) VALUES($1,1,'forming') RETURNING id,season_no`,[league.rows[0].id]);
       target={rows:[{...league.rows[0],season_id:season.rows[0].id,season_no:season.rows[0].season_no}],rowCount:1};
     }
+    // Charge inside the same transaction as league membership; rollback prevents partial registration.
+    const seasonId=String(target.rows[0].season_id);
+    const fee=await debitGm(c,{
+      accountId:account.id,
+      amount:ALL_RANK_SEASON_FEE_GM,
+      idempotencyKey:`all-rank-season-entry:${seasonId}`,
+      referenceType:'all_rank_entry',
+      referenceId:seasonId,
+      description:'All Rank season entry fee'
+    });
+    if(fee.error==='insufficient_gm') {
+      await c.query('ROLLBACK');
+      return send(res,402,{error:'insufficient_gm',required:fee.required,balance:fee.balance,currency:'GM'});
+    }
     const digest=sha(JSON.stringify(roster.players));
-    await c.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256) VALUES($1,$2,$3,$4::jsonb,$5)`,[target.rows[0].season_id,account.id,clubName,JSON.stringify(roster.players),digest]);
-    await c.query(`INSERT INTO online_league_standings(season_id,account_id) VALUES($1,$2)`,[target.rows[0].season_id,account.id]);
-    const membersQ=await c.query(`SELECT account_id FROM online_league_members WHERE season_id=$1 ORDER BY joined_at,account_id`,[target.rows[0].season_id]);
+    await c.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256) VALUES($1,$2,$3,$4::jsonb,$5)`,[seasonId,account.id,clubName,JSON.stringify(roster.players),digest]);
+    await c.query(`INSERT INTO online_league_standings(season_id,account_id) VALUES($1,$2)`,[seasonId,account.id]);
+    const membersQ=await c.query(`SELECT account_id FROM online_league_members WHERE season_id=$1 ORDER BY joined_at,account_id`,[seasonId]);
     if (membersQ.rowCount === 20) {
       const rounds=buildRoundRobinFixtures(membersQ.rows.map(row=>String(row.account_id)));
       for (let ri=0;ri<rounds.length;ri++) {
@@ -863,13 +879,13 @@ async function registerSystemLeague(req,res) {
         for (const fixture of rounds[ri])
           await c.query(`INSERT INTO online_league_fixtures(season_id,round_no,home_account,away_account,scheduled_at)
             VALUES($1,$2,$3,$4,now()+make_interval(days=>$5,hours=>$6))`,
-            [target.rows[0].season_id,ri+1,fixture.home,fixture.away,schedule.day,Math.round(schedule.slot*24/(ri+1<=30?3:2))+2]);
+            [seasonId,ri+1,fixture.home,fixture.away,schedule.day,Math.round(schedule.slot*24/(ri+1<=30?3:2))+2]);
       }
-      await c.query(`UPDATE online_league_seasons SET status='active',starts_at=now(),ends_at=now()+interval '14 days' WHERE id=$1`,[target.rows[0].season_id]);
+      await c.query(`UPDATE online_league_seasons SET status='active',starts_at=now(),ends_at=now()+interval '14 days' WHERE id=$1`,[seasonId]);
       await c.query(`UPDATE online_leagues SET status='active' WHERE id=$1`,[target.rows[0].id]);
     }
     await c.query('COMMIT');
-    return send(res,201,{league:target.rows[0],division,roster_normalized:true,system_managed:true,roster_source:'server_official_catalog'});
+    return send(res,201,{league:target.rows[0],division,roster_normalized:true,system_managed:true,roster_source:'server_official_catalog',entry_fee_gm:ALL_RANK_SEASON_FEE_GM,gm_balance:fee.balance});
   } catch(e) { await c.query('ROLLBACK'); if(e.code==='23505') return send(res,409,{error:'already_registered'}); throw e; }
   finally { c.release(); }
 }

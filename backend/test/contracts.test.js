@@ -675,3 +675,20 @@ test('GM ledger service locks balances, prevents overdrafts, and makes entries i
  assert.ok(source.includes('export function debitGm'));
  assert.ok(source.includes('25_000_000'));
 });
+
+
+test('All Rank registration charges GM atomically and rejects insufficient balance', async () => {
+  const source = await readFile(new URL('src/server.js', root), 'utf8');
+  const start = source.indexOf('async function registerSystemLeague');
+  const end = source.indexOf('\nasync function ', start + 20);
+  const handler = source.slice(start, end);
+  assert.ok(source.includes("import { ALL_RANK_SEASON_FEE_GM, debitGm } from './gm-ledger.mjs'"));
+  assert.ok(handler.includes('pg_advisory_xact_lock(hashtext($1)::bigint)'));
+  assert.ok(handler.includes('await debitGm(c'));
+  assert.ok(handler.includes('amount:ALL_RANK_SEASON_FEE_GM'));
+  assert.ok(handler.includes('idempotencyKey:`all-rank-season-entry:${seasonId}`'));
+  assert.ok(handler.includes("if(fee.error==='insufficient_gm')"));
+  assert.ok(handler.includes("send(res,402,{error:'insufficient_gm'"));
+  assert.ok(handler.indexOf("await c.query('COMMIT')") > handler.indexOf('await debitGm(c'));
+  assert.ok(handler.indexOf('INSERT INTO online_league_members') > handler.indexOf('await debitGm(c'));
+});
