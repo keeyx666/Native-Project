@@ -103,18 +103,17 @@ def inspect_payload(payload: bytes, source: str = "") -> dict:
     c_offsets = [base + struct.unpack(">5I", payload[SECTION1_RECORDS + i * width:SECTION1_RECORDS + (i + 1) * width])[4]
                  for i in range(count)]
     c_blocks = []
-    shifted_start = c_offsets[0] + 4
     shifted_ok = True
-    for i in range(count):
-        start = shifted_start + i * 80
+    for i, start in enumerate(c_offsets):
         end = start + 80
         block = payload[start:end]
         n, finite = _finite_float_count(block)
-        in_bounds = end <= len(payload)
-        shifted_ok = shifted_ok and in_bounds and len(block) == 80 and n == 20 and finite
+        in_bounds = start >= 0 and end <= len(payload) and len(block) == 80
+        shifted_ok = shifted_ok and in_bounds and n == 20 and finite
         c_blocks.append({"block_index": i, "start": f"0x{start:04X}", "end_exclusive": f"0x{end:04X}",
                          "bytes": len(block), "float32_count": n, "all_finite": finite, "in_bounds": in_bounds})
-    c_spans = [c_offsets[i + 1] - c_offsets[i] for i in range(3)] + [0x990 - c_offsets[3]]
+    c_spans = [c_offsets[i + 1] - (c_offsets[i] + 80) for i in range(3)]
+
 
     b1_target = base + struct.unpack(">5I", payload[SECTION1_RECORDS + width:SECTION1_RECORDS + 2 * width])[2]
     b1_pre_header = payload[b1_target:SECTION1_HEADER] if b1_target <= SECTION1_HEADER else b""
@@ -134,13 +133,13 @@ def inspect_payload(payload: bytes, source: str = "") -> dict:
         "candidate_C_arithmetic": {
             "pointer_offsets": [f"0x{x:04X}" for x in c_offsets],
             "pointer_to_next_pointer_or_A0_gaps": c_spans,
-            "observed_gap_pattern": "84,80,80,80 bytes",
+            "observed_gap_pattern": "80-byte windows with inter-window gaps 4,0,0 bytes",
             "alternative_uniform_partition": {
-                "start": f"0x{shifted_start:04X}", "stride_bytes": 80, "block_count": 4,
+                "start": f"0x{c_offsets[0]:04X}", "stride_bytes": 80, "block_count": 4,
                 "float32_values_per_block": 20, "exactly_tiles_to": "0x0990",
                 "all_blocks_20_finite_float32_and_in_bounds": shifted_ok,
                 "blocks": c_blocks,
-                "qualification": "arithmetic candidate only; +4-byte initial shift is not independently identified as a header"
+                "qualification": "section-1 C pointers define the observed 80-byte window starts; PHASE308 field-1 crosswalk independently anchors C0 at its pointer"
             }
         },
         "candidate_B1_pre_header_view": {"start": f"0x{b1_target:04X}",
