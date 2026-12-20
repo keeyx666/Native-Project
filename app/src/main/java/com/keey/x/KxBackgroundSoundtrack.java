@@ -21,6 +21,10 @@ final class KxBackgroundSoundtrack {
     private static AudioManager audio;
     private static AudioFocusRequest focusRequest;
     private static boolean wanted;
+    private static final ArrayList<File> tracks=new ArrayList<>();
+    private static final ArrayList<Integer> bag=new ArrayList<>();
+    private static int last=-1;
+
     private static final AudioManager.OnAudioFocusChangeListener focusListener=change->{
         synchronized(KxBackgroundSoundtrack.class){
             if(change==AudioManager.AUDIOFOCUS_GAIN){
@@ -30,9 +34,6 @@ final class KxBackgroundSoundtrack {
             }
         }
     };
-    private static final ArrayList<File> tracks=new ArrayList<>();
-    private static final ArrayList<Integer> bag=new ArrayList<>();
-    private static int last=-1;
 
     private KxBackgroundSoundtrack() {}
 
