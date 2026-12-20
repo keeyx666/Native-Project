@@ -6,9 +6,9 @@ Status: product/economy specification; implementation not included
 
 ## Objective
 
-Make All Rank competitive without making the entry fee a barrier for new players, while preventing GM inflation and preserving the separation between gameplay currency and real-money products.
+Make All Rank competitive while preserving fair access to GM earning, controlling GM issuance, and keeping gameplay currency separate from real-money products.
 
-This phase supersedes PHASE47's proposed 25,000,000 GM entry fee and 500,000,000 GM prize pool. PHASE47 remains historical design context; its fee/prize values must not be implemented.
+This phase supersedes PHASE47's proposed 25,000,000 GM entry fee and 500,000,000 GM prize pool as a historical proposal only. The current approved All Rank entry fee is 25,000,000 GM per club per season. The 5,000,000 GM value in the prior revision of this PHASE49 is superseded and MUST NOT be implemented.
 
 ## 1. Currency boundaries
 
@@ -26,22 +26,22 @@ GM must not be purchasable with IDR/KXP, converted to KXP, withdrawn, transferre
 ## 2. All Rank entry and prize pool
 
 - All Rank format remains 20 clubs, 38 rounds, 380 fixtures, over the existing 14-day season cadence.
-- Entry fee: **5,000,000 GM per club per season**, charged once only after the server confirms an eligible place in an activated season.
-- At 20 paid clubs, gross entry pool is 100,000,000 GM.
-- 97,000,000 GM is distributed as season prizes; 3,000,000 GM remains in a clearly disclosed system reserve.
+- Entry fee: **25,000,000 GM per club per season**, charged once only after the server confirms an eligible place in an activated season.
+- At 20 paid clubs, gross entry pool is **500,000,000 GM**.
+- **485,000,000 GM** is distributed as season prizes; **15,000,000 GM** remains in a clearly disclosed system reserve.
 
 | Final position | Reward per club | Total |
 |---|---:|---:|
-| 1st | 25,000,000 | 25,000,000 |
-| 2nd | 17,000,000 | 17,000,000 |
-| 3rd | 12,000,000 | 12,000,000 |
-| 4th | 8,000,000 | 8,000,000 |
-| 5th–8th | 4,000,000 | 16,000,000 |
-| 9th–16th | 2,000,000 | 16,000,000 |
-| 17th–20th | 750,000 | 3,000,000 |
-| **Total prizes** |  | **97,000,000** |
-| **Reserve** |  | **3,000,000** |
-| **Total pool** |  | **100,000,000** |
+| 1st | 125,000,000 | 125,000,000 |
+| 2nd | 85,000,000 | 85,000,000 |
+| 3rd | 60,000,000 | 60,000,000 |
+| 4th | 40,000,000 | 40,000,000 |
+| 5th–8th | 20,000,000 each | 80,000,000 |
+| 9th–16th | 10,000,000 each | 80,000,000 |
+| 17th–20th | 3,750,000 each | 15,000,000 |
+| **Total prizes** |  | **485,000,000** |
+| **Reserve** |  | **15,000,000** |
+| **Total pool** |  | **500,000,000** |
 
 The prize pool must be calculated from actual collected entry fees. If fewer than 20 eligible clubs activate, scale every prize and reserve proportionally from collected fees; never mint the missing amount. Do not publish a guaranteed fixed prize amount before the season reaches its activation threshold. Recommended launch rule: activate only when all 20 slots are filled and fees are settled; otherwise cancel and refund all collected fees.
 
@@ -97,11 +97,11 @@ Do not display a fixed prize pool as guaranteed until the season activation cond
 1. Audit the actual online match-finalization and reward-points paths, plus all eligible divisions and anti-cheat review states.
 2. Add a dedicated Online GM account/ledger migration; do not modify IDR wallet or transfer-budget tables.
 3. Add idempotent match-reward settlement with the season issuance cap.
-4. Add atomic All Rank entry debit and season-pool accounting.
-5. Add idempotent end-of-season prize settlement and cancellation/refund handling.
+4. Add atomic All Rank entry debit and season-pool accounting using the approved 25,000,000 GM fee.
+5. Add idempotent end-of-season prize settlement and cancellation/refund handling using the funded pool.
 6. Add authenticated read APIs and native Android UI.
 7. Add tests for duplicate results, concurrent entry, cap enforcement, cancelled seasons, invalidated results, and strict currency separation.
 
 ## 8. Explicit non-implementation status
 
-This phase records the recommended economy rules only. It does not create a GM balance, issue currency, debit entry fees, pay prizes, alter the database, or change Android UI. PHASE48's audit remains binding: implementation must first confirm the complete server-side match settlement and anti-cheat lifecycle.
+This phase records the approved economy rules only. It does not create a GM balance, issue currency, debit entry fees, pay prizes, alter the database, or change Android UI. PHASE48's audit and PHASE50's settlement audit remain binding: implementation must first confirm the complete server-side match settlement and anti-cheat lifecycle.
