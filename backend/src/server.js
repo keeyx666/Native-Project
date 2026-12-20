@@ -912,10 +912,12 @@ async function registerSystemLeague(req,res) {
   finally { c.release(); }
 }
 async function finalizeOnlineLeagueSeason(client, seasonId) {
-  const seasonQ=await client.query(`SELECT s.id,s.league_id,s.season_no,s.status,l.division,l.is_system
+  const seasonQ=await client.query(`SELECT s.id,s.league_id,s.season_no,s.status,s.ends_at,l.division,l.is_system
     FROM online_league_seasons s JOIN online_leagues l ON l.id=s.league_id
     WHERE s.id=$1 FOR UPDATE OF s,l`,[seasonId]);
   const season=seasonQ.rows[0]; if(!season || !season.is_system || season.status==='completed') return false;
+  // A 14-day season must not close early, even if all fixtures were reported ahead of schedule.
+  if(!season.ends_at || new Date(season.ends_at).getTime()>Date.now()) return false;
   const counts=await client.query(`SELECT count(*)::int AS total,
     count(*) FILTER (WHERE status='played')::int AS played
     FROM online_league_fixtures WHERE season_id=$1`,[seasonId]);
@@ -963,7 +965,7 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
         [seasonId,row.account_id,competition,position,row.club_name,JSON.stringify(row.roster_snapshot)]);
     }
   }
-  // Season rewards are competitive points only; they do not alter wallets or purchases.
+  // Award competitive points and the configured one-time GM league prize.
   for (const item of destinations) {
     const row=item.row, movement=classifyLeagueMovement(Number(row.position),Number(season.division));
     const position=Number(row.position);
@@ -1097,6 +1099,23 @@ async function simulateDueOnlineLeagueFixtures() {
         client.release();
       }
       if (!found) break;
+    }
+    // Also check ended seasons with no newly due fixture (for example, if all
+    // fixtures were completed early or the final fixture was already marked played).
+    const ended = await pool.query(`SELECT id FROM online_league_seasons
+      WHERE status='active' AND ends_at<=now() ORDER BY ends_at,id LIMIT 50`);
+    for (const row of ended.rows) {
+      const client = await pool.connect();
+      try {
+        await client.query('BEGIN');
+        await finalizeOnlineLeagueSeason(client,row.id);
+        await client.query('COMMIT');
+      } catch (error) {
+        await client.query('ROLLBACK').catch(()=>{});
+        throw error;
+      } finally {
+        client.release();
+      }
     }
   } finally {
     leagueSimulationRunning = false;
