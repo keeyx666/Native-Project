@@ -2,9 +2,13 @@ import sys
 import tempfile
 import unittest
 import zlib
+import json
+from contextlib import redirect_stdout
+from io import StringIO
+from unittest.mock import patch
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from dt_cpk_face_dif_v5_structure import inspect_dif, decode_face_xml
+from dt_cpk_face_dif_v5_structure import inspect_dif, decode_face_xml, main
 
 def make_dif():
     b=bytearray(0x3c0)
@@ -57,6 +61,27 @@ class FaceDifV5StructureTests(unittest.TestCase):
         b=bytearray(make_dif()); b[0x300:0x304]=bytes.fromhex("3f800000")
         result=inspect_dif(bytes(b))
         self.assertFalse(result["fixed_blocks"]["all_match_observed_constant_pattern"])
+
+
+    def test_report_aggregates_triplet_variation_without_semantic_axis_names(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=Path(tmp)/"input"; root.mkdir()
+            out=Path(tmp)/"report.json"
+            first=make_dif()
+            second=bytearray(first)
+            second[0xf0:0xfc]=__import__("struct").pack(">3f",9.0,8.0,7.0)
+            (root/"one").mkdir(); (root/"two").mkdir()
+            (root/"one"/"face.xml").write_bytes(wrap_xml(first))
+            (root/"two"/"face.xml").write_bytes(wrap_xml(bytes(second)))
+            with patch("sys.argv",["audit",str(root),"--output",str(out)]), redirect_stdout(StringIO()):
+                main()
+            report=json.loads(out.read_text())
+        summary=report["summary"]
+        self.assertEqual(summary["face_xml_count"],2)
+        self.assertEqual(summary["triplet_component_statistics"][0]["value_count"],66)
+        self.assertEqual(summary["triplet_slot_variation"][0]["unique_triplet_count"],2)
+        self.assertEqual(summary["slots_unique_across_all_samples"],0)
+        self.assertNotIn("axis",json.dumps(summary).lower())
 
 if __name__=="__main__":
     unittest.main()
