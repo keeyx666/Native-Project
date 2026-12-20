@@ -57,10 +57,18 @@ The validator checks WESYS segment boundaries, zlib EOF, declared decoded size, 
 
 The Face CPK Extraction Probe workflow now runs four synthetic DDS regression tests and emits `dt-cpk-dds-payload-validation.json`.
 
-Latest workflow:
-https://github.com/keeyx666/Native-Project/actions/runs/50559677591
+The automated workflow completed successfully:
+https://github.com/keeyx666/Native-Project/actions/runs/50559830288
 
-This phase's counts above are from direct analysis of the retained artifact; the newly added automated DDS report is pending its own CI run.
+CI report confirms:
+- 203 DDS files with WESYS headers;
+- 208 WESYS segments across those files;
+- 78 strict-complete segments;
+- 73 valid DXT DDS images with exact mip payload lengths;
+- 5 complete XML materialset segments correctly classified as non-DDS;
+- 116 incomplete streams and 14 zlib errors.
+
+The 73 valid DDS images are 51 DXT1 and 22 DXT5. Their dimensions group as 29 at 512×512, 21 at 512×256, 21 at 256×128, one at 1024×256, and one at 512×128. The workflow also passed all four DDS-specific regression tests.
 
 ## Integrity and limitations
 
