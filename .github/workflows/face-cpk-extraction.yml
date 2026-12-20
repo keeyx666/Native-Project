@@ -12,6 +12,8 @@ on:
       - tools/pes_model/dt_cpk_face_model_wrapper_inventory.py
       - tools/pes_model/tests/test_dt_cpk_face_model_wrapper_inventory.py
       - tools/pes_model/dt_cpk_model_entry_byte_audit.py
+      - tools/pes_model/dt_cpk_wesys_segment_inventory.py
+      - tools/pes_model/tests/test_dt_cpk_wesys_segment_inventory.py
 
 permissions:
   contents: read
@@ -36,6 +38,8 @@ jobs:
 
       - name: Test aligned WESYS wrapper boundary classification
         run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_face_model_wrapper_inventory.py' -v
+      - name: Test independent WESYS segment inventory
+        run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_wesys_segment_inventory.py' -v
 
       - name: Probe embedded CPK blocks
         run: |
@@ -118,6 +122,12 @@ jobs:
         run: |
           python3 tools/pes_model/dt_cpk_face_model_wrapper_inventory.py report/extracted \
             --output report/dt-cpk-face-model-wrapper-inventory.json
+
+      - name: Inventory all WESYS segments without merging independent payloads
+        if: always()
+        run: |
+          python3 tools/pes_model/dt_cpk_wesys_segment_inventory.py report/extracted \
+            --output report/dt-cpk-wesys-segment-inventory.json
 
       - name: Compare extracted face MODEL bytes with raw nested CPK entry ranges
         if: always()
