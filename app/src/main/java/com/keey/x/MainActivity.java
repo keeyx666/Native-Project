@@ -1059,6 +1059,9 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStop() {
         autosaveNow();
+        // onPause juga terpanggil saat dialog/Activity transparan tampil di atas KeeyX.
+        // Bubble sistem baru boleh muncul setelah MainActivity benar-benar tidak terlihat.
+        KxMusicBubble.setAppVisible(this, false);
         super.onStop();
     }
 
@@ -1086,7 +1089,8 @@ public final class MainActivity extends Activity {
                 MusicPlaybackService.command(this, MusicPlaybackService.ACTION_STOP);
             }
         }
-        KxMusicBubble.setAppVisible(this, false);
+        // Jangan munculkan bubble sistem di onPause: panel/dialog sementara dapat mem-pause
+        // Activity walau halaman KeeyX masih terlihat. onStop menangani perpindahan sungguhan.
         if (musicOverlay != null) musicOverlay.setActive(false);
         autosaveHandler.removeCallbacks(autosaveTick);
         floatingMusicHandler.removeCallbacks(floatingMusicSync);
