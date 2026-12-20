@@ -1,0 +1,22 @@
+name: FACE DIF Known Eye and Mouth Offset Tests
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/face-dif-known-eye-mouth-offset-tests.yml
+      - tools/pes_model/dt_cpk_face_dif_known_eye_mouth_offset_audit.py
+      - tools/pes_model/tests/test_dt_cpk_face_dif_known_eye_mouth_offset_audit.py
+
+permissions:
+  contents: read
+
+jobs:
+  unit-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run FACE DIF known-offset regression tests
+        run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_face_dif_known_eye_mouth_offset_audit.py' -v
