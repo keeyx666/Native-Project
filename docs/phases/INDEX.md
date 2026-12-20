@@ -89,3 +89,4 @@ Dibuat otomatis dari judul tiap catatan fase.
 | 224 | Phase 224 — Persiapan rilis 1.0.0 | [PHASE224_RILIS_1.0.0.md](PHASE224_RILIS_1.0.0.md) |
 | 225 | Phase 225 — Final 1.0.0 (build 10003) | [PHASE225_FINAL_PERFORMA.md](PHASE225_FINAL_PERFORMA.md) |
 | 226 | Phase 226 — Skala huruf & radius seragam | [PHASE226_UI_SKALA_HURUF.md](PHASE226_UI_SKALA_HURUF.md) |
+| 309 | Phase 309 — DT CPK FACE vertex/index/mesh relationship audit | [PHASE309_DT_CPK_FACE_VERTEX_INDEX_MESH_RELATIONSHIP_AUDIT.md](PHASE309_DT_CPK_FACE_VERTEX_INDEX_MESH_RELATIONSHIP_AUDIT.md) |
