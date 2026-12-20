@@ -99,9 +99,21 @@ public final class MainActivity extends Activity {
     private SeekBar floatingMusicVolume;
     private Animation floatingDiscAnimation;
     private final Handler floatingMusicHandler = new Handler(Looper.getMainLooper());
+    private boolean lastMusicVipState;
     private final Runnable floatingMusicSync = new Runnable() {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
+            boolean vipNow = VipStatus.active(MainActivity.this);
+            if (vipNow != lastMusicVipState) {
+                lastMusicVipState = vipNow;
+                if (vipNow) installFloatingMusicControl();
+                else {
+                    MusicPlaybackService.command(MainActivity.this, MusicPlaybackService.ACTION_STOP);
+                    KxBackgroundSoundtrack.stop(MainActivity.this);
+                    installFloatingMusicControl();
+                    KxMusicBubble.update(MainActivity.this);
+                }
+            }
             syncFloatingMusicUi();
             floatingMusicHandler.postDelayed(this, 1600);
         }
@@ -1027,6 +1039,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        lastMusicVipState = VipStatus.active(this);
         KxBackgroundSoundtrack.start(this);
         KxMusicBubble.setAppVisible(this, true);
         autosaveHandler.removeCallbacks(autosaveTick);
@@ -2187,7 +2200,14 @@ public final class MainActivity extends Activity {
             if (shell != null) shell.refresh();
             return;
         }
-        if (requestCode == REQUEST_LEGACY_PLAYLIST) { importLegacyPlaylist(data.getData()); return; }
+        if (requestCode == REQUEST_LEGACY_PLAYLIST) {
+            if (!VipStatus.active(this)) {
+                KxToast.make(this, "Impor playlist khusus VIP.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            importLegacyPlaylist(data.getData());
+            return;
+        }
         if (data.getData() == null) return;
         Uri uri = data.getData();
         if (requestCode == REQUEST_MOD_TREE) { if (screens != null) screens.onModTree(uri); return; }
