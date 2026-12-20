@@ -84,3 +84,10 @@ Non-WESYS files are classified as opaque, not automatically corrupt. This audit 
 2. Establish the actual container/codec convention for `eye_occlusion.dds` without treating opaque bytes as a DDS.
 3. Validate all texture dimensions, mip payload lengths, and material bindings in a renderer before claiming visual parity.
 4. Continue the independent matrix/hierarchy proof. Texture readiness alone does not authorize skinned GLB export.
+
+
+## PHASE318 correction — offset-aware WESYS scan
+
+The PHASE317 statement that `eye_occlusion.dds` had no WESYS marker was based on a byte-zero-only check and is superseded by PHASE318. A full-file scan found six WESYS candidates whose wrapper begins at offset 4096; all six are incomplete. The other 23 files have no WESYS marker in the extracted bytes. Absence of this marker does not establish encryption or corruption.
+
+The PHASE318 full-file scan also confirms that all 29 `face_normal.dds` candidates are incomplete or zlib-error streams: 22 incomplete and 7 zlib errors, with no strict-complete stream. See [PHASE318](PHASE318_DT_CPK_FACE_OFFSET_AWARE_TEXTURE_SEGMENT_AUDIT.md) for the exact offset counts, strict completion rules, and corrected sample-level findings.
