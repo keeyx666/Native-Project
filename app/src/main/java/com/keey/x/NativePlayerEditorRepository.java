@@ -207,6 +207,35 @@ public final class NativePlayerEditorRepository {
         write(card, p);
     }
 
+    /** Save accessory asset IDs separately so older appearance records remain compatible. */
+    public void setAccessories(String card, List<String> accessoryIds) throws JSONException {
+        if (accessoryIds == null) throw new IllegalArgumentException("Daftar aksesori kosong");
+        Set<String> unique = new LinkedHashSet<>();
+        for (String id : accessoryIds) {
+            if (id == null || id.trim().isEmpty() || id.trim().length() > 80
+                    || !id.trim().matches("[A-Za-z0-9._-]+"))
+                throw new IllegalArgumentException("ID aksesori tidak valid");
+            unique.add(id.trim());
+        }
+        if (unique.size() > 16) throw new IllegalArgumentException("Maksimal 16 aksesori");
+        JSONObject player = readRequired(card);
+        JSONObject appearance = player.optJSONObject("_kx_appearance");
+        if (appearance == null) appearance = new JSONObject();
+        JSONArray accessories = new JSONArray();
+        for (String id : unique) accessories.put(id);
+        appearance.put("accessories", accessories);
+        appearance.put("schema", Math.max(2, appearance.optInt("schema", 1)));
+        player.put("_kx_appearance", appearance);
+        write(card, player);
+    }
+
+    /** Read saved accessory IDs; returns an empty array for legacy players. */
+    public JSONArray getAccessories(String card) throws JSONException {
+        JSONObject appearance = getAppearance(card);
+        JSONArray saved = appearance.optJSONArray("accessories");
+        return saved == null ? new JSONArray() : new JSONArray(saved.toString());
+    }
+
     /**
      * Save cosmetic appearance selections without changing gameplay attributes.
      * Values are asset IDs resolved by the renderer; this method does not invent or
