@@ -21,6 +21,7 @@ on:
       - tools/pes_model/cpk_extract_body_candidates.py
       - tools/pes_model/cpk_body_candidate_summary.py
       - tools/pes_model/pes2018_torso_rig_evidence_ranker.py
+      - tools/pes_model/tests/test_pes2018_torso_rig_evidence_ranker.py
       - tools/pes_model/tests/test_cpk_body_candidate_summary.py
       - tools/pes_model/tests/test_cpk_body_candidate_inventory.py
       - tools/pes_model/tests/test_cpk_extract_body_candidates.py
@@ -67,7 +68,7 @@ jobs:
           python-version: "3.12"
 
       - name: Test expanded body candidate matching
-        run: python -m unittest tools.pes_model.tests.test_cpk_body_candidate_inventory tools.pes_model.tests.test_cpk_extract_body_candidates tools.pes_model.tests.test_cpk_body_candidate_summary -v
+        run: python -m unittest tools.pes_model.tests.test_cpk_body_candidate_inventory tools.pes_model.tests.test_cpk_extract_body_candidates tools.pes_model.tests.test_cpk_body_candidate_summary tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker -v
 
       - name: Scan release CPK assets one at a time
         shell: bash
