@@ -50,10 +50,10 @@ Added:
 
 The Face CPK Extraction Probe workflow now emits `dt-cpk-wesys-opaque-region-characterization.json` and tests entropy calculation, leading-region statistics, and offset-zero handling.
 
-Latest workflow:
+The characterization completed successfully in:
 https://github.com/keeyx666/Native-Project/actions/runs/50561261699
 
-The counts above are direct analysis of the retained artifact. CI verification of the new characterization step is pending.
+The generated `dt-cpk-wesys-opaque-region-characterization.json` confirms all 160 prefix counts, entropy statistics, 157 unique hashes, and the three duplicate groups listed above. The new characterization regression tests passed. The full Face CPK workflow also completed successfully, including all previously established model, DDS, provenance, and readiness checks.
 
 ## Integrity
 
