@@ -3001,7 +3001,6 @@ public final class GameScreens implements GameShell.Renderer {
         sleep.addView(off, ui.margins(0, 8, 0, 0));
         sleep.addView(ui.text(a.getString(R.string.music_note), 11, ui.MUTED, false), ui.margins(0, 12, 0, 0));
         LinearLayout now = nowPlayingCard();
-        LinearLayout eqBox = equalizerCard();
         // Pengaturan tombol musik mengikuti pola index.html: baris Atur membuka popup, Selesai menutupnya.
         final android.content.SharedPreferences mp = a.getSharedPreferences(KxMusicOverlay.POS, android.content.Context.MODE_PRIVATE);
         LinearLayout btnBox = ui.section("TOMBOL MUSIK", "piringan");
@@ -3053,14 +3052,12 @@ public final class GameScreens implements GameShell.Renderer {
             left.addView(box, ui.margins(0, 12, 0, 0));
             LinearLayout right = new LinearLayout(a);
             right.setOrientation(LinearLayout.VERTICAL);
-            right.addView(eqBox);
             right.addView(sleep, ui.margins(0, 12, 0, 0));
             p.addView(ui.columns(true, new float[]{1f, 1f}, left, right));
         } else {
             p.addView(now);
             p.addView(audiusCard(), ui.margins(0, 12, 0, 0));
             p.addView(box, ui.margins(0, 12, 0, 0));
-            p.addView(eqBox, ui.margins(0, 12, 0, 0));
             p.addView(sleep, ui.margins(0, 12, 0, 0));
         }
         return wrap(p);
@@ -3070,74 +3067,6 @@ public final class GameScreens implements GameShell.Renderer {
     private LinearLayout nowPlayingCard() {
         LinearLayout c = ui.section("SEDANG DIPUTAR", null);
         c.addView(new NowPlayingPanel(a, ui, land));
-        return c;
-    }
-
-    /** Equalizer 5 pita, preset, dan bass boost (efek audio bawaan Android). */
-    private LinearLayout equalizerCard() {
-        final LinearLayout c = ui.section("EQUALIZER", null);
-        final android.widget.Switch sw = new android.widget.Switch(a);
-        sw.setText("Aktifkan equalizer");
-        sw.setTextColor(ui.TEXT);
-        sw.setChecked(MusicEqualizer.enabled(a));
-        sw.setOnCheckedChangeListener((b, on) -> MusicEqualizer.setEnabled(a, on));
-        c.addView(sw, ui.margins(0, 0, 0, 10));
-        final int[] g = MusicEqualizer.gains(a);
-        String cur = EqPresets.NAMES[EqPresets.match(g)];
-        c.addView(chipRow(EqPresets.NAMES, cur, it -> {
-            for (int i = 0; i < EqPresets.NAMES.length; i++) {
-                if (EqPresets.NAMES[i].equals(it) && i != EqPresets.CUSTOM) {
-                    MusicEqualizer.setGains(a, EqPresets.preset(i));
-                    shell.refresh();
-                }
-            }
-        }));
-        for (int band = 0; band < EqPresets.BANDS; band++) {
-            final int bi = band;
-            LinearLayout row = ui.hbox();
-            row.setGravity(android.view.Gravity.CENTER_VERTICAL);
-            TextView lbl = ui.text(EqPresets.LABELS[band], 12, ui.MUTED, false);
-            row.addView(lbl, new LinearLayout.LayoutParams(ui.dp(56), -2));
-            android.widget.SeekBar sb = new android.widget.SeekBar(a);
-            sb.setMax(EqPresets.MAX_DB * 2);
-            sb.setProgress(g[band] + EqPresets.MAX_DB);
-            final TextView val = ui.text(fmtDb(g[band]), 12, ui.TEXT, true);
-            sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-                @Override public void onProgressChanged(android.widget.SeekBar b, int v, boolean user) {
-                    val.setText(fmtDb(v - EqPresets.MAX_DB));
-                    if (user) { g[bi] = v - EqPresets.MAX_DB; MusicEqualizer.setGains(a, g); }
-                }
-                @Override public void onStartTrackingTouch(android.widget.SeekBar b) { }
-                @Override public void onStopTrackingTouch(android.widget.SeekBar b) { shell.refresh(); }
-            });
-            row.addView(sb, new LinearLayout.LayoutParams(0, -2, 1f));
-            row.addView(val, new LinearLayout.LayoutParams(ui.dp(48), -2));
-            val.setGravity(android.view.Gravity.END);
-            c.addView(row, ui.margins(0, 8, 0, 0));
-        }
-        c.addView(ui.text("Bass boost", 12, ui.MUTED, false), ui.margins(0, 14, 0, 4));
-        android.widget.SeekBar bs = new android.widget.SeekBar(a);
-        bs.setMax(1000);
-        bs.setProgress(MusicEqualizer.bass(a));
-        bs.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar b, int v, boolean user) { if (user) MusicEqualizer.setBass(a, v); }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar b) { }
-            @Override public void onStopTrackingTouch(android.widget.SeekBar b) { }
-        });
-        c.addView(bs, ui.match());
-        c.addView(ui.text("Penguat volume (lebih keras dari maksimum)", 12, ui.MUTED, false), ui.margins(0, 14, 0, 4));
-        android.widget.SeekBar bo = new android.widget.SeekBar(a);
-        bo.setMax(MusicEqualizer.BOOST_MAX);
-        bo.setProgress(MusicEqualizer.boost(a));
-        bo.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar b, int v, boolean user) { if (user) MusicEqualizer.setBoost(a, v); }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar b) { }
-            @Override public void onStopTrackingTouch(android.widget.SeekBar b) { }
-        });
-        c.addView(bo, ui.match());
-        android.widget.Button reset = ui.button("Atur ulang", false);
-        reset.setOnClickListener(v -> { MusicEqualizer.setGains(a, new int[]{3, 2, 0, 1, 2}); MusicEqualizer.setBass(a, 300); MusicEqualizer.setBoost(a, MusicEqualizer.BOOST_DEFAULT); shell.refresh(); });
-        c.addView(reset, ui.margins(0, 10, 0, 0));
         return c;
     }
 
