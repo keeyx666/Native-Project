@@ -1,6 +1,15 @@
 name: Build KeeyX
 
 on:
+  push:
+    branches:
+      - feature/online-music-keyboard-layout
+    paths:
+      - '.github/workflows/build-native.yml'
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle/**'
   pull_request:
     branches:
       - feature/equalizer-on-off-polish
