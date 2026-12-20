@@ -56,6 +56,18 @@ public final class KxMusicBubble {
     private WindowManager.LayoutParams lp;
     private int discX;
     private int capsuleWidth, capsuleHide; // lebar kapsul aktual dan bagian yang diselipkan keluar layar (px)
+    private final SharedPreferences.OnSharedPreferenceChangeListener lookListener = (prefs, key) -> {
+        if (!"size".equals(key) && !"show".equals(key)) return;
+        h.post(() -> {
+            if (root == null) return;
+            // Terapkan ukuran dan bagian terlihat secara langsung tanpa mengubah status musik.
+            boolean right = c.getSharedPreferences(PREF, 0).getBoolean("right", true);
+            float yRatio = lp == null ? 0.62f : lp.y / (float) Math.max(1, c.getResources().getDisplayMetrics().heightPixels);
+            hide();
+            c.getSharedPreferences(PREF, 0).edit().putBoolean("right", right).putFloat("y", yRatio).apply();
+            show();
+        });
+    };
 
     /** Ukuran (60–160%) dan bagian terlihat (30–100%) dari Pengaturan › Tombol musik, sama dengan di dalam aplikasi. */
     private void readLook() {
@@ -216,11 +228,13 @@ public final class KxMusicBubble {
         lp.x = discX;
         lp.y = clamp(Math.round(dm.heightPixels * p.getFloat("y", 0.62f)), dm.heightPixels - capsuleHeight);
         wm.addView(root, lp);
+        c.getSharedPreferences(KxMusicOverlay.POS, 0).registerOnSharedPreferenceChangeListener(lookListener);
         refresh();
         tick.run();
     }
 
     private void hide() {
+        c.getSharedPreferences(KxMusicOverlay.POS, 0).unregisterOnSharedPreferenceChangeListener(lookListener);
         h.removeCallbacksAndMessages(null);
         if (root != null) {
             try { wm.removeView(root); } catch (Throwable ignored) { }
