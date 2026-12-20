@@ -211,7 +211,7 @@ public final class KxUi {
     public GradientDrawable rect(int fill, float radiusDp, int stroke) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
-        g.setCornerRadius(dp(snapRadius(radiusDp)));
+        g.setCornerRadius(dp(Math.max(radiusDp, 12f)));
         if (stroke != 0) g.setStroke(Math.max(1, dp(1)), stroke);
         return g;
     }
@@ -225,9 +225,16 @@ public final class KxUi {
         return new RippleDrawable(ColorStateList.valueOf(alpha(0xFFFFFFFF, 0.20f)), content, mask);
     }
 
-    /** Kartu program pertandingan: sudut bulat, kilau tipis di atas (datar di mode ringan). */
+    /** Permukaan kartu Premium Dark Glass: gradasi halus, garis tipis, tetap ringan di perangkat lemah. */
     public Drawable card(int fill, float radiusDp) {
-        return rect(fill, radiusDp, LINE); // datar seperti .card di UI asli
+        if (lite) return rect(fill, Math.max(12f, radiusDp), alpha(LINE, 0.82f));
+        int top = mix(fill, 0xFFFFFFFF, 0.045f);
+        int bottom = mix(fill, 0xFF000000, 0.10f);
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{top, fill, bottom});
+        g.setCornerRadius(dp(Math.max(14f, radiusDp)));
+        g.setStroke(Math.max(1, dp(1)), alpha(LINE, 0.78f));
+        return g;
     }
 
     /** Latar halaman: malam stadion dengan cahaya lampu berwarna klub di atas. */
@@ -270,8 +277,8 @@ public final class KxUi {
 
     public LinearLayout panel() {
         LinearLayout p = vbox();
-        p.setBackground(card(PANEL, 14));
-        p.setPadding(dp(14), dp(14), dp(14), dp(14));
+        p.setBackground(card(PANEL, 18));
+        p.setPadding(dp(16), dp(16), dp(16), dp(16));
         return p;
     }
 
@@ -415,14 +422,14 @@ public final class KxUi {
             // index.html button.pri: linear-gradient(135deg, --ac, --ac2), teks putih, tanpa garis
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
                     android.graphics.drawable.GradientDrawable.Orientation.TL_BR, BRAND ? new int[]{LG_R, LG_B} : new int[]{ACCENT, ACCENT2});
-            g.setCornerRadius(dp(10));
+            g.setCornerRadius(dp(14));
             b.setBackground(g);
             b.setTextColor(0xFFFFFFFF);
         } else {
-            b.setBackground(rect(PANEL, 10, LINE));
+            b.setBackground(card(PANEL, 14));
             b.setTextColor(TEXT);
         }
-        b.setBackground(ripple(b.getBackground(), 10));
+        b.setBackground(ripple(b.getBackground(), 14));
         return b;
     }
 
