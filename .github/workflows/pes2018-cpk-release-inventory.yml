@@ -143,3 +143,12 @@ jobs:
             reports/facebonepoint-record-audit.json
           if-no-files-found: error
           retention-days: 14
+
+      - name: Cleanup runner temporary assets
+        if: always()
+        shell: bash
+        run: |
+          rm -f /tmp/dt32_x36.cpk /tmp/dt33_x36.cpk /tmp/dt34_x36.cpk /tmp/dt35_x36.cpk /tmp/dt36_x36.cpk
+          rm -f /tmp/dt40_all.cpk /tmp/dt41_bra_all.cpk /tmp/dt41_eng_all.cpk /tmp/dt42_x36.cpk
+          rm -f /tmp/dt43_bra_x36.cpk /tmp/dt43_eng_x36.cpk /tmp/dt44_all.cpk /tmp/dt70_x36.cpk /tmp/dt90_x36.cpk
+          rm -rf candidate-files decoded-assets nested-cpk-sample
