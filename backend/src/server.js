@@ -12,6 +12,7 @@ import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { inspectCloudSave, validCloudSaveSlot } from './cloud-career-saves.mjs';
 import { normalizeMasterLeagueRosterForOnline, buildCanonicalOnlineMatchTeam } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
+import { ALL_RANK_SEASON_FEE_GM } from './gm-ledger.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
@@ -81,6 +82,8 @@ async function route(req, res) {
     if (adminVipMatch) return await adminSetVip(req, res, adminVipMatch[1]);
   try {
     if (req.method === 'POST' && req.url === '/v1/payments/midtrans/webhook') return await midtransWebhook(req, res);
+    if (req.method === 'GET' && req.url === '/v1/gm') return await getGmAccount(req, res);
+    if (req.method === 'GET' && req.url === '/v1/gm/ledger') return await listGmLedger(req, res);
     if (req.method === 'POST' && req.url === '/v1/wallet/topups') return await createWalletTopup(req, res);
     if (req.method === 'GET' && req.url === '/v1/wallet') return await getWallet(req, res);
     if (req.method === 'GET' && req.url === '/v1/wallet/transactions') return await listWalletTransactions(req, res);
@@ -252,6 +255,18 @@ async function midtransWebhook(req, res) {
   } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
 }
 
+
+async function getGmAccount(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  await pool.query('INSERT INTO gm_accounts(account_id,balance) VALUES($1,0) ON CONFLICT(account_id) DO NOTHING', [account.id]);
+  const q = await pool.query('SELECT balance,updated_at FROM gm_accounts WHERE account_id=$1', [account.id]);
+  return send(res, 200, { balance: Number(q.rows[0].balance), currency: 'GM', all_rank_season_fee: ALL_RANK_SEASON_FEE_GM, updated_at: q.rows[0].updated_at });
+}
+async function listGmLedger(req, res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
+  const q = await pool.query('SELECT id,entry_type,amount,balance_after,reference_type,reference_id,description,created_at FROM gm_ledger WHERE account_id=$1 ORDER BY created_at DESC,id DESC LIMIT 100', [account.id]);
+  return send(res, 200, { transactions: q.rows.map(x => ({ ...x, amount: Number(x.amount), balance_after: Number(x.balance_after) })), currency: 'GM' });
+}
 
 async function createWalletTopup(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
