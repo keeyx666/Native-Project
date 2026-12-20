@@ -47,7 +47,7 @@ def inspect_dif(data: bytes):
         raise ValueError(f"unexpected record counts: {point_count}, {block_count}")
     offsets=[int.from_bytes(data[o:o+4],"big") for o in range(0x50,0xEC,4)]
     expected=[POINT_START+16*i for i in range(POINT_COUNT)]+[BLOCK_START+BLOCK_SIZE*i for i in range(BLOCK_COUNT)]
-    if offsets!=expected or data[0xEC:0xF0]!=b"\\x00"*4:
+    if offsets!=expected or data[0xEC:0xF0]!=b"\x00"*4:
         raise ValueError("offset directory or terminal sentinel does not match bounded v5 record layout")
     point_records=[]
     for i in range(POINT_COUNT):
