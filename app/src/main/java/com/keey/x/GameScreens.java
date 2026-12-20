@@ -750,6 +750,55 @@ public final class GameScreens implements GameShell.Renderer {
         });
     }
 
+    /** Kartu pergantian klub pada Home, mengikuti index.html. */
+    private View clubSwitchCard() {
+        LinearLayout card = idxCard("Ganti klub");
+        card.addView(ui.text("Pindah karier ke klub lain. Pergantian hanya tersedia pada awal musim atau setelah musim selesai.", 12.5f, ui.MUTED, false));
+        android.widget.Button choose = ui.button("Pilih klub tujuan", true);
+        boolean readOnly = repo == null || repo.readOnlyReason() != null;
+        choose.setEnabled(!readOnly);
+        if (readOnly) card.addView(ui.text("Save hanya-baca: pergantian klub dinonaktifkan.", 11.5f, KxUi.GOLD, false), ui.margins(0, 6, 0, 0));
+        choose.setOnClickListener(v -> showClubSwitchPicker());
+        card.addView(choose, ui.margins(0, 10, 0, 0));
+        return card;
+    }
+
+    private void showClubSwitchPicker() {
+        final List<NativeClubSwitchService.ClubOption> options;
+        try {
+            options = new ArrayList<>();
+            long current = sd.myTeam();
+            for (NativeClubSwitchService.ClubOption option : NativeClubSwitchService.availableClubs(host.save())) {
+                if (option.id != current) options.add(option);
+            }
+        } catch (Exception e) {
+            toast("Gagal membaca daftar klub: " + GameLabels.msg(e));
+            return;
+        }
+        if (options.isEmpty()) {
+            toast("Tidak ada klub tujuan di data save");
+            return;
+        }
+        String[] labels = new String[options.size()];
+        for (int i = 0; i < options.size(); i++) labels[i] = options.get(i).toString();
+        new AlertDialog.Builder(a).setTitle("Pilih klub tujuan").setItems(labels, (dialog, which) -> {
+            NativeClubSwitchService.ClubOption target = options.get(which);
+            String[] budgetChoices = {"Bawa uangku (budget tetap)", "Pakai anggaran klub tujuan"};
+            new AlertDialog.Builder(a).setTitle("Anggaran setelah pindah")
+                    .setItems(budgetChoices, (d, budgetChoice) -> {
+                        try {
+                            NativeClubSwitchService.Result result = NativeClubSwitchService.switchClub(
+                                    host.save(), target.id, budgetChoice == 1);
+                            toast("Pindah ke " + result.clubName + " · " + result.movedPlayers
+                                    + " pemain dibawa, " + result.receivedPlayers + " pemain diterima");
+                            shell.refresh();
+                        } catch (Exception e) {
+                            toast("Pergantian klub gagal: " + GameLabels.msg(e));
+                        }
+                    }).setNegativeButton("Batal", null).show();
+        }).setNegativeButton("Batal", null).show();
+    }
+
     /** Kartu "Tindakan cepat" seperti index: dua kotak dana (+tombol) lalu lima aksi semua pemain. Aturan VIP sama dengan Editor > Aksi cepat. */
     private View quickCard() throws JSONException {
         LinearLayout c = idxCard("Tindakan cepat");
