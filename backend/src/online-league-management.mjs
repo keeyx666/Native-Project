@@ -9,7 +9,7 @@ export function systemLeagueName(division, poolNo) {
 }
 export function buildRoundRobinFixtures(accountIds) {
   if (!Array.isArray(accountIds) || accountIds.length !== 20 ||
-      accountIds.some(id => typeof id !== 'string' || !/^[1-9][0-9]*$/.test(id)) ||
+      accountIds.some(id => typeof id !== 'string' || !/^(?:[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}|[1-9][0-9]*)$/i.test(id)) ||
       new Set(accountIds).size !== accountIds.length) throw new TypeError('league must contain 20 unique accounts');
   const ring=[...accountIds], firstLeg=[];
   for(let round=0;round<ring.length-1;round++) {
@@ -68,4 +68,32 @@ export function scheduleLeagueRound(roundNo) {
   }
   if (roundNo <= 30) return { day: Math.floor((roundNo - 1) / 3), slot: (roundNo - 1) % 3 };
   return { day: 10 + Math.floor((roundNo - 31) / 2), slot: (roundNo - 31) % 2 };
+}
+
+
+/** Map each of the 38 rounds to the fixed WIB kick-off slots. */
+export function scheduleLeagueKickoffWib(roundNo, firstDate) {
+  const slot = scheduleLeagueRound(roundNo);
+  if (typeof firstDate !== 'string' || !/^\\d{4}-\\d{2}-\\d{2}$/.test(firstDate)) {
+    throw new TypeError('first date must be YYYY-MM-DD');
+  }
+  const [year, month, day] = firstDate.split('-').map(Number);
+  const base = new Date(Date.UTC(year, month - 1, day));
+  if (base.getUTCFullYear() !== year || base.getUTCMonth() !== month - 1 || base.getUTCDate() !== day) {
+    throw new TypeError('first date invalid');
+  }
+  const kickoffDate = new Date(Date.UTC(year, month - 1, day + slot.day));
+  const date = kickoffDate.toISOString().slice(0, 10);
+  const times = ['09:00', '16:00', '19:00'];
+  const time = times[slot.slot];
+  return Object.freeze({
+    round: roundNo,
+    date,
+    time_wib: time,
+    timezone: 'Asia/Jakarta',
+    scheduled_at: new Date(Date.UTC(
+      kickoffDate.getUTCFullYear(), kickoffDate.getUTCMonth(), kickoffDate.getUTCDate(),
+      Number(time.slice(0, 2)) - 7, Number(time.slice(3, 5))
+    )).toISOString()
+  });
 }
