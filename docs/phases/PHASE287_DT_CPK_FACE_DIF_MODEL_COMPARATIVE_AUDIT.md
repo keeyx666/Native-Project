@@ -13,7 +13,7 @@ Source artifact: `keeyx-face-cpk-probe`, artifact ID `17340265341`, from Face CP
 | Sample | Model | Compressed SHA-256 | Decoded bytes | Decoded SHA-256 |
 |---|---|---|---:|---|
 | 3214 / CPK 068 | `face_high_x360.model` | `5bbc7aaff076ae515dc085ae2e0cac837860a569709171c2f73b03647758e677` | 188,848 | `7b15af4c06c7a4dd0bfe10a71adac5763978edc4f72a83a2a4a12b3f4e07e2a1` |
-| 881 / CPK 094 | `face_high_x360.model` | `b5c2ea8ce6a703d79b149a654977a62085ab8051932e6462840237227a03dcb9` | 188,848 | `7fda26bc86b63a8c88f515e7e2b2c56b35068582429eb8d8a3845bc3b76f427f79` |
+| 881 / CPK 094 | `face_high_x360.model` | `b5c2ea8ce6a703d79b149a654977a62085ab8051932e6462840237227a03dcb9` | 188,848 | `7fda26bc86b63a8c88f515e7b2c56b35068582429eb8d8a3845bc3b76f427f79` |
 
 Both decode as WESYS-wrapped `MODEL` version 19 streams with exact declared/actual decoded length and zlib EOF. The recovered material section reports four slots for each sample: `face_phong`, `eyelash_mat`, `eyeocclusion_lambert`, and `head_phong`. This establishes the decoded model/material structure for these two samples, not a complete FACE model parser for all 29 packages.
 
