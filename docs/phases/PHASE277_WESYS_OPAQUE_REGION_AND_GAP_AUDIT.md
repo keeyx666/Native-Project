@@ -30,7 +30,7 @@ All 108 DDS files with a non-zero first-header offset have unique leading-region
 The six files containing two WESYS headers have six non-overlapping gaps between the first segment's declared payload end and the next header:
 
 - Five `hair_col.dds` files each have a 1608-byte gap. All five gaps are byte-identical, with SHA-256:
-  `93fc251bf693a0f1c4b2c18e4a06b6fcb2f9a3a5d14e6c2f8d0c4f1c4e7d6b3`
+  `93fc251bf6933bf3407320cf669587a93635affebf3f535119bc7e3b3213a180`
 - One `oral_x360.model` file has a 3-byte gap. Its bytes are `1a 0c 46`.
 
 The five repeated 1608-byte gaps contain 1601 non-zero bytes. They are not zero padding. Their meaning remains unresolved.
