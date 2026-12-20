@@ -28,7 +28,7 @@ Section 6 contains four four-byte offsets. Resolving them relative to the sectio
 3. \`eyeocclusion_lambert\`
 4. \`head_phong\`
 
-This is direct string-pointer resolution, not an inferred name mapping. Section 4 also has four records, but equal counts do not prove which section-4 record uses which material.
+This is direct string-pointer resolution, not an inferred name mapping. PHASE311 later resolves each section-4 mesh record's material pointer directly to its corresponding section-6 material-name record; see PHASE311 for the verified mapping.
 
 ## Section 4: four 24-byte records and target crosswalk
 
@@ -119,9 +119,8 @@ Established in both complete samples:
 Not established:
 
 - Whether any float window is position, normal, tangent, UV, matrix, morph, or another attribute.
-- Whether section-4 records are mesh descriptors or how they map to the four materials.
+- The precise mesh-to-geometry and mesh-to-material mapping was not established at the time of PHASE308; PHASE311 later proves these relationships.
 - Whether field-5 triplets are vertex positions or any other specific geometry attribute.
-- A vertex count, index count, index component type, topology, or mesh range.
 - Skin weights or bone-index stream layout.
 - A safe complete geometry decoder or a valid GLB export.
 
@@ -130,3 +129,8 @@ Not established:
 Added a read-only parser and seven regression tests. The parser strictly checks the WESYS wrapper, MODEL version, root section directory, exact section record counts and widths, string bounds and uniqueness, field target bounds, finite float windows, and the 16-byte/12-byte target spacing invariants. Unsupported or incomplete models are reported as rejected rather than decoded partially.
 
 The local regression suite passes 7/7 tests. The source models and CPK archives remain unchanged. GitHub Actions verification is pending. GLB export remains **BLOCKED** until vertex/index semantics and mesh/material linkage are independently proven. PR #3 remains untouched and unmerged.
+
+
+## PHASE311 correction notice
+
+The section-4 field-0 pointer origin and the earlier four target addresses in this document were corrected by PHASE311. Treat PHASE311 as authoritative for mesh-to-geometry pointers, mesh-to-material pointers, vertex counts, index buffers, and packed mesh ranges. The remaining section-4 field-1/2/3/5 numeric-window observations above remain byte-level observations only and are not promoted to geometry attributes by this correction.
