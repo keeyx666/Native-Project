@@ -18,7 +18,7 @@ def inspect_archive(path: str | Path) -> dict:
             seg=item["segments"][0]
             offset=seg["header_offset"]
             header=raw[offset:offset+16]
-            if len(header)!=16 or header[:7]!=b"\x01\x10\x01WESYS":
+            if len(header)!=16 or header[:8]!=b"\x01\x10\x01WESYS":
                 raise ValueError(f"invalid WESYS header: {item['path']}")
             declared_comp=int.from_bytes(header[8:12],"big")
             declared_dec=int.from_bytes(header[12:16],"big")
