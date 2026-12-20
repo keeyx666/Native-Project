@@ -59,6 +59,7 @@ public final class KxMusicOverlay {
     private final Handler h = new Handler(Looper.getMainLooper());
     private final float den;
     private Disc disc;
+    private Disc panelDisc;
     private FrameLayout scrim;
     private boolean open;
     private boolean standalone;
@@ -920,26 +921,26 @@ public final class KxMusicOverlay {
     }
 
     private View nowRow() {
-        LinearLayout r = row();
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        art = new ImageView(a);
-        art.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        GradientDrawable f = new GradientDrawable();
-        f.setColor(ui.BG2);
-        f.setCornerRadius(dp(10));
-        f.setStroke(Math.max(1, dp(1)), ui.LINE);
-        art.setBackground(f);
-        art.setClipToOutline(true);
-        art.setImageResource(com.keey.x.R.drawable.keeyx_icon);
-        if (!compactPanel) r.addView(art, new LinearLayout.LayoutParams(dp(64), dp(64)));
-        LinearLayout t = col();
-        t.setPadding(compactPanel ? 0 : dp(12), 0, 0, 0);
-        title = ui.text("Tidak ada musik diputar", compactPanel ? 12.5f : 14.5f, ui.TEXT, true);
+        boolean land = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        LinearLayout hero = new LinearLayout(a);
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        hero.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        panelDisc = new Disc(a);
+        int vinyl = dp(land ? 164 : 142);
+        LinearLayout.LayoutParams vinylLp = new LinearLayout.LayoutParams(vinyl, vinyl);
+        if (land) vinylLp.rightMargin = dp(14);
+        else vinylLp.bottomMargin = dp(10);
+        hero.addView(panelDisc, vinylLp);
+
+        LinearLayout details = col();
+        details.setGravity(land ? Gravity.CENTER_VERTICAL : Gravity.CENTER_HORIZONTAL);
+        title = ui.text("Tidak ada musik diputar", land ? 18 : 16, ui.TEXT, true);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        artist = ui.single("", 12, ui.MUTED, false);
-        t.addView(title);
-        t.addView(artist, lp(-1, -2, 0, 3, 0, 0));
+        artist = ui.single("", 13, ui.MUTED, false);
+        details.addView(title, lp(-1, -2, 0, 0, 0, 0));
+        details.addView(artist, lp(-1, -2, 0, 4, 0, 0));
         LinearLayout out = row();
         out.setGravity(Gravity.CENTER_VERTICAL);
         outIcon = new KxIconView(a, "speaker", 0xFFFFFFFF);
@@ -950,9 +951,14 @@ public final class KxMusicOverlay {
         out.addView(batIcon, new LinearLayout.LayoutParams(dp(16), dp(16)));
         batLabel = ui.single("", 11, ui.MUTED, false);
         out.addView(batLabel, lp(-2, -2, 3, 0, 0, 0));
-        if (!compactPanel) t.addView(out, lp(-1, -2, 0, 5, 0, 0));
-        r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        return r;
+        if (!compactPanel) details.addView(out, lp(-1, -2, 0, 8, 0, 0));
+        if (!land) {
+            title.setGravity(Gravity.CENTER);
+            artist.setGravity(Gravity.CENTER);
+            out.setGravity(Gravity.CENTER);
+        }
+        hero.addView(details, new LinearLayout.LayoutParams(0, -2, 1f));
+        return hero;
     }
 
     private View lyricsBox() {
@@ -1236,7 +1242,12 @@ public final class KxMusicOverlay {
         if (disc != null) {
             if (cur != null) disc.setAccent(cur.ACCENT);
             disc.setArt(has ? s.art : null);
-            disc.setPlaying(playing); // Piringan tetap berputar walau lagu tidak memiliki cover album.
+            disc.setPlaying(playing);
+        }
+        if (panelDisc != null) {
+            if (cur != null) panelDisc.setAccent(cur.ACCENT);
+            panelDisc.setArt(has ? s.art : null);
+            panelDisc.setPlaying(playing);
         }
         if (!open || title == null) return;
 
