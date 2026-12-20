@@ -140,11 +140,16 @@ final class KxMlEntry {
                 v -> shell.showExternal(newGame())), ui.margins(0, 0, 0, 10));
         left.addView(gs.menuItem("03", "save", "Simpanan", "Simpan, muat, ekspor dan impor simpanan karier", false,
                 v -> shell.showExternal(saves())), ui.margins(0, 0, 0, 10));
+        left.addView(gs.menuItem("04", "trophy", "Online Master League",
+                "Liga resmi KeeyX · roster server · progres akun terpisah", false,
+                v -> shell.open("home", "Online")), ui.margins(0, 0, 0, 10));
 
         LinearLayout right = ui.vbox();
         right.setPadding(ui.dp(24), ui.dp(56), ui.dp(24), ui.dp(20));
         right.setBackgroundColor(KxUi.alpha(ui.BG2, 0.55f));
-        right.addView(spaced("Save saat ini", 12, ui.MUTED, true, 0.4f));
+        right.addView(spaced("KARIER OFFLINE", 12, ui.MUTED, true, 0.4f));
+        right.addView(ui.text("Karier lokal memakai file .Xsave dan tetap terpisah dari keanggotaan Liga Online.", 12.5f, ui.MUTED, false),
+                ui.margins(0, 6, 0, 14));
         if (has) {
             try {
                 long me = sd.myTeam();
