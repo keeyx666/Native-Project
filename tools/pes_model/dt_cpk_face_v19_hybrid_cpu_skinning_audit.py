@@ -206,9 +206,14 @@ def main():
             "gate":"candidate_only_not_production_glb_approval"}
     a.output.parent.mkdir(parents=True,exist_ok=True)
     a.output.write_text(json.dumps(result,indent=2),encoding="utf-8")
+    reason_counts={}
+    for item in rejected:
+        reason=item["reason"]
+        reason_counts[reason]=reason_counts.get(reason,0)+1
     print(json.dumps({"strictly_audited_count":len(rows),"rejected_count":len(rejected),
                       "max_bind_pose_vertex_drift":max((r["max_bind_pose_vertex_drift"] for r in rows),default=None),
-                      "rejection_samples":rejected[:5],"gate":result["gate"]},indent=2))
+                      "reason_counts":reason_counts,"rejection_samples":rejected[:3]+rejected[-4:],
+                      "gate":result["gate"]},indent=2))
     return 0 if len(rows)>=2 else 2
 
 if __name__=="__main__":
