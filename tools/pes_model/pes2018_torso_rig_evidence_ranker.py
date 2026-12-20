@@ -51,6 +51,6 @@ def main():
         "limitations":"Heuristic evidence ranking only. Bone names and active weights do not prove anatomical torso geometry, transform-space equivalence, inverse-bind correctness, seam fit, or production readiness."
     }
     a.output.parent.mkdir(parents=True,exist_ok=True)
-    a.output.write_text(json.dumps(result,indent=2)+"\\n",encoding="utf-8")
+    a.output.write_text(json.dumps(result,indent=2)+"\n",encoding="utf-8")
     print(json.dumps({"candidate_count":len(rows),"torso_candidates":result["torso_candidates"]}))
 if __name__=="__main__":main()
