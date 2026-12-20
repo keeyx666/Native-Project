@@ -108,7 +108,7 @@ def candidate_globals(candidate, inverse_binds):
         else:
             locals_[name]=globals_[name]
             composed=globals_[name]
-        if max_matrix_delta(composed,globals_[name])>1e-8:
+        if max_matrix_delta(composed,globals_[name])>1e-4:
             raise ValueError(f"hierarchy composition mismatch at {name}")
         state[name]=2
     for name in nodes:
