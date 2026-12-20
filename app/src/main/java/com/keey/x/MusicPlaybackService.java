@@ -143,6 +143,13 @@ public final class MusicPlaybackService extends Service {
     }
     @Override public int onStartCommand(Intent in,int flags,int id){
         if(destroyed)return START_NOT_STICKY;
+        String requestedAction=in==null?null:in.getAction();
+        // Pertahanan di lapisan service: intent internal/restore tidak boleh membuka pemutar untuk Non-VIP.
+        // ACTION_STOP tetap diizinkan agar audio lama dapat dihentikan saat status VIP berakhir.
+        if(!VipStatus.active(this) && !ACTION_STOP.equals(requestedAction)){
+            playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();
+            persistPlaybackState();stopForeground(true);stopSelf();return START_NOT_STICKY;
+        }
         if(in==null){
             // Android recreated the service after process pressure. Restore the saved queue
             // in a paused state; never resume audio without an explicit user Play action.
