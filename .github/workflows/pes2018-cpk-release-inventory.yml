@@ -19,6 +19,7 @@ on:
       - tools/pes_model/cpk_extract_face_candidates.py
       - tools/pes_model/cpk_body_candidate_inventory.py
       - tools/pes_model/cpk_extract_body_candidates.py
+      - tools/pes_model/cpk_body_candidate_summary.py
       - tools/pes_model/tests/test_cpk_body_candidate_inventory.py
       - tools/pes_model/tests/test_cpk_extract_body_candidates.py
       - tools/pes_model/cpk_commentary_candidate_inventory.py
@@ -120,6 +121,7 @@ jobs:
           python tools/pes_model/pes2018_wesys_asset_decoder.py body-candidate-files --output decoded-body-candidates
           python tools/pes_model/pes2018_model_header_inventory.py decoded-body-candidates --output reports/body-candidate-model-headers.json
           python tools/pes_model/pes2018_model_batch_structural_probe.py decoded-body-candidates --output reports/body-candidate-structural-probe.json
+          python tools/pes_model/cpk_body_candidate_summary.py body-candidate-files reports/body-candidate-structural-probe.json --output reports/body-candidate-summary.json
 
       - name: Decode WESYS model and material candidates
         shell: bash
@@ -156,6 +158,7 @@ jobs:
             decoded-body-candidates/**
             reports/body-candidate-model-headers.json
             reports/body-candidate-structural-probe.json
+            reports/body-candidate-summary.json
             reports/model-header-inventory.json
             reports/model-header-bounds.json
             reports/model-range-fingerprints.json
