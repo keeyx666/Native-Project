@@ -1,6 +1,9 @@
 package com.keey.x;
 
 import android.content.Context;
+import android.content.BroadcastReceiver;
+import android.content.Intent;
+import android.content.IntentFilter;
 import android.content.res.AssetManager;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
@@ -28,6 +31,8 @@ final class KxBackgroundSoundtrack {
     private static final ArrayList<File> tracks=new ArrayList<>();
     private static final ArrayList<Integer> bag=new ArrayList<>();
     private static int last=-1;
+    private static Context receiverContext;
+    private static BroadcastReceiver noisyReceiver;
 
     private static final AudioManager.OnAudioFocusChangeListener focusListener=change->{
         synchronized(KxBackgroundSoundtrack.class){
@@ -47,6 +52,7 @@ final class KxBackgroundSoundtrack {
         if (VipStatus.active(c)) { stop(c); return; }
         if (!c.getSharedPreferences(PREF,0).getBoolean("enabled",true)) return;
         wanted=true;
+        registerNoisyReceiver(c);
         if (player!=null && player.isPlaying()) return;
         if (tracks.isEmpty()) scan(c);
         if (tracks.isEmpty()) return;
@@ -57,6 +63,7 @@ final class KxBackgroundSoundtrack {
 
     static synchronized void stop(Context context) {
         wanted=false;
+        unregisterNoisyReceiver();
         releasePlayer();
         abandonFocus();
     }
@@ -151,6 +158,36 @@ final class KxBackgroundSoundtrack {
             releasePlayer();
             if(!bag.isEmpty() && wanted) playNext(c);
         }
+    }
+
+    /** Jangan alihkan soundtrack gratis ke speaker saat headset/Bluetooth audio terlepas. */
+    private static void registerNoisyReceiver(Context context){
+        if(noisyReceiver!=null)return;
+        receiverContext=context.getApplicationContext();
+        noisyReceiver=new BroadcastReceiver(){
+            @Override public void onReceive(Context c,Intent intent){
+                if(!AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction()))return;
+                synchronized(KxBackgroundSoundtrack.class){
+                    wanted=false;
+                    releasePlayer();
+                    abandonFocus();
+                }
+            }
+        };
+        try{
+            IntentFilter filter=new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+            if(Build.VERSION.SDK_INT>=33)receiverContext.registerReceiver(noisyReceiver,filter,Context.RECEIVER_NOT_EXPORTED);
+            else receiverContext.registerReceiver(noisyReceiver,filter);
+        }catch(RuntimeException e){
+            noisyReceiver=null;
+            receiverContext=null;
+        }
+    }
+    private static void unregisterNoisyReceiver(){
+        if(noisyReceiver==null)return;
+        try{receiverContext.unregisterReceiver(noisyReceiver);}catch(IllegalArgumentException ignored){}
+        noisyReceiver=null;
+        receiverContext=null;
     }
 
     private static boolean requestFocus() {
