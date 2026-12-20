@@ -60,7 +60,7 @@ public final class KxCassetteView extends View {
     }
 
     private int cassetteTone() {
-        return art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.34f) : accent;
+        return art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.22f) : accent;
     }
 
     public void setInfo(String title, String artist) {
@@ -79,16 +79,22 @@ public final class KxCassetteView extends View {
     @Override protected void onDraw(Canvas c) {
         float w = getWidth(), h = getHeight();
         float pad = w * 0.012f;
-        // badan
-        fill.setColor(art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.58f) : cardColor);
+        // Bodi kaset modern: shell kaca gelap dengan outline mengikuti warna artwork.
+        int tone = cassetteTone();
+        fill.setColor(KxUi.mix(tone, bgColor, 0.68f));
         r.set(pad, pad, w - pad, h - pad);
-        c.drawRoundRect(r, h * 0.06f, h * 0.06f, fill);
-        stroke.setColor(KxUi.alpha(lineColor, 0.9f)); stroke.setStrokeWidth(w * 0.006f);
-        c.drawRoundRect(r, h * 0.06f, h * 0.06f, stroke);
+        c.drawRoundRect(r, h * 0.075f, h * 0.075f, fill);
+        RectF glass = new RectF(w * 0.025f, h * 0.025f, w * 0.975f, h * 0.975f);
+        fill.setColor(KxUi.alpha(KxUi.mix(tone, textColor, 0.22f), 0x24));
+        c.drawRoundRect(glass, h * 0.07f, h * 0.07f, fill);
+        stroke.setColor(KxUi.alpha(tone, 0xE8)); stroke.setStrokeWidth(w * 0.008f);
+        c.drawRoundRect(r, h * 0.075f, h * 0.075f, stroke);
+        stroke.setColor(KxUi.alpha(textColor, 0x55)); stroke.setStrokeWidth(w * 0.0025f);
+        c.drawRoundRect(glass, h * 0.07f, h * 0.07f, stroke);
 
         // label
         RectF lab = labelBounds;
-        lab.set(w * 0.07f, h * 0.08f, w * 0.93f, h * 0.52f);
+        lab.set(w * 0.07f, h * 0.07f, w * 0.93f, h * 0.48f);
         fill.setColor(art != null && !art.isRecycled() ? KxUi.mix(artTone, bgColor, 0.68f) : KxUi.mix(cardColor, bgColor, 0.30f));
         c.drawRoundRect(lab, h * 0.03f, h * 0.03f, fill);
         float pic = lab.height() - h * 0.04f;
@@ -108,7 +114,7 @@ public final class KxCassetteView extends View {
 
         // jendela pita + reel
         RectF win = windowBounds;
-        win.set(w * 0.20f, h * 0.55f, w * 0.80f, h * 0.80f);
+        win.set(w * 0.18f, h * 0.53f, w * 0.82f, h * 0.82f);
         fill.setColor(bgColor);
         c.drawRoundRect(win, win.height() / 2f, win.height() / 2f, fill);
         float cy = win.centerY(), rr = win.height() * 0.42f;
