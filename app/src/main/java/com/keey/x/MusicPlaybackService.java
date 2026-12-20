@@ -98,6 +98,9 @@ public final class MusicPlaybackService extends Service {
             if(!VipStatus.active(MusicPlaybackService.this)){
                 playbackRequested=false;resumeOnFocusGain=false;
                 stateHandler.removeCallbacks(completionNext);
+                stateHandler.removeCallbacks(sleepStop);
+                getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
+                SleepTimerReceiver.cancel(MusicPlaybackService.this);
                 abandonFocus();releasePlayer();persistPlaybackState();
                 stopForeground(true);
                 KxMusicBubble.update(MusicPlaybackService.this);
