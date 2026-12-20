@@ -48,16 +48,18 @@ public final class MusicPlaybackService extends Service {
     public static void seekTo(int ms){MusicPlaybackService s=INSTANCE;if(s==null)return;try{if(s.player!=null&&s.prepared){s.player.seekTo(Math.max(0,ms));s.persistPlaybackState();}}catch(Exception ignored){}}
     public static final String EXTRA_URIS="uris", EXTRA_INDEX="index", EXTRA_MODE="mode";
     /** Timer tidur: jeda musik otomatis setelah N menit (0 = matikan timer). */
-    public static final String ACTION_SLEEP="com.keey.x.music.SLEEP", EXTRA_MINUTES="minutes";
+    public static final String ACTION_SLEEP="com.keey.x.music.SLEEP", ACTION_SLEEP_EXPIRED="com.keey.x.music.SLEEP_EXPIRED", EXTRA_MINUTES="minutes";
     /** Lompat ke lagu ke-N di antrean yang sudah ada (tanpa mengirim & membaca ulang seluruh antrean). */
     public static final String ACTION_JUMP="com.keey.x.music.JUMP";
-    private final Runnable sleepStop=new Runnable(){@Override public void run(){
+    private final Runnable sleepStop=new Runnable(){@Override public void run(){expireSleepTimer();}};
+    private void expireSleepTimer(){
         getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
+        SleepTimerReceiver.cancel(this);
         if(destroyed)return;
         playbackRequested=false;resumeOnFocusGain=false;
         if(player!=null){try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}}
         abandonFocus();persistPlaybackState();notifyState();
-    }};
+    }
     public static final int MODE_NORMAL=0, MODE_SHUFFLE=1, MODE_REPEAT=2;
     private static final String CHANNEL="keeyx_music_hidden", PREF="keeyx_native_music";
     private static final String SOURCE_LOCAL="local", SOURCE_ONLINE="online";
@@ -163,7 +165,9 @@ public final class MusicPlaybackService extends Service {
         long endAt=sp.getLong("sleep_at",0L);
         if(endAt<=0L){stateHandler.removeCallbacks(sleepStop);return;}
         stateHandler.removeCallbacks(sleepStop);
-        stateHandler.postDelayed(sleepStop,Math.max(0L,endAt-System.currentTimeMillis()));
+        long remaining=Math.max(0L,endAt-System.currentTimeMillis());
+        stateHandler.postDelayed(sleepStop,remaining);
+        SleepTimerReceiver.schedule(this,endAt);
     }
     /** Jeda otomatis saat headset/Bluetooth audio terlepas agar suara tidak tiba-tiba keluar speaker. */
     private void registerAudioBecomingNoisyReceiver(){
@@ -229,9 +233,19 @@ public final class MusicPlaybackService extends Service {
             int minutes=Math.max(0,Math.min(600,in.getIntExtra(EXTRA_MINUTES,0)));
             stateHandler.removeCallbacks(sleepStop);
             if(minutes>0){
-                getSharedPreferences(PREF,0).edit().putLong("sleep_at",System.currentTimeMillis()+minutes*60000L).apply();
+                long endAt=System.currentTimeMillis()+minutes*60000L;
+                getSharedPreferences(PREF,0).edit().putLong("sleep_at",endAt).apply();
                 stateHandler.postDelayed(sleepStop,minutes*60000L);
-            }else getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
+                SleepTimerReceiver.schedule(this,endAt);
+            }else{
+                getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
+                SleepTimerReceiver.cancel(this);
+            }
+            return START_NOT_STICKY;
+        }
+        if(ACTION_SLEEP_EXPIRED.equals(a)){
+            stateHandler.removeCallbacks(sleepStop);
+            expireSleepTimer();
             return START_NOT_STICKY;
         }
         if(ACTION_JUMP.equals(a)){int n=in.getIntExtra(EXTRA_INDEX,-1);if(n>=0&&n<queue.size()){goForeground();index=n;consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{goForeground();if(queue.isEmpty()){stopForeground(true);stopSelf();}}}
@@ -308,7 +322,7 @@ public final class MusicPlaybackService extends Service {
             else if(prepared){if(requestFocus())startIfReady();else notifyState();}
         }
         else if(ACTION_PAUSE.equals(a)){playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
-        else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
+        else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
         else if("MUTE".equals(a)){muted=in.getBooleanExtra("muted",false);getSharedPreferences(PREF,0).edit().putBoolean("muted",muted).apply();if(player!=null)applyPlayerVolume();notifyState();}
         else if("VOLUME".equals(a)){volume=Math.max(0,Math.min(100,in.getIntExtra("volume",volume)));getSharedPreferences(PREF,0).edit().putInt("volume",volume).putBoolean("muted",false).apply();muted=false;if(player!=null)applyPlayerVolume();notifyState();}
         else if(ACTION_EQ.equals(a)){if(musicEqualizer!=null)musicEqualizer.apply(this);}
