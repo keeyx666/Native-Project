@@ -49,6 +49,16 @@ Using only the bytes after the aligned candidate header as a zlib input:
 
 The 2 offset-zero WESYS models previously identified as incomplete also remain incomplete under strict size/EOF checks. The other 2 offset-zero models remain valid under the existing strict decoder and MODEL v19 parser.
 
+## Nested CPK entry metadata cross-check
+
+The same workflow's CPK probe records the companion nested CPK TOC entry for each of the 29 face models. For all 29 entries:
+
+- `is_compressed=false`;
+- `file_size=extract_size`;
+- the extracted file byte count equals that declared size.
+
+This means the nested CPK entry is not marked as CRI-compressed in the TOC, and the reader reports an equal stored/extracted length. It does not explain the internal 4 KiB/8 KiB prefix or prove whether a separate per-file envelope exists. The CPK `ContentOffset` is archive-level metadata and must not be conflated with the per-file prefix observed inside the extracted MODEL bytes.
+
 ## Interpretation
 
 The evidence supports a narrower hypothesis than "unknown file format":
