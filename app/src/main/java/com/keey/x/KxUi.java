@@ -237,20 +237,14 @@ public final class KxUi {
         return g;
     }
 
-    /** Latar halaman: malam stadion dengan cahaya lampu berwarna klub di atas. */
+    /** Latar KeeyX selalu solid Dark Glass; tidak bergantung wallpaper perangkat. */
     public Drawable pageBackground() {
-        // index.html: mode Biasa = solid --bg; mode Transparan = latar tembus (wallpaper HP terlihat) + lapisan gelap.
-        android.content.SharedPreferences p = a.getSharedPreferences("keeyx_prefs", 0);
-        if (!p.getBoolean("glass", false)) return new ColorDrawable(BG);
-        int t = Math.max(0, Math.min(85, p.getInt("glass_t", 45)));
-        int d = Math.max(0, Math.min(90, p.getInt("glass_d", 0)));
-        int base = mix(0xFF000000, BG, d / 100f);
-        return new ColorDrawable(alpha(base, 1f - t / 100f));
+        return new ColorDrawable(BG);
     }
 
-    /** Mode Transparan aktif? (jendela menampilkan wallpaper HP). */
+    /** Transparansi dinonaktifkan untuk menjaga keterbacaan dan konsistensi visual. */
     public static boolean glass(android.content.Context c) {
-        return c.getSharedPreferences("keeyx_prefs", 0).getBoolean("glass", false);
+        return false;
     }
 
     /** Papan LED: hitam dengan grid titik halus (tanpa grid di mode ringan). */
