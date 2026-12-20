@@ -2043,8 +2043,11 @@ public final class MainActivity extends Activity {
 
         Button auto = actionButton("Otomatis — ikut warna logo klub");
         auto.setOnClickListener(v -> {
-            if (!VipStatus.require(this, NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION)) return;
-            savePickedColor(team, ""); applyTheme(); showThemeScreen();
+            // Kembali ke palet otomatis klub adalah opsi dasar dan selalu gratis.
+            KxTheme.reset(this);
+            savePickedColor(team, "");
+            applyTheme();
+            showThemeScreen();
         });
         page.addView(auto, margin(0, 0, 0, 12));
 
