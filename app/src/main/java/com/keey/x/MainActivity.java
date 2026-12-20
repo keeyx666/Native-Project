@@ -627,6 +627,7 @@ public final class MainActivity extends Activity {
             }
             stopFloatingDiscAnimation();
             if (musicOverlay != null) {
+                musicOverlay.close();
                 musicOverlay.setActive(false);
                 View overlayButton = musicOverlay.button();
                 if (overlayButton != null && overlayButton.getParent() instanceof android.view.ViewGroup) {
