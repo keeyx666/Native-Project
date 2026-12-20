@@ -4,11 +4,14 @@
 
 Read-only follow-up to PHASE270 using the 29-model artifact from Face CPK Extraction Probe run #50558126703. This investigation tests only observable byte boundaries and declared lengths. It does not infer an encryption scheme, decrypt data, brute-force transformations, or modify source assets.
 
-## Source artifact
+## Source artifacts
 
-- Workflow: https://github.com/keeyx666/Native-Project/actions/runs/50558126703
-- Artifact: `keeyx-face-cpk-probe`, ID `17338390006`
+- Initial byte-inspection workflow: https://github.com/keeyx666/Native-Project/actions/runs/50558126703
+- Initial artifact: `keeyx-face-cpk-probe`, ID `17338390006`
+- Confirmatory wrapper-classifier workflow: https://github.com/keeyx666/Native-Project/actions/runs/50558282523
+- Confirmatory artifact: `keeyx-face-cpk-probe`, ID `17337644155`
 - Sample: 29 per-player `face_high_x360.model` files.
+- Confirmatory workflow completed successfully; the wrapper classifier and all extraction/report upload steps succeeded.
 
 ## Direct byte observations
 
@@ -18,7 +21,7 @@ The prior wrapper inventory searched for the literal `WESYS` marker and found:
 - 22 models with marker at byte offset 4099 (candidate wrapper header starts at byte 4096).
 - 3 models with marker at byte offset 8195 (candidate wrapper header starts at byte 8192).
 
-For the 25 offset cases, the three bytes immediately before the literal `WESYS` marker align the candidate 16-byte wrapper header so that bytes +4..+7 are `ESYS`, matching the WESYS header signature used by the two offset-zero examples.
+For the 25 offset cases, the three bytes immediately before the literal `WESYS` marker align the candidate 16-byte wrapper header so that bytes +4..+7 are `ESYS`, matching the WESYS header signature used by the two offset-zero examples. The updated classifier confirms candidate wrapper-header offsets of 4096 (22 files) and 8192 (3 files), alongside four wrapper headers at offset 0 (two complete and two incomplete).
 
 All 29 first-16-byte prefixes are unique. The 25 offset cases therefore should not be described as a single confirmed alternate format based on prefix equality.
 
@@ -31,6 +34,8 @@ Consequently, the declared compressed size exceeds the actual bytes after the ca
 - candidate start 4096 → declared size exceeds candidate payload by 4096 bytes;
 - candidate start 8192 → declared size exceeds candidate payload by 8192 bytes.
 
+The confirmatory wrapper report found that the declared compressed-size field equals file length minus 16 for all 29 files. It equals the actual bytes after the candidate wrapper header only for the four files whose candidate wrapper begins at offset 0. For the 25 offset cases, the declared size exceeds the actual candidate zlib payload by exactly the 4096- or 8192-byte preceding prefix.
+
 This is a reproducible arithmetic observation, not proof that the prefix is padding, encryption, or part of the compressed stream.
 
 ## Bounded decompression probe
@@ -39,6 +44,7 @@ Using only the bytes after the aligned candidate header as a zlib input:
 
 - 23 of the 25 offset cases yield a partial decoded buffer beginning with `MODEL\0\0\0`, but the zlib stream does not reach EOF and the decoded length is shorter than the declared output length.
 - 2 cases fail zlib decoding with invalid block/code-length errors.
+- Across all 29, the confirmatory report classifies 2 as complete WESYS/MODEL candidates, 25 as incomplete MODEL streams (including the two offset-zero incomplete streams and 23 partial offset cases), and 2 as zlib errors.
 - No partial result is accepted as a complete model and none is passed to the full MODEL parser.
 
 The 2 offset-zero WESYS models previously identified as incomplete also remain incomplete under strict size/EOF checks. The other 2 offset-zero models remain valid under the existing strict decoder and MODEL v19 parser.
