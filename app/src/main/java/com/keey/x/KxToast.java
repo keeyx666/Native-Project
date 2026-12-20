@@ -37,9 +37,23 @@ final class KxToast {
             bg.setCornerRadius(12 * den);
             bg.setStroke(Math.max(1, Math.round(den)), err ? KxUi.RED : ui.ACCENT2);
             Drawable body = bg;
-            if (VipStatus.active(c) && ClubCrests.activeClub > 0) {
-                Bitmap logo = ClubCrests.get(c).peek(ClubCrests.activeClub);
-                if (logo != null) body = new LayerDrawable(new Drawable[]{bg, new KxCornerLogo(logo, 0.58f, 0.09f, 0.12f, 0.26f, 12 * den)});
+            final long clubId = ClubCrests.activeClub;
+            if (clubId > 0) {
+                Bitmap logo = ClubCrests.get(c).peek(clubId);
+                if (logo != null) {
+                    body = new LayerDrawable(new Drawable[]{bg, new KxCornerLogo(logo, 0.58f, 0.09f, 0.12f, 0.26f, 12 * den)});
+                } else {
+                    final GradientDrawable base = bg;
+                    ClubCrests.get(c).fetch(clubId, ClubCrests.activeName, loaded -> {
+                        if (loaded != null) {
+                            try {
+                                v.setBackground(new LayerDrawable(new Drawable[]{base,
+                                        new KxCornerLogo(loaded, 0.58f, 0.09f, 0.12f, 0.26f, 12 * den)}));
+                                v.invalidate();
+                            } catch (RuntimeException ignored) { }
+                        }
+                    });
+                }
             }
             v.setBackground(body);
             t.setView(v);
