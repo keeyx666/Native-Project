@@ -324,7 +324,7 @@ test('security alert dashboard includes threshold controls and incident actions'
 });
 test('security alert migration is included in ordered database migration runner', async () => {
   const source = await readFile(new URL('src/migrate.js', root), 'utf8');
-  assert.ok(source.includes("'012_admin_security_alerts.sql'"));
+  assert.ok(source.includes('"012_admin_security_alerts.sql"'));
 });
 
 test('security alert outbox claims bounded batches with PostgreSQL-valid lock ordering', async () => {
