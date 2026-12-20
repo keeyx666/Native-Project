@@ -8,6 +8,7 @@ on:
       - .github/workflows/face-cpk-extraction.yml
       - tools/pes_model/x360_model_structure.py
       - tools/pes_model/x360_face_dif_pair_inventory.py
+      - tools/pes_model/dt_cpk_face_model_mtl_provenance.py
 
 permissions:
   contents: read
@@ -98,6 +99,12 @@ jobs:
           python3 tools/pes_model/x360_face_dif_pair_inventory.py report/extracted \
             --structure-report report/x360-model-structure.json \
             --output report/face-dif-model-pairs.json
+
+      - name: Trace face MODEL material pointers to package-local MTL definitions
+        if: always()
+        run: |
+          python3 tools/pes_model/dt_cpk_face_model_mtl_provenance.py report/extracted \
+            --output report/dt-cpk-face-model-mtl-provenance.json
 
       - name: Upload structural validation report
         uses: actions/upload-artifact@v4
