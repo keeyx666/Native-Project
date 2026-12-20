@@ -1057,6 +1057,13 @@ public final class MainActivity extends Activity {
     @Override protected void onDestroy() { floatingMusicHandler.removeCallbacksAndMessages(null); if(floatingMusicPopup!=null){floatingMusicPopup.dismiss();floatingMusicPopup=null;} try { if(floatingMusicButton!=null && floatingMusicButton.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup)floatingMusicButton.getParent()).removeView(floatingMusicButton); } catch(RuntimeException ignored){} super.onDestroy(); }
 
     private void showMusicScreen() {
+        if (!VipStatus.active(this)) {
+            new KxDialog(this).setTitle("Pemutar Musik VIP")
+                    .setMessage("Playlist, equalizer, kontrol volume, dan panel musik tersedia khusus VIP. Soundtrack otomatis gratis tetap berjalan saat KeeyX dibuka.")
+                    .setPositiveButton("Lihat VIP", (d, w) -> { if (shell != null) shell.open("settings", "VIP"); })
+                    .setNegativeButton("Tutup", null).show();
+            return;
+        }
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
         LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(dp(18),dp(20),dp(18),dp(24)); scroll.addView(page);
         page.addView(text(getString(R.string.music_screen_title),12,ACCENT,true));
