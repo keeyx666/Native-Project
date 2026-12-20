@@ -74,9 +74,10 @@ Therefore, for this sample and this CPK reader's entry metadata, `file_offset` i
 
 This confirms byte provenance and narrows the unresolved issue to the model file's own internal framing/stream boundary. It still does not identify the purpose of the prefix or provide a valid decoder for the incomplete streams.
 
-The automated version of this comparison is now wired into the Face CPK Extraction Probe workflow in `tools/pes_model/dt_cpk_model_entry_byte_audit.py`. The workflow run that retains the raw nested CPK source blocks is:
-https://github.com/keeyx666/Native-Project/actions/runs/50558545493
-The next run executes the automated byte-range report.
+The automated version of this comparison is wired into `tools/pes_model/dt_cpk_model_entry_byte_audit.py`. It completed in workflow run:
+https://github.com/keeyx666/Native-Project/actions/runs/50558563129
+
+The report confirms `exact_source_bytes_confirmed=29`, `source_range_mismatch=0`, and no other statuses. For every one of the 29 entries, the raw byte range at `file_offset` matches the extracted model exactly; adding `ContentOffset` does not match. The workflow retained the raw nested CPK source blocks in artifact `keeyx-face-cpk-probe`, ID `17337908676`.
 
 ## Interpretation
 
