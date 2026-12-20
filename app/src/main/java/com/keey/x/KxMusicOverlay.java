@@ -510,7 +510,10 @@ public final class KxMusicOverlay {
         card.setElevation(dp(12));
         card.setClipToOutline(true);
 
-        compactPanel = onClose != null;
+        // Panel mandiri dari tombol luar juga memakai layout penuh seperti referensi mobile.
+        // Tombol mini tetap hanya piringan; panel yang dibuka harus menampilkan cassette, lirik,
+        // kontrol lengkap, dan playlist tanpa dipersempit menjadi kartu 248dp.
+        compactPanel = false;
         LinearLayout main = col();
         main.setPadding(dp(compactPanel ? 10 : 14), dp(compactPanel ? 10 : 14),
                 dp(compactPanel ? 10 : 14), dp(compactPanel ? 9 : 12));
@@ -881,7 +884,11 @@ public final class KxMusicOverlay {
             if (i == 1) {
                 playBtn = b;
                 b.setOnClickListener(v -> {
-                    if (queueSize() == 0) { host.addSongs(); return; }
+                    if (activeQueueSize() == 0) {
+                        if (SOURCE_ONLINE.equals(prefs().getString("queue_source", "local"))) showOnlineMusic();
+                        else host.addSongs();
+                        return;
+                    }
                     boolean playing = "Playing".equals(prefs().getString("ui_state", ""));
                     MusicPlaybackService.command(a, playing ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY);
                 });
@@ -1135,7 +1142,7 @@ public final class KxMusicOverlay {
                 : new LinearLayout.LayoutParams(-1, dp(compactPanel ? 132 : 240))); // compact mode menampilkan sekitar 4 baris seperti referensi
         // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
         // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
-        if (!standalone) {
+        {
             LinearLayout br = row();
             TextView add = smallBtn("＋ Tambah lagu dari HP");
             add.setOnClickListener(v -> host.addSongs());
@@ -1360,6 +1367,13 @@ public final class KxMusicOverlay {
     // ================================================================== pembaruan
 
     private SharedPreferences prefs() { return a.getSharedPreferences(PREF, 0); }
+
+    private int activeQueueSize() {
+        String source = prefs().getString("queue_source", "local");
+        String key = "online".equals(source) ? "online_queue_json" : "local_queue_json";
+        try { return new JSONArray(prefs().getString(key, "[]")).length(); }
+        catch (Exception ignored) { return 0; }
+    }
 
     private int queueSize() {
         // The persisted URI list is authoritative; ui_queue_size is only a display cache.
