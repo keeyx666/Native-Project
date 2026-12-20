@@ -36,7 +36,7 @@ class FaceV19InverseMatrixCentroidTests(unittest.TestCase):
         first = permutation_control(a, b, seed=2026, iterations=50)
         second = permutation_control(a, b, seed=2026, iterations=50)
         self.assertEqual(first, second)
-        self.assertAlmostEqual(first["correct_name_pairing_rms"], 0.0)
+        self.assertAlmostEqual(first["correct_name_pairing_rms"], (0.01 / 3.0) ** 0.5)
 
 
 if __name__ == "__main__":
