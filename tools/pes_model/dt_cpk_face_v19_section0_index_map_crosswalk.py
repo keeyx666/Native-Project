@@ -53,7 +53,7 @@ def section5_names(payload: bytes, base: int) -> list[str]:
         start = base + rel
         if start < base or start >= len(payload):
             raise ValueError(f"name target {i} outside payload")
-        end = payload.find(b"\\0", start)
+        end = payload.find(b"\0", start)
         if end < 0:
             raise ValueError(f"name {i} is unterminated")
         names.append(payload[start:end].decode("ascii"))
@@ -155,7 +155,7 @@ def main() -> int:
     args = ap.parse_args()
     report = build_report(args.root)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({k: report[k] for k in
                       ("accepted_complete_models", "rejected_or_incomplete_models",
                        "cross_sample", "interpretation", "hierarchy_gate")}, indent=2))
