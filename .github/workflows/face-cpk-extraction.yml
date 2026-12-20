@@ -139,13 +139,13 @@ jobs:
           python3 tools/pes_model/dt_cpk_dds_payload_validation.py report/extracted \
             --output report/dt-cpk-dds-payload-validation.json
 
-      - name: Compare extracted face MODEL bytes with raw nested CPK entry ranges
+      - name: Compare extracted FACE model and texture bytes with raw nested CPK entry ranges
         if: always()
         run: |
           python3 tools/pes_model/dt_cpk_model_entry_byte_audit.py \
             --source-cpk-root report/nested-cpk-source \
             --extracted-root report/extracted \
-            --output report/dt-cpk-model-entry-byte-audit.json
+            --output report/dt-cpk-face-asset-entry-byte-audit.json
 
       - name: Trace face MODEL material pointers to package-local MTL definitions
         if: always()
