@@ -31,7 +31,10 @@ public final class ShuffleHistoryPolicy {
     }
 
     public static void remove(List<String> history, String uri) {
-        if (history != null && uri != null) history.removeIf(uri::equals);
+        if (history == null || uri == null) return;
+        for (int i = history.size() - 1; i >= 0; i--) {
+            if (uri.equals(history.get(i))) history.remove(i);
+        }
     }
 
     public static JSONArray toJson(List<String> history) {
