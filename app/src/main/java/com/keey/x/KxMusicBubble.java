@@ -37,7 +37,8 @@ import android.widget.TextView;
  */
 public final class KxMusicBubble {
     static final String PREF = "kx_mu_bubble";
-    private static volatile boolean appVisible = true;
+    private static volatile boolean mainAppVisible = true;
+    private static volatile boolean musicPanelVisible = false;
     private static KxMusicBubble inst;
     private static volatile boolean shutting;
 
@@ -112,9 +113,14 @@ public final class KxMusicBubble {
         }, 900);
     }
 
-    /** Dipanggil MainActivity onResume (true) / onPause (false). */
-    public static void setAppVisible(Context c, boolean visible) {
-        appVisible = visible;
+    /** Visibilitas dua pemilik UI dipisah agar lifecycle Activity tidak saling menimpa. */
+    public static void setMainAppVisible(Context c, boolean visible) {
+        mainAppVisible = visible;
+        update(c);
+    }
+
+    public static void setPanelVisible(Context c, boolean visible) {
+        musicPanelVisible = visible;
         update(c);
     }
 
@@ -122,7 +128,7 @@ public final class KxMusicBubble {
     public static void update(Context ctx) {
         final Context c = ctx.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {
-            boolean want = VipStatus.active(c) && !appVisible && !shutting && enabled(c) && permitted(c); // VIP saja
+            boolean want = VipStatus.active(c) && !mainAppVisible && !musicPanelVisible && !shutting && enabled(c) && permitted(c); // VIP saja
             try {
                 if (want) {
                     if (inst == null) inst = new KxMusicBubble(c);
