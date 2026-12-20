@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Read-only FACE v19 bone-group and active skin-influence audit."""
+"""Read-only FACE v19 bone-group, influence, and transform-matrix audit."""
 from __future__ import annotations
-import argparse, json, math, struct
+import argparse, hashlib, json, math, struct
 from pathlib import Path
 from dt_cpk_face_v19_mesh_geometry_audit import decode_wesys, inspect_payload
 
@@ -36,6 +36,35 @@ def validate_influences(index_bytes: bytes, weight_bytes: bytes, vertex_count: i
             "weight_sum_max": max(sums), "all_vertex_weight_sums_within_tolerance": True}
 
 
+def matrix_metrics(matrices: list[tuple[float, ...]]) -> dict:
+    if not matrices or any(len(m) != 12 for m in matrices):
+        raise ValueError("expected non-empty collection of 3x4 transform records")
+    norm_deviation, max_dot, determinants = 0.0, 0.0, []
+    fourth = [[], [], []]
+    for matrix in matrices:
+        rows = [matrix[0:3], matrix[4:7], matrix[8:11]]
+        lengths = [math.sqrt(sum(v * v for v in row)) for row in rows]
+        norm_deviation = max(norm_deviation, *(abs(length - 1.0) for length in lengths))
+        dots = [sum(rows[a][k] * rows[b][k] for k in range(3))
+                for a, b in ((0, 1), (0, 2), (1, 2))]
+        max_dot = max(max_dot, *(abs(value) for value in dots))
+        a, b, c = rows
+        determinant = (a[0] * (b[1] * c[2] - b[2] * c[1])
+                       - a[1] * (b[0] * c[2] - b[2] * c[0])
+                       + a[2] * (b[0] * c[1] - b[1] * c[0]))
+        determinants.append(determinant)
+        for i, value in enumerate((matrix[3], matrix[7], matrix[11])):
+            fourth[i].append(value)
+    det_min, det_max = min(determinants), max(determinants)
+    passed = (norm_deviation <= 1e-4 and max_dot <= 1e-4
+              and abs(det_min - 1.0) <= 1e-4 and abs(det_max - 1.0) <= 1e-4)
+    return {"matrix_count": len(matrices), "max_basis_row_norm_deviation": norm_deviation,
+            "max_abs_basis_row_dot": max_dot, "determinant_min": det_min,
+            "determinant_max": det_max,
+            "fourth_component_ranges": [[min(values), max(values)] for values in fourth],
+            "basis_is_orthonormal_proper_rotation": passed}
+
+
 def inspect_skinning(payload: bytes, geometry_report: dict) -> dict:
     root_base = int.from_bytes(payload[8:12], "big") + 8
     root_records = root_base + 12
@@ -67,7 +96,7 @@ def inspect_skinning(payload: bytes, geometry_report: dict) -> dict:
     matrix_header = struct.unpack_from(">3I", payload, matrix_array)
     if matrix_header != (16, 40, 12):
         raise ValueError(f"unexpected bone-transform array header: {matrix_header}")
-    matrix_records, matrix_count = matrix_array + 16, 0
+    matrix_records, matrix_count, matrix_values = matrix_array + 16, 0, []
     for i in range(40):
         relative, entry_type, count = struct.unpack_from(">3I", payload, matrix_records + i * 12)
         if entry_type != 7 or count != 1:
@@ -78,9 +107,14 @@ def inspect_skinning(payload: bytes, geometry_report: dict) -> dict:
         values = struct.unpack_from(">12f", payload, start)
         if not all(math.isfinite(v) for v in values):
             raise ValueError(f"bone transform matrix {i} contains non-finite values")
+        matrix_values.append(values)
         matrix_count += 1
     if matrix_count != len(names):
         raise ValueError("bone name and transform matrix counts differ")
+    transform_summary = matrix_metrics(matrix_values)
+    if not transform_summary["basis_is_orthonormal_proper_rotation"]:
+        raise ValueError("bone transform basis fails orthonormal/proper-rotation tolerance")
+    matrix_hashes = [hashlib.sha256(struct.pack(">12f", *m)).hexdigest() for m in matrix_values]
 
     results = []
     for mesh in geometry_report["meshes"]:
@@ -118,7 +152,8 @@ def inspect_skinning(payload: bytes, geometry_report: dict) -> dict:
                         "bone_names_in_group_order": [names[x] for x in global_ids],
                         "vertex_count": mesh["vertex_count"], "influences": influence})
     return {"bone_name_count": len(names), "bone_transform_matrix_count": matrix_count,
-            "meshes": results,
+            "transform_matrix_summary": transform_summary,
+            "transform_matrices_sha256_by_index": matrix_hashes, "meshes": results,
             "summary": {"all_global_bone_ids_resolve": True,
                         "all_active_local_indices_within_group": True,
                         "all_vertex_weight_sums_within_1e-4_of_one": True,
@@ -139,13 +174,22 @@ def main() -> int:
                          **inspect_skinning(payload, geometry)})
         except Exception as exc:
             errors.append({"source": path.as_posix(), "error": str(exc)})
-    report = {"tool": "DT CPK FACE v19 bone group and influence audit",
+    cross_sample = None
+    if len(rows) >= 2:
+        first = rows[0]["transform_matrices_sha256_by_index"]
+        second = rows[1]["transform_matrices_sha256_by_index"]
+        cross_sample = {"matrix_records_compared": min(len(first), len(second)),
+                        "exactly_identical_matrix_records": sum(a == b for a, b in zip(first, second)),
+                        "different_matrix_records": sum(a != b for a, b in zip(first, second))}
+    report = {"tool": "DT CPK FACE v19 bone group, influence, and transform audit",
               "strictly_audited_count": len(rows), "rejected_count": len(errors),
-              "models": rows, "errors": errors}
+              "cross_sample_matrix_comparison": cross_sample, "models": rows, "errors": errors}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({"strictly_audited_count": len(rows), "rejected_count": len(errors),
+                      "cross_sample_matrix_comparison": cross_sample,
                       "models": [{"source": x["source"], "summary": x["summary"],
+                                  "transform_matrix_summary": x["transform_matrix_summary"],
                                   "groups": [{"mesh": m["mesh_index"], "group_size": m["bone_group_size"],
                                               "active_index_max": m["influences"]["active_local_index_max"],
                                               "active_lanes": m["influences"]["active_influence_lanes"],
