@@ -10,7 +10,7 @@ TOTAL_SIZE=0x3C0
 HEADER_SIZE=0x50
 GROUP_A_RECORD_COUNT=33
 BLOCK_COUNT=6
-POINT_START=0xF0
+GROUP_A_START=0xF0
 BLOCK_START=0x300
 BLOCK_SIZE=0x20
 EXPECTED_BLOCK=(0.0,0.0,0.0,1.0,1.0,1.0,0.0,0.0)
@@ -46,7 +46,7 @@ def inspect_dif(data: bytes):
     if (group_a_record_count,block_count)!=(GROUP_A_RECORD_COUNT,BLOCK_COUNT):
         raise ValueError(f"unexpected record counts: {group_a_record_count}, {block_count}")
     offsets=[int.from_bytes(data[o:o+4],"big") for o in range(0x50,0xEC,4)]
-    expected=[POINT_START+16*i for i in range(GROUP_A_RECORD_COUNT)]+[BLOCK_START+BLOCK_SIZE*i for i in range(BLOCK_COUNT)]
+    expected=[GROUP_A_START+16*i for i in range(GROUP_A_RECORD_COUNT)]+[BLOCK_START+BLOCK_SIZE*i for i in range(BLOCK_COUNT)]
     if offsets!=expected or data[0xEC:0xF0]!=b"\x00"*4:
         raise ValueError("offset directory or terminal sentinel does not match bounded v5 record layout")
     group_a_records=[]
@@ -70,12 +70,12 @@ def inspect_dif(data: bytes):
         blocks.append(values)
     return {
         "magic":"FACE","version":version,"total_bytes":len(data),
-        "directory":{"point_record_count":group_a_record_count,"fixed_block_count":block_count,
+        "directory":{"group_a_record_count":group_a_record_count,"fixed_block_count":block_count,
                      "offset_count":len(offsets),"terminal_sentinel_zero":True,"directory_start":0x50,"directory_end":0xF0},
-        "group_a_records":{"start":POINT_START,"record_size":16,"count":group_a_record_count,
+        "group_a_records":{"start":GROUP_A_START,"record_size":16,"count":group_a_record_count,
                          "three_float32_be":True,"trailing_u32_zero_count":sum(
                              int.from_bytes(data[offsets[i]+12:offsets[i]+16],"big")==0 for i in range(group_a_record_count)),
-                         "finite_xyz_count":len(group_a_records)},
+                         "finite_triplet_count":len(group_a_records)},
         "fixed_blocks":{"start":BLOCK_START,"record_size":BLOCK_SIZE,"count":block_count,
                         "all_match_observed_constant_pattern":all(v==EXPECTED_BLOCK for v in blocks),
                         "unique_block_byte_sequences":len({data[offsets[GROUP_A_RECORD_COUNT+i]:offsets[GROUP_A_RECORD_COUNT+i]+BLOCK_SIZE] for i in range(block_count)})},
@@ -105,7 +105,7 @@ def main():
         "dif_size_counts":dict(Counter(str(r["dif"]["total_bytes"]) for r in valid)),
         "version_counts":dict(Counter(str(r["dif"]["version"]) for r in valid)),
         "unique_dif_hashes":len({r["dif"]["sha256"] for r in valid}),
-        "point_record_count_values":dict(Counter(str(r["dif"]["directory"]["point_record_count"]) for r in valid)),
+        "group_a_record_count_values":dict(Counter(str(r["dif"]["directory"]["group_a_record_count"]) for r in valid)),
         "fixed_block_count_values":dict(Counter(str(r["dif"]["directory"]["fixed_block_count"]) for r in valid)),
         "all_fixed_blocks_match_observed_pattern":sum(r["dif"]["fixed_blocks"]["all_match_observed_constant_pattern"] for r in valid),
         "warning":"Field semantics are not assigned. Record labels describe only observed byte layout."
