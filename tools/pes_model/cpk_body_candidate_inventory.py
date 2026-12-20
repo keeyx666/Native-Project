@@ -4,8 +4,8 @@ from __future__ import annotations
 import argparse, json, re
 from pathlib import Path
 
-BODY_RE = re.compile(r"(^|/)(body|torso|chest|neck|shoulder|arm|hand|thigh|leg|skin|muscle|upper|lower)([^/]*)(/|$)", re.I)
-MODEL_RE = re.compile(r"\.(model|fmdl|skl|mtl|dds|ftex)$", re.I)
+BODY_RE = re.compile(r"(^|/)(body|torso|chest|neck|shoulder|arm|hand|thigh|leg|skin|muscle|upper|lower|trunk)([^/]*)(/|$)|(^|/)[^/]*(upperbody|lowerbody|fullbody|torso|chest|bodymesh|bodypart)[^/]*(/|$)", re.I)
+MODEL_RE = re.compile(r"\.(model|fmdl|skl|mtl|dds|ftex|bin)$", re.I)
 
 def main():
     ap = argparse.ArgumentParser()
