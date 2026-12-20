@@ -47,7 +47,8 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         addGroup(ui,"LENGAN",4);
         addGroup(ui,"SEPATU",1);
         addGroup(ui,"RAMBUT",2);
-        addGroup(ui,"TATO",3);\n        addGroup(ui,"AKSESORIS PEMAIN",5);
+        addGroup(ui,"TATO",3);
+        addGroup(ui,"AKSESORIS PEMAIN",5);
         addView(options,new LayoutParams(-1,-2));
     }
 
@@ -99,5 +100,6 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
     public String bootsId(){return bootsId;}
     public String hairId(){return hairId;}
     public String tattooId(){return tattooId;}
-    public String sleeveId(){return sleeveId;}\n    public String accessoriesId(){return accessoriesId;}
+    public String sleeveId(){return sleeveId;}
+    public String accessoriesId(){return accessoriesId;}
 }
