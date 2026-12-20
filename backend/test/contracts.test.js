@@ -653,3 +653,34 @@ test('backup alert dashboard escapes all alert metadata before rendering', async
   assert.ok(js.includes("['Pesan',x=>esc(x.message||'—')]"));
   assert.ok(js.includes("['Error terakhir',x=>esc(x.last_error||'—')]"));
 });
+
+
+test('GM balance and ledger endpoints are authenticated and account-scoped', async () => {
+  const source = await readFile(new URL('src/server.js', root), 'utf8');
+  assert.ok(source.includes("req.url === '/v1/gm'"));
+  assert.ok(source.includes("req.url === '/v1/gm/ledger'"));
+  const balanceHandler = source.slice(source.indexOf('async function getGmAccount'), source.indexOf('async function listGmLedger'));
+  const ledgerHandler = source.slice(source.indexOf('async function listGmLedger'), source.indexOf('async function createWalletTopup'));
+  assert.ok(balanceHandler.includes('authenticatedAccount(req)'));
+  assert.ok(balanceHandler.includes('WHERE account_id=$1'));
+  assert.ok(ledgerHandler.includes('authenticatedAccount(req)'));
+  assert.ok(ledgerHandler.includes('WHERE account_id=$1'));
+  assert.ok(ledgerHandler.includes('LIMIT 100'));
+});
+
+test('GM ledger is server-owned, idempotent, and keeps All Rank fee separate from IDR wallet', async () => {
+  const source = await readFile(new URL('src/gm-ledger.mjs', root), 'utf8');
+  assert.ok(source.includes('ALL_RANK_SEASON_FEE_GM = 25_000_000'));
+  assert.ok(source.includes('FOR UPDATE'));
+  assert.ok(source.includes('UNIQUE(account_id, idempotency_key)') || source.includes('idempotency_key'));
+  assert.ok(source.includes('insufficient_gm'));
+  assert.ok(source.includes("entryType: 'debit'"));
+  const migration = await readFile(new URL('migrations/036_gm_accounts_ledger.sql', root), 'utf8');
+  assert.ok(migration.includes("currency TEXT NOT NULL DEFAULT 'GM'"));
+  assert.ok(migration.includes('CREATE TABLE IF NOT EXISTS gm_ledger'));
+});
+
+test('migration runner applies VIP schema before the separately numbered GM ledger schema', async () => {
+  const source = await readFile(new URL('src/migrate.js', root), 'utf8');
+  assert.ok(source.indexOf("'035_vip_tier_schema.sql'") < source.indexOf("'036_gm_accounts_ledger.sql'"));
+});
