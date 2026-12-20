@@ -981,7 +981,7 @@ public final class KxMusicOverlay {
         content.addView(enabled, lp(-1, -2, 0, 0, 0, 2));
 
         TextView stateHint = ui.text(
-                "Saat Mati, preset dan nilai pita tetap tersimpan.",
+                MusicEqualizer.status(a) + " · Saat Mati, preset dan nilai pita tetap tersimpan.",
                 11, ui.MUTED, false);
         content.addView(stateHint, lp(-1, -2, 0, 0, 0, 10));
 
