@@ -337,7 +337,20 @@ public final class MusicPlaybackService extends Service {
         else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;shuffleHistory.clear();if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
         else if("MUTE".equals(a)){muted=in.getBooleanExtra("muted",false);getSharedPreferences(PREF,0).edit().putBoolean("muted",muted).apply();if(player!=null)applyPlayerVolume();notifyState();}
         else if("VOLUME".equals(a)){volume=Math.max(0,Math.min(100,in.getIntExtra("volume",volume)));getSharedPreferences(PREF,0).edit().putInt("volume",volume).putBoolean("muted",false).apply();muted=false;if(player!=null)applyPlayerVolume();notifyState();}
-        else if(ACTION_EQ.equals(a)){if(musicEqualizer!=null)musicEqualizer.apply(this);}
+        else if(ACTION_EQ.equals(a)){
+            // Settings may be changed after MediaPlayer preparation or after an effect lost control.
+            // Recreate the effect against the current player session before applying new values.
+            if(player!=null&&prepared){
+                int session=0;
+                try{session=player.getAudioSessionId();}catch(IllegalStateException ignored){}
+                if(musicEqualizer==null||musicEqualizer.getSessionId()!=session||!musicEqualizer.isAvailable()){
+                    if(musicEqualizer!=null){musicEqualizer.release();musicEqualizer=null;}
+                    try{musicEqualizer=MusicEqualizer.attach(this,session);}catch(RuntimeException e){
+                        android.util.Log.e("KeeyXMusic","Unable to attach Equalizer to active session "+session,e);
+                    }
+                }else musicEqualizer.apply(this);
+            }
+        }
         return START_NOT_STICKY;}
     private void playCurrent(){
         if(destroyed)return;
