@@ -313,6 +313,21 @@ public final class KxIconView extends View {
                 path.lineTo(16.5f, 7.5f); path.lineTo(7f, 16.5f);
                 c.drawPath(path, stroke);
                 break;
+            case "bt_headset":
+                // Bluetooth mark with headset cups.
+                path.moveTo(7f, 7.5f); path.lineTo(16.5f, 16.5f); path.lineTo(12f, 21f); path.lineTo(12f, 3f);
+                path.lineTo(16.5f, 7.5f); path.lineTo(7f, 16.5f); c.drawPath(path, stroke);
+                r.set(1.5f, 11f, 6f, 18f); c.drawRoundRect(r, 1.5f, 1.5f, fill);
+                r.set(18f, 11f, 22.5f, 18f); c.drawRoundRect(r, 1.5f, 1.5f, fill);
+                break;
+            case "bt_speaker":
+                // Bluetooth mark beside a compact loudspeaker.
+                path.moveTo(3f, 7.5f); path.lineTo(9f, 12f); path.lineTo(3f, 16.5f);
+                path.moveTo(6f, 4f); path.lineTo(6f, 20f); path.lineTo(10f, 16f); path.lineTo(10f, 8f); path.close();
+                c.drawPath(path, stroke);
+                r.set(13f, 5f, 21f, 19f); c.drawRoundRect(r, 2f, 2f, stroke);
+                c.drawCircle(17f, 12f, 2.5f, stroke);
+                break;
             case "headset":
                 r.set(4f, 3.5f, 20f, 19.5f); c.drawArc(r, 180f, 180f, false, stroke);
                 r.set(3.5f, 11.5f, 7.5f, 19f); c.drawRoundRect(r, 1.5f, 1.5f, fill);
