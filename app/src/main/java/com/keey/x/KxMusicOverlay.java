@@ -82,7 +82,6 @@ public final class KxMusicOverlay {
         muteIcon.setIcon(m ? "volmute" : "vol");
         muteIcon.setColor(m ? 0xFFFF8A8A : 0xFFFFFFFF);
     }
-    private android.webkit.WebView ytWeb;
     private android.view.TextureView videoView;
     private KxIconView outIcon, batIcon;
     private TextView outLabel, batLabel;
@@ -784,7 +783,7 @@ public final class KxMusicOverlay {
     private static String youtubeId(String t) {
         if (t == null) return null;
         java.util.regex.Matcher m = java.util.regex.Pattern.compile(
-                "(?:youtu\\\\.be/|youtube\\\\.com/(?:watch\\\\?(?:.*&)?v=|shorts/|embed/|live/)|music\\\\.youtube\\\\.com/watch\\\\?(?:.*&)?v=)([A-Za-z0-9_-]{11})").matcher(t.trim());
+                "(?:youtu\\.be/|youtube\\.com/(?:watch\\?(?:.*&)?v=|shorts/|embed/|live/)|music\\\\.youtube\\.com/watch\\?(?:.*&)?v=)([A-Za-z0-9_-]{11})").matcher(t.trim());
         if (m.find()) return m.group(1);
         return t.trim().matches("[A-Za-z0-9_-]{11}") ? t.trim() : null;
     }
