@@ -28,6 +28,21 @@ PostgreSQL cannot create a foreign key between UUID and BIGINT columns. The migr
 
 **Gate:** resolve and verify the account-ID contract across the complete migration chain and deployed database before adding production GM foreign keys or wiring any GM endpoint. Do not rewrite already-applied migrations in place. Prepare a forward-only compatibility migration based on the actual deployed schema and a backup/rollback plan.
 
+## 1A. Follow-up repository verification (2026-12-20)
+
+The source-level audit was repeated before implementation:
+
+- `backend/migrations/001_initial.sql` defines `accounts.id UUID PRIMARY KEY` and `sessions.account_id UUID` referencing it.
+- `backend/migrations/005_wallet.sql` uses UUID account foreign keys for the IDR wallet, confirming that the wallet identity path follows the UUID definition.
+- `backend/migrations/020_online_leagues.sql` declares `created_by`, member account IDs, fixture home/away account IDs, and standings account IDs as BIGINT foreign keys to `accounts(id)`.
+- `backend/migrations/028_online_transfer_finances.sql` also declares transfer-budget account IDs as BIGINT foreign keys to `accounts(id)`.
+- `backend/src/server.js` passes authenticated `account.id` into online-league membership queries and registration paths; it does not establish a verified UUID-to-BIGINT mapping in the inspected code.
+- `backend/src/migrate.js` runs the migration files in sequence and contains no migration-history/version guard. It does not provide evidence of which schema is currently deployed or which historical migrations have already been applied.
+
+This confirms the repository-level mismatch but **does not establish the live database's actual column types or existing data**. A GitHub source inspection cannot substitute for a read-only schema inspection of the deployed PostgreSQL database. No canonical numeric account key or UUID/BIGINT mapping is assumed here.
+
+**Implementation decision:** stop before production GM DDL. Do not add a GM foreign key against a guessed account type, do not alter migrations 001/020/028 in place, and do not add a speculative identity mapping. The next safe prerequisite is an authorized read-only schema/migration-state report from the target database, followed by a forward-only compatibility design and backup/restore validation. Until that is available, no runtime or database change is made.
+
 ## 2. Required GM data model
 
 After the identity gate is resolved, add dedicated tables (names are reserved design names; final DDL must use the verified canonical account key):
