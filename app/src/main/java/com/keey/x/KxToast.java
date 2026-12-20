@@ -38,7 +38,7 @@ final class KxToast {
             bg.setStroke(Math.max(1, Math.round(den)), err ? KxUi.RED : ui.ACCENT2);
             Drawable body = bg;
             final long clubId = ClubCrests.activeClub;
-            if (clubId > 0) {
+            if (VipStatus.active(c) && clubId > 0) {
                 Bitmap logo = ClubCrests.get(c).peek(clubId);
                 if (logo != null) {
                     body = new LayerDrawable(new Drawable[]{bg, new KxCornerLogo(logo, 0.58f, 0.09f, 0.12f, 0.26f, 12 * den)});
