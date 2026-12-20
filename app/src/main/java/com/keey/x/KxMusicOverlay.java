@@ -1111,48 +1111,67 @@ public final class KxMusicOverlay {
     private void showEqualizerDialog() {
         LinearLayout content = col();
         content.setPadding(dp(18), dp(8), dp(18), dp(8));
+
         android.widget.Switch enabled = new android.widget.Switch(a);
         enabled.setTextColor(ui.TEXT);
         enabled.setChecked(MusicEqualizer.enabled(a));
         enabled.setText(enabled.isChecked() ? "Equalizer: Hidup" : "Equalizer: Mati");
-        content.addView(enabled, lp(-1, -2, 0, 0, 0, 10));
+        content.addView(enabled, lp(-1, -2, 0, 0, 0, 2));
 
+        TextView stateHint = ui.text(
+                "Saat Mati, preset dan nilai pita tetap tersimpan.",
+                11, ui.MUTED, false);
+        content.addView(stateHint, lp(-1, -2, 0, 0, 0, 10));
+
+        final int[] gains = MusicEqualizer.gains(a);
         TextView presetTitle = ui.single("Preset", 12, ui.MUTED, true);
         content.addView(presetTitle, lp(-1, -2, 0, 4, 0, 4));
+
         android.widget.HorizontalScrollView presetScroll = new android.widget.HorizontalScrollView(a);
         presetScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout presetRow = row();
+        final TextView[] presetChips = new TextView[EqPresets.CUSTOM];
+        final Runnable syncPresetSelection = () -> {
+            int selected = EqPresets.match(gains);
+            presetTitle.setText("Preset • " + EqPresets.NAMES[selected]);
+            for (int i = 0; i < presetChips.length; i++) {
+                styleEqualizerPresetChip(presetChips[i], i == selected);
+            }
+        };
+
         for (int p = 0; p < EqPresets.CUSTOM; p++) {
             final int preset = p;
             TextView chip = ui.single(EqPresets.NAMES[p], 11, ui.TEXT, true);
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(10), dp(7), dp(10), dp(7));
-            GradientDrawable chipBg = new GradientDrawable();
-            chipBg.setColor(ui.PANEL);
-            chipBg.setStroke(dp(1), ui.ACCENT);
-            chipBg.setCornerRadius(dp(9));
-            chip.setBackground(chipBg);
+            presetChips[p] = chip;
+            styleEqualizerPresetChip(chip, false);
             chip.setOnClickListener(v -> {
                 int[] selected = EqPresets.preset(preset);
-                MusicEqualizer.setGains(a, selected);
+                // Sinkronkan buffer UI juga. Tanpa ini, menggeser pita setelah memilih
+                // preset akan menulis ulang empat pita lain memakai nilai sebelum preset.
+                System.arraycopy(selected, 0, gains, 0, EqPresets.BANDS);
+                MusicEqualizer.setGains(a, gains);
                 for (int b = 0; b < bandBars.length; b++) {
-                    bandBars[b].setProgress(selected[b] + 12);
-                    bandValues[b].setText(selected[b] + " dB");
+                    bandBars[b].setProgress(gains[b] + 12);
+                    bandValues[b].setText(gains[b] + " dB");
                 }
+                syncPresetSelection.run();
             });
             presetRow.addView(chip, lp(-2, -2, 0, 0, 6, 0));
         }
         presetScroll.addView(presetRow);
         content.addView(presetScroll, lp(-1, -2, 0, 0, 0, 12));
+        syncPresetSelection.run();
 
-        final int[] gains = MusicEqualizer.gains(a);
         bandBars = new SeekBar[EqPresets.BANDS];
         bandValues = new TextView[EqPresets.BANDS];
         for (int b = 0; b < EqPresets.BANDS; b++) {
             final int band = b;
             LinearLayout line = row();
             line.setGravity(Gravity.CENTER_VERTICAL);
-            line.addView(ui.single(EqPresets.LABELS[b], 12, ui.TEXT, true), new LinearLayout.LayoutParams(dp(62), -2));
+            line.addView(ui.single(EqPresets.LABELS[b], 12, ui.TEXT, true),
+                    new LinearLayout.LayoutParams(dp(62), -2));
             SeekBar bar = new SeekBar(a);
             bar.setMax(24);
             bar.setProgress(gains[b] + 12);
@@ -1166,9 +1185,10 @@ public final class KxMusicOverlay {
             bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
                     if (!fromUser) return;
-                    gains[band] = progress - 12;
+                    gains[band] = EqPresets.clampDb(progress - 12);
                     value.setText(gains[band] + " dB");
                     MusicEqualizer.setGains(a, gains);
+                    syncPresetSelection.run();
                 }
                 @Override public void onStartTrackingTouch(SeekBar seek) { }
                 @Override public void onStopTrackingTouch(SeekBar seek) { }
@@ -1176,20 +1196,32 @@ public final class KxMusicOverlay {
             content.addView(line, lp(-1, -2, 0, 2, 0, 2));
         }
 
+        LinearLayout bassHeader = row();
+        bassHeader.setGravity(Gravity.CENTER_VERTICAL);
         TextView bassTitle = ui.single("Bass Boost", 12, ui.TEXT, true);
-        content.addView(bassTitle, lp(-1, -2, 0, 12, 0, 2));
+        bassHeader.addView(bassTitle, new LinearLayout.LayoutParams(0, -2, 1f));
+        int initialBass = MusicEqualizer.bass(a);
+        TextView bassValue = ui.single((initialBass / 10) + "%", 11, ui.MUTED, true);
+        bassValue.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        bassHeader.addView(bassValue, new LinearLayout.LayoutParams(dp(48), -2));
+        content.addView(bassHeader, lp(-1, -2, 0, 12, 0, 2));
+
         SeekBar bass = new SeekBar(a);
         bass.setMax(1000);
-        bass.setProgress(MusicEqualizer.bass(a));
+        bass.setProgress(initialBass);
         tintMusicSeekBar(bass);
         bass.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
-                if (fromUser) MusicEqualizer.setBass(a, progress);
+                if (fromUser) {
+                    MusicEqualizer.setBass(a, progress);
+                    bassValue.setText((progress / 10) + "%");
+                }
             }
             @Override public void onStartTrackingTouch(SeekBar seek) { }
             @Override public void onStopTrackingTouch(SeekBar seek) { }
         });
         content.addView(bass, lp(-1, dp(36), 0, 0, 0, 4));
+
         enabled.setOnCheckedChangeListener((button, checked) -> {
             button.setText(checked ? "Equalizer: Hidup" : "Equalizer: Mati");
             MusicEqualizer.setEnabled(a, checked);
@@ -1203,6 +1235,15 @@ public final class KxMusicOverlay {
                 .setView(scroll)
                 .setPositiveButton("Selesai", null)
                 .show();
+    }
+
+    private void styleEqualizerPresetChip(TextView chip, boolean selected) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(selected ? KxUi.alpha(ui.ACCENT, 0.14f) : ui.PANEL);
+        bg.setStroke(Math.max(1, dp(selected ? 2 : 1)), selected ? ui.ACCENT : ui.LINE);
+        bg.setCornerRadius(dp(9));
+        chip.setBackground(bg);
+        chip.setTextColor(selected ? ui.ACCENT : ui.TEXT);
     }
 
     private SeekBar[] bandBars;
