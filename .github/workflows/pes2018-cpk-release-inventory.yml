@@ -18,6 +18,7 @@ on:
       - .github/workflows/pes2018-cpk-release-inventory.yml
       - tools/pes_model/cpk_extract_face_candidates.py
       - tools/pes_model/cpk_body_candidate_inventory.py
+      - tools/pes_model/cpk_commentary_candidate_inventory.py
       - tools/pes_model/cpk_nested_sample_inventory.py
       - tools/pes_model/pes2018_model_batch_structural_probe.py
       - tools/pes_model/pes2018_hair_vertex_diagnostic.py
@@ -96,6 +97,14 @@ jobs:
             fi
             rm -f "/tmp/$asset"
           done
+
+      - name: Build commentary audio candidate inventory
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_commentary_candidate_inventory.py \
+            reports/dt41_bra_all.cpk.json reports/dt41_eng_all.cpk.json \
+            --output reports/commentary-audio-candidates.json
 
       - name: Decode WESYS model and material candidates
         shell: bash
