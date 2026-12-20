@@ -132,3 +132,8 @@ The five new regression tests pass locally, including invalid index, incorrect m
 - GLB export: BLOCKED pending the remaining skinning/material/visual validation gates.
 - Original assets: UNCHANGED.
 - PR #3: untouched and unmerged.
+
+
+## PHASE312 follow-up
+
+PHASE312 resolves each mesh bone-group pointer, validates all active local influence indices against the group size, and checks per-vertex weight sums. Matrix spaces, inverse-bind semantics, and animated deformation remain open.
