@@ -58,8 +58,6 @@ public final class KxMusicBubble {
     private int capsuleWidth, capsuleHide; // lebar kapsul aktual dan bagian yang diselipkan keluar layar (px)
     private final SharedPreferences.OnSharedPreferenceChangeListener lookListener;
 
-
-
     /** Ukuran (60–160%) dan bagian terlihat (30–100%) dari Pengaturan › Tombol musik, sama dengan di dalam aplikasi. */
     private void readLook() {
         SharedPreferences sp = c.getSharedPreferences(KxMusicOverlay.POS, 0);
