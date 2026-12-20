@@ -148,7 +148,7 @@ def audit_model(path,candidate):
         group_names=[names[x] for x in global_ids]
         fields={f["datum_type"]:f for f in mesh["vertex_fields"]}
         pos_field=fields[2]; idx_field=fields[18]; weight_field=fields[17]
-        if pos_field["format_id"]!=5 or idx_field["format_id"]!=8 or weight_field["format_id"] not in (4,5,6):
+        if pos_field["format_id"]!=5 or idx_field["format_id"]!=8 or weight_field["format_id"]!=6 or weight_field["stride_bytes"]!=16:
             raise ValueError(f"mesh {mi} unsupported skin/position stream format")
         vcount=mesh["vertex_count"]
         positions=[struct.unpack_from(">3f",payload,pos_field["start"]+v*12) for v in range(vcount)]
