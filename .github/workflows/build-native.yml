@@ -1,6 +1,15 @@
 name: Build KeeyX
 
 on:
+  pull_request:
+    branches:
+      - feature/equalizer-on-off-polish
+    paths:
+      - '.github/workflows/build-native.yml'
+      - 'app/**'
+      - 'build.gradle'
+      - 'settings.gradle'
+      - 'gradle/**'
   workflow_dispatch:
     inputs:
       versi:
@@ -82,7 +91,7 @@ jobs:
 
       - name: Atur versi aplikasi
         env:
-          VERSI_INPUT: ${{ inputs.versi }}
+          VERSI_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.versi || '0.0.0-ci' }}
         run: |
           VERSION_NAME="$(printf '%s' "$VERSI_INPUT" | xargs)"
           if ! printf '%s' "$VERSION_NAME" | grep -Eq '^[0-9A-Za-z][0-9A-Za-z._+-]{0,30}$'; then
@@ -97,7 +106,7 @@ jobs:
 
       - name: Validasi varian APK
         env:
-          VARIAN_INPUT: ${{ inputs.varian }}
+          VARIAN_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.varian || 'debug' }}
         run: |
           VARIAN_INPUT="$(printf '%s' "$VARIAN_INPUT" | tr '[:upper:]' '[:lower:]' | xargs)"
           case "$VARIAN_INPUT" in
