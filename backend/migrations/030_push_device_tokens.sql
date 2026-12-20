@@ -1,7 +1,7 @@
 -- Device-token registry for authenticated KeeyX push delivery.
 CREATE TABLE IF NOT EXISTS push_device_tokens (
   id BIGSERIAL PRIMARY KEY,
-  account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   token_hash CHAR(64) NOT NULL UNIQUE,
   token TEXT NOT NULL CHECK (length(token) BETWEEN 40 AND 4096),
   platform TEXT NOT NULL CHECK (platform IN ('android')),
