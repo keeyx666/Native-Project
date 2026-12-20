@@ -20,6 +20,15 @@ final class KxBackgroundSoundtrack {
     private static MediaPlayer player;
     private static AudioManager audio;
     private static AudioFocusRequest focusRequest;
+    private static final AudioManager.OnAudioFocusChangeListener focusListener=change->{
+        synchronized(KxBackgroundSoundtrack.class){
+            if(change==AudioManager.AUDIOFOCUS_GAIN){
+                if(wanted&&player!=null)try{player.start();}catch(Exception ignored){}
+            }else if(change==AudioManager.AUDIOFOCUS_LOSS||change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT){
+                if(player!=null)try{player.pause();}catch(Exception ignored){}
+            }
+        }
+    };
     private static boolean wanted;
     private static final ArrayList<File> tracks=new ArrayList<>();
     private static final ArrayList<Integer> bag=new ArrayList<>();
@@ -108,16 +117,16 @@ final class KxBackgroundSoundtrack {
             if(Build.VERSION.SDK_INT>=26){
                 focusRequest=new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                     .setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                    .setOnAudioFocusChangeListener(change->{ if(change==AudioManager.AUDIOFOCUS_LOSS || change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT){ synchronized(KxBackgroundSoundtrack.class){ if(player!=null) try{player.pause();}catch(Exception ignored){} } } else if(change==AudioManager.AUDIOFOCUS_GAIN){ synchronized(KxBackgroundSoundtrack.class){ if(wanted && player!=null) try{player.start();}catch(Exception ignored){} } } }).build();
+                    .setOnAudioFocusChangeListener(focusListener).build();
                 return audio.requestAudioFocus(focusRequest)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
             }
-            return audio.requestAudioFocus(change->{ if(change<0){ synchronized(KxBackgroundSoundtrack.class){if(player!=null)try{player.pause();}catch(Exception ignored){}}} },AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
+            return audio.requestAudioFocus(focusListener,AudioManager.STREAM_MUSIC,AudioManager.AUDIOFOCUS_GAIN)==AudioManager.AUDIOFOCUS_REQUEST_GRANTED;
         } catch(Exception e){ return false; }
     }
 
     private static void abandonFocus() {
         if(audio==null) return;
-        try { if(Build.VERSION.SDK_INT>=26 && focusRequest!=null) audio.abandonAudioFocusRequest(focusRequest); else audio.abandonAudioFocus(null); } catch(Exception ignored){}
+        try { if(Build.VERSION.SDK_INT>=26 && focusRequest!=null) audio.abandonAudioFocusRequest(focusRequest); else audio.abandonAudioFocus(focusListener); } catch(Exception ignored){}
         focusRequest=null;
     }
 
