@@ -31,6 +31,7 @@ import org.json.JSONException;
 /** Pemutar musik Android native: MediaPlayer, playlist SAF, notifikasi dan kontrol latar belakang. */
 public final class MusicPlaybackService extends Service {
     public static final String ACTION_QUEUE="com.keey.x.music.QUEUE", ACTION_PLAY="com.keey.x.music.PLAY", ACTION_PAUSE="com.keey.x.music.PAUSE", ACTION_NEXT="com.keey.x.music.NEXT", ACTION_PREV="com.keey.x.music.PREV", ACTION_STOP="com.keey.x.music.STOP", ACTION_EQ="com.keey.x.music.EQUALIZER";
+    private static final String ACTION_ADD_ONLINE="com.keey.x.music.ADD_ONLINE", EXTRA_ONLINE_URI="online_uri", EXTRA_PLAY_NOW="play_now";
     private static volatile boolean RUNNING;
     private static volatile MusicPlaybackService INSTANCE;
     // ---- Video klip (seperti YouTube): gambar tampil di panel musik, suara tetap dari layanan ini ----
@@ -197,6 +198,20 @@ public final class MusicPlaybackService extends Service {
             return START_NOT_STICKY;
         }
         if(ACTION_JUMP.equals(a)){int n=in.getIntExtra(EXTRA_INDEX,-1);if(n>=0&&n<queue.size()){goForeground();index=n;consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{goForeground();if(queue.isEmpty()){stopForeground(true);stopSelf();}}}
+        else if(ACTION_ADD_ONLINE.equals(a)){
+            goForeground();
+            String raw=in.getStringExtra(EXTRA_ONLINE_URI);
+            if(raw!=null&&!raw.isEmpty()){
+                Uri online=Uri.parse(raw);
+                if(quickAccess(online,persistedReadable())){
+                    int addedAt=queue.size();
+                    queue.add(online);names.add(resolveName(online));
+                    boolean playNow=in.getBooleanExtra(EXTRA_PLAY_NOW,false);
+                    if(queue.size()==1||playNow){index=addedAt;consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}
+                    else {persistPlaybackState();notifyState();}
+                }
+            }
+        }
         else if(ACTION_QUEUE.equals(a)){goForeground();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(quickAccess(u,perm)){queue.add(u);String nm=known.get(s);names.add(nm!=null?nm:resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
         else if("REMOVE".equals(a)){
             int r=in.getIntExtra(EXTRA_INDEX,-1);
@@ -438,6 +453,13 @@ public final class MusicPlaybackService extends Service {
     public static long sleepAt(android.content.Context c){long at=c.getSharedPreferences(PREF,0).getLong("sleep_at",0L);return at>System.currentTimeMillis()?at:0L;}
     /** Lompat ke lagu idx; bila layanan belum punya antrean (baru dibuka), kembalikan false supaya pemanggil mengirim antrean penuh. */
     public static boolean jump(android.content.Context c,int idx){MusicPlaybackService s=INSTANCE;if(s==null||s.queue.isEmpty())return false;Intent i=new Intent(c,MusicPlaybackService.class).setAction(ACTION_JUMP).putExtra(EXTRA_INDEX,idx);safeStart(c,i);return true;}
+    /** Tambahkan stream online tanpa mengganti playlist lokal; playNow=true langsung memutar pilihan. */
+    public static void addOnlineTrack(android.content.Context c,String uri,boolean playNow){
+        if(c==null||uri==null||uri.isEmpty())return;
+        Intent i=new Intent(c,MusicPlaybackService.class).setAction(ACTION_ADD_ONLINE)
+                .putExtra(EXTRA_ONLINE_URI,uri).putExtra(EXTRA_PLAY_NOW,playNow);
+        safeStart(c,i);
+    }
     public static void command(android.content.Context c,String action){Intent i=new Intent(c,MusicPlaybackService.class).setAction(action);safeStart(c,i);}
     public static void setPlayMode(android.content.Context c,int mode){Intent i=new Intent(c,MusicPlaybackService.class).setAction("MODE").putExtra(EXTRA_MODE,mode);safeStart(c,i);}
     public static int getPlayMode(android.content.Context c){int m=c.getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);return m<MODE_NORMAL||m>MODE_REPEAT?MODE_NORMAL:m;}
@@ -609,7 +631,7 @@ public final class MusicPlaybackService extends Service {
             try(android.os.ParcelFileDescriptor fd=getContentResolver().openFileDescriptor(uri,"r")){return fd!=null;}
         }catch(Exception denied){return false;}
     }
-    private String resolveName(Uri uri){if("https".equalsIgnoreCase(uri.getScheme())){String t=AudiusApi.titleFromFragment(uri.getFragment());return t==null?"Audius":t;}String n=uri.getLastPathSegment();try(Cursor c=getContentResolver().query(uri,null,null,null,null)){if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(col>=0)n=c.getString(col);}}catch(Exception ignored){}return n==null?"Audio":n;}
+    private String resolveName(Uri uri){if("https".equalsIgnoreCase(uri.getScheme())){String t=AudiusApi.titleFromFragment(uri.getFragment());return t==null?"Online":t;}String n=uri.getLastPathSegment();try(Cursor c=getContentResolver().query(uri,null,null,null,null)){if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(col>=0)n=c.getString(col);}}catch(Exception ignored){}return n==null?"Audio":n;}
     /** Hapus satu lagu dari playlist (file di HP tidak dihapus). */
     public static void removeAt(android.content.Context c,int idx){removeAt(c,idx,null);}
     public static void removeAt(android.content.Context c,int idx,String expectedUri){
