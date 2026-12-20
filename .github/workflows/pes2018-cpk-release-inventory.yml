@@ -17,6 +17,7 @@ on:
     paths:
       - .github/workflows/pes2018-cpk-release-inventory.yml
       - tools/pes_model/cpk_extract_face_candidates.py
+      - tools/pes_model/cpk_body_candidate_inventory.py
       - tools/pes_model/cpk_nested_sample_inventory.py
       - tools/pes_model/pes2018_model_batch_structural_probe.py
       - tools/pes_model/pes2018_hair_vertex_diagnostic.py
@@ -81,6 +82,7 @@ jobs:
               python tools/pes_model/pes2018_hair_vertex_diagnostic.py nested-cpk-sample/decoded-assets --output nested-cpk-sample/hair-vertex-diagnostic.json
             fi
             if [ "$asset" = "dt32_x36.cpk" ]; then
+              python tools/pes_model/cpk_body_candidate_inventory.py "reports/$asset.json" --output "reports/body-related-cpk-candidates.json"
               python tools/pes_model/cpk_extract_face_candidates.py "/tmp/$asset" "reports/$asset.json" --output "candidate-files"
               python tools/pes_model/pes2018_rig_candidate_probe.py \
                 "candidate-files/common/character1/model/character/body/body.skl" \
