@@ -118,7 +118,31 @@ public final class MainActivity extends Activity {
             @Override public int[] colors() { return new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE}; }
             @Override public void installRoot(View root) {
                 installingRoot = true;
-                try { setContentView(root); } finally { installingRoot = false; }
+                try {
+                    // Satu lapisan watermark VIP membungkus semua halaman utama yang dipasang GameShell.
+                    // View overlay tidak clickable sehingga seluruh tombol dan gesture layar tetap berfungsi.
+                    FrameLayout page = new FrameLayout(MainActivity.this);
+                    page.addView(root, new FrameLayout.LayoutParams(-1, -1));
+                    if (VipStatus.active(MainActivity.this) && ClubCrests.activeClub > 0) {
+                        final long clubId = ClubCrests.activeClub;
+                        final KxGlobalWatermark watermark = new KxGlobalWatermark(MainActivity.this);
+                        page.addView(watermark, new FrameLayout.LayoutParams(-1, -1));
+                        Bitmap cachedCrest = ClubCrests.get(MainActivity.this).peek(clubId);
+                        if (cachedCrest != null) {
+                            watermark.setCrest(cachedCrest);
+                        } else {
+                            ClubCrests.get(MainActivity.this).fetch(clubId, ClubCrests.activeName, loaded -> {
+                                if (loaded != null && !isFinishing() && !isDestroyed()
+                                        && VipStatus.active(MainActivity.this)
+                                        && ClubCrests.activeClub == clubId
+                                        && watermark.getParent() != null) {
+                                    watermark.setCrest(loaded);
+                                }
+                            });
+                        }
+                    }
+                    setContentView(page);
+                } finally { installingRoot = false; }
             }
             @Override public void openSave() { openSavePicker(); }
             @Override public void exportSave() { exportSavePicker(); }
