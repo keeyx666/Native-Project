@@ -3,7 +3,7 @@
 CREATE TABLE IF NOT EXISTS online_competition_qualifications (
   id BIGSERIAL PRIMARY KEY,
   season_id UUID NOT NULL REFERENCES online_league_seasons(id) ON DELETE CASCADE,
-  account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   competition VARCHAR(8) NOT NULL CHECK (competition IN ('UCL','UEL')),
   final_position SMALLINT NOT NULL CHECK (final_position BETWEEN 1 AND 20),
   club_name VARCHAR(40) NOT NULL,
