@@ -50,8 +50,8 @@ class WesysSegmentInventoryTests(unittest.TestCase):
         pad=b"\x00"*(4096-len(first))
         main=b"DDS "+b"\x00"*12
         main_z=zlib.compress(main)
-        second=make_file(b"",main_z,len(main),True)
-        raw=first+pad+second
+        second_header=header(4096+16+len(main_z)-16,len(main))
+        raw=first+pad+second_header+main_z
         row=self.inspect_bytes(raw)
         self.assertEqual(len(row["segments"]),2)
         self.assertEqual(row["segments"][0]["header_offset"],2048)
