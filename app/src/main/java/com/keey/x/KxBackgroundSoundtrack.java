@@ -1,20 +1,24 @@
 package com.keey.x;
 
 import android.content.Context;
+import android.content.res.AssetManager;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioManager;
 import android.media.MediaPlayer;
 import android.os.Build;
 import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-/** Soundtrack aplikasi yang terpisah dari playlist dan panel musik pengguna. */
+/** Soundtrack otomatis Non-VIP, terpisah dari playlist dan panel musik VIP. */
 final class KxBackgroundSoundtrack {
     private static final String PREF="keeyx_background_soundtrack";
+    private static final String ASSET_DIR="soundtrack";
     private static final String[] EXT={".m4a", ".mp3", ".ogg", ".wav", ".flac", ".aac"};
     private static final Random RNG=new Random();
     private static MediaPlayer player;
@@ -45,7 +49,7 @@ final class KxBackgroundSoundtrack {
         wanted=true;
         if (player!=null && player.isPlaying()) return;
         if (tracks.isEmpty()) scan(c);
-        if (tracks.isEmpty()) return; // No bundled/commercial recordings: wait for user-licensed files.
+        if (tracks.isEmpty()) return;
         audio=(AudioManager)c.getSystemService(Context.AUDIO_SERVICE);
         if (!requestFocus()) return;
         playNext(c);
@@ -66,13 +70,50 @@ final class KxBackgroundSoundtrack {
         if (!enabled) stop(context); else start(context);
     }
 
+    /** Salin aset bawaan satu kali ke direktori privat aplikasi agar MediaPlayer dapat memutarnya. */
+    private static void installBundledTracks(Context c, File dir) {
+        InputStream in=null;
+        FileOutputStream out=null;
+        try {
+            if (!dir.exists() && !dir.mkdirs()) return;
+            AssetManager assets=c.getAssets();
+            String[] names=assets.list(ASSET_DIR);
+            if(names==null) return;
+            byte[] buffer=new byte[32*1024];
+            for(String name:names){
+                if(!supported(name)) continue;
+                File target=new File(dir,name);
+                if(target.exists() && target.length()>0) continue;
+                try {
+                    in=assets.open(ASSET_DIR+"/"+name);
+                    out=new FileOutputStream(target,false);
+                    int count;
+                    while((count=in.read(buffer))!=-1) out.write(buffer,0,count);
+                    out.getFD().sync();
+                } catch(Exception ignored) {
+                    if(target.exists()) target.delete();
+                } finally {
+                    try{if(in!=null)in.close();}catch(Exception ignored){}
+                    try{if(out!=null)out.close();}catch(Exception ignored){}
+                    in=null;out=null;
+                }
+            }
+        } catch(Exception ignored) {
+        } finally {
+            try{if(in!=null)in.close();}catch(Exception ignored){}
+            try{if(out!=null)out.close();}catch(Exception ignored){}
+        }
+    }
+
     private static void scan(Context c) {
         tracks.clear(); bag.clear(); last=-1;
-        File dir=c.getExternalFilesDir("soundtrack");
-        if (dir==null) return;
+        File dir=c.getExternalFilesDir(ASSET_DIR);
+        if (dir==null) dir=new File(c.getFilesDir(),ASSET_DIR);
+        installBundledTracks(c,dir);
+        if(!dir.exists()) return;
         File[] files=dir.listFiles();
-        if (files==null) return;
-        for (File f:files) if (f.isFile() && supported(f.getName())) tracks.add(f);
+        if(files==null) return;
+        for(File f:files) if(f.isFile() && f.length()>0 && supported(f.getName())) tracks.add(f);
         Collections.sort(tracks,(a,b)->a.getName().compareToIgnoreCase(b.getName()));
     }
 
