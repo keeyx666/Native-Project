@@ -1532,7 +1532,23 @@ async function onlineQueueJoin(req, res) {
       await c.query(`INSERT INTO online_queue(account_id, team, live) VALUES($1,$2,$3)`, [account.id, team, live]);
       await c.query('COMMIT'); return send(res, 200, { status: 'waiting' });
     }
-    const home = { ...opp.rows[0].team, nonce: newNonce(Math.random) }, away = { ...team, nonce: newNonce(Math.random) };
+    // Rebuild the waiting opponent from their current server-owned roster too;
+    // never trust a previously queued team JSON, including legacy queue rows.
+    const opponentMember = await c.query(`SELECT m.account_id,m.club_name,m.roster_snapshot
+      FROM online_league_members m
+      JOIN online_league_seasons s ON s.id=m.season_id
+      JOIN online_leagues l ON l.id=s.league_id
+      WHERE m.account_id=$1 AND s.status IN ('forming','active') AND l.is_system=true
+      ORDER BY s.created_at DESC LIMIT 1 FOR SHARE OF m,s`, [opp.rows[0].account_id]);
+    const opponentCanonical = opponentMember.rowCount
+      ? buildCanonicalOnlineMatchTeam(opp.rows[0].team, opponentMember.rows[0]) : { eligible: false };
+    const opponentTeam = opponentCanonical.eligible ? sanitizeTeam(opponentCanonical.team) : null;
+    if (!opponentTeam || opponentTeam.xi.length !== 11 || opponentTeam.bench.length !== 13) {
+      await c.query(`DELETE FROM online_queue WHERE account_id=$1`, [opp.rows[0].account_id]);
+      await c.query(`INSERT INTO online_queue(account_id, team, live) VALUES($1,$2,$3)`, [account.id, team, live]);
+      await c.query('COMMIT'); return send(res, 200, { status: 'waiting' });
+    }
+    const home = { ...opponentTeam, nonce: newNonce(Math.random) }, away = { ...team, nonce: newNonce(Math.random) };
     await c.query(`DELETE FROM online_queue WHERE account_id=$1`, [opp.rows[0].account_id]);
     const ins = await c.query(`INSERT INTO online_matches(home_account,away_account,home_team,away_team,away_seen,live,started_at) VALUES($1,$2,$3,$4,true,$5, CASE WHEN $5 THEN now() + make_interval(secs => $6) END) RETURNING id,home_account,away_account,home_team,away_team,live,started_at`, [opp.rows[0].account_id, account.id, home, away, live, liveCountdownSec]);
     await c.query(`UPDATE online_league_fixtures SET match_id=$3,status='pending'
