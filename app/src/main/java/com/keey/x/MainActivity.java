@@ -605,6 +605,18 @@ public final class MainActivity extends Activity {
     private KxMusicOverlay musicOverlay;
 
     private void installFloatingMusicControl() {
+        // Seluruh kontrol musik visual hanya tersedia untuk VIP.
+        if (!VipStatus.active(this)) {
+            if (musicOverlay != null) {
+                musicOverlay.setActive(false);
+                View oldButton = musicOverlay.button();
+                if (oldButton != null && oldButton.getParent() instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) oldButton.getParent()).removeView(oldButton);
+                }
+            }
+            floatingMusicButton = null;
+            return;
+        }
         // Overlay musik model index.html (piringan + panel lengkap dengan album & lirik).
         try {
             if (musicOverlay == null) musicOverlay = new KxMusicOverlay(this, () -> {
