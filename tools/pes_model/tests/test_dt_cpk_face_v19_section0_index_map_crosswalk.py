@@ -90,7 +90,7 @@ class Section0IndexMapTests(unittest.TestCase):
 
     def test_rejects_non_type1_descriptor(self):
         bad = bytearray(self.payload)
-        struct.pack_into(">I", bad, 0x554, 2)
+        struct.pack_into(">I", bad, 0x514, 2)
         self.path.write_bytes(wrap(bytes(bad)))
         with self.assertRaisesRegex(ValueError, "type-1"):
             inspect(self.path)
