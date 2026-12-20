@@ -164,6 +164,13 @@ Inspected source files and blob SHAs:
 - Existing implementation has a 2-second automatic track transition delay, immediate manual Next/Previous, persisted volume/mute, audio-focus ducking, and equalizer integration in the PHASE351 candidate. Preserve and regression-test these.
 - LRCLIB is used only for lyrics lookup in `MusicNow`; it is not the streaming provider. Keep lyrics lookup separable from the catalog/stream backend.
 
+### Backend integration fit
+- The existing backend uses a Node HTTP route dispatcher under `/v1/...`, not Express `app.get()`/`app.post()` routes.
+- Existing account authentication is `authenticatedAccount(req)`, which validates a bearer access token against hashed, non-revoked, unexpired sessions.
+- Existing VIP entitlement is exposed through `/v1/me/entitlement`; a future music route should use the same authoritative account/session and entitlement source rather than trusting Android local `VipStatus` alone.
+- The current server route table has no `/v1/music/...` endpoint. No music catalog/stream tables or music-specific package dependency were found in the inspected `server.js` and `package.json`.
+- Therefore the proposed endpoint names in Section 4 should be adapted to the repository's `/v1/music/...` convention when implementation begins; they are not existing APIs.
+
 ### Rights and catalog warning
 - The current Audius client can discover and stream provider tracks, but that does not grant KeeyX rights to copy, proxy, host, or re-stream those recordings.
 - KeeyX Online should only stream recordings for which the required rights are documented, or use a service whose license expressly permits this product's intended use. Until then, keep stream endpoints disabled.
