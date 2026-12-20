@@ -1444,7 +1444,7 @@ public final class KxMusicOverlay {
             int width = Math.min(dp(520), dm.widthPixels - dp(28));
             int height = Math.min(dp(620), dm.heightPixels - dp(48));
             dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            dialog.getWindow().setLayout(Math.max(dp(240), width), Math.max(dp(180), height));
+            dialog.getWindow().setLayout(Math.max(dp(200), width), Math.max(dp(1), height));
         }
     }
 
