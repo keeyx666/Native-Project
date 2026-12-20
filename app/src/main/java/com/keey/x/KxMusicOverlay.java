@@ -548,7 +548,7 @@ public final class KxMusicOverlay {
             card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
         } else {
             // index.html: width:min(320px, calc(100vw - 24px))
-            cw = Math.min(dp(compactPanel ? 248 : 320), w - in[0] - in[2] - dp(24));
+            cw = standalone ? Math.max(dp(280), w - in[0] - in[2] - dp(24)) : Math.min(dp(420), w - in[0] - in[2] - dp(24));
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -769,19 +769,31 @@ public final class KxMusicOverlay {
         boolean land = a.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         if (!compactPanel) {
+            // Full player hero: prominent album/vinyl artwork beside readable track metadata.
+            LinearLayout hero = row();
+            hero.setGravity(Gravity.CENTER_VERTICAL);
             panelCassette = new KxCassetteView(a, ui.ACCENT);
             panelCassette.setInfo("Belum ada lagu", "");
             panelCassette.setPlaying(false);
-            LinearLayout cassetteWrap = col();
-            cassetteWrap.addView(panelCassette, new LinearLayout.LayoutParams(-1, -2));
-            // Referensi teks tetap tersedia untuk pembaruan judul/artis umum.
-            title = ui.text("", 1, ui.TEXT, false);
-            artist = ui.single("", 1, ui.MUTED, false);
-            title.setVisibility(View.GONE);
-            artist.setVisibility(View.GONE);
-            cassetteWrap.addView(title);
-            cassetteWrap.addView(artist);
-            return cassetteWrap;
+            int artSize = dp(land ? 184 : (standalone ? 156 : 148));
+            LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(artSize, artSize);
+            artLp.rightMargin = dp(14);
+            hero.addView(panelCassette, artLp);
+            LinearLayout details = col();
+            details.setGravity(Gravity.CENTER_VERTICAL);
+            title = ui.text("Tidak ada musik diputar", 17, ui.TEXT, true);
+            title.setMaxLines(2);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            artist = ui.text("Pilih lagu dari HP atau Cari Online", 12, ui.MUTED, false);
+            artist.setMaxLines(2);
+            artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            details.addView(title);
+            details.addView(artist, lp(-1, -2, 0, 5, 0, 0));
+            TextView hint = ui.text("KEEY X  •  MUSIC PLAYER", 9, ui.ACCENT, true);
+            hint.setLetterSpacing(0.12f);
+            details.addView(hint, lp(-1, -2, 0, 12, 0, 0));
+            hero.addView(details, new LinearLayout.LayoutParams(0, -2, 1f));
+            return hero;
         }
 
         // Panel mini tetap ringan: tombol vinyl kecil, informasi lagu, dan kontrol ringkas.
@@ -1108,7 +1120,7 @@ public final class KxMusicOverlay {
         TextView online = smallBtn("Cari Online");
         online.setOnClickListener(v -> showOnlineMusic());
         hdr.addView(online, wrapLp(dp(72), 5));
-        count = ui.single("0 lagu", 12, ui.MUTED, false);
+        count = ui.single("0 lokal · 0 online", 10.5f, ui.MUTED, false);
         hdr.addView(count, wrapLp(-2, 8));
         p.addView(hdr);
         LinearLayout sr = row();
@@ -1139,7 +1151,7 @@ public final class KxMusicOverlay {
         playlistScroll.setVerticalScrollBarEnabled(false);
         playlistScroll.addView(list);
         p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
-                : new LinearLayout.LayoutParams(-1, dp(compactPanel ? 132 : 240))); // compact mode menampilkan sekitar 4 baris seperti referensi
+                : new LinearLayout.LayoutParams(-1, dp(standalone ? 220 : 240)));
         // Di luar aplikasi, panel hanya untuk kontrol dan pengelolaan urutan lagu.
         // Tombol impor dan kosongkan tetap tersedia di panel utama aplikasi.
         {
@@ -1476,7 +1488,9 @@ public final class KxMusicOverlay {
         // Daftar dibangun ulang hanya bila ISI antrean / pencarian berubah. Ganti lagu cukup mewarnai ulang 2 baris
         // (dulu 250 baris dibangun ulang tiap ganti lagu & tiap 0,4 detik dibuat string pembanding besar -> sentuhan macet).
         String qj = sp.getString("local_queue_json", ""), qn = sp.getString("local_queue_names", "");
-        count.setText(size + " lagu");
+        int onlineSize = 0;
+        try { onlineSize = new JSONArray(sp.getString("online_queue_json", "[]")).length(); } catch (Exception ignored) { }
+        count.setText(size + " lokal · " + onlineSize + " online");
         boolean dataChanged = listKey.isEmpty() || !(qj == lastQJson || qj.equals(lastQJson))
                 || !(qn == lastQNames || qn.equals(lastQNames)) || !q.equals(lastQuery);
         if (dataChanged) {
@@ -1495,7 +1509,7 @@ public final class KxMusicOverlay {
                 shown++;
             }
             if (shown == 0) {
-                TextView e = ui.text(size == 0 ? "Belum ada lagu. Ketuk Tambah lagu dari HP." : "Tidak ada lagu yang cocok.", 12, ui.MUTED, false);
+                TextView e = ui.text(size == 0 ? (standalone ? "Playlist lokal kosong. Tambahkan lagu dari HP atau buka Cari Online." : "Belum ada lagu. Ketuk Tambah lagu dari HP.") : "Tidak ada lagu yang cocok.", 12, ui.MUTED, false);
                 e.setGravity(Gravity.CENTER);
                 e.setPadding(0, dp(14), 0, dp(14));
                 list.addView(e);
