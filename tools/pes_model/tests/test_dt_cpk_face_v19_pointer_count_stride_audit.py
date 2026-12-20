@@ -24,7 +24,7 @@ def make_payload():
         off = 0xB00 + i*20
         b[off:off+20] = struct.pack(">5I", *words)
     for i in range(4):
-        start = 0x850 + i*80
+        start = [0x84C, 0x8A0, 0x8F0, 0x940][i]
         b[start:start+80] = struct.pack(">20f", *[float(j+i) for j in range(20)])
     b[0xAD8:0xAD8+28] = struct.pack(">14H", *([0,0,0,0,9,3,4,7,1,2,8,0,5,6]))
     return bytes(b)
