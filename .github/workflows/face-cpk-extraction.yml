@@ -274,6 +274,9 @@ jobs:
       - name: Test FACE v19 bone groups and vertex skin influences
         run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_face_v19_skin_group_audit.py' -v
 
+      - name: Test FACE hybrid render hierarchy candidate
+        run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_face_hybrid_render_hierarchy_candidate.py' -v
+
       - name: Audit FACE v19 bone groups, vertex weights, and transform bases
         if: always()
         run: |
