@@ -86,3 +86,8 @@ The local audit scanned all 29 extracted face_high_x360.model entries: two stric
 - GLB export: STILL BLOCKED pending matrix/deformation and final material/visual validation.
 - Original assets: UNCHANGED.
 - PR #3: untouched and unmerged.
+
+
+## PHASE313 follow-up
+
+PHASE313 additionally checks the 40 type-7 transform records per sample. Their 3x3 basis portions pass orthonormal/right-handed tolerances, but matrix-space and inverse-bind semantics, hierarchy, and animated deformation remain unproven.
