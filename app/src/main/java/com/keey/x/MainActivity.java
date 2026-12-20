@@ -106,10 +106,15 @@ public final class MainActivity extends Activity {
             boolean vipNow = VipStatus.active(MainActivity.this);
             if (vipNow != lastMusicVipState) {
                 lastMusicVipState = vipNow;
-                if (vipNow) installFloatingMusicControl();
-                else {
-                    MusicPlaybackService.command(MainActivity.this, MusicPlaybackService.ACTION_STOP);
+                if (vipNow) {
+                    // Saat VIP aktif, hentikan soundtrack gratis agar tidak bertumpuk dengan pemutar VIP.
                     KxBackgroundSoundtrack.stop(MainActivity.this);
+                    installFloatingMusicControl();
+                } else {
+                    // Saat VIP berakhir ketika app masih terbuka, hentikan playlist VIP
+                    // lalu mulai soundtrack otomatis Non-VIP tanpa menunggu Activity dibuka ulang.
+                    MusicPlaybackService.command(MainActivity.this, MusicPlaybackService.ACTION_STOP);
+                    KxBackgroundSoundtrack.start(MainActivity.this);
                     installFloatingMusicControl();
                     KxMusicBubble.update(MainActivity.this);
                 }
