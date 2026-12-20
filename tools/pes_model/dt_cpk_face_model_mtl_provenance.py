@@ -89,7 +89,7 @@ def main():
         try:
             parsed=model_materials(model); row.update(parsed); row["model_status"]="parsed"
             # Only MTL files in the same extracted nested CPK package are candidates.
-            package=next((p for p in model.parents if re.fullmatch(r"cpk_\\d+",p.name)),model.parent)
+            package=next((p for p in model.parents if re.fullmatch(r"cpk_\d+",p.name)),model.parent)
             mtl_paths=sorted(package.rglob("*.mtl"))
             mtls=[]
             for mtl in mtl_paths:
