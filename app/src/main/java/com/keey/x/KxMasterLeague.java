@@ -2456,6 +2456,15 @@ public final class KxMasterLeague {
         ph.setPlayer(name, pos);
         ph.setKit(kit[0], kit[1]);
         ph.setCard(card);
+        // Hubungkan ID kartu internal ke ID PESDB agar foto wajah pemain asli ikut dimuat.
+        // Bila belum ada foto, PlayerPhotoView tetap menampilkan fallback yang aman.
+        for (int pi = 0; pi < repo.playerCount(); pi++) {
+            if (card.equals(repo.cardAt(pi))) {
+                JSONObject playerData = repo.playerView(pi);
+                ph.setPesdbCard(playerData.optString("_pesdb_card_id", ""));
+                break;
+            }
+        }
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(ui.dp(wDp * 0.72f), ui.dp(wDp * 0.72f));
         pl.gravity = Gravity.CENTER_HORIZONTAL;
         pl.topMargin = ui.dp(10);
