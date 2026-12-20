@@ -26,6 +26,8 @@ The two complete models retain the previously validated four-mesh mapping. No ma
 
 The failure is not merely that the final zlib checksum/EOF marker is missing. In the incomplete cases, the decoded output stops before the actual mesh and material-name section headers that are needed for material-pointer resolution. The model header's section pointers identify where those arrays should be, but the referenced bytes are not present in the partial output.
 
+PHASE282 separately tested and rejected the narrow idea that the leading region can simply be prepended to the post-header zlib payload: all 25 offset cases fail the zlib header check when concatenated in that order.
+
 This means a parser cannot safely recover the missing mesh/material table by relaxing only the zlib EOF check. A partial buffer may contain a valid MODEL prefix and a valid section table while still omitting the sections required for mesh/material binding.
 
 ## Automation added
