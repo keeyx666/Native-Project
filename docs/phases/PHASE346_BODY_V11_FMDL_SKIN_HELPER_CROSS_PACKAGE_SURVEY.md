@@ -88,3 +88,8 @@ PHASE345 established that `fold.rs` is used to transfer vertex weights when a ta
 - Render-parent table: https://github.com/the4chancup/unlimited-tool-works/blob/main/crates/libs/model_convert/src/skeletons/render_parents.rs
 - Fold table: https://github.com/the4chancup/unlimited-tool-works/blob/main/crates/libs/model_convert/src/skeletons/fold.rs
 - Retarget implementation: https://github.com/the4chancup/unlimited-tool-works/blob/main/crates/libs/model_convert/src/skeletons/retarget/mod.rs
+
+
+## PHASE347/348 correction — broader render-parent source
+
+The archive-wide FMDL survey remains valid: repeated FMDL subset parent indices for the skin helpers are all `-1`, which does not define the complete render hierarchy. A separate explicit `renderParent` declaration has since been found in the original PES-FMDL-Blender `PesSkeletonData.py`. The fold table remains weight-transfer-only and must not be used as a parent table. PHASE348 records the merged-table diagnostic candidate and its limits.

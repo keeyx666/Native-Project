@@ -122,3 +122,17 @@ The FMDL local parent index and fold-target table do not supply this evidence.
 - Retarget implementation (separate fold and render-parent operations): https://github.com/the4chancup/unlimited-tool-works/blob/main/crates/libs/model_convert/src/skeletons/retarget/mod.rs
 - Exact source parsing and weights: `/mnt/data/phase344/source/arm.fmdl` with the PHASE344 audit builder.
 - Prior diagnostic artifact: PHASE344.
+
+
+## PHASE347 correction — separate original render-parent source found
+
+A direct inspection of `the4chancup/pes-fmdl-blender/pes-fmdl/PesSkeletonData.py` found a `Bone` class with separate `sklParent` and `renderParent` fields. Its body table explicitly declares the four skin-helper render parents:
+
+- `dsk_upperarm_skin_t_l -> sk_upperarm_l`
+- `dsk_upperarm_skin_l -> dsk_upperarm_skin_t_l`
+- `dsk_upperarm_skin_t_r -> sk_upperarm_r`
+- `dsk_upperarm_skin_r -> dsk_upperarm_skin_t_r`
+
+The same file's `skeletonBones['PES2019']['body']` list includes all four names. All four names also exist in the exact PES21 `body.skl` from this archive. This is explicit render-parent metadata, unlike the fold/weight-transfer table.
+
+Therefore, PHASE345's statement that these names are absent from the modern Rust table remains accurate, but the broader implication that there is no separate render-parent source for them is superseded. See PHASE347/348. The Python source is version-scoped PES2019 community metadata, not an engine trace for this exact PES21 package.

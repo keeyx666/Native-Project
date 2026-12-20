@@ -106,3 +106,8 @@ The PES21 converter's `fold.rs` maps the four skin-helper names to upperarm bone
 For the exact ARM FMDL, all four skin-helper records have FMDL-subset parent index `-1`. The inspected render-parent table also has no entries for them, so PHASE344 correctly treated them as render roots under that table's documented absent-entry rule. The old pre-PHASE344 candidate's links between the skin helpers and upperarm chain are not independently justified by either source and must not be promoted.
 
 PHASE345 records the exact weight distribution and separates three distinct concepts: FMDL subset parent, render parent, and fold/weight-transfer target.
+
+
+## PHASE347/348 supersession note
+
+The earlier 67-edge body-only subset is no longer the most complete diagnostic hierarchy candidate. PHASE347 found the original `PesSkeletonData.py` table with an explicit `Bone.renderParent` field and four explicit skin-helper parent entries. PHASE348 cross-checks this table against the modern Rust `render_parents.rs` table and builds a combined diagnostic candidate with 85 parent edges and 90 roots. The PHASE344 GLB remains a historical diagnostic artifact; use the PHASE348 candidate for the next visual/pose inspection. Neither candidate is runtime-validated or release-approved.
