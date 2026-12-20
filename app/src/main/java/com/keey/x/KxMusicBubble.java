@@ -62,7 +62,7 @@ public final class KxMusicBubble {
         SharedPreferences sp = c.getSharedPreferences(KxMusicOverlay.POS, 0);
         int sizePct = Math.max(60, Math.min(160, sp.getInt("size", 100)));
         int showPct = Math.max(30, Math.min(100, sp.getInt("show", 100)));
-        discSize = Math.round(dp(104) * sizePct / 100f);
+        discSize = Math.round(dp(90) * sizePct / 100f);
         discHide = Math.round(discSize * (1f - showPct / 100f));
     }
 
@@ -187,7 +187,7 @@ public final class KxMusicBubble {
         root = new LinearLayout(c);
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setGravity(Gravity.CENTER);
-        root.setPadding(dp(7), dp(5), dp(7), dp(5));
+        root.setPadding(dp(21), dp(5), dp(21), dp(5));
         root.setBackground(capsuleBackground(accent()));
         root.setElevation(dp(8));
         disc = new KxMusicOverlay.Disc(c);
