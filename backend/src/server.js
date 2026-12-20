@@ -10,7 +10,7 @@ import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
 import { startPromoSync, promoFromRows } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { inspectCloudSave, validCloudSaveSlot } from './cloud-career-saves.mjs';
-import { normalizeMasterLeagueRosterForOnline } from './online-league-roster.mjs';
+import { normalizeMasterLeagueRosterForOnline, buildCanonicalOnlineMatchTeam } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound } from './online-league-management.mjs';
@@ -1499,11 +1499,24 @@ function onlineMatchView(m, accountId) {
 }
 async function onlineQueueJoin(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
-  const input = await body(req); const team = sanitizeTeam(input.team); if (!team) return send(res, 400, { error: 'invalid_team' });
+  const input = await body(req);
   const live = input.live === true;
   const c = await pool.connect();
   try {
     await c.query('BEGIN');
+    const memberQ = await c.query(`SELECT m.account_id,m.club_name,m.roster_snapshot
+      FROM online_league_members m
+      JOIN online_league_seasons s ON s.id=m.season_id
+      JOIN online_leagues l ON l.id=s.league_id
+      WHERE m.account_id=$1 AND s.status IN ('forming','active') AND l.is_system=true
+      ORDER BY s.created_at DESC LIMIT 1 FOR SHARE OF m,s`, [account.id]);
+    if (!memberQ.rowCount) { await c.query('ROLLBACK'); return send(res, 403, { error: 'official_online_roster_required' }); }
+    const canonical = buildCanonicalOnlineMatchTeam(input.team, memberQ.rows[0]);
+    if (!canonical.eligible) { await c.query('ROLLBACK'); return send(res, 400, { error: canonical.reason }); }
+    const team = sanitizeTeam(canonical.team);
+    if (!team || team.xi.length !== 11 || team.bench.length !== 13) {
+      await c.query('ROLLBACK'); return send(res, 400, { error: 'official_team_invalid' });
+    }
     await c.query(`DELETE FROM online_queue WHERE created_at < now() - interval '45 seconds' OR account_id=$1`, [account.id]);
     const opp = await c.query(`SELECT q.account_id,q.team FROM online_queue q WHERE q.account_id<>$1 AND q.live=$2
         AND ((SELECT count(*) FROM online_matches pm WHERE pm.status<>'void' AND pm.created_at > now() - interval '24 hours'
