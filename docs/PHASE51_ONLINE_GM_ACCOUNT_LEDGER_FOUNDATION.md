@@ -43,6 +43,19 @@ This confirms the repository-level mismatch but **does not establish the live da
 
 **Implementation decision:** stop before production GM DDL. Do not add a GM foreign key against a guessed account type, do not alter migrations 001/020/028 in place, and do not add a speculative identity mapping. The next safe prerequisite is an authorized read-only schema/migration-state report from the target database, followed by a forward-only compatibility design and backup/restore validation. Until that is available, no runtime or database change is made.
 
+## 1B. Full migration-chain account-reference inventory
+
+A repository-wide scan of migrations 001–034 found the mismatch is not isolated to one table:
+
+- UUID references consistent with `accounts.id UUID`: migrations 001–012 (account/session, payments/wallet, admin/security), 014, 018, and 034.
+- BIGINT foreign-key references to `accounts(id)`: migration 020 (`created_by`, league members, fixtures, standings); migration 022 (league movements); migration 024 (league rewards/stats); migrations 026–030 (transfers, offers, transfer budgets, contracts, push device tokens); migration 031 (European qualifications).
+- Migrations 016 and 017 also declare `account_id BIGINT` fields without a foreign key to `accounts(id)`; their identity semantics require separate source tracing and must not be assumed to be the primary account key.
+- Migration 034 returns to UUID account foreign keys for cloud career saves.
+
+The repository migration runner (`backend/src/migrate.js`) applies all 34 SQL files sequentially, without a migration ledger/version table or conditional compatibility logic. Since migration 020 attempts BIGINT foreign keys to the UUID primary key defined in migration 001, the checked-in clean-install migration chain is internally inconsistent at that point unless an external schema change or untracked setup step exists. The code repository alone cannot prove whether production was created from this exact chain, manually patched, or has a different schema.
+
+**Conclusion:** this is a broader migration-chain integrity issue, not merely a GM-specific blocker. Before GM tables or production migration changes, the project needs a dedicated account-identity remediation audit covering every affected table and all application query parameters. Do not change the UUID primary key, cast account IDs, or rewrite historical migrations as a shortcut.
+
 ## 2. Required GM data model
 
 After the identity gate is resolved, add dedicated tables (names are reserved design names; final DDL must use the verified canonical account key):
