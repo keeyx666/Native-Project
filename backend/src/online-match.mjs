@@ -16,7 +16,7 @@ export function sanitizeTeam(raw) {
   for (const p of raw.xi.slice(0, 11)) { const c = cleanPlayer(p); if (c && !seen.has(c.k)) { seen.add(c.k); xi.push(c); } }
   if (xi.length < 7) return null;
   const bench = [];
-  for (const p of (Array.isArray(raw.bench) ? raw.bench : []).slice(0, 12)) { const c = cleanPlayer(p); if (c && !seen.has(c.k) && !bench.some(b => b.k === c.k)) bench.push(c); }
+  for (const p of (Array.isArray(raw.bench) ? raw.bench : []).slice(0, 13)) { const c = cleanPlayer(p); if (c && !seen.has(c.k) && !bench.some(b => b.k === c.k)) bench.push(c); }
   const team = { v: Math.round(clamp(raw.v, 0, 99, 0)), model: str(raw.model, 40), club: str(raw.club, 40) || 'Klub',
     clubId: Math.round(clamp(raw.clubId, 0, 2 ** 31, 0)), coach: str(raw.coach, 40), xi, bench };
   const t = raw.t;
