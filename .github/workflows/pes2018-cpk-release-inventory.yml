@@ -103,7 +103,7 @@ jobs:
         run: |
           set -euo pipefail
           python tools/pes_model/cpk_commentary_candidate_inventory.py \
-            reports/dt41_bra_all.cpk.json reports/dt41_eng_all.cpk.json \
+            reports/dt41_eng_all.cpk.json \
             --output reports/commentary-audio-candidates.json
 
       - name: Decode WESYS model and material candidates
