@@ -16,7 +16,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 /**
- * Intro studio "KeeyX.Corp" (digambar langsung, tanpa gambar/aset luar).
+ * Intro KeeyX modern (digambar native, tanpa gambar/aset luar), dengan slogan resmi.
  *
  * 0,0–0,6 s  garis cahaya memanjang dari tengah
  * 0,3–1,3 s  wordmark "KeeyX" tersapu muncul (perak metalik, X emas) + kilau lewat
@@ -69,8 +69,8 @@ public final class KxSplash extends View {
         corp.setColor(0xFFC9D1DE);
         corp.setLetterSpacing(0.06f);
         tag.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        tag.setColor(0xFF6B7A90);
-        tag.setLetterSpacing(0.38f);
+        tag.setColor(0xFFE2E8F5);
+        tag.setLetterSpacing(0.025f);
         tag.setTextAlign(Paint.Align.CENTER);
         small.setColor(0xFF8794A8);
         small.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
@@ -105,7 +105,7 @@ public final class KxSplash extends View {
         x.setTextSize(wordSize);
         shine.setTextSize(wordSize);
         corp.setTextSize(wordSize * 0.42f);
-        tag.setTextSize(Math.max(10f, wordSize * 0.13f));
+        tag.setTextSize(Math.max(10f, Math.min(wordSize * 0.15f, w * 0.82f / Math.max(1f, tag.measureText("Your Football Career, Your Control.") / Math.max(1f, tag.getTextSize())))));
         small.setTextSize(Math.max(10f, wordSize * 0.12f));
         keeyW = word.measureText("Keey");
         xW = word.measureText("X");
@@ -208,7 +208,7 @@ public final class KxSplash extends View {
         float tg = ease(span(t, 1.35f, 1.95f));
         if (tg > 0) {
             tag.setAlpha((int) (255 * tg * fade));
-            c.drawText("INTERACTIVE ENTERTAINMENT", cx, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
+            c.drawText("Your Football Career, Your Control.", cx, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
         }
 
         // bar loading
