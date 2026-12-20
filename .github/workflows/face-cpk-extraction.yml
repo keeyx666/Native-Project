@@ -10,6 +10,7 @@ on:
       - tools/pes_model/x360_face_dif_pair_inventory.py
       - tools/pes_model/dt_cpk_face_model_mtl_provenance.py
       - tools/pes_model/dt_cpk_face_model_wrapper_inventory.py
+      - tools/pes_model/tests/test_dt_cpk_face_model_wrapper_inventory.py
 
 permissions:
   contents: read
@@ -31,6 +32,9 @@ jobs:
 
       - name: Install CRI archive reader
         run: python3 -m pip install --disable-pip-version-check cricodecs
+
+      - name: Test aligned WESYS wrapper boundary classification
+        run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_face_model_wrapper_inventory.py' -v
 
       - name: Probe embedded CPK blocks
         run: |
