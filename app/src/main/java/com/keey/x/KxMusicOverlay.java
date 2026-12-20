@@ -9,6 +9,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
@@ -40,7 +41,7 @@ import java.util.Locale;
  * Overlay musik seperti index.html (#btnMusic + #muPanel), ditambah sampul album dan lirik.
  *
  * Tombol: piringan di tepi layar (bisa digeser bebas ke mana saja). Saat lagu punya sampul album,
- * piringan berubah menjadi gambar album yang berputar. Panel: "KeeyX Musik", sampul + judul + artis, lirik,
+ * artwork tampil pada label tengah piringan vinyl yang berputar. Panel: "KeeyX Musik", sampul + judul + artis, lirik,
  * bilah waktu, ⏮ ▶ ⏭ ⏹ mode, volume, Playlist (cari, Timer, daftar lagu, Tambah lagu dari HP, Kosongkan).
  * Lanskap: playlist di kolom kanan. Logo klub samar di pojok panel (VIP, seperti index).
  * Tetap di dalam jendela aplikasi (tanpa izin overlay sistem).
@@ -285,7 +286,7 @@ public final class KxMusicOverlay {
         }
     }
 
-    /** Piringan hitam berlabel KeeyX; menjadi sampul album (bulat, berputar) bila lagu punya sampul. */
+    /** Piringan hitam realistis dengan alur vinyl dan artwork album pada label tengah. */
     static final class Disc extends View {
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final Paint artP = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -354,41 +355,72 @@ public final class KxMusicOverlay {
         }
 
         @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), cx = w / 2f, cy = getHeight() / 2f, r = Math.min(w, getHeight()) / 2f - 1;
-            // bayangan tipis / tepi
+            float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
+            float r = Math.min(w, h) / 2f - 1f;
+            int save = c.save();
+            p.setShader(new LinearGradient(cx-r, cy-r, cx+r, cy+r,
+                    new int[]{0xFF34383E, 0xFF090B0F, 0xFF20242A, 0xFF08090C},
+                    null, Shader.TileMode.CLAMP));
             p.setStyle(Paint.Style.FILL);
-            int[] palette = KxUi.lastColors(getContext());
-            p.setColor(palette[0]);
             c.drawCircle(cx, cy, r, p);
-            if (art != null) {
-                float s = 2 * r / Math.min(art.getWidth(), art.getHeight());
+            p.setShader(null);
+
+            // Alur vinyl halus tetap terlihat di sekeliling label album.
+            p.setStyle(Paint.Style.STROKE);
+            for (float k = 0.96f; k > 0.43f; k -= 0.018f) {
+                p.setStrokeWidth(Math.max(0.55f, r * 0.006f));
+                p.setColor(((int)(k * 100) % 2 == 0) ? 0x26FFFFFF : 0x18000000);
+                c.drawCircle(cx, cy, r * k, p);
+            }
+            p.setStrokeWidth(Math.max(1f, r * 0.012f));
+            p.setColor(0x667F8792);
+            c.drawCircle(cx, cy, r * 0.985f, p);
+            p.setStyle(Paint.Style.FILL);
+
+            // Kilau refleksi tipis pada permukaan piringan.
+            p.setShader(new LinearGradient(cx-r*0.72f, cy-r*0.75f, cx+r*0.65f, cy+r*0.8f,
+                    new int[]{0x20FFFFFF, 0x04FFFFFF, 0x00000000}, null, Shader.TileMode.CLAMP));
+            c.drawCircle(cx, cy, r * 0.94f, p);
+            p.setShader(null);
+
+            // Artwork hanya mengisi label tengah; bukan menutupi alur vinyl.
+            float labelR = r * 0.385f;
+            p.setColor(0xFF090B0E);
+            c.drawCircle(cx, cy, labelR + r*0.025f, p);
+            if (art != null && !art.isRecycled()) {
+                float s = 2f * labelR / Math.min(art.getWidth(), art.getHeight());
                 m.reset();
                 m.setScale(s, s);
-                m.postTranslate(cx - art.getWidth() * s / 2f, cy - art.getHeight() * s / 2f);
-                artP.getShader().setLocalMatrix(m);
-                c.drawCircle(cx, cy, r, artP);
-                // Mode cover album: artwork bersih tanpa garis/cincin aksen.
-            } else {
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(Math.max(1f, r * 0.018f));
-                for (float k = 0.92f; k > 0.42f; k -= 0.075f) {
-                    p.setColor(k > 0.6f ? 0x22FFFFFF : 0x18FFFFFF);
-                    c.drawCircle(cx, cy, r * k, p);
+                m.postTranslate(cx - art.getWidth()*s/2f, cy - art.getHeight()*s/2f);
+                Shader shader = artP.getShader();
+                if (shader != null) {
+                    shader.setLocalMatrix(m);
+                    p.setShader(shader);
+                    c.drawCircle(cx, cy, labelR, p);
+                    p.setShader(null);
                 }
-                p.setStyle(Paint.Style.FILL);
-                p.setColor(palette[2]);
-                c.drawCircle(cx, cy, r * 0.36f, p);
+            } else {
+                p.setColor(0xFF242A33);
+                c.drawCircle(cx, cy, labelR, p);
                 p.setColor(accent);
                 p.setTextAlign(Paint.Align.CENTER);
                 p.setFakeBoldText(true);
-                p.setTextSize(r * 0.22f);
-                c.drawText("KeeyX", cx, cy - r * 0.08f, p);
+                p.setTextSize(r * 0.20f);
+                c.drawText("KeeyX", cx, cy + r*0.07f, p);
+                p.setFakeBoldText(false);
             }
-            // lubang tengah
+
+            // Bibir label dan lubang spindle.
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(0.8f, r*0.012f));
+            p.setColor(0x66FFFFFF);
+            c.drawCircle(cx, cy, labelR, p);
             p.setStyle(Paint.Style.FILL);
-            p.setColor(palette[0]);
-            c.drawCircle(cx, cy, r * 0.08f, p);
-            // tanpa cincin aksen di tepi piringan
+            p.setColor(0xFF050608);
+            c.drawCircle(cx, cy, Math.max(1.5f, r*0.035f), p);
+            p.setColor(0x887F8792);
+            c.drawCircle(cx, cy, Math.max(2f, r*0.045f), p);
+            c.restoreToCount(save);
         }
     }
 
