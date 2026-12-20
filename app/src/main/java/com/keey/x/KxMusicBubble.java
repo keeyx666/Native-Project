@@ -55,21 +55,23 @@ public final class KxMusicBubble {
     private ImageView cover;
     private WindowManager.LayoutParams lp;
     private int discX;
-    private int discSize, discHide; // ukuran piringan dan bagian yang menyelip keluar layar (px)
+    private int capsuleWidth, capsuleHide; // lebar kapsul aktual dan bagian yang diselipkan keluar layar (px)
 
     /** Ukuran (60–160%) dan bagian terlihat (30–100%) dari Pengaturan › Tombol musik, sama dengan di dalam aplikasi. */
     private void readLook() {
         SharedPreferences sp = c.getSharedPreferences(KxMusicOverlay.POS, 0);
         int sizePct = Math.max(60, Math.min(160, sp.getInt("size", 100)));
         int showPct = Math.max(30, Math.min(100, sp.getInt("show", 100)));
-        discSize = Math.round(dp(90) * sizePct / 100f);
-        discHide = Math.round(discSize * (1f - showPct / 100f));
+        float scale = sizePct / 100f;
+        // Lebar root = 48dp piringan + padding kiri/kanan 21dp.
+        capsuleWidth = Math.round(dp(90) * scale);
+        capsuleHide = Math.round(capsuleWidth * (1f - showPct / 100f));
     }
 
-    /** x piringan yang menempel di tepi kiri/kanan; sebagian menyelip keluar bila Bagian yang terlihat < 100%. */
+    /** x kapsul yang menempel di tepi layar; persentase terlihat dihitung dari seluruh kapsul. */
     private int dockX(boolean right, int screenW) {
-        int inset = discHide > 0 ? 0 : dp(4);
-        return right ? screenW - discSize + discHide - inset : -discHide + inset;
+        int inset = capsuleHide > 0 ? 0 : dp(4);
+        return right ? screenW - capsuleWidth + capsuleHide - inset : -capsuleHide + inset;
     }
 
 
@@ -205,11 +207,12 @@ public final class KxMusicBubble {
         // dan menjadwalkan postOnAnimation() pada VSYNC/refresh rate sistem.
         lp.preferredDisplayModeId = 0;
         lp.preferredRefreshRate = 0;
-        // posisi bebas: x/y = sudut kiri-atas piringan
+        // posisi bebas: x/y = sudut kiri-atas kapsul
         boolean right = p.getBoolean("right", true); // posisi awal dari versi lama
         lp.gravity = Gravity.TOP | Gravity.START;
         DisplayMetrics dm = c.getResources().getDisplayMetrics();
-        discX = dockX(right, dm.widthPixels);
+        readLook(); // baca ulang ukuran/visibilitas saat pengguna selesai menggeser
+                        discX = dockX(right, dm.widthPixels);
         lp.x = discX;
         lp.y = clamp(Math.round(dm.heightPixels * p.getFloat("y", 0.62f)), dm.heightPixels - capsuleHeight);
         wm.addView(root, lp);
@@ -399,7 +402,9 @@ public final class KxMusicBubble {
                     if (!moved && Math.hypot(dx, dy) > dp(8)) { moved = true; h.removeCallbacks(longPress); closePanel(); }
                     if (moved) {
                         DisplayMetrics m = c.getResources().getDisplayMetrics();
-                        discX = Math.max(-discHide, Math.min(m.widthPixels - root.getWidth() + discHide, px + Math.round(dx)));
+                        int hidden = Math.round(root.getWidth() * (1f - Math.max(30, Math.min(100,
+                                c.getSharedPreferences(KxMusicOverlay.POS, 0).getInt("show", 100))) / 100f));
+                        discX = Math.max(-hidden, Math.min(m.widthPixels - root.getWidth() + hidden, px + Math.round(dx)));
                         lp.x = discX;
                         lp.y = clamp(py + Math.round(dy), m.heightPixels - root.getHeight());
                         try { wm.updateViewLayout(root, lp); } catch (Throwable ignored) { }
