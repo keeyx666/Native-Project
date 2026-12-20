@@ -1194,7 +1194,7 @@ public final class KxMusicOverlay {
         }
         title.setText(has ? s.title : "Tidak ada musik diputar");
         title.setTextColor(has ? ui.TEXT : ui.MUTED);
-        artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "Audius" : "Musik offline")) : "");
+        artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "KeeyX Online" : "Musik offline")) : "");
         updateOutput();
         updateVideo();
         setIcon(playBtn, playing ? "pause" : "play");
