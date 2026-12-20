@@ -31,8 +31,8 @@ def inspect(path: Path, root: Path):
                 row.update({"zlib_eof":dec.eof,"actual_decoded_bytes":len(decoded),
                             "decoded_length_matches":len(decoded)==declared,
                             "decoded_magic_hex":decoded[:8].hex(),
-                            "decoded_model_magic":decoded[:8]==b"MODEL\\0\\0\\0"})
-                row["classification"]="wesys_model_candidate_valid" if dec.eof and len(decoded)==declared and decoded.startswith(b"MODEL\\0\\0\\0") else "wesys_candidate_incomplete_or_nonmodel"
+                            "decoded_model_magic":decoded[:8]==b"MODEL\0\0\0"})
+                row["classification"]="wesys_model_candidate_valid" if dec.eof and len(decoded)==declared and decoded.startswith(b"MODEL\0\0\0") else "wesys_candidate_incomplete_or_nonmodel"
             except zlib.error as exc:
                 row.update({"zlib_error":str(exc),"classification":"wesys_candidate_zlib_error"})
         else:
