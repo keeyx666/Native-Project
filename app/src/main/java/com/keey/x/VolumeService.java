@@ -672,7 +672,12 @@ public class VolumeService extends Service {
         int w = screenWidth();
         String side = (lp.x + sizePx() / 2 < w / 2) ? "left" : "right";
         prefs.edit().putString("side", side).putFloat("y_ratio", currentYRatio()).putInt("y", lp.y).apply();
-        int from = lp.x, to = targetX();
+        // Pertahankan persentase tombol yang terlihat setelah drag.
+        // Sebelumnya snap() selalu menuju targetX() penuh sehingga tombol yang semula
+        // setengah tersembunyi di tepi layar kembali terlihat 100%.
+        int hidden = Math.round(sizePx() * (1f - show()));
+        int from = lp.x;
+        int to = "right".equals(side) ? targetX() + hidden : targetX() - hidden;
         lp.x = from;
         ValueAnimator a = ValueAnimator.ofInt(from, to);
         a.setDuration(animMs(200));
