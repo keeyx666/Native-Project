@@ -2457,12 +2457,16 @@ public final class KxMasterLeague {
         ph.setKit(kit[0], kit[1]);
         // Pasang identitas PESDB SEBELUM setCard(), karena setCard() memulai pemuatan async.
         // Dengan urutan ini pemuatan pertama langsung mengetahui ID foto wajah pemain.
-        for (int pi = 0; pi < repo.playerCount(); pi++) {
-            if (card.equals(repo.cardAt(pi))) {
-                JSONObject playerData = repo.playerView(pi);
-                ph.setPesdbCard(playerData.optString("_pesdb_card_id", ""));
-                break;
+        try {
+            for (int pi = 0; pi < repo.playerCount(); pi++) {
+                if (card.equals(repo.cardAt(pi))) {
+                    JSONObject playerData = repo.playerView(pi);
+                    ph.setPesdbCard(playerData.optString("_pesdb_card_id", ""));
+                    break;
+                }
             }
+        } catch (JSONException ignored) {
+            // Identitas PESDB opsional; kartu tetap dirender dengan fallback PlayerPhotoView.
         }
         ph.setCard(card);
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(ui.dp(wDp * 0.72f), ui.dp(wDp * 0.72f));
