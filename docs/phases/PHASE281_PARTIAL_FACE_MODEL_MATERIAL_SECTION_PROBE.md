@@ -44,10 +44,18 @@ The probe:
 
 The workflow includes synthetic tests for a complete model, truncated section data, and an incomplete zlib stream whose table bytes remain available.
 
-Latest workflow:
-https://github.com/keeyx666/Native-Project/actions/runs/50560809441
+The probe completed successfully in:
+https://github.com/keeyx666/Native-Project/actions/runs/50560866033
 
-The direct analysis results above are from the retained artifact. CI verification of the newly added probe is pending.
+The generated `dt-cpk-partial-model-material-probe.json` confirms:
+- 29 models scanned;
+- 2 complete streams with recoverable material sections;
+- 25 incomplete streams and 2 zlib errors;
+- 27 material tables unavailable;
+- 0 partial-stream material-table recoveries;
+- 2 fully valid models.
+
+All four synthetic regression tests passed, including rejection of an out-of-section material pointer.
 
 ## Gate status
 
