@@ -41,10 +41,15 @@ Added:
 
 The Face CPK Extraction Probe workflow now emits `dt-cpk-face-texture-readiness.json` and tests the classification of valid DDS, incomplete streams, zlib errors, no WESYS header, and complete non-DDS metadata segments.
 
-Latest workflow:
+The automated readiness matrix completed successfully in:
 https://github.com/keeyx666/Native-Project/actions/runs/50560472899
 
-The readiness counts above are direct analysis of the previously completed DDS validation artifact. The new automated readiness report is pending its CI run.
+The generated `dt-cpk-face-texture-readiness.json` confirms the 29-player counts above:
+- core face texture set ready: 0/29;
+- base hair texture pair ready: 21/29;
+- hair-parts texture pair ready: 1/29.
+
+The workflow also passed all five readiness-classification regression tests.
 
 ## Gate status
 
