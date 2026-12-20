@@ -144,3 +144,17 @@ The PR's actual remaining value must be identified from line-level three-way dif
 - No application source file was changed by this audit pass.
 - The only safe action available with current access was documenting the verified overlap and preserving both branch histories.
 - To complete the code merge correctly, a Git-capable workspace must perform a three-way merge using common ancestor `f0ae0a6d14110427ca34ac678dc6d61d46185b56`, then run `:app:testDebugUnitTest` and `:app:assembleDebug`. Until that is done, PR #4 remains unmerged and its UI work is not certified against current main.
+
+### PR #4 — selective music and online-season audit
+
+The following files were fetched from both `main` and `feature/ml-index-ui`:
+
+- `KxTheme.java`: blob SHA is identical on both refs. The VIP-only theme guard is already in main.
+- `SaveGuard.java`: blob SHA is identical on both refs. The unknown-save-schema guard is already in main.
+- `KxMusicOverlay.java`: both refs contain the mute synchronization, decor layout listener, and frame-driven cassette rotation markers. Current main is 69,217 characters versus 64,111 on PR #4, so the PR snapshot is older/smaller and must not replace main. PR #4's overlay patch also removes parts of the video/YouTube panel controls; do not import that removal because the native YouTube handoff is a required feature.
+- `MusicEqualizer.java`: exists on PR #4 but is absent at the same path on current main. However, PR #4's associated `MusicPlaybackService.java` patch is a broad older rewrite touching mute state, track gaps, volume/fade behavior, and player lifecycle. The current main service is larger (169,134 characters versus 151,786 on PR #4) and does not contain the PR's equalizer integration. The class cannot safely be copied alone without mapping `EqPresets`, audio-session lifecycle, service actions, and current music behavior. No equalizer code was ported in this pass.
+- `online-player-aging.mjs` and `online-player-regeneration.mjs`: their blob SHAs are identical on main and PR #4; these modules are already present.
+- `online-league-management.mjs` and `server.js`: PR #4 snapshots differ and are shorter than main. Current main already imports `ageRosterForNextSeason`, `simulateScheduledFixture`, and the online league management functions. Do not replace the current server or league manager with the older PR snapshots.
+- Migrations `031`, `032`, and `033` were identical on both refs; the existing main migration sequence remains authoritative.
+
+**Decision:** no code was copied from these files. The PES18/ML work stays protected from older PR snapshots. The remaining isolated candidate is the equalizer capability, which requires a separate native audio integration against current main and explicit preservation of YouTube Intent controls; it is not yet implemented or tested.
