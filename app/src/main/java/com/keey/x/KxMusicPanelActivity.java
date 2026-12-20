@@ -24,6 +24,7 @@ public final class KxMusicPanelActivity extends Activity {
 
     private KxMusicOverlay overlay;
     private KxUi ui; // ditahan: KxUi.current() hanya referensi lemah
+    private boolean songPickerOpen;
     private final Handler vipGuard = new Handler(Looper.getMainLooper());
     private final Runnable vipGuardCheck = new Runnable() {
         @Override public void run() {
@@ -51,7 +52,7 @@ public final class KxMusicPanelActivity extends Activity {
                 i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});
             i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
-            try { startActivityForResult(i, REQUEST_SONGS); }
+            try { songPickerOpen = true; startActivityForResult(i, REQUEST_SONGS); }
             catch (RuntimeException e) { KxToast.make(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show(); }
         });
         overlay.openStandalone(this::finish);
@@ -72,12 +73,13 @@ public final class KxMusicPanelActivity extends Activity {
     }
 
     @Override protected void onStop() {
-        KxMusicBubble.setPanelVisible(this, false);
+        if (!songPickerOpen) KxMusicBubble.setPanelVisible(this, false);
         super.onStop();
     }
 
     @Override protected void onActivityResult(int request, int result, Intent data) {
         super.onActivityResult(request, result, data);
+        songPickerOpen = false;
         if (!VipStatus.active(this)) { finish(); return; }
         if (request == REQUEST_SONGS && result == RESULT_OK && data != null) importMusic(this, data);
     }
