@@ -727,6 +727,9 @@ public final class GameScreens implements GameShell.Renderer {
         sumF.addView(sum, new FrameLayout.LayoutParams(-1, -2));
         p.addView(sumF);
 
+        // ---- Ganti klub: bagian Home pada index.html, sebelum Tindakan cepat.
+        p.addView(clubSwitchCard(), ui.margins(0, 12, 0, 0));
+
         // ---- Tindakan cepat (index.html vHome): dana klub, saldo pelatih, lima aksi untuk semua pemain
         p.addView(quickCard(), ui.margins(0, 12, 0, 0));
 
