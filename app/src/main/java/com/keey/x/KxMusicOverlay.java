@@ -442,7 +442,7 @@ public final class KxMusicOverlay {
         scrim = null;
         art = null; list = null; search = null;
         listKey = ""; artKey = "";
-        if (disc != null) disc.bringToFront();
+        if (disc != null) place();
         if (onClose != null) onClose.run();
     }
 
@@ -548,7 +548,7 @@ public final class KxMusicOverlay {
             card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
         } else {
             // index.html: width:min(320px, calc(100vw - 24px))
-            cw = standalone ? Math.max(dp(280), w - in[0] - in[2] - dp(24)) : Math.min(dp(420), w - in[0] - in[2] - dp(24));
+            cw = Math.min(dp(380), w - in[0] - in[2] - dp(24));
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -579,10 +579,11 @@ public final class KxMusicOverlay {
             if (card.getHeight() > maxH) { cl.height = maxH; card.setLayoutParams(cl); }
         });
         d.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
+        // Jangan biarkan tombol piringan ikut tampil di atas panel penuh.
+        if (disc != null) disc.setVisibility(View.GONE);
         cardView = card;
         imeShown = -1;
         d.getViewTreeObserver().addOnGlobalLayoutListener(imeWatch);
-        if (disc != null) disc.bringToFront();
         open = true;
         animateOpen(card, main, top, pl);
         h.removeCallbacks(tick);
@@ -775,8 +776,8 @@ public final class KxMusicOverlay {
             panelCassette = new KxCassetteView(a, ui.ACCENT);
             panelCassette.setInfo("Belum ada lagu", "");
             panelCassette.setPlaying(false);
-            int artWidth = dp(land ? 196 : (standalone ? 156 : 148));
-            int artHeight = dp(land ? 132 : (standalone ? 112 : 106));
+            int artWidth = dp(land ? 164 : 124);
+            int artHeight = dp(land ? 112 : 88);
             LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(artWidth, artHeight);
             artLp.rightMargin = dp(14);
             hero.addView(panelCassette, artLp);
@@ -1152,7 +1153,7 @@ public final class KxMusicOverlay {
         playlistScroll.setVerticalScrollBarEnabled(false);
         playlistScroll.addView(list);
         p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
-                : new LinearLayout.LayoutParams(-1, dp(standalone ? 220 : 240)));
+                : new LinearLayout.LayoutParams(-1, dp(standalone ? 168 : 200)));
         // Impor file hanya tersedia pada panel di dalam aplikasi. Panel bubble luar tidak menampilkan tombol ini.
         LinearLayout br = row();
         if (onClose == null) {
