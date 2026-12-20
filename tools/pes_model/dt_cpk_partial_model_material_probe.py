@@ -77,7 +77,9 @@ def probe_material_sections(data: bytes):
             target=meshes["base"]+rel
             delta=target-names["start"]
             slot=delta//4 if delta>=0 and delta%4==0 else None
-            name=material_names[slot] if slot is not None and slot<len(material_names) else None
+            if slot is None or slot>=len(material_names):
+                raise ValueError("mesh_material_pointer_outside_section6")
+            name=material_names[slot]
             mesh_rows.append({"mesh_index":i,"section6_slot":slot,"material_name":name})
         result.update({"section4_count":meshes["count"],"section6_count":names["count"],
                        "material_names":material_names,"meshes":mesh_rows,
