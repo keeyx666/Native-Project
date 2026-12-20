@@ -619,14 +619,33 @@ public final class MainActivity extends Activity {
     private void installFloatingMusicControl() {
         // Seluruh kontrol musik visual hanya tersedia untuk VIP.
         if (!VipStatus.active(this)) {
+            // Bersihkan seluruh kontrol yang mungkin masih tertinggal setelah VIP berakhir,
+            // termasuk fallback bubble bila pemasangan overlay native sebelumnya gagal.
+            if (floatingMusicPopup != null) {
+                try { floatingMusicPopup.dismiss(); } catch (RuntimeException ignored) { }
+                floatingMusicPopup = null;
+            }
+            stopFloatingDiscAnimation();
             if (musicOverlay != null) {
                 musicOverlay.setActive(false);
-                View oldButton = musicOverlay.button();
-                if (oldButton != null && oldButton.getParent() instanceof android.view.ViewGroup) {
-                    ((android.view.ViewGroup) oldButton.getParent()).removeView(oldButton);
+                View overlayButton = musicOverlay.button();
+                if (overlayButton != null && overlayButton.getParent() instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) overlayButton.getParent()).removeView(overlayButton);
                 }
             }
+            View oldButton = floatingMusicButton;
+            if (oldButton != null && oldButton.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) oldButton.getParent()).removeView(oldButton);
+            }
             floatingMusicButton = null;
+            floatingMusicTitle = null;
+            floatingMusicState = null;
+            floatingMusicPlay = null;
+            floatingMusicMode = null;
+            floatingMusicArtwork = null;
+            floatingMusicLyric = null;
+            floatingMusicVolume = null;
+            floatingArtShown = null;
             return;
         }
         // Overlay musik model index.html (piringan + panel lengkap dengan album & lirik).
