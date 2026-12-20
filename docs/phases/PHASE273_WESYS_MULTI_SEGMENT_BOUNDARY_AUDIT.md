@@ -94,10 +94,10 @@ Added:
 
 The Face CPK Extraction Probe workflow now runs four synthetic regression cases: offset-zero WESYS, prefixed WESYS, two independent WESYS segments, and truncated-stream rejection. It also emits `dt-cpk-wesys-segment-inventory.json`.
 
-The latest workflow run is:
+The workflow completed successfully:
 https://github.com/keeyx666/Native-Project/actions/runs/50559468262
 
-The workflow must complete successfully before its report is treated as CI-verified.
+Both WESYS segment regression tests and the full extraction/inventory pipeline passed. Artifact: `keeyx-face-cpk-probe`, ID `17338039108`. The machine-readable report `dt-cpk-wesys-segment-inventory.json` records all 374 files and 380 segment observations.
 
 ## Integrity
 
