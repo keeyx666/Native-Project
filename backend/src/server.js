@@ -1052,6 +1052,7 @@ async function simulateDueOnlineLeagueFixtures() {
     for (let processed = 0; processed < 20; processed++) {
       const client = await pool.connect();
       let found = false;
+      let completedFixture = null;
       try {
         await client.query('BEGIN');
         const due = await client.query(`SELECT f.id,f.season_id,f.home_account,f.away_account,
@@ -1070,6 +1071,7 @@ async function simulateDueOnlineLeagueFixtures() {
         found = true;
         const fixture = due.rows[0];
         const result = simulateScheduledFixture(fixture);
+        completedFixture = { ...fixture, home_score: result.home_score, away_score: result.away_score };
         const updated = await client.query(`UPDATE online_league_fixtures
           SET status='played',home_score=$2,away_score=$3,played_at=now()
           WHERE id=$1 AND status='scheduled' RETURNING id`,
@@ -1097,6 +1099,19 @@ async function simulateDueOnlineLeagueFixtures() {
         throw error;
       } finally {
         client.release();
+      }
+      if (completedFixture) {
+        const scoreText = `${completedFixture.home_score}-${completedFixture.away_score}`;
+        const payload = { season_id: completedFixture.season_id, fixture_id: completedFixture.id };
+        void sendPushToAccount(completedFixture.home_account,'MATCH','Hasil pertandingan Liga Online',`Laga selesai otomatis: ${scoreText}. Buka KeeyX untuk melihat hasil.`,payload);
+        void sendPushToAccount(completedFixture.away_account,'MATCH','Hasil pertandingan Liga Online',`Laga selesai otomatis: ${scoreText}. Buka KeeyX untuk melihat hasil.`,payload);
+        const status = await pool.query(`SELECT status FROM online_league_seasons WHERE id=$1`,[completedFixture.season_id]);
+        if (status.rows[0]?.status === 'completed') {
+          const members = await pool.query(`SELECT account_id FROM online_league_members WHERE season_id=$1`,[completedFixture.season_id]);
+          for (const member of members.rows) {
+            void sendPushToAccount(member.account_id,'LEAGUE','Musim Liga Online selesai','Klasemen akhir, hadiah GM, promosi, dan degradasi sudah diproses.',{season_id:completedFixture.season_id});
+          }
+        }
       }
       if (!found) break;
     }
