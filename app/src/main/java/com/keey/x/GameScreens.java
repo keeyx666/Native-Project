@@ -159,6 +159,7 @@ public final class GameScreens implements GameShell.Renderer {
                 case "settings/Save": return saveManager();
                 case "settings/VIP": return vipScreen();
                 case "settings/Tampilan": return crestSettings();
+                case "settings/Aset": return KxBodyAssetsScreen.build(a, ui);
                 case "settings/Tema": return crestSettings();
                 case "settings/Musik": return musicScreen();
                 case "settings/Tombol volume": return volumeScreen();
