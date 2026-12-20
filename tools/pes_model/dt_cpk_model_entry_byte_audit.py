@@ -9,7 +9,7 @@ from cricodecs import cpk
 ASSET_NAMES={"face_high_x360.model","hair_d_x360.model","hair_high_x360.model",
              "face.dds","face_normal.dds","face_specular_roughness.dds",
              "eye_occlusion.dds","hair_col.dds","hair_spe.dds",
-             "hair_parts_col.dds","hair_parts_spe.dds","face.mtl"}
+             "hair_parts_col.dds","hair_parts_spe.dds","face.mtl","oral_x360.model"}
 
 def sha(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
