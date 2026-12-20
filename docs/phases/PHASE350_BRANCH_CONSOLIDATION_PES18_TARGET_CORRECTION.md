@@ -75,3 +75,33 @@ Any integration must preserve:
 **Branch inventory complete; feature consolidation not yet complete.**
 
 This phase creates an integration work baseline only. No feature PR is represented as merged by this document. Do not report a successful build, test run, APK, PES18 GLB, or runtime model integration unless a subsequent run directly verifies it.
+
+
+## Follow-up integration audit — exact blockers
+
+A second inspection of the PR metadata, changed-file lists, current migration directory, and Actions jobs found:
+
+### PR #4 — Master League UI
+
+- PR head: `dc9667753a4992938edbf0db25827288a71ad8b2`; its recorded base SHA is `f0ae0a6d14110427ca34ac678dc6d61d46185b56`, not the current main head.
+- 248 changed files and 143 commits. Core overlapping files include `GameScreens.java`, `GameShell.java`, `CareerScreens.java`, `KxAccount.java`, `KxCassetteView.java`, and backend server/migration files.
+- The latest PR validation job failed at **Run unit tests**; debug APK build and artifact verification were skipped. The separate build workflow also failed at its **Unit test** step. The available job summary does not expose the compiler/test stack trace, so the exact failing test is not asserted here.
+- Do not merge the 248-file snapshot wholesale. Port coherent UI changes onto current main and resolve shared files before running the full checks.
+
+### PR #3 — Email and cloud sync
+
+- PR head: `25268ff2c6fe9db274deee043743de992ff0ee9f`; its recorded base SHA is `8eff62769cbf4ade8350526176abaff71a5e1d78`, older than current main.
+- 70 changed files and 166 commits. It overlaps core UI/audio/account files as well as backend `server.js` and `migrate.js`.
+- Migration numbering is incompatible with current main: PR #3 adds its own `031` through `037`, while current main already uses `031_online_european_qualifications.sql`, `032_online_league_14_day_schedule.sql`, `033_online_player_extended_stats.sql`, `034_cloud_career_saves.sql`, `035_vip_tier_schema.sql`, and `036_gm_accounts_ledger.sql`. Renumbering alone is not enough; overlapping schema semantics and migration runner order must be reconciled.
+- The branch also modifies VIP entitlement/session, online competition, roster, and music files. Only the cloud-sync-specific delta should be ported after dependencies are mapped. Preserve the existing cloud save and recovery path on main.
+
+### PR #7 — Wallet / GM ledger
+
+- PR head: `f91073e7ad361beec52f93a5eb5456bdfbe48239`; its recorded base SHA is `a91d5f4a1b1240477a4efec777768bb741bccc81`, older than current main.
+- The diff modifies historical migrations `020`, `022`, `024`, `026`–`030`, and `031`, and adds `035_gm_accounts_ledger.sql`. Current main already has the GM ledger at `036_gm_accounts_ledger.sql` and VIP schema at `035_vip_tier_schema.sql`.
+- The migration runner changes and checksum-baseline behavior require a forward-only upgrade design for databases that already applied the existing migrations. Do not rewrite historical migration files or import the branch's duplicate 035 ledger.
+- Node and PostgreSQL migration checks passed on the branch, but those checks do not prove a safe upgrade from the current main database state.
+
+## Updated status
+
+The current main head remains unchanged. This audit has not merged feature code. The next implementation work is a selective three-way port, starting with the Master League UI's non-conflicting additions, followed by cloud-sync-only backend/native changes and a forward-only wallet migration. If a file's ancestry or behavior cannot be proven, preserve main's version and record the unresolved item rather than guessing.
