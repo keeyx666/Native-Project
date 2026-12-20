@@ -57,12 +57,12 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
 
     public void setInitialAppearance(String kit, String boots, String hair, String tattoo, String sleeve, String accessories) {
         String[] values={kit,boots,hair,tattoo,sleeve,accessories};
-        for(int g=0;g<5;g++){
+        for(int g=0;g<6;g++){
             for(int i=0;i<ids[g].length;i++) if(ids[g][i].equals(values[g])) selected[g]=i;
             if(rows[g]!=null) paintRow(g);
         }
         kitId=ids[0][selected[0]]; bootsId=ids[1][selected[1]];
-        hairId=ids[2][selected[2]]; tattooId=ids[3][selected[3]]; sleeveId=ids[4][selected[4]];
+        hairId=ids[2][selected[2]]; tattooId=ids[3][selected[3]]; sleeveId=ids[4][selected[4]]; accessoriesId=ids[5][selected[5]];
     }
 
     private void addGroup(KxUi ui,String title,int type){
