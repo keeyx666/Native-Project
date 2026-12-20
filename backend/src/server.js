@@ -1048,7 +1048,7 @@ async function notifyOnlineLeagueSeasonCompleted(seasonId) {
       a.reward_points,COALESCE(gm.amount,0)::bigint AS prize_gm
     FROM online_league_movements m
     LEFT JOIN online_league_season_awards a ON a.season_id=m.season_id AND a.account_id=m.account_id
-    LEFT JOIN gm_ledger gm ON gm.idempotency_key=('online-league-prize:'||m.season_id||':'||m.account_id)
+    LEFT JOIN gm_ledger gm ON gm.account_id=m.account_id AND gm.idempotency_key=('online-league-prize:'||m.season_id||':'||m.account_id)
     WHERE m.season_id=$1 ORDER BY m.final_position`,[seasonId]);
   for (const row of q.rows) {
     const movement = row.movement === 'promotion_candidate' ? `Promosi ke Divisi ${row.next_division}`
