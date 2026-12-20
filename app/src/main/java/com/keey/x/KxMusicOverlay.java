@@ -1094,8 +1094,116 @@ public final class KxMusicOverlay {
             @Override public void onStopTrackingTouch(SeekBar s) { }
         });
         r.addView(vol, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        TextView eqButton = ui.single("EQ", 12, ui.TEXT, true);
+        eqButton.setGravity(Gravity.CENTER);
+        eqButton.setPadding(dp(9), dp(5), dp(9), dp(5));
+        GradientDrawable eqBg = new GradientDrawable();
+        eqBg.setColor(ui.PANEL);
+        eqBg.setStroke(dp(1), ui.ACCENT);
+        eqBg.setCornerRadius(dp(8));
+        eqButton.setBackground(eqBg);
+        eqButton.setOnClickListener(v -> showEqualizerDialog());
+        r.addView(eqButton, new LinearLayout.LayoutParams(dp(44), dp(32)));
         return r;
     }
+
+    /** Dialog Equalizer native: 5 pita, preset, bass boost; hanya mengubah efek audio sesi aktif. */
+    private void showEqualizerDialog() {
+        LinearLayout content = col();
+        content.setPadding(dp(18), dp(8), dp(18), dp(8));
+        android.widget.Switch enabled = new android.widget.Switch(a);
+        enabled.setText("Equalizer aktif");
+        enabled.setTextColor(ui.TEXT);
+        enabled.setChecked(MusicEqualizer.enabled(a));
+        content.addView(enabled, lp(-1, -2, 0, 0, 0, 10));
+
+        TextView presetTitle = ui.single("Preset", 12, ui.MUTED, true);
+        content.addView(presetTitle, lp(-1, -2, 0, 4, 0, 4));
+        android.widget.HorizontalScrollView presetScroll = new android.widget.HorizontalScrollView(a);
+        presetScroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout presetRow = row();
+        for (int p = 0; p < EqPresets.CUSTOM; p++) {
+            final int preset = p;
+            TextView chip = ui.single(EqPresets.NAMES[p], 11, ui.TEXT, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(10), dp(7), dp(10), dp(7));
+            GradientDrawable chipBg = new GradientDrawable();
+            chipBg.setColor(ui.PANEL);
+            chipBg.setStroke(dp(1), ui.ACCENT);
+            chipBg.setCornerRadius(dp(9));
+            chip.setBackground(chipBg);
+            chip.setOnClickListener(v -> {
+                int[] selected = EqPresets.preset(preset);
+                MusicEqualizer.setGains(a, selected);
+                for (int b = 0; b < bandBars.length; b++) {
+                    bandBars[b].setProgress(selected[b] + 12);
+                    bandValues[b].setText(selected[b] + " dB");
+                }
+            });
+            presetRow.addView(chip, lp(-2, -2, 0, 0, 6, 0));
+        }
+        presetScroll.addView(presetRow);
+        content.addView(presetScroll, lp(-1, -2, 0, 0, 0, 12));
+
+        final int[] gains = MusicEqualizer.gains(a);
+        bandBars = new SeekBar[EqPresets.BANDS];
+        bandValues = new TextView[EqPresets.BANDS];
+        for (int b = 0; b < EqPresets.BANDS; b++) {
+            final int band = b;
+            LinearLayout line = row();
+            line.setGravity(Gravity.CENTER_VERTICAL);
+            line.addView(ui.single(EqPresets.LABELS[b], 12, ui.TEXT, true), new LinearLayout.LayoutParams(dp(62), -2));
+            SeekBar bar = new SeekBar(a);
+            bar.setMax(24);
+            bar.setProgress(gains[b] + 12);
+            tintMusicSeekBar(bar);
+            bandBars[b] = bar;
+            line.addView(bar, new LinearLayout.LayoutParams(0, dp(34), 1f));
+            TextView value = ui.single(gains[b] + " dB", 11, ui.MUTED, false);
+            value.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+            bandValues[b] = value;
+            line.addView(value, new LinearLayout.LayoutParams(dp(48), -2));
+            bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
+                    if (!fromUser) return;
+                    gains[band] = progress - 12;
+                    value.setText(gains[band] + " dB");
+                    MusicEqualizer.setGains(a, gains);
+                }
+                @Override public void onStartTrackingTouch(SeekBar seek) { }
+                @Override public void onStopTrackingTouch(SeekBar seek) { }
+            });
+            content.addView(line, lp(-1, -2, 0, 2, 0, 2));
+        }
+
+        TextView bassTitle = ui.single("Bass Boost", 12, ui.TEXT, true);
+        content.addView(bassTitle, lp(-1, -2, 0, 12, 0, 2));
+        SeekBar bass = new SeekBar(a);
+        bass.setMax(1000);
+        bass.setProgress(MusicEqualizer.bass(a));
+        tintMusicSeekBar(bass);
+        bass.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
+                if (fromUser) MusicEqualizer.setBass(a, progress);
+            }
+            @Override public void onStartTrackingTouch(SeekBar seek) { }
+            @Override public void onStopTrackingTouch(SeekBar seek) { }
+        });
+        content.addView(bass, lp(-1, dp(36), 0, 0, 0, 4));
+        enabled.setOnCheckedChangeListener((button, checked) -> MusicEqualizer.setEnabled(a, checked));
+
+        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.setFillViewport(true);
+        scroll.addView(content);
+        new android.app.AlertDialog.Builder(a)
+                .setTitle("Equalizer")
+                .setView(scroll)
+                .setPositiveButton("Selesai", null)
+                .show();
+    }
+
+    private SeekBar[] bandBars;
+    private TextView[] bandValues;
 
     private LinearLayout playlist(boolean land) {
         LinearLayout p = col();
