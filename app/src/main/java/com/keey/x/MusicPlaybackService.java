@@ -34,16 +34,6 @@ public final class MusicPlaybackService extends Service {
     private static final String ACTION_ADD_ONLINE="com.keey.x.music.ADD_ONLINE", EXTRA_ONLINE_URI="online_uri", EXTRA_PLAY_NOW="play_now";
     private static volatile boolean RUNNING;
     private static volatile MusicPlaybackService INSTANCE;
-    // ---- Video klip (seperti YouTube): gambar tampil di panel musik, suara tetap dari layanan ini ----
-    private static volatile android.view.Surface VIDEO_SURFACE;
-    public static void setVideoSurface(android.view.Surface sf){
-        VIDEO_SURFACE=sf;
-        MusicPlaybackService s=INSTANCE;
-        if(s!=null&&s.player!=null){try{s.player.setSurface(sf);}catch(Exception ignored){}}
-    }
-    /** Lagu yang sedang diputar punya gambar (file video)? */
-    public static boolean hasVideo(){MusicPlaybackService s=INSTANCE;if(s==null)return false;try{return s.player!=null&&s.prepared&&s.player.getVideoWidth()>0;}catch(Exception e){return false;}}
-    public static float videoAspect(){MusicPlaybackService s=INSTANCE;if(s==null)return 16f/9f;try{if(s.player!=null&&s.prepared&&s.player.getVideoHeight()>0)return s.player.getVideoWidth()/(float)s.player.getVideoHeight();}catch(Exception ignored){}return 16f/9f;}
     /** Posisi putar saat ini (ms) atau -1 bila tak tersedia. */
     public static int positionMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getCurrentPosition();}catch(Exception ignored){}return -1;}
     public static boolean isRunning(){return RUNNING;}
@@ -279,7 +269,6 @@ public final class MusicPlaybackService extends Service {
                 candidate.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
             Uri src=queue.get(index);if("https".equalsIgnoreCase(src.getScheme()))src=src.buildUpon().fragment(null).build();
             candidate.setDataSource(this,src);
-            try{if(VIDEO_SURFACE!=null&&VIDEO_SURFACE.isValid())candidate.setSurface(VIDEO_SURFACE);}catch(Exception ignored){}
             candidate.setOnPreparedListener(mp->{
                 if(destroyed||mp!=player)return;
                 prepared=true;consecutiveTrackFailures=0;
