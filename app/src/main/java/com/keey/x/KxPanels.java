@@ -103,7 +103,7 @@ public final class KxPanels {
     private static void addClubWatermark(Activity a, LinearLayout card, KxUi ui,
                                          GradientDrawable base, GradientDrawable glow) {
         final long clubId = ClubCrests.activeClub;
-        if (clubId <= 0 || !VipStatus.active(a)) return; // index: logo hanya Pro
+        if (clubId <= 0) return;
         final String clubName = ClubCrests.activeName == null ? "" : ClubCrests.activeName;
         android.graphics.Bitmap cached = ClubCrests.get(a).peek(clubId);
         if (cached != null) {
