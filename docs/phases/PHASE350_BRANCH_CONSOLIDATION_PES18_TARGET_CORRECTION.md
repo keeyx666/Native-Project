@@ -130,3 +130,17 @@ This is direct evidence that copying these whole files from PR #4 would replace 
 - `main` still points to `c7c79528c50e94b50625dc10cf6950f6789e0271`.
 - Integration branch `integration/phase350-pes18-branch-consolidation` now contains the expanded audit only.
 - PR #26 remains a draft documentation PR; no app/backend code has been promoted.
+
+
+### PR #4 — additional-class overlap check
+
+The PR #4 file list labels 24 Java classes as newly added (including the Master League screen classes, helper classes, and tests). A separate directory listing of current `main` confirms that **all 24 paths already exist on main**. Therefore they are not missing modules that can safely be copied as new files. Their contents may have evolved independently; path existence is not proof of content equality.
+
+The PR's actual remaining value must be identified from line-level three-way differences in existing files and from any behavior not already present in current main. Do not copy those 24 files over main based solely on their PR status being `added`.
+
+### Integration conclusion for this pass
+
+- PR #4 does not provide a safe whole-branch merge candidate.
+- No application source file was changed by this audit pass.
+- The only safe action available with current access was documenting the verified overlap and preserving both branch histories.
+- To complete the code merge correctly, a Git-capable workspace must perform a three-way merge using common ancestor `f0ae0a6d14110427ca34ac678dc6d61d46185b56`, then run `:app:testDebugUnitTest` and `:app:assembleDebug`. Until that is done, PR #4 remains unmerged and its UI work is not certified against current main.
