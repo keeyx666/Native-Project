@@ -6,6 +6,8 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.BroadcastReceiver;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
 import android.media.AudioDeviceCallback;
@@ -72,6 +74,7 @@ public final class MusicPlaybackService extends Service {
     private AudioFocusRequest focusRequest;
     private final AudioManager.OnAudioFocusChangeListener focusListener=this::onAudioFocusChange;
     private AudioDeviceCallback outputDeviceCallback;
+    private BroadcastReceiver noisyReceiver;
     private boolean resumeOnFocusGain=false;
     private boolean playbackRequested=false;
     private boolean hasAudioFocus=false;
@@ -122,6 +125,7 @@ public final class MusicPlaybackService extends Service {
             return;
         }
         KxMusicBubble.update(this);audio=(AudioManager)getSystemService(AUDIO_SERVICE);
+        registerAudioBecomingNoisyReceiver();
         // MediaSession hanya untuk VIP. Soundtrack otomatis Non-VIP memakai MediaPlayer
         // lokal tanpa metadata/kartu kontrol media di status bar atau lock screen.
         if(VipStatus.active(this)){
@@ -148,6 +152,37 @@ public final class MusicPlaybackService extends Service {
             };
             audio.registerAudioDeviceCallback(outputDeviceCallback,new Handler(Looper.getMainLooper()));
         }
+    }
+    /** Jeda otomatis saat headset/Bluetooth audio terlepas agar suara tidak tiba-tiba keluar speaker. */
+    private void registerAudioBecomingNoisyReceiver(){
+        if(noisyReceiver!=null)return;
+        noisyReceiver=new BroadcastReceiver(){
+            @Override public void onReceive(android.content.Context context,Intent intent){
+                if(destroyed||!AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction()))return;
+                playbackRequested=false;
+                resumeOnFocusGain=false;
+                stateHandler.removeCallbacks(completionNext);
+                if(player!=null&&prepared){
+                    try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}
+                }
+                abandonFocus();
+                persistPlaybackState();
+                notifyState();
+            }
+        };
+        IntentFilter filter=new IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY);
+        try{
+            if(Build.VERSION.SDK_INT>=33)registerReceiver(noisyReceiver,filter,android.content.Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(noisyReceiver,filter);
+        }catch(RuntimeException registrationFailure){
+            android.util.Log.w("KeeyXMusic","Unable to register audio route safety receiver",registrationFailure);
+            noisyReceiver=null;
+        }
+    }
+    private void unregisterAudioBecomingNoisyReceiver(){
+        if(noisyReceiver==null)return;
+        try{unregisterReceiver(noisyReceiver);}catch(IllegalArgumentException ignored){}
+        noisyReceiver=null;
     }
     private void refreshOutputAfterRouteChange(){
         if(destroyed||player==null||!prepared)return;
@@ -707,6 +742,7 @@ public final class MusicPlaybackService extends Service {
         persistPlaybackState();playbackRequested=false;resumeOnFocusGain=false;
         releasePlayer();
         if(mediaSession!=null){try{mediaSession.setActive(false);mediaSession.release();}catch(RuntimeException ignored){}mediaSession=null;}
+        unregisterAudioBecomingNoisyReceiver();
         if(audio!=null&&Build.VERSION.SDK_INT>=23&&outputDeviceCallback!=null){
             try{audio.unregisterAudioDeviceCallback(outputDeviceCallback);}catch(IllegalArgumentException ignored){}
             outputDeviceCallback=null;
