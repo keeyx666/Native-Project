@@ -44,8 +44,8 @@ class CpkMtlAuditTests(unittest.TestCase):
 
     def test_ambiguous_casefold_match_is_not_guessed(self):
         toc = {
-            "a/EyeOcclusion00.DDS": {},
-            "b/EyeOcclusion00.dds": {},
+            "x/EyeOcclusion00.DDS": {},
+            "x/Eyeocclusion00.dds": {},
         }
         _, matches, status = resolve_toc_reference("x/facial.mtl", "EyeOcclusion00.dds", toc)
         self.assertEqual(len(matches), 2)
