@@ -3927,7 +3927,8 @@ public final class GameScreens implements GameShell.Renderer {
     /** Tampilan: Mode tampilan (Biasa / Transparan) + Tema dalam satu tab. Performa & frame rate memakai bawaan penuh, logo klub otomatis. */
     private View crestSettings() {
         LinearLayout p = newPage();
-        p.addView(glassCard(), ui.margins(0, 0, 0, 12));
+        // Tema klub adalah pengaturan tampilan utama. Latar tetap solid Dark Glass;
+        // opsi transparansi global sengaja tidak ditampilkan.
         p.addView(themeCard(), ui.margins(0, 0, 0, 12));
         return wrap(p);
     }
@@ -6080,9 +6081,12 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private void useClubColor(String hex) {
-        if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION)) return;
-        KxTheme.set(a, "ac", 0);
-        host.setClubColor(hex);
+        // Otomatis mengikuti warna klub aktif tersedia untuk semua pemain.
+        // Memilih swatch warna alternatif tetap mengikuti batasan kustomisasi VIP.
+        if (hex != null && !hex.isEmpty()
+                && !VipStatus.require(a, NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION)) return;
+        KxTheme.reset(a);
+        host.setClubColor(hex == null ? "" : hex);
         shell.refresh();
     }
 
