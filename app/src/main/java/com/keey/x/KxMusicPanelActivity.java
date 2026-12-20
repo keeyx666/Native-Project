@@ -29,7 +29,7 @@ public final class KxMusicPanelActivity extends Activity {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
             if (!VipStatus.active(KxMusicPanelActivity.this)) {
-                KxMusicBubble.setAppVisible(KxMusicPanelActivity.this, false);
+                KxMusicBubble.setPanelVisible(KxMusicPanelActivity.this, false);
                 finish();
                 return;
             }
@@ -41,6 +41,7 @@ public final class KxMusicPanelActivity extends Activity {
         super.onCreate(state);
         if (!VipStatus.active(this)) { finish(); return; }
         shown = true;
+        KxMusicBubble.setPanelVisible(this, true);
         ui = KxUi.current();
         if (ui == null) ui = new KxUi(this, KxUi.lastColors(this));
         overlay = new KxMusicOverlay(this, () -> {
@@ -59,7 +60,7 @@ public final class KxMusicPanelActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         if (!VipStatus.active(this)) { finish(); return; }
-        KxMusicBubble.setAppVisible(this, true); // piringan luar disembunyikan selama panel terbuka
+        KxMusicBubble.setPanelVisible(this, true); // piringan luar disembunyikan selama panel terbuka
         vipGuard.removeCallbacks(vipGuardCheck);
         vipGuard.post(vipGuardCheck);
     }
