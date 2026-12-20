@@ -648,23 +648,27 @@ public final class KxMusicOverlay {
         android.graphics.Rect r = new android.graphics.Rect();
         d.getWindowVisibleDisplayFrame(r);
         int[] in = insets();
-        int ime = 0;
+        int[] decorOnScreen = new int[2];
+        d.getLocationOnScreen(decorOnScreen);
+        // Convert the visible-frame bottom to decor coordinates. This works with both
+        // adjustResize (decor already shortened) and adjustPan (decor remains full height).
+        int visibleBottom = r.bottom - decorOnScreen[1];
+        int ime = Math.max(0, d.getHeight() - visibleBottom - in[3]);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             try {
                 android.view.WindowInsets wi = d.getRootWindowInsets();
-                if (wi != null && wi.isVisible(android.view.WindowInsets.Type.ime())) {
-                    ime = wi.getInsets(android.view.WindowInsets.Type.ime()).bottom;
-                }
+                // Some OEMs report the IME inset while also resizing the decor. In that
+                // case the visible-frame calculation correctly yields zero extra margin.
+                if (wi != null && !wi.isVisible(android.view.WindowInsets.Type.ime())) ime = 0;
             } catch (RuntimeException ignored) { }
         }
-        // Compatibility fallback for Android 9 and earlier / vendors with incomplete IME insets.
-        if (ime <= 0) ime = Math.max(0, d.getHeight() - r.bottom - in[3]);
         if (ime < dp(80)) ime = 0;
         if (ime == imeShown) return;
         imeShown = ime;
         FrameLayout.LayoutParams cl = (FrameLayout.LayoutParams) cardView.getLayoutParams();
         int hor = cl.gravity & Gravity.HORIZONTAL_GRAVITY_MASK;
-        boolean land = d.getWidth() > d.getHeight();
+        boolean land = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         if (ime > 0) {
             cl.gravity = hor | Gravity.BOTTOM;
             cl.bottomMargin = ime + in[3] + dp(8);
@@ -1347,7 +1351,7 @@ public final class KxMusicOverlay {
         scroll.setFillViewport(false);
         scroll.setVerticalScrollBarEnabled(true);
         scroll.addView(results);
-        root.addView(scroll, new LinearLayout.LayoutParams(-1, dp(300)));
+        root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         final android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(a)
                 .setTitle("Musik Online")
@@ -1434,6 +1438,13 @@ public final class KxMusicOverlay {
         });
         dialog.setOnShowListener(d -> request[0].run());
         dialog.show();
+        if (dialog.getWindow() != null) {
+            android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+            int width = Math.min(dp(520), dm.widthPixels - dp(28));
+            int height = Math.min(dp(620), dm.heightPixels - dp(48));
+            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            dialog.getWindow().setLayout(Math.max(dp(240), width), Math.max(dp(180), height));
+        }
     }
 
     private TextView smallBtn(String s) {
