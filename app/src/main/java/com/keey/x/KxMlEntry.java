@@ -250,7 +250,7 @@ final class KxMlEntry {
         segRow.setPadding(ui.dp(24), ui.dp(8), ui.dp(12), ui.dp(4));
         segRow.addView(seg);
         page.addView(segRow, ui.match());
-        TextView modeNote = ui.text("Karier lokal disimpan di .Xsave. Roster dan aset PES resmi akan diaktifkan setelah paket pemain lolos validasi; Liga Online memakai katalog resmi server KeeyX.", 11.5f, ui.MUTED, false);
+        TextView modeNote = ui.text("Karier Offline memakai roster resmi dari save sumber yang memenuhi syarat dan disimpan sebagai .Xsave. Model visual PES dipasang setelah aset lolos validasi; Liga Online memakai katalog resmi server KeeyX.", 11.5f, ui.MUTED, false);
         modeNote.setPadding(ui.dp(24), ui.dp(2), ui.dp(24), ui.dp(8));
         page.addView(modeNote, ui.match());
 
