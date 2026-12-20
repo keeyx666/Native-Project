@@ -105,3 +105,28 @@ A second inspection of the PR metadata, changed-file lists, current migration di
 ## Updated status
 
 The current main head remains unchanged. This audit has not merged feature code. The next implementation work is a selective three-way port, starting with the Master League UI's non-conflicting additions, followed by cloud-sync-only backend/native changes and a forward-only wallet migration. If a file's ancestry or behavior cannot be proven, preserve main's version and record the unresolved item rather than guessing.
+
+
+### PR #4 — three-way ancestry and source-snapshot check
+
+A direct comparison of `main` against `feature/ml-index-ui` confirms the branch is **diverged**, with 143 commits ahead and 1,007 commits behind the current main tip. The common ancestor is `f0ae0a6d14110427ca34ac678dc6d61d46185b56`.
+
+The five central Android files were also fetched from both refs. Their branch snapshots are all shorter than the current main versions:
+
+| File | Current main bytes | PR #4 bytes |
+|---|---:|---:|
+| `KxMasterLeague.java` | 133,676 | 132,299 |
+| `KxMlPages.java` | 63,689 | 61,866 |
+| `GameShell.java` | 56,904 | 53,572 |
+| `GameScreens.java` | 361,782 | 360,636 |
+| `MainActivity.java` | 158,871 | 153,686 |
+
+This is direct evidence that copying these whole files from PR #4 would replace newer current-main content. The shorter byte count alone does not prove which individual behavior differs, but it is sufficient to reject whole-file replacement as a safe integration strategy.
+
+**Decision:** no PR #4 application files are copied or cherry-picked in this step. The next valid route is a true three-way source merge against the common ancestor, followed by tests. The available GitHub connector can read/create Git objects and branches but does not provide a local Git rebase/cherry-pick workflow; a safe merge of these multi-hundred-kilobyte Java files cannot be manufactured from truncated diff snippets. Keep the branch open and draft; do not claim its UI has been integrated.
+
+### Current-main protection
+
+- `main` still points to `c7c79528c50e94b50625dc10cf6950f6789e0271`.
+- Integration branch `integration/phase350-pes18-branch-consolidation` now contains the expanded audit only.
+- PR #26 remains a draft documentation PR; no app/backend code has been promoted.
