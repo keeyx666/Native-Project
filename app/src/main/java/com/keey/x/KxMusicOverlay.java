@@ -1547,6 +1547,7 @@ public final class KxMusicOverlay {
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
+        final String expectedUri = queueUriAt(i);
         TextView del = smallBtn("×");
         del.setTextSize(18);
         del.setTextColor(ui.ACCENT);
