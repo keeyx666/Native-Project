@@ -15,7 +15,7 @@ import android.widget.TextView;
  */
 public final class KxPlayerAppearancePreview extends LinearLayout {
     public interface Listener {
-        void onAppearanceChanged(String kitId, String bootsId, String hairId, String tattooId, String sleeveId);
+        void onAppearanceChanged(String kitId, String bootsId, String hairId, String tattooId, String sleeveId, String accessoriesId);
         default void onAccessoriesChanged(String accessoriesId) {}
     }
 
@@ -53,8 +53,8 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
     }
 
     /** Pulihkan pilihan metadata agar kontrol dan preview sesuai data pemain yang tersimpan. */
-    public void setInitialAppearance(String kit, String boots, String hair, String tattoo, String sleeve) {
-        String[] values={kit,boots,hair,tattoo,sleeve};
+    public void setInitialAppearance(String kit, String boots, String hair, String tattoo, String sleeve) { setInitialAppearance(kit, boots, hair, tattoo, sleeve, "none"); }\n\n    public void setInitialAppearance(String kit, String boots, String hair, String tattoo, String sleeve, String accessories) {
+        String[] values={kit,boots,hair,tattoo,sleeve,accessories};
         for(int g=0;g<5;g++){
             for(int i=0;i<ids[g].length;i++) if(ids[g][i].equals(values[g])) selected[g]=i;
             if(rows[g]!=null) paintRow(g);
@@ -95,7 +95,7 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         }
     }
 
-    private void notifyChanged(){ if(listener!=null) { listener.onAppearanceChanged(kitId,bootsId,hairId,tattooId,sleeveId); listener.onAccessoriesChanged(accessoriesId); } }
+    private void notifyChanged(){ if(listener!=null) { listener.onAppearanceChanged(kitId,bootsId,hairId,tattooId,sleeveId,accessoriesId); listener.onAccessoriesChanged(accessoriesId); } }
     public String kitId(){return kitId;}
     public String bootsId(){return bootsId;}
     public String hairId(){return hairId;}
