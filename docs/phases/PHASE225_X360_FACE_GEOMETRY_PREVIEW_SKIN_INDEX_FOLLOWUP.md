@@ -37,3 +37,8 @@ Therefore it is not yet safe to conclude that all vertex bone indices are valid 
 
 ## Safety of conclusions
 The face topology is now inspectable and structurally coherent. Skin index semantics, UV convention for eye occlusion, texture assignment, bind pose, and deformation remain open. No GLB has been generated and no production parser/decoder has been modified.
+
+
+## PHASE312 strict v19 re-audit note
+
+The earlier 21-vertex active-index-9 discrepancy for the two 9-entry groups was not reproduced by the strict complete-payload re-audit in PHASE312. In both complete FACE-high v19 samples, the eyelash and eye-occlusion groups each have 9 entries and their active local indices range only from 0 through 8. Their weight sums also pass the 1e-4 check. Retain the original observation as a historical discrepancy pending reproduction from its original parser/input path; do not treat it as a confirmed defect in the two PHASE312 samples.
