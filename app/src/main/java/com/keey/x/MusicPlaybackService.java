@@ -214,6 +214,9 @@ public final class MusicPlaybackService extends Service {
         // ACTION_STOP tetap diizinkan agar audio lama dapat dihentikan saat status VIP berakhir.
         if(!VipStatus.active(this) && !ACTION_STOP.equals(requestedAction)){
             playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();
+            stateHandler.removeCallbacks(sleepStop);
+            getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
+            SleepTimerReceiver.cancel(this);
             persistPlaybackState();
             if(mediaSession!=null){try{mediaSession.setActive(false);mediaSession.release();}catch(RuntimeException ignored){}mediaSession=null;}
             MusicNow.listener=null;
