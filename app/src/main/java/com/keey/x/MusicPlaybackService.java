@@ -60,6 +60,9 @@ public final class MusicPlaybackService extends Service {
     }};
     public static final int MODE_NORMAL=0, MODE_SHUFFLE=1, MODE_REPEAT=2;
     private static final String CHANNEL="keeyx_music_hidden", PREF="keeyx_native_music";
+    private static final String SOURCE_LOCAL="local", SOURCE_ONLINE="online";
+    private static final String KEY_SOURCE="queue_source", KEY_LOCAL_URIS="local_queue_json", KEY_LOCAL_NAMES="local_queue_names", KEY_ONLINE_URIS="online_queue_json", KEY_ONLINE_NAMES="online_queue_names";
+    private String queueSource=SOURCE_LOCAL;
     private final ArrayList<Uri> queue=new ArrayList<>();
     private final ArrayList<String> names=new ArrayList<>();
     // Shuffle bag: each track is selected once per cycle before the bag is refilled.
@@ -224,20 +227,37 @@ public final class MusicPlaybackService extends Service {
         }
         if(ACTION_JUMP.equals(a)){int n=in.getIntExtra(EXTRA_INDEX,-1);if(n>=0&&n<queue.size()){goForeground();index=n;consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{goForeground();if(queue.isEmpty()){stopForeground(true);stopSelf();}}}
         else if(ACTION_ADD_ONLINE.equals(a)){
-            goForeground();
+            // Audius disimpan di antrean online tersendiri. Tidak pernah ditambahkan
+            // ke antrean lokal yang sedang aktif.
             String raw=in.getStringExtra(EXTRA_ONLINE_URI);
             if(raw!=null&&!raw.isEmpty()){
                 Uri online=Uri.parse(raw);
-                if(quickAccess(online,persistedReadable())){
-                    int addedAt=queue.size();
-                    queue.add(online);names.add(resolveName(online));
-                    boolean playNow=in.getBooleanExtra(EXTRA_PLAY_NOW,false);
-                    if(queue.size()==1||playNow){index=addedAt;consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}
-                    else {persistPlaybackState();notifyState();}
+                if(quickAccess(online,persistedReadable()) && isAllowedAudiusUri(online)){
+                    android.content.SharedPreferences sp=getSharedPreferences(PREF,0);
+                    ArrayList<String> onlineUris=readStringArray(sp.getString(KEY_ONLINE_URIS,"[]"));
+                    ArrayList<String> onlineNames=readStringArray(sp.getString(KEY_ONLINE_NAMES,"[]"));
+                    String value=online.toString();
+                    if(!onlineUris.contains(value)){
+                        onlineUris.add(value);
+                        onlineNames.add(resolveName(online));
+                        sp.edit().putString(KEY_ONLINE_URIS,new JSONArray(onlineUris).toString())
+                                .putString(KEY_ONLINE_NAMES,new JSONArray(onlineNames).toString()).apply();
+                    }
+                    if(in.getBooleanExtra(EXTRA_PLAY_NOW,false)){
+                        // Simpan antrean aktif sesuai sumbernya sebelum beralih.
+                        persistPlaybackState();
+                        queueSource=SOURCE_ONLINE;
+                        loadQueue(onlineUris,onlineNames);
+                        int addedAt=queue.indexOf(online);
+                        index=Math.max(0,addedAt);
+                        shuffleBag.clear();consecutiveTrackFailures=0;
+                        playbackRequested=true;restorePositionMs=0;
+                        goForeground();persistPlaybackState();playCurrent();
+                    }
                 }
             }
         }
-        else if(ACTION_QUEUE.equals(a)){goForeground();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(quickAccess(u,perm)){queue.add(u);String nm=known.get(s);names.add(nm!=null?nm:resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
+        else if(ACTION_QUEUE.equals(a)){goForeground();queueSource=SOURCE_LOCAL;getSharedPreferences(PREF,0).edit().putString(KEY_SOURCE,SOURCE_LOCAL).apply();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(quickAccess(u,perm)&&!"https".equalsIgnoreCase(u.getScheme())){queue.add(u);String nm=known.get(s);names.add(nm!=null?nm:resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
         else if("REMOVE".equals(a)){
             int r=in.getIntExtra(EXTRA_INDEX,-1);
             String expected=in.getStringExtra("expected_uri");
@@ -666,6 +686,42 @@ public final class MusicPlaybackService extends Service {
     public static boolean isMuted(android.content.Context c){return c.getSharedPreferences(PREF,0).getBoolean("muted",false);}
     public static void setMuted(android.content.Context c,boolean on){c.getSharedPreferences(PREF,0).edit().putBoolean("muted",on).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("MUTE").putExtra("muted",on);safeStart(c,i);}
     public static void setVolume(android.content.Context c,int v){c.getSharedPreferences(PREF,0).edit().putInt("volume",Math.max(0,Math.min(100,v))).putBoolean("muted",false).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("VOLUME").putExtra("volume",v);safeStart(c,i);}
+    private static ArrayList<String> readStringArray(String raw){
+        ArrayList<String> out=new ArrayList<>();
+        try{JSONArray a=new JSONArray(raw);for(int i=0;i<a.length();i++){String v=a.optString(i,"");if(!v.isEmpty())out.add(v);}}catch(JSONException ignored){}
+        return out;
+    }
+    private static boolean isAllowedAudiusUri(Uri uri){
+        if(uri==null||!"https".equalsIgnoreCase(uri.getScheme()))return false;
+        String host=uri.getHost();
+        return host!=null&&(host.equalsIgnoreCase("audius.co")||host.toLowerCase(java.util.Locale.ROOT).endsWith(".audius.co"));
+    }
+    private void loadQueue(ArrayList<String> uris,ArrayList<String> labels){
+        queue.clear();names.clear();shuffleBag.clear();
+        java.util.HashSet<String> perm=persistedReadable();
+        for(int i=0;i<uris.size();i++){
+            Uri u=Uri.parse(uris.get(i));
+            if(quickAccess(u,perm)&&((SOURCE_ONLINE.equals(queueSource)&&isAllowedAudiusUri(u))||
+                    (SOURCE_LOCAL.equals(queueSource)&&!"https".equalsIgnoreCase(u.getScheme())))){
+                queue.add(u);
+                names.add(i<labels.size()?labels.get(i):resolveName(u));
+            }
+        }
+    }
+    private void migrateLegacyQueues(android.content.SharedPreferences sp){
+        ArrayList<String> localU=new ArrayList<>(),localN=new ArrayList<>(),onlineU=new ArrayList<>(),onlineN=new ArrayList<>();
+        ArrayList<String> oldU=readStringArray(sp.getString("queue_json","[]"));
+        ArrayList<String> oldN=readStringArray(sp.getString("queue_names","[]"));
+        String current=oldU.isEmpty()?null:oldU.get(Math.max(0,Math.min(sp.getInt("queue_index",0),oldU.size()-1)));
+        for(int i=0;i<oldU.size();i++){
+            String u=oldU.get(i),n=i<oldN.size()?oldN.get(i):MusicNow.cleanName(Uri.parse(u).getLastPathSegment());
+            if(isAllowedAudiusUri(Uri.parse(u))){onlineU.add(u);onlineN.add(n);}else if(!"https".equalsIgnoreCase(Uri.parse(u).getScheme())){localU.add(u);localN.add(n);}
+        }
+        String src=current!=null&&isAllowedAudiusUri(Uri.parse(current))?SOURCE_ONLINE:SOURCE_LOCAL;
+        sp.edit().putString(KEY_LOCAL_URIS,new JSONArray(localU).toString()).putString(KEY_LOCAL_NAMES,new JSONArray(localN).toString())
+                .putString(KEY_ONLINE_URIS,new JSONArray(onlineU).toString()).putString(KEY_ONLINE_NAMES,new JSONArray(onlineN).toString())
+                .putString(KEY_SOURCE,src).apply();
+    }
     private void persistPlaybackState(){
         try{
             JSONArray arr=new JSONArray();for(Uri u:queue)arr.put(u.toString());
@@ -673,7 +729,10 @@ public final class MusicPlaybackService extends Service {
             if(player!=null&&prepared){try{pos=player.getCurrentPosition();}catch(IllegalStateException ignored){}}
             boolean playingNow=playbackRequested&&player!=null&&prepared&&safeIsPlaying();
             String currentTitle=queue.isEmpty()?"Belum ada lagu":names.get(Math.max(0,Math.min(index,names.size()-1)));
-            getSharedPreferences(PREF,0).edit().putString("queue_json",arr.toString())
+            android.content.SharedPreferences.Editor editor=getSharedPreferences(PREF,0).edit();
+            if(SOURCE_ONLINE.equals(queueSource)) editor.putString(KEY_ONLINE_URIS,arr.toString()).putString(KEY_ONLINE_NAMES,new JSONArray(names).toString());
+            else editor.putString(KEY_LOCAL_URIS,arr.toString()).putString(KEY_LOCAL_NAMES,new JSONArray(names).toString());
+            editor.putString(KEY_SOURCE,queueSource).putString("queue_json",arr.toString())
                 .putInt("queue_index",index).putInt("position_ms",Math.max(0,pos))
                 .putString("shuffle_bag",shuffleBagJson().toString())
                 .putBoolean("was_playing",playingNow)
@@ -693,13 +752,22 @@ public final class MusicPlaybackService extends Service {
     private boolean safeIsPlaying(){try{return player!=null&&player.isPlaying();}catch(IllegalStateException e){return false;}}
     private void restorePlaybackState(){
         android.content.SharedPreferences sp=getSharedPreferences(PREF,0);
+        queueSource=sp.getString(KEY_SOURCE,SOURCE_LOCAL);
+        if(!SOURCE_ONLINE.equals(queueSource))queueSource=SOURCE_LOCAL;
+        // Migrasi sekali dari antrean lama: pisahkan URL Audius dari file lokal.
+        if(!sp.contains(KEY_LOCAL_URIS)&&!sp.contains(KEY_ONLINE_URIS)){
+            migrateLegacyQueues(sp);
+            queueSource=sp.getString(KEY_SOURCE,SOURCE_LOCAL);
+        }
         int storedIndex=Math.max(0,sp.getInt("queue_index",0));
         String storedCurrentUri=null;
         boolean queueFiltered=false;
         try{
             java.util.HashMap<String,String> known=knownNames();
             java.util.HashSet<String> perm=persistedReadable();
-            JSONArray arr=new JSONArray(sp.getString("queue_json","[]"));
+            String sourceUris=SOURCE_ONLINE.equals(queueSource)?sp.getString(KEY_ONLINE_URIS,"[]"):sp.getString(KEY_LOCAL_URIS,"[]");
+            String legacyOrActive=sp.getString("queue_json","[]");
+            JSONArray arr=new JSONArray(sp.contains(SOURCE_ONLINE.equals(queueSource)?KEY_ONLINE_URIS:KEY_LOCAL_URIS)?sourceUris:legacyOrActive);
             if(storedIndex<arr.length())storedCurrentUri=arr.optString(storedIndex,null);
             for(int i=0;i<arr.length();i++){
                 String us=arr.getString(i);Uri u=Uri.parse(us);
