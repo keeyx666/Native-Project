@@ -62,7 +62,7 @@ public final class KxMusicBubble {
         SharedPreferences sp = c.getSharedPreferences(KxMusicOverlay.POS, 0);
         int sizePct = Math.max(60, Math.min(160, sp.getInt("size", 100)));
         int showPct = Math.max(30, Math.min(100, sp.getInt("show", 100)));
-        discSize = Math.round(dp(58) * sizePct / 100f);
+        discSize = Math.round(dp(104) * sizePct / 100f);
         discHide = Math.round(discSize * (1f - showPct / 100f));
     }
 
@@ -149,6 +149,36 @@ public final class KxMusicBubble {
         return u != null ? (u.ACCENT | 0xFF000000) : 0xFF5AA2FF;
     }
 
+    /** Kapsul horizontal seperti media notification; hanya berisi tombol kaset. */
+    private GradientDrawable capsuleBackground(int tint) {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.RECTANGLE);
+        bg.setColor(0xF0141B27);
+        bg.setCornerRadius(dp(32));
+        bg.setStroke(dp(1), (tint & 0x00FFFFFF) | 0xCC000000);
+        return bg;
+    }
+
+    /** Warna rata-rata sampul sebagai aksen; fallback ke aksen UI KeeyX. */
+    private int artworkAccent(Bitmap art) {
+        if (art == null || art.isRecycled() || art.getWidth() == 0 || art.getHeight() == 0) return accent();
+        try {
+            int w = Math.min(24, art.getWidth()), hh = Math.min(24, art.getHeight());
+            int[] pixels = new int[w * hh];
+            Bitmap sample = Bitmap.createScaledBitmap(art, w, hh, true);
+            sample.getPixels(pixels, 0, w, 0, 0, w, hh);
+            long rr = 0, gg = 0, bb = 0, count = 0;
+            for (int color : pixels) {
+                if (Color.alpha(color) < 100) continue;
+                if (Math.max(Color.red(color), Math.max(Color.green(color), Color.blue(color))) < 28) continue;
+                rr += Color.red(color); gg += Color.green(color); bb += Color.blue(color); count++;
+            }
+            if (sample != art && !sample.isRecycled()) sample.recycle();
+            if (count == 0) return accent();
+            return Color.rgb((int)(rr / count), (int)(gg / count), (int)(bb / count));
+        } catch (Throwable ignored) { return accent(); }
+    }
+
     private void show() {
         if (root != null) { refresh(); return; }
         SharedPreferences p = c.getSharedPreferences(PREF, 0);
@@ -156,10 +186,14 @@ public final class KxMusicBubble {
         int size = discSize;
         root = new LinearLayout(c);
         root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setGravity(Gravity.CENTER_VERTICAL);
+        root.setGravity(Gravity.CENTER);
+        root.setPadding(dp(7), dp(5), dp(7), dp(5));
+        root.setBackground(capsuleBackground(accent()));
+        root.setElevation(dp(8));
         disc = new KxMusicOverlay.Disc(c);
         disc.setAccent(accent());
-        root.addView(disc, new LinearLayout.LayoutParams(size, size));
+        int discSide = Math.round(dp(48) * Math.max(60, Math.min(160, p.getInt("size", 100))) / 100f);
+        root.addView(disc, new LinearLayout.LayoutParams(discSide, discSide));
         disc.setOnTouchListener(new Drag());
 
         lp = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -205,9 +239,11 @@ public final class KxMusicBubble {
         MusicNow.Snap now = null;
         try { now = MusicNow.poll(c, panel != null); } catch (Throwable ignored) { }
         boolean playing = MusicPlaybackService.isPlaying();
-        disc.setAccent(accent());
+        int tint = artworkAccent(now == null ? null : now.art);
+        disc.setAccent(tint);
         disc.setArt(now == null ? null : now.art);
         disc.setPlaying(playing);
+        if (root != null) root.setBackground(capsuleBackground(tint));
         if (panel == null) return;
         ppIcon.setIcon(playing ? "pause" : "play");
         if (now == null) return;
@@ -361,9 +397,9 @@ public final class KxMusicBubble {
                     if (!moved && Math.hypot(dx, dy) > dp(8)) { moved = true; h.removeCallbacks(longPress); closePanel(); }
                     if (moved) {
                         DisplayMetrics m = c.getResources().getDisplayMetrics();
-                        discX = Math.max(-discHide, Math.min(m.widthPixels - disc.getWidth() + discHide, px + Math.round(dx)));
+                        discX = Math.max(-discHide, Math.min(m.widthPixels - root.getWidth() + discHide, px + Math.round(dx)));
                         lp.x = discX;
-                        lp.y = clamp(py + Math.round(dy), m.heightPixels - disc.getHeight());
+                        lp.y = clamp(py + Math.round(dy), m.heightPixels - root.getHeight());
                         try { wm.updateViewLayout(root, lp); } catch (Throwable ignored) { }
                     }
                     return true;
@@ -375,10 +411,10 @@ public final class KxMusicBubble {
                     if (moved) {
                         // Setelah digeser, kembalikan tombol ke tepi kiri/kanan terdekat.
                         // Posisi vertikal tetap mengikuti lokasi terakhir pengguna.
-                        boolean right = discX + disc.getWidth() / 2f > dm.widthPixels / 2f;
+                        boolean right = discX + root.getWidth() / 2f > dm.widthPixels / 2f;
                         discX = dockX(right, dm.widthPixels);
                         lp.x = discX;
-                        lp.y = clamp(lp.y, dm.heightPixels - disc.getHeight());
+                        lp.y = clamp(lp.y, dm.heightPixels - root.getHeight());
                         try { wm.updateViewLayout(root, lp); } catch (Throwable ignored) { }
                         SharedPreferences.Editor ed = c.getSharedPreferences(PREF, 0).edit()
                                 .putFloat("x", discX / (float) Math.max(1, dm.widthPixels))
