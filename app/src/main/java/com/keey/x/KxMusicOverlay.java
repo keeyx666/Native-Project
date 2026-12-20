@@ -1547,20 +1547,21 @@ public final class KxMusicOverlay {
         t.setSingleLine(true);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView del = ui.single("✕", 12, ui.MUTED, false);
+        TextView del = smallBtn("×");
+        del.setTextSize(18);
+        del.setTextColor(ui.ACCENT);
         del.setGravity(Gravity.CENTER);
-        del.setContentDescription("Hapus");
-        final String expectedUri = queueUriAt(i);
+        del.setContentDescription("Hapus lagu dari playlist lokal");
         del.setOnClickListener(v -> new KxDialog(a)
-                .setTitle("Hapus lagu dari playlist?")
-                .setMessage("\"" + name + "\" akan dihapus dari daftar putar KeeyX. File asli di perangkat tidak akan dihapus.")
+                .setTitle("Hapus lagu offline?")
+                .setMessage("\"" + name + "\" akan dihapus dari playlist lokal KeeyX. File musik asli di HP tetap aman dan tidak akan dihapus.")
                 .setNegativeButton("Batal", null)
-                .setPositiveButton("Hapus", (dlg, w) -> {
+                .setPositiveButton("Ya, hapus", (dlg, w) -> {
                     // Match the original URI too, so a changed playlist cannot delete another row.
                     MusicPlaybackService.removeLocalTrackAt(a, i, expectedUri);
                 })
                 .show());
-        r.addView(del, new LinearLayout.LayoutParams(dp(30), dp(30)));
+        r.addView(del, new LinearLayout.LayoutParams(dp(36), dp(34)));
         r.setOnClickListener(v -> playIndex(i));
         LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(-1, -2);
         l.bottomMargin = dp(2);
