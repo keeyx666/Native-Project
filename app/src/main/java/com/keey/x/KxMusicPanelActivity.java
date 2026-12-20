@@ -53,7 +53,11 @@ public final class KxMusicPanelActivity extends Activity {
             i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
             i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
             try { songPickerOpen = true; startActivityForResult(i, REQUEST_SONGS); }
-            catch (RuntimeException e) { KxToast.make(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show(); }
+            catch (RuntimeException e) {
+                songPickerOpen = false;
+                KxMusicBubble.setPanelVisible(this, true);
+                KxToast.make(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show();
+            }
         });
         overlay.openStandalone(this::finish);
     }
