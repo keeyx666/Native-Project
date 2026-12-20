@@ -1,5 +1,5 @@
 // Logika murni laga online: validasi paket tim, validasi laporan gol, rating, dan agregasi rank.
-const KEY = /^[\w.:-]{1,40}$/;
+const KEY = /^[\w.:-]{1,220}$/;
 const GROUPS = new Set(['GK', 'DF', 'MF', 'FW']);
 const str = (v, n) => String(v ?? '').replace(/[\u0000-\u001f]/g, ' ').trim().slice(0, n);
 const clamp = (v, lo, hi, d) => { const x = Number(v); return Number.isFinite(x) ? Math.min(hi, Math.max(lo, x)) : d; };
