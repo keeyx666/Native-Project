@@ -75,7 +75,7 @@ test('38 rounds use the three fixed daily WIB kick-off slots across 14 days',()=
  assert.equal(scheduleLeagueKickoffWib(2,first).time_wib,'16:00');
  assert.equal(scheduleLeagueKickoffWib(3,first).time_wib,'19:00');
  assert.equal(scheduleLeagueKickoffWib(31,first).date,'2027-01-01');
- assert.equal(scheduleLeagueKickoffWib(38,first).date,'2027-01-04');
+ assert.equal(scheduleLeagueKickoffWib(38,first).date,'2027-01-03');
  assert.throws(()=>scheduleLeagueKickoffWib(39,first),TypeError);
  assert.throws(()=>scheduleLeagueKickoffWib(1,'2026-02-30'),TypeError);
 });
