@@ -234,7 +234,7 @@ jobs:
       - name: Cross-reference FACE v19 section 4/5/6 with section-1 targets
         if: always()
         run: |
-          python3 tools/pes_model/dt_cpk_face_v19_section4_crosswalk.py report/extracted \\
+          python3 tools/pes_model/dt_cpk_face_v19_section4_crosswalk.py report/extracted \
             --output report/dt-cpk-face-v19-section4-crosswalk.json
 
       - name: Crosscheck FACE DIF facial anchor candidates against mesh weighted centroids
