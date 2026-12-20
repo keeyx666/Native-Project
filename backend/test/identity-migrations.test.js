@@ -19,7 +19,7 @@ for (const [file, expected] of cases) {
   test(file + ' uses UUID for account foreign keys', async () => {
     const sql = await readFile(new URL(file, migrations), 'utf8');
     for (const fragment of expected) assert.ok(sql.includes(fragment), fragment);
-    assert.doesNotMatch(sql, /(?:account_id|created_by|home_account|away_account|from_account|to_account) BIGINT[^\\n]*REFERENCES accounts\\(id\\)/);
+    assert.doesNotMatch(sql, /(?:account_id|created_by|home_account|away_account|from_account|to_account) BIGINT[^\n]*REFERENCES accounts\(id\)/);
   });
 }
 
@@ -27,6 +27,6 @@ test('career identity BIGINT fields remain outside account foreign-key remediati
   for (const file of ['016_player_identity_catalog.sql', '017_career_identity_events.sql']) {
     const sql = await readFile(new URL(file, migrations), 'utf8');
     assert.match(sql, /account_id BIGINT NOT NULL/);
-    assert.doesNotMatch(sql, /account_id BIGINT NOT NULL REFERENCES accounts\\(id\\)/);
+    assert.doesNotMatch(sql, /account_id BIGINT NOT NULL REFERENCES accounts\(id\)/);
   }
 });
