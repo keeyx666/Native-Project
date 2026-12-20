@@ -12,3 +12,12 @@ test('antrean online membatasi pasangan akun yang sama', () => {
   assert.match(body, /\) < 3/);
   assert.match(body, /pm\.status<>'void'/);
 });
+
+test('antrean online hanya menerima dan menyimpan roster resmi hasil canonicalization', () => {
+  const i = src.indexOf('async function onlineQueueJoin');
+  const body = src.slice(i, i + 9000);
+  assert.match(body, /buildCanonicalOnlineMatchTeam\(input\.team, memberQ\.rows\[0\]\)/);
+  assert.match(body, /buildCanonicalOnlineMatchTeam\(opp\.rows\[0\]\.team, opponentMember\.rows\[0\]\)/);
+  assert.match(body, /official_online_roster_required/);
+  assert.doesNotMatch(body, /sanitizeTeam\(input\.team\)/);
+});
