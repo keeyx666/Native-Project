@@ -5,7 +5,7 @@ CREATE TABLE IF NOT EXISTS online_leagues (
   name VARCHAR(80) NOT NULL,
   division SMALLINT NOT NULL DEFAULT 10 CHECK (division BETWEEN 1 AND 10),
   status VARCHAR(16) NOT NULL DEFAULT 'forming' CHECK (status IN ('forming','active','completed','archived')),
-  created_by BIGINT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
+  created_by UUID REFERENCES accounts(id) ON DELETE RESTRICT,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 CREATE TABLE IF NOT EXISTS online_league_seasons (
@@ -20,7 +20,7 @@ CREATE TABLE IF NOT EXISTS online_league_seasons (
 );
 CREATE TABLE IF NOT EXISTS online_league_members (
   season_id UUID NOT NULL REFERENCES online_league_seasons(id) ON DELETE CASCADE,
-  account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   club_name VARCHAR(40) NOT NULL,
   roster_snapshot JSONB NOT NULL,
   roster_sha256 CHAR(64) NOT NULL,
@@ -31,8 +31,8 @@ CREATE TABLE IF NOT EXISTS online_league_fixtures (
   id BIGSERIAL PRIMARY KEY,
   season_id UUID NOT NULL REFERENCES online_league_seasons(id) ON DELETE CASCADE,
   round_no INTEGER NOT NULL CHECK (round_no > 0),
-  home_account BIGINT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-  away_account BIGINT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
+  home_account UUID NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
+  away_account UUID NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
   match_id UUID REFERENCES online_matches(id) ON DELETE SET NULL,
   status VARCHAR(16) NOT NULL DEFAULT 'scheduled' CHECK (status IN ('scheduled','pending','played','void')),
   home_score SMALLINT,
@@ -44,7 +44,7 @@ CREATE TABLE IF NOT EXISTS online_league_fixtures (
 );
 CREATE TABLE IF NOT EXISTS online_league_standings (
   season_id UUID NOT NULL REFERENCES online_league_seasons(id) ON DELETE CASCADE,
-  account_id BIGINT NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
+  account_id UUID NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   played INTEGER NOT NULL DEFAULT 0 CHECK (played >= 0),
   won INTEGER NOT NULL DEFAULT 0 CHECK (won >= 0),
   drawn INTEGER NOT NULL DEFAULT 0 CHECK (drawn >= 0),
