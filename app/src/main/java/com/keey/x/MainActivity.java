@@ -1028,9 +1028,14 @@ public final class MainActivity extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (hasFocus && shell != null) shell.reapplySystemBars(); }
     @Override protected void onPause() {
-        // Soundtrack gratis hanya berjalan saat KeeyX berada di depan.
-        // VIP boleh melanjutkan soundtrack saat pengguna berpindah aplikasi.
-        if (!VipStatus.active(this)) KxBackgroundSoundtrack.stop(this);
+        // Non-VIP tidak boleh meneruskan audio apa pun setelah KeeyX ditinggalkan.
+        // VIP mempertahankan soundtrack dan pemutar playlist di foreground service.
+        if (!VipStatus.active(this)) {
+            KxBackgroundSoundtrack.stop(this);
+            if (MusicPlaybackService.isRunning()) {
+                MusicPlaybackService.command(this, MusicPlaybackService.ACTION_STOP);
+            }
+        }
         KxMusicBubble.setAppVisible(this, false);
         if (musicOverlay != null) musicOverlay.setActive(false);
         autosaveHandler.removeCallbacks(autosaveTick);
