@@ -44,7 +44,7 @@ final class KxMlTransfer {
 
         LinearLayout table = new LinearLayout(a);
         table.setOrientation(LinearLayout.VERTICAL);
-        table.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panelA(0.92f), 4, KxMasterLeague.LINE));
+        table.setBackground(KxMasterLeague.cardSurface(ui));
         table.addView(headerRow());
         for (int i = 0; i < n; i++) table.addView(row(rows.get(i), mine, rows.get(i) == sel));
         if (rows.size() > n) {
@@ -87,8 +87,8 @@ final class KxMlTransfer {
     private View row(JSONObject o, boolean mine, boolean on) {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
-        r.setBackground(ui.ripple(KxMasterLeague.rect(ui, on ? KxUi.alpha(KxMasterLeague.RED, 0.20f) : 0, 0, 0), 0));
+        r.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
+        r.setBackground(ui.ripple(KxMasterLeague.rect(ui, on ? KxUi.alpha(KxMasterLeague.BLUE, 0.18f) : 0, 12, on ? KxMasterLeague.BLUE : 0), 12));
         String pos = o.optString("position", "");
         String name = o.optString("name", "Pemain");
         int ovr = o.optInt("overall");
@@ -145,7 +145,7 @@ final class KxMlTransfer {
         }
         TextView t = KxMasterLeague.label(a, pos, 11, c, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(KxMasterLeague.rect(ui, KxUi.alpha(c, 0.18f), 2, 0));
+        t.setBackground(KxMasterLeague.rect(ui, KxUi.alpha(c, 0.18f), 10, 0));
         LinearLayout box = new LinearLayout(a);
         box.addView(t, new LinearLayout.LayoutParams(ui.dp(44), ui.dp(22)));
         return box;
@@ -192,7 +192,7 @@ final class KxMlTransfer {
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
         c.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12));
-        c.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panelA(0.92f), 4, KxMasterLeague.LINE));
+        c.setBackground(KxMasterLeague.cardSurface(ui));
         TextView hd = KxMasterLeague.label(a, "Detail pemain", 12, KxMasterLeague.MUT, true);
         hd.setPadding(0, ui.dp(4), 0, ui.dp(8));
         c.addView(hd);
