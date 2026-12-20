@@ -126,7 +126,7 @@ public final class NowPlayingPanel extends LinearLayout {
         String stLabel = playing ? "Memutar" : "Paused".equals(st) ? "Dijeda" : "Preparing".equals(st) ? "Menyiapkan" : "";
         String statusText = has
                 ? ((stLabel.length() > 0 ? stLabel + " · " : "") + "Lagu " + (Math.min(idx, size - 1) + 1) + " dari " + size)
-                : "Pilih file musik atau cari di Audius.";
+                : "Pilih file musik atau cari musik Online.";
         if (!statusText.equals(lastStatus)) {
             lastStatus = statusText;
             status.setText(statusText);
