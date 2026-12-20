@@ -163,7 +163,7 @@ public final class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"});
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 startActivityForResult(i, REQUEST_MUSIC_FILES);
             }
@@ -635,7 +635,7 @@ public final class MainActivity extends Activity {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
                 i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"});
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
                 try { startActivityForResult(i, REQUEST_MUSIC_FILES); }
@@ -1084,7 +1084,7 @@ public final class MainActivity extends Activity {
         LinearLayout box=panel(); box.addView(text(getString(R.string.music_player_title),17,TEXT,true));
         box.addView(text(getString(R.string.music_player_description),12,MUTED,false),margin(0,5,0,12));
         Button choose=actionButton(getString(R.string.music_choose_files)); choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");
-                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*", "video/*"});i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(i,REQUEST_MUSIC_FILES);}); box.addView(choose,matchWrap());
+                i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(i,REQUEST_MUSIC_FILES);}); box.addView(choose,matchWrap());
         Button legacyImport=actionButton(uiLabel("Import Playlist Backup (.json)"));
         legacyImport.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,REQUEST_LEGACY_PLAYLIST);});
         box.addView(legacyImport,margin(0,8,0,0));
