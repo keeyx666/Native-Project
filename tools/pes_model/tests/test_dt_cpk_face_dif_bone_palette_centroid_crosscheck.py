@@ -1,6 +1,10 @@
 import struct
 import unittest
 import zlib
+from pathlib import Path
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from dt_cpk_face_dif_bone_palette_centroid_crosscheck import decode_wesys, pearson, rms
 
