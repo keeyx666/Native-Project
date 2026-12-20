@@ -39,6 +39,12 @@ Status: audit only; no runtime code or database changes.
 - `backend/src/online-league-simulation.mjs` creates deterministic results from server-owned roster strength.
 - Existing tests cover pure match validation/stat calculations and deterministic simulation, but the inspected tests do not demonstrate database-level GM settlement, cross-path idempotency, season issuance caps, concurrent ledger writes, or reversal handling.
 
+## Approved All Rank economy input (PHASE49)
+
+- The approved All Rank entry fee is **25,000,000 GM per club per season**; any earlier 5,000,000 GM draft value is superseded and must not be implemented.
+- With all 20 clubs paid and the season activated, the gross entry pool is **500,000,000 GM**. PHASE49 allocates 485,000,000 GM to prizes and 15,000,000 GM to the disclosed reserve.
+- This audit does not validate or implement fee collection. The fee must be debited only at the dedicated atomic All Rank registration/activation boundary described below, not during generic division promotion or season finalization.
+
 ## Critical design implications
 
 1. GM issuance must be integrated into **both** fixture completion paths: validated player-submitted league results and server-simulated scheduled fixtures. Integrating only into `onlineMatchResult` would leave simulated league fixtures unrewarded.
