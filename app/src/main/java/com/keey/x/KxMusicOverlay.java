@@ -1439,6 +1439,7 @@ public final class KxMusicOverlay {
         dialog.setOnShowListener(d -> request[0].run());
         dialog.show();
         if (dialog.getWindow() != null) {
+            root.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
             android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
             int width = Math.min(dp(520), dm.widthPixels - dp(28));
             int height = Math.min(dp(620), dm.heightPixels - dp(48));
