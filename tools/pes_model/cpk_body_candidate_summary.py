@@ -19,7 +19,7 @@ def main():
     ap.add_argument("--output",type=Path,required=True)
     a=ap.parse_args()
     structural=load(a.structural_report) or {}
-    probes={str(x.get("file","")):x for x in structural.get("models",[])}
+    probes=[x for x in structural.get("models",[])]
     rows=[]
     for manifest_path in sorted(a.extraction_root.glob("*-extraction-manifest.json")):
         manifest=load(manifest_path) or {}
@@ -27,8 +27,7 @@ def main():
             path=str(entry.get("path",""))
             if not any(w in path.lower() for w in TORSO_WORDS):
                 continue
-            basename=Path(path).name
-            probe=probes.get(basename,{})
+            probe=next((x for x in probes if str(x.get("file","")).replace("\\\\","/").endswith("/"+path)),{})
             rows.append({
                 "source_cpk":entry.get("source_cpk",manifest.get("source_cpk")),
                 "path":path,
