@@ -16,6 +16,8 @@ public class ShuffleHistoryPolicyTest {
     @Test public void previousSkipsRemovedAndCurrentUris() {
         ArrayList<String> history = new ArrayList<>(Arrays.asList("removed", "b", "c"));
         assertEquals(1, ShuffleHistoryPolicy.takePrevious(history, Arrays.asList("a", "b", "c"), "c"));
+        assertEquals(Arrays.asList("removed"), history);
+        assertEquals(-1, ShuffleHistoryPolicy.takePrevious(history, Arrays.asList("a", "b", "c"), "b"));
         assertTrue(history.isEmpty());
     }
 
