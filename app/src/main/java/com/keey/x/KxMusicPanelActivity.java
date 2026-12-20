@@ -127,7 +127,9 @@ public final class KxMusicPanelActivity extends Activity {
             // lalu lagu baru pertama langsung diputar.
             java.util.ArrayList<String> merged = new java.util.ArrayList<>();
             try {
-                org.json.JSONArray old = new org.json.JSONArray(c.getSharedPreferences("keeyx_native_music", android.content.Context.MODE_PRIVATE).getString("queue_json", "[]"));
+                // Impor selalu menggabungkan dengan playlist lokal tersimpan, bukan antrean aktif.
+                // Antrean aktif bisa sedang berisi Audius; kedua sumber harus tetap terpisah.
+                org.json.JSONArray old = new org.json.JSONArray(c.getSharedPreferences("keeyx_native_music", android.content.Context.MODE_PRIVATE).getString("local_queue_json", "[]"));
                 for (int k = 0; k < old.length(); k++) { String u = old.optString(k, ""); if (!u.isEmpty() && !merged.contains(u)) merged.add(u); }
             } catch (Exception ignored) { }
             int firstNew = merged.size();
