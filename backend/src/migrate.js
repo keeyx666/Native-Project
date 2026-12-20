@@ -1,5 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
+import { fileURLToPath } from 'node:url';
+import { resolve } from 'node:path';
 import pg from 'pg';
 
 export const MIGRATION_FILES = [
@@ -111,7 +113,7 @@ export async function runMigrations({ client, migrationDir, files = MIGRATION_FI
   }
 }
 
-const isMain = process.argv[1] && new URL(import.meta.url).pathname === process.argv[1];
+const isMain = process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1]);
 if (isMain) {
   if (!process.env.DATABASE_URL) throw new Error('DATABASE_URL is required');
   const pool = new pg.Pool({
