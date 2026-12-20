@@ -124,7 +124,7 @@ def main():
         "all_fixed_blocks_match_observed_pattern":sum(r["dif"]["fixed_blocks"]["all_match_observed_constant_pattern"] for r in valid),
         "header_word_statistics":[{"word_index":i,"byte_offset":f"0x{0x08+i*4:02X}",
             "unique_raw_word_count":len(set(values)),
-            "zero_word_count":sum(v==b"\\x00"*4 for v in values),
+            "zero_word_count":sum(v==b"\x00"*4 for v in values),
             "most_common_word_frequency":Counter(values).most_common(1)[0][1] if values else 0}
             for i,values in enumerate(header_words)],
         "samples_with_first_three_header_words_equal":first_three_header_words_equal_count,
