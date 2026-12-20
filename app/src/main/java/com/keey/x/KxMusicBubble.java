@@ -123,7 +123,7 @@ public final class KxMusicBubble {
     public static void update(Context ctx) {
         final Context c = ctx.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {
-            boolean want = !appVisible && !shutting && enabled(c) && permitted(c); // tampil di mana saja, walau musik belum diputar
+            boolean want = VipStatus.active(c) && !appVisible && !shutting && enabled(c) && permitted(c); // VIP saja
             try {
                 if (want) {
                     if (inst == null) inst = new KxMusicBubble(c);
