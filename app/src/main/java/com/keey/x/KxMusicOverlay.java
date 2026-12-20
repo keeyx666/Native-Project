@@ -1176,7 +1176,7 @@ public final class KxMusicOverlay {
             del.setContentDescription("Hapus lagu dari playlist online");
             del.setOnClickListener(v->new KxDialog(a)
                     .setTitle("Hapus lagu online?")
-                    .setMessage("\\\""+label+"\\\" akan dihapus dari playlist Audius KeeyX. Lagu lokal tidak akan terpengaruh.")
+.setMessage("\""+label+"\" akan dihapus dari playlist Audius KeeyX. Lagu lokal tidak akan terpengaruh.")
                     .setNegativeButton("Batal",null)
                     .setPositiveButton("Ya, hapus",(dlg,w)->{
                         MusicPlaybackService.removeOnlineTrackAt(a,at,uri);
