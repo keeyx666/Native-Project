@@ -184,15 +184,17 @@ public final class KxMusicBubble {
         SharedPreferences p = c.getSharedPreferences(PREF, 0);
         readLook();
         int size = discSize;
+        float sizeScale = Math.max(60, Math.min(160, p.getInt("size", 100))) / 100f;
         root = new LinearLayout(c);
         root.setOrientation(LinearLayout.HORIZONTAL);
         root.setGravity(Gravity.CENTER);
-        root.setPadding(dp(21), dp(5), dp(21), dp(5));
+        root.setPadding(Math.round(dp(21) * sizeScale), Math.round(dp(5) * sizeScale),
+                Math.round(dp(21) * sizeScale), Math.round(dp(5) * sizeScale));
         root.setBackground(capsuleBackground(accent()));
         root.setElevation(dp(8));
         disc = new KxMusicOverlay.Disc(c);
         disc.setAccent(accent());
-        int discSide = Math.round(dp(48) * Math.max(60, Math.min(160, p.getInt("size", 100))) / 100f);
+        int discSide = Math.round(dp(48) * sizeScale);
         root.addView(disc, new LinearLayout.LayoutParams(discSide, discSide));
         disc.setOnTouchListener(new Drag());
 
