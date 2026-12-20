@@ -2,10 +2,12 @@
 
 ## Scope
 
-Read-only structural inventory of the Base64 `<dif>` payload embedded in each strictly decoded player `face.xml`. This phase identifies fixed-width records and offset boundaries from the 29 available samples. It does not assign domain semantics to fields, decode a model, or modify any asset.
+Read-only structural inventory of the Base64 `<dif>` payload embedded in each strictly decoded player `face.xml`. This phase identifies fixed-width record groups and offset boundaries from the 29 available samples. The 33-record group is described neutrally as three-float records; no geometric meaning is assumed. It does not assign domain semantics to fields, decode a model, or modify any asset.
 
-Workflow:
+Initial successful workflow:
 https://github.com/keeyx666/Native-Project/actions/runs/50562119298
+
+A terminology-only refinement is being revalidated on the latest commit; the original successful run remains the evidence for the byte layout.
 
 Artifact:
 - `keeyx-face-cpk-probe`, ID `17339174519`
@@ -44,7 +46,7 @@ Added:
 - `tools/pes_model/dt_cpk_face_dif_v5_structure.py`
 - `tools/pes_model/tests/test_dt_cpk_face_dif_v5_structure.py`
 
-The validator checks exact payload size, magic/version, count fields, all 39 offsets, the zero sentinel, record bounds, finite float values, and record padding. It refuses unknown layouts rather than attempting recovery.
+The validator checks exact payload size, magic/version, count fields, all 39 offsets, the zero sentinel, record bounds, finite float values, and record padding. Code/report terminology uses neutral `group_a_records` and `fixed_blocks` labels; earlier draft wording that could imply geometric points was removed. It refuses unknown layouts rather than attempting recovery.
 
 Six regression tests cover the observed layout, strict WESYS/XML/Base64 decode, size mismatch, offset corruption, non-finite float rejection, and changed constant-block reporting.
 
