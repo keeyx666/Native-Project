@@ -60,6 +60,7 @@ public final class KxMusicOverlay {
     private final float den;
     private Disc disc;
     private Disc panelDisc;
+    private KxCassetteView panelCassette;
     private FrameLayout scrim;
     private boolean open;
     private boolean standalone;
@@ -923,43 +924,32 @@ public final class KxMusicOverlay {
     private View nowRow() {
         boolean land = a.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        if (!compactPanel) {
+            panelCassette = new KxCassetteView(a, ui.ACCENT);
+            panelCassette.setInfo("Belum ada lagu", "");
+            panelCassette.setPlaying(false);
+            panelCassette.setLayoutParams(new LinearLayout.LayoutParams(-1, -2));
+            return panelCassette;
+        }
+
+        // Panel mini tetap ringan: tombol vinyl kecil, informasi lagu, dan kontrol ringkas.
         LinearLayout hero = new LinearLayout(a);
         hero.setGravity(Gravity.CENTER_VERTICAL);
-        hero.setOrientation(land ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        hero.setOrientation(LinearLayout.HORIZONTAL);
         panelDisc = new Disc(a);
-        int vinyl = dp(compactPanel ? (land ? 116 : 104) : (land ? 164 : 142));
+        int vinyl = dp(land ? 116 : 104);
         LinearLayout.LayoutParams vinylLp = new LinearLayout.LayoutParams(vinyl, vinyl);
-        if (land) vinylLp.rightMargin = dp(14);
-        else vinylLp.bottomMargin = dp(10);
+        vinylLp.rightMargin = dp(12);
         hero.addView(panelDisc, vinylLp);
-
         LinearLayout details = col();
-        details.setGravity(land ? Gravity.CENTER_VERTICAL : Gravity.CENTER_HORIZONTAL);
-        title = ui.text("Tidak ada musik diputar", land ? 18 : 16, ui.TEXT, true);
+        details.setGravity(Gravity.CENTER_VERTICAL);
+        title = ui.text("Tidak ada musik diputar", 14, ui.TEXT, true);
         title.setMaxLines(2);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        artist = ui.single("", 13, ui.MUTED, false);
-        details.addView(title, lp(-1, -2, 0, 0, 0, 0));
-        details.addView(artist, lp(-1, -2, 0, 4, 0, 0));
-        LinearLayout out = row();
-        out.setGravity(Gravity.CENTER_VERTICAL);
-        outIcon = new KxIconView(a, "speaker", 0xFFFFFFFF);
-        out.addView(outIcon, new LinearLayout.LayoutParams(dp(16), dp(16)));
-        outLabel = ui.single("", 11, ui.MUTED, false);
-        out.addView(outLabel, lp(-2, -2, 4, 0, 10, 0));
-        batIcon = new KxIconView(a, "battery", 0xFFFFFFFF);
-        out.addView(batIcon, new LinearLayout.LayoutParams(dp(16), dp(16)));
-        batLabel = ui.single("", 11, ui.MUTED, false);
-        out.addView(batLabel, lp(-2, -2, 3, 0, 0, 0));
-        if (!compactPanel) details.addView(out, lp(-1, -2, 0, 8, 0, 0));
-        if (!land) {
-            title.setGravity(Gravity.CENTER);
-            artist.setGravity(Gravity.CENTER);
-            out.setGravity(Gravity.CENTER);
-        }
-        hero.addView(details, land
-                ? new LinearLayout.LayoutParams(0, -2, 1f)
-                : new LinearLayout.LayoutParams(-1, -2));
+        artist = ui.single("", 12, ui.MUTED, false);
+        details.addView(title);
+        details.addView(artist, lp(-1, -2, 0, 3, 0, 0));
+        hero.addView(details, new LinearLayout.LayoutParams(0, -2, 1f));
         return hero;
     }
 
@@ -1250,6 +1240,11 @@ public final class KxMusicOverlay {
             if (cur != null) panelDisc.setAccent(cur.ACCENT);
             panelDisc.setArt(has ? s.art : null);
             panelDisc.setPlaying(playing);
+        }
+        if (panelCassette != null) {
+            panelCassette.setArt(has ? s.art : null);
+            panelCassette.setInfo(has ? s.title : "Belum ada lagu", has ? s.artist : "");
+            panelCassette.setPlaying(playing);
         }
         if (!open || title == null) return;
 
