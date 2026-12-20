@@ -130,16 +130,20 @@ public final class MusicPlaybackService extends Service {
             return;
         }
         KxMusicBubble.update(this);audio=(AudioManager)getSystemService(AUDIO_SERVICE);
-        mediaSession=new MediaSession(this,"KeeyXMusic");
-        mediaSession.setCallback(new MediaSession.Callback(){
-            @Override public void onPlay(){command(MusicPlaybackService.this,ACTION_PLAY);}
-            @Override public void onPause(){command(MusicPlaybackService.this,ACTION_PAUSE);}
-            @Override public void onSkipToNext(){command(MusicPlaybackService.this,ACTION_NEXT);}
-            @Override public void onSkipToPrevious(){command(MusicPlaybackService.this,ACTION_PREV);}
-            @Override public void onStop(){command(MusicPlaybackService.this,ACTION_STOP);}
-        });
-        mediaSession.setActive(true);
-        MusicNow.listener=()->{if(!destroyed&&player!=null&&!queue.isEmpty())notifyState();};
+        // MediaSession hanya untuk VIP. Soundtrack otomatis Non-VIP memakai MediaPlayer
+        // lokal tanpa metadata/kartu kontrol media di status bar atau lock screen.
+        if(VipStatus.active(this)){
+            mediaSession=new MediaSession(this,"KeeyXMusic");
+            mediaSession.setCallback(new MediaSession.Callback(){
+                @Override public void onPlay(){command(MusicPlaybackService.this,ACTION_PLAY);}
+                @Override public void onPause(){command(MusicPlaybackService.this,ACTION_PAUSE);}
+                @Override public void onSkipToNext(){command(MusicPlaybackService.this,ACTION_NEXT);}
+                @Override public void onSkipToPrevious(){command(MusicPlaybackService.this,ACTION_PREV);}
+                @Override public void onStop(){command(MusicPlaybackService.this,ACTION_STOP);}
+            });
+            mediaSession.setActive(true);
+            MusicNow.listener=()->{if(!destroyed&&player!=null&&!queue.isEmpty())notifyState();};
+        }
         stateHandler.postDelayed(vipExpiryCheck,15000L);
         volume=getSharedPreferences(PREF,0).getInt("volume",80);muted=getSharedPreferences(PREF,0).getBoolean("muted",false);playMode=getSharedPreferences(PREF,0).getInt("play_mode",MODE_NORMAL);if(playMode<MODE_NORMAL||playMode>MODE_REPEAT)playMode=MODE_NORMAL;restorePlaybackState();
         // Restore playlist and position as paused: never start audio unexpectedly after process death.
@@ -164,7 +168,12 @@ public final class MusicPlaybackService extends Service {
         // ACTION_STOP tetap diizinkan agar audio lama dapat dihentikan saat status VIP berakhir.
         if(!VipStatus.active(this) && !ACTION_STOP.equals(requestedAction)){
             playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();
-            persistPlaybackState();stopForeground(true);stopSelf();return START_NOT_STICKY;
+            persistPlaybackState();
+            if(mediaSession!=null){try{mediaSession.setActive(false);mediaSession.release();}catch(RuntimeException ignored){}mediaSession=null;}
+            MusicNow.listener=null;
+            stopForeground(true);
+            try{((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(41);}catch(RuntimeException ignored){}
+            stopSelf();return START_NOT_STICKY;
         }
         if(in==null){
             // Android recreated the service after process pressure. Restore the saved queue
@@ -403,8 +412,12 @@ public final class MusicPlaybackService extends Service {
             .setContentTitle("KeeyX Music")
             .setContentText("Menyiapkan pemutar musik…")
             .setCategory(Notification.CATEGORY_SERVICE)
+            .setVisibility(Notification.VISIBILITY_SECRET)
+            .setShowWhen(false)
             .setOngoing(true)
             .setOnlyAlertOnce(true);
+        if(Build.VERSION.SDK_INT>=31)b.setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_DEFERRED);
+        else b.setPriority(Notification.PRIORITY_MIN);
         return b.build();
     }
     private void goForeground(){
@@ -522,7 +535,8 @@ public final class MusicPlaybackService extends Service {
         if(same&&now.artist.length()>0&&title.toLowerCase(java.util.Locale.ROOT).startsWith(now.artist.toLowerCase(java.util.Locale.ROOT)+" - "))title=title.substring(now.artist.length()+3).trim();
         updateMediaSession(playing,title,artist,art);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(ctx);
-        b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title).setContentText(statusLine).setOngoing(playing).setOnlyAlertOnce(true)
+        b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title).setContentText(statusLine)
+            .setVisibility(Notification.VISIBILITY_SECRET).setShowWhen(false).setOngoing(playing).setOnlyAlertOnce(true)
             .addAction(android.R.drawable.ic_media_previous,ctx.getString(R.string.music_previous),action(ACTION_PREV,1))
             .addAction(playing?android.R.drawable.ic_media_pause:android.R.drawable.ic_media_play,ctx.getString(playing?R.string.music_pause:R.string.music_play),action(playing?ACTION_PAUSE:ACTION_PLAY,2))
             .addAction(android.R.drawable.ic_media_next,ctx.getString(R.string.music_next),action(ACTION_NEXT,3))
