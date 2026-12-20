@@ -98,3 +98,17 @@ The previous GLB remains `DIAGNOSTIC_ONLY_NOT_RELEASE_APPROVED`. No candidate hi
 - SKL parser: https://github.com/the4chancup/unlimited-tool-works/blob/main/examples/skl.py
 - Skeleton parent and bind transform implementation: https://github.com/the4chancup/unlimited-tool-works/blob/main/crates/libs/model_convert/src/skeletons/mod.rs
 - Render-parent candidate table: https://github.com/the4chancup/unlimited-tool-works/blob/main/crates/libs/model_convert/src/skeletons/render_parents.rs
+
+
+## PHASE342 semantics correction — FMDL position field meaning is not established
+
+The numerical crosswalk above is retained as a raw-value comparison, but its interpretation is narrowed. The inspected FMDL reference implementation's `FmdlFile.py` explicitly warns that the names `localPosition` and `globalPosition` are misleading: their exact semantics appear to vary across different games using FMDL and even across different bones in the same model.
+
+The same reference code uses these fields contextually rather than treating them as universal bind-matrix translations:
+
+- In `IO.py`, bones present in the known `PesSkeletonData` table use the table's display start/end positions; only bones absent from that table use FMDL `localPosition` as a head and `globalPosition` as a tail.
+- In `FmdlMeshSplitting.py`, `globalPosition` is used as a reference point for orienting a split direction relative to the vertex cloud.
+
+Therefore the 18/20 numerical proximity to PES21 SKL matrix translations is **not proof** that the FMDL field is a bind-pose translation or that both fields have identical semantics. It remains a useful name/value correspondence signal. The two elbow offsets remain recorded without correction or normalization.
+
+The PHASE341 statement that this comparison supports a shared model-space position basis is superseded. No matrix-basis, bind-pose, or transform-convention conclusion may be drawn from that numerical comparison alone. The exact PES21 `body.skl` byte identity remains independently proven by PHASE340.
