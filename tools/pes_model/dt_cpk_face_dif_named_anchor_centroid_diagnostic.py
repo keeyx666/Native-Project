@@ -232,16 +232,6 @@ def build_report(root: Path) -> dict:
         raise ValueError("fewer than two complete FACE paired samples")
     if accepted[0]["named_anchor_names"] != accepted[1]["named_anchor_names"]:
         raise ValueError("named anchor order differs across complete samples")
-    cross_player = []
-    for axis in range(3):
-        by_player = []
-        for sample in accepted[:2]:
-            by_player.append({name: value for name, value in zip(
-                sample["named_anchor_names"], sample["_dif_vectors"]
-            )})
-        # Full cross-player deltas are reported by the per-sample spatial checks;
-        # no cross-sample statistical claim is made by this tool.
-        cross_player.append({"axis": axis, "comparison": "not used for acceptance"})
     return {
         "tool": "FACE DIF named-anchor vs weighted-centroid diagnostic",
         "scope": "FACE-only; read-only; no source modification; no decoder authorization",
