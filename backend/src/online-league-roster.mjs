@@ -33,3 +33,71 @@ export function normalizeMasterLeagueRosterForOnline(masterRoster, baselineRows)
   }
   return { eligible: true, source: 'master_league', normalized: true, player_count: players.length, players };
 }
+
+
+const POSITION_GROUP = Object.freeze({
+  GK: 'GK', CB: 'DF', LB: 'DF', RB: 'DF', LWB: 'DF', RWB: 'DF',
+  DM: 'MF', CDM: 'MF', CM: 'MF', CAM: 'MF', AM: 'MF', LM: 'MF', RM: 'MF',
+  CF: 'FW', SS: 'FW', ST: 'FW', WF: 'FW', LWF: 'FW', RWF: 'FW', LW: 'FW', RW: 'FW'
+});
+
+function onlineMatchPlayer(row) {
+  const p = row?.player;
+  if (!p || typeof p !== 'object' || typeof p.name !== 'string' || !p.name.trim() ||
+      !Array.isArray(p.positions) || !p.positions.length ||
+      !p.attributes || typeof p.attributes !== 'object') return null;
+  const position = p.positions.map(x => String(x).toUpperCase()).find(x => POSITION_GROUP[x]);
+  const values = Object.values(p.attributes);
+  if (!position || values.length !== 10 || values.some(x => !Number.isInteger(Number(x)) || Number(x) < 1 || Number(x) > 99)) return null;
+  const overall = Number.isInteger(Number(p.overall)) && Number(p.overall) >= 1 && Number(p.overall) <= 99
+    ? Number(p.overall) : Math.round(values.reduce((sum, x) => sum + Number(x), 0) / values.length);
+  const key = `${row.card_id}:${row.serial_id}`;
+  if (key.length > 220) return null;
+  return { k: key, g: POSITION_GROUP[position], ca: overall, n: p.name.trim().slice(0, 40) };
+}
+
+/**
+ * Build the match payload exclusively from a member's server-owned 30-player
+ * snapshot. The client may select identities and tactics, never player values.
+ */
+export function buildCanonicalOnlineMatchTeam(selection, member) {
+  const snapshot = Array.isArray(member?.roster_snapshot) ? member.roster_snapshot : [];
+  if (!selection || typeof selection !== 'object' || !Array.isArray(selection.xi) ||
+      !Array.isArray(selection.bench) || selection.xi.length !== 11 || selection.bench.length !== 13 ||
+      snapshot.length !== 30 || typeof member.club_name !== 'string' || !member.club_name.trim()) {
+    return { eligible: false, reason: 'official_roster_or_selection_invalid' };
+  }
+  const official = new Map();
+  for (const row of snapshot) {
+    if (!row || typeof row.card_id !== 'string' || typeof row.serial_id !== 'string') continue;
+    const key = `${row.card_id}:${row.serial_id}`;
+    if (official.has(key)) return { eligible: false, reason: 'official_roster_identity_ambiguous' };
+    const player = onlineMatchPlayer(row);
+    if (!player) return { eligible: false, reason: 'official_player_data_invalid' };
+    official.set(key, player);
+  }
+  const used = new Set();
+  const pick = (items) => {
+    const out = [];
+    for (const item of items) {
+      const key = typeof item === 'string' ? item : item?.k;
+      if (typeof key !== 'string' || used.has(key) || !official.has(key)) return null;
+      used.add(key);
+      out.push(official.get(key));
+    }
+    return out;
+  };
+  const xi = pick(selection.xi), bench = pick(selection.bench);
+  if (!xi || !bench || used.size !== 24) return { eligible: false, reason: 'selected_player_not_in_official_roster' };
+  const tactics = selection.t && typeof selection.t === 'object' ? selection.t : {};
+  return {
+    eligible: true,
+    team: {
+      v: 2, model: 'keeyx-official', club: member.club_name.trim().slice(0, 40),
+      clubId: Number(member.account_id) || 0, coach: '',
+      xi, bench,
+      t: { f: String(tactics.f ?? '').slice(0, 16), s: String(tactics.s ?? '').slice(0, 16),
+        c: tactics.c, fit: tactics.fit, subs: [] }
+    }
+  };
+}
