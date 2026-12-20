@@ -97,3 +97,12 @@ Do not assign this GLB to a player, ship it in the Android app, or replace any o
 - PHASE343: PES21 template bind-source path.
 - Render-parent reference: https://github.com/the4chancup/unlimited-tool-works/blob/main/crates/libs/model_convert/src/skeletons/render_parents.rs
 - FMDL importer/template behavior: https://github.com/the4chancup/unlimited-tool-works/blob/main/crates/libs/model_convert/src/formats/fmdl/import.rs
+
+
+## PHASE345 clarification — fold targets are not render parents
+
+The PES21 converter's `fold.rs` maps the four skin-helper names to upperarm bones, but that table is explicitly a **weight-fold target** table used when a target PES version lacks a source bone. It is not a render-parent table. Do not reinterpret those mappings as hierarchy edges.
+
+For the exact ARM FMDL, all four skin-helper records have FMDL-subset parent index `-1`. The inspected render-parent table also has no entries for them, so PHASE344 correctly treated them as render roots under that table's documented absent-entry rule. The old pre-PHASE344 candidate's links between the skin helpers and upperarm chain are not independently justified by either source and must not be promoted.
+
+PHASE345 records the exact weight distribution and separates three distinct concepts: FMDL subset parent, render parent, and fold/weight-transfer target.
