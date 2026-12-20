@@ -32,6 +32,8 @@ public final class MusicEqualizer {
     public static int presetIndex(Context c) { return EqPresets.match(gains(c)); }
     /** Runtime feedback from the active Android audio session; never infer hardware support from saved settings. */
     public static String status(Context c) {
+        if (!MusicPlaybackService.isRunning())
+            return "Menunggu musik diputar";
         return prefs(c).getString("runtime_status", "Menunggu musik diputar");
     }
     private void publishStatus(Context c, String value) {
