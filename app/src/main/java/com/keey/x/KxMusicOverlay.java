@@ -767,7 +767,7 @@ public final class KxMusicOverlay {
                 .show();
     }
 
-    /** Pemutar video 16:9 di atas info lagu, seperti YouTube; hanya tampil bila file yang diputar berupa video. */
+    /** Pemutar video lokal 16:9 di atas info lagu; hanya tampil bila file yang diputar berupa video. */
     private View videoBox() {
         videoBox = new FrameLayout(a);
         videoBox.setBackground(ui.rect(0xFF000000, 10, ui.LINE));
