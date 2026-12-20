@@ -1181,7 +1181,7 @@ public final class KxMusicOverlay {
             for (int i=0;i<n.length();i++) names.add(MusicNow.cleanName(n.optString(i,"")));
         } catch(Exception ignored) { }
         LinearLayout root=col(); root.setPadding(dp(12),dp(8),dp(12),dp(8));
-        TextView countOnline=ui.text(uris.size()+" lagu di playlist online Audius",12,ui.MUTED,false); root.addView(countOnline);
+        TextView countOnline=ui.text(uris.size()+" lagu di playlist online",12,ui.MUTED,false); root.addView(countOnline);
         ScrollView scroll=new ScrollView(a); LinearLayout rows=col(); scroll.addView(rows);
         for(int i=0;i<uris.size();i++){
             final int at=i; final String uri=uris.get(i);
@@ -1196,16 +1196,16 @@ public final class KxMusicOverlay {
             del.setContentDescription("Hapus lagu dari playlist online");
             del.setOnClickListener(v->new KxDialog(a)
                     .setTitle("Hapus lagu online?")
-.setMessage("\""+label+"\" akan dihapus dari playlist Audius KeeyX. Lagu lokal tidak akan terpengaruh.")
+.setMessage("\""+label+"\" akan dihapus dari playlist Online KeeyX. Lagu lokal tidak akan terpengaruh.")
                     .setNegativeButton("Batal",null)
                     .setPositiveButton("Ya, hapus",(dlg,w)->{
                         MusicPlaybackService.removeOnlineTrackAt(a,at,uri);
                         rows.removeView(item);
-                        countOnline.setText(Math.max(0,rows.getChildCount())+" lagu di playlist online Audius");
+                        countOnline.setText(Math.max(0,rows.getChildCount())+" lagu di playlist online");
                     }).show());
             item.addView(del,wrapLp(dp(36),4)); rows.addView(item);
         }
-        if(uris.isEmpty()){TextView empty=ui.text("Playlist online kosong. Cari lagu Audius lalu tekan + untuk menyimpan.",13,ui.MUTED,false);empty.setPadding(0,dp(12),0,dp(12));rows.addView(empty);}
+        if(uris.isEmpty()){TextView empty=ui.text("Playlist online kosong. Cari lagu lalu tekan + untuk menyimpan.",13,ui.MUTED,false);empty.setPadding(0,dp(12),0,dp(12));rows.addView(empty);}
         root.addView(scroll,new LinearLayout.LayoutParams(-1,dp(280)));
         new android.app.AlertDialog.Builder(a).setTitle("Playlist Online").setView(root).setPositiveButton("Selesai",null).show();
     }
