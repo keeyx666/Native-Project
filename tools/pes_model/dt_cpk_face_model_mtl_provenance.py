@@ -88,9 +88,11 @@ def main():
         row={"model_path":str(model.relative_to(a.root))}
         try:
             parsed=model_materials(model); row.update(parsed); row["model_status"]="parsed"
-            # Only MTL files in the same extracted nested CPK package are candidates.
-            package=next((p for p in model.parents if re.fullmatch(r"cpk_\d+",p.name)),model.parent)
-            mtl_paths=sorted(package.rglob("*.mtl"))
+            # Restrict face-model candidates to companion face MTLs in the same player folder.
+            # Hair MTL is a separate asset family and can reuse names such as head_phong.
+            package=model.parent
+            mtl_paths=sorted(p for p in package.glob("*.mtl")
+                             if p.name.lower() in {"face.mtl","facial.mtl"})
             mtls=[]
             for mtl in mtl_paths:
                 try: mtls.append(parse_mtl(mtl))
