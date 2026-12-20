@@ -29,6 +29,8 @@ final class KxBackgroundSoundtrack {
 
     static synchronized void start(Context context) {
         Context c=context.getApplicationContext();
+        // VIP memakai playlist/player khusus; jangan jalankan soundtrack otomatis gratis bersamaan.
+        if (VipStatus.active(c)) { stop(c); return; }
         if (!c.getSharedPreferences(PREF,0).getBoolean("enabled",true)) return;
         wanted=true;
         if (player!=null && player.isPlaying()) return;
