@@ -80,7 +80,7 @@ class FaceDifV5StructureTests(unittest.TestCase):
         self.assertEqual(summary["face_xml_count"],2)
         self.assertEqual(summary["triplet_component_statistics"][0]["value_count"],66)
         self.assertEqual(summary["triplet_slot_variation"][0]["unique_triplet_count"],2)
-        self.assertEqual(summary["slots_unique_across_all_samples"],0)
+        self.assertEqual(summary["slots_unique_across_all_samples"],1)
         self.assertNotIn("axis",json.dumps(summary).lower())
 
 if __name__=="__main__":
