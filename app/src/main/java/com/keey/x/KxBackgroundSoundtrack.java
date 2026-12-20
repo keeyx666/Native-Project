@@ -169,6 +169,7 @@ final class KxBackgroundSoundtrack {
                 if(!AudioManager.ACTION_AUDIO_BECOMING_NOISY.equals(intent.getAction()))return;
                 synchronized(KxBackgroundSoundtrack.class){
                     wanted=false;
+                    unregisterNoisyReceiver();
                     releasePlayer();
                     abandonFocus();
                 }
