@@ -96,7 +96,6 @@ public final class KxMusicBubble {
     public static void shutdownAll(Context ctx) {
         final Context c = ctx.getApplicationContext();
         shutting = true;
-        KxMusicOverlay.stopYoutubeAll();
         try { MusicPlaybackService.command(c, MusicPlaybackService.ACTION_STOP); } catch (Throwable ignored) { }
         try { if (inst != null) inst.hide(); } catch (Throwable ignored) { }
         if (ctx instanceof android.app.Activity) {
