@@ -18,7 +18,7 @@ public class MatchDaySeasonRolloverTest {
     @Test public void rejectsInvalidDate() {
         assertThrows(IllegalStateException.class, () -> MatchDay.nextSeasonDate("not-a-date"));
     }
-    @Test public void acceptsNormalAndRecoverableAgeMarkers() {
+    @Test public void acceptsNormalAndRecoverableAgeMarkers() throws org.json.JSONException {
         NativeCareerRepository.validateAgeProgressionMarkers(4, 5, new JSONObject()
                 .put("last_season", 5).put("world_last_season", 4));
         NativeCareerRepository.validateAgeProgressionMarkers(4, 5, new JSONObject()
