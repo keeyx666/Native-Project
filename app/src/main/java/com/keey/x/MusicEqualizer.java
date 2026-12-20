@@ -179,6 +179,11 @@ public final class MusicEqualizer {
         }
         bassControl = false;
     }
+    public void release(Context c) {
+        release();
+        publishStatus(c, "Menunggu musik diputar");
+    }
+
     public void release() {
         releaseEqualizer();
         releaseBassBoost();
