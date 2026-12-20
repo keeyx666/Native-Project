@@ -87,3 +87,15 @@ The six regression tests pass locally, including strict wrapper validation, comp
 Added a read-only audit script and six regression tests. The script validates the wrapper, exact decoded size, section-1 header/count/record width, candidate base, all target bounds, nearest-target windows, C's alternative 80-byte tiling, and the B1/A2 root-header overlap. It deliberately reports incomplete/unsupported samples rather than treating partial WESYS streams as valid geometry.
 
 This phase does not authorize a geometry decoder or GLB export. The next implementation step requires an independently verified buffer-end/count source and a cross-checkable vertex/index relationship. Original model and CPK assets remain unchanged. PR #3 remains untouched and unmerged.
+
+
+## PHASE308 refinement to Candidate C window boundaries
+
+PHASE308 cross-referenced the section-4 records against the C targets and refines the alternative partition above. The four section-1 C targets themselves each begin an 80-byte window containing 20 finite big-endian float32 values:
+
+- C0: 0x084C–0x089B
+- C1: 0x08A0–0x08EF
+- C2: 0x08F0–0x093F
+- C3: 0x0940–0x098F
+
+The inter-window gaps are 4, 0, and 0 bytes. Section-4 field 1 points to 0x085C, 0x086C, 0x087C, and 0x088C, exactly four contiguous 16-byte windows at C0 + 16, +32, +48, and +64. This direct cross-reference supports retaining 0x084C as the C0 window start; the earlier 0x0850 shifted partition is not adopted as the record boundary. See PHASE308 for the full section-4/5/6 crosswalk. No geometry semantic is inferred.
