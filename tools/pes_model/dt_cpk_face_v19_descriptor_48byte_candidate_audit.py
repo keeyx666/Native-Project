@@ -66,7 +66,12 @@ def inspect_raw(raw: bytes, source: str = "") -> dict:
         "prefix_sha256": hashlib.sha256(prefix).hexdigest(),
         "zlib_eof": eof,
         "inflate_error": inflate_error,
-        "model_complete": eof and len(prefix) == declared_decoded,
+        "zlib_unused_data_bytes": len(dec.unused_data),
+        "zlib_unconsumed_tail_bytes": len(dec.unconsumed_tail),
+        "compressed_size_matches_actual": declared_compressed == actual_compressed,
+        "model_complete": eof and not dec.unused_data and not dec.unconsumed_tail
+            and inflate_error is None and declared_compressed == actual_compressed
+            and len(prefix) == declared_decoded,
         "prefix_region_bounded": len(prefix) >= REGION_END,
     }
     if len(prefix) < REGION_END:
