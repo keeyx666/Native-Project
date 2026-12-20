@@ -700,12 +700,26 @@ public final class MusicPlaybackService extends Service {
                 .putString(KEY_LOCAL_NAMES,new JSONArray(n).toString()).apply();
     }
     public static void removeOnlineTrackAt(android.content.Context c,int idx){
+        removeOnlineTrackAt(c,idx,null);
+    }
+    /** Hapus lagu Audius berdasarkan URI agar indeks daftar yang sudah berubah tidak salah sasaran. */
+    public static void removeOnlineTrackAt(android.content.Context c,int idx,String expectedUri){
         if(c==null)return;
         android.content.SharedPreferences p=c.getSharedPreferences(PREF,0);
+        MusicPlaybackService active=INSTANCE;
+        if(SOURCE_ONLINE.equals(p.getString(KEY_SOURCE,SOURCE_LOCAL))
+                &&active!=null&&SOURCE_ONLINE.equals(active.queueSource)){
+            removeAt(c,idx,expectedUri);
+            return;
+        }
         ArrayList<String> u=readStringArray(p.getString(KEY_ONLINE_URIS,"[]"));
         ArrayList<String> n=readStringArray(p.getString(KEY_ONLINE_NAMES,"[]"));
-        if(idx<0||idx>=u.size())return;
-        u.remove(idx);if(idx<n.size())n.remove(idx);
+        int at=idx;
+        if(expectedUri!=null&&!expectedUri.isEmpty()){
+            at=u.indexOf(expectedUri);
+        }
+        if(at<0||at>=u.size())return;
+        u.remove(at);if(at<n.size())n.remove(at);
         p.edit().putString(KEY_ONLINE_URIS,new JSONArray(u).toString())
                 .putString(KEY_ONLINE_NAMES,new JSONArray(n).toString()).apply();
     }
