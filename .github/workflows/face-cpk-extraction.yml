@@ -34,6 +34,8 @@ on:
       - tools/pes_model/dt_cpk_face_v19_inverse_matrix_centroid_crosscheck.py
       - tools/pes_model/dt_cpk_face_v19_hierarchy_evidence_inventory.py
       - tools/pes_model/tests/test_dt_cpk_face_v19_hierarchy_evidence_inventory.py
+      - tools/pes_model/dt_cpk_face_v19_section0_index_map_crosswalk.py
+      - tools/pes_model/tests/test_dt_cpk_face_v19_section0_index_map_crosswalk.py
       - tools/pes_model/dt_cpk_partial_model_material_probe.py
       - tools/pes_model/tests/test_dt_cpk_partial_model_material_probe.py
       - tools/pes_model/tests/test_dt_cpk_dds_payload_validation.py
@@ -253,6 +255,15 @@ jobs:
 
       - name: Test FACE v19 hierarchy evidence inventory
         run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_face_v19_hierarchy_evidence_inventory.py' -v
+
+      - name: Test FACE v19 section-0 type-1 index maps against section-5 bone names
+        run: python3 -m unittest discover -s tools/pes_model/tests -p 'test_dt_cpk_face_v19_section0_index_map_crosswalk.py' -v
+
+      - name: Crosswalk FACE v19 section-0 type-1 index maps to section-5 names
+        if: always()
+        run: |
+          python3 tools/pes_model/dt_cpk_face_v19_section0_index_map_crosswalk.py report/extracted \\
+            --output report/dt-cpk-face-v19-section0-index-map-crosswalk.json
 
       - name: Inventory FACE v19 bone names and transform records without inferring hierarchy
         if: always()
