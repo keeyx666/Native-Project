@@ -205,7 +205,7 @@ public final class KxMusicBubble {
         MusicNow.Snap now = null;
         try { now = MusicNow.poll(c, panel != null); } catch (Throwable ignored) { }
         boolean playing = MusicPlaybackService.isPlaying();
-        disc.setAccent(accent());
+        disc.setAccent(KxMusicOverlay.artworkAccent(now == null ? null : now.art, accent()));
         disc.setArt(now == null ? null : now.art);
         disc.setPlaying(playing);
         if (panel == null) return;
