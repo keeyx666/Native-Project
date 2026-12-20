@@ -162,6 +162,13 @@ public final class LiveMatchView extends View {
     @Override protected void onDraw(Canvas c) {
         long now = System.nanoTime();
         if (sim.goalSeq != seenGoalSeq) startCelebration(now);
+        if (sim.goalSeq != commentarySeenGoalSeq) {
+            commentarySeenGoalSeq = sim.goalSeq;
+            if (sim.lastScorer >= 0) {
+                boolean ours = (sim.lastScorer < 11) == mineIsHome;
+                commentary.goal(ours, sim.nameOf(sim.lastScorer));
+            }
+        }
         float cel = celebrationProgress(now); // -1 = tidak selebrasi
         if (cel >= 0f) {
             lastNs = now;
@@ -218,6 +225,7 @@ public final class LiveMatchView extends View {
     // ------------------------------------------------------------------ selebrasi gol
 
     private int seenGoalSeq;
+    private int commentarySeenGoalSeq;
     private long celStart;
     private float celDur;
     private final float[] celSx = new float[LiveMatchSim.N], celSy = new float[LiveMatchSim.N];
@@ -294,7 +302,6 @@ public final class LiveMatchView extends View {
             boolean ours = (sim.lastScorer >= 0 && sim.lastScorer < 11) == mineIsHome;
             speech = ours ? "Mantap!" : "Tenang, fokus!";
             speechTick = sim.tick;
-            commentary.goal(ours, sim.lastScorer >= 0 && sim.lastScorer < sim.label.length ? sim.label[sim.lastScorer] : null);
         }
         if (sim.event != null && sim.event.startsWith("Pergantian") && sim.eventTick != mgrSeenSub) {
             mgrSeenSub = sim.eventTick;
