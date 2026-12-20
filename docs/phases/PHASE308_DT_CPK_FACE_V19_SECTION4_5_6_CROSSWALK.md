@@ -32,14 +32,7 @@ This is direct string-pointer resolution, not an inferred name mapping. PHASE311
 
 ## Section 4: four 24-byte records and target crosswalk
 
-Section 4 contains four 24-byte records in both models. The record's first word, interpreted as a signed displacement from the start of that record, resolves to the same four payload locations in both samples:
-
-| Record | Resolved field-0 target |
-|---:|---:|
-| 0 | \`0x0B0C\` |
-| 1 | \`0x0B38\` |
-| 2 | \`0x0B64\` |
-| 3 | \`0x0B90\` |
+Section 4 contains four 24-byte records in both models. The original field-0 calculation in this phase used the wrong origin (the individual record start). PHASE311 corrects the origin to the section-4 mesh-array stream base. With that owning base, the four signed field-0 displacements resolve to geometry-record starts 0x0B00, 0x0B14, 0x0B28, and 0x0B3C, respectively. The same corrected base resolves field 3 to section-6 material records 0x2E0FC, 0x2E100, 0x2E104, and 0x2E108. See PHASE311 for full geometry, index, and material validation.
 
 The other cross-referenced fields below use the candidate base \`0x7F0\` previously observed at \`0x270\`. They are reported by raw field position; no semantic names are assigned.
 
@@ -129,6 +122,11 @@ Not established:
 Added a read-only parser and seven regression tests. The parser strictly checks the WESYS wrapper, MODEL version, root section directory, exact section record counts and widths, string bounds and uniqueness, field target bounds, finite float windows, and the 16-byte/12-byte target spacing invariants. Unsupported or incomplete models are reported as rejected rather than decoded partially.
 
 The local regression suite passes 7/7 tests. The source models and CPK archives remain unchanged. GitHub Actions verification is pending. GLB export remains **BLOCKED** until vertex/index semantics and mesh/material linkage are independently proven. PR #3 remains untouched and unmerged.
+
+
+## PHASE311 correction notice
+
+The section-4 field-0 pointer origin and the earlier four target addresses in this document were corrected by PHASE311. Treat PHASE311 as authoritative for mesh-to-geometry pointers, mesh-to-material pointers, vertex counts, index buffers, and packed mesh ranges. The remaining section-4 field-1/2/3/5 numeric-window observations above remain byte-level observations only and are not promoted to geometry attributes by this correction.
 
 
 ## PHASE311 correction notice
