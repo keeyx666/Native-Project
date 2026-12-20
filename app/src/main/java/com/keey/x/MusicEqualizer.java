@@ -4,12 +4,14 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.audiofx.BassBoost;
 import android.media.audiofx.Equalizer;
+import android.media.audiofx.LoudnessEnhancer;
 
 /** Native Android 5-band equalizer attached to the active MediaPlayer audio session. */
 public final class MusicEqualizer {
     private static final String PREF = "kx_eq";
     private Equalizer equalizer;
     private BassBoost bassBoost;
+    private LoudnessEnhancer loudnessEnhancer;
     private MusicEqualizer() { }
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences(PREF, Context.MODE_PRIVATE); }
@@ -28,6 +30,16 @@ public final class MusicEqualizer {
         MusicEqualizer m=new MusicEqualizer();
         try { m.equalizer=new Equalizer(0,sessionId); } catch (RuntimeException ignored) { m.equalizer=null; }
         try { m.bassBoost=new BassBoost(0,sessionId); } catch (RuntimeException ignored) { m.bassBoost=null; }
+        // Gentle, device-side loudness lift for quiet source files/streams. Kept independent
+        // from the EQ On/Off switch so disabling tone shaping does not reduce playback level.
+        try {
+            m.loudnessEnhancer=new LoudnessEnhancer(sessionId);
+            m.loudnessEnhancer.setTargetGain(350); // +3.5 dB; restrained to limit clipping risk
+            m.loudnessEnhancer.setEnabled(true);
+        } catch (RuntimeException ignored) {
+            if (m.loudnessEnhancer != null) { try { m.loudnessEnhancer.release(); } catch (RuntimeException ignoredAgain) { } }
+            m.loudnessEnhancer=null;
+        }
         m.apply(c);
         return m;
     }
@@ -59,5 +71,7 @@ public final class MusicEqualizer {
         try { if(equalizer!=null)equalizer.release(); } catch(RuntimeException ignored) { }
         try { if(bassBoost!=null)bassBoost.release(); } catch(RuntimeException ignored) { }
         equalizer=null; bassBoost=null;
+        try { if(loudnessEnhancer!=null)loudnessEnhancer.release(); } catch(RuntimeException ignored) { }
+        loudnessEnhancer=null;
     }
 }
