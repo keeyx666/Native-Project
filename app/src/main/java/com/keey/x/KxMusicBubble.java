@@ -459,41 +459,54 @@ public final class KxMusicBubble {
             float w = getWidth(), h = getHeight();
             float cx = w / 2f, cy = h / 2f;
             float radius = Math.min(w, h) / 2f - 1f;
+            int tone = accent;
+            if (art != null && !art.isRecycled() && art.getWidth() > 0 && art.getHeight() > 0)
+                tone = art.getPixel(art.getWidth() / 2, art.getHeight() / 2);
 
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF05070C);
             canvas.drawCircle(cx, cy, radius, p);
             canvas.save();
             canvas.rotate(angle, cx, cy);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1f, radius * 0.012f));
+            for (float k = 0.96f; k > 0.40f; k -= 0.055f) {
+                p.setColor(k > 0.68f ? 0x35FFFFFF : 0x20FFFFFF);
+                canvas.drawCircle(cx, cy, radius * k, p);
+            }
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(KxUi.alpha(tone, 0xB8));
+            canvas.drawCircle(cx, cy, radius * 0.385f, p);
             if (art != null && !art.isRecycled() && artShader != null) {
-                float scale = 2f * radius / Math.min(art.getWidth(), art.getHeight());
+                float cr = radius * 0.34f;
+                float scale = 2f * cr / Math.min(art.getWidth(), art.getHeight());
                 matrix.reset();
                 matrix.setScale(scale, scale);
                 matrix.postTranslate(cx - art.getWidth() * scale / 2f, cy - art.getHeight() * scale / 2f);
                 artShader.setLocalMatrix(matrix);
-                canvas.drawCircle(cx, cy, radius, artP);
-                // Mode cover album: tampilkan artwork bersih tanpa garis/cincin aksen.
+                canvas.drawCircle(cx, cy, cr, artP);
             } else {
-                p.setStyle(Paint.Style.STROKE);
-                p.setStrokeWidth(Math.max(1f, radius * 0.018f));
-                for (float k = 0.92f; k > 0.42f; k -= 0.075f) {
-                    p.setColor(k > 0.6f ? 0x22FFFFFF : 0x18FFFFFF);
-                    canvas.drawCircle(cx, cy, radius * k, p);
-                }
-                p.setStyle(Paint.Style.FILL);
                 p.setColor(0xFFEEF3FF);
-                canvas.drawCircle(cx, cy, radius * 0.36f, p);
-                p.setColor(accent);
                 p.setTextAlign(Paint.Align.CENTER);
                 p.setFakeBoldText(true);
-                p.setTextSize(radius * 0.22f);
-                canvas.drawText("KeeyX", cx, cy - radius * 0.08f, p);
+                p.setTextSize(radius * 0.20f);
+                canvas.drawText("KeeyX", cx, cy + radius * 0.07f, p);
                 p.setFakeBoldText(false);
             }
-            p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF05070C);
-            canvas.drawCircle(cx, cy, radius * 0.08f, p);
+            canvas.drawCircle(cx, cy, radius * 0.055f, p);
             canvas.restore();
-        }
-    }
+
+            // Tonearm turntable sesuai referensi notifikasi; tanpa floating bar.
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(Math.max(2f, radius * 0.075f));
+            p.setColor(KxUi.alpha(tone, 0xF0));
+            float ax = cx + radius * 0.62f, ay = cy - radius * 0.72f;
+            canvas.drawLine(ax, ay, cx + radius * 0.40f, cy - radius * 0.18f, p);
+            p.setStyle(Paint.Style.FILL);
+            p.setColor(0xFFBFC5D4);
+            canvas.drawCircle(ax, ay, radius * 0.10f, p);
+            canvas.drawCircle(cx + radius * 0.40f, cy - radius * 0.18f, radius * 0.075f, p);
+        }    }
 }
