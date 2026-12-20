@@ -2,8 +2,8 @@
 CREATE TABLE IF NOT EXISTS online_player_transfer_offers (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   season_id UUID NOT NULL REFERENCES online_league_seasons(id) ON DELETE CASCADE,
-  from_account BIGINT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
-  to_account BIGINT NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
+  from_account UUID NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
+  to_account UUID NOT NULL REFERENCES accounts(id) ON DELETE RESTRICT,
   player_key TEXT NOT NULL CHECK (length(player_key) BETWEEN 1 AND 180),
   status VARCHAR(12) NOT NULL DEFAULT 'pending' CHECK (status IN ('pending','accepted','rejected','expired')),
   created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
