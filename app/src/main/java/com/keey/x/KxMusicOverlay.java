@@ -898,7 +898,7 @@ public final class KxMusicOverlay {
                 playBtn = b;
                 b.setOnClickListener(v -> {
                     if (activeQueueSize() == 0) {
-                        if (SOURCE_ONLINE.equals(prefs().getString("queue_source", "local"))) showOnlineMusic();
+                        if ("online".equals(prefs().getString("queue_source", "local"))) showOnlineMusic();
                         else host.addSongs();
                         return;
                     }
