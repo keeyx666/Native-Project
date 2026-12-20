@@ -167,6 +167,13 @@ public final class MusicPlaybackService extends Service {
         else if(ACTION_QUEUE.equals(a)){goForeground();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(String s:values){Uri u=Uri.parse(s);if(quickAccess(u,perm)){queue.add(u);String nm=known.get(s);names.add(nm!=null?nm:resolveName(u));}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
         else if("REMOVE".equals(a)){
             int r=in.getIntExtra(EXTRA_INDEX,-1);
+            String expected=in.getStringExtra("expected_uri");
+            if(expected!=null&&!expected.isEmpty()){
+                if(r<0||r>=queue.size()||!expected.equals(queue.get(r).toString())){
+                    r=-1;
+                    for(int n=0;n<queue.size();n++)if(expected.equals(queue.get(n).toString())){r=n;break;}
+                }
+            }
             if(r>=0&&r<queue.size()){
                 boolean wasCurrent=r==index;
                 queue.remove(r);if(r<names.size())names.remove(r);
@@ -563,7 +570,12 @@ public final class MusicPlaybackService extends Service {
     }
     private String resolveName(Uri uri){if("https".equalsIgnoreCase(uri.getScheme())){String t=AudiusApi.titleFromFragment(uri.getFragment());return t==null?"Audius":t;}String n=uri.getLastPathSegment();try(Cursor c=getContentResolver().query(uri,null,null,null,null)){if(c!=null&&c.moveToFirst()){int col=c.getColumnIndex(OpenableColumns.DISPLAY_NAME);if(col>=0)n=c.getString(col);}}catch(Exception ignored){}return n==null?"Audio":n;}
     /** Hapus satu lagu dari playlist (file di HP tidak dihapus). */
-    public static void removeAt(android.content.Context c,int idx){Intent i=new Intent(c,MusicPlaybackService.class).setAction("REMOVE").putExtra(EXTRA_INDEX,idx);safeStart(c,i);}
+    public static void removeAt(android.content.Context c,int idx){removeAt(c,idx,null);}
+    public static void removeAt(android.content.Context c,int idx,String expectedUri){
+        Intent i=new Intent(c,MusicPlaybackService.class).setAction("REMOVE").putExtra(EXTRA_INDEX,idx);
+        if(expectedUri!=null)i.putExtra("expected_uri",expectedUri);
+        safeStart(c,i);
+    }
     public static boolean isMuted(android.content.Context c){return c.getSharedPreferences(PREF,0).getBoolean("muted",false);}
     public static void setMuted(android.content.Context c,boolean on){c.getSharedPreferences(PREF,0).edit().putBoolean("muted",on).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("MUTE").putExtra("muted",on);safeStart(c,i);}
     public static void setVolume(android.content.Context c,int v){c.getSharedPreferences(PREF,0).edit().putInt("volume",Math.max(0,Math.min(100,v))).putBoolean("muted",false).apply();Intent i=new Intent(c,MusicPlaybackService.class).setAction("VOLUME").putExtra("volume",v);safeStart(c,i);}
