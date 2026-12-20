@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Read-only audit of MTL texture references and matching entries in a CRI CPK TOC."""
 from __future__ import annotations
-import argparse, hashlib, json, re, struct, zlib
+import argparse, hashlib, json, posixpath, re, struct, zlib
 from pathlib import Path
 import xml.etree.ElementTree as ET
 
@@ -30,6 +30,59 @@ def strings_from_xml(data: bytes):
                 if Path(cleaned).suffix.lower() in TEXTURE_EXTS:
                     refs.add(cleaned)
     return root, sorted(refs)
+
+def material_records(root):
+    """Keep sampler/state ownership attached to its enclosing material node."""
+    records=[]
+    for material in root.iter():
+        if material.tag.rsplit("}",1)[-1].lower() != "material":
+            continue
+        attrs={k.rsplit("}",1)[-1]:v for k,v in material.attrib.items()}
+        record={"name":attrs.get("name"),"shader":attrs.get("shader"),"states":[],"samplers":[],"vectors":[]}
+        def walk(node):
+            for child in list(node):
+                tag=child.tag.rsplit("}",1)[-1].lower()
+                if tag=="material":
+                    continue
+                ca={k.rsplit("}",1)[-1]:v for k,v in child.attrib.items()}
+                item={"tag":tag,"attributes":ca,"text":(child.text or "").strip()[:512]}
+                if tag=="state": record["states"].append(item)
+                elif tag=="sampler": record["samplers"].append(item)
+                elif tag=="vector": record["vectors"].append(item)
+                walk(child)
+        walk(material)
+        records.append(record)
+    return records
+
+def resolve_toc_reference(mtl_path, reference, by_path):
+    """Resolve exact path first, then a unique case-insensitive TOC path."""
+    mtl_dir=posixpath.dirname(mtl_path)
+    ref=reference.replace("\\\\","/").replace("\\","/")
+    candidates=[]
+    if ref.startswith("/"):
+        candidates.append(ref.lstrip("/"))
+    else:
+        candidates.append(posixpath.normpath(posixpath.join(mtl_dir,ref)))
+        stripped=ref.lstrip("./")
+        candidates.append(posixpath.normpath(stripped))
+        if stripped.startswith("model/"):
+            candidates.append(posixpath.normpath(posixpath.join("common/character1",stripped)))
+    candidates=list(dict.fromkeys(p for p in candidates if p not in ("",".","..") and not p.startswith("../")))
+    exact=[p for p in candidates if p in by_path]
+    if exact:
+        return candidates, exact, "resolved_exact_path"
+    folded={}
+    for path in by_path:
+        folded.setdefault(path.casefold(),[]).append(path)
+    insensitive=[]
+    for candidate in candidates:
+        insensitive.extend(folded.get(candidate.casefold(),[]))
+    insensitive=sorted(set(insensitive))
+    if len(insensitive)==1:
+        return candidates, insensitive, "resolved_case_insensitive_path"
+    if len(insensitive)>1:
+        return candidates, insensitive, "ambiguous_case_insensitive_path"
+    return candidates, [], "unresolved_path"
 
 def main():
     ap=argparse.ArgumentParser()
@@ -64,7 +117,8 @@ def main():
                 results.append(row); continue
             row["status"]="xml_parsed"; row["payload_sha256"]=hashlib.sha256(payload).hexdigest()
             row["texture_references"]=refs
-            # Preserve explicit material/sampler structure for face occlusion binding review.
+            # Preserve ownership: samplers remain attached to their declaring material.
+            row["material_records"]=material_records(root)
             if mtl.lower().endswith(("/face.mtl", "/facial.mtl")):
                 material_nodes=[]
                 for elem in root.iter():
@@ -74,26 +128,14 @@ def main():
                         material_nodes.append({"tag":tag,"attributes":attrs,
                             "text":(elem.text or "").strip()[:512]})
                 row["material_sampler_structure"]=material_nodes
-            mtl_dir=Path(mtl).parent
             bindings=[]
             for ref in refs:
-                candidates=[]
-                rp=Path(ref)
-                if rp.is_absolute():
-                    candidates.append(str(rp).lstrip("/"))
-                else:
-                    candidates.append(str((mtl_dir/rp).as_posix()).replace("\\","/"))
-                    candidates.append(ref.lstrip("./"))
-                    normalized=ref.replace("\\\\","/").lstrip("./")
-                    if normalized.startswith("model/"):
-                        candidates.append("common/character1/"+normalized)
-                matches=[]
-                for candidate in dict.fromkeys(candidates):
-                    if candidate in by_path: matches.append(candidate)
+                candidates,matches,match_status=resolve_toc_reference(mtl,ref,by_path)
                 bindings.append({"reference":ref,"candidate_paths":candidates,"toc_matches":matches,
-                                 "status":"resolved_exact_path" if matches else "unresolved_path"})
+                                 "status":match_status})
                 if matches: resolved.update(matches)
-                else: unresolved.append({"mtl_path":mtl,"reference":ref,"candidates":candidates})
+                else: unresolved.append({"mtl_path":mtl,"reference":ref,"candidates":candidates,
+                                         "status":match_status})
             row["bindings"]=bindings
             results.append(row)
     unresolved_suggestions=[]
@@ -128,6 +170,7 @@ def main():
                 "mtl_path":r["mtl_path"],
                 "texture_references":r.get("texture_references",[]),
                 "bindings":r.get("bindings",[]),
+                "material_records":r.get("material_records",[]),
                 "material_sampler_structure":r.get("material_sampler_structure",[])
             }
             for r in results
