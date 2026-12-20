@@ -2164,7 +2164,14 @@ public final class MainActivity extends Activity {
         if (resultCode != RESULT_OK || data == null) {
             return;
         }
-        if (requestCode == REQUEST_MUSIC_FILES) { KxMusicPanelActivity.importMusic(this, data); return; }
+        if (requestCode == REQUEST_MUSIC_FILES) {
+            if (!VipStatus.active(this)) {
+                KxToast.make(this, "Pemutar dan impor playlist musik khusus VIP.", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            KxMusicPanelActivity.importMusic(this, data);
+            return;
+        }
         if (requestCode == REQUEST_VOLUME_IMAGE) {
             try (InputStream in = getContentResolver().openInputStream(data.getData())) {
                 android.graphics.BitmapFactory.Options o = new android.graphics.BitmapFactory.Options();
