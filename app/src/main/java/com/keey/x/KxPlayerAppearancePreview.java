@@ -14,16 +14,19 @@ import android.widget.TextView;
  * Pilihan penampilan disimpan sebagai metadata; tanpa preview figur.
  */
 public final class KxPlayerAppearancePreview extends LinearLayout {
-    public interface Listener { void onAppearanceChanged(String kitId, String bootsId, String hairId, String tattooId, String sleeveId); }
+    public interface Listener {
+        void onAppearanceChanged(String kitId, String bootsId, String hairId, String tattooId, String sleeveId);
+        default void onAccessoriesChanged(String accessoriesId) {}
+    }
 
     private final Listener listener;
     private final int[] kitColors;
-    private String kitId="home_red", bootsId="classic_black", hairId="default", tattooId="none", sleeveId="short";
+    private String kitId="home_red", bootsId="classic_black", hairId="default", tattooId="none", sleeveId="short", accessoriesId="none";
     private final LinearLayout options;
-    private final String[][] ids = {{"home_red","away_white","goalkeeper"},{"classic_black","white","red"},{"default","short","curly"},{"none","pattern_01","pattern_02"},{"short","long"}};
-    private final String[][] labels = {{"Kandang","Tandang","Kiper"},{"Hitam klasik","Putih","Merah"},{"Default","Pendek","Keriting"},{"Tanpa tato","Pola 1","Pola 2"},{"Pendek","Panjang"}};
-    private final int[] selected = {0,0,0,0,0};
-    private final LinearLayout[] rows = new LinearLayout[5];
+    private final String[][] ids = {{"home_red","away_white","goalkeeper"},{"classic_black","white","red"},{"default","short","curly"},{"none","pattern_01","pattern_02"},{"short","long"},{"none","wristband","gloves","captain_armband","face_mask"}};
+    private final String[][] labels = {{"Kandang","Tandang","Kiper"},{"Hitam klasik","Putih","Merah"},{"Default","Pendek","Keriting"},{"Tanpa tato","Pola 1","Pola 2"},{"Pendek","Panjang"},{"Tanpa aksesori","Wristband","Sarung tangan","Ban kapten","Face mask"}};
+    private final int[] selected = {0,0,0,0,0,0};
+    private final LinearLayout[] rows = new LinearLayout[6];
     private final KxUi uiRef;
 
     public KxPlayerAppearancePreview(Context context, KxUi ui, String playerId, String playerName, int number,
@@ -44,7 +47,7 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         addGroup(ui,"LENGAN",4);
         addGroup(ui,"SEPATU",1);
         addGroup(ui,"RAMBUT",2);
-        addGroup(ui,"TATO",3);
+        addGroup(ui,"TATO",3);\n        addGroup(ui,"AKSESORIS PEMAIN",5);
         addView(options,new LayoutParams(-1,-2));
     }
 
@@ -91,10 +94,10 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         }
     }
 
-    private void notifyChanged(){ if(listener!=null) listener.onAppearanceChanged(kitId,bootsId,hairId,tattooId,sleeveId); }
+    private void notifyChanged(){ if(listener!=null) { listener.onAppearanceChanged(kitId,bootsId,hairId,tattooId,sleeveId); listener.onAccessoriesChanged(accessoriesId); } }
     public String kitId(){return kitId;}
     public String bootsId(){return bootsId;}
     public String hairId(){return hairId;}
     public String tattooId(){return tattooId;}
-    public String sleeveId(){return sleeveId;}
+    public String sleeveId(){return sleeveId;}\n    public String accessoriesId(){return accessoriesId;}
 }
