@@ -91,7 +91,7 @@ All 26 attribute/index ranges (22 vertex-attribute ranges plus four index ranges
 | Mesh | Packed range | Bytes |
 |---:|---:|---:|
 | 0 | 0x0F6C–0x1E660 | 120,564 |
-| 1 | 0x1E660–0x1FDC0 | 6,496 |
+| 1 | 0x1E660–0x1FDC0 | 5,984 |
 | 2 | 0x1FDC0–0x20514 | 1,876 |
 | 3 | 0x20514–0x2DB40 | 54,828 |
 
