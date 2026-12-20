@@ -53,7 +53,9 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
     }
 
     /** Pulihkan pilihan metadata agar kontrol dan preview sesuai data pemain yang tersimpan. */
-    public void setInitialAppearance(String kit, String boots, String hair, String tattoo, String sleeve) { setInitialAppearance(kit, boots, hair, tattoo, sleeve, "none"); }\n\n    public void setInitialAppearance(String kit, String boots, String hair, String tattoo, String sleeve, String accessories) {
+    public void setInitialAppearance(String kit, String boots, String hair, String tattoo, String sleeve) { setInitialAppearance(kit, boots, hair, tattoo, sleeve, "none"); }
+
+    public void setInitialAppearance(String kit, String boots, String hair, String tattoo, String sleeve, String accessories) {
         String[] values={kit,boots,hair,tattoo,sleeve,accessories};
         for(int g=0;g<5;g++){
             for(int i=0;i<ids[g].length;i++) if(ids[g][i].equals(values[g])) selected[g]=i;
