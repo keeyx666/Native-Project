@@ -262,7 +262,7 @@ jobs:
       - name: Crosswalk FACE v19 section-0 type-1 index maps to section-5 names
         if: always()
         run: |
-          python3 tools/pes_model/dt_cpk_face_v19_section0_index_map_crosswalk.py report/extracted \\
+          python3 tools/pes_model/dt_cpk_face_v19_section0_index_map_crosswalk.py report/extracted \
             --output report/dt-cpk-face-v19-section0-index-map-crosswalk.json
 
       - name: Inventory FACE v19 bone names and transform records without inferring hierarchy
