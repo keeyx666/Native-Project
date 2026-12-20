@@ -11,6 +11,7 @@ on:
       - tools/pes_model/dt_cpk_face_model_mtl_provenance.py
       - tools/pes_model/dt_cpk_face_model_wrapper_inventory.py
       - tools/pes_model/tests/test_dt_cpk_face_model_wrapper_inventory.py
+      - tools/pes_model/dt_cpk_model_entry_byte_audit.py
 
 permissions:
   contents: read
@@ -79,6 +80,13 @@ jobs:
                   item["candidate_files"] = [f for f in files if re.search(
                       r"face|facial|skin|head|hair|eye|mouth|lip|teeth|ear|neck|bone|skl|fmdl|ftex|texture|montage|diff",
                       f["path"], re.I)]
+                  if any(f["path"].lower().endswith("/face_high_x360.model") for f in files):
+                      source_dir = report / "nested-cpk-source"
+                      source_dir.mkdir(parents=True, exist_ok=True)
+                      source_path = source_dir / f"cpk_{idx:03d}.cpk"
+                      source_path.write_bytes(block)
+                      item["raw_nested_cpk_path"] = str(source_path)
+                      item["raw_nested_cpk_sha256"] = hashlib.sha256(block).hexdigest()
                   item["sample_files"] = files[:80]
                   item["status"] = "ok"
               except Exception as e:
