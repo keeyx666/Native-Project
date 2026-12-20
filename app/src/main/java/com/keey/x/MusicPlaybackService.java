@@ -606,13 +606,42 @@ public final class MusicPlaybackService extends Service {
     private boolean safeIsPlaying(){try{return player!=null&&player.isPlaying();}catch(IllegalStateException e){return false;}}
     private void restorePlaybackState(){
         android.content.SharedPreferences sp=getSharedPreferences(PREF,0);
-        try{java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();JSONArray arr=new JSONArray(sp.getString("queue_json","[]"));for(int i=0;i<arr.length();i++){String us=arr.getString(i);Uri u=Uri.parse(us);if(quickAccess(u,perm)){queue.add(u);String nm=known.get(us);names.add(nm!=null?nm:resolveName(u));}}}
-        catch(JSONException ignored){queue.clear();names.clear();}
-        index=queue.isEmpty()?0:Math.max(0,Math.min(sp.getInt("queue_index",0),queue.size()-1));
-        restoreShuffleBag(sp);
-        if(queue.size()!=safeStoredQueueSize(sp))persistPlaybackState();
-        restorePositionMs=Math.max(0,sp.getInt("position_ms",0));
+        int storedIndex=Math.max(0,sp.getInt("queue_index",0));
+        String storedCurrentUri=null;
+        boolean queueFiltered=false;
+        try{
+            java.util.HashMap<String,String> known=knownNames();
+            java.util.HashSet<String> perm=persistedReadable();
+            JSONArray arr=new JSONArray(sp.getString("queue_json","[]"));
+            if(storedIndex<arr.length())storedCurrentUri=arr.optString(storedIndex,null);
+            for(int i=0;i<arr.length();i++){
+                String us=arr.getString(i);Uri u=Uri.parse(us);
+                if(quickAccess(u,perm)){
+                    queue.add(u);String nm=known.get(us);names.add(nm!=null?nm:resolveName(u));
+                }else queueFiltered=true;
+            }
+        }catch(JSONException ignored){queue.clear();names.clear();queueFiltered=true;}
+        index=0;
+        if(!queue.isEmpty()){
+            int restoredIndex=-1;
+            if(storedCurrentUri!=null){
+                for(int i=0;i<queue.size();i++)if(storedCurrentUri.equals(queue.get(i).toString())){restoredIndex=i;break;}
+            }
+            index=restoredIndex>=0?restoredIndex:Math.min(storedIndex,queue.size()-1);
+        }
+        if(queueFiltered){
+            // Stored shuffle indexes refer to the old queue. Rebuild rather than applying stale indexes.
+            shuffleBag.clear();
+            if(playMode==MODE_SHUFFLE&&queue.size()>1)rebuildShuffleBag();
+        }else restoreShuffleBag(sp);
+        restorePositionMs=restoredIndexStillPresent(storedCurrentUri)?Math.max(0,sp.getInt("position_ms",0)):0;
+        if(queue.size()!=safeStoredQueueSize(sp)||queueFiltered)persistPlaybackState();
         playbackRequested=false;resumeOnFocusGain=false;
+    }
+    private boolean restoredIndexStillPresent(String uri){
+        if(uri==null)return false;
+        for(Uri u:queue)if(uri.equals(u.toString()))return true;
+        return false;
     }
     private int safeStoredQueueSize(android.content.SharedPreferences sp){try{return new JSONArray(sp.getString("queue_json","[]")).length();}catch(JSONException e){return 0;}}
     @Override public IBinder onBind(Intent i){return null;}
