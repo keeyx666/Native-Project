@@ -1171,8 +1171,19 @@ public final class KxMusicOverlay {
             item.addView(name,new LinearLayout.LayoutParams(0,-2,1f));
             TextView play=smallBtn("Putar"); play.setOnClickListener(v->{MusicPlaybackService.addOnlineTrack(a,uri,true);KxToast.make(a,"Memutar: "+label,android.widget.Toast.LENGTH_SHORT).show();});
             item.addView(play,wrapLp(dp(42),5));
-            TextView del=smallBtn("✕"); del.setOnClickListener(v->{MusicPlaybackService.removeOnlineTrackAt(a,at);rows.removeView(item);countOnline.setText(Math.max(0,uris.size()-1)+" lagu di playlist online Audius");});
-            item.addView(del,wrapLp(dp(32),4)); rows.addView(item);
+            TextView del=smallBtn("✕");
+            del.setTextSize(17); del.setTextColor(ui.ACCENT);
+            del.setContentDescription("Hapus lagu dari playlist online");
+            del.setOnClickListener(v->new KxDialog(a)
+                    .setTitle("Hapus lagu online?")
+                    .setMessage("\\""+label+"\\" akan dihapus dari playlist Audius KeeyX. Lagu lokal tidak akan terpengaruh.")
+                    .setNegativeButton("Batal",null)
+                    .setPositiveButton("Ya, hapus",(dlg,w)->{
+                        MusicPlaybackService.removeOnlineTrackAt(a,at,uri);
+                        rows.removeView(item);
+                        countOnline.setText(Math.max(0,rows.getChildCount())+" lagu di playlist online Audius");
+                    }).show());
+            item.addView(del,wrapLp(dp(36),4)); rows.addView(item);
         }
         if(uris.isEmpty()){TextView empty=ui.text("Playlist online kosong. Cari lagu Audius lalu tekan + untuk menyimpan.",13,ui.MUTED,false);empty.setPadding(0,dp(12),0,dp(12));rows.addView(empty);}
         root.addView(scroll,new LinearLayout.LayoutParams(-1,dp(280)));
