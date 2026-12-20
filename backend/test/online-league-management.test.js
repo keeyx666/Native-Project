@@ -1,12 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { systemDivisionForPopulation, systemLeagueName, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueKickoffWib } from '../src/online-league-management.mjs';
-test('system assigns division from population',()=> {
- assert.equal(systemDivisionForPopulation(0),10);
- assert.equal(systemDivisionForPopulation(199),10);
- assert.equal(systemDivisionForPopulation(200),9);
- assert.equal(systemDivisionForPopulation(1800),1);
- assert.equal(systemDivisionForPopulation(10000),1);
+import { initialDivisionForNewEntrant, systemLeagueName, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueKickoffWib } from '../src/online-league-management.mjs';
+test('every first-time entrant starts in Division 10 regardless of population',()=> {
+ assert.equal(initialDivisionForNewEntrant(),10);
+ assert.equal(initialDivisionForNewEntrant(),10);
 });
 test('system names leagues and pool numbers',()=> {
  assert.equal(systemLeagueName(10,1),'KeeyX Division 10 - League 1');
