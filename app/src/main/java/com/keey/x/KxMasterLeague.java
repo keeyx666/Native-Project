@@ -2455,9 +2455,8 @@ public final class KxMasterLeague {
         PlayerPhotoView ph = new PlayerPhotoView(a);
         ph.setPlayer(name, pos);
         ph.setKit(kit[0], kit[1]);
-        ph.setCard(card);
-        // Hubungkan ID kartu internal ke ID PESDB agar foto wajah pemain asli ikut dimuat.
-        // Bila belum ada foto, PlayerPhotoView tetap menampilkan fallback yang aman.
+        // Pasang identitas PESDB SEBELUM setCard(), karena setCard() memulai pemuatan async.
+        // Dengan urutan ini pemuatan pertama langsung mengetahui ID foto wajah pemain.
         for (int pi = 0; pi < repo.playerCount(); pi++) {
             if (card.equals(repo.cardAt(pi))) {
                 JSONObject playerData = repo.playerView(pi);
@@ -2465,6 +2464,7 @@ public final class KxMasterLeague {
                 break;
             }
         }
+        ph.setCard(card);
         FrameLayout.LayoutParams pl = new FrameLayout.LayoutParams(ui.dp(wDp * 0.72f), ui.dp(wDp * 0.72f));
         pl.gravity = Gravity.CENTER_HORIZONTAL;
         pl.topMargin = ui.dp(10);
