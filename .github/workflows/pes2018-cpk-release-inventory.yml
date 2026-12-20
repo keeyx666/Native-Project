@@ -113,6 +113,14 @@ jobs:
             reports/dt41_eng_all.cpk.json \
             --output reports/commentary-audio-candidates.json
 
+      - name: Decode and structurally probe extracted body candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes2018_wesys_asset_decoder.py body-candidate-files --output decoded-body-candidates
+          python tools/pes_model/pes2018_model_header_inventory.py decoded-body-candidates --output reports/body-candidate-model-headers.json
+          python tools/pes_model/pes2018_model_batch_structural_probe.py decoded-body-candidates --output reports/body-candidate-structural-probe.json
+
       - name: Decode WESYS model and material candidates
         shell: bash
         run: |
@@ -145,6 +153,9 @@ jobs:
             candidate-files/**
             body-candidate-files/**
             decoded-assets/**
+            decoded-body-candidates/**
+            reports/body-candidate-model-headers.json
+            reports/body-candidate-structural-probe.json
             reports/model-header-inventory.json
             reports/model-header-bounds.json
             reports/model-range-fingerprints.json
@@ -168,4 +179,4 @@ jobs:
           rm -f /tmp/dt32_x36.cpk /tmp/dt33_x36.cpk /tmp/dt34_x36.cpk /tmp/dt35_x36.cpk /tmp/dt36_x36.cpk
           rm -f /tmp/dt40_all.cpk /tmp/dt41_eng_all.cpk /tmp/dt42_x36.cpk
           rm -f /tmp/dt43_bra_x36.cpk /tmp/dt43_eng_x36.cpk /tmp/dt44_all.cpk /tmp/dt70_x36.cpk /tmp/dt90_x36.cpk
-          rm -rf candidate-files body-candidate-files decoded-assets nested-cpk-sample
+          rm -rf candidate-files body-candidate-files decoded-assets decoded-body-candidates nested-cpk-sample
