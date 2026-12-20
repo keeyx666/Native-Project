@@ -123,6 +123,16 @@ def main():
         "focus_mtl_count":len(focus_rows),
         "focus_texture_paths":focus_paths,
         "focus_unresolved_references":focus_unresolved,
+        "eye_occlusion_material_sampler_structure":[
+            {
+                "mtl_path":r["mtl_path"],
+                "texture_references":r.get("texture_references",[]),
+                "bindings":r.get("bindings",[]),
+                "material_sampler_structure":r.get("material_sampler_structure",[])
+            }
+            for r in results
+            if r.get("mtl_path","").lower().endswith(("/face.mtl","/facial.mtl"))
+        ],
         "eye_occlusion_basename_diagnostics":[
             {"mtl_path":u["mtl_path"],"reference":u["reference"],
              "case_insensitive_basename_matches":u["case_insensitive_basename_matches"]}
