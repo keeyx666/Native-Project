@@ -162,7 +162,7 @@ public final class MainActivity extends Activity {
             @Override public void pickMusicFiles() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
+                i.setType("audio/*");
                 i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 startActivityForResult(i, REQUEST_MUSIC_FILES);
@@ -200,7 +200,7 @@ public final class MainActivity extends Activity {
             @Override public void pickModZip() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
+                i.setType("audio/*");
                 i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"application/zip", "application/x-zip-compressed", "application/octet-stream"});
                 startActivityForResult(i, REQUEST_MOD_ZIP);
             }
@@ -634,7 +634,7 @@ public final class MainActivity extends Activity {
             if (musicOverlay == null) musicOverlay = new KxMusicOverlay(this, () -> {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
-                i.setType("*/*");
+                i.setType("audio/*");
                 i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});
                 i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true);
                 i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
@@ -1083,7 +1083,7 @@ public final class MainActivity extends Activity {
         Button back=actionButton(getString(R.string.music_back_home)); back.setOnClickListener(v->{showHome();}); page.addView(back,margin(0,10,0,14));
         LinearLayout box=panel(); box.addView(text(getString(R.string.music_player_title),17,TEXT,true));
         box.addView(text(getString(R.string.music_player_description),12,MUTED,false),margin(0,5,0,12));
-        Button choose=actionButton(getString(R.string.music_choose_files)); choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("*/*");
+        Button choose=actionButton(getString(R.string.music_choose_files)); choose.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("audio/*");
                 i.putExtra(Intent.EXTRA_MIME_TYPES, new String[]{"audio/*"});i.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,true);startActivityForResult(i,REQUEST_MUSIC_FILES);}); box.addView(choose,matchWrap());
         Button legacyImport=actionButton(uiLabel("Import Playlist Backup (.json)"));
         legacyImport.setOnClickListener(v->{Intent i=new Intent(Intent.ACTION_OPEN_DOCUMENT);i.addCategory(Intent.CATEGORY_OPENABLE);i.setType("application/json");startActivityForResult(i,REQUEST_LEGACY_PLAYLIST);});
@@ -2144,7 +2144,7 @@ public final class MainActivity extends Activity {
         try {
             Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
             i.addCategory(Intent.CATEGORY_OPENABLE);
-            i.setType("*/*");
+            i.setType("audio/*");
             startActivityForResult(i, pack == DataPackManager.Pack.DATA ? REQUEST_PACK_DATA : REQUEST_PACK_KOMENTATOR);
         } catch (RuntimeException e) {
             KxToast.make(this, Lang.t("Pemilih file tidak tersedia"), Toast.LENGTH_SHORT).show();
