@@ -955,35 +955,37 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
   // Individual awards have no minimum appearance threshold. Only positive goals/assists
   // qualify those categories; Player of the Season requires a recorded rating.
   const individualAwards = [
-    { category:'top_scorer', prize:10_000_000, sql:`SELECT player_key,name,club,goals,assists,matches,rating_sum
-      FROM online_player_season_stats WHERE season_id=$1 AND goals>0
-      ORDER BY goals DESC LIMIT 1`, metric:'goals', title:'Top Skor Liga' },
-    { category:'top_assist', prize:8_000_000, sql:`SELECT player_key,name,club,goals,assists,matches,rating_sum
-      FROM online_player_season_stats WHERE season_id=$1 AND assists>0
-      ORDER BY assists DESC LIMIT 1`, metric:'assists', title:'Top Assist Liga' },
-    { category:'player_of_season', prize:12_000_000, sql:`SELECT player_key,name,club,goals,assists,matches,rating_sum
-      FROM online_player_season_stats WHERE season_id=$1 AND matches>0
-      ORDER BY rating_sum/NULLIF(matches,0) DESC,goals DESC,assists DESC,matches DESC,player_key ASC LIMIT 1`, metric:'rating_sum', title:'Pemain Terbaik Musim Ini' }
+    { category:'top_scorer', prize:10_000_000, sql:`SELECT * FROM online_player_season_stats
+      WHERE season_id=$1 AND goals=(SELECT MAX(goals) FROM online_player_season_stats WHERE season_id=$1)
+        AND goals>0 ORDER BY player_key`, metric:'goals', title:'Top Skor Liga' },
+    { category:'top_assist', prize:8_000_000, sql:`SELECT * FROM online_player_season_stats
+      WHERE season_id=$1 AND assists=(SELECT MAX(assists) FROM online_player_season_stats WHERE season_id=$1)
+        AND assists>0 ORDER BY player_key`, metric:'assists', title:'Top Assist Liga' },
+    { category:'player_of_season', prize:12_000_000, sql:`SELECT * FROM online_player_season_stats
+      WHERE season_id=$1 AND matches>0
+        AND rating_sum/NULLIF(matches,0)=(SELECT MAX(rating_sum/NULLIF(matches,0))
+          FROM online_player_season_stats WHERE season_id=$1 AND matches>0)
+      ORDER BY player_key`, metric:'rating_sum', title:'Pemain Terbaik Musim Ini' }
   ];
   for (const award of individualAwards) {
-    const winner=await client.query(award.sql,[seasonId]);
-    if(!winner.rowCount) continue;
-    const player=winner.rows[0];
-    const saved=await client.query(`INSERT INTO online_player_season_awards
-      (season_id,category,player_key,player_name,club,metric_value,prize_gm)
-      VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(season_id,category,player_key) DO NOTHING
-      RETURNING player_key`,
-      [seasonId,award.category,player.player_key,player.name,player.club,
-       award.metric==='rating_sum'?Number(player.rating_sum)/Number(player.matches):Number(player[award.metric]),award.prize]);
-    if(saved.rowCount) {
-      const clubMember=await client.query(`SELECT account_id FROM online_league_members
-        WHERE season_id=$1 AND lower(club_name)=lower($2) LIMIT 1`,[seasonId,player.club]);
-      if(clubMember.rowCount) await creditGm(client,{
-        accountId:clubMember.rows[0].account_id,amount:award.prize,entryType:'reward',
-        idempotencyKey:`online-league-individual:${seasonId}:${award.category}:${player.player_key}`,
-        description:`Hadiah ${award.title}: ${player.name}`,
-        referenceType:'online_league_season',referenceId:String(seasonId)
-      });
+    const winners=await client.query(award.sql,[seasonId]);
+    for (const player of winners.rows) {
+      const metricValue=award.metric==='rating_sum'?Number(player.rating_sum)/Number(player.matches):Number(player[award.metric]);
+      const saved=await client.query(`INSERT INTO online_player_season_awards
+        (season_id,category,player_key,player_name,club,metric_value,prize_gm)
+        VALUES($1,$2,$3,$4,$5,$6,$7) ON CONFLICT(season_id,category,player_key) DO NOTHING
+        RETURNING player_key`,
+        [seasonId,award.category,player.player_key,player.name,player.club,metricValue,award.prize]);
+      if(saved.rowCount) {
+        const clubMember=await client.query(`SELECT account_id FROM online_league_members
+          WHERE season_id=$1 AND lower(club_name)=lower($2) LIMIT 1`,[seasonId,player.club]);
+        if(clubMember.rowCount) await creditGm(client,{
+          accountId:clubMember.rows[0].account_id,amount:award.prize,entryType:'reward',
+          idempotencyKey:`online-league-individual:${seasonId}:${award.category}:${player.player_key}`,
+          description:`Hadiah ${award.title}: ${player.name}`,
+          referenceType:'online_league_season',referenceId:String(seasonId)
+        });
+      }
     }
   }
   // Division 1 European qualification is awarded from the final table, once per season.
@@ -1078,6 +1080,16 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
   return true;
 }
 async function notifyOnlineLeagueSeasonCompleted(seasonId) {
+  const individual = await pool.query(`SELECT a.category,a.player_name,a.club,a.metric_value,a.prize_gm,m.account_id
+    FROM online_player_season_awards a
+    JOIN online_league_members m ON m.season_id=a.season_id AND lower(m.club_name)=lower(a.club)
+    WHERE a.season_id=$1 ORDER BY a.category,a.player_name`,[seasonId]);
+  for (const award of individual.rows) {
+    const label=award.category==='top_scorer'?'Top Skor':award.category==='top_assist'?'Top Assist':'Pemain Terbaik';
+    void sendPushToAccount(award.account_id,'LEAGUE_AWARD',`Pemainmu meraih ${label}!`,
+      `${award.player_name} (${award.club}) memenangkan ${label}. Hadiah ${Number(award.prize_gm).toLocaleString('id-ID')} GM.`,
+      {season_id:seasonId,category:award.category,player_name:award.player_name});
+  }
   const q = await pool.query(`SELECT m.account_id,m.final_position,m.movement,m.next_division,
       a.reward_points,COALESCE(gm.amount,0)::bigint AS prize_gm
     FROM online_league_movements m
