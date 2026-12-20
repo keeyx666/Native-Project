@@ -81,7 +81,7 @@ public final class KxDialog extends AlertDialog.Builder {
         try {
             android.graphics.Bitmap logo = null;
             // index.html: logo klub hanya untuk Pro (--clogo kosong di Basic)
-            if (VipStatus.active(d.getContext()) && ClubCrests.activeClub > 0) {
+            if (ClubCrests.activeClub > 0) {
                 logo = ClubCrests.get(d.getContext()).peek(ClubCrests.activeClub);
                 if (logo == null) {
                     final long clubId = ClubCrests.activeClub;
