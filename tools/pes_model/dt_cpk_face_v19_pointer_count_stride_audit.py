@@ -112,7 +112,7 @@ def inspect_payload(payload: bytes, source: str = "") -> dict:
         shifted_ok = shifted_ok and in_bounds and n == 20 and finite
         c_blocks.append({"block_index": i, "start": f"0x{start:04X}", "end_exclusive": f"0x{end:04X}",
                          "bytes": len(block), "float32_count": n, "all_finite": finite, "in_bounds": in_bounds})
-    c_spans = [c_offsets[i + 1] - (c_offsets[i] + 80) for i in range(3)]
+    c_spans = [c_offsets[i + 1] - (c_offsets[i] + 80) for i in range(3)] + [0x990 - (c_offsets[3] + 80)]
 
 
     b1_target = base + struct.unpack(">5I", payload[SECTION1_RECORDS + width:SECTION1_RECORDS + 2 * width])[2]
