@@ -762,7 +762,6 @@ public final class KxMusicOverlay {
                 .show();
     }
 
-    /** Pemutar video lokal 16:9 di atas info lagu; hanya tampil bila file yang diputar berupa video. */
     private View nowRow() {
         boolean land = a.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
