@@ -657,6 +657,7 @@ public final class NativeCareerRepository {
     }
 
     public void setWalletBalance(double value) throws JSONException {
+        guardWrite();
         JSONObject c = coach();
         JSONObject w = c.optJSONObject("wallet");
         if (w == null) { w = new JSONObject(); c.put("wallet", w); }
