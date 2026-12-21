@@ -329,9 +329,11 @@ public final class MatchDay {
         st.put("completed", rep.seasonFinished);
         repo.commitMeta("my_league_state_v1");
 
-        // Statistik karier pemainmu.
-        for (int k = 0; k < myXiIdx.size(); k++) {
-            int i = myXiIdx.get(k);
+        // Statistik karier semua pemain yang benar-benar tampil, termasuk pemain pengganti.
+        // lineupAt memakai aturan pergantian yang sama dengan MatchEngine saat menentukan
+        // pencetak gol, sehingga pemain cadangan tidak hilang dari games/gol/assist.
+        for (int i : careerAppearanceIndexes(myXiIdx, myXi,
+                myTactics == null ? null : myTactics.subs, idx)) {
             JSONObject p = repo.player(i);
             int[] s = myStats.get("c" + repo.cardAt(i));
             p.put("games", p.optInt("games", 0) + 1);
@@ -371,6 +373,26 @@ public final class MatchDay {
             }
         }
         return rep;
+    }
+
+    /**
+     * Pemain yang tampil minimal satu menit: starter ditambah seluruh pemain di
+     * susunan akhir setelah pergantian. Aturan lineupAt sama dengan mesin laga.
+     */
+    static List<Integer> careerAppearanceIndexes(List<Integer> starters,
+                                                   List<MatchEngine.Player> startingXi,
+                                                   List<Stamina.Sub> substitutions,
+                                                   Map<String, Integer> playerIndexes) {
+        java.util.LinkedHashSet<Integer> appeared = new java.util.LinkedHashSet<>();
+        if (starters != null) appeared.addAll(starters);
+        List<MatchEngine.Player> finalXi = Stamina.lineupAt(startingXi,
+                substitutions == null ? java.util.Collections.emptyList() : substitutions, 90);
+        if (finalXi != null && playerIndexes != null) for (MatchEngine.Player player : finalXi) {
+            if (player == null) continue;
+            Integer index = playerIndexes.get(player.key);
+            if (index != null) appeared.add(index);
+        }
+        return new ArrayList<>(appeared);
     }
 
     /** Indeks pemain (di repo) untuk 11 slot utama susunan. */
