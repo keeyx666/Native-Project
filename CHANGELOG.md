@@ -1,3 +1,9 @@
+## PHASE357 — UI laporan statistik pertandingan (21 Desember 2026)
+- Laporan native dibagi menjadi Overview, Attack, Passing, Defense, dan Players.
+- Mempertahankan rating pemain, gol/asist, dan statistik per tim dalam tab yang sesuai.
+- Penguasaan bola dan akurasi operan yang tidak memiliki data dasar ditampilkan sebagai —, bukan angka rekaan.
+- Implementasi UI belum dinyatakan lolos build sampai CI selesai.
+
 ## PHASE357 — Uji round-trip statistik .Xsave (21 Desember 2026)
 - Menambahkan tes ekspor dan impor strict .Xsave untuk snapshot statistik pada meta.my_league_state_v1.played[round].match_stats_v1.
 - Memastikan skor, statistik tim, menit pemain, dan provenance xG unavailable tetap terbaca setelah round-trip.
