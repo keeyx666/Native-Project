@@ -1,3 +1,11 @@
+## Keputusan produk — editor JSON mentah ditiadakan (21 Desember 2026)
+- Keputusan pengguna: fitur editor JSON mentah tidak diperlukan dan dikeluarkan dari ruang lingkup KeeyX, termasuk versi VIP Offline. Jangan membuat UI, tombol, menu, atau API untuk mengedit save sebagai JSON mentah.
+- Audit source native `CareerScreens.java` dan `GameScreens.java` tidak menemukan UI editor JSON mentah; jadi tidak ada komponen editor native yang perlu dihapus pada branch ini.
+- Catatan penting: jangan menghapus fungsi/dukungan serialisasi JSON seperti `JSON.rawJSON` yang dipakai legacy untuk menjaga presisi angka besar. Itu bagian kompatibilitas data, bukan fitur editor JSON mentah.
+- Perbarui daftar parity dan rencana migrasi: editor JSON mentah = **DIBATALKAN / OUT OF SCOPE**, bukan gap implementasi.
+- Fitur save lain tetap dipertahankan: backup, restore, impor/ekspor .Xsave, salin liga dari backup (masih perlu audit/implementasi), dan pembersihan arsip.
+- Tidak ada kode aplikasi yang diubah; hanya keputusan scope yang dicatat.
+
 ## Audit lanjutan — backup, restore, arsip, dan editor JSON (21 Desember 2026)
 - `CareerScreens` memiliki cadangan privat di `filesDir/backups`: gzip, penulisan temp-file + sync + rename atomik, dan retensi maksimal 3 file. Setiap backup juga menulis slot `AUTO` melalui `KxMlEntry.writeSlot`.
 - Restore memilih backup valid terbaru; jika file terbaru rusak, kandidat berikutnya dicoba. Pengguna mengonfirmasi sebelum dokumen aktif diganti. Restore memuat dokumen ke sesi aktif dan menandainya dirty; perubahan belum diekspor ke file sampai ekspor dilakukan.
