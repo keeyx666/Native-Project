@@ -745,6 +745,7 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 
 ### Status pekerjaan
 - **Audit kontrak backend/API: selesai.** Tidak ditemukan ketidaksesuaian antara migrasi 039, kalkulasi GM ledger, handler antrean/hasil, dan payload API native pada bagian yang diperiksa.
+- **Audit UI selesai:** pencarian pada `GameScreens.java` tidak menemukan teks All Rank maupun pemanggilan `joinAllRank()` / `saveAllRankProfile()`. API helper ada, tetapi belum ada layar/penghubung UI yang aktif.
 - **Belum selesai:** selector tier di UI native belum dihubungkan; belum ada alur UI All Rank end-to-end yang terpasang.
 - **Belum diverifikasi:** menjalankan backend test suite, migrasi PostgreSQL dari database kosong, CI, Gradle build Android, dan uji perangkat. Jangan klaim lulus sebelum hasil aktual tersedia.
 - Target tetap `KeeyX-Update`; `main` tidak disentuh. Tidak ada branch yang dihapus.
