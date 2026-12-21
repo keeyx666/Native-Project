@@ -24,7 +24,7 @@ final class KxMusicModelView extends View {
     void setModel(String id) { if (id == null) id = "vinyl"; if (!model.equals(id)) { model = id; invalidate(); } }
     void setAccent(int color) { if (accent != color) { accent = color; invalidate(); } }
     void setArt(Bitmap bitmap) { if (art != bitmap) { art = bitmap; invalidate(); } }
-    void setPlaying(boolean value) { if (playing != value) { playing = value; invalidate(); } }
+    void setPlaying(boolean value) { KxMusicAnimationClock.setPlaying(value); if (playing != value) { playing = value; invalidate(); } }
 
     @Override protected void onMeasure(int ws, int hs) {
         int w = MeasureSpec.getSize(ws);
@@ -72,7 +72,8 @@ final class KxMusicModelView extends View {
         p.setStyle(Paint.Style.STROKE);
         for(int i=0;i<8;i++){p.setColor(i%2==0?0x447FFFFF:0x33222222);p.setStrokeWidth(1*d);c.drawCircle(cx,cy,r*(0.42f+i*0.065f),p);}
         p.setStyle(Paint.Style.FILL); p.setColor(accent); c.drawCircle(cx,cy,r*0.38f,p);
-        drawArtwork(c,new RectF(cx-r*0.34f,cy-r*0.34f,cx+r*0.34f,cy+r*0.34f));
+        c.save(); c.rotate(KxMusicAnimationClock.angleDegrees(), cx, cy);
+        drawArtwork(c,new RectF(cx-r*0.34f,cy-r*0.34f,cx+r*0.34f,cy+r*0.34f)); c.restore();
         p.setColor(0xFF05070B);c.drawCircle(cx,cy,2.2f*d,p);
     }
     private void drawDeck(Canvas c,float w,float h,float d) {
@@ -81,12 +82,12 @@ final class KxMusicModelView extends View {
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*d);p.setColor(accent);c.drawRoundRect(r,9*d,9*d,p);p.setStyle(Paint.Style.FILL);
         RectF label=new RectF(w*.17f,h*.2f,w*.83f,h*.42f);drawArtwork(c,label);
         float y=h*.66f,rr=Math.min(w,h)*.13f;
-        for(float x:new float[]{w*.34f,w*.66f}){p.setColor(0xFF080B12);c.drawCircle(x,y,rr,p);p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*d);c.drawCircle(x,y,rr,p);p.setStyle(Paint.Style.FILL);p.setColor(0xFFDDE6F5);for(int i=0;i<6;i++){double a=i*Math.PI/3;c.drawCircle(x+(float)Math.cos(a)*rr*.65f,y+(float)Math.sin(a)*rr*.65f,1.5f*d,p);}}
+        for(float x:new float[]{w*.34f,w*.66f}){p.setColor(0xFF080B12);c.drawCircle(x,y,rr,p);p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*d);c.drawCircle(x,y,rr,p);p.setStyle(Paint.Style.FILL);c.save();c.rotate(KxMusicAnimationClock.angleDegrees(),x,y);p.setColor(0xFFDDE6F5);for(int i=0;i<6;i++){double a=i*Math.PI/3;c.drawCircle(x+(float)Math.cos(a)*rr*.65f,y+(float)Math.sin(a)*rr*.65f,1.5f*d,p);}c.restore();}
     }
     private void drawReel(Canvas c,float w,float h,float d) {
         p.setColor(0xFF101725);c.drawRoundRect(box,12*d,12*d,p);
         float y=h*.48f,rr=Math.min(w,h)*.27f;
-        for(float x:new float[]{w*.31f,w*.69f}){p.setColor(0xFF080B11);c.drawCircle(x,y,rr,p);p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3*d);c.drawCircle(x,y,rr,p);p.setStyle(Paint.Style.FILL);p.setColor(0xFFE6EAF4);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(x,y,x+(float)Math.cos(a)*rr*.8f,y+(float)Math.sin(a)*rr*.8f,p);}}
+        for(float x:new float[]{w*.31f,w*.69f}){p.setColor(0xFF080B11);c.drawCircle(x,y,rr,p);p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3*d);c.drawCircle(x,y,rr,p);p.setStyle(Paint.Style.FILL);c.save();c.rotate(KxMusicAnimationClock.angleDegrees(),x,y);p.setColor(0xFFE6EAF4);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(x,y,x+(float)Math.cos(a)*rr*.8f,y+(float)Math.sin(a)*rr*.8f,p);}c.restore();}
         p.setColor(accent);c.drawRect(w*.43f,y-2*d,w*.57f,y+2*d,p);
         drawArtwork(c,new RectF(w*.39f,h*.72f,w*.61f,h*.83f));
     }
@@ -97,7 +98,8 @@ final class KxMusicModelView extends View {
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1*d);p.setColor(0x8899B5D8);
         for(int i=1;i<7;i++)c.drawCircle(cx,cy,r*i/7f,p);
         p.setStyle(Paint.Style.FILL);p.setColor(0xFF0B1020);c.drawCircle(cx,cy,r*.29f,p);
-        drawArtwork(c,new RectF(cx-r*.24f,cy-r*.24f,cx+r*.24f,cy+r*.24f));
+        c.save(); c.rotate(KxMusicAnimationClock.angleDegrees(), cx, cy);
+        drawArtwork(c,new RectF(cx-r*.24f,cy-r*.24f,cx+r*.24f,cy+r*.24f)); c.restore();
         p.setColor(0xFF080B12);c.drawCircle(cx,cy,2*d,p);
     }
     private void drawSpectrum(Canvas c,float w,float h,float d) {
