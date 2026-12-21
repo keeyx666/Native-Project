@@ -328,3 +328,10 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Match All Rank berstatus pending yang dibuat oleh implementasi lama sudah didebit dengan biaya tetap 10 juta GM. Agar hasilnya tidak berubah mendadak atau membayar berdasarkan stake yang belum pernah dipotong, migration 040 menandai record lama dengan all_rank_stake_settlement=false.
 - Match baru yang dibuat sesudah rollout menyimpan all_rank_stake_settlement=true; debit dan payout memakai home_stake_gm / away_stake_gm. Record lama yang masih pending tetap memakai kolom reward_tier lama untuk menyelesaikan aturan sebelumnya. Fixture liga tetap tidak menerima payout All Rank.
 - Migration 040 memakai marker keeyx_migration_history karena runner mengulang rangkaian SQL. Nilai antrean/match lama disalin satu kali; pemilihan taruhan baru tidak akan tertimpa oleh pengulangan migration.
+
+
+### Verifikasi CI koreksi All Rank — 21 Desember 2026
+- Workflow Backend tests run #76, commit kode yang diuji `8ad0791289ff1f334ecf45646284b036a6bef2fa`, selesai **SUCCESS**: 201/201 tes Node backend lulus.
+- Job PostgreSQL 16 clean-install juga **SUCCESS**: seluruh rantai migration dari database kosong berhasil diterapkan, termasuk migration 040, lalu pemeriksaan schema stake dan flag settlement lulus.
+- Dua run lebih awal pada revisi antara sempat gagal karena tes lama masih memakai nama tier/biaya lama; tes tersebut diperbarui. Jangan memakai status run lama sebagai status akhir.
+- Ini memverifikasi backend + migrasi pada clean database. Android Gradle build, uji perangkat, dan validasi debit/payout terhadap akun produksi masih belum dilakukan. `main` tidak disentuh.
