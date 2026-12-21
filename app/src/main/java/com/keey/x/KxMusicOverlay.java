@@ -580,12 +580,9 @@ public final class KxMusicOverlay {
         // Samakan #muPanel di index.html: permukaan --card solid, garis --line,
         // radius 14dp, padding 14dp dan bayangan lembut. Aksen hanya pada kontrol.
         GradientDrawable bg = new GradientDrawable();
-        boolean glass = KxUi.glass(a);
-        int glassT = Math.max(0, Math.min(85, a.getSharedPreferences("keeyx_prefs", 0).getInt("glass_t", 45)));
-        float surfaceAlpha = glass ? 1f - glassT / 100f : 1f;
-        bg.setColor(KxUi.alpha(ui.PANEL, surfaceAlpha));
+        bg.setColor(KxUi.mix(ui.PANEL, artworkAccent, 0.075f));
         bg.setCornerRadius(dp(14));
-        bg.setStroke(Math.max(1, dp(1)), glass ? 0x29FFFFFF : ui.LINE);
+        bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.38f));
         card.setBackground(bg);
         cardView = card;
         // Paksa sinkronisasi awal: panel baru harus ikut warna artwork meski lagunya belum berganti.
@@ -1074,7 +1071,8 @@ public final class KxMusicOverlay {
         b.setGravity(Gravity.CENTER_HORIZONTAL);
         b.setPadding(dp(10), dp(8), dp(10), dp(8));
         lyricsSurface = b;
-        b.setBackground(ui.rect(KxUi.alpha(ui.BG, 0.5f), 12, ui.LINE));
+        b.setBackground(ui.rect(KxUi.mix(ui.BG, artworkAccent, 0.11f), 12,
+                KxUi.alpha(artworkAccent, 0.34f)));
         TextView lab = ui.single("LIRIK", 10, ui.ACCENT, true);
         lab.setLetterSpacing(0.15f);
         b.addView(lab, lp(-1, -2, 0, 0, 0, 4));
