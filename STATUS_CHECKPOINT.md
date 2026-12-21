@@ -836,3 +836,8 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commits `29bf078` and `596cd55`: bench-list portraits and the player-detail profile now set the explicit `_pesdb_card_id` before `setCard()` starts asynchronous photo loading, matching the existing squad-card order.
 - This prevents the photo loader from starting without the provider identity; if no valid local/provider portrait exists, the existing safe avatar fallback remains.
 - No player data, roster selection, or gameplay rules changed. Build, unit tests, and device verification are pending. `main` remains untouched.
+
+
+## 21 Dec 2026 — Master League player detail responsive layout
+- Commit `324c406`: player overview panels now use a horizontal weighted layout in landscape and full-width vertical stacking in portrait. This fixes the mismatch between the old implementation and its intended responsive behavior, where profile/radar/condition panels could become too narrow on phones.
+- No player data or gameplay behavior changed. CI/device verification is pending; `main` remains untouched.
