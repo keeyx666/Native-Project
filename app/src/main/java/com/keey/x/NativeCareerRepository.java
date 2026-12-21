@@ -102,6 +102,46 @@ public final class NativeCareerRepository {
         return rt == null ? null : rt.optJSONArray("rows");
     }
 
+    /** Rating aktif dan snapshot rating musim lama yang sudah diarsipkan, tanpa baris ganda. */
+    public JSONArray ratingRowsIncludingArchives() throws JSONException {
+        JSONArray merged = new JSONArray();
+        java.util.Set<String> identities = new java.util.HashSet<>();
+        appendRatingRows(merged, identities, ratingRows());
+
+        List<String> keys = new ArrayList<>();
+        Iterator<String> it = meta.keys();
+        while (it.hasNext()) {
+            String key = it.next();
+            if (HISTORY_N.matcher(key).matches()) keys.add(key);
+        }
+        Collections.sort(keys);
+        for (String key : keys) {
+            JSONObject archive = metaObject(key);
+            if (archive == null || !archive.optBoolean("archived", false)
+                    || !archive.optBoolean("player_ratings_archived", false)) continue;
+            appendRatingRows(merged, identities, archive.optJSONArray("player_ratings"));
+        }
+        return merged;
+    }
+
+    private static void appendRatingRows(JSONArray target, java.util.Set<String> identities,
+                                         JSONArray source) throws JSONException {
+        if (source == null) return;
+        for (int i = 0; i < source.length(); i++) {
+            JSONArray row = source.optJSONArray(i);
+            if (row == null || row.length() < 8) continue;
+            String identity = ratingIdentity(row);
+            if (identities.add(identity)) target.put(new JSONArray(row.toString()));
+        }
+    }
+
+    /** Satu pemain hanya boleh memiliki satu rating per fixture dalam satu scope. */
+    private static String ratingIdentity(JSONArray row) {
+        StringBuilder key = new StringBuilder();
+        for (int i = 0; i < 6; i++) key.append(String.valueOf(row.opt(i))).append('|');
+        return key.toString();
+    }
+
     public JSONObject metaObject(String key) throws JSONException {
         Object v = metaValue(key);
         return v instanceof JSONObject ? (JSONObject) v : null;
