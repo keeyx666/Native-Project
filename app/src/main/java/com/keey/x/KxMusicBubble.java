@@ -104,10 +104,8 @@ public final class KxMusicBubble {
             try { ((android.app.Activity) ctx).finishAndRemoveTask(); } catch (Throwable ignored) { }
         }
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            try {
-                android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) nm.cancelAll();
-            } catch (Throwable ignored) { }
+            // Jangan pernah cancelAll(): itu dapat menghapus notifikasi aplikasi lain.
+            // MusicPlaybackService.ACTION_STOP sudah menghapus notifikasi media milik KeeyX.
             if (VolumeService.instance != null) { shutting = false; return; } // tombol volume masih hidup: proses jangan dibunuh
             android.os.Process.killProcess(android.os.Process.myPid());
             System.exit(0);
