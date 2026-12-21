@@ -853,3 +853,10 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `bfdf336`: added a dedicated portrait branch for the Skuad tab. Phones now show the formation pitch at full width, followed by squad strength/interaction guidance and a two-column substitute-card list. The landscape pitch-plus-reserve-table layout remains intact.
 - Existing tap-to-swap, drag/drop, long-press player detail, and player-card identity setup are preserved. No roster or match rules changed.
 - CI/device verification is pending; `main` remains untouched.
+
+
+## 21 Dec 2026 — Global Chat foundation
+- Added migration `041_global_chat.sql`: server-owned message storage, account block list, message reports, moderation mute state, bounded message length, and room-key constraints.
+- Added `docs/phases/PHASE354_GLOBAL_CHAT_FOUNDATION.md` defining free access, privacy rules, staged delivery, and moderation requirements.
+- This is a database foundation only. Authenticated API endpoints, verified public manager identity, native chat UI, and CI/database validation are not complete yet. Do not describe Global Chat as usable until those stages pass.
+- Work remains on `KeeyX-Update`; `main` unchanged.
