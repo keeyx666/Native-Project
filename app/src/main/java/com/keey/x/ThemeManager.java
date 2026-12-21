@@ -29,7 +29,7 @@ public final class ThemeManager {
 
     /** Warna lain pada pemilih tema (PRE di baseline). */
     public static final String[] PRESETS = {
-        "#e53935", "#1e88e5", "#43a047", "#fdd835", "#8e24aa", "#9e9e9e"
+        "#d6ad58", "#c5c9ce", "#7c858d", "#43a47a", "#c65b5b", "#eeeeee"
     };
 
     private static final Pattern HEX6 = Pattern.compile("^#?([0-9a-fA-F]{6})$");
@@ -64,19 +64,20 @@ public final class ThemeManager {
     public static Palette defaultPalette() {
         Palette p = new Palette();
         // Sama dengan :root di index.html (UI asli): --bg --bg2 --card --line --inp --inp2 --sf --tx --mut
-        p.bg = rgb(11, 16, 32);
-        p.bg2 = rgb(18, 26, 46);
-        p.card = rgb(24, 35, 59);
-        p.line = rgb(42, 58, 92);
+        // KeeyX Black Titanium: solid graphite surfaces, platinum text, champagne-gold accents.
+        p.bg = rgb(12, 14, 16);
+        p.bg2 = rgb(20, 23, 26);
+        p.card = rgb(29, 33, 37);
+        p.line = rgb(58, 63, 68);
         p.hdr = p.bg;
-        p.inp = rgb(15, 23, 42);
-        p.inp2 = rgb(16, 33, 63);
-        p.sf = rgb(34, 52, 87);
-        p.tx = rgb(238, 243, 255);
-        p.mut = rgb(147, 164, 198);
-        p.tagc = rgb(211, 216, 227);
-        p.ac = rgb(90, 162, 255);
-        p.ac2 = rgb(47, 111, 214);
+        p.inp = rgb(17, 20, 23);
+        p.inp2 = rgb(25, 29, 33);
+        p.sf = rgb(39, 44, 49);
+        p.tx = rgb(239, 240, 241);
+        p.mut = rgb(164, 169, 173);
+        p.tagc = rgb(211, 214, 216);
+        p.ac = 0xFFD6AD58;
+        p.ac2 = 0xFF9D7838;
         p.kit1 = p.ac2;
         p.kit2 = p.bg;
         p.kitt = 0xFFFFFFFF;
