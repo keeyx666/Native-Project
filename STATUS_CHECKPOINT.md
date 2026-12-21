@@ -636,3 +636,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Ekspor mengambil snapshot JSON dan changeCount di main thread; worker hanya menulis SaveDocument hasil parse snapshot, bukan dokumen aktif.
 - Autosave lokal hanya dihapus setelah ekspor sukses dan hanya jika dokumen aktif belum berubah sejak snapshot diambil. Jika berubah, autosave dipertahankan dan dijadwalkan ulang. Ekspor gagal tidak mengubah status autosave.
 - Atomicity file tujuan ekspor bergantung pada DocumentProvider; belum ada uji concurrent edit/export atau build perangkat.
+
+
+## 21 Desember 2026 — Race autosave saat ganti karier
+- Pergantian dokumen aktif membatalkan generasi snapshot lama, menghapus autosave sesi sebelumnya dan menyiapkan autosave dokumen baru jika dirty.
+- Worker lama tidak dapat commit snapshot setelah generasinya dibatalkan. Setelah worker selesai, sesi baru yang dirty dijadwalkan untuk autosave.
+- Belum diuji melalui build atau uji perangkat/concurrency.
