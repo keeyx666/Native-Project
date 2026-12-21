@@ -270,3 +270,10 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - `document()` kini mengembalikan dokumen hasil parse ulang saat read-only; mutasi melalui `getData()` atau `getTables()` tidak lagi menyentuh dokumen asli.
 - Save yang boleh diedit tetap menerima objek aslinya agar alur ekspor/edit lama tidak berubah.
 - Tes read-only diperluas untuk seluruh jalur tersebut; verifikasi CI masih menunggu.
+
+
+## Audit cloud save — validasi envelope .Xsave
+- Upload cloud kini memvalidasi payload dengan reader ketat readXsave(); header gzip saja tidak cukup.
+- Download cloud diverifikasi checksum dan revisinya, lalu struktur envelope dan schema save diperiksa sebelum byte diteruskan ke pemanggil.
+- Tes regresi menolak payload legacy 73ml-save yang hanya dikompres gzip, envelope asing, dan byte non-gzip.
+- Autosave internal terenkripsi Keystore tetap merupakan format privat perangkat, terpisah dari file ekspor .Xsave.
