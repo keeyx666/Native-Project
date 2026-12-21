@@ -302,3 +302,23 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Jika target utama valid, target diprioritaskan dan `session.previous` baru dibuang setelah validasi. Jika target tidak valid tetapi backup valid, target rusak dipindahkan ke `session.invalid` sementara backup dipulihkan. Jika backup tidak valid, backup tidak dipasang sebagai save aktif.
 - Hasil validasi diteruskan ke UI agar file besar tidak didekripsi/diparse ulang saat menampilkan dialog. File legacy `session.json.gz` tetap memakai jalur fallback lama saat pemulihan.
 - Build, unit test, dan uji force-stop belum dijalankan; CI belum menunjukkan workflow untuk commit ini.
+
+
+## KOREKSI PENTING — All Rank memakai TARUHAN 10–100 juta GM (21 Desember 2026)
+
+Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap 10 juta terpisah **DIBATALKAN / SUDAH TIDAK BERLAKU**. Interpretasi itu keliru. Aturan yang benar:
+- Setiap pemain memilih taruhan sendiri: 10, 20, 30, ... hingga 100 juta GM.
+- Saldo masing-masing pemain didebit sebesar taruhan pilihannya saat match All Rank terbentuk. Tidak ada biaya 10 juta tambahan di luar taruhan.
+- Payout bruto: menang = 1,5× taruhan pemain; seri = 0,75× taruhan masing-masing pemain; kalah = 0. Karena taruhan sudah didebit, perubahan saldo bersih: menang +0,5× taruhan; seri −0,25× taruhan; kalah −1× taruhan.
+- Matchmaking tetap satu antrean lintas-nominal: pemain taruhan 10 juta dapat bertemu pemain taruhan 100 juta. Debit dan payout masing-masing dihitung dari taruhan pemain itu sendiri; nominal lawan tidak mengubahnya.
+- Tidak ada biaya pendaftaran global atau biaya masuk musim untuk All Rank. Biaya 25 juta GM/musim hanya milik Online League dan tetap terpisah.
+- Fixture Online League terjadwal tetap tidak terkena debit taruhan All Rank maupun payout All Rank.
+
+### Implementasi koreksi di KeeyX-Update
+- backend/src/gm-ledger.mjs: kalkulasi payout menerima stake per sisi dan mengalikan payout dasar menang 15 juta / seri 7,5 juta dari taruhan dasar 10 juta.
+- backend/src/server.js: antrean menyimpan stake_gm; record match menyimpan home_stake_gm dan away_stake_gm; kedua saldo didebit sebesar taruhan masing-masing dalam satu transaksi; settlement menggunakan stake tersimpan.
+- backend/migrations/040_all_rank_stakes.sql: menambah kolom stake dan memindahkan nilai antrean/match tertunda dari kolom lama migration 039 agar data pending tidak kehilangan pilihan nominal. Migration 039 dipertahankan sebagai sejarah, tidak ditulis ulang.
+- NativeOnlineApiClient.joinAllRank(..., stakeGm): mengirim stake_gm dan memvalidasi nominal 10–100 juta.
+- Tes sumber-level All Rank diperbarui dan tes unit settlement ditambahkan.
+- **Status verifikasi:** source telah diperbarui; tes backend, penerapan migrasi pada PostgreSQL bersih/produksi, CI, Android Gradle build, dan uji perangkat masih BELUM DIJALANKAN / BELUM DIVERIFIKASI. Jangan anggap fitur siap produksi sebelum seluruh validasi tersebut lulus.
+- Target kerja tetap KeeyX-Update; main tidak disentuh. Tidak ada branch yang dihapus.
