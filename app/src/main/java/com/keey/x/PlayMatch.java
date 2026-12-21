@@ -237,25 +237,26 @@ public final class PlayMatch {
     }
 
     /** Statistik aktual yang diambil saat laga selesai; key pemain dibatasi dengan ID tim. */
-    public JSONObject statisticsSnapshot(long homeTeamId, long awayTeamId) throws JSONException {
+    public JSONObject statisticsSnapshot(long team0Id, long team1Id, boolean team0IsHome) throws JSONException {
+        int h = team0IsHome ? 0 : 1, a = 1 - h;
         JSONObject teams = new JSONObject()
-                .put("possession_home_ticks", stats.possession[0])
-                .put("possession_away_ticks", stats.possession[1])
-                .put("shots_home", stats.shots[0]).put("shots_away", stats.shots[1])
-                .put("on_target_home", stats.onTarget[0]).put("on_target_away", stats.onTarget[1])
-                .put("passes_home", stats.passes[0]).put("passes_away", stats.passes[1])
-                .put("passes_completed_home", stats.passesDone[0]).put("passes_completed_away", stats.passesDone[1])
-                .put("tackles_home", stats.tackles[0]).put("tackles_away", stats.tackles[1])
-                .put("saves_home", stats.saves[0]).put("saves_away", stats.saves[1])
-                .put("corners_home", stats.corners[0]).put("corners_away", stats.corners[1])
-                .put("goals_home", stats.goals[0]).put("goals_away", stats.goals[1]);
+                .put("possession_home_ticks", stats.possession[h])
+                .put("possession_away_ticks", stats.possession[a])
+                .put("shots_home", stats.shots[h]).put("shots_away", stats.shots[a])
+                .put("on_target_home", stats.onTarget[h]).put("on_target_away", stats.onTarget[a])
+                .put("passes_home", stats.passes[h]).put("passes_away", stats.passes[a])
+                .put("passes_completed_home", stats.passesDone[h]).put("passes_completed_away", stats.passesDone[a])
+                .put("tackles_home", stats.tackles[h]).put("tackles_away", stats.tackles[a])
+                .put("saves_home", stats.saves[h]).put("saves_away", stats.saves[a])
+                .put("corners_home", stats.corners[h]).put("corners_away", stats.corners[a])
+                .put("goals_home", stats.goals[h]).put("goals_away", stats.goals[a]);
         JSONObject players = new JSONObject();
         for (java.util.Map.Entry<String, JSONObject> entry : stablePlayerStats.entrySet()) {
             String scopedKey = entry.getKey();
             int sep = scopedKey.indexOf(':');
             int side = Integer.parseInt(scopedKey.substring(0, sep));
             String rawKey = scopedKey.substring(sep + 1);
-            long teamId = side == 0 ? homeTeamId : awayTeamId;
+            long teamId = side == 0 ? team0Id : team1Id;
             players.put(MatchEventIdentity.key(teamId, rawKey), new JSONObject(entry.getValue().toString()));
         }
         JSONObject provenance = new JSONObject()
