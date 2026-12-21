@@ -11,8 +11,8 @@ import android.view.View;
 /** Native selectable music-player artwork: vinyl, deck, reel, CD, or spectrum. */
 final class KxMusicModelView extends View {
     static final String PREF_KEY = "player_visual_model";
-    static final String[] IDS = {"vinyl", "deck", "reel", "cd", "spectrum"};
-    static final String[] LABELS = {"Vinyl", "Deck Modern", "Reel", "CD", "Spektrum"};
+    static final String[] IDS = {"vinyl", "deck", "reel", "cd", "spectrum", "minimal"};
+    static final String[] LABELS = {"Vinyl", "Deck Modern", "Reel", "CD", "Spektrum", "Minimal"};
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF box = new RectF();
     private Bitmap art;
@@ -48,6 +48,7 @@ final class KxMusicModelView extends View {
             case "reel": drawReel(c,w,h,d); break;
             case "cd": drawCd(c,w,h,d); break;
             case "spectrum": drawSpectrum(c,w,h,d); break;
+            case "minimal": drawMinimal(c,w,h,d); break;
             default: drawVinyl(c,w,h,d); break;
         }
         if (playing && isAttachedToWindow()) postInvalidateDelayed(80);
@@ -101,6 +102,17 @@ final class KxMusicModelView extends View {
         c.save(); c.rotate(KxMusicAnimationClock.angleDegrees(), cx, cy);
         drawArtwork(c,new RectF(cx-r*.24f,cy-r*.24f,cx+r*.24f,cy+r*.24f)); c.restore();
         p.setColor(0xFF080B12);c.drawCircle(cx,cy,2*d,p);
+    }
+    private void drawMinimal(Canvas c,float w,float h,float d) {
+        float r=Math.min(w,h)*0.34f,cx=w/2,cy=h/2;
+        p.setStyle(Paint.Style.FILL);p.setColor(0xFF080B10);c.drawCircle(cx,cy,r*1.22f,p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.2f*d);p.setColor(0xFFC5C9CE);c.drawCircle(cx,cy,r*1.22f,p);
+        p.setStyle(Paint.Style.FILL);p.setColor(accent);c.drawCircle(cx,cy,r,p);
+        c.save();c.rotate(KxMusicAnimationClock.angleDegrees(),cx,cy);
+        drawArtwork(c,new RectF(cx-r*.88f,cy-r*.88f,cx+r*.88f,cy+r*.88f));c.restore();
+        p.setColor(0xFF080B10);c.drawCircle(cx,cy,2.2f*d,p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.2f*d);p.setColor(0xFFD6AD58);
+        c.drawCircle(cx,cy,r*1.34f,p);p.setStyle(Paint.Style.FILL);
     }
     private void drawSpectrum(Canvas c,float w,float h,float d) {
         drawArtwork(c,new RectF(w*.12f,h*.12f,w*.88f,h*.48f));
