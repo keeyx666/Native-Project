@@ -919,3 +919,8 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `c5ae5aa`: pilihan pekan laporan kini diikat ke ID klub, kompetisi, dan musim. Saat salah satu konteks berubah, laporan otomatis memilih pertandingan terbaru yang tersedia, bukan mempertahankan nomor pekan dari konteks lama.
 - Jika belum ada pertandingan, pilihan lama direset. Pergantian pekan dalam musim/kompetisi/klub yang sama tetap mempertahankan pilihan pengguna selama pekan tersebut tersedia.
 - Tidak mengubah save atau data pertandingan.
+
+
+## 21 Desember 2026 — Identitas pemain pada laporan
+- Commit `83a7e28`: lookup nama pemain tidak lagi membuang karakter pertama dari ID yang bukan prefiks dunia `n`/`w`. ID numerik mentah dipertahankan; ID kartu `c...` tetap memakai katalog pemain save.
+- Jika nama dunia tidak ditemukan, laporan tetap menampilkan ID sebagai fallback `Pemain #...` dan tidak menebak identitas pemain.
