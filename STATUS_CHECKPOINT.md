@@ -722,3 +722,30 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Verifikasi statis setelah perubahan: pencarian pada `GameScreens.java` tidak menemukan lagi pemanggilan `api.join(token, ...)` atau `TacticsStore.current(a, repo, on)`; jalur matchmaking menggunakan `joinOfficial(token, ...)`. `repo.stampOnlineBases()` tersisa pada `localTeam()` untuk tanding LAN lokal saja.
 - Belum menjalankan Gradle build, unit tests, atau pengujian backend/perangkat. Perubahan kode belum dinyatakan lulus build/runtime. `main` tidak diubah.
 - Commit `f41411b`: penanganan error serialisasi preferensi taktik Online ditambahkan agar kegagalan JSON ditampilkan sebagai pesan, bukan lolos dari callback UI.
+
+## 21 Desember 2026 — Audit lanjutan All Rank (selesai: pemeriksaan kontrak backend + API native)
+
+### Aturan yang sudah dikonfirmasi dari source
+- **Tingkat 10–100 juta GM adalah tier hadiah, bukan nominal taruhan/stake.** Tier dipilih per pemain dan tidak didebit dari saldo.
+- Tier yang diterima: 10, 20, 30, ... 100 juta GM. Matchmaking memakai satu antrean All Rank; lawan boleh memilih tier berbeda. Query lawan tidak memfilter `reward_tier_gm`.
+- **Biaya masuk pertandingan All Rank tetap 10 juta GM per pemain**, didebit server saat pasangan pertandingan dibuat. Kedua debit berada dalam transaksi database yang sama; bila salah satu debit gagal, transaksi dibatalkan.
+- Hadiah dihitung dari tier masing-masing pemain: menang 1,5× tier; seri 0,75× tier; kalah 0. Untuk tier dasar 10 juta: menang 15 juta, seri 7,5 juta, kalah 0. Nilai seri mengikuti koreksi terakhir, bukan 10 juta.
+- Tier kedua sisi disalin dari antrean ke `home_reward_tier_gm` dan `away_reward_tier_gm` pada record pertandingan agar tidak berubah bila profil/antrean berubah.
+- Roster All Rank berasal dari profil resmi server; backend membangun ulang tim kanonis. Klien hanya mengirim identitas pemain, susunan harus 11 starter + 13 cadangan.
+- All Rank tetap terpisah dari fixture Online League. Fixture liga terjadwal tidak memakai biaya matchmaking/hadiah All Rank.
+- Hasil ad-hoc diproses setelah laporan kedua pemain cocok. Reward ditulis melalui GM ledger dalam transaksi hasil; idempotency key per akun/pertandingan mencegah pembayaran ganda.
+- Backend membatasi rematch pasangan yang sama maksimal 3 dalam 24 jam dan memisahkan antrean berdasarkan mode/live, bukan berdasarkan tier hadiah.
+
+### Source yang sudah diperiksa
+- `backend/src/gm-ledger.mjs`: konstanta biaya, hadiah dasar, daftar tier, kalkulasi menang/seri/kalah, debit/credit ledger.
+- `backend/src/server.js`: `onlineQueueJoin` (profil, canonical roster, antrean lintas-tier, penyimpanan tier, debit biaya) dan `onlineMatchResult` (laporan, verifikasi, reward).
+- `backend/migrations/039_all_rank_reward_tiers.sql`: kolom tier pada antrean dan kedua sisi pertandingan, dibatasi CHECK ke nilai 10–100 juta.
+- `backend/test/all-rank-standalone-profile.test.mjs`: tes source-level untuk antrean lintas-tier, tier per sisi, profil resmi dan pemisahan liga.
+- `NativeOnlineApiClient.joinAllRank(..., rewardTierGm)`: validasi tier dan pengiriman `reward_tier_gm`.
+
+### Status pekerjaan
+- **Audit kontrak backend/API: selesai.** Tidak ditemukan ketidaksesuaian antara migrasi 039, kalkulasi GM ledger, handler antrean/hasil, dan payload API native pada bagian yang diperiksa.
+- **Belum selesai:** selector tier di UI native belum dihubungkan; belum ada alur UI All Rank end-to-end yang terpasang.
+- **Belum diverifikasi:** menjalankan backend test suite, migrasi PostgreSQL dari database kosong, CI, Gradle build Android, dan uji perangkat. Jangan klaim lulus sebelum hasil aktual tersedia.
+- Target tetap `KeeyX-Update`; `main` tidak disentuh. Tidak ada branch yang dihapus.
+- Jangan mengulang audit source di atas kecuali ada perubahan pada file/kontrak terkait. Lanjut berikutnya: audit integrasi UI All Rank dan panggilan API, lalu tambahkan selector tier ketika fase UI native dikerjakan.
