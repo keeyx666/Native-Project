@@ -298,10 +298,12 @@ public final class KxMusicOverlay {
         private Bitmap art;
         private int accent = 0xFF5AA2FF;
         private boolean playing;
+        private String model = "vinyl";
 
         Disc(Context c) { super(c); setClickable(true); }
 
         void setAccent(int c) { if (c != accent) { accent = c; invalidate(); } }
+        void setModel(String id) { if (id == null) id = "vinyl"; if (!model.equals(id)) { model = id; invalidate(); } }
 
         void setArt(Bitmap b) {
             if (b == art) return;
@@ -358,10 +360,66 @@ public final class KxMusicOverlay {
             syncSpin();
         }
 
+        private void drawAlternateModel(Canvas c, float cx, float cy, float r) {
+            p.setShader(new LinearGradient(cx-r,cy-r,cx+r,cy+r,
+                    new int[]{0xFF252C3A,0xFF090D18,0xFF1B2232},null,Shader.TileMode.CLAMP));
+            p.setStyle(Paint.Style.FILL); c.drawCircle(cx,cy,r,p); p.setShader(null);
+            p.setColor(accent); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f,r*.035f));
+            c.drawCircle(cx,cy,r*.94f,p); p.setStyle(Paint.Style.FILL);
+            if ("deck".equals(model)) {
+                RectF frame = new RectF(cx-r*.76f,cy-r*.52f,cx+r*.76f,cy+r*.52f);
+                p.setColor(0xFF313B4E); c.drawRoundRect(frame,r*.12f,r*.12f,p);
+                p.setColor(accent); p.setStyle(Paint.Style.STROKE); c.drawRoundRect(frame,r*.12f,r*.12f,p); p.setStyle(Paint.Style.FILL);
+                drawModelArtwork(c,new RectF(cx-r*.59f,cy-r*.38f,cx+r*.59f,cy-r*.08f));
+                for(float x:new float[]{cx-r*.34f,cx+r*.34f}) {
+                    p.setColor(0xFF080B12); c.drawCircle(x,cy+r*.24f,r*.17f,p);
+                    p.setColor(accent); p.setStyle(Paint.Style.STROKE); c.drawCircle(x,cy+r*.24f,r*.17f,p); p.setStyle(Paint.Style.FILL);
+                    p.setColor(0xFFE6EAF4); c.drawCircle(x,cy+r*.24f,r*.025f,p);
+                }
+            } else if ("reel".equals(model)) {
+                for(float x:new float[]{cx-r*.36f,cx+r*.36f}) {
+                    p.setColor(0xFF080B12); c.drawCircle(x,cy,r*.29f,p);
+                    p.setColor(accent); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r*.035f); c.drawCircle(x,cy,r*.29f,p); p.setStyle(Paint.Style.FILL);
+                    for(int i=0;i<6;i++){double a=i*Math.PI/3;p.setColor(0xFFE5EAF4);c.drawLine(x,cy,x+(float)Math.cos(a)*r*.23f,cy+(float)Math.sin(a)*r*.23f,p);}
+                }
+                p.setColor(accent); c.drawRect(cx-r*.08f,cy-r*.035f,cx+r*.08f,cy+r*.035f,p);
+            } else if ("cd".equals(model)) {
+                p.setColor(0xFFB9C7DA); c.drawCircle(cx,cy,r*.72f,p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r*.025f);
+                for(int i=1;i<7;i++){p.setColor(0x88717F98);c.drawCircle(cx,cy,r*.72f*i/7f,p);}
+                p.setStyle(Paint.Style.FILL); p.setColor(0xFF080D18); c.drawCircle(cx,cy,r*.20f,p);
+                p.setColor(accent); c.drawCircle(cx,cy,r*.035f,p);
+            } else if ("spectrum".equals(model)) {
+                drawModelArtwork(c,new RectF(cx-r*.65f,cy-r*.54f,cx+r*.65f,cy+r*.54f));
+                int[] bars={3,7,11,6,13,9,5,12,8,4};
+                float bw=r*.09f,gap=r*.045f,x=cx-r*.58f;
+                p.setColor(accent);
+                for(int v:bars){float bh=r*.62f*v/13f;c.drawRoundRect(x,cy+r*.68f-bh,x+bw,cy+r*.68f,r*.025f,r*.025f,p);x+=bw+gap;}
+            }
+        }
+
+        private void drawModelArtwork(Canvas c, RectF dst) {
+            if (art != null && !art.isRecycled() && artP.getShader() != null) {
+                float scale=2f*Math.max(dst.width(),dst.height())/Math.min(art.getWidth(),art.getHeight());
+                m.reset(); m.setScale(scale,scale);
+                m.postTranslate(dst.centerX()-art.getWidth()*scale/2f,dst.centerY()-art.getHeight()*scale/2f);
+                artP.getShader().setLocalMatrix(m); p.setShader(artP.getShader());
+                c.save(); c.clipRect(dst); c.drawRect(dst,p); c.restore(); p.setShader(null);
+            } else {
+                p.setColor(accent); p.setTextAlign(Paint.Align.CENTER); p.setFakeBoldText(true);
+                p.setTextSize(Math.max(8f,dst.height()*.38f)); c.drawText("KEEYX",dst.centerX(),dst.centerY()+p.getTextSize()*.35f,p); p.setFakeBoldText(false);
+            }
+        }
+
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
             float r = Math.min(w, h) / 2f - 1f;
             int save = c.save();
+            if (!"vinyl".equals(model)) {
+                drawAlternateModel(c, cx, cy, r);
+                c.restoreToCount(save);
+                return;
+            }
             p.setShader(new LinearGradient(cx-r, cy-r, cx+r, cy+r,
                     new int[]{0xFF34383E, 0xFF090B0F, 0xFF20242A, 0xFF08090C},
                     null, Shader.TileMode.CLAMP));
