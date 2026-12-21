@@ -362,11 +362,35 @@ final class KxMlEntry {
         return d;
     }
 
+    /**
+     * Ganti file slot melalui sibling temp file. renameTo berada pada filesystem yang sama,
+     * sehingga file tujuan lama tidak dibuka/truncate sebelum payload baru selesai di-flush.
+     */
+    private static void writeAtomically(File target, byte[] bytes) throws Exception {
+        File parent = target.getParentFile();
+        if (parent == null || (!parent.exists() && !parent.mkdirs())) {
+            throw new java.io.IOException("Folder slot tidak tersedia");
+        }
+        File temp = new File(parent, target.getName() + ".tmp");
+        try {
+            try (FileOutputStream out = new FileOutputStream(temp, false)) {
+                out.write(bytes);
+                out.flush();
+                out.getFD().sync();
+            }
+            // Jangan hapus target sebagai fallback: kegagalan rename harus mempertahankan file lama.
+            if (!temp.renameTo(target)) {
+                throw new java.io.IOException("Tidak dapat mengganti file slot secara atomik");
+            }
+        } finally {
+            if (temp.exists()) temp.delete();
+        }
+    }
+
     /** Tulis dokumen ke slot beserta ringkasannya (untuk kartu slot). Aman dipanggil dari mana saja. */
-    static void writeSlot(Activity a, String id, SaveFileCodec.SaveDocument doc) throws Exception {
+    static synchronized void writeSlot(Activity a, String id, SaveFileCodec.SaveDocument doc) throws Exception {
         byte[] bytes = SaveFileCodec.toGzipBytes(doc);
         File d = dir(a);
-        try (FileOutputStream out = new FileOutputStream(new File(d, id + ".json.gz"))) { out.write(bytes); }
         JSONObject m = new JSONObject();
         try {
             NativeCareerRepository r = NativeCareerRepository.of(doc);
@@ -379,9 +403,10 @@ final class KxMlEntry {
                     .put("rec", sum.optInt("won") + "-" + sum.optInt("drawn") + "-" + sum.optInt("lost"));
         } catch (Exception ignored) { }
         m.put("ts", new SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.US).format(new Date()));
-        try (FileOutputStream out = new FileOutputStream(new File(d, id + ".meta.json"))) {
-            out.write(m.toString().getBytes(StandardCharsets.UTF_8));
-        }
+
+        // Data utama dipasang dahulu. Metadata hanya cache kartu dan boleh dibangun ulang.
+        writeAtomically(new File(d, id + ".json.gz"), bytes);
+        writeAtomically(new File(d, id + ".meta.json"), m.toString().getBytes(StandardCharsets.UTF_8));
     }
 
     private JSONObject meta(String id) {
