@@ -171,7 +171,37 @@ public class NativeCareerRepositoryTest {
             public void run(NativeCareerRepository r) throws Exception { r.placePlayer("1002", 11); }
         });
         assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.swapPlayers("1001", "1002"); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.reservePlayer("1002"); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.setCaptainCard("1002"); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.setFormationPoint(0, false, 0, 4, 48); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
             public void run(NativeCareerRepository r) throws Exception { r.cleanArchive(); }
+        });
+    }
+
+    @Test public void readOnlyBulkPlayerMutationsRejectWithoutChangingSave() throws Exception {
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.boostAll(80); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.caPaAll(300, 400); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.contractAll(60); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.ageAll(30); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.setUniformNumber(0, 10); }
         });
     }
 
@@ -190,6 +220,10 @@ public class NativeCareerRepositoryTest {
         }
         assertEquals(before, root.toString());
         assertFalse(doc.isDirty());
+    }
+
+    private interface ReadOnlyMutation {
+        void run(NativeCareerRepository repository) throws Exception;
     }
 
 }
