@@ -214,6 +214,7 @@ public final class PlayMatch {
             for (int k = 0; k < 11; k++) if (sb.outKey.equals(key[k])) i = k;
             if (i < 0 || sb.in == null) continue;
             String outName = nameOf(i);
+            recordPlayerMinutes(i, Math.max(0, minute() - (int) entered[i]));
             key[i] = sb.in.key;
             group[i] = sb.in.group;
             ca[i] = (float) Math.max(60, Math.min(260, sb.in.ca)) * (float) tactics.coachBonus();
@@ -236,8 +237,20 @@ public final class PlayMatch {
         } catch (JSONException ignored) { /* In-memory counter keys are fixed constants. */ }
     }
 
+    private void recordPlayerMinutes(int slot, int minutes) {
+        if (slot < 0 || slot >= N || key[slot] == null || key[slot].trim().isEmpty() || minutes <= 0) return;
+        try {
+            String scoped = team(slot) + ":" + key[slot];
+            JSONObject counters = stablePlayerStats.get(scoped);
+            if (counters == null) { counters = new JSONObject(); stablePlayerStats.put(scoped, counters); }
+            counters.put("minutes_played", counters.optInt("minutes_played", 0) + minutes);
+        } catch (JSONException ignored) { /* In-memory counter keys are fixed constants. */ }
+    }
+
     /** Statistik aktual yang diambil saat laga selesai; key pemain dibatasi dengan ID tim. */
     public JSONObject statisticsSnapshot(long team0Id, long team1Id, boolean team0IsHome) throws JSONException {
+        for (int slot = 0; slot < N; slot++)
+            recordPlayerMinutes(slot, Math.max(0, minute() - (int) entered[slot]));
         int h = team0IsHome ? 0 : 1, a = 1 - h;
         JSONObject teams = new JSONObject()
                 .put("possession_home_ticks", stats.possession[h])
