@@ -103,7 +103,7 @@ public final class KxMusicOverlay {
     private String listKey = "", artKey = "";
     private String lastRenderedQueueSource = "";
     private boolean seeking;
-    private int artworkAccent = 0xFF5AA2FF;
+    private int artworkAccent = 0xFFD6AD58;
     // keyboard (cari lagu): panel naik ke atas keyboard, bagian atas dilipat supaya playlist tetap terlihat
     private FrameLayout cardView;
     private View lyricsSurface;
@@ -407,6 +407,13 @@ public final class KxMusicOverlay {
                 for(int i=1;i<7;i++){p.setColor(0x88717F98);c.drawCircle(cx,cy,r*.72f*i/7f,p);}
                 p.setStyle(Paint.Style.FILL); p.setColor(0xFF080D18); c.drawCircle(cx,cy,r*.20f,p);
                 p.setColor(accent); c.drawCircle(cx,cy,r*.035f,p);
+            } else if ("minimal".equals(model)) {
+                p.setColor(0xFF07090D); c.drawCircle(cx,cy,r*.80f,p);
+                p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f,r*.035f));
+                p.setColor(0xFFC5C9CE); c.drawCircle(cx,cy,r*.80f,p); p.setStyle(Paint.Style.FILL);
+                drawModelArtwork(c,new RectF(cx-r*.55f,cy-r*.55f,cx+r*.55f,cy+r*.55f));
+                p.setColor(0xFFD6AD58); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f,r*.025f));
+                c.drawCircle(cx,cy,r*.94f,p); p.setStyle(Paint.Style.FILL);
             } else if ("spectrum".equals(model)) {
                 drawModelArtwork(c,new RectF(cx-r*.65f,cy-r*.54f,cx+r*.65f,cy+r*.54f));
                 int[] bars={3,7,11,6,13,9,5,12,8,4};
@@ -1757,7 +1764,7 @@ public final class KxMusicOverlay {
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
         KxMusicAnimationClock.setPlaying(playing);
         MusicNow.Snap s = MusicNow.poll(a, open);
-        artworkAccent = KxArtworkPalette.accent(s == null ? null : s.art, ui == null ? 0xFF5AA2FF : ui.ACCENT);
+        artworkAccent = KxArtworkPalette.accent(s == null ? null : s.art, 0xFFD6AD58);
         syncArtworkPanelColors();
         tintMusicSeekBar(seek);
         tintMusicSeekBar(vol);
