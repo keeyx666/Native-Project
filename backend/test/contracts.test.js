@@ -668,9 +668,11 @@ test('GM balance and ledger endpoints are authenticated and account-scoped', asy
   assert.ok(ledgerHandler.includes('LIMIT 100'));
 });
 
-test('GM ledger is server-owned, idempotent, and keeps All Rank fee separate from IDR wallet', async () => {
+test('GM ledger is server-owned and idempotent; All Rank has no registration fee', async () => {
   const source = await readFile(new URL('src/gm-ledger.mjs', root), 'utf8');
-  assert.ok(source.includes('ALL_RANK_SEASON_FEE_GM = 25_000_000'));
+  assert.ok(!source.includes('ALL_RANK_SEASON_FEE_GM'));
+  const server = await readFile(new URL('src/server.js', root), 'utf8');
+  assert.ok(!server.includes('all_rank_season_fee'));
   assert.ok(source.includes('FOR UPDATE'));
   assert.ok(source.includes('UNIQUE(account_id, idempotency_key)') || source.includes('idempotency_key'));
   assert.ok(source.includes('insufficient_gm'));
@@ -683,4 +685,5 @@ test('GM ledger is server-owned, idempotent, and keeps All Rank fee separate fro
 test('migration runner applies VIP schema before the separately numbered GM ledger schema', async () => {
   const source = await readFile(new URL('src/migrate.js', root), 'utf8');
   assert.ok(source.indexOf("'035_vip_tier_schema.sql'") < source.indexOf("'036_gm_accounts_ledger.sql'"));
+  assert.ok(source.indexOf("'036_gm_accounts_ledger.sql'") < source.indexOf("'037_all_rank_monthly_leaderboard.sql'"));
 });
