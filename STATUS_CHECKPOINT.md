@@ -642,3 +642,10 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Pergantian dokumen aktif membatalkan generasi snapshot lama, menghapus autosave sesi sebelumnya dan menyiapkan autosave dokumen baru jika dirty.
 - Worker lama tidak dapat commit snapshot setelah generasinya dibatalkan. Setelah worker selesai, sesi baru yang dirty dijadwalkan untuk autosave.
 - Belum diuji melalui build atau uji perangkat/concurrency.
+
+
+## 21 Desember 2026 — Checkpoint audit pemulihan autosave
+- Jalur penulisan: temp file → flush/fsync → move ke `session.Xsave`; pemulihan tidak membaca `session.tmp`.
+- Jika proses mati sebelum move selesai, file utama lama tetap menjadi kandidat pemulihan. Timestamp punya fallback ke `lastModified()` jika preferensi belum sempat diperbarui.
+- Batas yang tersisa: autosave dari `onStop()` asynchronous dan dapat terhenti oleh force-stop/process kill sebelum worker selesai. Perubahan setelah snapshot terakhir belum dijamin tersimpan.
+- Build dan pengujian perangkat belum dilakukan.
