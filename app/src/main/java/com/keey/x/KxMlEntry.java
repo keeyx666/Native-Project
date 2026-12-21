@@ -412,7 +412,31 @@ final class KxMlEntry {
             File f = new File(dir(a), id + ".json.gz");
             if (host.save() != null && !PRE.equals(id)) writeSlot(a, PRE, host.save());
             SaveFileCodec.SaveDocument doc;
-            try (FileInputStream in = new FileInputStream(f)) { doc = SaveFileCodec.readXsave(in); }
+            byte[] slotBytes;
+            try (FileInputStream in = new FileInputStream(f);
+                 java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192];
+                int count;
+                while ((count = in.read(buffer)) != -1) {
+                    if (bytes.size() + count > 70 * 1024 * 1024) {
+                        throw new java.io.IOException("Ukuran slot melebihi batas aman");
+                    }
+                    bytes.write(buffer, 0, count);
+                }
+                slotBytes = bytes.toByteArray();
+            }
+            boolean migratedLegacy = false;
+            try {
+                doc = SaveFileCodec.readXsave(new ByteArrayInputStream(slotBytes));
+            } catch (Exception strictFailure) {
+                // Kompatibilitas hanya untuk slot privat lama; import file eksternal tetap strict.
+                doc = SaveFileCodec.read(new ByteArrayInputStream(slotBytes));
+                migratedLegacy = true;
+            }
+            if (migratedLegacy) {
+                // Normalisasi slot legacy menjadi envelope KeeyX setelah payload berhasil divalidasi.
+                writeSlot(a, id, doc);
+            }
             doc.markDirty();
             host.loadDocument(doc);
             if (thenExport) host.exportSave(); else shell.open("ml", "Beranda");
