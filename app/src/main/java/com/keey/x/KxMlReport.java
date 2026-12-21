@@ -307,13 +307,21 @@ final class KxMlReport {
         LinearLayout mine = ratingCard(me, sd.clubName(me), mineRows);
         LinearLayout other = ratingCard(opp, sd.clubName(opp), oppRows);
         LinearLayout wrap = new LinearLayout(a);
-        wrap.setOrientation(LinearLayout.HORIZONTAL);
+        wrap.setOrientation(isLandscape() ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         View first = m.home == me ? mine : other, second = m.home == me ? other : mine;
-        LinearLayout.LayoutParams l1 =new LinearLayout.LayoutParams(0, -2, 1f);
-        LinearLayout.LayoutParams l2 =new LinearLayout.LayoutParams(0, -2, 1f);
-        l2.leftMargin = ui.dp(10);
-        wrap.addView(first, l1);
-        wrap.addView(second, l2);
+        if (isLandscape()) {
+            LinearLayout.LayoutParams l1 = new LinearLayout.LayoutParams(0, -2, 1f);
+            LinearLayout.LayoutParams l2 = new LinearLayout.LayoutParams(0, -2, 1f);
+            l2.leftMargin = ui.dp(10);
+            wrap.addView(first, l1);
+            wrap.addView(second, l2);
+        } else {
+            wrap.addView(first, new LinearLayout.LayoutParams(-1, -2));
+            wrap.addView(second, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams secondParams = (LinearLayout.LayoutParams) second.getLayoutParams();
+            secondParams.topMargin = ui.dp(10);
+            second.setLayoutParams(secondParams);
+        }
         return wrap;
     }
 
