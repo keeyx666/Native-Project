@@ -223,6 +223,42 @@ public final class SaveFileCodec {
         return output.toByteArray();
     }
 
+    /**
+     * Strict password-free reader for externally selected and cloud .Xsave files.
+     * Internal autosave/slot/backup migration must continue using read(InputStream).
+     */
+    public static SaveDocument readXsave(InputStream input) throws IOException, JSONException {
+        if (input == null) throw new IllegalArgumentException("Input save kosong");
+        byte[] packed = readBytesBounded(input, 70 * 1024 * 1024);
+        if (isEncrypted(packed)) throw new IOException("File .Xsave password/enkripsi lama tidak didukung.");
+        if (packed.length < 2 || (packed[0] & 0xff) != 0x1f || (packed[1] & 0xff) != 0x8b) {
+            throw new IOException("File bukan .Xsave gzip KeeyX yang valid.");
+        }
+        byte[] jsonBytes = gunzipIfNeeded(packed, MAX_UNCOMPRESSED_BYTES);
+        String json = new String(jsonBytes, StandardCharsets.UTF_8);
+        JSONObject root = new JSONObject(json);
+        if (!"keeyx-career-save".equals(root.optString("format")) || root.optInt("schema", -1) != 1) {
+            throw new JSONException("Format .Xsave tidak valid; envelope KeeyX diperlukan.");
+        }
+        JSONObject career = root.optJSONObject("career");
+        JSONObject sourceSave = career == null ? null : career.optJSONObject("sourceSave");
+        if (sourceSave == null) throw new JSONException("File .Xsave tidak memiliki career.sourceSave");
+        validate(sourceSave);
+        return new SaveDocument(sourceSave, json, root);
+    }
+
+    private static byte[] readBytesBounded(InputStream input, int maxBytes) throws IOException {
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        byte[] buffer = new byte[8192];
+        int count;
+        while ((count = input.read(buffer)) != -1) {
+            if (output.size() + count > maxBytes) throw new IOException("Ukuran file save melebihi batas aman");
+            output.write(buffer, 0, count);
+        }
+        if (output.size() == 0) throw new IOException("File save kosong");
+        return output.toByteArray();
+    }
+
     private static byte[] readRawBounded(InputStream input, int maxBytes) throws IOException {
         int first = input.read();
         if (first < 0) throw new IOException("File save kosong");
