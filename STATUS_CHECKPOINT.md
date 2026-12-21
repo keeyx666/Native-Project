@@ -801,3 +801,12 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Artefak: `KeeyX-1.0.0`, ukuran 60,405,671 byte, SHA-256 `27886d74689bb0cf62030678b73f97cf4d7d324176ff8adba3b5c9266086b687`, artifact ID `17424829490` (retensi sampai 21 Maret 2027). Unduh melalui halaman GitHub Actions run #360.
 - Native unit test workflow run #1071 pada HEAD dokumentasi terbaru telah menyelesaikan unit test dengan **SUCCESS** dan sedang melanjutkan compile debug APK serta tes backend `.Xsave`; langkah tersebut belum saya klaim selesai.
 - Build release yang sukses memakai source code All Rank UI dan perbaikan rollback autosave pada commit `5a1f293...`; update setelahnya hanya memperbarui catatan proyek.
+
+
+## 21 Dec 2026 — Black Titanium UI direction and Home portrait update
+- KeeyX default palette updated to solid Black Titanium with platinum/silver and champagne-gold accents; Free stays neutral while club palette customization remains VIP-only.
+- Music overlay/bubble/model fallback colors aligned to the same palette; a Minimal music-disc visual model was added alongside existing Vinyl, Deck, Reel, CD and Spectrum models.
+- Volume accent control now exposes follow artwork, KeeyX theme, or a selectable custom color palette (Silver, Champagne Gold, Graphite, Emerald, Crimson, Platinum).
+- Home hero portrait now selects a random player from the current career roster (not the captain), uses the player's saved PESDB card identity for the real portrait, and retains the selected random player across UI refreshes.
+- Existing playback/playlist/equalizer/lyrics/overlay behaviors are intended to remain intact; device-level verification is still required.
+- Validation: Native unit workflow run #1083 passed JVM unit tests, debug APK compilation, and cloud `.Xsave` backend validation. Release build workflow #367 completed successfully for the preceding matching UI commit; later refinements (including the random-player portrait and final palette defaults) have new CI runs in progress and are not yet certified. `main` remains untouched.
