@@ -674,3 +674,10 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - A non-cancelable progress dialog is shown while recovery runs; the resulting SaveDocument is attached to the Activity only on the UI thread after worker completion.
 - Candidate reads are synchronized with autosave file replacement via `autosaveFileLock`.
 - Static review only. Android build, unit tests, corrupt-file fixtures, process-kill swap tests, and real Keystore invalidation tests remain NOT VERIFIED. `main` unchanged.
+
+## Autosave recovery policy tests
+- Added `AutosaveRecoveryPolicy` and JVM tests covering: both valid (target wins), target invalid/missing with valid previous (previous selected), both invalid/missing (none selected), and valid target with invalid previous (target wins).
+- Integrated the tested selection policy into `MainActivity.offerAutosaveRestore()`.
+- Commits: `47d94651c8f5d894c59d9538cabe0ac76956f22f` (policy), `6997bc8376493bf0391eff87655af361616261cc` (tests), `9d0ffaf08b385a1a101d66d561eb64e9337ada0b` (integration).
+- Tests have been authored but NOT executed. They do not simulate Android Keystore invalidation or process termination between filesystem moves; those still require instrumentation/device testing.
+- `main` remains unchanged.
