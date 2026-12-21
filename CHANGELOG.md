@@ -300,3 +300,9 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Catatan audit mengarahkan tahap berikutnya: pemilih tiga mode, dashboard X LEGACY, pemisahan X LEAGUE/X MAJESTY, lalu sinkronisasi tampilan benefit dan gate VIP/Non-VIP.
 - Teks All Rank yang menyebut taruhan harus diganti dengan sistem poin/biaya kompetisi non-taruhan; tidak boleh ada mekanik mempertaruhkan saldo/aset.
 - Ini dokumen audit awal, bukan klaim redesign telah selesai. Build/perangkat belum diverifikasi untuk perubahan UI ini; `main` tidak disentuh.
+
+## 2026-12-21 — X LEGACY dashboard pass
+- Reordered the offline career home around a featured player, the next scheduled fixture, and the latest completed result.
+- The fixture card opens the season schedule; the recent-result card opens match history/schedule.
+- Existing club summary, save safety notice, club switching, quick actions, and save guidance remain in place.
+- UI implementation only; build, unit tests, and device rendering are not yet verified.
