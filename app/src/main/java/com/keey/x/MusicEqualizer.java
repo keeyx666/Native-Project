@@ -4,7 +4,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.audiofx.BassBoost;
 import android.media.audiofx.Equalizer;
-import android.media.audiofx.LoudnessEnhancer;
 import android.util.Log;
 
 /** Native Android 5-band equalizer attached to the active MediaPlayer audio session. */
@@ -16,7 +15,6 @@ public final class MusicEqualizer {
     private static final int EFFECT_PRIORITY = 1000;
     private Equalizer equalizer;
     private BassBoost bassBoost;
-    private LoudnessEnhancer loudnessEnhancer;
     private int sessionId = 0;
     private boolean equalizerControl;
     private boolean bassControl;
@@ -87,18 +85,7 @@ public final class MusicEqualizer {
             Log.w(TAG, "BassBoost unavailable for session " + sessionId, e);
             m.releaseBassBoost();
         }
-        // Keep loudness enhancement independent from EQ On/Off.
-        try {
-            m.loudnessEnhancer = new LoudnessEnhancer(sessionId);
-            m.loudnessEnhancer.setTargetGain(350);
-            m.loudnessEnhancer.setEnabled(true);
-        } catch (RuntimeException e) {
-            Log.w(TAG, "LoudnessEnhancer unavailable", e);
-            if (m.loudnessEnhancer != null) {
-                try { m.loudnessEnhancer.release(); } catch (RuntimeException ignored) { }
-            }
-            m.loudnessEnhancer = null;
-        }
+        // No fixed loudness gain: keep output level controlled only by the Android media volume.
         m.apply(c);
         return m;
     }
@@ -189,9 +176,5 @@ public final class MusicEqualizer {
     public void release() {
         releaseEqualizer();
         releaseBassBoost();
-        if (loudnessEnhancer != null) {
-            try { loudnessEnhancer.release(); } catch (RuntimeException ignored) { }
-            loudnessEnhancer = null;
-        }
     }
 }
