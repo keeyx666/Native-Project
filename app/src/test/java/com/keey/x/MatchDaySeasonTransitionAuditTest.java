@@ -19,6 +19,30 @@ public class MatchDaySeasonTransitionAuditTest {
                 .put("2", new JSONObject().put("matches", new JSONArray().put(match(11, 10, 0, 1))));
         return new JSONObject().put("schedule_v2", schedule).put("played", played);
     }
+    @Test public void careerAppearanceIndexesIncludesStartersAndSubstitutes() {
+        java.util.List<MatchEngine.Player> xi = new java.util.ArrayList<>();
+        java.util.Map<String, Integer> indexes = new java.util.HashMap<>();
+        java.util.List<Integer> starters = new java.util.ArrayList<>();
+        for (int i = 0; i < 11; i++) {
+            String key = "c" + i;
+            xi.add(new MatchEngine.Player(key, i == 0 ? "GK" : "MF", 120));
+            indexes.put(key, i);
+            starters.add(i);
+        }
+        indexes.put("c11", 11);
+        indexes.put("c12", 12);
+        java.util.List<Stamina.Sub> subs = new java.util.ArrayList<>();
+        subs.add(new Stamina.Sub(60, "c5", new MatchEngine.Player("c11", "MF", 120)));
+        subs.add(new Stamina.Sub(80, "c11", new MatchEngine.Player("c12", "MF", 120)));
+
+        java.util.List<Integer> appeared =
+                MatchDay.careerAppearanceIndexes(starters, xi, subs, indexes);
+        assertEquals(13, appeared.size());
+        assertTrue(appeared.contains(5)); // starter tetap tercatat tampil
+        assertTrue(appeared.contains(11));
+        assertTrue(appeared.contains(12)); // pergantian berantai
+    }
+
     @Test public void allowsTransitionOnlyAfterCompleteSeasonAndUserFixtures() throws Exception {
         assertTrue(MatchDay.seasonTransitionReady(completeState(), 2, 10));
         JSONObject incomplete = completeState();
