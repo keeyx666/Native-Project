@@ -597,3 +597,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Slot privat dibaca strict terlebih dahulu. Fallback hanya mengizinkan payload bare `73ml-save` yang berhasil divalidasi; setelah itu slot dinormalisasi ke envelope KeeyX.
 - Envelope KeeyX yang malformed tidak dapat memakai fallback legacy. File eksternal tetap strict tanpa fallback. Batas baca slot 70 MiB.
 - Build/tes belum dijalankan.
+
+
+## 21 Desember 2026 — Ketahanan tulis slot
+- KxMlEntry.writeSlot() sekarang memakai temp-file + flush/fsync + rename untuk file payload dan metadata; file lama tidak ditruncate sebelum file baru lengkap.
+- Payload utama dipasang sebelum metadata ringkasan; metadata adalah cache dan bukan bagian dari transaksi data utama.
+- Build/tes dan uji perangkat Android belum dijalankan. File.renameTo() perlu diuji pada perangkat target.
