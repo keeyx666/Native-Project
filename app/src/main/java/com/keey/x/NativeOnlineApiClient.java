@@ -74,7 +74,7 @@ public final class NativeOnlineApiClient {
                 new JSONObject().put("club_id", officialClubId));
     }
 
-    /** Masuk All Rank dengan tier hadiah bawaan 10 juta GM. */
+    /** Masuk All Rank dengan taruhan bawaan 10 juta GM. */
     public Match joinAllRank(String token, JSONArray startingXiKeys, JSONArray substituteKeys,
                              JSONObject tactics, boolean live) throws Exception {
         return joinAllRank(token, startingXiKeys, substituteKeys, tactics, live, 10_000_000);
