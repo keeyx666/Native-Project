@@ -6439,7 +6439,9 @@ public final class GameScreens implements GameShell.Renderer {
                                       int myTeam, int home, int away) {
         content.removeAllViews();
         if ("Overview".equals(tab)) {
-            statRow(content, "Penguasaan bola", st.possessionPct(home), st.possessionPct(away), "%");
+            if (st.possession[0] + st.possession[1] > 0)
+                statRow(content, "Penguasaan bola", st.possessionPct(home), st.possessionPct(away), "%");
+            else statUnavailableRow(content, "Penguasaan bola");
             statRow(content, "Tembakan", st.shots[home], st.shots[away], "");
             statRow(content, "Tepat sasaran", st.onTarget[home], st.onTarget[away], "");
             int motm = st.manOfTheMatch();
@@ -6453,7 +6455,9 @@ public final class GameScreens implements GameShell.Renderer {
             statRow(content, "Gol", st.goals[home], st.goals[away], "");
         } else if ("Passing".equals(tab)) {
             statRow(content, "Operan", st.passes[home], st.passes[away], "");
-            statRow(content, "Akurasi operan", st.passPct(home), st.passPct(away), "%");
+            if (st.passes[0] + st.passes[1] > 0)
+                statRow(content, "Akurasi operan", st.passPct(home), st.passPct(away), "%");
+            else statUnavailableRow(content, "Akurasi operan");
         } else if ("Defense".equals(tab)) {
             statRow(content, "Rebut bola", st.tackles[home], st.tackles[away], "");
             statRow(content, "Penyelamatan", st.saves[home], st.saves[away], "");
@@ -6487,6 +6491,18 @@ public final class GameScreens implements GameShell.Renderer {
             row.addView(pill);
             col.addView(row, ui.margins(0, 3, 0, 3));
         }
+    }
+
+    private void statUnavailableRow(LinearLayout col, String label) {
+        LinearLayout row = ui.hbox();
+        row.addView(ui.text("—", 13, ui.MUTED, true), ui.weight(1, 0));
+        TextView title = ui.text(Lang.t(label), 12, ui.MUTED, false);
+        title.setGravity(Gravity.CENTER);
+        row.addView(title, ui.weight(2, 0));
+        TextView unavailable = ui.text("—", 13, ui.MUTED, true);
+        unavailable.setGravity(Gravity.END);
+        row.addView(unavailable, ui.weight(1, 0));
+        col.addView(row, ui.margins(0, 8, 0, 6));
     }
 
     private void statRow(LinearLayout col, String label, int hv, int av, String unit) {
