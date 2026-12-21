@@ -672,6 +672,7 @@ public final class GameScreens implements GameShell.Renderer {
         JSONObject s = repo.summary();
         long me = sd.myTeam();
         addBanners(p);
+        p.addView(homeCaptainHero(), ui.margins(0, 0, 0, 12));
         if (repo.readOnlyReason() != null) {
             LinearLayout warn = idxCard("Mode lihat saja");
             warn.addView(ui.text(repo.readOnlyReason(), 13, ui.TEXT, true));
@@ -746,6 +747,65 @@ public final class GameScreens implements GameShell.Renderer {
         note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.", 12.5f, ui.MUTED, false));
         p.addView(note, ui.margins(0, 12, 0, 0));
         return wrap(p);
+    }
+
+    /** Home hero memakai foto kapten; bila belum ada kapten, pilih starter acak dan simpan agar tidak berubah tiap refresh. */
+    private View homeCaptainHero() throws JSONException {
+        NativeCareerRepository.SquadView squad = repo.squad();
+        String card = squad.captain >= 0 ? squad.cardOf(squad.captain) : null;
+        boolean isCaptain = card != null && !card.isEmpty();
+        ArrayList<String> candidates = new ArrayList<>();
+        for (int slot = 0; slot < 11; slot++) {
+            int index = squad.listIndexOfSlot(slot);
+            String candidate = index < 0 ? null : squad.cardOf(index);
+            if (candidate != null && !candidate.isEmpty() && !candidates.contains(candidate)) candidates.add(candidate);
+        }
+        if (candidates.isEmpty()) {
+            for (int i = 0; i < repo.playerCount(); i++) {
+                String candidate = repo.cardAt(i);
+                if (candidate != null && !candidate.isEmpty()) candidates.add(candidate);
+            }
+        }
+        if (!isCaptain) {
+            android.content.SharedPreferences pref = a.getSharedPreferences("keeyx_home_hero", Context.MODE_PRIVATE);
+            String saved = pref.getString("fallback_card", "");
+            if (candidates.contains(saved)) card = saved;
+            else if (!candidates.isEmpty()) {
+                card = candidates.get(new java.util.Random().nextInt(candidates.size()));
+                pref.edit().putString("fallback_card", card).apply();
+            }
+        }
+        int playerIndex = -1;
+        for (int i = 0; i < repo.playerCount(); i++) {
+            if (card != null && card.equals(repo.cardAt(i))) { playerIndex = i; break; }
+        }
+        LinearLayout hero = ui.hbox();
+        hero.setGravity(Gravity.CENTER_VERTICAL);
+        hero.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
+        hero.setBackground(ui.rect(ui.PANEL, 16, ui.LINE));
+        if (playerIndex < 0) {
+            hero.addView(ui.text("MASTER LEAGUE  ·  " + sd.clubName(sd.myTeam()), 16, ui.TEXT, true));
+            return hero;
+        }
+        JSONObject player = repo.playerView(playerIndex);
+        String name = repo.displayName(playerIndex);
+        String position = GameData.positionName(NativeCareerRepository.param(player, 0));
+        PlayerPhotoView photo = new PlayerPhotoView(a);
+        photo.setPlayer(name, position);
+        photo.setCard(card);
+        int[] kit = kitColors();
+        photo.setKit(kit[0], kit[1]);
+        hero.addView(photo, new LinearLayout.LayoutParams(ui.dp(92), ui.dp(92)));
+        LinearLayout info = ui.vbox();
+        info.setPadding(ui.dp(14), 0, 0, 0);
+        info.addView(ui.text("MASTER LEAGUE", 11, ui.MUTED, true));
+        info.addView(ui.text(sd.clubName(sd.myTeam()), 17, ui.TEXT, true), ui.margins(0, 3, 0, 0));
+        info.addView(ui.text((isCaptain ? "KAPTEN KLUB" : "PILIHAN PEMAIN") + "  ·  " + name,
+                13, ui.ACCENT, true), ui.margins(0, 5, 0, 0));
+        info.addView(ui.text(position + "  ·  OVR " + player.optInt("_overall", 0),
+                11.5f, ui.MUTED, false), ui.margins(0, 3, 0, 0));
+        hero.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
+        return hero;
     }
 
     /** Pasang logo klub samar (KxCornerLogo) ke latar view; unduh dulu bila belum ada di cache. */
@@ -4292,9 +4352,9 @@ public final class GameScreens implements GameShell.Renderer {
             body.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0);
             String colorMode = vp.getString("cmode", "app");
             boolean custom = "custom".equals(colorMode);
-            String selectedColor = "album".equals(colorMode) ? "Ikut warna album" : custom ? "Warna sendiri" : "Ikut tema KeeyX";
-            body.addView(ui.text("Warna aksen", 12, ui.MUTED, false));
-            body.addView(chipRow(new String[]{"Ikut tema KeeyX", "Ikut warna album", "Warna sendiri"}, selectedColor,
+            String selectedColor = "album".equals(colorMode) ? "Ikut warna artwork" : custom ? "Warna pilihan" : "Ikut tema KeeyX";
+            body.addView(ui.text("Warna aksen tombol", 12, ui.MUTED, false));
+            body.addView(chipRow(new String[]{"Ikut tema KeeyX", "Ikut warna artwork", "Warna pilihan"}, selectedColor,
                     it -> {
                         String mode = it.startsWith("Ikut warna") ? "album" : it.startsWith("Warna") ? "custom" : "app";
                         vp.edit().putString("cmode", mode).apply();
@@ -4304,15 +4364,17 @@ public final class GameScreens implements GameShell.Renderer {
                         11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
             }
             if (custom) {
-                final int[] colors = {0xFF1565C0,0xFF5AA2FF,0xFFD3245A,0xFFE53935,0xFF43A047,0xFFFFB454,0xFF8E24AA,0xFF00ACC1,0xFF212121,0xFFEEEEEE};
-                LinearLayout cr = ui.hbox();
-                for (int color : colors) {
-                    View swatch = new View(a);
-                    swatch.setBackground(ui.rect(color, 15, ui.LINE));
-                    swatch.setOnClickListener(x -> vp.edit().putInt("color", color).apply());
-                    cr.addView(swatch, new LinearLayout.LayoutParams(0, ui.dp(30), 1f));
-                }
-                body.addView(cr, ui.margins(0, 8, 0, 0));
+                final String[] colorNames = {"Silver", "Champagne Gold", "Graphite", "Emerald", "Crimson", "Platinum"};
+                final int[] colors = {0xFFC5C9CE,0xFFD6AD58,0xFF7C858D,0xFF43A47A,0xFFC65B5B,0xFFEEEEEE};
+                int selectedIndex = 0;
+                int savedColor = vp.getInt("color", colors[1]);
+                for (int ci = 0; ci < colors.length; ci++) if (colors[ci] == savedColor) selectedIndex = ci;
+                body.addView(chipRow(colorNames, colorNames[selectedIndex], it -> {
+                    for (int ci = 0; ci < colorNames.length; ci++) if (colorNames[ci].equals(it)) {
+                        vp.edit().putInt("color", colors[ci]).apply();
+                        break;
+                    }
+                }), ui.margins(0, 8, 0, 0));
             }
             body.addView(volSlider(vp, "size", "Ukuran", 32, 96, 48, " dp"));
             body.addView(volSlider(vp, "transp", "Transparansi", 0, 80, 0, "%"));
