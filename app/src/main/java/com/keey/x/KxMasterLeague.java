@@ -2244,6 +2244,28 @@ public final class KxMasterLeague {
             ((LinearLayout.LayoutParams) d.getLayoutParams()).topMargin = ui.dp(10);
         }
 
+        // Potret: lapangan, ringkasan skuad, lalu kartu cadangan dalam alur vertikal.
+        // Jangan paksa tabel lanskap ke lebar layar HP.
+        if (!land()) {
+            FrameLayout portraitPitch = new FrameLayout(a);
+            pitch.fitHeight = false;
+            portraitPitch.addView(pitch, new FrameLayout.LayoutParams(-1, -2));
+            p.addView(portraitPitch, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams sideLp = new LinearLayout.LayoutParams(-1, -2);
+            sideLp.topMargin = ui.dp(8);
+            p.addView(side, sideLp);
+            LinearLayout reservePanel = new LinearLayout(a);
+            reservePanel.setOrientation(LinearLayout.VERTICAL);
+            reservePanel.setPadding(ui.dp(10), ui.dp(10), ui.dp(10), ui.dp(10));
+            reservePanel.setBackground(rect(ui, panelA(0.9f), 6, LINE));
+            reservePanel.addView(label(a, "Cadangan  " + bench.size(), 14, TXT, true), margins(0, 0, 0, 8));
+            reservePanel.addView(subs);
+            LinearLayout.LayoutParams reserveLp = new LinearLayout.LayoutParams(-1, -2);
+            reserveLp.topMargin = ui.dp(8);
+            p.addView(reservePanel, reserveLp);
+            return p;
+        }
+
         // lanskap: lapangan di kiri, tabel cadangan (Posisi · Pemain · OVR) di kanan
         LinearLayout r = new LinearLayout(a);
         LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(0, -1, 1.15f);
