@@ -231,3 +231,7 @@ Test tambahan `PlayMatchTest.liveSnapshotKeepsStatsSeparateAcrossSubstitution` m
 ## 15. Uji round-trip statistik melalui .Xsave
 
 Ditambahkan test `SaveFileCodecTest.matchStatisticsSnapshotSurvivesXsaveExportAndStrictImport`. Test menempatkan snapshot statistik pada `meta.my_league_state_v1.played[round].match_stats_v1`, mengekspor melalui codec .Xsave, membuka kembali dengan strict `readXsave`, lalu memvalidasi ulang snapshot. Test memeriksa skor, counter tim, menit pemain, dan provenance xG unavailable. Ini menguji preservasi payload JSON oleh codec, bukan mengklaim integrasi perangkat atau validasi cloud server.
+
+## 16. UI laporan pertandingan bertab
+
+Laporan laga native kini dibagi menjadi lima tab: Overview, Attack, Passing, Defense, dan Players. Overview menampilkan penguasaan bola, tembakan, tepat sasaran, serta pemain terbaik; Attack menampilkan tembakan, tepat sasaran, sepak pojok, dan gol; Passing menampilkan operan dan akurasi; Defense menampilkan tekel dan penyelamatan; Players mempertahankan daftar rating kedua tim beserta gol/asist. Nilai penguasaan bola dan akurasi operan ditampilkan sebagai em dash bila denominator tidak tersedia, bukan dipaksakan menjadi 50% atau 0%. Tampilan ini memakai MatchStats yang tersedia pada laporan laga; arsip snapshot historis tetap bergantung pada ketersediaan `match_stats_v1`.
