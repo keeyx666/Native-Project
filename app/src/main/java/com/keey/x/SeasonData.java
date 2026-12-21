@@ -479,6 +479,7 @@ public final class SeasonData {
                 // Abaikan statistik CPU dari klub yang tidak tercatat bermain pada pekan ini.
                 java.util.Set<Long> roundTeams = playedRoundTeams(entry);
                 JSONArray cpu = entry.optJSONArray("cpu_player_stats");
+                java.util.Set<String> seenCpuPlayers = new java.util.HashSet<>();
                 if (cpu != null) for (int i = 0; i < cpu.length(); i++) {
                     JSONObject s = cpu.optJSONObject(i);
                     if (s == null) continue;
@@ -487,7 +488,11 @@ public final class SeasonData {
                     String pid = String.valueOf(s.opt("player_id"));
                     String normalized = MatchEventIdentity.normalize(pid);
                     if (normalized.isEmpty()) continue;
+                    int goals = s.optInt("goal", -1), assistsCount = s.optInt("assist", -1);
+                    if (goals < 0 || assistsCount < 0 || goals > 30 || assistsCount > 30) continue;
                     String key = team + ":p" + normalized;
+                    // Satu baris per pemain/klub/pekan; duplikat ledger tidak boleh menggandakan total.
+                    if (!seenCpuPlayers.add(key)) continue;
                     Scorer sc = map.get(key);
                     if (sc == null) {
                         sc = new Scorer();
@@ -498,8 +503,8 @@ public final class SeasonData {
                         sc.team = team;
                         map.put(key, sc);
                     }
-                    sc.goals += Math.max(0, s.optInt("goal"));
-                    sc.assists += Math.max(0, s.optInt("assist"));
+                    sc.goals += goals;
+                    sc.assists += assistsCount;
                 }
             }
         }
