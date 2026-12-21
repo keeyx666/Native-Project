@@ -668,3 +668,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Static review: target and `session.previous` are authenticated/decompressed and parsed as strict KeeyX `.Xsave` before selection. Invalid target + valid backup promotes backup; valid target wins over backup; legacy `session.json.gz` remains a fallback during restore.
 - Remaining risk: restore itself still performs file decrypt/parse synchronously on the UI thread. Runtime crash-point, corrupt-file, and Keystore-invalidated tests have not been executed.
 - GitHub Actions push runs for commit `92ea032`: none returned. Android build, unit tests, and device tests: NOT VERIFIED. `main` unchanged.
+
+## Autosave restore thread-safety follow-up
+- Commit `78f325f603ac45896cc57b422710c4b775c574c9`: encrypted autosave decrypt, GZIP decode, strict `.Xsave` parse, and legacy fallback file read now run on the single autosave worker rather than the Android UI thread.
+- A non-cancelable progress dialog is shown while recovery runs; the resulting SaveDocument is attached to the Activity only on the UI thread after worker completion.
+- Candidate reads are synchronized with autosave file replacement via `autosaveFileLock`.
+- Static review only. Android build, unit tests, corrupt-file fixtures, process-kill swap tests, and real Keystore invalidation tests remain NOT VERIFIED. `main` unchanged.
