@@ -264,3 +264,11 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Audit pemanggil pada NativeCareerRepository menunjukkan jalur commit meta, tulis pemain, statistik, umur/musim, squad, dan riwayat memakai SaveIntegrity.mark(), yang berakhir pada document.markDirty(). NativeSaveRepository juga memakai SaveIntegrity.mark() pada penulisan squad/pemain. GameScreens memiliki satu jalur transaksi langsung yang memanggil doc.markDirty() setelah commit; restore backup juga menandai dirty.
 - Perubahan non-karier seperti TacticsStore, preferensi tema, musik, dan mod file tidak termasuk autosave karier. Penulisan JSON langsung di luar repository tetap perlu ditinjau bila ditambahkan di masa depan.
 - Build/tes dan uji runtime belum dijalankan. Trigger debounce tetap tidak menggantikan backup PRE/AUTO dan ekspor .Xsave.
+
+
+## 21 Desember 2026 — Isolasi snapshot ekspor dari autosave
+- exportSave() kini mengambil JSON snapshot dan changeCount di thread UI sebelum memulai worker. Worker membangun SaveDocument terpisah dari snapshot dan hanya menulis objek terpisah itu; tidak lagi membaca JSONObject karier aktif saat pengguna masih dapat mengubahnya.
+- Setelah ekspor sukses, dokumen aktif ditandai exported dan autosave dibersihkan hanya jika dokumen yang sama belum berubah sejak snapshot. Jika ada perubahan baru, autosave tidak dihapus dan snapshot terbaru dijadwalkan segera.
+- Jika ekspor gagal, status exported dan autosave tidak disentuh. Ini menjaga perubahan lokal tetap tersedia untuk pemulihan.
+- Batas: ekspor tetap menulis ke URI tujuan yang dipilih pengguna; bila proses gagal di tengah penulisan, perilaku atomik penyedia dokumen bergantung pada DocumentProvider. Pengguna perlu memakai file .Xsave hasil ekspor yang selesai/terkonfirmasi.
+- Build, tes concurrent mutation/export, dan uji perangkat belum dilakukan.
