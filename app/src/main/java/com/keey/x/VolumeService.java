@@ -93,6 +93,23 @@ public class VolumeService extends Service {
         }
     };
 
+    // Aksen warna dipantau terpisah dari pilihan gambar tombol. Jadi saat lagu/artwork
+    // berganti, tombol +/− ikut berubah walaupun pengguna memilih logo klub atau tanpa logo.
+    private int lastResolvedAccent = Integer.MIN_VALUE;
+    private final Runnable accentWatch = new Runnable() {
+        @Override public void run() {
+            if (!ready) return;
+            try {
+                int current = appAccent();
+                if (current != lastResolvedAccent) {
+                    lastResolvedAccent = current;
+                    applyStyle();
+                }
+            } catch (Throwable ignored) { }
+            if (ready) h.postDelayed(this, MusicPlaybackService.isPlaying() ? 1100L : 2800L);
+        }
+    };
+
     /** Pengguna sudah menyalakan tombol DAN izin "tampil di atas aplikasi lain" masih ada? */
     static boolean wanted(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("enabled", false)
@@ -253,7 +270,10 @@ public class VolumeService extends Service {
         lastHeight = screenHeight();
         wm.addView(root, lp);
         ready = true;
+        lastResolvedAccent = appAccent();
         applyStyle();
+        h.removeCallbacks(accentWatch);
+        h.postDelayed(accentWatch, 500);
         prefs.registerOnSharedPreferenceChangeListener(listener);
         if ("album".equals(prefs.getString("logo_src", "club"))) h.postDelayed(albumWatch, 1200);
     }
@@ -721,6 +741,7 @@ public class VolumeService extends Service {
         instance = null;
         removeBar();
         h.removeCallbacksAndMessages(null);
+        h.removeCallbacks(accentWatch);
         if (ready) {
             prefs.unregisterOnSharedPreferenceChangeListener(listener);
             if (root.isAttachedToWindow()) wm.removeView(root);
