@@ -1220,9 +1220,12 @@ public final class KxMusicOverlay {
         content.addView(enabled, lp(-1, -2, 0, 0, 0, 2));
 
         TextView stateHint = ui.text(
-                "Saat Mati, preset dan nilai pita tetap tersimpan.",
+                MusicEqualizer.status(a) + " · Saat Mati, preset dan nilai pita tetap tersimpan.",
                 11, ui.MUTED, false);
         content.addView(stateHint, lp(-1, -2, 0, 0, 0, 10));
+        Runnable refreshEqStatus = () -> content.postDelayed(
+                () -> stateHint.setText(MusicEqualizer.status(a)
+                        + " · Saat Mati, preset dan nilai pita tetap tersimpan."), 250);
 
         final int[] gains = MusicEqualizer.gains(a);
         TextView presetTitle = ui.single("Preset", 12, ui.MUTED, true);
@@ -1253,6 +1256,7 @@ public final class KxMusicOverlay {
                 // preset akan menulis ulang empat pita lain memakai nilai sebelum preset.
                 System.arraycopy(selected, 0, gains, 0, EqPresets.BANDS);
                 MusicEqualizer.setGains(a, gains);
+                refreshEqStatus.run();
                 for (int b = 0; b < bandBars.length; b++) {
                     bandBars[b].setProgress(gains[b] + 12);
                     bandValues[b].setText(gains[b] + " dB");
@@ -1289,6 +1293,7 @@ public final class KxMusicOverlay {
                     gains[band] = EqPresets.clampDb(progress - 12);
                     value.setText(gains[band] + " dB");
                     MusicEqualizer.setGains(a, gains);
+                    refreshEqStatus.run();
                     syncPresetSelection.run();
                 }
                 @Override public void onStartTrackingTouch(SeekBar seek) { }
@@ -1315,6 +1320,7 @@ public final class KxMusicOverlay {
             @Override public void onProgressChanged(SeekBar seek, int progress, boolean fromUser) {
                 if (fromUser) {
                     MusicEqualizer.setBass(a, progress);
+                    refreshEqStatus.run();
                     bassValue.setText((progress / 10) + "%");
                 }
             }
@@ -1326,6 +1332,7 @@ public final class KxMusicOverlay {
         enabled.setOnCheckedChangeListener((button, checked) -> {
             button.setText(checked ? "Equalizer: Hidup" : "Equalizer: Mati");
             MusicEqualizer.setEnabled(a, checked);
+            refreshEqStatus.run();
         });
 
         // ScrollView adalah child langsung panel FrameLayout milik AlertDialog.
