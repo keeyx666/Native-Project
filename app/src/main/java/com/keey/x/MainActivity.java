@@ -933,6 +933,9 @@ public final class MainActivity extends Activity {
         if (document == null || !document.hasUnexportedChanges()) return;
         final int snapshotChange = document.changeCount();
         if (snapshotChange == lastAutosavedChange || !autosaveInFlight.compareAndSet(false, true)) return;
+        // Bind the snapshot to the generation before reading its contents. A later
+        // discard/document switch invalidates this exact snapshot, never a newer one.
+        final long generation = autosaveGeneration.get();
 
         final String jsonSnapshot;
         try {
@@ -947,7 +950,6 @@ public final class MainActivity extends Activity {
             autosaveInFlight.set(false);
             return;
         }
-        final long generation = autosaveGeneration.get();
         final android.content.Context appContext = getApplicationContext();
         AUTOSAVE_EXECUTOR.execute(() -> {
             File tmp = new File(target.getParentFile(), "session.tmp");
@@ -961,32 +963,11 @@ public final class MainActivity extends Activity {
                         tmp.delete();
                     } else {
                         File backup = new File(target.getParentFile(), "session.previous");
-                        boolean hadPrevious = target.isFile();
-                        if (hadPrevious) {
-                            try {
-                                Files.move(target.toPath(), backup.toPath(), StandardCopyOption.ATOMIC_MOVE,
-                                        StandardCopyOption.REPLACE_EXISTING);
-                            } catch (AtomicMoveNotSupportedException unsupported) {
-                                if (!target.renameTo(backup)) throw new IOException("Autosave lama tidak dapat diamankan");
-                            }
-                        }
-                        try {
-                            try {
-                                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE,
-                                        StandardCopyOption.REPLACE_EXISTING);
-                            } catch (AtomicMoveNotSupportedException unsupported) {
-                                if (!tmp.renameTo(target)) throw new IOException("Autosave baru tidak dapat dipasang");
-                            }
-                        } catch (Exception replaceFailure) {
-                            if (hadPrevious && !target.exists() && backup.exists()) {
-                                //noinspection ResultOfMethodCallIgnored
-                                backup.renameTo(target);
-                            }
-                            throw replaceFailure;
-                        }
-                        // Target baru sudah terpasang; backup lama tidak lagi diperlukan.
-                        //noinspection ResultOfMethodCallIgnored
-                        backup.delete();
+                        File invalid = new File(target.getParentFile(), "session.invalid");
+                        // The transaction validates the temporary .Xsave, preserves a valid
+                        // previous candidate, and verifies the installed target before cleanup.
+                        AutosaveFileTransaction.install(target, tmp, backup, invalid,
+                                this::isValidEncryptedAutosave);
                         // Hapus format autosave lama hanya setelah autosave internal terenkripsi tersimpan.
                         File legacy = legacyAutosaveFile();
                         if (legacy.isFile()) {
