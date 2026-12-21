@@ -1,3 +1,16 @@
+## Implementasi UI native — Klub > Game / Skuad (21 Desember 2026)
+- Mengembangkan layar `GameScreens.squad()` agar daftar pemain terpisah menjadi SUBSTITUTES dan RESERVES berdasarkan slot 11–22 dan pemain di luar slot.
+- Menambahkan pengurutan daftar Game: Slot, OVR, Posisi, Nama, Usia, dan Lelah, termasuk arah urutan.
+- Mode Slot mempertahankan urutan slot cadangan 11–22 dan menampilkan slot kosong pada posisi yang benar. Slot kosong dapat diisi pemain yang sedang dipilih melalui repository native.
+- Menambahkan panel aksi Edit/Batal untuk pemain terpilih; interaksi lapangan untuk tukar pemain dan menetapkan kapten tetap dipertahankan.
+- Menggunakan data native yang sudah ada untuk status cedera/siap, form A–E, OVR, dan kelelahan; tidak menambah data simulasi.
+- Perubahan kode:
+  - `GameScreens.java` commit `31605812be86fdc2785e88c7f64f0607b64cfce7`
+  - perbaikan import `Comparator` commit `7a08f22e0096f92488b1fcbe365dff110fdcd4b5`
+  - perbaikan urutan slot cadangan commit `0e53ef25439057d9f1e99c7d9965eb78876bef2b`
+- **Verifikasi**: workflow GitHub Actions untuk build #420 masih `queued`; Native unit tests #1169 masih `pending` saat dicatat. Belum boleh dinyatakan build maupun tes berhasil. Pemeriksaan perangkat potret/lanskap juga belum dilakukan.
+- Catatan: ini implementasi awal UI; perlu review hasil build dan tes sebelum lanjut menganggap tahap Game selesai.
+
 ## Audit UI lanjutan — Klub > Game / vGame (21 Desember 2026)
 - Referensi yang dibandingkan: `source-reference/index.html` fungsi `vGame()` dan native `GameScreens.squad()` pada branch `KeeyX-Update`.
 - **Sudah ada di native**: lapangan 11 pemain, slot kosong, foto/avatar, posisi, rating, kapten, penanda cedera, interaksi pilih/tukar pemain, tahan slot untuk kapten, daftar pemain non-starter, indikator status Cedera/Siap, form A–E dari `iml_form_v1`, indikator Lelah dari `repo.fatigue()`, dan layout dua kolom saat lanskap.
