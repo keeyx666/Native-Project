@@ -240,3 +240,8 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Ditemukan `NativeCareerRepository.setWalletBalance()` belum memanggil `guardWrite()`, berbeda dari `setBudget()`. Ditambahkan pemeriksaan read-only sebelum mutasi saldo pelatih.
 - Perubahan kode: `4f1289bc59c6b03ec4606f6b442a623789144ca4`.
 - Status: perubahan repository tersimpan di `KeeyX-Update`; build dan tes setelah perubahan ini masih perlu diverifikasi. Belum ada perubahan pada `main`.
+
+
+## Audit Pelatih & Trofi — proteksi read-only
+- Menambahkan `guardWrite()` di awal `setCoachName()`, `setCoachAttribute()`, `maxCoach()`, dan `toggleTrophy()` agar save yang terkunci ditolak sebelum objek JSON diubah di memori.
+- Perubahan hanya pada branch `KeeyX-Update`; belum menjalankan CI/build untuk commit ini.
