@@ -245,3 +245,5 @@ Added read-only structural observations for all seven supplied SKL files, includ
 ## Audit Pelatih & Trofi — proteksi read-only
 - Menambahkan `guardWrite()` di awal `setCoachName()`, `setCoachAttribute()`, `maxCoach()`, dan `toggleTrophy()` agar save yang terkunci ditolak sebelum objek JSON diubah di memori.
 - Perubahan hanya pada branch `KeeyX-Update`; belum menjalankan CI/build untuk commit ini.
+
+- Added regression coverage proving coach name/attribute/max-coach and trophy mutations reject future-schema read-only saves before changing stored meta; CI/build not yet run for this test commit.
