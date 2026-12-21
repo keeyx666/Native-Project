@@ -3071,6 +3071,22 @@ public final class GameScreens implements GameShell.Renderer {
         musicSet.setOnClickListener(v -> {
             LinearLayout body = ui.vbox();
             body.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0);
+            body.addView(ui.text("Model tombol musik", 12, ui.MUTED, false));
+            String selectedModel = mp.getString(KxMusicModelView.PREF_KEY, "vinyl");
+            String selectedLabel = "Vinyl";
+            for (int mi=0; mi<KxMusicModelView.IDS.length; mi++)
+                if (KxMusicModelView.IDS[mi].equals(selectedModel)) selectedLabel = KxMusicModelView.LABELS[mi];
+            body.addView(chipRow(KxMusicModelView.LABELS, selectedLabel, it -> {
+                for (int mi=0; mi<KxMusicModelView.LABELS.length; mi++) {
+                    if (KxMusicModelView.LABELS[mi].equals(it)) {
+                        mp.edit().putString(KxMusicModelView.PREF_KEY, KxMusicModelView.IDS[mi]).apply();
+                        KxMusicOverlay.refresh(a);
+                        break;
+                    }
+                }
+            }));
+            body.addView(ui.text("Model yang dipilih berlaku pada tombol mengambang dan pemutar musik.", 11, ui.MUTED, false),
+                    ui.margins(0, 6, 0, 10));
             body.addView(volSlider(mp, "size", "Ukuran tombol musik", 60, 160, 100, "%"));
             body.addView(volSlider(mp, "show", "Bagian yang terlihat", 30, 100, 100, "%"));
             android.widget.Switch visible = new android.widget.Switch(a);
