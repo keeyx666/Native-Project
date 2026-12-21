@@ -2296,7 +2296,9 @@ public final class KxMasterLeague {
             PlayerPhotoView face = new PlayerPhotoView(a);
             face.setPlayer(repo.displayName(bi), pos);
             face.setKit(kit[0], kit[1]);
-            face.setCard(c); // foto dari penyimpanan app yang diisi sinkron PESDB (sama dengan kartu di lapangan)
+            // Identitas provider harus dipasang sebelum ID kartu internal memulai pemuatan foto.
+            face.setPesdbCard(pl2.optString("_pesdb_card_id", ""));
+            face.setCard(c);
             LinearLayout.LayoutParams fl = new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40));
             fl.leftMargin = ui.dp(4);
             fl.rightMargin = ui.dp(10);
