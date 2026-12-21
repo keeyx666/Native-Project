@@ -352,7 +352,7 @@ public final class MusicPlaybackService extends Service {
                 int session=0;
                 try{session=player.getAudioSessionId();}catch(IllegalStateException ignored){}
                 if(musicEqualizer==null||musicEqualizer.getSessionId()!=session||!musicEqualizer.isAvailable()){
-                    if(musicEqualizer!=null){musicEqualizer.release();musicEqualizer=null;}
+                    if(musicEqualizer!=null){musicEqualizer.release(this);musicEqualizer=null;}
                     try{musicEqualizer=MusicEqualizer.attach(this,session);}catch(RuntimeException e){
                         android.util.Log.e("KeeyXMusic","Unable to attach Equalizer to active session "+session,e);
                     }
@@ -383,7 +383,7 @@ public final class MusicPlaybackService extends Service {
             candidate.setOnPreparedListener(mp->{
                 if(destroyed||mp!=player)return;
                 prepared=true;consecutiveTrackFailures=0;
-                if(musicEqualizer!=null){musicEqualizer.release();musicEqualizer=null;}
+                if(musicEqualizer!=null){musicEqualizer.release(this);musicEqualizer=null;}
                 try{musicEqualizer=MusicEqualizer.attach(MusicPlaybackService.this,mp.getAudioSessionId());}catch(RuntimeException ignored){musicEqualizer=null;}
                 mp.setVolume(0f,0f);
                 if(restorePositionMs>0){int seek=restorePositionMs;restorePositionMs=0;try{mp.seekTo(Math.min(seek,Math.max(0,mp.getDuration()-1000)));}catch(IllegalStateException ignored){}}
@@ -664,7 +664,7 @@ public final class MusicPlaybackService extends Service {
         }
         return hasAudioFocus;
     }
-    private void releasePlayer(){completionPending=false;stateHandler.removeCallbacks(completionNext);stateHandler.removeCallbacks(checkpointRunnable);if(musicEqualizer!=null){musicEqualizer.release();musicEqualizer=null;}if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
+    private void releasePlayer(){completionPending=false;stateHandler.removeCallbacks(completionNext);stateHandler.removeCallbacks(checkpointRunnable);if(musicEqualizer!=null){musicEqualizer.release(this);musicEqualizer=null;}if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
     private android.content.Context localizedContext(){return KeeyXLocale.wrap(this);}
     private void createChannel(){if(Build.VERSION.SDK_INT>=26){android.content.Context ctx=localizedContext();NotificationChannel c=new NotificationChannel(CHANNEL,ctx.getString(R.string.music_channel_name),NotificationManager.IMPORTANCE_NONE);c.setDescription(ctx.getString(R.string.music_channel_description));NotificationManager nmg=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);try{nmg.deleteNotificationChannel("keeyx_music");}catch(RuntimeException ignored){}nmg.createNotificationChannel(c);}}
     private PendingIntent action(String a,int request){Intent i=new Intent(this,MusicPlaybackService.class).setAction(a);return PendingIntent.getService(this,request,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
