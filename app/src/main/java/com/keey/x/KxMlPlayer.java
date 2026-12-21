@@ -391,6 +391,9 @@ final class KxMlPlayer {
         LinearLayout groups = new LinearLayout(a);
         groups.setOrientation(LinearLayout.VERTICAL);
         boolean gk = "GK".equals(pos);
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        boolean landscape = dm.widthPixels > dm.heightPixels;
+        int perRow = landscape ? 2 : 1;
         int shown = 0;
         LinearLayout pair = null;
         for (int gi = 0; gi < GROUPS.length; gi++) {
@@ -398,11 +401,14 @@ final class KxMlPlayer {
             if (gi < 4 && gk && gi != 3) continue;
             LinearLayout g = panel(GROUP_NAMES[gi], String.valueOf(avg(p, GROUPS[gi])));
             for (int idx : GROUPS[gi]) g.addView(attrBar(KxMasterLeague.attrLabel(idx), param(p, idx)));
-            if (shown % 2 == 0) { pair = new LinearLayout(a); groups.addView(pair, lp(-1, 0, 0, 0, 8)); }
+            if (shown % perRow == 0) { pair = new LinearLayout(a); pair.setOrientation(LinearLayout.HORIZONTAL); groups.addView(pair, lp(-1, 0, 0, 0, 8)); }
             LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -2, 1f);
-            if (shown % 2 == 1) l.leftMargin = ui.dp(8);
+            if (shown % perRow > 0) l.leftMargin = ui.dp(8);
             pair.addView(g, l);
             shown++;
+        }
+        if (!landscape && pair != null && shown % 2 == 1) {
+            pair.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
         }
         return columns(new float[]{1f, 2.2f}, rad, groups);
     }
@@ -497,7 +503,8 @@ final class KxMlPlayer {
             return box;
         }
         LinearLayout rowL = null;
-        int per =5, k = 0;
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        int per = dm.widthPixels > dm.heightPixels ? 5 : 2, k = 0;
         for (String s : skills) {
             if (k % per == 0) { rowL = new LinearLayout(a); box.addView(rowL, lp(-1, 0, 0, 0, 6)); }
             TextView t = KxMasterLeague.label(a, GameData.skillName(s), 12, KxMasterLeague.TXT, true);
