@@ -316,17 +316,29 @@ final class KxMlReport {
 
     private void appendOwnEvents(JSONArray events, long team, List<String> out, boolean goal) {
         if (events == null) return;
+        // Ledger menyimpan satu entri per kejadian; agregasikan per kartu agar dua gol
+        // pemain yang sama tampil sebagai ×2, bukan satu nama yang terduplikasi.
+        java.util.LinkedHashMap<String, Integer> counts = new java.util.LinkedHashMap<>();
+        java.util.LinkedHashMap<String, String> labels = new java.util.LinkedHashMap<>();
         for (int i = 0; i < events.length(); i++) {
             JSONArray pair = events.optJSONArray(i);
+            String card = pair != null && pair.length() > 0 ? pair.optString(0, "?") : String.valueOf(events.opt(i));
             String player = null;
             if (pair != null) {
                 long serial = pair.optLong(1, -1);
                 try {
-                    for (int p = 0; p < repo.playerCount(); p++) if (repo.serialAt(p) == serial) { player = repo.displayName(p); break; }
+                    for (int p = 0; p < repo.playerCount(); p++) {
+                        if (repo.serialAt(p) == serial) { player = repo.displayName(p); break; }
+                    }
                 } catch (Exception ignored) { }
-                if (player == null) player = "Pemain #" + pair.optString(0, "?");
-            } else player = String.valueOf(events.opt(i));
-            out.add(sd.clubName(team) + " · " + player);
+            }
+            if (player == null || player.trim().isEmpty()) player = "Pemain #" + card;
+            counts.put(card, counts.containsKey(card) ? counts.get(card) + 1 : 1);
+            labels.put(card, player);
+        }
+        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
+            int count = entry.getValue();
+            out.add(sd.clubName(team) + " · " + (count > 1 ? "×" + count + "  " : "") + labels.get(entry.getKey()));
         }
     }
 
