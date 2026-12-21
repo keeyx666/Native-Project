@@ -95,6 +95,8 @@ public final class GameScreens implements GameShell.Renderer {
     private NativeCareerRepository repo;
     private SeasonData sd;
     private String playerFilter = "Semua", playerSort = "Squad", contractSort = "Habis", playerQuery = "";
+    private String gameSort = "Slot";
+    private Boolean gameSortDesc = null;
     private Boolean playerDesc = null;
     private int fixtureRound = -1, euroMd = -1;
     private long leagueSel = -1;
@@ -1408,63 +1410,144 @@ public final class GameScreens implements GameShell.Renderer {
         leftCol.addView(ui.text("Ketuk 2 pemain untuk tukar · tahan = kapten", 11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
 
         LinearLayout bench = ui.panel();
-        List<Integer> others = new ArrayList<>();
+        List<Integer> substitutes = new ArrayList<>();
+        List<Integer> reserves = new ArrayList<>();
         java.util.HashSet<String> starters = new java.util.HashSet<>();
-        for (int s = 0; s < 11; s++) { int k = sv.listIndexOfSlot(s); if (k >= 0) starters.add(sv.cardOf(k)); }
-        for (int i = 0; i < repo.playerCount(); i++) if (!starters.contains(repo.cardAt(i))) others.add(i);
-        Collections.sort(others, (x, y) -> {
-            try { return repo.playerView(y).optInt("_overall") - repo.playerView(x).optInt("_overall"); }
-            catch (JSONException e) { return 0; }
-        });
-        bench.addView(ui.header("CADANGAN  " + others.size(), "OVR  ·  Status  ·  Lelah"));
+        for (int slot = 0; slot < 11; slot++) {
+            int k = sv.listIndexOfSlot(slot);
+            if (k >= 0) starters.add(sv.cardOf(k));
+        }
+        for (int i = 0; i < repo.playerCount(); i++) {
+            String card = repo.cardAt(i);
+            if (starters.contains(card)) continue;
+            int listIndex = -1;
+            for (int k = 0; k < sv.list.length(); k++) {
+                if (card.equals(sv.cardOf(k))) { listIndex = k; break; }
+            }
+            int slot = listIndex < 0 ? -1 : sv.slotOf(listIndex);
+            if (slot >= 11 && slot < 23) substitutes.add(i);
+            else reserves.add(i);
+        }
+        final boolean gameDesc = gameSortDesc != null ? gameSortDesc
+                : ("Lelah".equals(gameSort) || "Usia".equals(gameSort) || "OVR".equals(gameSort));
+        Comparator<Integer> gameComparator = (x, y) -> {
+            try {
+                JSONObject px = repo.playerView(x), py = repo.playerView(y);
+                int c;
+                switch (gameSort) {
+                    case "Nama": c = repo.displayName(x).compareToIgnoreCase(repo.displayName(y)); break;
+                    case "Usia": c = NativeCareerRepository.age(px) - NativeCareerRepository.age(py); break;
+                    case "Lelah": c = repo.fatigue(repo.cardAt(x)) - repo.fatigue(repo.cardAt(y)); break;
+                    case "Posisi": c = NativeCareerRepository.param(px, 0) - NativeCareerRepository.param(py, 0); break;
+                    case "OVR": c = px.optInt("_overall", 0) - py.optInt("_overall", 0); break;
+                    default: c = 0;
+                }
+                return gameDesc ? -c : c;
+            } catch (Exception ignored) { return x - y; }
+        };
+        if (!"Slot".equals(gameSort)) {
+            Collections.sort(substitutes, gameComparator);
+            Collections.sort(reserves, gameComparator);
+        } else {
+            Collections.sort(substitutes, (x, y) -> {
+                int sx = 99, sy = 99;
+                try { for (int k=0;k<sv.list.length();k++) { if (repo.cardAt(x).equals(sv.cardOf(k))) sx=sv.slotOf(k); if (repo.cardAt(y).equals(sv.cardOf(k))) sy=sv.slotOf(k); } } catch (Exception ignored) { }
+                return sx - sy;
+            });
+        }
+        bench.addView(ui.header("SUBSTITUTES  " + substitutes.size() + "/12", "OVR  ·  Status  ·  Lelah"));
+        bench.addView(chipRow(new String[]{"Slot", "OVR", "Posisi", "Nama", "Usia", "Lelah"},
+                gameSort, it -> { gameSort = it; gameSortDesc = null; shell.refresh(); }),
+                ui.margins(0, 0, 0, 8));
+        LinearLayout sortDirection = ui.hbox();
+        TextView direction = ui.text(gameDesc ? "↓ Turun" : "↑ Naik", 11, ui.TEXT, true);
+        direction.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
+        direction.setBackground(ui.rect(ui.PANEL2, 10, ui.LINE));
+        direction.setOnClickListener(v -> { gameSortDesc = !gameDesc; shell.refresh(); });
+        sortDirection.addView(direction);
+        bench.addView(sortDirection, ui.margins(0, 0, 0, 8));
         JSONObject formX = null;
         try { JSONObject fm = repo.metaObject("iml_form_v1"); formX = fm == null ? null : fm.optJSONObject("x"); } catch (JSONException ignored) { }
-        for (int i : others) {
-            String c = repo.cardAt(i);
-            JSONObject pl = repo.playerView(i);
-            String pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
-            LinearLayout row = ui.hbox();
-            row.setGravity(Gravity.CENTER_VERTICAL);
-            row.setPadding(ui.dp(9), ui.dp(9), ui.dp(9), ui.dp(9));
-            row.setBackground(ui.rect(c.equals(pitchSel) ? KxUi.alpha(ui.ACCENT, 0.20f) : ui.PANEL,
-                    12, c.equals(pitchSel) ? ui.ACCENT : ui.LINE));
-            row.addView(avatar(c, repo.displayName(i), pos, 48), sized(ui.dp(48), ui.dp(64), 0, 0));
-            LinearLayout info = ui.vbox();
-            info.setPadding(ui.dp(9), 0, ui.dp(4), 0);
-            TextView nm = ui.text(repo.displayName(i), 13, repo.isInjured(c) ? KxUi.RED : ui.TEXT, true);
-            nm.setMaxLines(2);
-            info.addView(nm);
-            LinearLayout meta = ui.hbox();
-            meta.setGravity(Gravity.CENTER_VERTICAL);
-            meta.addView(ui.posChip(pos));
-            meta.addView(ui.text("  " + (repo.isInjured(c) ? "Cedera" : "Siap"), 10,
-                    repo.isInjured(c) ? KxUi.RED : ui.MUTED, false));
-            info.addView(meta, ui.margins(0, 4, 0, 0));
-            row.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
-            LinearLayout metrics = ui.vbox();
-            metrics.setGravity(Gravity.CENTER);
-            metrics.addView(ui.rating(pl.optInt("_overall", 0), 15));
-            String grade = "-";
-            if (formX != null && formX.has(c)) {
-                double x = formX.optDouble(c, 0);
-                grade = x >= 1.35 ? "A" : x >= 0.45 ? "B" : x >= -0.45 ? "C" : x >= -1.35 ? "D" : "E";
-            }
-            TextView gr = ui.num(grade, 13, GameLabels.gradeColor(grade));
-            gr.setGravity(Gravity.CENTER);
-            metrics.addView(gr, ui.margins(0, 3, 0, 0));
-            TextView ft = ui.num("Lelah " + repo.fatigue(c), 10,
-                    repo.fatigue(c) > 0 ? KxUi.YELLOW : KxUi.GREEN);
-            ft.setGravity(Gravity.CENTER);
-            metrics.addView(ft, ui.margins(0, 2, 0, 0));
-            row.addView(metrics);
-            row.setOnClickListener(v -> { pitchSel = c.equals(pitchSel) ? null : c; shell.refresh(); });
-            bench.addView(row, ui.margins(0, 0, 0, 6));
+        for (int i : substitutes) addGameSquadRow(bench, i, formX);
+        for (int slot = 11; slot < 23; slot++) {
+            if (sv.listIndexOfSlot(slot) >= 0) continue;
+            final int emptySlot = slot;
+            TextView empty = ui.text("＋  Slot cadangan kosong  ·  " + (slot - 10), 11, ui.MUTED, false);
+            empty.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+            empty.setBackground(ui.rect(ui.PANEL2, 10, ui.LINE));
+            empty.setOnClickListener(v -> {
+                if (pitchSel == null) { toast("Pilih pemain dari daftar, lalu ketuk slot kosong"); return; }
+                try {
+                    String err = repo.placePlayer(pitchSel, emptySlot);
+                    pitchSel = null;
+                    toast(err == null ? "Pemain masuk slot cadangan" : err);
+                    shell.refresh();
+                } catch (Exception e) { toast(GameLabels.msg(e)); }
+            });
+            bench.addView(empty, ui.margins(0, 0, 0, 6));
+        }
+        if (!reserves.isEmpty()) {
+            bench.addView(ui.header("RESERVES  " + reserves.size(), "Pemain di luar 23 slot"));
+            for (int i : reserves) addGameSquadRow(bench, i, formX);
+        }
+        if (pitchSel != null) {
+            LinearLayout actions = ui.hbox();
+            TextView selected = ui.text("Pemain dipilih", 11, ui.MUTED, false);
+            actions.addView(selected, new LinearLayout.LayoutParams(0, -2, 1f));
+            android.widget.Button edit = ui.button("Edit", true);
+            Integer selectedIndex = idxOf.get(pitchSel);
+            edit.setEnabled(selectedIndex != null);
+            edit.setOnClickListener(v -> { if (selectedIndex != null) openEditor(selectedIndex); });
+            actions.addView(edit);
+            android.widget.Button cancel = ui.button("Batal", false);
+            cancel.setOnClickListener(v -> { pitchSel = null; shell.refresh(); });
+            actions.addView(cancel, ui.margins(6, 0, 0, 0));
+            bench.addView(actions, ui.margins(0, 10, 0, 0));
         }
         android.widget.Button full = ui.button("Formasi & slot lengkap", false);
         full.setOnClickListener(v -> shell.open("editor", "Formasi"));
         bench.addView(full, ui.margins(0, 10, 0, 0));
         p.addView(ui.columns(land, new float[]{1.1f, 1f}, leftCol, bench));
         return wrap(p);
+    }
+
+    private void addGameSquadRow(LinearLayout parent, int i, JSONObject formX) throws JSONException {
+        String card = repo.cardAt(i);
+        JSONObject pl = repo.playerView(i);
+        String pos = GameData.positionName(NativeCareerRepository.param(pl, 0));
+        boolean injured = repo.isInjured(card);
+        LinearLayout row = ui.hbox();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(ui.dp(9), ui.dp(9), ui.dp(9), ui.dp(9));
+        row.setBackground(ui.rect(card.equals(pitchSel) ? KxUi.alpha(ui.ACCENT, 0.20f) : ui.PANEL,
+                12, card.equals(pitchSel) ? ui.ACCENT : ui.LINE));
+        row.addView(avatar(card, repo.displayName(i), pos, 48), sized(ui.dp(48), ui.dp(64), 0, 0));
+        LinearLayout info = ui.vbox();
+        info.setPadding(ui.dp(9), 0, ui.dp(4), 0);
+        TextView name = ui.text(repo.displayName(i), 13, injured ? KxUi.RED : ui.TEXT, true);
+        name.setMaxLines(2);
+        info.addView(name);
+        info.addView(ui.text(pos + "  ·  " + (injured ? "Cedera" : "Siap"), 10,
+                injured ? KxUi.RED : ui.MUTED, false), ui.margins(0, 4, 0, 0));
+        row.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout metrics = ui.vbox();
+        metrics.setGravity(Gravity.CENTER);
+        metrics.addView(ui.rating(pl.optInt("_overall", 0), 15));
+        String grade = "-";
+        if (formX != null && formX.has(card)) {
+            double value = formX.optDouble(card, 0);
+            grade = value >= 1.35 ? "A" : value >= 0.45 ? "B" : value >= -0.45 ? "C" : value >= -1.35 ? "D" : "E";
+        }
+        TextView status = ui.num(grade, 13, GameLabels.gradeColor(grade));
+        status.setGravity(Gravity.CENTER);
+        metrics.addView(status, ui.margins(0, 3, 0, 0));
+        TextView fatigue = ui.num("Lelah " + repo.fatigue(card), 10,
+                repo.fatigue(card) > 0 ? KxUi.YELLOW : KxUi.GREEN);
+        fatigue.setGravity(Gravity.CENTER);
+        metrics.addView(fatigue, ui.margins(0, 2, 0, 0));
+        row.addView(metrics);
+        row.setOnClickListener(v -> { pitchSel = card.equals(pitchSel) ? null : card; shell.refresh(); });
+        parent.addView(row, ui.margins(0, 0, 0, 6));
     }
 
     // ------------------------------------------------------------------ Editor › Formasi
