@@ -1,3 +1,10 @@
+## PHASE357 — Integrasi snapshot ke MatchDay (21 Desember 2026)
+- `MatchDay.playNextRound` kini menyimpan `match_stats_v1` bersama hasil pekan dalam satu commit meta.
+- Snapshot mencatat skor, event gol/assist ber-ID pemain stabil, dan xG model hanya pada simulasi MatchEngine.
+- Jalur hasil pertandingan live menyimpan event gol/assist sebagai aktual, tetapi xG unavailable; possession/tembakan/operan/tekel/penyelamatan/menit/rating belum diklaim tersedia.
+- Menambahkan `MatchDayStatisticsSnapshotTest` untuk provenance, stable player ID, dan identitas pertandingan.
+- Workflow unit test dari commit integrasi sebelumnya dibatalkan oleh antrean push; hasil CI commit terbaru belum diverifikasi. Belum ada klaim build/test lulus.
+
 ## PHASE357 — Model snapshot statistik v1 (21 Desember 2026)
 - Menambahkan `MatchStatsSnapshot` sebagai serializer/parser murni Java dengan schema version 1, match ID, mode, engine model, ID tim, timestamp, skor, statistik tim/pemain, dan provenance.
 - Validasi stable player key `teamId:stablePlayerId`, timestamp wajib, skor dan ID tim, serta batas 64 KiB per snapshot. Nilai null tidak disamakan dengan nol.
