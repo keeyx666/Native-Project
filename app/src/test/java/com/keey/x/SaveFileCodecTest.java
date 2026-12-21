@@ -158,6 +158,42 @@ public class SaveFileCodecTest {
         assertEquals(source.getData().toString(), reopened.getData().toString());
     }
 
+
+    @Test public void matchStatisticsSnapshotSurvivesXsaveExportAndStrictImport() throws Exception {
+        JSONObject snapshot = MatchStatsSnapshot.create("season-4:comp-1:round-3:10-11",
+                MatchStatsSnapshot.MODE_PLAYED, "keeyx-play-v1", 10, 11,
+                1766332800000L, 2, 1,
+                new JSONObject().put("shots_home", 7).put("possession_home_ticks", 120),
+                new JSONObject().put("10:c1001", new JSONObject()
+                        .put("goals", 1).put("minutes_played", 72)),
+                new JSONObject().put("team_stats", MatchStatsSnapshot.ACTUAL)
+                        .put("player_stats", MatchStatsSnapshot.ACTUAL)
+                        .put("xg", MatchStatsSnapshot.UNAVAILABLE));
+        JSONObject league = new JSONObject().put("played",
+                new JSONObject().put("3", new JSONObject().put("match_stats_v1", snapshot)));
+        JSONObject sourceJson = legacySave().put("meta",
+                new JSONObject().put("my_league_state_v1", league.toString()));
+        SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
+                sourceJson.toString().getBytes(StandardCharsets.UTF_8)));
+
+        ByteArrayOutputStream exported = new ByteArrayOutputStream();
+        SaveFileCodec.write(source, exported);
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+                new ByteArrayInputStream(exported.toByteArray()));
+
+        JSONObject meta = reopened.getData().getJSONObject("meta");
+        JSONObject state = new JSONObject(meta.getString("my_league_state_v1"));
+        JSONObject stored = state.getJSONObject("played").getJSONObject("3")
+                .getJSONObject("match_stats_v1");
+        JSONObject parsed = MatchStatsSnapshot.parse(stored);
+        assertEquals(2, parsed.getJSONObject("score").getInt("home"));
+        assertEquals(7, parsed.getJSONObject("team_stats").getInt("shots_home"));
+        assertEquals(72, parsed.getJSONObject("player_stats")
+                .getJSONObject("10:c1001").getInt("minutes_played"));
+        assertEquals(MatchStatsSnapshot.UNAVAILABLE,
+                parsed.getJSONObject("provenance").getString("xg"));
+    }
+
     @Test public void encryptedXsaveRejectsModifiedCiphertext() throws Exception {
         SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
                 legacySave().toString().getBytes(StandardCharsets.UTF_8)));
