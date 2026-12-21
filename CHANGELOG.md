@@ -1,3 +1,10 @@
+## Penyempurnaan kartu pertandingan X LEGACY (21 Desember 2026)
+- Kartu pertandingan berikutnya kini menampilkan tanggal fixture jika tersedia di data musim, bersama nama liga dan pekan.
+- Kartu hasil terakhir menggunakan baris hasil yang sama dengan panel hasil liga: lawan, status kandang/tandang, pekan, dan skor relatif terhadap klub pengguna.
+- Latar kartu pertandingan dibuat solid; gradien dekoratif dihapus agar konsisten dengan arah visual dashboard yang lebih tenang.
+- Tidak menambahkan tanggal/jam rekaan; jika tanggal tidak tersedia, metadata hanya menampilkan liga dan pekan.
+- Build, unit test, dan uji perangkat belum diverifikasi pada commit ini.
+
 ## Penyederhanaan dashboard X LEGACY (21 Desember 2026)
 - Panel ringkasan musim memakai latar solid dan garis aksen yang lebih halus; menghapus glow/gradien radial agar informasi klub, liga, peringkat, poin, dan statistik lebih mudah dibaca.
 - Mempertahankan data dan susunan fitur yang sudah ada: hero pemain acak, pertandingan berikutnya, hasil terakhir, ringkasan musim, ganti klub, tindakan cepat, dan catatan save.
