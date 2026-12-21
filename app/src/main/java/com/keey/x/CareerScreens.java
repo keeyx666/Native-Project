@@ -1659,7 +1659,7 @@ public final class CareerScreens {
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Pulihkan", (d, w) -> {
                     try (FileInputStream in = new FileInputStream(latest)) {
-                        SaveFileCodec.SaveDocument doc = SaveFileCodec.read(in);
+                        SaveFileCodec.SaveDocument doc = SaveFileCodec.readXsave(in);
                         doc.markDirty();
                         host.loadDocument(doc);
                         toast("Cadangan dipulihkan");
