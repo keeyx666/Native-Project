@@ -114,38 +114,12 @@ public class SaveFileCodecTest {
     }
 
     @Test public void strictXsaveReaderRejectsOldPasswordContainer() throws Exception {
-        SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
-                legacySave().toString().getBytes(StandardCharsets.UTF_8)));
-        ByteArrayOutputStream oldEncrypted = new ByteArrayOutputStream();
-        SaveFileCodec.write(source, oldEncrypted, "KeeyX-Portable-2026".toCharArray());
+        byte[] oldEncrypted = new byte[]{'K', 'X', 'S', 'V', '2', 0, 0, 0};
         try {
-            SaveFileCodec.readXsave(new ByteArrayInputStream(oldEncrypted.toByteArray()));
+            SaveFileCodec.readXsave(new ByteArrayInputStream(oldEncrypted));
             fail("Password-protected legacy format must not be accepted");
         } catch (java.io.IOException expected) {
             assertTrue(expected.getMessage().contains("password/enkripsi lama"));
-        }
-    }
-
-    @Test public void encryptedXsaveOpensOnAnotherDeviceWithPasswordAndRejectsWrongPassword() throws Exception {
-        SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
-                legacySave().toString().getBytes(StandardCharsets.UTF_8)));
-        ByteArrayOutputStream encrypted = new ByteArrayOutputStream();
-        char[] password = "KeeyX-Portable-2026".toCharArray();
-        SaveFileCodec.write(source, encrypted, password);
-        byte[] file = encrypted.toByteArray();
-        assertTrue(SaveFileCodec.isEncrypted(file));
-
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
-                new ByteArrayInputStream(file), "KeeyX-Portable-2026".toCharArray());
-        assertEquals(1, reopened.getTotalRows());
-        assertEquals("Test Player", reopened.getTables().getJSONObject("players")
-                .getJSONArray("rows").getJSONArray(0).getString(1));
-
-        try {
-            SaveFileCodec.read(new ByteArrayInputStream(file), "wrong-password".toCharArray());
-            fail("Expected wrong password to be rejected");
-        } catch (java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("Kata sandi salah"));
         }
     }
 
@@ -160,21 +134,6 @@ public class SaveFileCodecTest {
                 && (file[0] & 0xff) == 0x1f && (file[1] & 0xff) == 0x8b);
         SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(new ByteArrayInputStream(file));
         assertEquals(source.getData().toString(), reopened.getData().toString());
-    }
-
-    @Test public void encryptedXsaveRejectsModifiedCiphertext() throws Exception {
-        SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
-                legacySave().toString().getBytes(StandardCharsets.UTF_8)));
-        ByteArrayOutputStream encrypted = new ByteArrayOutputStream();
-        SaveFileCodec.write(source, encrypted, "KeeyX-Portable-2026".toCharArray());
-        byte[] file = encrypted.toByteArray();
-        file[file.length - 1] ^= 0x01;
-        try {
-            SaveFileCodec.read(new ByteArrayInputStream(file), "KeeyX-Portable-2026".toCharArray());
-            fail("Expected modified ciphertext to be rejected");
-        } catch (java.io.IOException expected) {
-            assertTrue(expected.getMessage().contains("Kata sandi salah atau file .Xsave telah diubah"));
-        }
     }
 
     @Test public void malformedLegacyTableRowsAreRejected() throws Exception {
