@@ -42,6 +42,22 @@ public class ClubAssetResolverTest {
                 new JSONObject("{\"name\":\"Example FC\",\"logo\":\"https://club.example/crest.png\"}"), safeManifest);
         assertEquals("https://club.example/crest.png", preferred.artworkReference);
     }
+    @Test public void packagedManifestRequiresExplicitRightsApproval() throws Exception {
+        JSONObject pending = new JSONObject("{\"_rights_review\":\"pending\",\"_mappings\":{\"club_42\":\"club-logos/42.webp\"}}");
+        assertNull(ClubAssetResolver.approvedMappings(pending));
+        JSONObject approved = new JSONObject("{\"_rights_review\":\"approved\",\"_mappings\":{\"club_42\":\"club-logos/42.webp\"}}");
+        assertNotNull(ClubAssetResolver.approvedMappings(approved));
+        assertEquals("club-logos/42.webp", ClubAssetResolver.approvedMappings(approved).optString("club_42"));
+    }
+
+    @Test public void packagedAssetPathRejectsTraversalAndRemoteUrls() {
+        assertTrue(ClubAssetResolver.isSafePackagedAssetPath("club-logos/club_42.webp"));
+        assertFalse(ClubAssetResolver.isSafePackagedAssetPath("../outside.webp"));
+        assertFalse(ClubAssetResolver.isSafePackagedAssetPath("/absolute/club.webp"));
+        assertFalse(ClubAssetResolver.isSafePackagedAssetPath("https://example.com/club.webp"));
+        assertFalse(ClubAssetResolver.isSafePackagedAssetPath("club-logos/readme.txt"));
+    }
+
     @Test public void supportsNeutralSingleWordFallback() {
         assertEquals("FC", ClubAssetResolver.initials("FC"));
         assertEquals("KX", ClubAssetResolver.initials(" "));
