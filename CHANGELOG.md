@@ -1,3 +1,9 @@
+## PHASE357 — Rekap performa klub dan perbandingan laga (21 Desember 2026)
+- Statistik musim menampilkan rekap hasil klub dari snapshot statistik tim aktual yang valid.
+- Mencakup menang/seri/kalah, gol memasukkan-kebobolan, rata-rata counter tersedia, dan penguasaan bola berbobot.
+- Daftar per laga membandingkan kandang/tandang, lawan, skor, penguasaan, tembakan, tepat sasaran, operan sukses, dan tekel.
+- Nilai tanpa sumber tetap —; statistik simulasi dan riwayat tanpa snapshot dikecualikan.
+
 ## PHASE357 — Tren performa individual per pertandingan (21 Desember 2026)
 - Baris pemain pada rekap statistik musim kini membuka kronologi laga dari snapshot aktual yang valid.
 - Detail menampilkan pekan, tanggal capture, kandang/tandang, lawan, skor, statistik laga, dan akumulasi gol/assist.
