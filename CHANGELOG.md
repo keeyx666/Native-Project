@@ -1,3 +1,12 @@
+## Audit jalur statistik pertandingan — PHASE357 (21 Desember 2026)
+- Audit Skip/Simulasi: `MatchDay.playNextRound` menyimpan skor, gol/assist terbatas, dan statistik pemain CPU terbatas; belum ditemukan snapshot lengkap `MatchStats`.
+- Audit Tonton: `LiveMatchSim` memerankan skor/gol dari `MatchEngine.Result`; counter operan/tekel/tembakan/penyelamatan/possession/corner adalah hasil simulasi visual, bukan event aktual dari mesin penentu skor. Jangan simpan atau labeli sebagai statistik faktual.
+- Audit Main sendiri: `PlayMatch` memiliki counter event gameplay dalam memori, tetapi `saveLive` belum menyimpan snapshot tersebut. `toResult()` mengisi xG 0/0, sehingga xG harus dianggap unavailable, bukan nol aktual.
+- Jalur quit membuang statistik parsial dan menyelesaikan fixture melalui simulasi `MatchEngine`; kebijakan ini perlu eksplisit sebelum diubah.
+- Temuan tambahan: possession default 50% dan akurasi operan default 0% ketika denominator nol berisiko menyamarkan data tidak tersedia; MOTM saat ini menilai seluruh 22 slot; rating merupakan formula heuristik.
+- Detail dicatat di `docs/PHASE357_MATCH_STATISTICS_V1_SPEC.md`, bagian 10.
+- **Status:** audit source selesai untuk jalur ini; tidak ada implementasi kode. Build/test/device belum dijalankan. `main` tidak diubah.
+
 ## PHASE357 — KeeyX Match Statistics v1 (21 Desember 2026)
 - Menetapkan lima tab laporan pertandingan: Overview, Attack, Passing, Defense, dan Players.
 - Menentukan katalog statistik tim, passing, defense, goalkeeper, pemain, serta visual analisis dengan syarat data aktual tersedia.
