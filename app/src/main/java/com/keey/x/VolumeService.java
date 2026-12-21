@@ -81,7 +81,9 @@ public class VolumeService extends Service {
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
-    /** Poll artwork when either the button image or accent follows the currently playing track. */
+    private String lastAlbumColorUri = "";
+
+    /** Refresh only when the active track changes; avoid rebuilding the overlay every poll. */
     private final Runnable albumWatch = new Runnable() {
         public void run() {
             if (!ready || prefs == null) return;
@@ -89,13 +91,24 @@ public class VolumeService extends Service {
             boolean watchColor = "album".equals(prefs.getString("cmode", "app"));
             if (!watchLogo && !watchColor) return;
             try {
-                android.graphics.Bitmap now = watchLogo ? logo() : MusicNow.poll(VolumeService.this, false).art;
-                if (now != albumShown) { albumShown = now; applyStyle(); }
-                else if (watchColor) applyStyle();
+                MusicNow.Snap snap = MusicNow.poll(VolumeService.this, false);
+                boolean changed = false;
+                if (watchColor) {
+                    String uri = snap == null ? "" : snap.uri;
+                    if (!uri.equals(lastAlbumColorUri)) {
+                        lastAlbumColorUri = uri;
+                        changed = true;
+                    }
+                }
+                if (watchLogo) {
+                    android.graphics.Bitmap now = logo();
+                    if (now != albumShown) { albumShown = now; changed = true; }
+                }
+                if (changed) applyStyle();
             } catch (Throwable ignored) { }
             if (ready && ("album".equals(prefs.getString("logo_src", "club"))
                     || "album".equals(prefs.getString("cmode", "app"))))
-                h.postDelayed(this, 3000);
+                h.postDelayed(this, 1500);
         }
     };
 
