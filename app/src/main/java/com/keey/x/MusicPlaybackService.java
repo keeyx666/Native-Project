@@ -113,8 +113,10 @@ public final class MusicPlaybackService extends Service {
     };
     // Jeda singkat antar lagu saat auto-advance; perintah manual membatalkan jeda ini.
     private static final long TRACK_GAP_MS = 2000L;
+    private boolean completionPending=false;
     private final Runnable completionNext = new Runnable() {
         @Override public void run() {
+            completionPending=false;
             if (destroyed || !playbackRequested || queue.isEmpty()) return;
             next();
         }
@@ -321,6 +323,13 @@ public final class MusicPlaybackService extends Service {
             }
         }
         else if(ACTION_PLAY.equals(a)){
+            if(completionPending){
+                // Play during the automatic track gap means continue immediately with the next track.
+                completionPending=false;
+                stateHandler.removeCallbacks(completionNext);
+                next();
+                return START_NOT_STICKY;
+            }
             if(queue.isEmpty()){
                 playbackRequested=false;
                 android.widget.Toast.makeText(this,"Playlist Native kosong atau izin file lagu sudah tidak tersedia. Pilih ulang file melalui Choose Music Files.",android.widget.Toast.LENGTH_LONG).show();
@@ -387,6 +396,7 @@ public final class MusicPlaybackService extends Service {
                 if(PlaybackModePolicy.shouldAdvanceAfterCompletion(playMode,index,queue.size())){
                     // Sisakan jeda 2 detik agar perpindahan lagu tidak terasa menempel/mengejutkan.
                     stateHandler.removeCallbacks(completionNext);
+                    completionPending=true;
                     notifyState();
                     stateHandler.postDelayed(completionNext, TRACK_GAP_MS);
                 }else{
@@ -454,6 +464,7 @@ public final class MusicPlaybackService extends Service {
         return ShuffleQueuePolicy.takeNext(shuffleBag,queue.size(),index,new Random());
     }
     private void next(){
+        completionPending=false;
         stateHandler.removeCallbacks(completionNext);
         if(queue.isEmpty())return;
         persistPlaybackState();consecutiveTrackFailures=0;
@@ -470,6 +481,7 @@ public final class MusicPlaybackService extends Service {
         restorePositionMs=0;persistPlaybackState();playCurrent();
     }
     private void previous(){
+        completionPending=false;
         stateHandler.removeCallbacks(completionNext);
         if(queue.isEmpty())return;
         persistPlaybackState();consecutiveTrackFailures=0;
@@ -652,7 +664,7 @@ public final class MusicPlaybackService extends Service {
         }
         return hasAudioFocus;
     }
-    private void releasePlayer(){stateHandler.removeCallbacks(completionNext);stateHandler.removeCallbacks(checkpointRunnable);if(musicEqualizer!=null){musicEqualizer.release();musicEqualizer=null;}if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
+    private void releasePlayer(){completionPending=false;stateHandler.removeCallbacks(completionNext);stateHandler.removeCallbacks(checkpointRunnable);if(musicEqualizer!=null){musicEqualizer.release();musicEqualizer=null;}if(player!=null){try{player.setOnCompletionListener(null);player.setOnErrorListener(null);player.stop();}catch(Exception ignored){}try{player.release();}catch(Exception ignored){}player=null;}prepared=false;}
     private android.content.Context localizedContext(){return KeeyXLocale.wrap(this);}
     private void createChannel(){if(Build.VERSION.SDK_INT>=26){android.content.Context ctx=localizedContext();NotificationChannel c=new NotificationChannel(CHANNEL,ctx.getString(R.string.music_channel_name),NotificationManager.IMPORTANCE_NONE);c.setDescription(ctx.getString(R.string.music_channel_description));NotificationManager nmg=(NotificationManager)getSystemService(NOTIFICATION_SERVICE);try{nmg.deleteNotificationChannel("keeyx_music");}catch(RuntimeException ignored){}nmg.createNotificationChannel(c);}}
     private PendingIntent action(String a,int request){Intent i=new Intent(this,MusicPlaybackService.class).setAction(a);return PendingIntent.getService(this,request,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
