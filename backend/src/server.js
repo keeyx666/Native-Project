@@ -12,7 +12,7 @@ import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { inspectCloudSave, validCloudSaveSlot } from './cloud-career-saves.mjs';
 import { normalizeMasterLeagueRosterForOnline, buildCanonicalOnlineMatchTeam } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
-import { ALL_RANK_SEASON_FEE_GM, REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_WIN_REWARD_GM, MATCH_DRAW_REWARD_GM, debitGm, creditGm } from './gm-ledger.mjs';
+import { REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_ENTRY_FEE_GM, MATCH_WIN_REWARD_GM, MATCH_DRAW_REWARD_GM, matchRewardsForScore, debitGm, creditGm } from './gm-ledger.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant, LEAGUE_KICKOFF_HOURS_WIB } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
@@ -130,6 +130,7 @@ async function route(req, res) {
     if (req.method === 'POST' && ['/v1/online/leagues','/v1/online/leagues/join'].includes(req.url)) return send(res,410,{error:'player_created_leagues_disabled'});
     if (req.method === 'GET' && req.url === '/v1/online/leagues/mine') return await myOnlineLeagues(req, res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/competitions/qualifications?')) return await myOnlineCompetitionQualifications(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/online/all-rank')) return await allRankLeaderboard(req,res);
     if (req.method === 'POST' && req.url === '/v1/online/queue') return await onlineQueueJoin(req, res);
     if (req.method === 'GET' && req.url === '/v1/online/queue') return await onlineQueuePoll(req, res);
     if (req.method === 'DELETE' && req.url === '/v1/online/queue') return await onlineQueueLeave(req, res);
@@ -270,11 +271,11 @@ async function getGmAccount(req, res) {
   return send(res, 200, {
     balance: Number(q.rows[0].balance),
     currency: 'GM',
-    all_rank_season_fee: ALL_RANK_SEASON_FEE_GM,
     regular_league_entry_fee: REGULAR_LEAGUE_ENTRY_FEE_GM,
     league_prizes: LEAGUE_PRIZE_GM,
     match_win_reward: MATCH_WIN_REWARD_GM,
     match_draw_reward: MATCH_DRAW_REWARD_GM,
+    match_entry_fee: MATCH_ENTRY_FEE_GM,
     match_loss_reward: 0,
     updated_at: q.rows[0].updated_at
   });
@@ -1729,6 +1730,37 @@ async function onlineQueueJoin(req, res) {
     await c.query(`UPDATE online_league_fixtures SET match_id=$3,status='pending'
       WHERE status='scheduled' AND scheduled_at<=now() AND ((home_account=$1 AND away_account=$2) OR (home_account=$2 AND away_account=$1))`,
       [ins.rows[0].home_account,ins.rows[0].away_account,ins.rows[0].id]);
+    const scheduledFixture = await c.query(
+      `SELECT id FROM online_league_fixtures WHERE match_id=$1 AND status='pending' LIMIT 1`,
+      [ins.rows[0].id]
+    );
+    // Scheduled league fixtures are exempt; only ad-hoc matchmaking charges the entry fee.
+    if (!scheduledFixture.rowCount) {
+      const homeFee = await debitGm(c, {
+        accountId: ins.rows[0].home_account,
+        amount: MATCH_ENTRY_FEE_GM,
+        idempotencyKey: `online-match-entry:${ins.rows[0].id}`,
+        description: 'Biaya pertandingan matchmaking online',
+        referenceType: 'online_match',
+        referenceId: ins.rows[0].id
+      });
+      if (homeFee.error) {
+        await c.query('ROLLBACK');
+        return send(res, 402, { error: homeFee.error, reason: 'match_entry_fee', side: ins.rows[0].home_account === account.id ? 'self' : 'opponent', required: MATCH_ENTRY_FEE_GM });
+      }
+      const awayFee = await debitGm(c, {
+        accountId: ins.rows[0].away_account,
+        amount: MATCH_ENTRY_FEE_GM,
+        idempotencyKey: `online-match-entry:${ins.rows[0].id}`,
+        description: 'Biaya pertandingan matchmaking online',
+        referenceType: 'online_match',
+        referenceId: ins.rows[0].id
+      });
+      if (awayFee.error) {
+        await c.query('ROLLBACK');
+        return send(res, 402, { error: awayFee.error, reason: 'match_entry_fee', side: ins.rows[0].away_account === account.id ? 'self' : 'opponent', required: MATCH_ENTRY_FEE_GM });
+      }
+    }
     await c.query('COMMIT');
     send(res, 200, { status: 'matched', match: onlineMatchView(ins.rows[0], account.id) });
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
@@ -1778,6 +1810,63 @@ async function onlineMatchResult(req, res, id) {
       }
     }
     const score=[0,0]; for (const goal of report.goals) score[goal.s]++;
+    if (!fixtureQ.rowCount) {
+      const rewards = matchRewardsForScore(score[0], score[1]);
+      if (rewards.homeReward > 0) await creditGm(c, {
+        accountId: m.home_account,
+        amount: rewards.homeReward,
+        entryType: 'reward',
+        idempotencyKey: `online-match-reward:${id}`,
+        description: 'Hadiah kemenangan matchmaking online',
+        referenceType: 'online_match',
+        referenceId: id
+      });
+      if (rewards.awayReward > 0) await creditGm(c, {
+        accountId: m.away_account,
+        amount: rewards.awayReward,
+        entryType: 'reward',
+        idempotencyKey: `online-match-reward:${id}`,
+        description: 'Hadiah kemenangan matchmaking online',
+        referenceType: 'online_match',
+        referenceId: id
+      });
+      // All Rank is a separate global monthly table; scheduled league fixtures never enter it.
+      const clubRows = await c.query(`SELECT DISTINCT ON (m.account_id) m.account_id,m.club_name
+        FROM online_league_members m
+        JOIN online_league_seasons s ON s.id=m.season_id
+        JOIN online_leagues l ON l.id=s.league_id
+        WHERE m.account_id=ANY($1::uuid[]) AND s.status IN ('forming','active') AND l.is_system=true
+        ORDER BY m.account_id,s.created_at DESC`, [[m.home_account,m.away_account]]);
+      const clubByAccount = new Map(clubRows.rows.map(row => [row.account_id,row.club_name]));
+      if (clubByAccount.size !== 2) throw new Error('all_rank_official_club_missing');
+      const periodQ = await c.query(`SELECT date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start`);
+      const periodStart = periodQ.rows[0].period_start;
+      const outcomes = [
+        { account:m.home_account, club:clubByAccount.get(m.home_account), gf:score[0], ga:score[1] },
+        { account:m.away_account, club:clubByAccount.get(m.away_account), gf:score[1], ga:score[0] }
+      ];
+      const matchInsert = await c.query(`INSERT INTO all_rank_monthly_matches
+        (match_id,period_start,home_account,away_account,home_score,away_score)
+        VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(match_id) DO NOTHING RETURNING match_id`,
+        [id,periodStart,m.home_account,m.away_account,score[0],score[1]]);
+      if (matchInsert.rowCount) {
+        for (const side of outcomes) {
+          const points = side.gf > side.ga ? 3 : side.gf === side.ga ? 1 : 0;
+          await c.query(`INSERT INTO all_rank_monthly_standings
+            (period_start,account_id,club_name,played,won,drawn,lost,goals_for,goals_against,points)
+            VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9)
+            ON CONFLICT(period_start,account_id) DO UPDATE SET
+              club_name=EXCLUDED.club_name,played=all_rank_monthly_standings.played+1,
+              won=all_rank_monthly_standings.won+EXCLUDED.won,
+              drawn=all_rank_monthly_standings.drawn+EXCLUDED.drawn,
+              lost=all_rank_monthly_standings.lost+EXCLUDED.lost,
+              goals_for=all_rank_monthly_standings.goals_for+EXCLUDED.goals_for,
+              goals_against=all_rank_monthly_standings.goals_against+EXCLUDED.goals_against,
+              points=all_rank_monthly_standings.points+EXCLUDED.points,updated_at=now()`,
+            [periodStart,side.account,side.club,side.gf>side.ga?1:0,side.gf===side.ga?1:0,side.gf<side.ga?1:0,side.gf,side.ga,points]);
+        }
+      }
+    }
     if (fixtureQ.rowCount) {
       const fixture=fixtureQ.rows[0];
       const homeScore=fixture.home_account===m.home_account?score[0]:score[1];
@@ -1802,6 +1891,34 @@ async function onlineMatchResult(req, res, id) {
     if (fixtureQ.rowCount) { const scoreText = `${score[0]}-${score[1]}`; void sendPushToAccount(m.home_account,'MATCH','Hasil pertandingan tersedia',`Pertandingan Liga Online selesai (${scoreText}).`,{match_id:id,season_id:fixtureQ.rows[0].season_id}); void sendPushToAccount(m.away_account,'MATCH','Hasil pertandingan tersedia',`Pertandingan Liga Online selesai (${scoreText}).`,{match_id:id,season_id:fixtureQ.rows[0].season_id}); }
     send(res, 200, { status: 'done', league_fixture_updated: fixtureQ.rowCount>0 });
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
+}
+
+async function allRankLeaderboard(req,res) {
+  const account = await authenticatedAccount(req); if (!account) return send(res,401,{error:'unauthorized'});
+  const params = new URL(req.url,'http://localhost').searchParams;
+  const requested = params.get('month') || '';
+  if (requested && !/^\d{4}-(0[1-9]|1[0-2])$/.test(requested)) return send(res,400,{error:'invalid_month'});
+  const periodQ = requested
+    ? await pool.query(`SELECT to_date($1 || '-01','YYYY-MM-DD')::date AS period_start`,[requested])
+    : await pool.query(`SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start`);
+  const periodStart = periodQ.rows[0].period_start;
+  const rows = await pool.query(`SELECT ROW_NUMBER() OVER(ORDER BY points DESC,(goals_for-goals_against) DESC,
+      goals_for DESC,won DESC,club_name ASC,account_id ASC)::int AS rank,
+      account_id,club_name,played,won,drawn,lost,goals_for,goals_against,
+      (goals_for-goals_against)::int AS goal_difference,points
+    FROM all_rank_monthly_standings WHERE period_start=$1
+    ORDER BY points DESC,(goals_for-goals_against) DESC,goals_for DESC,won DESC,club_name ASC,account_id ASC
+    LIMIT 100`,[periodStart]);
+  const mine = await pool.query(`SELECT rank,account_id,club_name,played,won,drawn,lost,goals_for,goals_against,
+      (goals_for-goals_against)::int AS goal_difference,points FROM (
+      SELECT ROW_NUMBER() OVER(ORDER BY points DESC,(goals_for-goals_against) DESC,
+        goals_for DESC,won DESC,club_name ASC,account_id ASC)::int AS rank,* FROM all_rank_monthly_standings WHERE period_start=$1
+    ) ranked WHERE account_id=$2 LIMIT 1`,[periodStart,account.id]);
+  const resetQ = await pool.query(`SELECT ((date_trunc('month', $1::date::timestamp) + interval '1 month') AT TIME ZONE 'Asia/Jakarta') AS next_reset_at`,[periodStart]);
+  return send(res,200,{period: String(periodStart).slice(0,7),timezone:'Asia/Jakarta',
+    next_reset_at:resetQ.rows[0].next_reset_at,points_policy:{win:3,draw:1,loss:0},
+    leaderboard:rows.rows.map(row=>({...row,is_me:row.account_id===account.id})),
+    me:mine.rows[0]||null});
 }
 async function onlineRankSeasons(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});

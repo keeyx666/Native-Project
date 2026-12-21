@@ -240,6 +240,16 @@ public final class NativeOnlineApiClient {
         return request("POST", "/v1/online/leagues/transfers/resolve", token, payload);
     }
 
+    /** Global All Rank club leaderboard; month format YYYY-MM, empty for current WIB month. */
+    public JSONObject allRankLeaderboard(String token, String month) throws Exception {
+        String path = "/v1/online/all-rank";
+        if (month != null && !month.trim().isEmpty()) {
+            if (!month.trim().matches("\\d{4}-(0[1-9]|1[0-2])")) throw new IllegalArgumentException("Bulan All Rank tidak valid");
+            path += "?month=" + URLEncoder.encode(month.trim(), "UTF-8");
+        }
+        return request("GET", path, token, null);
+    }
+
     public JSONArray rankSeasons(String token, int division) throws Exception {
         String path = "/v1/online/rank/seasons";
         if (division > 0) path += "?division=" + division;
