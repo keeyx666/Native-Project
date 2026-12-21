@@ -231,3 +231,12 @@ The current UI is temporary during migration. After feature parity, backend/data
 - File data .json.gz dipasang lebih dahulu; metadata kartu dipasang sesudahnya dan diperlakukan sebagai cache. Jika metadata gagal diperbarui, payload slot tetap valid dan metadata dapat dibangun ulang.
 - Penulisan writeSlot() diserialkan dalam proses melalui static synchronized. Ini tidak menjadikan dua file (data dan metadata) satu transaksi atomik, tetapi mencegah penulisan slot bersamaan saling menimpa.
 - Belum menjalankan build, tes Android, atau uji pemadaman proses/perangkat. Perilaku File.renameTo() tetap perlu diverifikasi pada perangkat Android target.
+
+
+## 21 Desember 2026 — Pemulihan backup dan metadata slot
+- File backup karier kini ditulis melalui temp-file, flush/fsync, lalu rename; backup lama tidak ditruncate sebelum file baru selesai.
+- Backup AUTO tidak lagi menyembunyikan kegagalan penulisan slot. Jika salinan utama sudah berhasil tetapi AUTO gagal, pemanggil tetap menerima error agar kegagalan parsial terlihat.
+- Rotasi maksimal tiga backup hanya menghitung file .json.gz, bukan file sementara. Restore memeriksa backup dari yang terbaru dan melewati file yang gagal dibaca strict, lalu memakai kandidat valid berikutnya.
+- Kartu slot tidak lagi menganggap slot kosong saat file payload ada tetapi metadata hilang/rusak/terlalu besar/terpotong. Slot ditampilkan sebagai data tersimpan dengan ringkasan placeholder, agar pengguna tidak tanpa sadar menimpa data.
+- Metadata dibatasi 16 KiB saat dibaca. Ringkasan placeholder belum direkonstruksi otomatis dari payload; pemuatan slot tetap memvalidasi payload melalui reader strict/legacy yang sudah diaudit.
+- Build, tes Android, dan uji kerusakan file/pemadaman proses belum dijalankan.
