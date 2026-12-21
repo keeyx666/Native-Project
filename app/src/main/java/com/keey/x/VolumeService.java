@@ -101,6 +101,8 @@ public class VolumeService extends Service {
 
     /** Matikan layanan tombol. TIDAK dipanggil otomatis saat aplikasi berhenti/ditutup: tombol tetap hidup sampai dimatikan dari Pengaturan. */
     static void stopNow(Context c) {
+        // Stop only the floating-volume service. Never touch MusicPlaybackService or its
+        // MediaSession notification (ID 41 / channel keeyx_music_hidden).
         try { c.stopService(new Intent(c, VolumeService.class)); } catch (Throwable t) {}
     }
 
@@ -159,10 +161,17 @@ public class VolumeService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         try {
             goForeground();
-            if (!wanted(this)) { stopSelf(); return START_NOT_STICKY; }
+            if (!wanted(this)) {
+                stopForeground(true);
+                ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74);
+                stopSelf();
+                return START_NOT_STICKY;
+            }
             if (!ready) attach();
             instance = this;
         } catch (Throwable t) {
+            try { stopForeground(true); } catch (Throwable ignored) {}
+            try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74); } catch (Throwable ignored) {}
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -697,6 +706,10 @@ public class VolumeService extends Service {
 
     @Override
     public void onDestroy() {
+        // Remove only this service's mandatory foreground notification.
+        // The music media notification belongs to a different service/channel and stays intact.
+        try { stopForeground(true); } catch (Throwable ignored) {}
+        try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74); } catch (Throwable ignored) {}
         instance = null;
         removeBar();
         h.removeCallbacksAndMessages(null);
