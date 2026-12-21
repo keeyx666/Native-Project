@@ -1,3 +1,21 @@
+## Audit lanjutan — fitur VIP Offline dari legacy index (21 Desember 2026)
+- Audit source branch `KeeyX-Update` (bukan hanya nama kelas):
+  - **Sudah ada logika native** di `NativeCareerRepository`: `healAll()`, `boostAll()`, `caPaAll()`, `contractAll()`, `ageAll()`; sinkronisasi record dunia untuk CA/PA dan kontrak; serta data kesehatan `iml_health_v1`.
+  - **Sudah ada UI VIP** di `CareerScreens` dan `GameScreens`: tombol Pulihkan semua, Naikkan kemampuan semua, Set CA/PA semua, Perpanjang semua kontrak, Ubah umur semua. Handler UI memanggil `VipStatus.require(ADVANCED_PLAYER_EDITOR)`; edit dana/saldo memakai `ADVANCED_CLUB_EDITOR`.
+  - **Mode editor kompetitif ditolak** oleh `PlayerEditorAccessPolicy`; `NativePlayerEditorRepository(document, mode)` wajib menerima mode dan menolak `COMPETITIVE`. Tes `competitiveModeRejectsEditorBeforeAnyMutation` dan `offlineEditMarksSaveIneligibleForCompetitiveValidation` tersedia.
+  - **PESDB sudah punya alur native**: impor profil pemain dan sinkron roster karier baru melalui `CareerScreens`, `PesdbFetcher`, `KxPesdbSync`; ada `KxPesdbSyncTest`. Ini bukan bukti seluruh fitur impor legacy sudah setara.
+  - **Latihan individu punya mesin native**: `KxTraining.applyWeek()` menambah poin perkembangan dan menulis kenaikan atribut ke `iml_growth_v1`; nilai hari `high` juga sudah dipetakan sebagai beban intens.
+- **Tes repository yang ditemukan**: `NativeCareerRepositoryTest.bulkActionsFollowLegacyRules` mencakup heal, boost, CA/PA, dan kontrak; `NativePlayerEditorRepositoryTest` mencakup edit pemain, validasi batch, round-trip Xsave, dan penolakan mode kompetitif. Tes tersedia di source, tetapi belum dijalankan dalam audit ini.
+- **Gap/risiko yang masih terbuka**:
+  1. Fitur tambah pemain, hapus pemain, dan hapus duplikat secara aman belum ditemukan sebagai API native yang terverifikasi. Checkpoint sebelumnya juga mencatat tombol "+ Tambah" dan "Hapus ganda" belum ada.
+  2. Gate VIP berada pada handler UI; repository aksi massal tidak semuanya mengunci entitlement VIP secara mandiri. Perlu audit jalur pemanggil agar tidak ada entry point alternatif yang melewati gate.
+  3. `NativeCareerRepository` tidak menerima parameter mode Offline/Competitive. UI membatasi akses dan player-editor repository punya policy terpisah, tetapi aksi massal karier harus diberi perlindungan mode yang eksplisit/terpusat sebelum dianggap aman.
+  4. `healAll()` memodifikasi objek meta sebelum `commitMeta()` menjalankan `guardWrite()`; perlu cek agar save read-only tidak mengalami mutasi objek cache sebelum penolakan.
+  5. Impor PESDB profil pemain bukan sama dengan sinkronisasi seluruh roster; cakupan data, validasi identitas provider, dan kompatibilitas harus diperiksa terpisah.
+  6. Backup/restore, salin liga dari backup, pembersihan arsip, dan editor JSON mentah belum terverifikasi dalam audit bagian ini.
+- **Kesimpulan tahap ini**: aksi massal inti dan beberapa gate/UI sudah ada, bukan perlu dibuat ulang. Status keseluruhan VIP Offline tetap **parsial — belum lulus parity audit** sampai gap di atas diperiksa dan dites.
+- Tidak ada source aplikasi yang diubah; audit ini hanya menambahkan catatan dokumentasi.
+
 ## Fitur VIP Offline — dipertahankan dari legacy index (21 Desember 2026)
 - Keputusan produk: fitur editor/admin yang ditemukan pada `source-reference/index.html` tetap dimasukkan ke KeeyX sebagai **VIP khusus mode Offline**; jangan dianggap fitur Online League.
 - Cakupan yang wajib diaudit dan dipertahankan saat migrasi native:
