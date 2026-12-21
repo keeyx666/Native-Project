@@ -65,9 +65,11 @@ final class AutosaveFileTransaction {
         boolean previousValid = validator.isValid(previous);
 
         // If the current target is valid, it is safe to rotate it into the backup.
-        // This also safely replaces an older backup because the incoming file is valid.
+        // Track that newly-created backup as valid too, so a failed install restores it.
+        boolean backupValid = previousValid;
         if (targetValid) {
             files.move(target, previous);
+            backupValid = true;
         } else if (target.exists()) {
             // Never replace a valid previous backup with a corrupt target.
             files.move(target, invalid);
@@ -78,7 +80,7 @@ final class AutosaveFileTransaction {
         } catch (IOException | RuntimeException installFailure) {
             // A failed move can leave target absent. Restore a validated backup when
             // possible; otherwise leave previous untouched for startup recovery.
-            if (!target.exists() && previousValid && previous.isFile()) {
+            if (!target.exists() && backupValid && previous.isFile()) {
                 try {
                     files.move(previous, target);
                 } catch (IOException | RuntimeException restoreFailure) {
@@ -97,7 +99,7 @@ final class AutosaveFileTransaction {
                     // Leave the target in place; startup validation will reject it.
                 }
             }
-            if (previousValid && previous.isFile() && !target.exists()) {
+            if (backupValid && previous.isFile() && !target.exists()) {
                 try { files.move(previous, target); }
                 catch (IOException | RuntimeException ignored) { }
             }
