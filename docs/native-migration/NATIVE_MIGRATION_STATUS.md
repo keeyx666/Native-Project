@@ -209,3 +209,10 @@ The current UI is temporary during migration. After feature parity, backend/data
 - File snapshot GZIP berisi envelope ekspor KeeyX, sehingga `restoreBackup()` kini memakai `SaveFileCodec.readXsave()` alih-alih parser kompatibilitas umum. Ini mencegah backup internal menjadi jalur penerimaan payload legacy yang tidak sah sebagai Xsave.
 - Slot `KxMlEntry.AUTO` adalah jalur terpisah; implementasi slot belum diubah dalam langkah ini.
 - Build dan tes Android belum dijalankan.
+
+
+## 21 Desember 2026 — Validasi slot Master League
+- `KxMlEntry.writeSlot()` dan AUTO/PRE memakai `SaveFileCodec.toGzipBytes()`, sehingga isi slot adalah GZIP envelope KeeyX (format sama dengan hasil ekspor, tetapi disimpan privat di direktori aplikasi).
+- Jalur `loadSlot()` kini menggunakan `readXsave()` untuk semua slot bernomor, AUTO, dan PRE. File slot yang rusak atau bukan envelope KeeyX ditolak; tidak ada fallback menerima payload legacy hanya karena ekstensi/kompresinya cocok.
+- Autosave sesi terenkripsi Android Keystore tetap terpisah melalui `NativeAutosaveCodec`.
+- Build dan tes belum dijalankan.
