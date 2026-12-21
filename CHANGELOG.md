@@ -1,3 +1,12 @@
+## Keputusan gameplay — perpindahan klub akhir musim (21 Desember 2026)
+- Pengguna menyetujui rekomendasi sistem **Career Offers**: pada akhir setiap musim Offline, tampilkan tawaran dari beberapa klub yang memenuhi syarat; pemain dapat menerima satu tawaran atau memilih bertahan.
+- Fitur **Ganti Klub** manual tetap tersedia untuk karier Offline. Perpindahan hanya boleh sebelum pertandingan pertama musim berjalan atau setelah musim selesai; jangan izinkan perpindahan di tengah musim.
+- Seluruh alur perpindahan klub, tawaran, pergantian skuad, jadwal, klasemen, keuangan, dan identitas karier harus dibatasi ke save Offline. Jangan sediakan perpindahan klub untuk Online League.
+- Saat menerima tawaran, tampilkan ringkasan klub tujuan (nama, liga/kompetisi, reputasi/kekuatan bila datanya tersedia, anggaran, dan kondisi skuad) serta konfirmasi. Sediakan pilihan “Terima tawaran” dan “Bertahan”.
+- Buat backup sebelum mutasi save; perpindahan harus transaksional dan menjaga konsistensi roster, jadwal, hasil musim, kompetisi, dan format Xsave.
+- Audit menemukan NativeClubSwitchService dan tombol Ganti klub sudah ada di CareerScreens; implementasi tawaran akhir musim otomatis belum diverifikasi. Ini adalah pekerjaan lanjutan, bukan klaim sudah selesai.
+- Tidak ada kode aplikasi yang diubah pada catatan keputusan ini.
+
 ## Keputusan produk — editor JSON mentah ditiadakan (21 Desember 2026)
 - Keputusan pengguna: fitur editor JSON mentah tidak diperlukan dan dikeluarkan dari ruang lingkup KeeyX, termasuk versi VIP Offline. Jangan membuat UI, tombol, menu, atau API untuk mengedit save sebagai JSON mentah.
 - Audit source native `CareerScreens.java` dan `GameScreens.java` tidak menemukan UI editor JSON mentah; jadi tidak ada komponen editor native yang perlu dihapus pada branch ini.
