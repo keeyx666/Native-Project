@@ -179,7 +179,7 @@ public class NativeCareerRepositoryTest {
         root.getJSONObject("tables").put("iml_player_ratings",
                 new JSONObject().put("cols", new JSONArray()).put("rows", rows));
         root.getJSONObject("meta").put("my_league_history_1",
-                ratingArchive(1, new JSONArray().put(new JSONArray(archivedRow.toString())).toString()).toString());
+                ratingArchive(1, new JSONArray().put(new JSONArray(archivedRow.toString()))).toString());
 
         NativeCareerRepository repo = new NativeCareerRepository(doc);
         int cleaned = repo.cleanArchive();
