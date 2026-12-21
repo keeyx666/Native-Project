@@ -175,9 +175,9 @@ final class KxMlPlayer {
         List<JSONArray> all = new java.util.ArrayList<>();
         shownSeason = sd.season();
         try {
-            JSONObject tables = act.doc().getData().optJSONObject("tables");
-            JSONObject rt = tables == null ? null : tables.optJSONObject("iml_player_ratings");
-            JSONArray rows = rt == null ? null : rt.optJSONArray("rows");
+            // Gabungkan rating aktif dengan snapshot musim lama agar riwayat tetap
+            // terlihat setelah cleanArchive membersihkan baris yang sudah diarsipkan.
+            JSONArray rows = repo.ratingRowsIncludingArchives();
             if (rows == null) return all;
             String key = "c" + card;
             int latest = -1;
