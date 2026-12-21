@@ -687,3 +687,12 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Commit `22e51ac262ac3fcde83d07bfac3882646df95346`: explicit autosave discard (`Buang`) and document-switch invalidation now remove all session candidates: `session.Xsave`, legacy `session.json.gz`, `session.tmp`, `session.previous`, and `session.invalid`.
 - Deletion runs under `autosaveFileLock` after incrementing the autosave generation, so an older in-flight snapshot cannot later install itself over the cleared session.
 - This is a static code change only. Build, JVM tests, file-operation fault injection, force-stop tests, and Android Keystore tests remain NOT VERIFIED. `main` unchanged.
+
+
+## Autosave replacement transaction hardening
+- Added `AutosaveFileTransaction`: validates the temporary encrypted `.Xsave` before moving candidates; validates the current target and backup before deciding which file may be rotated; a corrupt target can no longer overwrite a valid `session.previous`.
+- The previous candidate is retained until the new target has been installed and authenticated/decompressed/parsed successfully. Failed installation attempts restore a previously validated backup when possible; stale cleanup is best-effort.
+- Snapshot generation is captured before the JSON snapshot is read, binding the worker to the generation active when snapshotting began. A later Buang/document switch invalidates that snapshot.
+- Added JVM fault-injection tests for failed moves, simulated process death after each replacement move, corrupt target + valid backup, and invalid temporary snapshots.
+- Commits: `9ec16a6` (transaction helper), `f5e21e1` (fault-injection tests), `6607191` (MainActivity integration).
+- Tests are authored but NOT EXECUTED. Android Gradle build, runtime force-stop/power-loss, and device/Keystore tests remain NOT VERIFIED. `main` unchanged.
