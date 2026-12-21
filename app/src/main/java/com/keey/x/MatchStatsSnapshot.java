@@ -22,20 +22,20 @@ public final class MatchStatsSnapshot {
     private MatchStatsSnapshot() {}
 
     public static JSONObject create(String matchId, String mode, String engineModel,
-            long homeTeamId, long awayTeamId, int homeGoals, int awayGoals,
+            long homeTeamId, long awayTeamId, long capturedAtEpochMs, int homeGoals, int awayGoals,
             JSONObject teamStats, JSONObject playerStats, JSONObject provenance)
             throws JSONException {
         requireText(matchId, "match_id");
         requireText(mode, "mode");
         requireText(engineModel, "engine_model");
-        if (homeTeamId <= 0 || awayTeamId <= 0 || homeTeamId == awayTeamId)
+        if (homeTeamId <= 0 || awayTeamId <= 0 || homeTeamId == awayTeamId || capturedAtEpochMs <= 0)
             throw new IllegalArgumentException("ID tim tidak valid");
         if (homeGoals < 0 || awayGoals < 0 || homeGoals > 30 || awayGoals > 30)
             throw new IllegalArgumentException("Skor tidak valid");
         JSONObject teams = teamStats == null ? new JSONObject() : new JSONObject(teamStats.toString());
         JSONObject players = playerStats == null ? new JSONObject() : new JSONObject(playerStats.toString());
         JSONObject sources = provenance == null ? new JSONObject() : new JSONObject(provenance.toString());
-        validatePlayerKeys(players);
+        validatePlayerKeys(players, homeTeamId, awayTeamId);
         JSONObject result = new JSONObject()
                 .put("schema_version", SCHEMA_VERSION)
                 .put("match_id", matchId)
@@ -43,6 +43,7 @@ public final class MatchStatsSnapshot {
                 .put("engine_model", engineModel)
                 .put("home_team_id", homeTeamId)
                 .put("away_team_id", awayTeamId)
+                .put("captured_at_epoch_ms", capturedAtEpochMs)
                 .put("score", new JSONObject().put("home", homeGoals).put("away", awayGoals))
                 .put("team_stats", teams)
                 .put("player_stats", players)
@@ -62,7 +63,7 @@ public final class MatchStatsSnapshot {
         requireText(snapshot.optString("engine_model", ""), "engine_model");
         long home = snapshot.optLong("home_team_id", 0);
         long away = snapshot.optLong("away_team_id", 0);
-        if (home <= 0 || away <= 0 || home == away) throw new IllegalArgumentException("ID tim snapshot tidak valid");
+        if (home <= 0 || away <= 0 || home == away || snapshot.optLong("captured_at_epoch_ms", 0) <= 0) throw new IllegalArgumentException("ID tim snapshot tidak valid");
         JSONObject score = snapshot.optJSONObject("score");
         if (score == null) throw new IllegalArgumentException("Skor snapshot tidak ditemukan");
         int hg = score.optInt("home", -1), ag = score.optInt("away", -1);
@@ -70,13 +71,13 @@ public final class MatchStatsSnapshot {
         if (snapshot.optJSONObject("team_stats") == null || snapshot.optJSONObject("player_stats") == null
                 || snapshot.optJSONObject("provenance") == null)
             throw new IllegalArgumentException("Bagian statistik snapshot tidak lengkap");
-        validatePlayerKeys(snapshot.getJSONObject("player_stats"));
+        validatePlayerKeys(snapshot.getJSONObject("player_stats"), home, away);
         if (snapshot.toString().length() > MAX_JSON_CHARS)
             throw new IllegalArgumentException("Snapshot statistik melebihi batas ukuran");
         return snapshot;
     }
 
-    private static void validatePlayerKeys(JSONObject players) {
+    private static void validatePlayerKeys(JSONObject players, long homeTeamId, long awayTeamId) {
         Iterator<String> keys = players.keys();
         while (keys.hasNext()) {
             String key = keys.next();
@@ -85,8 +86,9 @@ public final class MatchStatsSnapshot {
             if (split <= 0 || split == key.length() - 1)
                 throw new IllegalArgumentException("Identitas pemain harus teamId:stablePlayerId");
             try {
-                if (Long.parseLong(key.substring(0, split)) <= 0)
-                    throw new IllegalArgumentException("ID tim pemain tidak valid");
+                long teamId = Long.parseLong(key.substring(0, split));
+                if (teamId != homeTeamId && teamId != awayTeamId)
+                    throw new IllegalArgumentException("Statistik pemain berasal dari tim yang tidak terdaftar");
             } catch (NumberFormatException badTeam) {
                 throw new IllegalArgumentException("ID tim pemain tidak valid");
             }
