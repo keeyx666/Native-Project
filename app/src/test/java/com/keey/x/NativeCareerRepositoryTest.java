@@ -222,6 +222,29 @@ public class NativeCareerRepositoryTest {
         assertFalse(doc.isDirty());
     }
 
+    
+    @Test public void readOnlyReadApisReturnDetachedJsonSnapshots() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject root = doc.getData();
+        root.put("schema", SaveGuard.KNOWN_SCHEMA_MAX + 1);
+        String before = root.toString();
+        NativeCareerRepository r = new NativeCareerRepository(doc);
+
+        r.metaKeysHolder().put("injected", "value");
+        r.metaObject("iml_coach_v1").put("name", "Changed");
+        r.metaArray("iml_honors_v1").put(new JSONObject().put("season", 999));
+        r.coach().put("name", "Changed again");
+        r.honors().put(new JSONObject().put("season", 1000));
+        r.playerView(0).put("_overall", 999);
+
+        assertEquals(before, root.toString());
+        assertFalse(doc.isDirty());
+        assertEquals("Keey", r.coach().getString("name"));
+        assertEquals(1, r.honors().length());
+        assertTrue(r.metaKeysHolder().has("iml_coach_v1"));
+    }
+
+
     private interface ReadOnlyMutation {
         void run(NativeCareerRepository repository) throws Exception;
     }
