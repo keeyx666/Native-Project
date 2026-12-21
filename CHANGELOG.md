@@ -1,3 +1,24 @@
+## Fitur VIP Offline — dipertahankan dari legacy index (21 Desember 2026)
+- Keputusan produk: fitur editor/admin yang ditemukan pada `source-reference/index.html` tetap dimasukkan ke KeeyX sebagai **VIP khusus mode Offline**; jangan dianggap fitur Online League.
+- Cakupan yang wajib diaudit dan dipertahankan saat migrasi native:
+  - Edit massal CA/PA pemain.
+  - Pulihkan/heal seluruh pemain.
+  - Perpanjang kontrak pemain secara massal.
+  - Ubah usia pemain.
+  - Tambah dan hapus pemain.
+  - Deteksi dan hapus kartu/pemain duplikat dengan pembersihan referensi terkait (squad dan metadata).
+  - Edit posisi pemain.
+  - Import/sinkronisasi data PESDB.
+  - Salin/pulihkan data liga dari backup.
+  - Bersihkan riwayat/arsip data.
+  - Editor JSON mentah untuk save.
+- Batas keamanan data: semua aksi tersebut hanya boleh berjalan pada save Offline yang dipilih pengguna. Aksi tidak boleh mengubah roster, atribut, kontrak, usia, atau data kompetitif Online League, termasuk melalui import, backup/restore, atau editor mentah.
+- Integritas save: gunakan format `.Xsave` sebagai format karier yang didukung; jangan menganggap mengganti ekstensi file `.imlsave` menjadi `.Xsave` sudah membuatnya kompatibel. Validasi struktur, versi, dan integritas sebelum import/restore.
+- Implementasi UI wajib native Android Java; tidak membawa UI WebView/HTML/JavaScript dari index. Pertahankan perilaku/fungsi, desain ulang antarmuka secara native.
+- Status saat dicatat: **keputusan dan cakupan sudah disetujui; implementasi/paritas tiap aksi belum diverifikasi satu per satu.** Untuk setiap aksi, audit UI, gate VIP, pembatas Offline, repository/persistensi, validasi data, dan tes. Jangan tandai selesai hanya karena tombol atau nama kelas tersedia.
+- Catatan pemisahan: alat administrasi/editor legacy bukan fitur gameplay Online. Jangan tampilkan atau aktifkan pada Online League.
+- Belum ada perubahan kode aplikasi pada catatan ini.
+
 ## Audit performa — kaset dan cache logo klub
 - `KxCassetteView` menggunakan `Path` dan batas `RectF` yang dipakai ulang; tidak lagi mengalokasikan objek-objek gambar tersebut pada setiap frame. Garis reel memakai rotasi Canvas dengan titik unit tetap, bukan menghitung sin/cos tiap spoke pada setiap frame.
 - `NowPlayingPanel` memberi tahu `MusicNow` bahwa panel lirik terlihat, sehingga metadata dan lirik tetap muncul saat panel kaset aktif. Pembaruan teks status hanya dilakukan bila nilainya berubah.
