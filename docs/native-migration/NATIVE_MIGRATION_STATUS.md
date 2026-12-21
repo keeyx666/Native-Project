@@ -179,3 +179,10 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Overload lama tetap tersedia dan memakai tier bawaan 10 juta GM agar pemanggil lama kompatibel.
 - Tier hadiah adalah pengali hadiah; biaya matchmaking 10 juta GM tetap terpisah dan dikelola server. Antrean tetap lintas-tier.
 - Belum ada selector UI yang dihubungkan; UI memang ditunda untuk rombak total. Build Android dan pengujian perangkat belum dijalankan pada checkpoint ini.
+
+
+## 21 Desember 2026 — Kontrak cloud .Xsave diperketat
+- Validator backend cloud sekarang hanya menerima GZIP password-free dengan envelope `keeyx-career-save`, schema envelope tepat 1, dan object `career.sourceSave` yang valid.
+- Payload legacy `73ml-save` polos yang hanya diganti ekstensi atau di-GZIP tanpa envelope ditolak; envelope dengan versi tidak didukung juga ditolak.
+- Menambahkan tes regresi untuk dua kasus penolakan tersebut. Ini hanya untuk Cloud Sync karier offline; Online Match/AllRank/Online League tetap server-authoritative dan tidak mengimpor .Xsave.
+- Implementasi di-port selektif dari branch strict-import; tidak melakukan merge branch yang divergen. Build/tes belum diklaim lulus.
