@@ -7,6 +7,8 @@ import android.graphics.drawable.GradientDrawable;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
+import android.content.ClipData;
+import android.view.DragEvent;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.ArrayAdapter;
@@ -1340,6 +1342,51 @@ public final class CareerScreens {
             PitchView pitch = new PitchView(a);
             pitch.setAccent(ACCENT);
             pitch.setTokens(tokens);
+            pitch.setOnDragListener((target, event) -> {
+                switch (event.getAction()) {
+                    case DragEvent.ACTION_DRAG_STARTED:
+                        return event.getClipDescription() != null
+                                && event.getClipDescription().hasMimeType("text/plain");
+                    case DragEvent.ACTION_DRAG_ENTERED:
+                        target.setAlpha(0.88f);
+                        return true;
+                    case DragEvent.ACTION_DRAG_EXITED:
+                        target.setAlpha(1f);
+                        return true;
+                    case DragEvent.ACTION_DROP:
+                        target.setAlpha(1f);
+                        try {
+                            CharSequence raw = event.getClipData() == null || event.getClipData().getItemCount() == 0
+                                    ? null : event.getClipData().getItemAt(0).coerceToText(a);
+                            String sourceCard = raw == null ? "" : raw.toString();
+                            int slot = pitch.slotAt(event.getX(), event.getY());
+                            if (sourceCard.isEmpty() || slot < 0) {
+                                toast("Lepaskan pemain tepat di atas slot lapangan");
+                                return false;
+                            }
+                            int occupantIndex = sv.listIndexOfSlot(slot);
+                            String targetCard = occupantIndex < 0 ? null : sv.cardOf(occupantIndex);
+                            String err = targetCard == null
+                                    ? r.placePlayer(sourceCard, slot)
+                                    : r.swapPlayers(sourceCard, targetCard);
+                            if (err != null) toast(err);
+                            else {
+                                pitchSelected = null;
+                                toast("Susunan XI diperbarui");
+                                showPitch();
+                            }
+                            return err == null;
+                        } catch (Exception ex) {
+                            toast("Gagal memindahkan pemain: " + msg(ex));
+                            return false;
+                        }
+                    case DragEvent.ACTION_DRAG_ENDED:
+                        target.setAlpha(1f);
+                        return true;
+                    default:
+                        return true;
+                }
+            });
             pitch.setListener(new PitchView.Listener() {
                 @Override public void onSlotTapped(int slot) {
                     try {
@@ -1406,6 +1453,14 @@ public final class CareerScreens {
                 sel.setCornerRadius(dp(12));
                 row.setBackground(sel);
                 row.setOnClickListener(v -> { pitchSelected = c.equals(pitchSelected) ? null : c; showPitch(); });
+                row.setOnLongClickListener(v -> {
+                    ClipData data = ClipData.newPlainText("keeyx-player-card", c);
+                    View.DragShadowBuilder shadow = new View.DragShadowBuilder(v);
+                    v.startDrag(data, shadow, null, 0);
+                    return true;
+                });
+                row.setContentDescription("Tahan lalu seret " + r.displayName(i) + " ke slot lapangan");
+
                 bench.addView(row, lp(0, 0, 0, 6));
             }
             page.addView(wideButton("Skuad & formasi lengkap (slot, titik formasi)", true, () -> host.openModule("squad")), lp(0, 4, 0, 0));
