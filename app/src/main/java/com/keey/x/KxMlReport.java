@@ -263,9 +263,8 @@ final class KxMlReport {
     private void mergeEvent(Map<String, EventStat> target, long team, String playerId,
                             String club, String playerName, int count) {
         if (playerId == null || playerId.trim().isEmpty() || count <= 0) return;
-        String id = playerId.trim();
-        if (id.startsWith("c") || id.startsWith("n") || id.startsWith("w")) id = id.substring(1);
-        String key = team + ":" + id;
+        String key = MatchEventIdentity.key(team, playerId);
+        if (key.isEmpty()) return;
         EventStat old = target.get(key);
         String label = club + " · " + (playerName == null || playerName.trim().isEmpty()
                 ? name(playerId) : playerName.trim());
