@@ -1,3 +1,9 @@
+## PHASE357 — Arsip statistik pertandingan dapat dibuka (21 Desember 2026)
+- Jadwal menampilkan daftar laga dari musim aktif dan arsip musim yang memiliki snapshot statistik valid.
+- Detail menampilkan skor, statistik tim/pemain, serta provenance; data yang hilang tetap —.
+- Riwayat tanpa snapshot tidak direkonstruksi atau diisi angka buatan.
+- CI #1255 menemukan dan memperbaiki pemanggilan render awal tab laporan yang tertinggal; hasil CI setelah seluruh perubahan masih menunggu.
+
 ## PHASE357 — UI laporan statistik pertandingan (21 Desember 2026)
 - Laporan native dibagi menjadi Overview, Attack, Passing, Defense, dan Players.
 - Mempertahankan rating pemain, gol/asist, dan statistik per tim dalam tab yang sesuai.
