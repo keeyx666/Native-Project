@@ -30,6 +30,15 @@ public final class MusicEqualizer {
     public static int[] gains(Context c) { return EqPresets.decode(prefs(c).getString("gains", "3,2,0,1,2")); }
     public static int bass(Context c) { return Math.max(0, Math.min(1000, prefs(c).getInt("bass", 250))); }
     public static int presetIndex(Context c) { return EqPresets.match(gains(c)); }
+    /** Runtime feedback from the active Android audio session; never infer hardware support from saved settings. */
+    public static String status(Context c) {
+        if (!MusicPlaybackService.isRunning())
+            return "Menunggu musik diputar";
+        return prefs(c).getString("runtime_status", "Menunggu musik diputar");
+    }
+    private void publishStatus(Context c, String value) {
+        prefs(c).edit().putString("runtime_status", value).apply();
+    }
 
     public static void setEnabled(Context c, boolean value) {
         prefs(c).edit().putBoolean("on", value).apply();
@@ -58,6 +67,7 @@ public final class MusicEqualizer {
         m.sessionId = sessionId;
         if (sessionId <= 0) {
             Log.w(TAG, "Invalid MediaPlayer audio session: " + sessionId);
+            m.publishStatus(c, "Menunggu sesi audio");
             return m;
         }
         try {
@@ -101,6 +111,7 @@ public final class MusicEqualizer {
 
     public void apply(Context c) {
         boolean on = enabled(c);
+        String runtimeStatus;
         if (equalizer != null) {
             try {
                 if (!equalizer.hasControl()) {
@@ -142,6 +153,18 @@ public final class MusicEqualizer {
                 Log.e(TAG, "Failed applying BassBoost to session " + sessionId, e);
             }
         }
+        if (equalizer == null) {
+            runtimeStatus = "Equalizer tidak didukung perangkat";
+        } else if (!equalizerControl) {
+            runtimeStatus = "Efek audio tidak mendapat kontrol";
+        } else {
+            runtimeStatus = on ? "Equalizer aktif" : "Equalizer nonaktif";
+            if (on && bass(c) > 0 && bassBoost == null)
+                runtimeStatus += " · Bass Boost tidak tersedia";
+            else if (on && bass(c) > 0 && !bassControl)
+                runtimeStatus += " · Bass Boost tidak mendapat kontrol";
+        }
+        publishStatus(c, runtimeStatus);
     }
 
     private void releaseEqualizer() {
@@ -158,6 +181,11 @@ public final class MusicEqualizer {
         }
         bassControl = false;
     }
+    public void release(Context c) {
+        release();
+        publishStatus(c, "Menunggu musik diputar");
+    }
+
     public void release() {
         releaseEqualizer();
         releaseBassBoost();
