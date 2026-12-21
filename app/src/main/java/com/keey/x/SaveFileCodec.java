@@ -80,6 +80,11 @@ public final class SaveFileCodec {
             return total;
         }
 
+        /** True only when this document was parsed from a legacy bare 73ml-save payload. */
+        public boolean isLegacySource() {
+            return careerEnvelope == null;
+        }
+
         public boolean isDirty() {
             return dirty;
         }
