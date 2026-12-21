@@ -672,7 +672,7 @@ public final class GameScreens implements GameShell.Renderer {
         JSONObject s = repo.summary();
         long me = sd.myTeam();
         addBanners(p);
-        p.addView(homeCaptainHero(), ui.margins(0, 0, 0, 12));
+        p.addView(homeRandomPlayerHero(), ui.margins(0, 0, 0, 12));
         if (repo.readOnlyReason() != null) {
             LinearLayout warn = idxCard("Mode lihat saja");
             warn.addView(ui.text(repo.readOnlyReason(), 13, ui.TEXT, true));
@@ -750,30 +750,17 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     /** Home hero memakai foto kapten; bila belum ada kapten, pilih starter acak dan simpan agar tidak berubah tiap refresh. */
-    private View homeCaptainHero() throws JSONException {
-        NativeCareerRepository.SquadView squad = repo.squad();
-        String card = squad.captain >= 0 ? squad.cardOf(squad.captain) : null;
-        boolean isCaptain = card != null && !card.isEmpty();
+    private View homeRandomPlayerHero() throws JSONException {
         ArrayList<String> candidates = new ArrayList<>();
-        for (int slot = 0; slot < 11; slot++) {
-            int index = squad.listIndexOfSlot(slot);
-            String candidate = index < 0 ? null : squad.cardOf(index);
+        for (int i = 0; i < repo.playerCount(); i++) {
+            String candidate = repo.cardAt(i);
             if (candidate != null && !candidate.isEmpty() && !candidates.contains(candidate)) candidates.add(candidate);
         }
-        if (candidates.isEmpty()) {
-            for (int i = 0; i < repo.playerCount(); i++) {
-                String candidate = repo.cardAt(i);
-                if (candidate != null && !candidate.isEmpty()) candidates.add(candidate);
-            }
-        }
-        if (!isCaptain) {
-            android.content.SharedPreferences pref = a.getSharedPreferences("keeyx_home_hero", Context.MODE_PRIVATE);
-            String saved = pref.getString("fallback_card", "");
-            if (candidates.contains(saved)) card = saved;
-            else if (!candidates.isEmpty()) {
-                card = candidates.get(new java.util.Random().nextInt(candidates.size()));
-                pref.edit().putString("fallback_card", card).apply();
-            }
+        android.content.SharedPreferences pref = a.getSharedPreferences("keeyx_home_hero", Context.MODE_PRIVATE);
+        String card = pref.getString("random_card", "");
+        if (!candidates.contains(card) && !candidates.isEmpty()) {
+            card = candidates.get(new java.util.Random().nextInt(candidates.size()));
+            pref.edit().putString("random_card", card).apply();
         }
         int playerIndex = -1;
         for (int i = 0; i < repo.playerCount(); i++) {
@@ -801,8 +788,7 @@ public final class GameScreens implements GameShell.Renderer {
         info.setPadding(ui.dp(14), 0, 0, 0);
         info.addView(ui.text("MASTER LEAGUE", 11, ui.MUTED, true));
         info.addView(ui.text(sd.clubName(sd.myTeam()), 17, ui.TEXT, true), ui.margins(0, 3, 0, 0));
-        info.addView(ui.text((isCaptain ? "KAPTEN KLUB" : "PILIHAN PEMAIN") + "  ·  " + name,
-                13, ui.ACCENT, true), ui.margins(0, 5, 0, 0));
+        info.addView(ui.text("PEMAIN PILIHAN  ·  " + name, 13, ui.ACCENT, true), ui.margins(0, 5, 0, 0));
         info.addView(ui.text(position + "  ·  OVR " + player.optInt("_overall", 0),
                 11.5f, ui.MUTED, false), ui.margins(0, 3, 0, 0));
         hero.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
