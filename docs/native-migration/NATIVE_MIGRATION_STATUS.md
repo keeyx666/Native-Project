@@ -162,3 +162,12 @@ The current UI is temporary during migration. After feature parity, backend/data
 
 ## Koreksi aturan hadiah seri — 21 Desember 2026
 - Konfirmasi terbaru: hadiah seri All Rank adalah **7.500.000 GM**, bukan 10.000.000 GM. Nilai konstanta dan tes terkait diperbarui di `KeeyX-Update`.
+
+
+## 21 Desember 2026 — Tingkat hadiah All Rank 10–100 juta GM
+- Menambahkan pilihan tingkat 10, 20, 30, ... hingga 100 juta GM.
+- Matchmaking All Rank tetap satu antrean lintas tingkat; tingkat lawan tidak harus sama.
+- Tingkat hadiah disimpan terpisah untuk masing-masing pemain pada antrean dan pertandingan. Hadiah dihitung dari tingkat pemain sendiri: menang 1,5× tingkat; seri 0,75× tingkat; kalah 0.
+- Tingkat hadiah tidak dipotong dari saldo dan tidak mengubah biaya matchmaking tetap 10 juta GM yang sudah ada. Biaya matchmaking tersebut tetap dibebankan sesuai aturan lama; perubahan ini hanya menskalakan hadiah.
+- Migrasi baru: 039_all_rank_reward_tiers.sql. Tes unit diperluas untuk semua rentang dan pasangan tingkat berbeda.
+- Belum diklaim lulus CI atau clean-install PostgreSQL; perlu menjalankan tes backend dan validasi migrasi. Branch main tidak disentuh.
