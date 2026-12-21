@@ -16,7 +16,11 @@ export function inspectCloudSave(input) {
   let root;
   try { root = JSON.parse(json.toString('utf8')); }
   catch { throw new Error('cloud_save_json_invalid'); }
-  const source = root?.format === 'keeyx-career-save' ? root?.career?.sourceSave : root;
+  if (!root || root.format !== 'keeyx-career-save' || root.schema !== 1
+      || !root.career || typeof root.career !== 'object' || Array.isArray(root.career)) {
+    throw new Error('cloud_save_envelope_invalid');
+  }
+  const source = root.career.sourceSave;
   if (!source || source.format !== '73ml-save' || !Number.isInteger(source.schema)
       || source.schema < 1 || !source.tables || typeof source.tables !== 'object'
       || Array.isArray(source.tables)) throw new Error('cloud_save_schema_invalid');
