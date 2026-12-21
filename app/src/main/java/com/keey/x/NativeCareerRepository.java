@@ -696,6 +696,7 @@ public final class NativeCareerRepository {
 
     /** boostall: #14–40 kecuali #33; nilai 40 persis dilewati (includeBaseline=false). */
     public int boostAll(int target) throws JSONException {
+        guardWrite();
         target = clamp(target, ATTR_MIN, ATTR_MAX);
         int n = 0;
         for (int i = 0; i < rows.length(); i++) {
@@ -716,6 +717,7 @@ public final class NativeCareerRepository {
 
     /** @return {diubah, dilewati}. Pemain tanpa _iml_ca dilewati, sama seperti editor lama. */
     public int[] caPaAll(int ca, int pa) throws JSONException {
+        guardWrite();
         ca = clamp(ca, CAPA_MIN, CAPA_MAX);
         pa = Math.max(ca, clamp(pa, CAPA_MIN, CAPA_MAX));
         int n = 0, skip = 0;
@@ -733,6 +735,7 @@ public final class NativeCareerRepository {
     }
 
     public int contractAll(int until) throws JSONException {
+        guardWrite();
         int n = 0;
         for (int i = 0; i < rows.length(); i++) {
             JSONObject p = player(i);
@@ -748,6 +751,7 @@ public final class NativeCareerRepository {
     }
 
     public int ageAll(int age) throws JSONException {
+        guardWrite();
         for (int i = 0; i < rows.length(); i++) setAge(i, age);
         return rows.length();
     }
@@ -839,6 +843,7 @@ public final class NativeCareerRepository {
 
     /** Ganti nomor punggung di data pemain dan di daftar skuad (tukar bila bentrok). */
     public String setUniformNumber(int i, int number) throws JSONException {
+        guardWrite();
         if (number < 1 || number > 99) throw new IllegalArgumentException("Nomor punggung harus 1–99");
         JSONObject p = player(i);
         p.put("uniform_number", number);
@@ -1150,6 +1155,7 @@ public final class NativeCareerRepository {
 
     /** gSwap(): tukar slot dua pemain (pemain di luar daftar skuad otomatis didaftarkan). */
     public String swapPlayers(String cardA, String cardB) throws JSONException {
+        guardWrite();
         SquadView v = squad();
         if (v.order == null) return "Data urutan skuad tidak ditemukan di save";
         int ka = ensureInSquad(v, cardA), kb = ensureInSquad(v, cardB);
@@ -1165,6 +1171,7 @@ public final class NativeCareerRepository {
 
     /** gPlace(): taruh pemain di slot; pemilik slot lama menerima slot pemain ini. */
     public String placePlayer(String card, int slot) throws JSONException {
+        guardWrite();
         SquadView v = squad();
         if (v.order == null) return "Data urutan skuad tidak ditemukan di save";
         int k = ensureInSquad(v, card);
@@ -1207,6 +1214,7 @@ public final class NativeCareerRepository {
 
     /** Ubah satu titik formasi dan tulis kembali ke save (dengan tanda is_position_edited). */
     public void setFormationPoint(int preset, boolean defensive, int index, int x, int y) throws JSONException {
+        guardWrite();
         if (x < 0 || x > 100 || y < 0 || y > 100) throw new IllegalArgumentException("Koordinat formasi harus 0–100");
         SquadView v = squad();
         JSONArray f = formations(v);
@@ -1225,6 +1233,7 @@ public final class NativeCareerRepository {
 
     /** Keluarkan pemain dari susunan (slot 255). Pemain di luar daftar skuad dianggap sudah keluar. */
     public String reservePlayer(String card) throws JSONException {
+        guardWrite();
         SquadView v = squad();
         if (v.order == null) return "Data urutan skuad tidak ditemukan di save";
         for (int k = 0; k < v.list.length(); k++) {
@@ -1239,6 +1248,7 @@ public final class NativeCareerRepository {
     }
 
     public void setCaptainCard(String card) throws JSONException {
+        guardWrite();
         SquadView v = squad();
         int k = ensureInSquad(v, card);
         if (k < 0) throw new JSONException("Pemain tidak ditemukan");
