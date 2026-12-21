@@ -116,13 +116,16 @@ public final class GameScreens implements GameShell.Renderer {
         ui = shell.ui();
         land = shell.isLandscape();
         SaveFileCodec.SaveDocument d = host.save();
-        if (d == null && !"settings".equals(section) && !"ml".equals(section) && !"home/Online".equals(section + "/" + tab)) return welcome();
+        if ("mode-select".equals(section)) return NativeModeSelector.build(a, host.colors(), land, mode -> { if ("legacy".equals(mode)) shell.open("home", "Ikhtisar"); else if ("league".equals(mode)) shell.open("league", "Beranda"); else if ("majesty".equals(mode)) shell.open("majesty", "Beranda"); });
+        if (d == null && !"settings".equals(section) && !"ml".equals(section) && !"home/Online".equals(section + "/" + tab) && !"league".equals(section) && !"majesty".equals(section)) return welcome();
         try {
             if (d != null) {
                 repo = NativeCareerRepository.of(d);
                 sd = SeasonData.of(repo);
             }
             if ("ml".equals(section)) return masterLeague(tab);
+            if ("league".equals(section)) return worldLanding("X LEAGUE", "LIGA ONLINE", "Kompetisi resmi dengan klub, divisi, jadwal, dan hasil yang dikelola server.", "Data liga online terpisah dari karier offline dan file .Xsave.");
+            if ("majesty".equals(section)) return worldLanding("X MAJESTY", "GLOBAL RANK", "Bangun reputasi global melalui poin kompetitif dan rekam jejak musim 30 hari.", "Peringkat dan poin disimpan terpisah dari GM dan Wallet Online.");
             switch (section + "/" + tab) {
                 case "home/Ikhtisar": return home();
                 case "home/Online": return onlineScreen();
@@ -173,6 +176,17 @@ public final class GameScreens implements GameShell.Renderer {
         } catch (Exception e) {
             return error(e);
         }
+    }
+
+    private View worldLanding(String world, String heading, String description, String boundary) {
+        LinearLayout page = newPage();
+        LinearLayout panel = ui.section(world, null);
+        panel.addView(ui.text(heading, 22, ui.TEXT, true));
+        panel.addView(ui.text(description, 14, ui.MUTED, false));
+        panel.addView(ui.text(boundary, 12, ui.MUTED, false));
+        panel.addView(ui.text("Layar ini adalah kerangka awal. Integrasi data dan fitur kompetisi belum diaktifkan pada tahap UI ini.", 12, ui.MUTED, false));
+        page.addView(panel);
+        return wrap(page);
     }
 
     // =================================================================== util
