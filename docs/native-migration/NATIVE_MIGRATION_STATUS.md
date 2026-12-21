@@ -362,3 +362,11 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Home hero portrait now selects a random player from the current career roster (not the captain), uses the player's saved PESDB card identity for the real portrait, and retains the selected random player across UI refreshes.
 - Existing playback/playlist/equalizer/lyrics/overlay behaviors are intended to remain intact; device-level verification is still required.
 - Validation: Native unit workflow run #1083 passed JVM unit tests, debug APK compilation, and cloud `.Xsave` backend validation. Release build workflow #367 completed successfully for the preceding matching UI commit; later refinements (including the random-player portrait and final palette defaults) have new CI runs in progress and are not yet certified. `main` remains untouched.
+
+
+## 21 Dec 2026 — Pre-match lineup UI stage 1
+- Added a native pre-kick-off lineup preview to the shared match-entry flow, covering All Rank, Online simulation, and local matches that pass through `watchLocal`.
+- Preview shows both clubs' starting XI in a vertically scrollable mobile layout, with player name, position, displayed CA, and a portrait lookup using the numeric card/PESDB identity when present. Missing portraits retain the existing safe PlayerPhotoView fallback.
+- Match simulation/rendering starts only after the user taps “MULAI PERTANDINGAN”; match engine and settlement logic are unchanged.
+- This is stage 1: opponent photo resolution depends on the identity fields supplied in the opponent match payload and the locally available PESDB/photo pack. Confirm exact online opponent card mapping and device layout in the next audit. No 3D renderer work has started.
+- Validation: source changes committed, but CI/build and device verification are not yet confirmed. `main` remains untouched.
