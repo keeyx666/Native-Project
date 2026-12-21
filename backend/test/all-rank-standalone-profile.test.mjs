@@ -26,7 +26,10 @@ test('All Rank matchmaking requires its own profile, not Online League membershi
   assert.ok(start >= 0 && end > start);
   assert.match(handler, /FROM all_rank_profiles WHERE account_id=\$1/);
   assert.match(handler, /buildCanonicalOnlineMatchTeam/);
-  assert.doesNotMatch(handler, /online_league_members|online_league_seasons/);
+  assert.match(handler, /mode=input\.mode==='all_rank'\|\|!memberQ\.rowCount/);
+  assert.match(handler, /q\.queue_mode=\$3/);
+  assert.match(handler, /FROM all_rank_profiles/);
+  assert.match(handler, /online_league_fixtures/);
   assert.match(handler, /MATCH_ENTRY_FEE_GM/);
   assert.match(handler, /debitGm/);
 });
