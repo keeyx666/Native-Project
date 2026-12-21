@@ -70,7 +70,7 @@ final class KxMusicModelView extends View {
         float r=Math.min(w,h)*0.43f,cx=w/2,cy=h/2;
         p.setColor(0xFF151A24); c.drawCircle(cx,cy,r,p);
         p.setStyle(Paint.Style.STROKE);
-        for(int i=0;i<8;i++){p.setColor(i%2==0?0x447FFFFFFF:0x33222222);p.setStrokeWidth(1*d);c.drawCircle(cx,cy,r*(0.42f+i*0.065f),p);}
+        for(int i=0;i<8;i++){p.setColor(i%2==0?0x447FFFFF:0x33222222);p.setStrokeWidth(1*d);c.drawCircle(cx,cy,r*(0.42f+i*0.065f),p);}
         p.setStyle(Paint.Style.FILL); p.setColor(accent); c.drawCircle(cx,cy,r*0.38f,p);
         drawArtwork(c,new RectF(cx-r*0.34f,cy-r*0.34f,cx+r*0.34f,cy+r*0.34f));
         p.setColor(0xFF05070B);c.drawCircle(cx,cy,2.2f*d,p);
