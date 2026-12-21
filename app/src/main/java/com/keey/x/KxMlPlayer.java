@@ -85,16 +85,23 @@ final class KxMlPlayer {
         return r;
     }
 
-    /** Dua/tiga panel berdampingan di lanskap, bertumpuk di potret. */
+    /** Panel berdampingan di lanskap; bertumpuk penuh di layar potret agar tidak terjepit. */
     private View columns(float[] weights, View... v) {
-        LinearLayout row = new LinearLayout(a);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        boolean landscape = dm.widthPixels > dm.heightPixels;
+        LinearLayout layout = new LinearLayout(a);
+        layout.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         for (int i = 0; i < v.length; i++) {
-            LinearLayout.LayoutParams p =new LinearLayout.LayoutParams(0, -2, weights[i]);
-            if (i > 0) p.leftMargin = ui.dp(8);
-            row.addView(v[i], p);
+            LinearLayout.LayoutParams p = landscape
+                    ? new LinearLayout.LayoutParams(0, -2, weights[i])
+                    : new LinearLayout.LayoutParams(-1, -2);
+            if (i > 0) {
+                if (landscape) p.leftMargin = ui.dp(8);
+                else p.topMargin = ui.dp(8);
+            }
+            layout.addView(v[i], p);
         }
-        return row;
+        return layout;
     }
 
     View page(final int index) throws JSONException {
