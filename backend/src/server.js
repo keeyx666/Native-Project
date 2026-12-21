@@ -14,7 +14,7 @@ import { normalizeMasterLeagueRosterForOnline, buildCanonicalOnlineMatchTeam } f
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
 import { ALL_RANK_SEASON_FEE_GM, REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_WIN_REWARD_GM, MATCH_DRAW_REWARD_GM, debitGm, creditGm } from './gm-ledger.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
-import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant } from './online-league-management.mjs';
+import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant, LEAGUE_KICKOFF_HOURS_WIB } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
@@ -901,7 +901,7 @@ async function registerSystemLeague(req,res) {
             VALUES($1,$2,$3,$4,
               (date_trunc('day', now() AT TIME ZONE 'Asia/Jakarta')
                 + make_interval(days=>$5,hours=>$6)) AT TIME ZONE 'Asia/Jakarta')`,
-            [target.rows[0].season_id,ri+1,fixture.home,fixture.away,schedule.day+1,[2,9,12][schedule.slot]]);
+            [target.rows[0].season_id,ri+1,fixture.home,fixture.away,schedule.day+1,LEAGUE_KICKOFF_HOURS_WIB[schedule.slot]]);
       }
       await c.query(`UPDATE online_league_seasons SET status='active',starts_at=now(),ends_at=now()+interval '14 days' WHERE id=$1`,[target.rows[0].season_id]);
       await c.query(`UPDATE online_leagues SET status='active' WHERE id=$1`,[target.rows[0].id]);
