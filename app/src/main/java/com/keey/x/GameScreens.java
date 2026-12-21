@@ -3080,7 +3080,7 @@ public final class GameScreens implements GameShell.Renderer {
                 for (int mi=0; mi<KxMusicModelView.LABELS.length; mi++) {
                     if (KxMusicModelView.LABELS[mi].equals(it)) {
                         mp.edit().putString(KxMusicModelView.PREF_KEY, KxMusicModelView.IDS[mi]).apply();
-                        KxMusicOverlay.refresh(a);
+                        KxMusicBubble.update(a);
                         break;
                     }
                 }
