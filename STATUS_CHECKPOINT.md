@@ -649,3 +649,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Jika proses mati sebelum move selesai, file utama lama tetap menjadi kandidat pemulihan. Timestamp punya fallback ke `lastModified()` jika preferensi belum sempat diperbarui.
 - Batas yang tersisa: autosave dari `onStop()` asynchronous dan dapat terhenti oleh force-stop/process kill sebelum worker selesai. Perubahan setelah snapshot terakhir belum dijamin tersimpan.
 - Build dan pengujian perangkat belum dilakukan.
+
+
+## 21 Desember 2026 — Checkpoint atomic autosave replacement
+- Snapshot baru tidak langsung menggantikan satu-satunya file lama: `session.previous` menjadi fallback selama proses replacement.
+- Saat startup/penawaran restore, target yang hilang dipulihkan dari `session.previous`; target valid yang sudah ada diprioritaskan.
+- Batas tetap: force-stop sebelum snapshot selesai ditulis masih dapat kehilangan perubahan terbaru. Belum ada build/uji perangkat.
