@@ -1,3 +1,11 @@
+## Keputusan gameplay — pertukaran skuad dua arah pada Career Offers Online (21 Desember 2026)
+- Klarifikasi pengguna: ketika manajer pindah dari klub lama ke klub tujuan, **skuad klub tujuan juga berpindah ke klub lama pengguna**. Mekanismenya adalah pertukaran skuad penuh dua arah, bukan sekadar membawa skuad lama ke klub baru.
+- Skuad klub lama pengguna berpindah dan didaftarkan ke klub tujuan; seluruh skuad klub tujuan berpindah dan didaftarkan ke klub lama pengguna.
+- Kedua skuad harus tetap utuh. Pertahankan identitas pemain, usia, atribut, kontrak, statistik, dan riwayat karier; tidak boleh ada pemain hilang, terduplikasi, atau terdaftar pada dua klub sekaligus.
+- Keuangan, anggaran, fasilitas, reputasi, dan identitas masing-masing klub tetap melekat pada klubnya. Kontrak pemain tetap melekat pada pemain; kewajiban gaji mengikuti klub tempat pemain terdaftar setelah pertukaran. Server wajib memvalidasi batas gaji dan kelayakan registrasi sebelum transaksi.
+- Pertukaran hanya boleh berlangsung pada transisi antarmusim melalui transaksi server yang atomik. Validasi kapasitas skuad, registrasi, kontrak, anggaran gaji, kepemilikan pemain, divisi, dan aturan kompetisi. Jika salah satu sisi tidak memenuhi syarat, batalkan seluruh pertukaran dan tampilkan alasannya; jangan melakukan pertukaran parsial atau menghapus pemain.
+- Keputusan ini memperjelas dan melengkapi spesifikasi Career Offers Online sebelumnya. **Belum diimplementasikan atau diverifikasi di kode**; ini adalah aturan desain untuk audit dan implementasi berikutnya. Tidak ada kode aplikasi yang diubah pada catatan ini.
+
 ## Keputusan gameplay — Career Offers Online dengan skuad lama (21 Desember 2026)
 - Pengguna menyetujui Career Offers untuk Online League pada akhir musim. Manajer dapat menerima tawaran klub lain atau bertahan.
 - Jika tawaran diterima, manajer boleh membawa skuad klub lamanya ke klub baru. Pertahankan identitas pemain, usia, kemampuan, kontrak, statistik, dan riwayat karier yang sah.
