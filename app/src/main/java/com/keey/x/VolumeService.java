@@ -69,9 +69,10 @@ public class VolumeService extends Service {
             new SharedPreferences.OnSharedPreferenceChangeListener() {
                 public void onSharedPreferenceChanged(SharedPreferences p, String k) {
                     applyStyle();
-                    if ("logo_src".equals(k)) {
+                    if ("logo_src".equals(k) || "cmode".equals(k)) {
                         h.removeCallbacks(albumWatch);
-                        if ("album".equals(p.getString("logo_src", "club")) && ready)
+                        if (("album".equals(p.getString("logo_src", "club"))
+                                || "album".equals(p.getString("cmode", "app"))) && ready)
                             h.postDelayed(albumWatch, 1200);
                         else albumShown = null;
                     }
@@ -80,15 +81,20 @@ public class VolumeService extends Service {
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
-    /** Polling sampul hanya aktif saat sumber logo memang disetel ke album. */
+    /** Poll artwork when either the button image or accent follows the currently playing track. */
     private final Runnable albumWatch = new Runnable() {
         public void run() {
-            if (!ready || prefs == null || !"album".equals(prefs.getString("logo_src", "club"))) return;
+            if (!ready || prefs == null) return;
+            boolean watchLogo = "album".equals(prefs.getString("logo_src", "club"));
+            boolean watchColor = "album".equals(prefs.getString("cmode", "app"));
+            if (!watchLogo && !watchColor) return;
             try {
-                android.graphics.Bitmap now = logo();
+                android.graphics.Bitmap now = watchLogo ? logo() : MusicNow.poll(VolumeService.this, false).art;
                 if (now != albumShown) { albumShown = now; applyStyle(); }
+                else if (watchColor) applyStyle();
             } catch (Throwable ignored) { }
-            if (ready && "album".equals(prefs.getString("logo_src", "club")))
+            if (ready && ("album".equals(prefs.getString("logo_src", "club"))
+                    || "album".equals(prefs.getString("cmode", "app"))))
                 h.postDelayed(this, 3000);
         }
     };
@@ -264,17 +270,28 @@ public class VolumeService extends Service {
         ready = true;
         applyStyle();
         prefs.registerOnSharedPreferenceChangeListener(listener);
-        if ("album".equals(prefs.getString("logo_src", "club"))) h.postDelayed(albumWatch, 1200);
+        if ("album".equals(prefs.getString("logo_src", "club")) || "album".equals(prefs.getString("cmode", "app")))
+            h.postDelayed(albumWatch, 1200);
     }
 
     // ---------- warna ----------
-    private boolean followApp() { return !"custom".equals(prefs.getString("cmode", "app")); }
+    private boolean followApp() { return !"custom".equals(prefs.getString("cmode", "app")) && !"album".equals(prefs.getString("cmode", "app")); }
+    private boolean followAlbum() { return "album".equals(prefs.getString("cmode", "app")); }
+
+    private int albumAccent() {
+        try {
+            MusicNow.Snap snap = MusicNow.poll(this, false);
+            return KxArtworkPalette.accent(snap == null ? null : snap.art, DEF_C1);
+        } catch (RuntimeException ignored) { return DEF_C1; }
+    }
 
     private int colorA() {
+        if (followAlbum()) return albumAccent();
         return followApp() ? prefs.getInt("c1", DEF_C1) : prefs.getInt("color", DEF_CUSTOM);
     }
 
     private int colorB() {
+        if (followAlbum()) return KxUi.mix(albumAccent(), 0xFF090D18, 0.28f);
         return followApp() ? prefs.getInt("c2", DEF_C2) : prefs.getInt("color", DEF_CUSTOM);
     }
 
