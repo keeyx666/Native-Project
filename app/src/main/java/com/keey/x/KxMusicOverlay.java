@@ -1510,9 +1510,10 @@ public final class KxMusicOverlay {
         // (dulu 250 baris dibangun ulang tiap ganti lagu & tiap 0,4 detik dibuat string pembanding besar -> sentuhan macet).
         String source = activeQueueSource();
         String qj = sp.getString(activeQueueUrisKey(), ""), qn = sp.getString(activeQueueNamesKey(), "");
-        int onlineSize = 0;
+        int localSize = 0, onlineSize = 0;
+        try { localSize = new JSONArray(sp.getString("local_queue_json", "[]")).length(); } catch (Exception ignored) { }
         try { onlineSize = new JSONArray(sp.getString("online_queue_json", "[]")).length(); } catch (Exception ignored) { }
-        count.setText(size + " lokal · " + onlineSize + " online");
+        count.setText(localSize + " lokal · " + onlineSize + " online");
         boolean dataChanged = listKey.isEmpty() || !(qj == lastQJson || qj.equals(lastQJson))
                 || !(qn == lastQNames || qn.equals(lastQNames)) || !q.equals(lastQuery);
         if (dataChanged || !source.equals(lastRenderedQueueSource)) {
@@ -1532,7 +1533,10 @@ public final class KxMusicOverlay {
                 shown++;
             }
             if (shown == 0) {
-                TextView e = ui.text(size == 0 ? (standalone ? "Playlist lokal kosong. Tambahkan lagu dari HP atau buka Cari Online." : "Belum ada lagu. Ketuk Tambah lagu dari HP.") : "Tidak ada lagu yang cocok.", 12, ui.MUTED, false);
+                TextView e = ui.text(size == 0
+                        ? ("online".equals(source) ? "Playlist online kosong. Cari lagu online untuk menambahkannya."
+                           : (standalone ? "Playlist lokal kosong. Tambahkan lagu dari HP atau buka Cari Online." : "Belum ada lagu. Ketuk Tambah lagu dari HP."))
+                        : "Tidak ada lagu yang cocok.", 12, ui.MUTED, false);
                 e.setGravity(Gravity.CENTER);
                 e.setPadding(0, dp(14), 0, dp(14));
                 list.addView(e);
