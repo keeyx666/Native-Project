@@ -2664,7 +2664,188 @@ public final class GameScreens implements GameShell.Renderer {
         } else {
             p.addView(box);
         }
+        addSavedMatchStatsArchive(p);
         return wrap(p);
+    }
+
+
+    /** Daftar snapshot pertandingan yang benar-benar tersimpan di musim aktif/arsip. */
+    private void addSavedMatchStatsArchive(LinearLayout page) {
+        LinearLayout section = ui.section("ARSIP STATISTIK PERTANDINGAN", "Hanya pertandingan dengan snapshot tersimpan");
+        int count = 0;
+        try {
+            JSONObject active = sd.myState();
+            count += addSavedMatchStatsForSeason(section, active,
+                    sd.season(), sd.myTeam(), "Musim aktif");
+            JSONObject keys = repo.metaKeysHolder();
+            java.util.Iterator<String> it = keys.keys();
+            java.util.List<String> archiveKeys = new java.util.ArrayList<>();
+            while (it.hasNext()) {
+                String key = it.next();
+                if (key.startsWith("my_league_history_")) archiveKeys.add(key);
+            }
+            java.util.Collections.sort(archiveKeys, (x, y) -> {
+                int sx = parseSeasonKey(x), sy = parseSeasonKey(y);
+                return Integer.compare(sy, sx);
+            });
+            for (String key : archiveKeys) {
+                JSONObject archived = repo.metaObject(key);
+                if (archived == null) continue;
+                count += addSavedMatchStatsForSeason(section, archived,
+                        archived.optInt("season", parseSeasonKey(key)),
+                        archived.optLong("team", sd.myTeam()), "Arsip");
+            }
+        } catch (Exception e) {
+            section.addView(ui.text("Arsip statistik belum dapat dibaca: " + GameLabels.msg(e),
+                    11, ui.MUTED, false));
+        }
+        if (count == 0) section.addView(ui.text(
+                "Belum ada snapshot statistik pertandingan pada musim ini atau arsip yang tersedia.",
+                12, ui.MUTED, false));
+        page.addView(section, ui.margins(0, 14, 0, 0));
+    }
+
+    private int parseSeasonKey(String key) {
+        try { return Integer.parseInt(key.substring("my_league_history_".length())); }
+        catch (Exception ignored) { return 0; }
+    }
+
+    private int addSavedMatchStatsForSeason(LinearLayout section, JSONObject state,
+                                             int season, long myTeam, String source) throws JSONException {
+        if (state == null) return 0;
+        JSONObject played = state.optJSONObject("played");
+        if (played == null) return 0;
+        java.util.List<Integer> rounds = new java.util.ArrayList<>();
+        java.util.Iterator<String> it = played.keys();
+        while (it.hasNext()) {
+            try { rounds.add(Integer.parseInt(it.next())); } catch (NumberFormatException ignored) { }
+        }
+        java.util.Collections.sort(rounds, java.util.Collections.reverseOrder());
+        int added = 0;
+        for (int round : rounds) {
+            JSONObject entry = played.optJSONObject(String.valueOf(round));
+            JSONObject snapshot = entry == null ? null : entry.optJSONObject("match_stats_v1");
+            if (snapshot == null) continue;
+            try { snapshot = MatchStatsSnapshot.parse(snapshot); }
+            catch (Exception invalid) { continue; }
+            long homeId = snapshot.optLong("home_team_id", -1);
+            long awayId = snapshot.optLong("away_team_id", -1);
+            if (myTeam > 0 && homeId != myTeam && awayId != myTeam) continue;
+            JSONObject score = snapshot.optJSONObject("score");
+            if (score == null) continue;
+            String homeName = sd.clubName(homeId), awayName = sd.clubName(awayId);
+            String line = "S" + season + " · Pekan " + round + "   "
+                    + homeName + " " + score.optInt("home") + "–" + score.optInt("away") + " " + awayName;
+            android.widget.Button open = ui.button(line, false);
+            open.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            final JSONObject saved = snapshot;
+            final String sourceLabel = source + " · Musim " + season + " · Pekan " + round;
+            open.setOnClickListener(v -> showStoredMatchStats(saved, sourceLabel, homeName, awayName));
+            section.addView(open, ui.margins(0, 5, 0, 5));
+            added++;
+        }
+        return added;
+    }
+
+    private void showStoredMatchStats(JSONObject snapshot, String source,
+                                      String homeName, String awayName) {
+        try {
+            JSONObject s = MatchStatsSnapshot.parse(snapshot);
+            JSONObject teams = s.getJSONObject("team_stats");
+            JSONObject players = s.getJSONObject("player_stats");
+            JSONObject provenance = s.getJSONObject("provenance");
+            JSONObject score = s.getJSONObject("score");
+            LinearLayout body = ui.vbox();
+            body.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(12));
+            body.addView(ui.text(source + " · " + s.optString("mode"), 11, ui.MUTED, false));
+            body.addView(ui.text(homeName + "  " + score.optInt("home") + " – "
+                    + score.optInt("away") + "  " + awayName, 16, ui.TEXT, true),
+                    ui.margins(0, 8, 0, 12));
+            body.addView(ui.text("STATISTIK TIM", 11, ui.MUTED, true));
+            addStoredStat(body, "Penguasaan bola", percentFromTicks(teams, "possession_home_ticks", "possession_away_ticks"), "%");
+            addStoredPair(body, teams, "Tembakan", "shots_home", "shots_away");
+            addStoredPair(body, teams, "Tepat sasaran", "on_target_home", "on_target_away");
+            addStoredPair(body, teams, "Operan", "passes_home", "passes_away");
+            addStoredPair(body, teams, "Operan sukses", "passes_completed_home", "passes_completed_away");
+            addStoredPair(body, teams, "Tekel", "tackles_home", "tackles_away");
+            addStoredPair(body, teams, "Penyelamatan", "saves_home", "saves_away");
+            addStoredPair(body, teams, "Sepak pojok", "corners_home", "corners_away");
+            addStoredPair(body, teams, "Gol", "goals_home", "goals_away");
+            body.addView(ui.text("SUMBER DATA", 11, ui.MUTED, true), ui.margins(0, 14, 0, 4));
+            body.addView(ui.text("Tim: " + provenance.optString("team_stats", "unavailable")
+                    + " · Pemain: " + provenance.optString("player_stats", "unavailable")
+                    + " · xG: " + provenance.optString("xg", "unavailable"), 11, ui.MUTED, false));
+            body.addView(ui.text("STATISTIK PEMAIN", 11, ui.MUTED, true), ui.margins(0, 14, 0, 4));
+            java.util.List<String> playerKeys = new java.util.ArrayList<>();
+            java.util.Iterator<String> pit = players.keys();
+            while (pit.hasNext()) playerKeys.add(pit.next());
+            java.util.Collections.sort(playerKeys);
+            if (playerKeys.isEmpty()) body.addView(ui.text("Data pemain tidak tersedia.", 12, ui.MUTED, false));
+            for (String key : playerKeys) {
+                JSONObject stats = players.optJSONObject(key);
+                if (stats == null) continue;
+                String playerName = resolveSnapshotPlayerName(key);
+                String detail = "Gol " + stats.optInt("goals", 0)
+                        + " · Assist " + stats.optInt("assists", 0)
+                        + " · Tembakan " + stats.optInt("shots", 0)
+                        + " · Operan sukses " + stats.optInt("passes_completed", 0)
+                        + " · Tekel " + stats.optInt("tackles", 0)
+                        + " · Menit " + stats.optInt("minutes_played", 0);
+                body.addView(ui.text(playerName + "  (" + key + ")", 12, ui.TEXT, true),
+                        ui.margins(0, 6, 0, 1));
+                body.addView(ui.text(detail, 11, ui.MUTED, false));
+            }
+            android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+            scroll.addView(body);
+            new KxDialog(a).setTitle("STATISTIK PERTANDINGAN").setView(scroll)
+                    .setPositiveButton("Tutup", null).show();
+        } catch (Exception e) {
+            toast("Snapshot statistik tidak valid: " + GameLabels.msg(e));
+        }
+    }
+
+    private String resolveSnapshotPlayerName(String stableKey) {
+        int split = stableKey.indexOf(':');
+        if (split < 0) return stableKey;
+        String raw = stableKey.substring(split + 1);
+        if (raw.startsWith("c")) {
+            String card = raw.substring(1);
+            try {
+                for (int i = 0; i < repo.playerCount(); i++)
+                    if (card.equals(repo.cardAt(i))) return repo.displayName(i);
+            } catch (Exception ignored) { }
+        } else if (raw.startsWith("n")) {
+            String name = sd.playerName(raw.substring(1));
+            if (name != null && !name.isEmpty()) return name;
+        }
+        return raw;
+    }
+
+    private String percentFromTicks(JSONObject teams, String homeKey, String awayKey) {
+        if (!teams.has(homeKey) || !teams.has(awayKey)
+                || teams.isNull(homeKey) || teams.isNull(awayKey)) return "—";
+        int home = teams.optInt(homeKey, -1), away = teams.optInt(awayKey, -1);
+        if (home < 0 || away < 0 || home + away <= 0) return "—";
+        return Math.round(home * 100f / (home + away)) + "–"
+                + Math.round(away * 100f / (home + away));
+    }
+
+    private void addStoredPair(LinearLayout body, JSONObject teams, String label,
+                               String homeKey, String awayKey) {
+        String home = teams.has(homeKey) && !teams.isNull(homeKey)
+                ? String.valueOf(teams.optInt(homeKey)) : "—";
+        String away = teams.has(awayKey) && !teams.isNull(awayKey)
+                ? String.valueOf(teams.optInt(awayKey)) : "—";
+        addStoredStat(body, label, home + "–" + away, "");
+    }
+
+    private void addStoredStat(LinearLayout body, String label, String value, String unit) {
+        LinearLayout row = ui.hbox();
+        row.addView(ui.text(label, 12, ui.MUTED, false), ui.weight(1, 0));
+        TextView v = ui.text(value + unit, 12, ui.TEXT, true);
+        v.setGravity(Gravity.END);
+        row.addView(v);
+        body.addView(row, ui.margins(0, 4, 0, 2));
     }
 
     /** Perjalanan musim: semua lawan klubmu berurutan per pekan, warna = hasil. */
