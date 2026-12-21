@@ -1,3 +1,8 @@
+## PHASE357 — Perbaikan blocker kompilasi yang terungkap CI (21 Desember 2026)
+- CI #1245 berhasil mencapai kompilasi Java tetapi menemukan error lambda pada pemilihan ulang foto pemain Home: variabel `card` bukan effectively final.
+- Listener kini menangkap nilai pilihan melalui `selectedCard` final; perilaku fitur acak ulang tetap sama.
+- Run #1245 gagal pada compile karena blocker tersebut; perubahan perbaikan menunggu workflow berikutnya. Tidak mengklaim build/test lulus.
+
 ## PHASE357 — Statistik aktual PlayMatch (21 Desember 2026)
 - PlayMatch mengumpulkan counter pemain dengan identitas stabil yang dipisahkan berdasarkan ID tim, bukan slot lapangan.
 - Statistik pemain yang keluar saat pergantian tetap melekat pada pemain tersebut; pemain pengganti memulai counter terpisah.
