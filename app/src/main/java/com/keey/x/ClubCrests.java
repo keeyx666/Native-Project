@@ -455,7 +455,7 @@ public final class ClubCrests {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(f.getAbsolutePath(), bounds);
-        if (!validImageBounds(bounds.outWidth, bounds.outHeight)) {
+        if (!ClubImageValidation.validBounds(bounds.outWidth, bounds.outHeight)) {
             //noinspection ResultOfMethodCallIgnored
             f.delete();
             return null;
@@ -519,7 +519,7 @@ public final class ClubCrests {
             c.setInstanceFollowRedirects(true);
             c.setRequestProperty("User-Agent", "KeeyX-Android/1.0 (+https://www.footylogos.com)");
             c.setRequestProperty("Accept", "image/webp,image/png,image/*");
-            if (c.getResponseCode() != 200 || !isAllowedImageHost(c.getURL())) return null;
+            if (c.getResponseCode() != 200 || !ClubImageValidation.isAllowedImageUrl(c.getURL())) return null;
             String type = c.getContentType();
             if (type != null && !type.toLowerCase(Locale.ROOT).startsWith("image/")) return null;
             long declaredLength = c.getContentLengthLong();
@@ -545,25 +545,12 @@ public final class ClubCrests {
         return decodeScaled(data, TARGET_PX);
     }
 
-    private static boolean validImageBounds(int width, int height) {
-        return width > 0 && height > 0 && width <= 8192 && height <= 8192
-                && (long) width * (long) height <= 32L * 1024L * 1024L;
-    }
-
-    private static boolean isAllowedImageHost(URL url) {
-        if (url == null || !"https".equalsIgnoreCase(url.getProtocol())) return false;
-        String host = url.getHost();
-        return host != null && (host.equalsIgnoreCase("assets.footylogos.com")
-                || host.equalsIgnoreCase("footylogos.com")
-                || host.toLowerCase(Locale.ROOT).endsWith(".footylogos.com"));
-    }
-
     private static Bitmap decodeScaled(byte[] data, int targetPx) {
         if (data == null || data.length == 0 || data.length > MAX_BYTES || targetPx <= 0) return null;
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
-        if (!validImageBounds(bounds.outWidth, bounds.outHeight)) return null;
+        if (!ClubImageValidation.validBounds(bounds.outWidth, bounds.outHeight)) return null;
         int sample = 1;
         while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= targetPx) sample *= 2;
         BitmapFactory.Options o = new BitmapFactory.Options();
