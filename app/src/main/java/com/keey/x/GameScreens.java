@@ -6399,49 +6399,6 @@ public final class GameScreens implements GameShell.Renderer {
 
         final String[] selected = {"Overview"};
         final LinearLayout tabHolder = ui.vbox();
-        Runnable render = () -> {
-            content.removeAllViews();
-            String tab = selected[0];
-            if ("Overview".equals(tab)) {
-                statRow(content, "Penguasaan bola", st.possessionPct(home), st.possessionPct(away), "%");
-                statRow(content, "Tembakan", st.shots[home], st.shots[away], "");
-                statRow(content, "Tepat sasaran", st.onTarget[home], st.onTarget[away], "");
-                int motm = st.manOfTheMatch();
-                if (motm >= 0) content.addView(ui.text("★ " + Lang.t("Pemain terbaik") + ": "
-                        + nm.name(motm) + "  (" + st.rating(motm) + ")", 13, KxUi.GOLD, true),
-                        ui.margins(0, 16, 0, 4));
-            } else if ("Attack".equals(tab)) {
-                statRow(content, "Tembakan", st.shots[home], st.shots[away], "");
-                statRow(content, "Tepat sasaran", st.onTarget[home], st.onTarget[away], "");
-                statRow(content, "Sepak pojok", st.corners[home], st.corners[away], "");
-                statRow(content, "Gol", st.goals[home], st.goals[away], "");
-            } else if ("Passing".equals(tab)) {
-                statRow(content, "Operan", st.passes[home], st.passes[away], "");
-                statRow(content, "Akurasi operan", st.passPct(home), st.passPct(away), "%");
-            } else if ("Defense".equals(tab)) {
-                statRow(content, "Rebut bola", st.tackles[home], st.tackles[away], "");
-                statRow(content, "Penyelamatan", st.saves[home], st.saves[away], "");
-            } else if ("Players".equals(tab)) {
-                int ownOffset = myTeam == 0 ? 0 : 11;
-                int opponentOffset = 11 - ownOffset;
-                addMatchRatingList(content, st, nm, ownOffset, "RATING TIM KAMU");
-                addMatchRatingList(content, st, nm, opponentOffset, "RATING LAWAN");
-            }
-        };
-        for (String tab : tabs) {
-            TextView chip = ui.text(tab, 11, selected[0].equals(tab) ? ui.ON_ACCENT : ui.TEXT, true);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
-            chip.setBackground(ui.rect(selected[0].equals(tab) ? ui.ACCENT : ui.PANEL2, 18,
-                    selected[0].equals(tab) ? 0 : ui.LINE));
-            chip.setOnClickListener(v -> {
-                selected[0] = tab;
-                tabHolder.removeAllViews();
-                tabHolder.addView(buildMatchReportTabs(tabs, selected, tabHolder, content,
-                        st, nm, myTeam, home, away));
-                render.run();
-            });
-        }
         tabHolder.addView(buildMatchReportTabs(tabs, selected, tabHolder, content,
                 st, nm, myTeam, home, away));
         page.addView(tabHolder, ui.margins(0, 0, 0, 10));
