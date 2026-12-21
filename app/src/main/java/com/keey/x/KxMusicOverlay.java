@@ -91,6 +91,7 @@ public final class KxMusicOverlay {
     private ScrollView playlistScroll;
     private String listKey = "", artKey = "";
     private boolean seeking;
+    private int artworkAccent = 0xFF5AA2FF;
     // keyboard (cari lagu): panel naik ke atas keyboard, bagian atas dilipat supaya playlist tetap terlihat
     private FrameLayout cardView;
     private View topPart;
@@ -854,7 +855,7 @@ public final class KxMusicOverlay {
     private void tintMusicSeekBar(SeekBar bar) {
         if (bar == null || ui == null) return;
         try {
-            int accent = ui.ACCENT;
+            int accent = artworkAccent;
             android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(accent);
             bar.setProgressTintList(tint);
             bar.setThumbTintList(tint);
@@ -1424,16 +1425,20 @@ public final class KxMusicOverlay {
         SharedPreferences sp = prefs();
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
         MusicNow.Snap s = MusicNow.poll(a, open);
+        artworkAccent = KxArtworkPalette.accent(s == null ? null : s.art, ui == null ? 0xFF5AA2FF : ui.ACCENT);
+        tintMusicSeekBar(seek);
+        tintMusicSeekBar(vol);
+        if (bandBars != null) for (SeekBar band : bandBars) tintMusicSeekBar(band);
         int size = queueSize();
         boolean has = s.uri.length() > 0;
         KxUi cur = KxUi.current();
         if (disc != null) {
-            if (cur != null) disc.setAccent(cur.ACCENT);
+            disc.setAccent(artworkAccent);
             disc.setArt(has ? s.art : null);
             disc.setPlaying(playing);
         }
         if (panelDisc != null) {
-            if (cur != null) panelDisc.setAccent(cur.ACCENT);
+            panelDisc.setAccent(artworkAccent);
             panelDisc.setArt(has ? s.art : null);
             panelDisc.setPlaying(playing);
         }
