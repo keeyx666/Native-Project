@@ -793,6 +793,7 @@ public final class GameScreens implements GameShell.Renderer {
         PlayerPhotoView photo = new PlayerPhotoView(a);
         photo.setPlayer(name, position);
         photo.setCard(card);
+        photo.setPesdbCard(player.optString("_pesdb_card_id", ""));
         int[] kit = kitColors();
         photo.setKit(kit[0], kit[1]);
         hero.addView(photo, new LinearLayout.LayoutParams(ui.dp(92), ui.dp(92)));
