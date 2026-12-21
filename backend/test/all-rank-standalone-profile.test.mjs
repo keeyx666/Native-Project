@@ -47,3 +47,16 @@ test('Ad-hoc All Rank result resolves club identity from All Rank profile record
   assert.match(handler, /m\.away_team\?\.club/);
   assert.doesNotMatch(handler, /FROM online_league_members/);
 });
+
+
+test('All Rank matchmaking accepts a selected reward tier without splitting queues by tier', () => {
+  const start = server.indexOf('async function onlineQueueJoin');
+  const end = server.indexOf('async function onlineQueuePoll', start);
+  const handler = server.slice(start, end);
+  assert.match(handler, /ALL_RANK_REWARD_TIERS_GM\.includes\(rewardTierGm\)/);
+  assert.match(handler, /q\.queue_mode=\$3/);
+  assert.doesNotMatch(handler, /q\.reward_tier_gm\s*=\$/);
+  assert.match(handler, /home_reward_tier_gm,away_reward_tier_gm/);
+  assert.match(handler, /reward_tier_gm\) VALUES\(\$1,\$2,\$3,\$4,\$5\)/);
+  assert.match(server, /matchRewardsForScore\(score\[0\], score\[1\], Number\(m\.home_reward_tier_gm/);
+});
