@@ -1,3 +1,10 @@
+## Dashboard X LEGACY — Hero pemain acak (21 Desember 2026)
+- Hero pemain tetap dipilih acak dari katalog pemain yang tersedia dan disimpan agar stabil saat dashboard dibuka ulang.
+- Menambahkan tombol kecil Acak ulang untuk mengganti pemain hero secara manual; jika tersedia lebih dari satu pemain, pilihan baru tidak mengulang pemain yang sedang tampil.
+- Foto, nama, posisi, dan OVR tetap diambil dari data pemain terpilih, bukan data contoh.
+- Perubahan hanya pada dashboard X LEGACY; mode X LEAGUE dan X MAJESTY tidak disentuh.
+- Build, unit test, dan uji perangkat belum diverifikasi pada commit ini.
+
 ## Implementasi awal Mode Selector native (21 Desember 2026)
 - Menambahkan `NativeModeSelector.java` sebagai layar awal tiga dunia: X LEGACY, X LEAGUE, dan X MAJESTY.
 - Menampilkan batas data setiap mode; X LEGACY diarahkan ke karier offline, X LEAGUE dan X MAJESTY memiliki route layar terpisah sebagai kerangka UI.
