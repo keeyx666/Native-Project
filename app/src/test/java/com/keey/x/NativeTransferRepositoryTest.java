@@ -90,13 +90,11 @@ public class NativeTransferRepositoryTest {
         NativeTransferRepository repo = new NativeTransferRepository(doc);
         assertTrue(repo.commitTransfer("9", 2, 25, 15, 3).getBoolean("committed"));
 
-        char[] password = "test-only-password".toCharArray();
-        ByteArrayOutputStream encrypted = new ByteArrayOutputStream();
-        SaveFileCodec.write(doc, encrypted, password);
-        assertTrue(SaveFileCodec.isEncrypted(encrypted.toByteArray()));
-
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
-                new ByteArrayInputStream(encrypted.toByteArray()), password);
+        ByteArrayOutputStream exported = new ByteArrayOutputStream();
+        SaveFileCodec.write(doc, exported);
+        assertFalse(SaveFileCodec.isEncrypted(exported.toByteArray()));
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+                new ByteArrayInputStream(exported.toByteArray()));
         JSONObject world = new JSONObject(reopened.getData().getJSONObject("meta")
                 .getString("iml_world_v1"));
         assertEquals(2, world.getJSONObject("players").getJSONObject("9").getInt("club"));
@@ -121,11 +119,10 @@ public class NativeTransferRepositoryTest {
         NativeTransferRepository repo = new NativeTransferRepository(doc);
         assertTrue(repo.sellPlayer("9", 1, 2, 30, 12, 2).getBoolean("committed"));
 
-        char[] password = "sale-roundtrip-test".toCharArray();
-        ByteArrayOutputStream encrypted = new ByteArrayOutputStream();
-        SaveFileCodec.write(doc, encrypted, password);
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
-                new ByteArrayInputStream(encrypted.toByteArray()), password);
+        ByteArrayOutputStream exported = new ByteArrayOutputStream();
+        SaveFileCodec.write(doc, exported);
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+                new ByteArrayInputStream(exported.toByteArray()));
 
         JSONObject meta = reopened.getData().getJSONObject("meta");
         JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
