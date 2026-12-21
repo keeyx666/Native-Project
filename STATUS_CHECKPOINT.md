@@ -824,3 +824,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `33d110c`: refined each home/away lineup heading with a clear side label, club name, player-count pill, and divider to improve scanability on mobile.
 - This is presentation-only; player selection, match simulation, result reporting, and settlement logic are unchanged.
 - Build, unit tests, and device layout verification for this commit are pending. `main` remains untouched.
+
+
+## 21 Dec 2026 — Master League home responsive layout
+- Commit `f206000`: Master League home now uses a two-column dashboard only in landscape; portrait phones stack the main match panel and secondary information vertically at full width.
+- Fixes the narrow side-column layout on portrait screens without changing match, standings, or season data behavior.
+- Build, JVM tests, and physical-device portrait/landscape verification are pending. `main` remains untouched.
