@@ -64,7 +64,8 @@ public class PlayMatchTest {
         assertEquals(MatchStatsSnapshot.ACTUAL,
                 snapshot.getJSONObject("provenance").getString("player_stats"));
     }
-\n    @Test public void resultMapsToHomeAway() {
+
+    @Test public void resultMapsToHomeAway() {
         PlayMatch m = run(170, 140, 7);
         MatchEngine.Result asAway = m.toResult(false, 1);
         assertEquals(m.score[0], asAway.away);
