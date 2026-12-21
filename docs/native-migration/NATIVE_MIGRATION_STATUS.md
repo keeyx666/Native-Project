@@ -376,3 +376,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `33d110c`: refined the home/away lineup headers with side labels, club names, player-count pills, and dividers for improved mobile scanability.
 - Presentation-only change; match selection, simulation, result reporting, and settlement logic are unchanged.
 - Build, unit tests, and device layout verification for this commit remain pending. `main` remains untouched.
+
+
+## 21 Dec 2026 — Master League player portrait identity sync
+- Commits `29bf078` and `596cd55`: bench-list portraits and the player-detail profile now set the explicit `_pesdb_card_id` before `setCard()` starts asynchronous photo loading, matching the existing squad-card order.
+- This prevents the photo loader from starting without the provider identity; if no valid local/provider portrait exists, the existing safe avatar fallback remains.
+- No player data, roster selection, or gameplay rules changed. Build, unit tests, and device verification are pending. `main` remains untouched.
