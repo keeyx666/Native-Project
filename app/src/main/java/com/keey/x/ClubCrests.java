@@ -230,13 +230,24 @@ public final class ClubCrests {
     }
 
     public void clearCache() {
-        synchronized (this) {
-            for (Long id : new ArrayList<>(generations.keySet())) invalidateGeneration(id);
+        Set<Long> affected = new HashSet<>();
+        synchronized (inflight) { affected.addAll(inflight); }
+        synchronized (waiting) { affected.addAll(waiting.values()); }
+        synchronized (fetchWaiters) { affected.addAll(fetchWaiters.keySet()); }
+        File[] existing = dir().listFiles();
+        if (existing != null) for (File file : existing) {
+            String name = file.getName();
+            if (name.endsWith(".png")) {
+                try { affected.add(Long.parseLong(name.substring(0, name.length() - 4))); }
+                catch (NumberFormatException ignored) { }
+            }
         }
+        for (Long id : affected) invalidateGeneration(id);
         memory.evictAll();
         File[] f = dir().listFiles();
-        if (f != null) for (File x : f) //noinspection ResultOfMethodCallIgnored
+        if (f != null) for (File x : f) { //noinspection ResultOfMethodCallIgnored
             x.delete();
+        }
         SharedPreferences.Editor e = prefs.edit();
         for (String k : prefs.getAll().keySet()) if (k.startsWith(KEY_MISS)) e.remove(k);
         e.apply();
