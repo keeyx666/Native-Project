@@ -59,6 +59,8 @@ public class PlayMatchTest {
         JSONObject players = snapshot.getJSONObject("player_stats");
         assertEquals(1, players.getJSONObject("10:c8").getInt("shots"));
         assertEquals(1, players.getJSONObject("10:c99").getInt("shots"));
+        assertEquals(1, players.getJSONObject("10:c8").getInt("minutes_played"));
+        assertEquals(0, players.getJSONObject("10:c99").getInt("minutes_played"));
         assertEquals(MatchStatsSnapshot.ACTUAL,
                 snapshot.getJSONObject("provenance").getString("player_stats"));
     }
