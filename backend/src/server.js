@@ -1897,7 +1897,7 @@ async function allRankLeaderboard(req,res) {
   const account = await authenticatedAccount(req); if (!account) return send(res,401,{error:'unauthorized'});
   const params = new URL(req.url,'http://localhost').searchParams;
   const requested = params.get('month') || '';
-  if (requested && !/^\\d{4}-(0[1-9]|1[0-2])$/.test(requested)) return send(res,400,{error:'invalid_month'});
+  if (requested && !/^\d{4}-(0[1-9]|1[0-2])$/.test(requested)) return send(res,400,{error:'invalid_month'});
   const periodQ = requested
     ? await pool.query(`SELECT to_date($1 || '-01','YYYY-MM-DD')::date AS period_start`,[requested])
     : await pool.query(`SELECT date_trunc('month',now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start`);
@@ -1917,7 +1917,7 @@ async function allRankLeaderboard(req,res) {
   const resetQ = await pool.query(`SELECT ((date_trunc('month', $1::date::timestamp) + interval '1 month') AT TIME ZONE 'Asia/Jakarta') AS next_reset_at`,[periodStart]);
   return send(res,200,{period: String(periodStart).slice(0,7),timezone:'Asia/Jakarta',
     next_reset_at:resetQ.rows[0].next_reset_at,points_policy:{win:3,draw:1,loss:0},
-    leaderboard:rows.rows.map(row=>({...row,account_id:row.account_id===account.id?row.account_id:undefined,is_me:row.account_id===account.id})),
+    leaderboard:rows.rows.map(row=>({...row,is_me:row.account_id===account.id})),
     me:mine.rows[0]||null});
 }
 async function onlineRankSeasons(req,res) {
