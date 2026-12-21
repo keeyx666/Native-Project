@@ -335,3 +335,13 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Job PostgreSQL 16 clean-install juga **SUCCESS**: seluruh rantai migration dari database kosong berhasil diterapkan, termasuk migration 040, lalu pemeriksaan schema stake dan flag settlement lulus.
 - Dua run lebih awal pada revisi antara sempat gagal karena tes lama masih memakai nama tier/biaya lama; tes tersebut diperbarui. Jangan memakai status run lama sebagai status akhir.
 - Ini memverifikasi backend + migrasi pada clean database. Android Gradle build, uji perangkat, dan validasi debit/payout terhadap akun produksi masih belum dilakukan. `main` tidak disentuh.
+
+
+### Integrasi UI Native All Rank — 21 Desember 2026
+- Tab KeeyX Online sekarang memuat panel All Rank mandiri: pilih klub dari katalog resmi server, simpan profil roster resmi, muat ulang profil, dan mulai matchmaking tanpa bergantung pada membership Online League atau save `.Xsave`.
+- Endpoint terautentikasi `GET /v1/online/all-rank/profile` mengembalikan snapshot roster 30 pemain milik akun tersebut saja; klien native menyediakan `allRankProfile(token)`.
+- UI menyediakan pemilihan tepat 11 starter dan 13 cadangan dari 30 pemain resmi, kemudian pilihan taruhan 10–100 juta GM. Pencarian lawan memakai `joinAllRank(..., stakeGm)`; antrean server tetap lintas-nominal.
+- Match hasil simulasi dikirim melalui endpoint result server; settlement GM tetap server-authoritative. Saat menunggu, pembatalan/timeout meninggalkan antrean dan tidak memotong taruhan.
+- Verifikasi backend untuk endpoint dan kontrak UI: workflow Backend tests run #79 (`81f5f26e6ffa188bb5867434355f4eff5d43e853`) lulus 201 tes Node dan PostgreSQL 16 clean-install.
+- Pemeriksaan native pertama berhasil mengompilasi Java, tetapi menemukan regresi tes lama pada `AutosaveFileTransactionTest.failedInstallRestoresValidPreviousToTarget`. Perbaikannya: transaksi kini menandai backup hasil rotasi target valid sehingga dipulihkan saat instalasi file baru gagal. Native unit tests dan build APK sedang dijalankan ulang pada commit `5a1f2938110d53a83eca342f0de2736942db9ad6`; hasil akhirnya belum dinyatakan sampai CI selesai.
+- Target tetap `KeeyX-Update`; `main` tidak disentuh.
