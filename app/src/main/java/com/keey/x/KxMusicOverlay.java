@@ -588,6 +588,8 @@ public final class KxMusicOverlay {
         bg.setStroke(Math.max(1, dp(1)), glass ? 0x29FFFFFF : ui.LINE);
         card.setBackground(bg);
         cardView = card;
+        // Paksa sinkronisasi awal: panel baru harus ikut warna artwork meski lagunya belum berganti.
+        lastPanelArtworkAccent = ~artworkAccent;
         card.setElevation(dp(12));
         card.setClipToOutline(true);
 
