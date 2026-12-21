@@ -259,7 +259,24 @@ final class KxMlReport {
             JSONObject st = repo.metaObject("my_league_state_v1");
             JSONObject played = st == null ? null : st.optJSONObject("played");
             JSONObject entry = played == null ? null : played.optJSONObject(String.valueOf(m.round));
-            JSONObject um = entry == null ? null : entry.optJSONObject("user_match");
+            // Pastikan ledger pekan ini benar-benar milik fixture yang sedang dibuka.
+            // Nomor pekan saja tidak cukup bila metadata save lama/kompetisi berganti.
+            JSONArray fixtures = entry == null ? null : entry.optJSONArray("matches");
+            boolean fixtureMatches = false;
+            if (fixtures != null) for (int i = 0; i < fixtures.length(); i++) {
+                JSONObject fixture = fixtures.optJSONObject(i);
+                if (fixture == null) continue;
+                long home = fixture.optLong("home_team_id", -1);
+                long away = fixture.optLong("away_team_id", -1);
+                if (home == m.home && away == m.away
+                        && fixture.optInt("home_goals", -1) == m.hg
+                        && fixture.optInt("away_goals", -1) == m.ag) {
+                    fixtureMatches = true;
+                    break;
+                }
+            }
+            if (!fixtureMatches) return;
+            JSONObject um = entry.optJSONObject("user_match");
             JSONArray ownGoals = um == null ? null : um.optJSONArray("goals");
             JSONArray ownAssists = um == null ? null : um.optJSONArray("assists");
             appendOwnEvents(ownGoals, me, goals, true);
