@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - KeeyX-Update
       - feature/online-music-keyboard-layout
       - fix/nonvip-soundtrack-resume
     paths:
