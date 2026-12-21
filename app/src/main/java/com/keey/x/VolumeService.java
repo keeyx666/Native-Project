@@ -261,12 +261,33 @@ public class VolumeService extends Service {
     // ---------- warna ----------
     private boolean followApp() { return !"custom".equals(prefs.getString("cmode", "app")); }
 
+    /** Aksen overlay volume mengikuti artwork musik; tanpa artwork kembali ke aksen tema aktif.
+     * Mode warna custom tetap menghormati pilihan warna manual pengguna. */
+    private int appAccent() {
+        try {
+            MusicNow.Snap now = MusicNow.poll(this);
+            if (now != null && now.art != null && !now.art.isRecycled())
+                return KxMusicOverlay.artworkAccent(now.art, themeAccent());
+        } catch (Throwable ignored) { }
+        return themeAccent();
+    }
+
+    private int themeAccent() {
+        KxUi ui = KxUi.current();
+        return ui != null ? (ui.ACCENT | 0xFF000000) : prefs.getInt("c1", DEF_C1);
+    }
+
     private int colorA() {
-        return followApp() ? prefs.getInt("c1", DEF_C1) : prefs.getInt("color", DEF_CUSTOM);
+        return followApp() ? appAccent() : prefs.getInt("color", DEF_CUSTOM);
     }
 
     private int colorB() {
-        return followApp() ? prefs.getInt("c2", DEF_C2) : prefs.getInt("color", DEF_CUSTOM);
+        if (!followApp()) return prefs.getInt("color", DEF_CUSTOM);
+        int a = appAccent();
+        float[] hsv = new float[3];
+        Color.colorToHSV(a, hsv);
+        hsv[2] = Math.max(0.35f, hsv[2] * 0.78f);
+        return Color.HSVToColor(Color.alpha(a), hsv);
     }
 
     /** Teks/cincin putih di warna gelap, gelap di warna terang (mis. tema abu-abu muda). */
