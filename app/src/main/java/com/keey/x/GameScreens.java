@@ -701,8 +701,7 @@ public final class GameScreens implements GameShell.Renderer {
         SeasonData.Match latest = latestPlayedMatch();
         if (latest != null) {
             LinearLayout recent = idxCard("HASIL TERAKHIR");
-            String score = sd.clubName(latest.home) + "   " + latest.hg + " - " + latest.ag + "   " + sd.clubName(latest.away);
-            recent.addView(ui.text(score, land ? 17 : 14, ui.TEXT, true));
+            recent.addView(resultRow(latest, me));
             char result = latest.resultFor(me);
             String label = result == 'M' ? "MENANG" : result == 'S' ? "SERI" : "KALAH";
             recent.addView(ui.text(label + "  ·  Pekan " + latest.round + (latest.date == null || latest.date.isEmpty() ? "" : "  ·  " + latest.date),
@@ -958,7 +957,9 @@ public final class GameScreens implements GameShell.Renderer {
         tag.setBackground(ui.rect(ui.ACCENT, 11, 0));
         tag.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
         top.addView(tag);
-        TextView comp = ui.single(sd.myLeagueName() + "  ·  Pekan " + m.round + " dari " + sd.rounds(), 11.5f, ui.MUTED, true);
+        String fixtureMeta = sd.myLeagueName() + "  ·  Pekan " + m.round + " dari " + sd.rounds();
+        if (m.date != null && !m.date.trim().isEmpty()) fixtureMeta += "  ·  " + m.date;
+        TextView comp = ui.single(fixtureMeta, 11.5f, ui.MUTED, true);
         comp.setPadding(ui.dp(10), 0, ui.dp(8), 0);
         top.addView(comp, new LinearLayout.LayoutParams(0, -2, 1f));
         top.addView(ui.outlineChip(home ? "Kandang" : "Tandang", ui.TEXT));
@@ -988,13 +989,7 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private android.graphics.drawable.Drawable heroBackground() {
-        if (ui.lite) return ui.rect(ui.PANEL, 18, ui.LINE);
-        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                new int[]{KxUi.mix(ui.ACCENT, ui.PANEL, 0.30f), ui.PANEL, KxUi.mix(ui.ACCENT2, ui.PANEL, 0.18f)});
-        g.setCornerRadius(ui.dp(14));
-        g.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
-        return g;
+        return ui.rect(ui.PANEL, 16, ui.LINE);
     }
 
     private View heroTeam(long id) {
