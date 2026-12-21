@@ -913,3 +913,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `be03390` dan kompatibilitas Android `6db58c8`: baris rating laporan kini ditolak jika ID pemain kosong, rating bukan angka valid/di luar skala 0–10, menit tidak valid/tidak positif, atau skor perspektif tim tidak cocok dengan fixture terpilih.
 - Validasi skor diterapkan untuk kedua tim (tim sendiri dan lawan), bukan hanya tim sendiri. Data yang tidak lolos tidak ditampilkan sebagai rating pertandingan.
 - Tidak mengubah save, tabel rating, maupun statistik sumber. Build/unit tests menunggu CI.
+
+
+## 21 Desember 2026 — Pemilihan pekan laporan per musim
+- Commit `c5ae5aa`: pilihan pekan laporan kini diikat ke ID klub, kompetisi, dan musim. Saat salah satu konteks berubah, laporan otomatis memilih pertandingan terbaru yang tersedia, bukan mempertahankan nomor pekan dari konteks lama.
+- Jika belum ada pertandingan, pilihan lama direset. Pergantian pekan dalam musim/kompetisi/klub yang sama tetap mempertahankan pilihan pengguna selama pekan tersebut tersedia.
+- Tidak mengubah save atau data pertandingan.
