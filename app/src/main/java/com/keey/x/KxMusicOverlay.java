@@ -1698,6 +1698,7 @@ public final class KxMusicOverlay {
         if (disc != null && !open && imeShown <= 0 && (disc.getVisibility() == View.VISIBLE) != discWanted()) place();
         SharedPreferences sp = prefs();
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
+        KxMusicAnimationClock.setPlaying(playing);
         MusicNow.Snap s = MusicNow.poll(a, open);
         artworkAccent = KxArtworkPalette.accent(s == null ? null : s.art, ui == null ? 0xFF5AA2FF : ui.ACCENT);
         tintMusicSeekBar(seek);
@@ -1721,7 +1722,7 @@ public final class KxMusicOverlay {
         if (panelCassette != null) {
             panelCassette.setArt(has ? s.art : null);
             panelCassette.setInfo(has ? s.title : "Belum ada lagu", has ? s.artist : "");
-            panelCassette.setPlaybackState(has ? sp.getString("ui_state", playing ? "Playing" : "Paused") : "Stopped");
+            panelCassette.setPlaybackState(playing ? "Playing" : (has ? "Paused" : "Stopped"));
         }
         if (playerModelView != null) {
             playerModelView.setArt(has ? s.art : null);
