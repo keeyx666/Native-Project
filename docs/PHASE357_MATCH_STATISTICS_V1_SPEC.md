@@ -185,3 +185,21 @@ Gunakan satu objek snapshot **di dalam entri pertandingan yang sudah ada**, buka
 
 ### Keputusan implementasi
 Tahap berikutnya adalah membuat model serializer/parser murni Java dan test terlebih dahulu. Setelah test model lulus di CI, integrasikan ke `MatchDay` dan `PlayMatch`, kemudian UI. Belum ada perubahan kode produksi pada audit ini.
+
+## 12. Implementasi model snapshot (fondasi)
+
+File baru `MatchStatsSnapshot.java` menyediakan serializer/parser murni Java untuk format snapshot versi 1. Model mewajibkan match ID, mode, engine model, ID dua tim, timestamp epoch milidetik, skor, objek statistik tim/pemain, dan provenance. Snapshot dibatasi maksimum 64 KiB JSON agar satu catatan pertandingan tidak tumbuh tanpa batas.
+
+Validasi model:
+- schema version harus dikenal;
+- ID tim harus positif dan berbeda;
+- timestamp harus tersedia;
+- skor dibatasi 0–30;
+- key pemain wajib berbentuk `teamId:stablePlayerId` dan teamId harus salah satu dari dua tim pertandingan;
+- statistik pemain harus berupa objek;
+- null tetap berbeda dari angka nol;
+- snapshot yang melebihi batas ukuran ditolak.
+
+Unit test baru `MatchStatsSnapshotTest` mencakup null-vs-zero, penolakan indeks slot sebagai ID pemain, versi schema tidak dikenal, ID tim/score invalid, dan batas ukuran. Timestamp dibuat eksplisit agar test deterministik.
+
+**Batas tahap ini:** model belum dipasang ke `MatchDay` atau `PlayMatch`; belum ada perubahan UI, migrasi data lama, atau round-trip end-to-end `.Xsave`. Status kelulusan unit test/CI belum diverifikasi.
