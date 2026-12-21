@@ -824,10 +824,11 @@ public final class GameScreens implements GameShell.Renderer {
                 11.5f, ui.MUTED, false), ui.margins(0, 3, 0, 0));
         android.widget.Button reroll = ui.button("Acak ulang", false);
         reroll.setAllCaps(false);
+        final String selectedCard = card;
         reroll.setOnClickListener(v -> {
             if (candidates.isEmpty()) return;
             ArrayList<String> alternatives = new ArrayList<>(candidates);
-            if (alternatives.size() > 1) alternatives.remove(card);
+            if (alternatives.size() > 1) alternatives.remove(selectedCard);
             String nextCard = alternatives.get(new java.util.Random().nextInt(alternatives.size()));
             pref.edit().putString("random_card", nextCard).apply();
             shell.refresh();
