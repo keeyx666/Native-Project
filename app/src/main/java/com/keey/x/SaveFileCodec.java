@@ -149,7 +149,7 @@ public final class SaveFileCodec {
         return new SaveDocument(root, json, null);
     }
 
-    /** Ekspor .Xsave tanpa kata sandi (gzip biasa). File lama yang terenkripsi tetap bisa dibuka lewat read(input, password). */
+    /** Ekspor .Xsave portabel sebagai GZIP tanpa password. */
     public static void write(SaveDocument document, OutputStream output)
             throws IOException, JSONException {
         if (document == null) throw new IllegalArgumentException("Dokumen save kosong");
