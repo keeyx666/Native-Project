@@ -2912,6 +2912,7 @@ public final class GameScreens implements GameShell.Renderer {
         View rt = ratingBoard();
         p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f}, g, as, cb, rt));
         p.addView(seasonClubMatchPerformance(), ui.margins(0, 12, 0, 0));
+        p.addView(seasonClubHistoryComparison(), ui.margins(0, 12, 0, 0));
         p.addView(seasonMatchPlayerPerformance(), ui.margins(0, 12, 0, 0));
         return wrap(p);
     }
@@ -3036,6 +3037,80 @@ public final class GameScreens implements GameShell.Renderer {
 
     private String statValue(JSONObject stats, String key) {
         return stats.has(key) && !stats.isNull(key) ? String.valueOf(stats.optInt(key)) : "—";
+    }
+
+    /** Perbandingan lintas musim dari snapshot tim aktual yang tersimpan. */
+    private View seasonClubHistoryComparison() throws JSONException {
+        LinearLayout box = ui.section("RIWAYAT PERFORMA KLUB · ANTARMUSIM",
+                "Hanya snapshot statistik tim aktual dari musim aktif dan arsip .Xsave");
+        List<Object[]> seasons = new ArrayList<>();
+        JSONObject active = sd.myState();
+        collectClubSeasonSummary(seasons, active, sd.season(), sd.myTeam(), "Aktif");
+        JSONObject keys = repo.metaKeysHolder();
+        java.util.Iterator<String> it = keys.keys();
+        while (it.hasNext()) {
+            String key = it.next();
+            if (!key.startsWith("my_league_history_")) continue;
+            JSONObject archived = repo.metaObject(key);
+            if (archived == null || !archived.optBoolean("archived", false)) continue;
+            int season = archived.optInt("season", parseSeasonKey(key));
+            long team = archived.optLong("team", -1);
+            if (team <= 0) continue;
+            collectClubSeasonSummary(seasons, archived, season, team, "Arsip");
+        }
+        if (seasons.isEmpty()) {
+            box.addView(ui.text("Belum ada statistik klub aktual yang tersimpan pada musim aktif atau arsip.", 12, ui.MUTED, false));
+            return box;
+        }
+        Collections.sort(seasons, (a, b) -> Integer.compare((Integer) b[0], (Integer) a[0]));
+        box.addView(ui.text("Musim dengan snapshot aktual: " + seasons.size()
+                + ". Musim tanpa snapshot tidak ditampilkan.", 11, ui.MUTED, false),
+                ui.margins(0, 0, 0, 7));
+        for (Object[] item : seasons) {
+            int season = (Integer) item[0], matches = (Integer) item[2];
+            long team = (Long) item[1];
+            int wins = (Integer) item[3], draws = (Integer) item[4], losses = (Integer) item[5];
+            int gf = (Integer) item[6], ga = (Integer) item[7];
+            LinearLayout row = ui.vbox();
+            row.setPadding(ui.dp(9), ui.dp(8), ui.dp(9), ui.dp(8));
+            row.setBackground(ui.rect(ui.PANEL2, 9, ui.LINE));
+            row.addView(ui.text("Musim " + season + " · " + ("Aktif".equals(item[8]) ? "Berjalan" : "Arsip")
+                    + " · " + sd.clubName(team), 12, ui.TEXT, true));
+            row.addView(ui.text(matches + " laga aktual · " + wins + " menang · " + draws
+                    + " seri · " + losses + " kalah · Gol " + gf + ":" + ga,
+                    11, ui.MUTED, false), ui.margins(0, 3, 0, 0));
+            box.addView(row, ui.margins(0, 3, 0, 3));
+        }
+        return box;
+    }
+
+    private void collectClubSeasonSummary(List<Object[]> out, JSONObject state, int season,
+                                          long team, String source) throws JSONException {
+        if (state == null || season <= 0 || team <= 0) return;
+        JSONObject played = state.optJSONObject("played");
+        if (played == null) return;
+        int wins = 0, draws = 0, losses = 0, gfTotal = 0, gaTotal = 0, matches = 0;
+        java.util.Iterator<String> rounds = played.keys();
+        while (rounds.hasNext()) {
+            JSONObject entry = played.optJSONObject(rounds.next());
+            JSONObject raw = entry == null ? null : entry.optJSONObject("match_stats_v1");
+            if (raw == null) continue;
+            JSONObject snap;
+            try { snap = MatchStatsSnapshot.parse(raw); }
+            catch (Exception invalid) { continue; }
+            JSONObject provenance = snap.optJSONObject("provenance");
+            if (provenance == null || !MatchStatsSnapshot.ACTUAL.equals(provenance.optString("team_stats"))) continue;
+            long home = snap.optLong("home_team_id"), away = snap.optLong("away_team_id");
+            if (team != home && team != away) continue;
+            JSONObject score = snap.optJSONObject("score");
+            if (score == null) continue;
+            int gf = score.optInt(team == home ? "home" : "away", -1);
+            int ga = score.optInt(team == home ? "away" : "home", -1);
+            if (gf < 0 || ga < 0) continue;
+            matches++; gfTotal += gf; gaTotal += ga;
+            if (gf > ga) wins++; else if (gf == ga) draws++; else losses++;
+        }
+        if (matches > 0) out.add(new Object[]{season, team, matches, wins, draws, losses, gfTotal, gaTotal, source});
     }
 
     /** Ringkasan statistik pemain dari snapshot laga aktual musim aktif saja. */
