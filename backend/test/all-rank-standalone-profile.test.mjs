@@ -14,7 +14,7 @@ test('All Rank profile uses a server-owned official 30-player roster independent
   assert.match(handler, /competitive_player_baselines/);
   assert.match(handler, /onlineCanonicalRoster/);
   assert.match(handler, /all_rank_profiles/);
-  assert.match(migration, /PRIMARY KEY REFERENCES accounts\(id\)/);
+  assert.match(migration, /account_id UUID PRIMARY KEY REFERENCES accounts\\(id\\)/);
   assert.match(migration, /jsonb_array_length\(roster_snapshot\)=30/);
   assert.match(runner, /038_all_rank_profiles\.sql/);
 });
