@@ -974,6 +974,11 @@ public final class MainActivity extends Activity {
                             //noinspection ResultOfMethodCallIgnored
                             legacy.delete();
                         }
+                        // The new candidate is authenticated and installed. Only now
+                        // may a prior discard tombstone be removed.
+                        if (!AutosaveDiscardMarker.clear(target.getParentFile())) {
+                            throw new IOException("Penanda Buang lama tidak dapat dibersihkan");
+                        }
                         appContext.getSharedPreferences(AUTOSAVE_PREFS, 0).edit()
                                 .putLong("at", System.currentTimeMillis()).apply();
                         saved = true;
@@ -1005,6 +1010,10 @@ public final class MainActivity extends Activity {
             autosaveGeneration.incrementAndGet();
             try {
                 File current = autosaveFile();
+                if (current == null) return;
+                // Persist invalidation first. If storage refuses the tombstone, leave
+                // all candidates untouched rather than risk resurrecting the old session.
+                AutosaveDiscardMarker.write(current.getParentFile());
                 if (current != null && current.exists()) current.delete();
                 File legacy = legacyAutosaveFile();
                 if (legacy.exists()) legacy.delete();
@@ -1025,6 +1034,10 @@ public final class MainActivity extends Activity {
             autosaveGeneration.incrementAndGet();
             try {
                 File f = autosaveFile();
+                if (f == null) return;
+                // A durable tombstone is committed before deleting any candidate.
+                // If writing it fails, retain the files so the user can retry safely.
+                AutosaveDiscardMarker.write(f.getParentFile());
                 if (f != null && f.exists()) //noinspection ResultOfMethodCallIgnored
                     f.delete();
                 File legacy = legacyAutosaveFile();
@@ -1072,6 +1085,7 @@ public final class MainActivity extends Activity {
         AUTOSAVE_EXECUTOR.execute(() -> {
             boolean targetValid;
             synchronized (autosaveFileLock) {
+                if (AutosaveDiscardMarker.isPresent(target.getParentFile())) return;
                 targetValid = isValidEncryptedAutosave(target);
                 boolean backupValid = isValidEncryptedAutosave(backup);
                 AutosaveRecoveryPolicy.Choice choice =
@@ -1103,6 +1117,7 @@ public final class MainActivity extends Activity {
     private void showAutosaveRestorePrompt(boolean currentValid) {
         if (isFinishing() || isDestroyed() || activeSave != null) return;
         File f = autosaveFile();
+        if (f == null || AutosaveDiscardMarker.isPresent(f.getParentFile())) return;
         File legacy = legacyAutosaveFile();
         boolean hasCurrent = currentValid && f != null && f.isFile() && f.length() > 0;
         boolean hasLegacy = legacy.isFile() && legacy.length() > 0;
