@@ -171,3 +171,11 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Tingkat hadiah tidak dipotong dari saldo dan tidak mengubah biaya matchmaking tetap 10 juta GM yang sudah ada. Biaya matchmaking tersebut tetap dibebankan sesuai aturan lama; perubahan ini hanya menskalakan hadiah.
 - Migrasi baru: 039_all_rank_reward_tiers.sql. Tes unit diperluas untuk semua rentang dan pasangan tingkat berbeda.
 - Belum diklaim lulus CI atau clean-install PostgreSQL; perlu menjalankan tes backend dan validasi migrasi. Branch main tidak disentuh.
+
+
+## 21 Desember 2026 — Integrasi tier hadiah AllRank ke API native
+- `NativeOnlineApiClient.joinAllRank(..., rewardTierGm)` kini mengirim `reward_tier_gm` ke endpoint matchmaking.
+- Tier native divalidasi 10–100 juta GM dengan kelipatan 10 juta; nilai di luar rentang ditolak sebelum request.
+- Overload lama tetap tersedia dan memakai tier bawaan 10 juta GM agar pemanggil lama kompatibel.
+- Tier hadiah adalah pengali hadiah; biaya matchmaking 10 juta GM tetap terpisah dan dikelola server. Antrean tetap lintas-tier.
+- Belum ada selector UI yang dihubungkan; UI memang ditunda untuk rombak total. Build Android dan pengujian perangkat belum dijalankan pada checkpoint ini.
