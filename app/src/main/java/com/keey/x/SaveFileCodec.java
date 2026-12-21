@@ -353,18 +353,25 @@ public final class SaveFileCodec {
             throw new JSONException("Versi schema save tidak valid");
         }
         JSONObject tables = root.optJSONObject("tables");
-        if (tables == null) throw new JSONException("Bagian tables tidak ditemukan");
+        if (tables == null || tables.length() == 0 || tables.length() > 500) {
+            throw new JSONException("Bagian tables tidak ditemukan atau jumlah tabel tidak valid");
+        }
 
+        int totalRows = 0;
         Iterator<String> keys = tables.keys();
         while (keys.hasNext()) {
             String name = keys.next();
             JSONObject table = tables.optJSONObject(name);
-            if (table == null) throw new JSONException("Tabel tidak valid: " + name);
+            if (name == null || name.trim().isEmpty() || table == null) {
+                throw new JSONException("Tabel tidak valid: " + name);
+            }
             JSONArray columns = table.optJSONArray("cols");
             JSONArray rows = table.optJSONArray("rows");
-            if (columns == null || rows == null) {
+            if (columns == null || rows == null || columns.length() > 500) {
                 throw new JSONException("Struktur kolom/baris tidak valid: " + name);
             }
+            totalRows += rows.length();
+            if (totalRows > 2_000_000) throw new JSONException("Jumlah baris save melebihi batas aman");
             for (int i = 0; i < rows.length(); i++) {
                 JSONArray row = rows.optJSONArray(i);
                 if (row == null || row.length() != columns.length()) {
