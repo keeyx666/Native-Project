@@ -15,7 +15,7 @@ Portable KeeyX `.Xsave` files do not use a password. The supported portable cont
 
 - User-selected local files must use the strict `SaveFileCodec.readXsave` reader.
 - Cloud downloads must use the same strict reader.
-- Raw JSON, uncompressed payloads, legacy GZIP `73ml-save`, unknown envelopes, malformed tables, and old password-protected `KXSV2` files are rejected by external import.
+- Raw JSON, uncompressed payloads, legacy GZIP `73ml-save`, unknown envelopes, malformed tables, and old password-protected `KXSV2` files are rejected.
 - Renaming a legacy `.imlsave` file to `.Xsave` does not convert its contents and must not make it importable.
 - File extension/MIME labels are not treated as proof of file format.
 
