@@ -322,3 +322,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Tes sumber-level All Rank diperbarui dan tes unit settlement ditambahkan.
 - **Status verifikasi:** source telah diperbarui; tes backend, penerapan migrasi pada PostgreSQL bersih/produksi, CI, Android Gradle build, dan uji perangkat masih BELUM DIJALANKAN / BELUM DIVERIFIKASI. Jangan anggap fitur siap produksi sebelum seluruh validasi tersebut lulus.
 - Target kerja tetap KeeyX-Update; main tidak disentuh. Tidak ada branch yang dihapus.
+
+
+### Kompatibilitas pertandingan yang sudah berjalan sebelum koreksi
+- Match All Rank berstatus pending yang dibuat oleh implementasi lama sudah didebit dengan biaya tetap 10 juta GM. Agar hasilnya tidak berubah mendadak atau membayar berdasarkan stake yang belum pernah dipotong, migration 040 menandai record lama dengan all_rank_stake_settlement=false.
+- Match baru yang dibuat sesudah rollout menyimpan all_rank_stake_settlement=true; debit dan payout memakai home_stake_gm / away_stake_gm. Record lama yang masih pending tetap memakai kolom reward_tier lama untuk menyelesaikan aturan sebelumnya. Fixture liga tetap tidak menerima payout All Rank.
+- Migration 040 memakai marker keeyx_migration_history karena runner mengulang rangkaian SQL. Nilai antrean/match lama disalin satu kali; pemilihan taruhan baru tidak akan tertimpa oleh pengulangan migration.
