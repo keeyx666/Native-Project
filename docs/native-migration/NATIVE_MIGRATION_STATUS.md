@@ -223,3 +223,11 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Slot legacy yang berhasil divalidasi langsung ditulis ulang menggunakan `writeSlot()` sebagai envelope KeeyX; slot yang gagal validasi tidak ditimpa. Envelope KeeyX dengan schema rusak tidak boleh lolos melalui fallback legacy.
 - Batas pembacaan slot 70 MiB diterapkan sebelum parsing. Jalur impor eksternal tetap strict dan tidak memperoleh fallback legacy ini.
 - Belum menjalankan build maupun tes Android.
+
+
+## 21 Desember 2026 — Penulisan slot atomik
+- KxMlEntry.writeSlot() kini menulis payload dan metadata ke file sibling .tmp, melakukan flush() serta FileDescriptor.sync(), lalu mengganti target dengan renameTo() pada direktori/filesystem yang sama.
+- File slot lama tidak dibuka dengan mode truncate. Jika penulisan atau penggantian gagal, file tujuan lama dipertahankan; file sementara dibersihkan.
+- File data .json.gz dipasang lebih dahulu; metadata kartu dipasang sesudahnya dan diperlakukan sebagai cache. Jika metadata gagal diperbarui, payload slot tetap valid dan metadata dapat dibangun ulang.
+- Penulisan writeSlot() diserialkan dalam proses melalui static synchronized. Ini tidak menjadikan dua file (data dan metadata) satu transaksi atomik, tetapi mencegah penulisan slot bersamaan saling menimpa.
+- Belum menjalankan build, tes Android, atau uji pemadaman proses/perangkat. Perilaku File.renameTo() tetap perlu diverifikasi pada perangkat Android target.
