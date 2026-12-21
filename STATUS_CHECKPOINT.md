@@ -610,3 +610,10 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Backup AUTO yang gagal tidak lagi disembunyikan. Rotasi backup hanya menghitung .json.gz, tidak menghitung temp file.
 - Slot dengan payload tetapi metadata rusak tetap ditampilkan sebagai data tersimpan (bukan slot kosong), dan pembacaan metadata dibatasi 16 KiB.
 - Ringkasan metadata belum dibuat ulang otomatis dari payload. Build/tes dan uji perangkat belum diverifikasi.
+
+
+## 21 Desember 2026 — Ketahanan pemulihan autosave
+- Restore autosave mencoba file terenkripsi terbaru terlebih dahulu; jika rusak/Keystore tidak tersedia, fallback mencoba file legacy session.json.gz tanpa menghapus sumber.
+- Dokumen hasil restore legacy ditandai dirty dan tetap harus diekspor menjadi .Xsave portabel. Autosave baru akan ditulis pada siklus autosave berikutnya.
+- Autosave worker menggunakan temp file, fsync, generation guard, dan pemindahan ke target di bawah lock. Interval 45 detik dan onStop snapshot asynchronous berarti perubahan setelah snapshot terakhir masih berisiko hilang bila proses dihentikan sebelum worker selesai.
+- Belum dilakukan uji force-stop, power-loss, reset Keystore, build, atau tes perangkat.
