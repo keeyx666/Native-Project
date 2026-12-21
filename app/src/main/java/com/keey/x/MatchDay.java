@@ -385,11 +385,21 @@ public final class MatchDay {
                                                    Map<String, Integer> playerIndexes) {
         java.util.LinkedHashSet<Integer> appeared = new java.util.LinkedHashSet<>();
         if (starters != null) appeared.addAll(starters);
-        List<MatchEngine.Player> finalXi = Stamina.lineupAt(startingXi,
-                substitutions == null ? java.util.Collections.emptyList() : substitutions, 90);
-        if (finalXi != null && playerIndexes != null) for (MatchEngine.Player player : finalXi) {
-            if (player == null) continue;
-            Integer index = playerIndexes.get(player.key);
+        if (startingXi == null || startingXi.isEmpty() || playerIndexes == null)
+            return new ArrayList<>(appeared);
+        List<MatchEngine.Player> lineup = new ArrayList<>(startingXi);
+        if (substitutions == null) return new ArrayList<>(appeared);
+        List<Stamina.Sub> ordered = new ArrayList<>(substitutions);
+        ordered.sort((a, b) -> a.minute - b.minute);
+        for (Stamina.Sub sub : ordered) {
+            if (sub == null || sub.in == null || sub.outKey == null || sub.minute > 90) continue;
+            int slot = -1;
+            for (int i = 0; i < lineup.size(); i++) {
+                if (sub.outKey.equals(lineup.get(i).key)) { slot = i; break; }
+            }
+            if (slot < 0) continue; // pergantian tidak pernah benar-benar terjadi
+            lineup.set(slot, sub.in);
+            Integer index = playerIndexes.get(sub.in.key);
             if (index != null) appeared.add(index);
         }
         return new ArrayList<>(appeared);
