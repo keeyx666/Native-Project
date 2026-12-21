@@ -701,7 +701,6 @@ public final class GameScreens implements GameShell.Renderer {
         SeasonData.Match latest = latestPlayedMatch();
         if (latest != null) {
             LinearLayout recent = idxCard("HASIL TERAKHIR");
-            boolean homeSide = latest.home == me;
             String score = sd.clubName(latest.home) + "   " + latest.hg + " - " + latest.ag + "   " + sd.clubName(latest.away);
             recent.addView(ui.text(score, land ? 17 : 14, ui.TEXT, true));
             char result = latest.resultFor(me);
@@ -718,26 +717,14 @@ public final class GameScreens implements GameShell.Renderer {
             p.addView(warn, ui.margins(0, 0, 0, 12));
         }
 
-        // ---- kartu ringkasan (gradasi aksen + garis atas)
+        // ---- ringkasan musim: panel solid, tanpa glow/gradien yang mengganggu keterbacaan.
         LinearLayout sum = ui.vbox();
-        // index.html clubCardStyle: latar --card + gradasi radial --ac2 55% dari pojok kanan atas, garis aksen 28%
         android.graphics.drawable.GradientDrawable base = new android.graphics.drawable.GradientDrawable();
         base.setColor(ui.PANEL);
         base.setCornerRadius(ui.dp(16));
-        base.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.28f));
-        android.graphics.drawable.Drawable g = base;
-        if (!ui.lite) {
-            android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                    new int[]{KxUi.alpha(ui.ACCENT2, 0.55f), KxUi.alpha(ui.ACCENT2, 0f)});
-            glow.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
-            glow.setGradientCenter(0.9f, 0f);
-            glow.setGradientRadius(ui.dp(300));
-            glow.setCornerRadius(ui.dp(16));
-            g = new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{base, glow});
-        }
+        base.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.22f));
         FrameLayout sumF = new FrameLayout(a);
-        sumF.setBackground(g);
+        sumF.setBackground(base);
         View topLine = new View(a);
         topLine.setBackground(ui.rect(ui.ACCENT, 3, 0));
         FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, ui.dp(4));
