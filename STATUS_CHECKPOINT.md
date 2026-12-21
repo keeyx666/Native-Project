@@ -540,3 +540,6 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 
 
 - 21 Des 2026: Memperbaiki batas pemeriksaan handler pada tes All Rank (`ab41fd1`). Audit GM mengonfirmasi biaya masuk liga 25 juta GM/musim; biaya pertandingan 10 juta dan hadiah hasil berlaku untuk matchmaking ad-hoc All Rank, bukan fixture liga terjadwal. Tes/CI dan clean install database masih harus diverifikasi.
+
+
+- Koreksi aturan GM (21 Des 2026): hadiah seri All Rank ditetapkan 7.500.000 GM; angka 10.000.000 GM pada catatan sebelumnya tidak berlaku.
