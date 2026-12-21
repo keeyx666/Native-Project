@@ -1750,11 +1750,11 @@ async function onlineQueueJoin(req, res) {
     }
     const home={...opponentTeam,nonce:newNonce(Math.random)},away={...team,nonce:newNonce(Math.random)};
     await c.query(`DELETE FROM online_queue WHERE account_id=$1`,[opp.rows[0].account_id]);
-    const ins=await c.query(`INSERT INTO online_matches(home_account,away_account,home_team,away_team,away_seen,live,started_at,home_stake_gm,away_stake_gm)
-      VALUES($1,$2,$3,$4,true,$5,CASE WHEN $5 THEN now()+make_interval(secs=>$6) END,$7,$8)
-      RETURNING id,home_account,away_account,home_team,away_team,live,started_at,home_stake_gm,away_stake_gm`,
+    const ins=await c.query(`INSERT INTO online_matches(home_account,away_account,home_team,away_team,away_seen,live,started_at,home_stake_gm,away_stake_gm,all_rank_stake_settlement)
+      VALUES($1,$2,$3,$4,true,$5,CASE WHEN $5 THEN now()+make_interval(secs=>$6) END,$7,$8,$9)
+      RETURNING id,home_account,away_account,home_team,away_team,live,started_at,home_stake_gm,away_stake_gm,all_rank_stake_settlement`,
       [opp.rows[0].account_id,account.id,home,away,live,liveCountdownSec,
-        mode === 'all_rank' ? Number(opp.rows[0].stake_gm) : MATCH_ENTRY_FEE_GM, stakeGm]);
+        mode === 'all_rank' ? Number(opp.rows[0].stake_gm) : MATCH_ENTRY_FEE_GM, stakeGm, mode === 'all_rank']);
     // Only league-mode queue matches may consume scheduled league fixtures.
     // All Rank remains independent even when both accounts also hold league memberships.
     let scheduledFixture = { rowCount: 0, rows: [] };
@@ -1824,7 +1824,11 @@ async function onlineMatchResult(req, res, id) {
     }
     const score=[0,0]; for (const goal of report.goals) score[goal.s]++;
     if (!fixtureQ.rowCount) {
-      const rewards = matchRewardsForScore(score[0], score[1], Number(m.home_stake_gm || MATCH_ENTRY_FEE_GM), Number(m.away_stake_gm || MATCH_ENTRY_FEE_GM));
+      const homeSettlementAmount = m.all_rank_stake_settlement
+        ? Number(m.home_stake_gm || MATCH_ENTRY_FEE_GM) : Number(m.home_reward_tier_gm || MATCH_ENTRY_FEE_GM);
+      const awaySettlementAmount = m.all_rank_stake_settlement
+        ? Number(m.away_stake_gm || MATCH_ENTRY_FEE_GM) : Number(m.away_reward_tier_gm || MATCH_ENTRY_FEE_GM);
+      const rewards = matchRewardsForScore(score[0], score[1], homeSettlementAmount, awaySettlementAmount);
       if (rewards.homeReward > 0) await creditGm(c, {
         accountId: m.home_account,
         amount: rewards.homeReward,
