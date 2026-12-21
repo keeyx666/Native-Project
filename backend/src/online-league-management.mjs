@@ -1,3 +1,5 @@
+export const LEAGUE_KICKOFF_HOURS_WIB = Object.freeze([9, 16, 19]);
+
 export function initialDivisionForNewEntrant() {
   // Every first-time club starts at the bottom; only season results move divisions.
   return 10;
@@ -84,8 +86,8 @@ export function scheduleLeagueKickoffWib(roundNo, firstDate) {
   }
   const kickoffDate = new Date(Date.UTC(year, month - 1, day + slot.day));
   const date = kickoffDate.toISOString().slice(0, 10);
-  const times = ['09:00', '16:00', '19:00'];
-  const time = times[slot.slot];
+  const hour = LEAGUE_KICKOFF_HOURS_WIB[slot.slot];
+  const time = `${String(hour).padStart(2, '0')}:00`;
   return Object.freeze({
     round: roundNo,
     date,
