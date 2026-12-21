@@ -314,7 +314,7 @@ public final class KxMusicOverlay {
         private final Paint artP = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Matrix m = new Matrix();
         private Bitmap art;
-        private int accent = 0xFF5AA2FF;
+        private int accent = 0xFFD6AD58;
         private boolean playing;
         private String model = "vinyl";
 
