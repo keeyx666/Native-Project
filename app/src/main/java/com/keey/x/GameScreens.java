@@ -1469,23 +1469,48 @@ public final class GameScreens implements GameShell.Renderer {
         bench.addView(sortDirection, ui.margins(0, 0, 0, 8));
         JSONObject formX = null;
         try { JSONObject fm = repo.metaObject("iml_form_v1"); formX = fm == null ? null : fm.optJSONObject("x"); } catch (JSONException ignored) { }
-        for (int i : substitutes) addGameSquadRow(bench, i, formX);
-        for (int slot = 11; slot < 23; slot++) {
-            if (sv.listIndexOfSlot(slot) >= 0) continue;
-            final int emptySlot = slot;
-            TextView empty = ui.text("＋  Slot cadangan kosong  ·  " + (slot - 10), 11, ui.MUTED, false);
-            empty.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
-            empty.setBackground(ui.rect(ui.PANEL2, 10, ui.LINE));
-            empty.setOnClickListener(v -> {
-                if (pitchSel == null) { toast("Pilih pemain dari daftar, lalu ketuk slot kosong"); return; }
-                try {
-                    String err = repo.placePlayer(pitchSel, emptySlot);
-                    pitchSel = null;
-                    toast(err == null ? "Pemain masuk slot cadangan" : err);
-                    shell.refresh();
-                } catch (Exception e) { toast(GameLabels.msg(e)); }
-            });
-            bench.addView(empty, ui.margins(0, 0, 0, 6));
+        if ("Slot".equals(gameSort)) {
+            for (int slot = 11; slot < 23; slot++) {
+                int listIndex = sv.listIndexOfSlot(slot);
+                if (listIndex >= 0) {
+                    String card = sv.cardOf(listIndex);
+                    Integer playerIndex = idxOf.get(card);
+                    if (playerIndex != null) addGameSquadRow(bench, playerIndex, formX);
+                } else {
+                    final int emptySlot = slot;
+                    TextView empty = ui.text("＋  Slot cadangan kosong  ·  " + (slot - 10), 11, ui.MUTED, false);
+                    empty.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+                    empty.setBackground(ui.rect(ui.PANEL2, 10, ui.LINE));
+                    empty.setOnClickListener(v -> {
+                        if (pitchSel == null) { toast("Pilih pemain dari daftar, lalu ketuk slot kosong"); return; }
+                        try {
+                            String err = repo.placePlayer(pitchSel, emptySlot);
+                            pitchSel = null;
+                            toast(err == null ? "Pemain masuk slot cadangan" : err);
+                            shell.refresh();
+                        } catch (Exception e) { toast(GameLabels.msg(e)); }
+                    });
+                    bench.addView(empty, ui.margins(0, 0, 0, 6));
+                }
+            }
+        } else {
+            for (int i : substitutes) addGameSquadRow(bench, i, formX);
+            for (int slot = 11; slot < 23; slot++) if (sv.listIndexOfSlot(slot) < 0) {
+                final int emptySlot = slot;
+                TextView empty = ui.text("＋  Slot cadangan kosong  ·  " + (slot - 10), 11, ui.MUTED, false);
+                empty.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+                empty.setBackground(ui.rect(ui.PANEL2, 10, ui.LINE));
+                empty.setOnClickListener(v -> {
+                    if (pitchSel == null) { toast("Pilih pemain dari daftar, lalu ketuk slot kosong"); return; }
+                    try {
+                        String err = repo.placePlayer(pitchSel, emptySlot);
+                        pitchSel = null;
+                        toast(err == null ? "Pemain masuk slot cadangan" : err);
+                        shell.refresh();
+                    } catch (Exception e) { toast(GameLabels.msg(e)); }
+                });
+                bench.addView(empty, ui.margins(0, 0, 0, 6));
+            }
         }
         if (!reserves.isEmpty()) {
             bench.addView(ui.header("RESERVES  " + reserves.size(), "Pemain di luar 23 slot"));
