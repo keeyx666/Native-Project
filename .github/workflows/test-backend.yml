@@ -2,7 +2,7 @@ name: Backend tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, KeeyX-Update]
     paths:
       - "backend/**"
       - ".github/workflows/test-backend.yml"
