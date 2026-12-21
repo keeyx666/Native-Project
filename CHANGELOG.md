@@ -1,3 +1,10 @@
+## Implementasi awal Mode Selector native (21 Desember 2026)
+- Menambahkan `NativeModeSelector.java` sebagai layar awal tiga dunia: X LEGACY, X LEAGUE, dan X MAJESTY.
+- Menampilkan batas data setiap mode; X LEGACY diarahkan ke karier offline, X LEAGUE dan X MAJESTY memiliki route layar terpisah sebagai kerangka UI.
+- Logo KeeyX/header kembali ke pemilih dunia; tombol Back dari root mode kembali ke pemilih tanpa menghapus data.
+- Startup diarahkan ke pemilih dunia. Layout kartu disiapkan untuk portrait dan landscape.
+- Belum mengaktifkan integrasi server Liga/All Rank, belum menyelesaikan dashboard, dan belum memverifikasi build/tes/perangkat.
+
 ## Implementasi UI native — Klub > Game / Skuad (21 Desember 2026)
 - Mengembangkan layar `GameScreens.squad()` agar daftar pemain terpisah menjadi SUBSTITUTES dan RESERVES berdasarkan slot 11–22 dan pemain di luar slot.
 - Menambahkan pengurutan daftar Game: Slot, OVR, Posisi, Nama, Usia, dan Lelah, termasuk arah urutan.
