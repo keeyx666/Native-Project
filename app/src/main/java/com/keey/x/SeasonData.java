@@ -476,12 +476,14 @@ public final class SeasonData {
                     countOwn(map, um.optJSONArray("goals"), true, me, ownNames);
                     countOwn(map, um.optJSONArray("assists"), false, me, ownNames);
                 }
+                // Abaikan statistik CPU dari klub yang tidak tercatat bermain pada pekan ini.
+                java.util.Set<Long> roundTeams = playedRoundTeams(entry);
                 JSONArray cpu = entry.optJSONArray("cpu_player_stats");
                 if (cpu != null) for (int i = 0; i < cpu.length(); i++) {
                     JSONObject s = cpu.optJSONObject(i);
                     if (s == null) continue;
                     long team = s.optLong("team_id", -1);
-                    if (team <= 0) continue;
+                    if (team <= 0 || !roundTeams.contains(team)) continue;
                     String pid = String.valueOf(s.opt("player_id"));
                     String normalized = MatchEventIdentity.normalize(pid);
                     if (normalized.isEmpty()) continue;
@@ -510,6 +512,22 @@ public final class SeasonData {
             return b != 0 ? b : x.name.compareToIgnoreCase(y.name);
         });
         return list.size() > limit ? new ArrayList<>(list.subList(0, limit)) : list;
+    }
+
+    /** Klub yang benar-benar tercatat bertanding pada satu entry hasil pekan. */
+    private static java.util.Set<Long> playedRoundTeams(JSONObject entry) {
+        java.util.Set<Long> teams = new java.util.HashSet<>();
+        JSONArray matches = entry == null ? null : entry.optJSONArray("matches");
+        if (matches == null) return teams;
+        for (int i = 0; i < matches.length(); i++) {
+            JSONObject match = matches.optJSONObject(i);
+            if (match == null) continue;
+            long home = match.optLong("home_team_id", -1);
+            long away = match.optLong("away_team_id", -1);
+            if (home > 0) teams.add(home);
+            if (away > 0) teams.add(away);
+        }
+        return teams;
     }
 
     /** Hanya hitung event dari entry yang punya fixture pekan valid pada jadwal save. */
