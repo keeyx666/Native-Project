@@ -1393,9 +1393,12 @@ public final class KxMusicOverlay {
         playlistScroll.addView(list);
         p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
                 : new LinearLayout.LayoutParams(-1, dp(standalone ? 168 : 200)));
-        // Aksi pengelolaan antrean hanya tersedia di panel dalam aplikasi.
-        // Panel luar tetap menjadi remote view: kontrol playback saja, antrean tetap sinkron.
-        if (onClose == null && !standalone) {
+        // Hanya panel yang benar-benar berada di dalam MainActivity boleh mengelola
+        // playlist lokal. Floating activity / fallback di luar aplikasi adalah remote-only:
+        // jangan tampilkan aksi Tambah Lagu maupun Kosongkan Playlist di sana.
+        boolean canManageLocalQueue = !(a instanceof KxMusicPanelActivity)
+                && !standalone && onClose == null;
+        if (canManageLocalQueue) {
             LinearLayout br = row();
             TextView add = smallBtn("＋ Tambah lagu dari HP");
             add.setOnClickListener(v -> host.addSongs());
