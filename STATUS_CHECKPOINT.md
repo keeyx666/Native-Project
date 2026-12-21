@@ -525,3 +525,15 @@ Belum ada klaim build berhasil atau uji perangkat: lingkungan kerja ini tidak me
 - NowPlayingPanel memanggil MusicNow dengan status panel terlihat agar metadata/lirik dapat dimuat ketika panel ini aktif; teks status tidak di-set ulang bila tidak berubah.
 - ClubCrests.fetch membaca dan menyimpan cache memori, menggabungkan fetch paralel untuk ID klub sama, dan menahan percobaan ulang logo yang gagal selama masa cache miss. Invalidation override kini menghapus cache small dan large.
 - Status: source berubah di main; BELUM dikompilasi Gradle dan BELUM diuji perangkat.
+
+---
+
+## 21 Desember 2026 — Status konsolidasi KeeyX-Update
+
+Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NATIVE_MIGRATION_STATUS.md`, bagian **21 Dec 2026 — KeeyX-Update consolidation checkpoint**.
+
+- Target kerja tetap `KeeyX-Update`; `main` tidak diubah.
+- UI lama sementara dipertahankan hanya untuk kebutuhan audit. Rombak total UI ditunda sampai migrasi fitur dan validasi stabil.
+- All Rank dan GM ledger mendapat perubahan backend; tes/build CI belum terkonfirmasi berhasil.
+- Audit seluruh branch dan folder `baseline/legacy-hybrid` masih berjalan. Belum ada branch yang dihapus.
+- Format save wajib mengikuti kontrak ketat `.Xsave`; mengganti ekstensi `.imlsave` tidak boleh membuat file diterima.
