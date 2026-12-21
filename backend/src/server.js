@@ -12,7 +12,7 @@ import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { inspectCloudSave, validCloudSaveSlot } from './cloud-career-saves.mjs';
 import { normalizeMasterLeagueRosterForOnline, buildCanonicalOnlineMatchTeam } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
-import { ALL_RANK_SEASON_FEE_GM, REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_WIN_REWARD_GM, MATCH_DRAW_REWARD_GM, debitGm, creditGm } from './gm-ledger.mjs';
+import { ALL_RANK_SEASON_FEE_GM, REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_ENTRY_FEE_GM, MATCH_WIN_REWARD_GM, MATCH_DRAW_REWARD_GM, matchRewardsForScore, debitGm, creditGm } from './gm-ledger.mjs';
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant, LEAGUE_KICKOFF_HOURS_WIB } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
@@ -1729,6 +1729,37 @@ async function onlineQueueJoin(req, res) {
     await c.query(`UPDATE online_league_fixtures SET match_id=$3,status='pending'
       WHERE status='scheduled' AND scheduled_at<=now() AND ((home_account=$1 AND away_account=$2) OR (home_account=$2 AND away_account=$1))`,
       [ins.rows[0].home_account,ins.rows[0].away_account,ins.rows[0].id]);
+    const scheduledFixture = await c.query(
+      `SELECT id FROM online_league_fixtures WHERE match_id=$1 AND status='pending' LIMIT 1`,
+      [ins.rows[0].id]
+    );
+    // Scheduled league fixtures are exempt; only ad-hoc matchmaking charges the entry fee.
+    if (!scheduledFixture.rowCount) {
+      const homeFee = await debitGm(c, {
+        accountId: ins.rows[0].home_account,
+        amount: MATCH_ENTRY_FEE_GM,
+        idempotencyKey: `online-match-entry:${ins.rows[0].id}`,
+        description: 'Biaya pertandingan matchmaking online',
+        referenceType: 'online_match',
+        referenceId: ins.rows[0].id
+      });
+      if (homeFee.error) {
+        await c.query('ROLLBACK');
+        return send(res, 402, { error: homeFee.error, reason: 'match_entry_fee', side: ins.rows[0].home_account === account.id ? 'self' : 'opponent', required: MATCH_ENTRY_FEE_GM });
+      }
+      const awayFee = await debitGm(c, {
+        accountId: ins.rows[0].away_account,
+        amount: MATCH_ENTRY_FEE_GM,
+        idempotencyKey: `online-match-entry:${ins.rows[0].id}`,
+        description: 'Biaya pertandingan matchmaking online',
+        referenceType: 'online_match',
+        referenceId: ins.rows[0].id
+      });
+      if (awayFee.error) {
+        await c.query('ROLLBACK');
+        return send(res, 402, { error: awayFee.error, reason: 'match_entry_fee', side: ins.rows[0].away_account === account.id ? 'self' : 'opponent', required: MATCH_ENTRY_FEE_GM });
+      }
+    }
     await c.query('COMMIT');
     send(res, 200, { status: 'matched', match: onlineMatchView(ins.rows[0], account.id) });
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
@@ -1778,6 +1809,27 @@ async function onlineMatchResult(req, res, id) {
       }
     }
     const score=[0,0]; for (const goal of report.goals) score[goal.s]++;
+    if (!fixtureQ.rowCount) {
+      const rewards = matchRewardsForScore(score[0], score[1]);
+      if (rewards.homeReward > 0) await creditGm(c, {
+        accountId: m.home_account,
+        amount: rewards.homeReward,
+        entryType: 'reward',
+        idempotencyKey: `online-match-reward:${id}`,
+        description: 'Hadiah kemenangan matchmaking online',
+        referenceType: 'online_match',
+        referenceId: id
+      });
+      if (rewards.awayReward > 0) await creditGm(c, {
+        accountId: m.away_account,
+        amount: rewards.awayReward,
+        entryType: 'reward',
+        idempotencyKey: `online-match-reward:${id}`,
+        description: 'Hadiah kemenangan matchmaking online',
+        referenceType: 'online_match',
+        referenceId: id
+      });
+    }
     if (fixtureQ.rowCount) {
       const fixture=fixtureQ.rows[0];
       const homeScore=fixture.home_account===m.home_account?score[0]:score[1];
