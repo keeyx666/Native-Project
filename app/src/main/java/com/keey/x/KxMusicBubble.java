@@ -205,6 +205,7 @@ public final class KxMusicBubble {
         boolean playing = MusicPlaybackService.isPlaying();
         artworkAccent = KxArtworkPalette.accent(now == null ? null : now.art, 0xFF5AA2FF);
         disc.setAccent(accent());
+        disc.setModel(c.getSharedPreferences(KxMusicOverlay.POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl"));
         disc.setArt(now == null ? null : now.art);
         disc.setPlaying(playing);
         if (panel == null) return;
