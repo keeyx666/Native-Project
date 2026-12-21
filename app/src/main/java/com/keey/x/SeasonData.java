@@ -436,9 +436,14 @@ public final class SeasonData {
         JSONObject played = state == null ? null : state.optJSONObject("played");
         if (played == null || card == null) return result;
         Iterator<String> it = played.keys();
+        long me = myTeam();
         while (it.hasNext()) {
-            JSONObject row = played.optJSONObject(it.next());
-            JSONObject userMatch = row == null ? null : row.optJSONObject("user_match");
+            String roundKey = it.next();
+            JSONObject row = played.optJSONObject(roundKey);
+            // Samakan sumber kontribusi pemain dengan leaderboard: hanya ronde
+            // yang fixture-nya cocok persis dengan jadwal musim aktif.
+            if (row == null || !validPlayedRound(row, roundKey, state, me)) continue;
+            JSONObject userMatch = row.optJSONObject("user_match");
             if (userMatch == null) continue;
             result[0] += countCard(userMatch.optJSONArray("goals"), card);
             result[1] += countCard(userMatch.optJSONArray("assists"), card);
