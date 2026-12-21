@@ -410,13 +410,34 @@ final class KxMlEntry {
     }
 
     private JSONObject meta(String id) {
+        File data = new File(dir(a), id + ".json.gz");
+        if (!data.isFile()) return null;
+        File metadata = new File(dir(a), id + ".meta.json");
         try {
-            File f = new File(dir(a), id + ".meta.json");
-            if (!f.exists() || !new File(dir(a), id + ".json.gz").exists()) return null;
-            byte[] b = new byte[(int) f.length()];
-            try (FileInputStream in = new FileInputStream(f)) { int n = 0; while (n < b.length) { int r = in.read(b, n, b.length - n); if (r < 0) break; n += r; } }
+            long length = metadata.length();
+            if (!metadata.isFile() || length <= 0 || length > 16 * 1024)
+                throw new java.io.IOException("Metadata slot tidak valid");
+            byte[] b = new byte[(int) length];
+            try (FileInputStream in = new FileInputStream(metadata)) {
+                int offset = 0;
+                while (offset < b.length) {
+                    int count = in.read(b, offset, b.length - offset);
+                    if (count < 0) throw new java.io.EOFException("Metadata slot terpotong");
+                    offset += count;
+                }
+            }
             return new JSONObject(new String(b, StandardCharsets.UTF_8));
-        } catch (Exception e) { return null; }
+        } catch (Exception e) {
+            // Jangan tampilkan slot berisi data sebagai slot kosong hanya karena cache metadata rusak.
+            JSONObject placeholder = new JSONObject();
+            try {
+                placeholder.put("name", "Data tersimpan · metadata perlu diperbarui");
+                placeholder.put("ts", "Ringkasan tidak tersedia");
+                placeholder.put("club", -1);
+            } catch (org.json.JSONException ignored) { }
+            android.util.Log.w("KeeyXSlots", "Metadata slot tidak dapat dibaca: " + id, e);
+            return placeholder;
+        }
     }
 
     private void delete(String id) {
