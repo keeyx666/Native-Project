@@ -924,3 +924,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 ## 21 Desember 2026 — Identitas pemain pada laporan
 - Commit `83a7e28`: lookup nama pemain tidak lagi membuang karakter pertama dari ID yang bukan prefiks dunia `n`/`w`. ID numerik mentah dipertahankan; ID kartu `c...` tetap memakai katalog pemain save.
 - Jika nama dunia tidak ditemukan, laporan tetap menampilkan ID sebagai fallback `Pemain #...` dan tidak menebak identitas pemain.
+
+
+## 21 Desember 2026 — Agregasi gol/assist pemain pada laporan
+- Commit `cc5c134`: ledger `user_match` menyimpan satu entri per kejadian; laporan kini mengelompokkan kejadian berdasarkan ID kartu pemain dan menampilkan jumlah (mis. `×2`) agar beberapa gol/assist dari pemain yang sama tidak hilang akibat deduplikasi teks.
+- Nama pemain tetap berasal dari katalog save/serial; fallback tetap berupa ID, tanpa menebak identitas.
+- Tidak mengubah ledger atau save.
