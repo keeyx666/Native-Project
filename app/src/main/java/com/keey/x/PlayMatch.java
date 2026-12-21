@@ -683,8 +683,10 @@ public final class PlayMatch {
         }
         if (best >= 0) {
             if (shotLive && keeper[best]) { event = "Diselamatkan " + nameOf(best); eventAt = clock; stats.save(best); recordPlayerStat(best, "saves"); }
-            if (best == intended && lastPasser >= 0 && team(lastPasser) == team(best)) stats.passDone(lastPasser);
+            if (best == intended && lastPasser >= 0 && team(lastPasser) == team(best)) {
+                stats.passDone(lastPasser);
                 recordPlayerStat(lastPasser, "passes_completed");
+            }
             owner = best;
             lastTouch = best;
             shotLive = false;
