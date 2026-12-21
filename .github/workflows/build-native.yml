@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/online-music-keyboard-layout
+      - fix/music-eq-dialog-layout-sync
     paths:
       - '.github/workflows/build-native.yml'
       - 'app/**'
