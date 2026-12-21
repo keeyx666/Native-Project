@@ -456,9 +456,9 @@ final class KxMlEntry {
     private void loadSlot(String id, boolean thenExport) {
         try {
             File f = new File(dir(a), id + ".json.gz");
-            if (host.save() != null && !PRE.equals(id)) writeSlot(a, PRE, host.save());
             SaveFileCodec.SaveDocument doc;
             byte[] slotBytes;
+            // Read and fully validate the requested slot BEFORE changing PRE or active state.
             try (FileInputStream in = new FileInputStream(f);
                  java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream()) {
                 byte[] buffer = new byte[8192];
@@ -480,8 +480,12 @@ final class KxMlEntry {
                 if (!doc.isLegacySource()) throw strictFailure;
                 migratedLegacy = true;
             }
+
+            // Only a validated destination may trigger a PRE snapshot of the active career.
+            if (host.save() != null && !PRE.equals(id)) writeSlot(a, PRE, host.save());
+
             if (migratedLegacy) {
-                // Normalisasi slot legacy menjadi envelope KeeyX setelah payload berhasil divalidasi.
+                // Normalize only after the destination and current-career backup are valid.
                 writeSlot(a, id, doc);
             }
             doc.markDirty();
