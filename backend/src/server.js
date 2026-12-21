@@ -1748,10 +1748,15 @@ async function onlineQueueJoin(req, res) {
       VALUES($1,$2,$3,$4,true,$5,CASE WHEN $5 THEN now()+make_interval(secs=>$6) END)
       RETURNING id,home_account,away_account,home_team,away_team,live,started_at`,
       [opp.rows[0].account_id,account.id,home,away,live,liveCountdownSec]);
-    await c.query(`UPDATE online_league_fixtures SET match_id=$3,status='pending'
-      WHERE status='scheduled' AND scheduled_at<=now() AND ((home_account=$1 AND away_account=$2) OR (home_account=$2 AND away_account=$1))`,
-      [ins.rows[0].home_account,ins.rows[0].away_account,ins.rows[0].id]);
-    const scheduledFixture=await c.query(`SELECT id FROM online_league_fixtures WHERE match_id=$1 AND status='pending' LIMIT 1`,[ins.rows[0].id]);
+    // Only league-mode queue matches may consume scheduled league fixtures.
+    // All Rank remains independent even when both accounts also hold league memberships.
+    let scheduledFixture = { rowCount: 0, rows: [] };
+    if (mode === 'league') {
+      await c.query(`UPDATE online_league_fixtures SET match_id=$3,status='pending'
+        WHERE status='scheduled' AND scheduled_at<=now() AND ((home_account=$1 AND away_account=$2) OR (home_account=$2 AND away_account=$1))`,
+        [ins.rows[0].home_account,ins.rows[0].away_account,ins.rows[0].id]);
+      scheduledFixture = await c.query(`SELECT id FROM online_league_fixtures WHERE match_id=$1 AND status='pending' LIMIT 1`,[ins.rows[0].id]);
+    }
     if(!scheduledFixture.rowCount) {
     const homeFee=await debitGm(c,{accountId:ins.rows[0].home_account,amount:MATCH_ENTRY_FEE_GM,
       idempotencyKey:`online-match-entry:${ins.rows[0].id}`,description:'Biaya pertandingan All Rank',
