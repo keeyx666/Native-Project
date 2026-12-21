@@ -2066,7 +2066,8 @@ public final class MainActivity extends Activity {
     /** Hitung palet untuk klub aktif lalu pasang ke warna aplikasi dan bar sistem. */
     private void applyTheme() {
         long team = currentTeamId();
-        ThemeManager.Palette p = team < 0 ? ThemeManager.defaultPalette()
+        // Free keeps the neutral KeeyX Black Titanium palette; club-color customization is VIP-only.
+        ThemeManager.Palette p = team < 0 || !VipStatus.active(this) ? ThemeManager.defaultPalette()
                 : ThemeManager.forClub(team, pickedColor(team));
         BG = p.bg;
         PANEL = p.card;
@@ -2075,7 +2076,7 @@ public final class MainActivity extends Activity {
         ACCENT = p.ac;
         ACCENT2 = p.ac2;
         LINE = p.line;
-        KxUi.brandColors = team < 0 ? null : ThemeManager.brandFor(team);
+        KxUi.brandColors = team < 0 || !VipStatus.active(this) ? null : ThemeManager.brandFor(team);
         // Simpan aksen aktif agar splash berikutnya memakai warna terakhir yang terlihat pengguna.
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt("kx_last_splash_accent", ACCENT)
