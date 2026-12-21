@@ -1261,10 +1261,21 @@ public final class KxMusicOverlay {
             MusicEqualizer.setEnabled(a, checked);
         });
 
+        // ScrollView adalah child langsung panel FrameLayout milik AlertDialog.
+        // Pasang FrameLayout.LayoutParams secara eksplisit agar Android 12 tidak
+        // menerima ViewGroup.LayoutParams generik saat measureChildWithMargins().
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.setFillViewport(true);
-        scroll.addView(content);
-        new android.app.AlertDialog.Builder(a)
+        scroll.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        scroll.addView(content, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        new KxDialog(a)
                 .setTitle("Equalizer")
                 .setView(scroll)
                 .setPositiveButton("Selesai", null)
