@@ -345,3 +345,11 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Verifikasi backend untuk endpoint dan kontrak UI: workflow Backend tests run #79 (`81f5f26e6ffa188bb5867434355f4eff5d43e853`) lulus 201 tes Node dan PostgreSQL 16 clean-install.
 - Pemeriksaan native pertama berhasil mengompilasi Java, tetapi menemukan regresi tes lama pada `AutosaveFileTransactionTest.failedInstallRestoresValidPreviousToTarget`. Perbaikannya: transaksi kini menandai backup hasil rotasi target valid sehingga dipulihkan saat instalasi file baru gagal. Native unit tests dan build APK sedang dijalankan ulang pada commit `5a1f2938110d53a83eca342f0de2736942db9ad6`; hasil akhirnya belum dinyatakan sampai CI selesai.
 - Target tetap `KeeyX-Update`; `main` tidak disentuh.
+
+
+### Validasi native dan APK All Rank — hasil build KeeyX #360
+- Workflow `Build KeeyX` run #360 pada commit kode `5a1f2938110d53a83eca342f0de2736942db9ad6` berstatus **SUCCESS**.
+- Unit test Android di dalam workflow build: **SUCCESS**; task `:app:assembleRelease`: **SUCCESS**; verifikasi tanda tangan APK release: **SUCCESS**; artefak berhasil diunggah.
+- Artefak: `KeeyX-1.0.0`, ukuran 60,405,671 byte, SHA-256 `27886d74689bb0cf62030678b73f97cf4d7d324176ff8adba3b5c9266086b687`, artifact ID `17424829490` (retensi sampai 21 Maret 2027). Unduh melalui halaman GitHub Actions run #360.
+- Native unit test workflow run #1071 pada HEAD dokumentasi terbaru telah menyelesaikan unit test dengan **SUCCESS** dan sedang melanjutkan compile debug APK serta tes backend `.Xsave`; langkah tersebut belum saya klaim selesai.
+- Build release yang sukses memakai source code All Rank UI dan perbaikan rollback autosave pada commit `5a1f293...`; update setelahnya hanya memperbarui catatan proyek.
