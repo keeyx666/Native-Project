@@ -1,3 +1,12 @@
+## PHASE357 — KeeyX Match Statistics v1 (21 Desember 2026)
+- Menetapkan lima tab laporan pertandingan: Overview, Attack, Passing, Defense, dan Players.
+- Menentukan katalog statistik tim, passing, defense, goalkeeper, pemain, serta visual analisis dengan syarat data aktual tersedia.
+- Menetapkan provenance ACTUAL / DERIVED / UNAVAILABLE; nilai yang tidak tersedia tidak boleh diganti nol atau angka perkiraan.
+- Menetapkan kebutuhan snapshot statistik pertandingan berversi, terhubung ke match ID, ditulis secara atomik, dan dipisahkan antara Offline .Xsave, Online League, dan All Rank.
+- Audit baseline: MatchStats sudah menghitung sejumlah metrik dalam memori, tetapi snapshot lengkap yang persisten pada ledger pertandingan belum terverifikasi. Riwayat lama tanpa snapshot harus menampilkan “Statistik tidak tersedia”.
+- Dokumen spesifikasi: `docs/PHASE357_MATCH_STATISTICS_V1_SPEC.md`.
+- **Status:** spesifikasi produk/UI dicatat; implementasi, build, unit test, dan uji perangkat belum dilakukan atau diverifikasi pada tahap ini. `main` tidak diubah.
+
 ## Penyempurnaan kartu pertandingan X LEGACY (21 Desember 2026)
 - Kartu pertandingan berikutnya kini menampilkan tanggal fixture jika tersedia di data musim, bersama nama liga dan pekan.
 - Kartu hasil terakhir menggunakan baris hasil yang sama dengan panel hasil liga: lawan, status kandang/tandang, pekan, dan skor relatif terhadap klub pengguna.
