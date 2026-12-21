@@ -287,3 +287,10 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Timestamp preferensi ditulis setelah file utama dipindahkan. Jika proses mati setelah pemindahan tetapi sebelum preferensi tersimpan, pemulihan memakai `lastModified()` file sebagai fallback.
 - `onStop()` memanggil autosave, tetapi pekerjaan dilakukan asynchronous. Android dapat menghentikan proses sebelum worker selesai; perubahan sejak snapshot terakhir masih berisiko hilang pada force-stop atau process kill yang sangat cepat. Tidak ada jaminan bahwa callback lifecycle memberi waktu worker selesai.
 - Tidak menambahkan klaim bahwa force-stop menjamin snapshot terakhir tersimpan. Pengujian force-stop/perangkat dan build belum dijalankan. Perbaikan lanjutan yang benar-benar menjamin durability memerlukan desain persistensi/lifecycle yang lebih kuat, bukan sekadar mengandalkan `onStop()`.
+
+
+## 21 Desember 2026 — Pemulihan saat penggantian autosave terputus
+- Penggantian autosave kini mengamankan `session.Xsave` sebelumnya sebagai `session.previous` sebelum memasang snapshot baru. Jalur move memakai atomic move bila tersedia; fallback memakai rename pada direktori yang sama.
+- Jika pemasangan snapshot baru gagal, kode mencoba mengembalikan file sebelumnya. Saat aplikasi menawarkan pemulihan, `recoverInterruptedAutosaveSwap()` memulihkan `session.previous` bila target utama tidak ada; bila target utama sudah ada, target utama dipertahankan dan backup dibersihkan.
+- Ini menutup celah khusus crash di antara pemindahan file lama dan pemasangan file baru. Tidak menjamin perubahan yang belum sempat disnapshot/ditulis ketika force-stop terjadi; autosave worker tetap asynchronous.
+- Build, uji unit, dan uji force-stop fisik belum dijalankan.
