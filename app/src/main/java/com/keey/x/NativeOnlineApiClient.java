@@ -67,6 +67,30 @@ public final class NativeOnlineApiClient {
         return parseMatch(request("POST", "/v1/online/queue", token, new JSONObject().put("team", team).put("live", live)));
     }
 
+    /** Simpan klub All Rank dari katalog resmi tanpa mendaftarkan akun ke Online League. */
+    public JSONObject saveAllRankProfile(String token, String officialClubId) throws Exception {
+        if (officialClubId == null || !officialClubId.matches("[A-Za-z0-9._:-]{1,80}"))
+            throw new IllegalArgumentException("Klub resmi All Rank tidak valid");
+        return request("POST", "/v1/online/all-rank/profile", token,
+                new JSONObject().put("club_id", officialClubId));
+    }
+
+    /** Masuk All Rank mandiri; server memvalidasi seluruh pilihan terhadap roster resmi profil. */
+    public Match joinAllRank(String token, JSONArray startingXiKeys, JSONArray substituteKeys,
+                             JSONObject tactics, boolean live) throws Exception {
+        if (startingXiKeys == null || startingXiKeys.length() != 11 ||
+                substituteKeys == null || substituteKeys.length() != 13)
+            throw new IllegalArgumentException("Susunan All Rank harus 11 pemain utama dan 13 cadangan");
+        JSONArray xi = new JSONArray(), bench = new JSONArray();
+        for (int i=0;i<startingXiKeys.length();i++) xi.put(new JSONObject().put("k",startingXiKeys.optString(i,"")));
+        for (int i=0;i<substituteKeys.length();i++) bench.put(new JSONObject().put("k",substituteKeys.optString(i,"")));
+        JSONObject selection = new JSONObject().put("xi",xi).put("bench",bench);
+        if(tactics!=null) selection.put("t",new JSONObject()
+                .put("f",tactics.optString("f","")).put("s",tactics.optString("s","")));
+        JSONObject payload = new JSONObject().put("team",selection).put("live",live).put("mode","all_rank");
+        return parseMatch(request("POST","/v1/online/queue",token,payload));
+    }
+
     /**
      * Join using identity selections from the account's official server roster.
      * Only player keys are submitted; names, ratings and attributes are never sent.
