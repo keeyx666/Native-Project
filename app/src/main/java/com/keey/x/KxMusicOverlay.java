@@ -1558,8 +1558,21 @@ public final class KxMusicOverlay {
             if (shown == 0) {
                 TextView e = ui.text(size == 0 ? (standalone ? "Playlist lokal kosong. Tambahkan lagu dari HP atau buka Cari Online." : "Belum ada lagu. Ketuk Tambah lagu dari HP.") : "Tidak ada lagu yang cocok.", 12, ui.MUTED, false);
                 e.setGravity(Gravity.CENTER);
-                e.setPadding(0, dp(14), 0, dp(14));
+                e.setPadding(dp(8), dp(10), dp(8), dp(10));
                 list.addView(e);
+            }
+            // Jangan sisakan ruang playlist 168–200dp ketika antrean kosong.
+            // Tinggi mengikuti jumlah baris, dengan batas agar panel tetap ringkas
+            // dan daftar panjang tetap bisa digulir.
+            if (!land && playlistScroll != null) {
+                int rowCount = Math.max(1, shown);
+                int desired = shown == 0 ? 58 : Math.min(standalone ? 148 : 168, rowCount * 44 + 8);
+                ViewGroup.LayoutParams scrollLp = playlistScroll.getLayoutParams();
+                int nextHeight = dp(desired);
+                if (scrollLp != null && scrollLp.height != nextHeight) {
+                    scrollLp.height = nextHeight;
+                    playlistScroll.setLayoutParams(scrollLp);
+                }
             }
             markedIdx = -1;
             if (animRows) { animRows = false; if (q.isEmpty() && shown > 0) animateRowsIn(); }
