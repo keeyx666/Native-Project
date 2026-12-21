@@ -31,16 +31,19 @@ public class MatchDaySeasonTransitionAuditTest {
         }
         indexes.put("c11", 11);
         indexes.put("c12", 12);
+        indexes.put("c13", 13);
         java.util.List<Stamina.Sub> subs = new java.util.ArrayList<>();
         subs.add(new Stamina.Sub(60, "c5", new MatchEngine.Player("c11", "MF", 120)));
-        subs.add(new Stamina.Sub(80, "c11", new MatchEngine.Player("c12", "MF", 120)));
+        subs.add(new Stamina.Sub(70, "c11", new MatchEngine.Player("c12", "MF", 120)));
+        subs.add(new Stamina.Sub(80, "c12", new MatchEngine.Player("c13", "MF", 120)));
 
         java.util.List<Integer> appeared =
                 MatchDay.careerAppearanceIndexes(starters, xi, subs, indexes);
-        assertEquals(13, appeared.size());
+        assertEquals(14, appeared.size());
         assertTrue(appeared.contains(5)); // starter tetap tercatat tampil
         assertTrue(appeared.contains(11));
-        assertTrue(appeared.contains(12)); // pergantian berantai
+        assertTrue(appeared.contains(12)); // pemain pengganti yang kemudian keluar
+        assertTrue(appeared.contains(13)); // pergantian berantai terakhir
     }
 
     @Test public void allowsTransitionOnlyAfterCompleteSeasonAndUserFixtures() throws Exception {
