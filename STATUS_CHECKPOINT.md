@@ -591,3 +591,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Slot bernomor serta AUTO/PRE ditulis sebagai GZIP envelope KeeyX melalui `toGzipBytes()`; pemuatan slot kini memvalidasi dengan `readXsave()`.
 - Autosave sesi perangkat tetap memakai format terenkripsi Keystore tersendiri, tidak dicampur dengan slot maupun file ekspor.
 - Build/tes belum diverifikasi.
+
+
+## 21 Desember 2026 — Kompatibilitas slot legacy
+- Slot privat dibaca strict terlebih dahulu. Fallback hanya mengizinkan payload bare `73ml-save` yang berhasil divalidasi; setelah itu slot dinormalisasi ke envelope KeeyX.
+- Envelope KeeyX yang malformed tidak dapat memakai fallback legacy. File eksternal tetap strict tanpa fallback. Batas baca slot 70 MiB.
+- Build/tes belum dijalankan.
