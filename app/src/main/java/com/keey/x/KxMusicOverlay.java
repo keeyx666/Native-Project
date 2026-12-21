@@ -714,16 +714,25 @@ public final class KxMusicOverlay {
         // Convert the visible-frame bottom to decor coordinates. This works with both
         // adjustResize (decor already shortened) and adjustPan (decor remains full height).
         int visibleBottom = r.bottom - decorOnScreen[1];
-        int ime = Math.max(0, d.getHeight() - visibleBottom - in[3]);
+        int visibleGap = Math.max(0, d.getHeight() - visibleBottom - in[3]);
+        int ime = visibleGap;
+        boolean imeVisible = ime >= dp(80);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             try {
                 android.view.WindowInsets wi = d.getRootWindowInsets();
-                // Some OEMs report the IME inset while also resizing the decor. In that
-                // case the visible-frame calculation correctly yields zero extra margin.
-                if (wi != null && !wi.isVisible(android.view.WindowInsets.Type.ime())) ime = 0;
+                if (wi != null) {
+                    boolean platformVisible = wi.isVisible(android.view.WindowInsets.Type.ime());
+                    android.graphics.Insets platformIme = wi.getInsets(android.view.WindowInsets.Type.ime());
+                    imeVisible = platformVisible && platformIme.bottom >= dp(80);
+                    // adjustResize shortens the decor itself, so its bottom is already
+                    // above the keyboard. Keep a small safe gap instead of adding the
+                    // full IME inset a second time.
+                    if (imeVisible && visibleGap < dp(80)) ime = dp(8);
+                    else if (!imeVisible) ime = 0;
+                }
             } catch (RuntimeException ignored) { }
         }
-        if (ime < dp(80)) ime = 0;
+        if (!imeVisible || ime < dp(1)) ime = 0;
         if (ime == imeShown) return;
         imeShown = ime;
         FrameLayout.LayoutParams cl = (FrameLayout.LayoutParams) cardView.getLayoutParams();
