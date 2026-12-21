@@ -272,3 +272,10 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Jika ekspor gagal, status exported dan autosave tidak disentuh. Ini menjaga perubahan lokal tetap tersedia untuk pemulihan.
 - Batas: ekspor tetap menulis ke URI tujuan yang dipilih pengguna; bila proses gagal di tengah penulisan, perilaku atomik penyedia dokumen bergantung pada DocumentProvider. Pengguna perlu memakai file .Xsave hasil ekspor yang selesai/terkonfirmasi.
 - Build, tes concurrent mutation/export, dan uji perangkat belum dilakukan.
+
+
+## 21 Desember 2026 — Isolasi autosave saat pergantian dokumen
+- Saat `loadSaveDocument()` mengganti dokumen aktif, generasi autosave dinaikkan dan file autosave sesi sebelumnya beserta temp/legacy dihapus di bawah `autosaveFileLock`. Worker lama yang belum commit akan gagal pada pemeriksaan generasi.
+- Setelah dokumen baru dipasang, listener dirty dipasang ulang dan autosave dijadwalkan jika dokumen baru memiliki perubahan belum diekspor.
+- Penyelesaian worker lama kini memeriksa dokumen aktif saat itu; jika sesi baru dirty, worker menjadwalkan autosave sesi baru setelah slot worker dilepas. Ini mencegah snapshot lama tertinggal atau sesi baru tidak pernah tersimpan.
+- Batas: pergantian dokumen tetap mengganti sesi autosave tunggal aplikasi; tidak menyimpan beberapa sesi terpisah. Build dan uji race pergantian dokumen saat worker menulis belum dijalankan.
