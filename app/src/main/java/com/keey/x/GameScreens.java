@@ -1226,7 +1226,7 @@ public final class GameScreens implements GameShell.Renderer {
             int[] it = idx.get(k);
             LinearLayout r = ui.hbox();
             r.setPadding(0, ui.dp(8), 0, ui.dp(8));
-            r.addView(avatar(repo.cardAt(it[0]), repo.displayName(it[0]), GameData.positionName(NativeCareerRepository.param(repo.playerView(it[0]), 0)), 34));
+            r.addView(avatar(repo.cardAt(it[0]), repo.displayName(it[0]), GameData.positionName(NativeCareerRepository.param(repo.playerView(it[0]), 0)), 34, it[0]));
             TextView n = ui.single(repo.displayName(it[0]), 14, ui.TEXT, true);
             n.setPadding(ui.dp(10), 0, 0, 0);
             r.addView(n, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -1239,10 +1239,19 @@ public final class GameScreens implements GameShell.Renderer {
         return box;
     }
 
-    /** Avatar pemain orisinal (siluet warna jersey klub + inisial). */
+    /** Avatar pemain orisinal (foto PESDB jika tersedia, selain itu siluet). */
     private View avatar(String card, String name, String pos, int sizeDp) {
+        return avatar(card, name, pos, sizeDp, -1);
+    }
+
+    /** Gunakan indeks baris pemain agar identitas foto provider diambil dari record yang tepat. */
+    private View avatar(String card, String name, String pos, int sizeDp, int playerIndex) {
         PlayerPhotoView v = new PlayerPhotoView(a);
         v.setPlayer(name, pos);
+        if (playerIndex >= 0 && playerIndex < repo.playerCount()) {
+            try { v.setPesdbCard(repo.playerView(playerIndex).optString("_pesdb_card_id", "")); }
+            catch (JSONException ignored) { }
+        }
         v.setCard(card);
         int[] kit = kitColors();
         v.setKit(kit[0], kit[1]);
@@ -1381,7 +1390,7 @@ public final class GameScreens implements GameShell.Renderer {
             row.setPadding(ui.dp(9), ui.dp(9), ui.dp(9), ui.dp(9));
             row.setBackground(ui.rect(c.equals(pitchSel) ? KxUi.alpha(ui.ACCENT, 0.20f) : ui.PANEL,
                     12, c.equals(pitchSel) ? ui.ACCENT : ui.LINE));
-            row.addView(avatar(c, repo.displayName(i), pos, 48), sized(ui.dp(48), ui.dp(64), 0, 0));
+            row.addView(avatar(c, repo.displayName(i), pos, 48, i), sized(ui.dp(48), ui.dp(64), 0, 0));
             LinearLayout info = ui.vbox();
             info.setPadding(ui.dp(9), 0, ui.dp(4), 0);
             TextView nm = ui.text(repo.displayName(i), 13, repo.isInjured(c) ? KxUi.RED : ui.TEXT, true);
@@ -1973,7 +1982,7 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout top = ui.hbox();
         top.setGravity(Gravity.CENTER_VERTICAL);
-        View av = avatar(repo.cardAt(i), repo.displayName(i), pos, 56);
+        View av = avatar(repo.cardAt(i), repo.displayName(i), pos, 56, i);
         top.addView(av, new LinearLayout.LayoutParams(ui.dp(46), ui.dp(62)));
 
         LinearLayout mid = ui.vbox();
