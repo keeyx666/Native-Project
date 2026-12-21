@@ -1711,7 +1711,7 @@ public final class KxMusicOverlay {
             if (shown == 0) {
                 TextView e = ui.text(size == 0
                         ? ("online".equals(source) ? "Playlist online kosong. Cari lagu online untuk menambahkannya."
-                           : (standalone ? "Playlist lokal kosong. Tambahkan lagu dari HP atau buka Cari Online." : "Belum ada lagu. Ketuk Tambah lagu dari HP."))
+                           : (standalone ? "Playlist lokal kosong. Tambahkan lagu dari dalam aplikasi atau buka Cari Online." : "Belum ada lagu. Ketuk Tambah lagu dari HP."))
                         : "Tidak ada lagu yang cocok.", 12, ui.MUTED, false);
                 e.setGravity(Gravity.CENTER);
                 e.setPadding(0, dp(14), 0, dp(14));
