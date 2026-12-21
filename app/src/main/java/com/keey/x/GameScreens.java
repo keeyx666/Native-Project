@@ -4230,7 +4230,8 @@ public final class GameScreens implements GameShell.Renderer {
     private View volumeScreen() {
         LinearLayout p = newPage();
         final android.content.SharedPreferences vp = a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE);
-        vp.edit().putInt("c1", ui.ACCENT | 0xFF000000).putInt("c2", ui.ACCENT2 | 0xFF000000).apply();
+        if (!"custom".equals(vp.getString("cmode", "app")) && !"album".equals(vp.getString("cmode", "app")))
+            vp.edit().putInt("c1", ui.ACCENT | 0xFF000000).putInt("c2", ui.ACCENT2 | 0xFF000000).apply();
         boolean vip = VipStatus.active(a);
         boolean perm = android.provider.Settings.canDrawOverlays(a);
         boolean on = vp.getBoolean("enabled", false) && perm && vip;
@@ -4266,10 +4267,20 @@ public final class GameScreens implements GameShell.Renderer {
         setButton.setOnClickListener(v -> {
             LinearLayout body = ui.vbox();
             body.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0);
-            boolean custom = "custom".equals(vp.getString("cmode", "app"));
-            body.addView(ui.text("Warna", 12, ui.MUTED, false));
-            body.addView(chipRow(new String[]{"Ikut tema KeeyX", "Warna sendiri"}, custom ? "Warna sendiri" : "Ikut tema KeeyX",
-                    it -> { vp.edit().putString("cmode", it.startsWith("Warna") ? "custom" : "app").apply(); }));
+            String colorMode = vp.getString("cmode", "app");
+            boolean custom = "custom".equals(colorMode);
+            String selectedColor = "album".equals(colorMode) ? "Ikut warna album" : custom ? "Warna sendiri" : "Ikut tema KeeyX";
+            body.addView(ui.text("Warna aksen", 12, ui.MUTED, false));
+            body.addView(chipRow(new String[]{"Ikut tema KeeyX", "Ikut warna album", "Warna sendiri"}, selectedColor,
+                    it -> {
+                        String mode = it.startsWith("Ikut warna") ? "album" : it.startsWith("Warna") ? "custom" : "app";
+                        vp.edit().putString("cmode", mode).apply();
+                        if (VolumeService.instance != null) VolumeService.instance.applyStyle();
+                    }));
+            if ("album".equals(colorMode)) {
+                body.addView(ui.text("Warna tombol mengikuti aksen artwork lagu yang sedang diputar. Pastikan Gambar album dipilih bila ingin sampul tampil di tombol.",
+                        11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+            }
             if (custom) {
                 final int[] colors = {0xFF1565C0,0xFF5AA2FF,0xFFD3245A,0xFFE53935,0xFF43A047,0xFFFFB454,0xFF8E24AA,0xFF00ACC1,0xFF212121,0xFFEEEEEE};
                 LinearLayout cr = ui.hbox();
