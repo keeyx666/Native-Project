@@ -263,3 +263,10 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Mode save normal tetap mempertahankan perilaku objek hidup yang dipakai alur edit lama; seluruh mutasi resmi tetap melewati `guardWrite()`.
 - Menambahkan tes yang mencoba mengubah snapshot coach, honors, meta, dan player; root save harus tetap identik dan tidak menjadi dirty.
 - Verifikasi CI untuk commit ini masih menunggu.
+
+
+## Audit akses dokumen & ringkasan — proteksi read-only
+- `summary()` dan `ratingRows()` kini memberi snapshot pada save read-only.
+- `document()` kini mengembalikan dokumen hasil parse ulang saat read-only; mutasi melalui `getData()` atau `getTables()` tidak lagi menyentuh dokumen asli.
+- Save yang boleh diedit tetap menerima objek aslinya agar alur ekspor/edit lama tidak berubah.
+- Tes read-only diperluas untuk seluruh jalur tersebut; verifikasi CI masih menunggu.
