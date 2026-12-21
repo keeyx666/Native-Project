@@ -54,7 +54,7 @@ public class MatchStatsSnapshotTest {
     @Test public void rejectsOversizedSnapshot() throws Exception {
         JSONObject large = new JSONObject().put("blob", new String(new char[MatchStatsSnapshot.MAX_JSON_CHARS]).replace('\0', 'x'));
         try {
-            MatchStatsSnapshot.create("m1", "played", "engine", 1, 2, 0, 0,
+            MatchStatsSnapshot.create("m1", "played", "engine", 1, 2, 1766332800000L, 0, 0,
                     large, new JSONObject(), new JSONObject());
             fail();
         } catch (IllegalArgumentException expected) { }
