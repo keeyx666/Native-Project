@@ -233,3 +233,10 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Tahap 1d: grup Me kini berisi Beranda (profil pelatih), Dompet, Editor (aksi cepat). Taruhan dan Kursus belum ada (butuh logika & skema save baru).
 - Tahap 1e (berdasarkan save HTML contoh): Sponsor diturunkan dari pendapatan sponsor bulanan x12, dibagi 50/30/20 (jersey/produsen/stadion); tab Kursus (hanya baca) di grup Me.
 - Tahap 2: Jadwal punya segmen Hasil (daftar pekan + skor semua liga) dan Kalender (tampilan lama). Segmen Laporan laga belum ada (butuh data statistik per laga dari server).
+
+
+## Audit Keuangan — proteksi saldo pelatih
+- Audit awal membandingkan layar native dengan referensi legacy dan repository keuangan.
+- Ditemukan `NativeCareerRepository.setWalletBalance()` belum memanggil `guardWrite()`, berbeda dari `setBudget()`. Ditambahkan pemeriksaan read-only sebelum mutasi saldo pelatih.
+- Perubahan kode: `4f1289bc59c6b03ec4606f6b442a623789144ca4`.
+- Status: perubahan repository tersimpan di `KeeyX-Update`; build dan tes setelah perubahan ini masih perlu diverifikasi. Belum ada perubahan pada `main`.
