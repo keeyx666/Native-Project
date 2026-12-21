@@ -78,8 +78,10 @@ public final class KxCassetteView extends View {
             int x=(art.getWidth()-(int)side)/2,y=(art.getHeight()-(int)side)/2;
             src.set(x,y,x+(int)side,y+(int)side);
             dst.set(Math.round(cx-lr),Math.round(cy-lr),Math.round(cx+lr),Math.round(cy+lr));
-            c.save(); c.clipPath(new android.graphics.Path());
-            c.drawBitmap(art,src,dst,p); c.restore();
+            c.save();
+            android.graphics.Path artClip=new android.graphics.Path();
+            artClip.addCircle(cx,cy,lr,android.graphics.Path.Direction.CW);
+            c.clipPath(artClip); c.drawBitmap(art,src,dst,p); c.restore();
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1,d*.003f)); p.setColor(0x88FFFFFF);
             c.drawCircle(cx,cy,lr,p); p.setStyle(Paint.Style.FILL);
         } else {
