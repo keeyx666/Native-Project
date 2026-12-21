@@ -301,7 +301,9 @@ public final class ClubCrests {
                 b = null;
             }
             final Bitmap result = isGenerationCurrent(clubId, requestGeneration) ? b : null;
-            if (result != null) memory.put(key, result);
+            if (result != null) synchronized (this) {
+                if (isGenerationCurrent(clubId, requestGeneration)) memory.put(key, result);
+            }
             main.post(() -> {
                 synchronized (inflight) {
                     Long activeGeneration = inflight.get(clubId);
@@ -333,11 +335,15 @@ public final class ClubCrests {
             return;
         }
 
+        final long observedGeneration = generation(clubId);
         Bitmap cached = memory.get(clubId * 4 + 1);
         if (cached == null) cached = memory.get(clubId * 4);
         if (cached != null) {
             final Bitmap hit = cached;
-            main.post(() -> done.accept(hit));
+            main.post(() -> {
+                try { done.accept(isGenerationCurrent(clubId, observedGeneration) ? hit : null); }
+                catch (RuntimeException ignored) { }
+            });
             return;
         }
 
@@ -375,7 +381,9 @@ public final class ClubCrests {
                 b = null;
             }
             final Bitmap result = isGenerationCurrent(clubId, requestGeneration) ? b : null;
-            if (result != null) memory.put(clubId * 4 + 1, result);
+            if (result != null) synchronized (this) {
+                if (isGenerationCurrent(clubId, requestGeneration)) memory.put(clubId * 4 + 1, result);
+            }
             main.post(() -> {
                 synchronized (fetchWaiters) {
                     if (fetchWaiters.get(clubId) == flight) fetchWaiters.remove(clubId);
