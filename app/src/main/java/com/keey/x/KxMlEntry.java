@@ -431,6 +431,7 @@ final class KxMlEntry {
             } catch (Exception strictFailure) {
                 // Kompatibilitas hanya untuk slot privat lama; import file eksternal tetap strict.
                 doc = SaveFileCodec.read(new ByteArrayInputStream(slotBytes));
+                if (!doc.isLegacySource()) throw strictFailure;
                 migratedLegacy = true;
             }
             if (migratedLegacy) {
