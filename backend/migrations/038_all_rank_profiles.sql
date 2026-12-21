@@ -11,3 +11,9 @@ CREATE TABLE IF NOT EXISTS all_rank_profiles (
   CHECK (jsonb_array_length(roster_snapshot)=30)
 );
 CREATE INDEX IF NOT EXISTS all_rank_profiles_club_idx ON all_rank_profiles(club_id);
+
+-- Keep independent All Rank queues separate from scheduled Online League queues.
+ALTER TABLE online_queue ADD COLUMN IF NOT EXISTS queue_mode VARCHAR(16) NOT NULL DEFAULT 'league';
+ALTER TABLE online_queue DROP CONSTRAINT IF EXISTS online_queue_queue_mode_check;
+ALTER TABLE online_queue ADD CONSTRAINT online_queue_queue_mode_check CHECK (queue_mode IN ('all_rank','league'));
+CREATE INDEX IF NOT EXISTS online_queue_mode_created_idx ON online_queue(queue_mode,live,created_at);
