@@ -253,3 +253,8 @@ Setiap baris pemain pada rekap performa musim dapat dibuka untuk melihat kronolo
 ## 20. Rekap performa klub dan perbandingan antar-laga
 
 Panel Performa Klub pada Statistik musim hanya memakai snapshot yang lolos validasi, melibatkan klub karier, dan memiliki provenance `team_stats=actual`. Rekap menghitung menang/seri/kalah, gol memasukkan-kebobolan, rata-rata counter tim yang benar-benar tersedia, serta penguasaan bola berbobot dari possession ticks. Penyebut dan jumlah laga sumber ditampilkan agar cakupan data transparan. Daftar per laga menampilkan pekan, kandang/tandang, lawan, hasil/skor, penguasaan, tembakan, tepat sasaran, operan sukses, dan tekel. Field yang tidak ada ditampilkan sebagai em dash; statistik simulasi atau riwayat tanpa snapshot tidak dicampurkan.
+
+
+## 21. Perbandingan performa klub antarmusim
+
+Layar Statistik musim menambahkan riwayat performa klub lintas musim. Data diambil dari state musim aktif dan meta arsip `my_league_history_<season>` yang ditandai archived. Setiap musim hanya dihitung dari snapshot `match_stats_v1` yang lolos validasi, melibatkan ID klub yang tercatat pada state musim tersebut, dan memiliki provenance `team_stats=actual`. Ringkasan menampilkan jumlah laga bersnapshot, menang/seri/kalah, serta gol memasukkan dan kebobolan. Musim tanpa snapshot aktual tidak ditampilkan; hasil simulasi dan skor historis tanpa snapshot tidak direkonstruksi. Data arsip dibaca saja dan tidak mengubah isi .Xsave.
