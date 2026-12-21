@@ -565,3 +565,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - GZIP legacy tanpa envelope dan envelope schema selain 1 ditolak. Ditambahkan tes regresi untuk kedua kasus.
 - Berlaku untuk Cloud Sync karier offline saja; data Online Match, AllRank, dan Online League tetap bersumber dari server, bukan .Xsave.
 - Port dilakukan selektif dari branch strict-import, bukan merge branch divergen. Tes/build belum dijalankan.
+
+
+## 21 Desember 2026 — Strict reader di jalur eksternal
+- Import dari pemilih file dan restore Cloud Sync dialihkan ke `SaveFileCodec.readXsave()` yang hanya menerima GZIP password-free dengan envelope KeeyX schema 1.
+- Autosave, backup/slot internal dan pembuatan karier baru tetap memakai `read()` sebagai parser internal; jalur tersebut tidak dipaksa menjadi format eksternal.
+- Ditambahkan tes strict reader: envelope valid diterima; JSON legacy, GZIP legacy, dan format password lama ditolak. Build/tes belum dijalankan atau diverifikasi.
