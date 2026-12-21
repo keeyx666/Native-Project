@@ -579,3 +579,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Ekspor sukses menandai dokumen tersimpan dan membersihkan autosave. Kegagalan ekspor tidak menjalankan langkah sukses.
 - Backup karier otomatis masih perlu inspeksi implementasi `backup()/restoreBackup()`; belum ada perubahan atau klaim verifikasi pada bagian itu.
 - Build/tes belum dijalankan.
+
+
+## 21 Desember 2026 — Restore backup karier
+- Backup karier otomatis menyimpan GZIP envelope KeeyX di direktori privat aplikasi (maksimal tiga file) dan juga mencoba memperbarui slot `KxMlEntry.AUTO`.
+- Restore file backup GZIP kini memakai strict `readXsave()`, sesuai format yang dibuat oleh `toGzipBytes()`. Slot AUTO tetap merupakan jalur berbeda dan belum diubah.
+- Belum ada verifikasi build/tes.
