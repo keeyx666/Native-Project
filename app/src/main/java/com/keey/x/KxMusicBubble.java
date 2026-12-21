@@ -26,6 +26,7 @@ import android.animation.ValueAnimator;
 import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.FrameLayout;
 import android.widget.TextView;
 
 /**
@@ -45,7 +46,8 @@ public final class KxMusicBubble {
     private final Context c;
     private final WindowManager wm;
     private final Handler h = new Handler(Looper.getMainLooper());
-    private LinearLayout root;
+    private FrameLayout root;
+    private KxIconView bubblePlay;
     private KxMusicOverlay.Disc disc;
     private LinearLayout panel;
     private View pp;
@@ -154,12 +156,30 @@ public final class KxMusicBubble {
         SharedPreferences p = c.getSharedPreferences(PREF, 0);
         readLook();
         int size = discSize;
-        root = new LinearLayout(c);
-        root.setOrientation(LinearLayout.HORIZONTAL);
-        root.setGravity(Gravity.CENTER_VERTICAL);
+        // Overlay vinyl realistis dengan badge play/pause terpisah yang tetap tegak
+        // saat piringan berputar. Satu area sentuh tetap dipakai untuk drag/ketuk.
+        root = new FrameLayout(c);
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
         disc = new KxMusicOverlay.Disc(c);
         disc.setAccent(accent());
-        root.addView(disc, new LinearLayout.LayoutParams(size, size));
+        root.addView(disc, new FrameLayout.LayoutParams(size, size, Gravity.CENTER));
+        FrameLayout badge = new FrameLayout(c);
+        GradientDrawable badgeBg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{0xFF171B28, 0xFF080A12});
+        badgeBg.setShape(GradientDrawable.OVAL);
+        badgeBg.setStroke(Math.max(1, dp(1.5f)), accent());
+        badge.setBackground(badgeBg);
+        badge.setElevation(dp(5));
+        bubblePlay = new KxIconView(c, "play", Color.WHITE);
+        badge.addView(bubblePlay, new FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER));
+        int badgeSize = dp(27);
+        FrameLayout.LayoutParams badgeLp = new FrameLayout.LayoutParams(
+                badgeSize, badgeSize, Gravity.BOTTOM | Gravity.END);
+        badgeLp.rightMargin = dp(1);
+        badgeLp.bottomMargin = dp(1);
+        root.addView(badge, badgeLp);
         disc.setOnTouchListener(new Drag());
 
         lp = new WindowManager.LayoutParams(-2, -2, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -188,6 +208,7 @@ public final class KxMusicBubble {
         }
         root = null;
         disc = null;
+        bubblePlay = null;
         closePanel();
     }
 
@@ -205,9 +226,10 @@ public final class KxMusicBubble {
         MusicNow.Snap now = null;
         try { now = MusicNow.poll(c, panel != null); } catch (Throwable ignored) { }
         boolean playing = MusicPlaybackService.isPlaying();
-        disc.setAccent(accent());
+        disc.setAccent(KxMusicOverlay.artworkAccent(now == null ? null : now.art, accent()));
         disc.setArt(now == null ? null : now.art);
         disc.setPlaying(playing);
+        if (bubblePlay != null) bubblePlay.setIcon(playing ? "pause" : "play");
         if (panel == null) return;
         ppIcon.setIcon(playing ? "pause" : "play");
         if (now == null) return;

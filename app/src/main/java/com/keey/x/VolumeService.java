@@ -93,6 +93,23 @@ public class VolumeService extends Service {
         }
     };
 
+    // Aksen warna dipantau terpisah dari pilihan gambar tombol. Jadi saat lagu/artwork
+    // berganti, tombol +/− ikut berubah walaupun pengguna memilih logo klub atau tanpa logo.
+    private int lastResolvedAccent = Integer.MIN_VALUE;
+    private final Runnable accentWatch = new Runnable() {
+        @Override public void run() {
+            if (!ready) return;
+            try {
+                int current = appAccent();
+                if (current != lastResolvedAccent) {
+                    lastResolvedAccent = current;
+                    applyStyle();
+                }
+            } catch (Throwable ignored) { }
+            if (ready) h.postDelayed(this, MusicPlaybackService.isPlaying() ? 1100L : 2800L);
+        }
+    };
+
     /** Pengguna sudah menyalakan tombol DAN izin "tampil di atas aplikasi lain" masih ada? */
     static boolean wanted(Context c) {
         return c.getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean("enabled", false)
@@ -204,7 +221,9 @@ public class VolumeService extends Service {
                 // the "Tombol volume aktif" status text in the notification shade.
                 .setContentTitle("")
                 .setContentText("")
-                .setOngoing(true)
+                // Keep the foreground-service notification dismissible where the Android version permits;
+                // dismissing this row does not stop the overlay service or music playback.
+                .setOngoing(false)
                 .setShowWhen(false)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_SERVICE)
@@ -253,7 +272,10 @@ public class VolumeService extends Service {
         lastHeight = screenHeight();
         wm.addView(root, lp);
         ready = true;
+        lastResolvedAccent = appAccent();
         applyStyle();
+        h.removeCallbacks(accentWatch);
+        h.postDelayed(accentWatch, 500);
         prefs.registerOnSharedPreferenceChangeListener(listener);
         if ("album".equals(prefs.getString("logo_src", "club"))) h.postDelayed(albumWatch, 1200);
     }
@@ -261,12 +283,33 @@ public class VolumeService extends Service {
     // ---------- warna ----------
     private boolean followApp() { return !"custom".equals(prefs.getString("cmode", "app")); }
 
+    /** Aksen overlay volume mengikuti artwork musik; tanpa artwork kembali ke aksen tema aktif.
+     * Mode warna custom tetap menghormati pilihan warna manual pengguna. */
+    private int appAccent() {
+        try {
+            MusicNow.Snap now = MusicNow.poll(this);
+            if (now != null && now.art != null && !now.art.isRecycled())
+                return KxMusicOverlay.artworkAccent(now.art, themeAccent());
+        } catch (Throwable ignored) { }
+        return themeAccent();
+    }
+
+    private int themeAccent() {
+        KxUi ui = KxUi.current();
+        return ui != null ? (ui.ACCENT | 0xFF000000) : prefs.getInt("c1", DEF_C1);
+    }
+
     private int colorA() {
-        return followApp() ? prefs.getInt("c1", DEF_C1) : prefs.getInt("color", DEF_CUSTOM);
+        return followApp() ? appAccent() : prefs.getInt("color", DEF_CUSTOM);
     }
 
     private int colorB() {
-        return followApp() ? prefs.getInt("c2", DEF_C2) : prefs.getInt("color", DEF_CUSTOM);
+        if (!followApp()) return prefs.getInt("color", DEF_CUSTOM);
+        int a = appAccent();
+        float[] hsv = new float[3];
+        Color.colorToHSV(a, hsv);
+        hsv[2] = Math.max(0.35f, hsv[2] * 0.78f);
+        return Color.HSVToColor(Color.alpha(a), hsv);
     }
 
     /** Teks/cincin putih di warna gelap, gelap di warna terang (mis. tema abu-abu muda). */
@@ -700,6 +743,7 @@ public class VolumeService extends Service {
         instance = null;
         removeBar();
         h.removeCallbacksAndMessages(null);
+        h.removeCallbacks(accentWatch);
         if (ready) {
             prefs.unregisterOnSharedPreferenceChangeListener(listener);
             if (root.isAttachedToWindow()) wm.removeView(root);

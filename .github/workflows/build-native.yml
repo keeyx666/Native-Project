@@ -3,7 +3,9 @@ name: Build KeeyX
 on:
   push:
     branches:
+      - main
       - feature/online-music-keyboard-layout
+      - fix/music-eq-dialog-layout-sync
     paths:
       - '.github/workflows/build-native.yml'
       - 'app/**'
@@ -12,6 +14,7 @@ on:
       - 'gradle/**'
   pull_request:
     branches:
+      - main
       - feature/equalizer-on-off-polish
     paths:
       - '.github/workflows/build-native.yml'
@@ -100,7 +103,7 @@ jobs:
 
       - name: Atur versi aplikasi
         env:
-          VERSI_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.versi || '0.0.0-ci' }}
+          VERSI_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.versi || '1.0.1' }}
         run: |
           VERSION_NAME="$(printf '%s' "$VERSI_INPUT" | xargs)"
           if ! printf '%s' "$VERSION_NAME" | grep -Eq '^[0-9A-Za-z][0-9A-Za-z._+-]{0,30}$'; then
@@ -111,11 +114,15 @@ jobs:
           echo "VERSION_FILE=$VERSION_FILE" >> "$GITHUB_ENV"
           # Gradle membaca ORG_GRADLE_PROJECT_* sebagai project property (dipakai app/build.gradle).
           echo "ORG_GRADLE_PROJECT_appVersionName=$VERSION_NAME" >> "$GITHUB_ENV"
+          # Monotonik dan selalu di atas baseline 10008; menghindari downgrade saat update.
+          VERSION_CODE=$((20000 + GITHUB_RUN_NUMBER))
+          echo "ORG_GRADLE_PROJECT_appVersionCode=$VERSION_CODE" >> "$GITHUB_ENV"
+          echo "Version code: $VERSION_CODE" >> "$GITHUB_STEP_SUMMARY"
           echo "Versi APK: $VERSION_NAME" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Validasi varian APK
         env:
-          VARIAN_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.varian || 'debug' }}
+          VARIAN_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.varian || 'otomatis' }}
         run: |
           VARIAN_INPUT="$(printf '%s' "$VARIAN_INPUT" | tr '[:upper:]' '[:lower:]' | xargs)"
           case "$VARIAN_INPUT" in

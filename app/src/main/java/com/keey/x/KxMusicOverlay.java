@@ -67,6 +67,8 @@ public final class KxMusicOverlay {
     private boolean compactPanel;
     private Runnable onClose; // panel dibuka dari luar aplikasi
     private KxUi ui;
+    /** Aksen musik: warna dominan artwork aktif, fallback ke aksen tema KeeyX. */
+    private int musicAccent = 0xFF5AA2FF;
 
     // panel
     private ImageView art;
@@ -558,7 +560,7 @@ public final class KxMusicOverlay {
                 credit.setGravity(Gravity.CENTER);
                 credit.addView(ui.single("Designed by ", 9, ui.MUTED, false));
                 credit.addView(ui.single("Keey", 9, ui.TEXT, true));
-                KxBoltX bolt = new KxBoltX(a, 9, ui.ACCENT, true);
+                KxBoltX bolt = new KxBoltX(a, 9, musicAccent, true);
                 credit.addView(bolt, bolt.tight(credit));
                 main.addView(credit, lp(-1, -2, 0, 5, 0, 0));
             }
@@ -854,7 +856,7 @@ public final class KxMusicOverlay {
     private void tintMusicSeekBar(SeekBar bar) {
         if (bar == null || ui == null) return;
         try {
-            int accent = ui.ACCENT;
+            int accent = musicAccent;
             android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(accent);
             bar.setProgressTintList(tint);
             bar.setThumbTintList(tint);
@@ -961,7 +963,7 @@ public final class KxMusicOverlay {
         eqButton.setPadding(dp(9), dp(5), dp(9), dp(5));
         GradientDrawable eqBg = new GradientDrawable();
         eqBg.setColor(ui.PANEL);
-        eqBg.setStroke(dp(1), ui.ACCENT);
+        eqBg.setStroke(dp(1), musicAccent);
         eqBg.setCornerRadius(dp(8));
         eqButton.setBackground(eqBg);
         eqButton.setOnClickListener(v -> showEqualizerDialog());
@@ -1089,10 +1091,21 @@ public final class KxMusicOverlay {
             MusicEqualizer.setEnabled(a, checked);
         });
 
+        // ScrollView adalah child langsung panel FrameLayout milik AlertDialog.
+        // Pasang FrameLayout.LayoutParams secara eksplisit agar Android 12 tidak
+        // menerima ViewGroup.LayoutParams generik saat measureChildWithMargins().
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.setFillViewport(true);
-        scroll.addView(content);
-        new android.app.AlertDialog.Builder(a)
+        scroll.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        content.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        scroll.addView(content, new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT,
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
+        new KxDialog(a)
                 .setTitle("Equalizer")
                 .setView(scroll)
                 .setPositiveButton("Selesai", null)
@@ -1419,6 +1432,37 @@ public final class KxMusicOverlay {
         return out;
     }
 
+    static int artworkAccent(Bitmap bitmap, int fallback) {
+        if (bitmap == null || bitmap.isRecycled()) return fallback;
+        try {
+            int w = bitmap.getWidth(), h = bitmap.getHeight();
+            if (w <= 0 || h <= 0) return fallback;
+            long rr = 0, gg = 0, bb = 0, weight = 0;
+            int sx = Math.max(1, w / 28), sy = Math.max(1, h / 28);
+            for (int y = sy / 2; y < h; y += sy) for (int x = sx / 2; x < w; x += sx) {
+                int c = bitmap.getPixel(x, y);
+                if (android.graphics.Color.alpha(c) < 96) continue;
+                float[] hsv = new float[3];
+                android.graphics.Color.colorToHSV(c, hsv);
+                if (hsv[1] < 0.24f || hsv[2] < 0.20f || hsv[2] > 0.96f) continue;
+                int wt = Math.max(1, Math.round(hsv[1] * 3f));
+                rr += android.graphics.Color.red(c) * wt;
+                gg += android.graphics.Color.green(c) * wt;
+                bb += android.graphics.Color.blue(c) * wt;
+                weight += wt;
+            }
+            if (weight == 0) return fallback;
+            int color = android.graphics.Color.rgb((int)(rr / weight), (int)(gg / weight), (int)(bb / weight));
+            float[] hsv = new float[3];
+            android.graphics.Color.colorToHSV(color, hsv);
+            hsv[1] = Math.max(0.48f, Math.min(0.88f, hsv[1]));
+            hsv[2] = Math.max(0.72f, Math.min(0.96f, hsv[2]));
+            return android.graphics.Color.HSVToColor(hsv);
+        } catch (RuntimeException ignored) {
+            return fallback;
+        }
+    }
+
     private void update() {
         if (disc != null && !open && imeShown <= 0 && (disc.getVisibility() == View.VISIBLE) != discWanted()) place();
         SharedPreferences sp = prefs();
@@ -1426,14 +1470,16 @@ public final class KxMusicOverlay {
         MusicNow.Snap s = MusicNow.poll(a, open);
         int size = queueSize();
         boolean has = s.uri.length() > 0;
+        int resolvedAccent = has && s.art != null ? artworkAccent(s.art, ui == null ? 0xFF5AA2FF : ui.ACCENT) : (ui == null ? 0xFF5AA2FF : ui.ACCENT);
+        musicAccent = resolvedAccent;
         KxUi cur = KxUi.current();
         if (disc != null) {
-            if (cur != null) disc.setAccent(cur.ACCENT);
+            disc.setAccent(musicAccent);
             disc.setArt(has ? s.art : null);
             disc.setPlaying(playing);
         }
         if (panelDisc != null) {
-            if (cur != null) panelDisc.setAccent(cur.ACCENT);
+            panelDisc.setAccent(musicAccent);
             panelDisc.setArt(has ? s.art : null);
             panelDisc.setPlaying(playing);
         }
@@ -1512,8 +1558,23 @@ public final class KxMusicOverlay {
             if (shown == 0) {
                 TextView e = ui.text(size == 0 ? (standalone ? "Playlist lokal kosong. Tambahkan lagu dari HP atau buka Cari Online." : "Belum ada lagu. Ketuk Tambah lagu dari HP.") : "Tidak ada lagu yang cocok.", 12, ui.MUTED, false);
                 e.setGravity(Gravity.CENTER);
-                e.setPadding(0, dp(14), 0, dp(14));
+                e.setPadding(dp(8), dp(10), dp(8), dp(10));
                 list.addView(e);
+            }
+            // Jangan sisakan ruang playlist 168–200dp ketika antrean kosong.
+            // Tinggi mengikuti jumlah baris, dengan batas agar panel tetap ringkas
+            // dan daftar panjang tetap bisa digulir.
+            boolean portrait = a.getResources().getConfiguration().orientation
+                    != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            if (portrait && playlistScroll != null) {
+                int rowCount = Math.max(1, shown);
+                int desired = shown == 0 ? 58 : Math.min(standalone ? 148 : 168, rowCount * 44 + 8);
+                ViewGroup.LayoutParams scrollLp = playlistScroll.getLayoutParams();
+                int nextHeight = dp(desired);
+                if (scrollLp != null && scrollLp.height != nextHeight) {
+                    scrollLp.height = nextHeight;
+                    playlistScroll.setLayoutParams(scrollLp);
+                }
             }
             markedIdx = -1;
             if (animRows) { animRows = false; if (q.isEmpty() && shown > 0) animateRowsIn(); }
