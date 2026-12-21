@@ -75,7 +75,9 @@ jobs:
                 AND ( (table_name='accounts' AND column_name IN ('id','vip_tier'))
                    OR (table_name='online_league_members' AND column_name='account_id')
                    OR (table_name='gm_accounts' AND column_name IN ('account_id','balance'))
-                   OR (table_name='gm_ledger' AND column_name IN ('account_id','amount','balance_after')) )
+                   OR (table_name='gm_ledger' AND column_name IN ('account_id','amount','balance_after'))
+                   OR (table_name='online_queue' AND column_name='stake_gm')
+                   OR (table_name='online_matches' AND column_name IN ('home_stake_gm','away_stake_gm','all_rank_stake_settlement')) )
             `);
             const types = new Map(q.rows.map(r => [`${r.table_name}.${r.column_name}`, r.data_type]));
             assert.equal(types.get('accounts.id'), 'uuid');
@@ -86,6 +88,10 @@ jobs:
             assert.equal(types.get('gm_ledger.account_id'), 'uuid');
             assert.equal(types.get('gm_ledger.amount'), 'bigint');
             assert.equal(types.get('gm_ledger.balance_after'), 'bigint');
+            assert.equal(types.get('online_queue.stake_gm'), 'bigint');
+            assert.equal(types.get('online_matches.home_stake_gm'), 'bigint');
+            assert.equal(types.get('online_matches.away_stake_gm'), 'bigint');
+            assert.equal(types.get('online_matches.all_rank_stake_settlement'), 'boolean');
             const unique = await pool.query(`
               SELECT 1 FROM pg_constraint
               WHERE conrelid='public.gm_ledger'::regclass AND contype='u'
