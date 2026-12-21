@@ -158,3 +158,7 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Batas tes diperbaiki agar menunjuk deklarasi fungsi yang benar. Perubahan dicatat pada commit `ab41fd1621ac856dba25bc0e9aa75df85fd8b9ca`.
 - Kebijakan biaya yang ditemukan di implementasi: pendaftaran Online League membayar 25 juta GM per musim; pertandingan terjadwal liga dibebaskan dari biaya matchmaking 10 juta GM dan hadiah matchmaking All Rank. Biaya 10 juta serta hadiah menang/seri berlaku pada pertandingan ad-hoc All Rank. Tetap perlu verifikasi tes backend dan transaksi pada database bersih sebelum dinyatakan lulus.
 - Tidak ada perubahan pada `main`; UI redesign tetap ditunda.
+
+
+## Koreksi aturan hadiah seri — 21 Desember 2026
+- Konfirmasi terbaru: hadiah seri All Rank adalah **7.500.000 GM**, bukan 10.000.000 GM. Nilai konstanta dan tes terkait diperbarui di `KeeyX-Update`.
