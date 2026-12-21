@@ -277,3 +277,11 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Download cloud diverifikasi checksum dan revisinya, lalu struktur envelope dan schema save diperiksa sebelum byte diteruskan ke pemanggil.
 - Tes regresi menolak payload legacy 73ml-save yang hanya dikompres gzip, envelope asing, dan byte non-gzip.
 - Autosave internal terenkripsi Keystore tetap merupakan format privat perangkat, terpisah dari file ekspor .Xsave.
+
+## Catatan persyaratan UI, mode, VIP dan Non-VIP (21 Desember 2026)
+- Mencatat arah redesign UI: realistis dan premium, panel solid hitam/navy, aksen tenang, fotografi pemain/stadion natural, tipografi profesional, tanpa glow/neon berlebihan atau transparansi global.
+- Menegaskan urutan kerja: audit dan redesign seluruh UI native Android Java terlebih dahulu; pekerjaan mesin/renderer 3D setelah tahap UI.
+- Menetapkan tiga mode terpisah: ML Offline (`.Xsave`), Liga Online (data server-authoritative), dan All Rank Online (ranking/statistik server). Progres, saldo, dan statistik antarmode tidak boleh tercampur.
+- Menegaskan VIP dan Non-VIP sebagai persyaratan wajib. Non-VIP tetap dapat memainkan fitur inti dengan tema standar dan batas musik Non-VIP; VIP mendapat kustomisasi tema serta playlist, equalizer, kontrol volume, overlay mengambang, dan pemutaran background sesuai entitlement.
+- Hak VIP, masa aktif, Wallet, dan pembayaran harus diverifikasi server. VIP tidak boleh merusak fairness kompetisi.
+- Rincian lengkap dan batas verifikasi dicatat di `STATUS_CHECKPOINT.md`. Catatan ini bukan klaim bahwa seluruh UI atau fitur telah selesai diimplementasikan.
