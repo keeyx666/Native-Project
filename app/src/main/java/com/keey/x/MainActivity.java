@@ -902,6 +902,12 @@ public final class MainActivity extends Activity {
     private final AtomicBoolean autosaveInFlight = new AtomicBoolean(false);
     private final AtomicLong autosaveGeneration = new AtomicLong(0L);
     private final Object autosaveFileLock = new Object();
+    private final Runnable autosaveDebounce = () -> autosaveNow();
+
+    private void scheduleAutosaveAfterChange() {
+        autosaveHandler.removeCallbacks(autosaveDebounce);
+        autosaveHandler.postDelayed(autosaveDebounce, 1500L);
+    }
     private final Runnable autosaveTick = new Runnable() {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
@@ -980,6 +986,12 @@ public final class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (didSave && activeSave == document) lastAutosavedChange = snapshotChange;
                     autosaveInFlight.set(false);
+                    // Perubahan baru saat worker menulis, atau kegagalan I/O, dijadwalkan ulang.
+                    if (activeSave == document && document.hasUnexportedChanges()
+                            && (!didSave || document.changeCount() != snapshotChange)) {
+                        autosaveHandler.removeCallbacks(autosaveDebounce);
+                        autosaveHandler.postDelayed(autosaveDebounce, didSave ? 1200L : 5000L);
+                    }
                 });
             }
         });
@@ -2358,7 +2370,10 @@ public final class MainActivity extends Activity {
             NativeSaveRepository repository = new NativeSaveRepository(loaded);
             // Nilai asli untuk Match Online: dicap sekali selama editor pemain belum pernah dipakai di save ini.
             try { NativeCareerRepository.of(loaded).stampOnlineBases(); } catch (Exception ignored) { }
+            SaveFileCodec.SaveDocument previous = activeSave;
+            if (previous != null) previous.setDirtyListener(null);
             activeSave = loaded;
+            loaded.setDirtyListener(() -> autosaveHandler.post(this::scheduleAutosaveAfterChange));
             try {
                 SeasonData sd = SeasonData.of(NativeCareerRepository.of(loaded));
                 ClubCrests.activeClub = sd.myTeam();
