@@ -930,3 +930,45 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `cc5c134`: ledger `user_match` menyimpan satu entri per kejadian; laporan kini mengelompokkan kejadian berdasarkan ID kartu pemain dan menampilkan jumlah (mis. `×2`) agar beberapa gol/assist dari pemain yang sama tidak hilang akibat deduplikasi teks.
 - Nama pemain tetap berasal dari katalog save/serial; fallback tetap berupa ID, tanpa menebak identitas.
 - Tidak mengubah ledger atau save.
+
+## 21 Desember 2026 — Catatan keputusan UI, mode permainan, VIP dan Non-VIP
+
+### Prioritas pengerjaan
+- Prioritas saat ini adalah audit dan perombakan UI native terlebih dahulu, dikerjakan bertahap per layar. Mesin/renderer game 3D dikerjakan setelah tahap UI selesai.
+- Target UI: realistis, premium, terasa seperti game football management/console sports profesional; jangan terlihat seperti hasil desain AI generik.
+- Gunakan panel solid dengan dasar hitam/navy, aksen warna yang tenang dan tidak mencolok, tipografi profesional, hierarki informasi jelas, jarak/spacing rapi, serta foto pemain/stadion yang natural dan relevan.
+- Hindari transparansi global berlebihan, glow/neon berlebihan, gradient mencolok, kartu generik berulang, dan dekorasi foto yang tidak menyatu dengan layout.
+- Layout wajib responsif untuk portrait dan landscape. Implementasi UI harus native Android Java; jangan memakai WebView/HTML/JavaScript/Capacitor sebagai UI.
+- Pertahankan identitas klub dan logo klub pada tempat yang konsisten. Semua popup, dropdown, menu, dan kontrol harus mengikuti tema serta hak akses pengguna.
+- Audit seluruh layar dan referensi legacy/index/video sebelum menyatakan desain selesai. Jangan menghapus fitur lama hanya demi menyederhanakan UI.
+
+### Struktur tiga mode — wajib terpisah
+1. **ML Offline**: karier lokal, klub, skuad, transfer, kontrak, trofi, keuangan karier/manajer, dan progres lokal. Format simpan utama adalah `.Xsave`.
+2. **Liga Online**: kompetisi server-authoritative, klub/divisi/skuad resmi dari katalog server, jadwal, klasemen, hasil, promosi/degradasi, dan status musim. Data kompetisi online tidak disimpan sebagai progres karier lokal di `.Xsave`.
+3. **All Rank Online**: ranking global, poin kompetitif, statistik dan riwayat peringkat yang bersumber dari server.
+- Ketiga mode harus independen. Berpindah tab/mode tidak boleh menghapus, menimpa, atau mencampur progres mode lain.
+- Keuangan karier offline, Wallet Online, dan statistik All Rank adalah domain data yang berbeda; jangan satukan saldo atau riwayatnya.
+- Fitur Career Offers/negosiasi karier offline tidak boleh tercampur ke alur Liga Online.
+- Liga Online memakai klub/skuad resmi dan aturan server. Pergantian identitas klub pada batas musim tidak boleh diam-diam menukar pemain atau menghapus statistik, kontrak, umur, atribut, maupun riwayat pemain.
+
+### VIP dan Non-VIP — persyaratan wajib, jangan sampai terlupakan
+- Kedua kelas pengguna harus tetap didukung pada seluruh UI dan fitur. Jangan menghapus Non-VIP, jangan membuat permainan inti menjadi demo, dan jangan memberi VIP keunggulan kompetitif yang merusak fairness.
+- **Non-VIP**: tetap dapat mengakses permainan inti dan fitur kompetisi yang memang dibuka untuk semua pengguna; memakai tema standar/bawaan; tidak mendapat kustomisasi tema VIP.
+- **VIP**: mendapat hak kustomisasi tema/preset dan benefit tambahan sesuai entitlement yang aktif. Hak akses harus mengikuti masa aktif VIP.
+- **Musik Non-VIP**: musik otomatis sesuai aturan produk saat aplikasi dibuka; tidak menyediakan playlist, tombol tambah lagu, equalizer, kontrol volume, atau overlay musik VIP; musik berhenti saat aplikasi ditinggalkan. Jangan tampilkan kontrol VIP yang terkunci seolah-olah aktif.
+- **Musik VIP**: playlist, tambah lagu, equalizer, volume, kontrol musik, overlay mengambang, serta pemutaran background di luar aplikasi sesuai entitlement VIP.
+- UI harus membedakan dengan jelas fitur yang tersedia untuk Non-VIP, benefit VIP, dan fitur VIP yang terkunci. Berikan informasi status/masa aktif VIP secara jelas tanpa mengganggu alur utama.
+- Status VIP, masa aktif, pembayaran, Wallet, dan hak akses harus diverifikasi oleh server; UI bukan sumber otoritas entitlement.
+- VIP tidak boleh mengubah hasil pertandingan, rating pemain, matchmaking, atau fairness kompetisi secara tidak adil.
+
+### Ketentuan penyimpanan dan integritas data
+- `.Xsave` adalah format save karier portabel resmi. Mengganti ekstensi file legacy seperti `.imlsave` atau `73ml-save` menjadi `.Xsave` tidak menjadikannya file `.Xsave` yang valid.
+- Backup, restore, import, export, dan cloud sync wajib memvalidasi envelope/struktur `.Xsave` yang sebenarnya.
+- Autosave internal terenkripsi Android Keystore tetap dibedakan dari file portabel `.Xsave`.
+- Mode read-only/format yang tidak dikenal atau schema lebih baru tidak boleh dapat dimutasi secara tidak sengaja.
+- Jangan mengklaim build, unit test, atau uji perangkat berhasil sebelum ada hasil verifikasi yang nyata.
+
+### Status dan batas perubahan
+- Catatan keputusan ini menjadi acuan audit UI dan implementasi berikutnya.
+- Pengerjaan repo tetap pada branch `KeeyX-Update`; `main` tidak boleh diubah/di-merge tanpa izin eksplisit.
+- Tahap UI belum boleh dinyatakan selesai hanya berdasarkan catatan desain; tetap perlu audit kode, build, unit test, dan pemeriksaan portrait/landscape pada perangkat.
