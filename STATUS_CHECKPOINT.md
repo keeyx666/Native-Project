@@ -630,3 +630,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Jalur mutasi utama NativeCareerRepository dan NativeSaveRepository menggunakan SaveIntegrity.mark() yang memanggil markDirty(); transaksi langsung di GameScreens dan restore backup juga menandai dokumen dirty.
 - Pengaturan tema, musik, taktik, dan file mod adalah state terpisah, bukan data karier yang perlu masuk ke .Xsave. Tetap perlu audit jika ada jalur mutasi JSON langsung baru yang tidak melalui repository.
 - Build/tes dan uji force-stop belum dilakukan.
+
+
+## 21 Desember 2026 — Race ekspor vs autosave
+- Ekspor mengambil snapshot JSON dan changeCount di main thread; worker hanya menulis SaveDocument hasil parse snapshot, bukan dokumen aktif.
+- Autosave lokal hanya dihapus setelah ekspor sukses dan hanya jika dokumen aktif belum berubah sejak snapshot diambil. Jika berubah, autosave dipertahankan dan dijadwalkan ulang. Ekspor gagal tidak mengubah status autosave.
+- Atomicity file tujuan ekspor bergantung pada DocumentProvider; belum ada uji concurrent edit/export atau build perangkat.
