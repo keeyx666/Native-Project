@@ -571,3 +571,11 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Import dari pemilih file dan restore Cloud Sync dialihkan ke `SaveFileCodec.readXsave()` yang hanya menerima GZIP password-free dengan envelope KeeyX schema 1.
 - Autosave, backup/slot internal dan pembuatan karier baru tetap memakai `read()` sebagai parser internal; jalur tersebut tidak dipaksa menjadi format eksternal.
 - Ditambahkan tes strict reader: envelope valid diterima; JSON legacy, GZIP legacy, dan format password lama ditolak. Build/tes belum dijalankan atau diverifikasi.
+
+
+## 21 Desember 2026 — Hasil audit jalur ekspor/autosave
+- Ekspor resmi `.Xsave` memakai writer password-free dan envelope KeeyX; Cloud Upload memakai serialisasi envelope yang sama. Cloud Restore dan import eksternal telah diarahkan ke strict reader.
+- Autosave privat disimpan melalui `NativeAutosaveCodec` dan dipulihkan lewat parser internal; jalur ini memang berbeda dari file ekspor.
+- Ekspor sukses menandai dokumen tersimpan dan membersihkan autosave. Kegagalan ekspor tidak menjalankan langkah sukses.
+- Backup karier otomatis masih perlu inspeksi implementasi `backup()/restoreBackup()`; belum ada perubahan atau klaim verifikasi pada bagian itu.
+- Build/tes belum dijalankan.
