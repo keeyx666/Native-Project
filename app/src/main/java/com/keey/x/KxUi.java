@@ -36,7 +36,7 @@ public final class KxUi {
     public final boolean lite;
     public int BG, BG2, PANEL, PANEL2, LINE, TEXT, MUTED, DIM, ACCENT, ACCENT2, ON_ACCENT;
     public static final int GOLD = 0xFFE9C46A, GOLD_DARK = 0xFFB8862B, GREEN = 0xFF3ECF8E, YELLOW = 0xFFFFB454,
-            RED = 0xFFFF6B6B, BLUE = 0xFF5AA2FF, WHITE = 0xFFFFFFFF, INK = 0xFF0A0E17, LED = 0xFFFFB238;
+            RED = 0xFFFF6B6B, BLUE = 0xFFC5C9CE, WHITE = 0xFFFFFFFF, INK = 0xFF0A0E17, LED = 0xFFFFB238;
     public final Typeface COND, COND_LIGHT, BOLD, MONO;
     /** Mode "brand" index.html (html.brand): diisi MainActivity dari ThemeManager.brandFor(klub). */
     public static volatile int[] brandColors;
