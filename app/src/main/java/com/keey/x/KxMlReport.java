@@ -83,10 +83,8 @@ final class KxMlReport {
         }
         // Portrait: daftar pekan dan laporan disusun vertikal agar detail tidak terjepit.
         p.addView(list, new LinearLayout.LayoutParams(-1, -2));
-        ScrollView detailScroll = new ScrollView(a);
-        detailScroll.setFillViewport(false);
-        detailScroll.addView(detail);
-        p.addView(detailScroll, new LinearLayout.LayoutParams(-1, -2));
+        // Biarkan satu ScrollView halaman menangani seluruh konten portrait; hindari nested vertical scroll.
+        p.addView(detail, new LinearLayout.LayoutParams(-1, -2));
         return ml.scroll(p);
     }
 
