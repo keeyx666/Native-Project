@@ -16,7 +16,7 @@ final class KxMusicModelView extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF box = new RectF();
     private Bitmap art;
-    private int accent = 0xFF5AA2FF;
+    private int accent = 0xFFD6AD58;
     private String model = "vinyl";
     private boolean playing;
 
