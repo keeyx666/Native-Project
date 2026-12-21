@@ -279,3 +279,11 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Setelah dokumen baru dipasang, listener dirty dipasang ulang dan autosave dijadwalkan jika dokumen baru memiliki perubahan belum diekspor.
 - Penyelesaian worker lama kini memeriksa dokumen aktif saat itu; jika sesi baru dirty, worker menjadwalkan autosave sesi baru setelah slot worker dilepas. Ini mencegah snapshot lama tertinggal atau sesi baru tidak pernah tersimpan.
 - Batas: pergantian dokumen tetap mengganti sesi autosave tunggal aplikasi; tidak menyimpan beberapa sesi terpisah. Build dan uji race pergantian dokumen saat worker menulis belum dijalankan.
+
+
+## 21 Desember 2026 — Audit force-stop dan pemulihan autosave
+- `NativeAutosaveCodec.write()` menulis ke file sementara, melakukan `flush()` dan `FileDescriptor.sync()`. `MainActivity.autosaveNow()` baru mengganti `session.Xsave` setelah penulisan selesai, memakai `ATOMIC_MOVE` bila tersedia dan fallback `Files.move(..., REPLACE_EXISTING)` bila tidak didukung.
+- Pemulihan hanya membaca `session.Xsave` terenkripsi atau fallback `session.json.gz`; `session.tmp` tidak pernah dianggap sebagai save yang sah. Karena itu temp yang terpotong akibat proses mati tidak dipulihkan sebagai karier.
+- Timestamp preferensi ditulis setelah file utama dipindahkan. Jika proses mati setelah pemindahan tetapi sebelum preferensi tersimpan, pemulihan memakai `lastModified()` file sebagai fallback.
+- `onStop()` memanggil autosave, tetapi pekerjaan dilakukan asynchronous. Android dapat menghentikan proses sebelum worker selesai; perubahan sejak snapshot terakhir masih berisiko hilang pada force-stop atau process kill yang sangat cepat. Tidak ada jaminan bahwa callback lifecycle memberi waktu worker selesai.
+- Tidak menambahkan klaim bahwa force-stop menjamin snapshot terakhir tersimpan. Pengujian force-stop/perangkat dan build belum dijalankan. Perbaikan lanjutan yang benar-benar menjamin durability memerlukan desain persistensi/lifecycle yang lebih kuat, bukan sekadar mengandalkan `onStop()`.
