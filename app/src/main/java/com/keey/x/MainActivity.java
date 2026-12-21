@@ -987,14 +987,31 @@ public final class MainActivity extends Activity {
                     if (didSave && activeSave == document) lastAutosavedChange = snapshotChange;
                     autosaveInFlight.set(false);
                     // Perubahan baru saat worker menulis, atau kegagalan I/O, dijadwalkan ulang.
-                    if (activeSave == document && document.hasUnexportedChanges()
-                            && (!didSave || document.changeCount() != snapshotChange)) {
+                    if (activeSave != null && activeSave.hasUnexportedChanges()
+                            && (activeSave != document || !didSave || document.changeCount() != snapshotChange)) {
                         autosaveHandler.removeCallbacks(autosaveDebounce);
-                        autosaveHandler.postDelayed(autosaveDebounce, didSave ? 1200L : 5000L);
+                        autosaveHandler.postDelayed(autosaveDebounce, activeSave == document && !didSave ? 5000L : 1200L);
                     }
                 });
             }
         });
+    }
+
+    /** Batalkan snapshot sesi sebelumnya agar tidak menimpa autosave dokumen yang baru dimuat. */
+    private void invalidateAutosaveForDocumentSwitch() {
+        synchronized (autosaveFileLock) {
+            autosaveGeneration.incrementAndGet();
+            try {
+                File current = autosaveFile();
+                if (current != null && current.exists()) current.delete();
+                File legacy = legacyAutosaveFile();
+                if (legacy.exists()) legacy.delete();
+                File tmp = current == null ? null : new File(current.getParentFile(), "session.tmp");
+                if (tmp != null && tmp.exists()) tmp.delete();
+            } catch (RuntimeException ignored) { }
+        }
+        getSharedPreferences(AUTOSAVE_PREFS, 0).edit().clear().apply();
+        lastAutosavedChange = -1;
     }
 
     private void clearAutosave() {
@@ -2371,9 +2388,11 @@ public final class MainActivity extends Activity {
             // Nilai asli untuk Match Online: dicap sekali selama editor pemain belum pernah dipakai di save ini.
             try { NativeCareerRepository.of(loaded).stampOnlineBases(); } catch (Exception ignored) { }
             SaveFileCodec.SaveDocument previous = activeSave;
+            if (previous != loaded) invalidateAutosaveForDocumentSwitch();
             if (previous != null) previous.setDirtyListener(null);
             activeSave = loaded;
             loaded.setDirtyListener(() -> autosaveHandler.post(this::scheduleAutosaveAfterChange));
+            if (loaded.hasUnexportedChanges()) scheduleAutosaveAfterChange();
             try {
                 SeasonData sd = SeasonData.of(NativeCareerRepository.of(loaded));
                 ClubCrests.activeClub = sd.myTeam();
