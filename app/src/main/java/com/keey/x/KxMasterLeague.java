@@ -2340,6 +2340,7 @@ public final class KxMasterLeague {
     /** Drag pemain antar daftar dan lapangan; auto-scroll mengikuti jari pada panel yang dapat digulir. */
     private void enableSquadDrag(View source, String sourceCard, Pct pitch) {
         final float[] down = new float[2];
+        final float[] origin = new float[2];
         final float[] last = new float[2];
         final long[] downAt = new long[1];
         final boolean[] dragging = new boolean[1];
@@ -2374,6 +2375,8 @@ public final class KxMasterLeague {
             if (action == MotionEvent.ACTION_DOWN) {
                 down[0] = last[0] = ev.getRawX();
                 down[1] = last[1] = ev.getRawY();
+                origin[0] = v.getTranslationX();
+                origin[1] = v.getTranslationY();
                 downAt[0] = ev.getEventTime();
                 dragging[0] = false;
                 return true;
@@ -2403,7 +2406,7 @@ public final class KxMasterLeague {
                 View target = root == null ? null : findSquadDropTarget(root, last[0], last[1], v);
                 v.removeCallbacks(autoScroll[0]);
                 v.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                        .translationX(0f).translationY(0f).setDuration(110).start();
+                        .translationX(origin[0]).translationY(origin[1]).setDuration(110).start();
                 v.setElevation(baseElevation);
 
                 if (target != null && sourceCard != null) {
@@ -2441,7 +2444,7 @@ public final class KxMasterLeague {
             if (action == MotionEvent.ACTION_CANCEL) {
                 v.removeCallbacks(autoScroll[0]);
                 v.animate().scaleX(1f).scaleY(1f).alpha(1f)
-                        .translationX(0f).translationY(0f).setDuration(90).start();
+                        .translationX(origin[0]).translationY(origin[1]).setDuration(90).start();
                 v.setElevation(baseElevation);
                 dragging[0] = false;
                 return true;
