@@ -543,3 +543,11 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 
 
 - Koreksi aturan GM (21 Des 2026): hadiah seri All Rank ditetapkan 7.500.000 GM; angka 10.000.000 GM pada catatan sebelumnya tidak berlaku.
+
+
+## 21 Desember 2026 — All Rank reward tiers
+- All Rank memakai satu antrean untuk semua pilihan tingkat 10–100 juta GM; pemain dapat dipasangkan lintas tingkat.
+- Hadiah per pemain mengikuti tingkat yang dipilih sendiri: menang 1,5× (15–150 juta), seri 0,75× (7,5–75 juta), kalah 0.
+- Tingkat hadiah bukan taruhan yang dipotong dari saldo. Biaya matchmaking tetap 10 juta GM per pemain seperti aturan backend sebelumnya; ini terpisah dari tingkat hadiah.
+- Data tingkat disimpan per sisi pertandingan agar tidak berubah ketika profil/antrean diperbarui.
+- Implementasi ada di migrasi 039 dan tes unit. CI/database clean install belum diverifikasi.
