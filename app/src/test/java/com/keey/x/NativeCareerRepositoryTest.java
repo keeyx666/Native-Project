@@ -154,4 +154,56 @@ public class NativeCareerRepositoryTest {
         assertNull(r.toggleTrophy(0, "top4"));
         assertTrue(r.hasTrophy(r.honors().getJSONObject(0), "top4"));
     }
+
+    private static JSONArray ratingRow(int season, String scope, String player) throws Exception {
+        return new JSONArray().put(scope).put(season).put(1).put(10).put(player)
+                .put(20).put(8.1).put(90).put(1).put(0).put(0);
+    }
+
+    private static JSONObject ratingArchive(int season, JSONArray archivedRows) throws Exception {
+        return new JSONObject().put("season", season).put("competition", 119).put("team", 5)
+                .put("archived", true).put("player_ratings_archived", true)
+                .put("player_ratings", archivedRows);
+    }
+
+    @Test public void cleanArchiveRemovesOnlyRatingsCoveredByCompleteSeasonArchive() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject root = doc.getData();
+        root.getJSONObject("summary").put("season", 4);
+        JSONArray archivedRow = ratingRow(1, "119:5", "p1");
+        JSONArray rows = new JSONArray()
+                .put(archivedRow)
+                .put(ratingRow(2, "119:5", "p2"))
+                .put(ratingRow(1, "116:5", "p3"))
+                .put(ratingRow(4, "119:5", "p4"));
+        root.getJSONObject("tables").put("iml_player_ratings",
+                new JSONObject().put("cols", new JSONArray()).put("rows", rows));
+        root.getJSONObject("meta").put("my_league_history_1",
+                ratingArchive(1, new JSONArray().put(new JSONArray(archivedRow.toString()))).toString());
+
+        NativeCareerRepository repo = new NativeCareerRepository(doc);
+        int cleaned = repo.cleanArchive();
+        assertEquals(1, cleaned);
+        JSONArray kept = repo.ratingRows();
+        assertEquals(3, kept.length());
+        assertEquals("p2", kept.getJSONArray(0).optString(4));
+        assertEquals("p3", kept.getJSONArray(1).optString(4));
+        assertEquals("p4", kept.getJSONArray(2).optString(4));
+    }
+
+    @Test public void cleanArchivePreservesRatingsWhenArchiveIsMissingOrIncomplete() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject root = doc.getData();
+        root.getJSONObject("summary").put("season", 4);
+        JSONArray first = ratingRow(1, "119:5", "p1");
+        JSONArray second = ratingRow(1, "119:5", "p2");
+        root.getJSONObject("tables").put("iml_player_ratings",
+                new JSONObject().put("cols", new JSONArray()).put("rows", new JSONArray().put(first).put(second)));
+        root.getJSONObject("meta").put("my_league_history_1",
+                ratingArchive(1, new JSONArray().put(new JSONArray(first.toString()))).toString());
+
+        NativeCareerRepository repo = new NativeCareerRepository(doc);
+        assertEquals(0, repo.cleanArchive());
+        assertEquals(2, repo.ratingRows().length());
+    }
 }
