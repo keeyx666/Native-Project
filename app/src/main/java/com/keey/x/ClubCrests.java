@@ -60,6 +60,8 @@ public final class ClubCrests {
     private final ExecutorService pool = Executors.newFixedThreadPool(2);
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Set<Long> inflight = new HashSet<>();
+    // Generation token invalidates in-flight work after slug edits or cache clearing.
+    private final Map<Long, Long> generations = new HashMap<>();
     private final Map<CrestView, Long> waiting = new WeakHashMap<>();
     // Deduplicate corner-logo loads and deliver the same cached bitmap to every waiting card.
     private final Map<Long, List<java.util.function.Consumer<Bitmap>>> fetchWaiters = new HashMap<>();
@@ -162,6 +164,17 @@ public final class ClubCrests {
         return b != null ? b : memory.get(clubId * 4);
     }
 
+    private synchronized long generation(long clubId) {
+        Long value = generations.get(clubId);
+        return value == null ? 0L : value;
+    }
+
+    private synchronized long invalidateGeneration(long clubId) {
+        long next = generation(clubId) + 1L;
+        generations.put(clubId, next);
+        return next;
+    }
+
     public boolean enabled() { return prefs.getBoolean(KEY_ENABLED, true); }
 
     public void setEnabled(boolean on) { prefs.edit().putBoolean(KEY_ENABLED, on).apply(); }
@@ -173,6 +186,7 @@ public final class ClubCrests {
         String s = slug == null ? "" : slug.trim().toLowerCase(Locale.ROOT);
         if (s.startsWith("https://www.footylogos.com/logos/")) s = s.substring("https://www.footylogos.com/logos/".length());
         if (s.endsWith("/")) s = s.substring(0, s.length() - 1);
+        invalidateGeneration(clubId);
         SharedPreferences.Editor e = prefs.edit();
         if (s.isEmpty()) e.remove(KEY_OVERRIDE + clubId);
         else if (isSlug(s)) e.putString(KEY_OVERRIDE + clubId, s);
@@ -190,6 +204,9 @@ public final class ClubCrests {
     }
 
     public void clearCache() {
+        synchronized (this) {
+            for (Long id : new ArrayList<>(generations.keySet())) invalidateGeneration(id);
+        }
         memory.evictAll();
         File[] f = dir().listFiles();
         if (f != null) for (File x : f) //noinspection ResultOfMethodCallIgnored
