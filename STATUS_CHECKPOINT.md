@@ -603,3 +603,10 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - KxMlEntry.writeSlot() sekarang memakai temp-file + flush/fsync + rename untuk file payload dan metadata; file lama tidak ditruncate sebelum file baru lengkap.
 - Payload utama dipasang sebelum metadata ringkasan; metadata adalah cache dan bukan bagian dari transaksi data utama.
 - Build/tes dan uji perangkat Android belum dijalankan. File.renameTo() perlu diuji pada perangkat target.
+
+
+## 21 Desember 2026 — Backup dan slot metadata recovery
+- Backup privat kini ditulis atomik; restore melewati backup terbaru yang rusak dan mencoba kandidat valid berikutnya menggunakan strict .Xsave reader.
+- Backup AUTO yang gagal tidak lagi disembunyikan. Rotasi backup hanya menghitung .json.gz, tidak menghitung temp file.
+- Slot dengan payload tetapi metadata rusak tetap ditampilkan sebagai data tersimpan (bukan slot kosong), dan pembacaan metadata dibatasi 16 KiB.
+- Ringkasan metadata belum dibuat ulang otomatis dari payload. Build/tes dan uji perangkat belum diverifikasi.
