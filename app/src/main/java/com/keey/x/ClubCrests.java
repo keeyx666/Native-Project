@@ -231,9 +231,6 @@ public final class ClubCrests {
             //noinspection ResultOfMethodCallIgnored
             cacheFile(clubId).delete();
         }
-        return;
-        /*
-        */
     }
 
     public int cachedCount() {
@@ -254,15 +251,17 @@ public final class ClubCrests {
                 catch (NumberFormatException ignored) { }
             }
         }
-        for (Long id : affected) invalidateGeneration(id);
-        memory.evictAll();
-        File[] f = dir().listFiles();
-        if (f != null) for (File x : f) { //noinspection ResultOfMethodCallIgnored
-            x.delete();
+        synchronized (this) {
+            for (Long id : affected) invalidateGeneration(id);
+            memory.evictAll();
+            File[] f = dir().listFiles();
+            if (f != null) for (File x : f) { //noinspection ResultOfMethodCallIgnored
+                x.delete();
+            }
+            SharedPreferences.Editor e = prefs.edit();
+            for (String k : prefs.getAll().keySet()) if (k.startsWith(KEY_MISS)) e.remove(k);
+            e.apply();
         }
-        SharedPreferences.Editor e = prefs.edit();
-        for (String k : prefs.getAll().keySet()) if (k.startsWith(KEY_MISS)) e.remove(k);
-        e.apply();
     }
 
     // ------------------------------------------------------------------ pemuatan
