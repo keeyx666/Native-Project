@@ -191,6 +191,23 @@ public class NativeCareerRepositoryTest {
         assertEquals("p4", kept.getJSONArray(2).optString(4));
     }
 
+    @Test public void ratingRowsIncludingArchivesRestoresOldSeasonsWithoutDuplicates() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject root = doc.getData();
+        JSONArray oldRow = ratingRow(1, "119:5", "p1");
+        JSONArray currentRow = ratingRow(4, "119:5", "p1");
+        root.getJSONObject("tables").put("iml_player_ratings",
+                new JSONObject().put("cols", new JSONArray())
+                        .put("rows", new JSONArray().put(oldRow).put(currentRow)));
+        root.getJSONObject("meta").put("my_league_history_1",
+                ratingArchive(1, new JSONArray().put(new JSONArray(oldRow.toString()))).toString());
+
+        JSONArray merged = new NativeCareerRepository(doc).ratingRowsIncludingArchives();
+        assertEquals(2, merged.length());
+        assertEquals(1, merged.getJSONArray(0).optInt(1));
+        assertEquals(4, merged.getJSONArray(1).optInt(1));
+    }
+
     @Test public void cleanArchivePreservesRatingsWhenArchiveIsMissingOrIncomplete() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture();
         JSONObject root = doc.getData();
