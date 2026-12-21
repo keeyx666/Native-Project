@@ -14,7 +14,6 @@ The release manifest contains these PES2018 CPK assets:
 | dt35_x36.cpk | 101075947 | 39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51 |
 | dt36_x36.cpk | 1720875070 | 182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347 |
 | dt40_all.cpk | 156810330 | d47885e08f2f356f3397722fa2804fb5694d93975369afc936ba63b5fed61f7b |
-| dt41_bra_all.cpk | 429123742 | 50f8a1f40e4481bd6c873f4c7dbd0a377569ad01b90ca19394bbcf3a29e570c7 |
 | dt41_eng_all.cpk | 564536076 | fb5acc5f17c96b8b23ce0215cbc1ecf62750c4ee7b0c95b1a4c74876aa7b44cb |
 | dt42_x36.cpk | 68122 | caf501f13f72f86cec5be8a56abb70ad5912a5c287b156e8d2cb80bec86a2807 |
 | dt43_bra_x36.cpk | 230174 | a69a372cd67a830bceb569f1b6c7e43ffc98fdec8846071c675ea06ad2e24121 |
@@ -26,13 +25,13 @@ The release manifest contains these PES2018 CPK assets:
 The release also contains optional/adjacent packages (Master League archives, pitch/scoreboard patches, soundtrack, and `MINI.PATCH.PES18.V1.zip`). The mini patch is an update package, not a substitute for the full CPK inventory.
 
 ## Coverage defect found and corrected
-The previous `all` asset list omitted `dt41_bra_all.cpk` even though it exists in the release. The workflow on this working branch now includes it in both the full scan list and cleanup list.
+The previous `all` asset list omitted `dt41_bra_all.cpk`. This is intentional for KeeyX: the Brazilian CPK is excluded from the target scan. The workflow on this working branch therefore keeps `dt41_bra_all.cpk` out of both the full scan list and cleanup list.
 
 - Branch: `phase355-native-3d-engine-baseline`
 - Workflow commit: `a2baba426a19f49ee8f0a22b2052b1073dcc5d82`
 - Scope: workflow-only correction; no source assets or Android app files modified.
 - `small` mode remains the four-CPK quick scan (dt32–dt35).
-- `all` mode and push-triggered full scan now include all 14 CPK files listed above.
+- `all` mode and push-triggered full scan now include the 13 selected CPK files listed above (Brazil-specific `dt41_bra_all.cpk` is intentionally excluded).
 
 ## Known evidence boundary
 Earlier PHASE279 extension inventory covered only dt32–dt35 and explicitly did not prove animation absence. It identified dt36 as unscanned for that inventory. Earlier PHASE250 validated the body skeleton structure (76 unique bones, valid acyclic parent graph), but explicitly did not approve production integration: transform semantics, inverse-bind matrices, matching mesh skin weights, player identity mapping, and runtime animation compatibility remain unverified.
@@ -46,4 +45,4 @@ Earlier PHASE279 extension inventory covered only dt32–dt35 and explicitly did
 6. Only after those checks, generate and validate a GLB test asset; do not replace any Android production assets before approval.
 
 ## Status
-Coverage-list correction committed to the working branch. Full archive rescan and runtime animation validation are pending. This phase does not claim a working animated player or completed 3D match engine.
+Coverage scope correction committed to the working branch: Brazil CPK intentionally excluded. Full archive rescan and runtime animation validation are pending. This phase does not claim a working animated player or completed 3D match engine.
