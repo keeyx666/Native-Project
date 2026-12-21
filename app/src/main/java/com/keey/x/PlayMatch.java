@@ -2,6 +2,9 @@ package com.keey.x;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.LinkedHashMap;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Laga yang dimainkan langsung (tahap 2). Murni Java, logika tetap 60 tick/detik.
@@ -34,6 +37,8 @@ public final class PlayMatch {
     public int goalSeq, lastScorer = -1, lastAssist = -1;
     public final int[] scored = new int[N];
     public final MatchStats stats = new MatchStats();
+    // Statistik per identitas pemain; tidak mengikuti slot ketika terjadi pergantian.
+    private final java.util.Map<String, JSONObject> stablePlayerStats = new LinkedHashMap<>();
 
     /** Gol yang terjadi (untuk ditulis ke save). */
     public static final class GoalLog {
@@ -219,6 +224,43 @@ public final class PlayMatch {
             event = "Pergantian: " + outName + " \u2192 " + nameOf(i);
             eventAt = clock;
         }
+    }
+
+
+    private void recordPlayerStat(int slot, String stat) {
+        if (slot < 0 || slot >= N || key[slot] == null || key[slot].trim().isEmpty()) return;
+        try {
+            JSONObject counters = stablePlayerStats.get(key[slot]);
+            if (counters == null) { counters = new JSONObject(); stablePlayerStats.put(key[slot], counters); }
+            counters.put(stat, counters.optInt(stat, 0) + 1);
+        } catch (JSONException ignored) { /* In-memory counter keys are fixed constants. */ }
+    }
+
+    /** Statistik aktual yang diambil saat laga selesai; key pemain dibatasi dengan ID tim. */
+    public JSONObject statisticsSnapshot(long homeTeamId, long awayTeamId) throws JSONException {
+        JSONObject teams = new JSONObject()
+                .put("possession_home_ticks", stats.possession[0])
+                .put("possession_away_ticks", stats.possession[1])
+                .put("shots_home", stats.shots[0]).put("shots_away", stats.shots[1])
+                .put("on_target_home", stats.onTarget[0]).put("on_target_away", stats.onTarget[1])
+                .put("passes_home", stats.passes[0]).put("passes_away", stats.passes[1])
+                .put("passes_completed_home", stats.passesDone[0]).put("passes_completed_away", stats.passesDone[1])
+                .put("tackles_home", stats.tackles[0]).put("tackles_away", stats.tackles[1])
+                .put("saves_home", stats.saves[0]).put("saves_away", stats.saves[1])
+                .put("corners_home", stats.corners[0]).put("corners_away", stats.corners[1])
+                .put("goals_home", stats.goals[0]).put("goals_away", stats.goals[1]);
+        JSONObject players = new JSONObject();
+        for (java.util.Map.Entry<String, JSONObject> entry : stablePlayerStats.entrySet()) {
+            String rawKey = entry.getKey();
+            long teamId = rawKey.startsWith("c") ? homeTeamId : awayTeamId;
+            players.put(MatchEventIdentity.key(teamId, rawKey), new JSONObject(entry.getValue().toString()));
+        }
+        JSONObject provenance = new JSONObject()
+                .put("team_stats", MatchStatsSnapshot.ACTUAL)
+                .put("player_stats", MatchStatsSnapshot.ACTUAL)
+                .put("xg", MatchStatsSnapshot.UNAVAILABLE);
+        return new JSONObject().put("team_stats", teams).put("player_stats", players)
+                .put("provenance", provenance);
     }
 
     public String nameOf(int i) {
@@ -429,6 +471,7 @@ public final class PlayMatch {
         bvx = (float) Math.cos(ang + err) * sp;
         bvy = (float) Math.sin(ang + err) * sp;
         stats.pass(from);
+        recordPlayerStat(from, "passes");
         owner = -1;
         lastTouch = from;
         lastPasser = from;
@@ -453,6 +496,8 @@ public final class PlayMatch {
         shotBy = from;
         shotLive = true;
         stats.shot(from, Math.abs(ty - WID / 2) < GOAL_HALF);
+        recordPlayerStat(from, "shots");
+        if (Math.abs(ty - WID / 2) < GOAL_HALF) recordPlayerStat(from, "shots_on_target");
         savedChecked = false;
         intended = -1;
         cooldown[from] = 0.4f;
@@ -477,6 +522,8 @@ public final class PlayMatch {
     private void steal(int i, String what) {
         int old = owner;
         stats.tackle(i, old);
+        recordPlayerStat(i, "tackles");
+        recordPlayerStat(old, "times_possession_lost");
         owner = i;
         lastTouch = i;
         lastPasser = -1;
@@ -583,6 +630,7 @@ public final class PlayMatch {
                     float p = 0.38f + (ca[gk] - 150f) / 400f - (sp - 26f) / 30f + (reach - Math.abs(by - y[gk])) * 0.12f;
                     if (rng.next() < clamp(p, 0.1f, 0.85f)) {
                         stats.save(gk);
+                        recordPlayerStat(gk, "saves");
                         owner = gk;
                         lastTouch = gk;
                         shotLive = false;
@@ -632,6 +680,7 @@ public final class PlayMatch {
         if (best >= 0) {
             if (shotLive && keeper[best]) { event = "Diselamatkan " + nameOf(best); eventAt = clock; stats.save(best); }
             if (best == intended && lastPasser >= 0 && team(lastPasser) == team(best)) stats.passDone(lastPasser);
+                recordPlayerStat(lastPasser, "passes_completed");
             owner = best;
             lastTouch = best;
             shotLive = false;
@@ -665,6 +714,8 @@ public final class PlayMatch {
         int as = lastPasser >= 0 && team(lastPasser) == t && lastPasser != sc && clock - lastPassAt < 8f ? lastPasser : -1;
         goals.add(new GoalLog(t, minute(), key[sc], as < 0 ? null : key[as]));
         stats.goal(sc, as, t);
+        recordPlayerStat(sc, "goals");
+        recordPlayerStat(as, "assists");
         scored[sc]++;
         lastScorer = sc;
         lastAssist = as;
