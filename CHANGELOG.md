@@ -1,3 +1,9 @@
+## Penyederhanaan dashboard X LEGACY (21 Desember 2026)
+- Panel ringkasan musim memakai latar solid dan garis aksen yang lebih halus; menghapus glow/gradien radial agar informasi klub, liga, peringkat, poin, dan statistik lebih mudah dibaca.
+- Mempertahankan data dan susunan fitur yang sudah ada: hero pemain acak, pertandingan berikutnya, hasil terakhir, ringkasan musim, ganti klub, tindakan cepat, dan catatan save.
+- Tidak mengubah alur penyimpanan atau data karier.
+- Build, unit test, dan uji perangkat belum diverifikasi pada commit ini.
+
 ## Dashboard X LEGACY — Hero pemain acak (21 Desember 2026)
 - Hero pemain tetap dipilih acak dari katalog pemain yang tersedia dan disimpan agar stabil saat dashboard dibuka ulang.
 - Menambahkan tombol kecil Acak ulang untuk mengganti pemain hero secara manual; jika tersedia lebih dari satu pemain, pilihan baru tidak mengulang pemain yang sedang tampil.
