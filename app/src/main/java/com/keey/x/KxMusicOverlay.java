@@ -1564,7 +1564,9 @@ public final class KxMusicOverlay {
             // Jangan sisakan ruang playlist 168–200dp ketika antrean kosong.
             // Tinggi mengikuti jumlah baris, dengan batas agar panel tetap ringkas
             // dan daftar panjang tetap bisa digulir.
-            if (!land && playlistScroll != null) {
+            boolean portrait = a.getResources().getConfiguration().orientation
+                    != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+            if (portrait && playlistScroll != null) {
                 int rowCount = Math.max(1, shown);
                 int desired = shown == 0 ? 58 : Math.min(standalone ? 148 : 168, rowCount * 44 + 8);
                 ViewGroup.LayoutParams scrollLp = playlistScroll.getLayoutParams();
