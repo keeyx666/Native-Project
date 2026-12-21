@@ -175,6 +175,32 @@ public final class ClubCrests {
         return next;
     }
 
+    private synchronized boolean isGenerationCurrent(long clubId, long expected) {
+        return generation(clubId) == expected;
+    }
+
+    /** Atomic cache write; stale workers cannot publish after an override/clear. */
+    private synchronized void writeCacheIfCurrent(long clubId, long expected, Bitmap bitmap) {
+        if (bitmap == null || !isGenerationCurrent(clubId, expected)) return;
+        File target = cacheFile(clubId);
+        File temp = new File(target.getParentFile(), target.getName() + "." + expected + ".tmp");
+        try (FileOutputStream out = new FileOutputStream(temp)) {
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                temp.delete();
+                return;
+            }
+            out.getFD().sync();
+        } catch (Exception ignored) {
+            temp.delete();
+            return;
+        }
+        if (isGenerationCurrent(clubId, expected)) {
+            if (!temp.renameTo(target)) temp.delete();
+        } else {
+            temp.delete();
+        }
+    }
+
     public boolean enabled() { return prefs.getBoolean(KEY_ENABLED, true); }
 
     public void setEnabled(boolean on) { prefs.edit().putBoolean(KEY_ENABLED, on).apply(); }
@@ -233,13 +259,14 @@ public final class ClubCrests {
             if (!inflight.add(clubId)) return;
         }
         final boolean network = enabled();
+        final long requestGeneration = generation(clubId);
         pool.execute(() -> {
             Bitmap b = null;
             try {
                 b = readPackagedAsset(clubId, target);
                 if (b == null) b = readDisk(clubId, target);
                 if (b == null && network && !recentlyMissed(clubId)) {
-                    b = download(clubId, name);
+                    b = download(clubId, name, requestGeneration);
                     if (b == null) prefs.edit().putLong(KEY_MISS + clubId, System.currentTimeMillis()).apply();
                     else {
                         Bitmap sized = readDisk(clubId, target);
@@ -249,7 +276,7 @@ public final class ClubCrests {
             } catch (Throwable ignored) {
                 b = null;
             }
-            final Bitmap result = b;
+            final Bitmap result = isGenerationCurrent(clubId, requestGeneration) ? b : null;
             if (result != null) memory.put(key, result);
             main.post(() -> {
                 synchronized (inflight) { inflight.remove(clubId); }
@@ -294,6 +321,7 @@ public final class ClubCrests {
             callbacks.add(done);
         }
         if (!launch) return;
+        final long requestGeneration = generation(clubId);
 
         pool.execute(() -> {
             Bitmap b = null;
@@ -302,7 +330,7 @@ public final class ClubCrests {
                 b = readPackagedAsset(clubId, target);
                 if (b == null) b = readDisk(clubId, target);
                 if (b == null && enabled() && !recentlyMissed(clubId)) {
-                    b = download(clubId, name);
+                    b = download(clubId, name, requestGeneration);
                     if (b == null) {
                         prefs.edit().putLong(KEY_MISS + clubId, System.currentTimeMillis()).apply();
                     } else {
@@ -313,7 +341,7 @@ public final class ClubCrests {
             } catch (Throwable ignored) {
                 b = null;
             }
-            final Bitmap result = b;
+            final Bitmap result = isGenerationCurrent(clubId, requestGeneration) ? b : null;
             if (result != null) memory.put(clubId * 4 + 1, result);
             main.post(() -> {
                 List<java.util.function.Consumer<Bitmap>> callbacks;
@@ -391,7 +419,7 @@ public final class ClubCrests {
         return new ArrayList<>(out);
     }
 
-    private Bitmap download(long clubId, String name) {
+    private Bitmap download(long clubId, String name, long requestGeneration) {
         for (String slug : candidates(clubId, name)) {
             // PNG penuh dulu supaya logo tetap HD; pratinjau 320 px hanya cadangan.
             String[] urls = {
@@ -403,10 +431,8 @@ public final class ClubCrests {
                 if (data == null) continue;
                 Bitmap b = decodeScaled(data);
                 if (b == null) continue;
-                try (FileOutputStream out = new FileOutputStream(cacheFile(clubId))) {
-                    b.compress(Bitmap.CompressFormat.PNG, 100, out);
-                } catch (Exception ignored) { }
-                return b;
+                writeCacheIfCurrent(clubId, requestGeneration, b);
+                return isGenerationCurrent(clubId, requestGeneration) ? b : null;
             }
         }
         return null;
