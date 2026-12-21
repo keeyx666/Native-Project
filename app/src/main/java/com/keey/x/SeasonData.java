@@ -545,27 +545,31 @@ public final class SeasonData {
                 break;
             }
         }
-        if (scheduledMatches == null) return false;
+        if (scheduledMatches == null || scheduledMatches.length() == 0
+                || playedMatches.length() != scheduledMatches.length()) return false;
+        java.util.Set<String> expected = new java.util.HashSet<>();
+        for (int i = 0; i < scheduledMatches.length(); i++) {
+            JSONObject scheduled = scheduledMatches.optJSONObject(i);
+            if (scheduled == null) return false;
+            long home = scheduled.optLong("home_team_id", -1);
+            long away = scheduled.optLong("away_team_id", -1);
+            if (home <= 0 || away <= 0 || home == away
+                    || !expected.add(home + ":" + away)) return false;
+        }
+        java.util.Set<String> seen = new java.util.HashSet<>();
         boolean ownFixture = false;
         for (int i = 0; i < playedMatches.length(); i++) {
             JSONObject played = playedMatches.optJSONObject(i);
             if (played == null) return false;
             long home = played.optLong("home_team_id", -1), away = played.optLong("away_team_id", -1);
             int hg = played.optInt("home_goals", -1), ag = played.optInt("away_goals", -1);
-            if (home <= 0 || away <= 0 || home == away || hg < 0 || ag < 0) return false;
-            boolean found = false;
-            for (int j = 0; j < scheduledMatches.length(); j++) {
-                JSONObject scheduled = scheduledMatches.optJSONObject(j);
-                if (scheduled != null && scheduled.optLong("home_team_id", -2) == home
-                        && scheduled.optLong("away_team_id", -2) == away) {
-                    found = true;
-                    break;
-                }
-            }
-            if (!found) return false;
+            if (home <= 0 || away <= 0 || home == away || hg < 0 || ag < 0
+                    || hg > 30 || ag > 30) return false;
+            String pair = home + ":" + away;
+            if (!expected.contains(pair) || !seen.add(pair)) return false;
             if (home == me || away == me) ownFixture = true;
         }
-        return ownFixture;
+        return ownFixture && seen.size() == expected.size();
     }
 
     private static void countOwn(Map<String, Scorer> map, JSONArray arr, boolean goal, long me, Map<String, String> names) {
