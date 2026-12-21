@@ -4571,7 +4571,7 @@ public final class GameScreens implements GameShell.Renderer {
         transferPanel.addView(manageTransfers,ui.margins(0,10,0,0));
         manageTransfers.setOnClickListener(v->openOnlineTransferMarket(manageTransfers));
         page.addView(transferPanel,ui.margins(0,10,0,0));
-        if(host.save()!=null) page.addView(playTogetherPanel(),ui.margins(0,10,0,0));
+        page.addView(playTogetherPanel(),ui.margins(0,10,0,0));
         refresh.setOnClickListener(v->loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory));
         register.setOnClickListener(v->selectOfficialOnlineClub(status,register,totals,league,table,fixtures,awards,performance,seasonHistory));
         loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory);
@@ -5445,9 +5445,11 @@ public final class GameScreens implements GameShell.Renderer {
         row.addView(sim, ui.weight(1, 0));
         row.addView(rank, ui.weight(1, 8));
         p.addView(row);
-        p.addView(ui.divider(), ui.margins(0, 12, 0, 12));
-        p.addView(localMatchButton());
-        p.addView(ui.text("Tanding lokal: 2 HP di Wi-Fi/hotspot yang sama, tanpa akun.", 11, ui.MUTED, false), ui.margins(2, 4, 2, 0));
+        if (host.save() != null) {
+            p.addView(ui.divider(), ui.margins(0, 12, 0, 12));
+            p.addView(localMatchButton());
+            p.addView(ui.text("Tanding lokal: 2 HP di Wi-Fi/hotspot yang sama, tanpa akun.", 11, ui.MUTED, false), ui.margins(2, 4, 2, 0));
+        }
         return p;
     }
 
