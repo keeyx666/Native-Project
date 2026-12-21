@@ -1634,34 +1634,77 @@ public final class CareerScreens {
         return d;
     }
 
-    /** Cadangan otomatis privat (gzip). Menyimpan 3 cadangan terbaru. */
-    public void backup(String reason) throws Exception {
-        byte[] bytes = SaveFileCodec.toGzipBytes(host.save());
+    /** Penulisan backup memakai temp-file; backup lama tetap utuh bila proses gagal. */
+    private static void writeBackupAtomically(File target, byte[] bytes) throws Exception {
+        File parent = target.getParentFile();
+        if (parent == null || (!parent.exists() && !parent.mkdirs()))
+            throw new java.io.IOException("Folder cadangan tidak tersedia");
+        File temp = new File(parent, target.getName() + ".tmp");
+        try {
+            try (FileOutputStream out = new FileOutputStream(temp, false)) {
+                out.write(bytes);
+                out.flush();
+                out.getFD().sync();
+            }
+            if (!temp.renameTo(target))
+                throw new java.io.IOException("Tidak dapat memasang file cadangan");
+        } finally {
+            if (temp.exists()) temp.delete();
+        }
+    }
+
+    /** Cadangan otomatis privat (gzip). Menyimpan maksimal 3 backup valid. */
+    public synchronized void backup(String reason) throws Exception {
+        SaveFileCodec.SaveDocument current = host.save();
+        if (current == null) throw new IllegalStateException("Tidak ada karier aktif untuk dicadangkan");
+        byte[] bytes = SaveFileCodec.toGzipBytes(current);
         File f = new File(backupDir(), "KeeyX-" + reason + "-" + System.currentTimeMillis() + ".json.gz");
-        try (FileOutputStream out = new FileOutputStream(f)) { out.write(bytes); }
-        try { KxMlEntry.writeSlot(a, KxMlEntry.AUTO, host.save()); } catch (Exception ignored) { }
-        File[] all = backupDir().listFiles();
+        writeBackupAtomically(f, bytes);
+
+        // AUTO adalah salinan slot tambahan. Jangan sembunyikan kegagalannya dari pemanggil.
+        KxMlEntry.writeSlot(a, KxMlEntry.AUTO, current);
+
+        File[] all = backupDir().listFiles((dir, name) -> name.endsWith(".json.gz"));
         if (all != null && all.length > 3) {
             Arrays.sort(all, (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
-            for (int k = 3; k < all.length; k++) //noinspection ResultOfMethodCallIgnored
-                all[k].delete();
+            for (int k = 3; k < all.length; k++) {
+                if (!all[k].delete() && all[k].exists())
+                    android.util.Log.w("KeeyXBackup", "Tidak dapat menghapus backup lama: " + all[k].getName());
+            }
         }
     }
 
     public void restoreBackup() {
-        File[] all = backupDir().listFiles();
+        File[] all = backupDir().listFiles((dir, name) -> name.endsWith(".json.gz"));
         if (all == null || all.length == 0) { toast("Belum ada cadangan"); return; }
         Arrays.sort(all, (x, y) -> Long.compare(y.lastModified(), x.lastModified()));
-        File latest = all[0];
+
+        // Backup terbaru yang rusak dilewati; cari kandidat valid berikutnya.
+        SaveFileCodec.SaveDocument selected = null;
+        File selectedFile = null;
+        for (File candidate : all) {
+            try (FileInputStream in = new FileInputStream(candidate)) {
+                selected = SaveFileCodec.readXsave(in);
+                selectedFile = candidate;
+                break;
+            } catch (Exception invalid) {
+                android.util.Log.w("KeeyXBackup", "Backup tidak valid, dilewati: " + candidate.getName(), invalid);
+            }
+        }
+        if (selected == null || selectedFile == null) {
+            toast("Semua file cadangan rusak atau tidak kompatibel");
+            return;
+        }
+        final SaveFileCodec.SaveDocument restoreDoc = selected;
+        final File restoreFile = selectedFile;
         new KxDialog(a)
                 .setTitle("Pulihkan cadangan?")
-                .setMessage(latest.getName() + "\n\nSave aktif diganti dengan isi cadangan ini (belum ditulis ke file sampai Anda ekspor).")
+                .setMessage(restoreFile.getName() + "\n\nSave aktif diganti dengan isi cadangan ini (belum ditulis ke file sampai Anda ekspor).")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Pulihkan", (d, w) -> {
-                    try (FileInputStream in = new FileInputStream(latest)) {
-                        SaveFileCodec.SaveDocument doc = SaveFileCodec.readXsave(in);
-                        doc.markDirty();
-                        host.loadDocument(doc);
+                    try {
+                        restoreDoc.markDirty();
+                        host.loadDocument(restoreDoc);
                         toast("Cadangan dipulihkan");
                     } catch (Exception e) { toast("Gagal memulihkan: " + msg(e)); }
                 }).show();
