@@ -74,19 +74,32 @@ public final class NativeOnlineApiClient {
                 new JSONObject().put("club_id", officialClubId));
     }
 
-    /** Masuk All Rank mandiri; server memvalidasi seluruh pilihan terhadap roster resmi profil. */
+    /** Masuk All Rank dengan tier hadiah bawaan 10 juta GM. */
     public Match joinAllRank(String token, JSONArray startingXiKeys, JSONArray substituteKeys,
                              JSONObject tactics, boolean live) throws Exception {
+        return joinAllRank(token, startingXiKeys, substituteKeys, tactics, live, 10_000_000);
+    }
+
+    /**
+     * Masuk All Rank mandiri; tier adalah pengali hadiah, bukan biaya masuk.
+     * Biaya matchmaking 10 juta GM tetap dikelola server secara terpisah.
+     */
+    public Match joinAllRank(String token, JSONArray startingXiKeys, JSONArray substituteKeys,
+                             JSONObject tactics, boolean live, long rewardTierGm) throws Exception {
         if (startingXiKeys == null || startingXiKeys.length() != 11 ||
                 substituteKeys == null || substituteKeys.length() != 13)
             throw new IllegalArgumentException("Susunan All Rank harus 11 pemain utama dan 13 cadangan");
+        if (rewardTierGm < 10_000_000L || rewardTierGm > 100_000_000L ||
+                rewardTierGm % 10_000_000L != 0)
+            throw new IllegalArgumentException("Tier hadiah All Rank harus 10–100 juta GM");
         JSONArray xi = new JSONArray(), bench = new JSONArray();
         for (int i=0;i<startingXiKeys.length();i++) xi.put(new JSONObject().put("k",startingXiKeys.optString(i,"")));
         for (int i=0;i<substituteKeys.length();i++) bench.put(new JSONObject().put("k",substituteKeys.optString(i,"")));
         JSONObject selection = new JSONObject().put("xi",xi).put("bench",bench);
         if(tactics!=null) selection.put("t",new JSONObject()
                 .put("f",tactics.optString("f","")).put("s",tactics.optString("s","")));
-        JSONObject payload = new JSONObject().put("team",selection).put("live",live).put("mode","all_rank");
+        JSONObject payload = new JSONObject().put("team",selection).put("live",live)
+                .put("mode","all_rank").put("reward_tier_gm",rewardTierGm);
         return parseMatch(request("POST","/v1/online/queue",token,payload));
     }
 
