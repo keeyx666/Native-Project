@@ -1,3 +1,16 @@
+## Audit UI lanjutan — Klub > Game / vGame (21 Desember 2026)
+- Referensi yang dibandingkan: `source-reference/index.html` fungsi `vGame()` dan native `GameScreens.squad()` pada branch `KeeyX-Update`.
+- **Sudah ada di native**: lapangan 11 pemain, slot kosong, foto/avatar, posisi, rating, kapten, penanda cedera, interaksi pilih/tukar pemain, tahan slot untuk kapten, daftar pemain non-starter, indikator status Cedera/Siap, form A–E dari `iml_form_v1`, indikator Lelah dari `repo.fatigue()`, dan layout dua kolom saat lanskap.
+- **Selisih UI/UX yang terverifikasi terhadap vGame**:
+  1. Native belum menyediakan bilah urut khusus Game (slot, posisi, nama, usia, CA, PA, form, lelah) beserta tombol arah naik/turun.
+  2. Daftar native menggabungkan seluruh pemain non-starter ke satu panel CADANGAN; referensi memisahkan SUBSTITUTES (slot 11–22, termasuk slot kosong) dan RESERVES.
+  3. Native belum menampilkan kapasitas substitusi sebagai hitungan x/12 dan baris slot cadangan kosong sesuai urutan slot; urutan saat ini hanya berdasarkan OVR.
+  4. Referensi menyediakan pemilihan pemain pada daftar dengan bilah aksi Edit/Batal; native saat ini hanya menyorot pemain dari ketukan baris dan memakai interaksi lapangan untuk pertukaran.
+  5. Referensi menampilkan Status dan Lelah sebagai kolom tabel yang konsisten; native menaruh grade dan lelah sebagai metrik kecil di sisi kartu. Perlu perapian agar mudah dibaca di potret dan lanskap.
+- **Batas data**: jangan mengarang status form atau kelelahan jika metadata tidak tersedia. Grade `iml_form_v1` yang tidak ada saat ini ditampilkan sebagai “-”; pertahankan perilaku aman ini.
+- **Rencana UI berikutnya**: tambahkan state urut/arah khusus Game, pisahkan Substitutes dan Reserves berdasarkan slot 11–22 vs pemain di luar daftar slot, tampilkan slot substitusi kosong, dan tambahkan mode pilih/Edit/Batal dengan tetap memakai repository native yang ada. Pertahankan aksi tukar dan pengaturan kapten. Setelah itu audit responsif potret/lanskap.
+- **Status**: audit source selesai untuk perbandingan ini; belum ada perubahan kode UI dan belum ada build atau tes perangkat. Checkpoint 18 Desember menyebut status/lelah belum ada, tetapi pemeriksaan source terkini menunjukkan keduanya sudah ada; catatan ini memperbarui checkpoint tersebut.
+
 ## Revisi keputusan — Ganti Klub Online tanpa pertukaran skuad (21 Desember 2026)
 - Keputusan terbaru pengguna **membatalkan** desain Career Offers Online dan pertukaran skuad dua arah yang dicatat sebelumnya. Jangan implementasikan tawaran klub antarpengguna, persetujuan manajer klub tujuan, atau pertukaran roster untuk fitur ini.
 - Online League tetap sepenuhnya dikelola pengguna sungguhan; tidak ada klub CPU yang mengambil alih atau menjadi pihak dalam perpindahan.
