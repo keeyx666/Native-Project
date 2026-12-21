@@ -273,7 +273,6 @@ public final class PlayMatch {
         // Tambahkan durasi pemain yang masih berada di lapangan ke salinan snapshot (idempotent).
         for (int slot = 0; slot < N; slot++) {
             if (key[slot] == null || key[slot].trim().isEmpty()) continue;
-            String scoped = team(slot) + ":" + key[slot];
             String rawKey = key[slot];
             long teamId = team(slot) == 0 ? team0Id : team1Id;
             String stableKey = MatchEventIdentity.key(teamId, rawKey);
