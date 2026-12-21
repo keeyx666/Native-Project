@@ -69,9 +69,10 @@ public class VolumeService extends Service {
             new SharedPreferences.OnSharedPreferenceChangeListener() {
                 public void onSharedPreferenceChanged(SharedPreferences p, String k) {
                     applyStyle();
-                    if ("logo_src".equals(k)) {
+                    if ("logo_src".equals(k) || "cmode".equals(k)) {
                         h.removeCallbacks(albumWatch);
-                        if ("album".equals(p.getString("logo_src", "club")) && ready)
+                        if (("album".equals(p.getString("logo_src", "club"))
+                                || "album".equals(p.getString("cmode", "app"))) && ready)
                             h.postDelayed(albumWatch, 1200);
                         else albumShown = null;
                     }
@@ -80,16 +81,34 @@ public class VolumeService extends Service {
 
     @Override public IBinder onBind(Intent intent) { return null; }
 
-    /** Polling sampul hanya aktif saat sumber logo memang disetel ke album. */
+    private String lastAlbumColorUri = "";
+
+    /** Refresh only when the active track changes; avoid rebuilding the overlay every poll. */
     private final Runnable albumWatch = new Runnable() {
         public void run() {
-            if (!ready || prefs == null || !"album".equals(prefs.getString("logo_src", "club"))) return;
+            if (!ready || prefs == null) return;
+            boolean watchLogo = "album".equals(prefs.getString("logo_src", "club"));
+            boolean watchColor = "album".equals(prefs.getString("cmode", "app"));
+            if (!watchLogo && !watchColor) return;
             try {
-                android.graphics.Bitmap now = logo();
-                if (now != albumShown) { albumShown = now; applyStyle(); }
+                MusicNow.Snap snap = MusicNow.poll(VolumeService.this, false);
+                boolean changed = false;
+                if (watchColor) {
+                    String uri = snap == null ? "" : snap.uri;
+                    if (!uri.equals(lastAlbumColorUri)) {
+                        lastAlbumColorUri = uri;
+                        changed = true;
+                    }
+                }
+                if (watchLogo) {
+                    android.graphics.Bitmap now = logo();
+                    if (now != albumShown) { albumShown = now; changed = true; }
+                }
+                if (changed) applyStyle();
             } catch (Throwable ignored) { }
-            if (ready && "album".equals(prefs.getString("logo_src", "club")))
-                h.postDelayed(this, 3000);
+            if (ready && ("album".equals(prefs.getString("logo_src", "club"))
+                    || "album".equals(prefs.getString("cmode", "app"))))
+                h.postDelayed(this, 1500);
         }
     };
 
@@ -101,6 +120,8 @@ public class VolumeService extends Service {
 
     /** Matikan layanan tombol. TIDAK dipanggil otomatis saat aplikasi berhenti/ditutup: tombol tetap hidup sampai dimatikan dari Pengaturan. */
     static void stopNow(Context c) {
+        // Stop only the floating-volume service. Never touch MusicPlaybackService or its
+        // MediaSession notification (ID 41 / channel keeyx_music_hidden).
         try { c.stopService(new Intent(c, VolumeService.class)); } catch (Throwable t) {}
     }
 
@@ -159,10 +180,17 @@ public class VolumeService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         try {
             goForeground();
-            if (!wanted(this)) { stopSelf(); return START_NOT_STICKY; }
+            if (!wanted(this)) {
+                stopForeground(true);
+                ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74);
+                stopSelf();
+                return START_NOT_STICKY;
+            }
             if (!ready) attach();
             instance = this;
         } catch (Throwable t) {
+            try { stopForeground(true); } catch (Throwable ignored) {}
+            try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74); } catch (Throwable ignored) {}
             stopSelf();
             return START_NOT_STICKY;
         }
@@ -255,17 +283,28 @@ public class VolumeService extends Service {
         ready = true;
         applyStyle();
         prefs.registerOnSharedPreferenceChangeListener(listener);
-        if ("album".equals(prefs.getString("logo_src", "club"))) h.postDelayed(albumWatch, 1200);
+        if ("album".equals(prefs.getString("logo_src", "club")) || "album".equals(prefs.getString("cmode", "app")))
+            h.postDelayed(albumWatch, 1200);
     }
 
     // ---------- warna ----------
-    private boolean followApp() { return !"custom".equals(prefs.getString("cmode", "app")); }
+    private boolean followApp() { return !"custom".equals(prefs.getString("cmode", "app")) && !"album".equals(prefs.getString("cmode", "app")); }
+    private boolean followAlbum() { return "album".equals(prefs.getString("cmode", "app")); }
+
+    private int albumAccent() {
+        try {
+            MusicNow.Snap snap = MusicNow.poll(this, false);
+            return KxArtworkPalette.accent(snap == null ? null : snap.art, DEF_C1);
+        } catch (RuntimeException ignored) { return DEF_C1; }
+    }
 
     private int colorA() {
+        if (followAlbum()) return albumAccent();
         return followApp() ? prefs.getInt("c1", DEF_C1) : prefs.getInt("color", DEF_CUSTOM);
     }
 
     private int colorB() {
+        if (followAlbum()) return KxUi.mix(albumAccent(), 0xFF090D18, 0.28f);
         return followApp() ? prefs.getInt("c2", DEF_C2) : prefs.getInt("color", DEF_CUSTOM);
     }
 
@@ -697,6 +736,10 @@ public class VolumeService extends Service {
 
     @Override
     public void onDestroy() {
+        // Remove only this service's mandatory foreground notification.
+        // The music media notification belongs to a different service/channel and stays intact.
+        try { stopForeground(true); } catch (Throwable ignored) {}
+        try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74); } catch (Throwable ignored) {}
         instance = null;
         removeBar();
         h.removeCallbacksAndMessages(null);

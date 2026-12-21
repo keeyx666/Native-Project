@@ -34,7 +34,6 @@
             android:taskAffinity=""
             android:excludeFromRecents="true"
             android:launchMode="singleInstance"
-            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize|stateHidden"
             android:exported="false" />
         <activity android:name=".KxGlbViewerActivity" android:exported="false" android:screenOrientation="fullSensor" />

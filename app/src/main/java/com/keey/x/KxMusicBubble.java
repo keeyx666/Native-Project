@@ -55,6 +55,7 @@ public final class KxMusicBubble {
     private ImageView cover;
     private WindowManager.LayoutParams lp;
     private int discX;
+    private int artworkAccent = 0xFF5AA2FF;
     private int discSize, discHide; // ukuran piringan dan bagian yang menyelip keluar layar (px)
 
     /** Ukuran (60–160%) dan bagian terlihat (30–100%) dari Pengaturan › Tombol musik, sama dengan di dalam aplikasi. */
@@ -103,10 +104,8 @@ public final class KxMusicBubble {
             try { ((android.app.Activity) ctx).finishAndRemoveTask(); } catch (Throwable ignored) { }
         }
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            try {
-                android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm != null) nm.cancelAll();
-            } catch (Throwable ignored) { }
+            // Jangan pernah cancelAll(): itu dapat menghapus notifikasi aplikasi lain.
+            // MusicPlaybackService.ACTION_STOP sudah menghapus notifikasi media milik KeeyX.
             if (VolumeService.instance != null) { shutting = false; return; } // tombol volume masih hidup: proses jangan dibunuh
             android.os.Process.killProcess(android.os.Process.myPid());
             System.exit(0);
@@ -144,10 +143,7 @@ public final class KxMusicBubble {
 
     private int dp(float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    private int accent() {
-        KxUi u = KxUi.current();
-        return u != null ? (u.ACCENT | 0xFF000000) : 0xFF5AA2FF;
-    }
+    private int accent() { return artworkAccent; }
 
     private void show() {
         if (root != null) { refresh(); return; }
@@ -205,7 +201,9 @@ public final class KxMusicBubble {
         MusicNow.Snap now = null;
         try { now = MusicNow.poll(c, panel != null); } catch (Throwable ignored) { }
         boolean playing = MusicPlaybackService.isPlaying();
+        artworkAccent = KxArtworkPalette.accent(now == null ? null : now.art, 0xFF5AA2FF);
         disc.setAccent(accent());
+        disc.setModel(c.getSharedPreferences(KxMusicOverlay.POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl"));
         disc.setArt(now == null ? null : now.art);
         disc.setPlaying(playing);
         if (panel == null) return;

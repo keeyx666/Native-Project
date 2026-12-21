@@ -3,7 +3,6 @@ package com.keey.x;
 import android.app.Activity;
 import android.content.ClipData;
 import android.content.Intent;
-import android.content.res.Configuration;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
@@ -90,12 +89,6 @@ public final class KxMusicPanelActivity extends Activity {
 
     @Override public void onBackPressed() {
         if (overlay == null || !overlay.handleBack()) finish();
-    }
-
-    /** Layar diputar: tutup saja, ketuk piringan untuk membuka lagi. */
-    @Override public void onConfigurationChanged(Configuration config) {
-        super.onConfigurationChanged(config);
-        finish();
     }
 
     @Override protected void onDestroy() {
