@@ -55,6 +55,7 @@ public final class KxMusicBubble {
     private ImageView cover;
     private WindowManager.LayoutParams lp;
     private int discX;
+    private int artworkAccent = 0xFF5AA2FF;
     private int discSize, discHide; // ukuran piringan dan bagian yang menyelip keluar layar (px)
 
     /** Ukuran (60–160%) dan bagian terlihat (30–100%) dari Pengaturan › Tombol musik, sama dengan di dalam aplikasi. */
@@ -144,10 +145,7 @@ public final class KxMusicBubble {
 
     private int dp(float v) { return Math.round(v * c.getResources().getDisplayMetrics().density); }
 
-    private int accent() {
-        KxUi u = KxUi.current();
-        return u != null ? (u.ACCENT | 0xFF000000) : 0xFF5AA2FF;
-    }
+    private int accent() { return artworkAccent; }
 
     private void show() {
         if (root != null) { refresh(); return; }
@@ -205,10 +203,12 @@ public final class KxMusicBubble {
         MusicNow.Snap now = null;
         try { now = MusicNow.poll(c, panel != null); } catch (Throwable ignored) { }
         boolean playing = MusicPlaybackService.isPlaying();
+        artworkAccent = KxArtworkPalette.accent(now == null ? null : now.art, 0xFF5AA2FF);
         disc.setAccent(accent());
         disc.setArt(now == null ? null : now.art);
         disc.setPlaying(playing);
         if (panel == null) return;
+        if (panel.getBackground() instanceof GradientDrawable) ((GradientDrawable) panel.getBackground()).setStroke(dp(1), accent());
         ppIcon.setIcon(playing ? "pause" : "play");
         if (now == null) return;
         title.setText(now.title.length() > 0 ? now.title : "KeeyX Musik");
