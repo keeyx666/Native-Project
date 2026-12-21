@@ -321,6 +321,9 @@ public final class MatchDay {
         entry.put("matches", matches);
         entry.put("cpu_player_stats", cpu);
         entry.put("user_match", userMatch);
+        // Simpan hanya data yang tersedia; xG mesin adalah estimasi model, bukan xG berbasis lokasi tembakan.
+        entry.put("match_stats_v1", snapshotForResult(season, sd.competition(), round,
+                rep.home, rep.away, rep.match, override != null, System.currentTimeMillis()));
         JSONObject played = st.optJSONObject("played");
         if (played == null) { played = new JSONObject(); st.put("played", played); }
         played.put(String.valueOf(round), entry);
@@ -371,6 +374,53 @@ public final class MatchDay {
             }
         }
         return rep;
+    }
+
+
+    /** Snapshot ringkas hasil laga: hanya skor, event gol, dan xG model bila tersedia. */
+    static JSONObject snapshotForResult(int season, long competition, int round,
+            long homeTeamId, long awayTeamId, MatchEngine.Result result,
+            boolean userPlayedLive, long capturedAtEpochMs) throws JSONException {
+        if (result == null) throw new IllegalArgumentException("Hasil pertandingan kosong");
+        JSONObject teamStats = new JSONObject();
+        JSONObject provenance = new JSONObject();
+        JSONObject playerStats = new JSONObject();
+        String matchId = "season-" + season + ":comp-" + competition + ":round-" + round
+                + ":" + homeTeamId + "-" + awayTeamId;
+        if (userPlayedLive) {
+            teamStats.put("xg_home", JSONObject.NULL);
+            teamStats.put("xg_away", JSONObject.NULL);
+            provenance.put("goal_events", MatchStatsSnapshot.ACTUAL);
+            provenance.put("xg", MatchStatsSnapshot.UNAVAILABLE);
+        } else {
+            teamStats.put("xg_home", result.homeXg);
+            teamStats.put("xg_away", result.awayXg);
+            provenance.put("goal_events", MatchStatsSnapshot.MODEL_ESTIMATE);
+            provenance.put("xg", MatchStatsSnapshot.MODEL_ESTIMATE);
+        }
+        for (MatchEngine.Goal goal : result.goals) {
+            long teamId = goal.side == 0 ? homeTeamId : awayTeamId;
+            if (goal.scorer != null) {
+                String key = MatchEventIdentity.key(teamId, goal.scorer);
+                if (!key.isEmpty()) bumpSnapshotPlayer(playerStats, key, "goals");
+            }
+            if (goal.assist != null) {
+                String key = MatchEventIdentity.key(teamId, goal.assist);
+                if (!key.isEmpty()) bumpSnapshotPlayer(playerStats, key, "assists");
+            }
+        }
+        provenance.put("score", userPlayedLive ? MatchStatsSnapshot.ACTUAL : MatchStatsSnapshot.MODEL_ESTIMATE);
+        return MatchStatsSnapshot.create(matchId,
+                userPlayedLive ? MatchStatsSnapshot.MODE_PLAYED : MatchStatsSnapshot.MODE_ENGINE_SIM,
+                userPlayedLive ? "keeyx-play-v1" : MatchEngine.MODEL,
+                homeTeamId, awayTeamId, capturedAtEpochMs, result.home, result.away,
+                teamStats, playerStats, provenance);
+    }
+
+    private static void bumpSnapshotPlayer(JSONObject players, String key, String stat) throws JSONException {
+        JSONObject stats = players.optJSONObject(key);
+        if (stats == null) { stats = new JSONObject(); players.put(key, stats); }
+        stats.put(stat, stats.optInt(stat, 0) + 1);
     }
 
     /** Indeks pemain (di repo) untuk 11 slot utama susunan. */
