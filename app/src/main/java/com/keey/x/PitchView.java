@@ -304,6 +304,9 @@ public final class PitchView extends View {
     /** Mengembalikan slot terdekat saat pemain cadangan dilepas di atas token. */
     public int slotAt(float x, float y) { return hit(x, y); }
 
+    /** Slot terdekat yang benar-benar disentuh, dipakai juga oleh target drag eksternal. */
+    public int hitTestSlot(float x, float y) { return hit(x, y); }
+
     private int hit(float x, float y) {
         float w = getWidth(), h = getHeight(), r = Math.min(w, h) * 0.062f + d(12);
         int best = -1;
