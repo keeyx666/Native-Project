@@ -113,6 +113,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/notifications/push/register') return await registerPushDevice(req,res);
     if (req.method === 'DELETE' && req.url === '/v1/notifications/push/register') return await unregisterPushDevice(req,res);
     if (req.method === 'GET' && req.url === '/v1/online/catalog/clubs') return await onlineCatalogClubs(req,res);
+    if (req.method === 'GET' && req.url === '/v1/online/all-rank/profile') return await getAllRankProfile(req,res);
     if (req.method === 'POST' && req.url === '/v1/online/all-rank/profile') return await saveAllRankProfile(req,res);
     if (req.method === 'POST' && req.url === '/v1/online/leagues/register') return await registerSystemLeague(req, res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/leagues/fixtures?')) return await onlineLeagueFixtures(req,res);
@@ -838,6 +839,19 @@ async function onlineCanonicalRoster(client, masterRoster) {
   if (!version) return { eligible:false, reason:'canonical_catalog_unavailable' };
   const baselineQ = await client.query(`SELECT card_id,serial_id,player_data,active FROM competitive_player_baselines WHERE catalog_version=$1 AND active=true`, [version]);
   return normalizeMasterLeagueRosterForOnline(masterRoster, baselineQ.rows);
+}
+async function getAllRankProfile(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const q=await pool.query(`SELECT club_id,club_name,roster_snapshot,roster_sha256,updated_at
+    FROM all_rank_profiles WHERE account_id=$1 LIMIT 1`,[account.id]);
+  if(!q.rowCount) return send(res,200,{profile:null});
+  const row=q.rows[0];
+  return send(res,200,{profile:{
+    club_id:row.club_id,club_name:row.club_name,
+    player_count:Array.isArray(row.roster_snapshot)?row.roster_snapshot.length:0,
+    players:row.roster_snapshot,roster_sha256:row.roster_sha256,
+    updated_at:row.updated_at
+  }});
 }
 async function saveAllRankProfile(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
