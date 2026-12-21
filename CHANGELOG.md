@@ -1,3 +1,13 @@
+## Keputusan gameplay — Career Offers Online dengan skuad lama (21 Desember 2026)
+- Pengguna menyetujui Career Offers untuk Online League pada akhir musim. Manajer dapat menerima tawaran klub lain atau bertahan.
+- Jika tawaran diterima, manajer boleh membawa skuad klub lamanya ke klub baru. Pertahankan identitas pemain, usia, kemampuan, kontrak, statistik, dan riwayat karier yang sah.
+- Perpindahan hanya diproses server pada transisi antarmusim; dilarang saat musim berjalan. Tidak boleh ada duplikasi pemain, kepemilikan ganda, atau roster yang tidak konsisten.
+- Klub tujuan menggunakan anggaran dan fasilitas klub tujuan; saldo/keuntungan klub lama tidak ikut terbawa.
+- Server memvalidasi kapasitas skuad, registrasi pemain, kontrak, divisi, dan kelayakan kompetisi sebelum mengesahkan perpindahan. Jika roster klub tujuan perlu dikosongkan/diatur ulang, lakukan dengan aturan transfer dan registrasi yang eksplisit; jangan menghapus data pemain atau riwayat.
+- Tawaran dan penempatan klub ditentukan sistem berdasarkan reputasi/performa manajer, kebutuhan klub, divisi, serta kapasitas kompetisi. Tampilkan ringkasan tawaran dan pilihan Terima/Tolak/Bertahan.
+- Aturan ini menggantikan ketentuan roster Online sebelumnya yang menyatakan skuad resmi tidak dapat diganti sepanjang musim: perubahan tetap terkunci selama musim, tetapi skuad dapat berpindah secara utuh saat jeda antarmusim setelah validasi server.
+- Belum diklaim terimplementasi; ini keputusan desain untuk audit dan implementasi berikutnya. Tidak ada kode aplikasi yang diubah pada catatan ini.
+
 ## Keputusan gameplay — perpindahan klub akhir musim (21 Desember 2026)
 - Pengguna menyetujui rekomendasi sistem **Career Offers**: pada akhir setiap musim Offline, tampilkan tawaran dari beberapa klub yang memenuhi syarat; pemain dapat menerima satu tawaran atau memilih bertahan.
 - Fitur **Ganti Klub** manual tetap tersedia untuk karier Offline. Perpindahan hanya boleh sebelum pertandingan pertama musim berjalan atau setelah musim selesai; jangan izinkan perpindahan di tengah musim.
