@@ -617,3 +617,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Dokumen hasil restore legacy ditandai dirty dan tetap harus diekspor menjadi .Xsave portabel. Autosave baru akan ditulis pada siklus autosave berikutnya.
 - Autosave worker menggunakan temp file, fsync, generation guard, dan pemindahan ke target di bawah lock. Interval 45 detik dan onStop snapshot asynchronous berarti perubahan setelah snapshot terakhir masih berisiko hilang bila proses dihentikan sebelum worker selesai.
 - Belum dilakukan uji force-stop, power-loss, reset Keystore, build, atau tes perangkat.
+
+
+## 21 Desember 2026 — Autosave responsif terhadap perubahan
+- markDirty() sekarang memberi notifikasi ke MainActivity; dokumen aktif menjadwalkan snapshot setelah debounce 1,5 detik. Polling 45 detik dan onStop tetap dipertahankan sebagai lapisan tambahan.
+- Jika perubahan baru datang ketika worker sibuk, atau I/O gagal, snapshot dicoba ulang otomatis. Listener dokumen lama dilepas saat dokumen aktif diganti.
+- Cakupan tetap bergantung pada disiplin semua mutasi memanggil markDirty(); jalur mutasi langsung yang tidak menandai perubahan masih perlu audit. Build/tes dan uji force-stop belum dilakukan.
