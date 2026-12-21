@@ -3875,11 +3875,11 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button export = ui.accentButton("Ekspor save (.Xsave tanpa password)");
         export.setOnClickListener(v -> host.exportSave());
         box.addView(export, ui.margins(0, 8, 0, 0));
-        android.widget.Button cloudUpload = ui.button("Cadangkan ke Cloud", false);
-        cloudUpload.setOnClickListener(v -> uploadCloudSave());
+        android.widget.Button cloudUpload = ui.button("Kelola / cadangkan Cloud", false);
+        cloudUpload.setOnClickListener(v -> chooseCloudSlot(true));
         box.addView(cloudUpload, ui.margins(0, 8, 0, 0));
-        android.widget.Button cloudRestore = ui.button("Pulihkan dari Cloud", false);
-        cloudRestore.setOnClickListener(v -> restoreCloudSave());
+        android.widget.Button cloudRestore = ui.button("Lihat / pulihkan Cloud", false);
+        cloudRestore.setOnClickListener(v -> chooseCloudSlot(false));
         box.addView(cloudRestore, ui.margins(0, 8, 0, 0));
         android.widget.Button restore = ui.button("Pulihkan cadangan otomatis terakhir", false);
         restore.setOnClickListener(v -> host.career().restoreBackup());
@@ -3890,52 +3890,130 @@ public final class GameScreens implements GameShell.Renderer {
         return wrap(p);
     }
 
-    private void uploadCloudSave() {
+    /** Ambil daftar slot Cloud sebelum pengguna memilih operasi; jaringan selalu di worker. */
+    private void chooseCloudSlot(boolean uploading) {
         NativeCloudSaveApiClient api = host.cloudSaveApi();
-        SaveFileCodec.SaveDocument document = host.save();
-        if (api == null) { Toast.makeText(a, "Login akun dan konfigurasi backend diperlukan.", Toast.LENGTH_LONG).show(); return; }
-        if (document == null) { Toast.makeText(a, "Belum ada save untuk dicadangkan.", Toast.LENGTH_SHORT).show(); return; }
-        Toast.makeText(a, "Mengunggah save ke Cloud…", Toast.LENGTH_SHORT).show();
+        if (api == null) { toast("Login akun dan konfigurasi backend diperlukan."); return; }
+        if (uploading && host.save() == null) { toast("Belum ada save untuk dicadangkan."); return; }
+        final AlertDialog loading = new KxDialog(a).setTitle("Memuat daftar Cloud…")
+                .setView(new android.widget.ProgressBar(a)).setCancelable(false).show();
         leagueExecutor.execute(() -> {
             try {
-                JSONArray saves = api.list(); long revision = 0;
-                for (int i = 0; i < saves.length(); i++) {
-                    JSONObject item = saves.optJSONObject(i);
-                    if (item != null && "career_main".equals(item.optString("slot_id"))) {
-                        revision = item.optLong("revision", 0); break;
-                    }
-                }
-                byte[] bytes = SaveFileCodec.toGzipBytes(document);
-                JSONObject result = api.upload("career_main", revision, bytes);
-                leagueMain.post(() -> Toast.makeText(a, "Cloud save tersimpan · revisi " + result.optLong("revision"), Toast.LENGTH_LONG).show());
-            } catch (NativeCloudSaveApiClient.CloudSaveApiException conflict) {
-                leagueMain.post(() -> Toast.makeText(a, conflict.httpStatus == 409
-                        ? "Save Cloud berubah di perangkat lain. Muat ulang daftar Cloud sebelum mengunggah."
-                        : "Gagal mengunggah: " + conflict.errorCode, Toast.LENGTH_LONG).show());
+                JSONArray saves = api.list();
+                leagueMain.post(() -> {
+                    KxDialog.close(loading);
+                    if (!KxDialog.alive(a)) return;
+                    showCloudSlots(api, saves, uploading);
+                });
             } catch (Exception failure) {
-                leagueMain.post(() -> Toast.makeText(a, "Gagal mengunggah save ke Cloud.", Toast.LENGTH_LONG).show());
+                leagueMain.post(() -> {
+                    KxDialog.close(loading);
+                    if (KxDialog.alive(a)) toast("Gagal memuat daftar Cloud. Periksa koneksi dan sesi akun.");
+                });
             }
         });
     }
 
-    private void restoreCloudSave() {
-        NativeCloudSaveApiClient api = host.cloudSaveApi();
-        if (api == null) { Toast.makeText(a, "Login akun dan konfigurasi backend diperlukan.", Toast.LENGTH_LONG).show(); return; }
-        new AlertDialog.Builder(a).setTitle("Pulihkan save Cloud")
-                .setMessage("Save aktif akan diganti dengan versi Cloud terbaru. Cadangkan save saat ini terlebih dahulu.")
+    private void showCloudSlots(NativeCloudSaveApiClient api, JSONArray saves, boolean uploading) {
+        LinkedHashMap<String, JSONObject> slots = new LinkedHashMap<>();
+        for (int i = 0; i < saves.length(); i++) {
+            JSONObject item = saves.optJSONObject(i);
+            if (item == null) continue;
+            String id = item.optString("slot_id", "");
+            if (id.matches("[a-zA-Z0-9_-]{1,48}")) slots.put(id, item);
+        }
+        if (uploading) slots.putIfAbsent("career_main", null);
+        if (slots.isEmpty()) {
+            new KxDialog(a).setTitle("Cloud Save kosong")
+                    .setMessage("Belum ada cadangan Cloud. Buat cadangan pertama dengan slot career_main.")
+                    .setPositiveButton("Buat cadangan", (d, w) -> uploadCloudSave(api, "career_main", 0))
+                    .setNegativeButton("Tutup", null).show();
+            return;
+        }
+        ArrayList<String> ids = new ArrayList<>(slots.keySet());
+        Collections.sort(ids, (x, y) -> {
+            if ("career_main".equals(x)) return -1;
+            if ("career_main".equals(y)) return 1;
+            return x.compareToIgnoreCase(y);
+        });
+        String[] labels = new String[ids.size()];
+        for (int i = 0; i < ids.size(); i++) {
+            JSONObject item = slots.get(ids.get(i));
+            labels[i] = ids.get(i) + (item == null ? " · slot baru" :
+                    " · revisi " + item.optLong("revision", 0) + " · " + item.optLong("bytes", 0) / 1024 + " KB");
+        }
+        new KxDialog(a).setTitle(uploading ? "Pilih slot tujuan Cloud" : "Pilih cadangan Cloud")
+                .setItems(labels, (dialog, which) -> {
+                    String slot = ids.get(which);
+                    JSONObject item = slots.get(slot);
+                    long revision = item == null ? 0 : item.optLong("revision", 0);
+                    if (uploading) {
+                        uploadCloudSave(api, slot, revision);
+                    } else if (item == null) {
+                        toast("Slot ini belum memiliki cadangan.");
+                    } else {
+                        restoreCloudSave(api, slot, revision);
+                    }
+                }).setNegativeButton("Tutup", null).show();
+    }
+
+    private void uploadCloudSave(NativeCloudSaveApiClient api, String slot, long revision) {
+        SaveFileCodec.SaveDocument document = host.save();
+        if (document == null) { toast("Belum ada save untuk dicadangkan."); return; }
+        final AlertDialog loading = new KxDialog(a).setTitle("Mengunggah " + slot + "…")
+                .setView(new android.widget.ProgressBar(a)).setCancelable(false).show();
+        leagueExecutor.execute(() -> {
+            try {
+                byte[] bytes = SaveFileCodec.toGzipBytes(document);
+                JSONObject result = api.upload(slot, revision, bytes);
+                leagueMain.post(() -> {
+                    KxDialog.close(loading);
+                    if (KxDialog.alive(a)) toast("Cloud tersimpan · " + slot + " · revisi " + result.optLong("revision"));
+                });
+            } catch (NativeCloudSaveApiClient.CloudSaveApiException conflict) {
+                leagueMain.post(() -> {
+                    KxDialog.close(loading);
+                    if (!KxDialog.alive(a)) return;
+                    if (conflict.httpStatus == 409) {
+                        new KxDialog(a).setTitle("Versi Cloud berubah")
+                                .setMessage("Ada revisi baru dari perangkat lain. Muat ulang daftar slot sebelum mencoba lagi.")
+                                .setPositiveButton("Muat ulang", (d, w) -> chooseCloudSlot(true))
+                                .setNegativeButton("Tutup", null).show();
+                    } else toast("Gagal mengunggah: " + conflict.errorCode);
+                });
+            } catch (Exception failure) {
+                leagueMain.post(() -> {
+                    KxDialog.close(loading);
+                    if (KxDialog.alive(a)) toast("Gagal mengunggah save ke Cloud.");
+                });
+            }
+        });
+    }
+
+    private void restoreCloudSave(NativeCloudSaveApiClient api, String slot, long revision) {
+        new KxDialog(a).setTitle("Pulihkan " + slot + "?")
+                .setMessage("Save aktif akan diganti dengan cadangan Cloud revisi " + revision
+                        + ". Sebaiknya ekspor atau cadangkan save aktif terlebih dahulu.")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Pulihkan", (dialog, which) -> {
+                    final AlertDialog loading = new KxDialog(a).setTitle("Memulihkan " + slot + "…")
+                            .setView(new android.widget.ProgressBar(a)).setCancelable(false).show();
                     leagueExecutor.execute(() -> {
                         try {
-                            NativeCloudSaveApiClient.Download download = api.download("career_main");
+                            NativeCloudSaveApiClient.Download download = api.download(slot);
                             SaveFileCodec.SaveDocument restored = SaveFileCodec.readXsave(
                                     new java.io.ByteArrayInputStream(download.bytes));
                             leagueMain.post(() -> {
+                                KxDialog.close(loading);
+                                if (!KxDialog.alive(a)) return;
                                 host.loadDocument(restored);
-                                Toast.makeText(a, "Save Cloud dipulihkan · revisi " + download.revision, Toast.LENGTH_LONG).show();
+                                toast("Cloud dipulihkan · " + slot + " · revisi " + download.revision);
                             });
                         } catch (Exception failure) {
-                            leagueMain.post(() -> Toast.makeText(a, "Tidak dapat memulihkan save Cloud.", Toast.LENGTH_LONG).show());
+                            leagueMain.post(() -> {
+                                KxDialog.close(loading);
+                                if (KxDialog.alive(a)) toast("Tidak dapat memulihkan save Cloud.");
+                            });
                         }
                     });
                 }).show();
