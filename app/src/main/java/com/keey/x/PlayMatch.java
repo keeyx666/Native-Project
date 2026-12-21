@@ -249,8 +249,6 @@ public final class PlayMatch {
 
     /** Statistik aktual yang diambil saat laga selesai; key pemain dibatasi dengan ID tim. */
     public JSONObject statisticsSnapshot(long team0Id, long team1Id, boolean team0IsHome) throws JSONException {
-        for (int slot = 0; slot < N; slot++)
-            recordPlayerMinutes(slot, Math.max(0, minute() - (int) entered[slot]));
         int h = team0IsHome ? 0 : 1, a = 1 - h;
         JSONObject teams = new JSONObject()
                 .put("possession_home_ticks", stats.possession[h])
@@ -271,6 +269,18 @@ public final class PlayMatch {
             String rawKey = scopedKey.substring(sep + 1);
             long teamId = side == 0 ? team0Id : team1Id;
             players.put(MatchEventIdentity.key(teamId, rawKey), new JSONObject(entry.getValue().toString()));
+        }
+        // Tambahkan durasi pemain yang masih berada di lapangan ke salinan snapshot (idempotent).
+        for (int slot = 0; slot < N; slot++) {
+            if (key[slot] == null || key[slot].trim().isEmpty()) continue;
+            String scoped = team(slot) + ":" + key[slot];
+            String rawKey = key[slot];
+            long teamId = team(slot) == 0 ? team0Id : team1Id;
+            String stableKey = MatchEventIdentity.key(teamId, rawKey);
+            JSONObject counters = players.optJSONObject(stableKey);
+            if (counters == null) { counters = new JSONObject(); players.put(stableKey, counters); }
+            counters.put("minutes_played", counters.optInt("minutes_played", 0)
+                    + Math.max(0, minute() - (int) entered[slot]));
         }
         JSONObject provenance = new JSONObject()
                 .put("team_stats", MatchStatsSnapshot.ACTUAL)
