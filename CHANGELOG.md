@@ -1,3 +1,8 @@
+## PHASE357 — Tren performa individual per pertandingan (21 Desember 2026)
+- Baris pemain pada rekap statistik musim kini membuka kronologi laga dari snapshot aktual yang valid.
+- Detail menampilkan pekan, tanggal capture, kandang/tandang, lawan, skor, statistik laga, dan akumulasi gol/assist.
+- Entri diberi label catatan pertandingan, bukan klaim penampilan resmi; data yang tidak tersedia tidak direkonstruksi.
+
 ## PHASE357 — Rekap performa pemain per musim (21 Desember 2026)
 - Statistik musim menampilkan agregasi statistik individu dari snapshot pertandingan aktual yang valid.
 - Rekap menggunakan stable player key dan menampilkan gol, assist, menit, tembakan, operan sukses, tekel, penyelamatan, serta cakupan catatan laga.
