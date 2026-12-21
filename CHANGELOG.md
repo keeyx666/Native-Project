@@ -1,3 +1,8 @@
+## PHASE357 — Uji round-trip statistik .Xsave (21 Desember 2026)
+- Menambahkan tes ekspor dan impor strict .Xsave untuk snapshot statistik pada meta.my_league_state_v1.played[round].match_stats_v1.
+- Memastikan skor, statistik tim, menit pemain, dan provenance xG unavailable tetap terbaca setelah round-trip.
+- Tes ini memvalidasi preservasi data codec, bukan integrasi online/cloud atau uji perangkat.
+
 ## PHASE357 — Perbaikan blocker kompilasi yang terungkap CI (21 Desember 2026)
 - CI #1245 berhasil mencapai kompilasi Java tetapi menemukan error lambda pada pemilihan ulang foto pemain Home: variabel `card` bukan effectively final.
 - Listener kini menangkap nilai pilihan melalui `selectedCard` final; perilaku fitur acak ulang tetap sama.
