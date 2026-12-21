@@ -235,3 +235,9 @@ Ditambahkan test `SaveFileCodecTest.matchStatisticsSnapshotSurvivesXsaveExportAn
 ## 16. UI laporan pertandingan bertab
 
 Laporan laga native kini dibagi menjadi lima tab: Overview, Attack, Passing, Defense, dan Players. Overview menampilkan penguasaan bola, tembakan, tepat sasaran, serta pemain terbaik; Attack menampilkan tembakan, tepat sasaran, sepak pojok, dan gol; Passing menampilkan operan dan akurasi; Defense menampilkan tekel dan penyelamatan; Players mempertahankan daftar rating kedua tim beserta gol/asist. Nilai penguasaan bola dan akurasi operan ditampilkan sebagai em dash bila denominator tidak tersedia, bukan dipaksakan menjadi 50% atau 0%. Tampilan ini memakai MatchStats yang tersedia pada laporan laga; arsip snapshot historis tetap bergantung pada ketersediaan `match_stats_v1`.
+
+## 17. Membuka snapshot dari jadwal dan arsip musim
+
+Layar Jadwal kini menampilkan bagian "Arsip Statistik Pertandingan" yang membaca snapshot valid dari `my_league_state_v1.played` serta meta arsip `my_league_history_<season>`. Hanya laga yang memiliki `match_stats_v1` dan melibatkan klub karier yang ditampilkan. Laga lama tanpa snapshot tidak diberi statistik hasil rekonstruksi.
+
+Detail snapshot menampilkan skor, statistik tim yang benar-benar tersimpan, statistik pemain yang ada, dan provenance sumber. Penguasaan bola dihitung dari possession ticks hanya bila kedua counter tersedia dan totalnya lebih dari nol; selain itu ditampilkan sebagai —. Identitas pemain diselesaikan dari roster save/world bila cocok, dan stable key tetap ditampilkan agar identitas tidak ditebak. Snapshot yang gagal validasi dilewati, bukan ditampilkan sebagai data tepercaya.
