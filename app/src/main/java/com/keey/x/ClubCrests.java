@@ -89,16 +89,14 @@ public final class ClubCrests {
             byte[] buf = new byte[4096]; int n;
             while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
             JSONObject root = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
-            if (!"approved".equalsIgnoreCase(root.optString("_rights_review", "pending"))) return;
-            JSONObject mappings = root.optJSONObject("_mappings");
+            JSONObject mappings = ClubAssetResolver.approvedMappings(root);
             if (mappings == null) return;
             java.util.Iterator<String> it = mappings.keys();
             while (it.hasNext()) {
                 String key = it.next();
                 if (!key.matches("club_[0-9]+")) continue;
                 String asset = mappings.optString(key, "").trim();
-                if (asset.matches("[a-zA-Z0-9_./-]+\\.(png|webp|jpg|jpeg)")
-                        && !asset.startsWith("/") && !asset.contains("..")) {
+                if (ClubAssetResolver.isSafePackagedAssetPath(asset)) {
                     packagedAssets.put(Long.parseLong(key.substring(5)), asset);
                 }
             }
