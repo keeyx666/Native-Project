@@ -27,6 +27,9 @@ import java.util.Map;
  */
 final class KxMlReport {
     private static int repRound = -1;
+    private static long repTeam = Long.MIN_VALUE;
+    private static long repCompetition = Long.MIN_VALUE;
+    private static int repSeason = Integer.MIN_VALUE;
 
     /** Satu baris rating pemain dari iml_player_ratings. */
     private static final class Row {
@@ -58,11 +61,25 @@ final class KxMlReport {
     View page(LinearLayout p, long me, List<SeasonData.Match> mine) {
         List<SeasonData.Match> played = new ArrayList<>();
         for (SeasonData.Match m : mine) if (m.played()) played.add(m);
-        if (played.isEmpty()) { p.addView(ml.emptyPanel("Belum ada pertandingan yang dimainkan")); return ml.scroll(p); }
+        if (played.isEmpty()) {
+            repRound = -1;
+            repTeam = me;
+            repCompetition = sd.competition();
+            repSeason = sd.season();
+            p.addView(ml.emptyPanel("Belum ada pertandingan yang dimainkan"));
+            return ml.scroll(p);
+        }
         Collections.sort(played, (x, y) -> y.round - x.round);
+        long competition = sd.competition();
+        int season = sd.season();
+        // Pilihan pekan hanya dipertahankan untuk klub, kompetisi, dan musim yang sama.
+        if (repTeam != me || repCompetition != competition || repSeason != season) repRound = -1;
         SeasonData.Match sel = played.get(0);
-        for (SeasonData.Match m : played) if (m.round == repRound) sel = m;
+        for (SeasonData.Match m : played) if (m.round == repRound) { sel = m; break; }
         repRound = sel.round;
+        repTeam = me;
+        repCompetition = competition;
+        repSeason = season;
 
         View list = roundList(played, me);
         View detail = detail(sel, me);
