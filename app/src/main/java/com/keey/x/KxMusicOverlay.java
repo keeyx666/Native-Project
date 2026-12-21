@@ -1107,7 +1107,7 @@ public final class KxMusicOverlay {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         new KxDialog(a)
                 .setTitle("Equalizer")
-                .setView(scroll, 0, 0, 0, 0)
+                .setView(scroll)
                 .setPositiveButton("Selesai", null)
                 .show();
     }
