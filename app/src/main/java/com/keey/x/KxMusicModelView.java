@@ -24,7 +24,7 @@ final class KxMusicModelView extends View {
     void setModel(String id) { if (id == null) id = "vinyl"; if (!model.equals(id)) { model = id; invalidate(); } }
     void setAccent(int color) { if (accent != color) { accent = color; invalidate(); } }
     void setArt(Bitmap bitmap) { if (art != bitmap) { art = bitmap; invalidate(); } }
-    void setPlaying(boolean value) { KxMusicAnimationClock.setPlaying(value); if (playing != value) { playing = value; invalidate(); } }
+    void setPlaying(boolean value) { if (playing != value) { playing = value; invalidate(); } }
 
     @Override protected void onMeasure(int ws, int hs) {
         int w = MeasureSpec.getSize(ws);
