@@ -517,7 +517,7 @@ public final class KxMusicOverlay {
                 if (im != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
             }
         } catch (RuntimeException ignored) { }
-        cardView = null; topPart = null;
+        cardView = null; lyricsSurface = null; muteButton = null; topPart = null;
         if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
         scrim = null;
         art = null; list = null; search = null;
@@ -1711,10 +1711,13 @@ public final class KxMusicOverlay {
         if (lastPanelArtworkAccent == artworkAccent) return;
         lastPanelArtworkAccent = artworkAccent;
         if (cardView != null && ui != null) {
+            boolean glass = KxUi.glass(a);
+            int glassT = Math.max(0, Math.min(85, a.getSharedPreferences("keeyx_prefs", 0).getInt("glass_t", 45)));
+            float surfaceAlpha = glass ? 1f - glassT / 100f : 1f;
             GradientDrawable surface = new GradientDrawable();
-            surface.setColor(KxUi.mix(ui.PANEL, artworkAccent, 0.075f));
+            surface.setColor(KxUi.alpha(KxUi.mix(ui.PANEL, artworkAccent, 0.075f), surfaceAlpha));
             surface.setCornerRadius(dp(14));
-            surface.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.38f));
+            surface.setStroke(Math.max(1, dp(1)), glass ? 0x29FFFFFF : KxUi.alpha(artworkAccent, 0.38f));
             cardView.setBackground(surface);
         }
         if (lyricsSurface != null && ui != null) {
