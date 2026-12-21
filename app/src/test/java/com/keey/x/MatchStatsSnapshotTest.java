@@ -7,7 +7,7 @@ import static org.junit.Assert.*;
 public class MatchStatsSnapshotTest {
     private JSONObject valid() throws Exception {
         return MatchStatsSnapshot.create("season-2:fixture-7", MatchStatsSnapshot.MODE_PLAYED,
-                "keeyx-play-v1", 10, 11, 2, 1,
+                "keeyx-play-v1", 10, 11, 1766332800000L, 2, 1,
                 new JSONObject().put("possession_home", JSONObject.NULL)
                         .put("shots_home", 0),
                 new JSONObject().put("10:c1001", new JSONObject().put("goals", 1)),
@@ -24,7 +24,7 @@ public class MatchStatsSnapshotTest {
 
     @Test public void rejectsSlotIndexAsPlayerIdentity() throws Exception {
         try {
-            MatchStatsSnapshot.create("m1", "played", "engine", 1, 2, 0, 0,
+            MatchStatsSnapshot.create("m1", "played", "engine", 1, 2, 1766332800000L, 0, 0,
                     new JSONObject(), new JSONObject().put("0", new JSONObject()),
                     new JSONObject());
             fail("slot index must not be accepted");
@@ -40,12 +40,12 @@ public class MatchStatsSnapshotTest {
 
     @Test public void rejectsDuplicateTeamIdentityAndInvalidScore() throws Exception {
         try {
-            MatchStatsSnapshot.create("m1", "played", "engine", 1, 1, 0, 0,
+            MatchStatsSnapshot.create("m1", "played", "engine", 1, 1, 1766332800000L, 0, 0,
                     new JSONObject(), new JSONObject(), new JSONObject());
             fail();
         } catch (IllegalArgumentException expected) { }
         try {
-            MatchStatsSnapshot.create("m1", "played", "engine", 1, 2, -1, 0,
+            MatchStatsSnapshot.create("m1", "played", "engine", 1, 2, 1766332800000L, -1, 0,
                     new JSONObject(), new JSONObject(), new JSONObject());
             fail();
         } catch (IllegalArgumentException expected) { }
