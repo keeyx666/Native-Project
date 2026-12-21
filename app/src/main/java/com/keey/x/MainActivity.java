@@ -1059,7 +1059,14 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStop() {
         autosaveNow();
-        // onPause juga terpanggil saat dialog/Activity transparan tampil di atas KeeyX.
+        // Non-VIP hanya menghentikan soundtrack ketika Activity benar-benar tidak terlihat.
+        // Posisi dan lagu disimpan oleh soundtrack agar dapat dilanjutkan saat dibuka lagi.
+        if (!VipStatus.active(this)) {
+            KxBackgroundSoundtrack.stop(this);
+            if (MusicPlaybackService.isRunning()) {
+                MusicPlaybackService.command(this, MusicPlaybackService.ACTION_STOP);
+            }
+        }
         // Bubble sistem baru boleh muncul setelah MainActivity benar-benar tidak terlihat.
         KxMusicBubble.setMainAppVisible(this, false);
         super.onStop();
@@ -1081,16 +1088,9 @@ public final class MainActivity extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (hasFocus && shell != null) shell.reapplySystemBars(); }
     @Override protected void onPause() {
-        // Non-VIP tidak boleh meneruskan audio apa pun setelah KeeyX ditinggalkan.
-        // VIP mempertahankan soundtrack dan pemutar playlist di foreground service.
-        if (!VipStatus.active(this)) {
-            KxBackgroundSoundtrack.stop(this);
-            if (MusicPlaybackService.isRunning()) {
-                MusicPlaybackService.command(this, MusicPlaybackService.ACTION_STOP);
-            }
-        }
-        // Jangan munculkan bubble sistem di onPause: panel/dialog sementara dapat mem-pause
-        // Activity walau halaman KeeyX masih terlihat. onStop menangani perpindahan sungguhan.
+        // Jangan hentikan soundtrack di onPause: dialog atau Activity transparan
+        // dapat mem-pause MainActivity sementara aplikasi masih terlihat.
+        // onStop menangani saat aplikasi benar-benar ditinggalkan.
         if (musicOverlay != null) musicOverlay.setActive(false);
         autosaveHandler.removeCallbacks(autosaveTick);
         floatingMusicHandler.removeCallbacks(floatingMusicSync);
