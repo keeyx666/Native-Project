@@ -598,6 +598,7 @@ public final class KxMusicOverlay {
         top.addView(seekRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
         top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 42), 0, compactPanel ? 2 : 6, 0, 0));
         top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 10, 0, 0));
+        top.addView(outputStatusRow(), lp(-1, dp(30), 0, 2, 0, 0));
         main.addView(top);
         // The playback controls are the collapsible section in both orientations.
         // In landscape the playlist/search column remains visible while the keyboard is open.
@@ -944,17 +945,42 @@ public final class KxMusicOverlay {
         return r;
     }
 
+    /** Status output hanya untuk perangkat eksternal; speaker bawaan HP tidak ditampilkan. */
+    private View outputStatusRow() {
+        LinearLayout r = row();
+        r.setGravity(Gravity.CENTER_VERTICAL);
+        r.setPadding(dp(8), 0, dp(8), 0);
+        r.setBackground(ui.rect(ui.PANEL2, 9, ui.LINE));
+        outIcon = new KxIconView(a, "headset", ui.MUTED);
+        r.addView(outIcon, new LinearLayout.LayoutParams(dp(20), dp(20)));
+        outLabel = ui.text("", 11, ui.MUTED, true);
+        r.addView(outLabel, new LinearLayout.LayoutParams(0, -2, 1f));
+        batIcon = new KxIconView(a, "battery", ui.MUTED);
+        r.addView(batIcon, lp(dp(17), dp(17), 4, 0, 3, 0));
+        batLabel = ui.text("", 11, ui.MUTED, true);
+        r.addView(batLabel);
+        r.setVisibility(View.GONE);
+        updateOutput();
+        return r;
+    }
+
     private void updateOutput() {
         if (outIcon == null || outLabel == null) return;
         long now = android.os.SystemClock.uptimeMillis();
         if (now - outAt < 2500) return;
         outAt = now;
         KxAudioOut.Info o = KxAudioOut.current(a);
+        boolean external = o != null && o.type != null && !o.type.equals("speaker");
+        View row = (View) outIcon.getParent();
+        row.setVisibility(external ? View.VISIBLE : View.GONE);
+        if (!external) return;
         outIcon.setIcon(o.type);
-        outLabel.setText(o.name);
-        batLabel.setText(o.battery >= 0 ? o.battery + "%" : "");
-        batIcon.setVisibility(o.battery >= 0 ? View.VISIBLE : View.GONE);
-        batLabel.setTextColor(o.battery >= 0 && o.battery <= 20 ? 0xFFFF5252 : ui.MUTED);
+        outLabel.setText(o.name == null || o.name.trim().isEmpty() ? "Perangkat audio" : o.name);
+        boolean batteryAvailable = o.battery >= 0;
+        batIcon.setVisibility(batteryAvailable ? View.VISIBLE : View.GONE);
+        batLabel.setVisibility(batteryAvailable ? View.VISIBLE : View.GONE);
+        batLabel.setText(batteryAvailable ? o.battery + "%" : "");
+        batLabel.setTextColor(batteryAvailable && o.battery <= 20 ? 0xFFFF5252 : ui.MUTED);
         if ((o.type.equals("bt_speaker") || o.type.equals("bt_headset") || o.type.equals("bt_tws")) && KxAudioOut.btPermissionMissing(a)
                 && !prefs().getBoolean("bt_asked", false) && android.os.Build.VERSION.SDK_INT >= 31) {
             prefs().edit().putBoolean("bt_asked", true).apply();
