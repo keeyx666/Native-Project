@@ -1146,14 +1146,20 @@ public final class MainActivity extends Activity {
         if (isFinishing() || isDestroyed()) return;
         final File current = autosaveFile();
         final File legacy = legacyAutosaveFile();
+        if (current == null || AutosaveDiscardMarker.isPresent(current.getParentFile())) return;
         final AlertDialog busy = busyDialog("Memeriksa cadangan…");
         AUTOSAVE_EXECUTOR.execute(() -> {
             SaveFileCodec.SaveDocument restored = null;
             boolean restoredLegacy = false;
             Exception failure = null;
             synchronized (autosaveFileLock) {
+                // Re-check under the same lock used by Buang/document-switch invalidation.
+                // A queued restore must never read candidates after a discard is committed.
+                if (AutosaveDiscardMarker.isPresent(current.getParentFile())) {
+                    failure = new IOException("Sesi sudah dibuang; cadangan lama tidak dipulihkan.");
+                }
                 Exception currentFailure = null;
-                if (current != null && current.isFile() && current.length() > 0) {
+                if (failure == null && current.isFile() && current.length() > 0) {
                     try {
                         byte[] json = NativeAutosaveCodec.read(getApplicationContext(), current);
                         try (InputStream in = new java.io.ByteArrayInputStream(json)) {
@@ -1164,7 +1170,7 @@ public final class MainActivity extends Activity {
                         android.util.Log.w("KeeyXAutosave", "Autosave terenkripsi gagal dipulihkan; mencoba legacy", error);
                     }
                 }
-                if (restored == null && legacy.isFile() && legacy.length() > 0) {
+                if (failure == null && restored == null && legacy.isFile() && legacy.length() > 0) {
                     try (FileInputStream in = new FileInputStream(legacy)) {
                         restored = SaveFileCodec.read(in);
                         restoredLegacy = true;
@@ -1172,7 +1178,7 @@ public final class MainActivity extends Activity {
                         if (currentFailure != null) legacyFailure.addSuppressed(currentFailure);
                         failure = legacyFailure;
                     }
-                } else if (restored == null) {
+                } else if (failure == null && restored == null) {
                     failure = currentFailure != null ? currentFailure
                             : new IOException("Autosave tidak tersedia atau rusak.");
                 }
@@ -1183,6 +1189,11 @@ public final class MainActivity extends Activity {
             runOnUiThread(() -> {
                 KxDialog.close(busy);
                 if (isFinishing() || isDestroyed()) return;
+                if (current == null || AutosaveDiscardMarker.isPresent(current.getParentFile())) {
+                    KxToast.make(this, uiLabel("Sesi sudah dibuang. Cadangan lama tidak dipulihkan."),
+                            Toast.LENGTH_LONG).show();
+                    return;
+                }
                 if (result == null) {
                     String detail = restoreFailure == null ? "autosave tidak tersedia atau rusak." : safeMessage(restoreFailure);
                     KxToast.make(this, uiLabel("Gagal memulihkan sesi: ") + detail, Toast.LENGTH_LONG).show();
