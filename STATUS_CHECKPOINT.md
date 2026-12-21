@@ -907,3 +907,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `e26d13f`: sebelum event gol/assist dari `my_league_state_v1.played[pekan]` dipakai, laporan kini mencocokkan fixture berdasarkan klub kandang/tandang dan skor dengan pertandingan terpilih.
 - Jika fixture tidak cocok atau metadata tidak tersedia, event ledger dilewati; laporan tidak mengambil gol/assist dari pertandingan lain hanya karena nomor pekannya sama. Rating dan data save tidak ditulis/diubah.
 - Build dan unit tests untuk commit ini menunggu hasil CI.
+
+
+## 21 Desember 2026 — Validasi rating laporan
+- Commit `be03390` dan kompatibilitas Android `6db58c8`: baris rating laporan kini ditolak jika ID pemain kosong, rating bukan angka valid/di luar skala 0–10, menit tidak valid/tidak positif, atau skor perspektif tim tidak cocok dengan fixture terpilih.
+- Validasi skor diterapkan untuk kedua tim (tim sendiri dan lawan), bukan hanya tim sendiri. Data yang tidak lolos tidak ditampilkan sebagai rating pertandingan.
+- Tidak mengubah save, tabel rating, maupun statistik sumber. Build/unit tests menunggu CI.
