@@ -77,13 +77,19 @@ public final class KxMusicOverlay {
     private ImageView art;
     private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, count, timerBtn;
     private KxIconView muteIcon;
+    private FrameLayout muteButton;
 
-    /** Ikon speaker mengikuti status bisu (merah saat bisu, seperti index). */
+    /** Ikon dan tombol volume mengikuti warna artwork aktif; merah tetap menandai kondisi bisu. */
     private void syncMute() {
         if (muteIcon == null) return;
         boolean m = MusicPlaybackService.isMuted(a);
+        int color = m ? 0xFFFF8A8A : artworkAccent;
         muteIcon.setIcon(m ? "volmute" : "vol");
-        muteIcon.setColor(m ? 0xFFFF8A8A : 0xFFFFFFFF);
+        muteIcon.setColor(color);
+        if (muteButton != null && ui != null) {
+            muteButton.setBackground(ui.rect(KxUi.alpha(color, 0.12f), 10,
+                    KxUi.alpha(color, 0.38f)));
+        }
     }
     private KxIconView outIcon, batIcon;
     private TextView outLabel, batLabel;
@@ -1175,16 +1181,18 @@ public final class KxMusicOverlay {
     private View volumeRow() {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        muteIcon = new KxIconView(a, MusicPlaybackService.isMuted(a) ? "volmute" : "vol", MusicPlaybackService.isMuted(a) ? 0xFFFF8A8A : 0xFFFFFFFF);
-        FrameLayout muteBtn = new FrameLayout(a);
-        muteBtn.setContentDescription("Bisu");
-        muteBtn.setOnClickListener(v -> {
+        muteIcon = new KxIconView(a, MusicPlaybackService.isMuted(a) ? "volmute" : "vol",
+                MusicPlaybackService.isMuted(a) ? 0xFFFF8A8A : artworkAccent);
+        muteButton = new FrameLayout(a);
+        muteButton.setContentDescription("Bisu");
+        muteButton.setOnClickListener(v -> {
             boolean on = !MusicPlaybackService.isMuted(a);
             MusicPlaybackService.setMuted(a, on);
             syncMute();
         });
-        muteBtn.addView(muteIcon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
-        r.addView(muteBtn, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        muteButton.addView(muteIcon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        r.addView(muteButton, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        syncMute();
         vol = new SeekBar(a);
         vol.setMax(100);
         tintMusicSeekBar(vol);
