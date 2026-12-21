@@ -227,3 +227,7 @@ Identitas statistik pemain memakai pasangan ID tim dan ID pemain stabil, bukan i
 Provenance statistik tim dan pemain jalur PlayMatch ditandai `actual`; xG tetap `unavailable`. xG tidak diturunkan dari tembakan karena model saat ini belum menyediakan perhitungan xG berbasis lokasi/karakteristik tembakan. Statistik `LiveMatchSim` tetap tidak dipakai sebagai statistik aktual.
 
 Test tambahan `PlayMatchTest.liveSnapshotKeepsStatsSeparateAcrossSubstitution` memverifikasi bahwa statistik dan menit pemain yang keluar tidak tercampur dengan pemain pengganti. Belum ada klaim CI/build lulus sampai workflow untuk commit terbaru selesai.
+
+## 15. Uji round-trip statistik melalui .Xsave
+
+Ditambahkan test `SaveFileCodecTest.matchStatisticsSnapshotSurvivesXsaveExportAndStrictImport`. Test menempatkan snapshot statistik pada `meta.my_league_state_v1.played[round].match_stats_v1`, mengekspor melalui codec .Xsave, membuka kembali dengan strict `readXsave`, lalu memvalidasi ulang snapshot. Test memeriksa skor, counter tim, menit pemain, dan provenance xG unavailable. Ini menguji preservasi payload JSON oleh codec, bukan mengklaim integrasi perangkat atau validasi cloud server.
