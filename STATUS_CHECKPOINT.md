@@ -655,3 +655,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Snapshot baru tidak langsung menggantikan satu-satunya file lama: `session.previous` menjadi fallback selama proses replacement.
 - Saat startup/penawaran restore, target yang hilang dipulihkan dari `session.previous`; target valid yang sudah ada diprioritaskan.
 - Batas tetap: force-stop sebelum snapshot selesai ditulis masih dapat kehilangan perubahan terbaru. Belum ada build/uji perangkat.
+
+
+## 21 Desember 2026 — Checkpoint validasi backup autosave
+- `session.previous` tidak dipulihkan hanya berdasarkan keberadaan file; harus lolos autentikasi/dekompresi/parser `.Xsave` di worker.
+- Target valid menang; bila target invalid dan backup valid, backup dipulihkan. Backup invalid tidak dipromosikan.
+- Validasi berjalan di worker agar tidak memblokir UI. Build dan uji perangkat belum diverifikasi.
