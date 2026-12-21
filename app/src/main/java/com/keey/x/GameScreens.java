@@ -6135,10 +6135,10 @@ public final class GameScreens implements GameShell.Renderer {
         content.addView(ui.text("SUSUNAN PEMAIN · SEBELUM KICK-OFF", 13, ui.TEXT, true));
         content.addView(ui.text("Periksa starting XI kedua klub sebelum pertandingan dimulai.", 11, ui.MUTED, false),
                 ui.margins(0, 3, 0, 12));
-        LinearLayout teams = ui.hbox();
-        teams.setGravity(Gravity.TOP);
-        teams.addView(preMatchTeam(o.home, o.homeXi, o.names, "KANDANG"), ui.weight(1, 0));
-        teams.addView(preMatchTeam(o.away, o.awayXi, o.names, "TANDANG"), ui.weight(1, 0));
+        LinearLayout teams = ui.vbox();
+        teams.addView(preMatchTeam(o.home, o.homeXi, o.names, "KANDANG"));
+        teams.addView(ui.divider());
+        teams.addView(preMatchTeam(o.away, o.awayXi, o.names, "TANDANG"));
         content.addView(teams);
         android.widget.ScrollView scroll = new android.widget.ScrollView(a);
         scroll.setFillViewport(false);
