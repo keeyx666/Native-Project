@@ -202,3 +202,10 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Setelah ekspor sukses, autosave dibersihkan dan status dokumen ditandai exported; jika ekspor gagal, callback sukses tidak dijalankan.
 - Backup karier otomatis dipanggil melalui `host.career().backup()/restoreBackup()`; implementasi penyimpanan backup belum berhasil dipastikan dari file yang diperiksa, sehingga belum diubah atau diklaim tervalidasi.
 - Tidak ditemukan kebutuhan mengubah writer ekspor/Cloud pada audit ini. Build dan tes belum dijalankan.
+
+
+## 21 Desember 2026 — Backup karier otomatis
+- `CareerScreens.backup(reason)` membuat snapshot privat GZIP dari `SaveFileCodec.toGzipBytes(host.save())`, menyimpan maksimal tiga file terbaru di direktori internal aplikasi, dan mencoba memperbarui slot internal `KxMlEntry.AUTO`.
+- File snapshot GZIP berisi envelope ekspor KeeyX, sehingga `restoreBackup()` kini memakai `SaveFileCodec.readXsave()` alih-alih parser kompatibilitas umum. Ini mencegah backup internal menjadi jalur penerimaan payload legacy yang tidak sah sebagai Xsave.
+- Slot `KxMlEntry.AUTO` adalah jalur terpisah; implementasi slot belum diubah dalam langkah ini.
+- Build dan tes Android belum dijalankan.
