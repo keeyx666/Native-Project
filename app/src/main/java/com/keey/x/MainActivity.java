@@ -1054,31 +1054,63 @@ public final class MainActivity extends Activity {
         lastAutosavedChange = -1;
     }
 
-    /**
-     * Recover a crash between moving the old autosave aside and installing the new one.
-     * A present target wins; the previous file is only a fallback when target is absent.
-     */
-    private void recoverInterruptedAutosaveSwap() {
-        File target = autosaveFile();
-        if (target == null) return;
-        File backup = new File(target.getParentFile(), "session.previous");
-        synchronized (autosaveFileLock) {
-            if (!target.isFile() && backup.isFile()) {
-                //noinspection ResultOfMethodCallIgnored
-                backup.renameTo(target);
-            } else if (target.isFile() && backup.exists()) {
-                //noinspection ResultOfMethodCallIgnored
-                backup.delete();
+    /** Validasi kandidat autosave terenkripsi: autentikasi GCM, gzip, envelope, dan sourceSave. */
+    private boolean isValidEncryptedAutosave(File candidate) {
+        if (candidate == null || !candidate.isFile() || candidate.length() <= 0) return false;
+        try {
+            byte[] json = NativeAutosaveCodec.read(getApplicationContext(), candidate);
+            try (InputStream in = new java.io.ByteArrayInputStream(json)) {
+                SaveFileCodec.readXsave(in);
             }
+            return true;
+        } catch (Exception invalid) {
+            android.util.Log.w("KeeyXAutosave", "Kandidat autosave tidak valid: " + candidate.getName(), invalid);
+            return false;
         }
     }
 
+    /**
+     * Validasi target dan backup sebelum memilih. File previous tidak pernah dipulihkan
+     * hanya berdasarkan keberadaan/ukuran; isinya harus lolos autentikasi dan parser .Xsave.
+     */
     private void offerAutosaveRestore() {
         if (isFinishing() || isDestroyed() || activeSave != null) return;
-        recoverInterruptedAutosaveSwap();
+        final File target = autosaveFile();
+        if (target == null) return;
+        final File backup = new File(target.getParentFile(), "session.previous");
+        AUTOSAVE_EXECUTOR.execute(() -> {
+            synchronized (autosaveFileLock) {
+                boolean targetValid = isValidEncryptedAutosave(target);
+                boolean backupValid = isValidEncryptedAutosave(backup);
+                if (!targetValid && backupValid) {
+                    File invalid = new File(target.getParentFile(), "session.invalid");
+                    if (target.exists() && !target.renameTo(invalid)) {
+                        android.util.Log.w("KeeyXAutosave", "Target rusak tidak dapat dipindahkan; backup dipertahankan");
+                    } else if (!backup.renameTo(target)) {
+                        if (invalid.exists()) //noinspection ResultOfMethodCallIgnored
+                            invalid.renameTo(target);
+                        android.util.Log.w("KeeyXAutosave", "Backup valid tidak dapat dipulihkan");
+                    } else {
+                        targetValid = true;
+                        if (invalid.exists()) //noinspection ResultOfMethodCallIgnored
+                            invalid.delete();
+                    }
+                } else if (targetValid && backup.exists()) {
+                    // Target valid lebih baru/lebih lengkap; backup hanya dibuang setelah validasi target.
+                    //noinspection ResultOfMethodCallIgnored
+                    backup.delete();
+                }
+            }
+            runOnUiThread(() -> showAutosaveRestorePrompt());
+        });
+    }
+
+    private void showAutosaveRestorePrompt() {
+        if (isFinishing() || isDestroyed() || activeSave != null) return;
         File f = autosaveFile();
         File legacy = legacyAutosaveFile();
-        boolean hasCurrent = f != null && f.isFile() && f.length() > 0;
+        boolean hasCurrent = f != null && f.isFile() && f.length() > 0
+                && isValidEncryptedAutosave(f);
         boolean hasLegacy = legacy.isFile() && legacy.length() > 0;
         if (!hasCurrent && !hasLegacy) return;
         long at = getSharedPreferences(AUTOSAVE_PREFS, 0).getLong("at",
