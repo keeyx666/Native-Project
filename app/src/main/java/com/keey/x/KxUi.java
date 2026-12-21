@@ -84,7 +84,7 @@ public final class KxUi {
     /** Warna tema terakhir, untuk jendela yang dibuka tanpa MainActivity. {bg, card, tx, mut, ac, ac2, line} */
     static int[] lastColors(android.content.Context c) {
         String[] s = c.getSharedPreferences("kx_ui_colors", 0).getString("last", "").split(",");
-        int[] out = {0xFF0B1020, 0xFF121A2E, 0xFFFFFFFF, 0xFF9AA3C4, 0xFF5AA2FF, 0xFF2A6FD6, 0xFF2A3A5C};
+        int[] out = {0xFF0C0E10, 0xFF1D2125, 0xFFEFF0F1, 0xFFA4A9AD, 0xFFD6AD58, 0xFF9D7838, 0xFF3A3F44};
         if (s.length >= out.length) {
             try { for (int i = 0; i < out.length; i++) out[i] = Integer.parseInt(s[i]); }
             catch (NumberFormatException ignored) { }
