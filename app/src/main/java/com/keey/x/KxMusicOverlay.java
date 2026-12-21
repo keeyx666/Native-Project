@@ -1537,11 +1537,13 @@ public final class KxMusicOverlay {
         KxUi cur = KxUi.current();
         if (disc != null) {
             disc.setAccent(artworkAccent);
+            disc.setModel(sp.getString(KxMusicModelView.PREF_KEY, "vinyl"));
             disc.setArt(has ? s.art : null);
             disc.setPlaying(playing);
         }
         if (panelDisc != null) {
             panelDisc.setAccent(artworkAccent);
+            panelDisc.setModel(sp.getString(KxMusicModelView.PREF_KEY, "vinyl"));
             panelDisc.setArt(has ? s.art : null);
             panelDisc.setPlaying(playing);
         }
