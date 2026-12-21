@@ -860,3 +860,11 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Added `docs/phases/PHASE354_GLOBAL_CHAT_FOUNDATION.md` defining free access, privacy rules, staged delivery, and moderation requirements.
 - This is a database foundation only. Authenticated API endpoints, verified public manager identity, native chat UI, and CI/database validation are not complete yet. Do not describe Global Chat as usable until those stages pass.
 - Work remains on `KeeyX-Update`; `main` unchanged.
+
+
+## 21 Desember 2026 — PHASE355 Dynamic Online League Scaling
+- Menambahkan `docs/phases/PHASE355_DYNAMIC_ONLINE_LEAGUE_SCALING.md` pada commit `a893348e9f0062286ce50f03f916a8f59d441340`.
+- Dokumen menetapkan rancangan grup dinamis, penempatan otomatis oleh server, keanggotaan stabil selama musim, promosi/degradasi saat pergantian musim, dan pemisahan beban Global Chat dari match workers.
+- Target awal sekitar 20 klub per grup adalah parameter perencanaan, bukan batas tetap. Ambang pembuatan grup, aturan promosi/degradasi, dan kualifikasi Eropa wajib diaudit dari implementasi backend saat ini sebelum coding.
+- **Belum diimplementasikan**: belum ada allocator, perubahan schema, fixture generator baru, feature flag, atau load test. Aturan musim 14 hari, jadwal 09.00/16.00/19.00 WIB, GM, All Rank, dan kompetisi Eropa tidak diubah.
+- Berikutnya tetap UI dan penyelesaian fondasi Global Chat; audit dan implementasi scaling dilakukan setelahnya. `main` tidak disentuh.
