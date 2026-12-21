@@ -285,3 +285,11 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Menegaskan VIP dan Non-VIP sebagai persyaratan wajib. Non-VIP tetap dapat memainkan fitur inti dengan tema standar dan batas musik Non-VIP; VIP mendapat kustomisasi tema serta playlist, equalizer, kontrol volume, overlay mengambang, dan pemutaran background sesuai entitlement.
 - Hak VIP, masa aktif, Wallet, dan pembayaran harus diverifikasi server. VIP tidak boleh merusak fairness kompetisi.
 - Rincian lengkap dan batas verifikasi dicatat di `STATUS_CHECKPOINT.md`. Catatan ini bukan klaim bahwa seluruh UI atau fitur telah selesai diimplementasikan.
+
+## PHASE356 — Audit awal UI premium dan tiga mode (21 Desember 2026)
+- Menambahkan `docs/phases/PHASE356_PREMIUM_UI_AND_MODE_AUDIT.md` berdasarkan pemeriksaan `GameShell`, `GameScreens`, `MainActivity`, tema, dan VIP gate.
+- Temuan utama: navigasi tiga mode belum eksplisit; X LEAGUE dan X MAJESTY masih tergabung dalam halaman Online; dashboard ML masih memakai hero acak dan efek radial glow; daftar benefit VIP masih menyebut musik sebagai Gratis, tidak sesuai keputusan produk terbaru.
+- Tema Free Black Titanium dan tema kustom VIP sudah memiliki fondasi kode; sumber entitlement VIP terpusat dan tidak berasal dari metadata save.
+- Catatan audit mengarahkan tahap berikutnya: pemilih tiga mode, dashboard X LEGACY, pemisahan X LEAGUE/X MAJESTY, lalu sinkronisasi tampilan benefit dan gate VIP/Non-VIP.
+- Teks All Rank yang menyebut taruhan harus diganti dengan sistem poin/biaya kompetisi non-taruhan; tidak boleh ada mekanik mempertaruhkan saldo/aset.
+- Ini dokumen audit awal, bukan klaim redesign telah selesai. Build/perangkat belum diverifikasi untuk perubahan UI ini; `main` tidak disentuh.
