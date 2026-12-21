@@ -294,3 +294,11 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Jika pemasangan snapshot baru gagal, kode mencoba mengembalikan file sebelumnya. Saat aplikasi menawarkan pemulihan, `recoverInterruptedAutosaveSwap()` memulihkan `session.previous` bila target utama tidak ada; bila target utama sudah ada, target utama dipertahankan dan backup dibersihkan.
 - Ini menutup celah khusus crash di antara pemindahan file lama dan pemasangan file baru. Tidak menjamin perubahan yang belum sempat disnapshot/ditulis ketika force-stop terjadi; autosave worker tetap asynchronous.
 - Build, uji unit, dan uji force-stop fisik belum dijalankan.
+
+
+## 21 Desember 2026 — Validasi session.previous sebelum recovery
+- Pemulihan startup kini memvalidasi kandidat pada `AUTOSAVE_EXECUTOR`, bukan main/UI thread.
+- Kandidat terenkripsi harus lolos pembacaan AES-GCM Android Keystore, dekompresi gzip, dan parser strict `SaveFileCodec.readXsave()` termasuk envelope dan `career.sourceSave`.
+- Jika target utama valid, target diprioritaskan dan `session.previous` baru dibuang setelah validasi. Jika target tidak valid tetapi backup valid, target rusak dipindahkan ke `session.invalid` sementara backup dipulihkan. Jika backup tidak valid, backup tidak dipasang sebagai save aktif.
+- Hasil validasi diteruskan ke UI agar file besar tidak didekripsi/diparse ulang saat menampilkan dialog. File legacy `session.json.gz` tetap memakai jalur fallback lama saat pemulihan.
+- Build, unit test, dan uji force-stop belum dijalankan; CI belum menunjukkan workflow untuk commit ini.
