@@ -4275,7 +4275,6 @@ public final class GameScreens implements GameShell.Renderer {
                     it -> {
                         String mode = it.startsWith("Ikut warna") ? "album" : it.startsWith("Warna") ? "custom" : "app";
                         vp.edit().putString("cmode", mode).apply();
-                        if (VolumeService.instance != null) VolumeService.instance.applyStyle();
                     }));
             if ("album".equals(colorMode)) {
                 body.addView(ui.text("Warna tombol mengikuti aksen artwork lagu yang sedang diputar. Pastikan Gambar album dipilih bila ingin sampul tampil di tombol.",
