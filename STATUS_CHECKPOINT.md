@@ -537,3 +537,6 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - All Rank dan GM ledger mendapat perubahan backend; tes/build CI belum terkonfirmasi berhasil.
 - Audit seluruh branch dan folder `baseline/legacy-hybrid` masih berjalan. Belum ada branch yang dihapus.
 - Format save wajib mengikuti kontrak ketat `.Xsave`; mengganti ekstensi `.imlsave` tidak boleh membuat file diterima.
+
+
+- 21 Des 2026: Memperbaiki batas pemeriksaan handler pada tes All Rank (`ab41fd1`). Audit GM mengonfirmasi biaya masuk liga 25 juta GM/musim; biaya pertandingan 10 juta dan hadiah hasil berlaku untuk matchmaking ad-hoc All Rank, bukan fixture liga terjadwal. Tes/CI dan clean install database masih harus diverifikasi.
