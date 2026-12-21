@@ -1,3 +1,12 @@
+## PHASE357 — Audit tes & rancangan persistensi (21 Desember 2026)
+- Audit tes yang ada: MatchDayResultIntegrityTest, PlayMatchTest, LiveMatchSimTest, MatchEngineTest mencakup validasi fixture, hasil, determinisme, dan simulasi; belum ada test khusus snapshot MatchStats atau round-trip snapshot melalui .Xsave.
+- Rancangan dipilih: simpan snapshot berversi di dalam entri fixture yang sudah ada, `my_league_state_v1.played[round].match_stats_v1`, agar satu commit meta memuat hasil dan snapshot bersama.
+- Identitas pemain snapshot harus berupa stable ID, bukan indeks slot. Null/unavailable dibedakan dari angka nol.
+- Statistik skip MatchEngine hanya skor/gol dan estimasi model xG yang tersedia; LiveMatchSim tidak dianggap sumber counter faktual; PlayMatch dapat menyimpan counter gameplay setelah pemetaan ID/menit/validasi.
+- Online League/All Rank tetap server-authoritative; snapshot klien tidak boleh menentukan ranking atau reward.
+- Detail: bagian 11 PHASE357.
+- **Status:** rancangan persistensi terdokumentasi; belum ada kode produksi/test baru, build, atau CI yang dijalankan. `main` tidak diubah.
+
 ## Audit jalur statistik pertandingan — PHASE357 (21 Desember 2026)
 - Audit Skip/Simulasi: `MatchDay.playNextRound` menyimpan skor, gol/assist terbatas, dan statistik pemain CPU terbatas; belum ditemukan snapshot lengkap `MatchStats`.
 - Audit Tonton: `LiveMatchSim` memerankan skor/gol dari `MatchEngine.Result`; counter operan/tekel/tembakan/penyelamatan/possession/corner adalah hasil simulasi visual, bukan event aktual dari mesin penentu skor. Jangan simpan atau labeli sebagai statistik faktual.
