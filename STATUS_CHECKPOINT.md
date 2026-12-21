@@ -551,3 +551,10 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Tingkat hadiah bukan taruhan yang dipotong dari saldo. Biaya matchmaking tetap 10 juta GM per pemain seperti aturan backend sebelumnya; ini terpisah dari tingkat hadiah.
 - Data tingkat disimpan per sisi pertandingan agar tidak berubah ketika profil/antrean diperbarui.
 - Implementasi ada di migrasi 039 dan tes unit. CI/database clean install belum diverifikasi.
+
+
+## 21 Desember 2026 — Sambungan tier hadiah AllRank native
+- `NativeOnlineApiClient.joinAllRank` punya overload dengan parameter `long rewardTierGm`, memvalidasi 10–100 juta GM per kelipatan 10 juta, lalu mengirim `reward_tier_gm` ke backend.
+- Overload lama tetap memakai 10 juta GM sebagai tier default, sehingga pemanggil lama tidak rusak.
+- Biaya matchmaking tetap 10 juta GM; tier bukan stake/potongan saldo. Backend tetap satu antrean lintas-tier dan menghitung hadiah tiap pemain dari tier miliknya.
+- Belum dihubungkan ke selector UI karena UI akan dirombak total. BELUM dikompilasi Gradle / diuji perangkat; jangan anggap integrasi build sudah lolos.
