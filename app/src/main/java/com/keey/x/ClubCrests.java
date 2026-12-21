@@ -423,7 +423,11 @@ public final class ClubCrests {
         }
     }
 
-    private static Bitmap decodeScaled(byte[] data) {\n        return decodeScaled(data, TARGET_PX);\n    }\n\n    private static Bitmap decodeScaled(byte[] data, int targetPx) {
+    private static Bitmap decodeScaled(byte[] data) {
+        return decodeScaled(data, TARGET_PX);
+    }
+
+    private static Bitmap decodeScaled(byte[] data, int targetPx) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
@@ -435,8 +439,8 @@ public final class ClubCrests {
         Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, o);
         if (b == null) return null;
         int max = Math.max(b.getWidth(), b.getHeight());
-        if (max > TARGET_PX) {
-            float k = TARGET_PX / (float) max;
+        if (max > targetPx) {
+            float k = targetPx / (float) max;
             Bitmap s = Bitmap.createScaledBitmap(b, Math.max(1, Math.round(b.getWidth() * k)),
                     Math.max(1, Math.round(b.getHeight() * k)), true);
             if (s != b) b.recycle();
