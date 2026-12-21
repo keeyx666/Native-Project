@@ -1129,52 +1129,64 @@ public final class MainActivity extends Activity {
     }
 
     private void restoreAutosave() {
-        File current = autosaveFile();
-        File legacy = legacyAutosaveFile();
-        Exception currentFailure = null;
-        SaveFileCodec.SaveDocument doc = null;
-        boolean restoredLegacy = false;
-
-        // Coba format terenkripsi terbaru lebih dulu. Jika rusak/keystore tidak tersedia,
-        // jangan langsung menyerah: autosave legacy tetap menjadi jalur pemulihan cadangan.
-        if (current != null && current.isFile() && current.length() > 0) {
-            try {
-                byte[] json = NativeAutosaveCodec.read(getApplicationContext(), current);
-                try (InputStream in = new java.io.ByteArrayInputStream(json)) {
-                    doc = SaveFileCodec.read(in);
+        if (isFinishing() || isDestroyed()) return;
+        final File current = autosaveFile();
+        final File legacy = legacyAutosaveFile();
+        final AlertDialog busy = busyDialog("Memeriksa cadangan…");
+        AUTOSAVE_EXECUTOR.execute(() -> {
+            SaveFileCodec.SaveDocument restored = null;
+            boolean restoredLegacy = false;
+            Exception failure = null;
+            synchronized (autosaveFileLock) {
+                Exception currentFailure = null;
+                if (current != null && current.isFile() && current.length() > 0) {
+                    try {
+                        byte[] json = NativeAutosaveCodec.read(getApplicationContext(), current);
+                        try (InputStream in = new java.io.ByteArrayInputStream(json)) {
+                            restored = SaveFileCodec.readXsave(in);
+                        }
+                    } catch (Exception error) {
+                        currentFailure = error;
+                        android.util.Log.w("KeeyXAutosave", "Autosave terenkripsi gagal dipulihkan; mencoba legacy", error);
+                    }
                 }
-            } catch (Exception error) {
-                currentFailure = error;
-                android.util.Log.w("KeeyXAutosave", "Autosave terenkripsi gagal dipulihkan; mencoba legacy", error);
+                if (restored == null && legacy.isFile() && legacy.length() > 0) {
+                    try (FileInputStream in = new FileInputStream(legacy)) {
+                        restored = SaveFileCodec.read(in);
+                        restoredLegacy = true;
+                    } catch (Exception legacyFailure) {
+                        if (currentFailure != null) legacyFailure.addSuppressed(currentFailure);
+                        failure = legacyFailure;
+                    }
+                } else if (restored == null) {
+                    failure = currentFailure != null ? currentFailure
+                            : new IOException("Autosave tidak tersedia atau rusak.");
+                }
             }
-        }
-
-        if (doc == null && legacy.isFile() && legacy.length() > 0) {
-            try (FileInputStream in = new FileInputStream(legacy)) {
-                doc = SaveFileCodec.read(in);
-                restoredLegacy = true;
-            } catch (Exception legacyFailure) {
-                if (currentFailure != null) legacyFailure.addSuppressed(currentFailure);
-                KxToast.make(this, uiLabel("Gagal memulihkan sesi: ") + safeMessage(legacyFailure), Toast.LENGTH_LONG).show();
-                return;
-            }
-        }
-
-        if (doc == null) {
-            KxToast.make(this, uiLabel("Gagal memulihkan sesi: autosave tidak tersedia atau rusak."), Toast.LENGTH_LONG).show();
-            return;
-        }
-        try {
-            doc.markDirty();
-            loadSaveDocument(doc);
-            lastAutosavedChange = -1;
-            String message = restoredLegacy
-                    ? "Sesi legacy dipulihkan. Simpan otomatis akan dinormalisasi pada siklus berikutnya; ekspor untuk membuat file .Xsave."
-                    : "Sesi terakhir dipulihkan. Ekspor untuk menyimpan ke file .Xsave.";
-            KxToast.make(this, uiLabel(message), Toast.LENGTH_LONG).show();
-        } catch (Exception error) {
-            KxToast.make(this, uiLabel("Gagal memulihkan sesi: ") + safeMessage(error), Toast.LENGTH_LONG).show();
-        }
+            final SaveFileCodec.SaveDocument result = restored;
+            final boolean usedLegacy = restoredLegacy;
+            final Exception restoreFailure = failure;
+            runOnUiThread(() -> {
+                KxDialog.close(busy);
+                if (isFinishing() || isDestroyed()) return;
+                if (result == null) {
+                    String detail = restoreFailure == null ? "autosave tidak tersedia atau rusak." : safeMessage(restoreFailure);
+                    KxToast.make(this, uiLabel("Gagal memulihkan sesi: ") + detail, Toast.LENGTH_LONG).show();
+                    return;
+                }
+                try {
+                    result.markDirty();
+                    loadSaveDocument(result);
+                    lastAutosavedChange = -1;
+                    String message = usedLegacy
+                            ? "Sesi legacy dipulihkan. Simpan otomatis akan dinormalisasi pada siklus berikutnya; ekspor untuk membuat file .Xsave."
+                            : "Sesi terakhir dipulihkan. Ekspor untuk menyimpan ke file .Xsave.";
+                    KxToast.make(this, uiLabel(message), Toast.LENGTH_LONG).show();
+                } catch (Exception error) {
+                    KxToast.make(this, uiLabel("Gagal memulihkan sesi: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+                }
+            });
+        });
     }
 
     @Override protected void onPostCreate(Bundle state) {
