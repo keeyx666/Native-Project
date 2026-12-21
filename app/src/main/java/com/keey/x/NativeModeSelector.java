@@ -92,7 +92,7 @@ public final class NativeModeSelector {
         card.addView(name, nameLp);
         TextView desc = label(a, description, 13, muted, false);
         desc.setLineSpacing(dp(a, 2), 1f);
-        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(-1, -2);
         descLp.topMargin = dp(a, 9);
         card.addView(desc, descLp);
         TextView detail = label(a, meta, 10, muted, true);
@@ -119,7 +119,7 @@ public final class NativeModeSelector {
         card.setClickable(true);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                0, horizontal ? dp(a, 250) : -2, horizontal ? 1f : 0f);
+                horizontal ? 0 : -1, horizontal ? dp(a, 250) : -2, horizontal ? 1f : 0f);
         if (horizontal) {
             lp.leftMargin = dp(a, 6);
             lp.rightMargin = dp(a, 6);
