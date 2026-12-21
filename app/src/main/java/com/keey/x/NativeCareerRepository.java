@@ -92,7 +92,11 @@ public final class NativeCareerRepository {
     public boolean hasMeta(String key) { return meta.has(key); }
 
     /** Objek meta mentah; hanya untuk membaca daftar kunci. */
-    public JSONObject metaKeysHolder() { return meta; }
+    public JSONObject metaKeysHolder() {
+        if (readOnlyReason == null) return meta;
+        try { return new JSONObject(meta.toString()); }
+        catch (JSONException e) { return new JSONObject(); }
+    }
 
     /** Objek meta yang sudah di-parse (hidup). Ubah lalu panggil {@link #commitMeta}. */
     /** Baris tabel iml_player_ratings (kolom: scope, season, fixture, team_id, player, opponent, rating, minutes, ...); null bila tidak ada. */
@@ -104,12 +108,14 @@ public final class NativeCareerRepository {
 
     public JSONObject metaObject(String key) throws JSONException {
         Object v = metaValue(key);
-        return v instanceof JSONObject ? (JSONObject) v : null;
+        if (!(v instanceof JSONObject)) return null;
+        return readOnlyReason == null ? (JSONObject) v : new JSONObject(v.toString());
     }
 
     public JSONArray metaArray(String key) throws JSONException {
         Object v = metaValue(key);
-        return v instanceof JSONArray ? (JSONArray) v : null;
+        if (!(v instanceof JSONArray)) return null;
+        return readOnlyReason == null ? (JSONArray) v : new JSONArray(v.toString());
     }
 
     private Object metaValue(String key) throws JSONException {
@@ -212,7 +218,7 @@ public final class NativeCareerRepository {
             viewObj[i] = new JSONObject(raw instanceof JSONObject ? raw.toString() : String.valueOf(raw));
             viewRaw[i] = raw;
         }
-        return viewObj[i];
+        return readOnlyReason == null ? viewObj[i] : new JSONObject(viewObj[i].toString());
     }
 
     public void writePlayer(int i, JSONObject p) throws JSONException {
