@@ -203,3 +203,17 @@ Validasi model:
 Unit test baru `MatchStatsSnapshotTest` mencakup null-vs-zero, penolakan indeks slot sebagai ID pemain, versi schema tidak dikenal, ID tim/score invalid, dan batas ukuran. Timestamp dibuat eksplisit agar test deterministik.
 
 **Batas tahap ini:** model belum dipasang ke `MatchDay` atau `PlayMatch`; belum ada perubahan UI, migrasi data lama, atau round-trip end-to-end `.Xsave`. Status kelulusan unit test/CI belum diverifikasi.
+
+## 13. Integrasi awal ke hasil pekan
+
+`MatchDay.playNextRound` kini menulis `match_stats_v1` di entri `played[round]` sebelum satu kali `commitMeta`, sehingga snapshot dan hasil pekan masuk dalam transaksi meta yang sama.
+
+Data yang disimpan pada tahap integrasi ini sengaja dibatasi:
+- Skor akhir pertandingan.
+- Event gol dan assist per pemain dengan key stabil `teamId:normalizedPlayerId`.
+- xG model dari `MatchEngine` untuk jalur simulasi, diberi provenance `model_estimate`.
+- Pada jalur override hasil pertandingan yang dimainkan, event gol/assist diberi provenance `actual`, sedangkan xG ditulis null/unavailable karena `PlayMatch.toResult` belum menghitung xG.
+
+Statistik possession, tembakan, operan, tekel, penyelamatan, menit bermain, heatmap, dan rating belum disimpan dalam snapshot ini. Data itu tidak boleh ditampilkan seolah-olah tersedia. `LiveMatchSim` tidak digunakan sebagai sumber counter statistik. Snapshot menggunakan match ID yang menggabungkan season, competition, round, dan pasangan ID tim.
+
+Unit test baru `MatchDayStatisticsSnapshotTest` memeriksa label provenance xG, identitas pemain stabil, dan identitas pertandingan. CI untuk commit integrasi belum diverifikasi; workflow sebelumnya dibatalkan saat commit lanjutan masuk antrean.
