@@ -112,3 +112,42 @@ Added a fixed-label localization layer to MainActivity for core Dashboard/Save M
 - Data Pack (zip/rar + password, resume, resolver MediaFire & GoFile). Mode ringan HP kentang (KxPerf).
 - Rilis dikemas dengan R8 (minify + shrink + obfuscate) + mapping privat. Hanya format .Xsave.
 - Cek: javac 0 error (257 kelas), JVM 20/20, E2E save asli OK, backend 106/106. APK belum dibangun di sini.
+
+## 21 Dec 2026 — KeeyX-Update consolidation checkpoint
+
+**Target branch:** `KeeyX-Update`  
+**Protected branch:** `main` — not modified.  
+**UI decision:** full UI redesign is deferred until the feature migration and functional audit are stable. Do not spend this phase polishing the current UI or replacing it with another partial design.
+
+### Changes recorded on KeeyX-Update
+- Registered backend migrations `037_all_rank_monthly_leaderboard.sql` and `038_all_rank_profiles.sql`.
+- Added All Rank profile/queue integration and Android API methods for saving a profile and joining All Rank.
+- Kept All Rank matchmaking separate from scheduled Online League fixtures through `queue_mode`.
+- Added the All Rank GM match-entry constant (10,000,000 GM), reward calculation helper, and unit test coverage.
+- Set the draw reward to 10,000,000 GM to match the current project rule; win reward remains 15,000,000 GM.
+- Added PHASE355/356 native 3D and PES18 CPK coverage notes.
+
+### Verification status — do not overstate
+- GitHub source-file reads confirmed the listed files and symbols exist on `KeeyX-Update`.
+- A workflow run was not returned for the latest GM test commit; no successful CI/build is claimed.
+- Android Gradle build and device regression tests remain unverified.
+- The All Rank backend transplant still needs full integration review, including transaction/ledger behavior and database clean-install tests.
+- The full branch inventory has been compared in groups, but not every branch's unique content has been fully reviewed or ported. No audited branch has been deleted.
+
+### Remaining migration work (priority order)
+1. Finish branch-by-branch audit and selectively port only compatible unique changes into `KeeyX-Update`; never merge a divergent branch wholesale without reviewing its files.
+2. Inspect all `baseline/legacy-hybrid` reference files and record feature parity gaps. Treat legacy HTML/JavaScript/WebView as read-only behavioral reference; active UI must be native Android Java.
+3. Complete email login/cloud career sync integration. The source branch's migration number conflicts with the target history; assign a fresh migration number and reconcile its API/schema/tests before porting. Preserve the strict `.Xsave` contract.
+4. Audit native music service, equalizer, output routing, floating overlay, playlist and in-app/out-of-app state synchronization. Avoid regressing newer target implementations with stale branch copies.
+5. Audit Online League, All Rank, wallet, VIP and GM ledger for atomicity, idempotency, schedule and reward consistency.
+6. Audit PES18 CPK/asset inventory, FMDL/SKL decoding and native 3D gates. Do not alter original assets or claim a validated GLB until decoder and hierarchy checks pass.
+7. Run backend tests, clean PostgreSQL migration tests, Android Gradle CI and device regression tests when the environment/workflows are available.
+8. Only after all unique changes are ported and verification is complete, prepare obsolete branches for deletion. Branch deletion is not yet performed.
+
+### Save-format rule
+- `.Xsave` is the supported career-save format.
+- Renaming an `.imlsave` file to `.Xsave` must not make it valid.
+- Keep import/export, encryption/password validation and round-trip tests aligned with the strict `.Xsave` contract. Do not reintroduce legacy `.imlsave` acceptance.
+
+### UI redesign gate
+The current UI is temporary during migration. After feature parity, backend/data integrity and build/device checks are stable, redesign the complete UI as one coherent native Android Java experience. Preserve gameplay and data behavior; do not remove features during the redesign.
