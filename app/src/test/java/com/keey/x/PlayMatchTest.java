@@ -1,6 +1,8 @@
 package com.keey.x;
 
 import org.junit.Test;
+import org.json.JSONObject;
+import java.util.Collections;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -42,7 +44,25 @@ public class PlayMatchTest {
         assertTrue("tim kuat harus unggul", s0 > s1);
     }
 
-    @Test public void resultMapsToHomeAway() {
+
+    @Test public void liveSnapshotKeepsStatsSeparateAcrossSubstitution() throws Exception {
+        List<MatchEngine.Player> mine = team("c", 170);
+        List<MatchEngine.Player> cpu = team("n", 150);
+        Tactics tactics = Tactics.neutral().withPlan(1.0, Collections.singletonList(
+                new Stamina.Sub(1, "c8", new MatchEngine.Player("c99", "FW", 180))));
+        PlayMatch match = new PlayMatch(mine, cpu, new HashMap<>(), 91L, tactics, null);
+        match.recordPlayerStat(8, "shots");
+        match.step(); // minute 1: c8 exits and c99 enters the same field slot
+        assertEquals("c99", match.keyOf(8));
+        match.recordPlayerStat(8, "shots");
+        JSONObject snapshot = match.statisticsSnapshot(10, 20, true);
+        JSONObject players = snapshot.getJSONObject("player_stats");
+        assertEquals(1, players.getJSONObject("10:c8").getInt("shots"));
+        assertEquals(1, players.getJSONObject("10:c99").getInt("shots"));
+        assertEquals(MatchStatsSnapshot.ACTUAL,
+                snapshot.getJSONObject("provenance").getString("player_stats"));
+    }
+\n    @Test public void resultMapsToHomeAway() {
         PlayMatch m = run(170, 140, 7);
         MatchEngine.Result asAway = m.toResult(false, 1);
         assertEquals(m.score[0], asAway.away);
