@@ -441,8 +441,8 @@ final class KxMlReport {
                 String playerId = r.optString(4, "");
                 double rating = r.optDouble(6, 0), minutes = r.optDouble(7, 0);
                 // Abaikan baris rusak/tidak lengkap agar tidak muncul rating nol, di luar skala, atau tanpa pemain.
-                if (playerId.isEmpty() || !Double.isFinite(rating) || rating <= 0 || rating > 10
-                        || !Double.isFinite(minutes) || minutes <= 0) continue;
+                if (playerId.isEmpty() || (Double.isNaN(rating) || Double.isInfinite(rating)) || rating <= 0 || rating > 10
+                        || (Double.isNaN(minutes) || Double.isInfinite(minutes)) || minutes <= 0) continue;
                 int expectedFor = team == me ? myGoals : oppGoals;
                 int expectedAgainst = team == me ? oppGoals : myGoals;
                 if (r.optInt(12, -1) != expectedFor || r.optInt(13, -1) != expectedAgainst) continue;
