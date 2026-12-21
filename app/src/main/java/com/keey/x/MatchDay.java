@@ -647,12 +647,46 @@ public final class MatchDay {
         if (existing != null) {
             if (existing.optInt("season", -1) == season
                     && existing.optLong("team", -1) == team
-                    && existing.optBoolean("archived", false)) return existing;
+                    && existing.optBoolean("archived", false)) {
+                if (existing.optBoolean("player_ratings_archived", false)) {
+                    if (existing.optJSONArray("player_ratings") == null)
+                        throw new IllegalStateException("Penanda arsip rating ada tetapi datanya tidak tersedia.");
+                    return existing;
+                }
+                // Arsip lama yang belum membawa rating dilengkapi satu kali tanpa
+                // menimpa hasil pertandingan atau ringkasan musim yang sudah tersimpan.
+                JSONObject enriched = new JSONObject(existing.toString());
+                attachSeasonRatings(enriched, repo.ratingRows(), season, sd.competition(), team);
+                repo.putMeta(key, enriched);
+                return enriched;
+            }
             throw new IllegalStateException("Arsip musim " + season + " sudah ada tetapi tidak cocok.");
         }
         JSONObject snapshot = buildSeasonArchiveSnapshot(state, repo.summary(), season, sd.competition(), team);
+        attachSeasonRatings(snapshot, repo.ratingRows(), season, sd.competition(), team);
         repo.putMeta(key, snapshot);
         return snapshot;
+    }
+
+    /** Salin rating hanya untuk scope karier, musim, dan kompetisi yang sedang diarsipkan. */
+    static JSONArray seasonRatingRows(JSONArray source, int season, long competition, long team) throws JSONException {
+        JSONArray archived = new JSONArray();
+        if (source == null || season <= 0 || competition <= 0 || team <= 0) return archived;
+        String scope = competition + ":" + team;
+        for (int i = 0; i < source.length(); i++) {
+            JSONArray row = source.optJSONArray(i);
+            if (row == null || row.length() < 8) continue;
+            if (row.optInt(1, -1) != season || !scope.equals(row.optString(0, ""))) continue;
+            archived.put(new JSONArray(row.toString()));
+        }
+        return archived;
+    }
+
+    private static void attachSeasonRatings(JSONObject snapshot, JSONArray source,
+                                             int season, long competition, long team) throws JSONException {
+        snapshot.put("player_ratings", seasonRatingRows(source, season, competition, team));
+        // true juga untuk musim tanpa rating: arsip kosong sudah diverifikasi.
+        snapshot.put("player_ratings_archived", true);
     }
 
     static JSONObject buildSeasonArchiveSnapshot(JSONObject state, JSONObject summary,
