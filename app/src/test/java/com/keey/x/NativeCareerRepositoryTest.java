@@ -236,6 +236,12 @@ public class NativeCareerRepositoryTest {
         r.coach().put("name", "Changed again");
         r.honors().put(new JSONObject().put("season", 1000));
         r.playerView(0).put("_overall", 999);
+        r.summary().put("season", 777);
+        JSONArray ratingRows = r.ratingRows();
+        if (ratingRows != null) ratingRows.put(new JSONArray().put("injected"));
+        SaveFileCodec.SaveDocument detached = r.document();
+        detached.getData().put("injected", true);
+        detached.getTables().put("injected", new JSONObject());
 
         assertEquals(before, root.toString());
         assertFalse(doc.isDirty());
