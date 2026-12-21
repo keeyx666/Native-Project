@@ -219,7 +219,8 @@ public final class ClubCrests {
         pool.execute(() -> {
             Bitmap b = null;
             try {
-                b = readPackagedAsset(clubId, target);\n                if (b == null) b = readDisk(clubId, target);
+                b = readPackagedAsset(clubId, target);
+                if (b == null) b = readDisk(clubId, target);
                 if (b == null && network && !recentlyMissed(clubId)) {
                     b = download(clubId, name);
                     if (b == null) prefs.edit().putLong(KEY_MISS + clubId, System.currentTimeMillis()).apply();
@@ -280,7 +281,8 @@ public final class ClubCrests {
         pool.execute(() -> {
             Bitmap b = null;
             try {
-                b = readPackagedAsset(clubId, TARGET_PX / 2);\n                if (b == null) b = readDisk(clubId, TARGET_PX / 2);
+                b = readPackagedAsset(clubId, TARGET_PX / 2);
+                if (b == null) b = readDisk(clubId, TARGET_PX / 2);
                 if (b == null && enabled() && !recentlyMissed(clubId)) {
                     b = download(clubId, name);
                     if (b == null) {
