@@ -40,6 +40,19 @@ public final class ClubAssetResolver {
         return new Descriptor(clubId, name, artwork, !artwork.isEmpty());
     }
 
+    /** Returns manifest mappings only after an explicit rights approval marker. */
+    static JSONObject approvedMappings(JSONObject root) {
+        if (root == null || !"approved".equalsIgnoreCase(root.optString("_rights_review", "pending"))) return null;
+        return root.optJSONObject("_mappings");
+    }
+
+    /** Accepts only relative image paths inside the packaged assets tree. */
+    static boolean isSafePackagedAssetPath(String value) {
+        return value != null && value.matches("[a-zA-Z0-9_./-]+\\.(png|webp|jpg|jpeg)")
+                && !value.startsWith("/") && !value.contains("..")
+                && !value.toLowerCase(Locale.ROOT).startsWith("http");
+    }
+
     /** Stable lookup key for a separately verified asset manifest, never a guessed filename. */
     public static String manifestKey(long clubId) {
         return clubId < 0 ? "" : "club_" + clubId;
