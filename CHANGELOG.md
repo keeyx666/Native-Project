@@ -256,3 +256,10 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Menambahkan deklarasi helper tersebut dan memperluas regresi read-only untuk operasi bulk pemain (boost, CA/PA, kontrak, umur), nomor punggung, serta perubahan skuad/formasi.
 - Menambahkan `guardWrite()` di awal seluruh operasi tersebut agar save read-only ditolak sebelum pemrosesan/mutasi.
 - Perubahan berada di `KeeyX-Update`; CI baru perlu dijalankan untuk memverifikasi perbaikan. `main` tidak diubah.
+
+
+## Audit lanjutan — snapshot JSON untuk akses baca save terkunci
+- API baca `metaKeysHolder()`, `metaObject()`, `metaArray()`, dan `playerView()` kini mengembalikan salinan terpisah ketika save berada dalam mode read-only.
+- Mode save normal tetap mempertahankan perilaku objek hidup yang dipakai alur edit lama; seluruh mutasi resmi tetap melewati `guardWrite()`.
+- Menambahkan tes yang mencoba mengubah snapshot coach, honors, meta, dan player; root save harus tetap identik dan tidak menjadi dirty.
+- Verifikasi CI untuk commit ini masih menunggu.
