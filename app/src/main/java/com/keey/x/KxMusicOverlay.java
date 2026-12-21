@@ -64,6 +64,8 @@ public final class KxMusicOverlay {
     private KxCassetteView panelCassette;
     private KxMusicModelView playerModelView;
     private TextView playerModelButton;
+    private String activeTab = "music";
+    private final java.util.HashMap<String, Boolean> favoriteState = new java.util.HashMap<>();
     private FrameLayout scrim;
     private boolean open;
     private boolean standalone;
@@ -581,6 +583,7 @@ public final class KxMusicOverlay {
         main.setPadding(dp(compactPanel ? 10 : 14), dp(compactPanel ? 10 : 14),
                 dp(compactPanel ? 10 : 14), dp(compactPanel ? 9 : 12));
         main.addView(headerRow());
+        main.addView(navigationTabs(), lp(-1, dp(38), 0, 8, 0, 8));
         LinearLayout top = col();
         top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 12, 0, 0));
         if (!compactPanel) top.addView(playerModelPicker(), lp(-1, -2, 0, 8, 0, 0));
@@ -765,6 +768,75 @@ public final class KxMusicOverlay {
             int max = d.getHeight() - cl.bottomMargin - in[1] - dp(8);
             if (cardView.getHeight() > max) { cl.height = max; cardView.setLayoutParams(cl); }
         });
+    }
+
+    private View navigationTabs() {
+        LinearLayout tabs = row();
+        tabs.setGravity(Gravity.CENTER_VERTICAL);
+        String[] ids = {"music", "playlist", "favorites", "equalizer"};
+        String[] labels = {"♫ Musik", "☷ Playlist", "♡ Favorit", "☷ Equalizer"};
+        for (int i = 0; i < ids.length; i++) {
+            final String id = ids[i];
+            TextView tab = ui.single(labels[i], 11, ui.TEXT, true);
+            tab.setGravity(Gravity.CENTER);
+            tab.setPadding(dp(7), dp(7), dp(7), dp(7));
+            tab.setBackground(ui.rect(id.equals(activeTab) ? KxUi.alpha(ui.ACCENT, .18f) : ui.PANEL2,
+                    18, id.equals(activeTab) ? ui.ACCENT : ui.LINE));
+            tab.setOnClickListener(v -> {
+                activeTab = id;
+                for (int k = 0; k < tabs.getChildCount(); k++) {
+                    TextView t = (TextView) tabs.getChildAt(k);
+                    boolean selected = ids[k].equals(activeTab);
+                    t.setTextColor(selected ? ui.ACCENT : ui.TEXT);
+                    t.setBackground(ui.rect(selected ? KxUi.alpha(ui.ACCENT, .18f) : ui.PANEL2,
+                            18, selected ? ui.ACCENT : ui.LINE));
+                }
+                if ("equalizer".equals(id)) showEqualizerDialog();
+                else if ("playlist".equals(id)) {
+                    if (playlistScroll != null) playlistScroll.post(() -> playlistScroll.fullScroll(View.FOCUS_DOWN));
+                } else if ("music".equals(id) && cardView != null) {
+                    cardView.post(() -> cardView.scrollTo(0, 0));
+                } else if ("favorites".equals(id)) {
+                    listKey = "";
+                    if (search != null) search.setText("");
+                    update();
+                }
+            });
+            tabs.addView(tab, new LinearLayout.LayoutParams(0, -1, 1f));
+            if (i > 0) {
+                LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) tab.getLayoutParams();
+                p.leftMargin = dp(5);
+                tab.setLayoutParams(p);
+            }
+        }
+        return tabs;
+    }
+
+    private boolean isFavorite(String uri) {
+        if (uri == null || uri.isEmpty()) return false;
+        try {
+            JSONArray a = new JSONArray(prefs().getString("favorites_json", "[]"));
+            for (int i = 0; i < a.length(); i++) if (uri.equals(a.optString(i))) return true;
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    private void toggleFavorite(String uri) {
+        if (uri == null || uri.isEmpty()) return;
+        try {
+            JSONArray a = new JSONArray(prefs().getString("favorites_json", "[]"));
+            ArrayList<String> values = new ArrayList<>();
+            for (int i = 0; i < a.length(); i++) {
+                String old = a.optString(i, "");
+                if (!old.isEmpty() && !values.contains(old)) values.add(old);
+            }
+            if (values.contains(uri)) values.remove(uri); else values.add(uri);
+            JSONArray out = new JSONArray();
+            for (String value : values) out.put(value);
+            prefs().edit().putString("favorites_json", out.toString()).apply();
+            listKey = "";
+            update();
+        } catch (Exception ignored) { }
     }
 
     private View headerRow() {
@@ -1604,6 +1676,7 @@ public final class KxMusicOverlay {
         // playlist
         int idx = sp.getInt("queue_index", 0);
         String q = search == null ? "" : search.getText().toString().trim().toLowerCase(Locale.ROOT);
+        String favoritesJson = sp.getString("favorites_json", "[]");
         // Daftar dibangun ulang hanya bila ISI antrean / pencarian berubah. Ganti lagu cukup mewarnai ulang 2 baris
         // (dulu 250 baris dibangun ulang tiap ganti lagu & tiap 0,4 detik dibuat string pembanding besar -> sentuhan macet).
         String source = activeQueueSource();
@@ -1613,18 +1686,22 @@ public final class KxMusicOverlay {
         try { onlineSize = new JSONArray(sp.getString("online_queue_json", "[]")).length(); } catch (Exception ignored) { }
         count.setText(localSize + " lokal · " + onlineSize + " online");
         boolean dataChanged = listKey.isEmpty() || !(qj == lastQJson || qj.equals(lastQJson))
-                || !(qn == lastQNames || qn.equals(lastQNames)) || !q.equals(lastQuery);
+                || !(qn == lastQNames || qn.equals(lastQNames)) || !q.equals(lastQuery)
+                || !favoritesJson.equals(lastFavoritesJson) || !activeTab.equals(lastActiveTab);
         if (dataChanged || !source.equals(lastRenderedQueueSource)) {
             lastRenderedQueueSource = source;
             listKey = "built";
             lastQJson = qj; lastQNames = qn; lastQuery = q;
+            lastFavoritesJson = favoritesJson; lastActiveTab = activeTab;
             list.removeAllViews();
             rowByIndex.clear();
             List<String> names = queueNames(size);
             int shown = 0;
             for (int i = 0; i < names.size(); i++) {
                 String n = names.get(i);
+                String uri = queueUriAt(i);
                 if (!q.isEmpty() && !n.toLowerCase(Locale.ROOT).contains(q)) continue;
+                if ("favorites".equals(activeTab) && !isFavorite(uri)) continue;
                 View rv = songRow(i, n, false);
                 rowByIndex.put(i, rv);
                 list.addView(rv);
@@ -1653,6 +1730,7 @@ public final class KxMusicOverlay {
 
     private final java.util.HashMap<Integer, View> rowByIndex = new java.util.HashMap<>();
     private String lastQJson, lastQNames, lastQuery = "";
+    private String lastFavoritesJson = "", lastActiveTab = "";
     private int markedIdx = -1;
 
     /** Seperti index.html: lagu yang diputar digulir ke posisi teratas playlist (urutan lagu tidak diubah). */
@@ -1712,6 +1790,11 @@ public final class KxMusicOverlay {
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         final String expectedUri = queueUriAt(i);
+        TextView fav = smallBtn(isFavorite(expectedUri) ? "♥" : "♡");
+        fav.setTextColor(isFavorite(expectedUri) ? ui.ACCENT : ui.MUTED);
+        fav.setContentDescription(isFavorite(expectedUri) ? "Hapus dari favorit" : "Tambah ke favorit");
+        fav.setOnClickListener(v -> toggleFavorite(expectedUri));
+        r.addView(fav, new LinearLayout.LayoutParams(dp(34), dp(34)));
         TextView del = smallBtn("×");
         if ("online".equals(activeQueueSource())) del.setVisibility(View.GONE);
         del.setTextSize(18);
