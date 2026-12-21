@@ -247,3 +247,5 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Perubahan hanya pada branch `KeeyX-Update`; belum menjalankan CI/build untuk commit ini.
 
 - Added regression coverage proving coach name/attribute/max-coach and trophy mutations reject future-schema read-only saves before changing stored meta; CI/build not yet run for this test commit.
+
+- Hardened early read-only guards for health recovery, world-record synchronization, archive cleanup, and squad writes; added regression tests asserting rejected operations leave the entire save JSON and dirty state unchanged. CI/build not yet run for these changes.
