@@ -1083,7 +1083,9 @@ public final class MainActivity extends Activity {
             synchronized (autosaveFileLock) {
                 targetValid = isValidEncryptedAutosave(target);
                 boolean backupValid = isValidEncryptedAutosave(backup);
-                if (!targetValid && backupValid) {
+                AutosaveRecoveryPolicy.Choice choice =
+                        AutosaveRecoveryPolicy.choose(targetValid, backupValid);
+                if (choice == AutosaveRecoveryPolicy.Choice.PREVIOUS) {
                     File invalid = new File(target.getParentFile(), "session.invalid");
                     if (target.exists() && !target.renameTo(invalid)) {
                         android.util.Log.w("KeeyXAutosave", "Target rusak tidak dapat dipindahkan; backup dipertahankan");
@@ -1096,7 +1098,7 @@ public final class MainActivity extends Activity {
                         if (invalid.exists()) //noinspection ResultOfMethodCallIgnored
                             invalid.delete();
                     }
-                } else if (targetValid && backup.exists()) {
+                } else if (choice == AutosaveRecoveryPolicy.Choice.TARGET && backup.exists()) {
                     // Target valid lebih baru/lebih lengkap; backup hanya dibuang setelah validasi target.
                     //noinspection ResultOfMethodCallIgnored
                     backup.delete();
