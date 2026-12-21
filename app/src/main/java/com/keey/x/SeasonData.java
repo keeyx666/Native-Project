@@ -535,8 +535,7 @@ public final class SeasonData {
         int round;
         try { round = Integer.parseInt(roundKey); } catch (NumberFormatException e) { return false; }
         JSONArray schedule = state == null ? null : state.optJSONArray("schedule_v2");
-        JSONArray playedMatches = entry.optJSONArray("matches");
-        if (schedule == null || playedMatches == null) return false;
+        if (schedule == null) return false;
         JSONArray scheduledMatches = null;
         for (int i = 0; i < schedule.length(); i++) {
             JSONObject fixture = schedule.optJSONObject(i);
@@ -545,7 +544,12 @@ public final class SeasonData {
                 break;
             }
         }
-        if (scheduledMatches == null || scheduledMatches.length() == 0
+        return validPlayedRoundMatches(scheduledMatches, entry.optJSONArray("matches"), me);
+    }
+
+    /** Pure fixture check, shared with tests so malformed ledgers cannot inflate season totals. */
+    static boolean validPlayedRoundMatches(JSONArray scheduledMatches, JSONArray playedMatches, long me) {
+        if (scheduledMatches == null || scheduledMatches.length() == 0 || playedMatches == null
                 || playedMatches.length() != scheduledMatches.length()) return false;
         java.util.Set<String> expected = new java.util.HashSet<>();
         for (int i = 0; i < scheduledMatches.length(); i++) {
