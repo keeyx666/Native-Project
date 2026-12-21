@@ -661,3 +661,10 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - `session.previous` tidak dipulihkan hanya berdasarkan keberadaan file; harus lolos autentikasi/dekompresi/parser `.Xsave` di worker.
 - Target valid menang; bila target invalid dan backup valid, backup dipulihkan. Backup invalid tidak dipromosikan.
 - Validasi berjalan di worker agar tidak memblokir UI. Build dan uji perangkat belum diverifikasi.
+
+## Autosave recovery audit — KeeyX-Update
+- Commit `92ea03278e9f634770872683f0aa0c555c760b9d`: decryption now uses an existing Android Keystore key only. A missing alias is reported as unavailable; read/validation no longer generates a replacement key.
+- This preserves encrypted autosave bytes when the device key is missing or invalidated. It does not recover data whose original key has been permanently lost.
+- Static review: target and `session.previous` are authenticated/decompressed and parsed as strict KeeyX `.Xsave` before selection. Invalid target + valid backup promotes backup; valid target wins over backup; legacy `session.json.gz` remains a fallback during restore.
+- Remaining risk: restore itself still performs file decrypt/parse synchronously on the UI thread. Runtime crash-point, corrupt-file, and Keystore-invalidated tests have not been executed.
+- GitHub Actions push runs for commit `92ea032`: none returned. Android build, unit tests, and device tests: NOT VERIFIED. `main` unchanged.
