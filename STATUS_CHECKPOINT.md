@@ -875,3 +875,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Baris terakhir yang tidak penuh diberi spacer agar lebar kolom tetap seimbang.
 - Perubahan hanya tata letak; nilai statistik, sumber data, dan aturan pertandingan tidak berubah.
 - Belum diverifikasi melalui Gradle build, unit tests, atau perangkat fisik. `main` tidak disentuh.
+
+
+## 21 Desember 2026 — Klasemen Master League responsif untuk potret
+- Commit `b99041a`: pada potret, tabel klasemen mempertahankan lebar kolom yang dapat dibaca dan ditempatkan dalam scroll horizontal; panel Jadwalku ditumpuk di bawah tabel dengan lebar penuh.
+- Lanskap tetap memakai tabel dan panel Jadwalku berdampingan. Data klasemen, zona, performa, dan jadwal tidak diubah.
+- Belum diverifikasi melalui Gradle, unit tests, atau perangkat fisik. `main` tidak disentuh.
