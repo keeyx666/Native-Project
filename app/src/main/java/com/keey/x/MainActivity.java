@@ -1079,8 +1079,9 @@ public final class MainActivity extends Activity {
         if (target == null) return;
         final File backup = new File(target.getParentFile(), "session.previous");
         AUTOSAVE_EXECUTOR.execute(() -> {
+            boolean targetValid;
             synchronized (autosaveFileLock) {
-                boolean targetValid = isValidEncryptedAutosave(target);
+                targetValid = isValidEncryptedAutosave(target);
                 boolean backupValid = isValidEncryptedAutosave(backup);
                 if (!targetValid && backupValid) {
                     File invalid = new File(target.getParentFile(), "session.invalid");
@@ -1101,16 +1102,16 @@ public final class MainActivity extends Activity {
                     backup.delete();
                 }
             }
-            runOnUiThread(() -> showAutosaveRestorePrompt());
+            final boolean currentValid = targetValid;
+            runOnUiThread(() -> showAutosaveRestorePrompt(currentValid));
         });
     }
 
-    private void showAutosaveRestorePrompt() {
+    private void showAutosaveRestorePrompt(boolean currentValid) {
         if (isFinishing() || isDestroyed() || activeSave != null) return;
         File f = autosaveFile();
         File legacy = legacyAutosaveFile();
-        boolean hasCurrent = f != null && f.isFile() && f.length() > 0
-                && isValidEncryptedAutosave(f);
+        boolean hasCurrent = currentValid && f != null && f.isFile() && f.length() > 0;
         boolean hasLegacy = legacy.isFile() && legacy.length() > 0;
         if (!hasCurrent && !hasLegacy) return;
         long at = getSharedPreferences(AUTOSAVE_PREFS, 0).getLong("at",
