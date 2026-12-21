@@ -1,3 +1,9 @@
+## PHASE357 — Model snapshot statistik v1 (21 Desember 2026)
+- Menambahkan `MatchStatsSnapshot` sebagai serializer/parser murni Java dengan schema version 1, match ID, mode, engine model, ID tim, timestamp, skor, statistik tim/pemain, dan provenance.
+- Validasi stable player key `teamId:stablePlayerId`, timestamp wajib, skor dan ID tim, serta batas 64 KiB per snapshot. Nilai null tidak disamakan dengan nol.
+- Menambahkan `MatchStatsSnapshotTest` untuk null-vs-zero, slot ID ditolak, schema tak dikenal, skor/ID tim invalid, dan batas ukuran.
+- Belum integrasi ke MatchDay/PlayMatch dan belum ada migrasi atau perubahan UI. Unit test/CI belum dijalankan atau diverifikasi.
+
 ## PHASE357 — Audit tes & rancangan persistensi (21 Desember 2026)
 - Audit tes yang ada: MatchDayResultIntegrityTest, PlayMatchTest, LiveMatchSimTest, MatchEngineTest mencakup validasi fixture, hasil, determinisme, dan simulasi; belum ada test khusus snapshot MatchStats atau round-trip snapshot melalui .Xsave.
 - Rancangan dipilih: simpan snapshot berversi di dalam entri fixture yang sudah ada, `my_league_state_v1.played[round].match_stats_v1`, agar satu commit meta memuat hasil dan snapshot bersama.
