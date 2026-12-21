@@ -435,20 +435,28 @@ final class KxMlReport {
             boolean scoreOk = false;
             for (int i = 0; i < rows.length(); i++) {
                 JSONArray r = rows.optJSONArray(i);
-                if (r == null || r.optInt(1) != season || r.optInt(2) != m.round || r.optDouble(7, 0) <= 0) continue;
+                if (r == null || r.optInt(1) != season || r.optInt(2) != m.round) continue;
                 long team = r.optLong(3);
                 if (team != me && team != opp) continue;
+                String playerId = r.optString(4, "");
+                double rating = r.optDouble(6, 0), minutes = r.optDouble(7, 0);
+                // Abaikan baris rusak/tidak lengkap agar tidak muncul rating nol, di luar skala, atau tanpa pemain.
+                if (playerId.isEmpty() || !Double.isFinite(rating) || rating <= 0 || rating > 10
+                        || !Double.isFinite(minutes) || minutes <= 0) continue;
+                int expectedFor = team == me ? myGoals : oppGoals;
+                int expectedAgainst = team == me ? oppGoals : myGoals;
+                if (r.optInt(12, -1) != expectedFor || r.optInt(13, -1) != expectedAgainst) continue;
                 Row x = new Row();
-                x.player = String.valueOf(r.opt(4));
-                x.rating = r.optDouble(6, 0);
-                x.minutes = r.optDouble(7, 0);
+                x.player = playerId;
+                x.rating = rating;
+                x.minutes = minutes;
                 x.started = r.optInt(8) == 1;
                 x.goals = r.optInt(9);
                 x.assists = r.optInt(10);
                 x.best = r.optInt(14) == 1;
                 if (team == me) {
                     mineRows.add(x);
-                    if (r.optInt(12) == myGoals && r.optInt(13) == oppGoals) scoreOk = true;
+                    scoreOk = true;
                 } else {
                     oppRows.add(x);
                 }
