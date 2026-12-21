@@ -755,7 +755,8 @@ public final class GameScreens implements GameShell.Renderer {
         android.graphics.Bitmap bm = ClubCrests.get(a).peek(clubId);
         if (bm != null) { target.setBackground(new KxCornerLogo(bm, w, r, t, opacity, cornerPx)); return; }
         ClubCrests.get(a).fetch(clubId, clubName, loaded -> {
-            if (loaded != null) target.setBackground(new KxCornerLogo(loaded, w, r, t, opacity, cornerPx));
+            if (loaded != null && target.isAttachedToWindow())
+                target.setBackground(new KxCornerLogo(loaded, w, r, t, opacity, cornerPx));
         });
     }
 
