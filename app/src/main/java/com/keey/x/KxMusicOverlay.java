@@ -61,6 +61,8 @@ public final class KxMusicOverlay {
     private Disc disc;
     private Disc panelDisc;
     private KxCassetteView panelCassette;
+    private KxMusicModelView playerModelView;
+    private TextView playerModelButton;
     private FrameLayout scrim;
     private boolean open;
     private boolean standalone;
@@ -522,6 +524,7 @@ public final class KxMusicOverlay {
         main.addView(headerRow());
         LinearLayout top = col();
         top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 12, 0, 0));
+        if (!compactPanel) top.addView(playerModelPicker(), lp(-1, -2, 0, 8, 0, 0));
         if (!compactPanel) top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
         top.addView(seekRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
         top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 42), 0, compactPanel ? 2 : 6, 0, 0));
@@ -775,14 +778,14 @@ public final class KxMusicOverlay {
             // Full player hero: prominent album/vinyl artwork beside readable track metadata.
             LinearLayout hero = row();
             hero.setGravity(Gravity.CENTER_VERTICAL);
-            panelCassette = new KxCassetteView(a, ui.ACCENT);
-            panelCassette.setInfo("Belum ada lagu", "");
-            panelCassette.setPlaying(false);
+            playerModelView = new KxMusicModelView(a);
+            playerModelView.setModel(a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl"));
+            playerModelView.setAccent(artworkAccent);
             int artWidth = dp(land ? 164 : 124);
             int artHeight = dp(land ? 112 : 88);
             LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(artWidth, artHeight);
             artLp.rightMargin = dp(14);
-            hero.addView(panelCassette, artLp);
+            hero.addView(playerModelView, artLp);
             LinearLayout details = col();
             details.setGravity(Gravity.CENTER_VERTICAL);
             title = ui.text("Tidak ada musik diputar", 17, ui.TEXT, true);
@@ -819,6 +822,33 @@ public final class KxMusicOverlay {
         details.addView(artist, lp(-1, -2, 0, 3, 0, 0));
         hero.addView(details, new LinearLayout.LayoutParams(0, -2, 1f));
         return hero;
+    }
+
+    private View playerModelPicker() {
+        LinearLayout wrap = row();
+        wrap.setGravity(Gravity.CENTER_VERTICAL);
+        TextView label = ui.text("Model pemutar", 11, ui.MUTED, true);
+        wrap.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
+        playerModelButton = smallBtn("Vinyl  ▾");
+        playerModelButton.setTextColor(artworkAccent);
+        playerModelButton.setOnClickListener(v -> {
+            String[] labels = KxMusicModelView.LABELS;
+            new KxDialog(a).setTitle("Pilih Model Pemutar").setItems(labels, (dlg, which) -> {
+                String id = KxMusicModelView.IDS[which];
+                a.getSharedPreferences(POS, 0).edit().putString(KxMusicModelView.PREF_KEY, id).apply();
+                if (playerModelView != null) playerModelView.setModel(id);
+                if (playerModelButton != null) {
+                    playerModelButton.setText(labels[which] + "  ▾");
+                    playerModelButton.setTextColor(artworkAccent);
+                }
+            }).show();
+        });
+        String current = a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl");
+        int selected = 0;
+        for (int i=0;i<KxMusicModelView.IDS.length;i++) if (KxMusicModelView.IDS[i].equals(current)) selected=i;
+        playerModelButton.setText(KxMusicModelView.LABELS[selected] + "  ▾");
+        wrap.addView(playerModelButton);
+        return wrap;
     }
 
     private View lyricsBox() {
@@ -1462,6 +1492,13 @@ public final class KxMusicOverlay {
             panelCassette.setInfo(has ? s.title : "Belum ada lagu", has ? s.artist : "");
             panelCassette.setPlaybackState(has ? sp.getString("ui_state", playing ? "Playing" : "Paused") : "Stopped");
         }
+        if (playerModelView != null) {
+            playerModelView.setArt(has ? s.art : null);
+            playerModelView.setAccent(artworkAccent);
+            playerModelView.setPlaying(playing);
+            playerModelView.setModel(sp.getString(KxMusicModelView.PREF_KEY, "vinyl"));
+        }
+        if (playerModelButton != null) playerModelButton.setTextColor(artworkAccent);
         if (!open || title == null) return;
 
         String key = s.uri + "|" + (s.art != null);
