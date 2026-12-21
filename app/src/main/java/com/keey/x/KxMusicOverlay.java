@@ -1317,19 +1317,20 @@ public final class KxMusicOverlay {
         playlistScroll.addView(list);
         p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
                 : new LinearLayout.LayoutParams(-1, dp(standalone ? 168 : 200)));
-        // Impor file hanya tersedia pada panel di dalam aplikasi. Panel bubble luar tidak menampilkan tombol ini.
-        LinearLayout br = row();
-        if (onClose == null) {
+        // Aksi pengelolaan antrean hanya tersedia di panel dalam aplikasi.
+        // Panel luar tetap menjadi remote view: kontrol playback saja, antrean tetap sinkron.
+        if (onClose == null && !standalone) {
+            LinearLayout br = row();
             TextView add = smallBtn("＋ Tambah lagu dari HP");
             add.setOnClickListener(v -> host.addSongs());
             br.addView(add, new LinearLayout.LayoutParams(0, dp(40), 1.4f));
+            TextView clr = smallBtn("Kosongkan playlist");
+            clr.setOnClickListener(v -> clearQueue());
+            LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
+            cl.leftMargin = dp(6);
+            br.addView(clr, cl);
+            p.addView(br, lp(-1, -2, 0, 8, 0, 0));
         }
-        TextView clr = smallBtn("Kosongkan playlist");
-        clr.setOnClickListener(v -> clearQueue());
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, dp(40), 1f);
-        if (!standalone) cl.leftMargin = dp(6);
-        br.addView(clr, cl);
-        p.addView(br, lp(-1, -2, 0, 8, 0, 0));
         return p;
     }
 
