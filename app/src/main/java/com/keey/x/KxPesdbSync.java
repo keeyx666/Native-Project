@@ -112,8 +112,11 @@ public final class KxPesdbSync {
                 int g = group(slots[s]);
                 for (int k : order) {
                     if (used[k]) continue;
-                    if (pass == 0 && picks.get(k).group() != g) continue;
-                    if (pass == 1 && g == 0 && picks.get(k).group() != 0) continue; // bukan kiper tidak dipaksa jadi kiper
+                    int pickGroup = picks.get(k).group();
+                    if (pass == 0 && pickGroup != g) continue;
+                    // Pada pass cadangan, kiper hanya boleh mengisi slot GK; jangan pernah memindahkan GK ke posisi outfield.
+                    if (pass == 1 && g == 0 && pickGroup != 0) continue;
+                    if (pass == 1 && g != 0 && pickGroup == 0) continue;
                     res[s] = k;
                     used[k] = true;
                     break;
