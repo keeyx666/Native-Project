@@ -847,3 +847,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `19dc3ed`: Rating attribute groups now stack as single full-width panels in portrait and remain two-column in landscape. Skill chips use a compact two-column grid on portrait phones and retain the wider five-column layout in landscape.
 - Position tab uses the responsive panel helper from `324c406`; Style retains its two balanced cards. No player attributes, skills, or gameplay calculations changed.
 - CI verification is pending; `main` remains untouched.
+
+
+## 21 Dec 2026 — Master League squad portrait layout
+- Commit `bfdf336`: added a dedicated portrait branch for the Skuad tab. Phones now show the formation pitch at full width, followed by squad strength/interaction guidance and a two-column substitute-card list. The landscape pitch-plus-reserve-table layout remains intact.
+- Existing tap-to-swap, drag/drop, long-press player detail, and player-card identity setup are preserved. No roster or match rules changed.
+- CI/device verification is pending; `main` remains untouched.
