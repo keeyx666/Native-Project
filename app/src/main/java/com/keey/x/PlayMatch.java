@@ -227,7 +227,7 @@ public final class PlayMatch {
     }
 
 
-    private void recordPlayerStat(int slot, String stat) {
+    void recordPlayerStat(int slot, String stat) {
         if (slot < 0 || slot >= N || key[slot] == null || key[slot].trim().isEmpty()) return;
         try {
             JSONObject counters = stablePlayerStats.get(team(slot) + ":" + key[slot]);
