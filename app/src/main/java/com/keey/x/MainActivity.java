@@ -2323,8 +2323,8 @@ public final class MainActivity extends Activity {
         byte[] buffer = new byte[8192];
         int count;
         while ((count = input.read(buffer)) != -1) {
-            if (output.size() + count > 64 * 1024 * 1024 + 1024) {
-                throw new java.io.IOException("Ukuran file save melebihi batas aman.");
+            if (output.size() + count > 70L * 1024 * 1024) {
+                throw new java.io.IOException("Ukuran file .Xsave melebihi batas aman.");
             }
             output.write(buffer, 0, count);
         }
