@@ -52,7 +52,6 @@ public final class KxCassetteView extends View {
     public void setPlaybackState(String state) {
         boolean nextPlaying = "Playing".equalsIgnoreCase(state);
         boolean nextPaused = "Paused".equalsIgnoreCase(state) || "Preparing".equalsIgnoreCase(state) || "Buffering".equalsIgnoreCase(state);
-        KxMusicAnimationClock.setPlaying(nextPlaying);
         if (playing != nextPlaying || paused != nextPaused) {
             playing = nextPlaying; paused = nextPaused; invalidate();
         }
