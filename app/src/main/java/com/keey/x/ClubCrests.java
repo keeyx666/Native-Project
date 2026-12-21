@@ -54,6 +54,8 @@ public final class ClubCrests {
     private final Context app;
     private final SharedPreferences prefs;
     private final Map<String, List<String>> slugs = new HashMap<>();
+    // ID-keyed, rights-cleared packaged assets. Empty while manifest rights review is pending.
+    private final Map<Long, String> packagedAssets = new HashMap<>();
     private final LruCache<Long, Bitmap> memory;
     private final ExecutorService pool = Executors.newFixedThreadPool(2);
     private final Handler main = new Handler(Looper.getMainLooper());
@@ -76,7 +78,52 @@ public final class ClubCrests {
         this.memory = new LruCache<Long, Bitmap>(Math.max(2048, cacheKb)) {
             @Override protected int sizeOf(Long key, Bitmap value) { return value.getByteCount() / 1024; }
         };
+        loadPackagedAssetManifest();
         loadSlugTable();
+    }
+
+    /** Load only explicitly rights-cleared local assets from manifest.json. */
+    private void loadPackagedAssetManifest() {
+        try (InputStream in = app.getAssets().open("club-logos/manifest.json")) {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buf = new byte[4096]; int n;
+            while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+            JSONObject root = new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
+            if (!"approved".equalsIgnoreCase(root.optString("_rights_review", "pending"))) return;
+            JSONObject mappings = root.optJSONObject("_mappings");
+            if (mappings == null) return;
+            java.util.Iterator<String> it = mappings.keys();
+            while (it.hasNext()) {
+                String key = it.next();
+                if (!key.matches("club_[0-9]+")) continue;
+                String asset = mappings.optString(key, "").trim();
+                if (asset.matches("[a-zA-Z0-9_./-]+\\.(png|webp|jpg|jpeg)")
+                        && !asset.startsWith("/") && !asset.contains("..")) {
+                    packagedAssets.put(Long.parseLong(key.substring(5)), asset);
+                }
+            }
+        } catch (Exception ignored) {
+            // Manifest absent/invalid: retain existing cache, network and neutral fallback behavior.
+        }
+    }
+
+    private Bitmap readPackagedAsset(long clubId, int target) {
+        String path = packagedAssets.get(clubId);
+        if (path == null) return null;
+        try (InputStream in = app.getAssets().open(path)) {
+            byte[] data = readBounded(in, MAX_BYTES);
+            return data == null ? null : decodeScaled(data, target);
+        } catch (Exception ignored) { return null; }
+    }
+
+    private static byte[] readBounded(InputStream in, int limit) throws java.io.IOException {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        byte[] buf = new byte[8192]; int n;
+        while ((n = in.read(buf)) > 0) {
+            if (out.size() + n > limit) return null;
+            out.write(buf, 0, n);
+        }
+        return out.toByteArray();
     }
 
     private void loadSlugTable() {
@@ -174,7 +221,7 @@ public final class ClubCrests {
         pool.execute(() -> {
             Bitmap b = null;
             try {
-                b = readDisk(clubId, target);
+                b = readPackagedAsset(clubId, target);\n                if (b == null) b = readDisk(clubId, target);
                 if (b == null && network && !recentlyMissed(clubId)) {
                     b = download(clubId, name);
                     if (b == null) prefs.edit().putLong(KEY_MISS + clubId, System.currentTimeMillis()).apply();
@@ -235,7 +282,7 @@ public final class ClubCrests {
         pool.execute(() -> {
             Bitmap b = null;
             try {
-                b = readDisk(clubId, TARGET_PX / 2);
+                b = readPackagedAsset(clubId, TARGET_PX / 2);\n                if (b == null) b = readDisk(clubId, TARGET_PX / 2);
                 if (b == null && enabled() && !recentlyMissed(clubId)) {
                     b = download(clubId, name);
                     if (b == null) {
@@ -376,13 +423,13 @@ public final class ClubCrests {
         }
     }
 
-    private static Bitmap decodeScaled(byte[] data) {
+    private static Bitmap decodeScaled(byte[] data) {\n        return decodeScaled(data, TARGET_PX);\n    }\n\n    private static Bitmap decodeScaled(byte[] data, int targetPx) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
         int sample = 1;
-        while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= TARGET_PX) sample *= 2;
+        while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= targetPx) sample *= 2;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inSampleSize = sample;
         Bitmap b = BitmapFactory.decodeByteArray(data, 0, data.length, o);
