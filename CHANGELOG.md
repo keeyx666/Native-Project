@@ -1,3 +1,19 @@
+## Audit lanjutan — backup, restore, arsip, dan editor JSON (21 Desember 2026)
+- `CareerScreens` memiliki cadangan privat di `filesDir/backups`: gzip, penulisan temp-file + sync + rename atomik, dan retensi maksimal 3 file. Setiap backup juga menulis slot `AUTO` melalui `KxMlEntry.writeSlot`.
+- Restore memilih backup valid terbaru; jika file terbaru rusak, kandidat berikutnya dicoba. Pengguna mengonfirmasi sebelum dokumen aktif diganti. Restore memuat dokumen ke sesi aktif dan menandainya dirty; perubahan belum diekspor ke file sampai ekspor dilakukan.
+- Pembersihan riwayat sudah ada di layar Sejarah & Trofi. UI membuat backup lebih dulu; repository membersihkan history generik, detail proses simulasi lama, dan rating per laga lebih dari dua musim terakhir. Kode menyatakan trofi, hasil musim, skuad, pemain, kontrak, dan keuangan tidak disentuh.
+- `SaveFileCodec` sudah punya validasi tabel/kolom/baris, batas ukuran, envelope `keeyx-career-save`, gzip, ekspor ke .Xsave, serta penolakan format legacy yang sekadar diganti ekstensi oleh `readXsave`. Tes `SaveFileCodecTest` mencakup round-trip, metadata envelope, password lama, data rusak, dan renamed legacy. Autosave internal terpisah memakai Android Keystore + AES-GCM dan gzip.
+- `NativeSaveRepository` yang diperiksa hanya menyediakan baca/edit pemain, parameter, overall, nomor punggung, skuad, dan dirty marker; bukan API untuk salin satu liga dari backup.
+- **Gap penting**:
+  1. Backup manual di layar ini menyimpan maksimal 3 backup, dan restore UI otomatis memilih backup valid terbaru; belum ditemukan daftar pemilihan backup historis atau tombol ekspor/berbagi backup terpisah.
+  2. Klaim UI “dicadangkan otomatis di memori aplikasi” tidak sepenuhnya menggambarkan persistensi: backup file memang ditulis, tetapi harus dites saat storage penuh, crash, dan rename gagal. Backup sebelum bersih juga bisa gagal jika penulisan slot AUTO gagal.
+  3. Belum ditemukan implementasi native UI/API untuk “salin liga dari backup” dalam file yang diaudit.
+  4. Belum ditemukan editor JSON mentah di UI native `CareerScreens` / `GameScreens`. Jangan menambahkannya tanpa parser aman, allowlist field, validasi schema, backup wajib, dan pembatas Offline/VIP.
+  5. `cleanArchive()` menandai integritas saat mengubah rating/proses/history; perlu tes regresi agar tidak menghapus history yang masih dibutuhkan statistik/rekap.
+  6. Backup restore menggunakan `readXsave` strict; perlu verifikasi kompatibilitas dengan semua varian .Xsave resmi yang pernah dirilis, terutama file terenkripsi lama yang saat ini ditolak oleh strict reader.
+- **Kesimpulan tahap ini**: backup/restore dasar, pembersihan arsip, dan codec .Xsave native memang ada. Salin liga dari backup dan editor JSON mentah belum terverifikasi/tertemukan. Parity keseluruhan tetap parsial.
+- Tidak ada kode aplikasi yang diubah; catatan audit saja. Tes yang disebut tersedia di source, tidak dijalankan pada audit ini.
+
 ## Audit lanjutan — fitur VIP Offline dari legacy index (21 Desember 2026)
 - Audit source branch `KeeyX-Update` (bukan hanya nama kelas):
   - **Sudah ada logika native** di `NativeCareerRepository`: `healAll()`, `boostAll()`, `caPaAll()`, `contractAll()`, `ageAll()`; sinkronisasi record dunia untuk CA/PA dan kontrak; serta data kesehatan `iml_health_v1`.
