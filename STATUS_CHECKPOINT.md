@@ -696,3 +696,13 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Added JVM fault-injection tests for failed moves, simulated process death after each replacement move, corrupt target + valid backup, and invalid temporary snapshots.
 - Commits: `9ec16a6` (transaction helper), `f5e21e1` (fault-injection tests), `6607191` (MainActivity integration).
 - Tests are authored but NOT EXECUTED. Android Gradle build, runtime force-stop/power-loss, and device/Keystore tests remain NOT VERIFIED. `main` unchanged.
+
+
+## Durable Buang tombstone / anti-resurrection
+- Audit found that cleanup ignored `File.delete()` return values. If storage refused deletion, stale autosave candidates could still be offered on the next launch.
+- Added `AutosaveDiscardMarker` (`session.discarded`): write + flush + `FileDescriptor.sync()` happens BEFORE deleting any session candidate. Startup recovery and the final restore-prompt gate both suppress all candidates while the marker exists.
+- Explicit Buang and document-switch invalidation now leave candidate files untouched if the tombstone cannot be persisted. This favors safe suppression over accidental restoration.
+- The tombstone is removed only after a newly written encrypted autosave has passed transaction validation. A failed tombstone removal keeps recovery suppressed rather than exposing stale data.
+- Added JVM tests for tombstone persistence across a simulated restart, retained stale candidates, marker clearing, idempotent clearing, and marker-write failure.
+- Commits: `22fa5d2` (marker helper), `f3fa8b4` (MainActivity gates), `754a126` (persistence-failure handling), `091a725` (tests).
+- Tests and Gradle build are NOT EXECUTED / NOT VERIFIED. Runtime storage fault-injection and device restart tests remain required. `main` unchanged.
