@@ -90,6 +90,7 @@ public final class KxMusicOverlay {
     private EditText search;
     private ScrollView playlistScroll;
     private String listKey = "", artKey = "";
+    private String lastRenderedQueueSource = "";
     private boolean seeking;
     private int artworkAccent = 0xFF5AA2FF;
     // keyboard (cari lagu): panel naik ke atas keyboard, bagian atas dilipat supaya playlist tetap terlihat
@@ -1371,6 +1372,12 @@ public final class KxMusicOverlay {
     private void playIndex(int idx) {
         List<String> uris = queueUris();
         if (idx < 0 || idx >= uris.size()) return;
+        if ("online".equals(activeQueueSource())) {
+            android.content.Intent jump = new android.content.Intent(a, MusicPlaybackService.class)
+                    .setAction(MusicPlaybackService.ACTION_JUMP).putExtra(MusicPlaybackService.EXTRA_INDEX, idx);
+            MusicPlaybackService.startQueue(a, jump);
+            return;
+        }
         android.content.Intent i = new android.content.Intent(a, MusicPlaybackService.class)
                 .setAction(MusicPlaybackService.ACTION_QUEUE)
                 .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, new ArrayList<>(uris))
@@ -1389,16 +1396,24 @@ public final class KxMusicOverlay {
         catch (Exception ignored) { return 0; }
     }
 
+    private String activeQueueSource() {
+        return "online".equals(prefs().getString("queue_source", "local")) ? "online" : "local";
+    }
+
+    private String activeQueueUrisKey() { return "online".equals(activeQueueSource()) ? "online_queue_json" : "local_queue_json"; }
+    private String activeQueueNamesKey() { return "online".equals(activeQueueSource()) ? "online_queue_names" : "local_queue_names"; }
+
     private int queueSize() {
-        // The persisted URI list is authoritative; ui_queue_size is only a display cache.
-        try { return new JSONArray(prefs().getString("local_queue_json", "[]")).length(); }
+        // Render the same source that MusicPlaybackService currently owns; local and online
+        // queues remain separately persisted and are never silently substituted for each other.
+        try { return new JSONArray(prefs().getString(activeQueueUrisKey(), "[]")).length(); }
         catch (Exception ignored) { return 0; }
     }
 
     private List<String> queueUris() {
         List<String> out = new ArrayList<>();
         try {
-            JSONArray q = new JSONArray(prefs().getString("local_queue_json", "[]"));
+            JSONArray q = new JSONArray(prefs().getString(activeQueueUrisKey(), "[]"));
             for (int i = 0; i < q.length(); i++) out.add(q.optString(i));
         } catch (Exception ignored) { }
         return out;
@@ -1407,7 +1422,7 @@ public final class KxMusicOverlay {
     private List<String> queueNames(int n) {
         List<String> out = new ArrayList<>();
         try {
-            JSONArray q = new JSONArray(prefs().getString("local_queue_names", "[]"));
+            JSONArray q = new JSONArray(prefs().getString(activeQueueNamesKey(), "[]"));
             for (int i = 0; i < q.length(); i++) out.add(MusicNow.cleanName(q.optString(i)));
         } catch (Exception ignored) { }
         List<String> uris = queueUris();
@@ -1489,17 +1504,19 @@ public final class KxMusicOverlay {
         }
 
         // playlist
-        int idx = "local".equals(sp.getString("queue_source", "local")) ? sp.getInt("queue_index", 0) : -1;
+        int idx = sp.getInt("queue_index", 0);
         String q = search == null ? "" : search.getText().toString().trim().toLowerCase(Locale.ROOT);
         // Daftar dibangun ulang hanya bila ISI antrean / pencarian berubah. Ganti lagu cukup mewarnai ulang 2 baris
         // (dulu 250 baris dibangun ulang tiap ganti lagu & tiap 0,4 detik dibuat string pembanding besar -> sentuhan macet).
-        String qj = sp.getString("local_queue_json", ""), qn = sp.getString("local_queue_names", "");
+        String source = activeQueueSource();
+        String qj = sp.getString(activeQueueUrisKey(), ""), qn = sp.getString(activeQueueNamesKey(), "");
         int onlineSize = 0;
         try { onlineSize = new JSONArray(sp.getString("online_queue_json", "[]")).length(); } catch (Exception ignored) { }
         count.setText(size + " lokal · " + onlineSize + " online");
         boolean dataChanged = listKey.isEmpty() || !(qj == lastQJson || qj.equals(lastQJson))
                 || !(qn == lastQNames || qn.equals(lastQNames)) || !q.equals(lastQuery);
-        if (dataChanged) {
+        if (dataChanged || !source.equals(lastRenderedQueueSource)) {
+            lastRenderedQueueSource = source;
             listKey = "built";
             lastQJson = qj; lastQNames = qn; lastQuery = q;
             list.removeAllViews();
@@ -1575,7 +1592,7 @@ public final class KxMusicOverlay {
 
     private String queueUriAt(int index) {
         try {
-            org.json.JSONArray arr = new org.json.JSONArray(prefs().getString("local_queue_json", "[]"));
+            org.json.JSONArray arr = new org.json.JSONArray(prefs().getString(activeQueueUrisKey(), "[]"));
             return index >= 0 && index < arr.length() ? arr.optString(index, "") : "";
         } catch (org.json.JSONException ignored) { return ""; }
     }
