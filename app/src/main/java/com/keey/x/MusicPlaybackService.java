@@ -41,7 +41,7 @@ public final class MusicPlaybackService extends Service {
     public static boolean isRunning(){return RUNNING;}
     /** Posisi lagu 0..1000 untuk panel piringan di luar aplikasi. */
     static int progressPermille(){MusicPlaybackService s=INSTANCE;if(s==null)return 0;try{if(s.player==null||!s.prepared)return 0;int d=s.player.getDuration();return d>0?(int)(s.player.getCurrentPosition()*1000L/d):0;}catch(Exception e){return 0;}}
-    public static boolean isPlaying(){MusicPlaybackService s=INSTANCE;if(s==null)return false;try{return s.player!=null&&s.prepared&&s.player.isPlaying();}catch(Exception e){return false;}}
+    public static boolean isPlaying(){MusicPlaybackService s=INSTANCE;boolean playing=false;if(s!=null){try{playing=s.player!=null&&s.prepared&&s.player.isPlaying();}catch(Exception ignored){playing=false;}}KxMusicAnimationClock.setPlaying(playing);return playing;}
     /** Durasi lagu sekarang (ms), -1 bila belum siap. */
     public static int durationMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getDuration();}catch(Exception ignored){}return -1;}
     /** Lompat ke posisi (ms) pada lagu sekarang (bilah waktu di overlay musik). */
