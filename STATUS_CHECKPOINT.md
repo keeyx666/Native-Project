@@ -681,3 +681,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Commits: `47d94651c8f5d894c59d9538cabe0ac76956f22f` (policy), `6997bc8376493bf0391eff87655af361616261cc` (tests), `9d0ffaf08b385a1a101d66d561eb64e9337ada0b` (integration).
 - Tests have been authored but NOT executed. They do not simulate Android Keystore invalidation or process termination between filesystem moves; those still require instrumentation/device testing.
 - `main` remains unchanged.
+
+
+## Autosave cleanup completeness
+- Commit `22e51ac262ac3fcde83d07bfac3882646df95346`: explicit autosave discard (`Buang`) and document-switch invalidation now remove all session candidates: `session.Xsave`, legacy `session.json.gz`, `session.tmp`, `session.previous`, and `session.invalid`.
+- Deletion runs under `autosaveFileLock` after incrementing the autosave generation, so an older in-flight snapshot cannot later install itself over the cleared session.
+- This is a static code change only. Build, JVM tests, file-operation fault injection, force-stop tests, and Android Keystore tests remain NOT VERIFIED. `main` unchanged.
