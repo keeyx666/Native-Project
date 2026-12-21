@@ -154,4 +154,42 @@ public class NativeCareerRepositoryTest {
         assertNull(r.toggleTrophy(0, "top4"));
         assertTrue(r.hasTrophy(r.honors().getJSONObject(0), "top4"));
     }
+    @Test public void readOnlyHealthAndWorldMutationsRejectWithoutChangingSave() throws Exception {
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.healAll(); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.healOne("1002"); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.syncWorld(0); }
+        });
+    }
+
+    @Test public void readOnlySquadAndArchiveMutationsRejectWithoutChangingSave() throws Exception {
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.placePlayer("1002", 11); }
+        });
+        assertReadOnlyRootMutationRejects(new ReadOnlyMutation() {
+            public void run(NativeCareerRepository r) throws Exception { r.cleanArchive(); }
+        });
+    }
+
+    private void assertReadOnlyRootMutationRejects(ReadOnlyMutation mutation) throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject root = doc.getData();
+        root.put("schema", SaveGuard.KNOWN_SCHEMA_MAX + 1);
+        String before = root.toString();
+        NativeCareerRepository repository = new NativeCareerRepository(doc);
+        assertTrue(repository.readOnlyReason() != null);
+        try {
+            mutation.run(repository);
+            org.junit.Assert.fail("Mutasi harus ditolak pada save read-only");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains("Mode lihat saja"));
+        }
+        assertEquals(before, root.toString());
+        assertFalse(doc.isDirty());
+    }
+
 }
