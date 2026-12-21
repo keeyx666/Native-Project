@@ -841,3 +841,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 ## 21 Dec 2026 — Master League player detail responsive layout
 - Commit `324c406`: player overview panels now use a horizontal weighted layout in landscape and full-width vertical stacking in portrait. This fixes the mismatch between the old implementation and its intended responsive behavior, where profile/radar/condition panels could become too narrow on phones.
 - No player data or gameplay behavior changed. CI/device verification is pending; `main` remains untouched.
+
+
+## 21 Dec 2026 — Player detail tabs responsive pass
+- Commit `19dc3ed`: Rating attribute groups now stack as single full-width panels in portrait and remain two-column in landscape. Skill chips use a compact two-column grid on portrait phones and retain the wider five-column layout in landscape.
+- Position tab uses the responsive panel helper from `324c406`; Style retains its two balanced cards. No player attributes, skills, or gameplay calculations changed.
+- CI verification is pending; `main` remains untouched.
