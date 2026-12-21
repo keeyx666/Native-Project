@@ -478,6 +478,9 @@ public final class ClubCrests {
         LinkedHashSet<String> out = new LinkedHashSet<>();
         String manual = override(clubId);
         if (isSlug(manual)) out.add(manual);
+        // Reserve teams must never inherit the first team's crest through duplicate ID aliases
+        // or name-derived slugs. Keep the neutral fallback until a separately verified crest exists.
+        if (ClubSlugPolicy.isReserveTeam(clubId)) return new ArrayList<>(out);
         List<String> table = slugs.get(String.valueOf(clubId));
         if (table != null) out.addAll(table);
         if (out.isEmpty()) {
