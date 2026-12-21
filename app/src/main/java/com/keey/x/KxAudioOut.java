@@ -47,11 +47,16 @@ public final class KxAudioOut {
             }
             if (bt != null) {
                 int btType = bt.getType();
-                boolean btSpeaker = btType == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                        || (Build.VERSION.SDK_INT >= 31 && btType == AudioDeviceInfo.TYPE_BLE_SPEAKER);
                 CharSequence n = bt.getProductName();
-                in.name = n == null ? (btSpeaker ? "Speaker Bluetooth" : "Headset Bluetooth") : n.toString();
-                in.type = btSpeaker ? "bt_speaker" : isTwsName(in.name) ? "bt_tws" : "bt_headset";
+                in.name = n == null ? "Bluetooth Audio" : n.toString();
+                // A2DP is used by both speakers and headphones. Classify from the
+                // product name first; only BLE_SPEAKER is unambiguously a speaker.
+                boolean bleSpeaker = Build.VERSION.SDK_INT >= 31 && btType == AudioDeviceInfo.TYPE_BLE_SPEAKER;
+                boolean headsetName = isHeadsetName(in.name);
+                boolean twsName = isTwsName(in.name);
+                boolean btSpeaker = bleSpeaker || (btType == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
+                        && !headsetName && !twsName);
+                in.type = btSpeaker ? "bt_speaker" : twsName ? "bt_tws" : "bt_headset";
                 // Speaker salon/aktif yang dikenali sebagai perangkat bertenaga listrik
                 // tidak menampilkan baterai; Android tidak menyediakan status charging
                 // universal untuk baterai perangkat Bluetooth pihak ketiga.
@@ -80,6 +85,17 @@ public final class KxAudioOut {
         return n.contains("speaker salon") || n.contains("salon speaker")
                 || n.contains("speaker aktif") || n.contains("active speaker")
                 || n.contains("powered speaker") || n.contains("soundbar");
+    }
+
+    /** A2DP transport alone cannot distinguish Bluetooth headphones from speakers. */
+    private static boolean isHeadsetName(String name) {
+        if (name == null) return false;
+        String n = name.toLowerCase(java.util.Locale.ROOT)
+                .replace('-', ' ').replace('_', ' ');
+        return n.contains("headset") || n.contains("headphone") || n.contains("earphone")
+                || n.contains("earbud") || n.contains("airpods") || n.contains("buds")
+                || n.contains("freebuds") || n.contains("soundcore liberty")
+                || n.contains("jabra elite") || n.contains("wf 1000");
     }
 
     /** Best-effort name hint only: Android does not expose a universal TWS device category. */
