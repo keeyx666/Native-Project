@@ -412,3 +412,11 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - The fixture card opens the season schedule; the recent-result card opens match history/schedule.
 - Existing club summary, save safety notice, club switching, quick actions, and save guidance remain in place.
 - UI implementation only; build, unit tests, and device rendering are not yet verified.
+
+
+## 2026-12-21 — Perbandingan performa klub antarmusim
+- Menambahkan panel Riwayat Performa Klub pada layar Statistik.
+- Panel membandingkan jumlah laga dengan snapshot aktual, menang/seri/kalah, serta gol memasukkan/kebobolan untuk musim aktif dan arsip musim.
+- Sumber arsip memakai meta `my_league_history_<season>`; snapshot harus valid, melibatkan ID klub yang tersimpan pada musim tersebut, dan memiliki provenance `team_stats=actual`.
+- Tidak merekonstruksi statistik untuk musim lama yang tidak memiliki snapshot; arsip .Xsave hanya dibaca.
+- CI untuk perubahan ini masih menunggu verifikasi.
