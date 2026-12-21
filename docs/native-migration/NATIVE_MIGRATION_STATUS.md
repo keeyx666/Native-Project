@@ -151,3 +151,10 @@ Added a fixed-label localization layer to MainActivity for core Dashboard/Save M
 
 ### UI redesign gate
 The current UI is temporary during migration. After feature parity, backend/data integrity and build/device checks are stable, redesign the complete UI as one coherent native Android Java experience. Preserve gameplay and data behavior; do not remove features during the redesign.
+
+
+## 21 Desember 2026 — Perbaikan uji integrasi All Rank
+- Audit menemukan batas ekstraksi fungsi pada `backend/test/all-rank-standalone-profile.test.mjs` masih mencari deklarasi `async function allRankLeaderboard`, padahal handler yang ada dideklarasikan `function allRankLeaderboard`. Ini membuat rentang pemeriksaan handler hasil All Rank tidak valid.
+- Batas tes diperbaiki agar menunjuk deklarasi fungsi yang benar. Perubahan dicatat pada commit `ab41fd1621ac856dba25bc0e9aa75df85fd8b9ca`.
+- Kebijakan biaya yang ditemukan di implementasi: pendaftaran Online League membayar 25 juta GM per musim; pertandingan terjadwal liga dibebaskan dari biaya matchmaking 10 juta GM dan hadiah matchmaking All Rank. Biaya 10 juta serta hadiah menang/seri berlaku pada pertandingan ad-hoc All Rank. Tetap perlu verifikasi tes backend dan transaksi pada database bersih sebelum dinyatakan lulus.
+- Tidak ada perubahan pada `main`; UI redesign tetap ditunda.
