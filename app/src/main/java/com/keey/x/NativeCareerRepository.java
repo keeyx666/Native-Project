@@ -103,7 +103,10 @@ public final class NativeCareerRepository {
     public JSONArray ratingRows() {
         JSONObject tables = root.optJSONObject("tables");
         JSONObject rt = tables == null ? null : tables.optJSONObject("iml_player_ratings");
-        return rt == null ? null : rt.optJSONArray("rows");
+        JSONArray rows = rt == null ? null : rt.optJSONArray("rows");
+        if (rows == null || readOnlyReason == null) return rows;
+        try { return new JSONArray(rows.toString()); }
+        catch (JSONException e) { return new JSONArray(); }
     }
 
     public JSONObject metaObject(String key) throws JSONException {
@@ -162,11 +165,26 @@ public final class NativeCareerRepository {
         SaveIntegrity.mark(document, SaveIntegrity.HISTORY);
     }
 
-    public SaveFileCodec.SaveDocument document() { return document; }
+    /**
+     * Dokumen asli hanya diekspos untuk save yang boleh diedit. Pada mode read-only,
+     * kembalikan dokumen hasil parse ulang agar getData()/getTables() tidak membuka root asli.
+     */
+    public SaveFileCodec.SaveDocument document() {
+        if (readOnlyReason == null) return document;
+        try {
+            byte[] snapshot = document.autosaveJsonSnapshot().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            return SaveFileCodec.read(new java.io.ByteArrayInputStream(snapshot));
+        } catch (Exception e) {
+            throw new IllegalStateException("Snapshot save read-only gagal dibuat", e);
+        }
+    }
 
     public JSONObject summary() {
         JSONObject s = root.optJSONObject("summary");
-        return s == null ? new JSONObject() : s;
+        if (s == null) return new JSONObject();
+        if (readOnlyReason == null) return s;
+        try { return new JSONObject(s.toString()); }
+        catch (JSONException e) { return new JSONObject(); }
     }
 
     // ------------------------------------------------------------------ pemain
