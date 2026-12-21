@@ -6158,9 +6158,19 @@ public final class GameScreens implements GameShell.Renderer {
                               Map<String, String> names, String side) {
         LinearLayout column = ui.vbox();
         column.setPadding(ui.dp(5), ui.dp(7), ui.dp(5), ui.dp(7));
-        column.addView(ui.text(side, 10, ui.ACCENT, true));
-        column.addView(ui.text(team.optString("club", "Klub"), 13, ui.TEXT, true),
-                ui.margins(0, 2, 0, 9));
+        LinearLayout heading = ui.hbox();
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView sideTag = ui.text(side, 10, ui.ACCENT, true);
+        heading.addView(sideTag, ui.weight(1, 0));
+        int count = players == null ? 0 : players.size();
+        TextView countTag = ui.text(count + " PEMAIN", 9, ui.TEXT, true);
+        countTag.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4));
+        countTag.setBackground(ui.rect(ui.PANEL2, 10, ui.LINE));
+        heading.addView(countTag);
+        column.addView(heading);
+        column.addView(ui.text(team.optString("club", "Klub"), 14, ui.TEXT, true),
+                ui.margins(0, 3, 0, 3));
+        column.addView(ui.divider());
         for (int i = 0; players != null && i < players.size(); i++) {
             MatchEngine.Player player = players.get(i);
             String name = names == null ? "Pemain" : names.get(player.key);
