@@ -228,64 +228,73 @@ final class KxMlReport {
     }
 
     /** Pemain terbaik dan pencetak gol/assist laga, dari baris rating kedua tim. */
+    private static final class EventStat {
+        String label;
+        int count;
+        EventStat(String label, int count) { this.label = label; this.count = count; }
+    }
+
     private View highlights(SeasonData.Match m, long me, List<Row> mineRows, List<Row> oppRows) {
         LinearLayout c = card("Sorotan laga");
         Row best = null;
         for (Row r : mineRows) if (best == null || r.rating > best.rating) best = r;
         for (Row r : oppRows) if (best == null || r.rating > best.rating) best = r;
         if (best != null) c.addView(line("Pemain terbaik laga", name(best.player) + "  " + fmt(best.rating)));
-        List<String> goals = new ArrayList<>(), assists = new ArrayList<>();
-        collectSide(sd.clubName(me), mineRows, goals, assists);
-        collectSide(sd.clubName(m.home == me ? m.away : m.home), oppRows, goals, assists);
-        // Gabungkan ledger pertandingan agar pencetak gol dari kedua tim tidak hilang saat tabel rating parsial.
+
+        java.util.LinkedHashMap<String, EventStat> goals = new java.util.LinkedHashMap<>();
+        java.util.LinkedHashMap<String, EventStat> assists = new java.util.LinkedHashMap<>();
+        long opp = m.home == me ? m.away : m.home;
+        collectSide(me, sd.clubName(me), mineRows, goals, assists);
+        collectSide(opp, sd.clubName(opp), oppRows, goals, assists);
         loadStoredEvents(m, me, goals, assists);
-        // Rating table dan event ledger dapat mencatat kejadian yang sama; tampilkan sekali saja.
-        deduplicateEvents(goals);
-        deduplicateEvents(assists);
+
         c.addView(head("Gol"));
         if (goals.isEmpty()) c.addView(note("Tidak ada pencetak gol tercatat"));
-        for (String s : goals) c.addView(line(s, ""));
+        for (EventStat s : goals.values()) c.addView(line(s.label, s.count > 1 ? "×" + s.count : ""));
         if (!assists.isEmpty()) {
             c.addView(head("Assist"));
-            for (String s : assists) c.addView(line(s, ""));
+            for (EventStat s : assists.values()) c.addView(line(s.label, s.count > 1 ? "×" + s.count : ""));
         }
         return c;
     }
 
-    private void deduplicateEvents(List<String> events) {
-        java.util.LinkedHashMap<String, String> unique = new java.util.LinkedHashMap<>();
-        for (String event : events) {
-            if (event == null || event.trim().isEmpty()) continue;
-            String key = event.trim().toLowerCase(Locale.ROOT).replaceAll("\\s+", " ");
-            if (!unique.containsKey(key)) unique.put(key, event.trim());
-        }
-        events.clear();
-        events.addAll(unique.values());
+    /** Gabungkan sumber dengan identitas klub+pemain; rating dan ledger adalah duplikat,
+     * bukan kejadian tambahan. max dipakai agar angka dari dua representasi tidak dijumlahkan. */
+    private void mergeEvent(Map<String, EventStat> target, long team, String playerId,
+                            String club, String playerName, int count) {
+        if (playerId == null || playerId.trim().isEmpty() || count <= 0) return;
+        String id = playerId.trim();
+        if (id.startsWith("c") || id.startsWith("n") || id.startsWith("w")) id = id.substring(1);
+        String key = team + ":" + id;
+        EventStat old = target.get(key);
+        String label = club + " · " + (playerName == null || playerName.trim().isEmpty()
+                ? name(playerId) : playerName.trim());
+        if (old == null) target.put(key, new EventStat(label, count));
+        else if (count > old.count) old.count = count;
     }
 
-    private void collectSide(String club, List<Row> rows, List<String> goals, List<String> assists) {
+    private void collectSide(long team, String club, List<Row> rows,
+                             Map<String, EventStat> goals, Map<String, EventStat> assists) {
         for (Row r : rows) {
-            if (r.goals > 0) goals.add(club + " · " + (r.goals > 1 ? "×" + r.goals + "  " : "") + name(r.player));
-            if (r.assists > 0) assists.add(club + " · " + (r.assists > 1 ? "×" + r.assists + "  " : "") + name(r.player));
+            mergeEvent(goals, team, r.player, club, name(r.player), r.goals);
+            mergeEvent(assists, team, r.player, club, name(r.player), r.assists);
         }
     }
 
-    /** Cadangan data kejadian dari ledger liga, termasuk pencetak gol CPU/lawan. */
-    private void loadStoredEvents(SeasonData.Match m, long me, List<String> goals, List<String> assists) {
+    /** Ledger hanya dipakai bila fixture dan skornya sama dengan pertandingan terpilih. */
+    private void loadStoredEvents(SeasonData.Match m, long me,
+                                  Map<String, EventStat> goals, Map<String, EventStat> assists) {
         try {
             JSONObject st = repo.metaObject("my_league_state_v1");
             JSONObject played = st == null ? null : st.optJSONObject("played");
             JSONObject entry = played == null ? null : played.optJSONObject(String.valueOf(m.round));
-            // Pastikan ledger pekan ini benar-benar milik fixture yang sedang dibuka.
-            // Nomor pekan saja tidak cukup bila metadata save lama/kompetisi berganti.
             JSONArray fixtures = entry == null ? null : entry.optJSONArray("matches");
             boolean fixtureMatches = false;
             if (fixtures != null) for (int i = 0; i < fixtures.length(); i++) {
                 JSONObject fixture = fixtures.optJSONObject(i);
                 if (fixture == null) continue;
-                long home = fixture.optLong("home_team_id", -1);
-                long away = fixture.optLong("away_team_id", -1);
-                if (home == m.home && away == m.away
+                if (fixture.optLong("home_team_id", -1) == m.home
+                        && fixture.optLong("away_team_id", -1) == m.away
                         && fixture.optInt("home_goals", -1) == m.hg
                         && fixture.optInt("away_goals", -1) == m.ag) {
                     fixtureMatches = true;
@@ -293,58 +302,47 @@ final class KxMlReport {
                 }
             }
             if (!fixtureMatches) return;
+
             JSONObject um = entry.optJSONObject("user_match");
-            JSONArray ownGoals = um == null ? null : um.optJSONArray("goals");
-            JSONArray ownAssists = um == null ? null : um.optJSONArray("assists");
-            appendOwnEvents(ownGoals, me, goals, true);
-            appendOwnEvents(ownAssists, me, assists, false);
-            JSONArray cpu = entry == null ? null : entry.optJSONArray("cpu_player_stats");
+            appendOwnEvents(um == null ? null : um.optJSONArray("goals"), me, goals, true);
+            appendOwnEvents(um == null ? null : um.optJSONArray("assists"), me, assists, false);
+            JSONArray cpu = entry.optJSONArray("cpu_player_stats");
             if (cpu != null) for (int i = 0; i < cpu.length(); i++) {
                 JSONObject x = cpu.optJSONObject(i);
                 if (x == null) continue;
                 long team = x.optLong("team_id", -1);
                 if (team != m.home && team != m.away) continue;
-                String club = sd.clubName(team), pid = String.valueOf(x.opt("player_id"));
+                String pid = String.valueOf(x.opt("player_id"));
                 String player = sd.playerName(pid);
-                if (player == null || player.isEmpty()) player = "Pemain #" + pid;
-                int g = x.optInt("goal"), as = x.optInt("assist");
-                if (g > 0) goals.add(club + " · " + (g > 1 ? "×" + g + "  " : "") + player);
-                if (as > 0) assists.add(club + " · " + (as > 1 ? "×" + as + "  " : "") + player);
+                mergeEvent(goals, team, "n" + pid, sd.clubName(team), player, x.optInt("goal"));
+                mergeEvent(assists, team, "n" + pid, sd.clubName(team), player, x.optInt("assist"));
             }
         } catch (Exception ignored) { }
     }
 
-    private void appendOwnEvents(JSONArray events, long team, List<String> out, boolean goal) {
+    private void appendOwnEvents(JSONArray events, long team,
+                                 Map<String, EventStat> out, boolean goal) {
         if (events == null) return;
-        // Ledger menyimpan satu entri per kejadian; agregasikan per kartu agar dua gol
-        // pemain yang sama tampil sebagai ×2, bukan satu nama yang terduplikasi.
         java.util.LinkedHashMap<String, Integer> counts = new java.util.LinkedHashMap<>();
-        java.util.LinkedHashMap<String, String> labels = new java.util.LinkedHashMap<>();
         for (int i = 0; i < events.length(); i++) {
             JSONArray pair = events.optJSONArray(i);
-            String card = pair != null && pair.length() > 0 ? pair.optString(0, "?") : String.valueOf(events.opt(i));
+            String card = pair != null && pair.length() > 0
+                    ? pair.optString(0, "?") : String.valueOf(events.opt(i));
+            if (card == null || card.trim().isEmpty() || "null".equals(card)) continue;
+            counts.put(card, counts.containsKey(card) ? counts.get(card) + 1 : 1);
+        }
+        for (Map.Entry<String, Integer> item : counts.entrySet()) {
             String player = null;
-            if (pair != null) {
-                long serial = pair.optLong(1, -1);
+            for (int p = 0; p < repo.playerCount(); p++) {
                 try {
-                    for (int p = 0; p < repo.playerCount(); p++) {
-                        if (repo.serialAt(p) == serial) { player = repo.displayName(p); break; }
+                    if (item.getKey().equals(repo.cardAt(p))) {
+                        player = repo.displayName(p);
+                        break;
                     }
                 } catch (Exception ignored) { }
             }
-            if (player == null || player.trim().isEmpty()) player = "Pemain #" + card;
-            counts.put(card, counts.containsKey(card) ? counts.get(card) + 1 : 1);
-            labels.put(card, player);
+            mergeEvent(out, team, "c" + item.getKey(), sd.clubName(team), player, item.getValue());
         }
-        for (Map.Entry<String, Integer> entry : counts.entrySet()) {
-            int count = entry.getValue();
-            out.add(sd.clubName(team) + " · " + (count > 1 ? "×" + count + "  " : "") + labels.get(entry.getKey()));
-        }
-    }
-
-    private void collect(Row r, List<String> goals, List<String> assists) {
-        if (r.goals > 0) goals.add((r.goals > 1 ? "×" + r.goals + "  " : "") + name(r.player));
-        if (r.assists > 0) assists.add((r.assists > 1 ? "×" + r.assists + "  " : "") + name(r.player));
     }
 
     private View ratingTables(SeasonData.Match m, long me, long opp, List<Row> mineRows, List<Row> oppRows) {
