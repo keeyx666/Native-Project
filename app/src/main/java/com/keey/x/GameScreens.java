@@ -4527,6 +4527,7 @@ public final class GameScreens implements GameShell.Renderer {
             page.addView(gate);
             return wrap(page);
         }
+        page.addView(allRankPanel(),ui.margins(0,0,0,12));
         LinearLayout hero=ui.section("KeeyX Online","Liga resmi · dikelola otomatis oleh sistem");
         hero.addView(ui.text("Gunakan skuad Master League. Divisi, grup, jadwal, klasemen, promosi, dan degradasi diatur otomatis oleh KeeyX.",12,ui.MUTED,false));
         TextView status=ui.text("Memuat data liga...",12,ui.MUTED,false); hero.addView(status,ui.margins(0,10,0,0));
@@ -4583,6 +4584,187 @@ public final class GameScreens implements GameShell.Renderer {
         register.setOnClickListener(v->selectOfficialOnlineClub(status,register,totals,league,table,fixtures,awards,performance,seasonHistory));
         loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory);
         return wrap(page);
+    }
+
+    /** All Rank mandiri: klub/30 pemain resmi dan susunan 11+13 terpisah dari Online League. */
+    private View allRankPanel() {
+        LinearLayout panel=ui.section("ALL RANK","Matchmaking lintas taruhan · tanpa biaya pendaftaran");
+        panel.addView(ui.text("Pilih klub resmi dan susun 11 pemain utama + 13 cadangan. Taruhan dipotong dari saldo GM saat lawan ditemukan.",11,ui.MUTED,false));
+        TextView status=ui.text("Memeriksa profil All Rank…",12,ui.MUTED,false);
+        panel.addView(status,ui.margins(0,8,0,0));
+        LinearLayout actions=ui.hbox();
+        android.widget.Button setup=ui.button("Pilih klub resmi",false);
+        android.widget.Button play=ui.accentButton("Main All Rank");
+        setup.setOnClickListener(v->setupAllRankProfile(status,setup));
+        play.setOnClickListener(v->startAllRank(status,play));
+        actions.addView(setup,ui.weight(1,0));
+        actions.addView(play,ui.weight(1,8));
+        panel.addView(actions,ui.margins(0,10,0,0));
+        loadAllRankProfileStatus(status);
+        return panel;
+    }
+
+    private void loadAllRankProfileStatus(TextView status) {
+        NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
+        String token=onlineToken(cfg); if(token==null){status.setText("Login akun KeeyX untuk mengaktifkan All Rank.");return;}
+        leagueExecutor.execute(()->{
+            try {
+                JSONObject profile=new NativeOnlineApiClient(cfg.apiBaseUrl).allRankProfile(token);
+                String message=profile==null?"Belum ada klub All Rank. Pilih klub resmi terlebih dahulu.":
+                    profile.optString("club_name","Klub resmi")+" · "+profile.optInt("player_count")+" pemain resmi tersimpan.";
+                leagueMain.post(()->{if(KxDialog.alive(a))status.setText(message);});
+            } catch(Exception e) {
+                String message="Profil All Rank belum dapat dimuat: "+GameLabels.msg(e);
+                leagueMain.post(()->{if(KxDialog.alive(a))status.setText(message);});
+            }
+        });
+    }
+
+    private void setupAllRankProfile(TextView status,android.widget.Button button) {
+        NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
+        String token=onlineToken(cfg); if(token==null)return;
+        button.setEnabled(false);button.setText("Memuat klub…");
+        leagueExecutor.execute(()->{
+            try {
+                NativeOnlineApiClient api=new NativeOnlineApiClient(cfg.apiBaseUrl);
+                JSONArray clubs=api.onlineCatalogClubs(token);
+                ArrayList<JSONObject> choices=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
+                for(int i=0;clubs!=null&&i<clubs.length();i++){
+                    JSONObject club=clubs.optJSONObject(i);if(club==null)continue;
+                    String id=club.optString("club_id",""),name=club.optString("club_name","");
+                    if(id.isEmpty()||name.isEmpty()||club.optInt("player_count")<30)continue;
+                    choices.add(club);labels.add(name+" · 30 pemain");
+                }
+                leagueMain.post(()->{
+                    button.setEnabled(true);button.setText("Pilih klub resmi");
+                    if(choices.isEmpty()){status.setText("Katalog resmi belum menyediakan klub dengan 30 pemain tervalidasi.");return;}
+                    new KxDialog(a).setTitle("PILIH KLUB ALL RANK")
+                        .setMessage("Roster 30 pemain diambil dan diverifikasi server. Ini tidak mengubah klub atau save Offline.")
+                        .setItems(labels.toArray(new String[0]),(d,w)->{
+                            if(w<0||w>=choices.size())return;
+                            JSONObject chosen=choices.get(w);
+                            button.setEnabled(false);button.setText("Menyimpan…");
+                            leagueExecutor.execute(()->{
+                                try {
+                                    JSONObject saved=api.saveAllRankProfile(token,chosen.optString("club_id",""));
+                                    JSONObject profile=api.allRankProfile(token);
+                                    String msg=profile==null?"Profil tersimpan, tetapi roster belum dapat dimuat.":
+                                        profile.optString("club_name",chosen.optString("club_name"))+" · "+profile.optInt("player_count")+" pemain resmi siap.";
+                                    leagueMain.post(()->{button.setEnabled(true);button.setText("Pilih klub resmi");status.setText(msg);});
+                                } catch(Exception e){String msg="Gagal menyimpan klub: "+GameLabels.msg(e);
+                                    leagueMain.post(()->{button.setEnabled(true);button.setText("Pilih klub resmi");status.setText(msg);});}
+                            });
+                        }).setNegativeButton("Batal",null).show();
+                });
+            } catch(Exception e){String msg=GameLabels.msg(e);leagueMain.post(()->{
+                button.setEnabled(true);button.setText("Pilih klub resmi");status.setText("Katalog gagal dimuat: "+msg);
+            });}
+        });
+    }
+
+    private void startAllRank(TextView status,android.widget.Button button) {
+        NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
+        String token=onlineToken(cfg);if(token==null)return;
+        button.setEnabled(false);button.setText("Memuat roster…");
+        leagueExecutor.execute(()->{
+            try {
+                JSONObject profile=new NativeOnlineApiClient(cfg.apiBaseUrl).allRankProfile(token);
+                JSONArray players=profile==null?null:profile.optJSONArray("players");
+                if(players==null||players.length()!=30)throw new IllegalStateException("Pilih klub resmi All Rank terlebih dahulu; roster server harus berisi 30 pemain.");
+                ArrayList<String> keys=new ArrayList<>(),labels=new ArrayList<>();
+                for(int i=0;i<players.length();i++){
+                    JSONObject row=players.optJSONObject(i);
+                    if(row==null)throw new IllegalStateException("Data roster resmi rusak.");
+                    String card=row.optString("card_id",""),serial=row.optString("serial_id","");
+                    JSONObject player=row.optJSONObject("player");
+                    if(card.isEmpty()||serial.isEmpty()||player==null)throw new IllegalStateException("Identitas pemain resmi tidak valid.");
+                    keys.add(card+":"+serial);
+                    labels.add(player.optString("name",player.optString("short_name","Pemain "+(i+1)))+" · "+player.optString("position", "Resmi"));
+                }
+                leagueMain.post(()->{
+                    button.setEnabled(true);button.setText("Main All Rank");
+                    chooseAllRankStartingXi(token,profile.optString("club_name","Klub resmi"),keys,labels);
+                });
+            }catch(Exception e){String msg=GameLabels.msg(e);leagueMain.post(()->{
+                button.setEnabled(true);button.setText("Main All Rank");status.setText(msg);
+            });}
+        });
+    }
+
+    private void chooseAllRankStartingXi(String token,String clubName,ArrayList<String> keys,ArrayList<String> labels) {
+        final boolean[] checked=new boolean[keys.size()];
+        new KxDialog(a).setTitle("ALL RANK · STARTING XI")
+            .setMessage(clubName+"\nPilih tepat 11 pemain utama dari roster resmi 30 pemain.")
+            .setMultiChoiceItems(labels.toArray(new String[0]),checked,(d,w,selected)->checked[w]=selected)
+            .setNegativeButton("Batal",null)
+            .setPositiveButton("Lanjut", (d,w)->{
+                JSONArray xi=new JSONArray();java.util.HashSet<String> used=new java.util.HashSet<>();
+                for(int i=0;i<checked.length;i++)if(checked[i]){xi.put(keys.get(i));used.add(keys.get(i));}
+                if(xi.length()!=11){toast("Pilih tepat 11 pemain utama.");return;}
+                chooseAllRankBench(token,clubName,keys,labels,xi,used);
+            }).show();
+    }
+
+    private void chooseAllRankBench(String token,String clubName,ArrayList<String> keys,ArrayList<String> labels,
+            JSONArray xi,java.util.Set<String> used) {
+        ArrayList<String> benchKeys=new ArrayList<>(),benchLabels=new ArrayList<>();
+        for(int i=0;i<keys.size();i++)if(!used.contains(keys.get(i))){benchKeys.add(keys.get(i));benchLabels.add(labels.get(i));}
+        final boolean[] checked=new boolean[benchKeys.size()];
+        new KxDialog(a).setTitle("ALL RANK · CADANGAN")
+            .setMessage("Pilih tepat 13 pemain cadangan dari sisa roster.")
+            .setMultiChoiceItems(benchLabels.toArray(new String[0]),checked,(d,w,selected)->checked[w]=selected)
+            .setNegativeButton("Kembali",(d,w)->chooseAllRankStartingXi(token,clubName,keys,labels))
+            .setPositiveButton("Pilih taruhan",(d,w)->{
+                JSONArray bench=new JSONArray();for(int i=0;i<checked.length;i++)if(checked[i])bench.put(benchKeys.get(i));
+                if(bench.length()!=13){toast("Pilih tepat 13 pemain cadangan.");return;}
+                chooseAllRankStake(token,xi,bench);
+            }).show();
+    }
+
+    private void chooseAllRankStake(String token,JSONArray xi,JSONArray bench) {
+        String[] stakes={"10 juta GM","20 juta GM","30 juta GM","40 juta GM","50 juta GM",
+            "60 juta GM","70 juta GM","80 juta GM","90 juta GM","100 juta GM"};
+        long[] values={10_000_000L,20_000_000L,30_000_000L,40_000_000L,50_000_000L,
+            60_000_000L,70_000_000L,80_000_000L,90_000_000L,100_000_000L};
+        new KxDialog(a).setTitle("PILIH TARUHAN ALL RANK")
+            .setMessage("Nominal ini dipotong dari saldo GM saat lawan ditemukan. Payout bruto: menang 1,5× · seri 0,75× · kalah 0. Matchmaking tetap lintas-nominal.")
+            .setItems(stakes,(d,w)->{
+                if(w<0||w>=values.length)return;
+                JSONObject tactics=new JSONObject();
+                try{tactics.put("f",TacticsStore.formation(a,true));tactics.put("s",TacticsStore.style(a,true));}
+                catch(org.json.JSONException e){toast(GameLabels.msg(e));return;}
+                startAllRankQueue(token,xi,bench,tactics,values[w]);
+            }).setNegativeButton("Batal",null).show();
+    }
+
+    private void startAllRankQueue(String token,JSONArray xi,JSONArray bench,JSONObject tactics,long stakeGm) {
+        onlineCancel=false;
+        final AlertDialog wait=new KxDialog(a).setTitle("ALL RANK · "+(stakeGm/1_000_000L)+" JUTA GM")
+            .setMessage("Mencari lawan lintas-nominal… Saldo belum dipotong sampai match ditemukan.")
+            .setNegativeButton("Batal",(d,w)->onlineCancel=true).setCancelable(false).show();
+        new Thread(()->{
+            NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
+            try{
+                NativeOnlineApiClient.Match found=api.joinAllRank(token,xi,bench,tactics,false,stakeGm);
+                long deadline=System.currentTimeMillis()+40000;
+                while(found==null&&!onlineCancel&&System.currentTimeMillis()<deadline){Thread.sleep(2000);found=api.poll(token);}
+                if(found==null){try{api.leave(token);}catch(Exception ignored){}
+                    boolean cancelled=onlineCancel;a.runOnUiThread(()->{KxDialog.close(wait);if(!cancelled)toast("Lawan belum tersedia. Taruhan belum dipotong; coba lagi nanti.");});return;}
+                final NativeOnlineApiClient.Match match=found;
+                LocalMatch.Outcome outcome=LocalMatch.resolve(match.home,match.away,match.iAmHome);
+                outcome.verified=true;JSONArray goals=new JSONArray();
+                for(MatchEngine.Goal goal:outcome.result.goals){
+                    JSONObject item=new JSONObject().put("s",goal.side).put("m",goal.minute).put("p",stripSide(goal.scorer));
+                    item.put("a",goal.assist==null?JSONObject.NULL:stripSide(goal.assist));goals.put(item);
+                }
+                String reportStatus=api.report(token,match.id,goals);
+                a.runOnUiThread(()->{KxDialog.close(wait);onlineMode=true;
+                    if("done".equals(reportStatus))toast("Hasil All Rank terkirim untuk verifikasi dan settlement GM.");
+                    else toast("Hasil All Rank menunggu laporan lawan untuk diverifikasi.");
+                    watchLocal(outcome);
+                });
+            }catch(Exception e){String msg=GameLabels.msg(e);a.runOnUiThread(()->{KxDialog.close(wait);toast("All Rank: "+msg);});}
+        },"keeyx-all-rank").start();
     }
 
     /** Pilih klub dan skuad dari katalog resmi server; tidak menyentuh save Offline. */
