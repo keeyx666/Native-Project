@@ -706,3 +706,10 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Added JVM tests for tombstone persistence across a simulated restart, retained stale candidates, marker clearing, idempotent clearing, and marker-write failure.
 - Commits: `22fa5d2` (marker helper), `f3fa8b4` (MainActivity gates), `754a126` (persistence-failure handling), `091a725` (tests).
 - Tests and Gradle build are NOT EXECUTED / NOT VERIFIED. Runtime storage fault-injection and device restart tests remain required. `main` unchanged.
+
+## 21 Desember 2026 — Audit force-stop, storage penuh, dan Keystore
+- Commit `2f86340`: jalur `restoreAutosave()` kini memeriksa `session.discarded` sebelum mulai, di dalam `autosaveFileLock` sebelum membaca kandidat, dan sekali lagi di UI sebelum memasang dokumen hasil restore. Ini menutup race ketika restore sudah antre sementara Buang/pergantian dokumen lebih dulu membuat tombstone.
+- Commit `9650bbb`: sebelum transaksi mengganti target, autosave memeriksa apakah target/backup lama ada tetapi keduanya tidak dapat diverifikasi. Jika tidak ada tombstone Buang, snapshot baru dibatalkan dan kandidat lama dipertahankan. Ini mencegah pembuatan kunci Keystore baru ketika alias lama hilang lalu penghapusan diam-diam atas ciphertext yang tak lagi dapat dibuka.
+- Static review: penulisan terenkripsi dilakukan ke `session.tmp`, lalu `flush()` + `FileDescriptor.sync()`; kegagalan I/O sebelum transaksi hanya membersihkan temp. Transaksi mempertahankan target/backup tervalidasi sampai target baru lolos autentikasi GCM, dekompresi, dan parser strict `.Xsave`. Kegagalan Keystore saat membaca tidak membuat kunci pengganti.
+- Batas force-stop: snapshot dibuat dari dokumen aktif di main thread, tetapi proses masih dapat dihentikan sebelum worker selesai menulis dan memasang temp. Debounce 1,5 detik + polling 45 detik + `onStop()` mengurangi jendela risiko, tetapi tidak menjamin perubahan terakhir tersimpan sebelum force-stop.
+- Belum ada simulasi storage penuh, kill proses pada setiap crash point, Keystore key hilang/invalidated, build Gradle, eksekusi tes JVM, atau uji perangkat. Semua tetap NOT VERIFIED. `main` tidak diubah.
