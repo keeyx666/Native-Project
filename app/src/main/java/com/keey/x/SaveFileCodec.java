@@ -91,6 +91,12 @@ public final class SaveFileCodec {
 
         private int changes;
         private int exportedChanges;
+        private volatile Runnable dirtyListener;
+
+        /** Listener lokal aplikasi; dipanggil setelah perubahan ditandai. */
+        public void setDirtyListener(Runnable listener) {
+            dirtyListener = listener;
+        }
 
         /** Bertambah setiap markDirty(); dipakai cache tampilan (SeasonData) untuk tahu kapan harus dihitung ulang. */
         public int changeCount() {
@@ -111,6 +117,8 @@ public final class SaveFileCodec {
         public void markDirty() {
             changes++;
             dirty = true;
+            Runnable listener = dirtyListener;
+            if (listener != null) listener.run();
         }
 
         /** Snapshot JSON untuk autosave privat; pemanggil harus mengambilnya di thread pemilik data. */
