@@ -623,3 +623,10 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - markDirty() sekarang memberi notifikasi ke MainActivity; dokumen aktif menjadwalkan snapshot setelah debounce 1,5 detik. Polling 45 detik dan onStop tetap dipertahankan sebagai lapisan tambahan.
 - Jika perubahan baru datang ketika worker sibuk, atau I/O gagal, snapshot dicoba ulang otomatis. Listener dokumen lama dilepas saat dokumen aktif diganti.
 - Cakupan tetap bergantung pada disiplin semua mutasi memanggil markDirty(); jalur mutasi langsung yang tidak menandai perubahan masih perlu audit. Build/tes dan uji force-stop belum dilakukan.
+
+
+## 21 Desember 2026 — Audit trigger perubahan autosave
+- Autosave sekarang terpicu debounce 1,5 detik dari markDirty(), dengan polling 45 detik sebagai fallback. Worker menjadwalkan ulang jika ada perubahan selama penulisan atau jika I/O gagal.
+- Jalur mutasi utama NativeCareerRepository dan NativeSaveRepository menggunakan SaveIntegrity.mark() yang memanggil markDirty(); transaksi langsung di GameScreens dan restore backup juga menandai dokumen dirty.
+- Pengaturan tema, musik, taktik, dan file mod adalah state terpisah, bukan data karier yang perlu masuk ke .Xsave. Tetap perlu audit jika ada jalur mutasi JSON langsung baru yang tidak melalui repository.
+- Build/tes dan uji force-stop belum dilakukan.
