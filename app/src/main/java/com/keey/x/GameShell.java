@@ -275,6 +275,7 @@ public final class GameShell {
     /** Tombol Kembali Android. */
     public boolean handleBack() {
         // Sub-layar (mis. editor pemain dari tabel) kembali ke tabnya; layar utama tab lanjut ke tab pertama/Beranda.
+        if ("mode-select".equals(section)) return false;
         if (!currentTabRoot) { open(section, tab); return true; }
         if ("ml".equals(section) && tab != null && !"Menu".equals(tab)) {
             open("ml", "Beranda".equals(tab) ? "Menu" : "Beranda");
@@ -282,7 +283,7 @@ public final class GameShell {
         }
         String[] tabs = tabs(section);
         if (tab != null && !tab.equals(tabs[0])) { open(section, tabs[0]); return true; }
-        if (!"home".equals(section)) { open("home", null); return true; }
+        if (!"home".equals(section)) { open("mode-select", null); return true; }
         return false;
     }
 
@@ -297,6 +298,7 @@ public final class GameShell {
             case "editor": return new String[]{"Pemain", "Aksi cepat", "Formasi", "Bersihkan"};
             case "settings": return new String[]{"Umum", "Save", "VIP", "Tampilan", "Aset", "Musik", "Tombol volume"};
             case "home": return new String[]{"Ikhtisar", "Online"};
+            case "mode-select": return new String[]{"Pilih Dunia"};
             case "players": return new String[]{"Pemain"};
             case "hist": return new String[]{"Riwayat", "Penghargaan"};
             case "ml": return KxMasterLeague.tabs();
@@ -806,7 +808,7 @@ public final class GameShell {
             l.addView(b, bl);
         }
         l.setContentDescription("KeeyX");
-        l.setOnClickListener(v -> open("home", null));
+        l.setOnClickListener(v -> open("mode-select", null));
         return l;
     }
 
