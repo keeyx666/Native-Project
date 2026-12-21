@@ -248,3 +248,11 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Setelah restore legacy, dokumen ditandai dirty agar dapat diekspor ke .Xsave; autosave terenkripsi akan dibuat lagi pada siklus autosave berikutnya.
 - Batas ukuran dan autentikasi AES-GCM tetap diterapkan oleh NativeAutosaveCodec. File autosave internal bukan format .Xsave portabel.
 - Belum ada uji proses dimatikan paksa, kehilangan daya, Keystore reset, atau build/tes perangkat. Autosave berkala berjalan tiap 45 detik dan onStop memicu snapshot asynchronous; penghentian proses sebelum worker selesai masih dapat kehilangan perubahan sejak snapshot sukses terakhir.
+
+
+## 21 Desember 2026 — Autosave dipicu perubahan data
+- SaveDocument kini menyediakan dirty listener yang dipanggil setiap markDirty(). MainActivity memasang listener pada dokumen karier aktif dan menjadwalkan autosave debounce 1,5 detik, tanpa menunggu interval berkala 45 detik.
+- Listener dokumen sebelumnya dilepas saat karier aktif diganti untuk menghindari callback tertinggal.
+- Jika perubahan baru terjadi ketika worker sedang menulis snapshot, atau penulisan gagal, autosave dijadwalkan ulang (1,2 detik setelah snapshot lama sukses; 5 detik setelah gagal). Interval 45 detik tetap menjadi pemeriksaan cadangan.
+- Pemicu ini bergantung pada seluruh jalur mutasi memanggil markDirty() setelah mengubah data; mutasi langsung ke JSONObject tanpa markDirty tetap tidak terdeteksi. Audit pemanggil markDirty secara menyeluruh dan uji runtime masih diperlukan.
+- Build, tes unit, force-stop, dan power-loss belum dijalankan.
