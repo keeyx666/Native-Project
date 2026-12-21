@@ -895,3 +895,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Tabel rating kedua tim juga ditumpuk vertikal pada potret agar nama dan rating pemain tidak terjepit; lanskap tetap berdampingan.
 - Data laporan tetap read-only. Tidak menambahkan statistik yang tidak tersedia di save dan tidak mengubah ledger pertandingan.
 - Belum diverifikasi melalui Gradle build, unit tests, atau perangkat fisik. `main` tidak disentuh.
+
+
+## 21 Desember 2026 — Scroll laporan portrait
+- Commit `00002eb`: konten detail laporan portrait kini memakai satu scroll halaman utama, tanpa ScrollView vertikal bersarang. Ini menghindari konflik gesture scroll saat laporan panjang.
+- Lanskap tetap mempertahankan scroll terpisah untuk daftar pekan dan detail.
+- Tidak ada perubahan pada parsing save, rating, skor, gol, atau assist. Belum diverifikasi melalui Gradle build, unit tests, atau perangkat fisik.
