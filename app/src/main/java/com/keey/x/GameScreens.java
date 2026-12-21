@@ -6380,40 +6380,131 @@ public final class GameScreens implements GameShell.Renderer {
             new KxDialog(a).setTitle(title).setMessage(summary).setPositiveButton("OK", null).show();
             return;
         }
-        int h = team0IsHome ? 0 : 1, w = 1 - h;
-        LinearLayout col = ui.vbox();
-        col.setPadding(ui.dp(18), ui.dp(6), ui.dp(18), ui.dp(10));
-        col.addView(ui.text(summary, 13, ui.TEXT, false));
+        final int home = team0IsHome ? 0 : 1;
+        final int away = 1 - home;
+        final String[] tabs = {"Overview", "Attack", "Passing", "Defense", "Players"};
+        final LinearLayout content = ui.vbox();
+        final LinearLayout page = ui.vbox();
+        page.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(12));
+        page.addView(ui.text(summary, 13, ui.TEXT, false));
 
-        // judul kolom
-        LinearLayout head = ui.hbox();
-        head.addView(ui.text(homeName, 12, LiveMatchView.HOME, true), ui.weight(1, 0));
-        android.widget.TextView aw = ui.text(awayName, 12, LiveMatchView.AWAY, true);
-        aw.setGravity(android.view.Gravity.END);
-        head.addView(aw, ui.weight(1, 0));
-        col.addView(head, ui.margins(0, 14, 0, 4));
+        LinearLayout teams = ui.hbox();
+        teams.setGravity(Gravity.CENTER_VERTICAL);
+        TextView hn = ui.text(homeName, 12, LiveMatchView.HOME, true);
+        teams.addView(hn, ui.weight(1, 0));
+        TextView an = ui.text(awayName, 12, LiveMatchView.AWAY, true);
+        an.setGravity(Gravity.END);
+        teams.addView(an, ui.weight(1, 0));
+        page.addView(teams, ui.margins(0, 14, 0, 10));
 
-        statRow(col, "Penguasaan bola", st.possessionPct(h), st.possessionPct(w), "%");
-        statRow(col, "Tembakan", st.shots[h], st.shots[w], "");
-        statRow(col, "Tepat sasaran", st.onTarget[h], st.onTarget[w], "");
-        statRow(col, "Operan", st.passes[h], st.passes[w], "");
-        statRow(col, "Akurasi operan", st.passPct(h), st.passPct(w), "%");
-        statRow(col, "Rebut bola", st.tackles[h], st.tackles[w], "");
-        statRow(col, "Penyelamatan", st.saves[h], st.saves[w], "");
-        statRow(col, "Sepak pojok", st.corners[h], st.corners[w], "");
-
-        int motm = st.manOfTheMatch();
-        if (motm >= 0) {
-            col.addView(ui.text("★ " + Lang.t("Pemain terbaik") + ": " + nm.name(motm) + "  (" + st.rating(motm) + ")", 13, KxUi.GOLD, true),
-                    ui.margins(0, 14, 0, 6));
+        final String[] selected = {"Overview"};
+        final LinearLayout tabHolder = ui.vbox();
+        Runnable render = () -> {
+            content.removeAllViews();
+            String tab = selected[0];
+            if ("Overview".equals(tab)) {
+                statRow(content, "Penguasaan bola", st.possessionPct(home), st.possessionPct(away), "%");
+                statRow(content, "Tembakan", st.shots[home], st.shots[away], "");
+                statRow(content, "Tepat sasaran", st.onTarget[home], st.onTarget[away], "");
+                int motm = st.manOfTheMatch();
+                if (motm >= 0) content.addView(ui.text("★ " + Lang.t("Pemain terbaik") + ": "
+                        + nm.name(motm) + "  (" + st.rating(motm) + ")", 13, KxUi.GOLD, true),
+                        ui.margins(0, 16, 0, 4));
+            } else if ("Attack".equals(tab)) {
+                statRow(content, "Tembakan", st.shots[home], st.shots[away], "");
+                statRow(content, "Tepat sasaran", st.onTarget[home], st.onTarget[away], "");
+                statRow(content, "Sepak pojok", st.corners[home], st.corners[away], "");
+                statRow(content, "Gol", st.goals[home], st.goals[away], "");
+            } else if ("Passing".equals(tab)) {
+                statRow(content, "Operan", st.passes[home], st.passes[away], "");
+                statRow(content, "Akurasi operan", st.passPct(home), st.passPct(away), "%");
+            } else if ("Defense".equals(tab)) {
+                statRow(content, "Rebut bola", st.tackles[home], st.tackles[away], "");
+                statRow(content, "Penyelamatan", st.saves[home], st.saves[away], "");
+            } else if ("Players".equals(tab)) {
+                int ownOffset = myTeam == 0 ? 0 : 11;
+                int opponentOffset = 11 - ownOffset;
+                addMatchRatingList(content, st, nm, ownOffset, "RATING TIM KAMU");
+                addMatchRatingList(content, st, nm, opponentOffset, "RATING LAWAN");
+            }
+        };
+        for (String tab : tabs) {
+            TextView chip = ui.text(tab, 11, selected[0].equals(tab) ? ui.ON_ACCENT : ui.TEXT, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
+            chip.setBackground(ui.rect(selected[0].equals(tab) ? ui.ACCENT : ui.PANEL2, 18,
+                    selected[0].equals(tab) ? 0 : ui.LINE));
+            chip.setOnClickListener(v -> {
+                selected[0] = tab;
+                tabHolder.removeAllViews();
+                tabHolder.addView(buildMatchReportTabs(tabs, selected, tabHolder, content,
+                        st, nm, myTeam, home, away));
+                render.run();
+            });
         }
-        int ownOffset = myTeam == 0 ? 0 : 11;
-        int opponentOffset = 11 - ownOffset;
-        addMatchRatingList(col, st, nm, ownOffset, "RATING TIM KAMU");
-        addMatchRatingList(col, st, nm, opponentOffset, "RATING LAWAN");
+        tabHolder.addView(buildMatchReportTabs(tabs, selected, tabHolder, content,
+                st, nm, myTeam, home, away));
+        page.addView(tabHolder, ui.margins(0, 0, 0, 10));
+        page.addView(content);
+        render.run();
+
         android.widget.ScrollView sv = new android.widget.ScrollView(a);
-        sv.addView(col);
+        sv.setFillViewport(true);
+        sv.addView(page);
         new KxDialog(a).setTitle(title).setView(sv).setPositiveButton("OK", null).show();
+    }
+
+    private View buildMatchReportTabs(String[] tabs, String[] selected, LinearLayout holder,
+                                      LinearLayout content, MatchStats st, NameFn nm, int myTeam,
+                                      int home, int away) {
+        LinearLayout row = ui.hbox();
+        for (String tab : tabs) {
+            boolean active = selected[0].equals(tab);
+            TextView chip = ui.text(tab, 11, active ? ui.ON_ACCENT : ui.TEXT, true);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
+            chip.setBackground(ui.rect(active ? ui.ACCENT : ui.PANEL2, 18, active ? 0 : ui.LINE));
+            chip.setOnClickListener(v -> {
+                selected[0] = tab;
+                holder.removeAllViews();
+                holder.addView(buildMatchReportTabs(tabs, selected, holder, content, st, nm,
+                        myTeam, home, away));
+                renderMatchReportTab(tab, content, st, nm, myTeam, home, away);
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
+            lp.rightMargin = ui.dp(6);
+            row.addView(chip, lp);
+        }
+        return ui.hscroll(row);
+    }
+
+    private void renderMatchReportTab(String tab, LinearLayout content, MatchStats st, NameFn nm,
+                                      int myTeam, int home, int away) {
+        content.removeAllViews();
+        if ("Overview".equals(tab)) {
+            statRow(content, "Penguasaan bola", st.possessionPct(home), st.possessionPct(away), "%");
+            statRow(content, "Tembakan", st.shots[home], st.shots[away], "");
+            statRow(content, "Tepat sasaran", st.onTarget[home], st.onTarget[away], "");
+            int motm = st.manOfTheMatch();
+            if (motm >= 0) content.addView(ui.text("★ " + Lang.t("Pemain terbaik") + ": "
+                    + nm.name(motm) + "  (" + st.rating(motm) + ")", 13, KxUi.GOLD, true),
+                    ui.margins(0, 16, 0, 4));
+        } else if ("Attack".equals(tab)) {
+            statRow(content, "Tembakan", st.shots[home], st.shots[away], "");
+            statRow(content, "Tepat sasaran", st.onTarget[home], st.onTarget[away], "");
+            statRow(content, "Sepak pojok", st.corners[home], st.corners[away], "");
+            statRow(content, "Gol", st.goals[home], st.goals[away], "");
+        } else if ("Passing".equals(tab)) {
+            statRow(content, "Operan", st.passes[home], st.passes[away], "");
+            statRow(content, "Akurasi operan", st.passPct(home), st.passPct(away), "%");
+        } else if ("Defense".equals(tab)) {
+            statRow(content, "Rebut bola", st.tackles[home], st.tackles[away], "");
+            statRow(content, "Penyelamatan", st.saves[home], st.saves[away], "");
+        } else if ("Players".equals(tab)) {
+            int ownOffset = myTeam == 0 ? 0 : 11;
+            addMatchRatingList(content, st, nm, ownOffset, "RATING TIM KAMU");
+            addMatchRatingList(content, st, nm, 11 - ownOffset, "RATING LAWAN");
+        }
     }
 
     private void addMatchRatingList(LinearLayout col, MatchStats st, NameFn nm, int offset, String heading) {
