@@ -249,3 +249,10 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Added regression coverage proving coach name/attribute/max-coach and trophy mutations reject future-schema read-only saves before changing stored meta; CI/build not yet run for this test commit.
 
 - Hardened early read-only guards for health recovery, world-record synchronization, archive cleanup, and squad writes; added regression tests asserting rejected operations leave the entire save JSON and dirty state unchanged. CI/build not yet run for these changes.
+
+
+## Audit lanjutan — proteksi seluruh jalur mutasi pemain & skuad
+- Hasil CI run #1180 menunjukkan kompilasi test gagal karena interface helper `ReadOnlyMutation` belum dideklarasikan; ini kegagalan kompilasi test, bukan kegagalan kompilasi aplikasi.
+- Menambahkan deklarasi helper tersebut dan memperluas regresi read-only untuk operasi bulk pemain (boost, CA/PA, kontrak, umur), nomor punggung, serta perubahan skuad/formasi.
+- Menambahkan `guardWrite()` di awal seluruh operasi tersebut agar save read-only ditolak sebelum pemrosesan/mutasi.
+- Perubahan berada di `KeeyX-Update`; CI baru perlu dijalankan untuk memverifikasi perbaikan. `main` tidak diubah.
