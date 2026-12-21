@@ -1,3 +1,9 @@
+## PHASE357 — Rekap performa pemain per musim (21 Desember 2026)
+- Statistik musim menampilkan agregasi statistik individu dari snapshot pertandingan aktual yang valid.
+- Rekap menggunakan stable player key dan menampilkan gol, assist, menit, tembakan, operan sukses, tekel, penyelamatan, serta cakupan catatan laga.
+- Snapshot simulasi, rusak, dan riwayat tanpa data aktual tidak dicampur ke agregat.
+- CI terbaru masih perlu dijalankan ulang untuk memverifikasi kompilasi dan unit test setelah perubahan ini.
+
 ## PHASE357 — Arsip statistik pertandingan dapat dibuka (21 Desember 2026)
 - Jadwal menampilkan daftar laga dari musim aktif dan arsip musim yang memiliki snapshot statistik valid.
 - Detail menampilkan skor, statistik tim/pemain, serta provenance; data yang hilang tetap —.
