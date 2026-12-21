@@ -1714,7 +1714,7 @@ async function onlineQueueJoin(req, res) {
       ORDER BY s.created_at DESC LIMIT 1 FOR SHARE OF m,s`,[account.id]);
     const profileQ=await c.query(`SELECT account_id,club_name,roster_snapshot FROM all_rank_profiles WHERE account_id=$1 FOR SHARE`,[account.id]);
     const mode=input.mode==='all_rank'||!memberQ.rowCount?'all_rank':'league';
-    const stakeGm = mode === 'all_rank' ? Number(input.stake_gm ?? input.stake_gm ?? MATCH_ENTRY_FEE_GM) : MATCH_ENTRY_FEE_GM;
+    const stakeGm = mode === 'all_rank' ? Number(input.stake_gm ?? input.reward_tier_gm ?? MATCH_ENTRY_FEE_GM) : MATCH_ENTRY_FEE_GM;
     if (mode === 'all_rank' && !ALL_RANK_STAKES_GM.includes(stakeGm)) {
       await c.query('ROLLBACK'); return send(res,400,{error:'invalid_stake',allowed:ALL_RANK_STAKES_GM});
     }
@@ -1752,7 +1752,7 @@ async function onlineQueueJoin(req, res) {
     await c.query(`DELETE FROM online_queue WHERE account_id=$1`,[opp.rows[0].account_id]);
     const ins=await c.query(`INSERT INTO online_matches(home_account,away_account,home_team,away_team,away_seen,live,started_at,home_stake_gm,away_stake_gm)
       VALUES($1,$2,$3,$4,true,$5,CASE WHEN $5 THEN now()+make_interval(secs=>$6) END,$7,$8)
-      RETURNING id,home_account,away_account,home_team,away_team,live,started_at`,
+      RETURNING id,home_account,away_account,home_team,away_team,live,started_at,home_stake_gm,away_stake_gm`,
       [opp.rows[0].account_id,account.id,home,away,live,liveCountdownSec,
         mode === 'all_rank' ? Number(opp.rows[0].stake_gm) : MATCH_ENTRY_FEE_GM, stakeGm]);
     // Only league-mode queue matches may consume scheduled league fixtures.
