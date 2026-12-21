@@ -868,3 +868,10 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Target awal sekitar 20 klub per grup adalah parameter perencanaan, bukan batas tetap. Ambang pembuatan grup, aturan promosi/degradasi, dan kualifikasi Eropa wajib diaudit dari implementasi backend saat ini sebelum coding.
 - **Belum diimplementasikan**: belum ada allocator, perubahan schema, fixture generator baru, feature flag, atau load test. Aturan musim 14 hari, jadwal 09.00/16.00/19.00 WIB, GM, All Rank, dan kompetisi Eropa tidak diubah.
 - Berikutnya tetap UI dan penyelesaian fondasi Global Chat; audit dan implementasi scaling dilakukan setelahnya. `main` tidak disentuh.
+
+
+## 21 Desember 2026 — Master League dashboard portrait density
+- Commit `b437c58`: kartu statistik dashboard Master League kini memakai dua kolom pada potret dan tetap tiga kolom pada lanskap. Ini memberi ruang lebih lega untuk angka dan label di layar ponsel.
+- Baris terakhir yang tidak penuh diberi spacer agar lebar kolom tetap seimbang.
+- Perubahan hanya tata letak; nilai statistik, sumber data, dan aturan pertandingan tidak berubah.
+- Belum diverifikasi melalui Gradle build, unit tests, atau perangkat fisik. `main` tidak disentuh.
