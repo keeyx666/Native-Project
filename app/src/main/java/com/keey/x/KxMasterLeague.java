@@ -1496,10 +1496,8 @@ public final class KxMasterLeague {
         p.addView(r, new LinearLayout.LayoutParams(-1, 0, 1f));
         return p;
         }
-        HorizontalScrollView hs = new HorizontalScrollView(a);
-        hs.setHorizontalScrollBarEnabled(false);
-        hs.addView(list);
-        p.addView(hs, margins(0, 0, 0, 10));
+        // Portrait: daftar pekan memakai lebar halaman penuh; tidak perlu scroll horizontal.
+        p.addView(list, margins(0, 0, 0, 10));
         p.addView(panel);
         return scroll(p);
     }
