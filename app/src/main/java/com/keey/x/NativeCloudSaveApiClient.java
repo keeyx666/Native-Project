@@ -48,6 +48,7 @@ public final class NativeCloudSaveApiClient {
         if (expectedRevision < 0 || gzipXsave == null || gzipXsave.length < 3 || gzipXsave.length > MAX_SAVE_BYTES
                 || (gzipXsave[0] & 255) != 0x1f || (gzipXsave[1] & 255) != 0x8b)
             throw new IllegalArgumentException("File .Xsave gzip atau revisi tidak valid");
+        validateXsave(gzipXsave, true);
         HttpURLConnection c = open("PUT", "/v1/cloud/saves/" + slotId);
         try {
             c.setDoOutput(true);
@@ -83,6 +84,7 @@ public final class NativeCloudSaveApiClient {
             String actualDigest = hex(MessageDigest.getInstance("SHA-256").digest(bytes));
             if (!MessageDigest.isEqual(actualDigest.getBytes(StandardCharsets.US_ASCII), digest.getBytes(StandardCharsets.US_ASCII)))
                 throw new IllegalStateException("Integritas cloud save tidak cocok");
+            validateXsave(bytes, false);
             return new Download(bytes, revision, digest);
         } finally { c.disconnect(); }
     }
@@ -133,6 +135,16 @@ public final class NativeCloudSaveApiClient {
         c.setRequestProperty("Cache-Control", "no-store");
         return c;
     }
+    /** Validate the KeeyX envelope in addition to the transport GZIP/hash checks. */
+    private static void validateXsave(byte[] bytes, boolean uploading) throws Exception {
+        try {
+            SaveFileCodec.readXsave(new java.io.ByteArrayInputStream(bytes));
+        } catch (Exception invalid) {
+            if (uploading) throw new IllegalArgumentException("Isi file bukan .Xsave KeeyX yang valid", invalid);
+            throw new IllegalStateException("Cloud save ditolak: isi bukan .Xsave KeeyX yang valid", invalid);
+        }
+    }
+
     private static void checkSlot(String slot) {
         if (slot == null || !slot.matches("[a-zA-Z0-9_-]{1,48}")) throw new IllegalArgumentException("ID slot tidak valid");
     }
