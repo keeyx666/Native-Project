@@ -528,19 +528,37 @@ public final class SeasonData {
         int round;
         try { round = Integer.parseInt(roundKey); } catch (NumberFormatException e) { return false; }
         JSONArray schedule = state == null ? null : state.optJSONArray("schedule_v2");
-        if (schedule == null) return false;
-        JSONArray fixtures = entry.optJSONArray("matches");
-        if (fixtures == null) return false;
-        boolean fixtureFound = false;
-        for (int i = 0; i < fixtures.length(); i++) {
-            JSONObject match = fixtures.optJSONObject(i);
-            if (match == null) continue;
-            long home = match.optLong("home_team_id", -1), away = match.optLong("away_team_id", -1);
-            int hg = match.optInt("home_goals", -1), ag = match.optInt("away_goals", -1);
-            if (home <= 0 || away <= 0 || home == away || hg < 0 || ag < 0) continue;
-            if (home == me || away == me) fixtureFound = true;
+        JSONArray playedMatches = entry.optJSONArray("matches");
+        if (schedule == null || playedMatches == null) return false;
+        JSONArray scheduledMatches = null;
+        for (int i = 0; i < schedule.length(); i++) {
+            JSONObject fixture = schedule.optJSONObject(i);
+            if (fixture != null && fixture.optInt("fixture", -1) == round) {
+                scheduledMatches = fixture.optJSONArray("match_list");
+                break;
+            }
         }
-        return fixtureFound;
+        if (scheduledMatches == null) return false;
+        boolean ownFixture = false;
+        for (int i = 0; i < playedMatches.length(); i++) {
+            JSONObject played = playedMatches.optJSONObject(i);
+            if (played == null) return false;
+            long home = played.optLong("home_team_id", -1), away = played.optLong("away_team_id", -1);
+            int hg = played.optInt("home_goals", -1), ag = played.optInt("away_goals", -1);
+            if (home <= 0 || away <= 0 || home == away || hg < 0 || ag < 0) return false;
+            boolean found = false;
+            for (int j = 0; j < scheduledMatches.length(); j++) {
+                JSONObject scheduled = scheduledMatches.optJSONObject(j);
+                if (scheduled != null && scheduled.optLong("home_team_id", -2) == home
+                        && scheduled.optLong("away_team_id", -2) == away) {
+                    found = true;
+                    break;
+                }
+            }
+            if (!found) return false;
+            if (home == me || away == me) ownFixture = true;
+        }
+        return ownFixture;
     }
 
     private static void countOwn(Map<String, Scorer> map, JSONArray arr, boolean goal, long me, Map<String, String> names) {
