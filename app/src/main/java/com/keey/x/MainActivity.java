@@ -2393,21 +2393,54 @@ public final class MainActivity extends Activity {
 
     private void exportSave(Uri uri) {
         final SaveFileCodec.SaveDocument doc = activeSave;
+        if (doc == null) {
+            KxToast.make(this, uiLabel("Impor save terlebih dahulu."), Toast.LENGTH_SHORT).show();
+            return;
+        }
+        final int snapshotChange = doc.changeCount();
+        final String jsonSnapshot;
+        try {
+            // Ambil snapshot di thread UI yang memiliki dokumen; worker tidak menyentuh JSONObject aktif.
+            jsonSnapshot = doc.autosaveJsonSnapshot();
+        } catch (Exception error) {
+            KxToast.make(this, uiLabel("Gagal menyiapkan ekspor: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+            return;
+        }
         final AlertDialog busy = busyDialog("Menyimpan…");
         new Thread(() -> {
-            try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
-                if (output == null) throw new IllegalStateException("Lokasi ekspor tidak dapat dibuka.");
-                SaveFileCodec.write(doc, output);
+            try {
+                final SaveFileCodec.SaveDocument exportSnapshot;
+                try (InputStream snapshotInput = new java.io.ByteArrayInputStream(
+                        jsonSnapshot.getBytes(StandardCharsets.UTF_8))) {
+                    exportSnapshot = SaveFileCodec.read(snapshotInput);
+                }
+                try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
+                    if (output == null) throw new IllegalStateException("Lokasi ekspor tidak dapat dibuka.");
+                    SaveFileCodec.write(exportSnapshot, output);
+                    output.flush();
+                }
                 runOnUiThread(() -> {
                     KxDialog.close(busy);
-                    doc.markExported();
-                    clearAutosave();
+                    boolean unchanged = activeSave == doc && doc.changeCount() == snapshotChange;
+                    if (unchanged) {
+                        doc.markExported();
+                        clearAutosave();
+                    } else if (activeSave == doc && doc.hasUnexportedChanges()) {
+                        // Jangan hapus snapshot lokal yang mungkin lebih baru dari file yang baru diekspor.
+                        autosaveHandler.removeCallbacks(autosaveDebounce);
+                        autosaveHandler.postDelayed(autosaveDebounce, 300L);
+                    }
                     if (shell != null) shell.refreshStatus();
-                    KxToast.make(this, uiLabel("Save berhasil diekspor tanpa password."), Toast.LENGTH_SHORT).show();
+                    KxToast.make(this, uiLabel(unchanged
+                            ? "Save berhasil diekspor tanpa password."
+                            : "Snapshot berhasil diekspor; perubahan terbaru tetap dicadangkan otomatis."),
+                            Toast.LENGTH_LONG).show();
                 });
             } catch (Exception error) {
-                runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal ekspor save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
-            } finally {
+                runOnUiThread(() -> {
+                    KxDialog.close(busy);
+                    KxToast.make(this, uiLabel("Gagal ekspor save: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+                });
             }
         }, "keeyx-export").start();
     }
