@@ -87,30 +87,33 @@ public final class PlayerPhotoView extends android.view.View {
         refreshPhoto();
     }
 
+    private String photoKey() { return pesdbCard != null ? "pesdb:" + pesdbCard : "game:" + card; }
+
     private void refreshPhoto() {
-        photo = card == null ? null : MEM.get(card);
-        if (photo == null && pesdbCard != null) photo = MEM.get(pesdbCard);
+        String key = photoKey();
+        photo = card == null ? null : MEM.get(key);
+        if (photo == null && card != null && !FAILED.contains(key)) load(card);
         invalidate();
-        if (photo == null && card != null && !FAILED.contains(card)) load(card);
     }
 
     /** Reload after a new photo is written to app storage. */
     public void reload() {
         if (card == null) return;
-        MEM.remove(card);
-        FAILED.remove(card);
-        if (pesdbCard != null) { MEM.remove(pesdbCard); FAILED.remove(pesdbCard); }
+        String key = photoKey();
+        MEM.remove(key);
+        FAILED.remove(key);
         photo = null;
         load(card);
     }
 
     private void load(final String id) {
-        if (!LOADING.add(id)) {
+        final String providerId = pesdbCard;
+        final String key = providerId != null ? "pesdb:" + providerId : "game:" + id;
+        if (!LOADING.add(key)) {
             postDelayed(() -> {
-                if (id.equals(card) && photo == null) {
-                    Bitmap b = MEM.get(id);
-                    if (b == null && pesdbCard != null) b = MEM.get(pesdbCard);
-                    if (b != null) { photo = b; invalidate(); }
+                if (id.equals(card) && key.equals(photoKey()) && photo == null) {
+                    Bitmap cached = MEM.get(key);
+                    if (cached != null) { photo = cached; invalidate(); }
                 }
             }, 1500);
             return;
@@ -120,31 +123,31 @@ public final class PlayerPhotoView extends android.view.View {
         POOL.execute(() -> {
             Bitmap b = null;
             try {
-                b = decodeFile(new File(dir, id + ".png")); // foto yang dipasang pemain sendiri (Impor pesdb)
-                if (b == null && pesdbCard != null) b = decodeFile(new File(dir, pesdbCard + ".png"));
-                if (b == null) { // lalu foto yang ikut di dalam Data Pack
-                    File pf = PackPhotoIndex.find(app, id);
-                    if (pf == null && pesdbCard != null) pf = PackPhotoIndex.find(app, pesdbCard);
+                // Provider ID lebih spesifik daripada ID internal; hindari foto tertukar jika ID internal berulang.
+                if (providerId != null) b = decodeFile(new File(dir, providerId + ".png"));
+                if (b == null) b = decodeFile(new File(dir, id + ".png"));
+                if (b == null) {
+                    File pf = providerId == null ? null : PackPhotoIndex.find(app, providerId);
+                    if (pf == null) pf = PackPhotoIndex.find(app, id);
                     if (pf != null) b = decodeFile(pf);
                 }
             } catch (Throwable ignored) { }
-            LOADING.remove(id);
-            if (b == null && pesdbCard != null && KxFaces.auto(app)) {
-                final String providerId = pesdbCard;
+            LOADING.remove(key);
+            if (b == null && providerId != null && KxFaces.auto(app)) {
                 KxFaces.ensure(app, providerId, ok -> {
                     Bitmap nb = ok ? decodeFile(new File(dir, providerId + ".png")) : null;
-                    if (nb == null) { FAILED.add(id); return; }
-                    MEM.put(providerId, nb);
+                    if (nb == null) { FAILED.add(key); return; }
+                    MEM.put(key, nb);
                     post(() -> {
-                        if (id.equals(card) && providerId.equals(pesdbCard)) { photo = nb; invalidate(); }
+                        if (id.equals(card) && key.equals(photoKey())) { photo = nb; invalidate(); }
                     });
                 });
                 return;
             }
-            if (b == null) { FAILED.add(id); return; }
-            MEM.put(id, b);
+            if (b == null) { FAILED.add(key); return; }
+            MEM.put(key, b);
             final Bitmap done = b;
-            post(() -> { if (id.equals(card)) { photo = done; invalidate(); } });
+            post(() -> { if (id.equals(card) && key.equals(photoKey())) { photo = done; invalidate(); } });
         });
     }
 
