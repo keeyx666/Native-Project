@@ -2141,6 +2141,11 @@ public final class KxMasterLeague {
         NativeCareerRepository.SquadView sv = repo.squad();
         Map<String, Integer> idxOf = new HashMap<>();
         for (int i = 0; i < repo.playerCount(); i++) idxOf.put(repo.cardAt(i), i);
+        Map<String, Integer> squadSlotByCard = new HashMap<>();
+        for (int k = 0; k < sv.list.length(); k++) {
+            String card = sv.cardOf(k);
+            if (card != null) squadSlotByCard.put(card, sv.slotOf(k));
+        }
         int[] kit = kit();
         Pct pitch = new Pct(a,1.0f);
         pitch.setBackground(new Pitch(ui.dp(1)));
@@ -2182,14 +2187,37 @@ public final class KxMasterLeague {
         for (int i = 0; i < repo.playerCount(); i++) if (!starters.contains(repo.cardAt(i))) bench.add(i);
         final Map<Integer, Integer> ovr = new HashMap<>();
         for (int i : bench) ovr.put(i, repo.playerView(i).optInt("_overall", 0));
-        Collections.sort(bench, (x, y) -> ovr.get(y) - ovr.get(x));
+        Collections.sort(bench, (x, y) -> {
+            int sx = squadSlotByCard.getOrDefault(repo.cardAt(x), 255);
+            int sy = squadSlotByCard.getOrDefault(repo.cardAt(y), 255);
+            int gx = sx >= 11 && sx <= 23 ? 0 : 1;
+            int gy = sy >= 11 && sy <= 23 ? 0 : 1;
+            return gx != gy ? gx - gy : ovr.get(y) - ovr.get(x);
+        });
         LinearLayout subs = new LinearLayout(a);
         subs.setOrientation(LinearLayout.VERTICAL);
-        subs.addView(label(a, "Cadangan", 17, YEL, true), margins(0, 0, 0, 8));
+        subs.addView(label(a, "Skuad non-starter", 17, YEL, true), margins(0, 0, 0, 8));
         int cols =2;
         LinearLayout row = null;
         int n = 0;
+        int lastGroup = -1;
         for (int i : bench) {
+            int slotGroup = squadSlotByCard.getOrDefault(repo.cardAt(i), 255);
+            int group = slotGroup >= 11 && slotGroup <= 23 ? 0 : 1;
+            if (group != lastGroup) {
+                if (n % cols != 0) {
+                    while (n % cols != 0) {
+                        LinearLayout.LayoutParams blank = new LinearLayout.LayoutParams(0, 1, 1f);
+                        blank.leftMargin = ui.dp(6);
+                        row.addView(new View(a), blank);
+                        n++;
+                    }
+                }
+                TextView section = label(a, group == 0
+                        ? "Cadangan matchday (13 slot)" : "Reserve (6 slot)", 12, group == 0 ? TXT : MUT, true);
+                subs.addView(section, margins(0, group == 0 ? 0 : 8, 0, 5));
+                lastGroup = group;
+            }
             if (n % cols == 0) { row = new LinearLayout(a); subs.addView(row, margins(0, 0, 0, 6)); }
             String c = repo.cardAt(i);
             JSONObject pl = repo.playerView(i);
@@ -2270,10 +2298,18 @@ public final class KxMasterLeague {
         h3.setGravity(Gravity.CENTER);
         hd.addView(h3, new LinearLayout.LayoutParams(ui.dp(52), -2));
         table.addView(hd, margins(0, 0, 0, 6));
-        table.addView(label(a, "Cadangan  " + bench.size(), 13, TXT, true), margins(0, 2, 0, 6));
+        table.addView(label(a, "Non-starter  " + bench.size(), 13, TXT, true), margins(0, 2, 0, 6));
         LinearLayout rows = new LinearLayout(a);
         rows.setOrientation(LinearLayout.VERTICAL);
+        int lastBenchGroup = -1;
         for (int bi : bench) {
+            int playerSlot = squadSlotByCard.getOrDefault(repo.cardAt(bi), 255);
+            int benchGroup = playerSlot >= 11 && playerSlot <= 23 ? 0 : 1;
+            if (benchGroup != lastBenchGroup) {
+                rows.addView(label(a, benchGroup == 0 ? "CADANGAN MATCHDAY · 13 SLOT" : "RESERVE · 6 SLOT",
+                        10.5f, benchGroup == 0 ? TXT : MUT, true), margins(0, 8, 0, 3));
+                lastBenchGroup = benchGroup;
+            }
             final String c = repo.cardAt(bi);
             final int ii = bi;
             JSONObject pl2 = repo.playerView(bi);
