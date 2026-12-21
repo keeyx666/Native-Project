@@ -3001,9 +3001,95 @@ public final class GameScreens implements GameShell.Renderer {
                     + " · Operan sukses " + Math.round(v.optDouble("passes_completed"))
                     + " · Tekel " + Math.round(v.optDouble("tackles"))
                     + " · Saves " + Math.round(v.optDouble("saves")), 10.5f, ui.MUTED, false));
+            row.addView(ui.text("Lihat tren per pertandingan  ›", 10.5f, ui.ACCENT2, true),
+                    ui.margins(0, 5, 0, 0));
+            row.setOnClickListener(view -> showSeasonPlayerMatchLog(key));
             box.addView(row, ui.margins(0, 3, 0, 3));
         }
         return box;
+    }
+
+    /** Rincian kronologis per pemain; hanya snapshot aktual yang valid. */
+    private void showSeasonPlayerMatchLog(String playerKey) {
+        try {
+            JSONObject state = sd.myState();
+            JSONObject played = state == null ? null : state.optJSONObject("played");
+            if (played == null) { toast("Belum ada riwayat pertandingan."); return; }
+            final class PlayerMatchEntry {
+                JSONObject snapshot;
+                JSONObject stats;
+                int round;
+                long timestamp;
+            }
+            List<PlayerMatchEntry> entries = new ArrayList<>();
+            java.util.Iterator<String> it = played.keys();
+            while (it.hasNext()) {
+                String roundKey = it.next();
+                JSONObject entry = played.optJSONObject(roundKey);
+                JSONObject raw = entry == null ? null : entry.optJSONObject("match_stats_v1");
+                if (raw == null) continue;
+                JSONObject snap;
+                try { snap = MatchStatsSnapshot.parse(raw); }
+                catch (Exception invalid) { continue; }
+                JSONObject provenance = snap.optJSONObject("provenance");
+                if (provenance == null || !MatchStatsSnapshot.ACTUAL.equals(provenance.optString("player_stats"))) continue;
+                JSONObject players = snap.optJSONObject("player_stats");
+                JSONObject stats = players == null ? null : players.optJSONObject(playerKey);
+                if (stats == null) continue;
+                PlayerMatchEntry item = new PlayerMatchEntry();
+                item.snapshot = snap;
+                item.stats = stats;
+                item.round = Integer.parseInt(roundKey);
+                item.timestamp = snap.optLong("captured_at_epoch_ms");
+                entries.add(item);
+            }
+            Collections.sort(entries, (x, y) -> {
+                int cmp = Long.compare(x.timestamp, y.timestamp);
+                return cmp != 0 ? cmp : Integer.compare(x.round, y.round);
+            });
+            LinearLayout body = ui.vbox();
+            body.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(12));
+            body.addView(ui.text(resolveSnapshotPlayerName(playerKey) + " · " + entries.size()
+                    + " catatan pertandingan", 13, ui.TEXT, true));
+            int cumulativeGoals = 0, cumulativeAssists = 0;
+            if (entries.isEmpty()) body.addView(ui.text("Belum ada snapshot aktual untuk pemain ini.", 12, ui.MUTED, false));
+            for (PlayerMatchEntry item : entries) {
+                JSONObject snap = item.snapshot, stats = item.stats;
+                long teamId;
+                try { teamId = Long.parseLong(playerKey.substring(0, playerKey.indexOf(':'))); }
+                catch (Exception badKey) { teamId = -1; }
+                long home = snap.optLong("home_team_id"), away = snap.optLong("away_team_id");
+                boolean isHome = teamId == home;
+                long opponent = isHome ? away : home;
+                JSONObject score = snap.optJSONObject("score");
+                String scoreText = score == null ? "—" : score.optInt("home") + "–" + score.optInt("away");
+                String date = new java.text.SimpleDateFormat("dd MMM yyyy", java.util.Locale.getDefault())
+                        .format(new java.util.Date(item.timestamp));
+                cumulativeGoals += stats.optInt("goals");
+                cumulativeAssists += stats.optInt("assists");
+                LinearLayout card = ui.vbox();
+                card.setPadding(ui.dp(9), ui.dp(8), ui.dp(9), ui.dp(8));
+                card.setBackground(ui.rect(ui.PANEL2, 9, ui.LINE));
+                card.addView(ui.text("Pekan " + item.round + " · " + date + " · " + snap.optString("mode"),
+                        10.5f, ui.MUTED, false));
+                card.addView(ui.text((isHome ? "Kandang" : "Tandang") + " vs " + sd.clubName(opponent)
+                        + "   " + scoreText, 12, ui.TEXT, true), ui.margins(0, 3, 0, 3));
+                card.addView(ui.text("G " + stats.optInt("goals") + " · A " + stats.optInt("assists")
+                        + " · Tembakan " + stats.optInt("shots")
+                        + " · Operan sukses " + stats.optInt("passes_completed")
+                        + " · Tekel " + stats.optInt("tackles")
+                        + " · Menit " + stats.optInt("minutes_played")
+                        + " · Kumulatif G/A " + cumulativeGoals + "/" + cumulativeAssists,
+                        10.5f, ui.MUTED, false));
+                body.addView(card, ui.margins(0, 4, 0, 4));
+            }
+            android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+            scroll.addView(body);
+            new KxDialog(a).setTitle("TREN PERFORMA PEMAIN").setView(scroll)
+                    .setPositiveButton("Tutup", null).show();
+        } catch (Exception e) {
+            toast("Riwayat performa belum dapat dibaca: " + GameLabels.msg(e));
+        }
     }
 
     /** Kontribusi gol dihitung dari data gol + assist yang sudah tersimpan; tanpa field save baru. */
