@@ -558,3 +558,10 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Overload lama tetap memakai 10 juta GM sebagai tier default, sehingga pemanggil lama tidak rusak.
 - Biaya matchmaking tetap 10 juta GM; tier bukan stake/potongan saldo. Backend tetap satu antrean lintas-tier dan menghitung hadiah tiap pemain dari tier miliknya.
 - Belum dihubungkan ke selector UI karena UI akan dirombak total. BELUM dikompilasi Gradle / diuji perangkat; jangan anggap integrasi build sudah lolos.
+
+
+## 21 Desember 2026 — Perketat validator Cloud Sync .Xsave
+- Backend cloud hanya menerima GZIP password-free berisi envelope `keeyx-career-save` schema 1 dan `career.sourceSave` dengan format `73ml-save` valid.
+- GZIP legacy tanpa envelope dan envelope schema selain 1 ditolak. Ditambahkan tes regresi untuk kedua kasus.
+- Berlaku untuk Cloud Sync karier offline saja; data Online Match, AllRank, dan Online League tetap bersumber dari server, bukan .Xsave.
+- Port dilakukan selektif dari branch strict-import, bukan merge branch divergen. Tes/build belum dijalankan.
