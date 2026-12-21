@@ -666,12 +666,14 @@ public final class NativeCareerRepository {
     }
 
     public void setCoachName(String name) throws JSONException {
+        guardWrite();
         if (name == null || name.trim().isEmpty()) throw new IllegalArgumentException("Nama pelatih wajib diisi");
         coach().put("name", name.trim());
         commitMeta("iml_coach_v1");
     }
 
     public void setCoachAttribute(String key, int value) throws JSONException {
+        guardWrite();
         JSONObject a = coach().optJSONObject("attributes");
         if (a == null || !a.has(key)) throw new JSONException("Atribut pelatih tidak ditemukan: " + key);
         a.put(key, Math.max(0, Math.min(90, value)));
@@ -679,6 +681,7 @@ public final class NativeCareerRepository {
     }
 
     public void maxCoach() throws JSONException {
+        guardWrite();
         JSONObject a = coach().optJSONObject("attributes");
         if (a == null) return;
         Iterator<String> it = a.keys();
@@ -909,6 +912,7 @@ public final class NativeCareerRepository {
 
     /** trToggleKey() di editor lama. @return pesan galat atau null. */
     public String toggleTrophy(int honorIndex, String kind) throws JSONException {
+        guardWrite();
         JSONArray h = honors();
         JSONObject x = h.optJSONObject(honorIndex);
         if (x == null) return "Musim tidak ditemukan";
