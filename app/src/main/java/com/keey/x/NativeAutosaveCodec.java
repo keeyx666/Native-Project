@@ -88,7 +88,7 @@ public final class NativeAutosaveCodec {
             byte[] nonce = Arrays.copyOfRange(packed, MAGIC.length, header);
             byte[] ciphertext = Arrays.copyOfRange(packed, header, packed.length);
             Cipher cipher = Cipher.getInstance("AES/GCM/NoPadding");
-            cipher.init(Cipher.DECRYPT_MODE, getKey(), new GCMParameterSpec(TAG_BITS, nonce));
+            cipher.init(Cipher.DECRYPT_MODE, getExistingKey(), new GCMParameterSpec(TAG_BITS, nonce));
             cipher.updateAAD(MAGIC);
             byte[] compressed = cipher.doFinal(ciphertext);
             try (GZIPInputStream gzip = new GZIPInputStream(new java.io.ByteArrayInputStream(compressed));
@@ -106,6 +106,16 @@ public final class NativeAutosaveCodec {
         } catch (GeneralSecurityException error) {
             throw new IOException("Autosave tidak dapat dibuka dengan kunci perangkat", error);
         }
+    }
+
+    /** Read must never create a replacement key: doing so would permanently mask a lost Keystore key. */
+    private static SecretKey getExistingKey() throws GeneralSecurityException, IOException {
+        KeyStore store = KeyStore.getInstance("AndroidKeyStore");
+        store.load(null);
+        java.security.Key existing = store.getKey(KEY_ALIAS, null);
+        if (existing instanceof SecretKey) return (SecretKey) existing;
+        if (existing == null) throw new IOException("Kunci autosave perangkat tidak tersedia; file dipertahankan untuk pemulihan.");
+        throw new IOException("Jenis kunci autosave tidak valid");
     }
 
     private static SecretKey getKey() throws GeneralSecurityException, IOException {
