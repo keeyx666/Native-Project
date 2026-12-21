@@ -442,8 +442,9 @@ public final class CareerScreens {
         row.addView(no, new LinearLayout.LayoutParams(dp(26), -2));
         PlayerPhotoView ph = new PlayerPhotoView(a);
         ph.setPlayer(x.name, x.pos);
-        ph.setCard(x.card);
+        // Tetapkan ID provider sebelum memulai pemuatan foto asinkron.
         ph.setPesdbCard(x.p.optString("_pesdb_card_id", ""));
+        ph.setCard(x.card);
         row.addView(ph, new LinearLayout.LayoutParams(dp(42), dp(42)));
         LinearLayout mid = new LinearLayout(a);
         mid.setOrientation(LinearLayout.VERTICAL);
@@ -597,8 +598,9 @@ public final class CareerScreens {
             heroTop.setGravity(Gravity.CENTER_VERTICAL);
             PlayerPhotoView photo = new PlayerPhotoView(a);
             photo.setPlayer(originalName, pos0);
-            photo.setCard(card);
+            // Tetapkan ID provider sebelum memulai pemuatan foto asinkron.
             photo.setPesdbCard(p.optString("_pesdb_card_id", ""));
+            photo.setCard(card);
             heroTop.addView(photo, new LinearLayout.LayoutParams(dp(72), dp(72)));
             LinearLayout heroMid = new LinearLayout(a);
             heroMid.setOrientation(LinearLayout.VERTICAL);
