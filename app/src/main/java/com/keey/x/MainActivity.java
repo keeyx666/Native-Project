@@ -964,6 +964,16 @@ public final class MainActivity extends Activity {
                     } else {
                         File backup = new File(target.getParentFile(), "session.previous");
                         File invalid = new File(target.getParentFile(), "session.invalid");
+                        boolean discardCommitted = AutosaveDiscardMarker.isPresent(target.getParentFile());
+                        boolean hasExistingCandidate = target.exists() || backup.exists();
+                        boolean hasReadableExistingCandidate = isValidEncryptedAutosave(target)
+                                || isValidEncryptedAutosave(backup);
+                        // If a prior encrypted candidate exists but neither can be opened,
+                        // do not create a replacement Keystore key and silently overwrite it.
+                        // Explicit Buang is the only authorization to replace unreadable stale data.
+                        if (!discardCommitted && hasExistingCandidate && !hasReadableExistingCandidate) {
+                            throw new IOException("Cadangan lama tidak dapat diverifikasi dengan kunci perangkat; file dipertahankan.");
+                        }
                         // The transaction validates the temporary .Xsave, preserves a valid
                         // previous candidate, and verifies the installed target before cleanup.
                         AutosaveFileTransaction.install(target, tmp, backup, invalid,
@@ -984,8 +994,9 @@ public final class MainActivity extends Activity {
                         saved = true;
                     }
                 }
-            } catch (Exception ignored) {
-                // Jika Keystore gagal, file lama tetap dipertahankan.
+            } catch (Exception failure) {
+                // Kegagalan Keystore/storage tidak boleh menghapus kandidat lama.
+                android.util.Log.w("KeeyXAutosave", "Autosave baru gagal; kandidat sebelumnya dipertahankan", failure);
                 //noinspection ResultOfMethodCallIgnored
                 tmp.delete();
             } finally {
