@@ -216,3 +216,10 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Jalur `loadSlot()` kini menggunakan `readXsave()` untuk semua slot bernomor, AUTO, dan PRE. File slot yang rusak atau bukan envelope KeeyX ditolak; tidak ada fallback menerima payload legacy hanya karena ekstensi/kompresinya cocok.
 - Autosave sesi terenkripsi Android Keystore tetap terpisah melalui `NativeAutosaveCodec`.
 - Build dan tes belum dijalankan.
+
+
+## 21 Desember 2026 — Migrasi slot lama tanpa melonggarkan import
+- Pemuatan slot privat mencoba strict `readXsave()` lebih dulu. Jika gagal, parser kompatibilitas hanya diterima bila hasilnya benar-benar bare legacy `73ml-save` (ditandai `SaveDocument.isLegacySource()`).
+- Slot legacy yang berhasil divalidasi langsung ditulis ulang menggunakan `writeSlot()` sebagai envelope KeeyX; slot yang gagal validasi tidak ditimpa. Envelope KeeyX dengan schema rusak tidak boleh lolos melalui fallback legacy.
+- Batas pembacaan slot 70 MiB diterapkan sebelum parsing. Jalur impor eksternal tetap strict dan tidak memperoleh fallback legacy ini.
+- Belum menjalankan build maupun tes Android.
