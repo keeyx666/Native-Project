@@ -230,8 +230,8 @@ public final class PlayMatch {
     private void recordPlayerStat(int slot, String stat) {
         if (slot < 0 || slot >= N || key[slot] == null || key[slot].trim().isEmpty()) return;
         try {
-            JSONObject counters = stablePlayerStats.get(key[slot]);
-            if (counters == null) { counters = new JSONObject(); stablePlayerStats.put(key[slot], counters); }
+            JSONObject counters = stablePlayerStats.get(team(slot) + ":" + key[slot]);
+            if (counters == null) { counters = new JSONObject(); stablePlayerStats.put(team(slot) + ":" + key[slot], counters); }
             counters.put(stat, counters.optInt(stat, 0) + 1);
         } catch (JSONException ignored) { /* In-memory counter keys are fixed constants. */ }
     }
@@ -251,8 +251,11 @@ public final class PlayMatch {
                 .put("goals_home", stats.goals[0]).put("goals_away", stats.goals[1]);
         JSONObject players = new JSONObject();
         for (java.util.Map.Entry<String, JSONObject> entry : stablePlayerStats.entrySet()) {
-            String rawKey = entry.getKey();
-            long teamId = rawKey.startsWith("c") ? homeTeamId : awayTeamId;
+            String scopedKey = entry.getKey();
+            int sep = scopedKey.indexOf(':');
+            int side = Integer.parseInt(scopedKey.substring(0, sep));
+            String rawKey = scopedKey.substring(sep + 1);
+            long teamId = side == 0 ? homeTeamId : awayTeamId;
             players.put(MatchEventIdentity.key(teamId, rawKey), new JSONObject(entry.getValue().toString()));
         }
         JSONObject provenance = new JSONObject()
@@ -678,7 +681,7 @@ public final class PlayMatch {
             if (d < lim && sp < maxSpeed && d < bd) { bd = d; best = i; }
         }
         if (best >= 0) {
-            if (shotLive && keeper[best]) { event = "Diselamatkan " + nameOf(best); eventAt = clock; stats.save(best); }
+            if (shotLive && keeper[best]) { event = "Diselamatkan " + nameOf(best); eventAt = clock; stats.save(best); recordPlayerStat(best, "saves"); }
             if (best == intended && lastPasser >= 0 && team(lastPasser) == team(best)) stats.passDone(lastPasser);
                 recordPlayerStat(lastPasser, "passes_completed");
             owner = best;
