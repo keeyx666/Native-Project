@@ -576,7 +576,11 @@ public final class SeasonData {
         if (arr == null) return;
         for (int i = 0; i < arr.length(); i++) {
             JSONArray pair = arr.optJSONArray(i);
-            String card = pair != null ? String.valueOf(pair.opt(0)) : String.valueOf(arr.opt(i));
+            Object rawCard = pair != null ? (pair.length() > 0 ? pair.opt(0) : null) : arr.opt(i);
+            if (rawCard == null || rawCard == JSONObject.NULL) continue;
+            String card = String.valueOf(rawCard);
+            // Hanya kartu pemain yang benar-benar ada di roster save yang boleh dihitung.
+            if (card.isEmpty() || !names.containsKey(card)) continue;
             String key = "c" + card;
             Scorer s = map.get(key);
             if (s == null) {
