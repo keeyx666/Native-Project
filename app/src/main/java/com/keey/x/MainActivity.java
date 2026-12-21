@@ -1023,7 +1023,10 @@ public final class MainActivity extends Activity {
                 if (previous != null && previous.exists()) previous.delete();
                 File invalid = current == null ? null : new File(current.getParentFile(), "session.invalid");
                 if (invalid != null && invalid.exists()) invalid.delete();
-            } catch (RuntimeException ignored) { }
+            } catch (Exception failure) {
+                android.util.Log.e("KeeyXAutosave", "Autosave invalidation could not be committed", failure);
+                return;
+            }
         }
         getSharedPreferences(AUTOSAVE_PREFS, 0).edit().clear().apply();
         lastAutosavedChange = -1;
@@ -1052,7 +1055,10 @@ public final class MainActivity extends Activity {
                 File invalid = f == null ? null : new File(f.getParentFile(), "session.invalid");
                 if (invalid != null && invalid.exists()) //noinspection ResultOfMethodCallIgnored
                     invalid.delete();
-            } catch (RuntimeException ignored) { }
+            } catch (Exception failure) {
+                android.util.Log.e("KeeyXAutosave", "Autosave invalidation could not be committed", failure);
+                return;
+            }
         }
         getSharedPreferences(AUTOSAVE_PREFS, 0).edit().clear().apply();
         lastAutosavedChange = -1;
