@@ -599,7 +599,9 @@ public final class KxMasterLeague {
                 statTile("finance", KxUi.money(repo.budget()), "Dana klub", RED),
                 statTile("person", String.valueOf(repo.playerCount()), "Pemain", 0xFF3D9BFF),
                 statTile("calendar", String.valueOf(Math.max(0, sd.rounds() - cur + 1)), "Laga tersisa", 0xFFB06BFF)};
-        int cols =3;
+        // Portrait: two columns keep labels and values legible on narrow phones.
+        // Landscape retains the denser three-column dashboard.
+        int cols = land() ? 3 : 2;
         LinearLayout grid = new LinearLayout(a);
         grid.setOrientation(LinearLayout.VERTICAL);
         LinearLayout row = null;
@@ -611,6 +613,10 @@ public final class KxMasterLeague {
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
             if (i % cols > 0) lp.leftMargin = ui.dp(8);
             row.addView(tiles[i], lp);
+        }
+        if (tiles.length % cols != 0) {
+            View spacer = new View(a);
+            row.addView(spacer, new LinearLayout.LayoutParams(0, 1, 1f));
         }
         return grid;
     }
