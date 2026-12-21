@@ -81,17 +81,17 @@ public final class NativeOnlineApiClient {
     }
 
     /**
-     * Masuk All Rank mandiri; tier adalah pengali hadiah, bukan biaya masuk.
-     * Biaya matchmaking 10 juta GM tetap dikelola server secara terpisah.
+     * Masuk All Rank mandiri; nominal yang dipilih adalah taruhan yang didebit untuk laga ini.
+     * Payout server: menang 1,5× taruhan; seri 0,75×; kalah 0.
      */
     public Match joinAllRank(String token, JSONArray startingXiKeys, JSONArray substituteKeys,
-                             JSONObject tactics, boolean live, long rewardTierGm) throws Exception {
+                             JSONObject tactics, boolean live, long stakeGm) throws Exception {
         if (startingXiKeys == null || startingXiKeys.length() != 11 ||
                 substituteKeys == null || substituteKeys.length() != 13)
             throw new IllegalArgumentException("Susunan All Rank harus 11 pemain utama dan 13 cadangan");
-        if (rewardTierGm < 10_000_000L || rewardTierGm > 100_000_000L ||
-                rewardTierGm % 10_000_000L != 0)
-            throw new IllegalArgumentException("Tier hadiah All Rank harus 10–100 juta GM");
+        if (stakeGm < 10_000_000L || stakeGm > 100_000_000L ||
+                stakeGm % 10_000_000L != 0)
+            throw new IllegalArgumentException("Taruhan All Rank harus 10–100 juta GM");
         JSONArray xi = new JSONArray(), bench = new JSONArray();
         for (int i=0;i<startingXiKeys.length();i++) xi.put(new JSONObject().put("k",startingXiKeys.optString(i,"")));
         for (int i=0;i<substituteKeys.length();i++) bench.put(new JSONObject().put("k",substituteKeys.optString(i,"")));
@@ -99,7 +99,7 @@ public final class NativeOnlineApiClient {
         if(tactics!=null) selection.put("t",new JSONObject()
                 .put("f",tactics.optString("f","")).put("s",tactics.optString("s","")));
         JSONObject payload = new JSONObject().put("team",selection).put("live",live)
-                .put("mode","all_rank").put("reward_tier_gm",rewardTierGm);
+                .put("mode","all_rank").put("stake_gm",stakeGm);
         return parseMatch(request("POST","/v1/online/queue",token,payload));
     }
 
