@@ -4,6 +4,7 @@ import fs from 'node:fs';
 
 const server = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
 const migration = fs.readFileSync(new URL('../migrations/038_all_rank_profiles.sql', import.meta.url), 'utf8');
+const stakeMigration = fs.readFileSync(new URL('../migrations/040_all_rank_stakes.sql', import.meta.url), 'utf8');
 const runner = fs.readFileSync(new URL('../src/migrate.js', import.meta.url), 'utf8');
 
 test('All Rank profile uses a server-owned official 30-player roster independently of Online League', () => {
@@ -19,6 +20,9 @@ test('All Rank profile uses a server-owned official 30-player roster independent
   assert.match(migration, /account_id UUID PRIMARY KEY REFERENCES accounts\(id\)/);
   assert.match(migration, /jsonb_array_length\(roster_snapshot\)=30/);
   assert.match(runner, /038_all_rank_profiles\.sql/);
+  assert.match(runner, /040_all_rank_stakes\.sql/);
+  assert.match(stakeMigration, /stake_gm BIGINT NOT NULL DEFAULT 10000000/);
+  assert.match(stakeMigration, /all_rank_stake_settlement BOOLEAN NOT NULL DEFAULT FALSE/);
 });
 
 test('All Rank matchmaking requires its own profile, not Online League membership', () => {
@@ -61,5 +65,7 @@ test('All Rank matchmaking accepts per-player stakes across one shared queue', (
   assert.doesNotMatch(handler, /q\.stake_gm\s*=\$/);
   assert.match(handler, /home_stake_gm,away_stake_gm/);
   assert.match(handler, /stake_gm\) VALUES\(\$1,\$2,\$3,\$4,\$5\)/);
-  assert.match(server, /matchRewardsForScore\(score\[0\], score\[1\], Number\(m\.home_stake_gm/);
+  assert.match(server, /matchRewardsForScore\(score\[0\], score\[1\], homeSettlementAmount, awaySettlementAmount\)/);
+  assert.match(server, /m\.all_rank_stake_settlement/);
+  assert.match(server, /m\.home_reward_tier_gm/);
 });
