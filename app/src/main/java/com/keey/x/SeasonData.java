@@ -459,7 +459,7 @@ public final class SeasonData {
 
     /** Pencetak gol / assist musim ini di liga sendiri. */
     public List<Scorer> scorers(boolean assists, int limit) throws JSONException {
-        Map<String, Scorer> map = new HashMap<>();
+        Map<String, Scorer> map = new LinkedHashMap<>();
         JSONObject st = myState();
         JSONObject played = st == null ? null : st.optJSONObject("played");
         long me = myTeam();
@@ -468,30 +468,47 @@ public final class SeasonData {
         if (played != null) {
             Iterator<String> it = played.keys();
             while (it.hasNext()) {
-                JSONObject r = played.optJSONObject(it.next());
-                if (r == null) continue;
-                JSONObject um = r.optJSONObject("user_match");
+                String roundKey = it.next();
+                JSONObject entry = played.optJSONObject(roundKey);
+                if (entry == null || !validPlayedRound(entry, roundKey, st, me)) continue;
+                JSONObject um = entry.optJSONObject("user_match");
                 if (um != null) {
                     countOwn(map, um.optJSONArray("goals"), true, me, ownNames);
                     countOwn(map, um.optJSONArray("assists"), false, me, ownNames);
                 }
-                JSONArray cpu = r.optJSONArray("cpu_player_stats");
+                JSONArray cpu = entry.optJSONArray("cpu_player_stats");
                 if (cpu != null) for (int i = 0; i < cpu.length(); i++) {
                     JSONObject s = cpu.optJSONObject(i);
                     if (s == null) continue;
+                    long team = s.optLong("team_id", -1);
+                    if (team <= 0) continue;
                     String pid = String.valueOf(s.opt("player_id"));
-                    String key = "p" + pid;
+                    String normalized = MatchEventIdentity.normalize(pid);
+                    if (normalized.isEmpty()) continue;
+                    String key = "p" + normalized;
                     Scorer sc = map.get(key);
                     if (sc == null) {
                         sc = new Scorer();
                         sc.key = key;
-                        String nm = playerName(pid);
-                        sc.name = nm == null ? "#" + pid : nm;
-                        sc.team = s.optLong("team_id");
+                        String rawId = normalized.substring(1);
+                        String nm = playerName(rawId);
+                        sc.name = nm == null ? "#" + rawId : nm;
+                        sc.team = team;
                         map.put(key, sc);
+                    } else if (sc.team != team) {
+                        // ID pemain yang sama pada klub berbeda bukan identitas statistik yang sama.
+                        key = team + ":" + key;
+                        sc = map.get(key);
+                        if (sc == null) {
+                            sc = new Scorer(); sc.key = key; sc.team = team;
+                            String rawId = normalized.substring(1);
+                            String nm = playerName(rawId);
+                            sc.name = nm == null ? "#" + rawId : nm;
+                            map.put(key, sc);
+                        }
                     }
-                    sc.goals += s.optInt("goal");
-                    sc.assists += s.optInt("assist");
+                    sc.goals += Math.max(0, s.optInt("goal"));
+                    sc.assists += Math.max(0, s.optInt("assist"));
                 }
             }
         }
@@ -504,6 +521,26 @@ public final class SeasonData {
             return b != 0 ? b : x.name.compareToIgnoreCase(y.name);
         });
         return list.size() > limit ? new ArrayList<>(list.subList(0, limit)) : list;
+    }
+
+    /** Hanya hitung event dari entry yang punya fixture pekan valid pada jadwal save. */
+    private boolean validPlayedRound(JSONObject entry, String roundKey, JSONObject state, long me) {
+        int round;
+        try { round = Integer.parseInt(roundKey); } catch (NumberFormatException e) { return false; }
+        JSONArray schedule = state == null ? null : state.optJSONArray("schedule_v2");
+        if (schedule == null) return false;
+        JSONArray fixtures = entry.optJSONArray("matches");
+        if (fixtures == null) return false;
+        boolean fixtureFound = false;
+        for (int i = 0; i < fixtures.length(); i++) {
+            JSONObject match = fixtures.optJSONObject(i);
+            if (match == null) continue;
+            long home = match.optLong("home_team_id", -1), away = match.optLong("away_team_id", -1);
+            int hg = match.optInt("home_goals", -1), ag = match.optInt("away_goals", -1);
+            if (home <= 0 || away <= 0 || home == away || hg < 0 || ag < 0) continue;
+            if (home == me || away == me) fixtureFound = true;
+        }
+        return fixtureFound;
     }
 
     private static void countOwn(Map<String, Scorer> map, JSONArray arr, boolean goal, long me, Map<String, String> names) {
