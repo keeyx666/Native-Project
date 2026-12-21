@@ -240,3 +240,11 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Kartu slot tidak lagi menganggap slot kosong saat file payload ada tetapi metadata hilang/rusak/terlalu besar/terpotong. Slot ditampilkan sebagai data tersimpan dengan ringkasan placeholder, agar pengguna tidak tanpa sadar menimpa data.
 - Metadata dibatasi 16 KiB saat dibaca. Ringkasan placeholder belum direkonstruksi otomatis dari payload; pemuatan slot tetap memvalidasi payload melalui reader strict/legacy yang sudah diaudit.
 - Build, tes Android, dan uji kerusakan file/pemadaman proses belum dijalankan.
+
+
+## 21 Desember 2026 — Audit pemulihan autosave setelah aplikasi berhenti
+- Autosave sesi terenkripsi ditulis ke session.tmp, di-flush/fsync oleh NativeAutosaveCodec, lalu dipindahkan ke session.Xsave di bawah lock dan pemeriksaan generation. Clear/export yang lebih baru membatalkan snapshot worker lama.
+- Restore kini mencoba autosave terenkripsi lebih dahulu, tetapi jika file rusak atau kunci Android Keystore tidak tersedia, ia mencoba session.json.gz legacy sebelum menyatakan pemulihan gagal. File sumber tidak dihapus selama percobaan restore.
+- Setelah restore legacy, dokumen ditandai dirty agar dapat diekspor ke .Xsave; autosave terenkripsi akan dibuat lagi pada siklus autosave berikutnya.
+- Batas ukuran dan autentikasi AES-GCM tetap diterapkan oleh NativeAutosaveCodec. File autosave internal bukan format .Xsave portabel.
+- Belum ada uji proses dimatikan paksa, kehilangan daya, Keystore reset, atau build/tes perangkat. Autosave berkala berjalan tiap 45 detik dan onStop memicu snapshot asynchronous; penghentian proses sebelum worker selesai masih dapat kehilangan perubahan sejak snapshot sukses terakhir.
