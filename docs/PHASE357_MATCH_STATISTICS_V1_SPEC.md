@@ -217,3 +217,13 @@ Data yang disimpan pada tahap integrasi ini sengaja dibatasi:
 Statistik possession, tembakan, operan, tekel, penyelamatan, menit bermain, heatmap, dan rating belum disimpan dalam snapshot ini. Data itu tidak boleh ditampilkan seolah-olah tersedia. `LiveMatchSim` tidak digunakan sebagai sumber counter statistik. Snapshot menggunakan match ID yang menggabungkan season, competition, round, dan pasangan ID tim.
 
 Unit test baru `MatchDayStatisticsSnapshotTest` memeriksa label provenance xG, identitas pemain stabil, dan identitas pertandingan. CI untuk commit integrasi belum diverifikasi; workflow sebelumnya dibatalkan saat commit lanjutan masuk antrean.
+
+## 14. Statistik aktual PlayMatch dan pergantian pemain
+
+Jalur laga langsung kini mengirim snapshot statistik dari `PlayMatch` ke `MatchDay.playNextRound` sebelum hasil pekan disimpan. Snapshot mencatat possession ticks, shots, shots on target, passes, completed passes, tackles, saves, corners, goals, serta statistik pemain yang tersedia.
+
+Identitas statistik pemain memakai pasangan ID tim dan ID pemain stabil, bukan indeks slot. Saat pergantian, menit bermain pemain yang keluar dikunci pada identitas lamanya; pemain pengganti mulai mencatat statistik dengan identitasnya sendiri. Snapshot menghitung menit pemain yang masih berada di lapangan tanpa mengubah counter sumber, sehingga pembacaan snapshot berulang tidak menggandakan menit.
+
+Provenance statistik tim dan pemain jalur PlayMatch ditandai `actual`; xG tetap `unavailable`. xG tidak diturunkan dari tembakan karena model saat ini belum menyediakan perhitungan xG berbasis lokasi/karakteristik tembakan. Statistik `LiveMatchSim` tetap tidak dipakai sebagai statistik aktual.
+
+Test tambahan `PlayMatchTest.liveSnapshotKeepsStatsSeparateAcrossSubstitution` memverifikasi bahwa statistik dan menit pemain yang keluar tidak tercampur dengan pemain pengganti. Belum ada klaim CI/build lulus sampai workflow untuk commit terbaru selesai.
