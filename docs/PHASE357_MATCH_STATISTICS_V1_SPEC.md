@@ -120,3 +120,35 @@ This is an audit baseline, not a claim that every field above is implemented.
 ## 9. Current status
 
 Specification approved and recorded. No match-statistics implementation or test result is claimed by this document.
+## 10. Jalur pertandingan — audit lanjutan
+
+### A. Skip / simulasi hasil
+- `MatchDay.playNextRound(repo, null, tactics)` menghitung seluruh fixture pekan dengan `MatchEngine.play(...)` dan menyimpan skor, daftar gol/assist terbatas, `cpu_player_stats`, dan `user_match` ke `my_league_state_v1.played[round]`.
+- `MatchEngine.Result` membawa `homeXg` dan `awayXg`; nilainya adalah expected goals dari model `keeyx-poisson-v1`, bukan jumlah tembakan atau xG berbasis lokasi peluang. Dokumentasikan sebagai model-estimated xG jika dipakai.
+- Tidak ditemukan penyimpanan snapshot `MatchStats` lengkap pada ledger pertandingan. Tidak ada data operan, tekel, penyelamatan, possession, atau event coordinates dari `MatchEngine.Result`.
+
+### B. Tonton laga
+- `LiveMatchView` menjalankan `LiveMatchSim` dari `MatchEngine.Result`; `showSkipResult` membuat simulasi yang sama dan mengambil `sim.stats`.
+- `LiveMatchSim` memerankan hasil gol yang sudah ditentukan, termasuk adegan umpan/tembakan/rebut bola untuk visual. Penghitungan possession, pass, tackle, shot, save, dan corner pada jalur ini berasal dari simulasi visual, bukan event yang dihitung oleh `MatchEngine.play`.
+- Karena itu, statistik `LiveMatchSim.stats` saat ini tidak boleh diperlakukan sebagai statistik faktual mesin hasil liga atau disimpan sebagai statistik resmi tanpa perubahan desain/label. Gol/assist tetap dicocokkan dengan hasil `MatchEngine.Result`.
+
+### C. Main sendiri (live play)
+- `PlayMatch` menghitung possession ticks, operan, operan selesai, tembakan, tembakan tepat sasaran, tekel/rebut bola, penyelamatan, corner, gol, assist, serta counter pemain saat gameplay berlangsung.
+- Saat laga selesai, `PlayMatch.toResult()` membuat `MatchEngine.Result` dari skor dan `GoalLog`, tetapi mengisi `homeXg=0` dan `awayXg=0`. Nilai nol ini bukan xG hasil perhitungan; xG jalur live harus dianggap UNAVAILABLE sampai model peluang live tersedia.
+- `GameScreens.saveLive()` mengirim hasil ke `MatchDay.playNextRound()`, lalu menampilkan `g.stats` pada report saat itu. Snapshot statistik live tersebut tidak ditemukan tersimpan untuk dibuka kembali.
+- Tombol keluar/quit tidak menyimpan statistik parsial. Callback menyelesaikan pekan dengan `played=null`, sehingga hasil klub dihitung melalui `MatchEngine`; ini perlu dipertahankan sebagai kebijakan yang eksplisit atau ditinjau terpisah, bukan dianggap hasil live parsial.
+
+### D. Batas implementasi yang ditemukan
+- Laporan UI saat ini hanya menampilkan possession, shots, shots on target, passes, pass accuracy, tackles, saves, corners, rating, dan MOTM.
+- `MatchStats.possessionPct()` mengembalikan 50 ketika belum ada possession tick; untuk statistik yang benar, kasus tanpa denominator harus menjadi UNAVAILABLE, bukan otomatis 50%.
+- `MatchStats.passPct()` mengembalikan 0 ketika percobaan operan nol; tampilan v1 harus membedakan 0 percobaan dari 0% akurasi.
+- `MatchStats.manOfTheMatch()` menilai semua 22 slot, termasuk slot kosong bila line-up kurang dari 11; perlu validasi slot pemain aktif sebelum rating/MOTM dipakai.
+- Rating saat ini adalah formula heuristik lokal berbasis counter yang tersedia, bukan rating resmi/otoritatif. Tampilkan sebagai rating KeeyX (formula) atau jangan tampilkan sebagai rating pertandingan resmi sebelum formula dan kriteria menit bermain disepakati.
+
+### E. Keputusan teknis untuk implementasi
+1. Statistik dari `PlayMatch` boleh menjadi ACTUAL untuk event yang memang dihitung di gameplay, dengan definisi counter dan waktu bermain yang jelas.
+2. Statistik dari `LiveMatchSim` harus diberi label simulasi visual / tidak tersedia sebagai statistik faktual, kecuali metrik berasal langsung dari `MatchEngine.Result` atau sumber aktual lain.
+3. Statistik `MatchEngine` yang tersedia saat ini: skor dan gol/assist per pemain; expected goals model dapat disimpan dengan provenance MODEL_ESTIMATE terpisah, bukan disamakan dengan xG event-based.
+4. Jangan menampilkan xG 0.0 untuk hasil `PlayMatch.toResult()`; simpan null/unavailable.
+5. Perbaiki semantik denominator dan roster-validity sebelum menambah visualisasi atau mengklaim laporan lengkap.
+
