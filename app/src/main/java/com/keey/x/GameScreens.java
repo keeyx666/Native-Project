@@ -836,6 +836,17 @@ public final class GameScreens implements GameShell.Renderer {
         info.addView(ui.text("PEMAIN PILIHAN  ·  " + name, 13, ui.ACCENT, true), ui.margins(0, 5, 0, 0));
         info.addView(ui.text(position + "  ·  OVR " + player.optInt("_overall", 0),
                 11.5f, ui.MUTED, false), ui.margins(0, 3, 0, 0));
+        android.widget.Button reroll = ui.button("Acak ulang", false);
+        reroll.setAllCaps(false);
+        reroll.setOnClickListener(v -> {
+            if (candidates.isEmpty()) return;
+            ArrayList<String> alternatives = new ArrayList<>(candidates);
+            if (alternatives.size() > 1) alternatives.remove(card);
+            String nextCard = alternatives.get(new java.util.Random().nextInt(alternatives.size()));
+            pref.edit().putString("random_card", nextCard).apply();
+            shell.refresh();
+        });
+        info.addView(reroll, ui.margins(0, 7, 0, 0));
         hero.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
         return hero;
     }
