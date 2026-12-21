@@ -256,3 +256,11 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Jika perubahan baru terjadi ketika worker sedang menulis snapshot, atau penulisan gagal, autosave dijadwalkan ulang (1,2 detik setelah snapshot lama sukses; 5 detik setelah gagal). Interval 45 detik tetap menjadi pemeriksaan cadangan.
 - Pemicu ini bergantung pada seluruh jalur mutasi memanggil markDirty() setelah mengubah data; mutasi langsung ke JSONObject tanpa markDirty tetap tidak terdeteksi. Audit pemanggil markDirty secara menyeluruh dan uji runtime masih diperlukan.
 - Build, tes unit, force-stop, dan power-loss belum dijalankan.
+
+
+## 21 Desember 2026 — Pemicu autosave dari perubahan karier
+- SaveDocument memiliki dirty listener; MainActivity memasang listener pada dokumen aktif dan menjadwalkan snapshot debounce 1,5 detik setelah markDirty(), selain interval periodik 45 detik dan onStop.
+- Jika snapshot worker sedang berjalan ketika perubahan baru masuk, penyelesaian worker menjadwalkan snapshot lanjutan. Kegagalan I/O dijadwalkan ulang setelah 5 detik.
+- Audit pemanggil pada NativeCareerRepository menunjukkan jalur commit meta, tulis pemain, statistik, umur/musim, squad, dan riwayat memakai SaveIntegrity.mark(), yang berakhir pada document.markDirty(). NativeSaveRepository juga memakai SaveIntegrity.mark() pada penulisan squad/pemain. GameScreens memiliki satu jalur transaksi langsung yang memanggil doc.markDirty() setelah commit; restore backup juga menandai dirty.
+- Perubahan non-karier seperti TacticsStore, preferensi tema, musik, dan mod file tidak termasuk autosave karier. Penulisan JSON langsung di luar repository tetap perlu ditinjau bila ditambahkan di masa depan.
+- Build/tes dan uji runtime belum dijalankan. Trigger debounce tetap tidak menggantikan backup PRE/AUTO dan ekspor .Xsave.
