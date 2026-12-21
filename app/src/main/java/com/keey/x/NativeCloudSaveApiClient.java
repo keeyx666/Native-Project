@@ -48,6 +48,7 @@ public final class NativeCloudSaveApiClient {
         if (expectedRevision < 0 || gzipXsave == null || gzipXsave.length < 3 || gzipXsave.length > MAX_SAVE_BYTES
                 || (gzipXsave[0] & 255) != 0x1f || (gzipXsave[1] & 255) != 0x8b)
             throw new IllegalArgumentException("File .Xsave gzip atau revisi tidak valid");
+        validateXsave(gzipXsave);
         HttpURLConnection c = open("PUT", "/v1/cloud/saves/" + slotId);
         try {
             c.setDoOutput(true);
@@ -83,6 +84,7 @@ public final class NativeCloudSaveApiClient {
             String actualDigest = hex(MessageDigest.getInstance("SHA-256").digest(bytes));
             if (!MessageDigest.isEqual(actualDigest.getBytes(StandardCharsets.US_ASCII), digest.getBytes(StandardCharsets.US_ASCII)))
                 throw new IllegalStateException("Integritas cloud save tidak cocok");
+            validateXsave(bytes);
             return new Download(bytes, revision, digest);
         } finally { c.disconnect(); }
     }
@@ -133,6 +135,17 @@ public final class NativeCloudSaveApiClient {
         c.setRequestProperty("Cache-Control", "no-store");
         return c;
     }
+    /** Validasi struktur .Xsave, bukan sekadar magic-byte gzip, sebelum data keluar/masuk cloud. */
+    static void validateXsave(byte[] packed) throws Exception {
+        if (packed == null) throw new IllegalArgumentException("Data .Xsave kosong");
+        SaveFileCodec.SaveDocument document = SaveFileCodec.readXsave(
+                new java.io.ByteArrayInputStream(packed));
+        String problem = SaveGuard.problem(document.getData());
+        if (problem != null) throw new IllegalArgumentException("Cloud save ditolak: " + problem);
+        String exportProblem = SaveGuard.exportProblem(document.getData());
+        if (exportProblem != null) throw new IllegalArgumentException("Cloud save ditolak: " + exportProblem);
+    }
+
     private static void checkSlot(String slot) {
         if (slot == null || !slot.matches("[a-zA-Z0-9_-]{1,48}")) throw new IllegalArgumentException("ID slot tidak valid");
     }
