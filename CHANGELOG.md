@@ -1,3 +1,10 @@
+## PHASE357 — Statistik aktual PlayMatch (21 Desember 2026)
+- PlayMatch mengumpulkan counter pemain dengan identitas stabil yang dipisahkan berdasarkan ID tim, bukan slot lapangan.
+- Statistik pemain yang keluar saat pergantian tetap melekat pada pemain tersebut; pemain pengganti memulai counter terpisah.
+- Snapshot aktual menyimpan possession ticks, shots, shots on target, passes, completed passes, tackles, saves, corners, goals, dan minutes played yang tersedia.
+- GameScreens meneruskan snapshot ke MatchDay agar tersimpan bersama hasil pekan; xG tetap unavailable pada jalur live.
+- Menambahkan tes pemisahan statistik dan menit bermain lintas pergantian pemain. CI terbaru masih perlu diverifikasi.
+
 ## PHASE357 — Integrasi snapshot ke MatchDay (21 Desember 2026)
 - `MatchDay.playNextRound` kini menyimpan `match_stats_v1` bersama hasil pekan dalam satu commit meta.
 - Snapshot mencatat skor, event gol/assist ber-ID pemain stabil, dan xG model hanya pada simulasi MatchEngine.
