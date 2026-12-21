@@ -5544,8 +5544,13 @@ public final class GameScreens implements GameShell.Renderer {
                 for (int i = 0; i < checked.length; i++) if (checked[i]) bench.put(benchKeys.get(i));
                 if (bench.length() != 13) { toast("Pilih tepat 13 pemain cadangan."); return; }
                 JSONObject tactics = new JSONObject();
-                tactics.put("f", TacticsStore.formation(a, true));
-                tactics.put("s", TacticsStore.style(a, true));
+                try {
+                    tactics.put("f", TacticsStore.formation(a, true));
+                    tactics.put("s", TacticsStore.style(a, true));
+                } catch (org.json.JSONException e) {
+                    toast(GameLabels.msg(e));
+                    return;
+                }
                 startOnlineQueue(token, seasonId, xi, bench, tactics, live);
             }).show();
     }
