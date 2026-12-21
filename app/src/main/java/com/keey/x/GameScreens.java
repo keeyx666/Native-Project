@@ -689,7 +689,28 @@ public final class GameScreens implements GameShell.Renderer {
         JSONObject s = repo.summary();
         long me = sd.myTeam();
         addBanners(p);
+
+        // Dashboard editorial: pemain utama, pertandingan berikutnya, hasil terakhir.
         p.addView(homeRandomPlayerHero(), ui.margins(0, 0, 0, 12));
+        SeasonData.Match upcoming = sd.nextMatch();
+        if (upcoming != null) {
+            LinearLayout next = idxCard("PERTANDINGAN BERIKUTNYA");
+            next.addView(matchHero(upcoming));
+            p.addView(next, ui.margins(0, 0, 0, 12));
+        }
+        SeasonData.Match latest = latestPlayedMatch();
+        if (latest != null) {
+            LinearLayout recent = idxCard("HASIL TERAKHIR");
+            boolean homeSide = latest.home == me;
+            String score = sd.clubName(latest.home) + "   " + latest.hg + " - " + latest.ag + "   " + sd.clubName(latest.away);
+            recent.addView(ui.text(score, land ? 17 : 14, ui.TEXT, true));
+            char result = latest.resultFor(me);
+            String label = result == 'M' ? "MENANG" : result == 'S' ? "SERI" : "KALAH";
+            recent.addView(ui.text(label + "  ·  Pekan " + latest.round + (latest.date == null || latest.date.isEmpty() ? "" : "  ·  " + latest.date),
+                    11.5f, result == 'M' ? ui.ACCENT : ui.MUTED, true), ui.margins(0, 5, 0, 0));
+            recent.setOnClickListener(v -> shell.open("season", "Jadwal"));
+            p.addView(recent, ui.margins(0, 0, 0, 12));
+        }
         if (repo.readOnlyReason() != null) {
             LinearLayout warn = idxCard("Mode lihat saja");
             warn.addView(ui.text(repo.readOnlyReason(), 13, ui.TEXT, true));
@@ -764,6 +785,13 @@ public final class GameScreens implements GameShell.Renderer {
         note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.", 12.5f, ui.MUTED, false));
         p.addView(note, ui.margins(0, 12, 0, 0));
         return wrap(p);
+    }
+
+    private SeasonData.Match latestPlayedMatch() {
+        List<SeasonData.Match> matches = sd.teamMatches(sd.myState(), sd.myTeam());
+        SeasonData.Match latest = null;
+        for (SeasonData.Match match : matches) if (match.played()) latest = match;
+        return latest;
     }
 
     /** Home hero memakai foto kapten; bila belum ada kapten, pilih starter acak dan simpan agar tidak berubah tiap refresh. */
