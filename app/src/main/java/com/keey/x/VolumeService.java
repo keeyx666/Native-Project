@@ -221,7 +221,9 @@ public class VolumeService extends Service {
                 // the "Tombol volume aktif" status text in the notification shade.
                 .setContentTitle("")
                 .setContentText("")
-                .setOngoing(true)
+                // Keep the foreground-service notification dismissible where the Android version permits;
+                // dismissing this row does not stop the overlay service or music playback.
+                .setOngoing(false)
                 .setShowWhen(false)
                 .setOnlyAlertOnce(true)
                 .setCategory(Notification.CATEGORY_SERVICE)
