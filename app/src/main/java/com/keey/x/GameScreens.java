@@ -6403,7 +6403,7 @@ public final class GameScreens implements GameShell.Renderer {
                 st, nm, myTeam, home, away));
         page.addView(tabHolder, ui.margins(0, 0, 0, 10));
         page.addView(content);
-        render.run();
+        renderMatchReportTab(selected[0], content, st, nm, myTeam, home, away);
 
         android.widget.ScrollView sv = new android.widget.ScrollView(a);
         sv.setFillViewport(true);
