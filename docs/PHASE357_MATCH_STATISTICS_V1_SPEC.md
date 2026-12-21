@@ -152,3 +152,36 @@ Specification approved and recorded. No match-statistics implementation or test 
 4. Jangan menampilkan xG 0.0 untuk hasil `PlayMatch.toResult()`; simpan null/unavailable.
 5. Perbaiki semantik denominator dan roster-validity sebelum menambah visualisasi atau mengklaim laporan lengkap.
 
+
+## 11. Audit tes & rancangan penyimpanan final
+
+### Audit test yang sudah ada
+- `MatchDayResultIntegrityTest`: memvalidasi jumlah fixture, klub duplikat, skor tidak valid, dan keberadaan fixture user.
+- `PlayMatchTest`: memvalidasi simulasi gameplay selesai, batas koordinat bola, total gol sama dengan GoalLog, dan pemetaan skor home/away.
+- `LiveMatchSimTest`: memvalidasi skor hasil visual sama dengan `MatchEngine.Result` pada banyak seed dan gerakan deterministik.
+- `MatchEngineTest`: memvalidasi determinisme, konsistensi jumlah gol dengan event gol, dan kecenderungan tim lebih kuat.
+- Belum ditemukan test khusus untuk serialisasi/deserialisasi `MatchStats`, snapshot statistik per pertandingan, null/unavailable, duplicate match ID, atau round-trip melalui `.Xsave`.
+
+### Rancangan penyimpanan yang dipilih
+Gunakan satu objek snapshot **di dalam entri pertandingan yang sudah ada**, bukan tabel global baru:
+- Lokasi: `my_league_state_v1.played[round].match_stats_v1`.
+- Ini membuat skor, event gol, dan statistik pertandingan berada dalam satu objek state yang sama dan ditulis lewat `repo.commitMeta("my_league_state_v1")`.
+- Pertahankan data `matches`, `cpu_player_stats`, dan `user_match` yang lama tanpa rename atau penghapusan.
+- Snapshot wajib menyertakan `schema_version`, `match_id`, `mode`, `engine_model`, `captured_at`, `home_team_id`, `away_team_id`, `score`, `team_stats`, `player_stats`, dan metadata `availability`/provenance.
+- Player stats harus di-key dengan identitas pemain stabil (ID kartu internal atau ID pemain server), bukan indeks slot 0..21 yang dapat berubah karena pergantian.
+- Simpan nilai unavailable sebagai JSON null atau status unavailable eksplisit; jangan serialisasi nilai default 0/50 sebagai fakta.
+- Tambahkan snapshot hanya untuk jalur yang punya data valid. MatchEngine skip path dapat menyimpan skor/gol dan xG model sebagai MODEL_ESTIMATE, sedangkan counter operan/tekel/possession tetap unavailable. LiveMatchSim tidak menjadi sumber statistik faktual.
+- Jalur PlayMatch dapat menyimpan counter ACTUAL hanya setelah pemetaan slot ke stable player ID, menit bermain, dan validasi counter selesai.
+- Online League/All Rank tidak boleh memakai snapshot yang ditulis klien sebagai sumber otoritatif. Snapshot kompetitif harus berasal dari backend atau diberi label lokal/non-authoritative dan tidak mempengaruhi ranking/reward.
+- Riwayat lama tanpa `match_stats_v1` dibaca sebagai unavailable tanpa migrasi angka.
+
+### Risiko & syarat sebelum implementasi
+1. `MatchDay.playNextRound` saat ini menyimpan pekan dalam satu meta string; nested snapshot akan menambah ukuran save. Terapkan batas ukuran/retensi yang disepakati dan jangan memangkas data lama diam-diam.
+2. Hindari identitas berbasis round saja karena musim baru dapat memakai nomor round yang sama. Match ID harus menyertakan season/competition + fixture identity atau seed yang stabil, dengan validasi collision.
+3. Waktu capture harus disuntikkan dari pemanggil atau clock abstraction agar unit test deterministik.
+4. Kegagalan serialisasi snapshot tidak boleh menghasilkan laporan sukses yang mengaku persisten. Commit meta harus menjadi satu-satunya titik commit.
+5. Uji round-trip: SaveDocument -> export gzip .Xsave -> readXsave -> baca snapshot, sambil memastikan save lama tetap terbuka dan data legacy tidak berubah.
+6. Tambahkan test untuk null vs zero, denominator nol, pemain pengganti, lineup invalid, ID duplicate, skor/event mismatch, mode isolation, serta snapshot terlalu besar.
+
+### Keputusan implementasi
+Tahap berikutnya adalah membuat model serializer/parser murni Java dan test terlebih dahulu. Setelah test model lulus di CI, integrasikan ke `MatchDay` dan `PlayMatch`, kemudian UI. Belum ada perubahan kode produksi pada audit ini.
