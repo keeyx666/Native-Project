@@ -68,7 +68,10 @@ public final class ClubCrests {
 
     private static final class CrestRequest {
         final long clubId, generation;
-        CrestRequest(long clubId, long generation) { this.clubId = clubId; this.generation = generation; }
+        final String name;
+        CrestRequest(long clubId, long generation, String name) {
+            this.clubId = clubId; this.generation = generation; this.name = name == null ? "" : name;
+        }
     }
 
     private static final class FetchRequest {
@@ -216,16 +219,21 @@ public final class ClubCrests {
         String s = slug == null ? "" : slug.trim().toLowerCase(Locale.ROOT);
         if (s.startsWith("https://www.footylogos.com/logos/")) s = s.substring("https://www.footylogos.com/logos/".length());
         if (s.endsWith("/")) s = s.substring(0, s.length() - 1);
-        invalidateGeneration(clubId);
-        SharedPreferences.Editor e = prefs.edit();
-        if (s.isEmpty()) e.remove(KEY_OVERRIDE + clubId);
-        else if (isSlug(s)) e.putString(KEY_OVERRIDE + clubId, s);
-        else throw new IllegalArgumentException("Slug FootyLogos tidak valid");
-        e.remove(KEY_MISS + clubId).apply();
-        memory.remove(clubId * 4);
-        memory.remove(clubId * 4 + 1);
-        //noinspection ResultOfMethodCallIgnored
-        cacheFile(clubId).delete();
+        if (!s.isEmpty() && !isSlug(s)) throw new IllegalArgumentException("Slug FootyLogos tidak valid");
+        synchronized (this) {
+            invalidateGeneration(clubId);
+            SharedPreferences.Editor e = prefs.edit();
+            if (s.isEmpty()) e.remove(KEY_OVERRIDE + clubId);
+            else e.putString(KEY_OVERRIDE + clubId, s);
+            e.remove(KEY_MISS + clubId).apply();
+            memory.remove(clubId * 4);
+            memory.remove(clubId * 4 + 1);
+            //noinspection ResultOfMethodCallIgnored
+            cacheFile(clubId).delete();
+        }
+        return;
+        /*
+        */
     }
 
     public int cachedCount() {
@@ -270,7 +278,7 @@ public final class ClubCrests {
         Bitmap hit = memory.get(key);
         if (hit != null) { view.setCrest(clubId, hit); return; }
         final long requestGeneration = generation(clubId);
-        synchronized (waiting) { waiting.put(view, new CrestRequest(clubId, requestGeneration)); }
+        synchronized (waiting) { waiting.put(view, new CrestRequest(clubId, requestGeneration, name)); }
         synchronized (inflight) {
             Long activeGeneration = inflight.get(clubId);
             if (activeGeneration != null && activeGeneration == requestGeneration) return;
@@ -335,6 +343,7 @@ public final class ClubCrests {
         }
 
         final long requestGeneration = generation(clubId);
+        final FetchRequest flight;
         boolean launch;
         synchronized (fetchWaiters) {
             FetchRequest request = fetchWaiters.get(clubId);
@@ -343,7 +352,8 @@ public final class ClubCrests {
                 request = new FetchRequest(requestGeneration);
                 fetchWaiters.put(clubId, request);
             }
-            request.callbacks.add(done);
+            flight = request;
+            flight.callbacks.add(done);
         }
         if (!launch) return;
 
@@ -368,14 +378,12 @@ public final class ClubCrests {
             final Bitmap result = isGenerationCurrent(clubId, requestGeneration) ? b : null;
             if (result != null) memory.put(clubId * 4 + 1, result);
             main.post(() -> {
-                List<java.util.function.Consumer<Bitmap>> callbacks = null;
                 synchronized (fetchWaiters) {
-                    FetchRequest active = fetchWaiters.get(clubId);
-                    if (active != null && active.generation == requestGeneration) {
-                        callbacks = fetchWaiters.remove(clubId).callbacks;
-                    }
+                    if (fetchWaiters.get(clubId) == flight) fetchWaiters.remove(clubId);
                 }
-                if (callbacks != null) for (java.util.function.Consumer<Bitmap> callback : callbacks) {
+                // Complete this flight's own callbacks even if a newer generation replaced it.
+                // Stale results are null, but callers are never left waiting indefinitely.
+                for (java.util.function.Consumer<Bitmap> callback : flight.callbacks) {
                     if (callback == null) continue;
                     try { callback.accept(result); } catch (RuntimeException ignored) { }
                 }
@@ -392,7 +400,14 @@ public final class ClubCrests {
                 }
             }
         }
-        for (CrestView view : retry) bind(view, clubId, "");
+        for (CrestView view : retry) {
+            String name;
+            synchronized (waiting) {
+                CrestRequest request = waiting.get(view);
+                name = request == null ? "" : request.name;
+            }
+            bind(view, clubId, name);
+        }
     }
 
     private boolean recentlyMissed(long clubId) {
