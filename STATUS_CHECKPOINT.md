@@ -888,3 +888,10 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Panel skor tetap berada di bawah daftar pekan pada potret. Mode lanskap tetap memakai daftar pekan dan panel skor berdampingan.
 - Tidak mengubah hasil, fixture, pemilihan pekan, atau aturan kompetisi. Kalender 4 kolom dan panel detail kalender tidak diubah.
 - Belum diverifikasi melalui Gradle build, unit tests, atau perangkat fisik. `main` tidak disentuh.
+
+
+## 21 Desember 2026 — Laporan pertandingan responsif
+- Commit `05085e0` dan `91c152a`: tab Jadwal > Laporan kini menumpuk daftar pekan dan detail laporan pada mode potret; mode lanskap tetap dua kolom.
+- Tabel rating kedua tim juga ditumpuk vertikal pada potret agar nama dan rating pemain tidak terjepit; lanskap tetap berdampingan.
+- Data laporan tetap read-only. Tidak menambahkan statistik yang tidak tersedia di save dan tidak mengubah ledger pertandingan.
+- Belum diverifikasi melalui Gradle build, unit tests, atau perangkat fisik. `main` tidak disentuh.
