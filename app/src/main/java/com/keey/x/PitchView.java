@@ -301,6 +301,9 @@ public final class PitchView extends View {
 
     @Override public boolean performClick() { return super.performClick(); }
 
+    /** Mengembalikan slot terdekat saat pemain cadangan dilepas di atas token. */
+    public int slotAt(float x, float y) { return hit(x, y); }
+
     private int hit(float x, float y) {
         float w = getWidth(), h = getHeight(), r = Math.min(w, h) * 0.062f + d(12);
         int best = -1;
