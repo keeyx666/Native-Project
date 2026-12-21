@@ -721,3 +721,4 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Tanding LAN lokal tetap menggunakan skuad karier Offline sebagai fitur lokal terpisah; itu bukan sumber roster untuk antrean server Online.
 - Verifikasi statis setelah perubahan: pencarian pada `GameScreens.java` tidak menemukan lagi pemanggilan `api.join(token, ...)` atau `TacticsStore.current(a, repo, on)`; jalur matchmaking menggunakan `joinOfficial(token, ...)`. `repo.stampOnlineBases()` tersisa pada `localTeam()` untuk tanding LAN lokal saja.
 - Belum menjalankan Gradle build, unit tests, atau pengujian backend/perangkat. Perubahan kode belum dinyatakan lulus build/runtime. `main` tidak diubah.
+- Commit `f41411b`: penanganan error serialisasi preferensi taktik Online ditambahkan agar kegagalan JSON ditampilkan sebagai pesan, bukan lolos dari callback UI.
