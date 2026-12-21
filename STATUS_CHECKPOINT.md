@@ -585,3 +585,9 @@ Catatan status lengkap dan daftar pekerjaan lanjutan: `docs/native-migration/NAT
 - Backup karier otomatis menyimpan GZIP envelope KeeyX di direktori privat aplikasi (maksimal tiga file) dan juga mencoba memperbarui slot `KxMlEntry.AUTO`.
 - Restore file backup GZIP kini memakai strict `readXsave()`, sesuai format yang dibuat oleh `toGzipBytes()`. Slot AUTO tetap merupakan jalur berbeda dan belum diubah.
 - Belum ada verifikasi build/tes.
+
+
+## 21 Desember 2026 — Slot Master League
+- Slot bernomor serta AUTO/PRE ditulis sebagai GZIP envelope KeeyX melalui `toGzipBytes()`; pemuatan slot kini memvalidasi dengan `readXsave()`.
+- Autosave sesi perangkat tetap memakai format terenkripsi Keystore tersendiri, tidak dicampur dengan slot maupun file ekspor.
+- Build/tes belum diverifikasi.
