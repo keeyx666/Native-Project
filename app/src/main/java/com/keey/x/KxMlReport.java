@@ -66,20 +66,36 @@ final class KxMlReport {
 
         View list = roundList(played, me);
         View detail = detail(sel, me);
-        // Master League selalu lanskap: daftar pekan di kiri, laporan di kanan.
-        LinearLayout row = new LinearLayout(a);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-        ScrollView listScroll = new ScrollView(a);
-        listScroll.setVerticalScrollBarEnabled(false);
-        listScroll.addView(list);
-        row.addView(listScroll, new LinearLayout.LayoutParams(ui.dp(150), -1));
+        if (isLandscape()) {
+            LinearLayout row = new LinearLayout(a);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            ScrollView listScroll = new ScrollView(a);
+            listScroll.setVerticalScrollBarEnabled(false);
+            listScroll.addView(list);
+            row.addView(listScroll, new LinearLayout.LayoutParams(ui.dp(150), -1));
+            ScrollView detailScroll = new ScrollView(a);
+            detailScroll.addView(detail);
+            LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(0, -1, 1f);
+            detailParams.leftMargin = ui.dp(12);
+            row.addView(detailScroll, detailParams);
+            p.addView(row, new LinearLayout.LayoutParams(-1, 0, 1f));
+            return p;
+        }
+        // Portrait: daftar pekan dan laporan disusun vertikal agar detail tidak terjepit.
+        p.addView(list, new LinearLayout.LayoutParams(-1, -2));
         ScrollView detailScroll = new ScrollView(a);
+        detailScroll.setFillViewport(false);
         detailScroll.addView(detail);
-        LinearLayout.LayoutParams detailParams = new LinearLayout.LayoutParams(0, -1, 1f);
-        detailParams.leftMargin = ui.dp(12);
-        row.addView(detailScroll, detailParams);
-        p.addView(row, new LinearLayout.LayoutParams(-1, 0, 1f));
-        return p;
+        p.addView(detailScroll, new LinearLayout.LayoutParams(-1, -2));
+        return ml.scroll(p);
+    }
+
+    private boolean isLandscape() {
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        if (dm.widthPixels > 0 && dm.heightPixels > 0 && dm.widthPixels != dm.heightPixels)
+            return dm.widthPixels > dm.heightPixels;
+        return a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
     }
 
     // ------------------------------------------------------------------ daftar pekan
