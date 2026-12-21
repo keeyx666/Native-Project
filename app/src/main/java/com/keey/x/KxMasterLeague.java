@@ -1656,6 +1656,9 @@ public final class KxMasterLeague {
         hp.setPadding(ui.dp(12), 0, 0, 0);
         hd.addView(hp, new LinearLayout.LayoutParams(ui.dp(130), -2));
         box.addView(hd);
+        // The standings columns include form history; keep their intended widths
+        // on phones and let the user scroll horizontally instead of crushing cells.
+        if (!land()) box.setMinimumWidth(ui.dp(590));
 
         int i = 0;
         for (SeasonData.Row r : rows) {
@@ -1700,12 +1703,22 @@ public final class KxMasterLeague {
         box.addView(tableLegend(comp), margins(12, 8, 12, 10));
 
         View mineP = jadwalku(st, me);
-        LinearLayout r = new LinearLayout(a);
-        r.addView(box, new LinearLayout.LayoutParams(0, -2, 1f));
-        LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ui.dp(250), -2);
-        pl.leftMargin = ui.dp(12);
-        r.addView(mineP, pl);
-        p.addView(r);
+        if (!land()) {
+            HorizontalScrollView standingsScroll = new HorizontalScrollView(a);
+            standingsScroll.setHorizontalScrollBarEnabled(false);
+            standingsScroll.setFillViewport(false);
+            standingsScroll.addView(box, new FrameLayout.LayoutParams(-2, -2));
+            p.addView(standingsScroll);
+            p.addView(mineP, margins(0, 10, 0, 0));
+        } else {
+            LinearLayout r = new LinearLayout(a);
+            r.setGravity(Gravity.TOP);
+            r.addView(box, new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout.LayoutParams pl = new LinearLayout.LayoutParams(ui.dp(250), -2);
+            pl.leftMargin = ui.dp(12);
+            r.addView(mineP, pl);
+            p.addView(r);
+        }
         return scroll(p);
     }
 
