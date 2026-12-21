@@ -102,6 +102,7 @@ public final class GameScreens implements GameShell.Renderer {
     private String pitchSel;
     private final ExecutorService leagueExecutor = Executors.newSingleThreadExecutor();
     private final Handler leagueMain = new Handler(Looper.getMainLooper());
+    private long clubLogoRequestToken;
 
     public GameScreens(Host host, GameShell shell) {
         this.host = host;
@@ -4511,7 +4512,10 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private void useClubLogo(long id, String name) {
+        final long requestToken = ++clubLogoRequestToken;
         ClubCrests.get(a).fetch(id, name, b -> {
+            // Hanya pilihan terakhir yang boleh mengganti logo tombol volume.
+            if (requestToken != clubLogoRequestToken || a.isFinishing() || a.isDestroyed()) return;
             if (b == null) { toast("Logo " + name + " belum bisa dimuat (cek internet)."); return; }
             if (VolumeService.saveLogo(a, b)) {
                 a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE).edit()
