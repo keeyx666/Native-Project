@@ -77,13 +77,19 @@ public final class KxMusicOverlay {
     private ImageView art;
     private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, count, timerBtn;
     private KxIconView muteIcon;
+    private FrameLayout muteButton;
 
-    /** Ikon speaker mengikuti status bisu (merah saat bisu, seperti index). */
+    /** Ikon dan tombol volume mengikuti warna artwork aktif; merah tetap menandai kondisi bisu. */
     private void syncMute() {
         if (muteIcon == null) return;
         boolean m = MusicPlaybackService.isMuted(a);
+        int color = m ? 0xFFFF8A8A : artworkAccent;
         muteIcon.setIcon(m ? "volmute" : "vol");
-        muteIcon.setColor(m ? 0xFFFF8A8A : 0xFFFFFFFF);
+        muteIcon.setColor(color);
+        if (muteButton != null && ui != null) {
+            muteButton.setBackground(ui.rect(KxUi.alpha(color, 0.12f), 10,
+                    KxUi.alpha(color, 0.38f)));
+        }
     }
     private KxIconView outIcon, batIcon;
     private TextView outLabel, batLabel;
@@ -100,6 +106,8 @@ public final class KxMusicOverlay {
     private int artworkAccent = 0xFF5AA2FF;
     // keyboard (cari lagu): panel naik ke atas keyboard, bagian atas dilipat supaya playlist tetap terlihat
     private FrameLayout cardView;
+    private View lyricsSurface;
+    private int lastPanelArtworkAccent;
     private View topPart;
     private View panelBody;
     private boolean panelLandscape;
@@ -509,7 +517,7 @@ public final class KxMusicOverlay {
                 if (im != null) im.hideSoftInputFromWindow(search.getWindowToken(), 0);
             }
         } catch (RuntimeException ignored) { }
-        cardView = null; topPart = null;
+        cardView = null; lyricsSurface = null; muteButton = null; topPart = null;
         if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
         scrim = null;
         art = null; list = null; search = null;
@@ -572,13 +580,13 @@ public final class KxMusicOverlay {
         // Samakan #muPanel di index.html: permukaan --card solid, garis --line,
         // radius 14dp, padding 14dp dan bayangan lembut. Aksen hanya pada kontrol.
         GradientDrawable bg = new GradientDrawable();
-        boolean glass = KxUi.glass(a);
-        int glassT = Math.max(0, Math.min(85, a.getSharedPreferences("keeyx_prefs", 0).getInt("glass_t", 45)));
-        float surfaceAlpha = glass ? 1f - glassT / 100f : 1f;
-        bg.setColor(KxUi.alpha(ui.PANEL, surfaceAlpha));
+        bg.setColor(KxUi.mix(ui.PANEL, artworkAccent, 0.075f));
         bg.setCornerRadius(dp(14));
-        bg.setStroke(Math.max(1, dp(1)), glass ? 0x29FFFFFF : ui.LINE);
+        bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.38f));
         card.setBackground(bg);
+        cardView = card;
+        // Paksa sinkronisasi awal: panel baru harus ikut warna artwork meski lagunya belum berganti.
+        lastPanelArtworkAccent = ~artworkAccent;
         card.setElevation(dp(12));
         card.setClipToOutline(true);
 
@@ -1062,7 +1070,9 @@ public final class KxMusicOverlay {
         LinearLayout b = col();
         b.setGravity(Gravity.CENTER_HORIZONTAL);
         b.setPadding(dp(10), dp(8), dp(10), dp(8));
-        b.setBackground(ui.rect(KxUi.alpha(ui.BG, 0.5f), 12, ui.LINE));
+        lyricsSurface = b;
+        b.setBackground(ui.rect(KxUi.mix(ui.BG, artworkAccent, 0.11f), 12,
+                KxUi.alpha(artworkAccent, 0.34f)));
         TextView lab = ui.single("LIRIK", 10, ui.ACCENT, true);
         lab.setLetterSpacing(0.15f);
         b.addView(lab, lp(-1, -2, 0, 0, 0, 4));
@@ -1175,16 +1185,18 @@ public final class KxMusicOverlay {
     private View volumeRow() {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        muteIcon = new KxIconView(a, MusicPlaybackService.isMuted(a) ? "volmute" : "vol", MusicPlaybackService.isMuted(a) ? 0xFFFF8A8A : 0xFFFFFFFF);
-        FrameLayout muteBtn = new FrameLayout(a);
-        muteBtn.setContentDescription("Bisu");
-        muteBtn.setOnClickListener(v -> {
+        muteIcon = new KxIconView(a, MusicPlaybackService.isMuted(a) ? "volmute" : "vol",
+                MusicPlaybackService.isMuted(a) ? 0xFFFF8A8A : artworkAccent);
+        muteButton = new FrameLayout(a);
+        muteButton.setContentDescription("Bisu");
+        muteButton.setOnClickListener(v -> {
             boolean on = !MusicPlaybackService.isMuted(a);
             MusicPlaybackService.setMuted(a, on);
             syncMute();
         });
-        muteBtn.addView(muteIcon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
-        r.addView(muteBtn, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        muteButton.addView(muteIcon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        r.addView(muteButton, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        syncMute();
         vol = new SeekBar(a);
         vol.setMax(100);
         tintMusicSeekBar(vol);
@@ -1694,6 +1706,25 @@ public final class KxMusicOverlay {
         return out;
     }
 
+    /** Beri permukaan panel nuansa warna artwork tanpa mengganti tema dasar KeeyX. */
+    private void syncArtworkPanelColors() {
+        if (lastPanelArtworkAccent == artworkAccent) return;
+        lastPanelArtworkAccent = artworkAccent;
+        if (cardView != null && ui != null) {
+            // Panel musik sengaja solid: tema Glass global tidak mengubah keterbacaan panel.
+            GradientDrawable surface = new GradientDrawable();
+            surface.setColor(KxUi.mix(ui.PANEL, artworkAccent, 0.075f));
+            surface.setCornerRadius(dp(14));
+            surface.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.38f));
+            cardView.setBackground(surface);
+        }
+        if (lyricsSurface != null && ui != null) {
+            lyricsSurface.setBackground(ui.rect(
+                    KxUi.mix(ui.BG, artworkAccent, 0.11f), 12,
+                    KxUi.alpha(artworkAccent, 0.34f)));
+        }
+    }
+
     private void update() {
         if (disc != null && !open && imeShown <= 0 && (disc.getVisibility() == View.VISIBLE) != discWanted()) place();
         SharedPreferences sp = prefs();
@@ -1701,6 +1732,7 @@ public final class KxMusicOverlay {
         KxMusicAnimationClock.setPlaying(playing);
         MusicNow.Snap s = MusicNow.poll(a, open);
         artworkAccent = KxArtworkPalette.accent(s == null ? null : s.art, ui == null ? 0xFF5AA2FF : ui.ACCENT);
+        syncArtworkPanelColors();
         tintMusicSeekBar(seek);
         tintMusicSeekBar(vol);
         if (bandBars != null) for (SeekBar band : bandBars) tintMusicSeekBar(band);
