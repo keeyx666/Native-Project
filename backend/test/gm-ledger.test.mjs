@@ -9,6 +9,7 @@ import {
 
 test('matchmaking economy uses the configured entry fee and result rewards', () => {
   assert.equal(MATCH_ENTRY_FEE_GM, 10_000_000);
+  assert.equal(MATCH_DRAW_REWARD_GM, 7_500_000);
   assert.deepEqual(matchRewardsForScore(2, 1), {
     homeReward: MATCH_WIN_REWARD_GM,
     awayReward: 0
@@ -18,8 +19,8 @@ test('matchmaking economy uses the configured entry fee and result rewards', () 
     awayReward: MATCH_WIN_REWARD_GM
   });
   assert.deepEqual(matchRewardsForScore(1, 1), {
-    homeReward: MATCH_DRAW_REWARD_GM,
-    awayReward: MATCH_DRAW_REWARD_GM
+    homeReward: 7_500_000,
+    awayReward: 7_500_000
   });
   assert.deepEqual(matchRewardsForScore(0, 2), { homeReward: 0, awayReward: MATCH_WIN_REWARD_GM });
 });
