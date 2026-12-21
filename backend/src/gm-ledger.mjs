@@ -1,4 +1,5 @@
 export const REGULAR_LEAGUE_ENTRY_FEE_GM = 25_000_000;
+export const MATCH_ENTRY_FEE_GM = 10_000_000;
 export const LEAGUE_PRIZE_GM = Object.freeze({ 1: 125_000_000, 2: 75_000_000, 3: 50_000_000, 4: 35_000_000, 5: 25_000_000, 6: 15_000_000, 7: 10_000_000, 8: 10_000_000 });
 export const MATCH_WIN_REWARD_GM = 15_000_000;
 export const MATCH_DRAW_REWARD_GM = 7_500_000;
