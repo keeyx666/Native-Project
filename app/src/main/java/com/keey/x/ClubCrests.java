@@ -205,11 +205,11 @@ public final class ClubCrests {
     public void bind(CrestView view, long clubId, String name) {
         view.setClub(clubId, name);
         if (clubId <= 0) return;
-        final int target = targetFor(view);
-        final long key = clubId * 4 + (target > SMALL_PX ? 1 : 0);
+        // Satu ukuran kanonis per klub mencegah request kecil yang lebih dulu selesai
+        // mengirim bitmap beresolusi rendah ke CrestView besar yang menunggu ID sama.
+        final int target = KxPerf.lite(app) ? TARGET_PX / 2 : TARGET_PX;
+        final long key = clubId * 4 + 1;
         Bitmap hit = memory.get(key);
-        // Logo resolusi besar juga dapat dipakai untuk view kecil tanpa decode disk kedua.
-        if (hit == null && target <= SMALL_PX) hit = memory.get(clubId * 4 + 1);
         if (hit != null) { view.setCrest(clubId, hit); return; }
         synchronized (waiting) { waiting.put(view, clubId); }
         synchronized (inflight) {
@@ -281,14 +281,15 @@ public final class ClubCrests {
         pool.execute(() -> {
             Bitmap b = null;
             try {
-                b = readPackagedAsset(clubId, TARGET_PX / 2);
-                if (b == null) b = readDisk(clubId, TARGET_PX / 2);
+                int target = KxPerf.lite(app) ? TARGET_PX / 2 : TARGET_PX;
+                b = readPackagedAsset(clubId, target);
+                if (b == null) b = readDisk(clubId, target);
                 if (b == null && enabled() && !recentlyMissed(clubId)) {
                     b = download(clubId, name);
                     if (b == null) {
                         prefs.edit().putLong(KEY_MISS + clubId, System.currentTimeMillis()).apply();
                     } else {
-                        Bitmap sized = readDisk(clubId, TARGET_PX / 2);
+                        Bitmap sized = readDisk(clubId, target);
                         if (sized != null) b = sized;
                     }
                 }
