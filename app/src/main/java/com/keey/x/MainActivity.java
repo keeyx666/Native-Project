@@ -2297,7 +2297,7 @@ public final class MainActivity extends Activity {
             final AlertDialog busy = busyDialog("Membuka save…");
             new Thread(() -> {
                 try {
-                    final SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes));
+                    final SaveFileCodec.SaveDocument doc = SaveFileCodec.readXsave(new java.io.ByteArrayInputStream(bytes));
                     runOnUiThread(() -> { KxDialog.close(busy); loadSaveDocument(doc); });
                 } catch (Exception error) {
                     runOnUiThread(() -> { KxDialog.close(busy); KxToast.make(this, uiLabel("Gagal membuka save: ") + safeMessage(error), Toast.LENGTH_LONG).show(); });
