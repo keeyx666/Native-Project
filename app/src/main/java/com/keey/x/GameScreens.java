@@ -2911,7 +2911,99 @@ public final class GameScreens implements GameShell.Renderer {
         View cb = contributionBoard(goals);
         View rt = ratingBoard();
         p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f}, g, as, cb, rt));
+        p.addView(seasonMatchPlayerPerformance(), ui.margins(0, 12, 0, 0));
         return wrap(p);
+    }
+
+    /** Ringkasan statistik pemain dari snapshot laga aktual musim aktif saja. */
+    private View seasonMatchPlayerPerformance() throws JSONException {
+        JSONObject state = sd.myState();
+        JSONObject played = state == null ? null : state.optJSONObject("played");
+        LinearLayout box = ui.section("PERFORMA PEMAIN · STATISTIK LAGA",
+                "Musim " + sd.season() + " · snapshot aktual tersimpan");
+        if (played == null) {
+            box.addView(ui.text("Belum ada statistik laga tersimpan untuk musim ini.", 12, ui.MUTED, false));
+            return box;
+        }
+        Map<String, JSONObject> totals = new LinkedHashMap<>();
+        Map<String, Long> teams = new HashMap<>();
+        Map<String, Integer> appearances = new HashMap<>();
+        int actualMatches = 0;
+        java.util.Iterator<String> rounds = played.keys();
+        while (rounds.hasNext()) {
+            String round = rounds.next();
+            JSONObject entry = played.optJSONObject(round);
+            JSONObject raw = entry == null ? null : entry.optJSONObject("match_stats_v1");
+            if (raw == null) continue;
+            JSONObject snap;
+            try { snap = MatchStatsSnapshot.parse(raw); }
+            catch (Exception invalid) { continue; }
+            JSONObject provenance = snap.optJSONObject("provenance");
+            if (provenance == null || !MatchStatsSnapshot.ACTUAL.equals(provenance.optString("player_stats"))) continue;
+            JSONObject players = snap.optJSONObject("player_stats");
+            if (players == null || players.length() == 0) continue;
+            actualMatches++;
+            java.util.Iterator<String> playerKeys = players.keys();
+            while (playerKeys.hasNext()) {
+                String key = playerKeys.next();
+                JSONObject one = players.optJSONObject(key);
+                if (one == null) continue;
+                JSONObject sum = totals.get(key);
+                if (sum == null) { sum = new JSONObject(); totals.put(key, sum); }
+                java.util.Iterator<String> fields = one.keys();
+                while (fields.hasNext()) {
+                    String field = fields.next();
+                    Object value = one.opt(field);
+                    if (value instanceof Number) {
+                        sum.put(field, sum.optDouble(field, 0) + ((Number) value).doubleValue());
+                    }
+                }
+                appearances.put(key, appearances.containsKey(key) ? appearances.get(key) + 1 : 1);
+                int split = key.indexOf(':');
+                if (split > 0) {
+                    try { teams.put(key, Long.parseLong(key.substring(0, split))); }
+                    catch (NumberFormatException ignored) { }
+                }
+            }
+        }
+        if (actualMatches == 0 || totals.isEmpty()) {
+            box.addView(ui.text("Belum ada statistik pemain aktual yang tersimpan. Simulasi dan data lama tanpa snapshot tidak dicampur.", 12, ui.MUTED, false));
+            return box;
+        }
+        box.addView(ui.text(actualMatches + " pertandingan dengan statistik pemain aktual.", 11, ui.MUTED, false),
+                ui.margins(0, 0, 0, 8));
+        List<String> keys = new ArrayList<>(totals.keySet());
+        Collections.sort(keys, (x, y) -> {
+            JSONObject a = totals.get(x), b = totals.get(y);
+            double av = a.optDouble("goals") + a.optDouble("assists");
+            double bv = b.optDouble("goals") + b.optDouble("assists");
+            if (av != bv) return Double.compare(bv, av);
+            double as = a.optDouble("shots"), bs = b.optDouble("shots");
+            return Double.compare(bs, as);
+        });
+        for (int i = 0; i < Math.min(30, keys.size()); i++) {
+            String key = keys.get(i);
+            JSONObject v = totals.get(key);
+            String name = resolveSnapshotPlayerName(key);
+            long team = teams.containsKey(key) ? teams.get(key) : -1;
+            LinearLayout row = ui.vbox();
+            row.setPadding(ui.dp(8), ui.dp(7), ui.dp(8), ui.dp(7));
+            row.setBackground(ui.rect(i % 2 == 0 ? ui.PANEL2 : ui.PANEL, 9, 0));
+            LinearLayout head = ui.hbox();
+            head.addView(ui.text((i + 1) + ". " + name, 13, ui.TEXT, true), ui.weight(1, 0));
+            head.addView(ui.text("G " + Math.round(v.optDouble("goals"))
+                    + " · A " + Math.round(v.optDouble("assists")), 12, KxUi.GOLD, true));
+            row.addView(head);
+            row.addView(ui.text((team > 0 ? sd.clubName(team) + " · " : "")
+                    + "Main " + appearances.get(key)
+                    + " · Menit " + Math.round(v.optDouble("minutes_played"))
+                    + " · Tembakan " + Math.round(v.optDouble("shots"))
+                    + " · Operan sukses " + Math.round(v.optDouble("passes_completed"))
+                    + " · Tekel " + Math.round(v.optDouble("tackles"))
+                    + " · Saves " + Math.round(v.optDouble("saves")), 10.5f, ui.MUTED, false));
+            box.addView(row, ui.margins(0, 3, 0, 3));
+        }
+        return box;
     }
 
     /** Kontribusi gol dihitung dari data gol + assist yang sudah tersimpan; tanpa field save baru. */
