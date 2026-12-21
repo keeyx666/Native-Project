@@ -61,7 +61,7 @@ public final class ClubCrests {
     private final Handler main = new Handler(Looper.getMainLooper());
     private final Set<Long> inflight = new HashSet<>();
     // Generation token invalidates in-flight work after slug edits or cache clearing.
-    private final Map<Long, Long> generations = new HashMap<>();
+    private final ClubAssetGeneration generations = new ClubAssetGeneration();
     private final Map<CrestView, Long> waiting = new WeakHashMap<>();
     // Deduplicate corner-logo loads and deliver the same cached bitmap to every waiting card.
     private final Map<Long, List<java.util.function.Consumer<Bitmap>>> fetchWaiters = new HashMap<>();
@@ -164,19 +164,12 @@ public final class ClubCrests {
         return b != null ? b : memory.get(clubId * 4);
     }
 
-    private synchronized long generation(long clubId) {
-        Long value = generations.get(clubId);
-        return value == null ? 0L : value;
-    }
+    private long generation(long clubId) { return generations.current(clubId); }
 
-    private synchronized long invalidateGeneration(long clubId) {
-        long next = generation(clubId) + 1L;
-        generations.put(clubId, next);
-        return next;
-    }
+    private long invalidateGeneration(long clubId) { return generations.invalidate(clubId); }
 
-    private synchronized boolean isGenerationCurrent(long clubId, long expected) {
-        return generation(clubId) == expected;
+    private boolean isGenerationCurrent(long clubId, long expected) {
+        return generations.isCurrent(clubId, expected);
     }
 
     /** Atomic cache write; stale workers cannot publish after an override/clear. */
