@@ -105,6 +105,46 @@ public class SaveFileCodecTest {
         }
     }
 
+    @Test public void strictXsaveReaderAcceptsPasswordFreeKeeyXEnvelope() throws Exception {
+        SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
+                legacySave().toString().getBytes(StandardCharsets.UTF_8)));
+        byte[] packed = SaveFileCodec.toGzipBytes(source);
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(new ByteArrayInputStream(packed));
+        assertEquals(1, reopened.getTotalRows());
+        assertEquals("Test Player", reopened.getTables().getJSONObject("players")
+                .getJSONArray("rows").getJSONArray(0).getString(1));
+    }
+
+    @Test public void strictXsaveReaderRejectsLegacyPayloadEvenIfRenamedToXsave() throws Exception {
+        byte[] rawLegacy = legacySave().toString().getBytes(StandardCharsets.UTF_8);
+        try {
+            SaveFileCodec.readXsave(new ByteArrayInputStream(rawLegacy));
+            fail("Legacy JSON must not be accepted as .Xsave");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("bukan .Xsave"));
+        }
+
+        ByteArrayOutputStream gzipLegacy = new ByteArrayOutputStream();
+        java.util.zip.GZIPOutputStream gzip = new java.util.zip.GZIPOutputStream(gzipLegacy);
+        gzip.write(rawLegacy); gzip.finish(); gzip.close();
+        try {
+            SaveFileCodec.readXsave(new ByteArrayInputStream(gzipLegacy.toByteArray()));
+            fail("Renamed legacy gzip must not be accepted as .Xsave");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("envelope KeeyX"));
+        }
+    }
+
+    @Test public void strictXsaveReaderRejectsOldPasswordContainer() throws Exception {
+        byte[] oldEncrypted = new byte[]{'K', 'X', 'S', 'V', '2', 0, 0, 0};
+        try {
+            SaveFileCodec.readXsave(new ByteArrayInputStream(oldEncrypted));
+            fail("Password-protected legacy format must not be accepted");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("password/enkripsi lama"));
+        }
+    }
+
     @Test public void exportWithoutPasswordRoundTrips() throws Exception {
         SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
                 legacySave().toString().getBytes(StandardCharsets.UTF_8)));
