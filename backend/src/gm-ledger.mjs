@@ -4,6 +4,16 @@ export const LEAGUE_PRIZE_GM = Object.freeze({ 1: 125_000_000, 2: 75_000_000, 3:
 export const MATCH_WIN_REWARD_GM = 15_000_000;
 export const MATCH_DRAW_REWARD_GM = 7_500_000;
 
+export function matchRewardsForScore(homeGoals, awayGoals) {
+  if (!Number.isSafeInteger(homeGoals) || homeGoals < 0 ||
+      !Number.isSafeInteger(awayGoals) || awayGoals < 0) {
+    throw new TypeError('invalid_match_score');
+  }
+  if (homeGoals > awayGoals) return { homeReward: MATCH_WIN_REWARD_GM, awayReward: 0 };
+  if (awayGoals > homeGoals) return { homeReward: 0, awayReward: MATCH_WIN_REWARD_GM };
+  return { homeReward: MATCH_DRAW_REWARD_GM, awayReward: MATCH_DRAW_REWARD_GM };
+}
+
 function validAmount(amount) {
   return Number.isSafeInteger(amount) && amount > 0;
 }
