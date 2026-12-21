@@ -2995,7 +2995,7 @@ public final class GameScreens implements GameShell.Renderer {
                     + " · A " + Math.round(v.optDouble("assists")), 12, KxUi.GOLD, true));
             row.addView(head);
             row.addView(ui.text((team > 0 ? sd.clubName(team) + " · " : "")
-                    + "Main " + appearances.get(key)
+                    + "Laga tercatat " + appearances.get(key)
                     + " · Menit " + Math.round(v.optDouble("minutes_played"))
                     + " · Tembakan " + Math.round(v.optDouble("shots"))
                     + " · Operan sukses " + Math.round(v.optDouble("passes_completed"))
