@@ -2911,8 +2911,131 @@ public final class GameScreens implements GameShell.Renderer {
         View cb = contributionBoard(goals);
         View rt = ratingBoard();
         p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f}, g, as, cb, rt));
+        p.addView(seasonClubMatchPerformance(), ui.margins(0, 12, 0, 0));
         p.addView(seasonMatchPlayerPerformance(), ui.margins(0, 12, 0, 0));
         return wrap(p);
+    }
+
+    /** Rekap klub dan perbandingan antar-laga; hanya statistik tim aktual. */
+    private View seasonClubMatchPerformance() throws JSONException {
+        JSONObject state = sd.myState();
+        JSONObject played = state == null ? null : state.optJSONObject("played");
+        LinearLayout box = ui.section("PERFORMA KLUB · PERBANDINGAN LAGA",
+                "Musim " + sd.season() + " · data statistik tim aktual");
+        if (played == null) {
+            box.addView(ui.text("Belum ada snapshot statistik klub.", 12, ui.MUTED, false));
+            return box;
+        }
+        final String[] metrics = {"shots", "on_target", "passes", "passes_completed", "tackles", "saves", "corners"};
+        final String[] labels = {"Tembakan", "Tepat sasaran", "Operan", "Operan sukses", "Tekel", "Penyelamatan", "Sepak pojok"};
+        double[] sums = new double[metrics.length];
+        int[] counts = new int[metrics.length];
+        long possessionFor = 0, possessionAgainst = 0;
+        int possessionMatches = 0, wins = 0, draws = 0, losses = 0, goalsFor = 0, goalsAgainst = 0;
+        List<Object[]> matchRows = new ArrayList<>();
+        java.util.Iterator<String> it = played.keys();
+        while (it.hasNext()) {
+            String roundKey = it.next();
+            JSONObject entry = played.optJSONObject(roundKey);
+            JSONObject raw = entry == null ? null : entry.optJSONObject("match_stats_v1");
+            if (raw == null) continue;
+            JSONObject snap;
+            try { snap = MatchStatsSnapshot.parse(raw); }
+            catch (Exception invalid) { continue; }
+            JSONObject provenance = snap.optJSONObject("provenance");
+            if (provenance == null || !MatchStatsSnapshot.ACTUAL.equals(provenance.optString("team_stats"))) continue;
+            long homeId = snap.optLong("home_team_id"), awayId = snap.optLong("away_team_id"), me = sd.myTeam();
+            if (me != homeId && me != awayId) continue;
+            JSONObject stats = snap.optJSONObject("team_stats");
+            JSONObject score = snap.optJSONObject("score");
+            if (stats == null || score == null) continue;
+            boolean home = me == homeId;
+            int gf = score.optInt(home ? "home" : "away", -1);
+            int ga = score.optInt(home ? "away" : "home", -1);
+            if (gf < 0 || ga < 0) continue;
+            goalsFor += gf; goalsAgainst += ga;
+            if (gf > ga) wins++; else if (gf == ga) draws++; else losses++;
+            String suffix = home ? "_home" : "_away";
+            String opponent = sd.clubName(home ? awayId : homeId);
+            for (int m = 0; m < metrics.length; m++) {
+                String field = metrics[m] + suffix;
+                if (stats.has(field) && !stats.isNull(field)) {
+                    sums[m] += stats.optDouble(field);
+                    counts[m]++;
+                }
+            }
+            String ownPoss = "possession_" + (home ? "home" : "away") + "_ticks";
+            String oppPoss = "possession_" + (home ? "away" : "home") + "_ticks";
+            if (stats.has(ownPoss) && stats.has(oppPoss) && !stats.isNull(ownPoss) && !stats.isNull(oppPoss)) {
+                long own = stats.optLong(ownPoss, -1), opp = stats.optLong(oppPoss, -1);
+                if (own >= 0 && opp >= 0 && own + opp > 0) {
+                    possessionFor += own; possessionAgainst += opp; possessionMatches++;
+                }
+            }
+            int round = 0;
+            try { round = Integer.parseInt(roundKey); } catch (NumberFormatException ignored) { }
+            matchRows.add(new Object[]{round, opponent, gf, ga, stats, home});
+        }
+        if (matchRows.isEmpty()) {
+            box.addView(ui.text("Belum ada snapshot statistik tim aktual. Hasil simulasi dan riwayat tanpa snapshot tidak dicampur.", 12, ui.MUTED, false));
+            return box;
+        }
+        Collections.sort(matchRows, (x, y) -> Integer.compare((Integer) x[0], (Integer) y[0]));
+        box.addView(ui.text(matchRows.size() + " laga · " + wins + " menang · " + draws
+                + " seri · " + losses + " kalah · Gol " + goalsFor + ":" + goalsAgainst,
+                12, ui.TEXT, true), ui.margins(0, 0, 0, 8));
+        if (possessionMatches > 0) {
+            int pct = (int) Math.round(possessionFor * 100.0 / (possessionFor + possessionAgainst));
+            box.addView(ui.text("Rata-rata penguasaan berbobot: " + pct + "% · tersedia " + possessionMatches
+                    + "/" + matchRows.size() + " laga", 11, ui.MUTED, false));
+        } else {
+            box.addView(ui.text("Penguasaan bola: — (data tidak tersedia)", 11, ui.MUTED, false));
+        }
+        for (int m = 0; m < metrics.length; m++) {
+            String value = counts[m] == 0 ? "—" : String.format(Locale.US, "%.1f", sums[m] / counts[m]);
+            box.addView(ui.text(labels[m] + " · rata-rata " + value
+                    + (counts[m] == 0 ? "" : " / laga · " + counts[m] + " laga"),
+                    11, ui.MUTED, false), ui.margins(0, 3, 0, 0));
+        }
+        box.addView(ui.text("PERBANDINGAN PER PERTANDINGAN", 11, ui.MUTED, true),
+                ui.margins(0, 12, 0, 5));
+        for (Object[] item : matchRows) {
+            int round = (Integer) item[0], gf = (Integer) item[2], ga = (Integer) item[3];
+            String opponent = (String) item[1];
+            JSONObject stats = (JSONObject) item[4];
+            boolean home = (Boolean) item[5];
+            String side = home ? "_home" : "_away";
+            String result = gf > ga ? "M" : gf == ga ? "S" : "K";
+            int color = gf > ga ? KxUi.GREEN : gf == ga ? KxUi.YELLOW : KxUi.RED;
+            LinearLayout row = ui.vbox();
+            row.setPadding(ui.dp(8), ui.dp(7), ui.dp(8), ui.dp(7));
+            row.setBackground(ui.rect(ui.PANEL2, 9, ui.LINE));
+            LinearLayout top = ui.hbox();
+            top.addView(ui.text("P" + round + " · " + (home ? "Kandang" : "Tandang")
+                    + " vs " + opponent, 12, ui.TEXT, true), ui.weight(1, 0));
+            top.addView(ui.text(result + "  " + gf + "–" + ga, 12, color, true));
+            row.addView(top);
+            String possKey = "possession_" + (home ? "home" : "away") + "_ticks";
+            String oppKey = "possession_" + (home ? "away" : "home") + "_ticks";
+            String possession = "—";
+            if (stats.has(possKey) && stats.has(oppKey) && !stats.isNull(possKey) && !stats.isNull(oppKey)) {
+                long own = stats.optLong(possKey, -1), opp = stats.optLong(oppKey, -1);
+                if (own >= 0 && opp >= 0 && own + opp > 0) possession = Math.round(own * 100f / (own + opp)) + "%";
+            }
+            String shotKey = "shots" + side, targetKey = "on_target" + side;
+            String passKey = "passes_completed" + side, tackleKey = "tackles" + side;
+            row.addView(ui.text("Penguasaan " + possession
+                    + " · Tembakan " + statValue(stats, shotKey)
+                    + " · Tepat sasaran " + statValue(stats, targetKey)
+                    + " · Operan sukses " + statValue(stats, passKey)
+                    + " · Tekel " + statValue(stats, tackleKey), 10.5f, ui.MUTED, false));
+            box.addView(row, ui.margins(0, 3, 0, 3));
+        }
+        return box;
+    }
+
+    private String statValue(JSONObject stats, String key) {
+        return stats.has(key) && !stats.isNull(key) ? String.valueOf(stats.optInt(key)) : "—";
     }
 
     /** Ringkasan statistik pemain dari snapshot laga aktual musim aktif saja. */
