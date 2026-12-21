@@ -426,12 +426,20 @@ public final class KxMasterLeague {
         side.addView(recent(me));
         try { side.addView(new KxMlFans(this, a, ui, repo, sd, act).card(), margins(0, 10, 0, 0)); }
         catch (RuntimeException ignored) { }
-        LinearLayout r = new LinearLayout(a);
-        r.addView(main, new LinearLayout.LayoutParams(0, -2, 2.1f));
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1f);
-        sl.leftMargin = ui.dp(12);
-        r.addView(side, sl);
-        p.addView(r);
+        if (land()) {
+            // Lanskap: dashboard dua kolom agar laga utama dan ringkasan tetap sejajar.
+            LinearLayout r = new LinearLayout(a);
+            r.setGravity(Gravity.TOP);
+            r.addView(main, new LinearLayout.LayoutParams(0, -2, 2.1f));
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(0, -2, 1f);
+            sl.leftMargin = ui.dp(12);
+            r.addView(side, sl);
+            p.addView(r);
+        } else {
+            // Potret: susun vertikal; kolom samping tidak dipaksa menyempit di layar HP.
+            p.addView(main);
+            p.addView(side, margins(0, 12, 0, 0));
+        }
         return scroll(p);
     }
 
