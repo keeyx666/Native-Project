@@ -67,6 +67,11 @@ public final class NativeOnlineApiClient {
         return parseMatch(request("POST", "/v1/online/queue", token, new JSONObject().put("team", team).put("live", live)));
     }
 
+    /** Load this account's server-owned All Rank profile and official 30-player roster. */
+    public JSONObject allRankProfile(String token) throws Exception {
+        return request("GET", "/v1/online/all-rank/profile", token, null).optJSONObject("profile");
+    }
+
     public JSONObject saveAllRankProfile(String token, String officialClubId) throws Exception {
         if (officialClubId == null || !officialClubId.matches("[A-Za-z0-9._:-]{1,80}"))
             throw new IllegalArgumentException("Klub resmi All Rank tidak valid");
