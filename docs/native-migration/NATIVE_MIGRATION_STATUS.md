@@ -186,3 +186,10 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Payload legacy `73ml-save` polos yang hanya diganti ekstensi atau di-GZIP tanpa envelope ditolak; envelope dengan versi tidak didukung juga ditolak.
 - Menambahkan tes regresi untuk dua kasus penolakan tersebut. Ini hanya untuk Cloud Sync karier offline; Online Match/AllRank/Online League tetap server-authoritative dan tidak mengimpor .Xsave.
 - Implementasi di-port selektif dari branch strict-import; tidak melakukan merge branch yang divergen. Build/tes belum diklaim lulus.
+
+
+## 21 Desember 2026 — Jalur impor dan restore .Xsave dipisahkan
+- Impor file eksternal Android sekarang memakai `SaveFileCodec.readXsave()`; GZIP tanpa envelope KeeyX, JSON legacy yang hanya diganti ekstensi, dan container password lama ditolak.
+- Pemulihan Cloud Sync juga memakai `readXsave()`, sejalan dengan validator server yang mensyaratkan envelope password-free.
+- Autosave internal dan slot privat tetap memakai `read()` agar format internal/legacy dapat dipulihkan; pembuatan karier baru juga tetap menggunakan parser internal.
+- Ditambahkan tes codec untuk penerimaan envelope sah serta penolakan legacy raw, legacy GZIP, dan container password lama. Belum ada klaim build/tes lolos.
