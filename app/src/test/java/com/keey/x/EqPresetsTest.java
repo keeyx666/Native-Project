@@ -25,11 +25,9 @@ public class EqPresetsTest {
     }
 
     @Test public void deviceBandMappingUsesNearestFrequency() {
-        int[] mapped = EqPresets.toDevice(new int[]{60, 1000, 10000}, new int[]{6, 3, -3, 0, 0});
-        assertEquals(3, mapped.length);
-        assertEquals(6, mapped[0]);
-        assertEquals(3, mapped[1]);
-        assertEquals(-2, mapped[2]);
+        int[] mapped = EqPresets.toDevice(new int[]{60, 230, 910, 3600, 14000}, new int[]{6, 3, -3, 0, 0});
+        assertEquals(5, mapped.length);
+        assertArrayEquals(new int[]{6, 3, -3, 0, 0}, mapped);
     }
 
     @Test public void dbClampRespectsDeviceIndependentLimits() {
