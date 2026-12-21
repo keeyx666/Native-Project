@@ -1029,6 +1029,10 @@ public final class MainActivity extends Activity {
                 if (legacy.exists()) legacy.delete();
                 File tmp = current == null ? null : new File(current.getParentFile(), "session.tmp");
                 if (tmp != null && tmp.exists()) tmp.delete();
+                File previous = current == null ? null : new File(current.getParentFile(), "session.previous");
+                if (previous != null && previous.exists()) previous.delete();
+                File invalid = current == null ? null : new File(current.getParentFile(), "session.invalid");
+                if (invalid != null && invalid.exists()) invalid.delete();
             } catch (RuntimeException ignored) { }
         }
         getSharedPreferences(AUTOSAVE_PREFS, 0).edit().clear().apply();
@@ -1048,6 +1052,12 @@ public final class MainActivity extends Activity {
                 File tmp = f == null ? null : new File(f.getParentFile(), "session.tmp");
                 if (tmp != null && tmp.exists()) //noinspection ResultOfMethodCallIgnored
                     tmp.delete();
+                File previous = f == null ? null : new File(f.getParentFile(), "session.previous");
+                if (previous != null && previous.exists()) //noinspection ResultOfMethodCallIgnored
+                    previous.delete();
+                File invalid = f == null ? null : new File(f.getParentFile(), "session.invalid");
+                if (invalid != null && invalid.exists()) //noinspection ResultOfMethodCallIgnored
+                    invalid.delete();
             } catch (RuntimeException ignored) { }
         }
         getSharedPreferences(AUTOSAVE_PREFS, 0).edit().clear().apply();
