@@ -881,3 +881,10 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `b99041a`: pada potret, tabel klasemen mempertahankan lebar kolom yang dapat dibaca dan ditempatkan dalam scroll horizontal; panel Jadwalku ditumpuk di bawah tabel dengan lebar penuh.
 - Lanskap tetap memakai tabel dan panel Jadwalku berdampingan. Data klasemen, zona, performa, dan jadwal tidak diubah.
 - Belum diverifikasi melalui Gradle, unit tests, atau perangkat fisik. `main` tidak disentuh.
+
+
+## 21 Desember 2026 — Hasil pertandingan Master League pada potret
+- Commit `3481b2d`: daftar pekan pada tab Hasil kini memakai lebar halaman penuh di mode potret; scroll horizontal yang tidak diperlukan dihapus.
+- Panel skor tetap berada di bawah daftar pekan pada potret. Mode lanskap tetap memakai daftar pekan dan panel skor berdampingan.
+- Tidak mengubah hasil, fixture, pemilihan pekan, atau aturan kompetisi. Kalender 4 kolom dan panel detail kalender tidak diubah.
+- Belum diverifikasi melalui Gradle build, unit tests, atau perangkat fisik. `main` tidak disentuh.
