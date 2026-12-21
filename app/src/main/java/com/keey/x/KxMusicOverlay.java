@@ -856,7 +856,7 @@ public final class KxMusicOverlay {
     private void tintMusicSeekBar(SeekBar bar) {
         if (bar == null || ui == null) return;
         try {
-            int accent = ui.ACCENT;
+            int accent = musicAccent;
             android.content.res.ColorStateList tint = android.content.res.ColorStateList.valueOf(accent);
             bar.setProgressTintList(tint);
             bar.setThumbTintList(tint);
@@ -963,7 +963,7 @@ public final class KxMusicOverlay {
         eqButton.setPadding(dp(9), dp(5), dp(9), dp(5));
         GradientDrawable eqBg = new GradientDrawable();
         eqBg.setColor(ui.PANEL);
-        eqBg.setStroke(dp(1), ui.ACCENT);
+        eqBg.setStroke(dp(1), musicAccent);
         eqBg.setCornerRadius(dp(8));
         eqButton.setBackground(eqBg);
         eqButton.setOnClickListener(v -> showEqualizerDialog());
