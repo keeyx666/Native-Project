@@ -1832,10 +1832,13 @@ async function onlineMatchResult(req, res, id) {
         referenceId: id
       });
       // All Rank is a separate global monthly table; scheduled league fixtures never enter it.
-      const clubRows = await c.query(`SELECT account_id,club_name FROM all_rank_profiles
-        WHERE account_id=ANY($1::uuid[])`, [[m.home_account,m.away_account]]);
-      const clubByAccount = new Map(clubRows.rows.map(row => [row.account_id,row.club_name]));
-      if (clubByAccount.size !== 2) throw new Error('all_rank_official_club_missing');
+      // Club names are copied from the server-canonicalized team snapshot at queue time.
+      // A later profile change cannot rewrite the identity of an already played match.
+      const clubByAccount = new Map([
+        [m.home_account, String(m.home_team?.club || '').trim()],
+        [m.away_account, String(m.away_team?.club || '').trim()]
+      ]);
+      if ([...clubByAccount.values()].some(name => !name || name.length > 40)) throw new Error('all_rank_official_club_missing');
       const periodQ = await c.query(`SELECT date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start`);
       const periodStart = periodQ.rows[0].period_start;
       const outcomes = [
