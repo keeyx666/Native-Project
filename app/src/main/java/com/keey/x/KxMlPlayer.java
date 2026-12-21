@@ -243,8 +243,9 @@ final class KxMlPlayer {
         prof.setGravity(Gravity.CENTER_HORIZONTAL);
         PlayerPhotoView ph = new PlayerPhotoView(a);
         ph.setPlayer(name, pos);
-        ph.setCard(card);
+        // Provider identity first: setCard() starts asynchronous lookup immediately.
         ph.setPesdbCard(p.optString("_pesdb_card_id", ""));
+        ph.setCard(card);
         FrameLayout pic = new FrameLayout(a);
         pic.setBackground(KxMasterLeague.rect(ui, KxUi.mix(KxMasterLeague.BLUE, KxMasterLeague.PANEL, 0.5f), 48, 0));
         pic.addView(ph, new FrameLayout.LayoutParams(ui.dp(96), ui.dp(96)));
