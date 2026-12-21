@@ -193,3 +193,12 @@ The current UI is temporary during migration. After feature parity, backend/data
 - Pemulihan Cloud Sync juga memakai `readXsave()`, sejalan dengan validator server yang mensyaratkan envelope password-free.
 - Autosave internal dan slot privat tetap memakai `read()` agar format internal/legacy dapat dipulihkan; pembuatan karier baru juga tetap menggunakan parser internal.
 - Ditambahkan tes codec untuk penerimaan envelope sah serta penolakan legacy raw, legacy GZIP, dan container password lama. Belum ada klaim build/tes lolos.
+
+
+## 21 Desember 2026 — Audit ekspor dan autosave
+- Jalur ekspor file menggunakan `SaveFileCodec.write(document, output)`: menghasilkan GZIP dari `jsonForExport()`, tanpa password, dan nama dokumen `KeeyX-save.Xsave`.
+- Cloud Upload menggunakan `toGzipBytes(document)`, yang juga membungkus data melalui `jsonForExport()`; pasangan Cloud Restore sudah menggunakan strict `readXsave()`.
+- Autosave sesi bukan file ekspor: snapshot privat ditulis melalui `NativeAutosaveCodec.write()` dan dipulihkan melalui parser internal `read()`. Migrasi autosave gzip lama juga tetap internal.
+- Setelah ekspor sukses, autosave dibersihkan dan status dokumen ditandai exported; jika ekspor gagal, callback sukses tidak dijalankan.
+- Backup karier otomatis dipanggil melalui `host.career().backup()/restoreBackup()`; implementasi penyimpanan backup belum berhasil dipastikan dari file yang diperiksa, sehingga belum diubah atau diklaim tervalidasi.
+- Tidak ditemukan kebutuhan mengubah writer ekspor/Cloud pada audit ini. Build dan tes belum dijalankan.
