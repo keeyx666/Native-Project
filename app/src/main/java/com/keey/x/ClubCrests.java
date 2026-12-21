@@ -59,10 +59,10 @@ public final class ClubCrests {
     private final LruCache<Long, Bitmap> memory;
     private final ExecutorService pool = Executors.newFixedThreadPool(2);
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Set<Long> inflight = new HashSet<>();
+    private final Map<Long, Long> inflight = new HashMap<>();
     // Generation token invalidates in-flight work after slug edits or cache clearing.
     private final ClubAssetGeneration generations = new ClubAssetGeneration();
-    private final Map<CrestView, Long> waiting = new WeakHashMap<>();
+    private final Map<CrestView, CrestRequest> waiting = new WeakHashMap<>();
     // Deduplicate corner-logo loads and deliver the same cached bitmap to every waiting card.
     private final Map<Long, FetchRequest> fetchWaiters = new HashMap<>();
 
