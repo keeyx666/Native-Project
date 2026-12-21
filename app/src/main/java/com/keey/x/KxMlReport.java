@@ -502,9 +502,10 @@ final class KxMlReport {
                 return n == null ? "Pemain #" + id.substring(1) : n;
             }
         } catch (JSONException e) { /* jatuh ke nama cadangan */ }
-        String raw = id.length() > 1 ? id.substring(1) : id;
+        // Format ID dunia yang dikenal memakai prefiks n/w; ID numerik mentah jangan dipotong.
+        String raw = (id.charAt(0) == 'n' || id.charAt(0) == 'w') ? id.substring(1) : id;
         String n = sd.playerName(raw);
-        return n == null ? "Pemain #" + raw : n;
+        return n == null || n.trim().isEmpty() ? "Pemain #" + raw : n;
     }
 
     private static String fmt(double v) { return String.format(Locale.US, "%.1f", v); }
