@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { scheduleLeagueRound, buildRoundRobinFixtures } from '../src/online-league-management.mjs';
+import { scheduleLeagueRound, scheduleLeagueKickoffWib, buildRoundRobinFixtures, LEAGUE_KICKOFF_HOURS_WIB } from '../src/online-league-management.mjs';
 
 test('schedules 38 rounds over exactly 14 days', () => {
   const rows = Array.from({length:38}, (_,i) => scheduleLeagueRound(i+1));
@@ -21,4 +21,12 @@ test('round robin still creates 38 rounds with 10 fixtures each', () => {
   const rounds = buildRoundRobinFixtures(ids);
   assert.equal(rounds.length,38);
   assert.ok(rounds.every(round => round.length===10));
+});
+
+test('uses the three configured WIB kickoff slots in order', () => {
+  assert.deepEqual(LEAGUE_KICKOFF_HOURS_WIB, [9, 16, 19]);
+  const firstDate = '2026-12-21';
+  assert.deepEqual([1, 2, 3].map(n => scheduleLeagueKickoffWib(n, firstDate).time_wib), ['09:00', '16:00', '19:00']);
+  assert.equal(scheduleLeagueKickoffWib(4, firstDate).date, '2026-12-22');
+  assert.equal(scheduleLeagueKickoffWib(4, firstDate).timezone, 'Asia/Jakarta');
 });
