@@ -3458,23 +3458,26 @@ public final class GameScreens implements GameShell.Renderer {
                 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
         p.addView(mode, ui.margins(0, 0, 0, 12));
         final String curF = TacticsStore.formation(a, on), curS = TacticsStore.style(a, on);
-        double rating = TacticsStore.coachRating(repo);
-        final Tactics t = TacticsStore.current(a, repo, on);
+        double rating = on ? 0 : TacticsStore.coachRating(repo);
+        final Tactics t = on ? new Tactics(curF, curS, 0) : TacticsStore.current(a, repo, false);
 
-        // susunan sekarang
+        // Data pemain/manager Online tidak boleh berasal dari repository karier Offline.
         int[] cnt = new int[4];
         double own = 120;
-        try {
-            List<MatchEngine.Player> xi = new ArrayList<>();
-            if (on) repo.stampOnlineBases();
-            for (int i : MatchDay.xiIndexes(repo)) xi.add(MatchDay.enginePlayer(repo, i, on));
-            own = MatchEngine.strength(xi);
-            for (MatchEngine.Player pl : xi) {
-                switch (pl.group) { case "GK": cnt[0]++; break; case "DF": cnt[1]++; break; case "MF": cnt[2]++; break; default: cnt[3]++; }
-            }
-        } catch (IllegalStateException e) {
-            mode.addView(ui.text(e.getMessage(), 12, KxUi.RED, true), ui.margins(0, 8, 0, 0));
-        } catch (Exception ignored) { }
+        if (on) {
+            mode.addView(ui.text("Roster, susunan 11+13, dan kekuatan pertandingan diambil dari server saat matchmaking. Halaman ini hanya menyimpan preferensi formasi dan gaya main Online.", 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        } else {
+            try {
+                List<MatchEngine.Player> xi = new ArrayList<>();
+                for (int i : MatchDay.xiIndexes(repo)) xi.add(MatchDay.enginePlayer(repo, i, false));
+                own = MatchEngine.strength(xi);
+                for (MatchEngine.Player pl : xi) {
+                    switch (pl.group) { case "GK": cnt[0]++; break; case "DF": cnt[1]++; break; case "MF": cnt[2]++; break; default: cnt[3]++; }
+                }
+            } catch (IllegalStateException e) {
+                mode.addView(ui.text(e.getMessage(), 12, KxUi.RED, true), ui.margins(0, 8, 0, 0));
+            } catch (Exception ignored) { }
+        }
 
         LinearLayout fm = ui.section("FORMASI", t.formation);
         fm.addView(chipRow(Tactics.FORMATIONS, curF, it -> { TacticsStore.set(a, it, curS, on); shell.refresh(); }));
@@ -3484,7 +3487,7 @@ public final class GameScreens implements GameShell.Renderer {
         int needMf = 0;
         for (int i = 1; i < fp.length - 1; i++) needMf += Integer.parseInt(fp[i]);
         boolean fit = cnt[1] == Integer.parseInt(fp[0]) && cnt[2] == needMf && cnt[3] == Integer.parseInt(fp[fp.length - 1]);
-        fm.addView(ui.text("Susunanmu: " + cnt[1] + " DF · " + cnt[2] + " MF · " + cnt[3] + " FW"
+        if (!on) fm.addView(ui.text("Susunanmu: " + cnt[1] + " DF · " + cnt[2] + " MF · " + cnt[3] + " FW"
                 + (fit ? " — cocok dengan formasi." : " — beda dengan formasi; di lapangan pemain tetap ditempatkan sesuai posisi aslinya."),
                 12, fit ? KxUi.GREEN : ui.MUTED, false), ui.margins(0, 10, 0, 0));
 
@@ -3492,14 +3495,18 @@ public final class GameScreens implements GameShell.Renderer {
         st.addView(chipRow(Tactics.STYLES, curS, it -> { TacticsStore.set(a, curF, it, on); shell.refresh(); }));
         st.addView(ui.text(GameLabels.styleNote(curS), 12, ui.MUTED, false), ui.margins(0, 10, 0, 0));
 
-        LinearLayout mg = ui.section("MANAJER & EFEK", null);
-        mg.addView(kv("Kemampuan manajer", rating <= 0 ? "-" : String.valueOf(Math.round(rating))));
-        mg.addView(kv("Bonus coaching", String.format(Locale.US, "+%.1f%%", (t.coachBonus() - 1) * 100)));
-        mg.addView(kv("Kebugaran (stamina)", String.format(Locale.US, "%+.1f%%", (t.fitness - 1) * 100)));
-        mg.addView(kv("Sebagai unggulan", t.effect(own + 10, own)));
-        mg.addView(kv("Sebagai underdog", t.effect(own - 10, own)));
-        p.addView(ui.columns(land, new float[]{1.2f, 1f, 1f}, fm, st, mg));
-        p.addView(subsSection(t), ui.margins(0, 12, 0, 0));
+        if (on) {
+            p.addView(ui.columns(land, new float[]{1f, 1f}, fm, st));
+        } else {
+            LinearLayout mg = ui.section("MANAJER & EFEK", null);
+            mg.addView(kv("Kemampuan manajer", rating <= 0 ? "-" : String.valueOf(Math.round(rating))));
+            mg.addView(kv("Bonus coaching", String.format(Locale.US, "+%.1f%%", (t.coachBonus() - 1) * 100)));
+            mg.addView(kv("Kebugaran (stamina)", String.format(Locale.US, "%+.1f%%", (t.fitness - 1) * 100)));
+            mg.addView(kv("Sebagai unggulan", t.effect(own + 10, own)));
+            mg.addView(kv("Sebagai underdog", t.effect(own - 10, own)));
+            p.addView(ui.columns(land, new float[]{1.2f, 1f, 1f}, fm, st, mg));
+            p.addView(subsSection(t), ui.margins(0, 12, 0, 0));
+        }
         return wrap(p);
     }
 
