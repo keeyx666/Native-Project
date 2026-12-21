@@ -830,3 +830,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `f206000`: Master League home now uses a two-column dashboard only in landscape; portrait phones stack the main match panel and secondary information vertically at full width.
 - Fixes the narrow side-column layout on portrait screens without changing match, standings, or season data behavior.
 - Build, JVM tests, and physical-device portrait/landscape verification are pending. `main` remains untouched.
+
+
+## 21 Dec 2026 — Master League player portrait identity sync
+- Commits `29bf078` and `596cd55`: bench-list portraits and the player-detail profile now set the explicit `_pesdb_card_id` before `setCard()` starts asynchronous photo loading, matching the existing squad-card order.
+- This prevents the photo loader from starting without the provider identity; if no valid local/provider portrait exists, the existing safe avatar fallback remains.
+- No player data, roster selection, or gameplay rules changed. Build, unit tests, and device verification are pending. `main` remains untouched.
