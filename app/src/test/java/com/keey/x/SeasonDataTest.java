@@ -4,6 +4,8 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 public class SeasonDataTest {
     @Test public void cleanClubNameStripsKitColorCodeButKeepsRomanNumeralAndShortNames() {
@@ -36,4 +38,40 @@ public class SeasonDataTest {
         assertEquals("Atlético Madrid", ClubNames.real(172));
         assertTrue("katalog klub minimal 140 nama", ClubNames.size() >= 140);
     }
+    @Test public void playedRoundValidationRequiresExactScheduledFixtures() throws Exception {
+        JSONArray scheduled = new JSONArray()
+                .put(new JSONObject().put("home_team_id", 10).put("away_team_id", 20))
+                .put(new JSONObject().put("home_team_id", 30).put("away_team_id", 40));
+        JSONArray played = new JSONArray()
+                .put(new JSONObject().put("home_team_id", 10).put("away_team_id", 20)
+                        .put("home_goals", 2).put("away_goals", 1))
+                .put(new JSONObject().put("home_team_id", 30).put("away_team_id", 40)
+                        .put("home_goals", 0).put("away_goals", 0));
+        assertTrue(SeasonData.validPlayedRoundMatches(scheduled, played, 10));
+    }
+
+    @Test public void playedRoundValidationRejectsDuplicateMissingAndInvalidFixtures() throws Exception {
+        JSONArray scheduled = new JSONArray()
+                .put(new JSONObject().put("home_team_id", 10).put("away_team_id", 20))
+                .put(new JSONObject().put("home_team_id", 30).put("away_team_id", 40));
+        JSONObject valid = new JSONObject().put("home_team_id", 10).put("away_team_id", 20)
+                .put("home_goals", 1).put("away_goals", 0);
+        JSONArray duplicate = new JSONArray().put(valid)
+                .put(new JSONObject(valid.toString()));
+        assertTrue(!SeasonData.validPlayedRoundMatches(scheduled, duplicate, 10));
+
+        JSONArray missing = new JSONArray().put(valid);
+        assertTrue(!SeasonData.validPlayedRoundMatches(scheduled, missing, 10));
+
+        JSONArray wrongPair = new JSONArray().put(valid)
+                .put(new JSONObject().put("home_team_id", 40).put("away_team_id", 30)
+                        .put("home_goals", 0).put("away_goals", 0));
+        assertTrue(!SeasonData.validPlayedRoundMatches(scheduled, wrongPair, 10));
+
+        JSONArray excessiveScore = new JSONArray().put(valid)
+                .put(new JSONObject().put("home_team_id", 30).put("away_team_id", 40)
+                        .put("home_goals", 31).put("away_goals", 0));
+        assertTrue(!SeasonData.validPlayedRoundMatches(scheduled, excessiveScore, 10));
+    }
+
 }
