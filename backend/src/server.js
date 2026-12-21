@@ -1706,29 +1706,40 @@ async function onlineQueueJoin(req, res) {
   const input = await body(req), live = input.live === true, c = await pool.connect();
   try {
     await c.query('BEGIN');
+    const memberQ=await c.query(`SELECT m.account_id,m.club_name,m.roster_snapshot FROM online_league_members m
+      JOIN online_league_seasons s ON s.id=m.season_id JOIN online_leagues l ON l.id=s.league_id
+      WHERE m.account_id=$1 AND s.status IN ('forming','active') AND l.is_system=true
+      ORDER BY s.created_at DESC LIMIT 1 FOR SHARE OF m,s`,[account.id]);
     const profileQ=await c.query(`SELECT account_id,club_name,roster_snapshot FROM all_rank_profiles WHERE account_id=$1 FOR SHARE`,[account.id]);
-    if(!profileQ.rowCount) { await c.query('ROLLBACK'); return send(res,403,{error:'all_rank_profile_required'}); }
-    const canonical=buildCanonicalOnlineMatchTeam(input.team,profileQ.rows[0]);
+    const mode=input.mode==='all_rank'||!memberQ.rowCount?'all_rank':'league';
+    const source=mode==='league'?memberQ:profileQ;
+    if(!source.rowCount) { await c.query('ROLLBACK'); return send(res,403,{error:mode==='league'?'official_online_roster_required':'all_rank_profile_required'}); }
+    const canonical=buildCanonicalOnlineMatchTeam(input.team,source.rows[0]);
     if(!canonical.eligible) { await c.query('ROLLBACK'); return send(res,400,{error:canonical.reason}); }
     const team=sanitizeTeam(canonical.team);
     if(!team || team.xi.length!==11 || team.bench.length!==13) { await c.query('ROLLBACK'); return send(res,400,{error:'official_team_invalid'}); }
     await c.query(`DELETE FROM online_queue WHERE created_at < now() - interval '45 seconds' OR account_id=$1`,[account.id]);
     const opp=await c.query(`SELECT q.account_id,q.team FROM online_queue q
-      WHERE q.account_id<>$1 AND q.live=$2
+      WHERE q.account_id<>$1 AND q.live=$2 AND q.queue_mode=$3
         AND (SELECT count(*) FROM online_matches pm WHERE pm.status<>'void' AND pm.created_at>now()-interval '24 hours'
           AND ((pm.home_account=$1 AND pm.away_account=q.account_id) OR (pm.home_account=q.account_id AND pm.away_account=$1)))<3
-      ORDER BY q.created_at LIMIT 1 FOR UPDATE SKIP LOCKED`,[account.id,live]);
+      ORDER BY q.created_at LIMIT 1 FOR UPDATE SKIP LOCKED`,[account.id,live,mode]);
     if(!opp.rows[0]) {
-      await c.query(`INSERT INTO online_queue(account_id,team,live) VALUES($1,$2,$3)`,[account.id,team,live]);
+      await c.query(`INSERT INTO online_queue(account_id,team,live,queue_mode) VALUES($1,$2,$3,$4)`,[account.id,team,live,mode]);
       await c.query('COMMIT'); return send(res,200,{status:'waiting'});
     }
-    const opponentProfile=await c.query(`SELECT account_id,club_name,roster_snapshot FROM all_rank_profiles WHERE account_id=$1 FOR SHARE`,[opp.rows[0].account_id]);
+    const opponentProfile=mode==='league'
+      ? await c.query(`SELECT m.account_id,m.club_name,m.roster_snapshot FROM online_league_members m
+          JOIN online_league_seasons s ON s.id=m.season_id JOIN online_leagues l ON l.id=s.league_id
+          WHERE m.account_id=$1 AND s.status IN ('forming','active') AND l.is_system=true
+          ORDER BY s.created_at DESC LIMIT 1 FOR SHARE OF m,s`,[opp.rows[0].account_id])
+      : await c.query(`SELECT account_id,club_name,roster_snapshot FROM all_rank_profiles WHERE account_id=$1 FOR SHARE`,[opp.rows[0].account_id]);
     const opponentCanonical=opponentProfile.rowCount
       ? buildCanonicalOnlineMatchTeam(opp.rows[0].team,opponentProfile.rows[0]) : {eligible:false};
     const opponentTeam=opponentCanonical.eligible?sanitizeTeam(opponentCanonical.team):null;
     if(!opponentTeam || opponentTeam.xi.length!==11 || opponentTeam.bench.length!==13) {
       await c.query(`DELETE FROM online_queue WHERE account_id=$1`,[opp.rows[0].account_id]);
-      await c.query(`INSERT INTO online_queue(account_id,team,live) VALUES($1,$2,$3)`,[account.id,team,live]);
+      await c.query(`INSERT INTO online_queue(account_id,team,live,queue_mode) VALUES($1,$2,$3,$4)`,[account.id,team,live,mode]);
       await c.query('COMMIT'); return send(res,200,{status:'waiting'});
     }
     const home={...opponentTeam,nonce:newNonce(Math.random)},away={...team,nonce:newNonce(Math.random)};
@@ -1737,6 +1748,11 @@ async function onlineQueueJoin(req, res) {
       VALUES($1,$2,$3,$4,true,$5,CASE WHEN $5 THEN now()+make_interval(secs=>$6) END)
       RETURNING id,home_account,away_account,home_team,away_team,live,started_at`,
       [opp.rows[0].account_id,account.id,home,away,live,liveCountdownSec]);
+    await c.query(`UPDATE online_league_fixtures SET match_id=$3,status='pending'
+      WHERE status='scheduled' AND scheduled_at<=now() AND ((home_account=$1 AND away_account=$2) OR (home_account=$2 AND away_account=$1))`,
+      [ins.rows[0].home_account,ins.rows[0].away_account,ins.rows[0].id]);
+    const scheduledFixture=await c.query(`SELECT id FROM online_league_fixtures WHERE match_id=$1 AND status='pending' LIMIT 1`,[ins.rows[0].id]);
+    if(!scheduledFixture.rowCount) {
     const homeFee=await debitGm(c,{accountId:ins.rows[0].home_account,amount:MATCH_ENTRY_FEE_GM,
       idempotencyKey:`online-match-entry:${ins.rows[0].id}`,description:'Biaya pertandingan All Rank',
       referenceType:'online_match',referenceId:ins.rows[0].id});
@@ -1745,6 +1761,7 @@ async function onlineQueueJoin(req, res) {
       idempotencyKey:`online-match-entry:${ins.rows[0].id}`,description:'Biaya pertandingan All Rank',
       referenceType:'online_match',referenceId:ins.rows[0].id});
     if(awayFee.error) { await c.query('ROLLBACK'); return send(res,402,{error:awayFee.error,reason:'match_entry_fee',side:ins.rows[0].away_account===account.id?'self':'opponent',required:MATCH_ENTRY_FEE_GM}); }
+    }
     await c.query('COMMIT');
     return send(res,200,{status:'matched',match:onlineMatchView(ins.rows[0],account.id)});
   } catch(e) { await c.query('ROLLBACK').catch(()=>{}); throw e; } finally { c.release(); }
