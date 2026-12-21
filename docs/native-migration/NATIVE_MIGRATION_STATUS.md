@@ -370,3 +370,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Match simulation/rendering starts only after the user taps “MULAI PERTANDINGAN”; match engine and settlement logic are unchanged.
 - This is stage 1: opponent photo resolution depends on the identity fields supplied in the opponent match payload and the locally available PESDB/photo pack. Confirm exact online opponent card mapping and device layout in the next audit. No 3D renderer work has started.
 - Validation: source changes committed, but CI/build and device verification are not yet confirmed. `main` remains untouched.
+
+
+## 21 Dec 2026 — Pre-match lineup UI polish
+- Commit `33d110c`: refined the home/away lineup headers with side labels, club names, player-count pills, and dividers for improved mobile scanability.
+- Presentation-only change; match selection, simulation, result reporting, and settlement logic are unchanged.
+- Build, unit tests, and device layout verification for this commit remain pending. `main` remains untouched.
