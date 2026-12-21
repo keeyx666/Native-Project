@@ -84,7 +84,8 @@ final class KxCornerLogo extends Drawable {
         Bitmap bm = ClubCrests.get(c).peek(id);
         if (bm != null) { v.setBackground(new KxCornerLogo(bm, 0.58f, 0.09f, 0.12f, 0.26f, cornerPx)); return v; }
         ClubCrests.get(c).fetch(id, ClubCrests.activeName, loaded -> {
-            if (loaded != null && ClubCrests.activeClub == id) v.setBackground(new KxCornerLogo(loaded, 0.58f, 0.09f, 0.12f, 0.26f, cornerPx));
+            if (loaded != null && ClubCrests.activeClub == id && v.isAttachedToWindow())
+                v.setBackground(new KxCornerLogo(loaded, 0.58f, 0.09f, 0.12f, 0.26f, cornerPx));
         });
         return v;
     }
