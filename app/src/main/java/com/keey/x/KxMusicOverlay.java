@@ -1615,6 +1615,7 @@ public final class KxMusicOverlay {
         r.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
         final String expectedUri = queueUriAt(i);
         TextView del = smallBtn("×");
+        if ("online".equals(activeQueueSource())) del.setVisibility(View.GONE);
         del.setTextSize(18);
         del.setTextColor(ui.ACCENT);
         del.setGravity(Gravity.CENTER);
