@@ -101,6 +101,13 @@ public final class KxMusicOverlay {
     // keyboard (cari lagu): panel naik ke atas keyboard, bagian atas dilipat supaya playlist tetap terlihat
     private FrameLayout cardView;
     private View topPart;
+    private View panelBody;
+    private boolean panelLandscape;
+    private int lastImeDecorHeight = -1, lastImeDecorWidth = -1;
+    private boolean restorePanelAfterRotation;
+    private String restorePanelQuery = "";
+    private boolean restorePanelFocus, restorePanelIme;
+    private int restorePanelScrollY;
     private int imeShown = -1;
     private ViewGroup installedDecor;
     private final View.OnLayoutChangeListener decorLayoutListener = (v, l, t, r, b, ol, ot, or, ob) -> {
@@ -613,6 +620,7 @@ public final class KxMusicOverlay {
             pl.setPadding(dp(14), dp(14), dp(14), dp(12));
             row.addView(pl, new LinearLayout.LayoutParams(0, -1, 1f));
             card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
+            panelBody = row;
         } else {
             // index.html: width:min(320px, calc(100vw - 24px))
             cw = Math.min(dp(380), w - in[0] - in[2] - dp(24));
@@ -631,8 +639,10 @@ public final class KxMusicOverlay {
             }
             ScrollView sv = new ScrollView(a);
             sv.setVerticalScrollBarEnabled(false);
+            sv.setFillViewport(false);
             sv.addView(main);
             card.addView(sv, new FrameLayout.LayoutParams(-1, -2));
+            panelBody = sv;
         }
         boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(cw, land ? maxH : -2,
@@ -649,9 +659,25 @@ public final class KxMusicOverlay {
         // Jangan biarkan tombol piringan ikut tampil di atas panel penuh.
         if (disc != null) disc.setVisibility(View.GONE);
         cardView = card;
+        panelLandscape = land;
         imeShown = -1;
+        lastImeDecorHeight = lastImeDecorWidth = -1;
         d.getViewTreeObserver().addOnGlobalLayoutListener(imeWatch);
         open = true;
+        if (restorePanelAfterRotation && search != null) {
+            search.setText(restorePanelQuery);
+            search.setSelection(search.length());
+            final int restoreY = restorePanelScrollY;
+            if (playlistScroll != null) playlistScroll.post(() -> playlistScroll.scrollTo(0, restoreY));
+            final boolean focus = restorePanelFocus, showIme = restorePanelIme;
+            if (focus) search.requestFocus();
+            if (showIme && focus) search.post(() -> {
+                android.view.inputmethod.InputMethodManager im =
+                        (android.view.inputmethod.InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
+                if (im != null) im.showSoftInput(search, android.view.inputmethod.InputMethodManager.SHOW_IMPLICIT);
+            });
+        }
+        restorePanelAfterRotation = false;
         animateOpen(card, main, top, pl);
         h.removeCallbacks(tick);
         h.post(tick);
@@ -706,13 +732,19 @@ public final class KxMusicOverlay {
     private void checkIme() {
         if (!open || cardView == null) return;
         ViewGroup d = decor();
+        boolean land = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        // The panel is composed differently in portrait and landscape. Rebuild only the
+        // view tree on rotation, preserving the query, scroll position and keyboard state.
+        if (land != panelLandscape) {
+            rebuildPanelForRotation();
+            return;
+        }
         android.graphics.Rect r = new android.graphics.Rect();
         d.getWindowVisibleDisplayFrame(r);
         int[] in = insets();
         int[] decorOnScreen = new int[2];
         d.getLocationOnScreen(decorOnScreen);
-        // Convert the visible-frame bottom to decor coordinates. This works with both
-        // adjustResize (decor already shortened) and adjustPan (decor remains full height).
         int visibleBottom = r.bottom - decorOnScreen[1];
         int visibleGap = Math.max(0, d.getHeight() - visibleBottom - in[3]);
         int ime = visibleGap;
@@ -724,27 +756,32 @@ public final class KxMusicOverlay {
                     boolean platformVisible = wi.isVisible(android.view.WindowInsets.Type.ime());
                     android.graphics.Insets platformIme = wi.getInsets(android.view.WindowInsets.Type.ime());
                     imeVisible = platformVisible && platformIme.bottom >= dp(80);
-                    // adjustResize shortens the decor itself, so its bottom is already
-                    // above the keyboard. Keep a small safe gap instead of adding the
-                    // full IME inset a second time.
+                    // With adjustResize the decor is already shortened: leave only a small gap.
                     if (imeVisible && visibleGap < dp(80)) ime = dp(8);
                     else if (!imeVisible) ime = 0;
                 }
             } catch (RuntimeException ignored) { }
         }
         if (!imeVisible || ime < dp(1)) ime = 0;
-        if (ime == imeShown) return;
+        int decorH = d.getHeight(), decorW = d.getWidth();
+        if (ime == imeShown && decorH == lastImeDecorHeight && decorW == lastImeDecorWidth) return;
         imeShown = ime;
+        lastImeDecorHeight = decorH;
+        lastImeDecorWidth = decorW;
+
         FrameLayout.LayoutParams cl = (FrameLayout.LayoutParams) cardView.getLayoutParams();
         int hor = cl.gravity & Gravity.HORIZONTAL_GRAVITY_MASK;
-        boolean land = a.getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         if (ime > 0) {
             cl.gravity = hor | Gravity.BOTTOM;
             cl.bottomMargin = ime + in[3] + dp(8);
-            int avail = d.getHeight() - cl.bottomMargin - in[1] - dp(8);
-            // Never let the card extend behind the keyboard on short landscape screens.
-            cl.height = Math.max(dp(1), avail);
+            int avail = Math.max(dp(120), d.getHeight() - cl.bottomMargin - in[1] - dp(8));
+            cl.height = avail;
+            if (panelBody != null) {
+                ViewGroup.LayoutParams body = panelBody.getLayoutParams();
+                body.height = ViewGroup.LayoutParams.MATCH_PARENT;
+                panelBody.setLayoutParams(body);
+                if (panelBody instanceof ScrollView) ((ScrollView) panelBody).setFillViewport(true);
+            }
             if (playlistScroll != null) {
                 ViewGroup.LayoutParams lp = playlistScroll.getLayoutParams();
                 lp.height = 0;
@@ -755,15 +792,22 @@ public final class KxMusicOverlay {
             if (disc != null) disc.setVisibility(View.INVISIBLE);
         } else {
             cl.gravity = hor | (land ? Gravity.CENTER_VERTICAL : Gravity.BOTTOM);
-            cl.bottomMargin = in[3] + dp(136);
-            cl.height = land ? d.getHeight() - in[1] - in[3] - dp(20) : -2;
+            cl.bottomMargin = in[3] + dp(land ? 10 : 28);
+            int normalHeight = d.getHeight() - in[1] - in[3] - dp(land ? 20 : 40);
+            cl.height = land ? Math.max(dp(120), normalHeight) : ViewGroup.LayoutParams.WRAP_CONTENT;
+            if (panelBody != null) {
+                ViewGroup.LayoutParams body = panelBody.getLayoutParams();
+                body.height = land ? Math.max(dp(120), normalHeight) : ViewGroup.LayoutParams.WRAP_CONTENT;
+                panelBody.setLayoutParams(body);
+                if (panelBody instanceof ScrollView) ((ScrollView) panelBody).setFillViewport(land);
+            }
             if (playlistScroll != null) {
                 ViewGroup.LayoutParams lp = playlistScroll.getLayoutParams();
                 if (land) {
                     lp.height = 0;
                     if (lp instanceof LinearLayout.LayoutParams) ((LinearLayout.LayoutParams) lp).weight = 1f;
                 } else {
-                    lp.height = dp(compactPanel ? 132 : 240);
+                    lp.height = dp(compactPanel ? 132 : 200);
                     if (lp instanceof LinearLayout.LayoutParams) ((LinearLayout.LayoutParams) lp).weight = 0f;
                 }
                 playlistScroll.setLayoutParams(lp);
@@ -772,11 +816,34 @@ public final class KxMusicOverlay {
             if (disc != null) disc.setVisibility(View.VISIBLE);
         }
         cardView.setLayoutParams(cl);
-        if (!land) cardView.post(() -> {
-            if (cardView == null) return;
-            int max = d.getHeight() - cl.bottomMargin - in[1] - dp(8);
-            if (cardView.getHeight() > max) { cl.height = max; cardView.setLayoutParams(cl); }
-        });
+    }
+
+    private void rebuildPanelForRotation() {
+        if (!open || cardView == null) return;
+        restorePanelAfterRotation = true;
+        restorePanelQuery = search == null ? "" : search.getText().toString();
+        restorePanelFocus = search != null && search.hasFocus();
+        restorePanelIme = imeShown > 0;
+        restorePanelScrollY = playlistScroll == null ? 0 : playlistScroll.getScrollY();
+
+        try { decor().getViewTreeObserver().removeOnGlobalLayoutListener(imeWatch); }
+        catch (RuntimeException ignored) { }
+        if (scrim != null && scrim.getParent() instanceof ViewGroup) {
+            ((ViewGroup) scrim.getParent()).removeView(scrim);
+        }
+        scrim = null;
+        cardView = null;
+        panelBody = null;
+        topPart = null;
+        art = null;
+        list = null;
+        search = null;
+        playlistScroll = null;
+        title = artist = lyrPrev = lyrCur = lyrNext = lyrPlain = tCur = tDur = count = timerBtn = null;
+        open = false;
+        imeShown = -1;
+        lastImeDecorHeight = lastImeDecorWidth = -1;
+        openPanel();
     }
 
     private View navigationTabs() {
