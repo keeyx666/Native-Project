@@ -39,6 +39,7 @@ test('Ad-hoc All Rank result resolves club identity from All Rank profile record
   const end = server.indexOf('async function allRankLeaderboard', start);
   const handler = server.slice(start, end);
   assert.ok(start >= 0 && end > start);
-  assert.match(handler, /FROM all_rank_profiles/);
+  assert.match(handler, /m\.home_team\?\.club/);
+  assert.match(handler, /m\.away_team\?\.club/);
   assert.doesNotMatch(handler, /FROM online_league_members/);
 });
