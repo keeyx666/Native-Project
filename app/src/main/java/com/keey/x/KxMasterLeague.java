@@ -2337,50 +2337,79 @@ public final class KxMasterLeague {
         return new int[]{k1, k2};
     }
 
-    /** Drag halus pemain dari cadangan/lapangan ke slot; tap dan long-press tetap tersedia. */
+    /** Drag pemain antar daftar dan lapangan; auto-scroll mengikuti jari pada panel yang dapat digulir. */
     private void enableSquadDrag(View source, String sourceCard, Pct pitch) {
         final float[] down = new float[2];
         final float[] origin = new float[2];
+        final float[] last = new float[2];
         final long[] downAt = new long[1];
         final boolean[] dragging = new boolean[1];
         final int slop = ViewConfiguration.get(a).getScaledTouchSlop();
         final float baseElevation = source.getElevation();
+        final ViewGroup root = (ViewGroup) a.findViewById(android.R.id.content);
+        final Runnable[] autoScroll = new Runnable[1];
+
+        autoScroll[0] = new Runnable() {
+            @Override public void run() {
+                if (!dragging[0] || root == null) return;
+                ScrollView scroll = findSquadScrollTarget(root, last[0], last[1]);
+                if (scroll != null) {
+                    Rect visible = new Rect();
+                    if (scroll.getGlobalVisibleRect(visible)) {
+                        int edge = ui.dp(64);
+                        int amount = 0;
+                        if (last[1] < visible.top + edge) amount = -Math.max(ui.dp(4), ui.dp(18));
+                        else if (last[1] > visible.bottom - edge) amount = Math.max(ui.dp(4), ui.dp(18));
+                        if (amount != 0 && scroll.canScrollVertically(amount > 0 ? 1 : -1)) {
+                            scroll.scrollBy(0, amount);
+                            keepSquadDragUnderFinger(source, last[0], last[1]);
+                        }
+                    }
+                }
+                source.postDelayed(this, 16);
+            }
+        };
+
         source.setOnTouchListener((v, ev) -> {
             final int action = ev.getActionMasked();
             if (action == MotionEvent.ACTION_DOWN) {
-                down[0] = ev.getRawX(); down[1] = ev.getRawY();
-                origin[0] = v.getTranslationX(); origin[1] = v.getTranslationY();
-                downAt[0] = ev.getEventTime(); dragging[0] = false;
+                down[0] = last[0] = ev.getRawX();
+                down[1] = last[1] = ev.getRawY();
+                origin[0] = v.getTranslationX();
+                origin[1] = v.getTranslationY();
+                downAt[0] = ev.getEventTime();
+                dragging[0] = false;
                 return true;
             }
             if (action == MotionEvent.ACTION_MOVE) {
-                float dx = ev.getRawX() - down[0], dy = ev.getRawY() - down[1];
-                if (!dragging[0] && Math.hypot(dx, dy) > slop * 1.25f) {
+                last[0] = ev.getRawX();
+                last[1] = ev.getRawY();
+                float dx = last[0] - down[0], dy = last[1] - down[1];
+                if (sourceCard != null && !dragging[0] && Math.hypot(dx, dy) > slop * 1.25f) {
                     dragging[0] = true;
                     KxHaptics.tick(v);
                     v.animate().cancel();
-                    v.setScaleX(1.06f); v.setScaleY(1.06f);
-                    v.setAlpha(0.88f); v.setElevation(ui.dp(14));
+                    v.setScaleX(1.06f);
+                    v.setScaleY(1.06f);
+                    v.setAlpha(0.35f);
+                    v.setElevation(ui.dp(14));
+                    keepSquadDragUnderFinger(v, last[0], last[1]);
+                    v.removeCallbacks(autoScroll[0]);
+                    v.postDelayed(autoScroll[0], 16);
                 }
-                if (dragging[0]) {
-                    v.setTranslationX(origin[0] + dx);
-                    v.setTranslationY(origin[1] + dy);
-                }
+                if (dragging[0]) keepSquadDragUnderFinger(v, last[0], last[1]);
                 return true;
             }
             if (action == MotionEvent.ACTION_UP && dragging[0]) {
-                float x = ev.getRawX(), y = ev.getRawY();
-                View target = null;
-                for (int i = 0; i < pitch.getChildCount(); i++) {
-                    View child = pitch.getChildAt(i);
-                    int[] loc = new int[2]; child.getLocationOnScreen(loc);
-                    if (x >= loc[0] && x <= loc[0] + child.getWidth()
-                            && y >= loc[1] && y <= loc[1] + child.getHeight()) { target = child; break; }
-                }
-                v.animate().translationX(origin[0]).translationY(origin[1])
-                        .scaleX(1f).scaleY(1f).alpha(1f).setDuration(110).start();
+                last[0] = ev.getRawX();
+                last[1] = ev.getRawY();
+                View target = root == null ? null : findSquadDropTarget(root, last[0], last[1], v);
+                v.removeCallbacks(autoScroll[0]);
+                v.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                        .translationX(origin[0]).translationY(origin[1]).setDuration(110).start();
                 v.setElevation(baseElevation);
-                if (sourceCard != null && target != null && target != source) {
+
+                if (target != null && sourceCard != null) {
                     Object desc = target.getContentDescription();
                     String d = desc == null ? "" : desc.toString();
                     try {
@@ -2393,14 +2422,18 @@ public final class KxMasterLeague {
                             err = repo.placePlayer(sourceCard, slot);
                         }
                         if (err != null) act.toast(err);
-                        else if (d.startsWith("kx-player:") || d.startsWith("kx-empty:")) act.toast("Posisi pemain diperbarui");
+                        else if (d.startsWith("kx-player:") || d.startsWith("kx-empty:"))
+                            act.toast("Posisi pemain diperbarui");
                         act.refresh();
-                    } catch (Exception ex) { act.toast(GameLabels.msg(ex)); }
+                    } catch (Exception ex) {
+                        act.toast(GameLabels.msg(ex));
+                    }
                 }
                 dragging[0] = false;
                 return true;
             }
             if (action == MotionEvent.ACTION_UP) {
+                v.removeCallbacks(autoScroll[0]);
                 if (!dragging[0]) {
                     if (ev.getEventTime() - downAt[0] >= 500) v.performLongClick();
                     else v.performClick();
@@ -2409,12 +2442,63 @@ public final class KxMasterLeague {
                 return true;
             }
             if (action == MotionEvent.ACTION_CANCEL) {
-                v.animate().translationX(origin[0]).translationY(origin[1])
-                        .scaleX(1f).scaleY(1f).alpha(1f).setDuration(90).start();
-                v.setElevation(baseElevation); dragging[0] = false;
+                v.removeCallbacks(autoScroll[0]);
+                v.animate().scaleX(1f).scaleY(1f).alpha(1f)
+                        .translationX(origin[0]).translationY(origin[1]).setDuration(90).start();
+                v.setElevation(baseElevation);
+                dragging[0] = false;
+                return true;
             }
             return true;
         });
+    }
+
+    /** Menjaga kartu yang sedang diseret tetap tepat di bawah jari, termasuk saat ScrollView bergerak. */
+    private void keepSquadDragUnderFinger(View dragged, float rawX, float rawY) {
+        int[] at = new int[2];
+        dragged.getLocationOnScreen(at);
+        dragged.setTranslationX(dragged.getTranslationX() + rawX - (at[0] + dragged.getWidth() / 2f));
+        dragged.setTranslationY(dragged.getTranslationY() + rawY - (at[1] + dragged.getHeight() / 2f));
+    }
+
+    /** Cari target drop berdasarkan koordinat layar; mencakup lapangan dan seluruh daftar cadangan. */
+    private View findSquadDropTarget(View node, float rawX, float rawY, View source) {
+        if (node == null || node == source || node.getVisibility() != View.VISIBLE) return null;
+        CharSequence description = node.getContentDescription();
+        if (description != null) {
+            String d = description.toString();
+            if (d.startsWith("kx-player:") || d.startsWith("kx-empty:")) {
+                Rect visible = new Rect();
+                if (node.getGlobalVisibleRect(visible) && visible.contains((int) rawX, (int) rawY)) return node;
+            }
+        }
+        if (node instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) node;
+            for (int i = group.getChildCount() - 1; i >= 0; i--) {
+                View found = findSquadDropTarget(group.getChildAt(i), rawX, rawY, source);
+                if (found != null) return found;
+            }
+        }
+        return null;
+    }
+
+    /** ScrollView terdalam yang berada di bawah jari, agar auto-scroll tidak menggeser panel yang salah. */
+    private ScrollView findSquadScrollTarget(View node, float rawX, float rawY) {
+        if (node == null || node.getVisibility() != View.VISIBLE) return null;
+        ScrollView found = null;
+        if (node instanceof ScrollView) {
+            Rect visible = new Rect();
+            if (((ScrollView) node).getGlobalVisibleRect(visible)
+                    && visible.contains((int) rawX, (int) rawY)) found = (ScrollView) node;
+        }
+        if (node instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) node;
+            for (int i = 0; i < group.getChildCount(); i++) {
+                ScrollView nested = findSquadScrollTarget(group.getChildAt(i), rawX, rawY);
+                if (nested != null) found = nested;
+            }
+        }
+        return found;
     }
 
     private void tapSlot(int slot, String card) {
