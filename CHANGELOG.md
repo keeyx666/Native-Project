@@ -1,3 +1,12 @@
+## Revisi keputusan — Ganti Klub Online tanpa pertukaran skuad (21 Desember 2026)
+- Keputusan terbaru pengguna **membatalkan** desain Career Offers Online dan pertukaran skuad dua arah yang dicatat sebelumnya. Jangan implementasikan tawaran klub antarpengguna, persetujuan manajer klub tujuan, atau pertukaran roster untuk fitur ini.
+- Online League tetap sepenuhnya dikelola pengguna sungguhan; tidak ada klub CPU yang mengambil alih atau menjadi pihak dalam perpindahan.
+- Fitur yang diinginkan adalah **Ganti Klub** sederhana ketika pengguna bosan: roster/skuad dan pemain milik pengguna tetap sama; tidak ada pemain yang dipindahkan, ditukar, dihapus, atau diganti. Yang berubah hanya identitas visual klub berupa logo/lambang klub yang dipilih.
+- Perubahan hanya boleh dilakukan pada akhir musim atau awal musim, sebelum kompetisi musim baru berjalan. Tidak boleh dilakukan di tengah musim.
+- Validasi dan simpan perubahan secara atomik di server agar identitas klub yang ditampilkan konsisten di profil, halaman klub, dan kompetisi. Jangan mengubah kepemilikan pemain, statistik, kontrak, usia, atribut, atau riwayat pemain.
+- Spesifikasi ini menggantikan seluruh catatan sebelumnya tentang Career Offers Online, persetujuan manajer klub tujuan, membawa skuad, dan pertukaran skuad. Catatan Career Offers Offline tetap terpisah dan tidak berubah.
+- Status: keputusan desain dicatat; implementasi belum diverifikasi dan tidak ada kode aplikasi yang diubah pada catatan ini.
+
 ## Keputusan gameplay — pertukaran skuad dua arah pada Career Offers Online (21 Desember 2026)
 - Klarifikasi pengguna: ketika manajer pindah dari klub lama ke klub tujuan, **skuad klub tujuan juga berpindah ke klub lama pengguna**. Mekanismenya adalah pertukaran skuad penuh dua arah, bukan sekadar membawa skuad lama ke klub baru.
 - Skuad klub lama pengguna berpindah dan didaftarkan ke klub tujuan; seluruh skuad klub tujuan berpindah dan didaftarkan ke klub lama pengguna.
