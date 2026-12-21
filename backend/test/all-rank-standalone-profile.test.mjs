@@ -40,7 +40,7 @@ test('All Rank matchmaking requires its own profile, not Online League membershi
 
 test('Ad-hoc All Rank result resolves club identity from All Rank profile records', () => {
   const start = server.indexOf('async function onlineMatchResult');
-  const end = server.indexOf('async function allRankLeaderboard', start);
+  const end = server.indexOf('function allRankLeaderboard', start);
   const handler = server.slice(start, end);
   assert.ok(start >= 0 && end > start);
   assert.match(handler, /m\.home_team\?\.club/);
