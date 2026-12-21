@@ -901,3 +901,9 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Commit `00002eb`: konten detail laporan portrait kini memakai satu scroll halaman utama, tanpa ScrollView vertikal bersarang. Ini menghindari konflik gesture scroll saat laporan panjang.
 - Lanskap tetap mempertahankan scroll terpisah untuk daftar pekan dan detail.
 - Tidak ada perubahan pada parsing save, rating, skor, gol, atau assist. Belum diverifikasi melalui Gradle build, unit tests, atau perangkat fisik.
+
+
+## 21 Desember 2026 — Validasi ledger laporan pertandingan
+- Commit `e26d13f`: sebelum event gol/assist dari `my_league_state_v1.played[pekan]` dipakai, laporan kini mencocokkan fixture berdasarkan klub kandang/tandang dan skor dengan pertandingan terpilih.
+- Jika fixture tidak cocok atau metadata tidak tersedia, event ledger dilewati; laporan tidak mengambil gol/assist dari pertandingan lain hanya karena nomor pekannya sama. Rating dan data save tidak ditulis/diubah.
+- Build dan unit tests untuk commit ini menunggu hasil CI.
