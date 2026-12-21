@@ -6124,9 +6124,67 @@ public final class GameScreens implements GameShell.Renderer {
         });
     }
 
+    /** Preview kedua starting XI sebelum kick-off; foto memakai identitas kartu yang tersedia. */
     private void watchLocal(LocalMatch.Outcome o) {
-        LiveMatchView.show(a, o.home.optString("club"), o.away.optString("club"), o.homeXi, o.awayXi, o.result, o.names,
-                o.iAmHome ? o.homeT : o.awayT, o.iAmHome, () -> showLocalResult(o));
+        showPreMatchLineup(o);
+    }
+
+    private void showPreMatchLineup(LocalMatch.Outcome o) {
+        final LinearLayout content = ui.vbox();
+        content.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(10));
+        content.addView(ui.text("SUSUNAN PEMAIN · SEBELUM KICK-OFF", 13, ui.TEXT, true));
+        content.addView(ui.text("Periksa starting XI kedua klub sebelum pertandingan dimulai.", 11, ui.MUTED, false),
+                ui.margins(0, 3, 0, 12));
+        LinearLayout teams = ui.hbox();
+        teams.setGravity(Gravity.TOP);
+        teams.addView(preMatchTeam(o.home, o.homeXi, o.names, "KANDANG"), ui.weight(1, 0));
+        teams.addView(preMatchTeam(o.away, o.awayXi, o.names, "TANDANG"), ui.weight(1, 0));
+        content.addView(teams);
+        android.widget.ScrollView scroll = new android.widget.ScrollView(a);
+        scroll.setFillViewport(false);
+        scroll.addView(content);
+        new KxDialog(a).setTitle(o.home.optString("club", "Kandang") + "  VS  " + o.away.optString("club", "Tandang"))
+                .setView(scroll)
+                .setPositiveButton("MULAI PERTANDINGAN", (d, w) ->
+                        LiveMatchView.show(a, o.home.optString("club"), o.away.optString("club"),
+                                o.homeXi, o.awayXi, o.result, o.names,
+                                o.iAmHome ? o.homeT : o.awayT, o.iAmHome, () -> showLocalResult(o)))
+                .setNegativeButton("Kembali", null)
+                .setCancelable(false)
+                .show();
+    }
+
+    private View preMatchTeam(JSONObject team, List<MatchEngine.Player> players,
+                              Map<String, String> names, String side) {
+        LinearLayout column = ui.vbox();
+        column.setPadding(ui.dp(5), ui.dp(7), ui.dp(5), ui.dp(7));
+        column.addView(ui.text(side, 10, ui.ACCENT, true));
+        column.addView(ui.text(team.optString("club", "Klub"), 13, ui.TEXT, true),
+                ui.margins(0, 2, 0, 9));
+        for (int i = 0; players != null && i < players.size(); i++) {
+            MatchEngine.Player player = players.get(i);
+            String name = names == null ? "Pemain" : names.get(player.key);
+            if (name == null || name.trim().isEmpty()) name = "Pemain " + (i + 1);
+            LinearLayout row = ui.hbox();
+            row.setGravity(Gravity.CENTER_VERTICAL);
+            PlayerPhotoView photo = new PlayerPhotoView(a);
+            photo.setPlayer(name, player.group);
+            String key = player.key == null ? "" : player.key.replaceFirst("^[ha]:", "");
+            String cardId = key;
+            int colon = cardId.indexOf(':');
+            if (colon >= 0) cardId = cardId.substring(0, colon);
+            if (cardId.startsWith("c") || cardId.startsWith("n")) cardId = cardId.substring(1);
+            photo.setCard(cardId);
+            photo.setPesdbCard(cardId);
+            row.addView(photo, new LinearLayout.LayoutParams(ui.dp(42), ui.dp(42)));
+            LinearLayout detail = ui.vbox();
+            detail.setPadding(ui.dp(5), 0, 0, 0);
+            detail.addView(ui.text(name, 10, ui.TEXT, true));
+            detail.addView(ui.text(player.group + " · " + Math.round(player.ca), 9, ui.MUTED, false));
+            row.addView(detail, ui.weight(1, 0));
+            column.addView(row, ui.margins(0, 0, 0, 7));
+        }
+        return column;
     }
 
     private void showLocalResult(LocalMatch.Outcome o) {
