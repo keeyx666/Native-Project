@@ -485,7 +485,7 @@ public final class SeasonData {
                     String pid = String.valueOf(s.opt("player_id"));
                     String normalized = MatchEventIdentity.normalize(pid);
                     if (normalized.isEmpty()) continue;
-                    String key = "p" + normalized;
+                    String key = team + ":p" + normalized;
                     Scorer sc = map.get(key);
                     if (sc == null) {
                         sc = new Scorer();
@@ -495,17 +495,6 @@ public final class SeasonData {
                         sc.name = nm == null ? "#" + rawId : nm;
                         sc.team = team;
                         map.put(key, sc);
-                    } else if (sc.team != team) {
-                        // ID pemain yang sama pada klub berbeda bukan identitas statistik yang sama.
-                        key = team + ":" + key;
-                        sc = map.get(key);
-                        if (sc == null) {
-                            sc = new Scorer(); sc.key = key; sc.team = team;
-                            String rawId = normalized.substring(1);
-                            String nm = playerName(rawId);
-                            sc.name = nm == null ? "#" + rawId : nm;
-                            map.put(key, sc);
-                        }
                     }
                     sc.goals += Math.max(0, s.optInt("goal"));
                     sc.assists += Math.max(0, s.optInt("assist"));
