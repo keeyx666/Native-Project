@@ -412,7 +412,7 @@ final class KxMlEntry {
             File f = new File(dir(a), id + ".json.gz");
             if (host.save() != null && !PRE.equals(id)) writeSlot(a, PRE, host.save());
             SaveFileCodec.SaveDocument doc;
-            try (FileInputStream in = new FileInputStream(f)) { doc = SaveFileCodec.read(in); }
+            try (FileInputStream in = new FileInputStream(f)) { doc = SaveFileCodec.readXsave(in); }
             doc.markDirty();
             host.loadDocument(doc);
             if (thenExport) host.exportSave(); else shell.open("ml", "Beranda");
