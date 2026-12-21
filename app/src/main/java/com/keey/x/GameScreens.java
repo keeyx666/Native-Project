@@ -5467,45 +5467,128 @@ public final class GameScreens implements GameShell.Renderer {
         return token;
     }
 
+    /** Online memakai roster resmi server; tidak membaca repo, activeSave, atau .Xsave Offline. */
     private void startOnline(final boolean live) {
         final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
         final String token = onlineToken(cfg);
         if (token == null) return;
-        final JSONObject team;
-        try { team = localTeam(); } catch (Exception e) { toast(GameLabels.msg(e)); return; }
-        onlineCancel = false;
-        final AlertDialog wait = new KxDialog(a).setTitle(live ? "Laga online realtime" : "Laga online").setMessage("Mencari lawan…")
-                .setNegativeButton("Batal", (d, w) -> onlineCancel = true).setCancelable(false).show();
         new Thread(() -> {
-            final NativeOnlineApiClient api = new NativeOnlineApiClient(cfg.apiBaseUrl);
             try {
-                NativeOnlineApiClient.Match found = api.join(token, team, live);
-                long end = System.currentTimeMillis() + 40000;
-                while (found == null && !onlineCancel && System.currentTimeMillis() < end) {
+                NativeOnlineApiClient api = new NativeOnlineApiClient(cfg.apiBaseUrl);
+                JSONObject mine = api.myLeagues(token);
+                JSONArray leagues = mine.optJSONArray("leagues");
+                JSONObject chosen = leagues != null && leagues.length() > 0 ? leagues.optJSONObject(0) : null;
+                if (chosen == null) throw new IllegalStateException("Daftar Liga Online terlebih dahulu agar roster resmi tersedia.");
+                String seasonId = chosen.optString("season_id", "");
+                if (!seasonId.matches("[0-9a-fA-F-]{36}")) throw new IllegalStateException("Musim Liga Online tidak valid.");
+                JSONArray players = api.leagueRoster(token, seasonId).optJSONArray("players");
+                if (players == null || players.length() != 30) throw new IllegalStateException("Roster Online server harus berisi tepat 30 pemain.");
+                ArrayList<String> keys = new ArrayList<>(), labels = new ArrayList<>();
+                for (int i = 0; i < players.length(); i++) {
+                    JSONObject row = players.optJSONObject(i);
+                    if (row == null) throw new IllegalStateException("Data roster Online rusak.");
+                    String card = row.optString("card_id", ""), serial = row.optString("serial_id", "");
+                    if (card.isEmpty() || serial.isEmpty()) throw new IllegalStateException("Identitas pemain Online tidak valid.");
+                    JSONObject player = row.optJSONObject("player");
+                    if (player == null) player = new JSONObject();
+                    keys.add(card + ":" + serial);
+                    labels.add(player.optString("name", player.optString("short_name", "Pemain " + (i + 1))));
+                }
+                a.runOnUiThread(() -> chooseOnlineStartingXi(token, seasonId, live, keys, labels));
+            } catch (Exception e) {
+                a.runOnUiThread(() -> toast(GameLabels.msg(e)));
+            }
+        }, "keeyx-online-roster").start();
+    }
+
+    private void chooseOnlineStartingXi(String token, String seasonId, boolean live,
+            ArrayList<String> keys, ArrayList<String> labels) {
+        final boolean[] checked = new boolean[keys.size()];
+        new KxDialog(a).setTitle("PILIH STARTING XI · 11 PEMAIN")
+            .setMessage("Pilih 11 pemain dari roster resmi server. Save Offline tidak digunakan.")
+            .setMultiChoiceItems(labels.toArray(new String[0]), checked, (dialog, which, selected) -> checked[which] = selected)
+            .setNegativeButton("Batal", null)
+            .setPositiveButton("Lanjut", (dialog, which) -> {
+                JSONArray xi = new JSONArray();
+                java.util.HashSet<String> used = new java.util.HashSet<>();
+                for (int i = 0; i < checked.length; i++) if (checked[i]) {
+                    xi.put(keys.get(i));
+                    used.add(keys.get(i));
+                }
+                if (xi.length() != 11) { toast("Pilih tepat 11 pemain utama."); return; }
+                chooseOnlineBench(token, seasonId, live, keys, labels, xi, used);
+            }).show();
+    }
+
+    private void chooseOnlineBench(String token, String seasonId, boolean live,
+            ArrayList<String> keys, ArrayList<String> labels, JSONArray xi, java.util.Set<String> used) {
+        ArrayList<String> benchKeys = new ArrayList<>(), benchLabels = new ArrayList<>();
+        for (int i = 0; i < keys.size(); i++) if (!used.contains(keys.get(i))) {
+            benchKeys.add(keys.get(i));
+            benchLabels.add(labels.get(i));
+        }
+        final boolean[] checked = new boolean[benchKeys.size()];
+        new KxDialog(a).setTitle("PILIH CADANGAN · 13 PEMAIN")
+            .setMessage("Pilih 13 pemain dari sisa roster resmi.")
+            .setMultiChoiceItems(benchLabels.toArray(new String[0]), checked, (dialog, which, selected) -> checked[which] = selected)
+            .setNegativeButton("Kembali", (dialog, which) -> chooseOnlineStartingXi(token, seasonId, live, keys, labels))
+            .setPositiveButton("Mulai matchmaking", (dialog, which) -> {
+                JSONArray bench = new JSONArray();
+                for (int i = 0; i < checked.length; i++) if (checked[i]) bench.put(benchKeys.get(i));
+                if (bench.length() != 13) { toast("Pilih tepat 13 pemain cadangan."); return; }
+                JSONObject tactics = new JSONObject();
+                tactics.put("f", TacticsStore.formation(a, true));
+                tactics.put("s", TacticsStore.style(a, true));
+                startOnlineQueue(token, seasonId, xi, bench, tactics, live);
+            }).show();
+    }
+
+    private void startOnlineQueue(String token, String seasonId, JSONArray xi, JSONArray bench,
+            JSONObject tactics, boolean live) {
+        onlineCancel = false;
+        final AlertDialog wait = new KxDialog(a).setTitle(live ? "Laga online realtime" : "Laga online")
+            .setMessage("Mencari lawan…")
+            .setNegativeButton("Batal", (dialog, which) -> onlineCancel = true).setCancelable(false).show();
+        new Thread(() -> {
+            final NativeOnlineApiClient api = new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
+            try {
+                NativeOnlineApiClient.Match found = api.joinOfficial(token, seasonId, xi, bench, tactics, live);
+                long deadline = System.currentTimeMillis() + 40000;
+                while (found == null && !onlineCancel && System.currentTimeMillis() < deadline) {
                     Thread.sleep(2000);
                     found = api.poll(token);
                 }
                 if (found == null) {
                     try { api.leave(token); } catch (Exception ignored) { }
                     final boolean cancelled = onlineCancel;
-                    a.runOnUiThread(() -> { KxDialog.close(wait); if (!cancelled) toast("Belum ada lawan online. Coba lagi sebentar lagi."); });
+                    a.runOnUiThread(() -> {
+                        KxDialog.close(wait);
+                        if (!cancelled) toast("Belum ada lawan online. Coba lagi sebentar lagi.");
+                    });
                     return;
                 }
-                final NativeOnlineApiClient.Match m = found;
+                final NativeOnlineApiClient.Match match = found;
                 if (live) {
-                    a.runOnUiThread(() -> { KxDialog.close(wait); new LiveOnlineMatch(a, ui, cfg.apiBaseUrl, token, m).start(); });
+                    a.runOnUiThread(() -> {
+                        KxDialog.close(wait);
+                        new LiveOnlineMatch(a, ui, NativeBackendConfig.fromBuildConfig().apiBaseUrl, token, match).start();
+                    });
                     return;
                 }
-                final LocalMatch.Outcome o = LocalMatch.resolve(m.home, m.away, m.iAmHome);
-                o.verified = true;
+                final LocalMatch.Outcome outcome = LocalMatch.resolve(match.home, match.away, match.iAmHome);
+                outcome.verified = true;
                 final JSONArray goals = new JSONArray();
-                for (MatchEngine.Goal g : o.result.goals) {
-                    JSONObject j = new JSONObject().put("s", g.side).put("m", g.minute).put("p", stripSide(g.scorer));
-                    j.put("a", g.assist == null ? JSONObject.NULL : stripSide(g.assist));
-                    goals.put(j);
+                for (MatchEngine.Goal goal : outcome.result.goals) {
+                    JSONObject item = new JSONObject().put("s", goal.side).put("m", goal.minute).put("p", stripSide(goal.scorer));
+                    item.put("a", goal.assist == null ? JSONObject.NULL : stripSide(goal.assist));
+                    goals.put(item);
                 }
-                try { api.report(token, m.id, goals); } catch (Exception ignored) { }
-                a.runOnUiThread(() -> { KxDialog.close(wait); onlineMode = true; watchLocal(o); });
+                try { api.report(token, match.id, goals); } catch (Exception ignored) { }
+                a.runOnUiThread(() -> {
+                    KxDialog.close(wait);
+                    onlineMode = true;
+                    watchLocal(outcome);
+                });
             } catch (Exception e) {
                 a.runOnUiThread(() -> { KxDialog.close(wait); toast(GameLabels.msg(e)); });
             }
