@@ -52,6 +52,7 @@ public final class KxCassetteView extends View {
     public void setPlaybackState(String state) {
         boolean nextPlaying = "Playing".equalsIgnoreCase(state);
         boolean nextPaused = "Paused".equalsIgnoreCase(state) || "Preparing".equalsIgnoreCase(state) || "Buffering".equalsIgnoreCase(state);
+        KxMusicAnimationClock.setPlaying(nextPlaying);
         if (playing != nextPlaying || paused != nextPaused) {
             playing = nextPlaying; paused = nextPaused; invalidate();
         }
@@ -137,8 +138,8 @@ public final class KxCassetteView extends View {
         stroke.setStrokeWidth(Math.max(2f, w * 0.012f));
         stroke.setColor(KxUi.alpha(accent, 0xC0));
         c.drawPath(tape, stroke);
-        drawReel(c, leftX, cy, reelR, playing ? KxMusicAnimationClock.angleDegrees() : 0f);
-        drawReel(c, rightX, cy, reelR, playing ? -KxMusicAnimationClock.angleDegrees() : 0f);
+        drawReel(c, leftX, cy, reelR, KxMusicAnimationClock.angleDegrees());
+        drawReel(c, rightX, cy, reelR, -KxMusicAnimationClock.angleDegrees());
 
         // Small screws and deck labels.
         fill.setColor(KxUi.alpha(0xFFDCE4F5, 0xA0));
