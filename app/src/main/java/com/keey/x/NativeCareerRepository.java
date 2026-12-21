@@ -450,6 +450,7 @@ public final class NativeCareerRepository {
 
     /** Sinkronkan rekam dunia dengan data pemain (syncRec di editor lama). */
     public void syncWorld(int i) throws JSONException {
+        guardWrite();
         String card = cardAt(i);
         String key = worldKeyOf(card);
         JSONObject rec = worldRecord(card);
@@ -601,6 +602,7 @@ public final class NativeCareerRepository {
     }
 
     public int healAll() throws JSONException {
+        guardWrite();
         JSONObject h = metaObject("iml_health_v1");
         JSONObject cards = h == null ? null : h.optJSONObject("cards");
         if (cards == null) return 0;
@@ -621,6 +623,7 @@ public final class NativeCareerRepository {
     }
 
     public void healOne(String card) throws JSONException {
+        guardWrite();
         JSONObject c = healthOf(card);
         if (c == null) return;
         c.put("fatigue", 0);
@@ -1020,6 +1023,7 @@ public final class NativeCareerRepository {
 
     /** cleanArchive(): trofi, hasil musim, skuad, pemain, kontrak, keuangan tidak disentuh. */
     public int cleanArchive() throws JSONException {
+        guardWrite();
         int n = 0;
         for (ArchiveTarget x : archiveReport()) {
             if ("ratings".equals(x.kind)) {
@@ -1112,6 +1116,7 @@ public final class NativeCareerRepository {
     }
 
     private void saveSquad(SquadView v) throws JSONException {
+        guardWrite();
         JSONArray r = root.getJSONObject("tables").getJSONObject("squads").getJSONArray("rows");
         r.getJSONArray(0).put(1, v.squad.toString());
         SaveIntegrity.mark(document, SaveIntegrity.SQUAD);
