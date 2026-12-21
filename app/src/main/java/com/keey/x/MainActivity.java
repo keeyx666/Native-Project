@@ -960,12 +960,33 @@ public final class MainActivity extends Activity {
                         //noinspection ResultOfMethodCallIgnored
                         tmp.delete();
                     } else {
-                        try {
-                            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE,
-                                    StandardCopyOption.REPLACE_EXISTING);
-                        } catch (AtomicMoveNotSupportedException unsupported) {
-                            Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+                        File backup = new File(target.getParentFile(), "session.previous");
+                        boolean hadPrevious = target.isFile();
+                        if (hadPrevious) {
+                            try {
+                                Files.move(target.toPath(), backup.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                                        StandardCopyOption.REPLACE_EXISTING);
+                            } catch (AtomicMoveNotSupportedException unsupported) {
+                                if (!target.renameTo(backup)) throw new IOException("Autosave lama tidak dapat diamankan");
+                            }
                         }
+                        try {
+                            try {
+                                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.ATOMIC_MOVE,
+                                        StandardCopyOption.REPLACE_EXISTING);
+                            } catch (AtomicMoveNotSupportedException unsupported) {
+                                if (!tmp.renameTo(target)) throw new IOException("Autosave baru tidak dapat dipasang");
+                            }
+                        } catch (Exception replaceFailure) {
+                            if (hadPrevious && !target.exists() && backup.exists()) {
+                                //noinspection ResultOfMethodCallIgnored
+                                backup.renameTo(target);
+                            }
+                            throw replaceFailure;
+                        }
+                        // Target baru sudah terpasang; backup lama tidak lagi diperlukan.
+                        //noinspection ResultOfMethodCallIgnored
+                        backup.delete();
                         // Hapus format autosave lama hanya setelah autosave internal terenkripsi tersimpan.
                         File legacy = legacyAutosaveFile();
                         if (legacy.isFile()) {
@@ -1033,8 +1054,28 @@ public final class MainActivity extends Activity {
         lastAutosavedChange = -1;
     }
 
+    /**
+     * Recover a crash between moving the old autosave aside and installing the new one.
+     * A present target wins; the previous file is only a fallback when target is absent.
+     */
+    private void recoverInterruptedAutosaveSwap() {
+        File target = autosaveFile();
+        if (target == null) return;
+        File backup = new File(target.getParentFile(), "session.previous");
+        synchronized (autosaveFileLock) {
+            if (!target.isFile() && backup.isFile()) {
+                //noinspection ResultOfMethodCallIgnored
+                backup.renameTo(target);
+            } else if (target.isFile() && backup.exists()) {
+                //noinspection ResultOfMethodCallIgnored
+                backup.delete();
+            }
+        }
+    }
+
     private void offerAutosaveRestore() {
         if (isFinishing() || isDestroyed() || activeSave != null) return;
+        recoverInterruptedAutosaveSwap();
         File f = autosaveFile();
         File legacy = legacyAutosaveFile();
         boolean hasCurrent = f != null && f.isFile() && f.length() > 0;
