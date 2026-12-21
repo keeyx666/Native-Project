@@ -64,7 +64,18 @@ public final class ClubCrests {
     private final ClubAssetGeneration generations = new ClubAssetGeneration();
     private final Map<CrestView, Long> waiting = new WeakHashMap<>();
     // Deduplicate corner-logo loads and deliver the same cached bitmap to every waiting card.
-    private final Map<Long, List<java.util.function.Consumer<Bitmap>>> fetchWaiters = new HashMap<>();
+    private final Map<Long, FetchRequest> fetchWaiters = new HashMap<>();
+
+    private static final class CrestRequest {
+        final long clubId, generation;
+        CrestRequest(long clubId, long generation) { this.clubId = clubId; this.generation = generation; }
+    }
+
+    private static final class FetchRequest {
+        final long generation;
+        final List<java.util.function.Consumer<Bitmap>> callbacks = new ArrayList<>();
+        FetchRequest(long generation) { this.generation = generation; }
+    }
 
     public static synchronized ClubCrests get(Context c) {
         if (instance == null) instance = new ClubCrests(c.getApplicationContext());
@@ -224,8 +235,8 @@ public final class ClubCrests {
 
     public void clearCache() {
         Set<Long> affected = new HashSet<>();
-        synchronized (inflight) { affected.addAll(inflight); }
-        synchronized (waiting) { affected.addAll(waiting.values()); }
+        synchronized (inflight) { affected.addAll(inflight.keySet()); }
+        synchronized (waiting) { for (CrestRequest request : waiting.values()) affected.add(request.clubId); }
         synchronized (fetchWaiters) { affected.addAll(fetchWaiters.keySet()); }
         File[] existing = dir().listFiles();
         if (existing != null) for (File file : existing) {
@@ -258,12 +269,14 @@ public final class ClubCrests {
         final long key = clubId * 4 + 1;
         Bitmap hit = memory.get(key);
         if (hit != null) { view.setCrest(clubId, hit); return; }
-        synchronized (waiting) { waiting.put(view, clubId); }
+        final long requestGeneration = generation(clubId);
+        synchronized (waiting) { waiting.put(view, new CrestRequest(clubId, requestGeneration)); }
         synchronized (inflight) {
-            if (!inflight.add(clubId)) return;
+            Long activeGeneration = inflight.get(clubId);
+            if (activeGeneration != null && activeGeneration == requestGeneration) return;
+            inflight.put(clubId, requestGeneration);
         }
         final boolean network = enabled();
-        final long requestGeneration = generation(clubId);
         pool.execute(() -> {
             Bitmap b = null;
             try {
@@ -283,18 +296,25 @@ public final class ClubCrests {
             final Bitmap result = isGenerationCurrent(clubId, requestGeneration) ? b : null;
             if (result != null) memory.put(key, result);
             main.post(() -> {
-                synchronized (inflight) { inflight.remove(clubId); }
-                // Selalu lepaskan view yang menunggu, termasuk saat logo gagal diunduh.
-                // Ini mencegah referensi View lama tertahan setelah pindah halaman.
+                synchronized (inflight) {
+                    Long activeGeneration = inflight.get(clubId);
+                    if (activeGeneration != null && activeGeneration == requestGeneration) inflight.remove(clubId);
+                }
                 List<CrestView> targets = new ArrayList<>();
                 synchronized (waiting) {
-                    for (Map.Entry<CrestView, Long> e : waiting.entrySet())
-                        if (e.getValue() != null && e.getValue() == clubId) targets.add(e.getKey());
-                    for (CrestView v : targets) waiting.remove(v);
+                    java.util.Iterator<Map.Entry<CrestView, CrestRequest>> it = waiting.entrySet().iterator();
+                    while (it.hasNext()) {
+                        Map.Entry<CrestView, CrestRequest> entry = it.next();
+                        CrestRequest request = entry.getValue();
+                        if (request.clubId == clubId && request.generation == requestGeneration) {
+                            targets.add(entry.getKey());
+                            it.remove();
+                        }
+                    }
                 }
-                if (result != null) {
-                    for (CrestView v : targets) v.setCrest(clubId, result);
-                }
+                if (result != null) for (CrestView targetView : targets) targetView.setCrest(clubId, result);
+                // A newer generation may have queued views while this stale request was finishing.
+                if (!isGenerationCurrent(clubId, requestGeneration)) retryWaiting(clubId);
             });
         });
     }
@@ -314,18 +334,18 @@ public final class ClubCrests {
             return;
         }
 
+        final long requestGeneration = generation(clubId);
         boolean launch;
         synchronized (fetchWaiters) {
-            List<java.util.function.Consumer<Bitmap>> callbacks = fetchWaiters.get(clubId);
-            launch = callbacks == null;
-            if (callbacks == null) {
-                callbacks = new ArrayList<>();
-                fetchWaiters.put(clubId, callbacks);
+            FetchRequest request = fetchWaiters.get(clubId);
+            launch = request == null || request.generation != requestGeneration;
+            if (launch) {
+                request = new FetchRequest(requestGeneration);
+                fetchWaiters.put(clubId, request);
             }
-            callbacks.add(done);
+            request.callbacks.add(done);
         }
         if (!launch) return;
-        final long requestGeneration = generation(clubId);
 
         pool.execute(() -> {
             Bitmap b = null;
@@ -348,17 +368,31 @@ public final class ClubCrests {
             final Bitmap result = isGenerationCurrent(clubId, requestGeneration) ? b : null;
             if (result != null) memory.put(clubId * 4 + 1, result);
             main.post(() -> {
-                List<java.util.function.Consumer<Bitmap>> callbacks;
+                List<java.util.function.Consumer<Bitmap>> callbacks = null;
                 synchronized (fetchWaiters) {
-                    callbacks = fetchWaiters.remove(clubId);
+                    FetchRequest active = fetchWaiters.get(clubId);
+                    if (active != null && active.generation == requestGeneration) {
+                        callbacks = fetchWaiters.remove(clubId).callbacks;
+                    }
                 }
-                if (callbacks == null) return;
-                for (java.util.function.Consumer<Bitmap> callback : callbacks) {
+                if (callbacks != null) for (java.util.function.Consumer<Bitmap> callback : callbacks) {
                     if (callback == null) continue;
                     try { callback.accept(result); } catch (RuntimeException ignored) { }
                 }
             });
         });
+    }
+
+    private void retryWaiting(long clubId) {
+        List<CrestView> retry = new ArrayList<>();
+        synchronized (waiting) {
+            for (Map.Entry<CrestView, CrestRequest> entry : waiting.entrySet()) {
+                if (entry.getValue().clubId == clubId && entry.getValue().generation == generation(clubId)) {
+                    retry.add(entry.getKey());
+                }
+            }
+        }
+        for (CrestView view : retry) bind(view, clubId, "");
     }
 
     private boolean recentlyMissed(long clubId) {
