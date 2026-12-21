@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - feature/online-music-keyboard-layout
+      - fix/nonvip-soundtrack-resume
     paths:
       - '.github/workflows/build-native.yml'
       - 'app/**'
@@ -117,7 +118,7 @@ jobs:
 
       - name: Validasi varian APK
         env:
-          VARIAN_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.varian || 'debug' }}
+          VARIAN_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.varian || 'otomatis' }}
         run: |
           VARIAN_INPUT="$(printf '%s' "$VARIAN_INPUT" | tr '[:upper:]' '[:lower:]' | xargs)"
           case "$VARIAN_INPUT" in
