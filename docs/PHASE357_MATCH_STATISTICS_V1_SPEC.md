@@ -245,3 +245,7 @@ Detail snapshot menampilkan skor, statistik tim yang benar-benar tersimpan, stat
 ## 18. Rekap performa pemain sepanjang musim
 
 Layar Statistik musim menambahkan panel Performa Pemain dari snapshot `match_stats_v1` pada musim aktif. Rekap hanya menggabungkan snapshot yang lolos parser dan memiliki provenance `player_stats=actual`; simulasi engine, visual simulation, snapshot rusak, serta pertandingan lama tanpa snapshot tidak dicampur. Statistik numerik dijumlahkan per stable player key (teamId:playerId), lalu ditampilkan bersama identitas tim, gol, assist, menit, tembakan, operan sukses, tekel, penyelamatan, dan jumlah laga tempat pemain memiliki catatan snapshot. Jumlah catatan ini bukan klaim jumlah penampilan resmi karena snapshot saat ini hanya menyimpan pemain yang memiliki counter.
+
+## 19. Tren performa individual per pertandingan
+
+Setiap baris pemain pada rekap performa musim dapat dibuka untuk melihat kronologi laga. Detail menyaring snapshot musim aktif yang valid dan memiliki provenance statistik pemain aktual, lalu mengurutkan berdasarkan waktu capture (round sebagai tie-breaker). Setiap entri menampilkan pekan, tanggal capture, mode, status kandang/tandang, lawan, skor, statistik individu, serta akumulasi gol/assist sepanjang entri yang tersedia. Jumlah entri disebut catatan pertandingan, bukan jumlah penampilan resmi. Data simulasi dan snapshot historis yang tidak tersedia tetap dikecualikan.
