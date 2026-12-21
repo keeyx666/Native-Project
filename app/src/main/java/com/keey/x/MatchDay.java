@@ -376,8 +376,8 @@ public final class MatchDay {
     }
 
     /**
-     * Pemain yang tampil minimal satu menit: starter ditambah seluruh pemain di
-     * susunan akhir setelah pergantian. Aturan lineupAt sama dengan mesin laga.
+     * Pemain yang tampil minimal satu menit: starter ditambah setiap pemain pengganti
+     * yang benar-benar masuk, termasuk yang kemudian diganti lagi.
      */
     static List<Integer> careerAppearanceIndexes(List<Integer> starters,
                                                    List<MatchEngine.Player> startingXi,
