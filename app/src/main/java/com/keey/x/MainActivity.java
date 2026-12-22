@@ -2633,6 +2633,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (MusicPlaylistBackup.handleActivityResult(this, requestCode, resultCode, data)) return;
         if (resultCode != RESULT_OK || data == null) {
             return;
         }
