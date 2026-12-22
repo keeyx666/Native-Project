@@ -117,7 +117,6 @@ public final class MainActivity extends Activity {
                     // Saat VIP berakhir ketika app masih terbuka, hentikan playlist VIP
                     // lalu mulai soundtrack otomatis Non-VIP tanpa menunggu Activity dibuka ulang.
                     MusicPlaybackService.command(MainActivity.this, MusicPlaybackService.ACTION_STOP);
-                    KxBackgroundSoundtrack.start(MainActivity.this);
                     installFloatingMusicControl();
                     KxMusicBubble.update(MainActivity.this);
                 }
@@ -1402,8 +1401,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onStop() {
         autosaveNow();
-        // Non-VIP hanya menghentikan soundtrack ketika Activity benar-benar tidak terlihat.
-        // Posisi dan lagu disimpan oleh soundtrack agar dapat dilanjutkan saat dibuka lagi.
+        // Free tidak memiliki audio; hentikan defensif bila ada service lama yang masih hidup.
         if (!VipStatus.active(this)) {
             KxBackgroundSoundtrack.stop(this);
             if (MusicPlaybackService.isRunning()) {
@@ -1418,7 +1416,6 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         lastMusicVipState = VipStatus.active(this);
-        KxBackgroundSoundtrack.start(this);
         KxMusicBubble.setMainAppVisible(this, true);
         autosaveHandler.removeCallbacks(autosaveTick);
         autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS);
@@ -1431,9 +1428,7 @@ public final class MainActivity extends Activity {
     }
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (hasFocus && shell != null) shell.reapplySystemBars(); }
     @Override protected void onPause() {
-        // Jangan hentikan soundtrack di onPause: dialog atau Activity transparan
-        // dapat mem-pause MainActivity sementara aplikasi masih terlihat.
-        // onStop menangani saat aplikasi benar-benar ditinggalkan.
+        // Dialog atau Activity sementara tidak boleh mematikan sesi VIP yang masih aktif.
         if (musicOverlay != null) musicOverlay.setActive(false);
         autosaveHandler.removeCallbacks(autosaveTick);
         floatingMusicHandler.removeCallbacks(floatingMusicSync);
@@ -1444,7 +1439,7 @@ public final class MainActivity extends Activity {
     private void showMusicScreen() {
         if (!VipStatus.active(this)) {
             new KxDialog(this).setTitle("Pemutar Musik VIP")
-                    .setMessage("Playlist, equalizer, kontrol volume, dan panel musik tersedia khusus VIP. Soundtrack otomatis gratis tetap berjalan saat KeeyX dibuka.")
+                    .setMessage("Semua fitur musik hanya tersedia untuk VIP. Akun Free tidak memutar soundtrack maupun audio apa pun dari KeeyX.")
                     .setPositiveButton("Lihat VIP", (d, w) -> { if (shell != null) shell.open("settings", "VIP"); })
                     .setNegativeButton("Tutup", null).show();
             return;
