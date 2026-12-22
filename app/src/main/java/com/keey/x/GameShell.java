@@ -324,7 +324,7 @@ public final class GameShell {
         content = new FrameLayout(a);
         // Seperti index.html: potret dan lanskap memakai kerangka yang sama (header, tab, menu bawah).
         // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
-        content.setPadding(0, 0, 0, landscape || "ml".equals(section) ? 0 : ui.dp(76));
+        content.setPadding(0, 0, 0, "ml".equals(section) ? 0 : ui.dp(76));
         // Semua modul, termasuk Master League, memakai satu kerangka native yang sama
         // dengan index.html: header KeeyX, tab, konten, dan dock navigasi responsif.
         // Konten Master League tetap dirender oleh KxMasterLeague; hanya chrome duplikatnya
@@ -378,44 +378,34 @@ public final class GameShell {
     }
 
     /**
-     * Kerangka index.html: header di atas, isi di tengah (maks 860 dp), menu 5 tab.
-     * Potret: menu di bawah. Lanskap: menu di samping kiri (vertikal), header tetap di atas.
+     * Kerangka index.html: header sticky, isi max-width 860dp, navigasi lima tab
+     * selalu horizontal di bawah pada potret maupun lanskap.
      */
     private View buildPortrait() {
         if ("ml".equals(section)) return mlChromeActive() ? buildMl() : bareMl();
         boolean multi = tabs(section).length > 1;
         LinearLayout inner = ui.vbox();
         if (multi) inner.addView(tabStrip(), new LinearLayout.LayoutParams(-1, ui.dp(landscape ? 42 : 46)));
+
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, 0, 1f);
-        // Landscape harus mengisi seluruh lebar area konten yang tersedia. Batas 860dp
-        // hanya berlaku pada layout potret/tablet; sebelumnya batas ini menyisakan bidang kosong
-        // di sisi kanan pada ponsel landscape lebar.
         int maxW = ui.dp(860);
-        int screenW = a.getResources().getDisplayMetrics().widthPixels - (landscape ? ui.dp(92) : 0);
-        if (!landscape && screenW > maxW) { cl.width = maxW; cl.gravity = Gravity.CENTER_HORIZONTAL; }
+        int screenW = a.getResources().getDisplayMetrics().widthPixels;
+        if (screenW > maxW) {
+            cl.width = maxW;
+            cl.gravity = Gravity.CENTER_HORIZONTAL;
+        }
         inner.addView(content, cl);
 
-        if (landscape) {
-            LinearLayout col = ui.vbox();
-            col.addView(headerBand(), new LinearLayout.LayoutParams(-1, -2));
-            LinearLayout row = ui.hbox();
-            row.setGravity(Gravity.TOP);
-            FrameLayout side = new FrameLayout(a);
-            side.setPadding(ui.dp(8), ui.dp(8), ui.dp(4), ui.dp(8));
-            side.addView(dock(true), new FrameLayout.LayoutParams(-1, -1));
-            row.addView(side, new LinearLayout.LayoutParams(ui.dp(92), -1));
-            row.addView(inner, new LinearLayout.LayoutParams(0, -1, 1f));
-            col.addView(row, new LinearLayout.LayoutParams(-1, 0, 1f));
-            return col;
-        }
         FrameLayout frame = new FrameLayout(a);
         LinearLayout col = ui.vbox();
         col.addView(headerBand(), new LinearLayout.LayoutParams(-1, -2));
         col.addView(inner, new LinearLayout.LayoutParams(-1, 0, 1f));
         frame.addView(col, new FrameLayout.LayoutParams(-1, -1));
-        FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(-1, ui.dp(70));
-        dl.gravity = Gravity.BOTTOM;
-        frame.addView(dock(false), dl);
+
+        // Sama seperti nav#tabs pada index.html: satu baris penuh, menempel di bawah.
+        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(70));
+        navLp.gravity = Gravity.BOTTOM;
+        frame.addView(dock(false), navLp);
         return frame;
     }
 
