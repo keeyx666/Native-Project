@@ -251,7 +251,7 @@ public final class KxMusicBubble {
     }
 
     /** Panel pemutar di atas aplikasi lain; ketuk di luar panel atau ✕ untuk menutup. */
-    /** Buka panel "KeeyX Musik" yang sama dengan di dalam aplikasi; panel kecil hanya bila diblokir sistem. */
+    /** Buka panel "KeeyX Musik" yang sama dengan di dalam aplikasi; tidak ada panel mini alternatif. */
     private void openPanel() {
         boolean launched = false;
         try {
