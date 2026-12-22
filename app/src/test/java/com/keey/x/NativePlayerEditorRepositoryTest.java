@@ -138,4 +138,32 @@ public class NativePlayerEditorRepositoryTest {
                 .getJSONArray("parameters").getInt(14));
     }
 
+
+    @Test public void updatingLegacyAppearancePreservesUnknownFieldsAndAccessories() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativePlayerEditorRepository editor = new NativePlayerEditorRepository(doc);
+        JSONObject legacyAppearance = new JSONObject()
+                .put("kit_id", "legacy_kit")
+                .put("boot_id", "legacy_boot")
+                .put("hair_id", "legacy_hair")
+                .put("has_tattoos", true)
+                .put("tattoo_id", "legacy_tattoo")
+                .put("legacy_custom_field", "keep-me")
+                .put("accessories", new JSONArray().put("legacy_band"));
+        JSONObject player = editor.getPlayer("card-test");
+        player.put("_kx_appearance", legacyAppearance);
+        editor.restorePlayer("card-test", player);
+
+        editor.setAccessories("card-test", java.util.Arrays.asList("new_band"));
+        editor.setAppearance("card-test", "new_kit", "new_boot", "new_hair", false, "");
+        JSONObject saved = editor.getAppearance("card-test");
+        assertEquals("keep-me", saved.getString("legacy_custom_field"));
+        assertEquals("new_kit", saved.getString("kit_id"));
+        assertEquals("new_boot", saved.getString("boot_id"));
+        assertEquals("new_hair", saved.getString("hair_id"));
+        assertFalse(saved.getBoolean("has_tattoos"));
+        assertEquals("new_band", saved.getJSONArray("accessories").getString(0));
+        assertEquals(2, saved.getInt("schema"));
+    }
+
 }
