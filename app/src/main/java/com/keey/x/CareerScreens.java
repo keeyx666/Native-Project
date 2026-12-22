@@ -1526,6 +1526,27 @@ public final class CareerScreens {
                     pitch.setClubCrest(bitmap, pitchClubName);
                 });
             }
+            // Reuse the same photo pipeline as the bench cards; updates redraw the pitch only.
+            List<PlayerPhotoView> pitchPhotoLoaders = new ArrayList<>();
+            for (int slot = 0; slot < 11; slot++) {
+                int k = sv.listIndexOfSlot(slot);
+                if (k < 0) continue;
+                String cardId = sv.cardOf(k);
+                Integer playerIndex = idxOf.get(cardId);
+                if (playerIndex == null) continue;
+                JSONObject playerData = r.player(playerIndex);
+                PlayerPhotoView loader = new PlayerPhotoView(a);
+                loader.setPlayer(r.displayName(playerIndex), tokens[slot].role);
+                loader.setCard(cardId);
+                loader.setPesdbCard(playerData.optString("_pesdb_card_id", ""));
+                final int photoSlot = slot;
+                loader.setPhotoChangedListener(() -> {
+                    tokens[photoSlot].portrait = loader.getPhotoBitmap();
+                    pitch.invalidate();
+                });
+                tokens[slot].portrait = loader.getPhotoBitmap();
+                pitchPhotoLoaders.add(loader);
+            }
             pitch.setTokens(tokens);
             // Geser satu pemain secara individual; slot kiper tetap terkunci.
             pitch.setDraggable(pitchEditMode == 1, true);
