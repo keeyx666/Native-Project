@@ -1,3 +1,9 @@
+## 2026-12-22 — Uji integrasi rollover musim
+- Menambahkan fixture karier minimal lengkap untuk menjalankan `rolloverCompletedSeason` end-to-end.
+- Memverifikasi arsip musim lama, pembuatan jadwal/state musim baru, tanggal kalender, dan kenaikan umur pemain karier serta database dunia.
+- Menambahkan skenario pemulihan ketika marker umur karier sudah maju tetapi umur database dunia belum diproses; retry harus melanjutkan tanpa menaikkan umur karier dua kali.
+- Pengujian ini adalah integrasi JVM dengan repository/save fixture, bukan pengujian perangkat Android fisik.
+
 - Memperbaiki import assertion pada tes regresi setelah CI mendeteksi kegagalan kompilasi tes; CI ulang diperlukan.
 ## 2026-12-22 — Uji pemulihan progres umur saat rollover terputus
 - Menambahkan regresi untuk kondisi proses berhenti setelah marker umur pemain karier maju, tetapi marker database dunia belum maju.
