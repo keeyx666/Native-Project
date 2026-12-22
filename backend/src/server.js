@@ -923,17 +923,20 @@ async function onlineCatalogClubs(req,res) {
 async function onlineCatalogPlayers(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
   const url=new URL(req.url,'http://localhost');
+  const clubId=String(url.searchParams.get('club_id')||'').trim();
   const term=String(url.searchParams.get('q')||'').trim().slice(0,80);
+  if(!isString(clubId,80)) return send(res,400,{error:'official_club_required'});
   const versionQ=await pool.query(`SELECT catalog_version FROM competitive_player_baselines
     WHERE active=true ORDER BY created_at DESC,catalog_version DESC LIMIT 1`);
   const version=versionQ.rows[0]?.catalog_version;
   if(!version) return send(res,503,{error:'official_player_catalog_unavailable'});
   const q=await pool.query(`SELECT card_id,serial_id,player_data FROM competitive_player_baselines
-    WHERE catalog_version=$1 AND active=true
-      AND ($2='' OR player_data->>'name' ILIKE $3 OR player_data->>'position' ILIKE $3)
-    ORDER BY player_data->>'name',card_id,serial_id LIMIT 500`,[version,term,`%${term}%`]);
-  return send(res,200,{catalog_version:version,source:'official_keeyx_catalog',players:q.rows.map(row=>({
+    WHERE catalog_version=$1 AND active=true AND player_data->>'club_id'=$2
+      AND ($3='' OR player_data->>'name' ILIKE $4 OR player_data->>'position' ILIKE $4)
+    ORDER BY player_data->>'name',card_id,serial_id LIMIT 500`,[version,clubId,term,`%${term}%`]);
+  return send(res,200,{catalog_version:version,club_id:clubId,source:'official_keeyx_catalog',players:q.rows.map(row=>({
     key:`${row.card_id}:${row.serial_id}`,card_id:row.card_id,serial_id:row.serial_id,
+    club_id:String(row.player_data?.club_id||''),
     name:String(row.player_data?.name||'Pemain resmi'),
     position:String(row.player_data?.position||''),overall:Number(row.player_data?.overall||0)
   }))});
