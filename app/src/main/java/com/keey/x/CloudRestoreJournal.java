@@ -69,8 +69,9 @@ final class CloudRestoreJournal {
     }
 
     static boolean isPresent(Context context) {
-        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(ACCOUNT)
-                || new File(directory(context), "pending.enc").exists();
+        // Metadata is the commit marker. An orphaned encrypted file after a completed clear
+        // is intentionally ignored and can be safely replaced by the next staged restore.
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(ACCOUNT);
     }
 
     static boolean clear(Context context) {
