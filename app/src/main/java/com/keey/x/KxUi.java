@@ -211,7 +211,8 @@ public final class KxUi {
     public GradientDrawable rect(int fill, float radiusDp, int stroke) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
-        g.setCornerRadius(dp(Math.max(radiusDp, 12f)));
+        // Sudut terukur: kontrol, chip, dan panel tidak berubah menjadi pil yang berlebihan.
+        g.setCornerRadius(dp(Math.max(4f, Math.min(radiusDp, 12f))));
         if (stroke != 0) g.setStroke(Math.max(1, dp(1)), stroke);
         return g;
     }
@@ -225,15 +226,12 @@ public final class KxUi {
         return new RippleDrawable(ColorStateList.valueOf(alpha(0xFFFFFFFF, 0.20f)), content, mask);
     }
 
-    /** Permukaan kartu Premium Dark Glass: gradasi halus, garis tipis, tetap ringan di perangkat lemah. */
+    /** Kartu solid navy: tanpa kaca/transparansi/gradasi dekoratif, dengan garis pemisah halus. */
     public Drawable card(int fill, float radiusDp) {
-        if (lite) return rect(fill, Math.max(12f, radiusDp), alpha(LINE, 0.82f));
-        int top = mix(fill, 0xFFFFFFFF, 0.045f);
-        int bottom = mix(fill, 0xFF000000, 0.10f);
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{top, fill, bottom});
-        g.setCornerRadius(dp(Math.max(14f, radiusDp)));
-        g.setStroke(Math.max(1, dp(1)), alpha(LINE, 0.78f));
+        GradientDrawable g = new GradientDrawable();
+        g.setColor(fill);
+        g.setCornerRadius(dp(Math.max(6f, Math.min(radiusDp, 12f))));
+        g.setStroke(Math.max(1, dp(1)), LINE);
         return g;
     }
 
