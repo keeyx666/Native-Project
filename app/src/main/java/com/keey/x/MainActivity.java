@@ -1081,31 +1081,32 @@ public final class MainActivity extends Activity {
     }
 
     /** Batalkan snapshot sesi sebelumnya agar tidak menimpa autosave dokumen yang baru dimuat. */
-    private void invalidateAutosaveForDocumentSwitch() {
+    private boolean invalidateAutosaveForDocumentSwitch() {
         synchronized (autosaveFileLock) {
             autosaveGeneration.incrementAndGet();
             try {
                 File current = autosaveFile();
-                if (current == null) return;
+                if (current == null) return false;
                 // Persist invalidation first. If storage refuses the tombstone, leave
-                // all candidates untouched rather than risk resurrecting the old session.
+                // all candidates untouched and reject the document switch.
                 AutosaveDiscardMarker.write(current.getParentFile());
-                if (current != null && current.exists()) current.delete();
+                if (current.exists()) current.delete();
                 File legacy = legacyAutosaveFile();
                 if (legacy.exists()) legacy.delete();
-                File tmp = current == null ? null : new File(current.getParentFile(), "session.tmp");
-                if (tmp != null && tmp.exists()) tmp.delete();
-                File previous = current == null ? null : new File(current.getParentFile(), "session.previous");
-                if (previous != null && previous.exists()) previous.delete();
-                File invalid = current == null ? null : new File(current.getParentFile(), "session.invalid");
-                if (invalid != null && invalid.exists()) invalid.delete();
+                File tmp = new File(current.getParentFile(), "session.tmp");
+                if (tmp.exists()) tmp.delete();
+                File previous = new File(current.getParentFile(), "session.previous");
+                if (previous.exists()) previous.delete();
+                File invalid = new File(current.getParentFile(), "session.invalid");
+                if (invalid.exists()) invalid.delete();
             } catch (Exception failure) {
                 android.util.Log.e("KeeyXAutosave", "Autosave invalidation could not be committed", failure);
-                return;
+                return false;
             }
         }
         getSharedPreferences(AUTOSAVE_PREFS, 0).edit().clear().apply();
         lastAutosavedChange = -1;
+        return true;
     }
 
     private void clearAutosave() {
@@ -2678,7 +2679,9 @@ public final class MainActivity extends Activity {
                 pendingCloudRestoreAccount = null;
                 pendingCloudRestoreRevision = -1L;
             }
-            if (previous != loaded) invalidateAutosaveForDocumentSwitch();
+            if (previous != loaded && !invalidateAutosaveForDocumentSwitch()) {
+                throw new IOException("Pergantian karier dibatalkan: cadangan sesi sebelumnya belum dapat diamankan.");
+            }
             if (previous != null) previous.setDirtyListener(null);
             activeSave = loaded;
             loaded.setDirtyListener(() -> autosaveHandler.post(this::scheduleAutosaveAfterChange));
