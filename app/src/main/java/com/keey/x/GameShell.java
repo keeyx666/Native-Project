@@ -108,7 +108,7 @@ public final class GameShell {
 
     /** Terapkan orientasi tersimpan (default potret). Dipanggil sebelum setContentView. */
     public static void applySavedOrientation(Activity a) {
-        String o = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PREF_ORIENTATION, "portrait");
+        String o = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PREF_ORIENTATION, "landscape");
         a.setRequestedOrientation("landscape".equals(o)
                 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
                 : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
