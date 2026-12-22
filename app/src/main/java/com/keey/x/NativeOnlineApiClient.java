@@ -182,10 +182,12 @@ public final class NativeOnlineApiClient {
         return request("GET", "/v1/online/catalog/clubs", token, null).optJSONArray("clubs");
     }
 
-    /** Katalog pemain resmi KeeyX; pencarian tidak mengambil data dari save lokal. */
-    public JSONObject officialPlayers(String token, String query) throws Exception {
-        String path = "/v1/online/catalog/players";
-        if (query != null && !query.trim().isEmpty()) path += "?q=" + URLEncoder.encode(query.trim(), "UTF-8");
+    /** Katalog pemain resmi untuk klub yang dipilih; server hanya mengembalikan pemain klub itu. */
+    public JSONObject officialPlayers(String token, String clubId, String query) throws Exception {
+        if (clubId == null || !clubId.matches("[A-Za-z0-9._:-]{1,80}"))
+            throw new IllegalArgumentException("Klub resmi belum dipilih");
+        String path = "/v1/online/catalog/players?club_id=" + URLEncoder.encode(clubId, "UTF-8");
+        if (query != null && !query.trim().isEmpty()) path += "&q=" + URLEncoder.encode(query.trim(), "UTF-8");
         return request("GET", path, token, null);
     }
 
