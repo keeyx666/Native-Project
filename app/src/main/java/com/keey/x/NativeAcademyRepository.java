@@ -257,7 +257,7 @@ public final class NativeAcademyRepository {
                 .put("until", contract.optInt("until", 0)).put("status", "active")
                 .put("value", 0).put("wage", contract.optDouble("wage", 0))
                 .put("est", 3).put("ca", ca.optInt("ca")).put("pa", ca.optInt("pa"))
-                .put("src", "y").put("youth", 1).put("person", worldId);
+                .put("src", "f").put("youth", 1).put("person", worldId);
         JSONObject youth = p.optJSONObject("_iml_youth");
         if (youth != null) out.put("generation", youth.optInt("season", 0));
         return out;
