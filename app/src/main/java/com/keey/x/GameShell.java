@@ -761,19 +761,25 @@ public final class GameShell {
         identity.setClipChildren(false);
         identity.setClipToPadding(false);
 
-        // Ikon aplikasi 58dp mengikuti pseudo-logo header index.html pada perangkat sentuh.
-        ImageView appMark = new ImageView(a);
-        appMark.setImageResource(R.drawable.keeyx_icon);
-        appMark.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        appMark.setBackground(ui.rect(ui.PANEL, 12, KxUi.alpha(0xFFFFFFFF, 0.18f)));
-        appMark.setClipToOutline(true);
+        // index.html memakai crest klub aktif sebagai mark header (58dp, lingkaran berbingkai aksen).
+        // Gunakan resolver crest yang sama dengan identitas klub, bukan ikon aplikasi statis.
+        FrameLayout appMark = new FrameLayout(a);
+        android.graphics.drawable.GradientDrawable markBg = new android.graphics.drawable.GradientDrawable();
+        markBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+        markBg.setColor(KxUi.alpha(ui.PANEL, 0.18f));
+        markBg.setStroke(Math.max(1, ui.dp(3)), KxUi.alpha(ui.ACCENT, 0.88f));
+        appMark.setBackground(markBg);
         appMark.setElevation(ui.dp(3));
+        CrestView clubMark = new CrestView(a);
+        bindMyCrest(clubMark);
+        FrameLayout.LayoutParams crestLp = new FrameLayout.LayoutParams(ui.dp(42), ui.dp(42), Gravity.CENTER);
+        appMark.addView(clubMark, crestLp);
         LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(58), ui.dp(58));
         markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
         identity.addView(appMark, markLp);
-        appMark.setContentDescription("Logo KeeyX");
-        appMark.setOnClickListener(vw -> open("mode-select", null));
+        appMark.setContentDescription("Logo klub aktif");
+        appMark.setOnClickListener(vw -> open("club", null));
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
