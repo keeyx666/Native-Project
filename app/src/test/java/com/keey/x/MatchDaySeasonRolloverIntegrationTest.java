@@ -147,7 +147,9 @@ public class MatchDaySeasonRolloverIntegrationTest {
 
         JSONObject progress = repo.metaObject("my_league_age_progression_v1");
         assertEquals(2, progress.getInt("last_season"));
-        assertEquals(1, progress.getInt("world_last_season"));
+        // Simulasikan crash setelah data dunia tersimpan tetapi sebelum marker dunia.
+        progress.put("world_last_season", 1);
+        repo.putMeta("my_league_age_progression_v1", progress);
 
         assertEquals(0, MatchDay.rolloverCompletedSeason(repo));
         JSONObject savedWorld = repo.metaObject("iml_world_v1");
