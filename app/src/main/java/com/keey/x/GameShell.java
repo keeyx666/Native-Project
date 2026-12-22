@@ -1221,10 +1221,13 @@ public final class GameShell {
         SaveFileCodec.SaveDocument d = host.save();
         if (exportIcon != null) exportIcon.setIcon(d == null ? "open" : "export");
         if (exportTitle != null) {
-            exportTitle.setText(Lang.t("Simpan"));
-            exportTitle.setAlpha(d == null ? 0.55f : 1f);
+            boolean dirty = d != null && d.hasUnexportedChanges();
+            exportTitle.setText(Lang.t(dirty ? "Simpan •" : "Simpan"));
+            exportTitle.setEnabled(d != null);
+            exportTitle.setAlpha(d == null ? 0.4f : 1f);
         }
-        if (exportDot != null) exportDot.setVisibility(d != null && d.hasUnexportedChanges() ? View.VISIBLE : View.GONE);
+        // Index displays the unsaved marker inline after "Simpan", not as a separate badge.
+        if (exportDot != null) exportDot.setVisibility(View.GONE);
     }
 
     private void bindMyCrest(CrestView crest) {
