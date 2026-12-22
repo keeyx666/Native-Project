@@ -170,7 +170,7 @@ public final class PitchView extends View {
         drawCenterCrest(c, w, h, L, T, R, B, fw, fh);
 
         // Ukuran pemain mengikuti sisi terpendek, tapi diberi batas minimum supaya tidak pernah terlalu kecil.
-        float r = Math.max(Math.min(w, h) * 0.064f, d(16)) * playerScale;
+        float r = Math.max(Math.min(w, h) * 0.064f, d(16));
         for (Token t : tokens) drawToken(c, t, w, h, r);
 
         label.setTypeface(Typeface.create(Typeface.SERIF, Typeface.ITALIC));
@@ -220,18 +220,18 @@ public final class PitchView extends View {
             fill.setColor(accent);
             c.drawCircle(cx, cy, r + d(5), fill);
         }
-        // Foto pemain berbentuk portrait bulat; ukuran foto berdiri sendiri dari badge dan label.
+        // Slider hanya mengubah ukuran foto portrait; token, ring, badge, dan label tetap.
         if (!t.empty && t.portrait != null && !t.portrait.isRecycled()) {
+            float photoR = r * playerScale;
             int save = c.save();
-            tmp.set(cx - r, cy - r, cx + r, cy + r);
             Path clip = new Path();
-            clip.addCircle(cx, cy, r, Path.Direction.CW);
+            clip.addCircle(cx, cy, photoR, Path.Direction.CW);
             c.clipPath(clip);
             float bw = t.portrait.getWidth(), bh = t.portrait.getHeight();
-            float side = r * 2f, scale = Math.max(side / bw, side / bh);
+            float side = photoR * 2f, scale = Math.max(side / bw, side / bh);
             float sw = side / scale, sh = side / scale;
             Rect src = new Rect((int)((bw-sw)/2f), 0, (int)((bw+sw)/2f), (int)Math.min(bh,sh));
-            RectF dst = new RectF(cx-r, cy-r, cx+r, cy-r+src.height()*scale);
+            RectF dst = new RectF(cx-photoR, cy-photoR, cx+photoR, cy-photoR+src.height()*scale);
             c.drawBitmap(t.portrait, src, dst, portraitPaint);
             c.restoreToCount(save);
         } else {
@@ -350,7 +350,7 @@ public final class PitchView extends View {
     @Override public boolean performClick() { return super.performClick(); }
 
     private int hit(float x, float y) {
-        float w = getWidth(), h = getHeight(), r = Math.max(Math.min(w, h) * 0.062f, d(16)) * playerScale + d(12);
+        float w = getWidth(), h = getHeight(), r = Math.max(Math.min(w, h) * 0.062f, d(16)) + d(12);
         int best = -1;
         float bestD = Float.MAX_VALUE;
         for (int i = 0; i < tokens.length; i++) {
