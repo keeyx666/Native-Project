@@ -82,11 +82,15 @@ public final class MatchStats {
     public int manOfTheMatch() {
         int best = -1;
         float br = -1;
+        boolean tied = false;
+        int winningTeam = goals[0] == goals[1] ? -1 : (goals[0] > goals[1] ? 0 : 1);
         for (int i = 0; i < N; i++) {
             if (!hasPlayerEvidence(i)) continue;
-            float r = rating(i) + (team(i) == (goals[0] >= goals[1] ? 0 : 1) ? 0.05f : 0);
-            if (r > br) { br = r; best = i; }
+            float r = rating(i) + (winningTeam >= 0 && team(i) == winningTeam ? 0.05f : 0f);
+            if (r > br + 0.0001f) { br = r; best = i; tied = false; }
+            else if (Math.abs(r - br) <= 0.0001f) tied = true;
         }
-        return best;
+        // Do not invent a standout player when the best evidence is tied.
+        return tied ? -1 : best;
     }
 }
