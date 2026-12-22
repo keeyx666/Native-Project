@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync } from 'node:zlib';
-import { inspectCloudSave, validCloudSaveSlot, cloudSaveRevisionMatches, equalCloudSaveDigest } from '../src/cloud-career-saves.mjs';
+import { inspectCloudSave, validCloudSaveSlot, cloudSaveRevisionMatches, equalCloudSaveDigest, cloudSaveRevisionPage } from '../src/cloud-career-saves.mjs';
 
 function packed(source = { format: '73ml-save', schema: 6, tables: { squads: { cols: ['id'], rows: [[1]] } } }) {
   return gzipSync(Buffer.from(JSON.stringify({ format: 'keeyx-career-save', schema: 1, career: { sourceSave: source } })));
@@ -54,4 +54,24 @@ test('digest comparison validates shape and compares exact digests', () => {
   assert.equal(equalCloudSaveDigest(digest, digest), true);
   assert.equal(equalCloudSaveDigest(digest, 'b'.repeat(64)), false);
   assert.equal(equalCloudSaveDigest('bad', digest), false);
+});
+
+test('revision pagination only advertises another page when a 51st row exists', () => {
+  const rows = count => Array.from({ length: count }, (_, i) => ({ revision: count - i }));
+  const empty = cloudSaveRevisionPage(rows(0));
+  assert.deepEqual(empty.rows, []);
+  assert.equal(empty.hasMore, false);
+  assert.equal(empty.nextBeforeRevision, null);
+
+  const exact = cloudSaveRevisionPage(rows(50));
+  assert.equal(exact.rows.length, 50);
+  assert.equal(exact.hasMore, false);
+  assert.equal(exact.nextBeforeRevision, null);
+
+  const more = cloudSaveRevisionPage(rows(51));
+  assert.equal(more.rows.length, 50);
+  assert.equal(more.rows[0].revision, 51);
+  assert.equal(more.rows[49].revision, 2);
+  assert.equal(more.hasMore, true);
+  assert.equal(more.nextBeforeRevision, 2);
 });
