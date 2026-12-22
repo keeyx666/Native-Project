@@ -69,6 +69,23 @@ public class PlayMatchTest {
                 snapshot.getJSONObject("provenance").getString("player_stats"));
     }
 
+    @Test public void snapshotKeepsHistoricalNamesAfterRosterChanges() throws Exception {
+        List<MatchEngine.Player> mine = team("c", 170);
+        HashMap<String, String> names = new HashMap<>();
+        names.put("c8", "Old First Team");
+        names.put("c99", "Bench Player");
+        Tactics tactics = Tactics.neutral().withPlan(1.0, Collections.singletonList(
+                new Stamina.Sub(1, "c8", new MatchEngine.Player("c99", "FW", 180))));
+        PlayMatch match = new PlayMatch(mine, team("n", 150), names, 93L, tactics, null);
+        match.recordPlayerStat(8, "shots");
+        match.step();
+        match.recordPlayerStat(8, "shots");
+
+        JSONObject players = match.statisticsSnapshot(10, 20, true).getJSONObject("player_stats");
+        assertEquals("Old First Team", players.getJSONObject("10:c8").getString("display_name"));
+        assertEquals("Bench Player", players.getJSONObject("10:c99").getString("display_name"));
+    }
+
     @Test public void sameRawPlayerIdOnOpposingTeamsRemainsTeamScopedAndMinutesAreIdempotent()
             throws Exception {
         List<MatchEngine.Player> home = team("shared", 170);
