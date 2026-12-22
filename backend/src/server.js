@@ -1650,6 +1650,19 @@ async function signCareerXsave(req, res) {
   const account = await authenticatedAccount(req);
   if (!account) return send(res, 401, { error: 'unauthorized' });
   if (!xsaveSigningPrivateKey) return send(res, 503, { error: 'xsave_signing_not_configured' });
+  // Bound signing CPU and memory use per authenticated account, across server restarts.
+  const quota = await pool.query(`INSERT INTO xsave_signing_rate_limits AS rl
+      (account_id,minute_window,minute_count,day_window,day_count)
+    VALUES($1,date_trunc('minute',now()),1,date_trunc('day',now()),1)
+    ON CONFLICT(account_id) DO UPDATE SET
+      minute_count=CASE WHEN rl.minute_window < date_trunc('minute',now()) THEN 1 ELSE rl.minute_count+1 END,
+      minute_window=date_trunc('minute',now()),
+      day_count=CASE WHEN rl.day_window < date_trunc('day',now()) THEN 1 ELSE rl.day_count+1 END,
+      day_window=date_trunc('day',now()),updated_at=now()
+    RETURNING minute_count,day_count`, [account.id]);
+  const quotaRow = quota.rows[0] || {};
+  if (Number(quotaRow.minute_count) > 5 || Number(quotaRow.day_count) > 100)
+    return send(res, 429, { error: 'xsave_signing_rate_limited', retry_after_seconds: 60 });
   const contentType = String(req.headers['content-type'] || '').toLowerCase();
   if (!contentType.startsWith('application/gzip') && !contentType.startsWith('application/octet-stream'))
     return send(res, 415, { error: 'unsupported_media_type' });
