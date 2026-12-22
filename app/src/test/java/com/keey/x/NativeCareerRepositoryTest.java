@@ -288,6 +288,30 @@ public class NativeCareerRepositoryTest {
     }
 
 
+    private static JSONArray archivedRatingRow(int season, String scope, String player) throws Exception {
+        return new JSONArray().put(scope).put(season).put(1).put(10).put(player)
+                .put(20).put(8.1).put(90).put(1).put(0).put(0);
+    }
+
+    @Test public void ratingRowsIncludingArchivesRestoresOldSeasonsWithoutDuplicates() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject root = doc.getData();
+        JSONArray oldRow = archivedRatingRow(1, "119:5", "p1");
+        JSONArray currentRow = archivedRatingRow(4, "119:5", "p1");
+        root.getJSONObject("tables").put("iml_player_ratings",
+                new JSONObject().put("cols", new JSONArray())
+                        .put("rows", new JSONArray().put(oldRow).put(currentRow)));
+        JSONObject archive = new JSONObject().put("season", 1).put("competition", 119).put("team", 5)
+                .put("archived", true).put("player_ratings_archived", true)
+                .put("player_ratings", new JSONArray().put(new JSONArray(oldRow.toString())));
+        root.getJSONObject("meta").put("my_league_history_1", archive.toString());
+
+        JSONArray merged = new NativeCareerRepository(doc).ratingRowsIncludingArchives();
+        assertEquals(2, merged.length());
+        assertEquals(1, merged.getJSONArray(0).optInt(1));
+        assertEquals(4, merged.getJSONArray(1).optInt(1));
+    }
+
     private interface ReadOnlyMutation {
         void run(NativeCareerRepository repository) throws Exception;
     }
