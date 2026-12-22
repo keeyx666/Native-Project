@@ -420,3 +420,10 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Sumber arsip memakai meta `my_league_history_<season>`; snapshot harus valid, melibatkan ID klub yang tersimpan pada musim tersebut, dan memiliki provenance `team_stats=actual`.
 - Tidak merekonstruksi statistik untuk musim lama yang tidak memiliki snapshot; arsip .Xsave hanya dibaca.
 - CI untuk perubahan ini masih menunggu verifikasi.
+
+
+## 2026-12-22 — Penguatan riwayat performa klub
+- Memisahkan agregasi statistik klub antarmusim ke `ClubSeasonStats` agar bisa diuji terpisah dari UI.
+- Menambahkan poin turunan 3/1/0 dan selisih gol ke ringkasan per musim.
+- Menambahkan test agregasi laga kandang/tandang dan pengecualian snapshot simulasi, rusak, serta klub yang tidak terkait.
+- CI untuk perubahan ini masih menunggu verifikasi.
