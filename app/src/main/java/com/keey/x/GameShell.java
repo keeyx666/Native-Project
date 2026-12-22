@@ -1055,7 +1055,14 @@ public final class GameShell {
         scroll.addView(items, new HorizontalScrollView.LayoutParams(-2, -1));
 
         FrameLayout nav = new FrameLayout(a);
-        nav.setBackgroundColor(ui.BG2);
+        GradientDrawable navBackground = new GradientDrawable();
+        navBackground.setColor(ui.BG2);
+        float navRadius = ui.dp(22);
+        navBackground.setCornerRadii(new float[]{navRadius, navRadius, navRadius, navRadius,
+                0f, 0f, 0f, 0f});
+        nav.setBackground(navBackground);
+        nav.setClipToOutline(true);
+        nav.setElevation(ui.dp(8));
         nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         View topLine = new View(a);
         topLine.setBackgroundColor(ui.LINE);
