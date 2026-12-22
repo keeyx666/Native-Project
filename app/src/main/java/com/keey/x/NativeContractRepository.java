@@ -157,7 +157,22 @@ public final class NativeContractRepository {
         if (player == null || clubs == null)
             throw new JSONException("Data pemain/klub berubah; muat ulang save");
 
+        // Revalidate identity and ownership against the live save snapshot. The
+        // preview may have been created before a transfer or another editor write.
+        if (!cardId.equals(String.valueOf(player.opt("card"))))
+            throw new JSONException("Kepemilikan kartu berubah; muat ulang kontrak");
+        java.util.Iterator<String> liveIds = players.keys();
+        while (liveIds.hasNext()) {
+            String candidateId = liveIds.next();
+            if (!worldPlayerId.equals(candidateId)) {
+                JSONObject candidate = players.optJSONObject(candidateId);
+                if (candidate != null && cardId.equals(String.valueOf(candidate.opt("card"))))
+                    throw new JSONException("Kartu pemain terhubung ke lebih dari satu pemain dunia");
+            }
+        }
         long clubId = player.optLong("club", -1);
+        if (clubId != preview.optLong("club_id", -1))
+            throw new JSONException("Klub pemain berubah; muat ulang kontrak");
         JSONObject club = clubs.optJSONObject(String.valueOf(clubId));
         if (club == null) throw new JSONException("Klub pemain tidak ditemukan");
         double oldWage = player.optDouble("wage", 0);
@@ -178,6 +193,13 @@ public final class NativeContractRepository {
                     || !cardId.equals(String.valueOf(row.opt(0)))) continue;
             JSONObject cardData = parseObject(row.optString(2, ""));
             JSONObject contract = cardData.optJSONObject("_iml_contract");
+            if (contract != null && contract.has("wage")) {
+                double cardWage = contract.optDouble("wage", Double.NaN);
+                double worldWage = player.optDouble("wage", Double.NaN);
+                if (!Double.isFinite(cardWage) || !Double.isFinite(worldWage)
+                        || Math.abs(cardWage - worldWage) > 0.000001d)
+                    throw new JSONException("Data gaji kartu dan pemain dunia tidak sinkron");
+            }
             if (contract == null) contract = new JSONObject();
             int contractEnd = nextWorld.optInt("season", 0) + proposedYears;
             contract.put("wage", proposedWeeklyWage);
