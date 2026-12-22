@@ -80,6 +80,11 @@ public final class MusicPlaybackService extends Service {
             }else stateHandler.postDelayed(this,500L);
         }
     };
+    private void cancelSleepFade(){
+        stateHandler.removeCallbacks(sleepFadeTick);
+        sleepFadeActive=false;sleepFadeStep=0;
+        if(player!=null&&prepared)applyPlayerVolume();
+    }
     private void expireSleepTimer(){
         getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
         SleepTimerReceiver.cancel(this);
@@ -360,6 +365,8 @@ public final class MusicPlaybackService extends Service {
             }
         }
         else if(ACTION_PLAY.equals(a)){
+            // A deliberate Play action cancels the final sleep fade.
+            cancelSleepFade();
             if(completionPending){
                 // Play during the automatic track gap means continue immediately with the next track.
                 completionPending=false;
@@ -378,8 +385,8 @@ public final class MusicPlaybackService extends Service {
             if(player==null)playCurrent();
             else if(prepared){if(requestFocus())startIfReady();else notifyState();}
         }
-        else if(ACTION_PAUSE.equals(a)){playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
-        else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;shuffleHistory.clear();if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
+        else if(ACTION_PAUSE.equals(a)){cancelSleepFade();playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
+        else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;shuffleHistory.clear();if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){cancelSleepFade();stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
         else if("MUTE".equals(a)){setMuted(this,in.getBooleanExtra("muted",false));notifyState();}
         else if("VOLUME".equals(a)){setVolume(this,in.getIntExtra("volume",getVolumePercent(this)));notifyState();}
         else if(ACTION_EQ.equals(a)){
