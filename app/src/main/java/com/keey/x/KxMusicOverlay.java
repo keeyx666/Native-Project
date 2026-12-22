@@ -630,14 +630,16 @@ public final class KxMusicOverlay {
         card.setClickable(true);
         card.setOnClickListener(v -> { /* consume tap inside music panel */ });
         card.setFocusable(false);
-        // Samakan #muPanel di index.html: permukaan --card solid, garis --line,
-        // radius 14dp, padding 14dp dan bayangan lembut. Aksen hanya pada kontrol.
-        card.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+        // Struktur panel mengikuti index.html, tetapi visual Native tetap memakai palet
+        // KeeyX yang solid. Jangan biarkan wallpaper/home screen menembus permukaan panel.
+        card.setBackground(ui.rect(ui.PANEL, 14, ui.LINE));
         cardView = card;
         // Artwork menjadi wallpaper lembut; lapisan warna mengikuti tema aktif (termasuk tema VIP).
         panelWallpaper = new ImageView(a);
         panelWallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
-        panelWallpaper.setAlpha(0.48f);
+        // Artwork hanya menjadi tekstur atmosfer yang sangat halus; bukan lapisan transparan
+        // yang membuat ikon/home screen di belakang panel terlihat mengganggu.
+        panelWallpaper.setAlpha(0.10f);
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             panelWallpaper.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
                     dp(24), dp(24), android.graphics.Shader.TileMode.CLAMP));
@@ -647,13 +649,13 @@ public final class KxMusicOverlay {
         android.graphics.drawable.GradientDrawable wallpaperShade =
                 new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        new int[]{KxUi.alpha(ui.BG, 0.84f),
-                                KxUi.alpha(KxUi.mix(ui.BG, ui.PANEL, 0.52f), 0.70f),
-                                KxUi.alpha(ui.PANEL, 0.88f)});
+                        new int[]{ui.PANEL,
+                                KxUi.mix(ui.PANEL, ui.BG, 0.34f),
+                                ui.BG});
         wallpaperShade.setCornerRadius(dp(14));
         wallpaperShade.setGradientType(android.graphics.drawable.GradientDrawable.LINEAR_GRADIENT);
         wallpaperShade.setGradientRadius(dp(280));
-        wallpaperShade.setAlpha(230);
+        wallpaperShade.setAlpha(255);
         wallpaperShade.setTintList(null);
         panelWallpaperShade.setBackground(wallpaperShade);
         card.addView(panelWallpaperShade, new FrameLayout.LayoutParams(-1, -1));
@@ -1288,8 +1290,8 @@ public final class KxMusicOverlay {
         b.setGravity(Gravity.CENTER_HORIZONTAL);
         b.setPadding(dp(10), dp(8), dp(10), dp(8));
         lyricsSurface = b;
-        b.setBackground(ui.rect(KxUi.mix(ui.BG, artworkAccent, 0.11f), 12,
-                KxUi.alpha(artworkAccent, 0.34f)));
+        b.setBackground(ui.rect(KxUi.mix(ui.PANEL, artworkAccent, 0.10f), 12,
+                KxUi.alpha(artworkAccent, 0.42f)));
         TextView lab = ui.single("LIRIK", 10, ui.ACCENT, true);
         lab.setLetterSpacing(0.15f);
         b.addView(lab, lp(-1, -2, 0, 0, 0, 4));
@@ -2024,16 +2026,19 @@ public final class KxMusicOverlay {
             android.graphics.drawable.GradientDrawable shade =
                     new android.graphics.drawable.GradientDrawable(
                             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                            new int[]{KxUi.alpha(ui.BG, 0.84f),
-                                    KxUi.alpha(KxUi.mix(ui.BG, ui.PANEL, 0.52f), 0.70f),
-                                    KxUi.alpha(ui.PANEL, 0.88f)});
+                            new int[]{ui.PANEL,
+                                    KxUi.mix(ui.PANEL, ui.BG, 0.34f),
+                                    ui.BG});
             shade.setCornerRadius(dp(14));
+            shade.setAlpha(255);
             panelWallpaperShade.setBackground(shade);
         }
         if (lyricsSurface != null && ui != null) {
+            // Lirik tetap satu keluarga dengan panel gelap; warna artwork hanya aksen,
+            // supaya area lirik tidak berubah menjadi bidang biru/merah yang menyilaukan.
             lyricsSurface.setBackground(ui.rect(
-                    KxUi.mix(ui.BG, artworkAccent, 0.11f), 12,
-                    KxUi.alpha(artworkAccent, 0.34f)));
+                    KxUi.mix(ui.PANEL, artworkAccent, 0.10f), 12,
+                    KxUi.alpha(artworkAccent, 0.42f)));
         }
     }
 
