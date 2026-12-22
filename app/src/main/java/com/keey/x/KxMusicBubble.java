@@ -152,7 +152,9 @@ public final class KxMusicBubble {
     public static void update(Context ctx) {
         final Context c = ctx.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {
-            boolean want = VipStatus.active(c) && !mainAppVisible && !musicPanelVisible && !shutting && enabled(c) && permitted(c); // VIP saja
+            boolean want = VipStatus.active(c) && KxMusicOverlay.installed(c)
+                    && KxMusicOverlay.discShown(c) && !mainAppVisible && !musicPanelVisible
+                    && !shutting && enabled(c) && permitted(c); // VIP saja; patuhi Pengaturan index.html
             try {
                 if (want) {
                     if (inst == null) inst = new KxMusicBubble(c);
