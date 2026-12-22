@@ -761,6 +761,12 @@ public final class GameShell {
         col.addView(st);
         col.setMinimumWidth(ui.dp(88));
         identity.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        // Posisi tombol pengaturan mengikuti index.html: satu ikon di sisi kanan baris identitas,
+        // bukan ikut bercampur dengan empat aksi utama di baris bawah.
+        View settings = roundIcon("settings", "Pengaturan",
+                v -> KxPanels.showSettings(a, ui, v, panelNav()));
+        identity.addView(settings, new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)));
         wrap.addView(identity, new LinearLayout.LayoutParams(-1, -2));
         wrap.addView(headerActions(), new LinearLayout.LayoutParams(-1, -2));
 
@@ -822,7 +828,9 @@ public final class GameShell {
     /** Aksi header disusun 4 kolom pada HP dan satu baris pada lanskap. */
     private View headerActions() {
         GridLayout grid = new GridLayout(a);
-        int columns = landscape ? 7 : 4;
+        // Index HTML menempatkan empat aksi utama dalam satu baris: Bahasa, XI, Buka, Simpan.
+        // Jumlah kolom tetap empat pada potret maupun lanskap agar urutan dan posisi konsisten.
+        int columns = 4;
         grid.setColumnCount(columns);
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
@@ -830,23 +838,9 @@ public final class GameShell {
         int h = ui.dp(landscape ? 36 : 38);
         java.util.ArrayList<View> actions = new java.util.ArrayList<>();
 
-        actions.add(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())));
-        actions.add(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
-                v -> toggleOrientation()));
-        // Pertahankan aksi Lanjut pekan Master League yang sebelumnya berada di chrome khusus.
-        if ("ml".equals(section)) {
-            android.widget.Button next = headerButton("Lanjut");
-            next.setOnClickListener(v -> { if (mlNext != null) mlNext.run(); });
-            actions.add(next);
-        }
-
-        float wDp = a.getResources().getDisplayMetrics().widthPixels /
-                a.getResources().getDisplayMetrics().density;
-        if (landscape || wDp >= 410) {
-            android.widget.Button lang = headerButton(Lang.current().toUpperCase(java.util.Locale.ROOT));
-            lang.setOnClickListener(v -> host.languagePicker());
-            actions.add(lang);
-        }
+        android.widget.Button lang = headerButton(Lang.current().toUpperCase(java.util.Locale.ROOT));
+        lang.setOnClickListener(v -> host.languagePicker());
+        actions.add(lang);
         android.widget.Button xi = headerButton("XI");
         xi.setLetterSpacing(0.2f);
         xi.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
@@ -864,7 +858,9 @@ public final class GameShell {
 
         FrameLayout saveF = new FrameLayout(a);
         android.widget.Button save = ui.button("Simpan", true);
-        save.setOnClickListener(v -> { if (host.save() == null) host.openSave(); else host.exportSave(); });
+        save.setEnabled(host.save() != null);
+        save.setAlpha(host.save() != null ? 1f : 0.4f);
+        save.setOnClickListener(v -> { if (host.save() != null) host.exportSave(); });
         saveF.addView(save, new FrameLayout.LayoutParams(-1, -1));
         exportIcon = null;
         exportTitle = save;
