@@ -51,3 +51,17 @@ export function equalCloudSaveDigest(a, b) {
   if (typeof a !== 'string' || typeof b !== 'string' || !/^[0-9a-f]{64}$/.test(a) || !/^[0-9a-f]{64}$/.test(b)) return false;
   return timingSafeEqual(Buffer.from(a, 'hex'), Buffer.from(b, 'hex'));
 }
+
+/** Convert a LIMIT 51 query into a stable, bounded page without dropping older revisions. */
+export function cloudSaveRevisionPage(rows) {
+  const source = Array.isArray(rows) ? rows : [];
+  const hasMore = source.length > 50;
+  const pageRows = source.slice(0, 50);
+  const lastRevision = pageRows.length ? Number(pageRows[pageRows.length - 1].revision) : null;
+  return Object.freeze({
+    rows: pageRows,
+    hasMore,
+    nextBeforeRevision: hasMore && Number.isSafeInteger(lastRevision) && lastRevision > 0
+      ? lastRevision : null,
+  });
+}
