@@ -712,25 +712,26 @@ public final class GameScreens implements GameShell.Renderer {
         return ml.page(tab);
     }
 
-    /** Beranda baru: identitas klub solid navy, aksen biru, tanpa transparansi global. */
+    /** Identitas klub pada dashboard mengikuti palet aktif dari index.html:
+     * warna dasar, aksen, teks, dan garis berubah bersama tema VIP/klub. */
     private View homeClubHeader() {
         LinearLayout card = ui.hbox();
         card.setGravity(Gravity.CENTER_VERTICAL);
         card.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(0xFF0B1730);
+        bg.setColor(ui.PANEL);
         bg.setCornerRadius(ui.dp(18));
-        bg.setStroke(Math.max(1, ui.dp(1)), 0xFF203A61);
+        bg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
         card.setBackground(bg);
 
         LinearLayout info = ui.vbox();
-        TextView eyebrow = ui.text("KEEYX  /  MASTER LEAGUE", 10.5f, 0xFF82B6FF, true);
+        TextView eyebrow = ui.text("KEEYX  /  MASTER LEAGUE", 10.5f, ui.ACCENT, true);
         eyebrow.setLetterSpacing(0.12f);
         info.addView(eyebrow);
-        TextView club = ui.text(sd.clubName(sd.myTeam()), 21, 0xFFF3F7FF, true);
+        TextView club = ui.text(sd.clubName(sd.myTeam()), 21, ui.TEXT, true);
         club.setMaxLines(2);
         info.addView(club, ui.margins(0, 5, 0, 0));
-        TextView meta = ui.text(sd.myLeagueName() + "  ·  Musim " + sd.season(), 12, 0xFF9FB2D0, false);
+        TextView meta = ui.text(sd.myLeagueName() + "  ·  Musim " + sd.season(), 12, ui.MUTED, false);
         meta.setMaxLines(1);
         info.addView(meta, ui.margins(0, 4, 0, 0));
         card.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
