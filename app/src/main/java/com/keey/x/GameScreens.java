@@ -807,34 +807,6 @@ public final class GameScreens implements GameShell.Renderer {
         p.addView(clubSwitchCard(), ui.margins(0, 12, 0, 0));
         p.addView(quickCard(), ui.margins(0, 12, 0, 0));
 
-        // Panel laga dan aktivitas yang sudah tersedia di branch referensi UI.
-        LinearLayout match = idxCard("Match");
-        SeasonData.Match next = sd.nextMatch();
-        if (next != null) match.addView(nextMatchHero(next, me), ui.margins(0, 0, 0, 12));
-        else match.addView(ui.text("Musim liga selesai.", 13, ui.MUTED, false), ui.margins(0, 0, 0, 10));
-        boolean canPlay = repo.readOnlyReason() == null && MatchDay.nextRound(repo) > 0;
-        match.addView(qaGrid(new View[]{
-                qaTile("pitch", "Match", canPlay ? "Lewati · Tonton · Main sendiri" : "Tidak ada pekan tersisa",
-                        v -> { if (canPlay) confirmSkip(); else toast("Tidak ada pekan yang bisa dimainkan"); }),
-                qaTile("trophy", "Online", "Realtime · Simulasi · Rank · Lokal", v -> shell.open("home", "Online")),
-                qaTile("star", "Karier baru", "Pilih liga dan klub baru", v -> newCareerWizard())}));
-        p.addView(match, ui.margins(0, 12, 0, 0));
-
-        p.addView(notifications(), ui.margins(0, 12, 0, 0));
-        p.addView(recentResultsPanel(5), ui.margins(0, 12, 0, 0));
-
-        LinearLayout more = idxCard("Menu lainnya");
-        more.addView(qaGrid(new View[]{
-                qaTile("club", "Klub & Skuad", "Susunan, pemain, kontrak", v -> shell.open("club", null)),
-                qaTile("pitch", "Taktik", "Karier dan match online", v -> shell.open("club", "Taktik")),
-                qaTile("season", "Musim", "Klasemen, jadwal, statistik", v -> shell.open("season", null)),
-                qaTile("transfer", "Transfer", "Pasar dan kontrak", v -> shell.open("transfer", null)),
-                qaTile("dev", "Perkembangan", "Catatan, akademi, latihan", v -> shell.open("dev", null)),
-                qaTile("editor", "Editor", "Aksi cepat, formasi", v -> shell.open("editor", "Aksi cepat")),
-                qaTile("settings", "Pengaturan", "Tema, VIP, tampilan, akun", v -> shell.open("settings", null)),
-                qaTile("rotate", land ? "Potret" : "Lanskap", "Putar tampilan layar", v -> shell.toggleOrientation())}));
-        p.addView(more, ui.margins(0, 12, 0, 0));
-
         LinearLayout note = idxCard("Catatan");
         note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file .Xsave baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.",
                 12.5f, ui.MUTED, false));
