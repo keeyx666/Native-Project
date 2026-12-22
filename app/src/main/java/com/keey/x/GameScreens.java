@@ -1393,7 +1393,13 @@ public final class GameScreens implements GameShell.Renderer {
         return new int[]{k1, k2};
     }
 
+    /** Editor data pemain hanya untuk karier Offline dan akun VIP. Online tidak pernah membuka editor. */
     private void openEditor(int index) {
+        if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
+        if (host.save() == null || repo == null || sd == null) {
+            toast("Editor hanya tersedia pada karier Offline.");
+            return;
+        }
         final String sec = shell.section(), tb = shell.tab();
         host.career().showPlayerEditor(index, () -> shell.open(sec, tb));
     }
@@ -2384,6 +2390,11 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private void editContract(int index) {
+        if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
+        if (host.save() == null || repo == null || sd == null) {
+            toast("Editor kontrak hanya tersedia pada karier Offline.");
+            return;
+        }
         try {
             JSONObject pl = repo.player(index);
             JSONObject ct = pl.optJSONObject("_iml_contract");
