@@ -299,7 +299,7 @@ public final class MusicPlaybackService extends Service {
             expireSleepTimer();
             return START_NOT_STICKY;
         }
-        if(ACTION_JUMP.equals(a)){int n=in.getIntExtra(EXTRA_INDEX,-1);if(n>=0&&n<queue.size()){goForeground();index=n;consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{goForeground();if(queue.isEmpty()){stopForeground(true);stopSelf();}}}
+        if(ACTION_JUMP.equals(a)){cancelSleepFade();int n=in.getIntExtra(EXTRA_INDEX,-1);if(n>=0&&n<queue.size()){goForeground();index=n;consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{goForeground();if(queue.isEmpty()){stopForeground(true);stopSelf();}}}
         else if(ACTION_ADD_ONLINE.equals(a)){
             // Audius disimpan di antrean online tersendiri. Tidak pernah ditambahkan
             // ke antrean lokal yang sedang aktif.
@@ -317,7 +317,7 @@ public final class MusicPlaybackService extends Service {
                         sp.edit().putString(KEY_ONLINE_URIS,new JSONArray(onlineUris).toString())
                                 .putString(KEY_ONLINE_NAMES,new JSONArray(onlineNames).toString()).apply();
                     }
-                    if(in.getBooleanExtra(EXTRA_PLAY_NOW,false)){
+                    if(in.getBooleanExtra(EXTRA_PLAY_NOW,false)){\n                        cancelSleepFade();
                         // Simpan antrean aktif sesuai sumbernya sebelum beralih.
                         persistPlaybackState();
                         if(!SOURCE_ONLINE.equals(queueSource))shuffleHistory.clear();
@@ -333,7 +333,7 @@ public final class MusicPlaybackService extends Service {
                 }
             }
         }
-        else if(ACTION_QUEUE.equals(a)){goForeground();shuffleHistory.clear();queueSource=SOURCE_LOCAL;getSharedPreferences(PREF,0).edit().putString(KEY_SOURCE,SOURCE_LOCAL).apply();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);ArrayList<String> suppliedNames=in.getStringArrayListExtra(EXTRA_NAMES);java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(int sourceIndex=0;sourceIndex<values.size();sourceIndex++){String s=values.get(sourceIndex);Uri u=Uri.parse(s);if(quickAccess(u,perm)&&!"https".equalsIgnoreCase(u.getScheme())){queue.add(u);String nm=suppliedNames!=null&&sourceIndex<suppliedNames.size()?suppliedNames.get(sourceIndex):null;if(nm==null||nm.trim().isEmpty())nm=known.get(s);if(nm==null||nm.trim().isEmpty())nm=resolveName(u);nm=nm.trim();if(nm.length()>180)nm=nm.substring(0,180);names.add(nm);}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
+        else if(ACTION_QUEUE.equals(a)){cancelSleepFade();goForeground();shuffleHistory.clear();queueSource=SOURCE_LOCAL;getSharedPreferences(PREF,0).edit().putString(KEY_SOURCE,SOURCE_LOCAL).apply();ArrayList<String> values=in.getStringArrayListExtra(EXTRA_URIS);ArrayList<String> suppliedNames=in.getStringArrayListExtra(EXTRA_NAMES);java.util.HashMap<String,String> known=knownNames();java.util.HashSet<String> perm=persistedReadable();queue.clear();names.clear();shuffleBag.clear();if(values!=null)for(int sourceIndex=0;sourceIndex<values.size();sourceIndex++){String s=values.get(sourceIndex);Uri u=Uri.parse(s);if(quickAccess(u,perm)&&!"https".equalsIgnoreCase(u.getScheme())){queue.add(u);String nm=suppliedNames!=null&&sourceIndex<suppliedNames.size()?suppliedNames.get(sourceIndex):null;if(nm==null||nm.trim().isEmpty())nm=known.get(s);if(nm==null||nm.trim().isEmpty())nm=resolveName(u);nm=nm.trim();if(nm.length()>180)nm=nm.substring(0,180);names.add(nm);}}index=Math.max(0,Math.min(in.getIntExtra(EXTRA_INDEX,0),Math.max(0,queue.size()-1)));if(!queue.isEmpty()){consecutiveTrackFailures=0;playbackRequested=true;restorePositionMs=0;persistPlaybackState();playCurrent();}else{playbackRequested=false;restorePositionMs=0;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}}
         else if("REMOVE".equals(a)){
             int r=in.getIntExtra(EXTRA_INDEX,-1);
             String expected=in.getStringExtra("expected_uri");
@@ -344,7 +344,7 @@ public final class MusicPlaybackService extends Service {
                 }
             }
             if(r>=0&&r<queue.size()){
-                boolean wasCurrent=r==index;
+                boolean wasCurrent=r==index;\n                if(wasCurrent)cancelSleepFade();
                 String removedUri=queue.get(r).toString();
                 queue.remove(r);if(r<names.size())names.remove(r);
                 ShuffleHistoryPolicy.remove(shuffleHistory,removedUri);
@@ -386,7 +386,7 @@ public final class MusicPlaybackService extends Service {
             else if(prepared){if(requestFocus())startIfReady();else notifyState();}
         }
         else if(ACTION_PAUSE.equals(a)){cancelSleepFade();playbackRequested=false;resumeOnFocusGain=false;if(player!=null&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}}abandonFocus();persistPlaybackState();notifyState();}
-        else if(ACTION_NEXT.equals(a))next();else if(ACTION_PREV.equals(a))previous();else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;shuffleHistory.clear();if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){cancelSleepFade();stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
+        else if(ACTION_NEXT.equals(a)){cancelSleepFade();next();}else if(ACTION_PREV.equals(a)){cancelSleepFade();previous();}else if("MODE".equals(a)){int nextMode=Math.max(MODE_NORMAL,Math.min(MODE_REPEAT,in.getIntExtra(EXTRA_MODE,MODE_NORMAL)));if(nextMode!=playMode){playMode=nextMode;shuffleHistory.clear();if(playMode==MODE_SHUFFLE)rebuildShuffleBag();else shuffleBag.clear();persistPlaybackState();getSharedPreferences(PREF,0).edit().putInt("play_mode",playMode).apply();}notifyState();}else if(ACTION_STOP.equals(a)){cancelSleepFade();stateHandler.removeCallbacks(sleepStop);getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();SleepTimerReceiver.cancel(this);playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();persistPlaybackState();stopForeground(true);stopSelf();}
         else if("MUTE".equals(a)){setMuted(this,in.getBooleanExtra("muted",false));notifyState();}
         else if("VOLUME".equals(a)){setVolume(this,in.getIntExtra("volume",getVolumePercent(this)));notifyState();}
         else if(ACTION_EQ.equals(a)){
