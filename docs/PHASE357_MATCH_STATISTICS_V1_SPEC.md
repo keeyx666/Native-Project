@@ -1,6 +1,6 @@
 # PHASE357 — KeeyX Match Statistics v1
 
-**Status:** Product/UI specification approved; implementation and verification pending.  
+**Status:** Core snapshot persistence, archive UI, season aggregation, and provenance safeguards are integrated on `KeeyX-Update`; final CI verification for the latest audit fixes is pending.  
 **Branch:** `KeeyX-Update`  
 **Scope:** Native Android Java match report and match-statistics persistence. No changes to `main`.
 
@@ -286,3 +286,14 @@ Riwayat antarmusim menampilkan lima hasil terbaru per musim dengan urutan pekan 
 - Saat membentuk arsip musim, identitas season/team pada career_summary yang tersedia harus sama dengan identitas arsip.
 - Tampilan nama klub historis hanya menerima career_summary.team_name jika identitas season dan team di ringkasan cocok dengan arsip.
 - Metadata ringkasan yang tidak cocok ditolak saat arsip dibuat; pada data arsip lama yang tidak cocok, nama klub memakai fallback data dunia.
+
+## 27. Audit integritas rating dan Man of the Match
+
+- `MatchStats.manOfTheMatch()` tidak lagi memilih pemain secara otomatis bila tidak ada kontribusi pemain yang tercatat.
+- Bila dua atau lebih pemain memiliki rating tertinggi yang sama, hasil MOTM dinyatakan tidak tersedia; sistem tidak memilih pemain hanya karena urutan slot.
+- Hasil seri tidak memberikan bonus rating kepada tim tuan rumah.
+- Rating pada slot yang mengalami pergantian disembunyikan karena counter lama masih diindeks berdasarkan slot dan tidak boleh dianggap sebagai rating pemain pengganti.
+- Daftar rating hanya menampilkan pemain dengan kontribusi yang benar-benar tercatat; slot tanpa bukti tidak diberi nilai default 6,0.
+- Tes mencakup tidak ada event pemain, kontribusi terukur, slot setelah pergantian, dan nilai tertinggi yang seri.
+- Test rollover diperluas untuk memastikan `match_stats_v1` tetap terbawa ke arsip musim beserta match ID dan nilai snapshot. Arsip dibuat sebagai salinan dan state musim aktif tidak diubah.
+- Perubahan tetap berada di `KeeyX-Update`; `main` tidak diubah.
