@@ -35,6 +35,7 @@ public final class PitchView extends View {
         public String initials = "?";
         public int rating;
         public boolean empty, selected, captain, injured;
+        public Bitmap portrait;
     }
 
     private final Paint board = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -50,6 +51,7 @@ public final class PitchView extends View {
     private Bitmap clubCrest;
     private String clubInitials = "";
     private final Paint crestPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
+    private final Paint portraitPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private float aspect = 1.32f;
     private float playerScale = 1f;
     private float downX, downY;
@@ -216,24 +218,33 @@ public final class PitchView extends View {
             fill.setColor(accent);
             c.drawCircle(cx, cy, r + d(5), fill);
         }
-        // Magnet: warna kaus klub, cincin warna peran.
-        fill.setColor(t.empty ? 0x55FFFFFF : kit1);
-        c.drawCircle(cx, cy, r, fill);
-        if (!lite && !t.empty) {
-            gloss.setShader(new RadialGradient(cx - r * 0.35f, cy - r * 0.45f, r * 1.1f, 0x55FFFFFF, 0x00FFFFFF, Shader.TileMode.CLAMP));
-            c.drawCircle(cx, cy, r, gloss);
-            gloss.setShader(null);
+        // Foto pemain berbentuk portrait bulat; ukuran foto berdiri sendiri dari badge dan label.
+        if (!t.empty && t.portrait != null && !t.portrait.isRecycled()) {
+            int save = c.save();
+            tmp.set(cx - r, cy - r, cx + r, cy + r);
+            Path clip = new Path();
+            clip.addCircle(cx, cy, r, Path.Direction.CW);
+            c.clipPath(clip);
+            float bw = t.portrait.getWidth(), bh = t.portrait.getHeight();
+            float side = r * 2f, scale = Math.max(side / bw, side / bh);
+            float sw = side / scale, sh = side / scale;
+            Rect src = new Rect((int)((bw-sw)/2f), 0, (int)((bw+sw)/2f), (int)Math.min(bh,sh));
+            RectF dst = new RectF(cx-r, cy-r, cx+r, cy-r+src.height()*scale);
+            c.drawBitmap(t.portrait, src, dst, portraitPaint);
+            c.restoreToCount(save);
+        } else {
+            fill.setColor(t.empty ? 0x55FFFFFF : kit1);
+            c.drawCircle(cx, cy, r, fill);
+            label.setTypeface(cond);
+            label.setTextSize(r * 0.8f);
+            label.setColor(t.empty ? Color.WHITE : (light(kit1) ? 0xFF10131A : Color.WHITE));
+            c.drawText(t.empty ? "+" : t.initials, cx, cy + r * 0.28f, label);
         }
         fill.setStyle(Paint.Style.STROKE);
         fill.setStrokeWidth(d(2.6f));
         fill.setColor(t.empty ? 0xAAFFFFFF : role);
         c.drawCircle(cx, cy, r, fill);
         fill.setStyle(Paint.Style.FILL);
-
-        label.setTypeface(cond);
-        label.setTextSize(r * 0.8f);
-        label.setColor(t.empty ? Color.WHITE : (light(kit1) ? 0xFF10131A : Color.WHITE));
-        c.drawText(t.empty ? "+" : t.initials, cx, cy + r * 0.28f, label);
 
         // Posisi: stiker kecil di atas magnet.
         label.setTextSize(r * 0.42f);
