@@ -427,3 +427,10 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Menambahkan poin turunan 3/1/0 dan selisih gol ke ringkasan per musim.
 - Menambahkan test agregasi laga kandang/tandang dan pengecualian snapshot simulasi, rusak, serta klub yang tidak terkait.
 - CI untuk perubahan ini masih menunggu verifikasi.
+
+
+## 2026-12-22 — Validasi arsip dan laju performa antarmusim
+- Agregator `ClubSeasonStats` kini menolak state arsip bila identitas musim atau klub di dalam state tidak cocok dengan argumen agregasi.
+- Riwayat performa klub menampilkan poin per laga serta rata-rata gol memasukkan dan kebobolan per laga, dihitung hanya dari snapshot aktual valid.
+- Menambahkan unit test untuk ketidakcocokan identitas musim dan klub arsip.
+- Perubahan menunggu verifikasi CI terbaru; `main` tidak disentuh.
