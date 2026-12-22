@@ -449,3 +449,10 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Menambahkan assertion bahwa nama klub ikut dipertahankan dalam metadata ringkasan arsip.
 - Menghapus komentar dokumentasi ganda pada panel riwayat antarmusim.
 - Perubahan menunggu CI; hanya branch KeeyX-Update yang diubah.
+
+
+## 2026-12-22 — Validasi identitas ringkasan karier pada arsip
+- Arsip musim menolak career_summary dengan season/team yang tidak cocok dengan identitas arsip.
+- Nama klub historis hanya ditampilkan bila identitas ringkasan cocok dengan musim dan klub arsip.
+- Menambahkan unit test untuk identitas ringkasan yang tidak cocok.
+- Perubahan menunggu CI terbaru; hanya branch KeeyX-Update yang diubah.
