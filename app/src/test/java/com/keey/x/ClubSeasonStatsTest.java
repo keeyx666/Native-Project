@@ -38,8 +38,13 @@ public class ClubSeasonStatsTest {
         assertNull(ClubSeasonStats.from(new JSONObject().put("played", played), 4, 10));
     }
 
-    @Test public void rejectsMissingIdentityAndSeason() throws Exception {
+    @Test public void rejectsMissingOrMismatchedArchiveIdentity() throws Exception {
         assertNull(ClubSeasonStats.from(new JSONObject().put("played", new JSONObject()), 0, 10));
         assertNull(ClubSeasonStats.from(new JSONObject().put("played", new JSONObject()), 4, 0));
+        JSONObject archive = new JSONObject().put("season", 3).put("team", 10)
+                .put("played", new JSONObject());
+        assertNull(ClubSeasonStats.from(archive, 4, 10));
+        archive.put("season", 4).put("team", 11);
+        assertNull(ClubSeasonStats.from(archive, 4, 10));
     }
 }
