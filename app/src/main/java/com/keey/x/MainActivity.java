@@ -87,6 +87,9 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_PACK_KOMENTATOR = 4108;
 
     private SaveFileCodec.SaveDocument activeSave;
+    private volatile SaveFileCodec.SaveDocument pendingCloudRestoreDocument;
+    private volatile String pendingCloudRestoreAccount;
+    private volatile long pendingCloudRestoreRevision = -1L;
     // Floating in-app music control: deliberately stays inside the app window (no overlay permission).
     private View floatingMusicButton;
     private PopupWindow floatingMusicPopup;
@@ -208,6 +211,22 @@ public final class MainActivity extends Activity {
                 catch (Exception unavailable) { return false; }
             }
             @Override public void loadDocument(SaveFileCodec.SaveDocument document) { loadSaveDocument(document); }
+            @Override public boolean stageCloudRestore(SaveFileCodec.SaveDocument document, String accountId, long revision) throws Exception {
+                if (document == null) return false;
+                String snapshot = document.autosaveJsonSnapshot();
+                CloudRestoreJournal.stage(getApplicationContext(), accountId, revision, snapshot);
+                pendingCloudRestoreDocument = document;
+                pendingCloudRestoreAccount = accountId;
+                pendingCloudRestoreRevision = revision;
+                return true;
+            }
+            @Override public void clearCloudRestoreStage() {
+                if (CloudRestoreJournal.clear(getApplicationContext())) {
+                    pendingCloudRestoreDocument = null;
+                    pendingCloudRestoreAccount = null;
+                    pendingCloudRestoreRevision = -1L;
+                }
+            }
             @Override public void pickVolumeImage() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -1030,7 +1049,13 @@ public final class MainActivity extends Activity {
             } finally {
                 final boolean didSave = saved;
                 runOnUiThread(() -> {
-                    if (didSave && activeSave == document) lastAutosavedChange = snapshotChange;
+                    if (didSave && activeSave == document) {
+                        lastAutosavedChange = snapshotChange;
+                        if (document.changeCount() == snapshotChange
+                                && pendingCloudRestoreDocument == document) {
+                            completePendingCloudRestore(document);
+                        }
+                    }
                     autosaveInFlight.set(false);
                     // Perubahan baru saat worker menulis, atau kegagalan I/O, dijadwalkan ulang.
                     if (activeSave != null && activeSave.hasUnexportedChanges()
@@ -1255,7 +1280,95 @@ public final class MainActivity extends Activity {
 
     @Override protected void onPostCreate(Bundle state) {
         super.onPostCreate(state);
-        if (state == null) getWindow().getDecorView().post(this::offerAutosaveRestore);
+        if (state == null) getWindow().getDecorView().post(this::offerStartupRecovery);
+    }
+
+    /** Cloud restore journal takes priority over the ordinary local autosave recovery prompt. */
+    private void offerStartupRecovery() {
+        if (isFinishing() || isDestroyed() || activeSave != null) return;
+        if (CloudRestoreJournal.isPresent(this)) {
+            new AlertDialog.Builder(this)
+                    .setTitle("Lanjutkan pemulihan Cloud?")
+                    .setMessage("Ada hasil download Cloud yang sudah diamankan secara terenkripsi, tetapi belum dikonfirmasi tersimpan sebagai autosave lokal. Pulihkan untuk melanjutkan proses.")
+                    .setPositiveButton("Pulihkan Cloud", (dialog, which) -> restorePendingCloudRestore())
+                    .setNeutralButton("Nanti", (dialog, which) -> offerAutosaveRestore())
+                    .setNegativeButton("Buang salinan Cloud", (dialog, which) -> {
+                        if (!CloudRestoreJournal.clear(this)) {
+                            KxToast.make(this, "Jurnal Cloud belum dapat dibuang; berkas tetap dipertahankan.", Toast.LENGTH_LONG).show();
+                        }
+                        offerAutosaveRestore();
+                    }).show();
+        } else {
+            offerAutosaveRestore();
+        }
+    }
+
+    private void restorePendingCloudRestore() {
+        final AlertDialog busy = busyDialog("Memeriksa pemulihan Cloud…");
+        AUTOSAVE_EXECUTOR.execute(() -> {
+            SaveFileCodec.SaveDocument restored = null;
+            CloudRestoreJournal.Pending pending = null;
+            Exception failure = null;
+            try {
+                pending = CloudRestoreJournal.read(getApplicationContext());
+                if (pending == null) throw new IOException("Jurnal pemulihan Cloud tidak ditemukan.");
+                try (InputStream in = new java.io.ByteArrayInputStream(pending.json.getBytes(StandardCharsets.UTF_8))) {
+                    restored = SaveFileCodec.readXsave(in);
+                }
+                restored.markDirty();
+            } catch (Exception error) {
+                failure = error;
+            }
+            final SaveFileCodec.SaveDocument result = restored;
+            final CloudRestoreJournal.Pending saved = pending;
+            final Exception problem = failure;
+            runOnUiThread(() -> {
+                KxDialog.close(busy);
+                if (isFinishing() || isDestroyed()) return;
+                if (result == null || saved == null) {
+                    KxToast.make(this, "Pemulihan Cloud belum berhasil: "
+                            + (problem == null ? "data tidak tersedia." : safeMessage(problem))
+                            + " Jurnal tetap dipertahankan.", Toast.LENGTH_LONG).show();
+                    offerAutosaveRestore();
+                    return;
+                }
+                if (activeSave != null) {
+                    KxToast.make(this, "Ada save aktif. Pemulihan Cloud tidak akan menimpanya.", Toast.LENGTH_LONG).show();
+                    return;
+                }
+                pendingCloudRestoreDocument = result;
+                pendingCloudRestoreAccount = saved.accountId;
+                pendingCloudRestoreRevision = saved.revision;
+                loadSaveDocument(result);
+                if (activeSave == result) {
+                    KxToast.make(this, "Save Cloud dipulihkan dari salinan terenkripsi. Menunggu autosave lokal selesai.", Toast.LENGTH_LONG).show();
+                } else {
+                    KxToast.make(this, "Save Cloud belum dapat dipasang. Salinan pemulihan tetap tersedia.", Toast.LENGTH_LONG).show();
+                }
+            });
+        });
+    }
+
+    /** Mark Cloud revision as locally accepted only after the encrypted autosave transaction commits. */
+    private void completePendingCloudRestore(SaveFileCodec.SaveDocument document) {
+        if (document == null || pendingCloudRestoreDocument != document
+                || pendingCloudRestoreAccount == null || pendingCloudRestoreRevision < 1L) return;
+        boolean revisionSaved = getSharedPreferences("kx_cloud_sync", 0).edit()
+                .putLong("revision.career_main." + pendingCloudRestoreAccount, pendingCloudRestoreRevision)
+                .remove("pending.sha256.career_main." + pendingCloudRestoreAccount)
+                .remove("pending.base.career_main." + pendingCloudRestoreAccount).commit();
+        if (!revisionSaved) {
+            android.util.Log.w("KeeyXCloudRestore", "Autosave committed but Cloud revision metadata could not be committed; recovery journal retained.");
+            return;
+        }
+        if (!CloudRestoreJournal.clear(getApplicationContext())) {
+            android.util.Log.w("KeeyXCloudRestore", "Cloud restore journal cleanup failed; staged copy retained.");
+            return;
+        }
+        pendingCloudRestoreDocument = null;
+        pendingCloudRestoreAccount = null;
+        pendingCloudRestoreRevision = -1L;
+        KxToast.make(this, "Pemulihan Cloud tersimpan aman di perangkat.", Toast.LENGTH_SHORT).show();
     }
 
     @Override protected void onStop() {
