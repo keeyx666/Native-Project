@@ -3,7 +3,7 @@ const SERIAL_RE = /^\d{1,20}$/;
 const KEY_RE = /^[A-Za-z0-9._:-]{1,160}:\d{1,20}$/;
 
 /** Resolve a 30-player Online squad and 24-player matchday group only from the active server catalog. */
-export function buildOfficialOnlineSquad({ squadPlayerKeys, matchdayPlayerKeys, baselineRows }) {
+export function buildOfficialOnlineSquad({ squadPlayerKeys, matchdayPlayerKeys, baselineRows, clubId }) {
   if (!Array.isArray(squadPlayerKeys) || squadPlayerKeys.length !== 30 ||
       !Array.isArray(matchdayPlayerKeys) || matchdayPlayerKeys.length !== 24 ||
       !Array.isArray(baselineRows)) {
@@ -32,6 +32,7 @@ export function buildOfficialOnlineSquad({ squadPlayerKeys, matchdayPlayerKeys, 
     const cardId = key.slice(0, split), serialId = key.slice(split + 1);
     const player = baseline.get(key);
     if (!player) return { eligible: false, reason: 'official_player_unavailable' };
+    if (String(player.club_id ?? '') !== String(clubId ?? '')) return { eligible: false, reason: 'player_not_in_selected_official_club' };
     players.push({ card_id: cardId, serial_id: serialId, player: structuredClone(player) });
   }
   return {
