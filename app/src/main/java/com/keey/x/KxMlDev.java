@@ -460,22 +460,29 @@ final class KxMlDev {
                 recruit.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
                 recruit.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panel2A(0.95f), 4, KxMasterLeague.LINE));
                 candidateRow.addView(recruit);
-                recruit.setOnClickListener(v -> {
-                    try {
-                        JSONObject result = academy.recruit(candidate.optString("season_key"),
-                                candidate.optString("candidate_id"), me);
-                        recruit.setText("BERGABUNG");
-                        recruit.setEnabled(false);
-                        android.widget.Toast.makeText(a,
-                                "Berhasil merekrut " + candidate.optString("name")
-                                        + " · nomor " + result.optInt("shirt_number"),
-                                android.widget.Toast.LENGTH_SHORT).show();
-                    } catch (Exception error) {
-                        android.widget.Toast.makeText(a,
-                                error.getMessage() == null ? "Rekrutmen gagal" : error.getMessage(),
-                                android.widget.Toast.LENGTH_LONG).show();
-                    }
-                });
+                if (candidate.optBoolean("recruitable", false)) {
+                    recruit.setOnClickListener(v -> {
+                        try {
+                            JSONObject result = academy.recruit(candidate.optString("season_key"),
+                                    candidate.optString("candidate_id"), me);
+                            recruit.setText("BERGABUNG");
+                            recruit.setEnabled(false);
+                            android.widget.Toast.makeText(a,
+                                    "Berhasil merekrut " + candidate.optString("name")
+                                            + " · nomor " + result.optInt("shirt_number"),
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        } catch (Exception error) {
+                            android.widget.Toast.makeText(a,
+                                    error.getMessage() == null ? "Rekrutmen gagal" : error.getMessage(),
+                                    android.widget.Toast.LENGTH_LONG).show();
+                        }
+                    });
+                } else {
+                    recruit.setText("DATA KURANG");
+                    recruit.setEnabled(false);
+                    recruit.setAlpha(0.55f);
+                    recruit.setOnClickListener(null);
+                }
                 right.addView(candidateRow);
             }
         }

@@ -57,6 +57,14 @@ public final class NativeAcademyRepository {
                 item.put("ca", ca == null ? 0 : ca.optInt("ca", 0));
                 item.put("pa", ca == null ? 0 : ca.optInt("pa", 0));
                 item.put("gap", wrapper.optDouble("gap", 0));
+                JSONObject playerContract = player.optJSONObject("_iml_contract");
+                boolean recruitable = !player.optString("name", "").trim().isEmpty()
+                        && params != null && params.length() >= 49
+                        && position(params) != "?"
+                        && ca != null && ca.optInt("ca", 0) > 0 && ca.optInt("pa", 0) > 0
+                        && playerContract != null && playerContract.optDouble("wage", -1) >= 0;
+                item.put("recruitable", recruitable);
+                if (!recruitable) item.put("blocked_reason", "Data identitas atau atribut kandidat belum lengkap");
                 out.put(item);
             }
         }

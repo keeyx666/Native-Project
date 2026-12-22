@@ -185,4 +185,30 @@ public class NativeAcademyRepositoryTest {
             assertEquals(before, doc.getData().toString());
         }
     }
+ 
+    @Test public void incompleteWaitingCandidateIsVisibleButCannotBeRecruited() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        JSONObject youth = new JSONObject(meta.getString("iml_youth_v1"));
+        JSONObject waiting = youth.getJSONObject("seasons").getJSONObject("7-w").getJSONObject("waiting");
+        waiting.getJSONObject("8538600").getJSONObject("doc").put("name", " ");
+        meta.put("iml_youth_v1", youth.toString());
+        doc.getData().put("meta", meta);
+
+        String before = doc.getData().toString();
+        JSONArray candidates = new NativeAcademyRepository(doc).listWaitingCandidates();
+        assertEquals(1, candidates.length());
+        assertFalse(candidates.getJSONObject(0).getBoolean("recruitable"));
+        assertEquals("Data identitas atau atribut kandidat belum lengkap",
+                candidates.getJSONObject(0).getString("blocked_reason"));
+        assertEquals(before, doc.getData().toString());
+
+        try {
+            new NativeAcademyRepository(doc).recruit("7-w", "8538600", 5);
+            fail("Expected missing candidate name rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("Nama kandidat"));
+            assertEquals(before, doc.getData().toString());
+        }
+    }
 }
