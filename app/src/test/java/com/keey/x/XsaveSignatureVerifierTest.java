@@ -21,6 +21,18 @@ public class XsaveSignatureVerifierTest {
                 XsaveSignatureVerifier.canonicalJson(value));
     }
 
+    @Test public void canonicalNumberBoundariesMatchEcmaScriptJsonSerialization() throws Exception {
+        JSONObject values = new JSONObject()
+                .put("negativeZero", -0.0d)
+                .put("smallestDecimal", 0.000001d)
+                .put("smallExponent", 0.0000001d)
+                .put("largeDecimal", 1.0e20d)
+                .put("largeExponent", 1.0e21d);
+        assertEquals("{\\"largeDecimal\\":100000000000000000000,\\"largeExponent\\":1e+21,"
+                + "\\"negativeZero\\":0,\\"smallExponent\\":1e-7,\\"smallestDecimal\\":0.000001}",
+                XsaveSignatureVerifier.canonicalJson(values));
+    }
+
     @Test public void validSignedEnvelopePassesAndAnyContentChangeFails() throws Exception {
         Ed25519PrivateKeyParameters privateKey = new Ed25519PrivateKeyParameters(new SecureRandom());
         byte[] publicKey = privateKey.generatePublicKey().getEncoded();
