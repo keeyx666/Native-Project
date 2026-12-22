@@ -651,7 +651,7 @@ public final class GameShell {
 
         LinearLayout controlIcons = ui.hbox();
         controlIcons.setGravity(Gravity.CENTER);
-        View appearance = roundIcon("drop", "Tampilan", v -> open("settings", "Tampilan"));
+        View appearance = roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav()));
         View settings = roundIcon("settings", "Pengaturan",
                 v -> KxPanels.showSettings(a, ui, v, panelNav()));
         controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)));
