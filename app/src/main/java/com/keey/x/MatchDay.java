@@ -529,14 +529,16 @@ public final class MatchDay {
         long competition = sd.competition();
         if (oldSeason <= 0 || team <= 0 || competition <= 0)
             throw new IllegalStateException("Identitas musim/klub tidak valid.");
-        if (sd.summary().optInt("season", -1) >= nextSeason)
-            return 0; // rollover sudah diterapkan.
-        if (!seasonTransitionReady(oldState, sd.totalRounds(oldState), team))
-            throw new IllegalStateException("Musim belum lengkap; rollover dibatalkan.");
 
         JSONObject summaryBefore = sd.summary();
-        if (summaryBefore.optInt("season", -1) != oldSeason)
+        int summarySeason = summaryBefore.optInt("season", -1);
+        int stateSeason = oldState.optInt("season", -1);
+        if (summarySeason == nextSeason && stateSeason == nextSeason)
+            return 0; // Kedua sumber identitas memastikan rollover sudah diterapkan.
+        if (summarySeason != oldSeason || stateSeason != oldSeason)
             throw new IllegalStateException("Nomor musim pada ringkasan dan state tidak cocok.");
+        if (!seasonTransitionReady(oldState, sd.totalRounds(oldState), team))
+            throw new IllegalStateException("Musim belum lengkap; rollover dibatalkan.");
         JSONObject world = repo.metaObject("iml_world_v1");
         JSONObject finance = repo.metaObject("iml_finance_v1");
         if (world == null || finance == null || world.optLong("competition", -1) != competition)
@@ -561,8 +563,10 @@ public final class MatchDay {
                 Object ageValue = player.opt("age");
                 if (!(ageValue instanceof Number))
                     throw new IllegalStateException("Umur pemain dunia tidak valid; rollover dibatalkan.");
-                int age = ((Number) ageValue).intValue();
-                if (age < 0 || age == Integer.MAX_VALUE)
+                double numericAge = ((Number) ageValue).doubleValue();
+                if (Double.isNaN(numericAge) || Double.isInfinite(numericAge)
+                        || numericAge < 0 || numericAge >= Integer.MAX_VALUE
+                        || numericAge != Math.rint(numericAge))
                     throw new IllegalStateException("Nilai umur pemain dunia di luar batas; rollover dibatalkan.");
             }
         }
