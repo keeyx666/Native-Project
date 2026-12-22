@@ -1726,14 +1726,75 @@ public final class MainActivity extends Activity {
                         : formatAmount(item.optDouble("world_wage", 0));
                 String until = contract != null ? contract.optString("until", "")
                         : item.optString("world_until", "");
-                page.addView(clubRow(name + " • " + wage, "ID " + item.optString("card_id", "")
-                        + (until.isEmpty() ? "" : " • Hingga " + until)), margin(0, 0, 0, 6));
+                LinearLayout line = new LinearLayout(this);
+                line.setGravity(android.view.Gravity.CENTER_VERTICAL);
+                line.addView(clubRow(name + " • " + wage, "ID " + item.optString("card_id", "")
+                        + (until.isEmpty() ? "" : " • Hingga " + until)),
+                        new LinearLayout.LayoutParams(0, -2, 1f));
+                Button renew = actionButton("Perpanjang");
+                String cardId = item.optString("card_id", "");
+                renew.setOnClickListener(v -> showContractRenewalDialog(cardId, name,
+                        contract != null ? contract.optDouble("wage", 0) : item.optDouble("world_wage", 0),
+                        contract != null ? contract.optInt("until", 0) : item.optInt("world_until", 0)));
+                line.addView(renew, margin(8, 0, 0, 0));
+                page.addView(line, margin(0, 0, 0, 6));
             }
-            page.addView(text("Tampilan baca saja. Negosiasi/perpanjangan belum mengubah data kontrak atau payroll save.",
+            page.addView(text("Perpanjangan hanya tersedia pada karier Offline. Perubahan disimpan atomik ke kontrak kartu, data dunia, payroll klub, dan riwayat negosiasi.",
                     10, MUTED, false), margin(0, 12, 0, 0));
             setContentView(scroll);
         } catch (Exception error) {
             KxToast.make(this, uiLabel("Data kontrak tidak dapat dibaca: ") + safeMessage(error), Toast.LENGTH_LONG).show();
+        }
+    }
+
+    private void showContractRenewalDialog(String cardId, String playerName,
+                                            double currentWage, int currentUntil) {
+        if (!isOfflineCareerContext() || activeSave == null) {
+            KxToast.make(this, "Perpanjangan kontrak hanya tersedia pada karier Offline.",
+                    Toast.LENGTH_SHORT).show();
+            return;
+        }
+        try {
+            int season = new NativeClubLeagueRepository(activeSave).getSeason();
+            LinearLayout form = new LinearLayout(this);
+            form.setOrientation(LinearLayout.VERTICAL);
+            form.setPadding(dp(20), dp(8), dp(20), dp(4));
+            EditText wage = editorField(form, "Gaji mingguan", 1);
+            wage.setText(formatAmount(currentWage));
+            EditText until = editorField(form, "Berakhir di akhir musim ke-", 2);
+            until.setText(String.valueOf(currentUntil > season ? currentUntil : season + 3));
+            new KxDialog(this).setTitle("Perpanjang kontrak · " + playerName).setView(form)
+                    .setNegativeButton("Batal", null)
+                    .setPositiveButton("Simpan", (dialog, which) -> {
+                        if (!isOfflineCareerContext() || activeSave == null) {
+                            KxToast.make(this, "Perpanjangan kontrak hanya tersedia pada karier Offline.",
+                                    Toast.LENGTH_SHORT).show();
+                            return;
+                        }
+                        try {
+                            double weeklyWage = Double.parseDouble(wage.getText().toString().trim());
+                            int endSeason = Integer.parseInt(until.getText().toString().trim());
+                            int years = endSeason - season;
+                            if (!Double.isFinite(weeklyWage) || weeklyWage < 0)
+                                throw new IllegalArgumentException("Gaji mingguan tidak valid");
+                            if (years < 1 || years > 5)
+                                throw new IllegalArgumentException("Durasi harus 1–5 musim dari sekarang");
+                            JSONObject result = new NativeContractRepository(activeSave)
+                                    .commitRenewal(cardId, weeklyWage, years);
+                            if (!result.optBoolean("committed"))
+                                throw new IllegalStateException("Kontrak belum tersimpan");
+                            KxToast.make(this, "Kontrak diperbarui. Payroll klub: "
+                                    + formatAmount(result.optDouble("payroll_after")),
+                                    Toast.LENGTH_LONG).show();
+                            showContractScreen();
+                        } catch (Exception error) {
+                            KxToast.make(this, "Perpanjangan ditolak: " + safeMessage(error),
+                                    Toast.LENGTH_LONG).show();
+                        }
+                    }).show();
+        } catch (Exception error) {
+            KxToast.make(this, "Data kontrak tidak dapat dibaca: " + safeMessage(error),
+                    Toast.LENGTH_LONG).show();
         }
     }
 
