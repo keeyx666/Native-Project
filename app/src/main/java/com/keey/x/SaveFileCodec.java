@@ -192,7 +192,18 @@ public final class SaveFileCodec {
      * Strict password-free reader for externally selected and cloud .Xsave files.
      * Internal autosave/slot/backup migration must continue using read(InputStream).
      */
+    /** External imports and Cloud downloads must carry a valid server signature. */
     public static SaveDocument readXsave(InputStream input) throws IOException, JSONException {
+        return readXsaveInternal(input, false);
+    }
+
+    /** Local autosave recovery may read pre-signature schema-1 snapshots; they are never portable exports. */
+    public static SaveDocument readInternalXsave(InputStream input) throws IOException, JSONException {
+        return readXsaveInternal(input, true);
+    }
+
+    private static SaveDocument readXsaveInternal(InputStream input, boolean allowUnsignedLocal)
+            throws IOException, JSONException {
         if (input == null) throw new IllegalArgumentException("Input save kosong");
         byte[] packed = readBytesBounded(input, 70 * 1024 * 1024);
         if (isEncrypted(packed)) throw new IOException("File .Xsave password/enkripsi lama tidak didukung.");
@@ -202,8 +213,15 @@ public final class SaveFileCodec {
         byte[] jsonBytes = gunzipIfNeeded(packed, MAX_UNCOMPRESSED_BYTES);
         String json = new String(jsonBytes, StandardCharsets.UTF_8);
         JSONObject root = new JSONObject(json);
-        if (!"keeyx-career-save".equals(root.optString("format")) || root.optInt("schema", -1) != 1) {
+        if (!"keeyx-career-save".equals(root.optString("format"))) {
             throw new JSONException("Format .Xsave tidak valid; envelope KeeyX diperlukan.");
+        }
+        int envelopeSchema = root.optInt("schema", -1);
+        if (envelopeSchema == 2) {
+            if (!XsaveSignatureVerifier.verifyPacked(packed))
+                throw new IOException("Tanda tangan .Xsave tidak valid atau file telah dimodifikasi.");
+        } else if (!(allowUnsignedLocal && envelopeSchema == 1)) {
+            throw new IOException("File .Xsave belum memiliki tanda tangan resmi KeeyX.");
         }
         JSONObject career = root.optJSONObject("career");
         JSONObject sourceSave = career == null ? null : career.optJSONObject("sourceSave");
