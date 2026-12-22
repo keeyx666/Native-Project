@@ -78,12 +78,25 @@ final class KxMlHonors {
         else trend.addView(new GameScreens.TrendView(a, pts, KxMasterLeague.YEL, KxMasterLeague.LINE, KxMasterLeague.MUT),
                 new LinearLayout.LayoutParams(-1, ui.dp(220)));
 
-        LinearLayout row = new LinearLayout(a);
-        row.addView(room, new LinearLayout.LayoutParams(0, -2, 1.5f));
-        LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
-        tl.leftMargin = ui.dp(10);
-        row.addView(trend, tl);
-        p.addView(row);
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        boolean landscape = dm.widthPixels > dm.heightPixels;
+        if (landscape) {
+            LinearLayout row = new LinearLayout(a);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            row.addView(room, new LinearLayout.LayoutParams(0, -2, 1.5f));
+            LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
+            tl.leftMargin = ui.dp(10);
+            row.addView(trend, tl);
+            p.addView(row);
+        } else {
+            // Portrait: trophy shelf needs its natural width; stack the trend card below it.
+            p.addView(room, new LinearLayout.LayoutParams(-1, -2));
+            p.addView(trend, ml.margins(0, 10, 0, 0));
+            View chart = trend.getChildCount() > 1 ? trend.getChildAt(1) : null;
+            if (chart instanceof GameScreens.TrendView) {
+                chart.setLayoutParams(new LinearLayout.LayoutParams(-1, ui.dp(180)));
+            }
+        }
         if (showPast) p.addView(pastSeasons(h), ml.margins(0, 10, 0, 0));
         return ml.scroll(p);
     }
