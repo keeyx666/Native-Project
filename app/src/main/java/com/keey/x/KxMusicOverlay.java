@@ -1209,6 +1209,19 @@ public final class KxMusicOverlay {
                 }).show();
     }
 
+    /** Entry point for Settings > Music, matching the legacy index settings placement. */
+    void showMusicButtonSettingsFromApp() {
+        if (ui == null) ui = KxUi.current();
+        if (ui == null) ui = new KxUi(a, KxUi.lastColors(a));
+        showMusicButtonSettings();
+    }
+
+    void showEqualizerSettingsFromApp() {
+        if (ui == null) ui = KxUi.current();
+        if (ui == null) ui = new KxUi(a, KxUi.lastColors(a));
+        showEqualizerDialog();
+    }
+
     private boolean isFavorite(String uri) {
         if (uri == null || uri.isEmpty()) return false;
         try {
