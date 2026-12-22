@@ -263,3 +263,8 @@ Layar Statistik musim menambahkan riwayat performa klub lintas musim. Data diamb
 ## 22. Agregasi performa klub antarmusim yang dapat diuji
 
 Logika agregasi riwayat klub dipisahkan ke `ClubSeasonStats` agar dapat diuji tanpa membuat Activity/UI. Agregasi hanya menghitung snapshot valid dengan provenance `team_stats=actual`, ID klub yang cocok dengan identitas musim, dan skor yang valid. Ringkasan juga menghitung poin turunan 3/1/0 serta selisih gol dari skor snapshot; angka ini adalah ringkasan hasil snapshot, bukan pengganti tabel klasemen resmi. Test mencakup laga kandang/tandang, pengecualian simulasi, snapshot rusak, klub lain, dan identitas musim tidak valid.
+
+
+## 23. Validasi identitas arsip dan laju performa antarmusim
+
+Agregator menolak arsip bila field `season` atau `team` yang tertanam tidak cocok dengan identitas yang diminta pemanggil. Panel antarmusim menampilkan poin per laga serta rata-rata gol memasukkan dan kebobolan per laga, dihitung dari jumlah snapshot aktual yang valid saja. Pembulatan dua desimal hanya untuk presentasi; total hasil dan poin tetap bersumber dari nilai agregat.
