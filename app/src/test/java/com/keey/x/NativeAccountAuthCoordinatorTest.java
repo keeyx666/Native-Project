@@ -6,7 +6,7 @@ import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.TimeUnit;
 
 public class NativeAccountAuthCoordinatorTest {
-    private static final class Store implements NativeAccountAuthCoordinator.SessionWriter {
+    private static class Store implements NativeAccountAuthCoordinator.SessionWriter {
         String account; String token; long expiry;
         public boolean storeVerifiedSession(String a, String t, long e) { account=a; token=t; expiry=e; return true; }
         public void clear() { account=null; token=null; expiry=0; }
