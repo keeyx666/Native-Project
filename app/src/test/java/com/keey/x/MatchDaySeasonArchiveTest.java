@@ -21,8 +21,8 @@ public class MatchDaySeasonArchiveTest {
     }
     @Test public void archiveSnapshotPreservesResultsAndAddsMetadata() throws Exception {
         JSONObject state = completeState();
-        JSONObject summary = new JSONObject().put("season", 3).put("points", 6)
-                .put("team_name", "Old Club");
+        JSONObject summary = new JSONObject().put("season", 3).put("team", 10)
+                .put("points", 6).put("team_name", "Old Club");
         JSONObject archive = MatchDay.buildSeasonArchiveSnapshot(state, summary, 3, 113, 10);
         assertTrue(archive.optBoolean("archived"));
         assertEquals(3, archive.optInt("season"));
@@ -40,5 +40,10 @@ public class MatchDaySeasonArchiveTest {
         catch (IllegalStateException expected) { }
         try { MatchDay.buildSeasonArchiveSnapshot(completeState(), new JSONObject(), 3, 0, 10); fail(); }
         catch (IllegalArgumentException expected) { }
+        try {
+            MatchDay.buildSeasonArchiveSnapshot(completeState(),
+                    new JSONObject().put("season", 3).put("team", 12), 3, 113, 10);
+            fail();
+        } catch (IllegalArgumentException expected) { }
     }
 }
