@@ -65,6 +65,7 @@ public final class KxMusicOverlay {
     private Disc panelDisc;
     private KxCassetteView panelCassette;
     private KxMusicModelView playerModelView;
+    private RingSeekView ringSeek;
     private TextView playerModelButton;
     private String activeTab = "music";
     private final java.util.HashMap<String, Boolean> favoriteState = new java.util.HashMap<>();
@@ -530,7 +531,7 @@ public final class KxMusicOverlay {
             }
         } catch (RuntimeException ignored) { }
         cardView = null; lyricsSurface = null; muteButton = null; topPart = null;
-        panelWallpaper = null; panelWallpaperShade = null; panelWallpaperArt = null;
+        panelWallpaper = null; panelWallpaperShade = null; panelWallpaperArt = null; ringSeek = null;
         if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
         scrim = null;
         art = null; list = null; search = null;
@@ -634,13 +635,12 @@ public final class KxMusicOverlay {
         main.addView(headerRow());
         main.addView(navigationTabs(), lp(-1, dp(38), 0, 8, 0, 8));
         LinearLayout top = col();
-        top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 12, 0, 0));
-        top.addView(seekRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
+        top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 8, 0, 0));
+        if (!compactPanel) top.addView(lyricsBox(), lp(-1, -2, 0, 8, 0, 0));
         top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 48), 0, compactPanel ? 2 : 8, 0, 0));
         top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
         top.addView(outputStatusRow(), lp(-1, dp(30), 0, 2, 0, 0));
         if (!compactPanel) top.addView(playerModelPicker(), lp(-1, -2, 0, 8, 0, 0));
-        if (!compactPanel) top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
         main.addView(top);
         // The playback controls are the collapsible section in both orientations.
         // In landscape the playlist/search column remains visible while the keyboard is open.
@@ -1092,6 +1092,56 @@ public final class KxMusicOverlay {
                 .show();
     }
 
+    /** Circular seekbar mengelilingi artwork; drag pada lingkaran mengubah posisi lagu. */
+    private final class RingSeekView extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private float progress;
+        private boolean dragging;
+        RingSeekView(Context context) { super(context); setLayerType(View.LAYER_TYPE_SOFTWARE, null); }
+        void setProgress(float value) { progress = Math.max(0f, Math.min(1f, value)); invalidate(); }
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float d=getResources().getDisplayMetrics().density;
+            float side=Math.min(getWidth(),getHeight()), pad=dp(5);
+            RectF arc=new RectF((getWidth()-side)/2+pad,(getHeight()-side)/2+pad,
+                    (getWidth()+side)/2-pad,(getHeight()+side)/2-pad);
+            paint.setStyle(Paint.Style.STROKE); paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeWidth(dp(3)); paint.setColor(KxUi.alpha(artworkAccent,.22f));
+            canvas.drawArc(arc,-90,360,false,paint);
+            paint.setStrokeWidth(dp(4)); paint.setColor(artworkAccent);
+            canvas.drawArc(arc,-90,360*progress,false,paint);
+            float angle=(float)Math.toRadians(-90+360*progress);
+            float radius=arc.width()/2;
+            float cx=arc.centerX()+(float)Math.cos(angle)*radius;
+            float cy=arc.centerY()+(float)Math.sin(angle)*radius;
+            paint.setStyle(Paint.Style.FILL); paint.setColor(0xFFFFFFFF);
+            canvas.drawCircle(cx,cy,dp(4),paint);
+        }
+        @Override public boolean onTouchEvent(MotionEvent event) {
+            if(event.getActionMasked()==MotionEvent.ACTION_DOWN || event.getActionMasked()==MotionEvent.ACTION_MOVE) {
+                dragging=true;
+                float dx=event.getX()-getWidth()/2f, dy=event.getY()-getHeight()/2f;
+                double angle=Math.atan2(dy,dx)+Math.PI/2;
+                if(angle<0) angle+=Math.PI*2;
+                float value=(float)(angle/(Math.PI*2));
+                setProgress(value);
+                int duration=MusicPlaybackService.durationMs();
+                if(duration>0 && tCur!=null) tCur.setText(time((long)(duration*value)));
+                return true;
+            }
+            if(event.getActionMasked()==MotionEvent.ACTION_UP) {
+                if(dragging) {
+                    int duration=MusicPlaybackService.durationMs();
+                    if(duration>0) MusicPlaybackService.seekTo((int)(duration*progress));
+                }
+                dragging=false; performClick(); return true;
+            }
+            if(event.getActionMasked()==MotionEvent.ACTION_CANCEL) { dragging=false; return true; }
+            return true;
+        }
+        @Override public boolean performClick() { super.performClick(); return true; }
+    }
+
     private View nowRow() {
         boolean land = a.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
@@ -1113,10 +1163,16 @@ public final class KxMusicOverlay {
             playerModelView = new KxMusicModelView(a);
             playerModelView.setModel(a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl"));
             playerModelView.setAccent(artworkAccent);
-            int artSize = dp(land ? 148 : 176);
-            LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(artSize, artSize);
-            artLp.gravity = Gravity.CENTER_HORIZONTAL;
-            hero.addView(playerModelView, artLp);
+            int artSize = dp(land ? 136 : 160);
+            int ringSize = artSize + dp(34);
+            FrameLayout artStage = new FrameLayout(a);
+            ringSeek = new RingSeekView(a);
+            artStage.addView(ringSeek, new FrameLayout.LayoutParams(-1, -1));
+            FrameLayout.LayoutParams artLp = new FrameLayout.LayoutParams(artSize, artSize, Gravity.CENTER);
+            artStage.addView(playerModelView, artLp);
+            LinearLayout.LayoutParams stageLp = new LinearLayout.LayoutParams(ringSize, ringSize);
+            stageLp.gravity = Gravity.CENTER_HORIZONTAL;
+            hero.addView(artStage, stageLp);
             return hero;
         }
 
