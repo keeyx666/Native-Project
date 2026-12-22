@@ -255,7 +255,7 @@ public final class NativePlayerEditorRepository {
         appearance.put("hair_id", hairId.trim());
         appearance.put("has_tattoos", hasTattoos);
         appearance.put("tattoo_id", hasTattoos ? tattooId.trim() : "");
-        appearance.put("schema", 1);
+        appearance.put("schema", Math.max(2, appearance.optInt("schema", 1)));
         player.put("_kx_appearance", appearance);
         write(card, player);
     }
