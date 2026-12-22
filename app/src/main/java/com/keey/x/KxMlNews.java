@@ -247,8 +247,17 @@ final class KxMlNews {
         int shown = 0;
         for (Item it : all) {
             if (!ALL.equals(filter) && !filter.equals(it.group)) continue;
-            if (shown++ >= MAX_ITEMS) break;
+            if (shown >= MAX_ITEMS) break;
+            if (shown > 0) {
+                View divider = new View(a);
+                divider.setBackgroundColor(KxMasterLeague.LINE);
+                LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, ui.dp(1));
+                dl.topMargin = ui.dp(5);
+                dl.bottomMargin = ui.dp(5);
+                box.addView(divider, dl);
+            }
             box.addView(row(it));
+            shown++;
         }
         if (shown == 0) box.addView(label("Tidak ada berita di kategori ini.", KxMasterLeague.MUT, false));
         p.addView(box);
