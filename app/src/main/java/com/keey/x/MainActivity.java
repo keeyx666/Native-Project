@@ -2356,6 +2356,31 @@ public final class MainActivity extends Activity {
         resetParams.topMargin = dp(8);
         themeBox.addView(resetTheme, resetParams);
         page.addView(themeBox, margin(0, 0, 0, 12));
+
+        // index.html places floating-button and audio-EQ controls in the main Settings panel.
+        if (VipStatus.active(this)) {
+            LinearLayout musicSettings = panel();
+            musicSettings.addView(text("PENGATURAN MUSIK", 16, TEXT, true));
+            musicSettings.addView(text("Atur tombol musik, ukuran dan bagian yang terlihat, model piringan, serta equalizer.", 12, MUTED, false), margin(0, 4, 0, 10));
+            Button musicButtonSettings = actionButton("Tombol musik · Atur");
+            musicButtonSettings.setOnClickListener(v -> {
+                installFloatingMusicControl();
+                if (musicOverlay != null) musicOverlay.showMusicButtonSettingsFromApp();
+                else KxToast.make(this, "Kontrol tombol musik belum tersedia.", Toast.LENGTH_SHORT).show();
+            });
+            musicSettings.addView(musicButtonSettings, matchWrap());
+            Button musicEqSettings = actionButton("Equalizer musik · Atur");
+            musicEqSettings.setOnClickListener(v -> {
+                installFloatingMusicControl();
+                if (musicOverlay != null) musicOverlay.showEqualizerSettingsFromApp();
+                else KxToast.make(this, "Equalizer musik belum tersedia.", Toast.LENGTH_SHORT).show();
+            });
+            LinearLayout.LayoutParams musicEqParams = matchWrap();
+            musicEqParams.topMargin = dp(8);
+            musicSettings.addView(musicEqSettings, musicEqParams);
+            page.addView(musicSettings, margin(0, 0, 0, 12));
+        }
+
         LinearLayout assetsBox = panel();
         assetsBox.addView(text("ASET RELEASE v11", 16, TEXT, true));
         assetsBox.addView(text("22 aset resmi tersedia untuk diunduh satu per satu. Total seluruh paket sekitar 7,74 GB; unduhan tidak dimulai otomatis.", 12, MUTED, false), margin(0, 4, 0, 10));
