@@ -60,10 +60,18 @@ public final class NativeCloudSaveApiClient {
         } finally { c.disconnect(); }
     }
 
-    /** Lists up to 50 immutable revisions, newest first. */
+    /** Lists up to 50 immutable revisions, newest first; beforeRevision pages to older history. */
     public JSONArray listRevisions(String slotId) throws Exception {
+        return listRevisions(slotId, 0L);
+    }
+
+    public JSONArray listRevisions(String slotId, long beforeRevision) throws Exception {
         checkSlot(slotId);
-        JSONObject result = jsonRequest("GET", "/v1/cloud/saves/" + slotId + "/revisions", null, -1);
+        if (beforeRevision < 0 || beforeRevision > 0 && beforeRevision > 999999999999999L)
+            throw new IllegalArgumentException("Cursor riwayat Cloud tidak valid");
+        String path = "/v1/cloud/saves/" + slotId + "/revisions";
+        if (beforeRevision > 0) path += "?before_revision=" + beforeRevision;
+        JSONObject result = jsonRequest("GET", path, null, -1);
         JSONArray revisions = result.optJSONArray("revisions");
         return revisions == null ? new JSONArray() : revisions;
     }
