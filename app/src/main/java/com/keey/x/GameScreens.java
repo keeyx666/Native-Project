@@ -4643,6 +4643,9 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button cloudHistory = ui.button("Riwayat versi Cloud", false);
         cloudHistory.setOnClickListener(v -> showCloudRevisionHistory());
         box.addView(cloudHistory, ui.margins(0, 8, 0, 0));
+        android.widget.Button cloudUsage = ui.button("Penggunaan penyimpanan Cloud", false);
+        cloudUsage.setOnClickListener(v -> showCloudStorageUsage());
+        box.addView(cloudUsage, ui.margins(0, 8, 0, 0));
         android.widget.Button restore = ui.button("Pulihkan cadangan otomatis terakhir", false);
         restore.setOnClickListener(v -> host.career().restoreBackup());
         box.addView(restore, ui.margins(0, 8, 0, 0));
@@ -4869,6 +4872,46 @@ public final class GameScreens implements GameShell.Renderer {
                         "Konflik terdeteksi, tetapi metadata Cloud belum dapat dibaca: "
                                 + failure.getMessage() + ". Save lokal tetap aman.",
                         Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
+
+    private void showCloudStorageUsage() {
+        final String accountId = host.cloudAccountId();
+        final NativeCloudSaveCoordinator.SessionSnapshot session = host.captureCloudSession();
+        if (accountId == null || accountId.trim().isEmpty() || session == null
+                || !accountId.equals(session.accountId) || !host.isCloudSessionCurrent(session)) {
+            Toast.makeText(a, "Login akun diperlukan untuk melihat penggunaan Cloud.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(a, "Memeriksa penggunaan penyimpanan Cloud…", Toast.LENGTH_SHORT).show();
+        leagueExecutor.execute(() -> {
+            try {
+                NativeCloudSaveApiClient api = host.cloudSaveApi(session.credential);
+                if (api == null) throw new IllegalStateException("Cloud belum dikonfigurasi.");
+                JSONObject usage = api.storageUsage();
+                long total = Math.max(0L, usage.optLong("total_bytes", 0L));
+                long count = Math.max(0L, usage.optLong("revision_count", 0L));
+                long slots = Math.max(0L, usage.optLong("slot_count", 0L));
+                long largest = Math.max(0L, usage.optLong("largest_save_bytes", 0L));
+                long maxSave = Math.max(1L, usage.optLong("max_save_bytes", NativeCloudSaveApiClient.MAX_SAVE_BYTES));
+                String detail = "TOTAL PENYIMPANAN CLOUD\\n" + String.format(Locale.US, "%.2f MB", total / 1048576d)
+                        + "\\nJumlah revisi: " + count + "\\nSlot karier: " + slots
+                        + "\\nSave terbesar: " + String.format(Locale.US, "%.2f MB", largest / 1048576d)
+                        + "\\nBatas per file: " + String.format(Locale.US, "%.2f MB", maxSave / 1048576d)
+                        + "\\n\\nSemua revisi tetap disimpan. Tidak ada penghapusan otomatis.";
+                leagueMain.post(() -> {
+                    if (!host.isCloudSessionCurrent(session)) {
+                        Toast.makeText(a, "Sesi akun berubah. Data penggunaan tidak ditampilkan.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    new AlertDialog.Builder(a).setTitle("Penggunaan penyimpanan Cloud")
+                            .setMessage(detail).setPositiveButton("Tutup", null).show();
+                });
+            } catch (Exception failure) {
+                leagueMain.post(() -> Toast.makeText(a, "Penggunaan Cloud gagal dibaca: "
+                        + failure.getMessage(), Toast.LENGTH_LONG).show());
             }
         });
     }
