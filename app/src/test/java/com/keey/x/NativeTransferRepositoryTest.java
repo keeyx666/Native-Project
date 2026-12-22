@@ -143,6 +143,23 @@ public class NativeTransferRepositoryTest {
         assertEquals(13, updatedCard.getInt("games"));
         assertEquals(9, updatedCard.getInt("goal"));
         assertEquals(6, updatedCard.getInt("assist"));
+
+        // A second move back to another club must retain the same career record.
+        assertTrue(new NativeTransferRepository(doc)
+                .commitTransfer("9", 1, 20, 14, 2).getBoolean("committed"));
+        JSONObject returnClubStats = new JSONObject()
+                .put("player_stats", new JSONObject().put("1:c99",
+                        new JSONObject().put("minutes_played", 25)
+                                .put("goals", 1).put("assists", 1)))
+                .put("provenance", new JSONObject()
+                        .put("player_stats", MatchStatsSnapshot.ACTUAL));
+        assertEquals(1, MatchDay.applyActualPlayerCareerStats(
+                new NativeCareerRepository(doc), 1, returnClubStats));
+        JSONObject afterSecondMove = new JSONObject(doc.getData().getJSONObject("tables")
+                .getJSONObject("gameplayers").getJSONArray("rows").getJSONArray(0).getString(2));
+        assertEquals(14, afterSecondMove.getInt("games"));
+        assertEquals(10, afterSecondMove.getInt("goal"));
+        assertEquals(7, afterSecondMove.getInt("assist"));
     }
 
     @Test public void saleContractAndClubPayrollSurviveEncryptedXsaveRoundTrip() throws Exception {
