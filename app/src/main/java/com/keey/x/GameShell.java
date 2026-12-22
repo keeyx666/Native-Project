@@ -116,7 +116,6 @@ public final class GameShell {
 
     /** Tombol putar: ganti potret ↔ lanskap tanpa perlu rotasi otomatis sistem. */
     public void toggleOrientation() {
-        if ("ml".equals(section)) return; // Master League dikunci lanskap
         SharedPreferences p = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         boolean toLandscape = !landscape;
         p.edit().putString(PREF_ORIENTATION, toLandscape ? "landscape" : "portrait").apply();
@@ -226,10 +225,9 @@ public final class GameShell {
         renderCurrent();
     }
 
-    /** Master League selalu lanskap (tidak mengubah preferensi tersimpan); bagian lain memakai preferensi pengguna. */
+    /** Semua area, termasuk Master League, mengikuti preferensi orientasi pengguna. */
     private void enforceOrientation() {
-        if ("ml".equals(section)) a.setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
-        else applySavedOrientation(a);
+        applySavedOrientation(a);
     }
 
     public void openTab(String tabKey) { open(section, tabKey); }
@@ -833,7 +831,7 @@ public final class GameShell {
         java.util.ArrayList<View> actions = new java.util.ArrayList<>();
 
         actions.add(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())));
-        if (!"ml".equals(section)) actions.add(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
+        actions.add(roundIcon("rotate", landscape ? "Ubah ke potret" : "Ubah ke lanskap",
                 v -> toggleOrientation()));
         // Pertahankan aksi Lanjut pekan Master League yang sebelumnya berada di chrome khusus.
         if ("ml".equals(section)) {
