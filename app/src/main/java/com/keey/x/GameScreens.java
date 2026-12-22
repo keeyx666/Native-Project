@@ -4721,8 +4721,9 @@ public final class GameScreens implements GameShell.Renderer {
                                 .remove(pendingHashKey).remove(pendingBaseKey).commit())
                             throw new IllegalStateException("Status pemulihan Cloud gagal disimpan di perangkat.");
                         knownRevision = cloudRevision;
+                        final long recoveredRevision = cloudRevision;
                         leagueMain.post(() -> Toast.makeText(a,
-                                "Upload sebelumnya ternyata sudah tersimpan · revisi " + cloudRevision
+                                "Upload sebelumnya ternyata sudah tersimpan · revisi " + recoveredRevision
                                         + ". Tekan Cadangkan ke Cloud lagi untuk mengirim perubahan lokal terbaru.",
                                 Toast.LENGTH_LONG).show());
                         return;
