@@ -42,6 +42,7 @@ public final class PlayerPhotoView extends android.view.View {
     private final RectF dstR = new RectF();
     private final Paint bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
 
+    private static final android.os.Handler MAIN = new android.os.Handler(android.os.Looper.getMainLooper());
     private static final int TARGET_PX = 640; // foto HD: cukup tajam untuk kartu besar, tetap diperkecil saat dimuat
     private static final ExecutorService POOL = Executors.newFixedThreadPool(3, r -> {
         Thread t = new Thread(r, "kx-photo");
@@ -111,7 +112,7 @@ public final class PlayerPhotoView extends android.view.View {
 
     private void load(final String id) {
         if (!LOADING.add(id)) {
-            postDelayed(() -> {
+            MAIN.postDelayed(() -> {
                 if (id.equals(card) && photo == null) {
                     Bitmap b = MEM.get(id);
                     if (b == null && pesdbCard != null) b = MEM.get(pesdbCard);
@@ -140,7 +141,7 @@ public final class PlayerPhotoView extends android.view.View {
                     Bitmap nb = ok ? decodeFile(new File(dir, providerId + ".png")) : null;
                     if (nb == null) { FAILED.add(id); return; }
                     MEM.put(providerId, nb);
-                    post(() -> {
+                    MAIN.post(() -> {
                         if (id.equals(card) && providerId.equals(pesdbCard)) { photo = nb; invalidate(); if (photoChanged != null) photoChanged.run(); }
                     });
                 });
@@ -149,7 +150,7 @@ public final class PlayerPhotoView extends android.view.View {
             if (b == null) { FAILED.add(id); return; }
             MEM.put(id, b);
             final Bitmap done = b;
-            post(() -> { if (id.equals(card)) { photo = done; invalidate(); if (photoChanged != null) photoChanged.run(); } });
+            MAIN.post(() -> { if (id.equals(card)) { photo = done; invalidate(); if (photoChanged != null) photoChanged.run(); } });
         });
     }
 
