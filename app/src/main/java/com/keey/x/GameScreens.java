@@ -2797,7 +2797,7 @@ public final class GameScreens implements GameShell.Renderer {
             for (String key : playerKeys) {
                 JSONObject stats = players.optJSONObject(key);
                 if (stats == null) continue;
-                String playerName = resolveSnapshotPlayerName(key);
+                String playerName = resolveSnapshotPlayerName(key, stats);
                 String detail = "Gol " + storedPlayerMetric(stats, "goals")
                         + " · Assist " + storedPlayerMetric(stats, "assists")
                         + " · Tembakan " + storedPlayerMetric(stats, "shots")
@@ -2823,6 +2823,12 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private String resolveSnapshotPlayerName(String stableKey) {
+        return resolveSnapshotPlayerName(stableKey, null);
+    }
+
+    private String resolveSnapshotPlayerName(String stableKey, JSONObject savedStats) {
+        String historical = savedStats == null ? null : savedStats.optString("display_name", "");
+        if (historical != null && !historical.trim().isEmpty()) return historical.trim();
         int split = stableKey.indexOf(':');
         if (split < 0) return stableKey;
         String raw = stableKey.substring(split + 1);
@@ -3162,6 +3168,9 @@ public final class GameScreens implements GameShell.Renderer {
                     Object value = one.opt(field);
                     if (value instanceof Number) {
                         sum.put(field, sum.optDouble(field, 0) + ((Number) value).doubleValue());
+                    } else if ("display_name".equals(field) && value instanceof String
+                            && !((String) value).trim().isEmpty() && !sum.has("display_name")) {
+                        sum.put("display_name", ((String) value).trim());
                     }
                 }
                 appearances.put(key, appearances.containsKey(key) ? appearances.get(key) + 1 : 1);
@@ -3190,7 +3199,7 @@ public final class GameScreens implements GameShell.Renderer {
         for (int i = 0; i < Math.min(30, keys.size()); i++) {
             String key = keys.get(i);
             JSONObject v = totals.get(key);
-            String name = resolveSnapshotPlayerName(key);
+            String name = resolveSnapshotPlayerName(key, v);
             long team = teams.containsKey(key) ? teams.get(key) : -1;
             LinearLayout row = ui.vbox();
             row.setPadding(ui.dp(8), ui.dp(7), ui.dp(8), ui.dp(7));
@@ -3255,7 +3264,8 @@ public final class GameScreens implements GameShell.Renderer {
             });
             LinearLayout body = ui.vbox();
             body.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(12));
-            body.addView(ui.text(resolveSnapshotPlayerName(playerKey) + " · " + entries.size()
+            JSONObject latestPlayerStats = entries.isEmpty() ? null : entries.get(entries.size() - 1).stats;
+            body.addView(ui.text(resolveSnapshotPlayerName(playerKey, latestPlayerStats) + " · " + entries.size()
                     + " catatan pertandingan", 13, ui.TEXT, true));
             int cumulativeGoals = 0, cumulativeAssists = 0;
             if (entries.isEmpty()) body.addView(ui.text("Belum ada snapshot aktual untuk pemain ini.", 12, ui.MUTED, false));
