@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { gzipSync, gunzipSync as gunzipForTest } from 'node:zlib';
 import { generateKeyPairSync } from 'node:crypto';
@@ -27,7 +28,7 @@ test('canonical JSON uses Android-compatible ECMAScript number boundaries', () =
 });
 
 test('rejects unsafe integer tokens in compressed .Xsave before JSON.parse', () => {
-  const raw = '{"format":"keeyx-career-save","schema":1,"career":{"sourceSave":{"format":"73ml-save","schema":6,"tables":{"squads":{"cols":["id"],"rows":[[9007199254740993]]}}}}}';
+  const raw = readFileSync(new URL('../../test-fixtures/xsave/numeric-unsafe.json', import.meta.url), 'utf8');
   assert.throws(() => inspectCloudSave(gzipSync(Buffer.from(raw))), /xsave_json_integer_unsafe/);
 });
 
