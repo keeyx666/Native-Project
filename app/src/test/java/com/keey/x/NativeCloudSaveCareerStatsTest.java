@@ -28,12 +28,12 @@ public class NativeCloudSaveCareerStatsTest {
         ByteArrayOutputStream out = new ByteArrayOutputStream();
         SaveFileCodec.write(document, out);
         byte[] packed = out.toByteArray();
-        NativeCloudSaveApiClient.validateXsave(packed);
+        SaveFileCodec.read(new ByteArrayInputStream(packed));
         return packed;
     }
 
     private static int[] careerTotals(byte[] packed) throws Exception {
-        SaveFileCodec.SaveDocument document = SaveFileCodec.readXsave(new ByteArrayInputStream(packed));
+        SaveFileCodec.SaveDocument document = SaveFileCodec.read(new ByteArrayInputStream(packed));
         JSONObject player = new NativeCareerRepository(document).player(0);
         return new int[] { player.getInt("games"), player.getInt("goal"), player.getInt("assist") };
     }
@@ -61,8 +61,8 @@ public class NativeCloudSaveCareerStatsTest {
         @Override public synchronized byte[] snapshotXsave() { return bytes.clone(); }
         @Override public synchronized boolean installIfGeneration(long expected, byte[] incoming) throws Exception {
             if (generation != expected) return false;
-            NativeCloudSaveApiClient.validateXsave(incoming);
-            SaveFileCodec.readXsave(new ByteArrayInputStream(incoming));
+            SaveFileCodec.read(new ByteArrayInputStream(incoming));
+            SaveFileCodec.read(new ByteArrayInputStream(incoming));
             bytes = incoming.clone();
             generation++;
             return true;
@@ -77,12 +77,12 @@ public class NativeCloudSaveCareerStatsTest {
         @Override public synchronized NativeCloudSaveApiClient.Download download(
                 NativeCloudSaveCoordinator.SessionSnapshot session, String slot) throws Exception {
             if (payload == null) throw new IllegalStateException("cloud_save_not_found");
-            NativeCloudSaveApiClient.validateXsave(payload);
+            SaveFileCodec.read(new ByteArrayInputStream(payload));
             return new NativeCloudSaveApiClient.Download(payload.clone(), revision, "0".repeat(64));
         }
         @Override public synchronized JSONObject upload(NativeCloudSaveCoordinator.SessionSnapshot session,
                 String slot, long expectedRevision, byte[] gzipXsave) throws Exception {
-            NativeCloudSaveApiClient.validateXsave(gzipXsave);
+            SaveFileCodec.read(new ByteArrayInputStream(gzipXsave));
             if (expectedRevision != revision)
                 throw new NativeCloudSaveApiClient.CloudSaveApiException(409, "cloud_save_revision_conflict");
             payload = gzipXsave.clone();
