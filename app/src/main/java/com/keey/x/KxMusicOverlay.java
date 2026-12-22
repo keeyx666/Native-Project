@@ -678,15 +678,14 @@ public final class KxMusicOverlay {
         main.setPadding(dp(compactPanel ? 10 : 14), dp(compactPanel ? 10 : 14),
                 dp(compactPanel ? 10 : 14), dp(compactPanel ? 9 : 12));
         main.addView(headerRow());
-        main.addView(navigationTabs(), lp(-1, dp(38), 0, 8, 0, 8));
         LinearLayout top = col();
         top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 8, 0, 0));
         if (!compactPanel) top.addView(lyricsBox(), lp(-1, -2, 0, 8, 0, 0));
         top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 48), 0, compactPanel ? 2 : 8, 0, 0));
         top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
         top.addView(outputStatusRow(), lp(-1, dp(30), 0, 2, 0, 0));
-        if (!compactPanel) top.addView(playerModelPicker(), lp(-1, -2, 0, 8, 0, 0));
         main.addView(top);
+        if (!compactPanel) main.addView(navigationTabs(), lp(-1, dp(48), 0, 8, 0, 8));
         // The playback controls are the collapsible section in both orientations.
         // In landscape the playlist/search column remains visible while the keyboard is open.
         topPart = top;
@@ -945,41 +944,51 @@ public final class KxMusicOverlay {
     private View navigationTabs() {
         LinearLayout tabs = row();
         tabs.setGravity(Gravity.CENTER_VERTICAL);
-        String[] ids = {"music", "playlist", "favorites", "equalizer", "settings"};
-        String[] labels = {"♫ Musik", "☷ Playlist", "♡ Favorit", "☷ Equalizer", "⚙ Pengaturan"};
+        String[] ids = {"playlist", "online", "lyrics", "timer", "settings"};
+        String[] labels = {"♫ Playlist", "⌕ Cari Online", "Aa Lirik", "◷ Timer", "⚙ Pengaturan"};
         for (int i = 0; i < ids.length; i++) {
             final String id = ids[i];
-            TextView tab = ui.single(labels[i], 11, ui.TEXT, true);
+            LinearLayout tile = col();
+            tile.setGravity(Gravity.CENTER);
+            tile.setPadding(dp(3), dp(4), dp(3), dp(4));
+            tile.setBackground(ui.rect(id.equals(activeTab) ? KxUi.alpha(artworkAccent, .16f) : ui.PANEL2,
+                    9, id.equals(activeTab) ? artworkAccent : ui.LINE));
+            TextView tab = ui.single(labels[i], 10, id.equals(activeTab) ? artworkAccent : ui.TEXT, true);
             tab.setGravity(Gravity.CENTER);
-            tab.setPadding(dp(7), dp(7), dp(7), dp(7));
-            tab.setBackground(ui.rect(id.equals(activeTab) ? KxUi.alpha(ui.ACCENT, .18f) : ui.PANEL2,
-                    18, id.equals(activeTab) ? ui.ACCENT : ui.LINE));
-            tab.setOnClickListener(v -> {
+            tab.setMaxLines(1);
+            tab.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            tile.addView(tab, new LinearLayout.LayoutParams(-1, -2));
+            tile.setOnClickListener(v -> {
                 activeTab = id;
                 for (int k = 0; k < tabs.getChildCount(); k++) {
-                    TextView t = (TextView) tabs.getChildAt(k);
+                    LinearLayout child = (LinearLayout) tabs.getChildAt(k);
+                    TextView label = (TextView) child.getChildAt(0);
                     boolean selected = ids[k].equals(activeTab);
-                    t.setTextColor(selected ? ui.ACCENT : ui.TEXT);
-                    t.setBackground(ui.rect(selected ? KxUi.alpha(ui.ACCENT, .18f) : ui.PANEL2,
-                            18, selected ? ui.ACCENT : ui.LINE));
+                    label.setTextColor(selected ? artworkAccent : ui.TEXT);
+                    child.setBackground(ui.rect(selected ? KxUi.alpha(artworkAccent, .16f) : ui.PANEL2,
+                            9, selected ? artworkAccent : ui.LINE));
                 }
-                if ("equalizer".equals(id)) showEqualizerDialog();
-                else if ("settings".equals(id)) showMusicSettings();
-                else if ("playlist".equals(id)) {
+                if ("playlist".equals(id)) {
                     if (playlistScroll != null) playlistScroll.post(() -> playlistScroll.fullScroll(View.FOCUS_DOWN));
-                } else if ("music".equals(id) && cardView != null) {
-                    cardView.post(() -> cardView.scrollTo(0, 0));
-                } else if ("favorites".equals(id)) {
-                    listKey = "";
-                    if (search != null) search.setText("");
+                } else if ("online".equals(id)) {
+                    showOnlineMusic();
+                } else if ("lyrics".equals(id)) {
+                    boolean enabled = !MusicNow.lyricsOn(a);
+                    MusicNow.setLyricsOn(a, enabled);
+                    KxToast.make(a, enabled ? "Lirik diaktifkan" : "Lirik dinonaktifkan",
+                            android.widget.Toast.LENGTH_SHORT).show();
                     update();
+                } else if ("timer".equals(id)) {
+                    timer();
+                } else if ("settings".equals(id)) {
+                    showMusicSettings();
                 }
             });
-            tabs.addView(tab, new LinearLayout.LayoutParams(0, -1, 1f));
+            tabs.addView(tile, new LinearLayout.LayoutParams(0, -1, 1f));
             if (i > 0) {
-                LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) tab.getLayoutParams();
+                LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) tile.getLayoutParams();
                 p.leftMargin = dp(5);
-                tab.setLayoutParams(p);
+                tile.setLayoutParams(p);
             }
         }
         return tabs;
