@@ -5832,7 +5832,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** All Rank mandiri: klub/30 pemain resmi dan susunan 11+13 terpisah dari Online League. */
     private View allRankPanel() {
         LinearLayout panel=ui.section("ALL RANK","Peringkat global berbasis poin kompetitif");
-        panel.addView(ui.text("Pilih klub resmi dan susun 11 pemain utama + 13 cadangan. Hasil pertandingan menambah poin peringkat; tidak ada taruhan atau pemotongan GM.",11,ui.MUTED,false));
+        panel.addView(ui.text("Pilih klub resmi dan susun 11 pemain utama + 13 cadangan. Hasil pertandingan menambah poin peringkat; tidak ada taruhan atau pemotongan GM per pertandingan.",11,ui.MUTED,false));
         TextView status=ui.text("Memeriksa profil All Rank…",12,ui.MUTED,false);
         panel.addView(status,ui.margins(0,8,0,0));
         LinearLayout actions=ui.hbox();
@@ -5970,7 +5970,7 @@ public final class GameScreens implements GameShell.Renderer {
     private void startAllRankQueue(String token,JSONArray xi,JSONArray bench,JSONObject tactics) {
         onlineCancel=false;
         final AlertDialog wait=new KxDialog(a).setTitle("ALL RANK · POIN KOMPETITIF")
-            .setMessage("Mencari lawan untuk peringkat global. Tidak ada taruhan atau pemotongan saldo GM.")
+            .setMessage("Mencari lawan untuk peringkat global. Tidak ada taruhan atau pemotongan saldo GM per pertandingan.")
             .setNegativeButton("Batal",(d,w)->onlineCancel=true).setCancelable(false).show();
         new Thread(()->{
             NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
