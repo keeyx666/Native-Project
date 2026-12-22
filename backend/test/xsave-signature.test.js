@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import {
@@ -8,6 +9,8 @@ import {
 const { privateKey, publicKey } = generateKeyPairSync('ed25519');
 const { publicKey: otherPublicKey } = generateKeyPairSync('ed25519');
 const keyId = 'keeyx-ed25519-v1';
+const unsafeNumericFixture = readFileSync(new URL('../../test-fixtures/xsave/numeric-unsafe.json', import.meta.url), 'utf8');
+const safeNumericFixture = readFileSync(new URL('../../test-fixtures/xsave/numeric-safe.json', import.meta.url), 'utf8');
 const keys = { [keyId]: publicKey };
 const sourceSave = {
   format: '73ml-save',
@@ -21,8 +24,8 @@ const unsigned = {
 };
 
 test('rejects unsafe integer JSON tokens before JavaScript parsing can round them', () => {
-  assert.equal(validateXsaveJsonNumbers('{"safe":9007199254740991,"decimal":1e20,"text":"9007199254740993"}'), true);
-  assert.throws(() => validateXsaveJsonNumbers('{"unsafe":9007199254740993}'), /xsave_json_integer_unsafe/);
+  assert.equal(validateXsaveJsonNumbers(safeNumericFixture), true);
+  assert.throws(() => validateXsaveJsonNumbers(unsafeNumericFixture), /xsave_json_integer_unsafe/);
   assert.throws(() => validateXsaveJsonNumbers('{"unsafe":-9007199254740992}'), /xsave_json_integer_unsafe/);
 });
 
