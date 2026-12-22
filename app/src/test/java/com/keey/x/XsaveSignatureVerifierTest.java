@@ -56,6 +56,16 @@ public class XsaveSignatureVerifierTest {
                 XsaveSignatureVerifier.canonicalJson(value));
     }
 
+    @Test public void verifiesTheSameSignedFixtureAsNodeAndRejectsMutation() throws Exception {
+        String fixture = readFixture("signed-cross-runtime.json");
+        String publicKey = readFixture("signed-cross-runtime-public-key.txt").trim();
+        assertTrue(XsaveSignatureVerifier.verifyPacked(gzip(fixture), publicKey, KEY_ID));
+
+        JSONObject altered = new JSONObject(fixture);
+        altered.getJSONObject("career").put("manager", "Tampered Manager");
+        assertFalse(XsaveSignatureVerifier.verifyPacked(gzip(altered.toString()), publicKey, KEY_ID));
+    }
+
     @Test public void validSignedEnvelopePassesAndAnyContentChangeFails() throws Exception {
         Ed25519PrivateKeyParameters privateKey = new Ed25519PrivateKeyParameters(new SecureRandom());
         byte[] publicKey = privateKey.generatePublicKey().getEncoded();
