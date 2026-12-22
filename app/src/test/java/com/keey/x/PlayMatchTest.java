@@ -52,9 +52,13 @@ public class PlayMatchTest {
                 new Stamina.Sub(1, "c8", new MatchEngine.Player("c99", "FW", 180))));
         PlayMatch match = new PlayMatch(mine, cpu, new HashMap<>(), 91L, tactics, null);
         match.recordPlayerStat(8, "shots");
+        match.stats.shot(8, true);
         match.step(); // minute 1: c8 exits and c99 enters the same field slot
         assertEquals("c99", match.keyOf(8));
+        assertFalse("rating slot must not mix outgoing and incoming identities",
+                match.stats.ratingReliable[8]);
         match.recordPlayerStat(8, "shots");
+        match.stats.shot(8, true);
         JSONObject snapshot = match.statisticsSnapshot(10, 20, true);
         JSONObject players = snapshot.getJSONObject("player_stats");
         assertEquals(1, players.getJSONObject("10:c8").getInt("shots"));
