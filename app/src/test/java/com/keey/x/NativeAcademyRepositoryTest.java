@@ -253,4 +253,24 @@ public class NativeAcademyRepositoryTest {
             assertFalse(doc.isDirty());
         }
     }
+    @Test public void recruitmentUsesDynamicSquadJsonColumnAndAcceptsObjectValue() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject tables = doc.getData().getJSONObject("tables");
+        JSONObject squadTable = tables.getJSONObject("squads");
+        JSONArray original = squadTable.getJSONArray("rows").getJSONArray(0);
+        JSONObject squadJson = new JSONObject(original.getString(1));
+        squadTable.put("cols", new JSONArray().put("legacy_tag").put("json").put("id"));
+        squadTable.put("rows", new JSONArray().put(new JSONArray()
+                .put("preserved").put(squadJson).put(1)));
+
+        JSONObject result = new NativeAcademyRepository(doc).recruit("7-w", "8538600", 5);
+        assertTrue(result.getBoolean("committed"));
+        JSONArray savedRow = squadTable.getJSONArray("rows").getJSONArray(0);
+        assertEquals("preserved", savedRow.getString(0));
+        assertTrue(savedRow.opt(1) instanceof JSONObject);
+        assertEquals(2, savedRow.getJSONObject(1).getJSONObject("squad_data")
+                .getJSONArray("player_list").length());
+        assertEquals(1, savedRow.getInt(2));
+    }
+
 }
