@@ -50,7 +50,9 @@ public final class KxCassetteView extends View {
     public void setInfo(String title, String artist) { /* Text is rendered by the native player layout. */ }
     public void setPlaying(boolean value) { setPlaybackState(value ? "Playing" : "Paused"); }
     public void setPlaybackState(String state) {
-        boolean nextPlaying = "Playing".equalsIgnoreCase(state);
+        boolean vip = VipStatus.active(getContext());
+        // Animasi reel kaset adalah kosmetik VIP; playback Free tetap berjalan normal.
+        boolean nextPlaying = vip && "Playing".equalsIgnoreCase(state);
         boolean nextPaused = "Paused".equalsIgnoreCase(state) || "Preparing".equalsIgnoreCase(state) || "Buffering".equalsIgnoreCase(state);
         if (playing != nextPlaying || paused != nextPaused) {
             playing = nextPlaying; paused = nextPaused; invalidate();
@@ -156,7 +158,7 @@ public final class KxCassetteView extends View {
         c.drawText("KXP STEREO", box.right - w * 0.09f, box.bottom - h * 0.035f, labelPaint);
 
         c.restoreToCount(save);
-        if (playing && isAttachedToWindow()) postInvalidateOnAnimation();
+        if (playing && VipStatus.active(getContext()) && isAttachedToWindow()) postInvalidateOnAnimation();
     }
 
     private void drawReel(Canvas c, float x, float y, float radius, float angle) {
