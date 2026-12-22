@@ -441,3 +441,11 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Urutan ditentukan dari nomor pekan, bukan urutan iterasi JSON; snapshot simulasi, rusak, dan round tidak valid dikecualikan.
 - Menambahkan unit test untuk urutan kronologis dan pembatasan lima hasil terakhir.
 - Menunggu CI terbaru untuk verifikasi kompilasi dan unit test; `main` tidak disentuh.
+
+
+## 2026-12-22 — Pertahankan nama klub pada riwayat musim arsip
+- Panel perbandingan antarmusim kini menampilkan nama klub yang tersimpan di ringkasan karier saat arsip dibuat, bukan selalu nama dari data dunia terkini.
+- Arsip lama tanpa nama historis memakai fallback yang sudah tersedia.
+- Menambahkan assertion bahwa nama klub ikut dipertahankan dalam metadata ringkasan arsip.
+- Menghapus komentar dokumentasi ganda pada panel riwayat antarmusim.
+- Perubahan menunggu CI; hanya branch KeeyX-Update yang diubah.
