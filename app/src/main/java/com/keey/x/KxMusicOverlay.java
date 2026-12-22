@@ -1888,6 +1888,16 @@ public final class KxMusicOverlay {
             cl.leftMargin = dp(6);
             br.addView(clr, cl);
             p.addView(br, lp(-1, -2, 0, 8, 0, 0));
+            LinearLayout backupRow = row();
+            TextView backup = smallBtn("Backup Playlist");
+            backup.setOnClickListener(v -> MusicPlaylistBackup.launchExport(a));
+            backupRow.addView(backup, new LinearLayout.LayoutParams(0, dp(38), 1f));
+            TextView restore = smallBtn("Restore Playlist");
+            restore.setOnClickListener(v -> MusicPlaylistBackup.launchImport(a));
+            LinearLayout.LayoutParams restoreLp = new LinearLayout.LayoutParams(0, dp(38), 1f);
+            restoreLp.leftMargin = dp(6);
+            backupRow.addView(restore, restoreLp);
+            p.addView(backupRow, lp(-1, -2, 0, 6, 0, 0));
         }
         return p;
     }
