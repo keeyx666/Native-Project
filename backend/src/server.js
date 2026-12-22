@@ -1834,10 +1834,6 @@ async function onlineQueueJoin(req, res) {
       ORDER BY s.created_at DESC LIMIT 1 FOR SHARE OF m,s`,[account.id]);
     const profileQ=await c.query(`SELECT account_id,club_name,roster_snapshot FROM all_rank_profiles WHERE account_id=$1 FOR SHARE`,[account.id]);
     const mode=input.mode==='all_rank'||!memberQ.rowCount?'all_rank':'league';
-    const stakeGm = mode === 'all_rank' ? Number(input.stake_gm ?? input.reward_tier_gm ?? MATCH_ENTRY_FEE_GM) : MATCH_ENTRY_FEE_GM;
-    if (mode === 'all_rank' && !ALL_RANK_STAKES_GM.includes(stakeGm)) {
-      await c.query('ROLLBACK'); return send(res,400,{error:'invalid_stake',allowed:ALL_RANK_STAKES_GM});
-    }
     const source=mode==='league'?memberQ:profileQ;
     if(!source.rowCount) { await c.query('ROLLBACK'); return send(res,403,{error:mode==='league'?'official_online_roster_required':'all_rank_profile_required'}); }
     const canonical=buildCanonicalOnlineMatchTeam(input.team,source.rows[0]);
@@ -1845,13 +1841,13 @@ async function onlineQueueJoin(req, res) {
     const team=sanitizeTeam(canonical.team);
     if(!team || team.xi.length!==11 || team.bench.length!==13) { await c.query('ROLLBACK'); return send(res,400,{error:'official_team_invalid'}); }
     await c.query(`DELETE FROM online_queue WHERE created_at < now() - interval '45 seconds' OR account_id=$1`,[account.id]);
-    const opp=await c.query(`SELECT q.account_id,q.team,q.stake_gm FROM online_queue q
+    const opp=await c.query(`SELECT q.account_id,q.team FROM online_queue q
       WHERE q.account_id<>$1 AND q.live=$2 AND q.queue_mode=$3
         AND (SELECT count(*) FROM online_matches pm WHERE pm.status<>'void' AND pm.created_at>now()-interval '24 hours'
           AND ((pm.home_account=$1 AND pm.away_account=q.account_id) OR (pm.home_account=q.account_id AND pm.away_account=$1)))<3
       ORDER BY q.created_at LIMIT 1 FOR UPDATE SKIP LOCKED`,[account.id,live,mode]);
     if(!opp.rows[0]) {
-      await c.query(`INSERT INTO online_queue(account_id,team,live,queue_mode,stake_gm) VALUES($1,$2,$3,$4,$5)`,[account.id,team,live,mode,stakeGm]);
+      await c.query(`INSERT INTO online_queue(account_id,team,live,queue_mode) VALUES($1,$2,$3,$4)`,[account.id,team,live,mode]);
       await c.query('COMMIT'); return send(res,200,{status:'waiting'});
     }
     const opponentProfile=mode==='league'
@@ -1870,11 +1866,10 @@ async function onlineQueueJoin(req, res) {
     }
     const home={...opponentTeam,nonce:newNonce(Math.random)},away={...team,nonce:newNonce(Math.random)};
     await c.query(`DELETE FROM online_queue WHERE account_id=$1`,[opp.rows[0].account_id]);
-    const ins=await c.query(`INSERT INTO online_matches(home_account,away_account,home_team,away_team,away_seen,live,started_at,home_stake_gm,away_stake_gm,all_rank_stake_settlement)
-      VALUES($1,$2,$3,$4,true,$5,CASE WHEN $5 THEN now()+make_interval(secs=>$6) END,$7,$8,$9)
-      RETURNING id,home_account,away_account,home_team,away_team,live,started_at,home_stake_gm,away_stake_gm,all_rank_stake_settlement`,
-      [opp.rows[0].account_id,account.id,home,away,live,liveCountdownSec,
-        mode === 'all_rank' ? Number(opp.rows[0].stake_gm) : MATCH_ENTRY_FEE_GM, stakeGm, mode === 'all_rank']);
+    const ins=await c.query(`INSERT INTO online_matches(home_account,away_account,home_team,away_team,away_seen,live,started_at,home_stake_gm,away_stake_gm,all_rank_stake_settlement,all_rank_points_only)
+      VALUES($1,$2,$3,$4,true,$5,CASE WHEN $5 THEN now()+make_interval(secs=>$6) END,$7,$7,FALSE,$8)
+      RETURNING id,home_account,away_account,home_team,away_team,live,started_at,home_stake_gm,away_stake_gm,all_rank_stake_settlement,all_rank_points_only`,
+      [opp.rows[0].account_id,account.id,home,away,live,liveCountdownSec,MATCH_ENTRY_FEE_GM,mode === 'all_rank']);
     // Only league-mode queue matches may consume scheduled league fixtures.
     // All Rank remains independent even when both accounts also hold league memberships.
     let scheduledFixture = { rowCount: 0, rows: [] };
@@ -1884,15 +1879,15 @@ async function onlineQueueJoin(req, res) {
         [ins.rows[0].home_account,ins.rows[0].away_account,ins.rows[0].id]);
       scheduledFixture = await c.query(`SELECT id FROM online_league_fixtures WHERE match_id=$1 AND status='pending' LIMIT 1`,[ins.rows[0].id]);
     }
-    if(!scheduledFixture.rowCount) {
-    const homeStake=await debitGm(c,{accountId:ins.rows[0].home_account,amount:Number(ins.rows[0].home_stake_gm),
-      idempotencyKey:`online-match-stake:${ins.rows[0].id}`,description:'Taruhan All Rank',
-      referenceType:'online_match',referenceId:ins.rows[0].id});
-    if(homeStake.error) { await c.query('ROLLBACK'); return send(res,402,{error:homeStake.error,reason:'insufficient_stake',side:ins.rows[0].home_account===account.id?'self':'opponent',required:Number(ins.rows[0].home_stake_gm)}); }
-    const awayStake=await debitGm(c,{accountId:ins.rows[0].away_account,amount:Number(ins.rows[0].away_stake_gm),
-      idempotencyKey:`online-match-stake:${ins.rows[0].id}`,description:'Taruhan All Rank',
-      referenceType:'online_match',referenceId:ins.rows[0].id});
-    if(awayStake.error) { await c.query('ROLLBACK'); return send(res,402,{error:awayStake.error,reason:'insufficient_stake',side:ins.rows[0].away_account===account.id?'self':'opponent',required:Number(ins.rows[0].away_stake_gm)}); }
+    if(!scheduledFixture.rowCount && mode === 'league') {
+      const homeStake=await debitGm(c,{accountId:ins.rows[0].home_account,amount:Number(ins.rows[0].home_stake_gm),
+        idempotencyKey:`online-match-entry:${ins.rows[0].id}`,description:'Biaya pertandingan online',
+        referenceType:'online_match',referenceId:ins.rows[0].id});
+      if(homeStake.error) { await c.query('ROLLBACK'); return send(res,402,{error:homeStake.error,reason:'insufficient_entry_fee',side:ins.rows[0].home_account===account.id?'self':'opponent',required:Number(ins.rows[0].home_stake_gm)}); }
+      const awayStake=await debitGm(c,{accountId:ins.rows[0].away_account,amount:Number(ins.rows[0].away_stake_gm),
+        idempotencyKey:`online-match-entry:${ins.rows[0].id}`,description:'Biaya pertandingan online',
+        referenceType:'online_match',referenceId:ins.rows[0].id});
+      if(awayStake.error) { await c.query('ROLLBACK'); return send(res,402,{error:awayStake.error,reason:'insufficient_entry_fee',side:ins.rows[0].away_account===account.id?'self':'opponent',required:Number(ins.rows[0].away_stake_gm)}); }
     }
     await c.query('COMMIT');
     return send(res,200,{status:'matched',match:onlineMatchView(ins.rows[0],account.id)});
@@ -1944,29 +1939,21 @@ async function onlineMatchResult(req, res, id) {
     }
     const score=[0,0]; for (const goal of report.goals) score[goal.s]++;
     if (!fixtureQ.rowCount) {
-      const homeSettlementAmount = m.all_rank_stake_settlement
-        ? Number(m.home_stake_gm || MATCH_ENTRY_FEE_GM) : Number(m.home_reward_tier_gm || MATCH_ENTRY_FEE_GM);
-      const awaySettlementAmount = m.all_rank_stake_settlement
-        ? Number(m.away_stake_gm || MATCH_ENTRY_FEE_GM) : Number(m.away_reward_tier_gm || MATCH_ENTRY_FEE_GM);
-      const rewards = matchRewardsForScore(score[0], score[1], homeSettlementAmount, awaySettlementAmount);
-      if (rewards.homeReward > 0) await creditGm(c, {
-        accountId: m.home_account,
-        amount: rewards.homeReward,
-        entryType: 'reward',
-        idempotencyKey: `online-match-reward:${id}`,
-        description: 'Hadiah kemenangan matchmaking online',
-        referenceType: 'online_match',
-        referenceId: id
-      });
-      if (rewards.awayReward > 0) await creditGm(c, {
-        accountId: m.away_account,
-        amount: rewards.awayReward,
-        entryType: 'reward',
-        idempotencyKey: `online-match-reward:${id}`,
-        description: 'Hadiah kemenangan matchmaking online',
-        referenceType: 'online_match',
-        referenceId: id
-      });
+      if (!m.all_rank_points_only) {
+        const rewards = matchRewardsForScore(score[0], score[1]);
+        if (rewards.homeReward > 0) await creditGm(c, {
+          accountId: m.home_account, amount: rewards.homeReward, entryType: 'reward',
+          idempotencyKey: `online-match-reward:${id}`,
+          description: 'Hadiah kemenangan matchmaking online',
+          referenceType: 'online_match', referenceId: id
+        });
+        if (rewards.awayReward > 0) await creditGm(c, {
+          accountId: m.away_account, amount: rewards.awayReward, entryType: 'reward',
+          idempotencyKey: `online-match-reward:${id}`,
+          description: 'Hadiah kemenangan matchmaking online',
+          referenceType: 'online_match', referenceId: id
+        });
+      }
       // All Rank is a separate global monthly table; scheduled league fixtures never enter it.
       // Club names are copied from the server-canonicalized team snapshot at queue time.
       // A later profile change cannot rewrite the identity of an already played match.
