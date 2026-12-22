@@ -79,7 +79,9 @@ public final class KxPanels {
         int[] loc = new int[2];
         int t0 = dp(a, 80);
         if (anchor != null) { anchor.getLocationInWindow(loc); t0 = loc[1] + anchor.getHeight() + dp(a, 8); }
-        final int top = t0;
+        int minTop = dp(a, 12);
+        int maxTop = Math.max(minTop, sh - dp(a, 120));
+        final int top = Math.max(minTop, Math.min(t0, maxTop));
         lp.topMargin = top;
         lp.rightMargin = dp(a, 12);
         lp.bottomMargin = dp(a, 12);
@@ -87,7 +89,7 @@ public final class KxPanels {
         decor.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         // batasi tinggi agar tidak keluar layar
         sv.post(() -> {
-            int max = Math.max(dp(a, 96), Math.min(sh - top - dp(a, 24), sh - dp(a, 32)));
+            int max = Math.max(dp(a, 96), sh - top - dp(a, 24));
             if (sv.getHeight() > max) {
                 ViewGroup.LayoutParams l = sv.getLayoutParams();
                 l.height = max;
