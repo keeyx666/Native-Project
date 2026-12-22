@@ -668,11 +668,14 @@ test('GM balance and ledger endpoints are authenticated and account-scoped', asy
   assert.ok(ledgerHandler.includes('LIMIT 100'));
 });
 
-test('GM ledger is server-owned, idempotent, and separates All Rank stakes from Online League fees and IDR wallet', async () => {
+test('GM ledger is server-owned, idempotent, and keeps All Rank free of stakes', async () => {
   const source = await readFile(new URL('src/gm-ledger.mjs', root), 'utf8');
   assert.ok(source.includes('REGULAR_LEAGUE_ENTRY_FEE_GM = 25_000_000'));
   assert.ok(source.includes('MATCH_ENTRY_FEE_GM = 10_000_000'));
-  assert.ok(source.includes('ALL_RANK_STAKES_GM'));
+  assert.ok(!source.includes('ALL_RANK_STAKES_GM'));
+  const server = await readFile(new URL('src/server.js', root), 'utf8');
+  assert.ok(server.includes('all_rank_points_only'));
+  assert.ok(server.includes("if(!scheduledFixture.rowCount && mode === 'league')"));
   assert.ok(!source.includes('ALL_RANK_SEASON_FEE_GM'));
   assert.ok(source.includes('FOR UPDATE'));
   assert.ok(source.includes('UNIQUE(account_id, idempotency_key)') || source.includes('idempotency_key'));
