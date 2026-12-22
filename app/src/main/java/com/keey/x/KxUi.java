@@ -235,14 +235,17 @@ public final class KxUi {
         return g;
     }
 
-    /** Latar KeeyX selalu solid Dark Glass; tidak bergantung wallpaper perangkat. */
+    /** Latar halaman mengikuti mode tampilan index: transparan di atas wallpaper bila Glass aktif. */
     public Drawable pageBackground() {
-        return new ColorDrawable(BG);
+        if (!glass(a)) return new ColorDrawable(BG);
+        int dark = Math.max(0, Math.min(90,
+                a.getSharedPreferences(GameShell.PREFS, 0).getInt("glass_d", 0)));
+        return new ColorDrawable(alpha(BG, dark / 100f));
     }
 
-    /** Transparansi dinonaktifkan untuk menjaga keterbacaan dan konsistensi visual. */
+    /** Status Glass disimpan bersama preferensi shell dan dibaca ulang saat kerangka dibangun. */
     public static boolean glass(android.content.Context c) {
-        return false;
+        return c.getSharedPreferences(GameShell.PREFS, 0).getBoolean("glass", false);
     }
 
     /** Papan LED: hitam dengan grid titik halus (tanpa grid di mode ringan). */
