@@ -1326,7 +1326,7 @@ public final class MainActivity extends Activity {
                 pending = CloudRestoreJournal.read(getApplicationContext());
                 if (pending == null) throw new IOException("Jurnal pemulihan Cloud tidak ditemukan.");
                 try (InputStream in = new java.io.ByteArrayInputStream(pending.json.getBytes(StandardCharsets.UTF_8))) {
-                    restored = SaveFileCodec.readXsave(in);
+                    restored = SaveFileCodec.read(in);
                 }
                 restored.markDirty();
             } catch (Exception error) {
