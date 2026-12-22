@@ -92,6 +92,11 @@ public final class MatchStatsSnapshot {
             } catch (NumberFormatException badTeam) {
                 throw new IllegalArgumentException("ID tim pemain tidak valid");
             }
+            String playerId = key.substring(split + 1);
+            // Numeric-only IDs are legacy raw IDs; canonical snapshots must use normalized IDs
+            // (for example n123), never slot numbers or unnormalized catalog IDs.
+            if (playerId.chars().allMatch(Character::isDigit))
+                throw new IllegalArgumentException("ID pemain harus sudah dinormalisasi");
             if (!(players.opt(key) instanceof JSONObject))
                 throw new IllegalArgumentException("Statistik pemain harus berupa objek");
         }
