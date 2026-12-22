@@ -960,7 +960,8 @@ async function registerSystemLeague(req,res) {
       roster=buildOfficialOnlineSquad({
         squadPlayerKeys:b.squad_player_keys,
         matchdayPlayerKeys:b.matchday_player_keys,
-        baselineRows:baseline.rows
+        baselineRows:baseline.rows,
+        clubId:String(b.club_id)
       });
       if(!roster.eligible) { await c.query('ROLLBACK'); return send(res,422,{error:roster.reason}); }
     } else {
