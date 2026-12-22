@@ -1,3 +1,7 @@
+## 2026-12-22 — Perbaikan fixture integrasi rollover
+- Melengkapi tabel `squads` pada fixture agar lolos pemeriksaan SaveGuard dan dapat menguji transisi pada save yang memang dapat diedit.
+- Menjaga validasi mode read-only produksi tetap ketat.
+
 ## 2026-12-22 — Diagnostik tes rollover
 - Memperjelas pesan kegagalan pada tes integrasi rollover agar prasyarat save yang menolak transisi dapat diidentifikasi dari hasil CI.
 - Tidak mengubah perilaku runtime aplikasi.
