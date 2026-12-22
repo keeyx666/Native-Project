@@ -1062,23 +1062,67 @@ public final class KxMusicOverlay {
                 }).show();
     }
 
-    /** Ukuran dan bagian tombol yang terlihat sama dengan pengaturan di index.html. */
+    /** Pengaturan tombol musik mengikuti index.html: ukuran, area terlihat, 30 piringan, dan 30 ring EQ. */
     private void showMusicButtonSettings() {
         SharedPreferences sp = a.getSharedPreferences(POS, 0);
         LinearLayout content = col();
         content.setPadding(dp(18), dp(8), dp(18), dp(8));
+
         TextView sizeLabel = ui.text("Ukuran tombol musik · " + sp.getInt("size", 100) + "%", 12, ui.TEXT, true);
         content.addView(sizeLabel);
         SeekBar size = new SeekBar(a);
         size.setMax(100);
         size.setProgress(Math.max(0, Math.min(100, sp.getInt("size", 100) - 60)));
         content.addView(size, lp(-1, dp(36), 0, 2, 0, 8));
-        TextView visibleLabel = ui.text("Bagian yang terlihat · " + sp.getInt("show", 100) + "%", 12, ui.TEXT, true);
+
+        TextView visibleLabel = ui.text("Bagian yang terlihat · " + sp.getInt("show", 88) + "%", 12, ui.TEXT, true);
         content.addView(visibleLabel);
         SeekBar visible = new SeekBar(a);
         visible.setMax(70);
-        visible.setProgress(Math.max(0, Math.min(70, sp.getInt("show", 100) - 30)));
-        content.addView(visible, lp(-1, dp(36), 0, 2, 0, 4));
+        visible.setProgress(Math.max(0, Math.min(70, sp.getInt("show", 88) - 30)));
+        content.addView(visible, lp(-1, dp(36), 0, 2, 0, 8));
+
+        final String[] discStyles = {
+                "Klasik", "Neon", "Emas", "Merah", "Biru", "Pelangi", "CD", "Bola", "Galaksi", "Putih",
+                "Sakura", "Lautan", "Senja", "Hutan", "Karbon", "Retro", "Pastel", "Api", "Es", "Mint",
+                "Lavender", "Gurun", "Bunga", "Matahari", "Bulan", "Hijau", "Ungu", "Oranye", "Toska", "Anggur"
+        };
+        String[] eqStyles = new String[30];
+        for (int i = 0; i < eqStyles.length; i++) eqStyles[i] = String.format(java.util.Locale.ROOT, "Gaya %02d", i + 1);
+
+        TextView discLabel = ui.text("Model piringan", 12, ui.TEXT, true);
+        content.addView(discLabel, lp(-1, -2, 0, 8, 0, 3));
+        android.widget.Button discChoice = ui.button(discStyles[Math.max(0, Math.min(29, sp.getInt("mu_disc", 0)))], false);
+        content.addView(discChoice, lp(-1, -2, 0, 2, 0, 8));
+        discChoice.setOnClickListener(v -> new KxDialog(a).setTitle("MODEL PIRINGAN")
+                .setItems(discStyles, (d, which) -> {
+                    sp.edit().putInt("mu_disc", which).apply();
+                    discChoice.setText(discStyles[which]);
+                    if (disc != null) disc.invalidate();
+                    if (panelDisc != null) panelDisc.invalidate();
+                    KxMusicBubble.update(a);
+                }).show());
+
+        TextView eqLabel = ui.text("Gaya equalizer melingkar", 12, ui.TEXT, true);
+        content.addView(eqLabel, lp(-1, -2, 0, 4, 0, 3));
+        android.widget.Button eqChoice = ui.button(eqStyles[Math.max(0, Math.min(29, sp.getInt("mu_eqr", 0)))], false);
+        content.addView(eqChoice, lp(-1, -2, 0, 2, 0, 8));
+        eqChoice.setOnClickListener(v -> new KxDialog(a).setTitle("GAYA EQUALIZER")
+                .setItems(eqStyles, (d, which) -> {
+                    sp.edit().putInt("mu_eqr", which).apply();
+                    eqChoice.setText(eqStyles[which]);
+                    if (disc != null) disc.invalidate();
+                    if (panelDisc != null) panelDisc.invalidate();
+                    KxMusicBubble.update(a);
+                }).show());
+
+        CheckBox ringEq = new CheckBox(a);
+        ringEq.setText("Tampilkan equalizer melingkar");
+        ringEq.setTextColor(ui.TEXT);
+        ringEq.setTextSize(13);
+        ringEq.setChecked(sp.getBoolean("mu_eq", true));
+        content.addView(ringEq, lp(-1, -2, 0, 4, 0, 2));
+
         size.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
                 if (fromUser) sizeLabel.setText("Ukuran tombol musik · " + (value + 60) + "%");
@@ -1093,14 +1137,18 @@ public final class KxMusicOverlay {
             @Override public void onStartTrackingTouch(SeekBar bar) { }
             @Override public void onStopTrackingTouch(SeekBar bar) { }
         });
-        new KxDialog(a).setTitle("Tombol Musik")
+
+        new KxDialog(a).setTitle("TOMBOL MUSIK")
                 .setView(content)
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Terapkan", (d, w) -> {
                     sp.edit().putInt("size", size.getProgress() + 60)
-                            .putInt("show", visible.getProgress() + 30).apply();
+                            .putInt("show", visible.getProgress() + 30)
+                            .putBoolean("mu_eq", ringEq.isChecked()).apply();
                     KxMusicBubble.update(a);
-                    if (disc != null) place();
+                    if (disc != null) { disc.invalidate(); place(); }
+                    if (panelDisc != null) panelDisc.invalidate();
+                    update();
                 }).show();
     }
 
