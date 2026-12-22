@@ -1,3 +1,7 @@
+## 2026-12-22 — Audit statistik arsip melalui .Xsave
+- Menambahkan tes integrasi ekspor dan impor ketat .Xsave untuk arsip musim yang berisi snapshot statistik pertandingan aktual.
+- Memastikan snapshot tetap dapat divalidasi dan diagregasi menjadi statistik klub setelah round-trip, termasuk identitas klub dan nama historis.
+
 ## 2026-12-22 — Koreksi fixture uji pemulihan rollover
 - Fixture kini secara eksplisit menyimpan marker dunia pada musim lama untuk merepresentasikan titik crash yang diuji.
 - Tidak ada perubahan pada perilaku produksi; kegagalan CI sebelumnya berasal dari asumsi fixture terhadap marker yang belum dibuat.
