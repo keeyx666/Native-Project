@@ -13,14 +13,14 @@ export function validateXsaveJsonNumbers(jsonText) {
     if (ch === '"') {
       i++;
       while (i < jsonText.length) {
-        if (jsonText[i] === '\\\\') { i += 2; continue; }
+        if (jsonText.charCodeAt(i) === 92) { i += 2; continue; }
         if (jsonText[i++] === '"') break;
       }
       continue;
     }
     if (ch === '-' || (ch >= '0' && ch <= '9')) {
       const start = i++;
-      while (i < jsonText.length && !/[\\s,\\]}]/.test(jsonText[i])) i++;
+      while (i < jsonText.length && jsonText.charCodeAt(i) > 32 && !',]}'.includes(jsonText[i])) i++;
       const token = jsonText.slice(start, i);
       if (!/[.eE]/.test(token)) {
         let integer;
