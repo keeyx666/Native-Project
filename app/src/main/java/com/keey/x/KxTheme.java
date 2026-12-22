@@ -73,17 +73,26 @@ public final class KxTheme {
         // Ganti tema khusus VIP: tanpa VIP, override tersimpan diabaikan (tidak dihapus; aktif lagi saat VIP kembali).
         if (!VipStatus.active(c)) return;
         int ac = get(c, "ac"), bg = get(c, "bg"), panel = get(c, "panel"), text = get(c, "text");
+        // Aksen VIP tidak boleh mengubah permukaan dasar: latar, kartu, dan garis
+        // tetap memakai token index.html kecuali pengguna memang memilihnya sendiri.
         if (ac != 0) {
             ui.ACCENT = ac;
+            ui.ACCENT2 = KxUi.mix(ac, ui.BG, 0.38f);
             ui.ON_ACCENT = ThemeManager.onColor(ac);
-            ui.BG = KxUi.mix(ac, 0xFF070B14, 0.05f);
-            ui.BG2 = KxUi.mix(ac, 0xFF0B1220, 0.06f);
-            ui.PANEL = KxUi.mix(ac, 0xFF111A2B, 0.07f);
-            ui.PANEL2 = KxUi.mix(ac, 0xFF17233A, 0.08f);
-            ui.LINE = KxUi.mix(ac, 0xFF22304A, 0.06f);
         }
-        if (bg != 0) { ui.BG = bg; ui.BG2 = KxUi.mix(0xFFFFFFFF, bg, 0.03f); }
-        if (panel != 0) { ui.PANEL = panel; ui.PANEL2 = KxUi.mix(0xFFFFFFFF, panel, 0.04f); ui.LINE = KxUi.mix(0xFFFFFFFF, panel, 0.10f); }
-        if (text != 0) { ui.TEXT = text; ui.MUTED = KxUi.mix(text, ui.BG, 0.55f); ui.DIM = KxUi.mix(text, ui.BG, 0.38f); }
+        if (bg != 0) {
+            ui.BG = bg;
+            ui.BG2 = KxUi.mix(ui.PANEL, bg, 0.43f);
+        }
+        if (panel != 0) {
+            ui.PANEL = panel;
+            ui.PANEL2 = KxUi.mix(panel, ui.BG, 0.43f);
+            ui.LINE = KxUi.mix(0xFFFFFFFF, panel, 0.10f);
+        }
+        if (text != 0) {
+            ui.TEXT = text;
+            ui.MUTED = KxUi.mix(text, ui.BG, 0.55f);
+            ui.DIM = KxUi.mix(text, ui.BG, 0.38f);
+        }
     }
 }
