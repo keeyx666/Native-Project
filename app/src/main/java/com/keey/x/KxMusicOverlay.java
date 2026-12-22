@@ -77,6 +77,9 @@ public final class KxMusicOverlay {
 
     // panel
     private ImageView art;
+    private ImageView panelWallpaper;
+    private View panelWallpaperShade;
+    private Bitmap panelWallpaperArt;
     private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, count, timerBtn;
     private KxIconView muteIcon;
     private FrameLayout muteButton;
@@ -527,6 +530,7 @@ public final class KxMusicOverlay {
             }
         } catch (RuntimeException ignored) { }
         cardView = null; lyricsSurface = null; muteButton = null; topPart = null;
+        panelWallpaper = null; panelWallpaperShade = null; panelWallpaperArt = null;
         if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
         scrim = null;
         art = null; list = null; search = null;
@@ -588,8 +592,31 @@ public final class KxMusicOverlay {
         card.setFocusable(false);
         // Samakan #muPanel di index.html: permukaan --card solid, garis --line,
         // radius 14dp, padding 14dp dan bayangan lembut. Aksen hanya pada kontrol.
-        card.setBackground(new ArtworkCornerGlowDrawable(dp(14), ui.PANEL, artworkAccent));
+        card.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         cardView = card;
+        // Artwork menjadi wallpaper lembut di belakang player; lapisan navy menjaga keterbacaan.
+        panelWallpaper = new ImageView(a);
+        panelWallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        panelWallpaper.setAlpha(0.48f);
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            panelWallpaper.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
+                    dp(24), dp(24), android.graphics.Shader.TileMode.CLAMP));
+        }
+        card.addView(panelWallpaper, new FrameLayout.LayoutParams(-1, -1));
+        panelWallpaperShade = new View(a);
+        android.graphics.drawable.GradientDrawable wallpaperShade =
+                new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{0xD9091020, 0xA80A1020, 0xE6090D19});
+        panelWallpaperShade.setCornerRadius(dp(14));
+        panelWallpaperShade.setGradientType(android.graphics.drawable.GradientDrawable.LINEAR_GRADIENT);
+        panelWallpaperShade.setGradientRadius(dp(280));
+        panelWallpaperShade.setAlpha(230);
+        panelWallpaperShade.setTintList(null);
+        panelWallpaperShade.setBackground(wallpaperShade);
+        card.addView(panelWallpaperShade, new FrameLayout.LayoutParams(-1, -1));
+        // Glow tepi artwork tetap tipis; isi panel kini memakai wallpaper blur.
+        card.setForeground(new ArtworkCornerGlowDrawable(dp(14), 0x00000000, artworkAccent));
         // Paksa sinkronisasi awal: panel baru harus ikut warna artwork meski lagunya belum berganti.
         lastPanelArtworkAccent = ~artworkAccent;
         card.setElevation(dp(12));
@@ -1830,13 +1857,8 @@ public final class KxMusicOverlay {
     private void syncArtworkPanelColors() {
         if (lastPanelArtworkAccent == artworkAccent) return;
         lastPanelArtworkAccent = artworkAccent;
-        if (cardView != null && ui != null) {
-            // Hanya pojokan yang mendapat ambient glow artwork; bidang utama tetap solid.
-            if (cardView.getBackground() instanceof ArtworkCornerGlowDrawable) {
-                ((ArtworkCornerGlowDrawable) cardView.getBackground()).setColors(ui.PANEL, artworkAccent);
-            } else {
-                cardView.setBackground(new ArtworkCornerGlowDrawable(dp(14), ui.PANEL, artworkAccent));
-            }
+        if (cardView != null && ui != null && cardView.getForeground() instanceof ArtworkCornerGlowDrawable) {
+            ((ArtworkCornerGlowDrawable) cardView.getForeground()).setColors(0x00000000, artworkAccent);
         }
         if (lyricsSurface != null && ui != null) {
             lyricsSurface.setBackground(ui.rect(
@@ -1852,6 +1874,14 @@ public final class KxMusicOverlay {
         KxMusicAnimationClock.setPlaying(playing);
         MusicNow.Snap s = MusicNow.poll(a, open);
         artworkAccent = KxArtworkPalette.accent(s == null ? null : s.art, ui == null ? 0xFF5AA2FF : ui.ACCENT);
+        if (panelWallpaper != null) {
+            Bitmap wallpaperArt = s == null ? null : s.art;
+            if (wallpaperArt != panelWallpaperArt) {
+                panelWallpaperArt = wallpaperArt;
+                panelWallpaper.setImageBitmap(wallpaperArt);
+                panelWallpaper.setVisibility(wallpaperArt == null ? View.GONE : View.VISIBLE);
+            }
+        }
         syncArtworkPanelColors();
         tintMusicSeekBar(seek);
         tintMusicSeekBar(vol);
