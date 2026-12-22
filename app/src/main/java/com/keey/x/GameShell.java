@@ -1151,14 +1151,16 @@ public final class GameShell {
 
     private View statusChips() {
         LinearLayout box = ui.hbox();
-        if (VipStatus.active(a)) {
-            TextView vip = ui.chip("VIP", KxUi.INK, KxUi.GOLD);
-            vip.setOnClickListener(v -> open("settings", "VIP"));
-            LinearLayout.LayoutParams vl = new LinearLayout.LayoutParams(-2, -2);
-            vl.gravity = Gravity.CENTER_VERTICAL;
-            vl.rightMargin = ui.dp(8);
-            box.addView(vip, vl);
-        }
+        boolean vipActive = VipStatus.active(a);
+        TextView tier = vipActive
+                ? ui.chip("VIP", KxUi.INK, KxUi.GOLD)
+                : ui.chip("FREE", ui.TEXT, ui.PANEL2);
+        tier.setOnClickListener(v -> open("settings", "VIP"));
+        tier.setContentDescription(vipActive ? "Status VIP aktif" : "Status KeeyX Free, ketuk untuk melihat fitur VIP");
+        LinearLayout.LayoutParams tierLp = new LinearLayout.LayoutParams(-2, -2);
+        tierLp.gravity = Gravity.CENTER_VERTICAL;
+        tierLp.rightMargin = ui.dp(8);
+        box.addView(tier, tierLp);
         SaveFileCodec.SaveDocument d = host.save();
         if (d == null) return box;
         try {
