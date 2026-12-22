@@ -748,56 +748,36 @@ public final class GameScreens implements GameShell.Renderer {
         JSONObject s = repo.summary();
         long me = sd.myTeam();
         addBanners(p);
-        p.addView(homeClubHeader(), ui.margins(0, 0, 0, 12));
 
-        // Dashboard editorial: pemain utama, pertandingan berikutnya, hasil terakhir.
-        p.addView(homeRandomPlayerHero(), ui.margins(0, 0, 0, 12));
-        SeasonData.Match upcoming = sd.nextMatch();
-        if (upcoming != null) {
-            LinearLayout next = idxCard("PERTANDINGAN BERIKUTNYA");
-            next.addView(matchHero(upcoming));
-            p.addView(next, ui.margins(0, 0, 0, 12));
-        }
-        SeasonData.Match latest = latestPlayedMatch();
-        if (latest != null) {
-            LinearLayout recent = idxCard("HASIL TERAKHIR");
-            recent.addView(resultRow(latest, me));
-            char result = latest.resultFor(me);
-            String label = result == 'M' ? "MENANG" : result == 'S' ? "SERI" : "KALAH";
-            recent.addView(ui.text(label + "  ·  Pekan " + latest.round + (latest.date == null || latest.date.isEmpty() ? "" : "  ·  " + latest.date),
-                    11.5f, result == 'M' ? ui.ACCENT : ui.MUTED, true), ui.margins(0, 5, 0, 0));
-            recent.setOnClickListener(v -> shell.open("season", "Jadwal"));
-            p.addView(recent, ui.margins(0, 0, 0, 12));
-        }
-        if (repo.readOnlyReason() != null) {
-            LinearLayout warn = idxCard("Mode lihat saja");
-            warn.addView(ui.text(repo.readOnlyReason(), 13, ui.TEXT, true));
-            warn.addView(ui.text("Edit dan ekspor dimatikan agar save aman.", 12, ui.MUTED, false), ui.margins(0, 6, 0, 0));
-            p.addView(warn, ui.margins(0, 0, 0, 12));
-        }
+        // Susunan dashboard mengikuti vHome() index.html: ringkasan, ganti klub,
+        // tindakan cepat, lalu catatan. Tidak menyisipkan kartu editorial tambahan.
+        LinearLayout sum = new LinearLayout(a);
+        sum.setOrientation(LinearLayout.VERTICAL);
+        sum.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
 
-        // ---- ringkasan musim: panel solid, tanpa glow/gradien yang mengganggu keterbacaan.
-        LinearLayout sum = ui.vbox();
         android.graphics.drawable.GradientDrawable base = new android.graphics.drawable.GradientDrawable();
         base.setColor(ui.PANEL);
-        base.setCornerRadius(ui.dp(16));
-        base.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.22f));
+        base.setCornerRadius(ui.dp(14));
+        base.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.28f));
+
+        android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
+        glow.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        glow.setGradientCenter(0.90f, 0.0f);
+        glow.setGradientRadius(ui.dp(360));
+        glow.setColors(new int[]{KxUi.alpha(ui.ACCENT2, 0.55f), 0x00000000});
+        glow.setCornerRadius(ui.dp(14));
+
         FrameLayout sumF = new FrameLayout(a);
-        sumF.setBackground(base);
-        View topLine = new View(a);
-        topLine.setBackground(ui.rect(ui.ACCENT, 3, 0));
-        FrameLayout.LayoutParams tl = new FrameLayout.LayoutParams(-1, ui.dp(4));
-        tl.leftMargin = ui.dp(10);
-        tl.rightMargin = ui.dp(10);
-        sumF.addView(topLine, tl);
-        sum.setPadding(ui.dp(14), ui.dp(16), ui.dp(14), ui.dp(14));
-        TextView pill = ui.single(sd.myLeagueName(), 14, ui.ACCENT, false);
-        pill.setLetterSpacing(0.3f);
-        pill.setPadding(ui.dp(16), ui.dp(5), ui.dp(16), ui.dp(5));
-        pill.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.08f), 16, ui.ACCENT));
-        LinearLayout pr = ui.hbox();
-        pr.addView(pill);
-        sum.addView(pr, ui.margins(0, 0, 0, 14));
+        sumF.setBackground(new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{base, glow}));
+        sumF.setElevation(ui.dp(8));
+
+        TextView pill = ui.single(sd.myLeagueName(), 13, ui.ACCENT, false);
+        pill.setLetterSpacing(0.22f);
+        pill.setPadding(ui.dp(16), ui.dp(3), ui.dp(16), ui.dp(3));
+        pill.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 99, ui.ACCENT));
+        sum.addView(pill, ui.margins(0, 0, 0, 14));
+
         int rounds = sd.rounds();
         int cur = Math.min(rounds, Math.max(1, sd.currentRound(sd.myState())));
         View[] stats = {
@@ -809,26 +789,32 @@ public final class GameScreens implements GameShell.Renderer {
                 idxStat("Poin", s.optString("points", "0")),
                 idxStat("M / S / K", s.optInt("won") + " / " + s.optInt("drawn") + " / " + s.optInt("lost")),
                 idxStat("Tanggal game", sd.date().isEmpty() ? "-" : sd.date()),
-                idxStat("Jumlah pemain", String.valueOf(repo.playerCount()))};
-        sum.addView(idxGrid(stats, land ? 5 : 2));
-        // index.html clubLogoBox: logo klub besar samar di pojok kanan atas kartu (hanya Pro)
+                idxStat("Jumlah pemain", String.valueOf(repo.playerCount()))
+        };
+        int contentWidthDp = Math.max(1, Math.round(a.getResources().getDisplayMetrics().widthPixels / ui.density) - 28);
+        int columns = Math.max(1, Math.min(6, (contentWidthDp + 10) / 140));
+        sum.addView(idxGrid(stats, columns));
+
+        // index.html clubLogoHTML(): watermark klub hanya untuk VIP.
         if (VipStatus.active(a)) {
             final View logoLayer = new View(a);
-            sumF.addView(logoLayer, 0, new FrameLayout.LayoutParams(-1, -1)); // di belakang garis atas dan isi
-            attachCornerLogo(logoLayer, me, sd.clubName(me), 0.66f, 0.09f, 0.06f, 0.30f, ui.dp(16));
+            sumF.addView(logoLayer, 0, new FrameLayout.LayoutParams(-1, -1));
+            attachCornerLogo(logoLayer, me, sd.clubName(me), 0.66f, 0.09f, 0.06f, 0.30f, ui.dp(14));
         }
+        View topLine = new View(a);
+        topLine.setBackgroundColor(ui.ACCENT);
+        sumF.addView(topLine, new FrameLayout.LayoutParams(-1, ui.dp(3), Gravity.TOP));
         sumF.addView(sum, new FrameLayout.LayoutParams(-1, -2));
         p.addView(sumF);
 
-        // ---- Ganti klub: bagian Home pada index.html, sebelum Tindakan cepat.
+        // clubHTML(): pemilih klub berada tepat setelah kartu ringkasan.
         p.addView(clubSwitchCard(), ui.margins(0, 12, 0, 0));
 
-        // ---- Tindakan cepat (index.html vHome): dana klub, saldo pelatih, lima aksi untuk semua pemain
+        // vHome(): dua ringkasan saldo dan lima aksi cepat.
         p.addView(quickCard(), ui.margins(0, 12, 0, 0));
 
-        // ---- Catatan (index.html vHome): menyusul kartu tindakan cepat.
         LinearLayout note = idxCard("Catatan");
-        note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.", 12.5f, ui.MUTED, false));
+        note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file .Xsave baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.", 12.5f, ui.MUTED, false));
         p.addView(note, ui.margins(0, 12, 0, 0));
         return wrap(p);
     }
@@ -912,7 +898,7 @@ public final class GameScreens implements GameShell.Renderer {
     private View clubSwitchCard() {
         LinearLayout card = idxCard("Ganti klub");
         card.addView(ui.text("Pindah karier ke klub lain. Pergantian hanya tersedia pada awal musim atau setelah musim selesai.", 12.5f, ui.MUTED, false));
-        android.widget.Button choose = ui.button("Pilih klub tujuan", true);
+        android.widget.Button choose = ui.button("Ganti klub", true);
         boolean readOnly = repo == null || repo.readOnlyReason() != null;
         choose.setEnabled(!readOnly);
         if (readOnly) card.addView(ui.text("Save hanya-baca: pergantian klub dinonaktifkan.", 11.5f, KxUi.GOLD, false), ui.margins(0, 6, 0, 0));
@@ -970,8 +956,8 @@ public final class GameScreens implements GameShell.Renderer {
         bv.setPadding(0, ui.dp(2), 0, ui.dp(8));
         money.addView(bv);
         LinearLayout br = ui.hbox();
-        br.addView(quickBtn("+€1.000M", () -> { if (VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) host.career().quickAction("budget1"); }), ui.weight(1, 0));
-        br.addView(quickBtn("+€10.000M", () -> { if (VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) host.career().quickAction("budget10"); }), ui.weight(1, 8));
+        br.addView(quickBtn("+€1 M", () -> { if (VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) host.career().quickAction("budget1"); }), ui.weight(1, 0));
+        br.addView(quickBtn("+€10 M", () -> { if (VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) host.career().quickAction("budget10"); }), ui.weight(1, 8));
         money.addView(br);
         LinearLayout wal = ui.vbox();
         wal.setBackground(ui.rect(KxUi.alpha(ui.BG, 0.55f), 12, ui.LINE));
@@ -981,7 +967,7 @@ public final class GameScreens implements GameShell.Renderer {
         wv.setPadding(0, ui.dp(2), 0, ui.dp(8));
         wal.addView(wv);
         LinearLayout wr = ui.hbox();
-        wr.addView(quickBtn("+€1.000M", () -> { if (VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) host.career().quickAction("wallet1"); }), ui.weight(1, 0));
+        wr.addView(quickBtn("+€1 M", () -> { if (VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) host.career().quickAction("wallet1"); }), ui.weight(1, 0));
         wal.addView(wr);
         c.addView(qaGrid(new View[]{money, wal}));
         String[][] items = {{"heal", "Pulihkan semua pemain"}, {"boost", "Naikkan kemampuan semua…"}, {"capa", "Set CA/PA semua pemain…"},
