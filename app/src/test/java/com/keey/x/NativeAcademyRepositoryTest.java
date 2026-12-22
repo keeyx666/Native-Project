@@ -265,7 +265,8 @@ public class NativeAcademyRepositoryTest {
 
         JSONObject result = new NativeAcademyRepository(doc).recruit("7-w", "8538600", 5);
         assertTrue(result.getBoolean("committed"));
-        JSONArray savedRow = squadTable.getJSONArray("rows").getJSONArray(0);
+        JSONArray savedRow = doc.getData().getJSONObject("tables")
+                .getJSONObject("squads").getJSONArray("rows").getJSONArray(0);
         assertEquals("preserved", savedRow.getString(0));
         assertTrue(savedRow.opt(1) instanceof JSONObject);
         assertEquals(2, savedRow.getJSONObject(1).getJSONObject("squad_data")
