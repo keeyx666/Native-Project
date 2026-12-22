@@ -1093,8 +1093,9 @@ public final class KxMusicOverlay {
                         if (disc != null) disc.setVisibility(!shown ? View.VISIBLE : View.GONE);
                         KxMusicBubble.update(a);
                     } else if (which == 2) {
-                        boolean enabled = sp.getBoolean("auto_play_on_launch", true);
-                        sp.edit().putBoolean("auto_play_on_launch", !enabled).apply();
+                        SharedPreferences musicPrefs = prefs();
+                        boolean enabled = musicPrefs.getBoolean("auto_play_on_launch", true);
+                        musicPrefs.edit().putBoolean("auto_play_on_launch", !enabled).apply();
                         KxToast.make(a, !enabled ? "Putar otomatis saat app dibuka: aktif"
                                 : "Putar otomatis saat app dibuka: mati",
                                 android.widget.Toast.LENGTH_SHORT).show();
