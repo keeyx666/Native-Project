@@ -63,21 +63,20 @@ public final class ThemeManager {
     /** Tampilan bawaan KeeyX native (dipakai saat belum ada save / klub tidak diketahui). */
     public static Palette defaultPalette() {
         Palette p = new Palette();
-        // Sama dengan :root di index.html (UI asli): --bg --bg2 --card --line --inp --inp2 --sf --tx --mut
-        // KeeyX Black Titanium: solid graphite surfaces, platinum text, champagne-gold accents.
-        p.bg = rgb(12, 14, 16);
-        p.bg2 = rgb(20, 23, 26);
-        p.card = rgb(29, 33, 37);
-        p.line = rgb(58, 63, 68);
+        // KeeyX Premium Night: solid navy/black surfaces, cool readable text, restrained electric-blue accents.
+        p.bg = rgb(7, 12, 22);
+        p.bg2 = rgb(11, 20, 36);
+        p.card = rgb(15, 27, 47);
+        p.line = rgb(35, 55, 82);
         p.hdr = p.bg;
-        p.inp = rgb(17, 20, 23);
-        p.inp2 = rgb(25, 29, 33);
-        p.sf = rgb(39, 44, 49);
-        p.tx = rgb(239, 240, 241);
-        p.mut = rgb(164, 169, 173);
-        p.tagc = rgb(211, 214, 216);
-        p.ac = 0xFFD6AD58;
-        p.ac2 = 0xFF9D7838;
+        p.inp = rgb(9, 17, 31);
+        p.inp2 = rgb(14, 26, 44);
+        p.sf = rgb(22, 39, 64);
+        p.tx = rgb(238, 244, 255);
+        p.mut = rgb(145, 164, 190);
+        p.tagc = rgb(207, 224, 248);
+        p.ac = 0xFF4B9DFF;
+        p.ac2 = 0xFF2469D8;
         p.kit1 = p.ac2;
         p.kit2 = p.bg;
         p.kitt = 0xFFFFFFFF;
