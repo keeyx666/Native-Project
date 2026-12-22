@@ -9,6 +9,7 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,7 +38,9 @@ public final class XsaveSignatureVerifier {
             if (publicKey.length != 32) return false;
 
             byte[] plain = gunzipBounded(packed);
-            JSONObject root = new JSONObject(new String(plain, StandardCharsets.UTF_8));
+            String jsonText = new String(plain, StandardCharsets.UTF_8);
+            validateIntegerTokens(jsonText);
+            JSONObject root = new JSONObject(jsonText);
             if (!"keeyx-career-save".equals(root.optString("format"))
                     || root.optInt("schema", -1) != 2) return false;
             JSONObject integrity = root.optJSONObject("integrity");
@@ -66,6 +69,42 @@ public final class XsaveSignatureVerifier {
             return verifier.verifySignature(signature);
         } catch (Exception invalid) {
             return false;
+        }
+    }
+
+    /** Reject integer JSON tokens outside JavaScript's exact-integer range before org.json parses them. */
+    static void validateIntegerTokens(String json) {
+        BigInteger maxSafe = BigInteger.valueOf(9007199254740991L);
+        for (int i = 0; i < json.length();) {
+            char ch = json.charAt(i);
+            if (ch == '"') {
+                i++;
+                while (i < json.length()) {
+                    if (json.charAt(i) == '\\\\') { i += 2; continue; }
+                    if (json.charAt(i++) == '"') break;
+                }
+                continue;
+            }
+            if (ch == '-' || (ch >= '0' && ch <= '9')) {
+                int start = i++;
+                while (i < json.length()) {
+                    char next = json.charAt(i);
+                    if (next <= 0x20 || next == ',' || next == ']' || next == '}') break;
+                    i++;
+                }
+                String token = json.substring(start, i);
+                if (token.indexOf('.') < 0 && token.indexOf('e') < 0 && token.indexOf('E') < 0) {
+                    try {
+                        BigInteger integer = new BigInteger(token);
+                        if (integer.compareTo(maxSafe) > 0 || integer.compareTo(maxSafe.negate()) < 0)
+                            throw new IllegalArgumentException("xsave_json_integer_unsafe");
+                    } catch (NumberFormatException invalidJsonNumber) {
+                        // JSONObject performs the authoritative JSON syntax validation next.
+                    }
+                }
+                continue;
+            }
+            i++;
         }
     }
 
