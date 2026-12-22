@@ -28,6 +28,7 @@ public class ClubSeasonStatsTest {
         assertEquals(4, stats.goalsAgainst);
         assertEquals(4, stats.points());
         assertEquals(-1, stats.goalDifference());
+        assertEquals("M S K", stats.recentForm);
     }
 
     @Test public void excludesSimulatedMalformedAndUnrelatedSnapshots() throws Exception {
@@ -36,6 +37,20 @@ public class ClubSeasonStatsTest {
                 .put("2", new JSONObject().put("match_stats_v1", snapshot(12, 13, 1, 0, MatchStatsSnapshot.ACTUAL)))
                 .put("3", new JSONObject().put("match_stats_v1", new JSONObject().put("schema_version", 999)));
         assertNull(ClubSeasonStats.from(new JSONObject().put("played", played), 4, 10));
+    }
+
+    @Test public void recentFormUsesRoundOrderAndKeepsOnlyFiveActualResults() throws Exception {
+        JSONObject played = new JSONObject()
+                .put("8", new JSONObject().put("match_stats_v1", snapshot(10, 18, 1, 0, MatchStatsSnapshot.ACTUAL)))
+                .put("2", new JSONObject().put("match_stats_v1", snapshot(10, 12, 0, 0, MatchStatsSnapshot.ACTUAL)))
+                .put("6", new JSONObject().put("match_stats_v1", snapshot(10, 16, 0, 1, MatchStatsSnapshot.ACTUAL)))
+                .put("1", new JSONObject().put("match_stats_v1", snapshot(10, 11, 2, 0, MatchStatsSnapshot.ACTUAL)))
+                .put("5", new JSONObject().put("match_stats_v1", snapshot(10, 15, 1, 1, MatchStatsSnapshot.ACTUAL)))
+                .put("7", new JSONObject().put("match_stats_v1", snapshot(10, 17, 0, 2, MatchStatsSnapshot.ACTUAL)))
+                .put("3", new JSONObject().put("match_stats_v1", snapshot(10, 13, 3, 0, MatchStatsSnapshot.ACTUAL)));
+        ClubSeasonStats stats = ClubSeasonStats.from(new JSONObject().put("played", played), 4, 10);
+        assertNotNull(stats);
+        assertEquals("M S K K M", stats.recentForm);
     }
 
     @Test public void rejectsMissingOrMismatchedArchiveIdentity() throws Exception {
