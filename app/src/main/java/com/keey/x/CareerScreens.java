@@ -1517,6 +1517,16 @@ public final class CareerScreens {
             }
             PitchView pitch = new PitchView(a);
             pitch.setAccent(ACCENT);
+            JSONObject clubSummary = r.summary();
+            long pitchClubId = clubSummary.optLong("team", -1L);
+            String pitchClubName = clubSummary.optString("team_name", "Klub");
+            pitch.setClubCrest(null, pitchClubName);
+            if (pitchClubId > 0) {
+                ClubCrests.get(a).fetch(pitchClubId, pitchClubName, bitmap -> {
+                    if (bitmap != null && !pitch.isAttachedToWindow()) return;
+                    pitch.setClubCrest(bitmap, pitchClubName);
+                });
+            }
             pitch.setTokens(tokens);
             // Geser satu pemain secara individual; slot kiper tetap terkunci.
             pitch.setDraggable(pitchEditMode == 1, true);
