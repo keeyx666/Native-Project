@@ -40,6 +40,18 @@ public class MatchStatsSnapshotTest {
         } catch (IllegalArgumentException expected) { }
     }
 
+    @Test public void acceptsLegacyPlayerStatsWithoutHistoricalName() throws Exception {
+        JSONObject parsed = MatchStatsSnapshot.parse(valid());
+        assertFalse(parsed.getJSONObject("player_stats").getJSONObject("10:c1001").has("display_name"));
+    }
+
+    @Test public void rejectsInvalidHistoricalDisplayName() throws Exception {
+        JSONObject raw = valid();
+        raw.getJSONObject("player_stats").getJSONObject("10:c1001").put("display_name", 123);
+        try { MatchStatsSnapshot.parse(raw); fail("display_name must be text"); }
+        catch (IllegalArgumentException expected) { }
+    }
+
     @Test public void rejectsUnsupportedSchema() throws Exception {
         JSONObject raw = valid();
         raw.put("schema_version", 99);
