@@ -2671,6 +2671,9 @@ public final class MainActivity extends Activity {
             // Nilai asli untuk Match Online: dicap sekali selama editor pemain belum pernah dipakai di save ini.
             try { NativeCareerRepository.of(loaded).stampOnlineBases(); } catch (Exception ignored) { }
             SaveFileCodec.SaveDocument previous = activeSave;
+            if (previous != loaded && !invalidateAutosaveForDocumentSwitch()) {
+                throw new IOException("Pergantian karier dibatalkan: cadangan sesi sebelumnya belum dapat diamankan.");
+            }
             // A different explicitly loaded document supersedes a staged Cloud restore.
             // The staged copy is retained only while the matching restored document is active.
             if (pendingCloudRestoreDocument != loaded && CloudRestoreJournal.isPresent(this)
@@ -2678,9 +2681,6 @@ public final class MainActivity extends Activity {
                 pendingCloudRestoreDocument = null;
                 pendingCloudRestoreAccount = null;
                 pendingCloudRestoreRevision = -1L;
-            }
-            if (previous != loaded && !invalidateAutosaveForDocumentSwitch()) {
-                throw new IOException("Pergantian karier dibatalkan: cadangan sesi sebelumnya belum dapat diamankan.");
             }
             if (previous != null) previous.setDirtyListener(null);
             activeSave = loaded;
