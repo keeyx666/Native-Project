@@ -1076,11 +1076,16 @@ public final class GameShell {
         boolean on = key.equals(section)
                 || ("editor".equals(section) && "players".equals(key) && "Pemain".equals(tab));
         LinearLayout item = ui.vbox();
-        item.setGravity(Gravity.CENTER);
+        item.setGravity(vertical ? Gravity.CENTER : Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         if (!vertical) {
-            // Match reference: 18dp icon, 12sp label, 2dp gap and 11dp vertical padding.
-            item.setPadding(0, ui.dp(11), 0, ui.dp(11));
+            // Index nav button: selected accent marker sits at the top edge; icon/label stay centered below.
+            item.setPadding(0, 0, 0, ui.dp(11));
             item.setMinimumWidth(ui.dp(68));
+            View activeMark = new View(a);
+            activeMark.setBackground(ui.rect(on ? ui.ACCENT : 0x00000000, 3, 0));
+            LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(26), ui.dp(3));
+            markLp.bottomMargin = ui.dp(8);
+            item.addView(activeMark, markLp);
         }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
