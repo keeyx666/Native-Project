@@ -5396,19 +5396,21 @@ public final class GameScreens implements GameShell.Renderer {
     private View vipScreen() {
         LinearLayout p = newPage();
         boolean on = VipStatus.active(a);
-        long until = NativeProCode.activeUntil(a);
+        boolean localCodeActive = NativeProCode.isActive(a);
+        long until = localCodeActive ? NativeProCode.activeUntil(a) : 0L;
         final String dev = NativeProCode.deviceId(a);
 
-        LinearLayout status = ui.section("STATUS VIP", on ? "Aktif" : "Tidak aktif");
-        status.addView(ui.num(on ? "VIP AKTIF" : "BELUM VIP", land ? 34 : 28, on ? KxUi.GOLD : ui.TEXT));
+        LinearLayout status = ui.section("STATUS VIP", on ? "Aktif" : "Gratis");
+        status.addView(ui.num(on ? "VIP AKTIF" : "KEEY X FREE", land ? 34 : 28, on ? KxUi.GOLD : ui.TEXT));
         String detail;
-        if (!on) detail = "Masukkan Kode VIP untuk ID perangkat di bawah. Kode bisa dipakai tanpa internet.";
-        else if (until == -1) detail = "Kode VIP permanen di HP ini.";
+        if (!on) detail = "Akun/perangkat ini menggunakan akses Free. Gameplay inti, kompetisi, pengelolaan skuad, dan save tetap tersedia.";
+        else if (!localCodeActive) detail = "VIP akun terverifikasi dari server KeeyX.";
+        else if (until == -1) detail = "Kode VIP permanen aktif di perangkat ini.";
         else if (until > 0) {
             long days = Math.max(0, (until - System.currentTimeMillis()) / 86400000L);
-            detail = "Berlaku sampai " + new java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.forLanguageTag("id-ID"))
+            detail = "Kode VIP berlaku sampai " + new java.text.SimpleDateFormat("d MMM yyyy, HH:mm", java.util.Locale.forLanguageTag("id-ID"))
                     .format(new java.util.Date(until)) + " (" + days + " hari lagi).";
-        } else detail = "VIP akun dari server KeeyX.";
+        } else detail = "Status VIP belum dapat diverifikasi.";
         status.addView(ui.text(detail, 12.5f, ui.MUTED, false), ui.margins(0, 6, 0, 0));
 
         LinearLayout id = ui.section("ID PERANGKAT", "Kirim ke admin KeeyX");
@@ -5456,12 +5458,12 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout feats = ui.section("PEMBAGIAN FITUR", null);
         String[][] rows = {
-                {"VIP", "Aksi massal semua pemain (pulihkan, naikkan kemampuan, CA/PA, kontrak, umur)"},
-                {"VIP", "Ubah dana klub dan saldo pelatih"},
-                {"VIP", "Lewati laga, tanding lokal, main langsung (segera)"},
-                {"Gratis", "Semua tampilan klub, musim, keuangan, perkembangan"},
-                {"Gratis", "Edit pemain satu per satu, susunan, kontrak, trofi"},
-                {"Gratis", "Impor/ekspor save, musik, tema"}};
+                {"VIP", "Editor pemain Offline, termasuk edit individu dan aksi massal"},
+                {"VIP", "Ubah dana klub, pelatih, dan saldo karier Offline"},
+                {"VIP", "Pilih tema dan aksen sendiri, simpan serta gunakan preset"},
+                {"Gratis", "Gameplay inti, kompetisi, data klub, musim, dan statistik"},
+                {"Gratis", "Susunan skuad, formasi, kontrak, transfer, dan trofi"},
+                {"Gratis", "Impor/ekspor .Xsave dan fitur dasar aplikasi"}};
         for (String[] r : rows) {
             LinearLayout row = ui.hbox();
             row.setPadding(0, ui.dp(6), 0, ui.dp(6));
