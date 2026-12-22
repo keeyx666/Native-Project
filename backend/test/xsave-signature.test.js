@@ -37,6 +37,11 @@ test('canonical JSON sorts object keys recursively and preserves array order', (
     '{"a":{"b":3,"y":2},"list":[2,1],"z":1}');
 });
 
+test('canonical JSON escapes unpaired UTF-16 surrogates like Android', () => {
+  assert.equal(canonicalJson({ unpaired: '\\ud800', pair: '😀' }),
+    '{"pair":"😀","unpaired":"\\\\ud800"}');
+});
+
 test('canonical JSON matches Android exponent and boundary-number vectors', () => {
   const value = JSON.parse('{"huge":1e21,"small":1e-7,"safeMax":9007199254740991,"negativeZero":-0.0,"big":1e20,"tiny":1e-6}');
   assert.equal(canonicalJson(value),
