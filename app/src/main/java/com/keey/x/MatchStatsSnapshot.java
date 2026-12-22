@@ -97,8 +97,16 @@ public final class MatchStatsSnapshot {
             // (for example n123), never slot numbers or unnormalized catalog IDs.
             if (playerId.matches("[0-9]+"))
                 throw new IllegalArgumentException("ID pemain harus sudah dinormalisasi");
-            if (!(players.opt(key) instanceof JSONObject))
+            JSONObject playerStats = players.optJSONObject(key);
+            if (playerStats == null)
                 throw new IllegalArgumentException("Statistik pemain harus berupa objek");
+            if (playerStats.has("display_name")) {
+                Object displayName = playerStats.opt("display_name");
+                if (!(displayName instanceof String)
+                        || ((String) displayName).trim().isEmpty()
+                        || ((String) displayName).length() > 80)
+                    throw new IllegalArgumentException("Nama historis pemain tidak valid");
+            }
         }
     }
 
