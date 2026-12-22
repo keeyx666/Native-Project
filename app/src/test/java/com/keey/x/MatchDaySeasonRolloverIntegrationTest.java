@@ -1,0 +1,117 @@
+package com.keey.x;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.io.ByteArrayInputStream;
+import java.nio.charset.StandardCharsets;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+/** End-to-end season rollover tests using a complete minimal career/world fixture. */
+public class MatchDaySeasonRolloverIntegrationTest {
+    private SaveFileCodec.SaveDocument fixture() throws Exception {
+        JSONObject world = new JSONObject()
+                .put("competition", 113)
+                .put("season", 1)
+                .put("cal", new JSONObject().put("date", "2026-07-01"))
+                .put("clubs", new JSONObject()
+                        .put("5", new JSONObject().put("name", "Club Five"))
+                        .put("6", new JSONObject().put("name", "Club Six")))
+                .put("players", new JSONObject()
+                        .put("77", new JSONObject().put("id", "77").put("name", "World Player")
+                                .put("club", 5).put("age", 24)));
+        JSONObject finance = new JSONObject()
+                .put("budget", 100.0)
+                .put("start", 100.0)
+                .put("ledger", new JSONArray());
+
+        JSONArray schedule = new JSONArray()
+                .put(new JSONObject().put("fixture", 1).put("match_list", new JSONArray()
+                        .put(new JSONObject().put("home_team_id", 5).put("away_team_id", 6))))
+                .put(new JSONObject().put("fixture", 2).put("match_list", new JSONArray()
+                        .put(new JSONObject().put("home_team_id", 6).put("away_team_id", 5))));
+        JSONObject played = new JSONObject()
+                .put("1", new JSONObject().put("matches", new JSONArray()
+                        .put(new JSONObject().put("home_team_id", 5).put("away_team_id", 6)
+                                .put("home_goals", 2).put("away_goals", 0))))
+                .put("2", new JSONObject().put("matches", new JSONArray()
+                        .put(new JSONObject().put("home_team_id", 6).put("away_team_id", 5)
+                                .put("home_goals", 1).put("away_goals", 1))));
+        JSONObject state = new JSONObject()
+                .put("season", 1).put("competition", 113).put("fixture", 3)
+                .put("completed", true).put("schedule_v2", schedule).put("played", played)
+                .put("members", new JSONObject().put("113", new JSONArray().put(5).put(6)));
+
+        JSONArray rows = new JSONArray().put(new JSONArray().put(1001L).put(1)
+                .put(new JSONObject().put("_iml_years", 0).toString()));
+        JSONObject meta = new JSONObject()
+                .put("iml_world_v1", world.toString())
+                .put("iml_finance_v1", finance.toString())
+                .put("my_league_state_v1", state.toString());
+        JSONObject root = new JSONObject()
+                .put("format", "73ml-save").put("schema", 1)
+                .put("summary", new JSONObject().put("season", 1).put("team", 5)
+                        .put("comp", 113).put("team_name", "Club Five")
+                        .put("date", "2026-07-01").put("rounds", 2))
+                .put("meta", meta)
+                .put("tables", new JSONObject().put("gameplayers", new JSONObject()
+                        .put("cols", new JSONArray().put("id").put("serial").put("json"))
+                        .put("rows", rows)));
+        return SaveFileCodec.read(new ByteArrayInputStream(root.toString().getBytes(StandardCharsets.UTF_8)));
+    }
+
+    @Test public void completedSeasonRollsOverArchivesAndAdvancesBothPlayerStores() throws Exception {
+        NativeCareerRepository repo = new NativeCareerRepository(fixture());
+
+        assertEquals(1, MatchDay.rolloverCompletedSeason(repo));
+
+        JSONObject summary = repo.summary();
+        JSONObject state = repo.metaObject("my_league_state_v1");
+        JSONObject world = repo.metaObject("iml_world_v1");
+        JSONObject archive = repo.metaObject("my_league_history_1");
+        JSONObject progress = repo.metaObject("my_league_age_progression_v1");
+
+        assertEquals(2, summary.getInt("season"));
+        assertEquals("2027-07-01", summary.getString("date"));
+        assertEquals(2, state.getInt("season"));
+        assertFalse(state.getBoolean("completed"));
+        assertEquals(2, state.getJSONArray("schedule_v2").length());
+        assertEquals(0, state.getJSONObject("played").length());
+        assertTrue(archive.getBoolean("archived"));
+        assertEquals(1, archive.getInt("season"));
+        assertEquals(25, world.getJSONObject("players").getJSONObject("77").getInt("age"));
+        assertEquals(2, world.getInt("season"));
+        assertEquals("2027-07-01", world.getJSONObject("cal").getString("date"));
+        assertEquals(1, new JSONObject(repo.player(0).toString()).getInt("_iml_years"));
+        assertEquals(2, progress.getInt("last_season"));
+        assertEquals(2, progress.getInt("world_last_season"));
+    }
+
+    @Test public void resumesAfterCareerAgesAdvancedButWorldAgesDidNot() throws Exception {
+        NativeCareerRepository repo = new NativeCareerRepository(fixture());
+
+        assertEquals(1, repo.advancePlayerAgesForSeason(2));
+        JSONObject interrupted = repo.metaObject("my_league_age_progression_v1");
+        interrupted.put("world_last_season", 1);
+        repo.putMeta("my_league_age_progression_v1", interrupted);
+        assertEquals(1, new JSONObject(repo.player(0).toString()).getInt("_iml_years"));
+        assertEquals(24, repo.metaObject("iml_world_v1")
+                .getJSONObject("players").getJSONObject("77").getInt("age"));
+
+        assertEquals(0, MatchDay.rolloverCompletedSeason(repo));
+
+        JSONObject world = repo.metaObject("iml_world_v1");
+        JSONObject progress = repo.metaObject("my_league_age_progression_v1");
+        assertEquals(1, new JSONObject(repo.player(0).toString()).getInt("_iml_years"));
+        assertEquals(25, world.getJSONObject("players").getJSONObject("77").getInt("age"));
+        assertEquals(2, world.getInt("season"));
+        assertEquals(2, progress.getInt("last_season"));
+        assertEquals(2, progress.getInt("world_last_season"));
+        assertEquals(2, repo.summary().getInt("season"));
+        assertTrue(repo.metaObject("my_league_history_1").getBoolean("archived"));
+    }
+}
