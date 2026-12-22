@@ -30,6 +30,13 @@ public class AudiusApiTest {
         assertFalse(AudiusApi.isAllowedHost("https", "evil-audius.co"));
         assertFalse(AudiusApi.isAllowedHost("https", "audius.co.evil.com"));
         assertFalse(AudiusApi.isAllowedHost("https", null));
+        assertTrue(AudiusApi.isAllowedArtworkUrl("https://cdn.audius.co/a/cover.jpg"));
+        assertTrue(AudiusApi.isAllowedArtworkUrl("https://audius.co/cover.jpg"));
+        assertFalse(AudiusApi.isAllowedArtworkUrl("http://cdn.audius.co/cover.jpg"));
+        assertFalse(AudiusApi.isAllowedArtworkUrl("https://audius.co.evil.com/cover.jpg"));
+        assertFalse(AudiusApi.isAllowedArtworkUrl("https://evil.com/cover.jpg"));
+        assertFalse(AudiusApi.isAllowedArtworkUrl("https://user@audius.co/cover.jpg"));
+        assertFalse(AudiusApi.isAllowedArtworkUrl("not a url"));
     }
 
     @Test public void parseSkipsGatedAndBroken() {
