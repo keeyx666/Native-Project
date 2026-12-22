@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
@@ -100,7 +101,12 @@ final class KxMlDev {
             more.setPadding(ui.dp(12), ui.dp(8), ui.dp(12), ui.dp(8));
             box.addView(more);
         }
-        p.addView(box);
+        box.setMinimumWidth(ui.dp(760));
+        HorizontalScrollView tableScroll = new HorizontalScrollView(a);
+        tableScroll.setHorizontalScrollBarEnabled(true);
+        tableScroll.setFillViewport(false);
+        tableScroll.addView(box, new FrameLayout.LayoutParams(-2, -2));
+        p.addView(tableScroll);
     }
 
     // ------------------------------------------------------------------ tabel
@@ -360,7 +366,10 @@ final class KxMlDev {
         Map<String, Integer> idx = new HashMap<>();
         for (int i = 0; i < repo.playerCount(); i++) idx.put(repo.cardAt(i), i);
 
+        boolean landscape = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         LinearLayout both = new LinearLayout(a);
+        both.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         both.setBaselineAligned(false);
 
         // panel kiri: ringkasan akademi
@@ -402,7 +411,8 @@ final class KxMlDev {
             dl.topMargin = ui.dp(12);
             left.addView(dt, dl);
         }
-        both.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (landscape) both.addView(left, new LinearLayout.LayoutParams(0, -2, 1f));
+        else both.addView(left, new LinearLayout.LayoutParams(-1, -2));
 
         // panel kanan: kartu pemain akademi
         LinearLayout right = new LinearLayout(a);
@@ -428,9 +438,15 @@ final class KxMlDev {
             row.addView(youthCard(d, idx), cl);
         }
         if (drawn.length() % 2 == 1 && row != null) row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
-        LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, -2, 2.2f);
-        rl.leftMargin = ui.dp(10);
-        both.addView(right, rl);
+        if (landscape) {
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, -2, 2.2f);
+            rl.leftMargin = ui.dp(10);
+            both.addView(right, rl);
+        } else {
+            LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(-1, -2);
+            rl.topMargin = ui.dp(10);
+            both.addView(right, rl);
+        }
         p.addView(both);
     }
 
