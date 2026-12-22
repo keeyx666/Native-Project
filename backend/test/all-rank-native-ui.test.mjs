@@ -22,6 +22,7 @@ test('Native API loads All Rank roster without sending GM stakes',()=>{
   assert.ok(method.includes('.put("mode","all_rank")'));
   assert.ok(!method.includes('stake_gm'));
   assert.ok(!method.includes('stakeGm'));
+  assert.equal((api.match(/public Match joinAllRank\(/g) || []).length, 1);
 });
 
 test('Native All Rank UI keeps official 30-player roster separate and selects 11+13 for competitive points',()=>{
