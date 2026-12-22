@@ -16,7 +16,7 @@ public final class NativeCloudSaveCoordinator {
     public interface SessionFence {
         SessionSnapshot capture();
         boolean isCurrent(SessionSnapshot snapshot);
-        /** Holds the session-transition lock while action runs, preventing account switch mid-commit. */
+        /** Holds the session-transition lock while action runs; returns false only if snapshot is stale. */
         boolean commitIfCurrent(SessionSnapshot snapshot, CommitAction action) throws Exception;
     }
 
