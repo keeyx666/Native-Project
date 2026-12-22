@@ -89,6 +89,8 @@ public final class GameScreens implements GameShell.Renderer {
         /** Capture a fresh token on a background thread; cloud operations pin it for their full lifetime. */
         default String prepareCloudAccessToken() { return null; }
         default String cloudAccountId() { return null; }
+        default NativeCloudSaveCoordinator.SessionSnapshot captureCloudSession() { return null; }
+        default boolean isCloudSessionCurrent(NativeCloudSaveCoordinator.SessionSnapshot session) { return false; }
         default NativeCloudSaveApiClient cloudSaveApi(String capturedAccessToken) { return cloudSaveApi(); }
         default boolean isCurrentSave(SaveFileCodec.SaveDocument document, int changeCount) {
             return document != null && document.changeCount() == changeCount;
@@ -4667,9 +4669,11 @@ public final class GameScreens implements GameShell.Renderer {
         leagueExecutor.execute(() -> {
             try {
                 String token = host.prepareCloudAccessToken();
-                if (token == null || !accountAtStart.equals(host.cloudAccountId()))
+                NativeCloudSaveCoordinator.SessionSnapshot session = host.captureCloudSession();
+                if (token == null || session == null || !accountAtStart.equals(session.accountId)
+                        || !token.equals(session.credential) || !host.isCloudSessionCurrent(session))
                     throw new IllegalStateException("Sesi akun berubah. Ulangi sinkronisasi.");
-                NativeCloudSaveApiClient api = host.cloudSaveApi(token);
+                NativeCloudSaveApiClient api = host.cloudSaveApi(session.credential);
                 if (api == null) throw new IllegalStateException("Cloud belum dikonfigurasi.");
                 JSONArray saves = api.list();
                 long cloudRevision = 0;
@@ -4687,8 +4691,8 @@ public final class GameScreens implements GameShell.Renderer {
                             + ", sedangkan perangkat ini terakhir mengenali " + knownRevision
                             + ". Pulihkan atau tinjau versi Cloud sebelum mengunggah.");
                 }
-                if (!accountAtStart.equals(host.cloudAccountId()))
-                    throw new IllegalStateException("Akun berubah sebelum upload.");
+                if (!host.isCloudSessionCurrent(session))
+                    throw new IllegalStateException("Sesi akun berubah sebelum upload.");
                 if (!host.isCurrentSave(document, snapshotChange))
                     throw new LocalCloudSaveChanged("Save lokal berubah sebelum upload; snapshot lama tidak dikirim.");
                 SaveFileCodec.SaveDocument frozen = SaveFileCodec.read(
@@ -4697,8 +4701,8 @@ public final class GameScreens implements GameShell.Renderer {
                 JSONObject result = api.upload("career_main", cloudRevision, bytes);
                 long newRevision = result.optLong("revision", -1L);
                 if (newRevision <= cloudRevision) throw new IllegalStateException("Revision Cloud tidak bertambah.");
-                if (!accountAtStart.equals(host.cloudAccountId()))
-                    throw new IllegalStateException("Upload selesai untuk akun sebelumnya; sesi sekarang sudah berubah.");
+                if (!host.isCloudSessionCurrent(session))
+                    throw new IllegalStateException("Upload selesai untuk sesi sebelumnya; sesi sekarang sudah berubah.");
                 prefs.edit().putLong(cloudRevisionKey(accountAtStart), newRevision).apply();
                 leagueMain.post(() -> {
                     boolean localChanged = !host.isCurrentSave(document, snapshotChange);
@@ -4743,16 +4747,18 @@ public final class GameScreens implements GameShell.Renderer {
                     leagueExecutor.execute(() -> {
                         try {
                             String token = host.prepareCloudAccessToken();
-                            if (token == null || !accountAtStart.equals(host.cloudAccountId()))
+                            NativeCloudSaveCoordinator.SessionSnapshot session = host.captureCloudSession();
+                            if (token == null || session == null || !accountAtStart.equals(session.accountId)
+                                    || !token.equals(session.credential) || !host.isCloudSessionCurrent(session))
                                 throw new IllegalStateException("Sesi akun berubah. Pemulihan dibatalkan.");
-                            NativeCloudSaveApiClient api = host.cloudSaveApi(token);
+                            NativeCloudSaveApiClient api = host.cloudSaveApi(session.credential);
                             if (api == null) throw new IllegalStateException("Cloud belum dikonfigurasi.");
                             NativeCloudSaveApiClient.Download download = api.download("career_main");
                             SaveFileCodec.SaveDocument restored = SaveFileCodec.readXsave(
                                     new java.io.ByteArrayInputStream(download.bytes));
                             leagueMain.post(() -> {
-                                if (!accountAtStart.equals(host.cloudAccountId())) {
-                                    Toast.makeText(a, "Akun berubah saat download. Save lokal tidak diubah.", Toast.LENGTH_LONG).show();
+                                if (!host.isCloudSessionCurrent(session)) {
+                                    Toast.makeText(a, "Sesi akun berubah saat download. Save lokal tidak diubah.", Toast.LENGTH_LONG).show();
                                     return;
                                 }
                                 if (host.save() != documentAtStart
