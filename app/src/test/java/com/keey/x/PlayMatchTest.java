@@ -69,6 +69,48 @@ public class PlayMatchTest {
                 snapshot.getJSONObject("provenance").getString("player_stats"));
     }
 
+    @Test public void sameRawPlayerIdOnOpposingTeamsRemainsTeamScopedAndMinutesAreIdempotent()
+            throws Exception {
+        List<MatchEngine.Player> home = team("shared", 170);
+        List<MatchEngine.Player> away = team("shared", 150);
+        PlayMatch match = new PlayMatch(home, away, new HashMap<>(), 123L);
+        match.recordPlayerStat(8, "shots");
+        match.recordPlayerStat(19, "shots");
+        JSONObject first = match.statisticsSnapshot(10, 20, true);
+        JSONObject second = match.statisticsSnapshot(10, 20, true);
+        JSONObject firstPlayers = first.getJSONObject("player_stats");
+        JSONObject secondPlayers = second.getJSONObject("player_stats");
+
+        assertTrue(firstPlayers.has("10:shared8"));
+        assertTrue(firstPlayers.has("20:shared8"));
+        assertEquals(1, firstPlayers.getJSONObject("10:shared8").getInt("shots"));
+        assertEquals(1, firstPlayers.getJSONObject("20:shared8").getInt("shots"));
+        assertEquals(firstPlayers.getJSONObject("10:shared8").getInt("minutes_played"),
+                secondPlayers.getJSONObject("10:shared8").getInt("minutes_played"));
+        assertEquals(firstPlayers.getJSONObject("20:shared8").getInt("minutes_played"),
+                secondPlayers.getJSONObject("20:shared8").getInt("minutes_played"));
+    }
+
+    @Test public void repeatedSubstitutionsKeepEveryPlayerUnderTheirOwnIdentity() throws Exception {
+        List<MatchEngine.Player> mine = team("c", 170);
+        Tactics tactics = Tactics.neutral().withPlan(1.0, java.util.Arrays.asList(
+                new Stamina.Sub(1, "c8", new MatchEngine.Player("c99", "FW", 180)),
+                new Stamina.Sub(2, "c99", new MatchEngine.Player("c100", "FW", 175))));
+        PlayMatch match = new PlayMatch(mine, team("n", 150), new HashMap<>(), 92L, tactics, null);
+        match.recordPlayerStat(8, "shots");
+        match.step();
+        match.recordPlayerStat(8, "shots");
+        match.step();
+        match.recordPlayerStat(8, "shots");
+
+        JSONObject players = match.statisticsSnapshot(10, 20, true).getJSONObject("player_stats");
+        assertEquals(1, players.getJSONObject("10:c8").getInt("shots"));
+        assertEquals(1, players.getJSONObject("10:c99").getInt("shots"));
+        assertEquals(1, players.getJSONObject("10:c100").getInt("shots"));
+        assertEquals(1, players.getJSONObject("10:c8").getInt("minutes_played"));
+        assertEquals(1, players.getJSONObject("10:c99").getInt("minutes_played"));
+    }
+
     @Test public void resultMapsToHomeAway() {
         PlayMatch m = run(170, 140, 7);
         MatchEngine.Result asAway = m.toResult(false, 1);
