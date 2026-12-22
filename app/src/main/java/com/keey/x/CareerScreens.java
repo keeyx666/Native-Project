@@ -1589,7 +1589,7 @@ public final class CareerScreens {
             modeBar.setGravity(Gravity.CENTER_VERTICAL);
             modeBar.setPadding(dp(4), dp(4), dp(4), dp(4));
             GradientDrawable modeBg = new GradientDrawable();
-            modeBg.setColor(0xE60A1220);
+            modeBg.setColor(PANEL);
             modeBg.setCornerRadius(dp(10));
             modeBg.setStroke(dp(1), LINE);
             modeBar.setBackground(modeBg);
@@ -1700,7 +1700,11 @@ public final class CareerScreens {
                 sel.setStroke(dp(1), c.equals(pitchSelected) ? ACCENT : LINE);
                 sel.setCornerRadius(dp(12));
                 row.setBackground(sel);
-                row.setOnClickListener(v -> { pitchSelected = c.equals(pitchSelected) ? null : c; showPitch(); });
+                row.setOnClickListener(v -> {
+                    if (pitchEditMode != 0) { toast("Pilih mode GANTI untuk memilih pemain cadangan."); return; }
+                    pitchSelected = c.equals(pitchSelected) ? null : c;
+                    showPitch();
+                });
                 bench.addView(row, lp(0, 0, 0, 7));
             }
             page.addView(wideButton("Skuad & formasi lengkap (slot, titik formasi)", true, () -> host.openModule("squad")), lp(0, 4, 0, 0));
@@ -1714,7 +1718,7 @@ public final class CareerScreens {
         button.setGravity(Gravity.CENTER);
         button.setPadding(dp(10), 0, dp(10), 0);
         GradientDrawable bg = new GradientDrawable();
-        bg.setColor(active ? ACCENT : 0xFF17243A);
+        bg.setColor(active ? ACCENT : PANEL);
         bg.setCornerRadius(dp(7));
         if (!active) bg.setStroke(dp(1), LINE);
         button.setBackground(bg);
