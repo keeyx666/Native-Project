@@ -215,6 +215,9 @@ public final class PlayMatch {
             if (i < 0 || sb.in == null) continue;
             String outName = nameOf(i);
             recordPlayerMinutes(i, Math.max(0, minute() - (int) entered[i]));
+            // MatchStats counters are indexed by field slot. Hide this slot's rating
+            // because it would otherwise combine the outgoing and incoming players.
+            stats.ratingReliable[i] = false;
             key[i] = sb.in.key;
             group[i] = sb.in.group;
             ca[i] = (float) Math.max(60, Math.min(260, sb.in.ca)) * (float) tactics.coachBonus();
