@@ -46,8 +46,15 @@ The current `KeeyX-Update` code marks All Rank matches with `all_rank_points_onl
 - Configure `XSAVE_ED25519_PRIVATE_KEY_PATH` and `XSAVE_ED25519_KEY_ID` securely on the backend.
 - Configure the matching pinned public key and key ID in the Android build.
 - Never commit the private key.
-- Before production, add cross-runtime Node.js/Android canonicalization test vectors, including exponent and boundary-number cases, and verify the same signed fixtures on both platforms.
+- Node.js and Android now include matching canonicalization boundary vectors for negative zero, decimal/scientific notation, 1e20/1e21, and the maximum safe integer. A full signed fixture round-trip across the two runtimes remains a separate integration test.
 
 ## Scope limitations
 
 This review did not perform live endpoint testing, production-key inspection, database penetration testing, APK reverse engineering, or a full replay of match-engine behavior. No claim is made that a deployed account or server has been compromised.
+
+
+## Follow-up implementation status
+
+- All Rank match-level stakes and stake-scaled payouts have been removed from the active Android API and UI. New All Rank matches are flagged points-only and award 3/1/0 standings points without GM debit or match rewards. Legacy pending/settled matches retain their historical settlement fields.
+- The Xsave signing endpoint now enforces persistent per-account quotas of 5 requests per minute and 100 per UTC day.
+- Backend test suite and clean PostgreSQL 16 migration-chain checks passed on commit `0bdaf6432c1279905ad3edbbc7fb0ee7b19096d8` (workflow [#50991473603](https://github.com/keeyx666/Native-Project/actions/runs/50991473603)).
