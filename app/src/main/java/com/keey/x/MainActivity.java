@@ -1325,6 +1325,9 @@ public final class MainActivity extends Activity {
             try {
                 pending = CloudRestoreJournal.read(getApplicationContext());
                 if (pending == null) throw new IOException("Jurnal pemulihan Cloud tidak ditemukan.");
+                String activeAccountId = KxAccount.accountId(MainActivity.this);
+                if (!CloudRestoreJournal.belongsToAccount(pending, activeAccountId))
+                    throw new IOException("Jurnal Cloud berasal dari akun lain. Masuk ke akun asal sebelum memulihkannya.");
                 try (InputStream in = new java.io.ByteArrayInputStream(pending.json.getBytes(StandardCharsets.UTF_8))) {
                     restored = SaveFileCodec.read(in);
                 }
