@@ -58,9 +58,13 @@ public class MatchDaySeasonRolloverIntegrationTest {
                         .put("comp", 113).put("team_name", "Club Five")
                         .put("date", "2026-07-01").put("rounds", 2))
                 .put("meta", meta)
-                .put("tables", new JSONObject().put("gameplayers", new JSONObject()
-                        .put("cols", new JSONArray().put("id").put("serial").put("json"))
-                        .put("rows", rows)));
+                .put("tables", new JSONObject()
+                        .put("gameplayers", new JSONObject()
+                                .put("cols", new JSONArray().put("id").put("serial").put("json"))
+                                .put("rows", rows))
+                        .put("squads", new JSONObject()
+                                .put("cols", new JSONArray().put("id").put("json"))
+                                .put("rows", new JSONArray())));
         return SaveFileCodec.read(new ByteArrayInputStream(root.toString().getBytes(StandardCharsets.UTF_8)));
     }
 
