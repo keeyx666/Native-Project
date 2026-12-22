@@ -4681,8 +4681,8 @@ public final class GameScreens implements GameShell.Renderer {
                 }
                 android.content.SharedPreferences prefs = a.getSharedPreferences("kx_cloud_sync", 0);
                 long knownRevision = prefs.getLong(cloudRevisionKey(accountAtStart), -1L);
-                if ((knownRevision < 0 && cloudRevision > 0)
-                        || (knownRevision >= 0 && cloudRevision != knownRevision)) {
+                if (CloudRevisionPolicy.evaluate(knownRevision, cloudRevision)
+                        != CloudRevisionPolicy.Decision.ALLOW_UPLOAD) {
                     throw new CloudRevisionConflict("Cloud memiliki revisi " + cloudRevision
                             + ", sedangkan perangkat ini terakhir mengenali " + knownRevision
                             + ". Pulihkan atau tinjau versi Cloud sebelum mengunggah.");
