@@ -401,11 +401,11 @@ public final class NativeCareerRepository {
             if (pids.isEmpty()) continue;
             JSONObject clubs = world.optJSONObject("clubs");
             for (String pid : pids) {
-                JSONObject rec = players.optJSONObject(pid);
-                if (clubs != null && rec != null && rec.has("club")) {
-                    JSONObject club = clubs.optJSONObject(String.valueOf(rec.opt("club")));
-                    if (club != null) removePidFromRosterArrays(club, players, pid);
-                }
+                // The legacy world index can omit a player's club field while club rosters
+                // still reference the player ID. Purge matching IDs recursively from every
+                // roster-shaped array before removing the player record; never rely only on
+                // rec.club being present or accurate.
+                if (clubs != null) removePidFromRosterArrays(clubs, players, pid);
                 players.remove(pid);
             }
             metaCopy.put(key, world.toString());
