@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
 import {
-  canonicalJson, signXsaveEnvelope, verifyXsaveEnvelope, xsaveKeyFingerprint,
+  canonicalJson, signXsaveEnvelope, validateXsaveJsonNumbers, verifyXsaveEnvelope, xsaveKeyFingerprint,
 } from '../src/xsave-signature.mjs';
 
 const { privateKey, publicKey } = generateKeyPairSync('ed25519');
@@ -19,6 +19,12 @@ const unsigned = {
   schema: 1,
   career: { manager: 'Manager', sourceSave },
 };
+
+test('rejects unsafe integer JSON tokens before JavaScript parsing can round them', () => {
+  assert.equal(validateXsaveJsonNumbers('{"safe":9007199254740991,"decimal":1e20,"text":"9007199254740993"}'), true);
+  assert.throws(() => validateXsaveJsonNumbers('{"unsafe":9007199254740993}'), /xsave_json_integer_unsafe/);
+  assert.throws(() => validateXsaveJsonNumbers('{"unsafe":-9007199254740992}'), /xsave_json_integer_unsafe/);
+});
 
 test('canonical JSON sorts object keys recursively and preserves array order', () => {
   assert.equal(canonicalJson({ z: 1, a: { y: 2, b: 3 }, list: [2, 1] }),
