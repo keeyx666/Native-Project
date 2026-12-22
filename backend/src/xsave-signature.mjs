@@ -3,6 +3,38 @@ import { sign, verify, createHash } from 'node:crypto';
 const DOMAIN = Buffer.from('KeeyX.Xsave.Ed25519.v2\0', 'utf8');
 const KEY_ID = /^[A-Za-z0-9._-]{1,48}$/;
 
+const MAX_SAFE_INTEGER_BIGINT = BigInt(Number.MAX_SAFE_INTEGER);
+
+/** Reject integer JSON tokens that JavaScript cannot represent exactly before JSON.parse rounds them. */
+export function validateXsaveJsonNumbers(jsonText) {
+  if (typeof jsonText !== 'string') throw new TypeError('xsave_json_text_invalid');
+  for (let i = 0; i < jsonText.length;) {
+    const ch = jsonText[i];
+    if (ch === '"') {
+      i++;
+      while (i < jsonText.length) {
+        if (jsonText[i] === '\\\\') { i += 2; continue; }
+        if (jsonText[i++] === '"') break;
+      }
+      continue;
+    }
+    if (ch === '-' || (ch >= '0' && ch <= '9')) {
+      const start = i++;
+      while (i < jsonText.length && !/[\\s,\\]}]/.test(jsonText[i])) i++;
+      const token = jsonText.slice(start, i);
+      if (!/[.eE]/.test(token)) {
+        let integer;
+        try { integer = BigInt(token); } catch { continue; }
+        if (integer > MAX_SAFE_INTEGER_BIGINT || integer < -MAX_SAFE_INTEGER_BIGINT)
+          throw new TypeError('xsave_json_integer_unsafe');
+      }
+      continue;
+    }
+    i++;
+  }
+  return true;
+}
+
 /**
  * Deterministic JSON encoding shared with Android's XsaveSignatureVerifier.
  * Input must be JSON data (no undefined, BigInt, cycles, or non-finite numbers).
