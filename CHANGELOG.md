@@ -1,3 +1,7 @@
+## 2026-12-22 — Koreksi fixture uji pemulihan rollover
+- Fixture kini secara eksplisit menyimpan marker dunia pada musim lama untuk merepresentasikan titik crash yang diuji.
+- Tidak ada perubahan pada perilaku produksi; kegagalan CI sebelumnya berasal dari asumsi fixture terhadap marker yang belum dibuat.
+
 ## 2026-12-22 — Tes pemulihan rollover setelah penyimpanan database dunia
 - Menambahkan skenario proses terhenti setelah umur pemain dunia dan kalender tersimpan, tetapi sebelum marker dunia diperbarui.
 - Memastikan pemulihan menyelesaikan marker tanpa menaikkan umur pemain dunia untuk kedua kalinya.
