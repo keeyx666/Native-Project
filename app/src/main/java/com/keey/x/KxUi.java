@@ -230,7 +230,7 @@ public final class KxUi {
     public Drawable card(int fill, float radiusDp) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
-        g.setCornerRadius(dp(Math.max(6f, Math.min(radiusDp, 12f))));
+        g.setCornerRadius(dp(Math.max(0f, radiusDp)));
         g.setStroke(Math.max(1, dp(1)), LINE);
         return g;
     }
@@ -269,8 +269,8 @@ public final class KxUi {
 
     public LinearLayout panel() {
         LinearLayout p = vbox();
-        p.setBackground(card(PANEL, 18));
-        p.setPadding(dp(16), dp(16), dp(16), dp(16));
+        p.setBackground(card(PANEL, 14));
+        p.setPadding(dp(14), dp(14), dp(14), dp(14));
         return p;
     }
 
