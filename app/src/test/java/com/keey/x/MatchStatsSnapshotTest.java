@@ -31,6 +31,15 @@ public class MatchStatsSnapshotTest {
         } catch (IllegalArgumentException expected) { }
     }
 
+    @Test public void rejectsUnnormalizedNumericPlayerId() throws Exception {
+        try {
+            MatchStatsSnapshot.create("m1", "played", "engine", 1, 2, 1766332800000L, 0, 0,
+                    new JSONObject(), new JSONObject().put("1:12345", new JSONObject()),
+                    new JSONObject());
+            fail("numeric catalog IDs must be normalized with their source prefix");
+        } catch (IllegalArgumentException expected) { }
+    }
+
     @Test public void rejectsUnsupportedSchema() throws Exception {
         JSONObject raw = valid();
         raw.put("schema_version", 99);
