@@ -6157,7 +6157,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void setupAllRankProfile(TextView status,android.widget.Button button) {
         NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        String token=onlineToken(cfg); if(token==null)return;
+        String token=onlineToken(cfg); if(token==null){status.setText("Login akun KeeyX terlebih dahulu untuk memilih klub All Rank.");toast("Login akun KeeyX terlebih dahulu.");return;}
         button.setEnabled(false);button.setText("Memuat klub…");
         leagueExecutor.execute(()->{
             try {
@@ -6199,7 +6199,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void startAllRank(TextView status,android.widget.Button button) {
         NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        String token=onlineToken(cfg);if(token==null)return;
+        String token=onlineToken(cfg);if(token==null){status.setText("Login akun KeeyX terlebih dahulu untuk bermain All Rank.");toast("Login akun KeeyX terlebih dahulu.");return;}
         button.setEnabled(false);button.setText("Memuat roster…");
         leagueExecutor.execute(()->{
             try {
@@ -6349,7 +6349,7 @@ public final class GameScreens implements GameShell.Renderer {
     private void openOnlineTransferMarket(android.widget.Button trigger) {
         if(!KxAccount.signedIn(a)){new KxDialog(a).setTitle("BURSA TRANSFER ONLINE").setMessage("Login akun KeeyX terlebih dahulu.").setPositiveButton("Tutup",null).show();return;}
         final String token=KxAccount.store(a).currentAccessToken();
-        if(token==null||token.trim().isEmpty())return;
+        if(token==null||token.trim().isEmpty()){toast("Sesi akun belum siap. Login ulang untuk membuka bursa.");trigger.setEnabled(true);trigger.setText("Buka bursa transfer online");return;}
         trigger.setEnabled(false);trigger.setText("Memuat bursa...");
         leagueExecutor.execute(()->{
             try {
