@@ -517,6 +517,33 @@ public final class MusicPlaybackService extends Service {
         }
         restorePositionMs=0;persistPlaybackState();playCurrent();
     }
+    /** Samakan saklar index.html: lanjutkan playlist lokal saat app dibuka, bila VIP aktif. */
+    public static void autoStartIfEnabled(android.content.Context context) {
+        if (context == null || isRunning() || !VipStatus.active(context)) return;
+        android.content.SharedPreferences sp = context.getSharedPreferences(PREF, 0);
+        if (!sp.getBoolean("auto_play_on_launch", true)) return;
+        ArrayList<String> uris = new ArrayList<>();
+        ArrayList<String> trackNames = new ArrayList<>();
+        try {
+            org.json.JSONArray stored = new org.json.JSONArray(sp.getString(KEY_LOCAL_URIS, "[]"));
+            org.json.JSONArray storedNames = new org.json.JSONArray(sp.getString(KEY_LOCAL_NAMES, "[]"));
+            for (int i = 0; i < stored.length(); i++) {
+                String uri = stored.optString(i, "");
+                if (uri != null && !uri.trim().isEmpty()) {
+                    uris.add(uri);
+                    trackNames.add(i < storedNames.length() ? storedNames.optString(i, "") : "");
+                }
+            }
+        } catch (org.json.JSONException ignored) { }
+        if (uris.isEmpty()) return;
+        Intent intent = new Intent(context, MusicPlaybackService.class)
+                .setAction(ACTION_QUEUE)
+                .putStringArrayListExtra(EXTRA_URIS, uris)
+                .putStringArrayListExtra(EXTRA_NAMES, trackNames)
+                .putExtra(EXTRA_INDEX, 0);
+        startQueue(context, intent);
+    }
+
     /** Mulai memutar antrean dari layar (tombol). Bila Android menolak layanan latar, tampilkan pesan, jangan crash. */
     public static boolean startQueue(android.content.Context context,Intent i){
         if(context==null||i==null)return false;
