@@ -118,6 +118,8 @@ public final class MusicPlaylistBackup {
         ArrayList<String> localNames = strings(p.getString("local_queue_names", "[]"));
         ArrayList<String> online = strings(p.getString("online_queue_json", "[]"));
         ArrayList<String> onlineNames = strings(p.getString("online_queue_names", "[]"));
+        alignNames(local, localNames);
+        alignNames(online, onlineNames);
         HashSet<String> seenLocal = new HashSet<>(local), seenOnline = new HashSet<>(online);
         int addedLocal = 0, addedOnline = 0, skipped = 0;
 
@@ -179,9 +181,14 @@ public final class MusicPlaylistBackup {
         JSONArray a = safeArray(raw);
         for (int i = 0; i < a.length(); i++) {
             String value = a.optString(i, "");
-            if (!value.isEmpty() && !out.contains(value)) out.add(value);
+            out.add(value == null ? "" : value);
         }
         return out;
+    }
+
+    private static void alignNames(ArrayList<String> uris, ArrayList<String> names) {
+        while (names.size() < uris.size()) names.add("Lagu");
+        while (names.size() > uris.size()) names.remove(names.size() - 1);
     }
 
     private static String nameAt(JSONArray names, int index) {
