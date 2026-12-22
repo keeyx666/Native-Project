@@ -76,6 +76,43 @@ public class NativeCareerRepositoryTest {
         return SaveFileCodec.read(new ByteArrayInputStream(root.toString().getBytes(StandardCharsets.UTF_8)));
     }
 
+    @Test public void completedSeasonArchivePersistsIdempotentlyAndRejectsConflicts() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        doc.getData().getJSONObject("summary").put("comp", 113);
+        doc.markDirty();
+        NativeCareerRepository repo = new NativeCareerRepository(doc);
+
+        JSONObject schedule = new JSONObject();
+        JSONArray rounds = new JSONArray()
+                .put(new JSONObject().put("fixture", 1).put("match_list", new JSONArray()
+                        .put(new JSONObject().put("home_team_id", 5).put("away_team_id", 6)
+                                .put("home_goals", -1).put("away_goals", -1))))
+                .put(new JSONObject().put("fixture", 2).put("match_list", new JSONArray()
+                        .put(new JSONObject().put("home_team_id", 6).put("away_team_id", 5)
+                                .put("home_goals", -1).put("away_goals", -1))));
+        JSONObject played = new JSONObject()
+                .put("1", new JSONObject().put("matches", new JSONArray()
+                        .put(new JSONObject().put("home_team_id", 5).put("away_team_id", 6)
+                                .put("home_goals", 2).put("away_goals", 0))))
+                .put("2", new JSONObject().put("matches", new JSONArray()
+                        .put(new JSONObject().put("home_team_id", 6).put("away_team_id", 5)
+                                .put("home_goals", 1).put("away_goals", 1))));
+        repo.putMeta("my_league_state_v1", new JSONObject()
+                .put("schedule_v2", rounds).put("played", played));
+
+        JSONObject first = MatchDay.archiveCompletedSeason(repo);
+        assertTrue(first.getBoolean("archived"));
+        assertEquals(1, first.getInt("season"));
+        assertEquals(5, first.getLong("team"));
+        JSONObject second = MatchDay.archiveCompletedSeason(repo);
+        assertEquals(first.toString(), second.toString());
+
+        repo.putMeta("my_league_history_1", new JSONObject()
+                .put("season", 1).put("team", 99).put("archived", true));
+        org.junit.Assert.assertThrows(IllegalStateException.class,
+                () -> MatchDay.archiveCompletedSeason(repo));
+    }
+
     @Test public void resolvesNamesFromWorldData() throws Exception {
         NativeCareerRepository r = new NativeCareerRepository(fixture());
         assertEquals("Kiper Satu", r.displayName(0));
