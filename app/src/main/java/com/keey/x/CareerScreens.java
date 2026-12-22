@@ -1500,6 +1500,7 @@ public final class CareerScreens {
                     String nm = r.displayName(i);
                     String[] parts = nm.trim().split("\\s+");
                     t.name = parts[parts.length - 1];
+                    t.rating = r.player(i).optInt("_overall", 0);
                     StringBuilder ini = new StringBuilder();
                     for (String w : parts) if (!w.isEmpty() && ini.length() < 2) ini.append(Character.toUpperCase(w.charAt(0)));
                     t.initials = ini.length() == 0 ? "?" : ini.toString();
