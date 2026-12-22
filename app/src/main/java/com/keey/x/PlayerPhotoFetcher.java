@@ -58,9 +58,15 @@ public final class PlayerPhotoFetcher {
         return best;
     }
 
+    /** Match ID sebagai token angka utuh; 1234 tidak boleh cocok dengan 12345. */
+    static boolean containsCardId(String url, String cardId) {
+        if (url == null || cardId == null || cardId.isEmpty()) return false;
+        return Pattern.compile("(?:^|\\D)" + Pattern.quote(cardId) + "(?:$|\\D)").matcher(url).find();
+    }
+
     /**
-     * Cari URL gambar kartu di HTML halaman pesdb. Urutan: gambar yang memuat ID kartu, lalu gambar di /card/,
-     * lalu URL standar. Untuk tiap tag diambil versi srcset terbesar. Null bila tak ada ID dan tak ada gambar.
+     * Pilih hanya gambar yang identitas URL-nya cocok dengan ID kartu secara utuh.
+     * Jika tidak ditemukan, gunakan endpoint standar untuk ID tersebut; jangan mengambil foto pemain lain.
      */
     public static String findImageUrl(String html, String pesdbCard, String baseUrl) {
         List<String> cands = new ArrayList<>();
@@ -86,11 +92,11 @@ public final class PlayerPhotoFetcher {
                 if (allowed(u)) abs.add(u);
             } catch (Exception ignored) { }
         }
-        if (pesdbCard != null && !pesdbCard.isEmpty()) {
-            for (String u : abs) if (u.contains(pesdbCard)) return u;
+        if (pesdbCard != null && pesdbCard.matches("\\d{4,18}")) {
+            for (String u : abs) if (containsCardId(u, pesdbCard)) return u;
+            return cardImageUrl(pesdbCard);
         }
-        for (String u : abs) if (u.toLowerCase(Locale.ROOT).contains("/card/")) return u;
-        return pesdbCard == null || pesdbCard.isEmpty() ? null : cardImageUrl(pesdbCard);
+        return null;
     }
 
     private static byte[] download(String url) throws IOException {
