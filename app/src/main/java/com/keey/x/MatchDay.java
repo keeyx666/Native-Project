@@ -537,8 +537,12 @@ public final class MatchDay {
             return 0; // Kedua sumber identitas memastikan rollover sudah diterapkan.
         if (summarySeason != oldSeason || stateSeason != oldSeason)
             throw new IllegalStateException("Nomor musim pada ringkasan dan state tidak cocok.");
-        if (!seasonTransitionReady(oldState, sd.totalRounds(oldState), team))
+        if (!seasonTransitionReady(oldState, sd.totalRounds(oldState), team)) {
+            // Pemanggilan ulang setelah transisi yang sama adalah no-op. Penanda ini
+            // hanya dibuat bersama state musim baru, bukan pada musim aktif biasa.
+            if (oldState.optInt("last_rollover_to_season", -1) == oldSeason) return 0;
             throw new IllegalStateException("Musim belum lengkap; rollover dibatalkan.");
+        }
         JSONObject world = repo.metaObject("iml_world_v1");
         JSONObject finance = repo.metaObject("iml_finance_v1");
         if (world == null || finance == null || world.optLong("competition", -1) != competition)
@@ -595,6 +599,7 @@ public final class MatchDay {
         JSONObject newState = new JSONObject()
                 .put("season", nextSeason).put("competition", competition)
                 .put("fixture", 1).put("completed", false)
+                .put("last_rollover_to_season", nextSeason)
                 .put("schedule_v2", schedule)
                 .put("members", new JSONObject(memberMap.toString()))
                 .put("played", new JSONObject());
