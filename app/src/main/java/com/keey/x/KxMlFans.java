@@ -235,6 +235,7 @@ final class KxMlFans {
         final long start = st.optLong("start"), fans = st.optLong("fans");
         final int claimed = st.optInt("claimed", 0);
         int ready = readyCount(start, fans, claimed);
+        boolean portrait = a.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
 
         LinearLayout top = new LinearLayout(a);
         top.setOrientation(LinearLayout.VERTICAL);
