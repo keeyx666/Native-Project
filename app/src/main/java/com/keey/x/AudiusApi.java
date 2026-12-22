@@ -75,6 +75,18 @@ public final class AudiusApi {
         return h.equals("audius.co") || h.endsWith(".audius.co");
     }
 
+    /** Artwork antrean hanya boleh berasal dari HTTPS domain Audius. */
+    public static boolean isAllowedArtworkUrl(String value) {
+        if (value == null || value.length() == 0) return false;
+        try {
+            java.net.URI uri = new java.net.URI(value);
+            return isAllowedHost(uri.getScheme(), uri.getHost())
+                    && uri.getUserInfo() == null;
+        } catch (java.net.URISyntaxException ignored) {
+            return false;
+        }
+    }
+
     /** Parse {"data":[...]}; lewati lagu yang tak bisa di-stream (digembok/privat). */
     public static List<Track> parse(String json) {
         List<Track> out = new ArrayList<>();
