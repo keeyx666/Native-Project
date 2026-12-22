@@ -1,3 +1,5 @@
+export const LEAGUE_KICKOFF_HOURS_WIB = Object.freeze([9, 16, 19]);
+
 export function initialDivisionForNewEntrant() {
   // Every first-time club starts at the bottom; only season results move divisions.
   return 10;
