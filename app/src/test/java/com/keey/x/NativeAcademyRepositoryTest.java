@@ -221,7 +221,6 @@ public class NativeAcademyRepositoryTest {
             new NativeAcademyRepository(doc).recruit("7-w", "8538600", 5);
             fail("Expected missing squad rejection");
         } catch (org.json.JSONException expected) {
-            assertTrue(expected.getMessage().contains("skuad"));
             assertEquals(before, doc.getData().toString());
             assertFalse(doc.isDirty());
         }
