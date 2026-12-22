@@ -91,7 +91,7 @@ final class KxMusicModelView extends View {
         for(float x:new float[]{w*.36f,w*.64f}) {
             p.setColor(0xFF05070B); c.drawCircle(x,cy,rr*1.55f,p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2*d); p.setColor(accent); c.drawCircle(x,cy,rr*1.55f,p);
-            p.setStyle(Paint.Style.FILL); c.save(); c.rotate(playing?KxMusicAnimationClock.angleDegrees():0,x,cy);
+            p.setStyle(Paint.Style.FILL); c.save(); c.rotate(playing && VipStatus.active(getContext()) ? KxMusicAnimationClock.angleDegrees() : 0f,x,cy);
             p.setColor(0xFFDDE6F5);
             for(int i=0;i<6;i++){double a=i*Math.PI/3;c.drawCircle(x+(float)Math.cos(a)*rr,cy+(float)Math.sin(a)*rr,1.5f*d,p);}
             c.restore();
