@@ -42,6 +42,11 @@ public final class NativeCloudSaveApiClient {
         return saves == null ? new JSONArray() : saves;
     }
 
+    /** Account-scoped Cloud storage usage; no payload data is returned. */
+    public JSONObject storageUsage() throws Exception {
+        return jsonRequest("GET", "/v1/cloud/usage", null, -1);
+    }
+
     /** expectedRevision=0 creates a slot; otherwise upload only succeeds if the server is still at that revision. */
     public JSONObject upload(String slotId, long expectedRevision, byte[] gzipXsave) throws Exception {
         checkSlot(slotId);
