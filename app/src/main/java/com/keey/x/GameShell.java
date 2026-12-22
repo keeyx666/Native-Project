@@ -720,7 +720,7 @@ public final class GameShell {
 
         LinearLayout identity = ui.hbox();
         int v = ui.dp(landscape ? 7 : 10);
-        identity.setPadding(ui.dp(14), v, ui.dp(12), ui.dp(8));
+        identity.setPadding(ui.dp(12), v, ui.dp(12), ui.dp(8));
         identity.setGravity(Gravity.CENTER_VERTICAL);
         identity.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         identity.setClipChildren(false);
@@ -729,7 +729,7 @@ public final class GameShell {
         // CSS #hdrTidy memakai lambang klub 68px; Native mengikuti ukuran tersebut.
         CrestView clubMark = new CrestView(a);
         bindMyCrest(clubMark);
-        int markSize = ui.dp(74);
+        int markSize = ui.dp(68);
         LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(markSize, markSize);
         markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
@@ -740,7 +740,7 @@ public final class GameShell {
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
-        else col.addView(logoText(landscape ? 21 : 22), new LinearLayout.LayoutParams(-2, -2));
+        else col.addView(logoText(19), new LinearLayout.LayoutParams(-2, -2));
         String[] hi = headerInfo();
         String sub = host.save() == null ? "Belum ada file" : hi[0] +
                 (hi[1] == null || hi[1].isEmpty() ? "" : " " + hi[1]);
@@ -752,11 +752,45 @@ public final class GameShell {
         col.setMinimumWidth(ui.dp(88));
         identity.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        // Posisi tombol pengaturan mengikuti index.html: satu ikon di sisi kanan baris identitas,
-        // bukan ikut bercampur dengan empat aksi utama di baris bawah.
+        // Kolom kontrol kanan mengikuti hdrTidy/hdrRight di index.html:
+        // Keluar di atas, dua kontrol bundar di bawah, lalu versi aplikasi.
+        LinearLayout controls = ui.vbox();
+        controls.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        TextView exit = ui.single("⏻  Keluar", 10.5f, 0xFFFF9C9C, true);
+        exit.setGravity(Gravity.CENTER);
+        exit.setSingleLine(true);
+        exit.setPadding(ui.dp(5), 0, ui.dp(5), 0);
+        exit.setBackground(ui.ripple(
+                ui.rect(KxUi.alpha(0xFFFF5A5A, 0.12f), 99, KxUi.alpha(0xFFFF7A7A, 0.6f)), 99));
+        exit.setContentDescription("Keluar dari aplikasi KeeyX");
+        exit.setOnClickListener(v -> confirmExit());
+        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(32)));
+
+        LinearLayout controlIcons = ui.hbox();
+        controlIcons.setGravity(Gravity.CENTER);
+        View appearance = roundIcon("drop", "Tampilan",
+                v -> open("settings", "Tampilan"));
         View settings = roundIcon("settings", "Pengaturan",
                 v -> KxPanels.showSettings(a, ui, v, panelNav()));
-        identity.addView(settings, new LinearLayout.LayoutParams(ui.dp(40), ui.dp(40)));
+        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)));
+        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32));
+        settingsLp.leftMargin = ui.dp(8);
+        controlIcons.addView(settings, settingsLp);
+        LinearLayout.LayoutParams iconsLp = new LinearLayout.LayoutParams(-2, ui.dp(32));
+        iconsLp.topMargin = ui.dp(8);
+        controls.addView(controlIcons, iconsLp);
+
+        TextView version = ui.single(KxVersion.label(), 10.5f, ui.MUTED, true);
+        version.setGravity(Gravity.CENTER);
+        version.setSingleLine(true);
+        LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(-1, -2);
+        versionLp.topMargin = ui.dp(5);
+        controls.addView(version, versionLp);
+
+        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(72), -2);
+        controlsLp.leftMargin = ui.dp(8);
+        identity.addView(controls, controlsLp);
         wrap.addView(identity, new LinearLayout.LayoutParams(-1, -2));
         wrap.addView(headerActions(), new LinearLayout.LayoutParams(-1, -2));
 
@@ -886,6 +920,14 @@ public final class GameShell {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, h);
         lp.leftMargin = ui.dp(landscape ? 5 : 4);
         return lp;
+    }
+
+    private void confirmExit() {
+        new KxDialog(a).setTitle("KELUAR KEEYX")
+                .setMessage("Keluar dari aplikasi KeeyX?")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Keluar", (dialog, which) -> a.finishAffinity())
+                .show();
     }
 
     private View roundIcon(String icon, String desc, View.OnClickListener l) {
