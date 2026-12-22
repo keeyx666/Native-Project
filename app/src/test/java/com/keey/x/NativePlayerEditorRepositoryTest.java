@@ -121,7 +121,7 @@ public class NativePlayerEditorRepositoryTest {
 
         ByteArrayOutputStream output = new ByteArrayOutputStream();
         SaveFileCodec.write(source, output);
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
                 new ByteArrayInputStream(output.toByteArray()));
         NativePlayerEditorRepository restored = new NativePlayerEditorRepository(reopened);
         JSONObject appearance = restored.getAppearance("card-test");
