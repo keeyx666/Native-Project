@@ -25,6 +25,12 @@ test('canonical JSON sorts object keys recursively and preserves array order', (
     '{"a":{"b":3,"y":2},"list":[2,1],"z":1}');
 });
 
+test('canonical JSON matches Android exponent and boundary-number vectors', () => {
+  const value = JSON.parse('{"huge":1e21,"small":1e-7,"safeMax":9007199254740991,"negativeZero":-0.0,"big":1e20,"tiny":1e-6}');
+  assert.equal(canonicalJson(value),
+    '{"big":100000000000000000000,"huge":1e+21,"negativeZero":0,"safeMax":9007199254740991,"small":1e-7,"tiny":0.000001}');
+});
+
 test('signs and verifies a schema-2 password-free .Xsave envelope', () => {
   const signed = signXsaveEnvelope(unsigned, { privateKey, keyId });
   assert.equal(signed.schema, 2);
