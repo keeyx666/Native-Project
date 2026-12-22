@@ -718,7 +718,7 @@ public final class CareerScreens {
                     });
             appearancePreview.setInitialAppearance(appearance[0], appearance[1], appearance[2], appearance[3], appearance[4], appearance[5]);
             tAppearance.addView(appearancePreview, lp(0, 0, 0, 12));
-            tAppearance.addView(text("Preview 3D pemain belum aktif. Pilihan seragam, sepatu, rambut, tato, dan lengan saat ini hanya tersimpan sebagai metadata; belum mengubah model 3D atau tampilan pertandingan.", 11, MUTED, false), lp(0, 0, 0, 8));
+            tAppearance.addView(text("Preview 3D pemain belum aktif. Pilihan seragam, sepatu, rambut, tato, lengan, dan aksesori saat ini hanya tersimpan sebagai metadata; belum mengubah model 3D atau tampilan pertandingan.", 11, MUTED, false), lp(0, 0, 0, 8));
             Button glbTest = new Button(a);
             glbTest.setText("BUKA MODEL UJI 3D");
             glbTest.setAllCaps(false);
