@@ -1003,3 +1003,13 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - CI run #1413 (`50970887990`) selesai dengan status **cancelled** setelah JVM unit tests sukses; compile debug APK dibatalkan dan backend validation dilewati. Run baru pada commit dokumentasi `5a025465439d9e488f251f1d683b74591f32c725`, #1414 / `50971085992`, telah menyelesaikan JVM unit tests dan sedang compile debug APK; backend validation masih menunggu. Jangan klaim build/backend lulus sebelum run selesai.
 - Berikutnya: setelah CI #1414 selesai, tambahkan tes integrasi khusus payload statistik karier pada cloud sync, lalu verifikasi build dan backend. Jangan mengulang audit mekanisme konflik/revisi/restore di atas kecuali ada perubahan atau regresi.
 - Branch kerja tetap `KeeyX-Update`; `main` tidak disentuh.
+
+## 22 Desember 2026 — Validasi Cloud Sync dan tahap UI Pelatih
+
+- CI #1416 / run `50971391632` pada commit `94830befd526ded35ad299ca4f2fe64319f062ee` **SUCCESS**: Native JVM unit tests, compile native debug APK, dan cloud `.Xsave` backend validation seluruhnya lulus. Ini memvalidasi tes baru `NativeCloudSaveCareerStatsTest` untuk snapshot statistik karier, konflik dua perangkat, dan restore.
+- Audit konflik Cloud Sync statistik karier ditutup untuk saat ini. Tidak ada merge otomatis; konflik revisi eksplisit dipertahankan. Jangan mengulang audit ini tanpa perubahan/regresi.
+- Tahap UI berikutnya dipilih dari daftar selisih lama: **Pelatih**. Di `GameScreens.coachProfile()`, indikator statis kini diganti kontrol slider inline 0–90, angka dan nilai keseluruhan diperbarui saat slider digeser, tombol `Simpan kemampuan`, dan `Maksimalkan semua (90)`. Edit nama/data lengkap tetap tersedia lewat layar editor lama.
+- Commit implementasi UI: `f22bd77d18262b25ddf3da727f678697fc1f11dc` — `feat: add inline coach attribute controls`.
+- CI #1417 / run `50971884032` untuk commit UI tersebut **queued** saat checkpoint ini ditulis. Jangan menyatakan perubahan UI tervalidasi sebelum JVM tests dan compile debug APK selesai.
+- Fokus kerja sekarang adalah menyelesaikan perbedaan UI yang masih tersisa dari index, bukan kembali mengaudit `.Xsave`. Setelah CI #1417 lulus, lanjutkan tahap UI berikutnya (prioritas: daftar Pemain — tombol tambah/hapus duplikat setelah API repository aman; atau halaman Keuangan/Sejarah) berdasarkan inspeksi kode yang diperlukan saja.
+- Branch kerja tetap `KeeyX-Update`; `main` tidak disentuh.
