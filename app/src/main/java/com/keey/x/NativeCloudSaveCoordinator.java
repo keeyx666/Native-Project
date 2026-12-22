@@ -16,6 +16,12 @@ public final class NativeCloudSaveCoordinator {
     public interface SessionFence {
         SessionSnapshot capture();
         boolean isCurrent(SessionSnapshot snapshot);
+        /** Holds the session-transition lock while action runs, preventing account switch mid-commit. */
+        boolean commitIfCurrent(SessionSnapshot snapshot, CommitAction action) throws Exception;
+    }
+
+    public interface CommitAction {
+        boolean run() throws Exception;
     }
 
     public static final class SessionSnapshot {
@@ -131,14 +137,21 @@ public final class NativeCloudSaveCoordinator {
             NativeCloudSaveApiClient.Download downloaded = cloud.download(session, slot);
             if (downloaded == null || downloaded.bytes == null || downloaded.revision < 1)
                 return Result.of(Status.FAILED, -1, "invalid_cloud_download");
-            if (!sessions.isCurrent(session))
-                return Result.of(Status.SESSION_CHANGED, downloaded.revision, "session_changed_during_download");
-            if (local.generation() != localGeneration)
-                return Result.of(Status.LOCAL_CHANGED, downloaded.revision, "local_save_changed_during_download");
-            if (!local.installIfGeneration(localGeneration, downloaded.bytes))
+            final boolean[] installed = { false };
+            final boolean[] localChanged = { false };
+            boolean sameSession = sessions.commitIfCurrent(session, () -> {
+                if (local.generation() != localGeneration) {
+                    localChanged[0] = true;
+                    return false;
+                }
+                installed[0] = local.installIfGeneration(localGeneration, downloaded.bytes);
+                localChanged[0] = !installed[0];
+                return installed[0];
+            });
+            if (!sameSession)
+                return Result.of(Status.SESSION_CHANGED, downloaded.revision, "session_changed_before_local_commit");
+            if (localChanged[0] || !installed[0])
                 return Result.of(Status.LOCAL_CHANGED, downloaded.revision, "local_atomic_install_rejected");
-            if (!sessions.isCurrent(session))
-                return Result.of(Status.SESSION_CHANGED, downloaded.revision, "session_changed_after_install");
             return Result.of(Status.DOWNLOADED, downloaded.revision, null);
         } catch (Exception failure) {
             return Result.of(Status.FAILED, -1, failure.getClass().getSimpleName());
