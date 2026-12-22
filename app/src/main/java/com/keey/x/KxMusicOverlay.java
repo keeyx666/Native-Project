@@ -635,12 +635,12 @@ public final class KxMusicOverlay {
         main.addView(navigationTabs(), lp(-1, dp(38), 0, 8, 0, 8));
         LinearLayout top = col();
         top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 12, 0, 0));
+        top.addView(seekRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
+        top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 48), 0, compactPanel ? 2 : 8, 0, 0));
+        top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
+        top.addView(outputStatusRow(), lp(-1, dp(30), 0, 2, 0, 0));
         if (!compactPanel) top.addView(playerModelPicker(), lp(-1, -2, 0, 8, 0, 0));
         if (!compactPanel) top.addView(lyricsBox(), lp(-1, -2, 0, 10, 0, 0));
-        top.addView(seekRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
-        top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 42), 0, compactPanel ? 2 : 6, 0, 0));
-        top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 10, 0, 0));
-        top.addView(outputStatusRow(), lp(-1, dp(30), 0, 2, 0, 0));
         main.addView(top);
         // The playback controls are the collapsible section in both orientations.
         // In landscape the playlist/search column remains visible while the keyboard is open.
@@ -1050,35 +1050,31 @@ public final class KxMusicOverlay {
         boolean land = a.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
         if (!compactPanel) {
-            // Full player hero: prominent album/vinyl artwork beside readable track metadata.
-            LinearLayout hero = row();
-            hero.setGravity(Gravity.CENTER_VERTICAL);
+            // Main player mengikuti referensi: judul di atas, artwork besar di tengah.
+            LinearLayout hero = col();
+            hero.setGravity(Gravity.CENTER_HORIZONTAL);
+            title = ui.text("Tidak ada musik diputar", 18, ui.TEXT, true);
+            title.setGravity(Gravity.CENTER);
+            title.setMaxLines(1);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            artist = ui.text("Pilih lagu dari HP atau Cari Online", 12, ui.MUTED, false);
+            artist.setGravity(Gravity.CENTER);
+            artist.setMaxLines(1);
+            artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            hero.addView(title, lp(-1, -2, 0, 2, 0, 0));
+            hero.addView(artist, lp(-1, -2, 0, 3, 0, 8));
+
             playerModelView = new KxMusicModelView(a);
             playerModelView.setModel(a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl"));
             playerModelView.setAccent(artworkAccent);
-            int artWidth = dp(land ? 164 : 124);
-            int artHeight = dp(land ? 112 : 88);
-            LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(artWidth, artHeight);
-            artLp.rightMargin = dp(14);
+            int artSize = dp(land ? 148 : 176);
+            LinearLayout.LayoutParams artLp = new LinearLayout.LayoutParams(artSize, artSize);
+            artLp.gravity = Gravity.CENTER_HORIZONTAL;
             hero.addView(playerModelView, artLp);
-            LinearLayout details = col();
-            details.setGravity(Gravity.CENTER_VERTICAL);
-            title = ui.text("Tidak ada musik diputar", 17, ui.TEXT, true);
-            title.setMaxLines(2);
-            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            artist = ui.text("Pilih lagu dari HP atau Cari Online", 12, ui.MUTED, false);
-            artist.setMaxLines(2);
-            artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            details.addView(title);
-            details.addView(artist, lp(-1, -2, 0, 5, 0, 0));
-            TextView hint = ui.text("KEEY X  •  MUSIC PLAYER", 9, ui.ACCENT, true);
-            hint.setLetterSpacing(0.12f);
-            details.addView(hint, lp(-1, -2, 0, 12, 0, 0));
-            hero.addView(details, new LinearLayout.LayoutParams(0, -2, 1f));
             return hero;
         }
 
-        // Panel mini tetap ringan: tombol vinyl kecil, informasi lagu, dan kontrol ringkas.
+        // Panel mini tetap ringkas untuk bubble di luar aplikasi.
         LinearLayout hero = new LinearLayout(a);
         hero.setGravity(Gravity.CENTER_VERTICAL);
         hero.setOrientation(LinearLayout.HORIZONTAL);
