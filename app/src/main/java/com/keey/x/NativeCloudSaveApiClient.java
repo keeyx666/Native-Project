@@ -60,12 +60,27 @@ public final class NativeCloudSaveApiClient {
         } finally { c.disconnect(); }
     }
 
-    /** Lists up to 50 immutable revisions, newest first; beforeRevision pages to older history. */
+    public static final class RevisionPage {
+        public final JSONArray revisions;
+        public final boolean hasMore;
+        public final long nextBeforeRevision;
+        RevisionPage(JSONArray revisions, boolean hasMore, long nextBeforeRevision) {
+            this.revisions = revisions;
+            this.hasMore = hasMore;
+            this.nextBeforeRevision = nextBeforeRevision;
+        }
+    }
+
+    /** Lists all immutable revisions through bounded cursor pages. */
     public JSONArray listRevisions(String slotId) throws Exception {
-        return listRevisions(slotId, 0L);
+        return listRevisionPage(slotId, 0L).revisions;
     }
 
     public JSONArray listRevisions(String slotId, long beforeRevision) throws Exception {
+        return listRevisionPage(slotId, beforeRevision).revisions;
+    }
+
+    public RevisionPage listRevisionPage(String slotId, long beforeRevision) throws Exception {
         checkSlot(slotId);
         if (beforeRevision < 0 || beforeRevision > 0 && beforeRevision > 999999999999999L)
             throw new IllegalArgumentException("Cursor riwayat Cloud tidak valid");
@@ -73,7 +88,10 @@ public final class NativeCloudSaveApiClient {
         if (beforeRevision > 0) path += "?before_revision=" + beforeRevision;
         JSONObject result = jsonRequest("GET", path, null, -1);
         JSONArray revisions = result.optJSONArray("revisions");
-        return revisions == null ? new JSONArray() : revisions;
+        if (revisions == null) revisions = new JSONArray();
+        long next = parseLongHeader(String.valueOf(result.optLong("next_before_revision", -1L)));
+        if (next < 1) next = -1L;
+        return new RevisionPage(revisions, result.optBoolean("has_more", false), next);
     }
 
     public Download download(String slotId) throws Exception {
