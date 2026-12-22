@@ -4641,6 +4641,13 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout ab = ui.section("KEMAMPUAN", "0–90");
         final List<String> coachKeys = new ArrayList<>();
         final List<SeekBar> coachBars = new ArrayList<>();
+        // Inline coach editing is a premium Offline feature. Keep the profile readable
+        // for Free users, but never allow an unsaved slider state to be committed.
+        final boolean coachEditAllowed = host.offlineCareerActive() && VipStatus.active(a);
+        if (!coachEditAllowed) {
+            ab.addView(ui.text("Pengeditan kemampuan pelatih tersedia untuk VIP pada karier Offline.", 12, ui.MUTED, false),
+                    ui.margins(0, 2, 0, 10));
+        }
         if (attrs != null) {
             Iterator<String> it = attrs.keys();
             while (it.hasNext()) {
@@ -4659,6 +4666,8 @@ public final class GameScreens implements GameShell.Renderer {
                 SeekBar bar = new SeekBar(a);
                 bar.setMax(90);
                 bar.setProgress(initial);
+                bar.setEnabled(coachEditAllowed);
+                if (!coachEditAllowed) bar.setAlpha(0.48f);
                 bar.setContentDescription(GameLabels.coachAttrLabel(key));
                 bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                     @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
@@ -4678,6 +4687,11 @@ public final class GameScreens implements GameShell.Renderer {
         }
         android.widget.Button save = ui.accentButton("Simpan kemampuan");
         save.setOnClickListener(v -> {
+            if (!host.offlineCareerActive()) {
+                toast("Pengeditan pelatih hanya tersedia pada karier Offline");
+                return;
+            }
+            if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
             try {
                 NativeCareerRepository current = repo;
                 for (int i = 0; i < coachKeys.size(); i++)
@@ -4691,6 +4705,11 @@ public final class GameScreens implements GameShell.Renderer {
         ab.addView(save, ui.margins(0, 8, 0, 0));
         android.widget.Button maximize = ui.button("Maksimalkan semua (90)", false);
         maximize.setOnClickListener(v -> {
+            if (!host.offlineCareerActive()) {
+                toast("Pengeditan pelatih hanya tersedia pada karier Offline");
+                return;
+            }
+            if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
             try {
                 repo.maxCoach();
                 toast("Semua kemampuan pelatih menjadi 90");
