@@ -1,6 +1,7 @@
 package com.keey.x;
 
 import android.app.Activity;
+import android.content.res.Configuration;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -150,11 +151,24 @@ final class KxMlFans {
         float frac = hi > lo ? Math.max(0f, Math.min(1f, (fans - lo) / (float) (hi - lo))) : 0f;
         box.addView(progress(frac), new LinearLayout.LayoutParams(-1, ui.dp(8)));
 
+        boolean portrait = a.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
         LinearLayout nx = new LinearLayout(a);
+        nx.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        nx.setGravity(portrait ? Gravity.START : Gravity.CENTER_VERTICAL);
         nx.setPadding(0, ui.dp(8), 0, 0);
         nx.addView(KxMasterLeague.label(a, "Hadiah berikutnya: " + KxUi.plain(hi) + " penggemar", 11.5f, KxMasterLeague.MUT, false),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        nx.addView(KxMasterLeague.label(a, KxUi.money(reward(start, claimed + 1)), 12.5f, KxMasterLeague.YEL, true));
+                portrait ? new LinearLayout.LayoutParams(-1, -2)
+                        : new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView rewardValue = KxMasterLeague.label(a, KxUi.money(reward(start, claimed + 1)),
+                12.5f, KxMasterLeague.YEL, true);
+        if (portrait) {
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-2, -2);
+            rp.topMargin = ui.dp(3);
+            rp.gravity = Gravity.END;
+            nx.addView(rewardValue, rp);
+        } else {
+            nx.addView(rewardValue);
+        }
         box.addView(nx);
 
         int ready = readyCount(start, fans, claimed);
@@ -245,16 +259,28 @@ final class KxMlFans {
             int idx = claimed + i;
             boolean ok = fans >= target(start, idx);
             LinearLayout r = new LinearLayout(a);
-            r.setGravity(Gravity.CENTER_VERTICAL);
+            r.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+            r.setGravity(portrait ? Gravity.START : Gravity.CENTER_VERTICAL);
             r.setPadding(0, ui.dp(9), 0, ui.dp(9));
-            r.addView(KxMasterLeague.label(a, KxUi.plain(target(start, idx)) + " penggemar", 13, KxMasterLeague.TXT, true),
+            TextView targetLabel = KxMasterLeague.label(a, KxUi.plain(target(start, idx)) + " penggemar",
+                    13, KxMasterLeague.TXT, true);
+            r.addView(targetLabel, portrait ? new LinearLayout.LayoutParams(-1, -2)
+                    : new LinearLayout.LayoutParams(0, -2, 1f));
+            LinearLayout meta = new LinearLayout(a);
+            meta.setGravity(Gravity.CENTER_VERTICAL);
+            if (portrait) {
+                LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2);
+                mp.topMargin = ui.dp(4);
+                r.addView(meta, mp);
+            } else {
+                r.addView(meta);
+            }
+            meta.addView(KxMasterLeague.label(a, KxUi.money(reward(start, idx)), 13, KxMasterLeague.YEL, true),
                     new LinearLayout.LayoutParams(0, -2, 1f));
-            r.addView(KxMasterLeague.label(a, KxUi.money(reward(start, idx)), 13, KxMasterLeague.YEL, true));
             TextView badge = KxMasterLeague.label(a, ok ? "Siap" : "Terkunci", 10.5f,
                     ok ? KxMasterLeague.GRN : KxMasterLeague.MUT, true);
             badge.setGravity(Gravity.END);
-            badge.setPadding(ui.dp(10), 0, 0, 0);
-            r.addView(badge, new LinearLayout.LayoutParams(ui.dp(70), -2));
+            meta.addView(badge, new LinearLayout.LayoutParams(ui.dp(70), -2));
             list.addView(r);
         }
         p.addView(list, ml.margins(0, 0, 0, 10));
