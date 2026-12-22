@@ -753,22 +753,24 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout summaryContent = ui.vbox();
         android.graphics.drawable.GradientDrawable base = new android.graphics.drawable.GradientDrawable();
         base.setColor(ui.PANEL);
-        base.setCornerRadius(ui.dp(16));
+        base.setCornerRadius(ui.dp(14));
         base.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.28f));
 
-        FrameLayout summaryCard = new FrameLayout(a);
-        summaryCard.setBackground(base);
-        View accent = new View(a);
-        accent.setBackground(ui.rect(ui.ACCENT, 3, 0));
-        FrameLayout.LayoutParams accentLp = new FrameLayout.LayoutParams(-1, ui.dp(3), Gravity.TOP);
-        accentLp.leftMargin = ui.dp(10);
-        accentLp.rightMargin = ui.dp(10);
-        summaryCard.addView(accent, accentLp);
+        android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
+        glow.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
+        glow.setGradientCenter(0.90f, 0.0f);
+        glow.setGradientRadius(ui.dp(360));
+        glow.setColors(new int[]{KxUi.alpha(ui.ACCENT2, 0.55f), 0x00000000});
+        glow.setCornerRadius(ui.dp(14));
 
-        summaryContent.setPadding(ui.dp(14), ui.dp(16), ui.dp(14), ui.dp(14));
+        FrameLayout summaryCard = new FrameLayout(a);
+        summaryCard.setBackground(new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{base, glow}));
+        summaryCard.setElevation(ui.dp(8));
+        summaryContent.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
         TextView league = ui.single(sd.myLeagueName(), 13, ui.ACCENT, true);
         league.setLetterSpacing(0.22f);
-        league.setPadding(ui.dp(16), ui.dp(5), ui.dp(16), ui.dp(5));
+        league.setPadding(ui.dp(16), ui.dp(3), ui.dp(16), ui.dp(3));
         league.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 99, ui.ACCENT));
         summaryContent.addView(league, ui.margins(0, 0, 0, 14));
 
@@ -785,7 +787,9 @@ public final class GameScreens implements GameShell.Renderer {
                 idxStat("Tanggal game", sd.date().isEmpty() ? "-" : sd.date()),
                 idxStat("Jumlah pemain", String.valueOf(repo.playerCount()))
         };
-        summaryContent.addView(idxGrid(stats, land ? 5 : 2));
+        int contentWidthDp = Math.max(1, Math.round(a.getResources().getDisplayMetrics().widthPixels / ui.density) - 28);
+        int summaryColumns = Math.max(1, Math.min(6, (contentWidthDp + 10) / 140));
+        summaryContent.addView(idxGrid(stats, summaryColumns));
 
         // Watermark crest mengikuti klub aktif dan hanya tampil untuk VIP seperti clubLogoHTML.
         if (VipStatus.active(a)) {
@@ -793,6 +797,9 @@ public final class GameScreens implements GameShell.Renderer {
             summaryCard.addView(logoLayer, 0, new FrameLayout.LayoutParams(-1, -1));
             attachCornerLogo(logoLayer, me, sd.clubName(me), 0.66f, 0.09f, 0.06f, 0.30f, ui.dp(16));
         }
+        View accent = new View(a);
+        accent.setBackgroundColor(ui.ACCENT);
+        summaryCard.addView(accent, new FrameLayout.LayoutParams(-1, ui.dp(3), Gravity.TOP));
         summaryCard.addView(summaryContent, new FrameLayout.LayoutParams(-1, -2));
         p.addView(summaryCard);
 
@@ -800,7 +807,7 @@ public final class GameScreens implements GameShell.Renderer {
         p.addView(quickCard(), ui.margins(0, 12, 0, 0));
 
         LinearLayout note = idxCard("Catatan");
-        note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.",
+        note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file .Xsave baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.",
                 12.5f, ui.MUTED, false));
         p.addView(note, ui.margins(0, 12, 0, 0));
         return wrap(p);
