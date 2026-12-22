@@ -4640,6 +4640,9 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button cloudRestore = ui.button("Pulihkan dari Cloud", false);
         cloudRestore.setOnClickListener(v -> restoreCloudSave());
         box.addView(cloudRestore, ui.margins(0, 8, 0, 0));
+        android.widget.Button cloudHistory = ui.button("Riwayat versi Cloud", false);
+        cloudHistory.setOnClickListener(v -> showCloudRevisionHistory());
+        box.addView(cloudHistory, ui.margins(0, 8, 0, 0));
         android.widget.Button restore = ui.button("Pulihkan cadangan otomatis terakhir", false);
         restore.setOnClickListener(v -> host.career().restoreBackup());
         box.addView(restore, ui.margins(0, 8, 0, 0));
@@ -4870,7 +4873,67 @@ public final class GameScreens implements GameShell.Renderer {
         });
     }
 
+    private void showCloudRevisionHistory() {
+        final String accountId = host.cloudAccountId();
+        final NativeCloudSaveCoordinator.SessionSnapshot session = host.captureCloudSession();
+        if (accountId == null || accountId.trim().isEmpty() || session == null
+                || !accountId.equals(session.accountId) || !host.isCloudSessionCurrent(session)) {
+            Toast.makeText(a, "Login akun diperlukan untuk melihat riwayat Cloud.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        Toast.makeText(a, "Memuat riwayat versi Cloud…", Toast.LENGTH_SHORT).show();
+        leagueExecutor.execute(() -> {
+            try {
+                NativeCloudSaveApiClient api = host.cloudSaveApi(session.credential);
+                if (api == null) throw new IllegalStateException("Cloud belum dikonfigurasi.");
+                JSONArray revisions = api.listRevisions("career_main");
+                java.util.ArrayList<String> labels = new java.util.ArrayList<>();
+                java.util.ArrayList<Long> ids = new java.util.ArrayList<>();
+                for (int i = 0; i < revisions.length(); i++) {
+                    JSONObject item = revisions.optJSONObject(i);
+                    if (item == null) continue;
+                    long revision = item.optLong("revision", -1L);
+                    if (revision < 1) continue;
+                    String date = item.optString("updated_at", "waktu tidak tersedia");
+                    long bytes = item.optLong("bytes", -1L);
+                    labels.add("Revisi " + revision + " · " + date + "\n"
+                            + (bytes < 0 ? "Ukuran tidak tersedia" : bytes + " byte")
+                            + (i == 0 ? " · TERBARU" : ""));
+                    ids.add(revision);
+                }
+                leagueMain.post(() -> {
+                    if (!host.isCloudSessionCurrent(session)) {
+                        Toast.makeText(a, "Sesi akun berubah. Riwayat tidak dibuka.", Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if (ids.isEmpty()) {
+                        new AlertDialog.Builder(a).setTitle("Riwayat Cloud")
+                                .setMessage("Belum ada riwayat versi untuk slot karier ini.")
+                                .setPositiveButton("Tutup", null).show();
+                        return;
+                    }
+                    new AlertDialog.Builder(a).setTitle("Riwayat versi Cloud")
+                            .setItems(labels.toArray(new String[0]), (dialog, which) -> {
+                                long selected = ids.get(which);
+                                new AlertDialog.Builder(a).setTitle("Pulihkan revisi " + selected + "?")
+                                        .setMessage("Versi ini akan diunduh sebagai .Xsave dan dipasang hanya setelah pemeriksaan sesi serta perubahan lokal. Riwayat Cloud tidak akan dihapus atau diubah.")
+                                        .setNegativeButton("Batal", null)
+                                        .setPositiveButton("Lanjutkan", (d, w) -> restoreCloudSave(selected))
+                                        .show();
+                            }).setNegativeButton("Tutup", null).show();
+                });
+            } catch (Exception failure) {
+                leagueMain.post(() -> Toast.makeText(a, "Riwayat Cloud gagal dimuat: "
+                        + failure.getMessage(), Toast.LENGTH_LONG).show());
+            }
+        });
+    }
+
     private void restoreCloudSave() {
+        restoreCloudSave(-1L);
+    }
+
+    private void restoreCloudSave(long selectedRevision) {
         final SaveFileCodec.SaveDocument documentAtStart = host.save();
         final int changeAtStart = documentAtStart == null ? -1 : documentAtStart.changeCount();
         final String accountAtStart = host.cloudAccountId();
@@ -4878,7 +4941,8 @@ public final class GameScreens implements GameShell.Renderer {
             Toast.makeText(a, "Login akun diperlukan untuk Cloud.", Toast.LENGTH_LONG).show();
             return;
         }
-        new AlertDialog.Builder(a).setTitle("Pulihkan save Cloud")
+        new AlertDialog.Builder(a).setTitle(selectedRevision > 0
+                        ? "Pulihkan revisi Cloud " + selectedRevision : "Pulihkan save Cloud")
                 .setMessage("Save aktif hanya akan diganti jika tidak berubah selama proses unduhan dan akun masih sama. Versi lokal tidak akan ditimpa bila ada perubahan baru.")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Pulihkan", (dialog, which) -> {
@@ -4891,7 +4955,9 @@ public final class GameScreens implements GameShell.Renderer {
                                 throw new IllegalStateException("Sesi akun berubah. Pemulihan dibatalkan.");
                             NativeCloudSaveApiClient api = host.cloudSaveApi(session.credential);
                             if (api == null) throw new IllegalStateException("Cloud belum dikonfigurasi.");
-                            NativeCloudSaveApiClient.Download download = api.download("career_main");
+                            NativeCloudSaveApiClient.Download download = selectedRevision > 0
+                                    ? api.downloadRevision("career_main", selectedRevision)
+                                    : api.download("career_main");
                             SaveFileCodec.SaveDocument restored = SaveFileCodec.readXsave(
                                     new java.io.ByteArrayInputStream(download.bytes));
                             restored.markDirty();
