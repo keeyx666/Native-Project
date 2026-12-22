@@ -2731,6 +2731,8 @@ public final class MainActivity extends Activity {
                     throw new IOException("Ekspor .Xsave resmi memerlukan login dan koneksi internet.");
                 NativeCloudSaveApiClient signingClient = new NativeCloudSaveApiClient(backendConfig.apiBaseUrl,
                         () -> KxAccount.prepareCloudAccessToken(MainActivity.this));
+                String exportGuard = SaveGuard.exportProblem(exportSnapshot.getData());
+                if (exportGuard != null) throw new IOException("Save tidak dapat diekspor: " + exportGuard);
                 byte[] unsignedSnapshot = SaveFileCodec.toGzipBytes(exportSnapshot);
                 byte[] signedXsave = signingClient.signXsave(unsignedSnapshot);
                 try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
