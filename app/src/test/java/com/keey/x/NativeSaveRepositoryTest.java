@@ -18,7 +18,12 @@ public class NativeSaveRepositoryTest {
         JSONObject root = new JSONObject()
                 .put("format", "73ml-save")
                 .put("schema", 1)
-                .put("tables", new JSONObject().put("gameplayers", gameplayers));
+                .put("meta", new JSONObject())
+                .put("tables", new JSONObject()
+                        .put("gameplayers", gameplayers)
+                        .put("squads", new JSONObject()
+                                .put("cols", new JSONArray().put("squad_id").put("json"))
+                                .put("rows", new JSONArray())));
         return SaveFileCodec.read(new ByteArrayInputStream(
                 root.toString().getBytes(StandardCharsets.UTF_8)));
     }
@@ -45,6 +50,7 @@ public class NativeSaveRepositoryTest {
                 .put("name", "Read Only")
                 .put("_overall", 85)
                 .put("parameters", new JSONArray().put(50)));
+        doc.getData().put("schema", SaveGuard.KNOWN_SCHEMA_MAX + 1);
         NativeSaveRepository repository = new NativeSaveRepository(doc);
         try {
             repository.setPlayerOverall("CARD-123", 90);
