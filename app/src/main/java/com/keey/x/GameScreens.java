@@ -406,13 +406,12 @@ public final class GameScreens implements GameShell.Renderer {
         dz.addView(priv, ui.margins(0, 16, 0, 0));
         p.addView(dz);
 
+        // Empat pintasan awal mengikuti .hfeat di index.html.
         p.addView(qaGrid(new View[]{
                 qaTile("person", "Pemain", "CA/PA, skill, posisi, kontrak, umur", v -> needCareer()),
                 qaTile("euro", "Keuangan", "Dana klub dan saldo pelatih", v -> needCareer()),
                 qaTile("knight", "Pelatih", "Data dan taktik pelatih", v -> needCareer()),
-                qaTile("starf", "Sejarah", "Riwayat musim dan trofi", v -> needCareer()),
-                qaTile("pitch", "Match", "Laga pekan berikutnya", v -> needCareer()),
-                qaTile("trophy", "Online", "Masuk dengan akun KeeyX", v -> shell.open("home", "Online"))}), ui.margins(0, 12, 0, 0));
+                qaTile("starf", "Sejarah", "Riwayat musim dan trofi", v -> needCareer())}), ui.margins(0, 12, 0, 0));
 
         LinearLayout how = idxCard("Cara pakai");
         String[] steps = {"Ketuk Karier baru untuk memulai tanpa file, atau Pilih file untuk membuka .Xsave.",
