@@ -1,6 +1,7 @@
 package com.keey.x;
 
 import android.app.Activity;
+import android.util.DisplayMetrics;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -53,11 +54,30 @@ final class KxMlTransfer {
             table.addView(more);
         }
         if (sel == null) { p.addView(table); return; }
+        DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        boolean landscape = dm.widthPixels >= dm.heightPixels;
+
+        // Tabel tetap memiliki lebar kolom yang terbaca; portrait menggeser tabel,
+        // lalu menempatkan detail di bawahnya. Landscape mempertahankan dua panel.
+        table.setMinimumWidth(ui.dp(landscape ? 620 : 760));
+        HorizontalScrollView tableScroll = new HorizontalScrollView(a);
+        tableScroll.setHorizontalScrollBarEnabled(true);
+        tableScroll.setFillViewport(false);
+        tableScroll.addView(table, new FrameLayout.LayoutParams(-2, -2));
+
         LinearLayout both = new LinearLayout(a);
-        both.addView(table, new LinearLayout.LayoutParams(0, -2, 1.7f));
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, -2, 1f);
-        dl.leftMargin = ui.dp(10);
-        both.addView(detail(sel, mine), dl);
+        both.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        if (landscape) {
+            both.addView(tableScroll, new LinearLayout.LayoutParams(0, -2, 1.7f));
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, -2, 1f);
+            dl.leftMargin = ui.dp(10);
+            both.addView(detail(sel, mine), dl);
+        } else {
+            both.addView(tableScroll, new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(-1, -2);
+            dl.topMargin = ui.dp(12);
+            both.addView(detail(sel, mine), dl);
+        }
         p.addView(both);
     }
 
