@@ -561,7 +561,7 @@ public final class GameShell {
         bar.setPadding(0, ui.dp(4), 0, ui.dp(4));
         bar.setBackground(ui.card(KxUi.alpha(ui.BG2, 0.94f), 16));
         bar.addView(mlIdentityRow(), new LinearLayout.LayoutParams(-1, -2));
-        bar.addView(mlQuickActions(), new LinearLayout.LayoutParams(-1, ui.dp(38)));
+        bar.addView(mlQuickActions(), new LinearLayout.LayoutParams(-1, ui.dp(44)));
 
         LinearLayout row = ui.hbox();
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -605,43 +605,72 @@ public final class GameShell {
     private View mlIdentityRow() {
         LinearLayout row = ui.hbox();
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(12), ui.dp(5), ui.dp(12), ui.dp(5));
+        row.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+
         CrestView crest = new CrestView(a);
         bindMyCrest(crest);
         crest.setContentDescription("Logo klub aktif");
         crest.setOnClickListener(v -> open("ml", "Klub"));
-        row.addView(crest, new LinearLayout.LayoutParams(ui.dp(50), ui.dp(50)));
+        row.addView(crest, new LinearLayout.LayoutParams(ui.dp(68), ui.dp(68)));
 
         LinearLayout identity = ui.vbox();
         identity.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout brand = ui.hbox();
         brand.setGravity(Gravity.CENTER_VERTICAL);
-        brand.setPadding(ui.dp(9), ui.dp(4), ui.dp(9), ui.dp(4));
+        brand.setPadding(ui.dp(9), ui.dp(3), ui.dp(9), ui.dp(3));
         brand.setBackground(ui.rect(KxUi.alpha(ui.BG2, 0.25f), 8, KxUi.alpha(ui.ACCENT, 0.8f)));
-        brand.addView(logoText(16));
+        brand.addView(logoText(19));
         identity.addView(brand, new LinearLayout.LayoutParams(-2, -2));
         String[] info = clubIdentity();
         TextView club = ui.single(info[0], 11.5f, ui.ACCENT, true);
         club.setMaxLines(1);
         club.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(club, new LinearLayout.LayoutParams(ui.dp(150), -2));
+        identity.addView(club, new LinearLayout.LayoutParams(-1, -2));
         TextView season = ui.single(info[1], 10, ui.MUTED, false);
         season.setMaxLines(1);
         season.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(season, new LinearLayout.LayoutParams(ui.dp(150), -2));
-        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(0, -2, 1f);
-        il.leftMargin = ui.dp(9);
-        row.addView(identity, il);
+        identity.addView(season, new LinearLayout.LayoutParams(-1, -2));
+        LinearLayout.LayoutParams identityLp = new LinearLayout.LayoutParams(0, -2, 1f);
+        identityLp.leftMargin = ui.dp(12);
+        row.addView(identity, identityLp);
 
-        TextView exit = ui.single("Keluar", 11.5f, 0xFFFF8D9A, true);
+        // The legacy header uses a compact right control column: exit, two 32dp icons, app version.
+        LinearLayout controls = ui.vbox();
+        controls.setGravity(Gravity.CENTER_HORIZONTAL);
+
+        TextView exit = ui.single("⏻  Keluar", 10.5f, 0xFFFF9C9C, true);
         exit.setGravity(Gravity.CENTER);
-        exit.setPadding(ui.dp(8), 0, ui.dp(8), 0);
-        exit.setBackground(ui.ripple(ui.rect(KxUi.alpha(0xFFE3182E, 0.12f), 18, KxUi.alpha(0xFFFF6B7B, 0.7f)), 18));
-        exit.setOnClickListener(v -> open("home", null));
-        row.addView(exit, new LinearLayout.LayoutParams(ui.dp(58), ui.dp(32)));
-        LinearLayout.LayoutParams setLp = new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32));
-        setLp.leftMargin = ui.dp(5);
-        row.addView(roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav())), setLp);
+        exit.setSingleLine(true);
+        exit.setPadding(ui.dp(5), 0, ui.dp(5), 0);
+        exit.setBackground(ui.ripple(
+                ui.rect(KxUi.alpha(0xFFFF5A5A, 0.12f), 99, KxUi.alpha(0xFFFF7A7A, 0.6f)), 99));
+        exit.setContentDescription("Kembali ke pilihan dunia");
+        exit.setOnClickListener(v -> open("mode-select", null));
+        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(32)));
+
+        LinearLayout controlIcons = ui.hbox();
+        controlIcons.setGravity(Gravity.CENTER);
+        View appearance = roundIcon("drop", "Tampilan", v -> open("settings", "Tampilan"));
+        View settings = roundIcon("settings", "Pengaturan",
+                v -> KxPanels.showSettings(a, ui, v, panelNav()));
+        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)));
+        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32));
+        settingsLp.leftMargin = ui.dp(8);
+        controlIcons.addView(settings, settingsLp);
+        LinearLayout.LayoutParams iconsLp = new LinearLayout.LayoutParams(-2, ui.dp(32));
+        iconsLp.topMargin = ui.dp(8);
+        controls.addView(controlIcons, iconsLp);
+
+        TextView version = ui.single(KxVersion.label(), 10.5f, ui.MUTED, true);
+        version.setGravity(Gravity.CENTER);
+        version.setSingleLine(true);
+        LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(-1, -2);
+        versionLp.topMargin = ui.dp(5);
+        controls.addView(version, versionLp);
+
+        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(72), -2);
+        controlsLp.leftMargin = ui.dp(8);
+        row.addView(controls, controlsLp);
         return row;
     }
 
@@ -649,10 +678,10 @@ public final class GameShell {
     private View mlQuickActions() {
         LinearLayout row = ui.hbox();
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(2));
+        row.setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(2));
         android.widget.Button id = headerButton(Lang.current().toUpperCase(java.util.Locale.ROOT));
         id.setOnClickListener(v -> host.languagePicker());
-        row.addView(id, new LinearLayout.LayoutParams(0, ui.dp(34), 1f));
+        row.addView(id, new LinearLayout.LayoutParams(0, ui.dp(40), 1f));
 
         android.widget.Button xi = headerButton("XI");
         xi.setLetterSpacing(0.2f);
@@ -660,19 +689,19 @@ public final class GameShell {
         xi.setEnabled(host.save() != null);
         xi.setAlpha(host.save() != null ? 1f : 0.4f);
         xi.setOnClickListener(v -> open("ml", "Skuad"));
-        LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(0, ui.dp(34), 1f);
+        LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(0, ui.dp(40), 1f);
         xlp.leftMargin = ui.dp(6);
         row.addView(xi, xlp);
 
         android.widget.Button open = headerButton("Buka");
         open.setOnClickListener(v -> host.openSave());
-        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0, ui.dp(34), 1f);
+        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0, ui.dp(40), 1f);
         olp.leftMargin = ui.dp(6);
         row.addView(open, olp);
 
         android.widget.Button save = ui.button("Simpan", true);
         save.setOnClickListener(v -> { if (host.save() == null) host.openSave(); else host.exportSave(); });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ui.dp(34), 1f);
+        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ui.dp(40), 1f);
         slp.leftMargin = ui.dp(6);
         row.addView(save, slp);
         return row;
