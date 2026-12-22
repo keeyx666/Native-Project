@@ -93,7 +93,7 @@ public final class KxMusicBubble {
         float yRatio = lp.y / (float) Math.max(1, dm.heightPixels);
         boolean right = c.getSharedPreferences(PREF, 0).getBoolean("right", true);
         readLook();
-        ViewGroup.LayoutParams raw = disc.getLayoutParams();
+        android.view.ViewGroup.LayoutParams raw = disc.getLayoutParams();
         if (raw instanceof LinearLayout.LayoutParams) {
             LinearLayout.LayoutParams size = (LinearLayout.LayoutParams) raw;
             size.width = discSize;
