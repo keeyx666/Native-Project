@@ -253,14 +253,22 @@ public final class KxMusicBubble {
     /** Panel pemutar di atas aplikasi lain; ketuk di luar panel atau ✕ untuk menutup. */
     /** Buka panel "KeeyX Musik" yang sama dengan di dalam aplikasi; panel kecil hanya bila diblokir sistem. */
     private void openPanel() {
+        boolean launched = false;
         try {
             c.startActivity(new Intent(c, KxMusicPanelActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            launched = true;
         } catch (Throwable ignored) { }
+        if (!launched) {
+            android.widget.Toast.makeText(c,
+                    Lang.t("Panel musik tidak dapat dibuka. Periksa izin tampil di atas aplikasi lain dan coba lagi."),
+                    android.widget.Toast.LENGTH_LONG).show();
+            return;
+        }
         h.postDelayed(() -> {
             if (KxMusicPanelActivity.shown || root == null) return;
-            android.widget.Toast.makeText(c, Lang.t("Izinkan KeeyX menampilkan jendela pop-up di latar belakang untuk panel lengkap."),
+            android.widget.Toast.makeText(c,
+                    Lang.t("Android menahan pembukaan panel. Buka KeeyX sekali, lalu coba lagi dari floating."),
                     android.widget.Toast.LENGTH_LONG).show();
-            openMiniPanel();
         }, 1500);
     }
 
