@@ -613,11 +613,11 @@ public final class KxMusicOverlay {
                         new int[]{KxUi.alpha(ui.BG, 0.84f),
                                 KxUi.alpha(KxUi.mix(ui.BG, ui.PANEL, 0.52f), 0.70f),
                                 KxUi.alpha(ui.PANEL, 0.88f)});
-        panelWallpaperShade.setCornerRadius(dp(14));
-        panelWallpaperShade.setGradientType(android.graphics.drawable.GradientDrawable.LINEAR_GRADIENT);
-        panelWallpaperShade.setGradientRadius(dp(280));
-        panelWallpaperShade.setAlpha(230);
-        panelWallpaperShade.setTintList(null);
+        wallpaperShade.setCornerRadius(dp(14));
+        wallpaperShade.setGradientType(android.graphics.drawable.GradientDrawable.LINEAR_GRADIENT);
+        wallpaperShade.setGradientRadius(dp(280));
+        wallpaperShade.setAlpha(230);
+        wallpaperShade.setTintList(null);
         panelWallpaperShade.setBackground(wallpaperShade);
         card.addView(panelWallpaperShade, new FrameLayout.LayoutParams(-1, -1));
         // Glow tepi artwork tetap tipis; isi panel kini memakai wallpaper blur.
