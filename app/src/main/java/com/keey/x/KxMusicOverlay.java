@@ -737,8 +737,11 @@ public final class KxMusicOverlay {
         main.addView(headerRow());
         LinearLayout top = col();
         top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 8, 0, 0));
-        if (!compactPanel) top.addView(lyricsBox(), lp(-1, -2, 0, 8, 0, 0));
-        top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 48), 0, compactPanel ? 2 : 8, 0, 0));
+        if (!compactPanel) {
+            top.addView(lyricsBox(), lp(-1, -2, 0, 4, 0, 0));
+            top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
+        }
+        top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 48), 0, compactPanel ? 2 : 6, 0, 0));
         top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
         top.addView(outputStatusRow(), lp(-1, dp(30), 0, 2, 0, 0));
         main.addView(top);
@@ -1057,6 +1060,7 @@ public final class KxMusicOverlay {
         String[] options = {
                 "Pemutar musik",
                 "Piringan musik",
+                "Putar otomatis saat app dibuka",
                 "Tombol musik · ukuran & bagian terlihat",
                 "Model pemutar",
                 "Lirik",
@@ -1089,8 +1093,14 @@ public final class KxMusicOverlay {
                         if (disc != null) disc.setVisibility(!shown ? View.VISIBLE : View.GONE);
                         KxMusicBubble.update(a);
                     } else if (which == 2) {
-                        showMusicButtonSettings();
+                        boolean enabled = sp.getBoolean("auto_play_on_launch", true);
+                        sp.edit().putBoolean("auto_play_on_launch", !enabled).apply();
+                        KxToast.make(a, !enabled ? "Putar otomatis saat app dibuka: aktif"
+                                : "Putar otomatis saat app dibuka: mati",
+                                android.widget.Toast.LENGTH_SHORT).show();
                     } else if (which == 3) {
+                        showMusicButtonSettings();
+                    } else if (which == 4) {
                         String[] labels = KxMusicModelView.LABELS;
                         new KxDialog(a).setTitle("Model pemutar")
                                 .setItems(labels, (d, selected) -> {
@@ -1103,15 +1113,15 @@ public final class KxMusicOverlay {
                                     }
                                     update();
                                 }).show();
-                    } else if (which == 4) {
+                    } else if (which == 5) {
                         boolean enabled = !MusicNow.lyricsOn(a);
                         MusicNow.setLyricsOn(a, enabled);
                         KxToast.make(a, enabled ? "Lirik diaktifkan" : "Lirik dinonaktifkan",
                                 android.widget.Toast.LENGTH_SHORT).show();
                         update();
-                    } else if (which == 5) showEqualizerDialog();
-                    else if (which == 6) timer();
-                    else if (which == 7 && vol != null) {
+                    } else if (which == 6) showEqualizerDialog();
+                    else if (which == 7) timer();
+                    else if (which == 8 && vol != null) {
                         vol.requestFocus();
                         KxToast.make(a, "Atur volume melalui slider di panel musik",
                                 android.widget.Toast.LENGTH_SHORT).show();
@@ -1499,26 +1509,27 @@ public final class KxMusicOverlay {
     }
 
     private View lyricsBox() {
+        // Index menampilkan lirik sebagai tiga baris tepat di bawah artwork,
+        // bukan kartu berwarna besar yang tetap kosong ketika belum ada lirik.
         LinearLayout b = col();
         b.setGravity(Gravity.CENTER_HORIZONTAL);
-        b.setPadding(dp(10), dp(8), dp(10), dp(8));
+        b.setPadding(dp(8), dp(2), dp(8), dp(2));
+        b.setBackgroundColor(0x00000000);
         lyricsSurface = b;
-        b.setBackground(ui.rect(KxUi.mix(ui.PANEL, artworkAccent, 0.10f), 12,
-                KxUi.alpha(artworkAccent, 0.42f)));
-        TextView lab = ui.single("LIRIK", 10, ui.ACCENT, true);
-        lab.setLetterSpacing(0.15f);
-        b.addView(lab, lp(-1, -2, 0, 0, 0, 4));
-        lyrPrev = lyricLine(12, ui.MUTED, false, 0.7f);
-        lyrCur = lyricLine(15, ui.ACCENT, true, 1f);
-        lyrNext = lyricLine(12, ui.MUTED, false, 0.7f);
+        lyrPrev = lyricLine(11.5f, ui.MUTED, false, 0.72f);
+        lyrCur = lyricLine(14, artworkAccent, true, 1f);
+        lyrNext = lyricLine(11.5f, ui.MUTED, false, 0.72f);
         b.addView(lyrPrev);
-        b.addView(lyrCur, lp(-1, -2, 0, 3, 0, 3));
+        b.addView(lyrCur, lp(-1, -2, 0, 2, 0, 2));
         b.addView(lyrNext);
         lyrPlain = ui.text("", 12.5f, ui.TEXT, false);
+        lyrPlain.setGravity(Gravity.CENTER);
         lyrPlainScroll = new ScrollView(a);
+        lyrPlainScroll.setFillViewport(false);
         lyrPlainScroll.addView(lyrPlain);
         lyrPlainScroll.setVisibility(View.GONE);
-        b.addView(lyrPlainScroll, new LinearLayout.LayoutParams(-1, dp(96)));
+        b.addView(lyrPlainScroll, new LinearLayout.LayoutParams(-1, dp(72)));
+        b.setVisibility(View.GONE);
         return b;
     }
 
@@ -2429,7 +2440,12 @@ public final class KxMusicOverlay {
     }
 
     private void lyr(String p, String c, String n, String plain) {
-        if (plain != null) {
+        if (lyricsSurface == null) return;
+        boolean hasPlain = plain != null && !plain.trim().isEmpty();
+        boolean hasTimed = !hasPlain && ((p != null && !p.trim().isEmpty())
+                || (c != null && !c.trim().isEmpty()) || (n != null && !n.trim().isEmpty()));
+        lyricsSurface.setVisibility(hasPlain || hasTimed ? View.VISIBLE : View.GONE);
+        if (hasPlain) {
             lyrPrev.setVisibility(View.GONE); lyrCur.setVisibility(View.GONE); lyrNext.setVisibility(View.GONE);
             lyrPlainScroll.setVisibility(View.VISIBLE);
             if (!plain.contentEquals(lyrPlain.getText())) lyrPlain.setText(plain);
@@ -2437,9 +2453,10 @@ public final class KxMusicOverlay {
         }
         lyrPlainScroll.setVisibility(View.GONE);
         lyrPrev.setVisibility(View.VISIBLE); lyrCur.setVisibility(View.VISIBLE); lyrNext.setVisibility(View.VISIBLE);
-        if (!p.contentEquals(lyrPrev.getText())) lyrPrev.setText(p);
-        if (!c.contentEquals(lyrCur.getText())) lyrCur.setText(c);
-        if (!n.contentEquals(lyrNext.getText())) lyrNext.setText(n);
+        String prev = p == null ? "" : p, current = c == null ? "" : c, next = n == null ? "" : n;
+        if (!prev.contentEquals(lyrPrev.getText())) lyrPrev.setText(prev);
+        if (!current.contentEquals(lyrCur.getText())) lyrCur.setText(current);
+        if (!next.contentEquals(lyrNext.getText())) lyrNext.setText(next);
     }
 
     private String queueUriAt(int index) {
