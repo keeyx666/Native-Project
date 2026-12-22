@@ -416,7 +416,8 @@ public final class KxMusicOverlay {
             p.setStyle(Paint.Style.FILL); c.drawCircle(cx,cy,r,p); p.setShader(null);
             p.setColor(accent); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(Math.max(1f,r*.035f));
             c.drawCircle(cx,cy,r*.94f,p); p.setStyle(Paint.Style.FILL);
-            } else if ("cassette".equals(model)) {
+
+            if ("cassette".equals(model)) {
                 RectF frame = new RectF(cx-r*.76f,cy-r*.52f,cx+r*.76f,cy+r*.52f);
                 p.setColor(0xFF30394B); c.drawRoundRect(frame,r*.12f,r*.12f,p);
                 p.setColor(accent); p.setStyle(Paint.Style.STROKE); c.drawRoundRect(frame,r*.12f,r*.12f,p); p.setStyle(Paint.Style.FILL);
@@ -426,23 +427,21 @@ public final class KxMusicOverlay {
                 boolean animateCassette = playing && VipStatus.active(getContext());
                 drawMechanicalReel(c,cx-r*.31f,cy+r*.20f,r*.13f,animateCassette,6);
                 drawMechanicalReel(c,cx+r*.31f,cy+r*.20f,r*.13f,animateCassette,6);
-            } else if ("reel".equals(model)) {
+            } else if ("deck".equals(model)) {
                 RectF frame = new RectF(cx-r*.76f,cy-r*.52f,cx+r*.76f,cy+r*.52f);
                 p.setColor(0xFF313B4E); c.drawRoundRect(frame,r*.12f,r*.12f,p);
                 p.setColor(accent); p.setStyle(Paint.Style.STROKE); c.drawRoundRect(frame,r*.12f,r*.12f,p); p.setStyle(Paint.Style.FILL);
                 drawModelArtwork(c,new RectF(cx-r*.59f,cy-r*.38f,cx+r*.59f,cy-r*.08f));
-                for(float x:new float[]{cx-r*.34f,cx+r*.34f}) {
-                    drawMechanicalReel(c, x, cy+r*.24f, r*.17f, true, 6);
-                }
+                drawMechanicalReel(c,cx-r*.34f,cy+r*.24f,r*.17f,playing,6);
+                drawMechanicalReel(c,cx+r*.34f,cy+r*.24f,r*.17f,playing,6);
             } else if ("reel".equals(model)) {
-                for(float x:new float[]{cx-r*.36f,cx+r*.36f}) {
-                    drawMechanicalReel(c, x, cy, r*.29f, true, 6);
-                }
+                drawMechanicalReel(c,cx-r*.36f,cy,r*.29f,playing,6);
+                drawMechanicalReel(c,cx+r*.36f,cy,r*.29f,playing,6);
                 p.setColor(accent); c.drawRect(cx-r*.08f,cy-r*.035f,cx+r*.08f,cy+r*.035f,p);
             } else if ("cd".equals(model)) {
                 p.setColor(0xFFB9C7DA); c.drawCircle(cx,cy,r*.72f,p);
                 p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r*.025f);
-                for(int i=1;i<7;i++){p.setColor(0x88717F98);c.drawCircle(cx,cy,r*.72f*i/7f,p);}
+                for(int n=1;n<7;n++){p.setColor(0x88717F98);c.drawCircle(cx,cy,r*.72f*n/7f,p);}
                 p.setStyle(Paint.Style.FILL); p.setColor(0xFF080D18); c.drawCircle(cx,cy,r*.20f,p);
                 p.setColor(accent); c.drawCircle(cx,cy,r*.035f,p);
             } else if ("minimal".equals(model)) {
