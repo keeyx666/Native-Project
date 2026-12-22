@@ -15,10 +15,11 @@ import static org.junit.Assert.*;
 public class XsaveSignatureVerifierTest {
     private static final String KEY_ID = "keeyx-ed25519-v1";
 
-    @Test public void rejectsUnsafeIntegerTokensBeforeOrgJsonCanInterpretThem() {
+    @Test public void rejectsUnsafeIntegerTokensBeforeOrgJsonCanInterpretThem() throws Exception {
+        XsaveSignatureVerifier.validateIntegerTokens(readFixture("numeric-safe.json"));
         XsaveSignatureVerifier.validateIntegerTokens("{\\"safe\\":9007199254740991,\\"decimal\\":1e20,\\"text\\":\\"9007199254740993\\"}");
         try {
-            XsaveSignatureVerifier.validateIntegerTokens("{\\"unsafe\\":9007199254740993}");
+            XsaveSignatureVerifier.validateIntegerTokens(readFixture("numeric-unsafe.json"));
             fail("Expected unsafe integer rejection");
         } catch (IllegalArgumentException expected) {
             assertEquals("xsave_json_integer_unsafe", expected.getMessage());
@@ -96,6 +97,13 @@ public class XsaveSignatureVerifierTest {
     @Test public void rejectsUnknownKeyAndUnsignedSchemaOne() throws Exception {
         assertFalse(XsaveSignatureVerifier.verifyPacked(gzip("{\"format\":\"keeyx-career-save\",\"schema\":1}"),
                 java.util.Base64.getEncoder().encodeToString(new byte[32]), KEY_ID));
+    }
+
+    private static String readFixture(String name) throws Exception {
+        try (java.io.InputStream input = XsaveSignatureVerifierTest.class.getResourceAsStream("/xsave/" + name)) {
+            assertNotNull("Missing shared Xsave fixture: " + name, input);
+            return new String(input.readAllBytes(), StandardCharsets.UTF_8);
+        }
     }
 
     private static byte[] gzip(String value) throws Exception {
