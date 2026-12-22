@@ -34,8 +34,11 @@ final class CloudRestoreJournal {
             throw new IllegalArgumentException("Cloud restore journal tidak valid");
         File dir = directory(context);
         if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Folder pemulihan Cloud tidak dapat dibuat");
+        String digest = sha256(json);
         File temp = new File(dir, "pending.tmp");
-        File target = new File(dir, "pending.enc");
+        // Immutable digest-named payload: never overwrite the file referenced by the
+        // currently committed metadata before the replacement metadata is durable.
+        File target = payloadFile(dir, digest);
         NativeAutosaveCodec.write(context.getApplicationContext(), temp, json);
         try {
             Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING,
@@ -43,10 +46,11 @@ final class CloudRestoreJournal {
         } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
             Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
         }
-        String digest = sha256(json);
         boolean committed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                 .putString(ACCOUNT, accountId).putLong(REVISION, revision).putString(DIGEST, digest).commit();
         if (!committed) throw new IOException("Metadata pemulihan Cloud gagal disimpan");
+        // The new metadata now points at a complete immutable payload. Old payloads
+        // are only garbage-collected after that commit succeeds.
     }
 
     static Pending read(Context context) throws IOException {
@@ -55,7 +59,10 @@ final class CloudRestoreJournal {
         String account = prefs.getString(ACCOUNT, null);
         long revision = prefs.getLong(REVISION, -1L);
         String expected = prefs.getString(DIGEST, null);
-        File file = new File(directory(context), "pending.enc");
+        File dir = directory(context);
+        File file = payloadFile(dir, expected);
+        // Backward compatibility for journals created before digest-named payloads.
+        if (!file.isFile()) file = new File(dir, "pending.enc");
         if (account == null && revision == -1L && expected == null && !file.exists()) return null;
         if (account == null || account.trim().isEmpty() || revision < 1
                 || expected == null || !expected.matches("[0-9a-f]{64}") || !file.isFile())
@@ -78,15 +85,25 @@ final class CloudRestoreJournal {
         boolean committed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit();
         if (!committed) return false;
         File dir = directory(context);
-        File pending = new File(dir, "pending.enc");
         File temp = new File(dir, "pending.tmp");
-        boolean ok = !pending.exists() || pending.delete();
+        boolean ok = true;
+        File[] candidates = dir.listFiles((parent, name) ->
+                "pending.enc".equals(name) || (name.startsWith("pending-") && name.endsWith(".enc")));
+        if (candidates != null) {
+            for (File candidate : candidates) {
+                if (candidate.exists() && !candidate.delete()) ok = false;
+            }
+        }
         if (temp.exists()) temp.delete();
         return ok;
     }
 
     private static File directory(Context context) {
         return new File(context.getFilesDir(), "cloud_restore");
+    }
+
+    private static File payloadFile(File directory, String digest) {
+        return new File(directory, "pending-" + digest + ".enc");
     }
 
     private static String sha256(String value) throws IOException {
