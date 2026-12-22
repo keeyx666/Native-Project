@@ -1,3 +1,8 @@
+## 2026-12-22 — Penguatan validasi rollover musim
+- Rollover idempoten hanya bila nomor musim pada ringkasan dan state sama-sama menunjukkan musim tujuan; ketidaksinkronan kini ditolak.
+- Validasi umur pemain dunia menolak nilai pecahan, tak hingga, negatif, dan di luar rentang integer sebelum mutasi.
+- Tes integrasi mencakup pengulangan rollover, umur pecahan, dan identitas musim yang tidak sinkron.
+
 ## 2026-12-22 — Perbaikan fixture integrasi rollover
 - Melengkapi tabel `squads` pada fixture agar lolos pemeriksaan SaveGuard dan dapat menguji transisi pada save yang memang dapat diedit.
 - Menjaga validasi mode read-only produksi tetap ketat.
