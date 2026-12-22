@@ -110,12 +110,11 @@ public final class MainActivity extends Activity {
             if (vipNow != lastMusicVipState) {
                 lastMusicVipState = vipNow;
                 if (vipNow) {
-                    // Saat VIP aktif, hentikan soundtrack gratis agar tidak bertumpuk dengan pemutar VIP.
+                    // Bersihkan defensif service soundtrack lama; Free kini tidak memiliki audio.
                     KxBackgroundSoundtrack.stop(MainActivity.this);
                     installFloatingMusicControl();
                 } else {
-                    // Saat VIP berakhir ketika app masih terbuka, hentikan playlist VIP
-                    // lalu mulai soundtrack otomatis Non-VIP tanpa menunggu Activity dibuka ulang.
+                    // Saat VIP berakhir ketika app masih terbuka, hentikan seluruh audio dan kontrol musik.
                     MusicPlaybackService.command(MainActivity.this, MusicPlaybackService.ACTION_STOP);
                     installFloatingMusicControl();
                     KxMusicBubble.update(MainActivity.this);
