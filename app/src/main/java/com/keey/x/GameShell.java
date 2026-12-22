@@ -760,10 +760,10 @@ public final class GameShell {
         identity.setClipChildren(false);
         identity.setClipToPadding(false);
 
-        // CSS #hdrTidy memakai lambang klub 68px; Native mengikuti ukuran tersebut.
+        // Padanan header coarse-pointer pada index.html: logo utama 74dp.
         CrestView clubMark = new CrestView(a);
         bindMyCrest(clubMark);
-        int markSize = ui.dp(68);
+        int markSize = ui.dp(74);
         LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(markSize, markSize);
         markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
@@ -774,7 +774,7 @@ public final class GameShell {
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
-        else col.addView(logoText(19), new LinearLayout.LayoutParams(-2, -2));
+        else col.addView(logoText(22), new LinearLayout.LayoutParams(-2, -2));
         String[] hi = headerInfo();
         String sub = host.save() == null ? "Belum ada file" : hi[0] +
                 (hi[1] == null || hi[1].isEmpty() ? "" : " " + hi[1]);
