@@ -128,6 +128,21 @@ public class NativeTransferRepositoryTest {
         assertEquals(8, card.getInt("goal"));
         assertEquals(5, card.getInt("assist"));
         assertEquals(15.0, card.getJSONObject("_iml_contract").getDouble("wage"), 0.001);
+
+        // After the move, the same persistent card identity can accrue stats for its new club.
+        NativeCareerRepository careerRepo = new NativeCareerRepository(doc);
+        JSONObject actualStats = new JSONObject()
+                .put("player_stats", new JSONObject().put("2:c99",
+                        new JSONObject().put("minutes_played", 90)
+                                .put("goals", 1).put("assists", 1)))
+                .put("provenance", new JSONObject()
+                        .put("player_stats", MatchStatsSnapshot.ACTUAL));
+        assertEquals(1, MatchDay.applyActualPlayerCareerStats(careerRepo, 2, actualStats));
+        JSONObject updatedCard = new JSONObject(doc.getData().getJSONObject("tables")
+                .getJSONObject("gameplayers").getJSONArray("rows").getJSONArray(0).getString(2));
+        assertEquals(13, updatedCard.getInt("games"));
+        assertEquals(9, updatedCard.getInt("goal"));
+        assertEquals(6, updatedCard.getInt("assist"));
     }
 
     @Test public void saleContractAndClubPayrollSurviveEncryptedXsaveRoundTrip() throws Exception {
