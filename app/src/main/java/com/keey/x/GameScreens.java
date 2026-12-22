@@ -90,6 +90,9 @@ public final class GameScreens implements GameShell.Renderer {
         default String prepareCloudAccessToken() { return null; }
         default String cloudAccountId() { return null; }
         default NativeCloudSaveApiClient cloudSaveApi(String capturedAccessToken) { return cloudSaveApi(); }
+        default boolean isCurrentSave(SaveFileCodec.SaveDocument document, int changeCount) {
+            return document != null && document.changeCount() == changeCount;
+        }
     }
 
     private final Host host;
@@ -4686,7 +4689,7 @@ public final class GameScreens implements GameShell.Renderer {
                 }
                 if (!accountAtStart.equals(host.cloudAccountId()))
                     throw new IllegalStateException("Akun berubah sebelum upload.");
-                if (host.save() != document || document.changeCount() != snapshotChange)
+                if (!host.isCurrentSave(document, snapshotChange))
                     throw new LocalCloudSaveChanged("Save lokal berubah sebelum upload; snapshot lama tidak dikirim.");
                 SaveFileCodec.SaveDocument frozen = SaveFileCodec.read(
                         new java.io.ByteArrayInputStream(snapshotJson.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
@@ -4697,11 +4700,13 @@ public final class GameScreens implements GameShell.Renderer {
                 if (!accountAtStart.equals(host.cloudAccountId()))
                     throw new IllegalStateException("Upload selesai untuk akun sebelumnya; sesi sekarang sudah berubah.");
                 prefs.edit().putLong(cloudRevisionKey(accountAtStart), newRevision).apply();
-                boolean localChanged = host.save() != document || document.changeCount() != snapshotChange;
-                leagueMain.post(() -> Toast.makeText(a, localChanged
-                        ? "Snapshot lama tersimpan di Cloud · revisi " + newRevision
-                            + ". Ada perubahan lokal baru yang belum dicadangkan."
-                        : "Cloud save tersimpan · revisi " + newRevision, Toast.LENGTH_LONG).show());
+                leagueMain.post(() -> {
+                    boolean localChanged = !host.isCurrentSave(document, snapshotChange);
+                    Toast.makeText(a, localChanged
+                            ? "Snapshot lama tersimpan di Cloud · revisi " + newRevision
+                                + ". Ada perubahan lokal baru yang belum dicadangkan."
+                            : "Cloud save tersimpan · revisi " + newRevision, Toast.LENGTH_LONG).show();
+                });
             } catch (CloudRevisionConflict conflict) {
                 leagueMain.post(() -> Toast.makeText(a, conflict.getMessage(), Toast.LENGTH_LONG).show());
             } catch (LocalCloudSaveChanged changed) {
