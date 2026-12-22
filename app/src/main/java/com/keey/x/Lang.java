@@ -282,6 +282,8 @@ public final class Lang {
         put("Pengaturan", "Settings");
         put("Menu", "Menu");
         put("Ikhtisar", "Overview");
+        put("Ringkasan", "Overview");
+        put("Sejarah", "History");
         put("Skuad", "Squad");
         put("Pemain", "Players");
         put("Kontrak", "Contracts");
