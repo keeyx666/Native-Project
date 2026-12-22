@@ -208,7 +208,9 @@ public final class NativeAcademyRepository {
         if (squadJsonCol < 0) throw new JSONException("Kolom JSON skuad tidak ditemukan");
         JSONArray squadRow = squadRows.optJSONArray(findSquadRow(squadTable));
         if (squadRow == null) throw new JSONException("Baris skuad tidak valid");
-        squadRow.put(squadJsonCol, squad.toString());
+        Object originalSquadJson = squadRow.opt(squadJsonCol);
+        squadRow.put(squadJsonCol, originalSquadJson instanceof JSONObject
+                ? squad : squad.toString());
 
         // Pindahkan kandidat dari waiting ke drawn sebagai status joined.
         waiting.remove(candidateId);
