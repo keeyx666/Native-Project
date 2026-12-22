@@ -15,6 +15,22 @@ import static org.junit.Assert.*;
 public class XsaveSignatureVerifierTest {
     private static final String KEY_ID = "keeyx-ed25519-v1";
 
+    @Test public void rejectsUnsafeIntegerTokensBeforeOrgJsonCanInterpretThem() {
+        XsaveSignatureVerifier.validateIntegerTokens("{\\"safe\\":9007199254740991,\\"decimal\\":1e20,\\"text\\":\\"9007199254740993\\"}");
+        try {
+            XsaveSignatureVerifier.validateIntegerTokens("{\\"unsafe\\":9007199254740993}");
+            fail("Expected unsafe integer rejection");
+        } catch (IllegalArgumentException expected) {
+            assertEquals("xsave_json_integer_unsafe", expected.getMessage());
+        }
+        try {
+            XsaveSignatureVerifier.validateIntegerTokens("{\\"unsafe\\":-9007199254740992}");
+            fail("Expected negative unsafe integer rejection");
+        } catch (IllegalArgumentException expected) {
+            assertEquals("xsave_json_integer_unsafe", expected.getMessage());
+        }
+    }
+
     @Test public void canonicalJsonUsesSortedKeysAndStableNumberText() throws Exception {
         JSONObject value = new JSONObject("{\"z\":1.0,\"a\":{\"y\":2,\"b\":3},\"list\":[2,1]}");
         assertEquals("{\"a\":{\"b\":3,\"y\":2},\"list\":[2,1],\"z\":1}",
