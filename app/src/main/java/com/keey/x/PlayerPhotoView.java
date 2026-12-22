@@ -37,6 +37,7 @@ public final class PlayerPhotoView extends android.view.View {
     private String card;
     private String pesdbCard;
     private Bitmap photo;
+    private Runnable photoChanged;
     private final Rect srcR = new Rect();
     private final RectF dstR = new RectF();
     private final Paint bmp = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
@@ -64,6 +65,10 @@ public final class PlayerPhotoView extends android.view.View {
         text.setTextAlign(Paint.Align.CENTER);
         text.setTypeface(Typeface.create("sans-serif-condensed", Typeface.BOLD));
     }
+
+    /** Dipakai papan taktik untuk menerima foto setelah pemuatan asinkron. */
+    public void setPhotoChangedListener(Runnable listener) { photoChanged = listener; }
+    public Bitmap getPhotoBitmap() { return photo != null && !photo.isRecycled() ? photo : null; }
 
     public void setPlayer(String name, String pos) {
         initials = KxUi.initials(name);
@@ -110,7 +115,7 @@ public final class PlayerPhotoView extends android.view.View {
                 if (id.equals(card) && photo == null) {
                     Bitmap b = MEM.get(id);
                     if (b == null && pesdbCard != null) b = MEM.get(pesdbCard);
-                    if (b != null) { photo = b; invalidate(); }
+                    if (b != null) { photo = b; invalidate(); if (photoChanged != null) photoChanged.run(); }
                 }
             }, 1500);
             return;
@@ -136,7 +141,7 @@ public final class PlayerPhotoView extends android.view.View {
                     if (nb == null) { FAILED.add(id); return; }
                     MEM.put(providerId, nb);
                     post(() -> {
-                        if (id.equals(card) && providerId.equals(pesdbCard)) { photo = nb; invalidate(); }
+                        if (id.equals(card) && providerId.equals(pesdbCard)) { photo = nb; invalidate(); if (photoChanged != null) photoChanged.run(); }
                     });
                 });
                 return;
@@ -144,7 +149,7 @@ public final class PlayerPhotoView extends android.view.View {
             if (b == null) { FAILED.add(id); return; }
             MEM.put(id, b);
             final Bitmap done = b;
-            post(() -> { if (id.equals(card)) { photo = done; invalidate(); } });
+            post(() -> { if (id.equals(card)) { photo = done; invalidate(); if (photoChanged != null) photoChanged.run(); } });
         });
     }
 
