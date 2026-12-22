@@ -76,6 +76,11 @@ final class CloudRestoreJournal {
         return new Pending(account, revision, json);
     }
 
+    static boolean belongsToAccount(Pending pending, String activeAccountId) {
+        return pending != null && activeAccountId != null && !activeAccountId.trim().isEmpty()
+                && activeAccountId.equals(pending.accountId);
+    }
+
     static synchronized boolean isPresent(Context context) {
         // Metadata is the commit marker. An orphaned encrypted file after a completed clear
         // is intentionally ignored and can be safely replaced by the next staged restore.
