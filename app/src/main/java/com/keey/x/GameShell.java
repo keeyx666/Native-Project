@@ -761,20 +761,20 @@ public final class GameShell {
         identity.setClipChildren(false);
         identity.setClipToPadding(false);
 
-        // index.html memakai crest klub aktif sebagai mark header (58dp, lingkaran berbingkai aksen).
-        // Gunakan resolver crest yang sama dengan identitas klub, bukan ikon aplikasi statis.
+        // Index header uses the active club crest in a 68dp rounded-square logo slot.
         FrameLayout appMark = new FrameLayout(a);
-        android.graphics.drawable.GradientDrawable markBg = new android.graphics.drawable.GradientDrawable();
-        markBg.setShape(android.graphics.drawable.GradientDrawable.OVAL);
-        markBg.setColor(KxUi.alpha(ui.PANEL, 0.18f));
-        markBg.setStroke(Math.max(1, ui.dp(3)), KxUi.alpha(ui.ACCENT, 0.88f));
+        android.graphics.drawable.GradientDrawable markBg = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                new int[]{KxUi.alpha(0xFFFFFFFF, 0.16f), KxUi.alpha(0xFFFFFFFF, 0.05f)});
+        markBg.setCornerRadius(ui.dp(13));
+        markBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(0xFFFFFFFF, 0.18f));
         appMark.setBackground(markBg);
         appMark.setElevation(ui.dp(3));
         CrestView clubMark = new CrestView(a);
         bindMyCrest(clubMark);
-        FrameLayout.LayoutParams crestLp = new FrameLayout.LayoutParams(ui.dp(42), ui.dp(42), Gravity.CENTER);
+        FrameLayout.LayoutParams crestLp = new FrameLayout.LayoutParams(ui.dp(50), ui.dp(50), Gravity.CENTER);
         appMark.addView(clubMark, crestLp);
-        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(58), ui.dp(58));
+        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(68), ui.dp(68));
         markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
         identity.addView(appMark, markLp);
@@ -784,7 +784,7 @@ public final class GameShell {
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
-        else col.addView(logoText(22), new LinearLayout.LayoutParams(-2, -2));
+        else col.addView(logoText(19), new LinearLayout.LayoutParams(-2, -2));
         String[] hi = headerInfo();
         String sub = host.save() == null ? "Belum ada file" : hi[0] +
                 (hi[1] == null || hi[1].isEmpty() ? "" : " " + hi[1]);
@@ -1072,12 +1072,17 @@ public final class GameShell {
         // Index #tabs: bar biru-navy bergradasi dengan aksen lembut di sisi kanan.
         GradientDrawable navBg = new GradientDrawable(
                 GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{KxUi.mix(ui.ACCENT2, ui.BG2, 0.22f), ui.BG2});
-        navBg.setCornerRadius(0);
+                new int[]{ui.BG2, KxUi.mix(ui.ACCENT2, ui.BG2, 0.24f)});
+        float navTopRadius = ui.dp(22);
+        navBg.setCornerRadii(new float[]{
+                navTopRadius, navTopRadius, navTopRadius, navTopRadius, 0, 0, 0, 0
+        });
+        navBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, 0.92f));
         nav.setBackground(navBg);
+        nav.setElevation(ui.dp(8));
         nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         View topLine = new View(a);
-        topLine.setBackgroundColor(ui.LINE);
+        topLine.setBackgroundColor(KxUi.alpha(ui.LINE, 0.9f));
         FrameLayout.LayoutParams lineLp = new FrameLayout.LayoutParams(-1,
                 Math.max(1, ui.dp(1)), Gravity.TOP);
         nav.addView(topLine, lineLp);
