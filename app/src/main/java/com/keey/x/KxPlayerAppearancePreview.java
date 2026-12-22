@@ -91,7 +91,8 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
                 else if(type==1) bootsId=ids[type][index];
                 else if(type==2) hairId=ids[type][index];
                 else if(type==3) tattooId=ids[type][index];
-                else sleeveId=ids[type][index];
+                else if(type==4) sleeveId=ids[type][index];
+                else if(type==5) accessoriesId=ids[type][index];
                 paintRow(type);
                         notifyChanged();
             });
