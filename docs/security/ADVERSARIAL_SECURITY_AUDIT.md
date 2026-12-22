@@ -48,19 +48,17 @@ The current `KeeyX-Update` code marks All Rank matches with `all_rank_points_onl
 - Never commit the private key.
 - Node.js and Android now include matching canonicalization boundary vectors for negative zero, decimal/scientific notation, 1e20/1e21, and the maximum safe integer. A full signed fixture round-trip across the two runtimes remains a separate integration test.
 
-### Open integration risk: integer precision across JSON runtimes
+### Integer precision across JSON runtimes: guard implemented, CI pending
 
-The Node signing endpoint parses the decompressed save with JavaScript JSON.parse, while Android parses the same JSON with org.json. An integer token such as 9007199254740993 is outside JavaScript's exact-integer range: JavaScript rounds it to 9007199254740992, while Android's JSON parser can retain it as a 64-bit integer. The two runtimes can therefore produce different canonical JSON bytes for the same source file.
+The Node signing path and Android verifier now inspect the raw decompressed JSON before parsing. Integer-form numeric tokens outside JavaScript's exact-integer range (±9,007,199,254,740,991) are rejected with a clear validation failure, rather than allowing JavaScript and Android parsers to interpret the same token differently.
 
-Impact: a valid signature produced on one runtime may fail verification on the other for saves containing out-of-range integer tokens. Existing boundary vectors cover the maximum safe integer but do not cover this next integer.
+- Backend Cloud-save inspection applies the raw-token guard before JSON.parse; the signing endpoint uses that inspection before signing.
+- Android schema-2 verification applies the matching guard before org.json parsing.
+- Shared fixtures under test-fixtures/xsave cover the unsafe integer token and safe boundary/scientific values (maximum safe integer, 1e20, and 1e21); Node and Android tests consume those same files.
+- Decimal/scientific notation remains supported by the existing canonical-number rules. The guard specifically rejects out-of-range integer-form tokens.
+- This intentionally tightens acceptance for saves containing integer-form values outside the safe range. Ordinary safe integer IDs and existing decimal/scientific vectors remain supported.
 
-Required resolution before claiming full cross-runtime canonicalization:
-1. Define an explicit numeric policy for .Xsave (prefer safe integer bounds for integer-valued fields, or lossless numeric-token handling).
-2. Enforce that policy before signing and before Android verification; do not silently round values.
-3. Add a shared raw-JSON fixture containing 9007199254740993 and assert identical accept/reject behavior and canonical bytes in Node.js and Android.
-4. Keep existing valid decimal/scientific-number vectors, including 1e20 and 1e21, passing under the chosen policy.
-
-This is recorded as an open compatibility risk, not a confirmed production exploit. No numeric behavior was changed in this audit update.
+This mitigation has been committed on KeeyX-Update. CI has not yet reported results for the new commits. The separate full signed-fixture round-trip (Node-generated Ed25519 signature verified by Android) remains an additional integration test.
 
 ## Scope limitations
 
