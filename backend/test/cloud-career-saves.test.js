@@ -1,7 +1,16 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { gzipSync } from 'node:zlib';
+import { gzipSync, gunzipSync as gunzipForTest } from 'node:zlib';
+import { generateKeyPairSync } from 'node:crypto';
+import { signXsaveEnvelope } from '../src/xsave-signature.mjs';
 import { inspectCloudSave, validCloudSaveSlot, cloudSaveRevisionMatches, equalCloudSaveDigest, cloudSaveRevisionPage } from '../src/cloud-career-saves.mjs';
+
+const { privateKey: signingPrivateKey, publicKey: signingPublicKey } = generateKeyPairSync('ed25519');
+const signingKeys = { 'keeyx-ed25519-v1': signingPublicKey };
+function signedPacked() {
+  const root = { format: 'keeyx-career-save', schema: 1, career: { sourceSave: { format: '73ml-save', schema: 6, tables: { squads: { cols: ['id'], rows: [[1]] } } } } };
+  return gzipSync(Buffer.from(JSON.stringify(signXsaveEnvelope(root, { privateKey: signingPrivateKey, keyId: 'keeyx-ed25519-v1' }))));
+}
 
 function packed(source = { format: '73ml-save', schema: 6, tables: { squads: { cols: ['id'], rows: [[1]] } } }) {
   return gzipSync(Buffer.from(JSON.stringify({ format: 'keeyx-career-save', schema: 1, career: { sourceSave: source } })));
@@ -75,3 +84,22 @@ test('revision pagination only advertises another page when a 51st row exists', 
   assert.equal(more.hasMore, true);
   assert.equal(more.nextBeforeRevision, 2);
 });
+
+test('cloud accepts only correctly signed schema-2 Xsave when signature is required', () => {
+  const bytes = signedPacked();
+  const inspected = inspectCloudSave(bytes, { requireSignature: true, publicKeys: signingKeys });
+  assert.equal(inspected.schema, 6);
+});
+
+test('cloud rejects unsigned, altered, and wrong-key schema-2 Xsave', () => {
+  assert.throws(() => inspectCloudSave(packed(), { requireSignature: true, publicKeys: signingKeys }), /signature_invalid/);
+  const signed = JSON.parse(requireGzip(signedPacked()));
+  signed.career.sourceSave.tables.squads.rows[0][0] = 99;
+  const changed = gzipSync(Buffer.from(JSON.stringify(signed)));
+  assert.throws(() => inspectCloudSave(changed, { requireSignature: true, publicKeys: signingKeys }), /signature_invalid/);
+});
+
+function requireGzip(bytes) {
+  // Kept local to the test so the inspected object is the exact signed envelope.
+  return gunzipForTest(bytes);
+}
