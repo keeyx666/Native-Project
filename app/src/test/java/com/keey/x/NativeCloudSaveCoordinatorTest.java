@@ -16,7 +16,8 @@ public class NativeCloudSaveCoordinatorTest {
         public synchronized boolean commitIfCurrent(NativeCloudSaveCoordinator.SessionSnapshot s,
                 NativeCloudSaveCoordinator.CommitAction action) throws Exception {
             if (!isCurrent(s)) return false;
-            return action.run();
+            action.run();
+            return true;
         }
         synchronized void switchAccount() {
             current = new NativeCloudSaveCoordinator.SessionSnapshot("acct-b", 2, "credential-b");
