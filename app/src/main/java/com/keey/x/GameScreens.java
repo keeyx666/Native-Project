@@ -5373,11 +5373,60 @@ public final class GameScreens implements GameShell.Renderer {
     /** Tampilan: Mode tampilan (Biasa / Transparan) + Tema dalam satu tab. Performa & frame rate memakai bawaan penuh, logo klub otomatis. */
     private View crestSettings() {
         LinearLayout p = newPage();
-        // Tema klub adalah pengaturan tampilan utama. Latar tetap solid Dark Glass;
-        // opsi transparansi global sengaja tidak ditampilkan.
+        // Pengaturan Glass dan tema mengikuti kontrol yang tersedia pada index.html.
+        p.addView(glassCard(), ui.margins(0, 0, 0, 12));
         p.addView(themeCard(), ui.margins(0, 0, 0, 12));
         return wrap(p);
     }
+
+    private View glassCard() {
+        final android.content.SharedPreferences gp = a.getSharedPreferences(GameShell.PREFS, android.content.Context.MODE_PRIVATE);
+        boolean on = gp.getBoolean("glass", false);
+        LinearLayout c = idxCard("Mode tampilan");
+        c.addView(chipRow(new String[]{"Biasa", "Transparan"}, on ? "Transparan" : "Biasa", it -> {
+            gp.edit().putBoolean("glass", "Transparan".equals(it)).apply();
+            shell.refresh();
+        }));
+        c.addView(ui.text(on ? "Latar aplikasi tembus: wallpaper HP terlihat di belakang. Atur seberapa tembus dan gelapnya."
+                : "Latar gelap solid seperti biasa.", 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        if (on) {
+            c.addView(glassSlider(gp, "glass_t", "Transparansi", 0, 85, 45), ui.margins(0, 10, 0, 0));
+            c.addView(glassSlider(gp, "glass_d", "Gelap", 0, 90, 0));
+        }
+        return c;
+    }
+
+    private View glassSlider(final android.content.SharedPreferences gp, final String key, String label, final int min, final int max, int def) {
+        LinearLayout c = ui.vbox();
+        LinearLayout r = ui.hbox();
+        r.addView(ui.text(label, 12.5f, ui.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
+        final TextView val = ui.text(gp.getInt(key, def) + "%", 12.5f, ui.ACCENT, true);
+        r.addView(val);
+        c.addView(r);
+        android.widget.SeekBar sb = new android.widget.SeekBar(a);
+        // Semua slider mengikuti aksen tema klub/KeeyX, bukan biru bawaan Android.
+        android.content.res.ColorStateList sliderAccent = android.content.res.ColorStateList.valueOf(ui.ACCENT);
+        android.content.res.ColorStateList sliderTrack = android.content.res.ColorStateList.valueOf(ui.LINE);
+        sb.setProgressTintList(sliderAccent);
+        sb.setThumbTintList(sliderAccent);
+        sb.setProgressBackgroundTintList(sliderTrack);
+        sb.setMax(max - min);
+        sb.setProgress(gp.getInt(key, def) - min);
+        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar s, int v, boolean user) {
+                if (!user) return;
+                val.setText((v + min) + "%");
+                gp.edit().putInt(key, v + min).apply();
+                View root = shell.root();
+                if (root != null) root.setBackground(ui.pageBackground());
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar s) { }
+        });
+        c.addView(sb, new LinearLayout.LayoutParams(-1, ui.dp(34)));
+        return c;
+    }
+
 
     // ============================================================ VIP
 
