@@ -41,3 +41,9 @@ Schema-1 .Xsave files created before this rollout do not contain a signature. Th
 ## Key rotation
 
 Introduce a new key ID and pin both old and new public keys in an app release before switching the backend signer. Keep the previous public key available while old signed files remain in use. Do not reuse a key ID for different key material.
+
+## Signing endpoint abuse controls
+
+The authenticated `POST /v1/xsave/sign` endpoint is limited to 5 signing requests per account per minute and 100 per account per UTC day. Quotas are stored in PostgreSQL so a process restart does not reset them. A quota response uses HTTP 429 with `xsave_signing_rate_limited`.
+
+This is resource-abuse protection only. A server signature proves that the signed bytes have not changed since signing; it does not prove that an offline career snapshot was honest before the server received it. Competitive eligibility must continue to rely on server-authoritative match and roster state.
