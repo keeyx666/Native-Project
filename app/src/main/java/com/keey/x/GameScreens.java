@@ -3059,7 +3059,8 @@ public final class GameScreens implements GameShell.Renderer {
             ClubSeasonStats summary = ClubSeasonStats.from(archived, season, team);
             if (summary != null) {
                 JSONObject career = archived.optJSONObject("career_summary");
-                String archivedName = career == null ? "" : SeasonData.cleanClubName(
+                String archivedName = career == null || career.optLong("team", -1) != team
+                        || career.optInt("season", -1) != season ? "" : SeasonData.cleanClubName(
                         career.optString("team_name", ""));
                 if (archivedName.isEmpty()) archivedName = sd.clubName(team);
                 seasons.add(new Object[]{summary, "Arsip", archivedName});
