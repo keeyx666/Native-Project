@@ -21,7 +21,8 @@ public class MatchDaySeasonArchiveTest {
     }
     @Test public void archiveSnapshotPreservesResultsAndAddsMetadata() throws Exception {
         JSONObject state = completeState();
-        JSONObject summary = new JSONObject().put("season", 3).put("points", 6);
+        JSONObject summary = new JSONObject().put("season", 3).put("points", 6)
+                .put("team_name", "Old Club");
         JSONObject archive = MatchDay.buildSeasonArchiveSnapshot(state, summary, 3, 113, 10);
         assertTrue(archive.optBoolean("archived"));
         assertEquals(3, archive.optInt("season"));
@@ -29,6 +30,7 @@ public class MatchDaySeasonArchiveTest {
         assertEquals(10, archive.optLong("team"));
         assertEquals(2, archive.getJSONObject("played").length());
         assertEquals(6, archive.getJSONObject("career_summary").optInt("points"));
+        assertEquals("Old Club", archive.getJSONObject("career_summary").optString("team_name"));
         assertFalse(state.has("archived"));
     }
     @Test public void rejectsIncompleteOrInvalidArchiveIdentity() throws Exception {
