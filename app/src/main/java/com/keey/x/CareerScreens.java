@@ -1515,6 +1515,7 @@ public final class CareerScreens {
             }
             PitchView pitch = new PitchView(a);
             pitch.setAccent(ACCENT);
+            pitch.setPlayerScale(benchPhotoWidthDp / 44f);
             pitch.setTokens(tokens);
             pitch.setListener(new PitchView.Listener() {
                 @Override public void onSlotTapped(int slot) {
@@ -1564,7 +1565,7 @@ public final class CareerScreens {
             photoSizePanel.setBackground(kx.card(PANEL, 12));
             LinearLayout photoSizeHead = new LinearLayout(a);
             photoSizeHead.setGravity(Gravity.CENTER_VERTICAL);
-            photoSizeHead.addView(text("Ukuran foto pemain", 12, TEXT, true),
+            photoSizeHead.addView(text("Ukuran pemain · lapangan & cadangan", 12, TEXT, true),
                     new LinearLayout.LayoutParams(0, -2, 1f));
             TextView photoSizeValue = text(benchPhotoWidthDp + " dp", 12, ACCENT, true);
             photoSizeHead.addView(photoSizeValue);
@@ -1572,7 +1573,7 @@ public final class CareerScreens {
             SeekBar photoSize = new SeekBar(a);
             photoSize.setMax(48);
             photoSize.setProgress(Math.max(0, Math.min(48, benchPhotoWidthDp - 32)));
-            photoSize.setContentDescription("Atur ukuran foto pemain cadangan");
+            photoSize.setContentDescription("Atur ukuran semua pemain di lapangan dan cadangan");
             photoSizePanel.addView(photoSize, lp(0, 2, 0, 0));
             page.addView(photoSizePanel, lp(0, 0, 0, 8));
             List<PlayerPhotoView> benchPortraits = new ArrayList<>();
@@ -1582,6 +1583,7 @@ public final class CareerScreens {
                     int w = dp(benchPhotoWidthDp);
                     int h = dp(Math.round(benchPhotoWidthDp * 56f / 44f));
                     photoSizeValue.setText(benchPhotoWidthDp + " dp");
+                    pitch.setPlayerScale(benchPhotoWidthDp / 44f);
                     for (PlayerPhotoView view : benchPortraits) {
                         android.view.ViewGroup.LayoutParams params = view.getLayoutParams();
                         if (params != null) {
