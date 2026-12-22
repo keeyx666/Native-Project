@@ -1566,15 +1566,17 @@ async function listCloudCareerSaveRevisions(req, res, slot, beforeRaw = null) {
   const q = await pool.query(`SELECT revision,payload_bytes,payload_sha256,created_at
     FROM cloud_career_saves
     WHERE account_id=$1 AND slot_id=$2 AND ($3::bigint IS NULL OR revision < $3::bigint)
-    ORDER BY revision DESC LIMIT 50`, [account.id, slot, beforeRevision]);
-  const revisions = q.rows.map(row => ({
+    ORDER BY revision DESC LIMIT 51`, [account.id, slot, beforeRevision]);
+  const hasMore = q.rows.length > 50;
+  const pageRows = q.rows.slice(0, 50);
+  const revisions = pageRows.map(row => ({
     revision: Number(row.revision), bytes: Number(row.payload_bytes),
     sha256: row.payload_sha256, updated_at: row.created_at
   }));
   return send(res, 200, {
-    slot_id: slot, revisions,
-    has_more: revisions.length === 50,
-    next_before_revision: revisions.length === 50 ? revisions[revisions.length - 1].revision : null
+    slot_id: slot, revisions, has_more: hasMore,
+    next_before_revision: hasMore && revisions.length
+      ? revisions[revisions.length - 1].revision : null
   });
 }
 
