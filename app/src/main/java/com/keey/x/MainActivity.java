@@ -179,6 +179,18 @@ public final class MainActivity extends Activity {
                 return new NativeCloudSaveApiClient(config.apiBaseUrl,
                         () -> KxAccount.prepareCloudAccessToken(MainActivity.this));
             }
+            @Override public String cloudAccountId() {
+                return KxAccount.accountId(MainActivity.this);
+            }
+            @Override public String prepareCloudAccessToken() {
+                return KxAccount.prepareCloudAccessToken(MainActivity.this);
+            }
+            @Override public NativeCloudSaveApiClient cloudSaveApi(String capturedAccessToken) {
+                NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
+                if (!config.hasApiEndpoint() || capturedAccessToken == null
+                        || capturedAccessToken.trim().isEmpty()) return null;
+                return new NativeCloudSaveApiClient(config.apiBaseUrl, () -> capturedAccessToken);
+            }
             @Override public void loadDocument(SaveFileCodec.SaveDocument document) { loadSaveDocument(document); }
             @Override public void pickVolumeImage() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
