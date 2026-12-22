@@ -317,7 +317,8 @@ public final class MusicPlaybackService extends Service {
                         sp.edit().putString(KEY_ONLINE_URIS,new JSONArray(onlineUris).toString())
                                 .putString(KEY_ONLINE_NAMES,new JSONArray(onlineNames).toString()).apply();
                     }
-                    if(in.getBooleanExtra(EXTRA_PLAY_NOW,false)){\n                        cancelSleepFade();
+                    if(in.getBooleanExtra(EXTRA_PLAY_NOW,false)){
+                        cancelSleepFade();
                         // Simpan antrean aktif sesuai sumbernya sebelum beralih.
                         persistPlaybackState();
                         if(!SOURCE_ONLINE.equals(queueSource))shuffleHistory.clear();
@@ -344,7 +345,8 @@ public final class MusicPlaybackService extends Service {
                 }
             }
             if(r>=0&&r<queue.size()){
-                boolean wasCurrent=r==index;\n                if(wasCurrent)cancelSleepFade();
+                boolean wasCurrent=r==index;
+                if(wasCurrent)cancelSleepFade();
                 String removedUri=queue.get(r).toString();
                 queue.remove(r);if(r<names.size())names.remove(r);
                 ShuffleHistoryPolicy.remove(shuffleHistory,removedUri);
