@@ -1954,39 +1954,41 @@ async function onlineMatchResult(req, res, id) {
           referenceType: 'online_match', referenceId: id
         });
       }
-      // All Rank is a separate global monthly table; scheduled league fixtures never enter it.
-      // Club names are copied from the server-canonicalized team snapshot at queue time.
-      // A later profile change cannot rewrite the identity of an already played match.
-      const clubByAccount = new Map([
-        [m.home_account, String(m.home_team?.club || '').trim()],
-        [m.away_account, String(m.away_team?.club || '').trim()]
-      ]);
-      if ([...clubByAccount.values()].some(name => !name || name.length > 40)) throw new Error('all_rank_official_club_missing');
-      const periodQ = await c.query(`SELECT date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start`);
-      const periodStart = periodQ.rows[0].period_start;
-      const outcomes = [
-        { account:m.home_account, club:clubByAccount.get(m.home_account), gf:score[0], ga:score[1] },
-        { account:m.away_account, club:clubByAccount.get(m.away_account), gf:score[1], ga:score[0] }
-      ];
-      const matchInsert = await c.query(`INSERT INTO all_rank_monthly_matches
-        (match_id,period_start,home_account,away_account,home_score,away_score)
-        VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(match_id) DO NOTHING RETURNING match_id`,
-        [id,periodStart,m.home_account,m.away_account,score[0],score[1]]);
-      if (matchInsert.rowCount) {
-        for (const side of outcomes) {
-          const points = side.gf > side.ga ? 3 : side.gf === side.ga ? 1 : 0;
-          await c.query(`INSERT INTO all_rank_monthly_standings
-            (period_start,account_id,club_name,played,won,drawn,lost,goals_for,goals_against,points)
-            VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9)
-            ON CONFLICT(period_start,account_id) DO UPDATE SET
-              club_name=EXCLUDED.club_name,played=all_rank_monthly_standings.played+1,
-              won=all_rank_monthly_standings.won+EXCLUDED.won,
-              drawn=all_rank_monthly_standings.drawn+EXCLUDED.drawn,
-              lost=all_rank_monthly_standings.lost+EXCLUDED.lost,
-              goals_for=all_rank_monthly_standings.goals_for+EXCLUDED.goals_for,
-              goals_against=all_rank_monthly_standings.goals_against+EXCLUDED.goals_against,
-              points=all_rank_monthly_standings.points+EXCLUDED.points,updated_at=now()`,
-            [periodStart,side.account,side.club,side.gf>side.ga?1:0,side.gf===side.ga?1:0,side.gf<side.ga?1:0,side.gf,side.ga,points]);
+      if (m.all_rank_points_only) {
+        // All Rank is a separate global monthly table; scheduled league fixtures never enter it.
+        // Club names are copied from the server-canonicalized team snapshot at queue time.
+        // A later profile change cannot rewrite the identity of an already played match.
+        const clubByAccount = new Map([
+          [m.home_account, String(m.home_team?.club || '').trim()],
+          [m.away_account, String(m.away_team?.club || '').trim()]
+        ]);
+        if ([...clubByAccount.values()].some(name => !name || name.length > 40)) throw new Error('all_rank_official_club_missing');
+        const periodQ = await c.query(`SELECT date_trunc('month', now() AT TIME ZONE 'Asia/Jakarta')::date AS period_start`);
+        const periodStart = periodQ.rows[0].period_start;
+        const outcomes = [
+          { account:m.home_account, club:clubByAccount.get(m.home_account), gf:score[0], ga:score[1] },
+          { account:m.away_account, club:clubByAccount.get(m.away_account), gf:score[1], ga:score[0] }
+        ];
+        const matchInsert = await c.query(`INSERT INTO all_rank_monthly_matches
+          (match_id,period_start,home_account,away_account,home_score,away_score)
+          VALUES($1,$2,$3,$4,$5,$6) ON CONFLICT(match_id) DO NOTHING RETURNING match_id`,
+          [id,periodStart,m.home_account,m.away_account,score[0],score[1]]);
+        if (matchInsert.rowCount) {
+          for (const side of outcomes) {
+            const points = side.gf > side.ga ? 3 : side.gf === side.ga ? 1 : 0;
+            await c.query(`INSERT INTO all_rank_monthly_standings
+              (period_start,account_id,club_name,played,won,drawn,lost,goals_for,goals_against,points)
+              VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9)
+              ON CONFLICT(period_start,account_id) DO UPDATE SET
+                club_name=EXCLUDED.club_name,played=all_rank_monthly_standings.played+1,
+                won=all_rank_monthly_standings.won+EXCLUDED.won,
+                drawn=all_rank_monthly_standings.drawn+EXCLUDED.drawn,
+                lost=all_rank_monthly_standings.lost+EXCLUDED.lost,
+                goals_for=all_rank_monthly_standings.goals_for+EXCLUDED.goals_for,
+                goals_against=all_rank_monthly_standings.goals_against+EXCLUDED.goals_against,
+                points=all_rank_monthly_standings.points+EXCLUDED.points,updated_at=now()`,
+              [periodStart,side.account,side.club,side.gf>side.ga?1:0,side.gf===side.ga?1:0,side.gf<side.ga?1:0,side.gf,side.ga,points]);
+          }
         }
       }
     }
