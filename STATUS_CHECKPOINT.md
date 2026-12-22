@@ -972,3 +972,19 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Catatan keputusan ini menjadi acuan audit UI dan implementasi berikutnya.
 - Pengerjaan repo tetap pada branch `KeeyX-Update`; `main` tidak boleh diubah/di-merge tanpa izin eksplisit.
 - Tahap UI belum boleh dinyatakan selesai hanya berdasarkan catatan desain; tetap perlu audit kode, build, unit test, dan pemeriksaan portrait/landscape pada perangkat.
+
+---
+
+## 22 Desember 2026 — Audit statistik karier dan round-trip .Xsave
+
+**Status pekerjaan: audit kode dan penambahan tes SELESAI; validasi CI masih berjalan. Jangan mengulang audit ini kecuali ada regresi atau perubahan terkait.**
+
+- Cakupan audit: pencatatan statistik pemain setelah pertandingan, identitas pemain saat substitusi, transfer, rollover musim, arsip musim, serta ekspor/impor `.Xsave`.
+- Hasil: statistik karier `games`, `goal`, dan `assist` tetap disimpan pada identitas kartu pemain; transfer tidak menimpa total karier; rollover musim mengarsipkan snapshot dan tidak mereset total karier. Jalur pertandingan normal memiliki penjagaan fixture sudah dimainkan dan callback penyelesaian satu-kali.
+- Format portabel standar menggunakan GZIP `.Xsave` tanpa password; impor ketat `SaveFileCodec.readXsave()` hanya menerima envelope KeeyX yang valid. Mengganti ekstensi file legacy tidak membuatnya valid.
+- Celah tes yang ditemukan sudah ditutup dengan `standardXsaveStrictImportPreservesCareerTotalsAndSeasonArchive`: tes mengekspor save melalui jalur standar lalu mengimpornya melalui `readXsave()`, dan memeriksa total karier, penanda umur, arsip musim, serta snapshot pemain historis.
+- Commit tes: `1f774f790c7dcff0e01fe059a16dde50b8831f90` — `test: cover career stats in strict standard Xsave round trip`.
+- CI Native #1413 / run `50970887990`: **masih berjalan saat checkpoint ini ditulis**. JVM unit tests sedang berjalan; compile debug APK dan cloud `.Xsave` backend validation masih menunggu. Jangan tandai validasi lulus sebelum run selesai.
+- Potensi risiko yang dicatat, belum terbukti sebagai bug pada alur normal: `playNextRound()` tidak mengunci keseluruhan pemilihan dan penandaan fixture terhadap dua pemanggilan konkuren. Jangan mengubahnya tanpa reproduksi/test yang menunjukkan jalur konkuren memang dapat terjadi.
+- Berikutnya: selesaikan/pastikan CI #1413. Setelah lulus, lanjutkan audit terpisah pada perilaku merge/conflict cloud sync untuk statistik karier; jangan mengulang audit pertandingan, transfer, rollover, atau round-trip `.Xsave` di atas.
+- Branch kerja tetap `KeeyX-Update`; `main` tidak disentuh.
