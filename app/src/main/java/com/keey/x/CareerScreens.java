@@ -598,18 +598,83 @@ public final class CareerScreens {
         }
 
         void open() {
-            String[] shown = new String[labels.length];
-            for (int k = 0; k < labels.length; k++) shown[k] = Lang.t(labels[k]);
-            new KxDialog(a)
-                    .setTitle(Lang.t(title))
-                    .setSingleChoiceItems(shown, sel, (d, w) -> {
-                        d.dismiss();
-                        if (w == sel) return;
-                        setSelection(w);
-                        if (onChange != null) onChange.run(w);
-                    })
-                    .setNegativeButton(Lang.t("Batal"), null)
-                    .show();
+            if (!KxDialog.alive(a)) return;
+            final android.app.Dialog dialog = new android.app.Dialog(a);
+            LinearLayout sheet = new LinearLayout(a);
+            sheet.setOrientation(LinearLayout.VERTICAL);
+            sheet.setPadding(dp(18), dp(10), dp(18), dp(14));
+            GradientDrawable surface = new GradientDrawable();
+            surface.setColor(PANEL);
+            surface.setCornerRadii(new float[]{dp(24), dp(24), dp(24), dp(24), 0, 0, 0, 0});
+            surface.setStroke(Math.max(1, dp(1)), LINE);
+            sheet.setBackground(surface);
+
+            View handle = new View(a);
+            GradientDrawable handleBg = new GradientDrawable();
+            handleBg.setColor(KxUi.alpha(MUTED, 0.55f));
+            handleBg.setCornerRadius(dp(3));
+            handle.setBackground(handleBg);
+            LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(dp(38), dp(5));
+            handleLp.gravity = Gravity.CENTER_HORIZONTAL;
+            handleLp.bottomMargin = dp(14);
+            sheet.addView(handle, handleLp);
+
+            TextView heading = text(Lang.t(title), 16, TEXT, true);
+            heading.setPadding(dp(2), dp(2), dp(2), dp(12));
+            sheet.addView(heading);
+
+            ScrollView scroll = new ScrollView(a);
+            scroll.setFillViewport(false);
+            LinearLayout choices = new LinearLayout(a);
+            choices.setOrientation(LinearLayout.VERTICAL);
+            for (int k = 0; k < labels.length; k++) {
+                final int choice = k;
+                LinearLayout row = new LinearLayout(a);
+                row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(14), dp(13), dp(14), dp(13));
+                GradientDrawable rowBg = new GradientDrawable();
+                rowBg.setColor(k == sel ? KxUi.alpha(ACCENT, 0.16f) : KxUi.alpha(PANEL, 0.01f));
+                rowBg.setCornerRadius(dp(11));
+                if (k == sel) rowBg.setStroke(Math.max(1, dp(1)), KxUi.alpha(ACCENT, 0.65f));
+                row.setBackground(rowBg);
+                TextView name = text(Lang.t(labels[k]), 14, k == sel ? TEXT : MUTED, k == sel);
+                row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
+                if (k == sel) {
+                    TextView mark = text("✓", 16, ACCENT, true);
+                    row.addView(mark);
+                }
+                row.setMinimumHeight(dp(48));
+                row.setOnClickListener(v -> {
+                    dialog.dismiss();
+                    if (choice == sel) return;
+                    setSelection(choice);
+                    if (onChange != null) onChange.run(choice);
+                });
+                LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(-1, -2);
+                rowLp.bottomMargin = dp(5);
+                choices.addView(row, rowLp);
+            }
+            scroll.addView(choices, new ScrollView.LayoutParams(-1, -2));
+            int maxHeight = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.68f);
+            sheet.addView(scroll, new LinearLayout.LayoutParams(-1, Math.min(maxHeight, dp(Math.max(180, labels.length * 54)))));
+            dialog.setContentView(sheet);
+            Window window = dialog.getWindow();
+            if (window != null) {
+                window.setBackgroundDrawableResource(android.R.color.transparent);
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+                android.view.WindowManager.LayoutParams attrs = window.getAttributes();
+                attrs.width = android.view.WindowManager.LayoutParams.MATCH_PARENT;
+                attrs.height = android.view.WindowManager.LayoutParams.WRAP_CONTENT;
+                attrs.gravity = Gravity.BOTTOM;
+                attrs.dimAmount = 0.48f;
+                window.setAttributes(attrs);
+                window.setWindowAnimations(android.R.style.Animation_InputMethod);
+            }
+            dialog.show();
+            if (window != null) {
+                window.setLayout(-1, -2);
+                window.setBackgroundDrawableResource(android.R.color.transparent);
+            }
         }
 
         int getSelectedItemPosition() { return sel; }
