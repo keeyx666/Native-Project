@@ -760,17 +760,8 @@ public final class GameShell {
         identity.setClipChildren(false);
         identity.setClipToPadding(false);
 
-        // Padanan header coarse-pointer pada index.html: logo utama 74dp.
-        CrestView clubMark = new CrestView(a);
-        bindMyCrest(clubMark);
-        int markSize = ui.dp(74);
-        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(markSize, markSize);
-        markLp.rightMargin = ui.dp(12);
-        markLp.gravity = Gravity.CENTER_VERTICAL;
-        identity.addView(clubMark, markLp);
-        clubMark.setContentDescription("Logo klub aktif");
-        clubMark.setOnClickListener(vw -> open("ml", "Klub"));
-
+        // Header utama mengikuti index.html: wordmark KeeyX menjadi identitas utama,
+        // bukan logo klub besar yang menggeser judul dan informasi save.
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
@@ -803,8 +794,8 @@ public final class GameShell {
 
         LinearLayout controlIcons = ui.hbox();
         controlIcons.setGravity(Gravity.CENTER);
-        View appearance = roundIcon("drop", "Tampilan",
-                v -> open("settings", "Tampilan"));
+        View appearance = roundIcon("drop", "Mode tampilan",
+                v -> KxPanels.showGlass(a, ui, v, panelNav()));
         View settings = roundIcon("settings", "Pengaturan",
                 v -> KxPanels.showSettings(a, ui, v, panelNav()));
         controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)));
@@ -829,13 +820,17 @@ public final class GameShell {
         wrap.addView(headerActions(), new LinearLayout.LayoutParams(-1, -2));
 
         // Padanan header HTML: gradasi aksen -> BG2 dan sudut bawah 22px.
+        boolean glass = KxUi.glass(a);
+        int glassT = Math.max(0, Math.min(85,
+                a.getSharedPreferences(PREFS, 0).getInt("glass_t", 45)));
+        float headerOpacity = glass ? 1f - glassT / 100f : 1f;
+        int headerTop = ui.lite ? ui.BG2 : KxUi.mix(ui.ACCENT, ui.BG2, 0.16f);
+        int headerBottom = ui.lite ? ui.BG2 : KxUi.mix(ui.BG2, ui.BG, 0.06f);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                ui.lite
-                        ? new int[]{ui.BG2, ui.BG2}
-                        : new int[]{KxUi.mix(ui.ACCENT, ui.BG2, 0.16f), KxUi.mix(ui.BG2, ui.BG, 0.06f)});
+                new int[]{KxUi.alpha(headerTop, headerOpacity), KxUi.alpha(headerBottom, headerOpacity)});
         float radius = ui.dp(22);
         bg.setCornerRadii(new float[]{0, 0, 0, 0, radius, radius, radius, radius});
-        bg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.28f));
+        bg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, glass ? 0.18f : 0.28f));
         wrap.setBackground(bg);
         return wrap;
     }
