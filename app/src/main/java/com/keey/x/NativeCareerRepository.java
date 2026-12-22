@@ -1099,10 +1099,27 @@ public final class NativeCareerRepository {
                 JSONObject t = root.getJSONObject("tables").getJSONObject("iml_player_ratings");
                 JSONArray rr = t.getJSONArray("rows");
                 int cur = summary().optInt("season", 0);
+                java.util.Set<Integer> cleanable = new java.util.HashSet<>();
+                for (int i = 0; i < rr.length(); i++) {
+                    JSONArray row = rr.optJSONArray(i);
+                    int season = row == null ? 0 : row.optInt(1, 0);
+                    if (season > 0 && season < cur - 2 && !cleanable.contains(season)
+                            && hasCompleteRatingArchive(season, rr)) cleanable.add(season);
+                }
                 JSONArray keep = new JSONArray();
                 for (int i = 0; i < rr.length(); i++) {
-                    JSONArray r = rr.optJSONArray(i);
-                    if (r != null && r.optInt(1, 0) >= cur - 2) keep.put(r);
+                    JSONArray row = rr.optJSONArray(i);
+                    if (row == null) { keep.put(rr.opt(i)); continue; }
+                    int season = row.optInt(1, 0);
+                    if (cleanable.contains(season)) {
+                        JSONObject archive = metaObject("my_league_history_" + season);
+                        String scope = archive == null ? "" :
+                                archive.optLong("competition", -1) + ":" + archive.optLong("team", -1);
+                        JSONArray archivedRows = archive == null ? null : archive.optJSONArray("player_ratings");
+                        if (scope.equals(row.optString(0, "")) && containsArchivedRating(archivedRows, row))
+                            continue;
+                    }
+                    keep.put(row);
                 }
                 t.put("rows", keep);
                 SaveIntegrity.mark(document, SaveIntegrity.HISTORY);
