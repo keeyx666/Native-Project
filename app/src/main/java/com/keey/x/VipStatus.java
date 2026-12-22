@@ -61,7 +61,7 @@ public final class VipStatus {
     public static String describe(NativeVipAccessPolicy.Feature f) {
         switch (f) {
             case ADVANCED_PLAYER_EDITOR: return "Aksi massal untuk semua pemain";
-            case ADVANCED_CLUB_EDITOR: return "Mengubah dana klub dan saldo pelatih";
+            case ADVANCED_CLUB_EDITOR: return "Mengedit pelatih, dana klub, dan saldo pelatih";
             case MATCH_SIMULATION: return "Lewati laga (simulasi)";
             case LOCAL_MULTIPLAYER: return "Tanding lokal antarpemain";
             case LIVE_MATCH: return "Main langsung";

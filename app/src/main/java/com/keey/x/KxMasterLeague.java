@@ -417,6 +417,7 @@ public final class KxMasterLeague {
         SeasonData.Match next = sd.nextMatch();
         LinearLayout main = new LinearLayout(a);
         main.setOrientation(LinearLayout.VERTICAL);
+        main.addView(clubIdentityHeader(me), margins(0, 0, 0, 10));
         main.addView(next != null ? heroPanel(next, me) : emptyPanel("Musim liga selesai"));
         main.addView(statTiles(me), margins(0, 10, 0, 0));
         View fx = fixtureStrip(me);
@@ -443,6 +444,35 @@ public final class KxMasterLeague {
         return scroll(p);
     }
 
+    /** Identitas klub yang selalu terlihat sebelum kartu laga, dengan hierarki ringkas di kedua orientasi. */
+    private View clubIdentityHeader(long me) {
+        LinearLayout card = new LinearLayout(a);
+        card.setGravity(Gravity.CENTER_VERTICAL);
+        card.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        card.setBackground(rect(ui, PANEL, 8, LINE));
+        card.addView(crest(me, land() ? 54 : 48));
+
+        LinearLayout info = new LinearLayout(a);
+        info.setOrientation(LinearLayout.VERTICAL);
+        info.setPadding(ui.dp(12), 0, ui.dp(8), 0);
+        info.addView(label(a, "MASTER LEAGUE · KARIER OFFLINE", 9.5f, BLUE_HI, true));
+        TextView club = label(a, sd.clubName(me), land() ? 18 : 16, TXT, true);
+        club.setSingleLine(true);
+        club.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        info.addView(club);
+        TextView meta = label(a, sd.myLeagueName() + " · Musim " + sd.season(), 11, MUT, false);
+        meta.setSingleLine(true);
+        meta.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        info.addView(meta);
+        card.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView mode = label(a, "OFFLINE", 9.5f, ON_BTN, true);
+        mode.setPadding(ui.dp(9), ui.dp(5), ui.dp(9), ui.dp(5));
+        mode.setBackground(rect(ui, BLUE_DK, 12, BLUE_HI));
+        card.addView(mode);
+        return card;
+    }
+
     /** Kartu laga berikutnya: dua klub di sisi, tengah berisi tanggal, bawah peluang dan tombol Lanjut. */
     private View heroPanel(SeasonData.Match m, long me) {
         LinearLayout box = new LinearLayout(a);
@@ -457,7 +487,8 @@ public final class KxMasterLeague {
 
         LinearLayout stage = new LinearLayout(a);
         stage.setGravity(Gravity.CENTER);
-        stage.setPadding(ui.dp(10), ui.dp(26), ui.dp(10), ui.dp(26));
+        stage.setPadding(ui.dp(land() ? 10 : 6), ui.dp(land() ? 26 : 16),
+                ui.dp(land() ? 10 : 6), ui.dp(land() ? 26 : 16));
         stage.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
                 new int[]{KxUi.mix(BLUE, BG_BOT, 0.55f), BG_BOT, KxUi.mix(BLUE_HI, BG_BOT, 0.62f)}));
         stage.addView(heroTeam(m.home, me), new LinearLayout.LayoutParams(0, -2, 1f));
@@ -466,7 +497,7 @@ public final class KxMasterLeague {
         mid.setGravity(Gravity.CENTER_HORIZONTAL);
         mid.setPadding(ui.dp(6), 0, ui.dp(6), 0);
         String when = m.date == null || m.date.isEmpty() ? "Pekan " + m.round : m.date;
-        mid.addView(label(a, m.played() ? m.hg + " - " + m.ag : when,20, TXT, true));
+        mid.addView(label(a, m.played() ? m.hg + " - " + m.ag : when, land() ? 20 : 17, TXT, true));
         TextView ven = label(a, m.home == me ? "Kandang" : m.away == me ? "Tandang" : "Liga", 11.5f, MUT, false);
         ven.setLetterSpacing(0.2f);
         ven.setPadding(0, ui.dp(3), 0, ui.dp(5));
@@ -527,9 +558,11 @@ public final class KxMasterLeague {
         LinearLayout t = new LinearLayout(a);
         t.setOrientation(LinearLayout.VERTICAL);
         t.setGravity(Gravity.CENTER_HORIZONTAL);
-        t.addView(crest(id,84));
-        TextView nm = label(a, sd.clubName(id),15, id == me ? YEL : TXT, true);
+        t.addView(crest(id, land() ? 76 : 62));
+        TextView nm = label(a, sd.clubName(id), land() ? 15 : 13, id == me ? YEL : TXT, true);
         nm.setGravity(Gravity.CENTER);
+        nm.setMaxLines(2);
+        nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
         nm.setPadding(0, ui.dp(8), 0, 0);
         t.addView(nm, new LinearLayout.LayoutParams(-1, -2));
         int st = strength(id);

@@ -55,6 +55,8 @@ public final class GameScreens implements GameShell.Renderer {
     public interface Host {
         Activity activity();
         SaveFileCodec.SaveDocument save();
+        /** True only while an Offline career surface is active; Online roster/player data is immutable. */
+        default boolean offlineCareerActive() { return save() != null; }
         /** Layar lama: transfer, contract, finance, squad, settings, theme, music, account, wallet. */
         void legacy(String key);
         CareerScreens career();
@@ -679,6 +681,7 @@ public final class GameScreens implements GameShell.Renderer {
         final String sec = shell.section(), tb = shell.tab();
         KxMasterLeague ml = new KxMasterLeague(a, ui, repo, sd, new KxMasterLeague.Actions() {
             @Override public void editPlayer(int index) {
+                if (!host.offlineCareerActive()) { toast("Editor pemain hanya tersedia pada karier Offline."); return; }
                 if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
                 host.career().showPlayerEditor(index, () -> shell.open(sec, tb));
             }
@@ -693,8 +696,16 @@ public final class GameScreens implements GameShell.Renderer {
             @Override public SaveFileCodec.SaveDocument doc() { return host.save(); }
             @Override public void buy(String id, String name, boolean free) { host.transferBuy(id, name, free); }
             @Override public void sell(String id, String name, long club, double value) { host.transferSell(id, name, club, value); }
-            @Override public void editCoach() { host.career().showCoach(); }
-            @Override public void editWallet() { shell.open("finance", "Dana"); }
+            @Override public void editCoach() {
+                if (!host.offlineCareerActive()) { toast("Editor pelatih hanya tersedia pada karier Offline."); return; }
+                if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
+                host.career().showCoach();
+            }
+            @Override public void editWallet() {
+                if (!host.offlineCareerActive()) { toast("Dompet pelatih hanya tersedia pada karier Offline."); return; }
+                if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
+                shell.open("finance", "Dana");
+            }
             @Override public void openTab(String t) { shell.open("ml", t); }
             @Override public void showClubSwitch() { host.career().showClubSwitch(); }
         });
@@ -1395,11 +1406,11 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** Editor data pemain hanya untuk karier Offline dan akun VIP. Online tidak pernah membuka editor. */
     private void openEditor(int index) {
-        if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
-        if (host.save() == null || repo == null || sd == null) {
+        if (!host.offlineCareerActive() || host.save() == null || repo == null || sd == null) {
             toast("Editor hanya tersedia pada karier Offline.");
             return;
         }
+        if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
         final String sec = shell.section(), tb = shell.tab();
         host.career().showPlayerEditor(index, () -> shell.open(sec, tb));
     }
@@ -2390,9 +2401,9 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private void editContract(int index) {
-        if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
-        if (host.save() == null || repo == null || sd == null) {
-            toast("Editor kontrak hanya tersedia pada karier Offline.");
+        // Kontrak adalah pengelolaan skuad normal: tersedia untuk Free, tetapi hanya pada save Offline.
+        if (!host.offlineCareerActive() || host.save() == null || repo == null || sd == null) {
+            toast("Pengelolaan kontrak hanya tersedia pada karier Offline.");
             return;
         }
         try {

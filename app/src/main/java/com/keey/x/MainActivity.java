@@ -150,6 +150,7 @@ public final class MainActivity extends Activity {
         screens = new GameScreens(new GameScreens.Host() {
             @Override public Activity activity() { return MainActivity.this; }
             @Override public SaveFileCodec.SaveDocument save() { return activeSave; }
+            @Override public boolean offlineCareerActive() { return isOfflineCareerContext(); }
             @Override public void legacy(String key) { openModuleByKey(key); }
             @Override public CareerScreens career() { return MainActivity.this.career(); }
             @Override public void openSave() { openSavePicker(); }
@@ -286,11 +287,22 @@ public final class MainActivity extends Activity {
     private boolean installingRoot;
     private CareerScreens career;
 
+    /** Prevent Offline editors from being reached while an Online competition surface is active. */
+    private boolean isOfflineCareerContext() {
+        if (activeSave == null) return false;
+        if (shell == null) return true;
+        String section = shell.section();
+        String tab = shell.tab();
+        return !("league".equals(section) || "majesty".equals(section)
+                || ("home".equals(section) && "Online".equals(tab)));
+    }
+
     private CareerScreens career() {
         if (career == null) {
             career = new CareerScreens(new CareerScreens.Host() {
                 @Override public Activity activity() { return MainActivity.this; }
                 @Override public SaveFileCodec.SaveDocument save() { return activeSave; }
+                @Override public boolean offlineCareerActive() { return isOfflineCareerContext(); }
                 @Override public int[] colors() { return new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE}; }
                 @Override public void goHome() { showHome(); }
                 @Override public void openModule(String module) { openModuleByKey(module); }

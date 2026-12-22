@@ -58,6 +58,8 @@ public final class CareerScreens {
         default void refreshCurrent() { goHome(); }
         /** true bila layar ini tampil di dalam kerangka tab (tombol kembali tidak perlu). */
         default boolean embedded() { return false; }
+        /** False while the shell is displaying an Online League / Global Rank surface. */
+        default boolean offlineCareerActive() { return save() != null; }
     }
 
     public static final String TAG = "kx-career";
@@ -106,6 +108,20 @@ public final class CareerScreens {
         if (host.save() != null) return true;
         toast("Impor save terlebih dahulu.");
         return false;
+    }
+
+    /** Mutating career editors must never attach to an Online League surface. */
+    private boolean requireOfflineCareer() {
+        if (!requireSave()) return false;
+        if (!host.offlineCareerActive()) {
+            toast("Editor hanya tersedia pada karier Offline.");
+            return false;
+        }
+        return true;
+    }
+
+    private boolean requireVipOffline(NativeVipAccessPolicy.Feature feature) {
+        return requireOfflineCareer() && VipStatus.require(a, feature);
     }
 
     // =================================================================== BERANDA
@@ -209,6 +225,19 @@ public final class CareerScreens {
 
     /** Aksi cepat untuk layar lain: heal, boost, capa, contract, age, budget1, budget10, wallet1. */
     public void quickAction(String key) {
+        if (!requireOfflineCareer()) return;
+        final NativeVipAccessPolicy.Feature required;
+        switch (key) {
+            case "heal": case "boost": case "capa": case "contract": case "age":
+                required = NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR;
+                break;
+            case "budget1": case "budget10": case "wallet1":
+                required = NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR;
+                break;
+            default:
+                return;
+        }
+        if (!VipStatus.require(a, required)) return;
         palette();
         switch (key) {
             case "heal": healAll(); break;
@@ -562,7 +591,7 @@ public final class CareerScreens {
     }
 
     public void showPlayerEditor(int index) {
-        if (!requireSave()) return;
+        if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
         palette();
         try {
             NativeCareerRepository r = repo();
@@ -1422,8 +1451,7 @@ public final class CareerScreens {
     // =================================================================== DANA
 
     public void showMoney() {
-        if (!requireSave()) return;
-        if (!VipStatus.require(host.activity(), NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
+        if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
         palette();
         try {
             NativeCareerRepository r = repo();
@@ -1463,7 +1491,7 @@ public final class CareerScreens {
     // =================================================================== PELATIH
 
     public void showCoach() {
-        if (!requireSave()) return;
+        if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
         palette();
         try {
             NativeCareerRepository r = repo();
