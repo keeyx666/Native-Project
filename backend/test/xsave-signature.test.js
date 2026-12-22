@@ -1,0 +1,69 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { generateKeyPairSync } from 'node:crypto';
+import {
+  canonicalJson, signXsaveEnvelope, verifyXsaveEnvelope, xsaveKeyFingerprint,
+} from '../src/xsave-signature.mjs';
+
+const { privateKey, publicKey } = generateKeyPairSync('ed25519');
+const { publicKey: otherPublicKey } = generateKeyPairSync('ed25519');
+const keyId = 'keeyx-ed25519-v1';
+const keys = { [keyId]: publicKey };
+const sourceSave = {
+  format: '73ml-save',
+  schema: 6,
+  tables: { squads: { cols: ['id', 'name'], rows: [[1, 'KeeyX FC']] } },
+};
+const unsigned = {
+  format: 'keeyx-career-save',
+  schema: 1,
+  career: { manager: 'Manager', sourceSave },
+};
+
+test('canonical JSON sorts object keys recursively and preserves array order', () => {
+  assert.equal(canonicalJson({ z: 1, a: { y: 2, b: 3 }, list: [2, 1] }),
+    '{"a":{"b":3,"y":2},"list":[2,1],"z":1}');
+});
+
+test('signs and verifies a schema-2 password-free .Xsave envelope', () => {
+  const signed = signXsaveEnvelope(unsigned, { privateKey, keyId });
+  assert.equal(signed.schema, 2);
+  assert.deepEqual(signed.integrity.algorithm, 'Ed25519');
+  assert.equal(verifyXsaveEnvelope(signed, keys), true);
+  assert.match(xsaveKeyFingerprint(publicKey), /^[0-9a-f]{64}$/);
+});
+
+test('rejects any content mutation after signing', () => {
+  const signed = signXsaveEnvelope(unsigned, { privateKey, keyId });
+  const changedCareer = structuredClone(signed);
+  changedCareer.career.manager = 'Modified Manager';
+  assert.equal(verifyXsaveEnvelope(changedCareer, keys), false);
+
+  const changedRow = structuredClone(signed);
+  changedRow.career.sourceSave.tables.squads.rows[0][1] = 'Edited Club';
+  assert.equal(verifyXsaveEnvelope(changedRow, keys), false);
+});
+
+test('rejects a recompressed or reserialized payload after its content changes', () => {
+  const signed = signXsaveEnvelope(unsigned, { privateKey, keyId });
+  const changed = { ...signed, career: { ...signed.career, extra: 'tampered' } };
+  assert.equal(verifyXsaveEnvelope(changed, keys), false);
+});
+
+test('rejects wrong key, unknown key id, signature corruption, and schema downgrade', () => {
+  const signed = signXsaveEnvelope(unsigned, { privateKey, keyId });
+  assert.equal(verifyXsaveEnvelope(signed, { [keyId]: otherPublicKey }), false);
+  assert.equal(verifyXsaveEnvelope(signed, {}), false);
+
+  const badSignature = structuredClone(signed);
+  badSignature.integrity.signature = Buffer.alloc(64, 7).toString('base64');
+  assert.equal(verifyXsaveEnvelope(badSignature, keys), false);
+
+  const downgraded = { ...signed, schema: 1 };
+  assert.equal(verifyXsaveEnvelope(downgraded, keys), false);
+});
+
+test('signing refuses malformed envelopes and invalid key identifiers', () => {
+  assert.throws(() => signXsaveEnvelope({}, { privateKey, keyId }), /envelope_invalid/);
+  assert.throws(() => signXsaveEnvelope(unsigned, { privateKey, keyId: '../bad' }), /key_id_invalid/);
+});
