@@ -60,9 +60,28 @@ public final class NativeCloudSaveApiClient {
         } finally { c.disconnect(); }
     }
 
+    /** Lists up to 50 immutable revisions, newest first. */
+    public JSONArray listRevisions(String slotId) throws Exception {
+        checkSlot(slotId);
+        JSONObject result = jsonRequest("GET", "/v1/cloud/saves/" + slotId + "/revisions", null, -1);
+        JSONArray revisions = result.optJSONArray("revisions");
+        return revisions == null ? new JSONArray() : revisions;
+    }
+
     public Download download(String slotId) throws Exception {
         checkSlot(slotId);
-        HttpURLConnection c = open("GET", "/v1/cloud/saves/" + slotId);
+        return downloadPath("/v1/cloud/saves/" + slotId);
+    }
+
+    /** Downloads one immutable historical revision; it never changes the current Cloud head. */
+    public Download downloadRevision(String slotId, long revision) throws Exception {
+        checkSlot(slotId);
+        if (revision < 1) throw new IllegalArgumentException("Revisi Cloud tidak valid");
+        return downloadPath("/v1/cloud/saves/" + slotId + "/revisions/" + revision);
+    }
+
+    private Download downloadPath(String path) throws Exception {
+        HttpURLConnection c = open("GET", path);
         try {
             int status = c.getResponseCode();
             if (status != 200) throw responseError(c, status);
