@@ -11,8 +11,20 @@ public final class MatchStats {
     public final int[] pGoals = new int[N], pAssists = new int[N], pPasses = new int[N], pPassesDone = new int[N],
             pShots = new int[N], pOnTarget = new int[N], pTackles = new int[N], pSaves = new int[N], pLost = new int[N];
     public final boolean[] keeper = new boolean[N];
+    /** Slot rating is hidden after substitution because slot counters include two identities. */
+    public final boolean[] ratingReliable = new boolean[N];
+
+    public MatchStats() {
+        java.util.Arrays.fill(ratingReliable, true);
+    }
 
     static int team(int i) { return i < 11 ? 0 : 1; }
+
+    public boolean hasPlayerEvidence(int i) {
+        if (i < 0 || i >= N || !ratingReliable[i]) return false;
+        return pGoals[i] + pAssists[i] + pPasses[i] + pPassesDone[i]
+                + pShots[i] + pOnTarget[i] + pTackles[i] + pSaves[i] + pLost[i] > 0;
+    }
 
     public void tick(int team) { if (team == 0 || team == 1) possession[team]++; }
 
@@ -71,6 +83,7 @@ public final class MatchStats {
         int best = -1;
         float br = -1;
         for (int i = 0; i < N; i++) {
+            if (!hasPlayerEvidence(i)) continue;
             float r = rating(i) + (team(i) == (goals[0] >= goals[1] ? 0 : 1) ? 0.05f : 0);
             if (r > br) { br = r; best = i; }
         }
