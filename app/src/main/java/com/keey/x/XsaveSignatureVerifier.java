@@ -47,7 +47,7 @@ public final class XsaveSignatureVerifier {
             if (signatureText.length() > 256) return false;
             byte[] signature = java.util.Base64.getDecoder().decode(signatureText);
             if (signature.length != 64
-                    || !java.util.Base64.getEncoder().withoutPadding().encodeToString(signature).equals(signatureText)) return false;
+                    || !java.util.Base64.getEncoder().encodeToString(signature).equals(signatureText)) return false;
 
             JSONObject unsigned = new JSONObject();
             Iterator<String> keys = root.keys();
