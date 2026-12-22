@@ -34,4 +34,25 @@ public class MatchDaySeasonRolloverTest {
                         .put("last_season", 6).put("world_last_season", 4)));
     }
 
+
+    @Test public void recoversWhenCareerAgeMarkerAdvancedBeforeWorldMarker() throws org.json.JSONException {
+        JSONObject interrupted = new JSONObject()
+                .put("last_season", 5)
+                .put("world_last_season", 4);
+        NativeCareerRepository.validateAgeProgressionMarkers(4, 5, interrupted);
+        assertFalse(NativeCareerRepository.shouldAdvancePlayerAges(5, 5));
+        assertTrue(NativeCareerRepository.worldSeasonNeedsAgeAdvance(4, 4, 5));
+
+        interrupted.put("world_last_season", 5);
+        NativeCareerRepository.validateAgeProgressionMarkers(4, 5, interrupted);
+        assertFalse(NativeCareerRepository.worldSeasonNeedsAgeAdvance(5, 4, 5));
+    }
+
+    @Test public void rejectsWorldSeasonOutsideRecoverableRolloverWindow() {
+        assertThrows(IllegalStateException.class,
+                () -> NativeCareerRepository.worldSeasonNeedsAgeAdvance(3, 4, 5));
+        assertThrows(IllegalStateException.class,
+                () -> NativeCareerRepository.worldSeasonNeedsAgeAdvance(6, 4, 5));
+    }
+
 }
