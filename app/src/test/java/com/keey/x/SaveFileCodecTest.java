@@ -225,6 +225,52 @@ public class SaveFileCodecTest {
         assertEquals("Old Club", historicalSummary.getString("team_name"));
     }
 
+    @Test public void archivedMatchStatsRemainAggregatableAfterStrictXsaveRoundTrip() throws Exception {
+        JSONObject snapshot = MatchStatsSnapshot.create("season-4:comp-1:round-1:10-11",
+                MatchStatsSnapshot.MODE_PLAYED, "keeyx-play-v1", 10, 11,
+                1766332800000L, 2, 1,
+                new JSONObject().put("shots_home", 8).put("shots_away", 4),
+                new JSONObject().put("10:c1001", new JSONObject().put("goals", 2)),
+                new JSONObject().put("team_stats", MatchStatsSnapshot.ACTUAL)
+                        .put("player_stats", MatchStatsSnapshot.ACTUAL)
+                        .put("xg", MatchStatsSnapshot.UNAVAILABLE));
+        JSONObject archivedSeason = new JSONObject()
+                .put("season", 4).put("competition", 1).put("team", 10)
+                .put("archived", true)
+                .put("played", new JSONObject().put("1",
+                        new JSONObject().put("match_stats_v1", snapshot)))
+                .put("career_summary", new JSONObject()
+                        .put("season", 4).put("team", 10).put("team_name", "Old Club"));
+        JSONObject sourceJson = legacySave().put("meta",
+                new JSONObject().put("my_league_history_4", archivedSeason.toString()));
+        SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
+                sourceJson.toString().getBytes(StandardCharsets.UTF_8)));
+
+        ByteArrayOutputStream exported = new ByteArrayOutputStream();
+        SaveFileCodec.write(source, exported);
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+                new ByteArrayInputStream(exported.toByteArray()));
+
+        JSONObject storedArchive = new JSONObject(reopened.getData().getJSONObject("meta")
+                .getString("my_league_history_4"));
+        assertTrue(storedArchive.getBoolean("archived"));
+        assertEquals("Old Club", storedArchive.getJSONObject("career_summary")
+                .getString("team_name"));
+        JSONObject storedSnapshot = storedArchive.getJSONObject("played").getJSONObject("1")
+                .getJSONObject("match_stats_v1");
+        assertEquals(8, MatchStatsSnapshot.parse(storedSnapshot)
+                .getJSONObject("team_stats").getInt("shots_home"));
+
+        ClubSeasonStats aggregate = ClubSeasonStats.from(storedArchive, 4, 10);
+        assertNotNull(aggregate);
+        assertEquals(1, aggregate.matches);
+        assertEquals(1, aggregate.wins);
+        assertEquals(3, aggregate.points());
+        assertEquals(1, aggregate.goalDifference());
+        assertEquals(2, aggregate.goalsFor);
+        assertEquals(1, aggregate.goalsAgainst);
+    }
+
     @Test public void encryptedXsaveRejectsModifiedCiphertext() throws Exception {
         SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
                 legacySave().toString().getBytes(StandardCharsets.UTF_8)));
