@@ -1147,7 +1147,7 @@ public final class MainActivity extends Activity {
         try {
             byte[] json = NativeAutosaveCodec.read(getApplicationContext(), candidate);
             try (InputStream in = new java.io.ByteArrayInputStream(json)) {
-                SaveFileCodec.readXsave(in);
+                SaveFileCodec.readInternalXsave(in);
             }
             return true;
         } catch (Exception invalid) {
@@ -1240,7 +1240,7 @@ public final class MainActivity extends Activity {
                     try {
                         byte[] json = NativeAutosaveCodec.read(getApplicationContext(), current);
                         try (InputStream in = new java.io.ByteArrayInputStream(json)) {
-                            restored = SaveFileCodec.readXsave(in);
+                            restored = SaveFileCodec.readInternalXsave(in);
                         }
                     } catch (Exception error) {
                         currentFailure = error;
@@ -2726,9 +2726,16 @@ public final class MainActivity extends Activity {
                         jsonSnapshot.getBytes(StandardCharsets.UTF_8))) {
                     exportSnapshot = SaveFileCodec.read(snapshotInput);
                 }
+                NativeBackendConfig backendConfig = NativeBackendConfig.fromBuildConfig();
+                if (!backendConfig.hasApiEndpoint() || !KxAccount.hasLogin(MainActivity.this))
+                    throw new IOException("Ekspor .Xsave resmi memerlukan login dan koneksi internet.");
+                NativeCloudSaveApiClient signingClient = new NativeCloudSaveApiClient(backendConfig.apiBaseUrl,
+                        () -> KxAccount.prepareCloudAccessToken(MainActivity.this));
+                byte[] unsignedSnapshot = SaveFileCodec.toGzipBytes(exportSnapshot);
+                byte[] signedXsave = signingClient.signXsave(unsignedSnapshot);
                 try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
                     if (output == null) throw new IllegalStateException("Lokasi ekspor tidak dapat dibuka.");
-                    SaveFileCodec.write(exportSnapshot, output);
+                    output.write(signedXsave);
                     output.flush();
                 }
                 runOnUiThread(() -> {
@@ -2744,7 +2751,7 @@ public final class MainActivity extends Activity {
                     }
                     if (shell != null) shell.refreshStatus();
                     KxToast.make(this, uiLabel(unchanged
-                            ? "Save berhasil diekspor tanpa password."
+                            ? "Save berhasil diekspor dan ditandatangani resmi KeeyX."
                             : "Snapshot berhasil diekspor; perubahan terbaru tetap dicadangkan otomatis."),
                             Toast.LENGTH_LONG).show();
                 });
