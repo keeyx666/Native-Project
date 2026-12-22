@@ -189,9 +189,25 @@ public final class XsaveSignatureVerifier {
                         out.append("\\u");
                         for (int pad = hex.length(); pad < 4; pad++) out.append('0');
                         out.append(hex);
+                    } else if (Character.isHighSurrogate(ch)) {
+                        if (i + 1 < value.length() && Character.isLowSurrogate(value.charAt(i + 1))) {
+                            out.append(ch).append(value.charAt(++i));
+                        } else {
+                            appendUnicodeEscape(out, ch);
+                        }
+                    } else if (Character.isLowSurrogate(ch)) {
+                        appendUnicodeEscape(out, ch);
                     } else out.append(ch);
             }
         }
         return out.append('"').toString();
+    }
+
+    /** Match ECMAScript JSON.stringify by escaping unpaired UTF-16 surrogates. */
+    private static void appendUnicodeEscape(StringBuilder out, char value) {
+        String hex = Integer.toHexString(value);
+        out.append("\\u");
+        for (int pad = hex.length(); pad < 4; pad++) out.append('0');
+        out.append(hex);
     }
 }
