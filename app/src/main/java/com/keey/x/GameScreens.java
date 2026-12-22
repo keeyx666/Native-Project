@@ -209,8 +209,8 @@ public final class GameScreens implements GameShell.Renderer {
 
     private LinearLayout newPage() {
         LinearLayout p = ui.vbox();
-        int pad = land ? 16 : 12;
-        p.setPadding(ui.dp(pad), ui.dp(12), ui.dp(pad), ui.dp(land ? 28 : 24));
+        int pad = 14;
+        p.setPadding(ui.dp(pad), ui.dp(14), ui.dp(pad), ui.dp(24));
         return p;
     }
 
