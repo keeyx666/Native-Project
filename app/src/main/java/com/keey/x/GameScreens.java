@@ -4900,7 +4900,7 @@ public final class GameScreens implements GameShell.Renderer {
                     if (revision < 1) continue;
                     String date = item.optString("updated_at", "waktu tidak tersedia");
                     long bytes = item.optLong("bytes", -1L);
-                    boolean newestValidRevision = ids.isEmpty();
+                    boolean newestValidRevision = beforeRevision == 0L && ids.isEmpty();
                     labels.add("Revisi " + revision + " · " + date + "\n"
                             + (bytes < 0 ? "Ukuran tidak tersedia" : bytes + " byte")
                             + (newestValidRevision ? " · TERBARU" : ""));
