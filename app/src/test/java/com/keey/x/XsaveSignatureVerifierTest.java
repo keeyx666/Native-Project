@@ -42,7 +42,7 @@ public class XsaveSignatureVerifierTest {
         JSONObject value = new JSONObject()
                 .put("unpaired", new String(new char[]{(char) 0xD800}))
                 .put("pair", "😀");
-        String expected = "{\"pair\":\"😀\",\"unpaired\":\"" + "\\\\u" + "d800\"}";
+        String expected = "{\"pair\":\"😀\",\"unpaired\":\"" + "\\" + "u" + "d800\"}";
         assertEquals(expected, XsaveSignatureVerifier.canonicalJson(value));
     }
 
