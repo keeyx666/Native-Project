@@ -1,6 +1,7 @@
 import http from 'node:http';
 import { randomBytes, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { gunzipSync, gzipSync } from 'node:zlib';
 import { OAuth2Client, GoogleAuth } from 'google-auth-library';
 import nodemailer from 'nodemailer';
 import pg from 'pg';
@@ -10,6 +11,7 @@ import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
 import { startPromoSync, promoFromRows } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
 import { inspectCloudSave, validCloudSaveSlot, cloudSaveRevisionPage } from './cloud-career-saves.mjs';
+import { signXsaveEnvelope, canonicalJson } from './xsave-signature.mjs';
 import { normalizeMasterLeagueRosterForOnline, buildCanonicalOnlineMatchTeam } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
 import { REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_ENTRY_FEE_GM, MATCH_WIN_REWARD_GM, MATCH_DRAW_REWARD_GM, ALL_RANK_STAKES_GM, matchRewardsForScore, debitGm, creditGm } from './gm-ledger.mjs';
@@ -31,6 +33,9 @@ const firebaseAuth = env.FIREBASE_PROJECT_ID && env.GOOGLE_APPLICATION_CREDENTIA
 let firebaseClientPromise = null;
 const mailer = nodemailer.createTransport({ host: env.SMTP_HOST, port: Number(env.SMTP_PORT || 587), secure: env.SMTP_SECURE === 'true', auth: { user: env.SMTP_USER, pass: env.SMTP_PASS } });
 const vipPrivateKey = await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8');
+const xsaveSigningPrivateKey = env.XSAVE_ED25519_PRIVATE_KEY_PATH
+  ? await readFile(env.XSAVE_ED25519_PRIVATE_KEY_PATH, 'utf8') : null;
+const xsaveSigningKeyId = env.XSAVE_ED25519_KEY_ID || 'keeyx-ed25519-v1';
 const accessTtl = clampInt(env.ACCESS_TOKEN_TTL_SECONDS, 900, 300, 3600);
 const refreshDays = clampInt(env.REFRESH_TOKEN_TTL_DAYS, 30, 1, 90);
 const otpTtl = clampInt(env.OTP_TTL_SECONDS, 300, 120, 600);
@@ -105,6 +110,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/auth/refresh') return await refresh(req, res);
     if (req.method === 'POST' && req.url === '/v1/auth/logout') return await logout(req, res);
     if (req.method === 'GET' && req.url === '/v1/me/entitlement') return await entitlement(req, res);
+    if (req.method === 'POST' && req.url === '/v1/xsave/sign') return await signCareerXsave(req, res);
     if (req.method === 'GET' && req.url === '/v1/cloud/saves') return await listCloudCareerSaves(req, res);
     if (req.method === 'GET' && req.url === '/v1/cloud/usage') return await getCloudCareerSaveUsage(req, res);
     const cloudRevisionDownloadMatch = req.url.match(/^\/v1\/cloud\/saves\/([a-zA-Z0-9_-]{1,48})\/revisions\/([1-9][0-9]{0,14})$/);
@@ -1636,6 +1642,33 @@ async function getCloudCareerSave(req, res, slot) {
   res.setHeader('X-KeeyX-SHA256', row.payload_sha256);
   res.setHeader('Cache-Control', 'no-store');
   res.writeHead(200).end(row.payload);
+}
+
+async function signCareerXsave(req, res) {
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res, 401, { error: 'unauthorized' });
+  if (!xsaveSigningPrivateKey) return send(res, 503, { error: 'xsave_signing_not_configured' });
+  const contentType = String(req.headers['content-type'] || '').toLowerCase();
+  if (!contentType.startsWith('application/gzip') && !contentType.startsWith('application/octet-stream'))
+    return send(res, 415, { error: 'unsupported_media_type' });
+  let packed;
+  try { packed = await rawBodyLimit(req, 70 * 1024 * 1024); }
+  catch { return send(res, 413, { error: 'xsave_too_large' }); }
+  try {
+    // This endpoint certifies integrity after signing; structural validation is not anti-cheat
+    // validation and must never be used as proof of competitive eligibility.
+    inspectCloudSave(packed);
+    const root = JSON.parse(gunzipSync(packed, { maxOutputLength: 64 * 1024 * 1024 }).toString('utf8'));
+    const signed = signXsaveEnvelope(root, { privateKey: xsaveSigningPrivateKey, keyId: xsaveSigningKeyId });
+    const output = gzipSync(Buffer.from(canonicalJson(signed), 'utf8'), { level: 6 });
+    res.setHeader('Content-Type', 'application/gzip');
+    res.setHeader('Content-Length', String(output.length));
+    res.setHeader('Content-Disposition', 'attachment; filename="KeeyX-signed.Xsave"');
+    res.setHeader('Cache-Control', 'no-store');
+    return res.writeHead(200).end(output);
+  } catch (error) {
+    return send(res, 400, { error: error?.message || 'xsave_signing_failed' });
+  }
 }
 
 async function putCloudCareerSave(req, res, slot) {
