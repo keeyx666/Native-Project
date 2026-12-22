@@ -5382,7 +5382,7 @@ public final class GameScreens implements GameShell.Renderer {
     private View glassCard() {
         final android.content.SharedPreferences gp = a.getSharedPreferences(GameShell.PREFS, android.content.Context.MODE_PRIVATE);
         boolean on = gp.getBoolean("glass", false);
-        LinearLayout c = idxCard("Mode tampilan");
+        LinearLayout c = ui.section("MODE TAMPILAN", null);
         c.addView(chipRow(new String[]{"Biasa", "Transparan"}, on ? "Transparan" : "Biasa", it -> {
             gp.edit().putBoolean("glass", "Transparan".equals(it)).apply();
             shell.refresh();
