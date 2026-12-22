@@ -48,6 +48,34 @@ public final class NativeCloudSaveApiClient {
     }
 
     /** expectedRevision=0 creates a slot; otherwise upload only succeeds if the server is still at that revision. */
+    /** Requests an authenticated server signature for a password-free local career snapshot. */
+    public byte[] signXsave(byte[] unsignedGzipXsave) throws Exception {
+        if (unsignedGzipXsave == null || unsignedGzipXsave.length < 3
+                || unsignedGzipXsave.length > MAX_SAVE_BYTES
+                || (unsignedGzipXsave[0] & 255) != 0x1f || (unsignedGzipXsave[1] & 255) != 0x8b)
+            throw new IllegalArgumentException("Snapshot .Xsave gzip tidak valid");
+        HttpURLConnection c = open("POST", "/v1/xsave/sign");
+        try {
+            c.setDoOutput(true);
+            c.setRequestProperty("Content-Type", "application/gzip");
+            c.setFixedLengthStreamingMode(unsignedGzipXsave.length);
+            try (java.io.OutputStream out = c.getOutputStream()) { out.write(unsignedGzipXsave); }
+            int status = c.getResponseCode();
+            if (status != 200) throw responseError(c, status);
+            byte[] signed;
+            try (InputStream in = c.getInputStream(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+                byte[] buffer = new byte[8192]; int count;
+                while ((count = in.read(buffer)) != -1) {
+                    if (out.size() + count > MAX_SAVE_BYTES) throw new IllegalStateException("Hasil tanda tangan .Xsave terlalu besar");
+                    out.write(buffer, 0, count);
+                }
+                signed = out.toByteArray();
+            }
+            validateXsave(signed);
+            return signed;
+        } finally { c.disconnect(); }
+    }
+
     public JSONObject upload(String slotId, long expectedRevision, byte[] gzipXsave) throws Exception {
         checkSlot(slotId);
         if (expectedRevision < 0 || gzipXsave == null || gzipXsave.length < 3 || gzipXsave.length > MAX_SAVE_BYTES
