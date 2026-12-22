@@ -719,8 +719,7 @@ public final class GameShell {
         wrap.setClipToPadding(false);
 
         LinearLayout identity = ui.hbox();
-        int v = ui.dp(landscape ? 7 : 10);
-        identity.setPadding(ui.dp(12), v, ui.dp(12), ui.dp(8));
+        identity.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
         identity.setGravity(Gravity.CENTER_VERTICAL);
         identity.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         identity.setClipChildren(false);
