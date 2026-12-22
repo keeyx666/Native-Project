@@ -4896,11 +4896,11 @@ public final class GameScreens implements GameShell.Renderer {
                 long slots = Math.max(0L, usage.optLong("slot_count", 0L));
                 long largest = Math.max(0L, usage.optLong("largest_save_bytes", 0L));
                 long maxSave = Math.max(1L, usage.optLong("max_save_bytes", NativeCloudSaveApiClient.MAX_SAVE_BYTES));
-                String detail = "TOTAL PENYIMPANAN CLOUD\\n" + String.format(Locale.US, "%.2f MB", total / 1048576d)
-                        + "\\nJumlah revisi: " + count + "\\nSlot karier: " + slots
-                        + "\\nSave terbesar: " + String.format(Locale.US, "%.2f MB", largest / 1048576d)
-                        + "\\nBatas per file: " + String.format(Locale.US, "%.2f MB", maxSave / 1048576d)
-                        + "\\n\\nSemua revisi tetap disimpan. Tidak ada penghapusan otomatis.";
+                String detail = "TOTAL PENYIMPANAN CLOUD\n" + String.format(Locale.US, "%.2f MB", total / 1048576d)
+                        + "\nJumlah revisi: " + count + "\nSlot karier: " + slots
+                        + "\nSave terbesar: " + String.format(Locale.US, "%.2f MB", largest / 1048576d)
+                        + "\nBatas per file: " + String.format(Locale.US, "%.2f MB", maxSave / 1048576d)
+                        + "\n\nSemua revisi tetap disimpan. Tidak ada penghapusan otomatis.";
                 leagueMain.post(() -> {
                     if (!host.isCloudSessionCurrent(session)) {
                         Toast.makeText(a, "Sesi akun berubah. Data penggunaan tidak ditampilkan.", Toast.LENGTH_LONG).show();
