@@ -3089,6 +3089,9 @@ public final class GameScreens implements GameShell.Renderer {
                     + String.format(Locale.US, "%.2f", goalsForPerMatch)
                     + " · Kebobolan " + String.format(Locale.US, "%.2f", goalsAgainstPerMatch),
                     10.5f, ui.MUTED, false), ui.margins(0, 3, 0, 0));
+            row.addView(ui.text("Form 5 laga terakhir · " + (s.recentForm.isEmpty() ? "—" : s.recentForm)
+                    + "   (M menang · S seri · K kalah)", 10.5f, ui.MUTED, false),
+                    ui.margins(0, 3, 0, 0));
             box.addView(row, ui.margins(0, 3, 0, 3));
         }
         return box;
