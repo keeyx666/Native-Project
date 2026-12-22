@@ -4767,6 +4767,10 @@ public final class GameScreens implements GameShell.Renderer {
                                     return;
                                 }
                                 host.loadDocument(restored);
+                                if (host.save() != restored) {
+                                    Toast.makeText(a, "Save Cloud gagal dipasang. Revisi sinkronisasi tidak diubah.", Toast.LENGTH_LONG).show();
+                                    return;
+                                }
                                 a.getSharedPreferences("kx_cloud_sync", 0).edit()
                                         .putLong(cloudRevisionKey(accountAtStart), download.revision).apply();
                                 Toast.makeText(a, "Save Cloud dipulihkan · revisi " + download.revision, Toast.LENGTH_LONG).show();
