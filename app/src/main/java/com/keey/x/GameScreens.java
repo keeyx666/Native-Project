@@ -678,7 +678,10 @@ public final class GameScreens implements GameShell.Renderer {
         };
         final String sec = shell.section(), tb = shell.tab();
         KxMasterLeague ml = new KxMasterLeague(a, ui, repo, sd, new KxMasterLeague.Actions() {
-            @Override public void editPlayer(int index) { host.career().showPlayerEditor(index, () -> shell.open(sec, tb)); }
+            @Override public void editPlayer(int index) {
+                if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
+                host.career().showPlayerEditor(index, () -> shell.open(sec, tb));
+            }
             @Override public void editContract(int index) { GameScreens.this.editContract(index); }
             @Override public View delegate(String s, String t) {
                 View v = render(s, t);
