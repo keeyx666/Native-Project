@@ -268,3 +268,8 @@ Logika agregasi riwayat klub dipisahkan ke `ClubSeasonStats` agar dapat diuji ta
 ## 23. Validasi identitas arsip dan laju performa antarmusim
 
 Agregator menolak arsip bila field `season` atau `team` yang tertanam tidak cocok dengan identitas yang diminta pemanggil. Panel antarmusim menampilkan poin per laga serta rata-rata gol memasukkan dan kebobolan per laga, dihitung dari jumlah snapshot aktual yang valid saja. Pembulatan dua desimal hanya untuk presentasi; total hasil dan poin tetap bersumber dari nilai agregat.
+
+
+## 24. Form lima pertandingan terakhir
+
+Riwayat antarmusim menampilkan lima hasil terbaru per musim dengan urutan pekan menaik (kronologis), memakai kode M/S/K untuk menang/seri/kalah. Form dibentuk hanya dari snapshot statistik tim aktual yang lolos validasi; snapshot simulasi, rusak, atau round key tidak valid tidak masuk. Jika kurang dari lima laga aktual, seluruh hasil yang tersedia ditampilkan.
