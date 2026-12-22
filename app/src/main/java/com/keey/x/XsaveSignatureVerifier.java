@@ -33,7 +33,7 @@ public final class XsaveSignatureVerifier {
                     || (packed[0] & 255) != 0x1f || (packed[1] & 255) != 0x8b) return false;
             if (publicKeyBase64 == null || publicKeyBase64.trim().isEmpty()
                     || expectedKeyId == null || expectedKeyId.trim().isEmpty()) return false;
-            byte[] publicKey = android.util.Base64.decode(publicKeyBase64, android.util.Base64.DEFAULT);
+            byte[] publicKey = java.util.Base64.getDecoder().decode(publicKeyBase64);
             if (publicKey.length != 32) return false;
 
             byte[] plain = gunzipBounded(packed);
@@ -45,9 +45,9 @@ public final class XsaveSignatureVerifier {
                     || !expectedKeyId.equals(integrity.optString("keyId"))) return false;
             String signatureText = integrity.optString("signature", "");
             if (signatureText.length() > 256) return false;
-            byte[] signature = android.util.Base64.decode(signatureText, android.util.Base64.DEFAULT);
+            byte[] signature = java.util.Base64.getDecoder().decode(signatureText);
             if (signature.length != 64
-                    || !android.util.Base64.encodeToString(signature, android.util.Base64.NO_WRAP).equals(signatureText)) return false;
+                    || !java.util.Base64.getEncoder().withoutPadding().encodeToString(signature).equals(signatureText)) return false;
 
             JSONObject unsigned = new JSONObject();
             Iterator<String> keys = root.keys();
