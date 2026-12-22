@@ -4832,7 +4832,9 @@ public final class GameScreens implements GameShell.Renderer {
                                     return;
                                 }
                                 a.getSharedPreferences("kx_cloud_sync", 0).edit()
-                                        .putLong(cloudRevisionKey(accountAtStart), download.revision).apply();
+                                        .putLong(cloudRevisionKey(accountAtStart), download.revision)
+                                        .remove("pending.sha256.career_main." + accountAtStart)
+                                        .remove("pending.base.career_main." + accountAtStart).commit();
                                 Toast.makeText(a, "Save Cloud dipulihkan · revisi " + download.revision, Toast.LENGTH_LONG).show();
                             });
                         } catch (Exception failure) {
