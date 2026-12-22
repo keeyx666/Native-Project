@@ -66,28 +66,9 @@ final class KxBackgroundSoundtrack {
 
     private KxBackgroundSoundtrack() {}
 
+    /** Musik Free dinonaktifkan total. Pemanggilan lama sengaja menjadi no-op aman. */
     static synchronized void start(Context context) {
-        Context c=context.getApplicationContext();
-        appContext=c;
-        // VIP memakai playlist/player khusus; jangan jalankan soundtrack otomatis gratis bersamaan.
-        if (VipStatus.active(c)) { stop(c); return; }
-        if (!c.getSharedPreferences(PREF,0).getBoolean("enabled",true)) return;
-        wanted=true;
-        registerNoisyReceiver(c);
-        if (player!=null) {
-            try { if (player.isPlaying()) return; player.start(); return; }
-            catch (IllegalStateException ignored) { return; }
-        }
-        if (tracks.isEmpty()) scan(c);
-        if (tracks.isEmpty()) return;
-        audio=(AudioManager)c.getSystemService(Context.AUDIO_SERVICE);
-        if (!requestFocus()) return;
-        android.content.SharedPreferences sp=c.getSharedPreferences(PREF,0);
-        String savedName=sp.getString("track_name","");
-        int savedPosition=Math.max(0,sp.getInt("position_ms",0));
-        int savedIndex=-1;
-        if(!savedName.isEmpty()) for(int i=0;i<tracks.size();i++) if(savedName.equals(tracks.get(i).getName())) { savedIndex=i; break; }
-        if(savedIndex>=0) playTrack(c,savedIndex,savedPosition); else playNext(c);
+        if (context != null) stop(context);
     }
 
     static synchronized void stop(Context context) {
