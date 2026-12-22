@@ -739,7 +739,7 @@ public final class GameShell {
         // CSS #hdrTidy memakai lambang klub 68px; Native mengikuti ukuran tersebut.
         CrestView clubMark = new CrestView(a);
         bindMyCrest(clubMark);
-        int markSize = ui.dp(68);
+        int markSize = ui.dp(74);
         LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(markSize, markSize);
         markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
@@ -834,8 +834,8 @@ public final class GameShell {
         grid.setColumnCount(columns);
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
-        grid.setPadding(ui.dp(9), ui.dp(2), ui.dp(9), ui.dp(10));
-        int h = ui.dp(landscape ? 36 : 38);
+        grid.setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(10));
+        int h = ui.dp(40);
         java.util.ArrayList<View> actions = new java.util.ArrayList<>();
 
         android.widget.Button lang = headerButton(Lang.current().toUpperCase(java.util.Locale.ROOT));
