@@ -95,6 +95,10 @@ public final class GameScreens implements GameShell.Renderer {
         default boolean isCurrentSave(SaveFileCodec.SaveDocument document, int changeCount) {
             return document != null && document.changeCount() == changeCount;
         }
+        /** Persist downloaded Cloud data in an encrypted recovery journal before activation. */
+        default boolean stageCloudRestore(SaveFileCodec.SaveDocument document, String accountId, long revision) throws Exception { return false; }
+        /** Remove a staged Cloud restore when final session/local-state checks reject it. */
+        default void clearCloudRestoreStage() { }
     }
 
     private final Host host;
@@ -4817,26 +4821,32 @@ public final class GameScreens implements GameShell.Renderer {
                             NativeCloudSaveApiClient.Download download = api.download("career_main");
                             SaveFileCodec.SaveDocument restored = SaveFileCodec.readXsave(
                                     new java.io.ByteArrayInputStream(download.bytes));
+                            restored.markDirty();
+                            if (!host.isCloudSessionCurrent(session))
+                                throw new IllegalStateException("Sesi akun berubah setelah download.");
+                            if (!host.isCurrentSave(documentAtStart, changeAtStart))
+                                throw new IllegalStateException("Save lokal berubah selama download; versi Cloud tidak dipasang.");
+                            if (!host.stageCloudRestore(restored, accountAtStart, download.revision))
+                                throw new IllegalStateException("Jurnal pemulihan terenkripsi gagal dibuat; save aktif tidak diubah.");
                             leagueMain.post(() -> {
                                 if (!host.isCloudSessionCurrent(session)) {
+                                    host.clearCloudRestoreStage();
                                     Toast.makeText(a, "Sesi akun berubah saat download. Save lokal tidak diubah.", Toast.LENGTH_LONG).show();
                                     return;
                                 }
                                 if (host.save() != documentAtStart
                                         || (documentAtStart != null && documentAtStart.changeCount() != changeAtStart)) {
+                                    host.clearCloudRestoreStage();
                                     Toast.makeText(a, "Save lokal berubah selama download. Versi Cloud tidak dipasang agar perubahan terbaru aman.", Toast.LENGTH_LONG).show();
                                     return;
                                 }
                                 host.loadDocument(restored);
                                 if (host.save() != restored) {
-                                    Toast.makeText(a, "Save Cloud gagal dipasang. Revisi sinkronisasi tidak diubah.", Toast.LENGTH_LONG).show();
+                                    Toast.makeText(a, "Save Cloud gagal dipasang. Salinan pemulihan terenkripsi tetap tersedia untuk dicoba lagi.", Toast.LENGTH_LONG).show();
                                     return;
                                 }
-                                a.getSharedPreferences("kx_cloud_sync", 0).edit()
-                                        .putLong(cloudRevisionKey(accountAtStart), download.revision)
-                                        .remove("pending.sha256.career_main." + accountAtStart)
-                                        .remove("pending.base.career_main." + accountAtStart).commit();
-                                Toast.makeText(a, "Save Cloud dipulihkan · revisi " + download.revision, Toast.LENGTH_LONG).show();
+                                Toast.makeText(a, "Save Cloud siap dipulihkan · revisi " + download.revision
+                                        + ". Penyimpanan lokal akan dikonfirmasi setelah autosave selesai.", Toast.LENGTH_LONG).show();
                             });
                         } catch (Exception failure) {
                             leagueMain.post(() -> Toast.makeText(a, "Pemulihan dibatalkan: " + failure.getMessage(), Toast.LENGTH_LONG).show());
