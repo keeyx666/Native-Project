@@ -17,13 +17,20 @@ final class KxMusicModelView extends View {
     private final RectF box = new RectF();
     private Bitmap art;
     private int accent = 0xFF5AA2FF;
+    private int artTone = 0xFF555555;
     private String model = "vinyl";
     private boolean playing;
 
     KxMusicModelView(Context c) { super(c); setLayerType(View.LAYER_TYPE_HARDWARE, null); }
     void setModel(String id) { if (id == null) id = "vinyl"; if (!model.equals(id)) { model = id; invalidate(); } }
     void setAccent(int color) { if (accent != color) { accent = color; invalidate(); } }
-    void setArt(Bitmap bitmap) { if (art != bitmap) { art = bitmap; invalidate(); } }
+    void setArt(Bitmap bitmap) {
+        if (art == bitmap) return;
+        art = bitmap;
+        artTone = bitmap != null && !bitmap.isRecycled() && bitmap.getWidth() > 0 && bitmap.getHeight() > 0
+                ? KxArtworkPalette.accent(bitmap, accent) : accent;
+        invalidate();
+    }
     void setPlaying(boolean value) { if (playing != value) { playing = value; invalidate(); } }
 
     @Override protected void onMeasure(int ws, int hs) {
@@ -85,8 +92,11 @@ final class KxMusicModelView extends View {
     private void drawCassette(Canvas c,float w,float h,float d) {
         float r=Math.min(w,h);
         RectF body=new RectF(w*.10f,h*.20f,w*.90f,h*.80f);
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFF171D29); c.drawRoundRect(body,13*d,13*d,p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2*d); p.setColor(accent); c.drawRoundRect(body,13*d,13*d,p);
+        boolean hasArt = art != null && !art.isRecycled();
+        int trim = hasArt ? KxUi.mix(artTone, 0xFF090D18, 0.34f) : accent;
+        int shell = hasArt ? KxUi.mix(0xFF171D29, artTone, 0.42f) : 0xFF171D29;
+        p.setStyle(Paint.Style.FILL); p.setColor(shell); c.drawRoundRect(body,13*d,13*d,p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2*d); p.setColor(trim); c.drawRoundRect(body,13*d,13*d,p);
         p.setStyle(Paint.Style.FILL);
         RectF window=new RectF(w*.18f,h*.27f,w*.82f,h*.57f);
         p.setColor(0xFF080C14); c.drawRoundRect(window,6*d,6*d,p);
@@ -94,7 +104,7 @@ final class KxMusicModelView extends View {
         float cy=h*.66f, rr=r*.075f;
         for(float x:new float[]{w*.36f,w*.64f}) {
             p.setColor(0xFF05070B); c.drawCircle(x,cy,rr*1.55f,p);
-            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2*d); p.setColor(accent); c.drawCircle(x,cy,rr*1.55f,p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2*d); p.setColor(trim); c.drawCircle(x,cy,rr*1.55f,p);
             p.setStyle(Paint.Style.FILL); c.save(); c.rotate(shouldAnimateCassetteReels(playing, VipStatus.active(getContext())) ? KxMusicAnimationClock.angleDegrees() : 0f,x,cy);
             p.setColor(0xFFDDE6F5);
             for(int i=0;i<6;i++){double a=i*Math.PI/3;c.drawCircle(x+(float)Math.cos(a)*rr,cy+(float)Math.sin(a)*rr,1.5f*d,p);}
