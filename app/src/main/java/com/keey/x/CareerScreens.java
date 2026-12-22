@@ -1038,13 +1038,27 @@ public final class CareerScreens {
             JSONArray base = p.optJSONArray("_careerplan_base_parameters");
             final List<int[]> attrIdx = new ArrayList<>();
             final List<EditText> attrIn = new ArrayList<>();
+            // Grid atribut mengikuti .pgrid pada index: tiga kolom rapat,
+            // jarak 8dp, tetapi setiap nilai tetap punya area sentuh yang layak.
+            LinearLayout attrGrid = new LinearLayout(a);
+            attrGrid.setOrientation(LinearLayout.VERTICAL);
+            abBox.addView(attrGrid);
+            LinearLayout attrRow = null;
+            int attrColumn = 0;
             for (int k = 14; k <= 40; k++) {
                 if (k == 33) continue;
+                if (attrColumn == 0) {
+                    attrRow = new LinearLayout(a);
+                    attrRow.setOrientation(LinearLayout.HORIZONTAL);
+                    attrGrid.addView(attrRow, lp(0, 0, 0, 8));
+                }
                 final int idx = k;
                 int val = NativeCareerRepository.param(p, k);
                 boolean mod = base != null && idx < base.length() && base.optInt(idx, val) != val;
                 attrIdx.add(new int[]{idx});
-                attrIn.add(attributeRow(abBox, GameData.abilityName(idx) + (GameData.isGoalkeeperAttribute(idx) ? " (GK)" : ""), val, mod));
+                attrIn.add(attributeRow(attrRow, GameData.abilityName(idx)
+                        + (GameData.isGoalkeeperAttribute(idx) ? " (GK)" : ""), val, mod));
+                attrColumn = (attrColumn + 1) % 3;
             }
             LinearLayout abActions = new LinearLayout(a);
             abActions.addView(wideButton("Semua 99", true, () -> { for (EditText e : attrIn) e.setText("99"); }), weight(0));
@@ -1222,7 +1236,7 @@ public final class CareerScreens {
         LinearLayout tile = new LinearLayout(a);
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER_VERTICAL);
-        tile.setPadding(dp(10), dp(7), dp(10), dp(5));
+        tile.setPadding(dp(7), dp(7), dp(7), dp(5));
         GradientDrawable tileBg = new GradientDrawable();
         tileBg.setColor(mix(mix(PANEL, BG, 0.43f), BG, 0.22f));
         tileBg.setCornerRadius(dp(10));
@@ -1231,7 +1245,7 @@ public final class CareerScreens {
 
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        TextView l = text(label + (modified ? " •" : ""), 12,
+        TextView l = text(label + (modified ? " •" : ""), 11,
                 modified ? ACCENT : TEXT, true);
         head.addView(l, new LinearLayout.LayoutParams(0, -2, 1f));
 
@@ -1287,7 +1301,12 @@ public final class CareerScreens {
                 finally { sync[0] = false; }
             }
         });
-        parent.addView(tile, lp(0, 3, 0, 5));
+        LinearLayout.LayoutParams tileLp = weight(0);
+        tileLp.width = 0;
+        tileLp.height = -2;
+        tileLp.leftMargin = dp(4);
+        tileLp.rightMargin = dp(4);
+        parent.addView(tile, tileLp);
         return in;
     }
 
