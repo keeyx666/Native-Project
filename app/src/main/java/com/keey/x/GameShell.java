@@ -1055,14 +1055,7 @@ public final class GameShell {
         scroll.addView(items, new HorizontalScrollView.LayoutParams(-2, -1));
 
         FrameLayout nav = new FrameLayout(a);
-        GradientDrawable navBackground = new GradientDrawable();
-        navBackground.setColor(ui.BG2);
-        float navRadius = ui.dp(22);
-        navBackground.setCornerRadii(new float[]{navRadius, navRadius, navRadius, navRadius,
-                0f, 0f, 0f, 0f});
-        nav.setBackground(navBackground);
-        nav.setClipToOutline(true);
-        nav.setElevation(ui.dp(8));
+        nav.setBackgroundColor(ui.BG2);
         nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         View topLine = new View(a);
         topLine.setBackgroundColor(ui.LINE);
@@ -1078,14 +1071,9 @@ public final class GameShell {
         LinearLayout item = ui.vbox();
         item.setGravity(vertical ? Gravity.CENTER : Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         if (!vertical) {
-            // Index nav button: selected accent marker sits at the top edge; icon/label stay centered below.
-            item.setPadding(0, 0, 0, ui.dp(11));
+            // Match index.html nav button: 11dp top inset, icon 18dp, label 12sp, 2dp gap.
+            item.setPadding(ui.dp(2), ui.dp(11), ui.dp(2), ui.dp(4));
             item.setMinimumWidth(ui.dp(68));
-            View activeMark = new View(a);
-            activeMark.setBackground(ui.rect(on ? ui.ACCENT : 0x00000000, 3, 0));
-            LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(26), ui.dp(3));
-            markLp.bottomMargin = ui.dp(8);
-            item.addView(activeMark, markLp);
         }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
