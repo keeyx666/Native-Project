@@ -228,11 +228,11 @@ public final class PitchView extends View {
             clip.addCircle(cx, cy, photoR, Path.Direction.CW);
             c.clipPath(clip);
             int bw = t.portrait.getWidth(), bh = t.portrait.getHeight();
-            // Center-crop ke kotak persegi: sumber landscape dipotong kiri/kanan,
-            // sumber portrait dipotong atas/bawah. Titik tengah foto tetap terjaga.
+            // Crop persegi dengan fokus bagian atas: wajah tetap terlihat seperti kartu pemain,
+            // sementara sumber landscape dipotong kiri/kanan secara simetris.
             int crop = Math.min(bw, bh);
             int left = (bw - crop) / 2;
-            int top = (bh - crop) / 2;
+            int top = 0;
             Rect src = new Rect(left, top, left + crop, top + crop);
             RectF dst = new RectF(cx - photoR, cy - photoR, cx + photoR, cy + photoR);
             c.drawBitmap(t.portrait, src, dst, portraitPaint);
