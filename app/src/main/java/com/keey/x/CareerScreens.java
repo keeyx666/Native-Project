@@ -1561,7 +1561,7 @@ public final class CareerScreens {
             LinearLayout photoSizePanel = new LinearLayout(a);
             photoSizePanel.setOrientation(LinearLayout.VERTICAL);
             photoSizePanel.setPadding(dp(10), dp(8), dp(10), dp(8));
-            photoSizePanel.setBackground(kx.card(PANEL, LINE, 12));
+            photoSizePanel.setBackground(kx.card(PANEL, 12));
             LinearLayout photoSizeHead = new LinearLayout(a);
             photoSizeHead.setGravity(Gravity.CENTER_VERTICAL);
             photoSizeHead.addView(text("Ukuran foto pemain", 12, TEXT, true),
