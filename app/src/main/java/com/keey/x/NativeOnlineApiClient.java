@@ -79,10 +79,21 @@ public final class NativeOnlineApiClient {
                 new JSONObject().put("club_id", officialClubId));
     }
 
-    /** Masuk All Rank dengan taruhan bawaan 10 juta GM. */
+    /** Masuk All Rank berbasis poin kompetitif; tidak mengirim atau memotong GM. */
     public Match joinAllRank(String token, JSONArray startingXiKeys, JSONArray substituteKeys,
                              JSONObject tactics, boolean live) throws Exception {
-        return joinAllRank(token, startingXiKeys, substituteKeys, tactics, live, 10_000_000);
+        if (startingXiKeys == null || startingXiKeys.length() != 11 ||
+                substituteKeys == null || substituteKeys.length() != 13)
+            throw new IllegalArgumentException("Susunan All Rank harus 11 pemain utama dan 13 cadangan");
+        JSONArray xi = new JSONArray(), bench = new JSONArray();
+        for (int i=0;i<startingXiKeys.length();i++) xi.put(new JSONObject().put("k",startingXiKeys.optString(i,"")));
+        for (int i=0;i<substituteKeys.length();i++) bench.put(new JSONObject().put("k",substituteKeys.optString(i,"")));
+        JSONObject selection = new JSONObject().put("xi",xi).put("bench",bench);
+        if(tactics!=null) selection.put("t",new JSONObject()
+                .put("f",tactics.optString("f","")).put("s",tactics.optString("s","")));
+        JSONObject payload = new JSONObject().put("team",selection).put("live",live)
+                .put("mode","all_rank");
+        return parseMatch(request("POST","/v1/online/queue",token,payload));
     }
 
     /**
