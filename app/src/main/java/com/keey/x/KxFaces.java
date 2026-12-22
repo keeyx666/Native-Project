@@ -7,6 +7,7 @@ import java.io.File;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -19,9 +20,11 @@ public final class KxFaces {
     private KxFaces() { }
 
     public static final String PREF = "kx_faces_auto";
+    private static final long MISS_RETRY_MS = 15L * 60L * 1000L;
     private static final ExecutorService NET = Executors.newFixedThreadPool(2);
     private static final Set<String> BUSY = Collections.synchronizedSet(new HashSet<String>());
-    private static final Set<String> MISS = Collections.synchronizedSet(new HashSet<String>());
+    // Kegagalan jaringan bersifat sementara; jangan mengunci ID pemain selamanya.
+    private static final ConcurrentHashMap<String, Long> MISS_AT = new ConcurrentHashMap<>();
 
     public interface Done { void done(boolean ok); }
 
@@ -50,17 +53,38 @@ public final class KxFaces {
     public static void ensure(Context c, final String card, final Done cb) {
         if (!validCard(card)) { if (cb != null) cb.done(false); return; }
         final Context app = c.getApplicationContext();
-        if (has(app, card)) { if (cb != null) cb.done(true); return; }
-        if (MISS.contains(card) || !BUSY.add(card)) { if (cb != null) cb.done(false); return; }
-        NET.execute(() -> {
-            boolean ok = false;
-            try {
-                File dir = new File(app.getFilesDir(), "photos");
-                ok = PlayerPhotoFetcher.fetchTo(dir, card, null, card, null);
-            } catch (Throwable ignored) { }
-            if (!ok) MISS.add(card);
+        if (has(app, card)) { MISS_AT.remove(card); if (cb != null) cb.done(true); return; }
+
+        Long failedAt = MISS_AT.get(card);
+        long now = System.currentTimeMillis();
+        if (failedAt != null) {
+            if (now - failedAt < MISS_RETRY_MS) {
+                if (cb != null) cb.done(false);
+                return;
+            }
+            MISS_AT.remove(card, failedAt);
+        }
+        if (!BUSY.add(card)) { if (cb != null) cb.done(false); return; }
+
+        try {
+            NET.execute(() -> {
+                boolean ok = false;
+                try {
+                    File dir = new File(app.getFilesDir(), "photos");
+                    ok = PlayerPhotoFetcher.fetchTo(dir, card, null, card, null);
+                } catch (Throwable ignored) {
+                    // Retry is allowed after a short cooldown.
+                } finally {
+                    if (ok) MISS_AT.remove(card);
+                    else MISS_AT.put(card, System.currentTimeMillis());
+                    BUSY.remove(card);
+                }
+                if (cb != null) cb.done(ok);
+            });
+        } catch (RuntimeException rejected) {
             BUSY.remove(card);
-            if (cb != null) cb.done(ok);
-        });
+            MISS_AT.put(card, System.currentTimeMillis());
+            if (cb != null) cb.done(false);
+        }
     }
 }
