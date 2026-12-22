@@ -1558,27 +1558,48 @@ public final class CareerScreens {
                 JSONObject p = r.player(i);
                 int slot = slotRank(sv, c);
                 String where = slot >= 11 && slot < 24 ? "Cadangan " + (slot - 10) : "Reserve";
-                LinearLayout row = card();
+                LinearLayout row = new LinearLayout(a);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 row.setGravity(Gravity.CENTER_VERTICAL);
+                row.setPadding(dp(10), dp(8), dp(10), dp(8));
                 String pos = GameData.positionName(NativeCareerRepository.param(p, 0));
-                TextView chip = text(pos, 11, 0xFF0B1320, true);
+                PlayerPhotoView portrait = new PlayerPhotoView(a);
+                portrait.setPlayer(r.displayName(i), pos);
+                portrait.setCard(c);
+                portrait.setPesdbCard(p.optString("_pesdb_card_id", ""));
+                row.addView(portrait, new LinearLayout.LayoutParams(dp(44), dp(56)));
+                LinearLayout info = new LinearLayout(a);
+                info.setOrientation(LinearLayout.VERTICAL);
+                info.setPadding(dp(10), 0, dp(6), 0);
+                TextView nm = text(r.displayName(i) + (r.isInjured(c) ? " ⚠" : ""), 14,
+                        c.equals(pitchSelected) ? ACCENT : TEXT, true);
+                nm.setMaxLines(1);
+                nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                info.addView(nm);
+                LinearLayout meta = new LinearLayout(a);
+                meta.setGravity(Gravity.CENTER_VERTICAL);
+                TextView chip = text(pos, 10.5f, 0xFF0B1320, true);
                 GradientDrawable g = new GradientDrawable();
                 g.setColor(GameData.roleColor(pos));
-                g.setCornerRadius(dp(10));
+                g.setCornerRadius(dp(8));
                 chip.setBackground(g);
                 chip.setPadding(dp(6), dp(2), dp(6), dp(2));
-                row.addView(chip);
-                TextView nm = text("  " + r.displayName(i) + (r.isInjured(c) ? " ⚠" : ""), 14, c.equals(pitchSelected) ? ACCENT : TEXT, true);
-                row.addView(nm, new LinearLayout.LayoutParams(0, -2, 1f));
-                row.addView(text(where, 11, MUTED, false));
+                meta.addView(chip);
+                meta.addView(text("  " + where + "  ·  OVR " + p.optInt("_overall", 0), 11, MUTED, false));
+                info.addView(meta, lp(0, 5, 0, 0));
+                row.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
+                TextView action = text(c.equals(pitchSelected) ? "✓" : "PILIH", 11,
+                        c.equals(pitchSelected) ? ACCENT : MUTED, true);
+                action.setGravity(Gravity.CENTER);
+                action.setPadding(dp(8), dp(8), dp(4), dp(8));
+                row.addView(action);
                 GradientDrawable sel = new GradientDrawable();
-                sel.setColor(c.equals(pitchSelected) ? mix(ACCENT, PANEL, 0.22f) : PANEL);
+                sel.setColor(c.equals(pitchSelected) ? mix(ACCENT, PANEL, 0.16f) : PANEL);
                 sel.setStroke(dp(1), c.equals(pitchSelected) ? ACCENT : LINE);
                 sel.setCornerRadius(dp(12));
                 row.setBackground(sel);
                 row.setOnClickListener(v -> { pitchSelected = c.equals(pitchSelected) ? null : c; showPitch(); });
-                bench.addView(row, lp(0, 0, 0, 6));
+                bench.addView(row, lp(0, 0, 0, 7));
             }
             page.addView(wideButton("Skuad & formasi lengkap (slot, titik formasi)", true, () -> host.openModule("squad")), lp(0, 4, 0, 0));
         } catch (Exception e) {
