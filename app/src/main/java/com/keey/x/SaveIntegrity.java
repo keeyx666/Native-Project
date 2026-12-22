@@ -31,6 +31,7 @@ public final class SaveIntegrity {
     public static final String WORLD = "WORLD_MODIFIED";
     public static final String TRANSFER = "TRANSFER_MODIFIED";
     public static final String CONTRACT = "CONTRACT_MODIFIED";
+    public static final String ACADEMY = "ACADEMY_RECRUITMENT_MODIFIED";
     public static final String MATCH = "MATCH_SIMULATED";
     public static final String OTHER = "SAVE_MODIFIED";
 
