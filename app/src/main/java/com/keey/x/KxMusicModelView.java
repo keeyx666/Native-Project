@@ -11,8 +11,8 @@ import android.view.View;
 /** Native selectable music-player artwork: vinyl, deck, reel, CD, or spectrum. */
 final class KxMusicModelView extends View {
     static final String PREF_KEY = "player_visual_model";
-    static final String[] IDS = {"vinyl", "deck", "reel", "cd", "spectrum", "minimal"};
-    static final String[] LABELS = {"Vinyl", "Deck Modern", "Reel", "CD", "Spektrum", "Minimal"};
+    static final String[] IDS = {"vinyl", "cassette", "deck", "reel", "cd", "spectrum", "minimal"};
+    static final String[] LABELS = {"Vinyl", "Kaset", "Deck Modern", "Reel", "CD", "Spektrum", "Minimal"};
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF box = new RectF();
     private Bitmap art;
@@ -44,6 +44,7 @@ final class KxMusicModelView extends View {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f*d); p.setColor(accent);
         c.drawRoundRect(box, 13*d, 13*d, p); p.setStyle(Paint.Style.FILL);
         switch(model) {
+            case "cassette": drawCassette(c,w,h,d); break;
             case "deck": drawDeck(c,w,h,d); break;
             case "reel": drawReel(c,w,h,d); break;
             case "cd": drawCd(c,w,h,d); break;
@@ -77,6 +78,28 @@ final class KxMusicModelView extends View {
         drawArtwork(c,new RectF(cx-r*0.34f,cy-r*0.34f,cx+r*0.34f,cy+r*0.34f)); c.restore();
         p.setColor(0xFF05070B);c.drawCircle(cx,cy,2.2f*d,p);
     }
+    private void drawCassette(Canvas c,float w,float h,float d) {
+        float r=Math.min(w,h);
+        RectF body=new RectF(w*.10f,h*.20f,w*.90f,h*.80f);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF171D29); c.drawRoundRect(body,13*d,13*d,p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2*d); p.setColor(accent); c.drawRoundRect(body,13*d,13*d,p);
+        p.setStyle(Paint.Style.FILL);
+        RectF window=new RectF(w*.18f,h*.27f,w*.82f,h*.57f);
+        p.setColor(0xFF080C14); c.drawRoundRect(window,6*d,6*d,p);
+        drawArtwork(c,new RectF(w*.34f,h*.31f,w*.66f,h*.53f));
+        float cy=h*.66f, rr=r*.075f;
+        for(float x:new float[]{w*.36f,w*.64f}) {
+            p.setColor(0xFF05070B); c.drawCircle(x,cy,rr*1.55f,p);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2*d); p.setColor(accent); c.drawCircle(x,cy,rr*1.55f,p);
+            p.setStyle(Paint.Style.FILL); c.save(); c.rotate(playing?KxMusicAnimationClock.angleDegrees():0,x,cy);
+            p.setColor(0xFFDDE6F5);
+            for(int i=0;i<6;i++){double a=i*Math.PI/3;c.drawCircle(x+(float)Math.cos(a)*rr,cy+(float)Math.sin(a)*rr,1.5f*d,p);}
+            c.restore();
+        }
+        p.setColor(0xFFB7C3D6); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(7*d);
+        c.drawText("KEEYX  •  MUSIC",w*.5f,h*.75f,p);
+    }
+
     private void drawDeck(Canvas c,float w,float h,float d) {
         RectF r=new RectF(w*.09f,h*.12f,w*.91f,h*.88f);
         p.setColor(0xFF242A38);c.drawRoundRect(r,9*d,9*d,p);
