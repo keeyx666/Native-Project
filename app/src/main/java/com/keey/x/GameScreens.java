@@ -3832,6 +3832,18 @@ public final class GameScreens implements GameShell.Renderer {
         // Pengaturan tombol musik mengikuti pola index.html: baris Atur membuka popup, Selesai menutupnya.
         final android.content.SharedPreferences mp = a.getSharedPreferences(KxMusicOverlay.POS, android.content.Context.MODE_PRIVATE);
         LinearLayout btnBox = ui.section("TOMBOL MUSIK", "piringan");
+        // Samakan kontrol utama dengan legacy index.html: pemutar dan tombol piringan diatur terpisah.
+        android.widget.Switch playerEnabled = new android.widget.Switch(a);
+        playerEnabled.setText("Aktifkan pemutar musik");
+        playerEnabled.setTextColor(ui.TEXT);
+        playerEnabled.setChecked(KxMusicOverlay.installed(a));
+        playerEnabled.setOnCheckedChangeListener((button, checked) -> {
+            KxMusicOverlay.setInstalled(a, checked);
+            shell.refresh();
+        });
+        btnBox.addView(playerEnabled, ui.margins(0, 0, 0, 8));
+        btnBox.addView(ui.text("Pengaturan ini mengaktifkan atau menonaktifkan panel pemutar; pengaturan tombol piringan di bawah tetap terpisah.",
+                11, ui.MUTED, false), ui.margins(0, 0, 0, 8));
         LinearLayout musicSetRow = ui.hbox();
         musicSetRow.addView(ui.text("Atur tampilan piringan musik", 13, ui.TEXT, true),
                 new LinearLayout.LayoutParams(0, -2, 1f));
@@ -3947,13 +3959,13 @@ public final class GameScreens implements GameShell.Renderer {
                 .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, uris)
                 .putExtra(MusicPlaybackService.EXTRA_INDEX, index);
         if (!MusicPlaybackService.startQueue(a, i)) return;
-        KxToast.make(a, "Memutar dari Audius…", Toast.LENGTH_SHORT).show();
+        KxToast.make(a, "Memutar dari KeeyX Online…", Toast.LENGTH_SHORT).show();
     }
 
     /** Panel Audius: cari lagu / tren, ketuk untuk memutar semua hasil mulai dari lagu itu. */
     private LinearLayout audiusCard() {
-        LinearLayout c = ui.section("AUDIUS", null);
-        c.addView(ui.text("Audius · butuh internet", 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
+        LinearLayout c = ui.section("KEEYX ONLINE", null);
+        c.addView(ui.text("KeeyX Online · butuh internet", 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
         final EditText q = new EditText(a);
         ui.styleInput(q);
         q.setHint("Cari lagu atau artis");
