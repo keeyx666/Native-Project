@@ -1,7 +1,7 @@
 import test from 'node:test';
 import { readFileSync } from 'node:fs';
 import assert from 'node:assert/strict';
-import { generateKeyPairSync } from 'node:crypto';
+import { createPublicKey, generateKeyPairSync } from 'node:crypto';
 import {
   canonicalJson, signXsaveEnvelope, validateXsaveJsonNumbers, verifyXsaveEnvelope, xsaveKeyFingerprint,
 } from '../src/xsave-signature.mjs';
@@ -11,6 +11,9 @@ const { publicKey: otherPublicKey } = generateKeyPairSync('ed25519');
 const keyId = 'keeyx-ed25519-v1';
 const unsafeNumericFixture = readFileSync(new URL('../../test-fixtures/xsave/numeric-unsafe.json', import.meta.url), 'utf8');
 const safeNumericFixture = readFileSync(new URL('../../test-fixtures/xsave/numeric-safe.json', import.meta.url), 'utf8');
+const signedCrossRuntimeFixture = JSON.parse(readFileSync(new URL('../../test-fixtures/xsave/signed-cross-runtime.json', import.meta.url), 'utf8'));
+const signedCrossRuntimePublicKey = readFileSync(new URL('../../test-fixtures/xsave/signed-cross-runtime-public-key.txt', import.meta.url), 'utf8').trim();
+const crossRuntimePublicKey = createPublicKey({ key: Buffer.concat([Buffer.from('302a300506032b6570032100', 'hex'), Buffer.from(signedCrossRuntimePublicKey, 'base64')]), format: 'der', type: 'spki' });
 const keys = { [keyId]: publicKey };
 const sourceSave = {
   format: '73ml-save',
@@ -46,6 +49,13 @@ test('signs and verifies a schema-2 password-free .Xsave envelope', () => {
   assert.deepEqual(signed.integrity.algorithm, 'Ed25519');
   assert.equal(verifyXsaveEnvelope(signed, keys), true);
   assert.match(xsaveKeyFingerprint(publicKey), /^[0-9a-f]{64}$/);
+});
+
+test('verifies the exact shared Ed25519 fixture intended for Android', () => {
+  assert.equal(verifyXsaveEnvelope(signedCrossRuntimeFixture, { [keyId]: crossRuntimePublicKey }), true);
+  const altered = structuredClone(signedCrossRuntimeFixture);
+  altered.career.manager = 'Tampered Manager';
+  assert.equal(verifyXsaveEnvelope(altered, { [keyId]: crossRuntimePublicKey }), false);
 });
 
 test('rejects any content mutation after signing', () => {
