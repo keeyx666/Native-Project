@@ -106,6 +106,12 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/auth/logout') return await logout(req, res);
     if (req.method === 'GET' && req.url === '/v1/me/entitlement') return await entitlement(req, res);
     if (req.method === 'GET' && req.url === '/v1/cloud/saves') return await listCloudCareerSaves(req, res);
+    const cloudRevisionDownloadMatch = req.url.match(/^\/v1\/cloud\/saves\/([a-zA-Z0-9_-]{1,48})\/revisions\/([1-9][0-9]{0,14})$/);
+    if (cloudRevisionDownloadMatch && req.method === 'GET')
+      return await getCloudCareerSaveRevision(req, res, cloudRevisionDownloadMatch[1], cloudRevisionDownloadMatch[2]);
+    const cloudHistoryMatch = req.url.match(/^\/v1\/cloud\/saves\/([a-zA-Z0-9_-]{1,48})\/revisions$/);
+    if (cloudHistoryMatch && req.method === 'GET')
+      return await listCloudCareerSaveRevisions(req, res, cloudHistoryMatch[1]);
     const cloudSaveMatch = req.url.match(/^\/v1\/cloud\/saves\/([a-zA-Z0-9_-]{1,48})$/);
     if (cloudSaveMatch && req.method === 'PUT') return await putCloudCareerSave(req, res, cloudSaveMatch[1]);
     if (cloudSaveMatch && req.method === 'GET') return await getCloudCareerSave(req, res, cloudSaveMatch[1]);
@@ -1547,6 +1553,42 @@ async function listCloudCareerSaves(req, res) {
     slot_id: row.slot_id, revision: Number(row.revision), bytes: Number(row.payload_bytes),
     sha256: row.payload_sha256, updated_at: row.created_at
   })) });
+}
+
+async function listCloudCareerSaveRevisions(req, res, slot) {
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res, 401, { error: 'unauthorized' });
+  if (!validCloudSaveSlot(slot)) return send(res, 400, { error: 'invalid_slot' });
+  // Bounded history response: metadata only, newest revisions first. Payloads remain private
+  // and are fetched individually through the revision-specific download endpoint.
+  const q = await pool.query(`SELECT revision,payload_bytes,payload_sha256,created_at
+    FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2
+    ORDER BY revision DESC LIMIT 50`, [account.id, slot]);
+  return send(res, 200, { slot_id: slot, revisions: q.rows.map(row => ({
+    revision: Number(row.revision), bytes: Number(row.payload_bytes),
+    sha256: row.payload_sha256, updated_at: row.created_at
+  })) });
+}
+
+async function getCloudCareerSaveRevision(req, res, slot, revisionRaw) {
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res, 401, { error: 'unauthorized' });
+  if (!validCloudSaveSlot(slot)) return send(res, 400, { error: 'invalid_slot' });
+  const revision = Number(revisionRaw);
+  if (!Number.isSafeInteger(revision) || revision < 1)
+    return send(res, 400, { error: 'invalid_revision' });
+  const q = await pool.query(`SELECT revision,payload,payload_bytes,payload_sha256
+    FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2 AND revision=$3 LIMIT 1`,
+    [account.id, slot, revision]);
+  if (!q.rowCount) return send(res, 404, { error: 'cloud_save_revision_not_found' });
+  const row = q.rows[0];
+  res.setHeader('Content-Type', 'application/gzip');
+  res.setHeader('Content-Length', String(row.payload_bytes));
+  res.setHeader('Content-Disposition', 'attachment; filename="KeeyX-' + slot + '-r' + row.revision + '.Xsave"');
+  res.setHeader('X-KeeyX-Revision', String(row.revision));
+  res.setHeader('X-KeeyX-SHA256', row.payload_sha256);
+  res.setHeader('Cache-Control', 'no-store');
+  res.writeHead(200).end(row.payload);
 }
 
 async function getCloudCareerSave(req, res, slot) {
