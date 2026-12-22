@@ -199,11 +199,31 @@ final class KxMlEntry {
                     ui.margins(0, 16, 0, 0));
         }
 
-        LinearLayout body =ui.hbox();
-        body.addView(left, new LinearLayout.LayoutParams(0, -2, 1.25f));
-        body.addView(right, new LinearLayout.LayoutParams(0, -1, 1f));
+        boolean landscape = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        LinearLayout body = ui.vbox();
+        if (landscape) {
+            LinearLayout columns = ui.hbox();
+            columns.setGravity(Gravity.TOP);
+            columns.addView(left, new LinearLayout.LayoutParams(0, -2, 1.2f));
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(0, -1, 1f);
+            rp.setMargins(0, ui.dp(24), ui.dp(18), ui.dp(18));
+            columns.addView(right, rp);
+            body.addView(columns, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            // Portrait: menu dan ringkasan ditumpuk agar teks, tombol, dan statistik tidak terjepit.
+            left.setPadding(ui.dp(18), ui.dp(16), ui.dp(18), ui.dp(12));
+            right.setPadding(ui.dp(18), ui.dp(18), ui.dp(18), ui.dp(18));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+            lp.bottomMargin = ui.dp(10);
+            body.addView(left, lp);
+            LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2);
+            rp.setMargins(ui.dp(14), 0, ui.dp(14), ui.dp(18));
+            body.addView(right, rp);
+        }
         ScrollView sv = new ScrollView(a);
         sv.setFillViewport(true);
+        sv.setVerticalScrollBarEnabled(false);
         sv.setBackground(heroBg());
         sv.addView(body, new FrameLayout.LayoutParams(-1, -2));
         return sv;
