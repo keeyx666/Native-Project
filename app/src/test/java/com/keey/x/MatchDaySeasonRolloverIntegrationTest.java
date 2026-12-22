@@ -67,7 +67,11 @@ public class MatchDaySeasonRolloverIntegrationTest {
     @Test public void completedSeasonRollsOverArchivesAndAdvancesBothPlayerStores() throws Exception {
         NativeCareerRepository repo = new NativeCareerRepository(fixture());
 
-        assertEquals(1, MatchDay.rolloverCompletedSeason(repo));
+        try {
+            assertEquals(1, MatchDay.rolloverCompletedSeason(repo));
+        } catch (IllegalStateException failure) {
+            throw new AssertionError("Rollover ditolak: " + failure.getMessage(), failure);
+        }
 
         JSONObject summary = repo.summary();
         JSONObject state = repo.metaObject("my_league_state_v1");
@@ -102,7 +106,11 @@ public class MatchDaySeasonRolloverIntegrationTest {
         assertEquals(24, repo.metaObject("iml_world_v1")
                 .getJSONObject("players").getJSONObject("77").getInt("age"));
 
-        assertEquals(0, MatchDay.rolloverCompletedSeason(repo));
+        try {
+            assertEquals(0, MatchDay.rolloverCompletedSeason(repo));
+        } catch (IllegalStateException failure) {
+            throw new AssertionError("Pemulihan rollover ditolak: " + failure.getMessage(), failure);
+        }
 
         JSONObject world = repo.metaObject("iml_world_v1");
         JSONObject progress = repo.metaObject("my_league_age_progression_v1");
