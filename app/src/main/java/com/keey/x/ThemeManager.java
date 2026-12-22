@@ -64,19 +64,20 @@ public final class ThemeManager {
     public static Palette defaultPalette() {
         Palette p = new Palette();
         // KeeyX Premium Night: solid navy/black surfaces, cool readable text, restrained electric-blue accents.
-        p.bg = rgb(7, 12, 22);
-        p.bg2 = rgb(11, 20, 36);
-        p.card = rgb(15, 27, 47);
-        p.line = rgb(35, 55, 82);
-        p.hdr = p.bg;
-        p.inp = rgb(9, 17, 31);
-        p.inp2 = rgb(14, 26, 44);
-        p.sf = rgb(22, 39, 64);
-        p.tx = rgb(238, 244, 255);
-        p.mut = rgb(145, 164, 190);
-        p.tagc = rgb(207, 224, 248);
-        p.ac = 0xFF4B9DFF;
-        p.ac2 = 0xFF2469D8;
+        // Exact :root palette from source-reference/index.html (single source of truth).
+        p.bg = 0xFF0B1020;
+        p.bg2 = 0xFF121A2E;
+        p.card = 0xFF18233B;
+        p.line = 0xFF2A3A5C;
+        p.hdr = 0xEB0B1020; // rgba(11,16,32,.92)
+        p.inp = 0xFF0F172A;
+        p.inp2 = 0xFF10213F;
+        p.sf = 0xFF223457;
+        p.tx = 0xFFEEF3FF;
+        p.mut = 0xFF93A4C6;
+        p.tagc = 0xFFCFE2FF;
+        p.ac = 0xFF5AA2FF;
+        p.ac2 = 0xFF2F6FD6;
         p.kit1 = p.ac2;
         p.kit2 = p.bg;
         p.kitt = 0xFFFFFFFF;
