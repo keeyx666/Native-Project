@@ -481,12 +481,68 @@ public final class KxMusicOverlay {
             }
         }
 
+        private static final int[] INDEX_DISC_COLORS = {
+                0xFF7F8792,0xFF19DFFF,0xFFD6B45C,0xFFE34A5A,0xFF4E91F2,0xFFB06CFF,
+                0xFFB8C5D8,0xFFDFE7F0,0xFF9565E8,0xFFE7EAF0,0xFFF39AB9,0xFF35B7E8,
+                0xFFFFA45B,0xFF3FAE6A,0xFF858B96,0xFFC69A65,0xFFD6D9E5,0xFFFF713C,
+                0xFF7CCBE8,0xFF2AA37A,0xFF8A6BD6,0xFFA8642B,0xFFFFB3CF,0xFFFFC928,
+                0xFFE9EEF8,0xFF65C85B,0xFFB388FF,0xFFFF9A36,0xFF7EF0EA,0xFFB0245E
+        };
+        private static final int[] INDEX_EQ_COUNT = {
+                44,60,36,24,72,48,40,32,56,28,64,20,52,80,16,44,36,30,84,12,
+                48,60,24,68,32,40,56,20,44,100
+        };
+        private static final float[] INDEX_EQ_WIDTH = {
+                1.8f,1.2f,2.4f,3f,1f,2f,2.2f,2.8f,1.4f,3.4f,1f,4f,1.6f,.9f,5f,1.4f,1.8f,2.6f,1.1f,6f,
+                3f,1.6f,2f,.8f,2f,3.6f,2.2f,1.2f,2.8f,.8f
+        };
+        private static final float[] INDEX_EQ_LENGTH = {
+                6,5,7,8,4,6,2.2f,2.8f,9,4,2,10,3,5,7,10,3.5f,12,3,9,
+                3,7,14,6,2,5,8,11,4,2.5f
+        };
+
+        /** Finish visual settings from index.html; shared by in-app disc and outside-app bubble. */
+        private void drawIndexFinish(Canvas canvas, float cx, float cy, float radius) {
+            android.content.SharedPreferences prefs = getContext().getSharedPreferences(POS, Context.MODE_PRIVATE);
+            int discStyle = Math.max(0, Math.min(INDEX_DISC_COLORS.length - 1, prefs.getInt("mu_disc", 0)));
+            int tone = INDEX_DISC_COLORS[discStyle];
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(1f, radius * .018f));
+            p.setColor(discStyle == 0 ? 0x667F8792 : tone);
+            canvas.drawCircle(cx, cy, radius * .975f, p);
+            p.setStyle(Paint.Style.FILL);
+
+            if (!prefs.getBoolean("mu_eq", true)) return;
+            int eqStyle = Math.max(0, Math.min(INDEX_EQ_COUNT.length - 1, prefs.getInt("mu_eqr", 0)));
+            int count = INDEX_EQ_COUNT[eqStyle];
+            float width = Math.max(1f, radius * INDEX_EQ_WIDTH[eqStyle] / 40f);
+            float length = radius * INDEX_EQ_LENGTH[eqStyle] / 100f;
+            float phase = playing ? (float) Math.toRadians(KxMusicAnimationClock.angleDegrees()) : 0f;
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeCap(Paint.Cap.ROUND);
+            p.setStrokeWidth(width);
+            for (int i = 0; i < count; i++) {
+                float angle = (float) (Math.PI * 2d * i / count) - (float) Math.PI / 2f;
+                float wave = playing ? (float) Math.abs(Math.sin(phase + i * .71f + eqStyle * .23f)) : .48f;
+                float inner = radius * .885f;
+                float outer = inner + length * (.30f + .70f * wave);
+                float x1 = cx + (float) Math.cos(angle) * inner;
+                float y1 = cy + (float) Math.sin(angle) * inner;
+                float x2 = cx + (float) Math.cos(angle) * outer;
+                float y2 = cy + (float) Math.sin(angle) * outer;
+                p.setColor((i % 5 == 0) ? 0xDFFFFFFF : tone);
+                canvas.drawLine(x1, y1, x2, y2, p);
+            }
+            p.setStyle(Paint.Style.FILL);
+        }
+
         @Override protected void onDraw(Canvas c) {
             float w = getWidth(), h = getHeight(), cx = w / 2f, cy = h / 2f;
             float r = Math.min(w, h) / 2f - 1f;
             int save = c.save();
             if (!"vinyl".equals(model)) {
                 drawAlternateModel(c, cx, cy, r);
+                drawIndexFinish(c, cx, cy, r);
                 c.restoreToCount(save);
                 return;
             }
@@ -552,6 +608,7 @@ public final class KxMusicOverlay {
             c.drawCircle(cx, cy, Math.max(1.5f, r*0.035f), p);
             p.setColor(0x887F8792);
             c.drawCircle(cx, cy, Math.max(2f, r*0.045f), p);
+            drawIndexFinish(c, cx, cy, r);
             c.restoreToCount(save);
         }
     }
