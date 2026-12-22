@@ -270,10 +270,14 @@ public final class MainActivity extends Activity {
             shell.open("mode-select", null);
             // Gerbang login: wajib hanya bila server KeeyX sudah dikonfigurasi dan belum ada sesi akun.
             if (KxLoginGate.required(this)) {
-                KxLoginGate.show(this, () -> WhatsNew.showIfNew(this));
+                KxLoginGate.show(this, () -> {
+                    WhatsNew.showIfNew(this);
+                    MusicPlaybackService.autoStartIfEnabled(this);
+                });
                 return;
             }
             WhatsNew.showIfNew(this);
+            MusicPlaybackService.autoStartIfEnabled(this);
             // Data Pack & Mod PES dihapus dari aplikasi (1.0.0): tidak ada lagi pop-up unduh komentator.
         };
         // Laporan crash sesi sebelumnya ditampilkan LEBIH DULU (sebelum intro), supaya tetap bisa dibaca
