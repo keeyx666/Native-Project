@@ -2798,12 +2798,12 @@ public final class GameScreens implements GameShell.Renderer {
                 JSONObject stats = players.optJSONObject(key);
                 if (stats == null) continue;
                 String playerName = resolveSnapshotPlayerName(key);
-                String detail = "Gol " + stats.optInt("goals", 0)
-                        + " · Assist " + stats.optInt("assists", 0)
-                        + " · Tembakan " + stats.optInt("shots", 0)
-                        + " · Operan sukses " + stats.optInt("passes_completed", 0)
-                        + " · Tekel " + stats.optInt("tackles", 0)
-                        + " · Menit " + stats.optInt("minutes_played", 0);
+                String detail = "Gol " + storedPlayerMetric(stats, "goals")
+                        + " · Assist " + storedPlayerMetric(stats, "assists")
+                        + " · Tembakan " + storedPlayerMetric(stats, "shots")
+                        + " · Operan sukses " + storedPlayerMetric(stats, "passes_completed")
+                        + " · Tekel " + storedPlayerMetric(stats, "tackles")
+                        + " · Menit " + storedPlayerMetric(stats, "minutes_played");
                 body.addView(ui.text(playerName + "  (" + key + ")", 12, ui.TEXT, true),
                         ui.margins(0, 6, 0, 1));
                 body.addView(ui.text(detail, 11, ui.MUTED, false));
@@ -2815,6 +2815,11 @@ public final class GameScreens implements GameShell.Renderer {
         } catch (Exception e) {
             toast("Snapshot statistik tidak valid: " + GameLabels.msg(e));
         }
+    }
+
+    private String storedPlayerMetric(JSONObject stats, String key) {
+        if (stats == null || !stats.has(key) || stats.isNull(key)) return "—";
+        return String.valueOf(stats.optInt(key));
     }
 
     private String resolveSnapshotPlayerName(String stableKey) {
@@ -6689,12 +6694,9 @@ public final class GameScreens implements GameShell.Renderer {
         } catch (Exception e) { toast("Gagal: " + GameLabels.msg(e)); }
     }
 
-    /** Statistik dari simulasi tonton (deterministik: sama persis dengan yang ditonton). */
+    /** Hasil mesin simulasi hanya menyimpan skor/event gol; statistik visual bukan data faktual. */
     private void showSkipResult(MatchDay.Report rep) {
-        if (rep.match == null) { showSkipResult(rep, null, true, 0, null); return; }
-        LiveMatchSim sim = new LiveMatchSim(rep.homeXi, rep.awayXi, rep.match, rep.names);
-        sim.finishNow();
-        showSkipResult(rep, sim.stats, true, rep.home == sd.myTeam() ? 0 : 1, sim::nameOf);
+        showSkipResult(rep, null, true, 0, null);
     }
 
     private void showSkipResult(MatchDay.Report rep, MatchStats st, boolean team0IsHome, int myTeam, NameFn nm) {
