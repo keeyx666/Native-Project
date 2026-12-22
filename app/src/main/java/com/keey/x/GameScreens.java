@@ -3704,6 +3704,72 @@ public final class GameScreens implements GameShell.Renderer {
         }
         if (drawn.length() == 0) list.addView(ui.text("Belum ada pemain akademi.", 12, ui.MUTED, false));
         p.addView(ui.columns(land, new float[]{1f, 1.6f}, head, list));
+
+        // Kandidat yang masih menunggu direkrut ditampilkan terpisah dari riwayat angkatan.
+        LinearLayout waitingPanel = ui.section("KANDIDAT MENUNGGU", "Rekrutmen ke skuad Offline");
+        JSONArray waitingCandidates = new JSONArray();
+        try {
+            if (host.save() != null) {
+                waitingCandidates = new NativeAcademyRepository(host.save()).listWaitingCandidates();
+            }
+        } catch (Exception e) {
+            waitingPanel.addView(ui.text("Data kandidat tidak dapat dibaca: " + GameLabels.msg(e),
+                    12, KxUi.GOLD, false));
+        }
+        boolean canRecruit = host.offlineCareerActive() && repo != null
+                && repo.readOnlyReason() == null && host.save() != null;
+        if (!canRecruit) {
+            waitingPanel.addView(ui.text("Rekrutmen hanya tersedia pada karier Offline dengan save yang dapat diubah.",
+                    12, ui.MUTED, false));
+        }
+        if (waitingCandidates.length() == 0) {
+            waitingPanel.addView(ui.text("Tidak ada kandidat yang sedang menunggu.",
+                    12, ui.MUTED, false));
+        }
+        for (int i = 0; i < waitingCandidates.length(); i++) {
+            JSONObject candidate = waitingCandidates.optJSONObject(i);
+            if (candidate == null) continue;
+            final String seasonKey = candidate.optString("season_key", "");
+            final String candidateId = candidate.optString("candidate_id", "");
+            final String candidateName = candidate.optString("name", "Pemain akademi");
+            String position = candidate.optString("position", "?");
+            LinearLayout row = ui.vbox();
+            row.setBackground(ui.rect(ui.PANEL2, 12, ui.LINE));
+            row.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+            row.addView(ui.text(candidateName, 14, ui.TEXT, true));
+            row.addView(ui.text(position + "  ·  OVR " + candidate.optInt("overall")
+                            + "  ·  CA " + candidate.optInt("ca") + " / PA " + candidate.optInt("pa"),
+                    11.5f, ui.MUTED, false), ui.margins(0, 4, 0, 0));
+            android.widget.Button recruit = ui.button("Rekrut ke skuad", true);
+            recruit.setAllCaps(false);
+            boolean eligible = canRecruit && candidate.optBoolean("recruitable")
+                    && !seasonKey.isEmpty() && !candidateId.isEmpty();
+            recruit.setEnabled(eligible);
+            if (eligible) {
+                recruit.setOnClickListener(v -> new AlertDialog.Builder(a)
+                        .setTitle("Rekrut " + candidateName + "?")
+                        .setMessage("Pemain akan ditambahkan ke gameplayers, skuad, World, keuangan, dan riwayat akademi. Tindakan ini menyimpan perubahan pada karier Offline aktif.")
+                        .setNegativeButton("Batal", null)
+                        .setPositiveButton("Rekrut", (dialog, which) -> {
+                            try {
+                                JSONObject result = new NativeAcademyRepository(host.save())
+                                        .recruit(seasonKey, candidateId, sd.myTeam());
+                                toast("Berhasil merekrut " + candidateName
+                                        + " · nomor punggung " + result.optInt("shirt_number"));
+                                shell.refresh();
+                            } catch (Exception failure) {
+                                toast("Rekrutmen gagal: " + GameLabels.msg(failure));
+                            }
+                        }).show());
+            } else {
+                String reason = candidate.optString("blocked_reason",
+                        canRecruit ? "Kandidat belum memenuhi syarat." : "Mode hanya-baca.");
+                row.addView(ui.text(reason, 11, KxUi.GOLD, false), ui.margins(0, 5, 0, 0));
+            }
+            row.addView(recruit, ui.margins(0, 8, 0, 0));
+            waitingPanel.addView(row, ui.margins(0, i == 0 ? 0 : 8, 0, 0));
+        }
+        p.addView(waitingPanel, ui.margins(0, 12, 0, 0));
         return wrap(p);
     }
 
