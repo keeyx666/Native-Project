@@ -329,7 +329,7 @@ public final class KxMusicOverlay {
         Disc(Context c) { super(c); setClickable(true); }
 
         void setAccent(int c) { if (c != accent) { accent = c; invalidate(); } }
-        void setModel(String id) { if (id == null) id = "vinyl"; if (!model.equals(id)) { model = id; invalidate(); } }
+        void setModel(String id) { if (id == null) id = "vinyl"; if (!model.equals(id)) { model = id; syncSpin(); invalidate(); } }
 
         void setArt(Bitmap b) {
             if (b == art) return;
