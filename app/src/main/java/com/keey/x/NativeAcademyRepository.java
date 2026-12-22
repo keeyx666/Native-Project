@@ -159,7 +159,7 @@ public final class NativeAcademyRepository {
 
         JSONObject squadTable = tables.optJSONObject("squads");
         JSONArray squadRows = squadTable == null ? null : squadTable.optJSONArray("rows");
-        JSONObject squad = findSquad(squadRows);
+        JSONObject squad = findSquad(squadTable);
         if (squad == null) throw new JSONException("Data skuad tidak ditemukan; transaksi dibatalkan");
         JSONObject squadData = squad.optJSONObject("squad_data");
         JSONArray playerList = squadData == null ? null : squadData.optJSONArray("player_list");
@@ -205,8 +205,8 @@ public final class NativeAcademyRepository {
         if (order != null && order.length() == previousPlayerCount) order.put(255);
         // Simpan kembali JSON squad ke baris aslinya.
         int squadJsonCol = column(squadTable.optJSONArray("cols"), "json");
-        if (squadJsonCol < 0) squadJsonCol = 1;
-        JSONArray squadRow = squadRows.optJSONArray(findSquadRow(squadRows));
+        if (squadJsonCol < 0) throw new JSONException("Kolom JSON skuad tidak ditemukan");
+        JSONArray squadRow = squadRows.optJSONArray(findSquadRow(squadTable));
         if (squadRow == null) throw new JSONException("Baris skuad tidak valid");
         squadRow.put(squadJsonCol, squad.toString());
 
@@ -353,27 +353,44 @@ public final class NativeAcademyRepository {
         return null;
     }
 
-    private static JSONObject findSquad(JSONArray rows) throws JSONException {
-        int index = findSquadRow(rows);
+    private static JSONObject findSquad(JSONObject squadTable) throws JSONException {
+        if (squadTable == null) return null;
+        JSONArray rows = squadTable.optJSONArray("rows");
+        int jsonCol = column(squadTable.optJSONArray("cols"), "json");
+        if (rows == null || jsonCol < 0) return null;
+        int index = findSquadRow(squadTable);
         if (index < 0) return null;
         JSONArray row = rows.optJSONArray(index);
-        int jsonCol = 1;
-        JSONObject squad = new JSONObject(row.optString(jsonCol, ""));
-        return squad.optJSONObject("squad_data") == null ? null : squad;
+        JSONObject squad = parseSquadJson(row == null ? null : row.opt(jsonCol));
+        return squad == null || squad.optJSONObject("squad_data") == null ? null : squad;
     }
 
-    private static int findSquadRow(JSONArray rows) {
-        if (rows == null) return -1;
+    private static int findSquadRow(JSONObject squadTable) {
+        if (squadTable == null) return -1;
+        JSONArray rows = squadTable.optJSONArray("rows");
+        int jsonCol = column(squadTable.optJSONArray("cols"), "json");
+        if (rows == null || jsonCol < 0) return -1;
         for (int i = 0; i < rows.length(); i++) {
             JSONArray row = rows.optJSONArray(i);
-            if (row == null) continue;
+            if (row == null || jsonCol >= row.length()) continue;
             try {
-                JSONObject squad = new JSONObject(row.optString(1, ""));
-                JSONObject data = squad.optJSONObject("squad_data");
+                JSONObject squad = parseSquadJson(row.opt(jsonCol));
+                JSONObject data = squad == null ? null : squad.optJSONObject("squad_data");
                 if (data != null && data.optJSONArray("player_list") != null) return i;
-            } catch (Exception ignored) { }
+            } catch (JSONException ignored) { }
         }
         return -1;
+    }
+
+    private static JSONObject parseSquadJson(Object raw) throws JSONException {
+        if (raw == null || raw == JSONObject.NULL) return null;
+        if (raw instanceof JSONObject) return new JSONObject(raw.toString());
+        if (raw instanceof String) {
+            String value = ((String) raw).trim();
+            if (value.isEmpty()) return null;
+            return new JSONObject(value);
+        }
+        return null;
     }
 
     private static int nextShirtNumber(JSONObject tables, long ignoredCard) throws JSONException {
