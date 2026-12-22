@@ -80,7 +80,7 @@ public final class XsaveSignatureVerifier {
             if (ch == '"') {
                 i++;
                 while (i < json.length()) {
-                    if (json.charAt(i) == '\\\\') { i += 2; continue; }
+                    if (json.charAt(i) == 92) { i += 2; continue; }
                     if (json.charAt(i++) == '"') break;
                 }
                 continue;
