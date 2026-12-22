@@ -1,0 +1,101 @@
+package com.keey.x;
+
+import android.content.Context;
+
+import java.io.File;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.StandardCopyOption;
+import java.security.MessageDigest;
+import java.util.Locale;
+
+/** Durable, encrypted staging area for a downloaded Cloud .Xsave awaiting local autosave commit. */
+final class CloudRestoreJournal {
+    private static final String PREFS = "kx_cloud_restore";
+    private static final String ACCOUNT = "account";
+    private static final String REVISION = "revision";
+    private static final String DIGEST = "digest";
+
+    static final class Pending {
+        final String accountId;
+        final long revision;
+        final String json;
+        Pending(String accountId, long revision, String json) {
+            this.accountId = accountId; this.revision = revision; this.json = json;
+        }
+    }
+
+    private CloudRestoreJournal() { }
+
+    static void stage(Context context, String accountId, long revision, String json) throws IOException {
+        if (context == null || accountId == null || accountId.trim().isEmpty()
+                || accountId.length() > 256 || revision < 1 || json == null || json.isEmpty())
+            throw new IllegalArgumentException("Cloud restore journal tidak valid");
+        File dir = directory(context);
+        if (!dir.isDirectory() && !dir.mkdirs()) throw new IOException("Folder pemulihan Cloud tidak dapat dibuat");
+        File temp = new File(dir, "pending.tmp");
+        File target = new File(dir, "pending.enc");
+        NativeAutosaveCodec.write(context.getApplicationContext(), temp, json);
+        try {
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE);
+        } catch (java.nio.file.AtomicMoveNotSupportedException unsupported) {
+            Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING);
+        }
+        String digest = sha256(json);
+        boolean committed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                .putString(ACCOUNT, accountId).putLong(REVISION, revision).putString(DIGEST, digest).commit();
+        if (!committed) throw new IOException("Metadata pemulihan Cloud gagal disimpan");
+    }
+
+    static Pending read(Context context) throws IOException {
+        if (context == null) throw new IllegalArgumentException("Context kosong");
+        android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
+        String account = prefs.getString(ACCOUNT, null);
+        long revision = prefs.getLong(REVISION, -1L);
+        String expected = prefs.getString(DIGEST, null);
+        File file = new File(directory(context), "pending.enc");
+        if (account == null && revision == -1L && expected == null && !file.exists()) return null;
+        if (account == null || account.trim().isEmpty() || revision < 1
+                || expected == null || !expected.matches("[0-9a-f]{64}") || !file.isFile())
+            throw new IOException("Jurnal pemulihan Cloud tidak lengkap; berkas dipertahankan");
+        byte[] plain = NativeAutosaveCodec.read(context.getApplicationContext(), file);
+        String json = new String(plain, StandardCharsets.UTF_8);
+        if (!MessageDigest.isEqual(expected.getBytes(StandardCharsets.US_ASCII),
+                sha256(json).getBytes(StandardCharsets.US_ASCII)))
+            throw new IOException("Integritas jurnal pemulihan Cloud tidak cocok");
+        return new Pending(account, revision, json);
+    }
+
+    static boolean isPresent(Context context) {
+        return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(ACCOUNT)
+                || new File(directory(context), "pending.enc").exists();
+    }
+
+    static boolean clear(Context context) {
+        boolean committed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit();
+        if (!committed) return false;
+        File dir = directory(context);
+        File pending = new File(dir, "pending.enc");
+        File temp = new File(dir, "pending.tmp");
+        boolean ok = !pending.exists() || pending.delete();
+        if (temp.exists()) temp.delete();
+        return ok;
+    }
+
+    private static File directory(Context context) {
+        return new File(context.getFilesDir(), "cloud_restore");
+    }
+
+    private static String sha256(String value) throws IOException {
+        try {
+            byte[] bytes = MessageDigest.getInstance("SHA-256").digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder out = new StringBuilder(64);
+            for (byte b : bytes) out.append(String.format(Locale.ROOT, "%02x", b & 255));
+            return out.toString();
+        } catch (java.security.GeneralSecurityException failure) {
+            throw new IOException("SHA-256 tidak tersedia", failure);
+        }
+    }
+}
