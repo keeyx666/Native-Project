@@ -60,7 +60,7 @@ public final class NativeAcademyRepository {
                 JSONObject playerContract = player.optJSONObject("_iml_contract");
                 boolean recruitable = !player.optString("name", "").trim().isEmpty()
                         && params != null && params.length() >= 49
-                        && position(params) != "?"
+                        && !"?".equals(position(params))
                         && ca != null && ca.optInt("ca", 0) > 0 && ca.optInt("pa", 0) > 0
                         && playerContract != null && playerContract.optDouble("wage", -1) >= 0;
                 item.put("recruitable", recruitable);
