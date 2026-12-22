@@ -166,16 +166,16 @@ public final class KxUi {
         GradientDrawable idle = new GradientDrawable();
         idle.setColor(fill);
         idle.setStroke(dp(1), LINE);
-        idle.setCornerRadius(dp(snapRadius(10)));
+        idle.setCornerRadius(dp(snapRadius(9)));
         GradientDrawable focus = new GradientDrawable();
         focus.setColor(mix(ACCENT, fill, 0.06f));
         focus.setStroke(dp(2), ACCENT);
-        focus.setCornerRadius(dp(snapRadius(10)));
+        focus.setCornerRadius(dp(snapRadius(9)));
         android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
         sl.addState(new int[]{android.R.attr.state_focused}, focus);
         sl.addState(new int[]{}, idle);
         in.setBackground(sl);
-        in.setPadding(dp(14), dp(10), dp(14), dp(10));
+        in.setPadding(dp(10), dp(8), dp(10), dp(8));
     }
 
     /** Tombol kecil di atas lapangan/papan skor: latar gelap transparan, satu baris, tidak menutupi permainan. */
