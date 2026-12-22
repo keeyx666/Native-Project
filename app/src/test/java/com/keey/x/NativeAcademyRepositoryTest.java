@@ -211,4 +211,47 @@ public class NativeAcademyRepositoryTest {
             assertEquals(before, doc.getData().toString());
         }
     }
+
+    @Test public void missingSquadRollsBackEarlierClonedMutations() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject tables = doc.getData().getJSONObject("tables");
+        tables.remove("squads");
+        String before = doc.getData().toString();
+        try {
+            new NativeAcademyRepository(doc).recruit("7-w", "8538600", 5);
+            fail("Expected missing squad rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("skuad"));
+            assertEquals(before, doc.getData().toString());
+            assertFalse(doc.isDirty());
+        }
+    }
+
+    @Test public void malformedFinanceMetadataRollsBackGameplayerAndWorldChanges() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        meta.put("iml_finance_v1", "{invalid-json");
+        String before = doc.getData().toString();
+        try {
+            new NativeAcademyRepository(doc).recruit("7-w", "8538600", 5);
+            fail("Expected malformed finance metadata rejection");
+        } catch (org.json.JSONException expected) {
+            assertEquals(before, doc.getData().toString());
+            assertFalse(doc.isDirty());
+        }
+    }
+
+    @Test public void malformedHealthMetadataRollsBackAllEarlierChanges() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        meta.put("iml_health_v1", "{invalid-json");
+        String before = doc.getData().toString();
+        try {
+            new NativeAcademyRepository(doc).recruit("7-w", "8538600", 5);
+            fail("Expected malformed health metadata rejection");
+        } catch (org.json.JSONException expected) {
+            assertEquals(before, doc.getData().toString());
+            assertFalse(doc.isDirty());
+        }
+    }
 }
