@@ -1,6 +1,7 @@
 package com.keey.x;
 
 import android.app.Activity;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.Path;
@@ -121,14 +122,27 @@ final class KxMlPlayer {
                 if (card.equals(sv.cardOf(k))) { number = sv.list.getJSONObject(k).optInt("uniform_number", number); break; }
         } catch (Exception ignored) { }
 
+        boolean portrait = a.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
         LinearLayout head = new LinearLayout(a);
-        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        head.setGravity(portrait ? Gravity.START : Gravity.CENTER_VERTICAL);
+        LinearLayout titleLine = new LinearLayout(a);
+        titleLine.setGravity(Gravity.CENTER_VERTICAL);
         TextView back = KxMasterLeague.label(a, "‹  Kembali", 13, KxMasterLeague.MUT, true);
         back.setPadding(0, ui.dp(6), ui.dp(12), ui.dp(6));
         back.setOnClickListener(v -> act.refresh());
-        head.addView(back);
-        head.addView(KxMasterLeague.label(a, "Detail pemain",20, KxMasterLeague.TXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        head.addView(KxMasterLeague.label(a, name + (number > 0 ? " · " + number : ""), 11.5f, KxMasterLeague.MUT, false));
+        titleLine.addView(back);
+        titleLine.addView(KxMasterLeague.label(a, "Detail pemain", 20, KxMasterLeague.TXT, true),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        head.addView(titleLine, new LinearLayout.LayoutParams(-1, -2));
+        TextView playerName = KxMasterLeague.label(a, name + (number > 0 ? " · " + number : ""),
+                11.5f, KxMasterLeague.MUT, false);
+        if (portrait) {
+            playerName.setPadding(ui.dp(2), 0, 0, ui.dp(4));
+            head.addView(playerName, new LinearLayout.LayoutParams(-1, -2));
+        } else {
+            titleLine.addView(playerName);
+        }
         root.addView(head, lp(-1, 0, 0, 0, 6));
 
         final FrameLayout body = new FrameLayout(a);
