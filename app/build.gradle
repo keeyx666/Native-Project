@@ -91,6 +91,10 @@ android {
         }
     }
 
+    sourceSets {
+        test { resources.srcDir '../test-fixtures' }
+    }
+
     buildTypes {
         debug {
             // Debug tetap mudah dibaca untuk pengembangan.
