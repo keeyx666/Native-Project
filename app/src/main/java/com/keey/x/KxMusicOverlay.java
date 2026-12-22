@@ -632,14 +632,18 @@ public final class KxMusicOverlay {
         card.setFocusable(false);
         // Struktur panel mengikuti index.html, tetapi visual Native tetap memakai palet
         // KeeyX yang solid. Jangan biarkan wallpaper/home screen menembus permukaan panel.
-        card.setBackground(ui.rect(ui.PANEL, 14, ui.LINE));
+        // Music panel selalu solid, termasuk saat tema aplikasi memakai glass.
+        // Pertahankan warna tema aktif, tetapi paksa alpha penuh agar home screen tidak tembus.
+        final int panelSolid = 0xFF000000 | (ui.PANEL & 0x00FFFFFF);
+        final int panelDeep = 0xFF000000 | (ui.BG & 0x00FFFFFF);
+        card.setBackground(ui.rect(panelSolid, 14, ui.LINE));
         cardView = card;
         // Artwork menjadi wallpaper lembut; lapisan warna mengikuti tema aktif (termasuk tema VIP).
         panelWallpaper = new ImageView(a);
         panelWallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
         // Artwork hanya menjadi tekstur atmosfer yang sangat halus; bukan lapisan transparan
         // yang membuat ikon/home screen di belakang panel terlihat mengganggu.
-        panelWallpaper.setAlpha(0.10f);
+        panelWallpaper.setAlpha(0.035f);
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             panelWallpaper.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
                     dp(24), dp(24), android.graphics.Shader.TileMode.CLAMP));
@@ -649,9 +653,9 @@ public final class KxMusicOverlay {
         android.graphics.drawable.GradientDrawable wallpaperShade =
                 new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        new int[]{ui.PANEL,
-                                KxUi.mix(ui.PANEL, ui.BG, 0.34f),
-                                ui.BG});
+                        new int[]{panelSolid,
+                                KxUi.mix(panelSolid, panelDeep, 0.34f) | 0xFF000000,
+                                panelDeep});
         wallpaperShade.setCornerRadius(dp(14));
         wallpaperShade.setGradientType(android.graphics.drawable.GradientDrawable.LINEAR_GRADIENT);
         wallpaperShade.setGradientRadius(dp(280));
@@ -707,7 +711,7 @@ public final class KxMusicOverlay {
             panelBody = row;
         } else {
             // Panel floating dibuat lebih ramping agar tidak menutupi seluruh layar.
-            cw = Math.min(dp(340), w - in[0] - in[2] - dp(32));
+            cw = Math.min(dp(420), w - in[0] - in[2] - dp(20));
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -981,18 +985,51 @@ public final class KxMusicOverlay {
         return tabs;
     }
 
-    /** Semua pengaturan musik dikumpulkan di panel, bukan halaman terpisah di dalam aplikasi. */
+    /** Pengaturan native mengikuti kelompok opsi Musik pada index.html. */
     private void showMusicSettings() {
-        String[] options = {"Model pemutar", "Lirik", "Equalizer", "Timer tidur", "Pengaturan volume"};
+        SharedPreferences sp = a.getSharedPreferences(POS, 0);
+        String[] options = {
+                "Pemutar musik",
+                "Piringan musik",
+                "Tombol musik · ukuran & bagian terlihat",
+                "Model pemutar",
+                "Lirik",
+                "Equalizer musik",
+                "Timer tidur",
+                "Volume pemutar"
+        };
         new KxDialog(a).setTitle("Pengaturan Musik")
                 .setItems(options, (dialog, which) -> {
                     if (which == 0) {
+                        boolean installed = installed(a);
+                        if (!installed) {
+                            setInstalled(a, true);
+                            if (disc != null) disc.setVisibility(View.VISIBLE);
+                            KxToast.make(a, "Pemutar musik diaktifkan", android.widget.Toast.LENGTH_SHORT).show();
+                        } else {
+                            new KxDialog(a).setTitle("Pemutar musik")
+                                    .setMessage("Menonaktifkan pemutar dan tombol musik? Playlist dan file lagu di HP tidak dihapus.")
+                                    .setNegativeButton("Batal", null)
+                                    .setPositiveButton("Nonaktifkan", (d, w) -> {
+                                        setInstalled(a, false);
+                                        if (disc != null) disc.setVisibility(View.GONE);
+                                        KxMusicBubble.update(a);
+                                        close();
+                                    }).show();
+                        }
+                    } else if (which == 1) {
+                        boolean shown = discShown(a);
+                        setDiscShown(a, !shown);
+                        if (disc != null) disc.setVisibility(!shown ? View.VISIBLE : View.GONE);
+                        KxMusicBubble.update(a);
+                    } else if (which == 2) {
+                        showMusicButtonSettings();
+                    } else if (which == 3) {
                         String[] labels = KxMusicModelView.LABELS;
                         new KxDialog(a).setTitle("Model pemutar")
                                 .setItems(labels, (d, selected) -> {
                                     String id = KxMusicModelView.IDS[selected];
-                                    a.getSharedPreferences(POS, 0).edit()
-                                            .putString(KxMusicModelView.PREF_KEY, id).apply();
+                                    sp.edit().putString(KxMusicModelView.PREF_KEY, id).apply();
                                     applyCenterPlayerModel(id);
                                     if (playerModelButton != null) {
                                         playerModelButton.setText(labels[selected] + "  ▾");
@@ -1000,21 +1037,61 @@ public final class KxMusicOverlay {
                                     }
                                     update();
                                 }).show();
-                    } else if (which == 1) {
+                    } else if (which == 4) {
                         boolean enabled = !MusicNow.lyricsOn(a);
                         MusicNow.setLyricsOn(a, enabled);
                         KxToast.make(a, enabled ? "Lirik diaktifkan" : "Lirik dinonaktifkan",
                                 android.widget.Toast.LENGTH_SHORT).show();
                         update();
-                    } else if (which == 2) showEqualizerDialog();
-                    else if (which == 3) timer();
-                    else if (which == 4) {
-                        if (vol != null) {
-                            vol.requestFocus();
-                            KxToast.make(a, "Atur volume melalui slider di panel musik",
-                                    android.widget.Toast.LENGTH_SHORT).show();
-                        }
+                    } else if (which == 5) showEqualizerDialog();
+                    else if (which == 6) timer();
+                    else if (which == 7 && vol != null) {
+                        vol.requestFocus();
+                        KxToast.make(a, "Atur volume melalui slider di panel musik",
+                                android.widget.Toast.LENGTH_SHORT).show();
                     }
+                }).show();
+    }
+
+    /** Ukuran dan bagian tombol yang terlihat sama dengan pengaturan di index.html. */
+    private void showMusicButtonSettings() {
+        SharedPreferences sp = a.getSharedPreferences(POS, 0);
+        LinearLayout content = col();
+        content.setPadding(dp(18), dp(8), dp(18), dp(8));
+        TextView sizeLabel = ui.text("Ukuran tombol musik · " + sp.getInt("size", 100) + "%", 12, ui.TEXT, true);
+        content.addView(sizeLabel);
+        SeekBar size = new SeekBar(a);
+        size.setMax(100);
+        size.setProgress(Math.max(0, Math.min(100, sp.getInt("size", 100) - 60)));
+        content.addView(size, lp(-1, dp(36), 0, 2, 0, 8));
+        TextView visibleLabel = ui.text("Bagian yang terlihat · " + sp.getInt("show", 100) + "%", 12, ui.TEXT, true);
+        content.addView(visibleLabel);
+        SeekBar visible = new SeekBar(a);
+        visible.setMax(70);
+        visible.setProgress(Math.max(0, Math.min(70, sp.getInt("show", 100) - 30)));
+        content.addView(visible, lp(-1, dp(36), 0, 2, 0, 4));
+        size.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                if (fromUser) sizeLabel.setText("Ukuran tombol musik · " + (value + 60) + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        visible.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                if (fromUser) visibleLabel.setText("Bagian yang terlihat · " + (value + 30) + "%");
+            }
+            @Override public void onStartTrackingTouch(SeekBar bar) { }
+            @Override public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        new KxDialog(a).setTitle("Tombol Musik")
+                .setView(content)
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Terapkan", (d, w) -> {
+                    sp.edit().putInt("size", size.getProgress() + 60)
+                            .putInt("show", visible.getProgress() + 30).apply();
+                    KxMusicBubble.update(a);
+                    if (disc != null) place();
                 }).show();
     }
 
