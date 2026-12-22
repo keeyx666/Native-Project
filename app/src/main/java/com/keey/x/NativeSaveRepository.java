@@ -39,6 +39,11 @@ public final class NativeSaveRepository {
         this.gameplayerRows = gameplayers.getJSONArray("rows");
     }
 
+    private void guardWrite() {
+        String problem = SaveGuard.problem(root);
+        if (problem != null) throw new IllegalStateException("Save hanya dapat dibaca: " + problem);
+    }
+
     public int getPlayerCount() {
         return gameplayerRows.length();
     }
@@ -81,6 +86,7 @@ public final class NativeSaveRepository {
      */
     public void setPlayerParameter(String card, int parameterIndex, int value)
             throws JSONException {
+        guardWrite();
         if (parameterIndex < 0 || parameterIndex >= 256) {
             throw new IllegalArgumentException("Indeks parameter di luar batas");
         }
@@ -99,6 +105,7 @@ public final class NativeSaveRepository {
     }
 
     public void setPlayerOverall(String card, int overall) throws JSONException {
+        guardWrite();
         if (overall < 0 || overall > 150) {
             throw new IllegalArgumentException("Overall harus berada pada rentang 0–150");
         }
@@ -108,12 +115,14 @@ public final class NativeSaveRepository {
     }
 
     public void setPlayerLocked(String card, boolean locked) throws JSONException {
+        guardWrite();
         JSONObject player = mutablePlayerJson(card);
         player.put("is_lock", locked ? "YES" : "NO");
         writePlayerJson(card, player);
     }
 
     public void setPlayerUniformNumber(String card, int uniformNumber) throws JSONException {
+        guardWrite();
         if (uniformNumber < 0 || uniformNumber > 99) {
             throw new IllegalArgumentException("Nomor punggung harus 0–99");
         }
@@ -136,6 +145,7 @@ public final class NativeSaveRepository {
 
     /** Replace the stored squad JSON while retaining its existing table row. */
     public void replaceSquad(JSONObject squad) throws JSONException {
+        guardWrite();
         if (squad == null) throw new IllegalArgumentException("Squad kosong");
         JSONObject squadTable = tables.optJSONObject("squads");
         JSONArray rows = squadTable == null ? null : squadTable.optJSONArray("rows");
@@ -152,6 +162,7 @@ public final class NativeSaveRepository {
 
     /** Dipanggil setelah layar lama mengubah data save; save ikut ditandai sudah diedit. */
     public void markDirty() {
+        guardWrite();
         SaveIntegrity.mark(document, SaveIntegrity.OTHER);
     }
 
