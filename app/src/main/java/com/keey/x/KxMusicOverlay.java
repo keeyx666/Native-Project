@@ -26,6 +26,7 @@ import android.view.View;
 import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.animation.LinearInterpolator;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -1097,7 +1098,6 @@ public final class KxMusicOverlay {
                         if (disc != null) disc.setVisibility(!shown ? View.VISIBLE : View.GONE);
                         KxMusicBubble.update(a);
                     } else if (which == 2) {
-                        SharedPreferences musicPrefs = prefs();
                         boolean enabled = musicPrefs.getBoolean("auto_play_on_launch", true);
                         musicPrefs.edit().putBoolean("auto_play_on_launch", !enabled).apply();
                         KxToast.make(a, !enabled ? "Putar otomatis saat app dibuka: aktif"
