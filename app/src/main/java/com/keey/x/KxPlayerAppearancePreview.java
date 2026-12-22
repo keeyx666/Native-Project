@@ -69,7 +69,11 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         LinearLayout group=ui.section(title,null);
         rows[type]=ui.hbox();
         paintRow(type);
-        group.addView(rows[type]);
+        HorizontalScrollView scroller = new HorizontalScrollView(getContext());
+        scroller.setHorizontalScrollBarEnabled(false);
+        scroller.setFillViewport(false);
+        scroller.addView(rows[type], new HorizontalScrollView.LayoutParams(-2, -2));
+        group.addView(scroller, new LayoutParams(-1, -2));
         options.addView(group,ui.margins(0,0,0,8));
     }
 
@@ -91,7 +95,8 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
                 paintRow(type);
                         notifyChanged();
             });
-            LinearLayout.LayoutParams lp=new LayoutParams(0,uiRef.dp(40),1f);
+            b.setMinWidth(uiRef.dp(96));
+            LinearLayout.LayoutParams lp=new LayoutParams(-2,uiRef.dp(40));
             if(i>0) lp.leftMargin=uiRef.dp(5);
             row.addView(b,lp);
         }
