@@ -98,6 +98,36 @@ public class MatchDaySeasonRolloverIntegrationTest {
                 snapshot.getJSONObject("provenance").getString("player_stats"));
     }
 
+    @Test public void actualCareerStatsCountSubstituteByStablePlayerId() throws Exception {
+        NativeCareerRepository repo = new NativeCareerRepository(fixture());
+        JSONObject players = new JSONObject()
+                .put("5:c1001", new JSONObject().put("minutes_played", 24)
+                        .put("goals", 1).put("assists", 1).put("display_name", "Substitute"));
+        JSONObject liveStats = new JSONObject()
+                .put("player_stats", players)
+                .put("provenance", new JSONObject()
+                        .put("player_stats", MatchStatsSnapshot.ACTUAL));
+
+        assertEquals(1, MatchDay.applyActualPlayerCareerStats(repo, 5, liveStats));
+        JSONObject career = repo.player(0);
+        assertEquals(1, career.getInt("games"));
+        assertEquals(1, career.getInt("goal"));
+        assertEquals(1, career.getInt("assist"));
+
+        // Repeating the same persisted match is blocked by played[round] before this updater is called.
+    }
+
+    @Test public void modelEstimatedStatsDoNotReplaceActualCareerUpdater() throws Exception {
+        NativeCareerRepository repo = new NativeCareerRepository(fixture());
+        JSONObject liveStats = new JSONObject()
+                .put("player_stats", new JSONObject().put("5:c1001",
+                        new JSONObject().put("minutes_played", 90).put("goals", 2)))
+                .put("provenance", new JSONObject()
+                        .put("player_stats", MatchStatsSnapshot.MODEL_ESTIMATE));
+        assertEquals(0, MatchDay.applyActualPlayerCareerStats(repo, 5, liveStats));
+        assertFalse(repo.player(0).has("games"));
+    }
+
     @Test public void completedSeasonRollsOverArchivesAndAdvancesBothPlayerStores() throws Exception {
         NativeCareerRepository repo = new NativeCareerRepository(fixture());
 
