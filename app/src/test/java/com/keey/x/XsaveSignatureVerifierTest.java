@@ -38,6 +38,14 @@ public class XsaveSignatureVerifierTest {
                 XsaveSignatureVerifier.canonicalJson(value));
     }
 
+    @Test public void canonicalJsonEscapesUnpairedSurrogatesLikeEcmaScript() throws Exception {
+        JSONObject value = new JSONObject()
+                .put("unpaired", new String(new char[]{(char) 0xD800}))
+                .put("pair", "😀");
+        String expected = "{\"pair\":\"😀\",\"unpaired\":\"" + "\\\\u" + "d800\"}";
+        assertEquals(expected, XsaveSignatureVerifier.canonicalJson(value));
+    }
+
     @Test public void canonicalNumberBoundariesMatchEcmaScriptJsonSerialization() throws Exception {
         JSONObject values = new JSONObject()
                 .put("negativeZero", -0.0d)
