@@ -1353,6 +1353,13 @@ public final class MainActivity extends Activity {
                     offerAutosaveRestore();
                     return;
                 }
+                // Recheck account at the activation boundary: the account may have changed
+                // while the encrypted journal was being read and the .Xsave was being validated.
+                String currentAccountId = KxAccount.accountId(MainActivity.this);
+                if (!CloudRestoreJournal.belongsToAccount(saved, currentAccountId)) {
+                    KxToast.make(this, "Akun berubah selama pemeriksaan. Pemulihan Cloud dibatalkan; jurnal tetap aman.", Toast.LENGTH_LONG).show();
+                    return;
+                }
                 if (activeSave != null) {
                     KxToast.make(this, "Ada save aktif. Pemulihan Cloud tidak akan menimpanya.", Toast.LENGTH_LONG).show();
                     return;
