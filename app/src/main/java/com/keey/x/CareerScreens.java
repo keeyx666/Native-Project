@@ -312,6 +312,47 @@ public final class CareerScreens {
     private String posFilter = "Semua";
     private static final String[] POS_FILTERS = {"Semua", "GK", "Bek", "Gelandang", "Penyerang"};
 
+    private int duplicatePlayerCount(NativeCareerRepository r) throws JSONException {
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        int duplicates = 0;
+        for (int i = 0; i < r.playerCount(); i++) {
+            String name = java.text.Normalizer.normalize(r.resolvedName(i), java.text.Normalizer.Form.NFD)
+                    .replaceAll("\\p{M}+", "").toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+            if (!name.isEmpty() && !seen.add(name)) duplicates++;
+        }
+        return duplicates;
+    }
+
+    private void deletePlayerFromList(String card, String name) {
+        if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
+        new KxDialog(a).setTitle("Hapus pemain")
+                .setMessage("Hapus " + name + " dari karier Offline? Semua referensi skuad, World, kontrak, keuangan, dan kesehatan terkait ikut dibersihkan.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Hapus", (d, w) -> {
+                    try {
+                        backup("sebelum-hapus-pemain");
+                        repo().removePlayersByCard(Collections.singletonList(card));
+                        toast(name + " dihapus.");
+                        showPlayers();
+                    } catch (Exception e) { toast("Gagal menghapus pemain: " + msg(e)); }
+                }).show();
+    }
+
+    private void deduplicatePlayerList() {
+        if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
+        new KxDialog(a).setTitle("Bersihkan kartu ganda")
+                .setMessage("Kartu dengan nama sama akan disatukan dengan mempertahankan overall tertinggi. Jika overall sama, kartu yang lebih dulu tersimpan dipertahankan. Semua referensi kartu yang dihapus dibersihkan.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Bersihkan", (d, w) -> {
+                    try {
+                        backup("sebelum-deduplikasi-pemain");
+                        int removed = repo().deduplicatePlayersByName();
+                        toast(removed == 0 ? "Tidak ada kartu ganda." : removed + " kartu ganda dibersihkan.");
+                        showPlayers();
+                    } catch (Exception e) { toast("Gagal membersihkan kartu: " + msg(e)); }
+                }).show();
+    }
+
     public void showPlayers() {
         if (!requireSave()) return;
         editorClose = null;
@@ -320,6 +361,12 @@ public final class CareerScreens {
             NativeCareerRepository r = repo();
             LinearLayout page = page("PEMAIN", r.playerCount() + " pemain di save");
             back = null;
+            if (requireOfflineCareer() && VipStatus.active(a)) {
+                int duplicates = duplicatePlayerCount(r);
+                if (duplicates > 0)
+                    page.addView(wideButton("Bersihkan " + duplicates + " kartu ganda", false,
+                            this::deduplicatePlayerList), lp(0, 0, 0, 10));
+            }
 
             EditText search = new EditText(a);
             search.setSingleLine(true);
@@ -489,6 +536,10 @@ public final class CareerScreens {
         row.addView(mid, new LinearLayout.LayoutParams(0, -2, 1f));
         int ovr = x.p.optInt("_overall", 0);
         if (ovr > 0) row.addView(kx.rating(ovr, 14));
+        if (requireOfflineCareer() && VipStatus.active(a)) {
+            row.addView(smallButton("Hapus", () -> deletePlayerFromList(x.card, x.name)),
+                    new LinearLayout.LayoutParams(-2, dp(40)));
+        }
         TextView chev = text("›", 20, MUTED, true);
         chev.setPadding(dp(8), 0, 0, 0);
         row.addView(chev);
