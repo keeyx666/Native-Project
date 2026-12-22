@@ -19,7 +19,7 @@ import android.util.Base64;
  * Encrypted local storage for a session already authenticated by a trusted identity provider.
  * This class does not authenticate users, mint tokens, or decide VIP status.
  */
-public final class NativeAccountSessionStore implements NativeVipSessionCoordinator.SessionSource, NativeAccountAuthCoordinator.SessionWriter, NativeAccountTokenLifecycle.TokenStore {
+public final class NativeAccountSessionStore implements NativeVipSessionCoordinator.SessionSource, NativeAccountAuthCoordinator.SessionWriter, NativeAccountTokenLifecycle.TokenStore, NativeCloudSaveCoordinator.SessionFence {
     private static final String PREFS = "keeyx_secure_account_session";
     private static final String CIPHER_TEXT = "session_ciphertext";
     private static final String KEY_ALIAS = "keeyx_account_session_aes_v1";
@@ -29,6 +29,8 @@ public final class NativeAccountSessionStore implements NativeVipSessionCoordina
 
     private final SharedPreferences preferences;
     private final NativeVipEntitlement.Clock clock;
+    // Process-local fencing generation: every successful session replacement or clear advances it.
+    private long sessionGeneration;
 
     public NativeAccountSessionStore(Context context, NativeVipEntitlement.Clock clock) {
         if (context == null || clock == null) throw new IllegalArgumentException("Session store tidak lengkap");
@@ -63,7 +65,9 @@ public final class NativeAccountSessionStore implements NativeVipSessionCoordina
             encrypted = cipher.doFinal(payload.toString().getBytes(StandardCharsets.UTF_8));
             String packed = Base64.encodeToString(iv, Base64.NO_WRAP) + "."
                     + Base64.encodeToString(encrypted, Base64.NO_WRAP);
-            return preferences.edit().putString(CIPHER_TEXT, packed).commit();
+            boolean stored = preferences.edit().putString(CIPHER_TEXT, packed).commit();
+            if (stored) sessionGeneration++;
+            return stored;
         } catch (Exception failure) {
             clear();
             return false;
@@ -90,7 +94,40 @@ public final class NativeAccountSessionStore implements NativeVipSessionCoordina
 
     /** Removes the encrypted session; callers must also clear NativeVipSessionCoordinator. */
     public synchronized void clear() {
-        preferences.edit().remove(CIPHER_TEXT).commit();
+        boolean existed = !blank(preferences.getString(CIPHER_TEXT, null));
+        boolean removed = preferences.edit().remove(CIPHER_TEXT).commit();
+        if (removed && existed) sessionGeneration++;
+    }
+
+    /** Captures account and bearer token atomically for one cloud operation. */
+    @Override public synchronized NativeCloudSaveCoordinator.SessionSnapshot capture() {
+        JSONObject payload = decryptPayload();
+        if (payload == null) return null;
+        String account = payload.optString("account_id", "");
+        String token = payload.optString("access_token", "");
+        long expiry = payload.optLong("expires_at", 0L);
+        if (blank(account) || blank(token) || expiry <= clock.nowEpochSeconds()) return null;
+        try {
+            return new NativeCloudSaveCoordinator.SessionSnapshot(account, sessionGeneration, token);
+        } catch (IllegalArgumentException invalid) { return null; }
+    }
+
+    @Override public synchronized boolean isCurrent(NativeCloudSaveCoordinator.SessionSnapshot snapshot) {
+        if (snapshot == null || snapshot.generation != sessionGeneration) return false;
+        JSONObject payload = decryptPayload();
+        return payload != null
+                && snapshot.accountId.equals(payload.optString("account_id", ""))
+                && snapshot.credential.equals(payload.optString("access_token", ""))
+                && payload.optLong("expires_at", 0L) > clock.nowEpochSeconds();
+    }
+
+    /** Prevents login/logout/token replacement while a downloaded .Xsave is committed locally. */
+    @Override public synchronized boolean commitIfCurrent(
+            NativeCloudSaveCoordinator.SessionSnapshot snapshot,
+            NativeCloudSaveCoordinator.CommitAction action) throws Exception {
+        if (!isCurrent(snapshot)) return false;
+        action.run();
+        return true;
     }
 
     private String readSessionString(String field) {
