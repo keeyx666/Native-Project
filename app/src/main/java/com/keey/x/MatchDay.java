@@ -329,7 +329,8 @@ public final class MatchDay {
         entry.put("user_match", userMatch);
         // Simpan hanya data yang tersedia; xG mesin adalah estimasi model, bukan xG berbasis lokasi tembakan.
         entry.put("match_stats_v1", snapshotForResult(season, sd.competition(), round,
-                rep.home, rep.away, rep.match, override != null, liveStats, System.currentTimeMillis()));
+                rep.home, rep.away, rep.match, override != null, liveStats, rep.names,
+                System.currentTimeMillis()));
         JSONObject played = st.optJSONObject("played");
         if (played == null) { played = new JSONObject(); st.put("played", played); }
         played.put(String.valueOf(round), entry);
@@ -394,6 +395,14 @@ public final class MatchDay {
     static JSONObject snapshotForResult(int season, long competition, int round,
             long homeTeamId, long awayTeamId, MatchEngine.Result result,
             boolean userPlayedLive, JSONObject liveStats, long capturedAtEpochMs) throws JSONException {
+        return snapshotForResult(season, competition, round, homeTeamId, awayTeamId,
+                result, userPlayedLive, liveStats, null, capturedAtEpochMs);
+    }
+
+    static JSONObject snapshotForResult(int season, long competition, int round,
+            long homeTeamId, long awayTeamId, MatchEngine.Result result,
+            boolean userPlayedLive, JSONObject liveStats, Map<String, String> playerNames,
+            long capturedAtEpochMs) throws JSONException {
         if (result == null) throw new IllegalArgumentException("Hasil pertandingan kosong");
         JSONObject teamStats = new JSONObject();
         JSONObject provenance = new JSONObject();
@@ -429,6 +438,19 @@ public final class MatchDay {
             if (liveTeams != null) teamStats = new JSONObject(liveTeams.toString());
             if (livePlayers != null) playerStats = new JSONObject(livePlayers.toString());
             if (liveSources != null) provenance = new JSONObject(liveSources.toString());
+        }
+        if (playerNames != null) {
+            java.util.Iterator<String> keys = playerStats.keys();
+            while (keys.hasNext()) {
+                String key = keys.next();
+                JSONObject stats = playerStats.optJSONObject(key);
+                if (stats == null || stats.has("display_name")) continue;
+                int split = key.indexOf(':');
+                if (split < 0) continue;
+                String name = playerNames.get(key.substring(split + 1));
+                if (name != null && !name.trim().isEmpty())
+                    stats.put("display_name", name.trim());
+            }
         }
         provenance.put("score", userPlayedLive ? MatchStatsSnapshot.ACTUAL : MatchStatsSnapshot.MODEL_ESTIMATE);
         return MatchStatsSnapshot.create(matchId,
