@@ -2733,7 +2733,7 @@ public final class MainActivity extends Activity {
                         () -> KxAccount.prepareCloudAccessToken(MainActivity.this));
                 String exportGuard = SaveGuard.exportProblem(exportSnapshot.getData());
                 if (exportGuard != null) throw new IOException("Save tidak dapat diekspor: " + exportGuard);
-                byte[] unsignedSnapshot = SaveFileCodec.toGzipBytes(exportSnapshot);
+                byte[] unsignedSnapshot = SaveFileCodec.toUnsignedGzipBytes(exportSnapshot);
                 byte[] signedXsave = signingClient.signXsave(unsignedSnapshot);
                 try (OutputStream output = getContentResolver().openOutputStream(uri, "w")) {
                     if (output == null) throw new IllegalStateException("Lokasi ekspor tidak dapat dibuka.");
