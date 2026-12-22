@@ -1142,6 +1142,15 @@ public final class KxMusicOverlay {
         { KxBoltX bx = new KxBoltX(a, 17, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
         logo.addView(ui.single(" Musik", 17, ui.TEXT, true));
         r.addView(logo);
+        View favorites = iconBtn("heart", artworkAccent, ui.PANEL2, ui.LINE);
+        favorites.setContentDescription("Favorit");
+        favorites.setOnClickListener(v -> {
+            activeTab = "favorites";
+            listKey = "";
+            if (search != null) search.setText("");
+            update();
+        });
+        r.addView(favorites, lp(dp(34), dp(34), 6, 0, 4, 0));
         r.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
         if (onClose != null) { // panel di luar aplikasi: sama seperti index (buka app + power di pojok atas)
             View open = iconBtn("launch", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
