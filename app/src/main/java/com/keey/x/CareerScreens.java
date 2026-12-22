@@ -1517,7 +1517,28 @@ public final class CareerScreens {
             pitch.setAccent(ACCENT);
             pitch.setPlayerScale(benchPhotoWidthDp / 44f);
             pitch.setTokens(tokens);
+            // Geser satu pemain secara individual; slot kiper tetap terkunci.
+            pitch.setDraggable(true, true);
             pitch.setListener(new PitchView.Listener() {
+                @Override public void onSlotMoved(int slot, float left, float bottom) {
+                    if (slot == 0) return;
+                    try {
+                        JSONObject oldPoint = sv.formation.optJSONObject(slot);
+                        if (oldPoint == null) throw new JSONException("Titik formasi tidak tersedia");
+                        int oldX = oldPoint.optInt("position_x", 0);
+                        int oldY = oldPoint.optInt("position_y", 50);
+                        int newX = NativeCareerRepository.clamp(Math.round((bottom - 6.5f) / 1.85f), 0, 50);
+                        int newY = NativeCareerRepository.clamp(Math.round((left - 1.1f) / 0.93f), 0, 100);
+                        if (newX == oldX && newY == oldY) return;
+                        // Halaman lapangan memakai preset aktif standar dan titik ofensif.
+                        r.setFormationPoint(0, false, slot, newX, newY);
+                        toast("Posisi " + tokens[slot].role + " diperbarui");
+                        showPitch();
+                    } catch (Exception e) {
+                        toast("Posisi gagal disimpan: " + msg(e));
+                        showPitch();
+                    }
+                }
                 @Override public void onSlotTapped(int slot) {
                     try {
                         int k = sv.listIndexOfSlot(slot);
