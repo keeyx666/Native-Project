@@ -194,6 +194,19 @@ public class MatchDaySeasonRolloverIntegrationTest {
         assertEquals(7, careerAfterRetry.getInt("games"));
         assertEquals(4, careerAfterRetry.getInt("goal"));
         assertEquals(3, careerAfterRetry.getInt("assist"));
+
+        // Season 2 appearances add to the same career totals; rollover never resets them.
+        JSONObject nextSeasonStats = new JSONObject()
+                .put("player_stats", new JSONObject().put("5:c1001",
+                        new JSONObject().put("minutes_played", 30)
+                                .put("goals", 1).put("assists", 1)))
+                .put("provenance", new JSONObject()
+                        .put("player_stats", MatchStatsSnapshot.ACTUAL));
+        assertEquals(1, MatchDay.applyActualPlayerCareerStats(repo, 5, nextSeasonStats));
+        JSONObject careerAfterSecondSeasonMatch = repo.player(0);
+        assertEquals(8, careerAfterSecondSeasonMatch.getInt("games"));
+        assertEquals(5, careerAfterSecondSeasonMatch.getInt("goal"));
+        assertEquals(4, careerAfterSecondSeasonMatch.getInt("assist"));
     }
 
     @Test public void rejectsFractionalWorldAgeBeforeChangingSeason() throws Exception {
