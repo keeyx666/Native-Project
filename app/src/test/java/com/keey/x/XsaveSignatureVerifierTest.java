@@ -28,14 +28,14 @@ public class XsaveSignatureVerifierTest {
                 .put("smallExponent", 0.0000001d)
                 .put("largeDecimal", 1.0e20d)
                 .put("largeExponent", 1.0e21d);
-        assertEquals("{\\"largeDecimal\\":100000000000000000000,\\"largeExponent\\":1e+21,"
-                + "\\"negativeZero\\":0,\\"smallExponent\\":1e-7,\\"smallestDecimal\\":0.000001}",
+        assertEquals("{\"largeDecimal\":100000000000000000000,\"largeExponent\":1e+21,"
+                + "\"negativeZero\":0,\"smallExponent\":1e-7,\"smallestDecimal\":0.000001}",
                 XsaveSignatureVerifier.canonicalJson(values));
     }
 
     @Test public void canonicalJsonMatchesSharedExponentAndBoundaryNumberVectors() throws Exception {
-        JSONObject value = new JSONObject("{\\"huge\\":1e21,\\"small\\":1e-7,\\"safeMax\\":9007199254740991,\\"negativeZero\\":-0.0,\\"big\\":1e20,\\"tiny\\":1e-6}");
-        assertEquals("{\\"big\\":100000000000000000000,\\"huge\\":1e+21,\\"negativeZero\\":0,\\"safeMax\\":9007199254740991,\\"small\\":1e-7,\\"tiny\\":0.000001}",
+        JSONObject value = new JSONObject("{\"huge\":1e21,\"small\":1e-7,\"safeMax\":9007199254740991,\"negativeZero\":-0.0,\"big\":1e20,\"tiny\":1e-6}");
+        assertEquals("{\"big\":100000000000000000000,\"huge\":1e+21,\"negativeZero\":0,\"safeMax\":9007199254740991,\"small\":1e-7,\"tiny\":0.000001}",
                 XsaveSignatureVerifier.canonicalJson(value));
     }
 
