@@ -1109,6 +1109,9 @@ public final class GameShell {
             activeLine.setBackground(marker);
             LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(ui.dp(26), ui.dp(3));
             markerLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+            // Offset padding atas item agar indikator benar-benar menempel di tepi atas nav seperti #tabs.
+            markerLp.topMargin = -ui.dp(11);
+            markerLp.bottomMargin = -ui.dp(3);
             item.addView(activeLine, 0, markerLp);
         }
         item.setContentDescription(Lang.t(label));
