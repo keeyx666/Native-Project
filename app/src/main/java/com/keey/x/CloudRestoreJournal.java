@@ -51,6 +51,7 @@ final class CloudRestoreJournal {
         if (!committed) throw new IOException("Metadata pemulihan Cloud gagal disimpan");
         // The new metadata now points at a complete immutable payload. Old payloads
         // are only garbage-collected after that commit succeeds.
+        deleteStalePayloads(dir, target);
     }
 
     static Pending read(Context context) throws IOException {
@@ -104,6 +105,15 @@ final class CloudRestoreJournal {
 
     private static File payloadFile(File directory, String digest) {
         return new File(directory, "pending-" + digest + ".enc");
+    }
+
+    private static void deleteStalePayloads(File directory, File keep) {
+        File[] candidates = directory.listFiles((parent, name) ->
+                "pending.enc".equals(name) || (name.startsWith("pending-") && name.endsWith(".enc")));
+        if (candidates == null) return;
+        for (File candidate : candidates) {
+            if (!candidate.equals(keep) && candidate.exists()) candidate.delete();
+        }
     }
 
     private static String sha256(String value) throws IOException {
