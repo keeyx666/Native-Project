@@ -7386,7 +7386,13 @@ public final class GameScreens implements GameShell.Renderer {
     private void addMatchRatingList(LinearLayout col, MatchStats st, NameFn nm, int offset, String heading) {
         col.addView(ui.text(Lang.t(heading), 11, ui.MUTED, true), ui.margins(0, 8, 0, 4));
         java.util.List<Integer> order = new java.util.ArrayList<>();
-        for (int i = offset; i < offset + 11; i++) order.add(i);
+        for (int i = offset; i < offset + 11; i++)
+            if (st.hasPlayerEvidence(i)) order.add(i);
+        if (order.isEmpty()) {
+            col.addView(ui.text("Belum ada kontribusi pemain yang dapat dinilai.", 11, ui.MUTED, false),
+                    ui.margins(0, 2, 0, 6));
+            return;
+        }
         java.util.Collections.sort(order, (x, y) -> Float.compare(st.rating(y), st.rating(x)));
         for (int i : order) {
             LinearLayout row = ui.hbox();
