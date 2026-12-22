@@ -177,17 +177,50 @@ public final class NativeOnlineApiClient {
     }
 
 
-    /** Katalog klub dan roster resmi sepenuhnya berasal dari server; tidak membaca .Xsave. */
+    /** Katalog klub resmi untuk onboarding Full Online. */
     public JSONArray onlineCatalogClubs(String token) throws Exception {
         return request("GET", "/v1/online/catalog/clubs", token, null).optJSONArray("clubs");
     }
 
-    /** Daftar liga memakai identitas klub resmi dari katalog server. */
+    /** Katalog pemain resmi KeeyX; pencarian tidak mengambil data dari save lokal. */
+    public JSONObject officialPlayers(String token, String query) throws Exception {
+        String path = "/v1/online/catalog/players";
+        if (query != null && !query.trim().isEmpty()) path += "?q=" + URLEncoder.encode(query.trim(), "UTF-8");
+        return request("GET", path, token, null);
+    }
+
+    /** Registrasi kompatibilitas: server membentuk roster resmi otomatis dari klub. */
     public JSONObject registerLeague(String token, String clubId, String clubName) throws Exception {
         if (clubId == null || clubId.trim().isEmpty() || clubName == null || clubName.trim().isEmpty())
             throw new IllegalArgumentException("Klub resmi belum dipilih");
         return request("POST", "/v1/online/leagues/register", token,
                 new JSONObject().put("club_id", clubId.trim()).put("club_name", clubName.trim()));
+    }
+
+    /** Registrasi Full Online: 30 pemain skuad, 11 starter + 13 cadangan dari katalog resmi. */
+    public JSONObject registerLeague(String token, String clubId, String clubName,
+                                      JSONArray squadPlayerKeys, JSONArray matchdayPlayerKeys) throws Exception {
+        if (clubId == null || clubId.trim().isEmpty() || clubName == null || clubName.trim().isEmpty() ||
+                squadPlayerKeys == null || squadPlayerKeys.length() != 30 ||
+                matchdayPlayerKeys == null || matchdayPlayerKeys.length() != 24) {
+            throw new IllegalArgumentException("Pilih klub, 30 pemain, serta 11 starter dan 13 cadangan.");
+        }
+        java.util.HashSet<String> squad = new java.util.HashSet<>();
+        for (int i = 0; i < squadPlayerKeys.length(); i++) {
+            String key = squadPlayerKeys.optString(i, "");
+            if (!key.matches("[A-Za-z0-9._:-]{1,160}:[0-9]{1,20}") || !squad.add(key))
+                throw new IllegalArgumentException("Skuad berisi identitas pemain tidak valid atau duplikat.");
+        }
+        java.util.HashSet<String> matchday = new java.util.HashSet<>();
+        for (int i = 0; i < matchdayPlayerKeys.length(); i++) {
+            String key = matchdayPlayerKeys.optString(i, "");
+            if (!squad.contains(key) || !matchday.add(key))
+                throw new IllegalArgumentException("Pemain pertandingan harus unik dan berasal dari skuad 30 pemain.");
+        }
+        return request("POST", "/v1/online/leagues/register", token,
+                new JSONObject().put("club_id", clubId.trim()).put("club_name", clubName.trim())
+                        .put("squad_player_keys", squadPlayerKeys)
+                        .put("matchday_player_keys", matchdayPlayerKeys));
     }
 
     public JSONObject myLeagues(String token) throws Exception {
