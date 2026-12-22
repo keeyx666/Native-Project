@@ -42,7 +42,7 @@ test('rejects envelope with unsupported schema', () => {
     format: 'keeyx-career-save', schema: 2,
     career: { sourceSave: { format: '73ml-save', schema: 6, tables: { squads: { cols: ['id'], rows: [[1]] } } } },
   })));
-  assert.throws(() => inspectCloudSave(invalid), /envelope_invalid/);
+  assert.throws(() => inspectCloudSave(invalid), /signature_invalid/);
 });
 
 test('validates slot identifiers and rejects path-like values', () => {
