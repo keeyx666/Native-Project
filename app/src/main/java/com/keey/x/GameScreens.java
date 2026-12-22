@@ -18,6 +18,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.os.Handler;
@@ -4479,7 +4480,8 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout ov = ui.vbox();
         ov.setGravity(Gravity.END);
         ov.addView(ui.caps("Keseluruhan", 10, ui.MUTED));
-        ov.addView(ui.num(n == 0 ? "-" : String.valueOf(Math.round(sum / (float) n)), 40, KxUi.GOLD));
+        final TextView overall = ui.num(n == 0 ? "-" : String.valueOf(Math.round(sum / (float) n)), 40, KxUi.GOLD);
+        ov.addView(overall);
         row.addView(ov);
         card.addView(row);
         LinearLayout wallet = ui.vbox();
@@ -4494,24 +4496,71 @@ public final class GameScreens implements GameShell.Renderer {
         wallet.setOnClickListener(v -> shell.open("coach", "Dompet"));
         card.addView(wallet, ui.margins(0, 14, 0, 0));
 
-        LinearLayout ab = ui.section("KEMAMPUAN", "Batas 90");
+        LinearLayout ab = ui.section("KEMAMPUAN", "0–90");
+        final List<String> coachKeys = new ArrayList<>();
+        final List<SeekBar> coachBars = new ArrayList<>();
         if (attrs != null) {
             Iterator<String> it = attrs.keys();
             while (it.hasNext()) {
-                String k = it.next();
-                int v = attrs.optInt(k);
+                final String key = it.next();
+                final int initial = Math.max(0, Math.min(90, attrs.optInt(key)));
+                coachKeys.add(key);
                 LinearLayout r = ui.vbox();
                 LinearLayout top = ui.hbox();
-                top.addView(ui.text(GameLabels.coachAttrLabel(k), 15, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
-                top.addView(ui.num(String.valueOf(v), 28, v >= 70 ? KxUi.GOLD : ui.TEXT));
+                top.setGravity(Gravity.CENTER_VERTICAL);
+                top.addView(ui.text(GameLabels.coachAttrLabel(key), 14, ui.TEXT, true),
+                        new LinearLayout.LayoutParams(0, -2, 1f));
+                final TextView value = ui.num(String.valueOf(initial), 23,
+                        initial >= 70 ? KxUi.GOLD : ui.TEXT);
+                top.addView(value);
                 r.addView(top);
-                r.addView(progress(v / 90.0, v >= 70 ? KxUi.GOLD : ui.ACCENT), ui.margins(0, 6, 0, 0));
-                ab.addView(r, ui.margins(0, 4, 0, 12));
+                SeekBar bar = new SeekBar(a);
+                bar.setMax(90);
+                bar.setProgress(initial);
+                bar.setContentDescription(GameLabels.coachAttrLabel(key));
+                bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                    @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                        value.setText(String.valueOf(progress));
+                        value.setTextColor(progress >= 70 ? KxUi.GOLD : ui.TEXT);
+                        int total = 0;
+                        for (SeekBar current : coachBars) total += current.getProgress();
+                        if (!coachBars.isEmpty()) overall.setText(String.valueOf(Math.round(total / (float) coachBars.size())));
+                    }
+                    @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+                    @Override public void onStopTrackingTouch(SeekBar seekBar) { }
+                });
+                coachBars.add(bar);
+                r.addView(bar, ui.margins(0, 2, 0, 0));
+                ab.addView(r, ui.margins(0, 2, 0, 10));
             }
         }
-        android.widget.Button edit = ui.accentButton("Edit pelatih");
+        android.widget.Button save = ui.accentButton("Simpan kemampuan");
+        save.setOnClickListener(v -> {
+            try {
+                NativeCareerRepository current = repo;
+                for (int i = 0; i < coachKeys.size(); i++)
+                    current.setCoachAttribute(coachKeys.get(i), coachBars.get(i).getProgress());
+                toast("Kemampuan pelatih disimpan");
+                shell.refresh();
+            } catch (Exception failure) {
+                toast("Gagal menyimpan pelatih: " + failure.getMessage());
+            }
+        });
+        ab.addView(save, ui.margins(0, 8, 0, 0));
+        android.widget.Button maximize = ui.button("Maksimalkan semua (90)", false);
+        maximize.setOnClickListener(v -> {
+            try {
+                repo.maxCoach();
+                toast("Semua kemampuan pelatih menjadi 90");
+                shell.refresh();
+            } catch (Exception failure) {
+                toast("Gagal memaksimalkan pelatih: " + failure.getMessage());
+            }
+        });
+        ab.addView(maximize, ui.margins(0, 8, 0, 0));
+        android.widget.Button edit = ui.button("Edit nama & data lengkap", false);
         edit.setOnClickListener(v -> host.career().showCoach());
-        ab.addView(edit, ui.margins(0, 12, 0, 0));
+        ab.addView(edit, ui.margins(0, 8, 0, 0));
         p.addView(ui.columns(land, new float[]{1f, 1.1f}, card, ab));
         return wrap(p);
     }
