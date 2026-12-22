@@ -104,8 +104,9 @@ public final class PlayerPhotoView extends android.view.View {
     public void reload() {
         if (card == null) return;
         MEM.remove(card);
-        FAILED.remove(card);
-        if (pesdbCard != null) { MEM.remove(pesdbCard); FAILED.remove(pesdbCard); }
+        FAILED.remove(loadKey(card, pesdbCard));
+        FAILED.remove(loadKey(card, null));
+        if (pesdbCard != null) MEM.remove(pesdbCard);
         photo = null;
         load(card);
     }
@@ -173,7 +174,8 @@ public final class PlayerPhotoView extends android.view.View {
 
     private static int sample(int w, int h) {
         int s = 1;
-        while (Math.min(w, h) / (s * 2) >= TARGET_PX) s *= 2;
+        while (Math.min(w, h) / (s * 2) >= TARGET_PX
+                || Math.max(w, h) / (s * 2) > 2048) s *= 2;
         return s;
     }
 
