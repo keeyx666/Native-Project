@@ -1015,23 +1015,26 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout wr = ui.hbox();
         wr.addView(quickBtn("+€1 M", () -> { if (VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) host.career().quickAction("wallet1"); }), ui.weight(1, 0));
         wal.addView(wr);
-        c.addView(qaGrid(new View[]{money, wal}));
+        int contentWidthDp = Math.max(1, Math.round(a.getResources().getDisplayMetrics().widthPixels / ui.density) - 28);
+        int moneyColumns = Math.max(1, Math.min(3, (contentWidthDp + 10) / 210));
+        c.addView(idxGrid(new View[]{money, wal}, moneyColumns));
         String[][] items = {{"heal", "Pulihkan semua pemain"}, {"boost", "Naikkan kemampuan semua…"}, {"capa", "Set CA/PA semua pemain…"},
                 {"contract", "Perpanjang semua kontrak…"}, {"age", "Ubah umur semua pemain…"}};
-        LinearLayout list = ui.vbox();
-        for (String[] it : items) {
-            android.widget.Button b = ui.button(it[1], false);
+        View[] actionButtons = new View[items.length];
+        for (int i = 0; i < items.length; i++) {
+            final String action = items[i][0];
+            android.widget.Button b = ui.button(items[i][1], false);
             b.setGravity(Gravity.START | Gravity.CENTER_VERTICAL);
+            b.setMinHeight(ui.dp(46));
+            b.setMinimumHeight(ui.dp(46));
+            b.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10));
             b.setOnClickListener(v -> {
                 if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
-                host.career().quickAction(it[0]);
+                host.career().quickAction(action);
             });
-            LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(-1, ui.dp(46));
-            actionLp.topMargin = ui.dp(8);
-            b.setPadding(ui.dp(14), ui.dp(10), ui.dp(14), ui.dp(10));
-            list.addView(b, actionLp);
+            actionButtons[i] = b;
         }
-        c.addView(list, ui.margins(0, 4, 0, 0));
+        c.addView(idxGrid(actionButtons, contentWidthDp >= 640 ? 2 : 1), ui.margins(0, 4, 0, 0));
         return c;
     }
 
