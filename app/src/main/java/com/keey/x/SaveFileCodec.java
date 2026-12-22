@@ -89,7 +89,7 @@ public final class SaveFileCodec {
             return dirty;
         }
 
-        private int changes;
+        private volatile int changes;
         private int exportedChanges;
         private volatile Runnable dirtyListener;
 
