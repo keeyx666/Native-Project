@@ -5831,8 +5831,8 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** All Rank mandiri: klub/30 pemain resmi dan susunan 11+13 terpisah dari Online League. */
     private View allRankPanel() {
-        LinearLayout panel=ui.section("ALL RANK","Matchmaking lintas taruhan · tanpa biaya pendaftaran");
-        panel.addView(ui.text("Pilih klub resmi dan susun 11 pemain utama + 13 cadangan. Taruhan dipotong dari saldo GM saat lawan ditemukan.",11,ui.MUTED,false));
+        LinearLayout panel=ui.section("ALL RANK","Peringkat global berbasis poin kompetitif");
+        panel.addView(ui.text("Pilih klub resmi dan susun 11 pemain utama + 13 cadangan. Hasil pertandingan menambah poin peringkat; tidak ada taruhan atau pemotongan GM.",11,ui.MUTED,false));
         TextView status=ui.text("Memeriksa profil All Rank…",12,ui.MUTED,false);
         panel.addView(status,ui.margins(0,8,0,0));
         LinearLayout actions=ui.hbox();
@@ -5957,42 +5957,29 @@ public final class GameScreens implements GameShell.Renderer {
             .setMessage("Pilih tepat 13 pemain cadangan dari sisa roster.")
             .setMultiChoiceItems(benchLabels.toArray(new String[0]),checked,(d,w,selected)->checked[w]=selected)
             .setNegativeButton("Kembali",(d,w)->chooseAllRankStartingXi(token,clubName,keys,labels))
-            .setPositiveButton("Pilih taruhan",(d,w)->{
+            .setPositiveButton("Mulai pertandingan",(d,w)->{
                 JSONArray bench=new JSONArray();for(int i=0;i<checked.length;i++)if(checked[i])bench.put(benchKeys.get(i));
                 if(bench.length()!=13){toast("Pilih tepat 13 pemain cadangan.");return;}
-                chooseAllRankStake(token,xi,bench);
-            }).show();
-    }
-
-    private void chooseAllRankStake(String token,JSONArray xi,JSONArray bench) {
-        String[] stakes={"10 juta GM","20 juta GM","30 juta GM","40 juta GM","50 juta GM",
-            "60 juta GM","70 juta GM","80 juta GM","90 juta GM","100 juta GM"};
-        long[] values={10_000_000L,20_000_000L,30_000_000L,40_000_000L,50_000_000L,
-            60_000_000L,70_000_000L,80_000_000L,90_000_000L,100_000_000L};
-        new KxDialog(a).setTitle("PILIH TARUHAN ALL RANK")
-            .setMessage("Nominal ini dipotong dari saldo GM saat lawan ditemukan. Payout bruto: menang 1,5× · seri 0,75× · kalah 0. Matchmaking tetap lintas-nominal.")
-            .setItems(stakes,(d,w)->{
-                if(w<0||w>=values.length)return;
                 JSONObject tactics=new JSONObject();
                 try{tactics.put("f",TacticsStore.formation(a,true));tactics.put("s",TacticsStore.style(a,true));}
                 catch(org.json.JSONException e){toast(GameLabels.msg(e));return;}
-                startAllRankQueue(token,xi,bench,tactics,values[w]);
-            }).setNegativeButton("Batal",null).show();
+                startAllRankQueue(token,xi,bench,tactics);
+            }).show();
     }
 
-    private void startAllRankQueue(String token,JSONArray xi,JSONArray bench,JSONObject tactics,long stakeGm) {
+    private void startAllRankQueue(String token,JSONArray xi,JSONArray bench,JSONObject tactics) {
         onlineCancel=false;
-        final AlertDialog wait=new KxDialog(a).setTitle("ALL RANK · "+(stakeGm/1_000_000L)+" JUTA GM")
-            .setMessage("Mencari lawan lintas-nominal… Saldo belum dipotong sampai match ditemukan.")
+        final AlertDialog wait=new KxDialog(a).setTitle("ALL RANK · POIN KOMPETITIF")
+            .setMessage("Mencari lawan untuk peringkat global. Tidak ada taruhan atau pemotongan saldo GM.")
             .setNegativeButton("Batal",(d,w)->onlineCancel=true).setCancelable(false).show();
         new Thread(()->{
             NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
             try{
-                NativeOnlineApiClient.Match found=api.joinAllRank(token,xi,bench,tactics,false,stakeGm);
+                NativeOnlineApiClient.Match found=api.joinAllRank(token,xi,bench,tactics,false);
                 long deadline=System.currentTimeMillis()+40000;
                 while(found==null&&!onlineCancel&&System.currentTimeMillis()<deadline){Thread.sleep(2000);found=api.poll(token);}
                 if(found==null){try{api.leave(token);}catch(Exception ignored){}
-                    boolean cancelled=onlineCancel;a.runOnUiThread(()->{KxDialog.close(wait);if(!cancelled)toast("Lawan belum tersedia. Taruhan belum dipotong; coba lagi nanti.");});return;}
+                    boolean cancelled=onlineCancel;a.runOnUiThread(()->{KxDialog.close(wait);if(!cancelled)toast("Lawan belum tersedia. Tidak ada saldo GM yang dipotong; coba lagi nanti.");});return;}
                 final NativeOnlineApiClient.Match match=found;
                 LocalMatch.Outcome outcome=LocalMatch.resolve(match.home,match.away,match.iAmHome);
                 outcome.verified=true;JSONArray goals=new JSONArray();
@@ -6002,8 +5989,8 @@ public final class GameScreens implements GameShell.Renderer {
                 }
                 String reportStatus=api.report(token,match.id,goals);
                 a.runOnUiThread(()->{KxDialog.close(wait);onlineMode=true;
-                    if("done".equals(reportStatus))toast("Hasil All Rank terkirim untuk verifikasi dan settlement GM.");
-                    else toast("Hasil All Rank menunggu laporan lawan untuk diverifikasi.");
+                    if("done".equals(reportStatus))toast("Hasil All Rank diverifikasi dan poin peringkat diperbarui.");
+                    else toast("Hasil All Rank menunggu laporan lawan untuk verifikasi poin.");
                     watchLocal(outcome);
                 });
             }catch(Exception e){String msg=GameLabels.msg(e);a.runOnUiThread(()->{KxDialog.close(wait);toast("All Rank: "+msg);});}
