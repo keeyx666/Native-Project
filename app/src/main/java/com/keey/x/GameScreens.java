@@ -4874,6 +4874,10 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private void showCloudRevisionHistory() {
+        showCloudRevisionHistory(0L);
+    }
+
+    private void showCloudRevisionHistory(long beforeRevision) {
         final String accountId = host.cloudAccountId();
         final NativeCloudSaveCoordinator.SessionSnapshot session = host.captureCloudSession();
         if (accountId == null || accountId.trim().isEmpty() || session == null
@@ -4886,7 +4890,7 @@ public final class GameScreens implements GameShell.Renderer {
             try {
                 NativeCloudSaveApiClient api = host.cloudSaveApi(session.credential);
                 if (api == null) throw new IllegalStateException("Cloud belum dikonfigurasi.");
-                JSONArray revisions = api.listRevisions("career_main");
+                JSONArray revisions = api.listRevisions("career_main", beforeRevision);
                 java.util.ArrayList<String> labels = new java.util.ArrayList<>();
                 java.util.ArrayList<Long> ids = new java.util.ArrayList<>();
                 for (int i = 0; i < revisions.length(); i++) {
@@ -4902,6 +4906,10 @@ public final class GameScreens implements GameShell.Renderer {
                             + (newestValidRevision ? " · TERBARU" : ""));
                     ids.add(revision);
                 }
+                if (revisions.length() == 50 && !ids.isEmpty()) {
+                    labels.add("Muat 50 versi lebih lama…");
+                    ids.add(-1L);
+                }
                 leagueMain.post(() -> {
                     if (!host.isCloudSessionCurrent(session)) {
                         Toast.makeText(a, "Sesi akun berubah. Riwayat tidak dibuka.", Toast.LENGTH_LONG).show();
@@ -4916,6 +4924,10 @@ public final class GameScreens implements GameShell.Renderer {
                     new AlertDialog.Builder(a).setTitle("Riwayat versi Cloud")
                             .setItems(labels.toArray(new String[0]), (dialog, which) -> {
                                 long selected = ids.get(which);
+                                if (selected == -1L) {
+                                    showCloudRevisionHistory(ids.get(ids.size() - 2));
+                                    return;
+                                }
                                 new AlertDialog.Builder(a).setTitle("Pulihkan revisi " + selected + "?")
                                         .setMessage("Versi ini akan diunduh sebagai .Xsave dan dipasang hanya setelah pemeriksaan sesi serta perubahan lokal. Riwayat Cloud tidak akan dihapus atau diubah.")
                                         .setNegativeButton("Batal", null)
