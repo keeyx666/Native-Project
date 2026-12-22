@@ -1635,11 +1635,35 @@ public final class KxMusicOverlay {
         dialog.show();
         if (dialog.getWindow() != null) {
             root.setLayoutParams(new ViewGroup.LayoutParams(-1, -1));
-            android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-            int width = Math.min(dp(520), dm.widthPixels - dp(28));
-            int height = Math.min(dp(620), dm.heightPixels - dp(48));
-            dialog.getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-            dialog.getWindow().setLayout(Math.max(dp(200), width), Math.max(dp(1), height));
+            android.view.Window window = dialog.getWindow();
+            window.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+            // Re-measure against the live dialog window after keyboard and orientation changes.
+            // The old fixed screen-height snapshot could leave the result list clipped after rotation.
+            final int[] appliedSize = {-1, -1};
+            Runnable fitOnlineDialog = () -> {
+                if (!dialog.isShowing() || dialog.getWindow() == null) return;
+                android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+                android.view.View decorView = dialog.getWindow().getDecorView();
+                int availableW = decorView.getWidth() > 0 ? decorView.getWidth() : dm.widthPixels;
+                int availableH = decorView.getHeight() > 0 ? decorView.getHeight() : dm.heightPixels;
+                int width = Math.max(dp(200), Math.min(dp(520), availableW - dp(28)));
+                int height = Math.max(dp(160), Math.min(dp(620), availableH - dp(24)));
+                if (width != appliedSize[0] || height != appliedSize[1]) {
+                    appliedSize[0] = width;
+                    appliedSize[1] = height;
+                    dialog.getWindow().setLayout(width, height);
+                }
+            };
+            window.setLayout(Math.max(dp(200), Math.min(dp(520),
+                    a.getResources().getDisplayMetrics().widthPixels - dp(28))),
+                    Math.max(dp(160), Math.min(dp(620),
+                            a.getResources().getDisplayMetrics().heightPixels - dp(24))));
+            window.getDecorView().addOnLayoutChangeListener((v, left, top, right, bottom,
+                    oldLeft, oldTop, oldRight, oldBottom) -> {
+                if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop)
+                    v.post(fitOnlineDialog);
+            });
+            window.getDecorView().post(fitOnlineDialog);
         }
     }
 
