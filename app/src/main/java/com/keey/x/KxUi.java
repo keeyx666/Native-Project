@@ -237,10 +237,13 @@ public final class KxUi {
 
     /** Latar halaman mengikuti mode tampilan index: transparan di atas wallpaper bila Glass aktif. */
     public Drawable pageBackground() {
-        if (!glass(a)) return new ColorDrawable(BG);
-        int dark = Math.max(0, Math.min(90,
-                a.getSharedPreferences(GameShell.PREFS, 0).getInt("glass_d", 0)));
-        return new ColorDrawable(alpha(BG, dark / 100f));
+        // Samakan kontrol Glass dengan index.html: transparansi = opacity, gelap = campuran hitam.
+        android.content.SharedPreferences p = a.getSharedPreferences(GameShell.PREFS, 0);
+        if (!p.getBoolean("glass", false)) return new ColorDrawable(BG);
+        int transparency = Math.max(0, Math.min(85, p.getInt("glass_t", 45)));
+        int darkness = Math.max(0, Math.min(90, p.getInt("glass_d", 0)));
+        int base = mix(0xFF000000, BG, darkness / 100f);
+        return new ColorDrawable(alpha(base, 1f - transparency / 100f));
     }
 
     /** Status Glass disimpan bersama preferensi shell dan dibaca ulang saat kerangka dibangun. */
