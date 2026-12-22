@@ -97,7 +97,7 @@ public final class PlayerPhotoView extends android.view.View {
         photo = card == null ? null : MEM.get(card);
         if (photo == null && pesdbCard != null) photo = MEM.get(pesdbCard);
         invalidate();
-        if (photo == null && card != null && !FAILED.contains(card)) load(card);
+        if (photo == null && card != null && !FAILED.contains(loadKey(card, pesdbCard))) load(card);
     }
 
     /** Reload after a new photo is written to app storage. */
@@ -110,12 +110,18 @@ public final class PlayerPhotoView extends android.view.View {
         load(card);
     }
 
+    private static String loadKey(String gameCard, String providerCard) {
+        return gameCard + "|" + (providerCard == null ? "" : providerCard);
+    }
+
     private void load(final String id) {
-        if (!LOADING.add(id)) {
+        final String requestKey = loadKey(id, pesdbCard);
+        final String providerAtRequest = pesdbCard;
+        if (!LOADING.add(requestKey)) {
             MAIN.postDelayed(() -> {
                 if (id.equals(card) && photo == null) {
                     Bitmap b = MEM.get(id);
-                    if (b == null && pesdbCard != null) b = MEM.get(pesdbCard);
+                    if (b == null && providerAtRequest != null) b = MEM.get(providerAtRequest);
                     if (b != null) { photo = b; invalidate(); if (photoChanged != null) photoChanged.run(); }
                 }
             }, 1500);
@@ -134,12 +140,12 @@ public final class PlayerPhotoView extends android.view.View {
                     if (pf != null) b = decodeFile(pf);
                 }
             } catch (Throwable ignored) { }
-            LOADING.remove(id);
-            if (b == null && pesdbCard != null && KxFaces.auto(app)) {
-                final String providerId = pesdbCard;
+            LOADING.remove(requestKey);
+            if (b == null && providerAtRequest != null && KxFaces.auto(app)) {
+                final String providerId = providerAtRequest;
                 KxFaces.ensure(app, providerId, ok -> {
                     Bitmap nb = ok ? decodeFile(new File(dir, providerId + ".png")) : null;
-                    if (nb == null) { FAILED.add(id); return; }
+                    if (nb == null) { FAILED.add(requestKey); return; }
                     MEM.put(providerId, nb);
                     MAIN.post(() -> {
                         if (id.equals(card) && providerId.equals(pesdbCard)) { photo = nb; invalidate(); if (photoChanged != null) photoChanged.run(); }
@@ -147,7 +153,7 @@ public final class PlayerPhotoView extends android.view.View {
                 });
                 return;
             }
-            if (b == null) { FAILED.add(id); return; }
+            if (b == null) { FAILED.add(requestKey); return; }
             MEM.put(id, b);
             final Bitmap done = b;
             MAIN.post(() -> { if (id.equals(card)) { photo = done; invalidate(); if (photoChanged != null) photoChanged.run(); } });
