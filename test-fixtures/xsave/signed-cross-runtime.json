@@ -1,0 +1,1 @@
+{"format":"keeyx-career-save","schema":2,"career":{"manager":"Shared Fixture Manager","sourceSave":{"format":"73ml-save","schema":6,"tables":{"squads":{"cols":["id","name"],"rows":[[1,"KeeyX FC"]]}}}},"integrity":{"algorithm":"Ed25519","keyId":"keeyx-ed25519-v1","signature":"VZOIqbqKwFxSyplYb9wcCkpoXzqphewSbygW5lEOHp60AsVXoagYTaT92A/pNsZu87cYWx7MjZ1kAwKzVcVqAA=="}}
