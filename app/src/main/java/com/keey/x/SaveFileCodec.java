@@ -290,6 +290,23 @@ public final class SaveFileCodec {
         return output.toByteArray();
     }
 
+    /** Unsigned schema-1 request body for the authenticated server-signing endpoint. */
+    public static byte[] toUnsignedGzipBytes(SaveDocument document) throws IOException, JSONException {
+        if (document == null) throw new IllegalArgumentException("Dokumen save kosong");
+        JSONObject envelope = new JSONObject(document.jsonForExport());
+        if (!"keeyx-career-save".equals(envelope.optString("format"))
+                || envelope.optJSONObject("career") == null
+                || envelope.optJSONObject("career").optJSONObject("sourceSave") == null)
+            throw new IOException("Envelope .Xsave tidak valid untuk ditandatangani");
+        envelope.put("schema", 1);
+        envelope.remove("integrity");
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        try (GZIPOutputStream gzip = new GZIPOutputStream(output)) {
+            gzip.write(envelope.toString().getBytes(StandardCharsets.UTF_8));
+        }
+        return output.toByteArray();
+    }
+
     private static byte[] readRawBounded(InputStream input, int maxBytes) throws IOException {
         int first = input.read();
         if (first < 0) throw new IOException("File save kosong");
