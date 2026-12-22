@@ -14,6 +14,17 @@ import static org.junit.Assert.assertTrue;
 
 /** End-to-end season rollover tests using a complete minimal career/world fixture. */
 public class MatchDaySeasonRolloverIntegrationTest {
+    private JSONObject sampleMatchStats() throws Exception {
+        return MatchStatsSnapshot.create("season-1:comp-113:round-1:5-6",
+                MatchStatsSnapshot.MODE_ENGINE_SIM, MatchEngine.MODEL,
+                5, 6, 1766332800000L, 2, 0,
+                new JSONObject().put("xg_home", 1.25).put("xg_away", 0.35),
+                new JSONObject().put("5:c1001", new JSONObject().put("goals", 1)),
+                new JSONObject().put("team_stats", MatchStatsSnapshot.UNAVAILABLE)
+                        .put("player_stats", MatchStatsSnapshot.MODEL_ESTIMATE)
+                        .put("xg", MatchStatsSnapshot.MODEL_ESTIMATE));
+    }
+
     private SaveFileCodec.SaveDocument fixture() throws Exception {
         JSONObject world = new JSONObject()
                 .put("competition", 113)
@@ -38,7 +49,8 @@ public class MatchDaySeasonRolloverIntegrationTest {
         JSONObject played = new JSONObject()
                 .put("1", new JSONObject().put("matches", new JSONArray()
                         .put(new JSONObject().put("home_team_id", 5).put("away_team_id", 6)
-                                .put("home_goals", 2).put("away_goals", 0))))
+                                .put("home_goals", 2).put("away_goals", 0)))
+                        .put("match_stats_v1", sampleMatchStats()))
                 .put("2", new JSONObject().put("matches", new JSONArray()
                         .put(new JSONObject().put("home_team_id", 6).put("away_team_id", 5)
                                 .put("home_goals", 1).put("away_goals", 1))));
@@ -92,6 +104,11 @@ public class MatchDaySeasonRolloverIntegrationTest {
         assertEquals(0, state.getJSONObject("played").length());
         assertTrue(archive.getBoolean("archived"));
         assertEquals(1, archive.getInt("season"));
+        JSONObject archivedMatchStats = archive.getJSONObject("played").getJSONObject("1")
+                .getJSONObject("match_stats_v1");
+        assertEquals("season-1:comp-113:round-1:5-6",
+                MatchStatsSnapshot.parse(archivedMatchStats).getString("match_id"));
+        assertEquals(1.25, archivedMatchStats.getJSONObject("team_stats").getDouble("xg_home"), 0.0);
         assertEquals(25, world.getJSONObject("players").getJSONObject("77").getInt("age"));
         assertEquals(2, world.getInt("season"));
         assertEquals("2027-07-01", world.getJSONObject("cal").getString("date"));
