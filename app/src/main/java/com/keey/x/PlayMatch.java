@@ -236,6 +236,7 @@ public final class PlayMatch {
         try {
             JSONObject counters = stablePlayerStats.get(team(slot) + ":" + key[slot]);
             if (counters == null) { counters = new JSONObject(); stablePlayerStats.put(team(slot) + ":" + key[slot], counters); }
+            attachHistoricalPlayerName(counters, key[slot], slot);
             counters.put(stat, counters.optInt(stat, 0) + 1);
         } catch (JSONException ignored) { /* In-memory counter keys are fixed constants. */ }
     }
@@ -246,8 +247,19 @@ public final class PlayMatch {
             String scoped = team(slot) + ":" + key[slot];
             JSONObject counters = stablePlayerStats.get(scoped);
             if (counters == null) { counters = new JSONObject(); stablePlayerStats.put(scoped, counters); }
+            attachHistoricalPlayerName(counters, key[slot], slot);
             counters.put("minutes_played", counters.optInt("minutes_played", 0) + minutes);
         } catch (JSONException ignored) { /* In-memory counter keys are fixed constants. */ }
+    }
+
+    private void attachHistoricalPlayerName(JSONObject counters, String rawKey, int slot)
+            throws JSONException {
+        if (counters.has("display_name")) return;
+        String fullName = names == null ? null : names.get(rawKey);
+        if ((fullName == null || fullName.trim().isEmpty())
+                && slot >= 0 && slot < N) fullName = label[slot];
+        if (fullName != null && !fullName.trim().isEmpty())
+            counters.put("display_name", fullName.trim());
     }
 
     /** Statistik aktual yang diambil saat laga selesai; key pemain dibatasi dengan ID tim. */
@@ -271,7 +283,9 @@ public final class PlayMatch {
             int side = Integer.parseInt(scopedKey.substring(0, sep));
             String rawKey = scopedKey.substring(sep + 1);
             long teamId = side == 0 ? team0Id : team1Id;
-            players.put(MatchEventIdentity.key(teamId, rawKey), new JSONObject(entry.getValue().toString()));
+            JSONObject counters = new JSONObject(entry.getValue().toString());
+            attachHistoricalPlayerName(counters, rawKey, -1);
+            players.put(MatchEventIdentity.key(teamId, rawKey), counters);
         }
         // Tambahkan durasi pemain yang masih berada di lapangan ke salinan snapshot (idempotent).
         for (int slot = 0; slot < N; slot++) {
@@ -281,6 +295,7 @@ public final class PlayMatch {
             String stableKey = MatchEventIdentity.key(teamId, rawKey);
             JSONObject counters = players.optJSONObject(stableKey);
             if (counters == null) { counters = new JSONObject(); players.put(stableKey, counters); }
+            attachHistoricalPlayerName(counters, rawKey, slot);
             counters.put("minutes_played", counters.optInt("minutes_played", 0)
                     + Math.max(0, minute() - (int) entered[slot]));
         }
