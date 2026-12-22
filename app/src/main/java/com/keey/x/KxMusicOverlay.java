@@ -364,7 +364,8 @@ public final class KxMusicOverlay {
         private void syncSpin() {
             boolean shouldRun = playing && isAttachedToWindow() && isShown()
                     && ("vinyl".equals(model) || "cd".equals(model)
-                    || "cassette".equals(model) || "deck".equals(model) || "reel".equals(model));
+                    || "deck".equals(model) || "reel".equals(model)
+                    || ("cassette".equals(model) && VipStatus.active(getContext())));
             if (shouldRun && !spinning) {
                 spinning = true;
                 if ("vinyl".equals(model) || "cd".equals(model))
