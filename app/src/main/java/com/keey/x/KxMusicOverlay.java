@@ -103,7 +103,7 @@ public final class KxMusicOverlay {
     private String listKey = "", artKey = "";
     private String lastRenderedQueueSource = "";
     private boolean seeking;
-    private int artworkAccent = 0xFFD6AD58;
+    private int artworkAccent = 0xFF5AA2FF;
     // keyboard (cari lagu): panel naik ke atas keyboard, bagian atas dilipat supaya playlist tetap terlihat
     private FrameLayout cardView;
     private View lyricsSurface;
@@ -1764,7 +1764,7 @@ public final class KxMusicOverlay {
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
         KxMusicAnimationClock.setPlaying(playing);
         MusicNow.Snap s = MusicNow.poll(a, open);
-        artworkAccent = KxArtworkPalette.accent(s == null ? null : s.art, 0xFFD6AD58);
+        artworkAccent = KxArtworkPalette.accent(s == null ? null : s.art, ui == null ? 0xFF5AA2FF : ui.ACCENT);
         syncArtworkPanelColors();
         tintMusicSeekBar(seek);
         tintMusicSeekBar(vol);
