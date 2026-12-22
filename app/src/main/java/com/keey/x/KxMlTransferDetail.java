@@ -1,6 +1,7 @@
 package com.keey.x;
 
 import android.app.Activity;
+import android.content.res.Configuration;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.graphics.RectF;
@@ -51,10 +52,20 @@ final class KxMlTransferDetail {
         head.addView(KxMasterLeague.label(a, (club > 0 ? sd.clubName(club) : "Bebas kontrak") + " \u00b7 " + pos, 12.5f, KxMasterLeague.MUT, false));
         root.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
+        boolean landscape = a.getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
         LinearLayout cols = new LinearLayout(a);
-        cols.addView(cardPanel(o, name, pos, club), col(1.0f, false));
-        cols.addView(scoutPanel(o, pos), col(1.7f, true));
-        cols.addView(sidePanel(o, name, club, mine), col(1.15f, true));
+        cols.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        if (landscape) {
+            cols.addView(cardPanel(o, name, pos, club), col(1.0f, false));
+            cols.addView(scoutPanel(o, pos), col(1.7f, true));
+            cols.addView(sidePanel(o, name, club, mine), col(1.15f, true));
+        } else {
+            cols.addView(cardPanel(o, name, pos, club),
+                    new LinearLayout.LayoutParams(-1, -2));
+            cols.addView(scoutPanel(o, pos), stackedPanelParams());
+            cols.addView(sidePanel(o, name, club, mine), stackedPanelParams());
+        }
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, -2);
         cl.topMargin = ui.dp(8);
         root.addView(cols, cl);
@@ -63,6 +74,12 @@ final class KxMlTransferDetail {
         sv.setFillViewport(true);
         sv.addView(root, new FrameLayout.LayoutParams(-1, -2));
         return sv;
+    }
+
+    private LinearLayout.LayoutParams stackedPanelParams() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-1, -2);
+        p.topMargin = ui.dp(10);
+        return p;
     }
 
     private LinearLayout.LayoutParams col(float w, boolean gap) {
