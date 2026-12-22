@@ -3076,11 +3076,19 @@ public final class GameScreens implements GameShell.Renderer {
             row.setBackground(ui.rect(ui.PANEL2, 9, ui.LINE));
             row.addView(ui.text("Musim " + s.season + " · " + item[1]
                     + " · " + sd.clubName(s.teamId), 12, ui.TEXT, true));
+            double pointsPerMatch = s.points() / (double) s.matches;
+            double goalsForPerMatch = s.goalsFor / (double) s.matches;
+            double goalsAgainstPerMatch = s.goalsAgainst / (double) s.matches;
             row.addView(ui.text(s.matches + " laga aktual · " + s.wins + " menang · "
                     + s.draws + " seri · " + s.losses + " kalah · "
-                    + s.points() + " poin · Selisih gol " + (s.goalDifference() > 0 ? "+" : "")
-                    + s.goalDifference() + " · Gol " + s.goalsFor + ":" + s.goalsAgainst,
+                    + s.points() + " poin · " + String.format(Locale.US, "%.2f", pointsPerMatch) + " poin/laga"
+                    + " · SG " + (s.goalDifference() > 0 ? "+" : "") + s.goalDifference()
+                    + " · Gol " + s.goalsFor + ":" + s.goalsAgainst,
                     11, ui.MUTED, false), ui.margins(0, 3, 0, 0));
+            row.addView(ui.text("Rata-rata per laga · Gol memasukkan "
+                    + String.format(Locale.US, "%.2f", goalsForPerMatch)
+                    + " · Kebobolan " + String.format(Locale.US, "%.2f", goalsAgainstPerMatch),
+                    10.5f, ui.MUTED, false), ui.margins(0, 3, 0, 0));
             box.addView(row, ui.margins(0, 3, 0, 3));
         }
         return box;
