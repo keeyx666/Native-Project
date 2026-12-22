@@ -2,25 +2,15 @@ export const REGULAR_LEAGUE_ENTRY_FEE_GM = 25_000_000;
 export const MATCH_ENTRY_FEE_GM = 10_000_000;
 export const LEAGUE_PRIZE_GM = Object.freeze({ 1: 125_000_000, 2: 75_000_000, 3: 50_000_000, 4: 35_000_000, 5: 25_000_000, 6: 15_000_000, 7: 10_000_000, 8: 10_000_000 });
 export const MATCH_WIN_REWARD_GM = 15_000_000;
-export const MATCH_DRAW_REWARD_GM = 7_500_000;
-export const ALL_RANK_STAKES_GM = Object.freeze(
-  Array.from({ length: 10 }, (_, index) => (index + 1) * 10_000_000)
-);
-
-export function matchRewardsForScore(homeGoals, awayGoals, homeStakeGm = MATCH_ENTRY_FEE_GM, awayStakeGm = MATCH_ENTRY_FEE_GM) {
+export const MATCH_DRAW_REWARD_GM = 10_000_000;
+export function matchRewardsForScore(homeGoals, awayGoals) {
   if (!Number.isSafeInteger(homeGoals) || homeGoals < 0 ||
       !Number.isSafeInteger(awayGoals) || awayGoals < 0) {
     throw new TypeError('invalid_match_score');
   }
-  const validStake = stake => ALL_RANK_STAKES_GM.includes(stake);
-  if (!validStake(homeStakeGm) || !validStake(awayStakeGm)) throw new TypeError('invalid_all_rank_stake');
-  const homeWinReward = MATCH_WIN_REWARD_GM * (homeStakeGm / MATCH_ENTRY_FEE_GM);
-  const awayWinReward = MATCH_WIN_REWARD_GM * (awayStakeGm / MATCH_ENTRY_FEE_GM);
-  const homeDrawReward = MATCH_DRAW_REWARD_GM * (homeStakeGm / MATCH_ENTRY_FEE_GM);
-  const awayDrawReward = MATCH_DRAW_REWARD_GM * (awayStakeGm / MATCH_ENTRY_FEE_GM);
-  if (homeGoals > awayGoals) return { homeReward: homeWinReward, awayReward: 0 };
-  if (awayGoals > homeGoals) return { homeReward: 0, awayReward: awayWinReward };
-  return { homeReward: homeDrawReward, awayReward: awayDrawReward };
+  if (homeGoals > awayGoals) return { homeReward: MATCH_WIN_REWARD_GM, awayReward: 0 };
+  if (awayGoals > homeGoals) return { homeReward: 0, awayReward: MATCH_WIN_REWARD_GM };
+  return { homeReward: MATCH_DRAW_REWARD_GM, awayReward: MATCH_DRAW_REWARD_GM };
 }
 
 function validAmount(amount) {
