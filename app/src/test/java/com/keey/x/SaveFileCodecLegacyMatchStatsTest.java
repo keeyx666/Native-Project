@@ -30,7 +30,7 @@ public class SaveFileCodecLegacyMatchStatsTest {
                 source.toString().getBytes(StandardCharsets.UTF_8)));
         ByteArrayOutputStream exported = new ByteArrayOutputStream();
         SaveFileCodec.write(imported, exported);
-        return SaveFileCodec.readXsave(new ByteArrayInputStream(exported.toByteArray()));
+        return SaveFileCodec.read(new ByteArrayInputStream(exported.toByteArray()));
     }
 
     @Test public void legacySaveWithoutMatchSnapshotsRemainsImportableAndDoesNotInventStats()
