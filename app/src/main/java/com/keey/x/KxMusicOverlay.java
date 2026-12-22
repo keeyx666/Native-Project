@@ -2044,11 +2044,7 @@ public final class KxMusicOverlay {
 
         int pos = MusicPlaybackService.positionMs(), dur = MusicPlaybackService.durationMs();
         if (pos < 0) pos = has ? sp.getInt("position_ms", 0) : 0;
-        if (!seeking) {
-            tCur.setText(time(pos));
-            tDur.setText(dur > 0 ? time(dur) : "0:00");
-            seek.setProgress(dur > 0 ? (int) Math.min(1000, (long) pos * 1000 / dur) : 0);
-        }
+        if (!seeking && ringSeek != null) ringSeek.setProgress(dur > 0 ? (float) pos / dur : 0f);
         if (!vol.isPressed()) vol.setProgress(MusicPlaybackService.getVolumePercent(a));
         syncMute();
 
