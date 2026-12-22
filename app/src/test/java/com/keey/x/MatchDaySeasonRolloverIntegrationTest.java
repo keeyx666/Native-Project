@@ -9,6 +9,7 @@ import java.nio.charset.StandardCharsets;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 /** End-to-end season rollover tests using a complete minimal career/world fixture. */
@@ -97,6 +98,41 @@ public class MatchDaySeasonRolloverIntegrationTest {
         assertEquals(1, new JSONObject(repo.player(0).toString()).getInt("_iml_years"));
         assertEquals(2, progress.getInt("last_season"));
         assertEquals(2, progress.getInt("world_last_season"));
+
+        // Repeating a completed rollover is safe and cannot age either store twice.
+        assertEquals(0, MatchDay.rolloverCompletedSeason(repo));
+        assertEquals(25, repo.metaObject("iml_world_v1")
+                .getJSONObject("players").getJSONObject("77").getInt("age"));
+        assertEquals(1, new JSONObject(repo.player(0).toString()).getInt("_iml_years"));
+    }
+
+    @Test public void rejectsFractionalWorldAgeBeforeChangingSeason() throws Exception {
+        NativeCareerRepository repo = new NativeCareerRepository(fixture());
+        JSONObject world = repo.metaObject("iml_world_v1");
+        world.getJSONObject("players").getJSONObject("77").put("age", 24.5);
+        repo.putMeta("iml_world_v1", world);
+
+        org.junit.Assert.assertThrows(IllegalStateException.class,
+                () -> MatchDay.rolloverCompletedSeason(repo));
+        assertNull(repo.metaObject("my_league_history_1"));
+        assertEquals(1, repo.summary().getInt("season"));
+        assertEquals(24.5, repo.metaObject("iml_world_v1")
+                .getJSONObject("players").getJSONObject("77").getDouble("age"), 0.0);
+        assertEquals(0, new JSONObject(repo.player(0).toString()).getInt("_iml_years"));
+    }
+
+    @Test public void rejectsMismatchedSummaryAndStateSeasonBeforeMutation() throws Exception {
+        NativeCareerRepository repo = new NativeCareerRepository(fixture());
+        JSONObject state = repo.metaObject("my_league_state_v1");
+        state.put("season", 2);
+        repo.putMeta("my_league_state_v1", state);
+
+        org.junit.Assert.assertThrows(IllegalStateException.class,
+                () -> MatchDay.rolloverCompletedSeason(repo));
+        assertNull(repo.metaObject("my_league_history_1"));
+        assertEquals(1, repo.summary().getInt("season"));
+        assertEquals(24, repo.metaObject("iml_world_v1")
+                .getJSONObject("players").getJSONObject("77").getInt("age"));
     }
 
     @Test public void resumesAfterCareerAgesAdvancedButWorldAgesDidNot() throws Exception {
