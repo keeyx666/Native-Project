@@ -71,7 +71,10 @@ public final class NativeAccountAuthCoordinator {
     /** Runs provider and network work on the supplied background executor, never on the caller thread. */
     public void signIn(String providerId, Callback callback) {
         if (!validProvider(providerId) || callback == null) throw new IllegalArgumentException("Provider atau callback tidak valid");
-        final long id = operationId.incrementAndGet();
+        final long id;
+        synchronized (this) {
+            id = operationId.incrementAndGet();
+        }
         backgroundExecutor.execute(() -> {
             String identityToken;
             try {
@@ -97,16 +100,20 @@ public final class NativeAccountAuthCoordinator {
                 failIfCurrent(id, callback, Failure.BACKEND_REJECTED);
                 return;
             }
-            if (!sessions.storeVerifiedSession(grant.accountId, grant.accessToken, grant.refreshToken, grant.expiresAtEpochSeconds)) {
-                failIfCurrent(id, callback, Failure.SESSION_STORE_FAILED);
-                return;
+            // Commit the verified session atomically with the generation check. A stale sign-in
+            // must never clear or overwrite a newer account session (including one created by
+            // another sign-in or logout while this provider exchange was in flight).
+            synchronized (this) {
+                if (operationId.get() != id) {
+                    callback.onFailure(Failure.CANCELLED);
+                    return;
+                }
+                if (!sessions.storeVerifiedSession(grant.accountId, grant.accessToken, grant.refreshToken, grant.expiresAtEpochSeconds)) {
+                    callback.onFailure(Failure.SESSION_STORE_FAILED);
+                    return;
+                }
+                vipInvalidator.clear();
             }
-            if (!current(id)) {
-                sessions.clear();
-                callback.onFailure(Failure.CANCELLED);
-                return;
-            }
-            vipInvalidator.clear();
             callback.onSuccess(grant.accountId);
         });
     }
