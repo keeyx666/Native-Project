@@ -117,6 +117,16 @@ public class MatchDaySeasonRolloverIntegrationTest {
         // Repeating the same persisted match is blocked by played[round] before this updater is called.
     }
 
+    @Test public void emptyActualSnapshotDoesNotFallBackToSimulatedCareerCounts() throws Exception {
+        JSONObject liveStats = new JSONObject()
+                .put("player_stats", new JSONObject())
+                .put("provenance", new JSONObject()
+                        .put("player_stats", MatchStatsSnapshot.ACTUAL));
+        assertTrue(MatchDay.hasActualPlayerStats(liveStats));
+        assertEquals(0, MatchDay.applyActualPlayerCareerStats(
+                new NativeCareerRepository(fixture()), 5, liveStats));
+    }
+
     @Test public void modelEstimatedStatsDoNotReplaceActualCareerUpdater() throws Exception {
         NativeCareerRepository repo = new NativeCareerRepository(fixture());
         JSONObject liveStats = new JSONObject()
