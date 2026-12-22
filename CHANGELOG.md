@@ -1,3 +1,8 @@
+## 2026-12-22 — Idempotensi pemanggilan ulang rollover
+- State musim baru menyimpan penanda tujuan rollover.
+- Pemanggilan ulang setelah transisi yang sama menjadi no-op, tanpa menaikkan umur atau membuat arsip ulang.
+- Musim aktif yang belum selesai tanpa penanda transisi tetap ditolak.
+
 ## 2026-12-22 — Penguatan validasi rollover musim
 - Rollover idempoten hanya bila nomor musim pada ringkasan dan state sama-sama menunjukkan musim tujuan; ketidaksinkronan kini ditolak.
 - Validasi umur pemain dunia menolak nilai pecahan, tak hingga, negatif, dan di luar rentang integer sebelum mutasi.
