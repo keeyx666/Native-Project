@@ -1057,13 +1057,14 @@ public final class KxMusicOverlay {
     /** Pengaturan native mengikuti kelompok opsi Musik pada index.html. */
     private void showMusicSettings() {
         SharedPreferences sp = a.getSharedPreferences(POS, 0);
+        SharedPreferences musicPrefs = prefs();
         String[] options = {
-                "Pemutar musik",
-                "Piringan musik",
-                "Putar otomatis saat app dibuka",
+                "Pemutar musik · " + (installed(a) ? "Aktif" : "Mati"),
+                "Piringan musik · " + (discShown(a) ? "Tampil" : "Tersembunyi"),
+                "Putar otomatis saat app dibuka · " + (musicPrefs.getBoolean("auto_play_on_launch", true) ? "Aktif" : "Mati"),
                 "Tombol musik · ukuran & bagian terlihat",
                 "Model pemutar",
-                "Lirik",
+                "Lirik · " + (MusicNow.lyricsOn(a) ? "Aktif" : "Mati"),
                 "Equalizer musik",
                 "Timer tidur",
                 "Volume pemutar"
