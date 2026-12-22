@@ -1523,7 +1523,6 @@ public final class CareerScreens {
             pitch.setClubCrest(null, pitchClubName);
             if (pitchClubId > 0) {
                 ClubCrests.get(a).fetch(pitchClubId, pitchClubName, bitmap -> {
-                    if (bitmap != null && !pitch.isAttachedToWindow()) return;
                     pitch.setClubCrest(bitmap, pitchClubName);
                 });
             }
