@@ -12,8 +12,10 @@ import android.content.Context;
  * - VIP: aksi massal semua pemain (ADVANCED_PLAYER_EDITOR), ubah dana klub & saldo pelatih (ADVANCED_CLUB_EDITOR),
  *   ganti warna tema (THEME_CUSTOMIZATION),
  *   serta nanti Lewati laga, tanding lokal, dan main langsung.
- * - Gratis: lihat semua data, edit pemain satu per satu, susunan, kontrak, trofi, impor/ekspor save, data pack, musik.
- *   Tema gratis = otomatis mengikuti warna klub; mengganti warna tema (THEME_CUSTOMIZATION) khusus VIP.
+ * - Gratis: lihat data, susun skuad/formasi, kelola kontrak dan trofi, impor/ekspor .Xsave,
+ *   serta akses gameplay dan kompetisi inti. Editor pemain (termasuk edit satu per satu dan aksi massal),
+ *   editor klub, kustomisasi tema, serta utilitas premium hanya untuk VIP.
+ * - Musik: fitur premium sesuai gerbang musik VIP; soundtrack dasar tetap tersedia untuk Free.
  */
 public final class VipStatus {
     private static volatile NativeAccountVipRuntime serverRuntime;
