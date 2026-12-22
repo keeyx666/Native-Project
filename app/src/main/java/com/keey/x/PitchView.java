@@ -227,11 +227,14 @@ public final class PitchView extends View {
             Path clip = new Path();
             clip.addCircle(cx, cy, photoR, Path.Direction.CW);
             c.clipPath(clip);
-            float bw = t.portrait.getWidth(), bh = t.portrait.getHeight();
-            float side = photoR * 2f, scale = Math.max(side / bw, side / bh);
-            float sw = side / scale, sh = side / scale;
-            Rect src = new Rect((int)((bw-sw)/2f), 0, (int)((bw+sw)/2f), (int)Math.min(bh,sh));
-            RectF dst = new RectF(cx-photoR, cy-photoR, cx+photoR, cy-photoR+src.height()*scale);
+            int bw = t.portrait.getWidth(), bh = t.portrait.getHeight();
+            // Center-crop ke kotak persegi: sumber landscape dipotong kiri/kanan,
+            // sumber portrait dipotong atas/bawah. Titik tengah foto tetap terjaga.
+            int crop = Math.min(bw, bh);
+            int left = (bw - crop) / 2;
+            int top = (bh - crop) / 2;
+            Rect src = new Rect(left, top, left + crop, top + crop);
+            RectF dst = new RectF(cx - photoR, cy - photoR, cx + photoR, cy + photoR);
             c.drawBitmap(t.portrait, src, dst, portraitPaint);
             c.restoreToCount(save);
         } else {
