@@ -1,3 +1,10 @@
+## 2026-12-22 — Uji pemulihan progres umur saat rollover terputus
+- Menambahkan regresi untuk kondisi proses berhenti setelah marker umur pemain karier maju, tetapi marker database dunia belum maju.
+- Memastikan retry tidak menaikkan umur karier dua kali dan tetap mengenali pekerjaan umur database dunia yang belum selesai.
+- Menolak marker musim dunia yang berada di luar jendela pemulihan yang sah.
+- Cakupan ini menguji aturan pemulihan marker; belum menggantikan uji integrasi rollover penuh pada repository.
+- Perubahan hanya pada branch KeeyX-Update; menunggu CI.
+
 ## PHASE357 — Rekap performa klub dan perbandingan laga (21 Desember 2026)
 - Statistik musim menampilkan rekap hasil klub dari snapshot statistik tim aktual yang valid.
 - Mencakup menang/seri/kalah, gol memasukkan-kebobolan, rata-rata counter tersedia, dan penguasaan bola berbobot.
