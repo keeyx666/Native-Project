@@ -69,7 +69,7 @@ public final class KxMusicOverlay {
     private KxCassetteView centerCassetteView;
     private FrameLayout playerArtStage;
     private TextView playerModelButton;
-    private String activeTab = "music";
+    private String activeTab = "playlist";
     private final java.util.HashMap<String, Boolean> favoriteState = new java.util.HashMap<>();
     private FrameLayout scrim;
     private boolean open;
@@ -735,6 +735,9 @@ public final class KxMusicOverlay {
         main.setPadding(dp(compactPanel ? 10 : 14), dp(compactPanel ? 10 : 14),
                 dp(compactPanel ? 10 : 14), dp(compactPanel ? 9 : 12));
         main.addView(headerRow());
+        // Index layout: navigation shortcuts stay directly below the header,
+        // before artwork/now-playing, lyrics, seekbar and transport controls.
+        if (!compactPanel) main.addView(navigationTabs(), lp(-1, dp(48), 0, 8, 0, 8));
         LinearLayout top = col();
         top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 8, 0, 0));
         if (!compactPanel) {
@@ -745,7 +748,6 @@ public final class KxMusicOverlay {
         top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
         top.addView(outputStatusRow(), lp(-1, dp(30), 0, 2, 0, 0));
         main.addView(top);
-        if (!compactPanel) main.addView(navigationTabs(), lp(-1, dp(48), 0, 8, 0, 8));
         // The playback controls are the collapsible section in both orientations.
         // In landscape the playlist/search column remains visible while the keyboard is open.
         topPart = top;
