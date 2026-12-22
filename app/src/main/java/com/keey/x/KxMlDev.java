@@ -438,6 +438,48 @@ final class KxMlDev {
             row.addView(youthCard(d, idx), cl);
         }
         if (drawn.length() % 2 == 1 && row != null) row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
+
+        // Kandidat waiting dapat direkrut melalui transaksi atomik repository Akademi.
+        NativeAcademyRepository academy = new NativeAcademyRepository(repo.document());
+        JSONArray waitingCandidates = academy.listWaitingCandidates();
+        if (waitingCandidates.length() > 0) {
+            right.addView(panelHead("Kandidat menunggu", "Rekrut ke skuad klub aktif"));
+            for (int wi = 0; wi < waitingCandidates.length(); wi++) {
+                final JSONObject candidate = waitingCandidates.getJSONObject(wi);
+                LinearLayout candidateRow = new LinearLayout(a);
+                candidateRow.setGravity(Gravity.CENTER_VERTICAL);
+                candidateRow.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
+                TextView detail = KxMasterLeague.label(a,
+                        candidate.optString("name", "Pemain Akademi") + "  ·  "
+                                + candidate.optString("position", "?") + "  ·  PA "
+                                + candidate.optInt("pa"),
+                        12, KxMasterLeague.TXT, true);
+                candidateRow.addView(detail, new LinearLayout.LayoutParams(0, -2, 1f));
+                TextView recruit = KxMasterLeague.label(a, "REKRUT", 10.5f, KxMasterLeague.GRN, true);
+                recruit.setGravity(Gravity.CENTER);
+                recruit.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
+                recruit.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panel2A(0.95f), 4, KxMasterLeague.LINE));
+                candidateRow.addView(recruit);
+                recruit.setOnClickListener(v -> {
+                    try {
+                        JSONObject result = academy.recruit(candidate.optString("season_key"),
+                                candidate.optString("candidate_id"), me);
+                        recruit.setText("BERGABUNG");
+                        recruit.setEnabled(false);
+                        android.widget.Toast.makeText(a,
+                                "Berhasil merekrut " + candidate.optString("name")
+                                        + " · nomor " + result.optInt("shirt_number"),
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    } catch (Exception error) {
+                        android.widget.Toast.makeText(a,
+                                error.getMessage() == null ? "Rekrutmen gagal" : error.getMessage(),
+                                android.widget.Toast.LENGTH_LONG).show();
+                    }
+                });
+                right.addView(candidateRow);
+            }
+        }
+
         if (landscape) {
             LinearLayout.LayoutParams rl = new LinearLayout.LayoutParams(0, -2, 2.2f);
             rl.leftMargin = ui.dp(10);
