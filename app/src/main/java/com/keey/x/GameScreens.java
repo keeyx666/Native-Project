@@ -4917,7 +4917,7 @@ public final class GameScreens implements GameShell.Renderer {
                     }
                     if (ids.isEmpty()) {
                         new AlertDialog.Builder(a).setTitle("Riwayat Cloud")
-                                .setMessage("Belum ada riwayat versi untuk slot karier ini.")
+                                .setMessage((beforeRevision > 0 ? "Tidak ada versi yang lebih lama." : "Belum ada riwayat versi untuk slot karier ini."))
                                 .setPositiveButton("Tutup", null).show();
                         return;
                     }
@@ -4929,7 +4929,7 @@ public final class GameScreens implements GameShell.Renderer {
                                     return;
                                 }
                                 new AlertDialog.Builder(a).setTitle("Pulihkan revisi " + selected + "?")
-                                        .setMessage("Versi ini akan diunduh sebagai .Xsave dan dipasang hanya setelah pemeriksaan sesi serta perubahan lokal. Riwayat Cloud tidak akan dihapus atau diubah.")
+                                        .setMessage("Versi ini akan dipasang sebagai save lokal setelah pemeriksaan keamanan. Riwayat dan versi Cloud terbaru tidak diubah. Jika memilih versi lama, upload berikutnya akan mendeteksi konflik dengan versi Cloud terbaru; tidak ada penimpaan otomatis.")
                                         .setNegativeButton("Batal", null)
                                         .setPositiveButton("Lanjutkan", (d, w) -> restoreCloudSave(selected))
                                         .show();
