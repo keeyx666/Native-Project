@@ -250,6 +250,7 @@ public final class NativePlayerEditorRepository {
         JSONObject player = readRequired(card);
         JSONObject appearance = player.optJSONObject("_kx_appearance");
         if (appearance == null) appearance = new JSONObject();
+        appearance.put("kit", kitId.trim());
         appearance.put("kit_id", kitId.trim());
         appearance.put("boot_id", bootId.trim());
         appearance.put("hair_id", hairId.trim());
