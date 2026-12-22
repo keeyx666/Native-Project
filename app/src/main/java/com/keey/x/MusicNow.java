@@ -157,7 +157,7 @@ public final class MusicNow {
                 String[] parts = AudiusApi.fragmentParts(uri.getFragment());
                 if (parts[0].length() > 0) title = parts[0];
                 artist = parts[1];
-                if (parts[2].startsWith("https://")) art = downloadImage(parts[2]);
+                if (isAllowedAudiusArtwork(parts[2])) art = downloadImage(parts[2]);
             } else {
                 MediaMetadataRetriever r = new MediaMetadataRetriever();
                 try {
@@ -264,6 +264,18 @@ public final class MusicNow {
             if (h != null) h.disconnect();
         }
         return null;
+    }
+
+
+    /** Artwork dari metadata antrean hanya boleh diambil dari domain resmi Audius. */
+    private static boolean isAllowedAudiusArtwork(String value) {
+        if (value == null || value.length() == 0) return false;
+        try {
+            Uri u = Uri.parse(value);
+            return AudiusApi.isAllowedHost(u.getScheme(), u.getHost());
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     private static Bitmap downloadImage(String url) {
