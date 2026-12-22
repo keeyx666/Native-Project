@@ -258,3 +258,8 @@ Panel Performa Klub pada Statistik musim hanya memakai snapshot yang lolos valid
 ## 21. Perbandingan performa klub antarmusim
 
 Layar Statistik musim menambahkan riwayat performa klub lintas musim. Data diambil dari state musim aktif dan meta arsip `my_league_history_<season>` yang ditandai archived. Setiap musim hanya dihitung dari snapshot `match_stats_v1` yang lolos validasi, melibatkan ID klub yang tercatat pada state musim tersebut, dan memiliki provenance `team_stats=actual`. Ringkasan menampilkan jumlah laga bersnapshot, menang/seri/kalah, serta gol memasukkan dan kebobolan. Musim tanpa snapshot aktual tidak ditampilkan; hasil simulasi dan skor historis tanpa snapshot tidak direkonstruksi. Data arsip dibaca saja dan tidak mengubah isi .Xsave.
+
+
+## 22. Agregasi performa klub antarmusim yang dapat diuji
+
+Logika agregasi riwayat klub dipisahkan ke `ClubSeasonStats` agar dapat diuji tanpa membuat Activity/UI. Agregasi hanya menghitung snapshot valid dengan provenance `team_stats=actual`, ID klub yang cocok dengan identitas musim, dan skor yang valid. Ringkasan juga menghitung poin turunan 3/1/0 serta selisih gol dari skor snapshot; angka ini adalah ringkasan hasil snapshot, bukan pengganti tabel klasemen resmi. Test mencakup laga kandang/tandang, pengecualian simulasi, snapshot rusak, klub lain, dan identitas musim tidak valid.
