@@ -519,7 +519,8 @@ public final class MusicPlaybackService extends Service {
     }
     /** Samakan saklar index.html: lanjutkan playlist lokal saat app dibuka, bila VIP aktif. */
     public static void autoStartIfEnabled(android.content.Context context) {
-        if (context == null || isRunning() || !VipStatus.active(context)) return;
+        if (context == null || isRunning() || !VipStatus.active(context)
+                || !KxMusicOverlay.installed(context)) return;
         android.content.SharedPreferences sp = context.getSharedPreferences(PREF, 0);
         if (!sp.getBoolean("auto_play_on_launch", true)) return;
         ArrayList<String> uris = new ArrayList<>();
