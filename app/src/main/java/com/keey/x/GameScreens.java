@@ -4649,6 +4649,19 @@ public final class GameScreens implements GameShell.Renderer {
         return "revision.career_main." + accountId;
     }
 
+    private static byte[] snapshotBytes(String snapshotJson) throws Exception {
+        SaveFileCodec.SaveDocument frozen = SaveFileCodec.read(
+                new java.io.ByteArrayInputStream(snapshotJson.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        return SaveFileCodec.toGzipBytes(frozen);
+    }
+
+    private static String sha256Hex(byte[] bytes) throws Exception {
+        byte[] digest = java.security.MessageDigest.getInstance("SHA-256").digest(bytes);
+        StringBuilder out = new StringBuilder(digest.length * 2);
+        for (byte value : digest) out.append(String.format(java.util.Locale.ROOT, "%02x", value & 255));
+        return out.toString();
+    }
+
     private void uploadCloudSave() {
         SaveFileCodec.SaveDocument document = host.save();
         if (document == null) { Toast.makeText(a, "Belum ada save untuk dicadangkan.", Toast.LENGTH_SHORT).show(); return; }
@@ -4684,7 +4697,41 @@ public final class GameScreens implements GameShell.Renderer {
                     }
                 }
                 android.content.SharedPreferences prefs = a.getSharedPreferences("kx_cloud_sync", 0);
-                long knownRevision = prefs.getLong(cloudRevisionKey(accountAtStart), -1L);
+                final String revisionKey = cloudRevisionKey(accountAtStart);
+                final String pendingHashKey = "pending.sha256.career_main." + accountAtStart;
+                final String pendingBaseKey = "pending.base.career_main." + accountAtStart;
+                long knownRevision = prefs.getLong(revisionKey, -1L);
+                String pendingHash = prefs.getString(pendingHashKey, null);
+                if (pendingHash != null) {
+                    long pendingBase = prefs.getLong(pendingBaseKey, -1L);
+                    String cloudHash = "";
+                    for (int i = 0; i < saves.length(); i++) {
+                        JSONObject item = saves.optJSONObject(i);
+                        if (item != null && "career_main".equals(item.optString("slot_id"))) {
+                            cloudHash = item.optString("sha256", ""); break;
+                        }
+                    }
+                    CloudUploadRecoveryPolicy.Decision recovery =
+                            CloudUploadRecoveryPolicy.evaluate(pendingBase, pendingHash, cloudRevision, cloudHash);
+                    if (recovery == CloudUploadRecoveryPolicy.Decision.CONFLICT) {
+                        throw new CloudRevisionConflict("Upload sebelumnya belum dapat dipastikan. Cloud berubah di perangkat lain; save lokal dan jurnal pemulihan tetap dipertahankan.");
+                    }
+                    if (recovery == CloudUploadRecoveryPolicy.Decision.COMMITTED) {
+                        if (!prefs.edit().putLong(revisionKey, cloudRevision)
+                                .remove(pendingHashKey).remove(pendingBaseKey).commit())
+                            throw new IllegalStateException("Status pemulihan Cloud gagal disimpan di perangkat.");
+                        knownRevision = cloudRevision;
+                        if (pendingHash.equals(sha256Hex(snapshotBytes(snapshotJson)))) {
+                            leagueMain.post(() -> Toast.makeText(a,
+                                    "Upload sebelumnya ternyata sudah tersimpan · revisi " + cloudRevision,
+                                    Toast.LENGTH_LONG).show());
+                            return;
+                        }
+                    } else {
+                        if (!prefs.edit().remove(pendingHashKey).remove(pendingBaseKey).commit())
+                            throw new IllegalStateException("Jurnal upload lama gagal dibersihkan.");
+                    }
+                }
                 if (CloudRevisionPolicy.evaluate(knownRevision, cloudRevision)
                         != CloudRevisionPolicy.Decision.ALLOW_UPLOAD) {
                     throw new CloudRevisionConflict("Cloud memiliki revisi " + cloudRevision
@@ -4695,15 +4742,22 @@ public final class GameScreens implements GameShell.Renderer {
                     throw new IllegalStateException("Sesi akun berubah sebelum upload.");
                 if (!host.isCurrentSave(document, snapshotChange))
                     throw new LocalCloudSaveChanged("Save lokal berubah sebelum upload; snapshot lama tidak dikirim.");
-                SaveFileCodec.SaveDocument frozen = SaveFileCodec.read(
-                        new java.io.ByteArrayInputStream(snapshotJson.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-                byte[] bytes = SaveFileCodec.toGzipBytes(frozen);
+                byte[] bytes = snapshotBytes(snapshotJson);
+                String payloadHash = sha256Hex(bytes);
+                // Durable write-ahead journal: survives force-stop, process death and lost HTTP responses.
+                if (!prefs.edit().putLong(pendingBaseKey, cloudRevision)
+                        .putString(pendingHashKey, payloadHash).commit())
+                    throw new IllegalStateException("Jurnal upload Cloud gagal disimpan; upload dibatalkan.");
                 JSONObject result = api.upload("career_main", cloudRevision, bytes);
                 long newRevision = result.optLong("revision", -1L);
-                if (newRevision <= cloudRevision) throw new IllegalStateException("Revision Cloud tidak bertambah.");
+                String serverHash = result.optString("sha256", "");
+                if (newRevision != cloudRevision + 1 || !payloadHash.equals(serverHash))
+                    throw new IllegalStateException("Respons upload Cloud tidak cocok dengan snapshot yang dikirim.");
                 if (!host.isCloudSessionCurrent(session))
                     throw new IllegalStateException("Upload selesai untuk sesi sebelumnya; sesi sekarang sudah berubah.");
-                prefs.edit().putLong(cloudRevisionKey(accountAtStart), newRevision).apply();
+                if (!prefs.edit().putLong(revisionKey, newRevision)
+                        .remove(pendingHashKey).remove(pendingBaseKey).commit())
+                    throw new IllegalStateException("Upload berhasil, tetapi jurnal belum dapat diselesaikan. Pemulihan otomatis akan memeriksa Cloud.");
                 leagueMain.post(() -> {
                     boolean localChanged = !host.isCurrentSave(document, snapshotChange);
                     Toast.makeText(a, localChanged
@@ -4716,9 +4770,16 @@ public final class GameScreens implements GameShell.Renderer {
             } catch (LocalCloudSaveChanged changed) {
                 leagueMain.post(() -> Toast.makeText(a, changed.getMessage(), Toast.LENGTH_LONG).show());
             } catch (NativeCloudSaveApiClient.CloudSaveApiException conflict) {
+                if (conflict.httpStatus == 409) {
+                    android.content.SharedPreferences prefs = a.getSharedPreferences("kx_cloud_sync", 0);
+                    String account = accountAtStart;
+                    prefs.edit().remove("pending.sha256.career_main." + account)
+                            .remove("pending.base.career_main." + account).commit();
+                }
                 leagueMain.post(() -> Toast.makeText(a, conflict.httpStatus == 409
                         ? "Revisi Cloud berubah di perangkat lain. Save lokal tetap aman; periksa versi Cloud sebelum mencoba lagi."
-                        : "Gagal mengunggah: " + conflict.errorCode, Toast.LENGTH_LONG).show());
+                        : "Gagal mengunggah: " + conflict.errorCode
+                            + ". Status upload akan diperiksa otomatis pada percobaan berikutnya.", Toast.LENGTH_LONG).show());
             } catch (Exception failure) {
                 leagueMain.post(() -> Toast.makeText(a, "Gagal mengunggah: " + failure.getMessage(), Toast.LENGTH_LONG).show());
             }
