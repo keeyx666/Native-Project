@@ -462,3 +462,9 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Pengujian memverifikasi identitas musim/klub serta nama klub historis di `career_summary`.
 - Pengujian ini melengkapi cakupan round-trip snapshot statistik pertandingan yang sudah ada.
 - Perubahan hanya pada branch KeeyX-Update; menunggu CI terbaru.
+
+## 2026-12-22 — Uji persistensi arsip musim
+- Menambahkan pengujian tingkat repository untuk proses arsip musim lengkap, termasuk penyimpanan metadata ke save.
+- Memastikan pemanggilan arsip berulang pada musim/klub yang sama bersifat idempoten dan tidak menggandakan atau menimpa arsip.
+- Memastikan arsip yang sudah ada dengan identitas musim/klub berbeda ditolak.
+- Perubahan hanya pada branch KeeyX-Update; menunggu CI.
