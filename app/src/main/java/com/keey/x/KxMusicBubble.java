@@ -55,7 +55,7 @@ public final class KxMusicBubble {
     private ImageView cover;
     private WindowManager.LayoutParams lp;
     private int discX;
-    private int artworkAccent = 0xFFD6AD58;
+    private int artworkAccent = 0xFF5AA2FF;
     private int discSize, discHide; // ukuran piringan dan bagian yang menyelip keluar layar (px)
 
     /** Ukuran (60–160%) dan bagian terlihat (30–100%) dari Pengaturan › Tombol musik, sama dengan di dalam aplikasi. */
@@ -201,7 +201,7 @@ public final class KxMusicBubble {
         MusicNow.Snap now = null;
         try { now = MusicNow.poll(c, panel != null); } catch (Throwable ignored) { }
         boolean playing = MusicPlaybackService.isPlaying();
-        artworkAccent = KxArtworkPalette.accent(now == null ? null : now.art, 0xFFD6AD58);
+        artworkAccent = KxArtworkPalette.accent(now == null ? null : now.art, 0xFF5AA2FF);
         disc.setAccent(accent());
         disc.setModel(c.getSharedPreferences(KxMusicOverlay.POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl"));
         disc.setArt(now == null ? null : now.art);
