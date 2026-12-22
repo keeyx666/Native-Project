@@ -2030,6 +2030,44 @@ public final class GameScreens implements GameShell.Renderer {
 
     // ------------------------------------------------------------------ Pemain (tabel)
 
+    private void deleteCareerPlayer(int index) {
+        if (!host.offlineCareerActive() || host.save() == null
+                || !VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
+        try {
+            String card = repo.cardAt(index);
+            String name = repo.displayName(index);
+            new KxDialog(a).setTitle("Hapus pemain")
+                    .setMessage("Hapus " + name + " dari karier ini? Referensi skuad, World, kontrak, keuangan, dan data kesehatan terkait akan dibersihkan.")
+                    .setNegativeButton("Batal", null)
+                    .setPositiveButton("Hapus", (d, w) -> {
+                        try {
+                            repo.removePlayersByCard(Collections.singletonList(card));
+                            repo = NativeCareerRepository.of(host.save());
+                            sd = SeasonData.of(repo);
+                            toast(name + " dihapus dari karier.");
+                            shell.refresh();
+                        } catch (Exception e) { toast(GameLabels.msg(e)); }
+                    }).show();
+        } catch (Exception e) { toast(GameLabels.msg(e)); }
+    }
+
+    private void deduplicateCareerPlayers() {
+        if (!host.offlineCareerActive() || host.save() == null
+                || !VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
+        new KxDialog(a).setTitle("Bersihkan kartu ganda")
+                .setMessage("Untuk setiap nama yang sama, kartu dengan overall tertinggi dipertahankan. Jika nilainya sama, kartu yang lebih dulu tersimpan dipertahankan. Semua relasi kartu yang dihapus ikut dibersihkan.")
+                .setNegativeButton("Batal", null)
+                .setPositiveButton("Bersihkan", (d, w) -> {
+                    try {
+                        int removed = repo.deduplicatePlayersByName();
+                        repo = NativeCareerRepository.of(host.save());
+                        sd = SeasonData.of(repo);
+                        toast(removed == 0 ? "Tidak ada kartu ganda." : removed + " kartu ganda dibersihkan.");
+                        shell.refresh();
+                    } catch (Exception e) { toast(GameLabels.msg(e)); }
+                }).show();
+    }
+
     private View playersTable() throws JSONException {
         LinearLayout p = newPage();
         NativeCareerRepository.SquadView sv = null;
@@ -2049,8 +2087,13 @@ public final class GameScreens implements GameShell.Renderer {
             if (dup > 0) {
                 LinearLayout w = ui.vbox();
                 w.setBackground(ui.rect(ui.PANEL, 12, ui.LINE));
-                w.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+                w.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12));
                 w.addView(ui.text(dup + " kartu bernama sama (ganda).", 13, KxUi.YELLOW, false));
+                if (host.offlineCareerActive() && VipStatus.active(a)) {
+                    android.widget.Button clean = ui.button("Bersihkan · pertahankan overall terbaik", false);
+                    clean.setOnClickListener(v -> deduplicateCareerPlayers());
+                    w.addView(clean, ui.margins(0, 8, 0, 0));
+                }
                 p.addView(w, ui.margins(0, 0, 0, 10));
             }
         }
@@ -2314,6 +2357,11 @@ public final class GameScreens implements GameShell.Renderer {
         det.addView(stat, new LinearLayout.LayoutParams(0, -2, 1f));
         det.addView(ui.text("›", 16, ui.MUTED, true));
         det.setOnClickListener(v -> openEditor(i));
+        if (host.offlineCareerActive() && VipStatus.active(a)) {
+            android.widget.Button remove = ui.button("Hapus", false);
+            remove.setOnClickListener(v -> deleteCareerPlayer(i));
+            det.addView(remove, ui.margins(8, 0, 0, 0));
+        }
         card.addView(det, ui.margins(0, 8, 0, 0));
         return card;
     }
