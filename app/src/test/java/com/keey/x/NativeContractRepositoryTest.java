@@ -60,6 +60,46 @@ public class NativeContractRepositoryTest {
         assertEquals(15.0, reopenedContract.optDouble("wage"), 0.001);
     }
 
+    @Test public void rejectsRenewalWhenPlayerOwnershipChangesAfterPreview() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(100);
+        NativeContractRepository repo = new NativeContractRepository(doc);
+
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
+        world.getJSONObject("players").getJSONObject("9").put("card", 100);
+        meta.put("iml_world_v1", world.toString());
+        String before = doc.getData().toString();
+
+        try {
+            repo.commitRenewal("99", 15, 3);
+            fail("Expected stale ownership rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("Kepemilikan kartu berubah"));
+            assertEquals(before, doc.getData().toString());
+        }
+    }
+
+    @Test public void rejectsRenewalWhenPlayerMovesClubsAfterPreview() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(100);
+        NativeContractRepository repo = new NativeContractRepository(doc);
+
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
+        world.getJSONObject("clubs").put("2", new JSONObject().put("name", "New Club")
+                .put("budget", 100).put("payroll", 0).put("wage_cap", 100));
+        world.getJSONObject("players").getJSONObject("9").put("club", 2);
+        meta.put("iml_world_v1", world.toString());
+        String before = doc.getData().toString();
+
+        try {
+            repo.commitRenewal("99", 15, 3);
+            fail("Expected stale club ownership rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("Klub pemain berubah"));
+            assertEquals(before, doc.getData().toString());
+        }
+    }
+
     @Test public void rejectsRenewalOverWageCapWithoutMutatingSave() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture(52);
         String before = doc.getData().toString();
