@@ -456,3 +456,9 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Nama klub historis hanya ditampilkan bila identitas ringkasan cocok dengan musim dan klub arsip.
 - Menambahkan unit test untuk identitas ringkasan yang tidak cocok.
 - Perubahan menunggu CI terbaru; hanya branch KeeyX-Update yang diubah.
+
+## 2026-12-22 — Uji round-trip arsip musim pada .Xsave
+- Menambahkan pengujian ekspor dan impor ketat `.Xsave` untuk memastikan metadata arsip musim tetap utuh.
+- Pengujian memverifikasi identitas musim/klub serta nama klub historis di `career_summary`.
+- Pengujian ini melengkapi cakupan round-trip snapshot statistik pertandingan yang sudah ada.
+- Perubahan hanya pada branch KeeyX-Update; menunggu CI terbaru.
