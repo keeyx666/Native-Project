@@ -892,8 +892,8 @@ public final class KxMusicOverlay {
     private View navigationTabs() {
         LinearLayout tabs = row();
         tabs.setGravity(Gravity.CENTER_VERTICAL);
-        String[] ids = {"music", "playlist", "favorites", "equalizer"};
-        String[] labels = {"♫ Musik", "☷ Playlist", "♡ Favorit", "☷ Equalizer"};
+        String[] ids = {"music", "playlist", "favorites", "equalizer", "settings"};
+        String[] labels = {"♫ Musik", "☷ Playlist", "♡ Favorit", "☷ Equalizer", "⚙ Pengaturan"};
         for (int i = 0; i < ids.length; i++) {
             final String id = ids[i];
             TextView tab = ui.single(labels[i], 11, ui.TEXT, true);
@@ -911,6 +911,7 @@ public final class KxMusicOverlay {
                             18, selected ? ui.ACCENT : ui.LINE));
                 }
                 if ("equalizer".equals(id)) showEqualizerDialog();
+                else if ("settings".equals(id)) showMusicSettings();
                 else if ("playlist".equals(id)) {
                     if (playlistScroll != null) playlistScroll.post(() -> playlistScroll.fullScroll(View.FOCUS_DOWN));
                 } else if ("music".equals(id) && cardView != null) {
@@ -929,6 +930,43 @@ public final class KxMusicOverlay {
             }
         }
         return tabs;
+    }
+
+    /** Semua pengaturan musik dikumpulkan di panel, bukan halaman terpisah di dalam aplikasi. */
+    private void showMusicSettings() {
+        String[] options = {"Model pemutar", "Lirik", "Equalizer", "Timer tidur", "Pengaturan volume"};
+        new KxDialog(a).setTitle("Pengaturan Musik")
+                .setItems(options, (dialog, which) -> {
+                    if (which == 0) {
+                        String[] labels = KxMusicModelView.LABELS;
+                        new KxDialog(a).setTitle("Model pemutar")
+                                .setItems(labels, (d, selected) -> {
+                                    String id = KxMusicModelView.IDS[selected];
+                                    a.getSharedPreferences(POS, 0).edit()
+                                            .putString(KxMusicModelView.PREF_KEY, id).apply();
+                                    if (playerModelView != null) playerModelView.setModel(id);
+                                    if (playerModelButton != null) {
+                                        playerModelButton.setText(labels[selected] + "  ▾");
+                                        playerModelButton.setTextColor(artworkAccent);
+                                    }
+                                    update();
+                                }).show();
+                    } else if (which == 1) {
+                        boolean enabled = !MusicNow.lyricsOn(a);
+                        MusicNow.setLyricsOn(a, enabled);
+                        KxToast.make(a, enabled ? "Lirik diaktifkan" : "Lirik dinonaktifkan",
+                                android.widget.Toast.LENGTH_SHORT).show();
+                        update();
+                    } else if (which == 2) showEqualizerDialog();
+                    else if (which == 3) timer();
+                    else if (which == 4) {
+                        if (vol != null) {
+                            vol.requestFocus();
+                            KxToast.make(a, "Atur volume melalui slider di panel musik",
+                                    android.widget.Toast.LENGTH_SHORT).show();
+                        }
+                    }
+                }).show();
     }
 
     private boolean isFavorite(String uri) {
