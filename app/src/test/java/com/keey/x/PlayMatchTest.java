@@ -100,7 +100,10 @@ public class PlayMatchTest {
         match.recordPlayerStat(8, "shots");
         match.step();
         match.recordPlayerStat(8, "shots");
-        match.step();
+        int guard = 0;
+        while (match.minute() < 2 && guard++ < 500) match.step();
+        assertTrue("second substitution minute should be reached", match.minute() >= 2);
+        assertEquals("c100", match.keyOf(8));
         match.recordPlayerStat(8, "shots");
 
         JSONObject players = match.statisticsSnapshot(10, 20, true).getJSONObject("player_stats");
@@ -109,6 +112,27 @@ public class PlayMatchTest {
         assertEquals(1, players.getJSONObject("10:c100").getInt("shots"));
         assertEquals(1, players.getJSONObject("10:c8").getInt("minutes_played"));
         assertEquals(1, players.getJSONObject("10:c99").getInt("minutes_played"));
+    }
+
+
+    @Test public void awayTeamZeroStatsAreMappedToAwayColumns() throws Exception {
+        PlayMatch match = new PlayMatch(team("c", 170), team("n", 150), new HashMap<>(), 124L);
+        match.stats.possession[0] = 7;
+        match.stats.possession[1] = 3;
+        match.stats.shots[0] = 4;
+        match.stats.shots[1] = 2;
+        match.recordPlayerStat(8, "shots");
+        match.recordPlayerStat(19, "shots");
+
+        JSONObject snapshot = match.statisticsSnapshot(20, 10, false);
+        JSONObject teams = snapshot.getJSONObject("team_stats");
+        JSONObject players = snapshot.getJSONObject("player_stats");
+        assertEquals(3, teams.getInt("possession_home_ticks"));
+        assertEquals(7, teams.getInt("possession_away_ticks"));
+        assertEquals(2, teams.getInt("shots_home"));
+        assertEquals(4, teams.getInt("shots_away"));
+        assertTrue(players.has("20:c8"));
+        assertTrue(players.has("10:n8"));
     }
 
     @Test public void resultMapsToHomeAway() {
