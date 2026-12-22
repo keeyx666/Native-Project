@@ -324,7 +324,8 @@ public final class GameShell {
         content = new FrameLayout(a);
         // Seperti index.html: potret dan lanskap memakai kerangka yang sama (header, tab, menu bawah).
         // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
-        content.setPadding(0, 0, 0, "ml".equals(section) ? 0 : ui.dp(76));
+        // Index reference reserves the fixed bottom navigation area.
+        content.setPadding(0, 0, 0, "ml".equals(section) ? 0 : ui.dp(88));
         // Semua modul, termasuk Master League, memakai satu kerangka native yang sama
         // dengan index.html: header KeeyX, tab, konten, dan dock navigasi responsif.
         // Konten Master League tetap dirender oleh KxMasterLeague; hanya chrome duplikatnya
@@ -402,10 +403,15 @@ public final class GameShell {
         col.addView(inner, mainLp);
         frame.addView(col, new FrameLayout.LayoutParams(-1, -1));
 
-        // Sama seperti nav#tabs pada index.html: satu baris penuh, menempel di bawah.
-        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(70));
-        navLp.gravity = Gravity.BOTTOM;
-        frame.addView(dock(false), navLp);
+        // Offline index tabs are hidden without a save and on separate game-world pages.
+        boolean showLegacyNav = host.save() != null
+                && !"mode-select".equals(section)
+                && !"league".equals(section)
+                && !"majesty".equals(section);
+        if (showLegacyNav) {
+            FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
+            frame.addView(dock(false), navLp);
+        }
         return frame;
     }
 
@@ -990,67 +996,66 @@ public final class GameShell {
 
     /** Dock melayang berbentuk pil (vertikal di lanskap, mendatar di potret). */
     private View dock(boolean vertical) {
-        LinearLayout items = vertical ? ui.vbox() : ui.hbox();
-        items.setGravity(Gravity.CENTER);
-        int pad = ui.dp(6);
-        items.setPadding(pad, pad, pad, pad);
         if (vertical) {
-            for (String[] s : NAV) {
+            LinearLayout items = ui.vbox();
+            items.setGravity(Gravity.CENTER_HORIZONTAL);
+            for (String[] item : NAV) {
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(60));
                 lp.bottomMargin = ui.dp(4);
-                items.addView(dockItem(s[0], s[1], s[2], false, true), lp);
+                items.addView(dockItem(item[0], item[1], item[2], false, true), lp);
             }
-        } else {
-            for (String[] s : NAV) items.addView(dockItem(s[0], s[1], s[2], false, false), new LinearLayout.LayoutParams(0, -1, 1f));
+            ScrollView scroll = new ScrollView(a);
+            scroll.setVerticalScrollBarEnabled(false);
+            scroll.addView(items, new ScrollView.LayoutParams(-1, -2));
+            return scroll;
         }
-        View holder;
-        if (vertical) {
-            ScrollView sv = new ScrollView(a);
-            sv.setVerticalScrollBarEnabled(false);
-            sv.addView(items, new ScrollView.LayoutParams(-1, -2));
-            holder = sv;
-        } else {
-            holder = items;
+
+        // Index reference: full-width horizontal bar, scrollable on narrow screens.
+        int screenWidth = a.getResources().getDisplayMetrics().widthPixels;
+        int itemWidth = Math.max(ui.dp(68), screenWidth / NAV.length);
+        LinearLayout items = ui.hbox();
+        items.setGravity(Gravity.CENTER);
+        for (String[] item : NAV) {
+            items.addView(dockItem(item[0], item[1], item[2], false, false),
+                    new LinearLayout.LayoutParams(itemWidth, -1));
         }
-        if (vertical) {
-            android.graphics.drawable.GradientDrawable vg = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.LEFT_RIGHT,
-                    ui.lite ? new int[]{ui.BG2, ui.BG2} : new int[]{navBottomColor(), ui.BG2});
-            vg.setCornerRadius(ui.dp(18));
-            vg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
-            holder.setBackground(vg);
-        } else {
-            // Dock bawah berupa kapsul glass tipis; tetap memberi ruang konten dan transparansi.
-            holder.setBackground(ui.rect(KxUi.alpha(ui.BG2, 0.92f), 22, KxUi.alpha(ui.ACCENT, 0.26f)));
-            items.setPadding(ui.dp(5), ui.dp(3), ui.dp(5), ui.dp(4));
-        }
-        if (vertical && !ui.lite) holder.setElevation(ui.dp(12));
-        return holder;
+
+        HorizontalScrollView scroll = new HorizontalScrollView(a);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setFillViewport(true);
+        scroll.addView(items, new HorizontalScrollView.LayoutParams(-2, -1));
+
+        FrameLayout nav = new FrameLayout(a);
+        nav.setBackgroundColor(ui.BG2);
+        nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        View topLine = new View(a);
+        topLine.setBackgroundColor(ui.LINE);
+        FrameLayout.LayoutParams lineLp = new FrameLayout.LayoutParams(-1,
+                Math.max(1, ui.dp(1)), Gravity.TOP);
+        nav.addView(topLine, lineLp);
+        return nav;
     }
 
     private View dockItem(String key, String label, String icon, boolean menu, boolean vertical) {
-        boolean on = key.equals(section) || ("editor".equals(section) && "players".equals(key) && "Pemain".equals(tab));
+        boolean on = key.equals(section)
+                || ("editor".equals(section) && "players".equals(key) && "Pemain".equals(tab));
         LinearLayout item = ui.vbox();
-        item.setGravity(Gravity.CENTER_HORIZONTAL);
-        if (vertical) {
-            item.setGravity(Gravity.CENTER);
-            if (on) item.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 14, 0));
-        } else {
-            // penanda kecil di atas ikon untuk tab aktif (seperti UI asli)
-            View mark = new View(a);
-            mark.setBackground(ui.rect(on ? ui.ACCENT : 0x00000000, 3, 0));
-            LinearLayout.LayoutParams ml = new LinearLayout.LayoutParams(ui.dp(on ? 30 : 18), ui.dp(3));
-            ml.bottomMargin = ui.dp(6);
-            item.addView(mark, ml);
-            if (on) item.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 14, KxUi.alpha(ui.ACCENT, 0.22f)));
+        item.setGravity(Gravity.CENTER);
+        if (!vertical) {
+            // Match reference: 18dp icon, 12sp label, 2dp gap and 11dp vertical padding.
+            item.setPadding(0, ui.dp(11), 0, ui.dp(11));
+            item.setMinimumWidth(ui.dp(68));
         }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
-        item.addView(ic, new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
+        item.addView(ic, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
         TextView t = ui.single(label, vertical ? 10.5f : 12f, on ? ui.ACCENT : ui.MUTED, false);
         t.setGravity(Gravity.CENTER);
-        t.setPadding(ui.dp(2), ui.dp(4), ui.dp(2), 0);
+        t.setSingleLine(true);
+        t.setPadding(0, ui.dp(2), 0, 0);
         item.addView(t, new LinearLayout.LayoutParams(-1, -2));
         item.setContentDescription(label);
+        item.setFocusable(true);
+        item.setClickable(true);
         item.setOnClickListener(v -> open(key, null));
         return item;
     }
