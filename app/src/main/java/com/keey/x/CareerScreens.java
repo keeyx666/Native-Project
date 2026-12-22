@@ -76,6 +76,8 @@ public final class CareerScreens {
     private String pitchSelected;
     /** Ukuran foto pemain cadangan pada layar formasi (dp), dapat diatur lewat slider. */
     private int benchPhotoWidthDp = 44;
+    /** 0 = ganti pemain (pilih cadangan lalu slot), 1 = atur posisi (drag di lapangan). */
+    private int pitchEditMode = 0;
 
     public CareerScreens(Host host) {
         this.host = host;
@@ -1515,10 +1517,9 @@ public final class CareerScreens {
             }
             PitchView pitch = new PitchView(a);
             pitch.setAccent(ACCENT);
-            pitch.setPlayerScale(benchPhotoWidthDp / 44f);
             pitch.setTokens(tokens);
             // Geser satu pemain secara individual; slot kiper tetap terkunci.
-            pitch.setDraggable(true, true);
+            pitch.setDraggable(pitchEditMode == 1, true);
             pitch.setListener(new PitchView.Listener() {
                 @Override public void onSlotMoved(int slot, float left, float bottom) {
                     if (slot == 0) return;
@@ -1540,6 +1541,10 @@ public final class CareerScreens {
                     }
                 }
                 @Override public void onSlotTapped(int slot) {
+                    if (pitchEditMode == 1) {
+                        toast("Mode Atur Posisi aktif — geser pemain ke lokasi baru.");
+                        return;
+                    }
                     try {
                         int k = sv.listIndexOfSlot(slot);
                         String c = k < 0 ? null : sv.cardOf(k);
@@ -1567,8 +1572,31 @@ public final class CareerScreens {
                     } catch (Exception e) { toast(msg(e)); }
                 }
             });
-            page.addView(pitch, lp(0, 0, 0, 8));
-            page.addView(text("Tahan pemain di lapangan untuk menjadikannya kapten. Ketuk pemain cadangan di bawah lalu pemain di lapangan untuk menukar.", 11, MUTED, false), lp(0, 0, 0, 12));
+            // Tombol mode diletakkan di sudut kanan bawah papan; satu mode aktif pada satu waktu.
+            FrameLayout pitchFrame = new FrameLayout(a);
+            pitchFrame.addView(pitch, new FrameLayout.LayoutParams(-1, -2));
+            LinearLayout modeBar = new LinearLayout(a);
+            modeBar.setOrientation(LinearLayout.HORIZONTAL);
+            modeBar.setGravity(Gravity.CENTER_VERTICAL);
+            modeBar.setPadding(dp(4), dp(4), dp(4), dp(4));
+            GradientDrawable modeBg = new GradientDrawable();
+            modeBg.setColor(0xE60A1220);
+            modeBg.setCornerRadius(dp(10));
+            modeBg.setStroke(dp(1), LINE);
+            modeBar.setBackground(modeBg);
+            TextView swapMode = pitchModeButton("GANTI", pitchEditMode == 0);
+            TextView positionMode = pitchModeButton("ATUR POSISI", pitchEditMode == 1);
+            swapMode.setOnClickListener(v -> { pitchEditMode = 0; showPitch(); });
+            positionMode.setOnClickListener(v -> { pitchEditMode = 1; showPitch(); });
+            modeBar.addView(swapMode, new LinearLayout.LayoutParams(-2, dp(34)));
+            modeBar.addView(positionMode, new LinearLayout.LayoutParams(-2, dp(34)));
+            FrameLayout.LayoutParams modeLp = new FrameLayout.LayoutParams(-2, -2, Gravity.RIGHT | Gravity.BOTTOM);
+            modeLp.setMargins(0, 0, dp(12), dp(12));
+            pitchFrame.addView(modeBar, modeLp);
+            page.addView(pitchFrame, lp(0, 0, 0, 8));
+            page.addView(text(pitchEditMode == 1
+                    ? "ATUR POSISI aktif · geser pemain di lapangan. Slot kiper terkunci."
+                    : "GANTI aktif · pilih pemain cadangan, lalu ketuk pemain di lapangan untuk menukar.", 11, MUTED, false), lp(0, 0, 0, 12));
 
             LinearLayout bench = section(page, "CADANGAN & RESERVE");
             List<Integer> others = new ArrayList<>();
@@ -1586,7 +1614,7 @@ public final class CareerScreens {
             photoSizePanel.setBackground(kx.card(PANEL, 12));
             LinearLayout photoSizeHead = new LinearLayout(a);
             photoSizeHead.setGravity(Gravity.CENTER_VERTICAL);
-            photoSizeHead.addView(text("Ukuran pemain · lapangan & cadangan", 12, TEXT, true),
+            photoSizeHead.addView(text("Ukuran foto pemain cadangan", 12, TEXT, true),
                     new LinearLayout.LayoutParams(0, -2, 1f));
             TextView photoSizeValue = text(benchPhotoWidthDp + " dp", 12, ACCENT, true);
             photoSizeHead.addView(photoSizeValue);
@@ -1594,7 +1622,7 @@ public final class CareerScreens {
             SeekBar photoSize = new SeekBar(a);
             photoSize.setMax(48);
             photoSize.setProgress(Math.max(0, Math.min(48, benchPhotoWidthDp - 32)));
-            photoSize.setContentDescription("Atur ukuran semua pemain di lapangan dan cadangan");
+            photoSize.setContentDescription("Atur ukuran foto pemain cadangan");
             photoSizePanel.addView(photoSize, lp(0, 2, 0, 0));
             page.addView(photoSizePanel, lp(0, 0, 0, 8));
             List<PlayerPhotoView> benchPortraits = new ArrayList<>();
@@ -1604,7 +1632,6 @@ public final class CareerScreens {
                     int w = dp(benchPhotoWidthDp);
                     int h = dp(Math.round(benchPhotoWidthDp * 56f / 44f));
                     photoSizeValue.setText(benchPhotoWidthDp + " dp");
-                    pitch.setPlayerScale(benchPhotoWidthDp / 44f);
                     for (PlayerPhotoView view : benchPortraits) {
                         android.view.ViewGroup.LayoutParams params = view.getLayoutParams();
                         if (params != null) {
@@ -1671,6 +1698,18 @@ public final class CareerScreens {
         } catch (Exception e) {
             toast("Lapangan tidak bisa dibuka: " + msg(e));
         }
+    }
+
+    private TextView pitchModeButton(String label, boolean active) {
+        TextView button = text(label, 10.5f, active ? ThemeManager.onColor(ACCENT) : TEXT, true);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(dp(10), 0, dp(10), 0);
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(active ? ACCENT : 0xFF17243A);
+        bg.setCornerRadius(dp(7));
+        if (!active) bg.setStroke(dp(1), LINE);
+        button.setBackground(bg);
+        return button;
     }
 
     private static int slotRank(NativeCareerRepository.SquadView sv, String card) throws JSONException {
