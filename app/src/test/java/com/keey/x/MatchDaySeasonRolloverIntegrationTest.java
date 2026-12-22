@@ -135,6 +135,33 @@ public class MatchDaySeasonRolloverIntegrationTest {
                 .getJSONObject("players").getJSONObject("77").getInt("age"));
     }
 
+    @Test public void resumesAfterWorldAgeAndCalendarSavedButWorldMarkerDidNot() throws Exception {
+        NativeCareerRepository repo = new NativeCareerRepository(fixture());
+        assertEquals(1, repo.advancePlayerAgesForSeason(2));
+
+        JSONObject world = repo.metaObject("iml_world_v1");
+        world.getJSONObject("players").getJSONObject("77").put("age", 25);
+        world.put("season", 2);
+        world.getJSONObject("cal").put("date", "2027-07-01");
+        repo.putMeta("iml_world_v1", world);
+
+        JSONObject progress = repo.metaObject("my_league_age_progression_v1");
+        assertEquals(2, progress.getInt("last_season"));
+        assertEquals(1, progress.getInt("world_last_season"));
+
+        assertEquals(0, MatchDay.rolloverCompletedSeason(repo));
+        JSONObject savedWorld = repo.metaObject("iml_world_v1");
+        JSONObject savedProgress = repo.metaObject("my_league_age_progression_v1");
+        assertEquals(25, savedWorld.getJSONObject("players").getJSONObject("77").getInt("age"));
+        assertEquals(2, savedWorld.getInt("season"));
+        assertEquals("2027-07-01", savedWorld.getJSONObject("cal").getString("date"));
+        assertEquals(2, savedProgress.getInt("last_season"));
+        assertEquals(2, savedProgress.getInt("world_last_season"));
+        assertEquals(2, repo.summary().getInt("season"));
+        assertTrue(repo.metaObject("my_league_history_1").getBoolean("archived"));
+        assertEquals(1, new JSONObject(repo.player(0).toString()).getInt("_iml_years"));
+    }
+
     @Test public void resumesAfterCareerAgesAdvancedButWorldAgesDidNot() throws Exception {
         NativeCareerRepository repo = new NativeCareerRepository(fixture());
 
