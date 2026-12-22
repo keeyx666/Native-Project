@@ -735,6 +735,9 @@ public final class KxMusicOverlay {
         main.setPadding(dp(compactPanel ? 10 : 14), dp(compactPanel ? 10 : 14),
                 dp(compactPanel ? 10 : 14), dp(compactPanel ? 9 : 12));
         main.addView(headerRow());
+        // Portrait reference: shortcuts sit below the header; landscape places them
+        // at the top of the right-hand playlist column.
+        if (!land && !compactPanel) main.addView(navigationTabs(), lp(-1, dp(48), 0, 8, 0, 8));
         LinearLayout top = col();
         top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 8, 0, 0));
         if (!compactPanel) {
@@ -745,13 +748,12 @@ public final class KxMusicOverlay {
         top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
         top.addView(outputStatusRow(), lp(-1, dp(30), 0, 2, 0, 0));
         main.addView(top);
-        // Reference: shortcuts follow artwork, lyrics, progress, controls and volume.
-        if (!compactPanel) main.addView(navigationTabs(), lp(-1, dp(48), 0, 8, 0, 8));
         // The playback controls are the collapsible section in both orientations.
         // In landscape the playlist/search column remains visible while the keyboard is open.
         topPart = top;
 
         LinearLayout pl = playlist(land);
+        if (land && !compactPanel) pl.addView(navigationTabs(), 0, lp(-1, dp(42), 0, 0, 0, 8));
         int maxH = hgt - in[1] - in[3] - dp(land ? 20 : 40);
         int cw;
         if (land) {
