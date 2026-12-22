@@ -36,6 +36,7 @@ final class PackPhotoIndex {
         if (dir == null || depth > MAX_DEPTH) return;
         File[] list = dir.listFiles();
         if (list == null) return;
+        java.util.Arrays.sort(list, (a, b) -> a.getAbsolutePath().compareToIgnoreCase(b.getAbsolutePath()));
         for (File f : list) {
             if (count[0] >= MAX_FILES) return;
             if (f.isDirectory()) { scan(f, m, depth + 1, count); continue; }
@@ -50,7 +51,17 @@ final class PackPhotoIndex {
                 String id = mt.group();
                 // buang nol di depan agar "00123456" juga cocok dengan "123456"
                 String trimmed = id.replaceFirst("^0+(?=\\d)", "");
-                if (!m.containsKey(trimmed)) m.put(trimmed, f);
+                File prior = m.get(trimmed);
+                String base = n.substring(0, dot);
+                boolean exact = base.equals(trimmed) || base.equals(id);
+                boolean priorExact = false;
+                if (prior != null) {
+                    String priorName = prior.getName();
+                    int priorDot = priorName.lastIndexOf('.');
+                    String priorBase = priorDot > 0 ? priorName.substring(0, priorDot) : priorName;
+                    priorExact = priorBase.matches("0*" + Pattern.quote(trimmed));
+                }
+                if (prior == null || (exact && !priorExact)) m.put(trimmed, f);
             }
         }
     }
