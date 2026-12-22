@@ -17,6 +17,15 @@ public class MatchStatsRatingTest {
         assertEquals(4, stats.manOfTheMatch());
     }
 
+    @Test public void tiedTopRatingsDoNotInventManOfTheMatch() {
+        MatchStats stats = new MatchStats();
+        stats.goals[0] = 1;
+        stats.goals[1] = 1;
+        stats.shot(4, true);
+        stats.shot(15, true);
+        assertEquals(-1, stats.manOfTheMatch());
+    }
+
     @Test public void substitutedSlotCannotReceiveCombinedPlayerRating() {
         MatchStats stats = new MatchStats();
         stats.shot(8, true);
