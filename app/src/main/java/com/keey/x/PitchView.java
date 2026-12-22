@@ -98,7 +98,7 @@ public final class PitchView extends View {
     public void setKit(int primary, int secondary) { kit1 = primary; kit2 = secondary; invalidate(); }
     /** Tinggi = lebar × aspect. */
     public void setAspect(float a) { this.aspect = Math.max(0.6f, a); requestLayout(); }
-    /** Skala seragam untuk seluruh pemain, badge, dan label di lapangan. */
+    /** Skala foto portrait seluruh pemain di lapangan; badge dan label tidak berubah. */
     public void setPlayerScale(float scale) { playerScale = Math.max(0.72f, Math.min(1.82f, scale)); invalidate(); }
 
     @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
