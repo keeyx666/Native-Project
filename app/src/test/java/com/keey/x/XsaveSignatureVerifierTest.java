@@ -33,6 +33,12 @@ public class XsaveSignatureVerifierTest {
                 XsaveSignatureVerifier.canonicalJson(values));
     }
 
+    @Test public void canonicalJsonMatchesSharedExponentAndBoundaryNumberVectors() throws Exception {
+        JSONObject value = new JSONObject("{\\"huge\\":1e21,\\"small\\":1e-7,\\"safeMax\\":9007199254740991,\\"negativeZero\\":-0.0,\\"big\\":1e20,\\"tiny\\":1e-6}");
+        assertEquals("{\\"big\\":100000000000000000000,\\"huge\\":1e+21,\\"negativeZero\\":0,\\"safeMax\\":9007199254740991,\\"small\\":1e-7,\\"tiny\\":0.000001}",
+                XsaveSignatureVerifier.canonicalJson(value));
+    }
+
     @Test public void validSignedEnvelopePassesAndAnyContentChangeFails() throws Exception {
         Ed25519PrivateKeyParameters privateKey = new Ed25519PrivateKeyParameters(new SecureRandom());
         byte[] publicKey = privateKey.generatePublicKey().getEncoded();
