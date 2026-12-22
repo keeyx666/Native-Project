@@ -17,7 +17,7 @@ public class XsaveSignatureVerifierTest {
 
     @Test public void rejectsUnsafeIntegerTokensBeforeOrgJsonCanInterpretThem() throws Exception {
         XsaveSignatureVerifier.validateIntegerTokens(readFixture("numeric-safe.json"));
-        XsaveSignatureVerifier.validateIntegerTokens("{\\"safe\\":9007199254740991,\\"decimal\\":1e20,\\"text\\":\\"9007199254740993\\"}");
+        XsaveSignatureVerifier.validateIntegerTokens("{\"safe\":9007199254740991,\"decimal\":1e20,\"text\":\"9007199254740993\"}");
         try {
             XsaveSignatureVerifier.validateIntegerTokens(readFixture("numeric-unsafe.json"));
             fail("Expected unsafe integer rejection");
@@ -25,7 +25,7 @@ public class XsaveSignatureVerifierTest {
             assertEquals("xsave_json_integer_unsafe", expected.getMessage());
         }
         try {
-            XsaveSignatureVerifier.validateIntegerTokens("{\\"unsafe\\":-9007199254740992}");
+            XsaveSignatureVerifier.validateIntegerTokens("{\"unsafe\":-9007199254740992}");
             fail("Expected negative unsafe integer rejection");
         } catch (IllegalArgumentException expected) {
             assertEquals("xsave_json_integer_unsafe", expected.getMessage());
