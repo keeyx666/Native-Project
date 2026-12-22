@@ -339,17 +339,20 @@ public final class MatchDay {
         st.put("completed", rep.seasonFinished);
         repo.commitMeta("my_league_state_v1");
 
-        // Statistik karier pemainmu.
-        for (int k = 0; k < myXiIdx.size(); k++) {
-            int i = myXiIdx.get(k);
-            JSONObject p = repo.player(i);
-            int[] s = myStats.get("c" + repo.cardAt(i));
-            p.put("games", p.optInt("games", 0) + 1);
-            if (s != null) {
-                p.put("goal", p.optInt("goal", 0) + s[0]);
-                p.put("assist", p.optInt("assist", 0) + s[1]);
+        // Statistik karier: laga langsung memakai peserta aktual (termasuk pemain pengganti).
+        // Jalur simulasi mesin tetap memakai susunan awal seperti perilaku legacy.
+        if (!applyActualPlayerCareerStats(repo, me, liveStats)) {
+            for (int k = 0; k < myXiIdx.size(); k++) {
+                int i = myXiIdx.get(k);
+                JSONObject p = repo.player(i);
+                int[] playerResult = myStats.get("c" + repo.cardAt(i));
+                p.put("games", p.optInt("games", 0) + 1);
+                if (playerResult != null) {
+                    p.put("goal", p.optInt("goal", 0) + playerResult[0]);
+                    p.put("assist", p.optInt("assist", 0) + playerResult[1]);
+                }
+                repo.writePlayerStats(i, p);
             }
-            repo.writePlayerStats(i, p);
         }
 
         // Ringkasan klasemen.
@@ -461,6 +464,44 @@ public final class MatchDay {
                 userPlayedLive ? "keeyx-play-v1" : MatchEngine.MODEL,
                 homeTeamId, awayTeamId, capturedAtEpochMs, result.home, result.away,
                 teamStats, playerStats, provenance);
+    }
+
+    /** Perbarui statistik karier dari partisipasi aktual, termasuk pemain pengganti. */
+    static int applyActualPlayerCareerStats(NativeCareerRepository repo, long teamId,
+                                             JSONObject liveStats) throws JSONException {
+        if (repo == null || teamId <= 0 || liveStats == null) return 0;
+        JSONObject provenance = liveStats.optJSONObject("provenance");
+        JSONObject players = liveStats.optJSONObject("player_stats");
+        if (provenance == null || players == null
+                || !MatchStatsSnapshot.ACTUAL.equals(provenance.optString("player_stats")))
+            return 0;
+        int updated = 0;
+        java.util.Set<String> seenCards = new java.util.HashSet<>();
+        java.util.Iterator<String> keys = players.keys();
+        while (keys.hasNext()) {
+            String scopedKey = keys.next();
+            int split = scopedKey.indexOf(':');
+            if (split <= 0) continue;
+            long scopedTeam;
+            try { scopedTeam = Long.parseLong(scopedKey.substring(0, split)); }
+            catch (NumberFormatException invalidTeam) { continue; }
+            if (scopedTeam != teamId) continue;
+            String playerId = scopedKey.substring(split + 1);
+            if (!playerId.startsWith("c") || playerId.length() <= 1) continue;
+            String cardId = playerId.substring(1);
+            if (!seenCards.add(cardId)) continue;
+            JSONObject stats = players.optJSONObject(scopedKey);
+            if (stats == null || stats.optInt("minutes_played", 0) <= 0) continue;
+            int index = repo.indexOfCard(cardId);
+            if (index < 0) continue;
+            JSONObject career = repo.player(index);
+            career.put("games", career.optInt("games", 0) + 1);
+            career.put("goal", career.optInt("goal", 0) + Math.max(0, stats.optInt("goals", 0)));
+            career.put("assist", career.optInt("assist", 0) + Math.max(0, stats.optInt("assists", 0)));
+            repo.writePlayerStats(index, career);
+            updated++;
+        }
+        return updated;
     }
 
     private static void bumpSnapshotPlayer(JSONObject players, String key, String stat) throws JSONException {
