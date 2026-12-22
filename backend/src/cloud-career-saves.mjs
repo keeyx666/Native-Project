@@ -1,5 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
-import { verifyXsaveEnvelope } from './xsave-signature.mjs';
+import { verifyXsaveEnvelope, validateXsaveJsonNumbers } from './xsave-signature.mjs';
 import { gunzipSync } from 'node:zlib';
 
 export const MAX_CLOUD_SAVE_BYTES = 70 * 1024 * 1024;
@@ -15,7 +15,11 @@ export function inspectCloudSave(input, options = {}) {
   try { json = gunzipSync(bytes, { maxOutputLength: MAX_PLAIN_BYTES }); }
   catch { throw new Error('cloud_save_gzip_invalid'); }
   let root;
-  try { root = JSON.parse(json.toString('utf8')); }
+  try {
+    const jsonText = json.toString('utf8');
+    validateXsaveJsonNumbers(jsonText);
+    root = JSON.parse(jsonText);
+  }
   catch { throw new Error('cloud_save_json_invalid'); }
   if (!root || root.format !== 'keeyx-career-save' || ![1, 2].includes(root.schema)
       || !root.career || typeof root.career !== 'object' || Array.isArray(root.career)) {
