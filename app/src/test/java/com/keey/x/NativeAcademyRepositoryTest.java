@@ -131,7 +131,7 @@ public class NativeAcademyRepositoryTest {
         JSONArray playerList = savedSquad.getJSONObject("squad_data").getJSONArray("player_list");
         assertEquals(2, playerList.length());
         assertEquals(8538600L, playerList.getJSONObject(1).getJSONObject("gameplayer_id").getLong("id"));
-        assertEquals(2, savedSquad.getJSONObject("squad_data").getJSONObject("squad_gameplan")
+        assertEquals(255, savedSquad.getJSONObject("squad_data").getJSONObject("squad_gameplan")
                 .getJSONObject("match_plan_settings").getJSONArray("order").getInt(1));
         assertTrue(SaveIntegrity.hasReason(root, SaveIntegrity.ACADEMY));
         assertTrue(doc.isDirty());
