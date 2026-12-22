@@ -78,6 +78,10 @@ final class KxMusicModelView extends View {
         drawArtwork(c,new RectF(cx-r*0.34f,cy-r*0.34f,cx+r*0.34f,cy+r*0.34f)); c.restore();
         p.setColor(0xFF05070B);c.drawCircle(cx,cy,2.2f*d,p);
     }
+    static boolean shouldAnimateCassetteReels(boolean playing, boolean vip) {
+        return playing && vip;
+    }
+
     private void drawCassette(Canvas c,float w,float h,float d) {
         float r=Math.min(w,h);
         RectF body=new RectF(w*.10f,h*.20f,w*.90f,h*.80f);
@@ -91,7 +95,7 @@ final class KxMusicModelView extends View {
         for(float x:new float[]{w*.36f,w*.64f}) {
             p.setColor(0xFF05070B); c.drawCircle(x,cy,rr*1.55f,p);
             p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2*d); p.setColor(accent); c.drawCircle(x,cy,rr*1.55f,p);
-            p.setStyle(Paint.Style.FILL); c.save(); c.rotate(playing && VipStatus.active(getContext()) ? KxMusicAnimationClock.angleDegrees() : 0f,x,cy);
+            p.setStyle(Paint.Style.FILL); c.save(); c.rotate(shouldAnimateCassetteReels(playing, VipStatus.active(getContext())) ? KxMusicAnimationClock.angleDegrees() : 0f,x,cy);
             p.setColor(0xFFDDE6F5);
             for(int i=0;i<6;i++){double a=i*Math.PI/3;c.drawCircle(x+(float)Math.cos(a)*rr,cy+(float)Math.sin(a)*rr,1.5f*d,p);}
             c.restore();
