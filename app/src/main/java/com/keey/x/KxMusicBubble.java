@@ -57,6 +57,7 @@ public final class KxMusicBubble {
     private int discX;
     private int artworkAccent = 0xFF5AA2FF;
     private int discSize, discHide; // ukuran piringan dan bagian yang menyelip keluar layar (px)
+    private final SharedPreferences.OnSharedPreferenceChangeListener lookListener;
 
     /** Ukuran (60–160%) dan bagian terlihat (30–100%) dari Pengaturan › Tombol musik, sama dengan di dalam aplikasi. */
     private void readLook() {
@@ -79,6 +80,30 @@ public final class KxMusicBubble {
     private KxMusicBubble(Context c) {
         this.c = c.getApplicationContext();
         wm = (WindowManager) this.c.getSystemService(Context.WINDOW_SERVICE);
+        lookListener = (prefs, key) -> {
+            if (!"size".equals(key) && !"show".equals(key)) return;
+            h.post(this::applyLook);
+        };
+    }
+
+    /** Terapkan perubahan ukuran/posisi terlihat tanpa menutup panel atau memulai ulang musik. */
+    private void applyLook() {
+        if (root == null || disc == null || lp == null) return;
+        DisplayMetrics dm = c.getResources().getDisplayMetrics();
+        float yRatio = lp.y / (float) Math.max(1, dm.heightPixels);
+        boolean right = c.getSharedPreferences(PREF, 0).getBoolean("right", true);
+        readLook();
+        ViewGroup.LayoutParams raw = disc.getLayoutParams();
+        if (raw instanceof LinearLayout.LayoutParams) {
+            LinearLayout.LayoutParams size = (LinearLayout.LayoutParams) raw;
+            size.width = discSize;
+            size.height = discSize;
+            disc.setLayoutParams(size);
+        }
+        discX = dockX(right, dm.widthPixels);
+        lp.x = discX;
+        lp.y = clamp(Math.round(yRatio * dm.heightPixels), dm.heightPixels - discSize);
+        try { wm.updateViewLayout(root, lp); } catch (RuntimeException ignored) { }
     }
 
     public static boolean enabled(Context c) {
@@ -173,11 +198,13 @@ public final class KxMusicBubble {
         lp.x = discX;
         lp.y = clamp(Math.round(dm.heightPixels * p.getFloat("y", 0.62f)), dm.heightPixels - size);
         wm.addView(root, lp);
+        c.getSharedPreferences(KxMusicOverlay.POS, 0).registerOnSharedPreferenceChangeListener(lookListener);
         refresh();
         tick.run();
     }
 
     private void hide() {
+        c.getSharedPreferences(KxMusicOverlay.POS, 0).unregisterOnSharedPreferenceChangeListener(lookListener);
         h.removeCallbacksAndMessages(null);
         if (root != null) {
             try { wm.removeView(root); } catch (Throwable ignored) { }
