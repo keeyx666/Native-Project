@@ -396,7 +396,7 @@ public final class NativeAcademyRepository {
     private static int nextShirtNumber(JSONObject tables, long ignoredCard) throws JSONException {
         JSONObject squadTable = tables.optJSONObject("squads");
         JSONArray rows = squadTable == null ? null : squadTable.optJSONArray("rows");
-        JSONObject squad = findSquad(rows);
+        JSONObject squad = findSquad(squadTable);
         JSONObject data = squad == null ? null : squad.optJSONObject("squad_data");
         JSONArray list = data == null ? null : data.optJSONArray("player_list");
         boolean[] used = new boolean[100];
