@@ -359,7 +359,10 @@ public final class MainActivity extends Activity {
             case "contract": showContractScreen(); break;
             case "coach": career().showCoach(); break;
             case "history": career().showHistory(); break;
-            case "music": showMusicScreen(); break;
+            case "music":
+                installFloatingMusicControl();
+                if (musicOverlay != null) musicOverlay.toggle();
+                break;
             case "theme": showThemeScreen(); break;
             case "settings": showSettingsScreen(); break;
             case "account": showAccountScreen(); break;
