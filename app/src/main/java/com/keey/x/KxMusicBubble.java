@@ -63,7 +63,7 @@ public final class KxMusicBubble {
     private void readLook() {
         SharedPreferences sp = c.getSharedPreferences(KxMusicOverlay.POS, 0);
         int sizePct = Math.max(60, Math.min(160, sp.getInt("size", 100)));
-        int showPct = Math.max(30, Math.min(100, sp.getInt("show", 100)));
+        int showPct = Math.max(30, Math.min(100, sp.getInt("show", 88)));
         discSize = Math.round(dp(58) * sizePct / 100f);
         discHide = Math.round(discSize * (1f - showPct / 100f));
     }
@@ -81,8 +81,13 @@ public final class KxMusicBubble {
         this.c = c.getApplicationContext();
         wm = (WindowManager) this.c.getSystemService(Context.WINDOW_SERVICE);
         lookListener = (prefs, key) -> {
-            if (!"size".equals(key) && !"show".equals(key)) return;
-            h.post(this::applyLook);
+            if ("size".equals(key) || "show".equals(key)) {
+                h.post(this::applyLook);
+                return;
+            }
+            if ("mu_disc".equals(key) || "mu_eqr".equals(key) || "mu_eq".equals(key)) {
+                h.post(() -> { if (disc != null) disc.invalidate(); });
+            }
         };
     }
 
