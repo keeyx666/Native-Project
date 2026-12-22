@@ -1548,8 +1548,10 @@ public final class KxMusicOverlay {
                 .setView(root)
                 .setNegativeButton("Tutup", null)
                 .create();
+        final int[] requestGeneration = {0};
         Runnable[] request = new Runnable[1];
         request[0] = () -> {
+            final int generation = ++requestGeneration[0];
             String term = query.getText().toString().trim();
             status.setText(term.isEmpty() ? "Memuat lagu populer…" : "Mencari: " + term);
             results.removeAllViews();
@@ -1566,7 +1568,9 @@ public final class KxMusicOverlay {
                 final List<AudiusApi.Track> found = tracks;
                 final String problem = error;
                 a.runOnUiThread(() -> {
-                    if (!dialog.isShowing()) return;
+                    // Ignore stale responses: a slower previous query must never replace
+                    // the results of the most recent search.
+                    if (!dialog.isShowing() || generation != requestGeneration[0]) return;
                     results.removeAllViews();
                     if (problem != null) {
                         status.setText("Koneksi Online gagal. Periksa internet lalu coba lagi.");
@@ -1618,6 +1622,7 @@ public final class KxMusicOverlay {
                 });
             }, "KeeyX-OnlineMusic").start();
         };
+        dialog.setOnDismissListener(d -> requestGeneration[0]++);
         searchButton.setOnClickListener(v -> request[0].run());
         query.setOnEditorActionListener((v, action, event) -> {
             android.view.inputmethod.InputMethodManager im =
