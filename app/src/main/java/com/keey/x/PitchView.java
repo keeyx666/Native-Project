@@ -47,6 +47,7 @@ public final class PitchView extends View {
     private int accent = 0xFF3ECF8E;
     private int kit1 = 0xFF1F4FA8, kit2 = 0xFFFFFFFF;
     private float aspect = 1.32f;
+    private float playerScale = 1f;
     private float downX, downY;
     private long downAt;
     private final float density;
@@ -83,6 +84,8 @@ public final class PitchView extends View {
     public void setKit(int primary, int secondary) { kit1 = primary; kit2 = secondary; invalidate(); }
     /** Tinggi = lebar × aspect. */
     public void setAspect(float a) { this.aspect = Math.max(0.6f, a); requestLayout(); }
+    /** Skala seragam untuk seluruh pemain, badge, dan label di lapangan. */
+    public void setPlayerScale(float scale) { playerScale = Math.max(0.72f, Math.min(1.82f, scale)); invalidate(); }
 
     @Override protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         int w = MeasureSpec.getSize(widthMeasureSpec);
@@ -151,7 +154,7 @@ public final class PitchView extends View {
         c.drawArc(tmp, 215, 110, false, line);
 
         // Ukuran pemain mengikuti sisi terpendek, tapi diberi batas minimum supaya tidak pernah terlalu kecil.
-        float r = Math.max(Math.min(w, h) * 0.064f, d(16));
+        float r = Math.max(Math.min(w, h) * 0.064f, d(16)) * playerScale;
         for (Token t : tokens) drawToken(c, t, w, h, r);
 
         label.setTypeface(Typeface.create(Typeface.SERIF, Typeface.ITALIC));
@@ -302,7 +305,7 @@ public final class PitchView extends View {
     @Override public boolean performClick() { return super.performClick(); }
 
     private int hit(float x, float y) {
-        float w = getWidth(), h = getHeight(), r = Math.min(w, h) * 0.062f + d(12);
+        float w = getWidth(), h = getHeight(), r = Math.max(Math.min(w, h) * 0.062f, d(16)) * playerScale + d(12);
         int best = -1;
         float bestD = Float.MAX_VALUE;
         for (int i = 0; i < tokens.length; i++) {
