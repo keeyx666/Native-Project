@@ -34,7 +34,9 @@ final class KxToast {
             v.setGravity(Gravity.CENTER_VERTICAL);
             v.setLineSpacing(Math.round(2 * den), 1f);
             v.setPadding(Math.round(16 * den), Math.round(10 * den), Math.round(16 * den), Math.round(10 * den));
-            v.setMaxWidth(Math.round(c.getResources().getDisplayMetrics().widthPixels * 0.9f));
+            android.util.DisplayMetrics dm = c.getResources().getDisplayMetrics();
+            // Lanskap memakai sisi pendek sebagai batas agar toast tetap ringkas dan tidak melebar hampir selebar layar.
+            v.setMaxWidth(Math.round(Math.min(dm.widthPixels, dm.heightPixels) * 0.9f));
             GradientDrawable bg = new GradientDrawable();
             bg.setColor(ui.PANEL);
             bg.setCornerRadius(12 * den);
