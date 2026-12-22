@@ -83,8 +83,6 @@ public final class NativeCareerRepository {
     /** null bila save boleh diedit; selain itu alasan mode lihat saja. */
     public String readOnlyReason() { return readOnlyReason; }
 
-    /** Dokumen aktif untuk transaksi repository khusus yang meng-clone dan commit secara atomik. */
-    public SaveFileCodec.SaveDocument document() { return document; }
 
     private void guardWrite() {
         if (readOnlyReason != null) throw new IllegalStateException("Mode lihat saja: " + readOnlyReason);
