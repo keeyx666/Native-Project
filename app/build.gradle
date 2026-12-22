@@ -8,6 +8,8 @@ def kxVersionCode = (project.findProperty('appVersionCode') ?: '10008').toString
 def kxVersionName = (project.findProperty('appVersionName') ?: '1.0.0').toString()
 // Public client configuration only. Never put backend private keys or payment secrets here.
 def kxApiBaseUrl = (project.findProperty('keeyxApiBaseUrl') ?: System.getenv('KEEYX_API_BASE_URL') ?: '').toString().trim()
+def kxXsavePublicKey = (project.findProperty('keeyxXsavePublicKeyBase64') ?: System.getenv('KEEYX_XSAVE_PUBLIC_KEY_BASE64') ?: '').toString().trim()
+def kxXsaveKeyId = (project.findProperty('keeyxXsaveKeyId') ?: System.getenv('KEEYX_XSAVE_KEY_ID') ?: 'keeyx-ed25519-v1').toString().trim()
 def kxVipPublicKey = (project.findProperty('keeyxVipPublicKeyBase64') ?: System.getenv('KEEYX_VIP_PUBLIC_KEY_BASE64') ?: '').toString().trim()
 def kxDataUrl = (project.findProperty('keeyxDataUrl') ?: System.getenv('KEEYX_DATA_URL') ?: '').toString().trim()
 // Kunci publik tambahan untuk Kode VIP offline (Base64 DER, boleh beberapa dipisah koma). Kunci lama sudah ada di kode.
@@ -60,6 +62,8 @@ android {
         versionCode kxVersionCode
         versionName kxVersionName
         buildConfigField 'String', 'KEEYX_API_BASE_URL', asBuildConfigString(kxApiBaseUrl)
+        buildConfigField 'String', 'KEEYX_XSAVE_PUBLIC_KEY_BASE64', asBuildConfigString(kxXsavePublicKey)
+        buildConfigField 'String', 'KEEYX_XSAVE_KEY_ID', asBuildConfigString(kxXsaveKeyId)
         buildConfigField 'String', 'KEEYX_VIP_PUBLIC_KEY_BASE64', asBuildConfigString(kxVipPublicKey)
         buildConfigField 'String', 'KEEYX_DATA_URL_B64', asBuildConfigString(b64(kxDataUrl))
         buildConfigField 'String', 'KEEYX_KOMENTATOR_URL_B64', asBuildConfigString(b64(kxKomentatorUrl))
@@ -119,6 +123,7 @@ dependencies {
     implementation 'com.google.android.filament:filament-android:1.56.0'
     implementation 'com.google.android.filament:gltfio-android:1.56.0'
     implementation 'com.google.android.filament:filament-utils-android:1.56.0'
+    implementation 'org.bouncycastle:bcprov-jdk18on:1.80'
     testImplementation 'junit:junit:4.13.2'
     // Use the real JSON implementation for local JVM tests; Android runtime uses platform org.json.
     testImplementation 'org.json:json:20240303'
