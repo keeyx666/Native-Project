@@ -179,8 +179,8 @@ public final class MusicPlaybackService extends Service {
         }
         KxMusicBubble.update(this);audio=(AudioManager)getSystemService(AUDIO_SERVICE);
         registerAudioBecomingNoisyReceiver();
-        // MediaSession hanya untuk VIP. Soundtrack otomatis Non-VIP memakai MediaPlayer
-        // lokal tanpa metadata/kartu kontrol media di status bar atau lock screen.
+        // MediaSession dan seluruh pemutaran musik hanya tersedia untuk VIP.
+        // Akun Free dihentikan oleh gerbang service sebelum player dapat dibuat.
         if(VipStatus.active(this)){
             mediaSession=new MediaSession(this,"KeeyXMusic");
             mediaSession.setCallback(new MediaSession.Callback(){
