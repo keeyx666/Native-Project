@@ -1147,7 +1147,7 @@ public final class MainActivity extends Activity {
         try {
             byte[] json = NativeAutosaveCodec.read(getApplicationContext(), candidate);
             try (InputStream in = new java.io.ByteArrayInputStream(json)) {
-                SaveFileCodec.readInternalXsave(in);
+                SaveFileCodec.read(in);
             }
             return true;
         } catch (Exception invalid) {
@@ -1240,7 +1240,7 @@ public final class MainActivity extends Activity {
                     try {
                         byte[] json = NativeAutosaveCodec.read(getApplicationContext(), current);
                         try (InputStream in = new java.io.ByteArrayInputStream(json)) {
-                            restored = SaveFileCodec.readInternalXsave(in);
+                            restored = SaveFileCodec.read(in);
                         }
                     } catch (Exception error) {
                         currentFailure = error;
