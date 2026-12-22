@@ -29,7 +29,8 @@ public class NativeTransferRepositoryTest {
                         .put("win", "S10").put("buys", new JSONObject())
                         .put("sells", new JSONObject())).put("log", new JSONArray());
         JSONObject cardData = new JSONObject().put("_iml_contract",
-                new JSONObject().put("wage", 10).put("until", 14));
+                new JSONObject().put("wage", 10).put("until", 14))
+                .put("games", 12).put("goal", 8).put("assist", 5);
         JSONObject table = new JSONObject().put("cols", new JSONArray()
                 .put("id").put("serial").put("json").put("source").put("acquired_at"))
                 .put("rows", new JSONArray().put(new JSONArray()
@@ -114,6 +115,19 @@ public class NativeTransferRepositoryTest {
         assertEquals(0, squad.getJSONObject("squad_data").getJSONArray("player_list").length());
         assertEquals(0, squad.getJSONObject("squad_data").getJSONObject("squad_gameplan")
                 .getJSONObject("match_plan_settings").getJSONArray("order").length());
+    }
+
+    @Test public void transferPreservesCareerTotalsOnPersistentGameplayerCard() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        assertTrue(new NativeTransferRepository(doc)
+                .commitTransfer("9", 2, 25, 15, 3).getBoolean("committed"));
+
+        JSONObject card = new JSONObject(doc.getData().getJSONObject("tables")
+                .getJSONObject("gameplayers").getJSONArray("rows").getJSONArray(0).getString(2));
+        assertEquals(12, card.getInt("games"));
+        assertEquals(8, card.getInt("goal"));
+        assertEquals(5, card.getInt("assist"));
+        assertEquals(15.0, card.getJSONObject("_iml_contract").getDouble("wage"), 0.001);
     }
 
     @Test public void saleContractAndClubPayrollSurviveEncryptedXsaveRoundTrip() throws Exception {
