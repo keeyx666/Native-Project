@@ -4890,7 +4890,10 @@ public final class GameScreens implements GameShell.Renderer {
             try {
                 NativeCloudSaveApiClient api = host.cloudSaveApi(session.credential);
                 if (api == null) throw new IllegalStateException("Cloud belum dikonfigurasi.");
-                JSONArray revisions = api.listRevisions("career_main", beforeRevision);
+                NativeCloudSaveApiClient.RevisionPage revisionPage =
+                        api.listRevisionPage("career_main", beforeRevision);
+                JSONArray revisions = revisionPage.revisions;
+                final long nextBeforeRevision = revisionPage.nextBeforeRevision;
                 java.util.ArrayList<String> labels = new java.util.ArrayList<>();
                 java.util.ArrayList<Long> ids = new java.util.ArrayList<>();
                 for (int i = 0; i < revisions.length(); i++) {
@@ -4906,7 +4909,7 @@ public final class GameScreens implements GameShell.Renderer {
                             + (newestValidRevision ? " · TERBARU" : ""));
                     ids.add(revision);
                 }
-                if (revisions.length() == 50 && !ids.isEmpty()) {
+                if (revisionPage.hasMore && nextBeforeRevision > 0 && !ids.isEmpty()) {
                     labels.add("Muat 50 versi lebih lama…");
                     ids.add(-1L);
                 }
@@ -4925,7 +4928,7 @@ public final class GameScreens implements GameShell.Renderer {
                             .setItems(labels.toArray(new String[0]), (dialog, which) -> {
                                 long selected = ids.get(which);
                                 if (selected == -1L) {
-                                    showCloudRevisionHistory(ids.get(ids.size() - 2));
+                                    showCloudRevisionHistory(nextBeforeRevision);
                                     return;
                                 }
                                 new AlertDialog.Builder(a).setTitle("Pulihkan revisi " + selected + "?")
