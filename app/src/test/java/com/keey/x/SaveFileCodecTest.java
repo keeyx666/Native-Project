@@ -194,6 +194,37 @@ public class SaveFileCodecTest {
                 parsed.getJSONObject("provenance").getString("xg"));
     }
 
+    @Test public void seasonArchiveAndHistoricalClubNameSurviveXsaveExportAndStrictImport() throws Exception {
+        JSONObject archivedSeason = new JSONObject()
+                .put("season", 4)
+                .put("competition", 1)
+                .put("team", 10)
+                .put("archived", true)
+                .put("career_summary", new JSONObject()
+                        .put("season", 4)
+                        .put("team", 10)
+                        .put("team_name", "Old Club"));
+        JSONObject meta = new JSONObject().put("my_league_history_4", archivedSeason.toString());
+        JSONObject sourceJson = legacySave().put("meta", meta);
+        SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
+                sourceJson.toString().getBytes(StandardCharsets.UTF_8)));
+
+        ByteArrayOutputStream exported = new ByteArrayOutputStream();
+        SaveFileCodec.write(source, exported);
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+                new ByteArrayInputStream(exported.toByteArray()));
+
+        JSONObject storedMeta = reopened.getData().getJSONObject("meta");
+        JSONObject storedArchive = new JSONObject(storedMeta.getString("my_league_history_4"));
+        assertTrue(storedArchive.getBoolean("archived"));
+        assertEquals(4, storedArchive.getInt("season"));
+        assertEquals(10, storedArchive.getLong("team"));
+        JSONObject historicalSummary = storedArchive.getJSONObject("career_summary");
+        assertEquals(4, historicalSummary.getInt("season"));
+        assertEquals(10, historicalSummary.getLong("team"));
+        assertEquals("Old Club", historicalSummary.getString("team_name"));
+    }
+
     @Test public void encryptedXsaveRejectsModifiedCiphertext() throws Exception {
         SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
                 legacySave().toString().getBytes(StandardCharsets.UTF_8)));
