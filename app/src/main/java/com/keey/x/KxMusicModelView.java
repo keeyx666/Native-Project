@@ -48,7 +48,9 @@ final class KxMusicModelView extends View {
         float pad=3*d; box.set(pad,pad,w-pad,h-pad);
         p.setColor(0xFF090D18); p.setStyle(Paint.Style.FILL);
         c.drawRoundRect(box, 13*d, 13*d, p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f*d); p.setColor(accent);
+        int frameAccent = "cassette".equals(model) && art != null && !art.isRecycled()
+                ? KxUi.mix(artTone, 0xFF090D18, 0.34f) : accent;
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f*d); p.setColor(frameAccent);
         c.drawRoundRect(box, 13*d, 13*d, p); p.setStyle(Paint.Style.FILL);
         switch(model) {
             case "cassette": drawCassette(c,w,h,d); break;
