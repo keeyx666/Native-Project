@@ -849,7 +849,7 @@ async function logout(req, res) {
 }
 
 async function onlineCanonicalRoster(client, masterRoster) {
-  const versionQ = await client.query(`SELECT catalog_version FROM competitive_player_baselines WHERE active=true ORDER BY created_at DESC LIMIT 1`);
+  const versionQ = await client.query(`SELECT catalog_version FROM competitive_player_baselines WHERE active=true ORDER BY created_at DESC,catalog_version DESC LIMIT 1`);
   const version = versionQ.rows[0]?.catalog_version;
   if (!version) return { eligible:false, reason:'canonical_catalog_unavailable' };
   const baselineQ = await client.query(`SELECT card_id,serial_id,player_data,active FROM competitive_player_baselines WHERE catalog_version=$1 AND active=true`, [version]);
@@ -903,11 +903,16 @@ async function saveAllRankProfile(req,res) {
 }
 async function onlineCatalogClubs(req,res) {
   const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
-  const q=await pool.query(`SELECT player_data->>'club_id' AS club_id,
+  const q=await pool.query(`WITH latest_catalog AS (
+      SELECT catalog_version FROM competitive_player_baselines
+      WHERE active=true ORDER BY created_at DESC,catalog_version DESC LIMIT 1
+    )
+    SELECT player_data->>'club_id' AS club_id,
       COALESCE(NULLIF(player_data->>'club_name',''),NULLIF(player_data->>'team_name','')) AS club_name,
       count(DISTINCT card_id||':'||serial_id)::int AS player_count
     FROM competitive_player_baselines
-    WHERE active=true AND player_data ? 'club_id'
+    WHERE active=true AND catalog_version=(SELECT catalog_version FROM latest_catalog)
+      AND player_data ? 'club_id'
       AND COALESCE(NULLIF(player_data->>'club_name',''),NULLIF(player_data->>'team_name','')) IS NOT NULL
     GROUP BY player_data->>'club_id',COALESCE(NULLIF(player_data->>'club_name',''),NULLIF(player_data->>'team_name',''))
     HAVING count(DISTINCT card_id||':'||serial_id)>=30 ORDER BY club_name LIMIT 500`);
@@ -920,9 +925,15 @@ async function registerSystemLeague(req,res) {
   const c=await pool.connect();
   try {
     await c.query('BEGIN');
-    const baseline=await c.query(`SELECT DISTINCT ON (card_id,serial_id) card_id,serial_id,player_data
-      FROM competitive_player_baselines WHERE active=true AND player_data->>'club_id'=$1
-      ORDER BY card_id,serial_id,catalog_version DESC LIMIT 30`,[String(b.club_id)]);
+    const baseline=await c.query(`WITH latest_catalog AS (
+        SELECT catalog_version FROM competitive_player_baselines
+        WHERE active=true ORDER BY created_at DESC,catalog_version DESC LIMIT 1
+      )
+      SELECT card_id,serial_id,player_data
+      FROM competitive_player_baselines
+      WHERE active=true AND catalog_version=(SELECT catalog_version FROM latest_catalog)
+        AND player_data->>'club_id'=$1
+      ORDER BY card_id,serial_id LIMIT 30`,[String(b.club_id)]);
     if(baseline.rowCount!==30) { await c.query('ROLLBACK'); return send(res,422,{error:'official_club_roster_must_have_30'}); }
     const masterRoster=baseline.rows.map(p=>({card_id:p.card_id,serial_id:p.serial_id}));
     const roster=await onlineCanonicalRoster(c,masterRoster);
