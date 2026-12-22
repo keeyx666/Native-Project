@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { randomBytes, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv } from 'node:crypto';
+import { randomBytes, createHash, createHmac, timingSafeEqual, createSign, createCipheriv, createDecipheriv, createPublicKey } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { OAuth2Client, GoogleAuth } from 'google-auth-library';
@@ -36,6 +36,8 @@ const vipPrivateKey = await readFile(env.VIP_RSA_PRIVATE_KEY_PATH, 'utf8');
 const xsaveSigningPrivateKey = env.XSAVE_ED25519_PRIVATE_KEY_PATH
   ? await readFile(env.XSAVE_ED25519_PRIVATE_KEY_PATH, 'utf8') : null;
 const xsaveSigningKeyId = env.XSAVE_ED25519_KEY_ID || 'keeyx-ed25519-v1';
+const xsaveSigningPublicKeys = xsaveSigningPrivateKey
+  ? { [xsaveSigningKeyId]: createPublicKey(xsaveSigningPrivateKey) } : {};
 const accessTtl = clampInt(env.ACCESS_TOKEN_TTL_SECONDS, 900, 300, 3600);
 const refreshDays = clampInt(env.REFRESH_TOKEN_TTL_DAYS, 30, 1, 90);
 const otpTtl = clampInt(env.OTP_TTL_SECONDS, 300, 120, 600);
@@ -1687,7 +1689,7 @@ async function putCloudCareerSave(req, res, slot) {
   try { payload = await rawBodyLimit(req, 70 * 1024 * 1024); }
   catch { return send(res, 413, { error: 'cloud_save_too_large' }); }
   let inspected;
-  try { inspected = inspectCloudSave(payload); }
+  try { inspected = inspectCloudSave(payload, { requireSignature: true, publicKeys: xsaveSigningPublicKeys }); }
   catch (error) { return send(res, 400, { error: error?.message || 'cloud_save_invalid' }); }
   const client = await pool.connect();
   try {
