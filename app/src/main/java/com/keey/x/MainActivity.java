@@ -191,6 +191,16 @@ public final class MainActivity extends Activity {
                         || capturedAccessToken.trim().isEmpty()) return null;
                 return new NativeCloudSaveApiClient(config.apiBaseUrl, () -> capturedAccessToken);
             }
+            @Override public boolean isCurrentSave(SaveFileCodec.SaveDocument document, int changeCount) {
+                if (Looper.myLooper() == Looper.getMainLooper())
+                    return document != null && activeSave == document && document.changeCount() == changeCount;
+                java.util.concurrent.FutureTask<Boolean> check = new java.util.concurrent.FutureTask<>(
+                        () -> document != null && activeSave == document
+                                && document.changeCount() == changeCount);
+                runOnUiThread(check);
+                try { return check.get(5, java.util.concurrent.TimeUnit.SECONDS); }
+                catch (Exception unavailable) { return false; }
+            }
             @Override public void loadDocument(SaveFileCodec.SaveDocument document) { loadSaveDocument(document); }
             @Override public void pickVolumeImage() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
