@@ -1071,14 +1071,9 @@ public final class GameShell {
         LinearLayout item = ui.vbox();
         item.setGravity(vertical ? Gravity.CENTER : Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         if (!vertical) {
-            // Index nav: active marker at the top edge, followed by 18dp icon and 12sp label.
-            item.setPadding(ui.dp(2), 0, ui.dp(2), ui.dp(11));
+            // Legacy index nav: 11dp top inset, 18dp icon, 12sp label, 2dp gap.
+            item.setPadding(ui.dp(2), ui.dp(11), ui.dp(2), 0);
             item.setMinimumWidth(ui.dp(68));
-            View activeMark = new View(a);
-            activeMark.setBackground(ui.rect(on ? ui.ACCENT : 0x00000000, 3, 0));
-            LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(26), ui.dp(3));
-            markLp.bottomMargin = ui.dp(8);
-            item.addView(activeMark, markLp);
         }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
