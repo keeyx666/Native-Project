@@ -51,17 +51,17 @@ public final class NativeModeSelector {
         page.addView(worlds, worldsLp);
 
         addWorld(activity, worlds, landscape, panel, line, text, muted, accent,
-                "01  /  MASTER LEAGUE", "KARIER OFFLINE",
+                "01  /  X LEGACY", "MASTER LEAGUE · OFFLINE",
                 "Bangun klub, atur skuad, jalani musim, dan simpan perjalanan karier dalam format .Xsave.",
-                "KARIER LOKAL  ·  .XSAVE", "BUKA MASTER LEAGUE", "legacy", listener);
+                "KARIER LOKAL  ·  .XSAVE", "MASUK X LEGACY", "legacy", listener);
         addWorld(activity, worlds, landscape, panel, line, text, muted, accent,
-                "02  /  ONLINE LEAGUE", "KOMPETISI RESMI",
+                "02  /  X LEAGUE", "KOMPETISI RESMI",
                 "Bersaing di divisi resmi dengan jadwal, klasemen, dan progres yang dikelola server.",
-                "KOMPETISI ONLINE  ·  DATA SERVER", "BUKA ONLINE LEAGUE", "league", listener);
+                "KOMPETISI ONLINE  ·  DATA SERVER", "MASUK X LEAGUE", "league", listener);
         addWorld(activity, worlds, landscape, panel, line, text, muted, accent,
-                "03  /  ALL RANK", "GLOBAL RANK",
+                "03  /  X MAJESTY", "ALL RANK · GLOBAL",
                 "Kejar peringkat dunia melalui poin kompetitif, rekam jejak musim, dan penghargaan prestise.",
-                "POIN KOMPETITIF  ·  TANPA TARUHAN GM", "BUKA ALL RANK", "majesty", listener);
+                "POIN KOMPETITIF  ·  TANPA TARUHAN GM", "MASUK X MAJESTY", "majesty", listener);
 
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(false);
