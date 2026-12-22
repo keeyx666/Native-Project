@@ -77,15 +77,67 @@ final class KxMusicModelView extends View {
             p.setFakeBoldText(true); c.drawText("KEEYX",r.centerX(),r.centerY()+p.getTextSize()*0.35f,p); p.setFakeBoldText(false);
         }
     }
+    /** Turntable modern: casing metal gelap, platter vinyl beralur, label artwork, dan tonearm. */
     private void drawVinyl(Canvas c,float w,float h,float d) {
-        float r=Math.min(w,h)*0.43f,cx=w/2,cy=h/2;
-        p.setColor(0xFF151A24); c.drawCircle(cx,cy,r,p);
+        float m=Math.min(w,h), cx=w*.47f, cy=h*.51f, r=m*.365f;
+        RectF body=new RectF(w*.035f,h*.055f,w*.965f,h*.945f);
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new android.graphics.LinearGradient(body.left,body.top,body.right,body.bottom,
+                new int[]{0xFF69788D,0xFF202B3B,0xFF0A111D,0xFF46566C},null,android.graphics.Shader.TileMode.CLAMP));
+        c.drawRoundRect(body,14*d,14*d,p); p.setShader(null);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f*d);
+        p.setColor(0xFF9EADC1); c.drawRoundRect(body,14*d,14*d,p);
+        RectF inset=new RectF(body.left+4*d,body.top+4*d,body.right-4*d,body.bottom-4*d);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF111A29); c.drawRoundRect(inset,11*d,11*d,p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(.8f*d); p.setColor(0xFF3C4D64);
+        c.drawRoundRect(inset,11*d,11*d,p); p.setStyle(Paint.Style.FILL);
+
+        // Platter and record: subtle metallic rim with fine concentric grooves.
+        p.setShader(new android.graphics.RadialGradient(cx-r*.10f,cy-r*.16f,r*1.18f,
+                new int[]{0xFF59677A,0xFF151D2A,0xFF03070D},null,android.graphics.Shader.TileMode.CLAMP));
+        c.drawCircle(cx,cy,r*1.08f,p); p.setShader(null);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f*d); p.setColor(0xFF8292A8);
+        c.drawCircle(cx,cy,r*1.04f,p);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF070B12); c.drawCircle(cx,cy,r,p);
         p.setStyle(Paint.Style.STROKE);
-        for(int i=0;i<8;i++){p.setColor(i%2==0?0x447FFFFF:0x33222222);p.setStrokeWidth(1*d);c.drawCircle(cx,cy,r*(0.42f+i*0.065f),p);}
-        p.setStyle(Paint.Style.FILL); p.setColor(accent); c.drawCircle(cx,cy,r*0.38f,p);
-        c.save(); c.rotate(KxMusicAnimationClock.angleDegrees(), cx, cy);
-        drawArtwork(c,new RectF(cx-r*0.34f,cy-r*0.34f,cx+r*0.34f,cy+r*0.34f)); c.restore();
-        p.setColor(0xFF05070B);c.drawCircle(cx,cy,2.2f*d,p);
+        for(int i=0;i<13;i++){
+            p.setStrokeWidth((i%3==0?1.05f:.55f)*d);
+            p.setColor(i%2==0?0x557F9BBE:0x333A4A61);
+            c.drawCircle(cx,cy,r*(.43f+i*.043f),p);
+        }
+        p.setStyle(Paint.Style.FILL);
+        p.setShader(new android.graphics.RadialGradient(cx-r*.2f,cy-r*.25f,r*.48f,
+                new int[]{KxUi.mix(accent,0xFFFFFFFF,.18f),accent,KxUi.mix(accent,0xFF050914,.72f)},
+                null,android.graphics.Shader.TileMode.CLAMP));
+        c.drawCircle(cx,cy,r*.39f,p); p.setShader(null);
+        c.save(); c.rotate(KxMusicAnimationClock.angleDegrees(),cx,cy);
+        drawArtwork(c,new RectF(cx-r*.345f,cy-r*.345f,cx+r*.345f,cy+r*.345f)); c.restore();
+        p.setColor(0xFFE5EDF8); c.drawCircle(cx,cy,2.1f*d,p);
+
+        // Tonearm assembly with metallic pivot, arm tube, counterweight, and stylus.
+        float px=w*.835f, py=h*.235f, ax=w*.72f, ay=h*.68f;
+        p.setColor(0xFF05080E); c.drawCircle(px,py,8.2f*d,p);
+        p.setShader(new android.graphics.LinearGradient(px-7*d,py-7*d,px+7*d,py+7*d,
+                new int[]{0xFFE3EAF4,0xFF56667D,0xFF111A29},null,android.graphics.Shader.TileMode.CLAMP));
+        c.drawCircle(px,py,6.5f*d,p); p.setShader(null);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeCap(Paint.Cap.ROUND);
+        p.setStrokeWidth(4.2f*d); p.setColor(0xFFB9C7D9);
+        c.drawLine(px,py,ax,ay,p);
+        p.setStrokeWidth(1.1f*d); p.setColor(0xFFF1F5FA); c.drawLine(px-1*d,py,ax-1*d,ay,p);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF263449);
+        c.drawRoundRect(ax-5*d,ay-3*d,ax+5*d,ay+5*d,2*d,2*d,p);
+        p.setColor(0xFF080D16); c.drawCircle(px,py,2*d,p);
+
+        // Two tactile metal controls and a restrained blue status light.
+        p.setShader(new android.graphics.RadialGradient(w*.83f,h*.81f,10*d,
+                new int[]{0xFFCAD5E4,0xFF52637A,0xFF101827},null,android.graphics.Shader.TileMode.CLAMP));
+        c.drawCircle(w*.83f,h*.81f,8*d,p); p.setShader(null);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1*d); p.setColor(0xFF9EADC1);
+        c.drawCircle(w*.83f,h*.81f,8*d,p); p.setStyle(Paint.Style.FILL);
+        p.setColor(0xFF06101C); c.drawRoundRect(w*.10f,h*.82f,w*.31f,h*.89f,4*d,4*d,p);
+        p.setShader(new android.graphics.LinearGradient(w*.10f,h*.82f,w*.31f,h*.89f,
+                new int[]{KxUi.mix(accent,0xFFFFFFFF,.25f),accent},null,android.graphics.Shader.TileMode.CLAMP));
+        c.drawRoundRect(w*.12f,h*.835f,w*.29f,h*.875f,3*d,3*d,p); p.setShader(null);
     }
     static boolean shouldAnimateCassetteReels(boolean playing, boolean vip) {
         return playing && vip;
