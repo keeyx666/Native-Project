@@ -61,7 +61,8 @@ public class MatchDaySeasonRolloverIntegrationTest {
                 .put("members", new JSONObject().put("113", new JSONArray().put(5).put(6)));
 
         JSONArray rows = new JSONArray().put(new JSONArray().put(1001L).put(1)
-                .put(new JSONObject().put("_iml_years", 0).toString()));
+                .put(new JSONObject().put("_iml_years", 0)
+                        .put("games", 7).put("goal", 4).put("assist", 3).toString()));
         JSONObject meta = new JSONObject()
                 .put("iml_world_v1", world.toString())
                 .put("iml_finance_v1", finance.toString())
@@ -171,7 +172,11 @@ public class MatchDaySeasonRolloverIntegrationTest {
         assertEquals(25, world.getJSONObject("players").getJSONObject("77").getInt("age"));
         assertEquals(2, world.getInt("season"));
         assertEquals("2027-07-01", world.getJSONObject("cal").getString("date"));
-        assertEquals(1, new JSONObject(repo.player(0).toString()).getInt("_iml_years"));
+        JSONObject careerAfterRollover = repo.player(0);
+        assertEquals(1, careerAfterRollover.getInt("_iml_years"));
+        assertEquals(7, careerAfterRollover.getInt("games"));
+        assertEquals(4, careerAfterRollover.getInt("goal"));
+        assertEquals(3, careerAfterRollover.getInt("assist"));
         assertEquals(2, progress.getInt("last_season"));
         assertEquals(2, progress.getInt("world_last_season"));
 
@@ -179,7 +184,11 @@ public class MatchDaySeasonRolloverIntegrationTest {
         assertEquals(0, MatchDay.rolloverCompletedSeason(repo));
         assertEquals(25, repo.metaObject("iml_world_v1")
                 .getJSONObject("players").getJSONObject("77").getInt("age"));
-        assertEquals(1, new JSONObject(repo.player(0).toString()).getInt("_iml_years"));
+        JSONObject careerAfterRetry = repo.player(0);
+        assertEquals(1, careerAfterRetry.getInt("_iml_years"));
+        assertEquals(7, careerAfterRetry.getInt("games"));
+        assertEquals(4, careerAfterRetry.getInt("goal"));
+        assertEquals(3, careerAfterRetry.getInt("assist"));
     }
 
     @Test public void rejectsFractionalWorldAgeBeforeChangingSeason() throws Exception {
