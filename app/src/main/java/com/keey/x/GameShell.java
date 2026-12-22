@@ -387,19 +387,19 @@ public final class GameShell {
         LinearLayout inner = ui.vbox();
         if (multi) inner.addView(tabStrip(), new LinearLayout.LayoutParams(-1, ui.dp(landscape ? 42 : 46)));
 
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-1, 0, 1f);
-        int maxW = ui.dp(860);
-        int screenW = a.getResources().getDisplayMetrics().widthPixels;
-        if (screenW > maxW) {
-            cl.width = maxW;
-            cl.gravity = Gravity.CENTER_HORIZONTAL;
-        }
-        inner.addView(content, cl);
+        inner.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         FrameLayout frame = new FrameLayout(a);
         LinearLayout col = ui.vbox();
         col.addView(headerBand(), new LinearLayout.LayoutParams(-1, -2));
-        col.addView(inner, new LinearLayout.LayoutParams(-1, 0, 1f));
+        LinearLayout.LayoutParams mainLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        int maxW = ui.dp(860);
+        int screenW = a.getResources().getDisplayMetrics().widthPixels;
+        if (screenW > maxW) {
+            mainLp.width = maxW;
+            mainLp.gravity = Gravity.CENTER_HORIZONTAL;
+        }
+        col.addView(inner, mainLp);
         frame.addView(col, new FrameLayout.LayoutParams(-1, -1));
 
         // Sama seperti nav#tabs pada index.html: satu baris penuh, menempel di bawah.
