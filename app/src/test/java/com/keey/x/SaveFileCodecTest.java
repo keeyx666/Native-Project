@@ -34,6 +34,30 @@ public class SaveFileCodecTest {
         return new JSONObject(new String(out.toByteArray(), StandardCharsets.UTF_8));
     }
 
+    @Test public void signingSnapshotStripsOldSignatureAndNormalizesToSchemaOne() throws Exception {
+        JSONObject envelope = new JSONObject()
+                .put("format", "keeyx-career-save")
+                .put("schema", 2)
+                .put("career", new JSONObject().put("sourceSave", legacySave()))
+                .put("integrity", new JSONObject().put("algorithm", "Ed25519")
+                        .put("keyId", "old-key").put("signature", "invalid"));
+        SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new ByteArrayInputStream(
+                envelope.toString().getBytes(StandardCharsets.UTF_8)));
+        JSONObject unsigned = new JSONObject(new String(gunzip(SaveFileCodec.toUnsignedGzipBytes(doc)), StandardCharsets.UTF_8));
+        assertEquals(1, unsigned.getInt("schema"));
+        assertFalse(unsigned.has("integrity"));
+        assertEquals("73ml-save", unsigned.getJSONObject("career").getJSONObject("sourceSave").getString("format"));
+    }
+
+    private static byte[] gunzip(byte[] packed) throws Exception {
+        try (GZIPInputStream gzip = new GZIPInputStream(new ByteArrayInputStream(packed));
+             ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            byte[] buffer = new byte[1024]; int count;
+            while ((count = gzip.read(buffer)) != -1) out.write(buffer, 0, count);
+            return out.toByteArray();
+        }
+    }
+
     @Test public void dirtyLegacySaveIsUpgradedToXsaveEnvelope() throws Exception {
         JSONObject original = legacySave();
         SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new ByteArrayInputStream(
