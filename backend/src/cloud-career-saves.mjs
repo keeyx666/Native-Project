@@ -14,12 +14,14 @@ export function inspectCloudSave(input, options = {}) {
   let json;
   try { json = gunzipSync(bytes, { maxOutputLength: MAX_PLAIN_BYTES }); }
   catch { throw new Error('cloud_save_gzip_invalid'); }
-  let root;
-  try {
-    const jsonText = json.toString('utf8');
-    validateXsaveJsonNumbers(jsonText);
-    root = JSON.parse(jsonText);
+  const jsonText = json.toString('utf8');
+  try { validateXsaveJsonNumbers(jsonText); }
+  catch (error) {
+    if (error?.message === 'xsave_json_integer_unsafe') throw error;
+    throw new Error('cloud_save_json_invalid');
   }
+  let root;
+  try { root = JSON.parse(jsonText); }
   catch { throw new Error('cloud_save_json_invalid'); }
   if (!root || root.format !== 'keeyx-career-save' || ![1, 2].includes(root.schema)
       || !root.career || typeof root.career !== 'object' || Array.isArray(root.career)) {
