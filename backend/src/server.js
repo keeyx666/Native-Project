@@ -9,7 +9,7 @@ import { readBackupStatusStore } from '../ops/backup-status-store.mjs';
 import { readBackupAlertQueue } from '../ops/backup-alerts.mjs';
 import { startPromoSync, promoFromRows } from './promo-sync.mjs';
 import { evaluateCompetitiveSave } from './competitive-save-policy.mjs';
-import { inspectCloudSave, validCloudSaveSlot } from './cloud-career-saves.mjs';
+import { inspectCloudSave, validCloudSaveSlot, cloudSaveRevisionPage } from './cloud-career-saves.mjs';
 import { normalizeMasterLeagueRosterForOnline, buildCanonicalOnlineMatchTeam } from './online-league-roster.mjs';
 import { ageRosterForNextSeason } from './online-player-aging.mjs';
 import { REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_ENTRY_FEE_GM, MATCH_WIN_REWARD_GM, MATCH_DRAW_REWARD_GM, ALL_RANK_STAKES_GM, matchRewardsForScore, debitGm, creditGm } from './gm-ledger.mjs';
@@ -1567,16 +1567,14 @@ async function listCloudCareerSaveRevisions(req, res, slot, beforeRaw = null) {
     FROM cloud_career_saves
     WHERE account_id=$1 AND slot_id=$2 AND ($3::bigint IS NULL OR revision < $3::bigint)
     ORDER BY revision DESC LIMIT 51`, [account.id, slot, beforeRevision]);
-  const hasMore = q.rows.length > 50;
-  const pageRows = q.rows.slice(0, 50);
-  const revisions = pageRows.map(row => ({
+  const page = cloudSaveRevisionPage(q.rows);
+  const revisions = page.rows.map(row => ({
     revision: Number(row.revision), bytes: Number(row.payload_bytes),
     sha256: row.payload_sha256, updated_at: row.created_at
   }));
   return send(res, 200, {
-    slot_id: slot, revisions, has_more: hasMore,
-    next_before_revision: hasMore && revisions.length
-      ? revisions[revisions.length - 1].revision : null
+    slot_id: slot, revisions, has_more: page.hasMore,
+    next_before_revision: page.nextBeforeRevision
   });
 }
 
