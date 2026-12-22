@@ -120,7 +120,7 @@ public final class PlayerPhotoView extends android.view.View {
         final String providerAtRequest = pesdbCard;
         if (!LOADING.add(requestKey)) {
             MAIN.postDelayed(() -> {
-                if (id.equals(card) && photo == null) {
+                if (id.equals(card) && requestKey.equals(loadKey(card, pesdbCard)) && photo == null) {
                     Bitmap b = MEM.get(id);
                     if (b == null && providerAtRequest != null) b = MEM.get(providerAtRequest);
                     if (b != null) { photo = b; invalidate(); if (photoChanged != null) photoChanged.run(); }
@@ -134,10 +134,10 @@ public final class PlayerPhotoView extends android.view.View {
             Bitmap b = null;
             try {
                 b = decodeFile(new File(dir, id + ".png")); // foto yang dipasang pemain sendiri (Impor pesdb)
-                if (b == null && pesdbCard != null) b = decodeFile(new File(dir, pesdbCard + ".png"));
+                if (b == null && pesdbCard != null) b = decodeFile(new File(dir, providerAtRequest + ".png"));
                 if (b == null) { // lalu foto yang ikut di dalam Data Pack
                     File pf = PackPhotoIndex.find(app, id);
-                    if (pf == null && pesdbCard != null) pf = PackPhotoIndex.find(app, pesdbCard);
+                    if (pf == null && pesdbCard != null) pf = PackPhotoIndex.find(app, providerAtRequest);
                     if (pf != null) b = decodeFile(pf);
                 }
             } catch (Throwable ignored) { }
@@ -157,7 +157,7 @@ public final class PlayerPhotoView extends android.view.View {
             if (b == null) { FAILED.add(requestKey); return; }
             MEM.put(id, b);
             final Bitmap done = b;
-            MAIN.post(() -> { if (id.equals(card)) { photo = done; invalidate(); if (photoChanged != null) photoChanged.run(); } });
+            MAIN.post(() -> { if (id.equals(card) && requestKey.equals(loadKey(card, pesdbCard))) { photo = done; invalidate(); if (photoChanged != null) photoChanged.run(); } });
         });
     }
 
