@@ -594,7 +594,7 @@ public final class KxMusicOverlay {
         // radius 14dp, padding 14dp dan bayangan lembut. Aksen hanya pada kontrol.
         card.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         cardView = card;
-        // Artwork menjadi wallpaper lembut di belakang player; lapisan navy menjaga keterbacaan.
+        // Artwork menjadi wallpaper lembut; lapisan warna mengikuti tema aktif (termasuk tema VIP).
         panelWallpaper = new ImageView(a);
         panelWallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
         panelWallpaper.setAlpha(0.48f);
@@ -607,7 +607,9 @@ public final class KxMusicOverlay {
         android.graphics.drawable.GradientDrawable wallpaperShade =
                 new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
-                        new int[]{0xD9091020, 0xA80A1020, 0xE6090D19});
+                        new int[]{KxUi.alpha(ui.BG, 0.84f),
+                                KxUi.alpha(KxUi.mix(ui.BG, ui.PANEL, 0.52f), 0.70f),
+                                KxUi.alpha(ui.PANEL, 0.88f)});
         panelWallpaperShade.setCornerRadius(dp(14));
         panelWallpaperShade.setGradientType(android.graphics.drawable.GradientDrawable.LINEAR_GRADIENT);
         panelWallpaperShade.setGradientRadius(dp(280));
@@ -1859,6 +1861,16 @@ public final class KxMusicOverlay {
         lastPanelArtworkAccent = artworkAccent;
         if (cardView != null && ui != null && cardView.getForeground() instanceof ArtworkCornerGlowDrawable) {
             ((ArtworkCornerGlowDrawable) cardView.getForeground()).setColors(0x00000000, artworkAccent);
+        }
+        if (panelWallpaperShade != null && ui != null) {
+            android.graphics.drawable.GradientDrawable shade =
+                    new android.graphics.drawable.GradientDrawable(
+                            android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                            new int[]{KxUi.alpha(ui.BG, 0.84f),
+                                    KxUi.alpha(KxUi.mix(ui.BG, ui.PANEL, 0.52f), 0.70f),
+                                    KxUi.alpha(ui.PANEL, 0.88f)});
+            shade.setCornerRadius(dp(14));
+            panelWallpaperShade.setBackground(shade);
         }
         if (lyricsSurface != null && ui != null) {
             lyricsSurface.setBackground(ui.rect(
