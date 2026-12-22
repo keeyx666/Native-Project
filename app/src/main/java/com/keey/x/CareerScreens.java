@@ -994,6 +994,7 @@ public final class CareerScreens {
             });
 
             Runnable doSave = () -> {
+                if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
                 try {
                     String nm = name.getText().toString().trim();
                     int ageV = num(age, "Umur");
@@ -1461,6 +1462,7 @@ public final class CareerScreens {
             b.addView(stat("Budget saat ini", "€" + nf(r.budget())));
             EditText bNew = input(b, "Nilai baru (€)", plain(r.budget()), true);
             b.addView(wideButton("Terapkan", false, () -> {
+                if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
                 try { repo().setBudget(Double.parseDouble(bNew.getText().toString().trim())); toast("Budget diubah"); showMoney(); }
                 catch (Exception e) { toast("Gagal: " + msg(e)); }
             }), lp(0, 8, 0, 8));
@@ -1470,6 +1472,7 @@ public final class CareerScreens {
             for (int k = 0; k < lbl.length; k++) {
                 final double v = val[k];
                 quick.addView(smallButton(lbl[k], () -> {
+                    if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
                     try { repo().addBudget(v); showMoney(); } catch (Exception e) { toast(msg(e)); }
                 }), weight(k == 0 ? 0 : 6));
             }
@@ -1479,6 +1482,7 @@ public final class CareerScreens {
             w.addView(stat("Saldo saat ini", "€" + nf(r.walletBalance())));
             EditText wNew = input(w, "Saldo (€)", plain(r.walletBalance()), true);
             w.addView(wideButton("Terapkan", false, () -> {
+                if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
                 try { repo().setWalletBalance(Double.parseDouble(wNew.getText().toString().trim())); toast("Saldo pelatih diubah"); showMoney(); }
                 catch (Exception e) { toast("Gagal: " + msg(e)); }
             }), lp(0, 8, 0, 0));
@@ -1522,6 +1526,7 @@ public final class CareerScreens {
                 }
             }
             box.addView(wideButton("Simpan pelatih", false, () -> {
+                if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
                 try {
                     NativeCareerRepository rr = repo();
                     if (!name.getText().toString().trim().equals(c.optString("name", ""))) rr.setCoachName(name.getText().toString());
@@ -1531,6 +1536,7 @@ public final class CareerScreens {
                 } catch (Exception e) { toast("Gagal: " + msg(e)); }
             }), lp(0, 14, 0, 0));
             box.addView(wideButton("Maksimalkan semua (90)", true, () -> {
+                if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
                 try { repo().maxCoach(); toast("Semua atribut pelatih 90"); showCoach(); } catch (Exception e) { toast(msg(e)); }
             }), lp(0, 8, 0, 0));
             LinearLayout w = section(page, "DOMPET");

@@ -2420,6 +2420,10 @@ public final class GameScreens implements GameShell.Renderer {
                     .setView(f)
                     .setNegativeButton("Batal", null)
                     .setPositiveButton("Simpan", (d, w) -> {
+                        if (!host.offlineCareerActive() || host.save() == null) {
+                            toast("Pengelolaan kontrak hanya tersedia pada karier Offline.");
+                            return;
+                        }
                         try {
                             int wv = Integer.parseInt(wage.getText().toString().trim());
                             int uv = Integer.parseInt(until.getText().toString().trim());
