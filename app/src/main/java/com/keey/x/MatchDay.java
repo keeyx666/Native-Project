@@ -413,11 +413,13 @@ public final class MatchDay {
             teamStats.put("xg_home", JSONObject.NULL);
             teamStats.put("xg_away", JSONObject.NULL);
             provenance.put("goal_events", MatchStatsSnapshot.ACTUAL);
+            provenance.put("player_stats", MatchStatsSnapshot.UNAVAILABLE);
             provenance.put("xg", MatchStatsSnapshot.UNAVAILABLE);
         } else {
             teamStats.put("xg_home", result.homeXg);
             teamStats.put("xg_away", result.awayXg);
             provenance.put("goal_events", MatchStatsSnapshot.MODEL_ESTIMATE);
+            provenance.put("player_stats", MatchStatsSnapshot.MODEL_ESTIMATE);
             provenance.put("xg", MatchStatsSnapshot.MODEL_ESTIMATE);
         }
         for (MatchEngine.Goal goal : result.goals) {
@@ -438,6 +440,7 @@ public final class MatchDay {
             if (liveTeams != null) teamStats = new JSONObject(liveTeams.toString());
             if (livePlayers != null) playerStats = new JSONObject(livePlayers.toString());
             if (liveSources != null) provenance = new JSONObject(liveSources.toString());
+            else provenance.put("player_stats", MatchStatsSnapshot.UNAVAILABLE);
         }
         if (playerNames != null) {
             java.util.Iterator<String> keys = playerStats.keys();
