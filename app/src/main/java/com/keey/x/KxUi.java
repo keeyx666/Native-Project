@@ -59,7 +59,7 @@ public final class KxUi {
         MUTED = colors[3];
         LINE = colors[6];
         // --bg2 / --inp2 berada di antara --bg (7 %) dan --card (14 %), seperti hsl(H,30%,10%)
-        BG2 = mix(PANEL, BG, 0.43f);
+        BG2 = (BG == 0xFF0B1020 && PANEL == 0xFF18233B) ? 0xFF121A2E : mix(PANEL, BG, 0.43f);
         PANEL2 = BG2;
         int[] br = brandColors;
         BRAND = br != null && br.length == 4;
