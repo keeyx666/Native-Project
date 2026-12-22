@@ -314,7 +314,7 @@ public final class KxMusicOverlay {
         private final Paint artP = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
         private final Matrix m = new Matrix();
         private Bitmap art;
-        private int accent = 0xFFD6AD58;
+        private int accent = 0xFF5AA2FF;
         private boolean playing;
         private String model = "vinyl";
 
@@ -1075,13 +1075,13 @@ public final class KxMusicOverlay {
     private View playerModelPicker() {
         LinearLayout wrap = row();
         wrap.setGravity(Gravity.CENTER_VERTICAL);
-        TextView label = ui.text("Model pemutar", 11, ui.MUTED, true);
+        TextView label = ui.text("Model pemutar & tombol overlay", 11, ui.MUTED, true);
         wrap.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
         playerModelButton = smallBtn("Vinyl  ▾");
         playerModelButton.setTextColor(artworkAccent);
         playerModelButton.setOnClickListener(v -> {
             String[] labels = KxMusicModelView.LABELS;
-            new KxDialog(a).setTitle("Pilih Model Pemutar").setItems(labels, (dlg, which) -> {
+            new KxDialog(a).setTitle("Pilih Model Pemutar dan Overlay").setItems(labels, (dlg, which) -> {
                 String id = KxMusicModelView.IDS[which];
                 a.getSharedPreferences(POS, 0).edit().putString(KxMusicModelView.PREF_KEY, id).apply();
                 if (playerModelView != null) playerModelView.setModel(id);
