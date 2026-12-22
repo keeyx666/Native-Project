@@ -2427,12 +2427,16 @@ public final class GameScreens implements GameShell.Renderer {
                         try {
                             int wv = Integer.parseInt(wage.getText().toString().trim());
                             int uv = Integer.parseInt(until.getText().toString().trim());
-                            if (uv < sd.season()) throw new IllegalArgumentException("Kontrak tidak boleh berakhir sebelum musim sekarang");
-                            JSONObject p2 = repo.player(index);
-                            NativeCareerRepository.applyContract(p2, wv, uv);
-                            repo.writePlayer(index, p2);
-                            repo.syncWorld(index);
-                            toast("Kontrak diperbarui: habis " + sd.seasonEndYear(uv) + ".06");
+                            int years = uv - sd.season();
+                            if (years < 1 || years > 5)
+                                throw new IllegalArgumentException("Durasi kontrak harus 1–5 musim dari sekarang");
+                            String cardId = repo.cardAt(index);
+                            JSONObject result = new NativeContractRepository(host.save())
+                                    .commitRenewal(cardId, wv, years);
+                            if (!result.optBoolean("committed"))
+                                throw new IllegalStateException("Perpanjangan kontrak belum tersimpan");
+                            toast("Kontrak diperbarui: habis " + sd.seasonEndYear(uv)
+                                    + ".06 · payroll " + KxUi.moneyK(result.optDouble("payroll_after")));
                             shell.refresh();
                         } catch (Exception e) { toast("Gagal: " + GameLabels.msg(e)); }
                     }).show();
