@@ -26,6 +26,11 @@ test('canonical JSON uses Android-compatible ECMAScript number boundaries', () =
   }), '{"largeDecimal":100000000000000000000,"largeExponent":1e+21,"negativeZero":0,"smallExponent":1e-7,"smallestDecimal":0.000001}');
 });
 
+test('rejects unsafe integer tokens in compressed .Xsave before JSON.parse', () => {
+  const raw = '{"format":"keeyx-career-save","schema":1,"career":{"sourceSave":{"format":"73ml-save","schema":6,"tables":{"squads":{"cols":["id"],"rows":[[9007199254740993]]}}}}}';
+  assert.throws(() => inspectCloudSave(gzipSync(Buffer.from(raw))), /xsave_json_integer_unsafe/);
+});
+
 test('accepts a valid password-free .Xsave and computes its exact digest', () => {
   const bytes = packed();
   const result = inspectCloudSave(bytes);
