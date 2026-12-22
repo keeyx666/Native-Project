@@ -185,6 +185,12 @@ public final class MainActivity extends Activity {
             @Override public String prepareCloudAccessToken() {
                 return KxAccount.prepareCloudAccessToken(MainActivity.this);
             }
+            @Override public NativeCloudSaveCoordinator.SessionSnapshot captureCloudSession() {
+                return KxAccount.store(MainActivity.this).capture();
+            }
+            @Override public boolean isCloudSessionCurrent(NativeCloudSaveCoordinator.SessionSnapshot session) {
+                return KxAccount.store(MainActivity.this).isCurrent(session);
+            }
             @Override public NativeCloudSaveApiClient cloudSaveApi(String capturedAccessToken) {
                 NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
                 if (!config.hasApiEndpoint() || capturedAccessToken == null
