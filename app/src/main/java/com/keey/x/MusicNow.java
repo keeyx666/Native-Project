@@ -11,10 +11,13 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.security.MessageDigest;
 
 /**
  * Lagu yang sedang diputar: judul, artis, sampul album dan lirik. Satu sumber untuk kartu musik,
@@ -157,7 +160,10 @@ public final class MusicNow {
                 String[] parts = AudiusApi.fragmentParts(uri.getFragment());
                 if (parts[0].length() > 0) title = parts[0];
                 artist = parts[1];
-                if (AudiusApi.isAllowedArtworkUrl(parts[2])) art = downloadImage(parts[2]);
+                art = readCachedArtwork(c, uriText);
+                if (art == null && AudiusApi.isAllowedArtworkUrl(parts[2])) {
+                    art = downloadImage(parts[2]);
+                }
             } else {
                 MediaMetadataRetriever r = new MediaMetadataRetriever();
                 try {
@@ -175,11 +181,14 @@ public final class MusicNow {
                 }
             }
         } catch (Exception ignored) { }
+        // Prefer cached cover when the local file has no embedded artwork.
+        if (art == null) art = readCachedArtwork(c, uriText);
         // Some local audio files have no embedded cover. Try a strict title/artist match
         // against the public iTunes catalog before falling back to the KeeyX placeholder.
         if (art == null && title != null && !title.trim().isEmpty()) {
             try { art = lookupCatalogArtwork(title, artist); } catch (Exception ignored) { }
         }
+        if (art != null) writeCachedArtwork(c, uriText, art);
         synchronized (MusicNow.class) {
             if (g != gen) return;
             S.title = title;
@@ -264,6 +273,84 @@ public final class MusicNow {
             if (h != null) h.disconnect();
         }
         return null;
+    }
+
+
+    private static final long ART_CACHE_LIMIT = 32L * 1024L * 1024L;
+    private static final long ART_FILE_LIMIT = 4L * 1024L * 1024L;
+
+    /** Cache sampul di cache privat aplikasi; key berbasis URI lagu, bukan nama file. */
+    private static File artworkCacheFile(Context context, String uri) {
+        try {
+            byte[] digest = MessageDigest.getInstance("SHA-256").digest(uri.getBytes("UTF-8"));
+            StringBuilder key = new StringBuilder();
+            for (byte b : digest) key.append(String.format(java.util.Locale.ROOT, "%02x", b & 0xff));
+            File dir = new File(context.getCacheDir(), "music-artwork");
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            return new File(dir, key.toString() + ".jpg");
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private static Bitmap readCachedArtwork(Context context, String uri) {
+        File file = artworkCacheFile(context, uri);
+        if (file == null || !file.isFile()) return null;
+        if (file.length() <= 0 || file.length() > ART_FILE_LIMIT) {
+            try { file.delete(); } catch (Exception ignored) { }
+            return null;
+        }
+        try {
+            Bitmap bitmap = BitmapFactory.decodeFile(file.getAbsolutePath());
+            if (bitmap == null) file.delete();
+            else file.setLastModified(System.currentTimeMillis());
+            return bitmap;
+        } catch (Exception ignored) {
+            try { file.delete(); } catch (Exception ignoredDelete) { }
+            return null;
+        }
+    }
+
+    private static void writeCachedArtwork(Context context, String uri, Bitmap bitmap) {
+        if (bitmap == null || bitmap.isRecycled()) return;
+        File target = artworkCacheFile(context, uri);
+        if (target == null) return;
+        File temp = new File(target.getParentFile(), target.getName() + ".tmp");
+        try {
+            try (FileOutputStream out = new FileOutputStream(temp)) {
+                if (!bitmap.compress(Bitmap.CompressFormat.JPEG, 88, out)) return;
+                out.flush();
+                out.getFD().sync();
+            }
+            if (temp.length() <= 0 || temp.length() > ART_FILE_LIMIT) {
+                temp.delete();
+                return;
+            }
+            if (target.exists()) target.delete();
+            if (!temp.renameTo(target)) {
+                temp.delete();
+                return;
+            }
+            pruneArtworkCache(target.getParentFile(), target);
+        } catch (Exception ignored) {
+            try { temp.delete(); } catch (Exception ignoredDelete) { }
+        }
+    }
+
+    /** Batasi cache ke 32 MB; hapus file terlama lebih dulu. */
+    private static void pruneArtworkCache(File dir, File keep) {
+        File[] files = dir.listFiles((d, name) -> name.endsWith(".jpg"));
+        if (files == null) return;
+        long total = 0;
+        for (File file : files) total += file.length();
+        if (total <= ART_CACHE_LIMIT) return;
+        java.util.Arrays.sort(files, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+        for (File file : files) {
+            if (total <= ART_CACHE_LIMIT) break;
+            if (file.equals(keep)) continue;
+            long size = file.length();
+            if (file.delete()) total -= size;
+        }
     }
 
     private static Bitmap downloadImage(String url) {
