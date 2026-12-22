@@ -28,4 +28,14 @@ public class PackPhotoIndexTest {
     @Test public void missingFolderGivesEmptyIndex() {
         assertTrue(PackPhotoIndex.buildIndex(new File("/tmp/tidak-ada-kx")).isEmpty());
     }
+    @Test public void exactCardFilenameWinsOverAmbiguousPackFilename() throws Exception {
+        File root = Files.createTempDirectory("kxpack-priority").toFile();
+        File embedded = new File(root, "z/player_123456_face.png");
+        File exact = new File(root, "a/123456.png");
+        touch(embedded);
+        touch(exact);
+        Map<String, File> m = PackPhotoIndex.buildIndex(root);
+        assertEquals(exact.getCanonicalFile(), m.get("123456").getCanonicalFile());
+    }
+
 }
