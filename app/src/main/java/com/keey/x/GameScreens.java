@@ -2273,8 +2273,9 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout top = ui.hbox();
         top.setGravity(Gravity.CENTER_VERTICAL);
-        View av = avatar(repo.cardAt(i), repo.displayName(i), pos, 56);
-        top.addView(av, new LinearLayout.LayoutParams(ui.dp(46), ui.dp(62)));
+        // index.html .pl .thumb: foto pemain portrait 66x90dp.
+        View av = avatar(repo.cardAt(i), repo.displayName(i), pos, 66);
+        top.addView(av, new LinearLayout.LayoutParams(ui.dp(66), ui.dp(90)));
 
         LinearLayout mid = ui.vbox();
         mid.setPadding(ui.dp(12), 0, ui.dp(8), 0);
