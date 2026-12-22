@@ -28,7 +28,7 @@ final class CloudRestoreJournal {
 
     private CloudRestoreJournal() { }
 
-    static void stage(Context context, String accountId, long revision, String json) throws IOException {
+    static synchronized void stage(Context context, String accountId, long revision, String json) throws IOException {
         if (context == null || accountId == null || accountId.trim().isEmpty()
                 || accountId.length() > 256 || revision < 1 || json == null || json.isEmpty())
             throw new IllegalArgumentException("Cloud restore journal tidak valid");
@@ -54,7 +54,7 @@ final class CloudRestoreJournal {
         deleteStalePayloads(dir, target);
     }
 
-    static Pending read(Context context) throws IOException {
+    static synchronized Pending read(Context context) throws IOException {
         if (context == null) throw new IllegalArgumentException("Context kosong");
         android.content.SharedPreferences prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String account = prefs.getString(ACCOUNT, null);
@@ -76,13 +76,13 @@ final class CloudRestoreJournal {
         return new Pending(account, revision, json);
     }
 
-    static boolean isPresent(Context context) {
+    static synchronized boolean isPresent(Context context) {
         // Metadata is the commit marker. An orphaned encrypted file after a completed clear
         // is intentionally ignored and can be safely replaced by the next staged restore.
         return context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).contains(ACCOUNT);
     }
 
-    static boolean clear(Context context) {
+    static synchronized boolean clear(Context context) {
         boolean committed = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().clear().commit();
         if (!committed) return false;
         File dir = directory(context);
