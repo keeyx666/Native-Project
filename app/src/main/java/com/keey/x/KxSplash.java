@@ -36,7 +36,7 @@ public final class KxSplash extends View {
     private final String[] status;
 
     private final Paint bg = new Paint(), word = new Paint(Paint.ANTI_ALIAS_FLAG), x = new Paint(Paint.ANTI_ALIAS_FLAG),
-            shine = new Paint(Paint.ANTI_ALIAS_FLAG), corp = new Paint(Paint.ANTI_ALIAS_FLAG), tag = new Paint(Paint.ANTI_ALIAS_FLAG),
+            shine = new Paint(Paint.ANTI_ALIAS_FLAG), corp = new Paint(Paint.ANTI_ALIAS_FLAG), tag = new Paint(Paint.ANTI_ALIAS_FLAG), subTag = new Paint(Paint.ANTI_ALIAS_FLAG),
             line = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
     private float cx, cy, wordSize, keeyW, xW, corpW;
     private LinearGradient silver, gold, shineGradient, barGradient, lineGradient;
@@ -72,6 +72,10 @@ public final class KxSplash extends View {
         tag.setColor(0xFFE2E8F5);
         tag.setLetterSpacing(0.025f);
         tag.setTextAlign(Paint.Align.CENTER);
+        subTag.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        subTag.setColor(0xFFB8C4D6);
+        subTag.setLetterSpacing(0.015f);
+        subTag.setTextAlign(Paint.Align.CENTER);
         small.setColor(0xFF8794A8);
         small.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         // Prioritas: palet yang baru dihitung saat startup, lalu warna aksen terakhir tersimpan.
@@ -105,7 +109,8 @@ public final class KxSplash extends View {
         x.setTextSize(wordSize);
         shine.setTextSize(wordSize);
         corp.setTextSize(wordSize * 0.42f);
-        tag.setTextSize(Math.max(10f, Math.min(wordSize * 0.15f, w * 0.82f / Math.max(1f, tag.measureText("Your Football Career, Your Control.") / Math.max(1f, tag.getTextSize())))));
+        tag.setTextSize(Math.max(10f, Math.min(wordSize * 0.15f, w * 0.88f / Math.max(1f, tag.measureText("THREE WORLDS. ONE FOOTBALL UNIVERSE.") / Math.max(1f, tag.getTextSize())))));
+        subTag.setTextSize(Math.max(9f, tag.getTextSize() * 0.78f));
         small.setTextSize(Math.max(10f, wordSize * 0.12f));
         keeyW = word.measureText("Keey");
         xW = word.measureText("X");
@@ -208,7 +213,9 @@ public final class KxSplash extends View {
         float tg = ease(span(t, 1.35f, 1.95f));
         if (tg > 0) {
             tag.setAlpha((int) (255 * tg * fade));
-            c.drawText("Your Football Career, Your Control.", cx, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
+            c.drawText("THREE WORLDS. ONE FOOTBALL UNIVERSE.", cx, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
+            subTag.setAlpha((int) (220 * tg * fade));
+            c.drawText("Your Football Career, Your Control.", cx, baseY + wordSize * 0.91f + (1 - tg) * 6f, subTag);
         }
 
         // bar loading
