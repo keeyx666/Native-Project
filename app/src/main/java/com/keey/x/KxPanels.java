@@ -87,8 +87,12 @@ public final class KxPanels {
         decor.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         // batasi tinggi agar tidak keluar layar
         sv.post(() -> {
-            int max = sh - top - dp(a, 24);
-            if (sv.getHeight() > max) { ViewGroup.LayoutParams l = sv.getLayoutParams(); l.height = max; sv.setLayoutParams(l); }
+            int max = Math.max(dp(a, 96), Math.min(sh - top - dp(a, 24), sh - dp(a, 32)));
+            if (sv.getHeight() > max) {
+                ViewGroup.LayoutParams l = sv.getLayoutParams();
+                l.height = max;
+                sv.setLayoutParams(l);
+            }
         });
         // muncul: skala 0.6 → 1 dari kanan atas, seperti index
         sv.setPivotX(lp.width);
