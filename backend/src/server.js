@@ -1031,7 +1031,7 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
   if(counts.rows[0].total!==380 || counts.rows[0].played!==380) return false;
   const standings=await client.query(`SELECT st.account_id,st.points,(st.goals_for-st.goals_against) AS gd,st.goals_for,st.won,
     row_number() OVER (ORDER BY st.points DESC,(st.goals_for-st.goals_against) DESC,st.goals_for DESC,st.won DESC,st.account_id ASC) AS position,
-    m.club_name,m.roster_snapshot,m.roster_sha256
+    m.club_name,m.roster_snapshot,m.roster_sha256,m.matchday_player_keys
     FROM online_league_standings st JOIN online_league_members m
       ON m.season_id=st.season_id AND m.account_id=st.account_id
     WHERE st.season_id=$1 ORDER BY position`,[seasonId]);
@@ -1162,9 +1162,10 @@ async function finalizeOnlineLeagueSeason(client, seasonId) {
         VALUES($1,1,'forming') RETURNING id`,[league.rows[0].id]);
       target={rows:[{...league.rows[0],season_id:next.rows[0].id}],rowCount:1};
     }
-    await client.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256)
-      VALUES($1,$2,$3,$4::jsonb,$5) ON CONFLICT(season_id,account_id) DO NOTHING`,
-      [target.rows[0].season_id,row.account_id,row.club_name,JSON.stringify(row.roster_snapshot),row.roster_sha256]);
+    await client.query(`INSERT INTO online_league_members(season_id,account_id,club_name,roster_snapshot,roster_sha256,matchday_player_keys)
+      VALUES($1,$2,$3,$4::jsonb,$5,$6::jsonb) ON CONFLICT(season_id,account_id) DO NOTHING`,
+      [target.rows[0].season_id,row.account_id,row.club_name,JSON.stringify(row.roster_snapshot),row.roster_sha256,
+       JSON.stringify(Array.isArray(row.matchday_player_keys)?row.matchday_player_keys:[])]);
     await client.query(`INSERT INTO online_league_standings(season_id,account_id) VALUES($1,$2) ON CONFLICT DO NOTHING`,
       [target.rows[0].season_id,row.account_id]);
     await client.query(`UPDATE online_league_movements SET next_season_id=$3,applied_at=now()
