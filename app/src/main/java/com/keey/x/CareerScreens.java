@@ -74,6 +74,8 @@ public final class CareerScreens {
     private String query = "";
     private int sortIndex = 0;
     private String pitchSelected;
+    /** Ukuran foto pemain cadangan pada layar formasi (dp), dapat diatur lewat slider. */
+    private int benchPhotoWidthDp = 44;
 
     public CareerScreens(Host host) {
         this.host = host;
@@ -1555,6 +1557,43 @@ public final class CareerScreens {
                 try { return Integer.compare(slotRank(sv, r.cardAt(x)), slotRank(sv, r.cardAt(y))); }
                 catch (JSONException e) { return 0; }
             });
+            // Pengaturan ukuran foto cadangan: langsung memperbarui seluruh kartu tanpa reload layar.
+            LinearLayout photoSizePanel = new LinearLayout(a);
+            photoSizePanel.setOrientation(LinearLayout.VERTICAL);
+            photoSizePanel.setPadding(dp(10), dp(8), dp(10), dp(8));
+            photoSizePanel.setBackground(kx.card(PANEL, LINE, 12));
+            LinearLayout photoSizeHead = new LinearLayout(a);
+            photoSizeHead.setGravity(Gravity.CENTER_VERTICAL);
+            photoSizeHead.addView(text("Ukuran foto pemain", 12, TEXT, true),
+                    new LinearLayout.LayoutParams(0, -2, 1f));
+            TextView photoSizeValue = text(benchPhotoWidthDp + " dp", 12, ACCENT, true);
+            photoSizeHead.addView(photoSizeValue);
+            photoSizePanel.addView(photoSizeHead);
+            SeekBar photoSize = new SeekBar(a);
+            photoSize.setMax(48);
+            photoSize.setProgress(Math.max(0, Math.min(48, benchPhotoWidthDp - 32)));
+            photoSize.setContentDescription("Atur ukuran foto pemain cadangan");
+            photoSizePanel.addView(photoSize, lp(0, 2, 0, 0));
+            page.addView(photoSizePanel, lp(0, 0, 0, 8));
+            List<PlayerPhotoView> benchPortraits = new ArrayList<>();
+            photoSize.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    benchPhotoWidthDp = 32 + progress;
+                    int w = dp(benchPhotoWidthDp);
+                    int h = dp(Math.round(benchPhotoWidthDp * 56f / 44f));
+                    photoSizeValue.setText(benchPhotoWidthDp + " dp");
+                    for (PlayerPhotoView view : benchPortraits) {
+                        android.view.ViewGroup.LayoutParams params = view.getLayoutParams();
+                        if (params != null) {
+                            params.width = w;
+                            params.height = h;
+                            view.setLayoutParams(params);
+                        }
+                    }
+                }
+                @Override public void onStartTrackingTouch(SeekBar seekBar) {}
+                @Override public void onStopTrackingTouch(SeekBar seekBar) {}
+            });
             for (int i : others) {
                 String c = r.cardAt(i);
                 JSONObject p = r.player(i);
@@ -1569,7 +1608,9 @@ public final class CareerScreens {
                 portrait.setPlayer(r.displayName(i), pos);
                 portrait.setCard(c);
                 portrait.setPesdbCard(p.optString("_pesdb_card_id", ""));
-                row.addView(portrait, new LinearLayout.LayoutParams(dp(44), dp(56)));
+                row.addView(portrait, new LinearLayout.LayoutParams(dp(benchPhotoWidthDp),
+                        dp(Math.round(benchPhotoWidthDp * 56f / 44f))));
+                benchPortraits.add(portrait);
                 LinearLayout info = new LinearLayout(a);
                 info.setOrientation(LinearLayout.VERTICAL);
                 info.setPadding(dp(10), 0, dp(6), 0);
