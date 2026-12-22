@@ -1861,7 +1861,7 @@ async function onlineQueueJoin(req, res) {
     const opponentTeam=opponentCanonical.eligible?sanitizeTeam(opponentCanonical.team):null;
     if(!opponentTeam || opponentTeam.xi.length!==11 || opponentTeam.bench.length!==13) {
       await c.query(`DELETE FROM online_queue WHERE account_id=$1`,[opp.rows[0].account_id]);
-      await c.query(`INSERT INTO online_queue(account_id,team,live,queue_mode,stake_gm) VALUES($1,$2,$3,$4,$5)`,[account.id,team,live,mode,stakeGm]);
+      await c.query(`INSERT INTO online_queue(account_id,team,live,queue_mode) VALUES($1,$2,$3,$4)`,[account.id,team,live,mode]);
       await c.query('COMMIT'); return send(res,200,{status:'waiting'});
     }
     const home={...opponentTeam,nonce:newNonce(Math.random)},away={...team,nonce:newNonce(Math.random)};
