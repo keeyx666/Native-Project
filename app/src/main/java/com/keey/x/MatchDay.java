@@ -730,6 +730,10 @@ public final class MatchDay {
                                                    int season, long competition, long team) throws JSONException {
         if (season <= 0 || competition <= 0 || team <= 0)
             throw new IllegalArgumentException("Identitas musim tidak valid.");
+        if (summary != null
+                && ((summary.has("season") && summary.optInt("season", -1) != season)
+                || (summary.has("team") && summary.optLong("team", -1) != team)))
+            throw new IllegalArgumentException("Identitas ringkasan karier tidak cocok dengan arsip musim.");
         if (!seasonTransitionReady(state, totalRoundsFromState(state), team))
             throw new IllegalStateException("Data musim belum lengkap untuk diarsipkan.");
         JSONObject snapshot = new JSONObject(state.toString());
