@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { gzipSync, gunzipSync as gunzipForTest } from 'node:zlib';
 import { generateKeyPairSync } from 'node:crypto';
-import { signXsaveEnvelope } from '../src/xsave-signature.mjs';
+import { signXsaveEnvelope, canonicalJson } from '../src/xsave-signature.mjs';
 import { inspectCloudSave, validCloudSaveSlot, cloudSaveRevisionMatches, equalCloudSaveDigest, cloudSaveRevisionPage } from '../src/cloud-career-saves.mjs';
 
 const { privateKey: signingPrivateKey, publicKey: signingPublicKey } = generateKeyPairSync('ed25519');
@@ -15,6 +15,16 @@ function signedPacked() {
 function packed(source = { format: '73ml-save', schema: 6, tables: { squads: { cols: ['id'], rows: [[1]] } } }) {
   return gzipSync(Buffer.from(JSON.stringify({ format: 'keeyx-career-save', schema: 1, career: { sourceSave: source } })));
 }
+
+test('canonical JSON uses Android-compatible ECMAScript number boundaries', () => {
+  assert.equal(canonicalJson({
+    negativeZero: -0,
+    smallestDecimal: 1e-6,
+    smallExponent: 1e-7,
+    largeDecimal: 1e20,
+    largeExponent: 1e21,
+  }), '{"largeDecimal":100000000000000000000,"largeExponent":1e+21,"negativeZero":0,"smallExponent":1e-7,"smallestDecimal":0.000001}');
+});
 
 test('accepts a valid password-free .Xsave and computes its exact digest', () => {
   const bytes = packed();
