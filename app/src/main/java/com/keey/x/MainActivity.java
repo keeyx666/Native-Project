@@ -1353,21 +1353,27 @@ public final class MainActivity extends Activity {
     private void completePendingCloudRestore(SaveFileCodec.SaveDocument document) {
         if (document == null || pendingCloudRestoreDocument != document
                 || pendingCloudRestoreAccount == null || pendingCloudRestoreRevision < 1L) return;
-        boolean revisionSaved = getSharedPreferences("kx_cloud_sync", 0).edit()
-                .putLong("revision.career_main." + pendingCloudRestoreAccount, pendingCloudRestoreRevision)
-                .remove("pending.sha256.career_main." + pendingCloudRestoreAccount)
-                .remove("pending.base.career_main." + pendingCloudRestoreAccount).commit();
-        if (!revisionSaved) {
-            android.util.Log.w("KeeyXCloudRestore", "Autosave committed but Cloud revision metadata could not be committed; recovery journal retained.");
-            return;
-        }
+        final String account = pendingCloudRestoreAccount;
+        final long revision = pendingCloudRestoreRevision;
+        // Clear the staged replay copy before advancing the baseline. If the process dies
+        // between these commits, the old baseline merely causes a safe conflict on next upload;
+        // it must never replay an older Cloud snapshot over later local edits.
         if (!CloudRestoreJournal.clear(getApplicationContext())) {
-            android.util.Log.w("KeeyXCloudRestore", "Cloud restore journal cleanup failed; staged copy retained.");
+            android.util.Log.w("KeeyXCloudRestore", "Autosave committed but staged journal cleanup failed; journal retained.");
             return;
         }
         pendingCloudRestoreDocument = null;
         pendingCloudRestoreAccount = null;
         pendingCloudRestoreRevision = -1L;
+        boolean revisionSaved = getSharedPreferences("kx_cloud_sync", 0).edit()
+                .putLong("revision.career_main." + account, revision)
+                .remove("pending.sha256.career_main." + account)
+                .remove("pending.base.career_main." + account).commit();
+        if (!revisionSaved) {
+            android.util.Log.w("KeeyXCloudRestore", "Autosave committed and staging cleared, but Cloud revision metadata failed; next upload will require conflict review.");
+            KxToast.make(this, "Save lokal aman. Baseline Cloud belum tersimpan; tinjau Cloud sebelum upload berikutnya.", Toast.LENGTH_LONG).show();
+            return;
+        }
         KxToast.make(this, "Pemulihan Cloud tersimpan aman di perangkat.", Toast.LENGTH_SHORT).show();
     }
 
