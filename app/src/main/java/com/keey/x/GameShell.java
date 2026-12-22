@@ -779,6 +779,7 @@ public final class GameShell {
         markLp.gravity = Gravity.CENTER_VERTICAL;
         identity.addView(appMark, markLp);
         appMark.setContentDescription("Logo klub aktif");
+        appMark.setVisibility(host.save() == null ? View.GONE : View.VISIBLE);
         appMark.setOnClickListener(vw -> open("club", null));
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
@@ -1068,7 +1069,12 @@ public final class GameShell {
         scroll.addView(items, new HorizontalScrollView.LayoutParams(-2, -1));
 
         FrameLayout nav = new FrameLayout(a);
-        nav.setBackgroundColor(ui.BG2);
+        // Index #tabs: bar biru-navy bergradasi dengan aksen lembut di sisi kanan.
+        GradientDrawable navBg = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{KxUi.mix(ui.ACCENT2, ui.BG2, 0.22f), ui.BG2});
+        navBg.setCornerRadius(0);
+        nav.setBackground(navBg);
         nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         View topLine = new View(a);
         topLine.setBackgroundColor(ui.LINE);
@@ -1095,6 +1101,16 @@ public final class GameShell {
         t.setSingleLine(true);
         t.setPadding(0, ui.dp(2), 0, 0);
         item.addView(t, new LinearLayout.LayoutParams(-1, -2));
+        if (on && !vertical) {
+            View activeLine = new View(a);
+            GradientDrawable marker = new GradientDrawable();
+            marker.setColor(ui.ACCENT);
+            marker.setCornerRadius(ui.dp(4));
+            activeLine.setBackground(marker);
+            LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(ui.dp(26), ui.dp(3));
+            markerLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
+            item.addView(activeLine, 0, markerLp);
+        }
         item.setContentDescription(Lang.t(label));
         item.setFocusable(true);
         item.setClickable(true);
