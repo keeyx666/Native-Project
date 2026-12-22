@@ -1,6 +1,7 @@
 package com.keey.x;
 
 import android.app.Activity;
+import android.content.res.Configuration;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.LinearLayout;
@@ -73,10 +74,12 @@ final class KxMlInbox {
             p.addView(ml.emptyPanel("Tidak ada yang perlu ditangani"));
             return ml.scroll(p);
         }
+        boolean portrait = a.getResources().getConfiguration().orientation == Configuration.ORIENTATION_PORTRAIT;
         for (final MlInbox.Item it : items) {
             int col = it.severity == MlInbox.CRITICAL ? KxMasterLeague.RED : it.severity == MlInbox.WARN ? KxMasterLeague.YEL : KxMasterLeague.MUT;
             LinearLayout row = new LinearLayout(a);
-            row.setGravity(Gravity.CENTER_VERTICAL);
+            row.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+            row.setGravity(portrait ? Gravity.START : Gravity.CENTER_VERTICAL);
             row.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
             row.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panelA(0.9f), 4, col));
             row.setContentDescription("kx-inbox:" + it.tab);
@@ -84,11 +87,18 @@ final class KxMlInbox {
             txt.setOrientation(LinearLayout.VERTICAL);
             txt.addView(KxMasterLeague.label(a, it.title, 14, KxMasterLeague.TXT, true));
             txt.addView(KxMasterLeague.label(a, it.detail, 11.5f, KxMasterLeague.MUT, false));
-            row.addView(txt, new LinearLayout.LayoutParams(0, -2, 1f));
+            row.addView(txt, portrait
+                    ? new LinearLayout.LayoutParams(-1, -2)
+                    : new LinearLayout.LayoutParams(0, -2, 1f));
             TextView go = KxMasterLeague.blueButton(a, ui, it.action, true);
             go.setOnClickListener(v -> act.openTab(it.tab));
             LinearLayout.LayoutParams gl = new LinearLayout.LayoutParams(-2, ui.dp(36));
-            gl.leftMargin = ui.dp(10);
+            if (portrait) {
+                gl.topMargin = ui.dp(9);
+                gl.gravity = Gravity.END;
+            } else {
+                gl.leftMargin = ui.dp(10);
+            }
             row.addView(go, gl);
             p.addView(row, ml.margins(0, 0, 0, 8));
         }
