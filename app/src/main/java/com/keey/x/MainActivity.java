@@ -202,10 +202,10 @@ public final class MainActivity extends Activity {
             }
             @Override public boolean isCurrentSave(SaveFileCodec.SaveDocument document, int changeCount) {
                 if (Looper.myLooper() == Looper.getMainLooper())
-                    return document != null && activeSave == document && document.changeCount() == changeCount;
+                    return activeSave == document && (document == null || document.changeCount() == changeCount);
                 java.util.concurrent.FutureTask<Boolean> check = new java.util.concurrent.FutureTask<>(
-                        () -> document != null && activeSave == document
-                                && document.changeCount() == changeCount);
+                        () -> activeSave == document
+                                && (document == null || document.changeCount() == changeCount));
                 runOnUiThread(check);
                 try { return check.get(5, java.util.concurrent.TimeUnit.SECONDS); }
                 catch (Exception unavailable) { return false; }
