@@ -3040,14 +3040,13 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     /** Perbandingan lintas musim dari snapshot tim aktual yang tersimpan. */
-    /** Perbandingan lintas musim dari snapshot tim aktual yang tersimpan. */
     private View seasonClubHistoryComparison() throws JSONException {
         LinearLayout box = ui.section("RIWAYAT PERFORMA KLUB · ANTARMUSIM",
                 "Hanya snapshot statistik tim aktual dari musim aktif dan arsip .Xsave");
         List<Object[]> seasons = new ArrayList<>();
         JSONObject active = sd.myState();
         ClubSeasonStats current = ClubSeasonStats.from(active, sd.season(), sd.myTeam());
-        if (current != null) seasons.add(new Object[]{current, "Aktif"});
+        if (current != null) seasons.add(new Object[]{current, "Aktif", sd.clubName(current.teamId)});
         JSONObject keys = repo.metaKeysHolder();
         java.util.Iterator<String> it = keys.keys();
         while (it.hasNext()) {
@@ -3058,7 +3057,13 @@ public final class GameScreens implements GameShell.Renderer {
             int season = archived.optInt("season", parseSeasonKey(key));
             long team = archived.optLong("team", -1);
             ClubSeasonStats summary = ClubSeasonStats.from(archived, season, team);
-            if (summary != null) seasons.add(new Object[]{summary, "Arsip"});
+            if (summary != null) {
+                JSONObject career = archived.optJSONObject("career_summary");
+                String archivedName = career == null ? "" : SeasonData.cleanClubName(
+                        career.optString("team_name", ""));
+                if (archivedName.isEmpty()) archivedName = sd.clubName(team);
+                seasons.add(new Object[]{summary, "Arsip", archivedName});
+            }
         }
         if (seasons.isEmpty()) {
             box.addView(ui.text("Belum ada statistik klub aktual yang tersimpan pada musim aktif atau arsip.", 12, ui.MUTED, false));
@@ -3075,7 +3080,7 @@ public final class GameScreens implements GameShell.Renderer {
             row.setPadding(ui.dp(9), ui.dp(8), ui.dp(9), ui.dp(8));
             row.setBackground(ui.rect(ui.PANEL2, 9, ui.LINE));
             row.addView(ui.text("Musim " + s.season + " · " + item[1]
-                    + " · " + sd.clubName(s.teamId), 12, ui.TEXT, true));
+                    + " · " + String.valueOf(item[2]), 12, ui.TEXT, true));
             double pointsPerMatch = s.points() / (double) s.matches;
             double goalsForPerMatch = s.goalsFor / (double) s.matches;
             double goalsAgainstPerMatch = s.goalsAgainst / (double) s.matches;
