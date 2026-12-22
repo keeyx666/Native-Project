@@ -111,9 +111,10 @@ public class MatchDaySeasonRolloverIntegrationTest {
 
         assertEquals(1, MatchDay.applyActualPlayerCareerStats(repo, 5, liveStats));
         JSONObject career = repo.player(0);
-        assertEquals(1, career.getInt("games"));
-        assertEquals(1, career.getInt("goal"));
-        assertEquals(1, career.getInt("assist"));
+        // Existing career totals are cumulative; an actual appearance adds to them.
+        assertEquals(8, career.getInt("games"));
+        assertEquals(5, career.getInt("goal"));
+        assertEquals(4, career.getInt("assist"));
 
         // Repeating the same persisted match is blocked by played[round] before this updater is called.
     }
@@ -136,7 +137,11 @@ public class MatchDaySeasonRolloverIntegrationTest {
                 .put("provenance", new JSONObject()
                         .put("player_stats", MatchStatsSnapshot.MODEL_ESTIMATE));
         assertEquals(0, MatchDay.applyActualPlayerCareerStats(repo, 5, liveStats));
-        assertFalse(repo.player(0).has("games"));
+        // Model estimates must not alter the existing cumulative actual totals.
+        JSONObject unchangedCareer = repo.player(0);
+        assertEquals(7, unchangedCareer.getInt("games"));
+        assertEquals(4, unchangedCareer.getInt("goal"));
+        assertEquals(3, unchangedCareer.getInt("assist"));
     }
 
     @Test public void completedSeasonRollsOverArchivesAndAdvancesBothPlayerStores() throws Exception {
