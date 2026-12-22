@@ -50,11 +50,51 @@ public class NativeCloudSaveCoordinatorTest {
             return new NativeCloudSaveApiClient.Download(new byte[] {31, (byte)139, 8, 9}, 7, "0".repeat(64));
         }
         public JSONObject upload(NativeCloudSaveCoordinator.SessionSnapshot s, String slot,
-                long expected, byte[] bytes) {
+                long expected, byte[] bytes) throws Exception {
             lastAccount = s.accountId; uploadedExpected = expected;
             if (duringUpload != null) duringUpload.run();
             return new JSONObject().put("revision", expected + 1);
         }
+    }
+
+    /** Simulates the server's per-account/slot compare-and-swap across two independent devices. */
+    private static final class SharedCloud implements NativeCloudSaveCoordinator.CloudGateway {
+        long revision = 12;
+        byte[] payload = new byte[] {31, (byte)139, 8, 1};
+        int commits;
+        public synchronized NativeCloudSaveApiClient.Download download(
+                NativeCloudSaveCoordinator.SessionSnapshot session, String slot) {
+            return new NativeCloudSaveApiClient.Download(payload.clone(), revision, "0".repeat(64));
+        }
+        public synchronized JSONObject upload(NativeCloudSaveCoordinator.SessionSnapshot session,
+                String slot, long expected, byte[] bytes) throws Exception {
+            if (expected != revision)
+                throw new NativeCloudSaveApiClient.CloudSaveApiException(409, "cloud_save_revision_conflict");
+            payload = bytes.clone();
+            revision++;
+            commits++;
+            return new JSONObject().put("revision", revision);
+        }
+    }
+
+    @Test public void twoDevicesStartingFromSameRevisionOnlyAllowOneUpload() {
+        SharedCloud server = new SharedCloud();
+        Sessions sessionsA = new Sessions();
+        Sessions sessionsB = new Sessions();
+        Local localA = new Local();
+        Local localB = new Local();
+        NativeCloudSaveCoordinator deviceA = new NativeCloudSaveCoordinator(sessionsA, localA, server);
+        NativeCloudSaveCoordinator deviceB = new NativeCloudSaveCoordinator(sessionsB, localB, server);
+
+        NativeCloudSaveCoordinator.Result first = deviceA.upload("career_main", 12);
+        NativeCloudSaveCoordinator.Result second = deviceB.upload("career_main", 12);
+
+        assertEquals(NativeCloudSaveCoordinator.Status.UPLOADED, first.status);
+        assertEquals(13, first.cloudRevision);
+        assertEquals(NativeCloudSaveCoordinator.Status.CLOUD_REVISION_CONFLICT, second.status);
+        assertEquals(1, server.commits);
+        assertEquals(13, server.revision);
+        assertArrayEquals(new byte[] {31, (byte)139, 8, 0}, localB.bytes);
     }
 
     @Test public void successfulDownloadAtomicallyInstallsCloudRevision() {
