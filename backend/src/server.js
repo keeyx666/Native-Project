@@ -109,9 +109,9 @@ async function route(req, res) {
     const cloudRevisionDownloadMatch = req.url.match(/^\/v1\/cloud\/saves\/([a-zA-Z0-9_-]{1,48})\/revisions\/([1-9][0-9]{0,14})$/);
     if (cloudRevisionDownloadMatch && req.method === 'GET')
       return await getCloudCareerSaveRevision(req, res, cloudRevisionDownloadMatch[1], cloudRevisionDownloadMatch[2]);
-    const cloudHistoryMatch = req.url.match(/^\/v1\/cloud\/saves\/([a-zA-Z0-9_-]{1,48})\/revisions$/);
+    const cloudHistoryMatch = req.url.match(/^\/v1\/cloud\/saves\/([a-zA-Z0-9_-]{1,48})\/revisions(?:\?before_revision=([1-9][0-9]{0,14}))?$/);
     if (cloudHistoryMatch && req.method === 'GET')
-      return await listCloudCareerSaveRevisions(req, res, cloudHistoryMatch[1]);
+      return await listCloudCareerSaveRevisions(req, res, cloudHistoryMatch[1], cloudHistoryMatch[2] || null);
     const cloudSaveMatch = req.url.match(/^\/v1\/cloud\/saves\/([a-zA-Z0-9_-]{1,48})$/);
     if (cloudSaveMatch && req.method === 'PUT') return await putCloudCareerSave(req, res, cloudSaveMatch[1]);
     if (cloudSaveMatch && req.method === 'GET') return await getCloudCareerSave(req, res, cloudSaveMatch[1]);
@@ -1555,19 +1555,27 @@ async function listCloudCareerSaves(req, res) {
   })) });
 }
 
-async function listCloudCareerSaveRevisions(req, res, slot) {
+async function listCloudCareerSaveRevisions(req, res, slot, beforeRaw = null) {
   const account = await authenticatedAccount(req);
   if (!account) return send(res, 401, { error: 'unauthorized' });
   if (!validCloudSaveSlot(slot)) return send(res, 400, { error: 'invalid_slot' });
-  // Bounded history response: metadata only, newest revisions first. Payloads remain private
-  // and are fetched individually through the revision-specific download endpoint.
+  const beforeRevision = beforeRaw == null ? null : Number(beforeRaw);
+  if (beforeRevision !== null && (!Number.isSafeInteger(beforeRevision) || beforeRevision < 1))
+    return send(res, 400, { error: 'invalid_revision_cursor' });
+  // Metadata-only cursor pagination. Payloads remain private and are fetched individually.
   const q = await pool.query(`SELECT revision,payload_bytes,payload_sha256,created_at
-    FROM cloud_career_saves WHERE account_id=$1 AND slot_id=$2
-    ORDER BY revision DESC LIMIT 50`, [account.id, slot]);
-  return send(res, 200, { slot_id: slot, revisions: q.rows.map(row => ({
+    FROM cloud_career_saves
+    WHERE account_id=$1 AND slot_id=$2 AND ($3::bigint IS NULL OR revision < $3::bigint)
+    ORDER BY revision DESC LIMIT 50`, [account.id, slot, beforeRevision]);
+  const revisions = q.rows.map(row => ({
     revision: Number(row.revision), bytes: Number(row.payload_bytes),
     sha256: row.payload_sha256, updated_at: row.created_at
-  })) });
+  }));
+  return send(res, 200, {
+    slot_id: slot, revisions,
+    has_more: revisions.length === 50,
+    next_before_revision: revisions.length === 50 ? revisions[revisions.length - 1].revision : null
+  });
 }
 
 async function getCloudCareerSaveRevision(req, res, slot, revisionRaw) {
