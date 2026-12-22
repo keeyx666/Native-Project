@@ -39,4 +39,21 @@ public class NativeSaveRepositoryTest {
         assertEquals("", player.name);
         assertEquals("CARD-123", player.card);
     }
+
+    @Test public void rejectsWritesWhenSaveLayoutIsNotFullyRecognized() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(new JSONObject()
+                .put("name", "Read Only")
+                .put("_overall", 85)
+                .put("parameters", new JSONArray().put(50)));
+        NativeSaveRepository repository = new NativeSaveRepository(doc);
+        try {
+            repository.setPlayerOverall("CARD-123", 90);
+            org.junit.Assert.fail("Unknown/incomplete save layout must reject writes");
+        } catch (IllegalStateException expected) {
+            org.junit.Assert.assertTrue(expected.getMessage().contains("hanya dapat dibaca"));
+        }
+        assertEquals(85, new JSONObject(doc.getTables().getJSONObject("gameplayers")
+                .getJSONArray("rows").getJSONArray(0).getString(2)).getInt("_overall"));
+    }
+
 }
