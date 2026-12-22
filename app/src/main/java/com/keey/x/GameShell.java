@@ -638,7 +638,7 @@ public final class GameShell {
         LinearLayout controls = ui.vbox();
         controls.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        TextView exit = ui.single("⏻  Keluar", 10.5f, 0xFFFF9C9C, true);
+        TextView exit = ui.single("⏻  " + Lang.t("Keluar"), 10.5f, 0xFFFF9C9C, true);
         exit.setGravity(Gravity.CENTER);
         exit.setSingleLine(true);
         exit.setPadding(ui.dp(5), 0, ui.dp(5), 0);
@@ -791,7 +791,7 @@ public final class GameShell {
         LinearLayout controls = ui.vbox();
         controls.setGravity(Gravity.CENTER_HORIZONTAL);
 
-        TextView exit = ui.single("⏻  Keluar", 10.5f, 0xFFFF9C9C, true);
+        TextView exit = ui.single("⏻  " + Lang.t("Keluar"), 10.5f, 0xFFFF9C9C, true);
         exit.setGravity(Gravity.CENTER);
         exit.setSingleLine(true);
         exit.setPadding(ui.dp(5), 0, ui.dp(5), 0);
@@ -1077,12 +1077,12 @@ public final class GameShell {
         }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
-        TextView t = ui.single(label, vertical ? 10.5f : 12f, on ? ui.ACCENT : ui.MUTED, false);
+        TextView t = ui.single(Lang.t(label), vertical ? 10.5f : 12f, on ? ui.ACCENT : ui.MUTED, false);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
         t.setPadding(0, ui.dp(2), 0, 0);
         item.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        item.setContentDescription(label);
+        item.setContentDescription(Lang.t(label));
         item.setFocusable(true);
         item.setClickable(true);
         item.setOnClickListener(v -> open(key, null));
@@ -1215,7 +1215,7 @@ public final class GameShell {
         if (exportIcon != null) exportIcon.setIcon(d == null ? "open" : "export");
         if (exportTitle != null) {
             boolean dirty = d != null && d.hasUnexportedChanges();
-            exportTitle.setText(Lang.t(dirty ? "Simpan •" : "Simpan"));
+            exportTitle.setText(Lang.t("Simpan") + (dirty ? " •" : ""));
             exportTitle.setEnabled(d != null);
             exportTitle.setAlpha(d == null ? 0.4f : 1f);
         }
