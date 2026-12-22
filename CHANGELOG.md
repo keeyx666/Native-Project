@@ -1,3 +1,7 @@
+## 2026-12-22 — Diagnostik tes rollover
+- Memperjelas pesan kegagalan pada tes integrasi rollover agar prasyarat save yang menolak transisi dapat diidentifikasi dari hasil CI.
+- Tidak mengubah perilaku runtime aplikasi.
+
 ## 2026-12-22 — Uji integrasi rollover musim
 - Menambahkan fixture karier minimal lengkap untuk menjalankan `rolloverCompletedSeason` end-to-end.
 - Memverifikasi arsip musim lama, pembuatan jadwal/state musim baru, tanggal kalender, dan kenaikan umur pemain karier serta database dunia.
