@@ -66,6 +66,8 @@ public final class KxMusicOverlay {
     private KxCassetteView panelCassette;
     private KxMusicModelView playerModelView;
     private RingSeekView ringSeek;
+    private KxCassetteView centerCassetteView;
+    private FrameLayout playerArtStage;
     private TextView playerModelButton;
     private String activeTab = "music";
     private final java.util.HashMap<String, Boolean> favoriteState = new java.util.HashMap<>();
@@ -531,7 +533,7 @@ public final class KxMusicOverlay {
             }
         } catch (RuntimeException ignored) { }
         cardView = null; lyricsSurface = null; muteButton = null; topPart = null;
-        panelWallpaper = null; panelWallpaperShade = null; panelWallpaperArt = null; ringSeek = null;
+        panelWallpaper = null; panelWallpaperShade = null; panelWallpaperArt = null; ringSeek = null; centerCassetteView = null; playerArtStage = null;
         if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
         scrim = null;
         art = null; list = null; search = null;
@@ -952,7 +954,7 @@ public final class KxMusicOverlay {
                                     String id = KxMusicModelView.IDS[selected];
                                     a.getSharedPreferences(POS, 0).edit()
                                             .putString(KxMusicModelView.PREF_KEY, id).apply();
-                                    if (playerModelView != null) playerModelView.setModel(id);
+                                    applyCenterPlayerModel(id);
                                     if (playerModelButton != null) {
                                         playerModelButton.setText(labels[selected] + "  ▾");
                                         playerModelButton.setTextColor(artworkAccent);
@@ -1142,6 +1144,18 @@ public final class KxMusicOverlay {
         @Override public boolean performClick() { super.performClick(); return true; }
     }
 
+    private void applyCenterPlayerModel(String id) {
+        boolean cassette = "cassette".equals(id);
+        if (playerModelView != null) {
+            playerModelView.setModel(id);
+            playerModelView.setVisibility(cassette ? View.GONE : View.VISIBLE);
+        }
+        if (centerCassetteView != null) {
+            centerCassetteView.setVisibility(cassette ? View.VISIBLE : View.GONE);
+            centerCassetteView.invalidate();
+        }
+    }
+
     private View nowRow() {
         boolean land = a.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
@@ -1160,19 +1174,27 @@ public final class KxMusicOverlay {
             hero.addView(title, lp(-1, -2, 0, 2, 0, 0));
             hero.addView(artist, lp(-1, -2, 0, 3, 0, 8));
 
+            String selectedModel = a.getSharedPreferences(POS, 0)
+                    .getString(KxMusicModelView.PREF_KEY, "vinyl");
             playerModelView = new KxMusicModelView(a);
-            playerModelView.setModel(a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl"));
+            playerModelView.setModel(selectedModel);
             playerModelView.setAccent(artworkAccent);
             int artSize = dp(land ? 136 : 160);
             int ringSize = artSize + dp(34);
-            FrameLayout artStage = new FrameLayout(a);
+            playerArtStage = new FrameLayout(a);
             ringSeek = new RingSeekView(a);
-            artStage.addView(ringSeek, new FrameLayout.LayoutParams(-1, -1));
+            playerArtStage.addView(ringSeek, new FrameLayout.LayoutParams(-1, -1));
             FrameLayout.LayoutParams artLp = new FrameLayout.LayoutParams(artSize, artSize, Gravity.CENTER);
-            artStage.addView(playerModelView, artLp);
+            playerArtStage.addView(playerModelView, artLp);
+            centerCassetteView = new KxCassetteView(a, artworkAccent);
+            FrameLayout.LayoutParams cassetteLp = new FrameLayout.LayoutParams(
+                    Math.round(artSize * 1.30f), Math.round(artSize * 0.86f), Gravity.CENTER);
+            playerArtStage.addView(centerCassetteView, cassetteLp);
+            playerModelView.setVisibility("cassette".equals(selectedModel) ? View.GONE : View.VISIBLE);
+            centerCassetteView.setVisibility("cassette".equals(selectedModel) ? View.VISIBLE : View.GONE);
             LinearLayout.LayoutParams stageLp = new LinearLayout.LayoutParams(ringSize, ringSize);
             stageLp.gravity = Gravity.CENTER_HORIZONTAL;
-            hero.addView(artStage, stageLp);
+            hero.addView(playerArtStage, stageLp);
             return hero;
         }
 
@@ -2017,11 +2039,18 @@ public final class KxMusicOverlay {
             panelCassette.setInfo(has ? s.title : "Belum ada lagu", has ? s.artist : "");
             panelCassette.setPlaybackState(playing ? "Playing" : (has ? "Paused" : "Stopped"));
         }
+        String selectedPlayerModel = sp.getString(KxMusicModelView.PREF_KEY, "vinyl");
         if (playerModelView != null) {
             playerModelView.setArt(has ? s.art : null);
             playerModelView.setAccent(artworkAccent);
             playerModelView.setPlaying(playing);
-            playerModelView.setModel(sp.getString(KxMusicModelView.PREF_KEY, "vinyl"));
+            playerModelView.setModel(selectedPlayerModel);
+            playerModelView.setVisibility("cassette".equals(selectedPlayerModel) ? View.GONE : View.VISIBLE);
+        }
+        if (centerCassetteView != null) {
+            centerCassetteView.setArt(has ? s.art : null);
+            centerCassetteView.setPlaybackState(playing ? "Playing" : (has ? "Paused" : "Stopped"));
+            centerCassetteView.setVisibility("cassette".equals(selectedPlayerModel) ? View.VISIBLE : View.GONE);
         }
         if (playerModelButton != null) playerModelButton.setTextColor(artworkAccent);
         if (!open || title == null) return;
