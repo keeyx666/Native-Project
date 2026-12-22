@@ -1050,7 +1050,47 @@ public final class NativeCareerRepository {
         return out;
     }
 
+    /** Hanya mengizinkan cleanup bila snapshot memuat seluruh rating untuk scope tersebut. */
+    private boolean hasCompleteRatingArchive(int season, JSONArray sourceRows) throws JSONException {
+        JSONObject archive = metaObject("my_league_history_" + season);
+        if (archive == null || archive.optInt("season", -1) != season
+                || !archive.optBoolean("archived", false)
+                || !archive.optBoolean("player_ratings_archived", false)) return false;
+        JSONArray archivedRows = archive.optJSONArray("player_ratings");
+        long competition = archive.optLong("competition", -1);
+        long team = archive.optLong("team", -1);
+        if (archivedRows == null || competition <= 0 || team <= 0) return false;
+        JSONArray expected = MatchDay.seasonRatingRows(sourceRows, season, competition, team);
+        if (expected.length() != archivedRows.length()) return false;
+        java.util.Map<String, Integer> counts = new java.util.HashMap<>();
+        for (int i = 0; i < archivedRows.length(); i++) {
+            JSONArray row = archivedRows.optJSONArray(i);
+            if (row == null) return false;
+            String key = row.toString();
+            counts.put(key, counts.containsKey(key) ? counts.get(key) + 1 : 1);
+        }
+        for (int i = 0; i < expected.length(); i++) {
+            JSONArray row = expected.optJSONArray(i);
+            String key = row == null ? "" : row.toString();
+            Integer count = counts.get(key);
+            if (count == null || count <= 0) return false;
+            if (count == 1) counts.remove(key); else counts.put(key, count - 1);
+        }
+        return counts.isEmpty();
+    }
+
+    private static boolean containsArchivedRating(JSONArray archivedRows, JSONArray sourceRow) {
+        if (archivedRows == null || sourceRow == null) return false;
+        String key = sourceRow.toString();
+        for (int i = 0; i < archivedRows.length(); i++) {
+            JSONArray archived = archivedRows.optJSONArray(i);
+            if (archived != null && key.equals(archived.toString())) return true;
+        }
+        return false;
+    }
+
     /** cleanArchive(): trofi, hasil musim, skuad, pemain, kontrak, keuangan tidak disentuh. */
+
     public int cleanArchive() throws JSONException {
         guardWrite();
         int n = 0;
