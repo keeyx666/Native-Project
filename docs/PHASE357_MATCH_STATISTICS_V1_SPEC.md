@@ -280,3 +280,9 @@ Riwayat antarmusim menampilkan lima hasil terbaru per musim dengan urutan pekan 
 - Jika nama historis tidak tersedia pada arsip lama, tampilan memakai fallback nama klub dari data dunia yang tersedia.
 - Nama klub musim aktif tetap memakai identitas klub aktif.
 - Snapshot arsip tetap read-only; tidak mengubah struktur hasil pertandingan atau statistik.
+
+
+## 26. Validasi identitas ringkasan arsip
+- Saat membentuk arsip musim, identitas season/team pada career_summary yang tersedia harus sama dengan identitas arsip.
+- Tampilan nama klub historis hanya menerima career_summary.team_name jika identitas season dan team di ringkasan cocok dengan arsip.
+- Metadata ringkasan yang tidak cocok ditolak saat arsip dibuat; pada data arsip lama yang tidak cocok, nama klub memakai fallback data dunia.
