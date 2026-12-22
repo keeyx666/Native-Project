@@ -442,19 +442,13 @@ public final class GameScreens implements GameShell.Renderer {
     /** .card: latar --card, garis --line, sudut 14, padding 14, judul huruf kapital abu (h2). */
     private LinearLayout idxCard(String title) {
         LinearLayout c = ui.vbox();
-        c.setBackground(ui.card(ui.PANEL, 18));
-        c.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
+        // Match index .card and .card h2 rather than enlarging every dashboard card.
+        c.setBackground(ui.card(ui.PANEL, 14));
+        c.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
         if (title != null) {
-            LinearLayout heading = ui.hbox();
-            heading.setGravity(Gravity.CENTER_VERTICAL);
-            View accent = new View(a);
-            accent.setBackground(ui.rect(ui.ACCENT, 3, 0));
-            heading.addView(accent, new LinearLayout.LayoutParams(ui.dp(3), ui.dp(16)));
-            TextView h = ui.text(title.toUpperCase(Locale.ROOT), 13.5f, ui.TEXT, true);
-            h.setLetterSpacing(0.055f);
-            h.setPadding(ui.dp(9), 0, 0, 0);
-            heading.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
-            c.addView(heading, ui.margins(0, 0, 0, 12));
+            TextView h = ui.text(title.toUpperCase(Locale.ROOT), 14f, ui.MUTED, true);
+            h.setLetterSpacing(0.02f);
+            c.addView(h, ui.margins(0, 0, 0, 10));
         }
         return c;
     }
@@ -462,7 +456,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** .stat: kotak --bg2, label kecil abu, nilai tebal 17. */
     private View idxStat(String label, String value) {
         LinearLayout t = ui.vbox();
-        t.setBackground(ui.card(KxUi.alpha(ui.BG, 0.58f), 14));
+        t.setBackground(ui.card(ui.BG2, 14));
         t.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
         t.addView(ui.single(label, 11, ui.MUTED, false));
         TextView v = ui.single(value, 17, ui.TEXT, true);
@@ -496,11 +490,11 @@ public final class GameScreens implements GameShell.Renderer {
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18));
         il.gravity = Gravity.CENTER;
         box.addView(ic, il);
-        t.addView(box, new LinearLayout.LayoutParams(ui.dp(34), ui.dp(34)));
+        t.addView(box, new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
         LinearLayout tx = ui.vbox();
         tx.setPadding(ui.dp(10), 0, 0, 0);
-        tx.addView(ui.single(title, 13.5f, ui.TEXT, true));
-        TextView d = ui.text(desc, 10.5f, ui.MUTED, false);
+        tx.addView(ui.single(title, 14f, ui.TEXT, true));
+        TextView d = ui.text(desc, 11.5f, ui.MUTED, false);
         d.setMaxLines(2);
         tx.addView(d);
         t.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -508,7 +502,7 @@ public final class GameScreens implements GameShell.Renderer {
         return t;
     }
 
-    private View qaGrid(View[] tiles) { return idxGrid(tiles, land ? 3 : 2); }
+    private View qaGrid(View[] tiles) { return idxGrid(tiles, 2); }
 
     View menuItem(String no, String icon, String title, String sub, boolean primary, View.OnClickListener l) {
         FrameLayout frame = new FrameLayout(a);
