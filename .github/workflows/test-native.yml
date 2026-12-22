@@ -35,3 +35,7 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Run cloud .Xsave backend validation tests
         run: node --test backend/test/cloud-career-saves.test.js
+      - name: Check backend server syntax
+        run: node --check backend/src/server.js
+      - name: Run All Rank leaderboard contract tests
+        run: node --test backend/test/all-rank-leaderboard.test.mjs
