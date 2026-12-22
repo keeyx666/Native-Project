@@ -345,6 +345,236 @@ public final class NativeCareerRepository {
         if (base != null && idx < base.length()) base.put(idx, value);
     }
 
+    /**
+     * Hapus kartu pemain beserta semua relasi save yang diketahui.
+     * Perubahan disiapkan pada salinan tables/meta lalu dipasang sekaligus agar kegagalan
+     * validasi tidak meninggalkan save dalam keadaan setengah terhapus.
+     */
+    public int removePlayersByCard(List<String> requestedCards) throws JSONException {
+        guardWrite();
+        if (requestedCards == null || requestedCards.isEmpty()) return 0;
+        java.util.LinkedHashSet<String> cards = new java.util.LinkedHashSet<>();
+        for (String raw : requestedCards) {
+            String card = raw == null ? "" : raw.trim();
+            if (card.isEmpty() || indexOfCard(card) < 0)
+                throw new IllegalArgumentException("Kartu pemain tidak ditemukan: " + card);
+            cards.add(card);
+        }
+        if (cards.isEmpty()) return 0;
+
+        JSONObject tablesCopy = new JSONObject(root.getJSONObject("tables").toString());
+        JSONObject metaCopy = new JSONObject(meta.toString());
+        JSONArray playerRows = tablesCopy.getJSONObject("gameplayers").getJSONArray("rows");
+        JSONObject squadsTable = tablesCopy.optJSONObject("squads");
+        JSONArray squadRows = squadsTable == null ? null : squadsTable.optJSONArray("rows");
+        JSONObject squadDoc = squadRows == null || squadRows.length() == 0
+                ? null : new JSONObject(String.valueOf(squadRows.getJSONArray(0).get(1)));
+        JSONObject squadData = squadDoc == null ? null : squadDoc.optJSONObject("squad_data");
+
+        java.util.Map<String, Integer> removedIndexes = new java.util.HashMap<>();
+        for (int i = 0; i < playerRows.length(); i++) {
+            JSONArray row = playerRows.optJSONArray(i);
+            if (row != null && cards.contains(String.valueOf(row.opt(0)))) removedIndexes.put(String.valueOf(row.opt(0)), i);
+        }
+        if (removedIndexes.size() != cards.size())
+            throw new IllegalStateException("Daftar kartu berubah saat transaksi penghapusan.");
+
+        // Bersihkan record World dan daftar klub yang menunjuk ke pid terkait.
+        java.util.Set<String> worldKeys = new java.util.HashSet<>();
+        java.util.Iterator<String> mk = metaCopy.keys();
+        while (mk.hasNext()) {
+            String key = mk.next();
+            if (WORLD_KEY.matcher(key).matches()) worldKeys.add(key);
+        }
+        for (String key : worldKeys) {
+            JSONObject world = metaObjectCopy(metaCopy, key);
+            if (world == null) continue;
+            JSONObject players = world.optJSONObject("players");
+            if (players == null) continue;
+            java.util.List<String> pids = new ArrayList<>();
+            java.util.Iterator<String> pit = players.keys();
+            while (pit.hasNext()) {
+                String pid = pit.next();
+                JSONObject rec = players.optJSONObject(pid);
+                if (rec != null && cards.contains(String.valueOf(rec.opt("card")))) pids.add(pid);
+            }
+            if (pids.isEmpty()) continue;
+            JSONObject clubs = world.optJSONObject("clubs");
+            for (String pid : pids) {
+                JSONObject rec = players.optJSONObject(pid);
+                if (clubs != null && rec != null && rec.has("club")) {
+                    JSONObject club = clubs.optJSONObject(String.valueOf(rec.opt("club")));
+                    if (club != null) removePidFromRosterArrays(club, players, pid);
+                }
+                players.remove(pid);
+            }
+            metaCopy.put(key, world.toString());
+        }
+
+        // Finance relationships and health cards are keyed independently from gameplayer rows.
+        JSONObject finance = metaObjectCopy(metaCopy, "iml_finance_v1");
+        if (finance != null) {
+            JSONObject relationships = finance.optJSONObject("relationships");
+            JSONObject relPlayers = relationships == null ? null : relationships.optJSONObject("players");
+            if (relPlayers != null) {
+                java.util.List<String> pids = new ArrayList<>();
+                java.util.Iterator<String> it = relPlayers.keys();
+                while (it.hasNext()) {
+                    String pid = it.next();
+                    JSONObject rec = relPlayers.optJSONObject(pid);
+                    if (rec != null && cards.contains(String.valueOf(rec.opt("card")))) pids.add(pid);
+                }
+                for (String pid : pids) relPlayers.remove(pid);
+                if (!pids.isEmpty()) metaCopy.put("iml_finance_v1", finance.toString());
+            }
+        }
+        JSONObject health = metaObjectCopy(metaCopy, "iml_health_v1");
+        if (health != null) {
+            JSONObject healthCards = health.optJSONObject("cards");
+            if (healthCards != null) {
+                for (String card : cards) healthCards.remove(card);
+                metaCopy.put("iml_health_v1", health.toString());
+            }
+        }
+
+        // Squad player_list/order are parallel arrays; remove matching indexes in descending order.
+        if (squadData != null) {
+            JSONArray list = squadData.optJSONArray("player_list");
+            JSONObject gameplan = squadData.optJSONObject("squad_gameplan");
+            JSONObject matchPlan = gameplan == null ? null : gameplan.optJSONObject("match_plan_settings");
+            JSONArray order = matchPlan == null ? null : matchPlan.optJSONArray("order");
+            java.util.List<Integer> indexes = new ArrayList<>();
+            if (list != null) {
+                for (int i = 0; i < list.length(); i++) {
+                    JSONObject entry = list.optJSONObject(i);
+                    JSONObject gid = entry == null ? null : entry.optJSONObject("gameplayer_id");
+                    if (gid != null && cards.contains(String.valueOf(gid.opt("id")))) indexes.add(i);
+                }
+            }
+            Collections.sort(indexes, Collections.reverseOrder());
+            for (int index : indexes) {
+                if (list != null && index < list.length()) list.remove(index);
+                if (order != null && index < order.length()) {
+                    order.remove(index);
+                    order.put(255);
+                }
+                if (matchPlan != null && matchPlan.has("captain")) {
+                    int captain = matchPlan.optInt("captain", -1);
+                    if (captain == index) matchPlan.put("captain", -1);
+                    else if (captain > index) matchPlan.put("captain", captain - 1);
+                }
+            }
+            purgeSquadReferences(squadData, cards);
+            squadRows.getJSONArray(0).put(1, squadDoc.toString());
+        }
+
+        // Remove gameplayer rows only after every dependent structure has been prepared.
+        java.util.List<Integer> rowIndexes = new ArrayList<>(removedIndexes.values());
+        Collections.sort(rowIndexes, Collections.reverseOrder());
+        for (int index : rowIndexes) playerRows.remove(index);
+
+        root.put("tables", tablesCopy);
+        root.put("meta", metaCopy);
+        SaveIntegrity.mark(document, SaveIntegrity.PLAYER);
+        SaveIntegrity.mark(document, SaveIntegrity.SQUAD);
+        SaveIntegrity.mark(document, SaveIntegrity.WORLD);
+        SaveIntegrity.mark(document, SaveIntegrity.FINANCE);
+        SaveIntegrity.mark(document, SaveIntegrity.HEALTH);
+        NativeCareerRepository.invalidate(document);
+        return cards.size();
+    }
+
+    /** Hapus kartu bernama sama; kartu dengan overall tertinggi dipertahankan, seri memilih urutan awal. */
+    public int deduplicatePlayersByName() throws JSONException {
+        guardWrite();
+        java.util.Map<String, Integer> best = new LinkedHashMap<>();
+        java.util.Map<String, List<Integer>> groups = new LinkedHashMap<>();
+        for (int i = 0; i < playerCount(); i++) {
+            String name = normalizePlayerName(resolvedName(i));
+            if (name.isEmpty()) continue;
+            List<Integer> group = groups.get(name);
+            if (group == null) { group = new ArrayList<>(); groups.put(name, group); }
+            group.add(i);
+            Integer current = best.get(name);
+            if (current == null || playerView(i).optInt("_overall") > playerView(current).optInt("_overall"))
+                best.put(name, i);
+        }
+        java.util.List<String> remove = new ArrayList<>();
+        for (Map.Entry<String, List<Integer>> entry : groups.entrySet()) {
+            List<Integer> group = entry.getValue();
+            if (group.size() < 2) continue;
+            int keep = best.get(entry.getKey());
+            for (int index : group) if (index != keep) remove.add(cardAt(index));
+        }
+        return removePlayersByCard(remove);
+    }
+
+    private static String normalizePlayerName(String value) {
+        if (value == null) return "";
+        String n = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.ROOT)
+                .replaceAll("[^a-z0-9]", "");
+        return n;
+    }
+
+    private static JSONObject metaObjectCopy(JSONObject meta, String key) throws JSONException {
+        Object raw = meta.opt(key);
+        if (raw instanceof JSONObject) return new JSONObject(raw.toString());
+        if (raw instanceof String) {
+            String value = ((String) raw).trim();
+            if (value.startsWith("{")) return new JSONObject(value);
+        }
+        return null;
+    }
+
+    private static void removePidFromRosterArrays(Object value, JSONObject players, String pid) {
+        if (value instanceof JSONArray) {
+            JSONArray array = (JSONArray) value;
+            boolean roster = array.length() > 0;
+            for (int i = 0; i < array.length(); i++) {
+                Object item = array.opt(i);
+                if (!(item instanceof String || item instanceof Number)
+                        || !players.has(String.valueOf(item))) { roster = false; break; }
+            }
+            if (roster) {
+                for (int i = array.length() - 1; i >= 0; i--)
+                    if (pid.equals(String.valueOf(array.opt(i)))) array.remove(i);
+                return;
+            }
+            for (int i = 0; i < array.length(); i++) removePidFromRosterArrays(array.opt(i), players, pid);
+        } else if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            java.util.Iterator<String> it = object.keys();
+            while (it.hasNext()) removePidFromRosterArrays(object.opt(it.next()), players, pid);
+        }
+    }
+
+    private static void purgeSquadReferences(Object value, java.util.Set<String> cards) {
+        if (value instanceof JSONArray) {
+            JSONArray array = (JSONArray) value;
+            for (int i = array.length() - 1; i >= 0; i--) {
+                Object item = array.opt(i);
+                if (isSquadPlayerReference(item, cards)) array.remove(i);
+                else purgeSquadReferences(item, cards);
+            }
+        } else if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            java.util.Iterator<String> it = object.keys();
+            while (it.hasNext()) purgeSquadReferences(object.opt(it.next()), cards);
+        }
+    }
+
+    private static boolean isSquadPlayerReference(Object item, java.util.Set<String> cards) {
+        if (item instanceof String || item instanceof Number)
+            return String.valueOf(item).length() >= 5 && cards.contains(String.valueOf(item));
+        if (!(item instanceof JSONObject)) return false;
+        JSONObject object = (JSONObject) item;
+        JSONObject gid = object.optJSONObject("gameplayer_id");
+        if (gid != null && cards.contains(String.valueOf(gid.opt("id")))) return true;
+        return object.has("id") && object.has("serial")
+                && cards.contains(String.valueOf(object.opt("id")));
+    }
+
     // ------------------------------------------------------------------ indeks dunia (nama)
 
     /** card -> {metaKey, pid}; persis buildWorldIndex() di editor lama. */
