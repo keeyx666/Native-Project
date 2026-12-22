@@ -271,6 +271,50 @@ public class SaveFileCodecTest {
         assertEquals(1, aggregate.goalsAgainst);
     }
 
+    @Test public void encryptedXsaveRoundTripPreservesCareerTotalsAndSeasonArchive() throws Exception {
+        JSONObject sourceJson = legacySave();
+        JSONObject gameplayers = new JSONObject()
+                .put("cols", new JSONArray().put("id").put("serial").put("json"))
+                .put("rows", new JSONArray().put(new JSONArray().put(99).put(1)
+                        .put(new JSONObject().put("games", 14).put("goal", 9)
+                                .put("assist", 6).put("_iml_years", 2).toString())));
+        JSONObject archivedMatch = MatchStatsSnapshot.create("season-2:comp-1:round-1:10-11",
+                MatchStatsSnapshot.MODE_PLAYED, "keeyx-play-v1", 10, 11,
+                1766332800000L, 2, 0, new JSONObject().put("shots_home", 6),
+                new JSONObject().put("10:c99", new JSONObject().put("goals", 1)),
+                new JSONObject().put("team_stats", MatchStatsSnapshot.ACTUAL)
+                        .put("player_stats", MatchStatsSnapshot.ACTUAL));
+        JSONObject archive = new JSONObject().put("season", 2).put("competition", 1)
+                .put("team", 10).put("archived", true)
+                .put("played", new JSONObject().put("1",
+                        new JSONObject().put("match_stats_v1", archivedMatch)));
+        sourceJson.put("tables", new JSONObject().put("gameplayers", gameplayers));
+        sourceJson.put("meta", new JSONObject().put("my_league_history_2", archive.toString()));
+
+        SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
+                sourceJson.toString().getBytes(StandardCharsets.UTF_8)));
+        ByteArrayOutputStream encrypted = new ByteArrayOutputStream();
+        char[] password = "KeeyX-Career-RoundTrip".toCharArray();
+        SaveFileCodec.write(source, encrypted, password);
+        assertTrue(SaveFileCodec.isEncrypted(encrypted.toByteArray()));
+
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
+                new ByteArrayInputStream(encrypted.toByteArray()), password);
+        NativeCareerRepository career = new NativeCareerRepository(reopened);
+        JSONObject player = career.player(0);
+        assertEquals(14, player.getInt("games"));
+        assertEquals(9, player.getInt("goal"));
+        assertEquals(6, player.getInt("assist"));
+        assertEquals(2, player.getInt("_iml_years"));
+
+        JSONObject storedArchive = career.metaObject("my_league_history_2");
+        assertTrue(storedArchive.getBoolean("archived"));
+        JSONObject storedSnapshot = storedArchive.getJSONObject("played").getJSONObject("1")
+                .getJSONObject("match_stats_v1");
+        assertEquals(1, MatchStatsSnapshot.parse(storedSnapshot)
+                .getJSONObject("player_stats").getJSONObject("10:c99").getInt("goals"));
+    }
+
     @Test public void encryptedXsaveRejectsModifiedCiphertext() throws Exception {
         SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
                 legacySave().toString().getBytes(StandardCharsets.UTF_8)));
