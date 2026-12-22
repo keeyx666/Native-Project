@@ -665,8 +665,8 @@ public final class KxMusicOverlay {
             card.addView(row, new FrameLayout.LayoutParams(-1, maxH));
             panelBody = row;
         } else {
-            // index.html: width:min(320px, calc(100vw - 24px))
-            cw = Math.min(dp(380), w - in[0] - in[2] - dp(24));
+            // Panel floating dibuat lebih ramping agar tidak menutupi seluruh layar.
+            cw = Math.min(dp(340), w - in[0] - in[2] - dp(32));
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -688,10 +688,18 @@ public final class KxMusicOverlay {
             panelBody = sv;
         }
         boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(cw, land ? maxH : -2,
-                (right ? Gravity.END : Gravity.START) | (land ? Gravity.CENTER_VERTICAL : Gravity.BOTTOM));
+        int panelGravity = land
+                ? ((right ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL)
+                : (Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(cw, land ? maxH : -2, panelGravity);
         int side = land ? dp(104) : dp(12);
-        if (right) cl.rightMargin = in[2] + (land ? dp(16) : dp(12)); else cl.leftMargin = in[0] + side;
+        if (land) {
+            if (right) cl.rightMargin = in[2] + dp(16);
+            else cl.leftMargin = in[0] + side;
+        } else {
+            cl.leftMargin = in[0] + dp(16);
+            cl.rightMargin = in[2] + dp(16);
+        }
         cl.topMargin = in[1] + dp(10);
         cl.bottomMargin = in[3] + dp(compactPanel ? 96 : 28);
         scrim.addView(card, cl);
@@ -1520,6 +1528,7 @@ public final class KxMusicOverlay {
         // Hanya panel yang benar-benar berada di dalam MainActivity boleh mengelola
         // playlist lokal. Floating activity / fallback di luar aplikasi adalah remote-only:
         // jangan tampilkan aksi Tambah Lagu maupun Kosongkan Playlist di sana.
+        // Aksi tambah/kosongkan hanya muncul di dalam aplikasi; panel floating luar aplikasi remote-only.
         boolean canManageLocalQueue = !(a instanceof KxMusicPanelActivity)
                 && !standalone && onClose == null;
         if (canManageLocalQueue) {
