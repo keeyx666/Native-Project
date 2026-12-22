@@ -9,6 +9,7 @@ final class ClubSeasonStats {
     final int season;
     final long teamId;
     int matches, wins, draws, losses, goalsFor, goalsAgainst;
+    String recentForm = "";
 
     private ClubSeasonStats(int season, long teamId) {
         this.season = season;
@@ -22,9 +23,15 @@ final class ClubSeasonStats {
         JSONObject played = state.optJSONObject("played");
         if (played == null) return null;
         ClubSeasonStats result = new ClubSeasonStats(season, teamId);
+        java.util.TreeMap<Integer, Character> orderedResults = new java.util.TreeMap<>();
         Iterator<String> rounds = played.keys();
         while (rounds.hasNext()) {
-            JSONObject entry = played.optJSONObject(rounds.next());
+            String roundKey = rounds.next();
+            int round;
+            try { round = Integer.parseInt(roundKey); }
+            catch (NumberFormatException invalidRound) { continue; }
+            if (round <= 0) continue;
+            JSONObject entry = played.optJSONObject(roundKey);
             JSONObject raw = entry == null ? null : entry.optJSONObject("match_stats_v1");
             if (raw == null) continue;
             JSONObject snapshot;
@@ -43,10 +50,18 @@ final class ClubSeasonStats {
             result.matches++;
             result.goalsFor += gf;
             result.goalsAgainst += ga;
-            if (gf > ga) result.wins++;
-            else if (gf == ga) result.draws++;
-            else result.losses++;
+            if (gf > ga) { result.wins++; orderedResults.put(round, 'M'); }
+            else if (gf == ga) { result.draws++; orderedResults.put(round, 'S'); }
+            else { result.losses++; orderedResults.put(round, 'K'); }
         }
+        StringBuilder form = new StringBuilder();
+        int skip = Math.max(0, orderedResults.size() - 5), index = 0;
+        for (Character outcome : orderedResults.values()) {
+            if (index++ < skip) continue;
+            if (form.length() > 0) form.append(' ');
+            form.append(outcome.charValue());
+        }
+        result.recentForm = form.toString();
         return result.matches == 0 ? null : result;
     }
 
