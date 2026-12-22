@@ -117,7 +117,7 @@ final class KxMlEntry {
         TextView back = ui.single("‹", 22, ui.TEXT, true);
         back.setGravity(Gravity.CENTER);
         back.setBackground(ui.ripple(ui.rect(KxUi.alpha(ui.PANEL, 0.5f), 22, ui.LINE), 22));
-        back.setOnClickListener(v -> shell.open("home", null));
+        back.setOnClickListener(v -> shell.open("mode-select", null));
         left.addView(back, new LinearLayout.LayoutParams(ui.dp(42), ui.dp(42)));
 
         LinearLayout tag = ui.hbox();
@@ -141,9 +141,9 @@ final class KxMlEntry {
                 v -> shell.showExternal(newGame())), ui.margins(0, 0, 0, 10));
         left.addView(gs.menuItem("03", "save", "Simpanan", "Simpan, muat, ekspor dan impor simpanan karier", false,
                 v -> shell.showExternal(saves())), ui.margins(0, 0, 0, 10));
-        left.addView(gs.menuItem("04", "trophy", "Online Master League",
-                "Liga resmi KeeyX · roster server · progres akun terpisah", false,
-                v -> shell.open("home", "Online")), ui.margins(0, 0, 0, 10));
+        left.addView(gs.menuItem("04", "trophy", "Online League",
+                "Buka kompetisi resmi yang dikelola server KeeyX", false,
+                v -> shell.open("league", "Beranda")), ui.margins(0, 0, 0, 10));
 
         LinearLayout right = ui.vbox();
         right.setPadding(ui.dp(24), ui.dp(56), ui.dp(24), ui.dp(20));
