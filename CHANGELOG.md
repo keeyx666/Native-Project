@@ -1,3 +1,4 @@
+- Memperbaiki import assertion pada tes regresi setelah CI mendeteksi kegagalan kompilasi tes; CI ulang diperlukan.
 ## 2026-12-22 — Uji pemulihan progres umur saat rollover terputus
 - Menambahkan regresi untuk kondisi proses berhenti setelah marker umur pemain karier maju, tetapi marker database dunia belum maju.
 - Memastikan retry tidak menaikkan umur karier dua kali dan tetap mengenali pekerjaan umur database dunia yang belum selesai.
