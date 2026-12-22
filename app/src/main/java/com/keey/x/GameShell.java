@@ -734,7 +734,7 @@ public final class GameShell {
         // CSS #hdrTidy memakai lambang klub 68px; Native mengikuti ukuran tersebut.
         CrestView clubMark = new CrestView(a);
         bindMyCrest(clubMark);
-        int markSize = ui.dp(68);
+        int markSize = ui.dp(74);
         LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(markSize, markSize);
         markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
@@ -745,7 +745,7 @@ public final class GameShell {
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
-        else col.addView(logoText(19), new LinearLayout.LayoutParams(-2, -2));
+        else col.addView(logoText(22), new LinearLayout.LayoutParams(-2, -2));
         String[] hi = headerInfo();
         String sub = host.save() == null ? "Belum ada file" : hi[0] +
                 (hi[1] == null || hi[1].isEmpty() ? "" : " " + hi[1]);
@@ -770,7 +770,7 @@ public final class GameShell {
                 ui.rect(KxUi.alpha(0xFFFF5A5A, 0.12f), 99, KxUi.alpha(0xFFFF7A7A, 0.6f)), 99));
         exit.setContentDescription("Keluar dari aplikasi KeeyX");
         exit.setOnClickListener(v -> confirmExit());
-        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(32)));
+        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(86), ui.dp(25)));
 
         LinearLayout controlIcons = ui.hbox();
         controlIcons.setGravity(Gravity.CENTER);
@@ -778,12 +778,12 @@ public final class GameShell {
                 v -> open("settings", "Tampilan"));
         View settings = roundIcon("settings", "Pengaturan",
                 v -> KxPanels.showSettings(a, ui, v, panelNav()));
-        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)));
-        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32));
-        settingsLp.leftMargin = ui.dp(8);
+        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(28), ui.dp(25)));
+        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(28), ui.dp(25));
+        settingsLp.leftMargin = ui.dp(6);
         controlIcons.addView(settings, settingsLp);
-        LinearLayout.LayoutParams iconsLp = new LinearLayout.LayoutParams(-2, ui.dp(32));
-        iconsLp.topMargin = ui.dp(8);
+        LinearLayout.LayoutParams iconsLp = new LinearLayout.LayoutParams(-2, ui.dp(25));
+        iconsLp.topMargin = ui.dp(6);
         controls.addView(controlIcons, iconsLp);
 
         TextView version = ui.single(KxVersion.label(), 10.5f, ui.MUTED, true);
@@ -793,7 +793,7 @@ public final class GameShell {
         versionLp.topMargin = ui.dp(5);
         controls.addView(version, versionLp);
 
-        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(72), -2);
+        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(86), -2);
         controlsLp.leftMargin = ui.dp(8);
         identity.addView(controls, controlsLp);
         wrap.addView(identity, new LinearLayout.LayoutParams(-1, -2));
@@ -905,7 +905,7 @@ public final class GameShell {
                     GridLayout.spec(i / columns), GridLayout.spec(i % columns, 1f));
             lp.width = 0;
             lp.height = h;
-            lp.setMargins(ui.dp(3), ui.dp(3), ui.dp(3), ui.dp(3));
+            lp.setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4));
             grid.addView(actions.get(i), lp);
         }
         refreshStatus();
