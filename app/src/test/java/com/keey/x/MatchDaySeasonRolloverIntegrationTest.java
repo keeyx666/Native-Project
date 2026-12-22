@@ -19,7 +19,8 @@ public class MatchDaySeasonRolloverIntegrationTest {
                 MatchStatsSnapshot.MODE_ENGINE_SIM, MatchEngine.MODEL,
                 5, 6, 1766332800000L, 2, 0,
                 new JSONObject().put("xg_home", 1.25).put("xg_away", 0.35),
-                new JSONObject().put("5:c1001", new JSONObject().put("goals", 1)),
+                new JSONObject().put("5:c1001", new JSONObject().put("goals", 1)
+                        .put("display_name", "Historical Striker")),
                 new JSONObject().put("team_stats", MatchStatsSnapshot.UNAVAILABLE)
                         .put("player_stats", MatchStatsSnapshot.MODEL_ESTIMATE)
                         .put("xg", MatchStatsSnapshot.MODEL_ESTIMATE));
@@ -81,6 +82,22 @@ public class MatchDaySeasonRolloverIntegrationTest {
         return SaveFileCodec.read(new ByteArrayInputStream(root.toString().getBytes(StandardCharsets.UTF_8)));
     }
 
+    @Test public void modelEstimatedGoalSnapshotCapturesNamesAtMatchTime() throws Exception {
+        java.util.List<MatchEngine.Goal> goals = java.util.Collections.singletonList(
+                new MatchEngine.Goal(0, 12, "c1001", "n2002"));
+        MatchEngine.Result result = new MatchEngine.Result(1, 0, 0.7, 0.1, goals, 77L);
+        java.util.Map<String, String> names = new java.util.HashMap<>();
+        names.put("c1001", "Club Striker");
+        names.put("n2002", "World Assist");
+        JSONObject snapshot = MatchDay.snapshotForResult(1, 113, 1, 5, 6,
+                result, false, null, names, 1766332800000L);
+        JSONObject players = MatchStatsSnapshot.parse(snapshot).getJSONObject("player_stats");
+        assertEquals("Club Striker", players.getJSONObject("5:c1001").getString("display_name"));
+        assertEquals("World Assist", players.getJSONObject("5:n2002").getString("display_name"));
+        assertEquals(MatchStatsSnapshot.MODEL_ESTIMATE,
+                snapshot.getJSONObject("provenance").getString("player_stats"));
+    }
+
     @Test public void completedSeasonRollsOverArchivesAndAdvancesBothPlayerStores() throws Exception {
         NativeCareerRepository repo = new NativeCareerRepository(fixture());
 
@@ -109,6 +126,8 @@ public class MatchDaySeasonRolloverIntegrationTest {
         assertEquals("season-1:comp-113:round-1:5-6",
                 MatchStatsSnapshot.parse(archivedMatchStats).getString("match_id"));
         assertEquals(1.25, archivedMatchStats.getJSONObject("team_stats").getDouble("xg_home"), 0.0);
+        assertEquals("Historical Striker", archivedMatchStats.getJSONObject("player_stats")
+                .getJSONObject("5:c1001").getString("display_name"));
         assertEquals(25, world.getJSONObject("players").getJSONObject("77").getInt("age"));
         assertEquals(2, world.getInt("season"));
         assertEquals("2027-07-01", world.getJSONObject("cal").getString("date"));
