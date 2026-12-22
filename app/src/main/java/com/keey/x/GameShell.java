@@ -16,6 +16,7 @@ import android.view.WindowInsets;
 import android.view.WindowInsetsController;
 import android.widget.FrameLayout;
 import android.widget.GridLayout;
+import android.widget.ImageView;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -760,8 +761,19 @@ public final class GameShell {
         identity.setClipChildren(false);
         identity.setClipToPadding(false);
 
-        // Header utama mengikuti index.html: wordmark KeeyX menjadi identitas utama,
-        // bukan logo klub besar yang menggeser judul dan informasi save.
+        // Ikon aplikasi 58dp mengikuti pseudo-logo header index.html pada perangkat sentuh.
+        ImageView appMark = new ImageView(a);
+        appMark.setImageResource(R.drawable.keeyx_icon);
+        appMark.setScaleType(ImageView.ScaleType.CENTER_CROP);
+        appMark.setBackground(ui.rect(ui.PANEL, 12, KxUi.alpha(0xFFFFFFFF, 0.18f)));
+        appMark.setClipToOutline(true);
+        appMark.setElevation(ui.dp(3));
+        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(58), ui.dp(58));
+        markLp.rightMargin = ui.dp(12);
+        markLp.gravity = Gravity.CENTER_VERTICAL;
+        identity.addView(appMark, markLp);
+        appMark.setContentDescription("Logo KeeyX");
+        appMark.setOnClickListener(vw -> open("mode-select", null));
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
         if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
