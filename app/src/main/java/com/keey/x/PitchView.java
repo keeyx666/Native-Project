@@ -2,6 +2,7 @@ package com.keey.x;
 
 import android.content.Context;
 import android.graphics.Canvas;
+import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -46,6 +47,9 @@ public final class PitchView extends View {
     private Listener listener;
     private int accent = 0xFF3ECF8E;
     private int kit1 = 0xFF1F4FA8, kit2 = 0xFFFFFFFF;
+    private Bitmap clubCrest;
+    private String clubInitials = "";
+    private final Paint crestPaint = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private float aspect = 1.32f;
     private float playerScale = 1f;
     private float downX, downY;
@@ -80,6 +84,12 @@ public final class PitchView extends View {
     /** Editor formasi: token bisa digeser. lockKeeper = slot 0 (kiper) tetap. */
     public void setDraggable(boolean on, boolean lockKeeper) { this.draggable = on; this.lockKeeper = lockKeeper; }
     public void setAccent(int color) { this.accent = color; invalidate(); }
+    /** Logo klub ditampilkan halus di lingkaran tengah, di bawah token pemain. */
+    public void setClubCrest(Bitmap crest, String clubName) {
+        this.clubCrest = crest != null && !crest.isRecycled() ? crest : null;
+        this.clubInitials = KxUi.initials(SeasonData.cleanClubName(clubName == null ? "" : clubName));
+        invalidate();
+    }
     /** Warna kaus (magnet) klub. */
     public void setKit(int primary, int secondary) { kit1 = primary; kit2 = secondary; invalidate(); }
     /** Tinggi = lebar × aspect. */
@@ -153,6 +163,8 @@ public final class PitchView extends View {
         tmp.set(w / 2f - arcR, B - boxH * 0.72f - arcR, w / 2f + arcR, B - boxH * 0.72f + arcR);
         c.drawArc(tmp, 215, 110, false, line);
 
+        drawCenterCrest(c, w, h, L, T, R, B, fw, fh);
+
         // Ukuran pemain mengikuti sisi terpendek, tapi diberi batas minimum supaya tidak pernah terlalu kecil.
         float r = Math.max(Math.min(w, h) * 0.064f, d(16)) * playerScale;
         for (Token t : tokens) drawToken(c, t, w, h, r);
@@ -161,6 +173,26 @@ public final class PitchView extends View {
         label.setTextSize(d(11));
         label.setColor(0xB3F4F6F2);
         c.drawText("arah serang ↑", w - m - d(44), B - d(6), label);
+    }
+
+    private void drawCenterCrest(Canvas c, float w, float h, float left, float top,
+                                 float right, float bottom, float fieldW, float fieldH) {
+        float cx = (left + right) * 0.5f;
+        float cy = (top + bottom) * 0.5f;
+        float max = Math.min(fieldW * 0.105f, fieldH * 0.105f);
+        if (clubCrest != null && !clubCrest.isRecycled()) {
+            float scale = Math.min((max * 2f) / clubCrest.getWidth(), (max * 2f) / clubCrest.getHeight());
+            float dw = clubCrest.getWidth() * scale, dh = clubCrest.getHeight() * scale;
+            tmp.set(cx - dw * 0.5f, cy - dh * 0.5f, cx + dw * 0.5f, cy + dh * 0.5f);
+            crestPaint.setAlpha(lite ? 48 : 58);
+            c.drawBitmap(clubCrest, null, tmp, crestPaint);
+            crestPaint.setAlpha(255);
+        } else if (!clubInitials.isEmpty()) {
+            label.setTypeface(cond);
+            label.setTextSize(Math.max(d(18), max * 0.9f));
+            label.setColor(0x35FFFFFF);
+            c.drawText(clubInitials, cx, cy + label.getTextSize() * 0.34f, label);
+        }
     }
 
     private static boolean light(int c) {
