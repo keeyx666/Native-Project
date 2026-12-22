@@ -54,6 +54,28 @@ public final class NativeCloudSaveCoordinator {
                                    byte[] gzipXsave) throws Exception;
     }
 
+    /** Production gateway: pins the captured bearer token into a per-operation API client. */
+    public static final class ApiClientGateway implements CloudGateway {
+        private final String apiBaseUrl;
+        public ApiClientGateway(String apiBaseUrl) {
+            if (blank(apiBaseUrl)) throw new IllegalArgumentException("URL cloud API kosong");
+            this.apiBaseUrl = apiBaseUrl;
+        }
+        private NativeCloudSaveApiClient client(SessionSnapshot session) {
+            if (session == null) throw new IllegalArgumentException("Snapshot sesi kosong");
+            final String capturedToken = session.credential;
+            return new NativeCloudSaveApiClient(apiBaseUrl, () -> capturedToken);
+        }
+        @Override public NativeCloudSaveApiClient.Download download(SessionSnapshot session, String slot)
+                throws Exception {
+            return client(session).download(slot);
+        }
+        @Override public org.json.JSONObject upload(SessionSnapshot session, String slot,
+                long expectedRevision, byte[] gzipXsave) throws Exception {
+            return client(session).upload(slot, expectedRevision, gzipXsave);
+        }
+    }
+
     public enum Status {
         UPLOADED, DOWNLOADED, LOCAL_CHANGED, SESSION_CHANGED,
         CLOUD_REVISION_CONFLICT, FAILED
