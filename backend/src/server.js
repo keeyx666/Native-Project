@@ -106,6 +106,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/auth/logout') return await logout(req, res);
     if (req.method === 'GET' && req.url === '/v1/me/entitlement') return await entitlement(req, res);
     if (req.method === 'GET' && req.url === '/v1/cloud/saves') return await listCloudCareerSaves(req, res);
+    if (req.method === 'GET' && req.url === '/v1/cloud/usage') return await getCloudCareerSaveUsage(req, res);
     const cloudRevisionDownloadMatch = req.url.match(/^\/v1\/cloud\/saves\/([a-zA-Z0-9_-]{1,48})\/revisions\/([1-9][0-9]{0,14})$/);
     if (cloudRevisionDownloadMatch && req.method === 'GET')
       return await getCloudCareerSaveRevision(req, res, cloudRevisionDownloadMatch[1], cloudRevisionDownloadMatch[2]);
@@ -1542,6 +1543,26 @@ async function myOnlineCompetitionQualifications(req,res) {
     WHERE ${where}
     ORDER BY q.created_at DESC,q.competition ASC LIMIT 50`,params);
   return send(res,200,{qualifications:q.rows,policy:{UCL:'division_1_positions_1_to_4',UEL:'division_1_positions_5_to_8'}});
+}
+
+
+async function getCloudCareerSaveUsage(req, res) {
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res, 401, { error: 'unauthorized' });
+  const q = await pool.query(`SELECT COUNT(*)::bigint AS revision_count,
+      COALESCE(SUM(payload_bytes),0)::bigint AS total_bytes,
+      COUNT(DISTINCT slot_id)::bigint AS slot_count,
+      COALESCE(MAX(payload_bytes),0)::bigint AS largest_save_bytes
+    FROM cloud_career_saves WHERE account_id=$1`, [account.id]);
+  const row = q.rows[0] || {};
+  return send(res, 200, {
+    revision_count: Number(row.revision_count || 0),
+    total_bytes: Number(row.total_bytes || 0),
+    slot_count: Number(row.slot_count || 0),
+    largest_save_bytes: Number(row.largest_save_bytes || 0),
+    max_save_bytes: 70 * 1024 * 1024,
+    retention: 'all_revisions_retained_no_automatic_pruning'
+  });
 }
 
 async function listCloudCareerSaves(req, res) {
