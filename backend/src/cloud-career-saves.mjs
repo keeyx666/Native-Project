@@ -1,4 +1,5 @@
 import { createHash, timingSafeEqual } from 'node:crypto';
+import { verifyXsaveEnvelope } from './xsave-signature.mjs';
 import { gunzipSync } from 'node:zlib';
 
 export const MAX_CLOUD_SAVE_BYTES = 70 * 1024 * 1024;
@@ -6,7 +7,7 @@ const MAX_PLAIN_BYTES = 64 * 1024 * 1024;
 const SLOT_ID = /^[a-zA-Z0-9_-]{1,48}$/;
 
 /** Validate the password-free gzip .Xsave container and return its immutable digest. */
-export function inspectCloudSave(input) {
+export function inspectCloudSave(input, options = {}) {
   const bytes = Buffer.isBuffer(input) ? input : Buffer.from(input ?? []);
   if (bytes.length < 3 || bytes.length > MAX_CLOUD_SAVE_BYTES) throw new Error('cloud_save_size_invalid');
   if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) throw new Error('cloud_save_must_be_unencrypted_gzip');
@@ -16,10 +17,14 @@ export function inspectCloudSave(input) {
   let root;
   try { root = JSON.parse(json.toString('utf8')); }
   catch { throw new Error('cloud_save_json_invalid'); }
-  if (!root || root.format !== 'keeyx-career-save' || root.schema !== 1
+  if (!root || root.format !== 'keeyx-career-save' || ![1, 2].includes(root.schema)
       || !root.career || typeof root.career !== 'object' || Array.isArray(root.career)) {
     throw new Error('cloud_save_envelope_invalid');
   }
+  if (options.requireSignature === true && !verifyXsaveEnvelope(root, options.publicKeys || {}))
+    throw new Error('cloud_save_signature_invalid');
+  if (root.schema === 2 && !verifyXsaveEnvelope(root, options.publicKeys || {}))
+    throw new Error('cloud_save_signature_invalid');
   const source = root.career.sourceSave;
   if (!source || source.format !== '73ml-save' || !Number.isInteger(source.schema)
       || source.schema < 1 || !source.tables || typeof source.tables !== 'object'
