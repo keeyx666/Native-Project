@@ -434,3 +434,10 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Riwayat performa klub menampilkan poin per laga serta rata-rata gol memasukkan dan kebobolan per laga, dihitung hanya dari snapshot aktual valid.
 - Menambahkan unit test untuk ketidakcocokan identitas musim dan klub arsip.
 - Perubahan menunggu verifikasi CI terbaru; `main` tidak disentuh.
+
+
+## 2026-12-22 — Form lima laga pada riwayat antarmusim
+- Riwayat performa klub menampilkan form lima pertandingan aktual terakhir per musim dengan kode M/S/K.
+- Urutan ditentukan dari nomor pekan, bukan urutan iterasi JSON; snapshot simulasi, rusak, dan round tidak valid dikecualikan.
+- Menambahkan unit test untuk urutan kronologis dan pembatasan lima hasil terakhir.
+- Menunggu CI terbaru untuk verifikasi kompilasi dan unit test; `main` tidak disentuh.
