@@ -105,14 +105,16 @@ public class SaveFileCodecTest {
         }
     }
 
-    @Test public void strictXsaveReaderAcceptsPasswordFreeKeeyXEnvelope() throws Exception {
+    @Test public void strictXsaveReaderRejectsUnsignedPasswordFreeEnvelope() throws Exception {
         SaveFileCodec.SaveDocument source = SaveFileCodec.read(new ByteArrayInputStream(
                 legacySave().toString().getBytes(StandardCharsets.UTF_8)));
         byte[] packed = SaveFileCodec.toGzipBytes(source);
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(new ByteArrayInputStream(packed));
-        assertEquals(1, reopened.getTotalRows());
-        assertEquals("Test Player", reopened.getTables().getJSONObject("players")
-                .getJSONArray("rows").getJSONArray(0).getString(1));
+        try {
+            SaveFileCodec.readXsave(new ByteArrayInputStream(packed));
+            fail("Unsigned schema-1 .Xsave must not be accepted as an official portable file");
+        } catch (java.io.IOException expected) {
+            assertTrue(expected.getMessage().contains("belum memiliki tanda tangan"));
+        }
     }
 
     @Test public void strictXsaveReaderRejectsLegacyPayloadEvenIfRenamedToXsave() throws Exception {
@@ -178,7 +180,7 @@ public class SaveFileCodecTest {
 
         ByteArrayOutputStream exported = new ByteArrayOutputStream();
         SaveFileCodec.write(source, exported);
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
                 new ByteArrayInputStream(exported.toByteArray()));
 
         JSONObject meta = reopened.getData().getJSONObject("meta");
@@ -211,7 +213,7 @@ public class SaveFileCodecTest {
 
         ByteArrayOutputStream exported = new ByteArrayOutputStream();
         SaveFileCodec.write(source, exported);
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
                 new ByteArrayInputStream(exported.toByteArray()));
 
         JSONObject storedMeta = reopened.getData().getJSONObject("meta");
@@ -248,7 +250,7 @@ public class SaveFileCodecTest {
 
         ByteArrayOutputStream exported = new ByteArrayOutputStream();
         SaveFileCodec.write(source, exported);
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
                 new ByteArrayInputStream(exported.toByteArray()));
 
         JSONObject storedArchive = new JSONObject(reopened.getData().getJSONObject("meta")
@@ -297,7 +299,7 @@ public class SaveFileCodecTest {
         SaveFileCodec.write(source, exported);
         assertFalse(SaveFileCodec.isEncrypted(exported.toByteArray()));
 
-        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
                 new ByteArrayInputStream(exported.toByteArray()));
         NativeCareerRepository career = new NativeCareerRepository(reopened);
         JSONObject player = career.player(0);
