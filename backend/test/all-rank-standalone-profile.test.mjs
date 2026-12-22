@@ -5,6 +5,7 @@ import fs from 'node:fs';
 const server = fs.readFileSync(new URL('../src/server.js', import.meta.url), 'utf8');
 const migration = fs.readFileSync(new URL('../migrations/038_all_rank_profiles.sql', import.meta.url), 'utf8');
 const stakeMigration = fs.readFileSync(new URL('../migrations/040_all_rank_stakes.sql', import.meta.url), 'utf8');
+const pointsOnlyMigration = fs.readFileSync(new URL('../migrations/042_all_rank_points_only.sql', import.meta.url), 'utf8');
 const runner = fs.readFileSync(new URL('../src/migrate.js', import.meta.url), 'utf8');
 
 test('All Rank profile uses a server-owned official 30-player roster independently of Online League', () => {
@@ -21,6 +22,8 @@ test('All Rank profile uses a server-owned official 30-player roster independent
   assert.match(migration, /jsonb_array_length\(roster_snapshot\)=30/);
   assert.match(runner, /038_all_rank_profiles\.sql/);
   assert.match(runner, /040_all_rank_stakes\.sql/);
+  assert.match(runner, /042_all_rank_points_only\.sql/);
+  assert.match(pointsOnlyMigration, /all_rank_points_only BOOLEAN NOT NULL DEFAULT FALSE/);
   assert.match(stakeMigration, /stake_gm BIGINT NOT NULL DEFAULT 10000000/);
   assert.match(stakeMigration, /all_rank_stake_settlement BOOLEAN NOT NULL DEFAULT FALSE/);
 });
@@ -38,8 +41,9 @@ test('All Rank matchmaking requires its own profile, not Online League membershi
   assert.match(handler, /if \(mode === 'league'\)/);
   assert.match(handler, /Only league-mode queue matches may consume scheduled league fixtures/);
   assert.match(handler, /online_league_fixtures/);
-  assert.match(handler, /MATCH_ENTRY_FEE_GM/);
-  assert.match(handler, /debitGm/);
+  assert.match(handler, /all_rank_points_only/);
+  assert.match(handler, /if\(!scheduledFixture\.rowCount && mode === 'league'\)/);
+  assert.doesNotMatch(handler, /ALL_RANK_STAKES_GM|stakeGm|invalid_stake/);
 });
 
 test('Ad-hoc All Rank result resolves club identity from All Rank profile records', () => {
@@ -53,19 +57,18 @@ test('Ad-hoc All Rank result resolves club identity from All Rank profile record
 });
 
 
-test('All Rank matchmaking accepts per-player stakes across one shared queue', () => {
+test('All Rank matchmaking is points-only and never debits GM', () => {
   const start = server.indexOf('async function onlineQueueJoin');
   const end = server.indexOf('async function onlineQueuePoll', start);
   const handler = server.slice(start, end);
-  assert.match(handler, /ALL_RANK_STAKES_GM\.includes\(stakeGm\)/);
-  assert.match(handler, /amount:Number\(ins\.rows\[0\]\.home_stake_gm\)/);
-  assert.match(handler, /amount:Number\(ins\.rows\[0\]\.away_stake_gm\)/);
-  assert.match(handler, /online-match-stake:/);
-  assert.match(handler, /q\.queue_mode=\$3/);
-  assert.doesNotMatch(handler, /q\.stake_gm\s*=\$/);
-  assert.match(handler, /home_stake_gm,away_stake_gm/);
-  assert.match(handler, /stake_gm\) VALUES\(\$1,\$2,\$3,\$4,\$5\)/);
-  assert.match(server, /matchRewardsForScore\(score\[0\], score\[1\], homeSettlementAmount, awaySettlementAmount\)/);
-  assert.match(server, /m\.all_rank_stake_settlement/);
-  assert.match(server, /m\.home_reward_tier_gm/);
+  assert.match(handler, /all_rank_points_only/);
+  assert.match(handler, /mode === 'all_rank'/);
+  assert.doesNotMatch(handler, /ALL_RANK_STAKES_GM|stakeGm|invalid_stake|Taruhan All Rank/);
+  assert.match(handler, /if\(!scheduledFixture\.rowCount && mode === 'league'\)/);
+  const resultStart = server.indexOf('async function onlineMatchResult');
+  const resultEnd = server.indexOf('function allRankLeaderboard', resultStart);
+  const result = server.slice(resultStart, resultEnd);
+  assert.match(result, /if \(!m\.all_rank_points_only\)/);
+  assert.match(result, /if \(m\.all_rank_points_only\)/);
+  assert.match(result, /points = side\.gf > side\.ga \? 3 : side\.gf === side\.ga \? 1 : 0/);
 });
