@@ -76,6 +76,72 @@ public class NativeCareerRepositoryTest {
         return SaveFileCodec.read(new ByteArrayInputStream(root.toString().getBytes(StandardCharsets.UTF_8)));
     }
 
+    @Test public void removePlayerPurgesWorldFinanceHealthAndSquadReferencesAtomically() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject root = doc.getData();
+        JSONObject meta = root.getJSONObject("meta");
+        JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
+        world.put("clubs", new JSONObject().put("5", new JSONObject()
+                .put("squad", new JSONArray().put("77"))));
+        meta.put("iml_world_v1", world.toString());
+        JSONObject finance = new JSONObject(meta.getString("iml_finance_v1"));
+        finance.put("relationships", new JSONObject().put("players", new JSONObject()
+                .put("77", new JSONObject().put("card", 1001L))));
+        meta.put("iml_finance_v1", finance.toString());
+
+        NativeCareerRepository repo = new NativeCareerRepository(doc);
+        assertEquals(1, repo.removePlayersByCard(java.util.Collections.singletonList("1001")));
+
+        NativeCareerRepository after = new NativeCareerRepository(doc);
+        assertEquals(1, after.playerCount());
+        assertEquals("1002", after.cardAt(0));
+        JSONObject savedWorld = new JSONObject(doc.getData().getJSONObject("meta").getString("iml_world_v1"));
+        assertFalse(savedWorld.getJSONObject("players").has("77"));
+        assertEquals(0, savedWorld.getJSONObject("clubs").getJSONObject("5").getJSONArray("squad").length());
+        JSONObject savedFinance = new JSONObject(doc.getData().getJSONObject("meta").getString("iml_finance_v1"));
+        assertFalse(savedFinance.getJSONObject("relationships").getJSONObject("players").has("77"));
+        JSONObject savedHealth = new JSONObject(doc.getData().getJSONObject("meta").getString("iml_health_v1"));
+        assertTrue(savedHealth.getJSONObject("cards").has("1002"));
+        JSONObject squad = new JSONObject(doc.getData().getJSONObject("tables").getJSONObject("squads")
+                .getJSONArray("rows").getJSONArray(0).getString(1));
+        JSONArray list = squad.getJSONObject("squad_data").getJSONArray("player_list");
+        assertEquals(1, list.length());
+        assertEquals(1002L, list.getJSONObject(0).getJSONObject("gameplayer_id").getLong("id"));
+        JSONArray order = squad.getJSONObject("squad_data").getJSONObject("squad_gameplan")
+                .getJSONObject("match_plan_settings").getJSONArray("order");
+        assertEquals(11, order.getInt(0));
+        assertEquals(255, order.getInt(1));
+        assertTrue(doc.isDirty());
+        assertTrue(SaveIntegrity.hasReason(doc.getData(), SaveIntegrity.PLAYER));
+        assertTrue(SaveIntegrity.hasReason(doc.getData(), SaveIntegrity.SQUAD));
+    }
+
+    @Test public void dedupeKeepsHighestOverallAndFirstOnTies() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject root = doc.getData();
+        JSONArray rows = root.getJSONObject("tables").getJSONObject("gameplayers").getJSONArray("rows");
+        JSONObject second = new JSONObject(rows.getJSONArray(1).getString(2));
+        second.put("_overall", 92);
+        rows.getJSONArray(1).put(2, second.toString());
+        JSONObject first = new JSONObject(rows.getJSONArray(0).getString(2));
+        first.put("_overall", 70);
+        rows.getJSONArray(0).put(2, first.toString());
+
+        JSONObject meta = root.getJSONObject("meta");
+        JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
+        JSONObject players = world.getJSONObject("players");
+        players.put("88", new JSONObject().put("id", "88").put("name", "Kiper Satu")
+                .put("card", 1002L).put("club", 5));
+        meta.put("iml_world_v1", world.toString());
+
+        NativeCareerRepository repo = new NativeCareerRepository(doc);
+        assertEquals(1, repo.deduplicatePlayersByName());
+        NativeCareerRepository after = new NativeCareerRepository(doc);
+        assertEquals(1, after.playerCount());
+        assertEquals("1002", after.cardAt(0));
+        assertEquals("Kiper Satu", after.displayName(0));
+    }
+
     @Test public void completedSeasonArchivePersistsIdempotentlyAndRejectsConflicts() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture();
         doc.getData().getJSONObject("summary").put("comp", 113);
