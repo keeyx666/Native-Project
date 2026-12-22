@@ -17,6 +17,8 @@ final class ClubSeasonStats {
 
     static ClubSeasonStats from(JSONObject state, int season, long teamId) {
         if (state == null || season <= 0 || teamId <= 0) return null;
+        if (state.has("season") && state.optInt("season", -1) != season) return null;
+        if (state.has("team") && state.optLong("team", -1) != teamId) return null;
         JSONObject played = state.optJSONObject("played");
         if (played == null) return null;
         ClubSeasonStats result = new ClubSeasonStats(season, teamId);
