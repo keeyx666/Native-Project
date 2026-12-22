@@ -52,13 +52,49 @@ public final class MusicPlaybackService extends Service {
     /** Lompat ke lagu ke-N di antrean yang sudah ada (tanpa mengirim & membaca ulang seluruh antrean). */
     public static final String ACTION_JUMP="com.keey.x.music.JUMP";
     private final Runnable sleepStop=new Runnable(){@Override public void run(){expireSleepTimer();}};
+    private int sleepFadeStep=0;
+    private boolean sleepFadeActive=false;
+    private final Runnable sleepFadeTick=new Runnable(){
+        @Override public void run(){
+            if(destroyed||!sleepFadeActive)return;
+            sleepFadeStep++;
+            float factor=Math.max(0f,1f-(sleepFadeStep/6f));
+            if(player!=null&&prepared){
+                try{
+                    float left=AudioVolumePolicy.left(100,audioDucked);
+                    float right=AudioVolumePolicy.right(100,audioDucked);
+                    player.setVolume(left*factor,right*factor);
+                }catch(IllegalStateException ignored){}
+            }
+            if(sleepFadeStep>=6){
+                sleepFadeActive=false;
+                if(player!=null&&prepared){
+                    try{
+                        if(player.isPlaying())player.pause();
+                        player.setVolume(AudioVolumePolicy.left(100,audioDucked),
+                                AudioVolumePolicy.right(100,audioDucked));
+                    }catch(IllegalStateException ignored){}
+                }
+                playbackRequested=false;resumeOnFocusGain=false;
+                abandonFocus();persistPlaybackState();notifyState();
+            }else stateHandler.postDelayed(this,500L);
+        }
+    };
     private void expireSleepTimer(){
         getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
         SleepTimerReceiver.cancel(this);
         if(destroyed)return;
-        playbackRequested=false;resumeOnFocusGain=false;
-        if(player!=null){try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}}
-        abandonFocus();persistPlaybackState();notifyState();
+        stateHandler.removeCallbacks(sleepFadeTick);
+        sleepFadeActive=false;sleepFadeStep=0;
+        boolean playing=false;
+        try{playing=player!=null&&prepared&&player.isPlaying();}catch(IllegalStateException ignored){}
+        if(!playing){
+            playbackRequested=false;resumeOnFocusGain=false;
+            abandonFocus();persistPlaybackState();notifyState();return;
+        }
+        // Fade only this MediaPlayer instance; never change global STREAM_MUSIC volume.
+        sleepFadeActive=true;
+        stateHandler.postDelayed(sleepFadeTick,500L);
     }
     public static final int MODE_NORMAL=0, MODE_SHUFFLE=1, MODE_REPEAT=2;
     private static final String CHANNEL="keeyx_music_hidden", PREF="keeyx_native_music";
@@ -100,6 +136,7 @@ public final class MusicPlaybackService extends Service {
                 playbackRequested=false;resumeOnFocusGain=false;
                 stateHandler.removeCallbacks(completionNext);
                 stateHandler.removeCallbacks(sleepStop);
+                stateHandler.removeCallbacks(sleepFadeTick);sleepFadeActive=false;
                 getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
                 SleepTimerReceiver.cancel(MusicPlaybackService.this);
                 abandonFocus();releasePlayer();persistPlaybackState();
