@@ -1,3 +1,7 @@
+## 2026-12-22 — Tes pemulihan rollover setelah penyimpanan database dunia
+- Menambahkan skenario proses terhenti setelah umur pemain dunia dan kalender tersimpan, tetapi sebelum marker dunia diperbarui.
+- Memastikan pemulihan menyelesaikan marker tanpa menaikkan umur pemain dunia untuk kedua kalinya.
+
 ## 2026-12-22 — Idempotensi pemanggilan ulang rollover
 - State musim baru menyimpan penanda tujuan rollover.
 - Pemanggilan ulang setelah transisi yang sama menjadi no-op, tanpa menaikkan umur atau membuat arsip ulang.
