@@ -2081,7 +2081,7 @@ async function onlineMatchResult(req, res, id) {
   } catch (e) { await c.query('ROLLBACK').catch(() => {}); throw e; } finally { c.release(); }
 }
 
-function allRankLeaderboard(req,res) {
+async function allRankLeaderboard(req,res) {
   const account = await authenticatedAccount(req); if (!account) return send(res,401,{error:'unauthorized'});
   const params = new URL(req.url,'http://localhost').searchParams;
   const requested = params.get('month') || '';
