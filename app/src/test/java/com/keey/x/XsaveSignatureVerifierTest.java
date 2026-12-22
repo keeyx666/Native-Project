@@ -1,0 +1,74 @@
+package com.keey.x;
+
+import org.bouncycastle.crypto.params.Ed25519PrivateKeyParameters;
+import org.bouncycastle.crypto.signers.Ed25519Signer;
+import org.json.JSONObject;
+import org.junit.Test;
+
+import java.io.ByteArrayOutputStream;
+import java.nio.charset.StandardCharsets;
+import java.security.SecureRandom;
+import java.util.zip.GZIPOutputStream;
+
+import static org.junit.Assert.*;
+
+public class XsaveSignatureVerifierTest {
+    private static final String KEY_ID = "keeyx-ed25519-v1";
+
+    @Test public void canonicalJsonUsesSortedKeysAndStableNumberText() throws Exception {
+        JSONObject value = new JSONObject("{\"z\":1.0,\"a\":{\"y\":2,\"b\":3},\"list\":[2,1]}");
+        assertEquals("{\"a\":{\"b\":3,\"y\":2},\"list\":[2,1],\"z\":1}",
+                XsaveSignatureVerifier.canonicalJson(value));
+    }
+
+    @Test public void validSignedEnvelopePassesAndAnyContentChangeFails() throws Exception {
+        Ed25519PrivateKeyParameters privateKey = new Ed25519PrivateKeyParameters(new SecureRandom());
+        byte[] publicKey = privateKey.generatePublicKey().getEncoded();
+        JSONObject unsigned = new JSONObject()
+                .put("format", "keeyx-career-save")
+                .put("schema", 2)
+                .put("career", new JSONObject()
+                        .put("manager", "Manager")
+                        .put("sourceSave", new JSONObject()
+                                .put("format", "73ml-save")
+                                .put("schema", 6)
+                                .put("tables", new JSONObject()
+                                        .put("squads", new JSONObject()
+                                                .put("cols", new org.json.JSONArray().put("id").put("name"))
+                                                .put("rows", new org.json.JSONArray().put(
+                                                        new org.json.JSONArray().put(1).put("KeeyX FC")))))));
+
+        byte[] canonical = XsaveSignatureVerifier.canonicalJson(unsigned).getBytes(StandardCharsets.UTF_8);
+        byte[] domain = "KeeyX.Xsave.Ed25519.v2\0".getBytes(StandardCharsets.UTF_8);
+        byte[] message = new byte[domain.length + canonical.length];
+        System.arraycopy(domain, 0, message, 0, domain.length);
+        System.arraycopy(canonical, 0, message, domain.length, canonical.length);
+        Ed25519Signer signer = new Ed25519Signer();
+        signer.init(true, privateKey);
+        signer.update(message, 0, message.length);
+        String signature = java.util.Base64.getEncoder().encodeToString(signer.generateSignature());
+
+        JSONObject signed = new JSONObject(unsigned.toString()).put("integrity", new JSONObject()
+                .put("algorithm", "Ed25519").put("keyId", KEY_ID).put("signature", signature));
+        byte[] packed = gzip(signed.toString());
+        String keyBase64 = java.util.Base64.getEncoder().encodeToString(publicKey);
+        assertTrue(XsaveSignatureVerifier.verifyPacked(packed, keyBase64, KEY_ID));
+
+        JSONObject altered = new JSONObject(signed.toString());
+        altered.getJSONObject("career").put("manager", "Altered");
+        assertFalse(XsaveSignatureVerifier.verifyPacked(gzip(altered.toString()), keyBase64, KEY_ID));
+    }
+
+    @Test public void rejectsUnknownKeyAndUnsignedSchemaOne() throws Exception {
+        assertFalse(XsaveSignatureVerifier.verifyPacked(gzip("{\"format\":\"keeyx-career-save\",\"schema\":1}"),
+                java.util.Base64.getEncoder().encodeToString(new byte[32]), KEY_ID));
+    }
+
+    private static byte[] gzip(String value) throws Exception {
+        ByteArrayOutputStream out = new ByteArrayOutputStream();
+        try (GZIPOutputStream gzip = new GZIPOutputStream(out)) {
+            gzip.write(value.getBytes(StandardCharsets.UTF_8));
+        }
+        return out.toByteArray();
+    }
+}
