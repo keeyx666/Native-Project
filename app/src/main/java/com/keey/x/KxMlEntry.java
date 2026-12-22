@@ -141,9 +141,9 @@ final class KxMlEntry {
                 v -> shell.showExternal(newGame())), ui.margins(0, 0, 0, 10));
         left.addView(gs.menuItem("03", "save", "Simpanan", "Simpan, muat, ekspor dan impor simpanan karier", false,
                 v -> shell.showExternal(saves())), ui.margins(0, 0, 0, 10));
-        left.addView(gs.menuItem("04", "trophy", "Online League",
-                "Buka kompetisi resmi yang dikelola server KeeyX", false,
-                v -> shell.open("league", "Beranda")), ui.margins(0, 0, 0, 10));
+        left.addView(gs.menuItem("04", "settings", "Pengaturan KeeyX",
+                "Atur akun, tampilan, bahasa, dan preferensi aplikasi", false,
+                v -> shell.open("settings", "Umum")), ui.margins(0, 0, 0, 10));
 
         LinearLayout right = ui.vbox();
         right.setPadding(ui.dp(24), ui.dp(56), ui.dp(24), ui.dp(20));
