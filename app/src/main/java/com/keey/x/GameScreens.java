@@ -4932,10 +4932,14 @@ public final class GameScreens implements GameShell.Renderer {
         return "revision.career_main." + accountId;
     }
 
-    private static byte[] snapshotBytes(String snapshotJson) throws Exception {
+    private static byte[] snapshotBytes(String snapshotJson, NativeCloudSaveApiClient signingClient) throws Exception {
+        if (signingClient == null) throw new IllegalArgumentException("Cloud signing client tidak tersedia");
         SaveFileCodec.SaveDocument frozen = SaveFileCodec.read(
                 new java.io.ByteArrayInputStream(snapshotJson.getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-        return SaveFileCodec.toGzipBytes(frozen);
+        // Cloud hanya menerima schema-2 .Xsave dengan tanda tangan Ed25519 resmi.
+        // Jangan unggah gzip schema-1 hasil autosave secara langsung.
+        byte[] unsigned = SaveFileCodec.toUnsignedGzipBytes(frozen);
+        return signingClient.signXsave(unsigned);
     }
 
     private static String sha256Hex(byte[] bytes) throws Exception {
@@ -5025,7 +5029,7 @@ public final class GameScreens implements GameShell.Renderer {
                     throw new IllegalStateException("Sesi akun berubah sebelum upload.");
                 if (!host.isCurrentSave(document, snapshotChange))
                     throw new LocalCloudSaveChanged("Save lokal berubah sebelum upload; snapshot lama tidak dikirim.");
-                byte[] bytes = snapshotBytes(snapshotJson);
+                byte[] bytes = snapshotBytes(snapshotJson, api);
                 String payloadHash = sha256Hex(bytes);
                 // Durable write-ahead journal: survives force-stop, process death and lost HTTP responses.
                 if (!prefs.edit().putLong(pendingBaseKey, cloudRevision)
