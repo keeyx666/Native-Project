@@ -12,6 +12,7 @@ import android.graphics.Matrix;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.graphics.Path;
 import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Handler;
@@ -586,11 +587,7 @@ public final class KxMusicOverlay {
         card.setFocusable(false);
         // Samakan #muPanel di index.html: permukaan --card solid, garis --line,
         // radius 14dp, padding 14dp dan bayangan lembut. Aksen hanya pada kontrol.
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(KxUi.mix(ui.PANEL, artworkAccent, 0.075f));
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.38f));
-        card.setBackground(bg);
+        card.setBackground(new ArtworkCornerGlowDrawable(dp(14), ui.PANEL, artworkAccent));
         cardView = card;
         // Paksa sinkronisasi awal: panel baru harus ikut warna artwork meski lagunya belum berganti.
         lastPanelArtworkAccent = ~artworkAccent;
@@ -1768,17 +1765,77 @@ public final class KxMusicOverlay {
         return out;
     }
 
+    /** Cahaya ambient artwork hanya di sudut; pusat panel tetap solid mengikuti tema. */
+    private static final class ArtworkCornerGlowDrawable extends android.graphics.drawable.Drawable {
+        private final Paint fill = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint glow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint border = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Path clip = new Path();
+        private final RectF bounds = new RectF();
+        private final float radius;
+        private int baseColor, accentColor;
+        private android.graphics.RadialGradient[] corners = new android.graphics.RadialGradient[4];
+
+        ArtworkCornerGlowDrawable(float radiusPx, int base, int accent) {
+            radius = radiusPx;
+            baseColor = base;
+            accentColor = accent;
+            border.setStyle(Paint.Style.STROKE);
+            border.setStrokeWidth(Math.max(1f, radiusPx / 14f));
+            rebuild();
+        }
+        void setColors(int base, int accent) {
+            if (baseColor == base && accentColor == accent) return;
+            baseColor = base; accentColor = accent; rebuild(); invalidateSelf();
+        }
+        private void rebuild() {
+            Rect b = getBounds();
+            float w = Math.max(1, b.width()), h = Math.max(1, b.height());
+            float r = Math.max(radius, Math.max(w, h) * .48f);
+            int soft = KxUi.alpha(accentColor, .24f);
+            int clear = KxUi.alpha(accentColor, 0f);
+            corners[0] = new android.graphics.RadialGradient(b.left, b.top, r, new int[]{soft, clear}, null, Shader.TileMode.CLAMP);
+            corners[1] = new android.graphics.RadialGradient(b.right, b.top, r, new int[]{soft, clear}, null, Shader.TileMode.CLAMP);
+            corners[2] = new android.graphics.RadialGradient(b.left, b.bottom, r, new int[]{soft, clear}, null, Shader.TileMode.CLAMP);
+            corners[3] = new android.graphics.RadialGradient(b.right, b.bottom, r, new int[]{soft, clear}, null, Shader.TileMode.CLAMP);
+            bounds.set(b);
+            clip.reset();
+            clip.addRoundRect(bounds, radius, radius, Path.Direction.CW);
+        }
+        @Override protected void onBoundsChange(Rect b) { rebuild(); }
+        @Override public void draw(Canvas canvas) {
+            if (bounds.isEmpty()) return;
+            int save = canvas.save();
+            canvas.clipPath(clip);
+            fill.setShader(null); fill.setColor(baseColor);
+            canvas.drawRoundRect(bounds, radius, radius, fill);
+            for (android.graphics.RadialGradient shader : corners) {
+                glow.setShader(shader);
+                canvas.drawRect(bounds, glow);
+            }
+            glow.setShader(null);
+            border.setColor(KxUi.alpha(accentColor, .24f));
+            canvas.drawRoundRect(bounds, radius, radius, border);
+            canvas.restoreToCount(save);
+        }
+        @Override public void setAlpha(int alpha) { fill.setAlpha(alpha); glow.setAlpha(alpha); border.setAlpha(alpha); invalidateSelf(); }
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) {
+            fill.setColorFilter(filter); glow.setColorFilter(filter); border.setColorFilter(filter); invalidateSelf();
+        }
+        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+    }
+
     /** Beri permukaan panel nuansa warna artwork tanpa mengganti tema dasar KeeyX. */
     private void syncArtworkPanelColors() {
         if (lastPanelArtworkAccent == artworkAccent) return;
         lastPanelArtworkAccent = artworkAccent;
         if (cardView != null && ui != null) {
-            // Panel musik sengaja solid: tema Glass global tidak mengubah keterbacaan panel.
-            GradientDrawable surface = new GradientDrawable();
-            surface.setColor(KxUi.mix(ui.PANEL, artworkAccent, 0.075f));
-            surface.setCornerRadius(dp(14));
-            surface.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.38f));
-            cardView.setBackground(surface);
+            // Hanya pojokan yang mendapat ambient glow artwork; bidang utama tetap solid.
+            if (cardView.getBackground() instanceof ArtworkCornerGlowDrawable) {
+                ((ArtworkCornerGlowDrawable) cardView.getBackground()).setColors(ui.PANEL, artworkAccent);
+            } else {
+                cardView.setBackground(new ArtworkCornerGlowDrawable(dp(14), ui.PANEL, artworkAccent));
+            }
         }
         if (lyricsSurface != null && ui != null) {
             lyricsSurface.setBackground(ui.rect(
