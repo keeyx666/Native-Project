@@ -4721,12 +4721,11 @@ public final class GameScreens implements GameShell.Renderer {
                                 .remove(pendingHashKey).remove(pendingBaseKey).commit())
                             throw new IllegalStateException("Status pemulihan Cloud gagal disimpan di perangkat.");
                         knownRevision = cloudRevision;
-                        if (pendingHash.equals(sha256Hex(snapshotBytes(snapshotJson)))) {
-                            leagueMain.post(() -> Toast.makeText(a,
-                                    "Upload sebelumnya ternyata sudah tersimpan · revisi " + cloudRevision,
-                                    Toast.LENGTH_LONG).show());
-                            return;
-                        }
+                        leagueMain.post(() -> Toast.makeText(a,
+                                "Upload sebelumnya ternyata sudah tersimpan · revisi " + cloudRevision
+                                        + ". Tekan Cadangkan ke Cloud lagi untuk mengirim perubahan lokal terbaru.",
+                                Toast.LENGTH_LONG).show());
+                        return;
                     } else {
                         if (!prefs.edit().remove(pendingHashKey).remove(pendingBaseKey).commit())
                             throw new IllegalStateException("Jurnal upload lama gagal dibersihkan.");
