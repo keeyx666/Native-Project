@@ -341,7 +341,9 @@ public final class MatchDay {
 
         // Statistik karier: laga langsung memakai peserta aktual (termasuk pemain pengganti).
         // Jalur simulasi mesin tetap memakai susunan awal seperti perilaku legacy.
-        if (!applyActualPlayerCareerStats(repo, me, liveStats)) {
+        if (hasActualPlayerStats(liveStats)) {
+            applyActualPlayerCareerStats(repo, me, liveStats);
+        } else {
             for (int k = 0; k < myXiIdx.size(); k++) {
                 int i = myXiIdx.get(k);
                 JSONObject p = repo.player(i);
@@ -464,6 +466,12 @@ public final class MatchDay {
                 userPlayedLive ? "keeyx-play-v1" : MatchEngine.MODEL,
                 homeTeamId, awayTeamId, capturedAtEpochMs, result.home, result.away,
                 teamStats, playerStats, provenance);
+    }
+
+    static boolean hasActualPlayerStats(JSONObject liveStats) {
+        JSONObject provenance = liveStats == null ? null : liveStats.optJSONObject("provenance");
+        return provenance != null && MatchStatsSnapshot.ACTUAL.equals(
+                provenance.optString("player_stats"));
     }
 
     /** Perbarui statistik karier dari partisipasi aktual, termasuk pemain pengganti. */
