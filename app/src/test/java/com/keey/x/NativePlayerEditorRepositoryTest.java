@@ -109,4 +109,33 @@ public class NativePlayerEditorRepositoryTest {
         assertFalse(integrity.getBoolean("competitive_eligible"));
         assertEquals("PLAYER_EDITOR_MODIFIED", integrity.getString("reason"));
     }
+
+    @Test public void appearanceMetadataAndPlayerStatsSurviveStrictXsaveRoundTrip() throws Exception {
+        SaveFileCodec.SaveDocument source = fixture();
+        NativePlayerEditorRepository editor = new NativePlayerEditorRepository(source);
+        editor.setAppearance("card-test", "kit_blue_home", "boot_white_02",
+                "hair_short_03", true, "tattoo_arm_02");
+        editor.setAccessories("card-test", java.util.Arrays.asList("captain_band", "wrist_tape"));
+        JSONObject before = editor.getPlayer("card-test");
+        int originalSpeed = before.getJSONArray("parameters").getInt(14);
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        SaveFileCodec.write(source, output);
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.readXsave(
+                new ByteArrayInputStream(output.toByteArray()));
+        NativePlayerEditorRepository restored = new NativePlayerEditorRepository(reopened);
+        JSONObject appearance = restored.getAppearance("card-test");
+        assertEquals("kit_blue_home", appearance.getString("kit"));
+        assertEquals("kit_blue_home", appearance.getString("kit_id"));
+        assertEquals("boot_white_02", appearance.getString("boot_id"));
+        assertEquals("hair_short_03", appearance.getString("hair_id"));
+        assertTrue(appearance.getBoolean("has_tattoos"));
+        assertEquals("tattoo_arm_02", appearance.getString("tattoo_id"));
+        assertEquals(2, appearance.getInt("schema"));
+        assertEquals("captain_band", restored.getAccessories("card-test").getString(0));
+        assertEquals("wrist_tape", restored.getAccessories("card-test").getString(1));
+        assertEquals(originalSpeed, restored.getPlayer("card-test")
+                .getJSONArray("parameters").getInt(14));
+    }
+
 }
