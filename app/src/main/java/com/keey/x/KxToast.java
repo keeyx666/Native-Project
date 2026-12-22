@@ -30,6 +30,9 @@ final class KxToast {
             v.setText(msg);
             v.setTextColor(ui.TEXT);
             v.setTextSize(14);
+            v.setIncludeFontPadding(false);
+            v.setGravity(Gravity.CENTER_VERTICAL);
+            v.setLineSpacing(Math.round(2 * den), 1f);
             v.setPadding(Math.round(16 * den), Math.round(10 * den), Math.round(16 * den), Math.round(10 * den));
             v.setMaxWidth(Math.round(c.getResources().getDisplayMetrics().widthPixels * 0.9f));
             GradientDrawable bg = new GradientDrawable();
