@@ -4770,7 +4770,7 @@ public final class GameScreens implements GameShell.Renderer {
                             : "Cloud save tersimpan · revisi " + newRevision, Toast.LENGTH_LONG).show();
                 });
             } catch (CloudRevisionConflict conflict) {
-                leagueMain.post(() -> Toast.makeText(a, conflict.getMessage(), Toast.LENGTH_LONG).show());
+                leagueMain.post(() -> showCloudConflictReview(accountAtStart, conflict.getMessage()));
             } catch (LocalCloudSaveChanged changed) {
                 leagueMain.post(() -> Toast.makeText(a, changed.getMessage(), Toast.LENGTH_LONG).show());
             } catch (NativeCloudSaveApiClient.CloudSaveApiException conflict) {
@@ -4780,10 +4780,14 @@ public final class GameScreens implements GameShell.Renderer {
                     prefs.edit().remove("pending.sha256.career_main." + account)
                             .remove("pending.base.career_main." + account).commit();
                 }
-                leagueMain.post(() -> Toast.makeText(a, conflict.httpStatus == 409
-                        ? "Revisi Cloud berubah di perangkat lain. Save lokal tetap aman; periksa versi Cloud sebelum mencoba lagi."
-                        : "Gagal mengunggah: " + conflict.errorCode
-                            + ". Status upload akan diperiksa otomatis pada percobaan berikutnya.", Toast.LENGTH_LONG).show());
+                if (conflict.httpStatus == 409) {
+                    leagueMain.post(() -> showCloudConflictReview(accountAtStart,
+                            "Cloud berubah di perangkat lain. Save lokal tidak diubah."));
+                } else {
+                    leagueMain.post(() -> Toast.makeText(a, "Gagal mengunggah: " + conflict.errorCode
+                            + ". Status upload akan diperiksa otomatis pada percobaan berikutnya.",
+                            Toast.LENGTH_LONG).show());
+                }
             } catch (Exception failure) {
                 leagueMain.post(() -> Toast.makeText(a, "Gagal mengunggah: " + failure.getMessage(), Toast.LENGTH_LONG).show());
             }
@@ -4795,6 +4799,75 @@ public final class GameScreens implements GameShell.Renderer {
     }
     private static final class LocalCloudSaveChanged extends Exception {
         LocalCloudSaveChanged(String message) { super(message); }
+    }
+
+    /**
+     * Read-only conflict review. It never writes or replaces the local save; the user must
+     * explicitly choose the existing, separately confirmed Cloud restore action.
+     */
+    private void showCloudConflictReview(String accountId, String reason) {
+        final NativeCloudSaveCoordinator.SessionSnapshot session = host.captureCloudSession();
+        if (session == null || accountId == null || !accountId.equals(session.accountId)
+                || !host.isCloudSessionCurrent(session)) {
+            Toast.makeText(a, "Konflik Cloud terdeteksi. Sesi berubah; save lokal tetap aman. Login ulang untuk meninjau versi Cloud.",
+                    Toast.LENGTH_LONG).show();
+            return;
+        }
+        leagueExecutor.execute(() -> {
+            try {
+                NativeCloudSaveApiClient api = host.cloudSaveApi(session.credential);
+                if (api == null) throw new IllegalStateException("Cloud belum dikonfigurasi.");
+                JSONArray saves = api.list();
+                JSONObject cloud = null;
+                for (int i = 0; i < saves.length(); i++) {
+                    JSONObject item = saves.optJSONObject(i);
+                    if (item != null && "career_main".equals(item.optString("slot_id"))) {
+                        cloud = item;
+                        break;
+                    }
+                }
+                final JSONObject latest = cloud;
+                leagueMain.post(() -> {
+                    if (!host.isCloudSessionCurrent(session)) {
+                        Toast.makeText(a, "Sesi akun berubah. Save lokal tetap aman; ulangi peninjauan setelah login.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    if (latest == null) {
+                        Toast.makeText(a, reason + " Slot Cloud tidak ditemukan. Save lokal tetap dipertahankan.",
+                                Toast.LENGTH_LONG).show();
+                        return;
+                    }
+                    long cloudRevision = latest.optLong("revision", -1L);
+                    long bytes = latest.optLong("bytes", -1L);
+                    String updated = latest.optString("updated_at", "waktu tidak tersedia");
+                    long localBaseline = a.getSharedPreferences("kx_cloud_sync", 0)
+                            .getLong(cloudRevisionKey(accountId), -1L);
+                    String detail = reason + "\n\n"
+                            + "VERSI LOKAL\n"
+                            + "Baseline terakhir dikenal: " + (localBaseline < 0 ? "belum ada" : "revisi " + localBaseline)
+                            + "\nSave lokal tidak diubah.\n\n"
+                            + "VERSI CLOUD TERBARU\n"
+                            + "Revisi: " + cloudRevision
+                            + "\nDiperbarui: " + updated
+                            + "\nUkuran: " + (bytes < 0 ? "tidak tersedia" : bytes + " byte")
+                            + "\n\nPulihkan Cloud hanya jika Anda memang ingin mengganti save aktif dengan versi tersebut.";
+                    new AlertDialog.Builder(a).setTitle("Tinjau konflik Cloud")
+                            .setMessage(detail)
+                            .setNegativeButton("Pertahankan lokal", (d, w) ->
+                                    Toast.makeText(a, "Save lokal dipertahankan. Tidak ada upload otomatis.",
+                                            Toast.LENGTH_LONG).show())
+                            .setPositiveButton("Pulihkan Cloud", (d, w) -> restoreCloudSave())
+                            .setOnCancelListener(d -> { })
+                            .show();
+                });
+            } catch (Exception failure) {
+                leagueMain.post(() -> Toast.makeText(a,
+                        "Konflik terdeteksi, tetapi metadata Cloud belum dapat dibaca: "
+                                + failure.getMessage() + ". Save lokal tetap aman.",
+                        Toast.LENGTH_LONG).show());
+            }
+        });
     }
 
     private void restoreCloudSave() {
