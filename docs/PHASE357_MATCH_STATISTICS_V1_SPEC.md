@@ -273,3 +273,10 @@ Agregator menolak arsip bila field `season` atau `team` yang tertanam tidak coco
 ## 24. Form lima pertandingan terakhir
 
 Riwayat antarmusim menampilkan lima hasil terbaru per musim dengan urutan pekan menaik (kronologis), memakai kode M/S/K untuk menang/seri/kalah. Form dibentuk hanya dari snapshot statistik tim aktual yang lolos validasi; snapshot simulasi, rusak, atau round key tidak valid tidak masuk. Jika kurang dari lima laga aktual, seluruh hasil yang tersedia ditampilkan.
+
+
+## 25. Nama klub historis pada riwayat antarmusim
+- Riwayat musim arsip memakai nama klub yang tersimpan dalam career_summary.team_name pada saat musim diarsipkan.
+- Jika nama historis tidak tersedia pada arsip lama, tampilan memakai fallback nama klub dari data dunia yang tersedia.
+- Nama klub musim aktif tetap memakai identitas klub aktif.
+- Snapshot arsip tetap read-only; tidak mengubah struktur hasil pertandingan atau statistik.
