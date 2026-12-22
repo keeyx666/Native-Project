@@ -3159,7 +3159,7 @@ public final class GameScreens implements GameShell.Renderer {
             while (playerKeys.hasNext()) {
                 String key = playerKeys.next();
                 JSONObject one = players.optJSONObject(key);
-                if (one == null) continue;
+                if (one == null || one.optInt("minutes_played", 0) <= 0) continue;
                 JSONObject sum = totals.get(key);
                 if (sum == null) { sum = new JSONObject(); totals.put(key, sum); }
                 java.util.Iterator<String> fields = one.keys();
@@ -3250,7 +3250,7 @@ public final class GameScreens implements GameShell.Renderer {
                 if (provenance == null || !MatchStatsSnapshot.ACTUAL.equals(provenance.optString("player_stats"))) continue;
                 JSONObject players = snap.optJSONObject("player_stats");
                 JSONObject stats = players == null ? null : players.optJSONObject(playerKey);
-                if (stats == null) continue;
+                if (stats == null || stats.optInt("minutes_played", 0) <= 0) continue;
                 PlayerMatchEntry item = new PlayerMatchEntry();
                 item.snapshot = snap;
                 item.stats = stats;
