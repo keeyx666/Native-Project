@@ -2654,6 +2654,7 @@ public final class MainActivity extends Activity {
     private void importLegacyPlaylist(Uri source) {
         java.io.File musicDir = new java.io.File(getFilesDir(), "music-import");
         java.util.ArrayList<String> imported = new java.util.ArrayList<>();
+        java.util.ArrayList<String> importedNames = new java.util.ArrayList<>();
         try {
             if (!musicDir.exists() && !musicDir.mkdirs()) throw new IOException("Folder musik tidak dapat dibuat");
             JSONObject backup;
@@ -2677,10 +2678,13 @@ public final class MainActivity extends Activity {
                     track.optString("id", "track").replaceAll("[^A-Za-z0-9_-]", "_"), ext));
                 try (java.io.FileOutputStream fos = new java.io.FileOutputStream(out)) { fos.write(audio); fos.getFD().sync(); }
                 imported.add(Uri.fromFile(out).toString());
+                String displayName = track.optString("name", "").trim();
+                importedNames.add(displayName.isEmpty() ? out.getName() : displayName);
             }
             if (imported.isEmpty()) throw new IOException("Tidak ada audio offline yang dapat diimpor");
             Intent service = new Intent(this, MusicPlaybackService.class).setAction(MusicPlaybackService.ACTION_QUEUE)
-                .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, imported);
+                .putStringArrayListExtra(MusicPlaybackService.EXTRA_URIS, imported)
+                .putStringArrayListExtra(MusicPlaybackService.EXTRA_NAMES, importedNames);
             MusicPlaybackService.startQueue(this, service);
             KxToast.make(this, uiLabel(imported.size() + " lagu berhasil diimpor dari backup."), Toast.LENGTH_LONG).show();
         } catch (Exception e) {
