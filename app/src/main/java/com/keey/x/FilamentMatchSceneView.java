@@ -28,7 +28,8 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private ModelViewer viewer;
     private final int[] playerInstances = new int[PLAYERS];
     private final int[][] jointInstances = new int[PLAYERS][JOINT_NAMES.length];
-    private final int[] hairInstances = new int[PLAYERS];
+    private final int[][] hairStyleInstances = new int[PLAYERS][3];
+    private final int[] activeHairStyle = new int[PLAYERS];
     private final int[] jerseyHemInstances = new int[PLAYERS];
     private final int[][] sleeveInstances = new int[PLAYERS][2];
     private final MatchSecondaryMotion[] secondaryMotion = new MatchSecondaryMotion[PLAYERS];
@@ -47,6 +48,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         setFocusable(false);
         setFocusableInTouchMode(false);
         java.util.Arrays.fill(secondaryMotionTick, -1);
+        java.util.Arrays.fill(activeHairStyle, -1);
         for (int i = 0; i < PLAYERS; i++) secondaryMotion[i] = new MatchSecondaryMotion();
         try {
             viewer = new ModelViewer(this, com.google.android.filament.Engine.create(),
@@ -86,14 +88,19 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                 jointInstances[i][joint] = tm.getInstance(jointEntity);
                 if (jointInstances[i][joint] == 0) throw new IllegalStateException("Joint transform missing " + joint);
             }
-            int hair = asset.getFirstEntityByName(prefix + "_hair");
             int hem = asset.getFirstEntityByName(prefix + "_jersey_hem");
-            if (hair == 0 || hem == 0)
-                throw new IllegalStateException("Missing dynamic hair/jersey attachment for " + prefix);
-            hairInstances[i] = tm.getInstance(hair);
+            if (hem == 0)
+                throw new IllegalStateException("Missing dynamic jersey attachment for " + prefix);
             jerseyHemInstances[i] = tm.getInstance(hem);
-            if (hairInstances[i] == 0 || jerseyHemInstances[i] == 0)
-                throw new IllegalStateException("Dynamic attachment transform missing for " + prefix);
+            if (jerseyHemInstances[i] == 0)
+                throw new IllegalStateException("Dynamic jersey attachment transform missing for " + prefix);
+            for (int style = 0; style < 3; style++) {
+                int hair = asset.getFirstEntityByName(prefix + "_hair_style_" + style);
+                if (hair == 0) throw new IllegalStateException("Missing player hair style " + style + " for " + prefix);
+                hairStyleInstances[i][style] = tm.getInstance(hair);
+                if (hairStyleInstances[i][style] == 0)
+                    throw new IllegalStateException("Hair style transform missing for " + prefix);
+            }
             int leftSleeve = asset.getFirstEntityByName(prefix + "_sleeve_l");
             int rightSleeve = asset.getFirstEntityByName(prefix + "_sleeve_r");
             if (leftSleeve == 0 || rightSleeve == 0)
@@ -135,10 +142,14 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                 }
             }
             int actionType = frame.actionPlayer == i ? frame.actionType : PlayMatch.ACTION_NONE;
+            float wind = (float) Math.sin(simTime * 0.29f + frame.playerX[i] * 0.013f)
+                    * 0.55f + (float) Math.sin(simTime * 0.47f + frame.playerZ[i] * 0.021f) * 0.25f;
+            float phaseOffset = (frame.playerVisualSeed[i] & 0x7fff) * 0.00031f;
             MatchAnimationPose.Pose pose = MatchAnimationPose.sample(
-                    simTime, speed, i * 0.73f, keeper,
+                    simTime, speed, phaseOffset, keeper,
                     frame.celebrationSeconds + blend * PlayMatch.DT, celebrationRole,
-                    actionType, frame.actionSeconds + blend * PlayMatch.DT, frame.actionDirection);
+                    actionType, frame.actionSeconds + blend * PlayMatch.DT, frame.actionDirection,
+                    frame.playerAccelerationForward[i], frame.playerAccelerationLateral[i], wind);
             // Step the secondary spring only when the fixed 60 Hz match tick advances.
             // Display refresh may be 30/45/60/90/120 Hz; cloth motion stays deterministic.
             int tick = frame.matchTick;
@@ -152,10 +163,14 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                 for (int step = 0; step < steps; step++) {
                     int sampleTick = tick - steps + step + 1;
                     float offset = (sampleTick - tick) * PlayMatch.DT;
+                    float sampleTime = sampleTick * PlayMatch.DT;
+                    float sampleWind = (float) Math.sin(sampleTime * 0.29f + frame.playerX[i] * 0.013f)
+                            * 0.55f + (float) Math.sin(sampleTime * 0.47f + frame.playerZ[i] * 0.021f) * 0.25f;
                     MatchAnimationPose.Pose secondaryPose = MatchAnimationPose.sample(
-                            sampleTick * PlayMatch.DT, speed, i * 0.73f, keeper,
+                            sampleTime, speed, phaseOffset, keeper,
                             frame.celebrationSeconds + offset, celebrationRole,
-                            actionType, frame.actionSeconds + offset, frame.actionDirection);
+                            actionType, frame.actionSeconds + offset, frame.actionDirection,
+                            frame.playerAccelerationForward[i], frame.playerAccelerationLateral[i], sampleWind);
                     secondaryMotion[i].step(secondaryPose.hairSwing, secondaryPose.jerseyFlutter,
                             secondaryPose.shortsFlutter, PlayMatch.DT);
                 }
@@ -166,12 +181,22 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             float shortsFlutter = secondaryMotion[i].shortsFlutter();
             float yaw = finite(frame.playerYawRadians[i], 0f);
 
-            setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f), pose.bob,
-                    finite(frame.playerZ[i], 34f) + pose.lateralShift, (float) (Math.PI * 0.5) - yaw);
-            setZRotation(tm, jointInstances[i][TORSO], 0f, .78f, 0f, pose.torso + jerseyFlutter * 0.18f);
+            setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f),
+                    pose.bob + pose.bodyDrop, finite(frame.playerZ[i], 34f) + pose.lateralShift,
+                    (float) (Math.PI * 0.5) - yaw);
+            setZRotationScale(tm, jointInstances[i][TORSO], 0f, .78f, 0f,
+                    pose.torso + jerseyFlutter * 0.18f,
+                    1f + pose.impactSquash * 0.22f,
+                    1f - pose.impactSquash, 1f + pose.impactSquash * 0.12f);
             setZRotation(tm, jointInstances[i][SHORTS], 0f, .62f, 0f, pose.shorts + shortsFlutter);
             setZRotation(tm, jerseyHemInstances[i], 0f, 0f, 0f, jerseyFlutter);
-            setZRotation(tm, hairInstances[i], 0f, 0f, 0f, hairSwing);
+            int hairStyle = Math.max(0, Math.min(2, frame.playerHairStyle[i]));
+            for (int style = 0; style < 3; style++) {
+                float visibilityScale = style == hairStyle ? 1f : 0.0001f;
+                setZRotationScale(tm, hairStyleInstances[i][style], 0f, 0f, 0f,
+                        hairSwing, visibilityScale, visibilityScale, visibilityScale);
+            }
+            activeHairStyle[i] = hairStyle;
             setZRotation(tm, jointInstances[i][NECK], 0f, 1.52f, 0f, 0f);
             setYRotation(tm, jointInstances[i][HEAD], 0f, 1.52f, 0f, pose.head);
 
@@ -215,6 +240,16 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         transform[0]=c; transform[1]=s; transform[2]=0f; transform[3]=0f;
         transform[4]=-s; transform[5]=c; transform[6]=0f; transform[7]=0f;
         transform[8]=0f; transform[9]=0f; transform[10]=1f; transform[11]=0f;
+        transform[12]=x; transform[13]=y; transform[14]=z; transform[15]=1f;
+        tm.setTransform(instance, transform);
+    }
+
+    private void setZRotationScale(TransformManager tm, int instance,
+            float x, float y, float z, float angle, float scaleX, float scaleY, float scaleZ) {
+        float c = (float) Math.cos(angle), s = (float) Math.sin(angle);
+        transform[0]=c * scaleX; transform[1]=s * scaleX; transform[2]=0f; transform[3]=0f;
+        transform[4]=-s * scaleY; transform[5]=c * scaleY; transform[6]=0f; transform[7]=0f;
+        transform[8]=0f; transform[9]=0f; transform[10]=scaleZ; transform[11]=0f;
         transform[12]=x; transform[13]=y; transform[14]=z; transform[15]=1f;
         tm.setTransform(instance, transform);
     }

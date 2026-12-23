@@ -4,6 +4,7 @@ package com.keey.x;
 final class MatchAnimationPose {
     static final class Pose {
         final float bob, torso, shorts, head, lateralShift;
+        final float bodyDrop, impactSquash;
         /** Secondary motion targets for the separate hair and jersey-hem meshes. */
         final float hairSwing, jerseyFlutter, shortsFlutter;
         final float leftArm, leftForearm, leftHand;
@@ -16,7 +17,8 @@ final class MatchAnimationPose {
                 float rightArm, float rightForearm, float rightHand,
                 float leftThigh, float leftShin, float leftFoot,
                 float rightThigh, float rightShin, float rightFoot,
-                float hairSwing, float jerseyFlutter, float shortsFlutter) {
+                float hairSwing, float jerseyFlutter, float shortsFlutter,
+                float bodyDrop, float impactSquash) {
             this.bob = bob;
             this.torso = torso;
             this.shorts = shorts;
@@ -37,6 +39,8 @@ final class MatchAnimationPose {
             this.hairSwing = hairSwing;
             this.jerseyFlutter = jerseyFlutter;
             this.shortsFlutter = shortsFlutter;
+            this.bodyDrop = bodyDrop;
+            this.impactSquash = impactSquash;
         }
     }
 
@@ -78,10 +82,26 @@ final class MatchAnimationPose {
     static Pose sample(float simTime, float speedMetersPerSecond,
             float phaseOffset, boolean goalkeeper, float celebrationSeconds, int celebrationRole,
             int actionType, float actionSeconds, float actionDirection) {
+        return sample(simTime, speedMetersPerSecond, phaseOffset, goalkeeper,
+                celebrationSeconds, celebrationRole, actionType, actionSeconds,
+                actionDirection, 0f, 0f, 0f);
+    }
+
+    /**
+     * Extended physical pose input. Acceleration is measured in the player's local
+     * forward/lateral axes; wind is a deterministic ambient gust in [-1, 1].
+     */
+    static Pose sample(float simTime, float speedMetersPerSecond,
+            float phaseOffset, boolean goalkeeper, float celebrationSeconds, int celebrationRole,
+            int actionType, float actionSeconds, float actionDirection,
+            float forwardAcceleration, float lateralAcceleration, float windStrength) {
         float time = finite(simTime, 0f);
         float speed = clamp(finite(speedMetersPerSecond, 0f), 0f, 9f);
         float offset = finite(phaseOffset, 0f);
         float movement = clamp(speed / 6.4f, 0f, 1f);
+        float accelForward = clamp(finite(forwardAcceleration, 0f), -18f, 18f);
+        float accelLateral = clamp(finite(lateralAcceleration, 0f), -18f, 18f);
+        float wind = clamp(finite(windStrength, 0f), -1f, 1f);
 
         // One full leg cycle stays within a natural walk-to-sprint cadence.
         float cycleHz = 0.85f + movement * 1.55f;
@@ -119,8 +139,12 @@ final class MatchAnimationPose {
             leftThigh -= 0.12f;
             rightThigh -= 0.12f;
         }
-        float torsoAngle = 0.012f + breathing + movement * 0.10f + crouch * 0.15f;
-        float lateralShift = 0f;
+        float torsoAngle = 0.012f + breathing + movement * 0.10f + crouch * 0.15f
+                - accelForward * 0.0038f;
+        float lateralShift = clamp(-accelLateral * 0.0015f, -0.035f, 0.035f);
+        float bodyDrop = -Math.min(0.018f, Math.abs(accelLateral) * 0.0009f);
+        float impactSquash = 0f;
+        float headRecoil = 0f;
         float actionSide = clamp(finite(actionDirection, 0f), -1f, 1f);
 
         float actionDuration = actionDuration(actionType);
@@ -183,8 +207,11 @@ final class MatchAnimationPose {
                     rightArm = lerp(rightArm, 0.72f, actionPulse);
                     leftForearm = lerp(leftForearm, -0.34f, actionPulse);
                     rightForearm = lerp(rightForearm, -0.34f, actionPulse);
-                    torsoAngle -= 0.13f * actionPulse;
-                    lateralShift = actionSide * 0.12f * actionPulse;
+                    torsoAngle -= (0.20f + actionSide * 0.055f) * actionPulse;
+                    lateralShift += actionSide * 0.20f * actionPulse;
+                    bodyDrop -= 0.030f * actionPulse;
+                    impactSquash = 0.075f * actionPulse;
+                    headRecoil = -actionSide * 0.22f * actionPulse;
                     break;
                 case PlayMatch.ACTION_SAVE:
                     if (goalkeeper) {
@@ -231,17 +258,29 @@ final class MatchAnimationPose {
         // Separate cloth and hair follow the body with a phase delay. These are targets
         // for the fixed-60-Hz damped springs in MatchSecondaryMotion, so they keep moving
         // briefly after a sudden stop instead of snapping to rest with the skeleton.
+        // Wind, sprint drag and lateral acceleration all feed the secondary motion.
+        // A gust is low-frequency so the clothing never looks like high-frequency noise.
+        float gustPhase = time * 0.37f + offset * 0.19f;
+        float ambientGust = wind + (float) Math.sin(gustPhase) * 0.18f
+                + (float) Math.sin(gustPhase * 0.43f + 1.7f) * 0.10f;
         float hairSwing = (float) Math.sin(phase - 0.72f)
-                * movement * (0.018f + 0.060f * movement);
+                * movement * (0.018f + 0.060f * movement)
+                + ambientGust * 0.014f + accelLateral * 0.0019f;
         float jerseyFlutter = (float) Math.sin(phase * 2.05f - 0.64f)
                 * (0.004f + movement * 0.052f)
-                + (float) Math.sin(phase * 3.1f + offset) * movement * 0.009f;
+                + (float) Math.sin(phase * 3.1f + offset) * movement * 0.009f
+                + ambientGust * 0.013f + accelForward * 0.0010f + accelLateral * 0.0015f;
         float shortsFlutter = (float) Math.sin(phase * 1.75f + 0.38f)
-                * movement * 0.022f;
+                * movement * 0.022f + ambientGust * 0.005f + accelForward * 0.0004f;
         if (actionPulse > 0f && celebrationRole == 0) {
             hairSwing += actionPulse * 0.025f;
             jerseyFlutter += actionPulse * 0.035f;
             shortsFlutter += actionPulse * 0.012f;
+            if (actionType == PlayMatch.ACTION_CONTACT) {
+                hairSwing += actionPulse * 0.045f;
+                jerseyFlutter += actionPulse * 0.055f;
+                shortsFlutter += actionPulse * 0.018f;
+            }
         }
         if (celebrationRole == 1) {
             hairSwing += celebrationFade * 0.055f;
@@ -254,13 +293,13 @@ final class MatchAnimationPose {
                 bob + celebrationFade * (celebrationRole == 1 ? 0.045f : 0.018f),
                 torsoAngle + celebrationFade * (celebrationRole == 1 ? 0.14f : 0.06f),
                 -crouch * 0.18f,
-                (float) Math.sin(phase * 0.31f) * (0.006f + movement * 0.029f),
+                (float) Math.sin(phase * 0.31f) * (0.006f + movement * 0.029f) + headRecoil,
                 lateralShift,
                 leftArm, leftForearm, leftHand,
                 rightArm, rightForearm, rightHand,
                 leftThigh, leftShin, -leftThigh * 0.24f - leftShin * 0.28f,
                 rightThigh, rightShin, -rightThigh * 0.24f - rightShin * 0.28f,
-                hairSwing, jerseyFlutter, shortsFlutter);
+                hairSwing, jerseyFlutter, shortsFlutter, bodyDrop, impactSquash);
     }
 
     private static float actionDuration(int actionType) {

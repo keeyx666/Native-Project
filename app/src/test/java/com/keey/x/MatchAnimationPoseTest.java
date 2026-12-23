@@ -174,3 +174,35 @@ public class MatchAnimationPoseTest {
         assertTrue(clothSprint > 0.02f);
     }
 }
+
+    @Test public void hairAndClothRespondToWindAndLateralAcceleration() {
+        MatchAnimationPose.Pose calm = MatchAnimationPose.sample(
+                1.1f, 4.2f, 0.8f, false, 0f, 0, PlayMatch.ACTION_NONE, 0f, 0f,
+                0f, 0f, 0f);
+        MatchAnimationPose.Pose gust = MatchAnimationPose.sample(
+                1.1f, 4.2f, 0.8f, false, 0f, 0, PlayMatch.ACTION_NONE, 0f, 0f,
+                0f, 8f, 1f);
+        assertTrue(Math.abs(gust.hairSwing) > Math.abs(calm.hairSwing));
+        assertTrue(Math.abs(gust.jerseyFlutter) > Math.abs(calm.jerseyFlutter));
+    }
+
+    @Test public void contactProducesBodyDropSquashAndHeadCounterMotion() {
+        MatchAnimationPose.Pose impact = MatchAnimationPose.sample(
+                0.22f, 3.2f, 0.4f, false, 0f, 0,
+                PlayMatch.ACTION_CONTACT, 0.22f, 1f, -4f, 7f, 0.2f);
+        assertTrue(impact.bodyDrop < -0.025f);
+        assertTrue(impact.impactSquash > 0.06f);
+        assertTrue(impact.head < 0f);
+        assertTrue(impact.leftArm < -0.5f);
+        assertTrue(impact.rightArm > 0.5f);
+    }
+
+    @Test public void accelerationChangesTorsoLeanInTheDirectionOfMotion() {
+        MatchAnimationPose.Pose accelerating = MatchAnimationPose.sample(
+                0.6f, 4.5f, 0.3f, false, 0f, 0,
+                PlayMatch.ACTION_NONE, 0f, 0f, 12f, 0f, 0f);
+        MatchAnimationPose.Pose braking = MatchAnimationPose.sample(
+                0.6f, 4.5f, 0.3f, false, 0f, 0,
+                PlayMatch.ACTION_NONE, 0f, 0f, -12f, 0f, 0f);
+        assertTrue(accelerating.torso < braking.torso);
+    }
