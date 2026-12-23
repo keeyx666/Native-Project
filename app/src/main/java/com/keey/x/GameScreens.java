@@ -2187,7 +2187,7 @@ public final class GameScreens implements GameShell.Renderer {
             Map<String, Integer> seen = new HashMap<>();
             int dup = 0;
             for (int i = 0; i < repo.playerCount(); i++) {
-                String nm = repo.resolvedName(i).toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+                String nm = NativeCareerRepository.normalizePlayerName(repo.resolvedName(i));
                 if (nm.isEmpty()) continue;
                 Integer c = seen.get(nm);
                 if (c != null) dup++;
