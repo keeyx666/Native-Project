@@ -875,12 +875,19 @@ public final class GameShell {
         // Legacy hdrRight aligns the exit, icon pair, and version to the right edge.
         controls.setGravity(Gravity.END);
 
-        TextView exit = ui.single("⏻  " + Lang.t("Keluar"), 10.5f, 0xFFFF9C9C, true);
+        LinearLayout exit = ui.hbox();
         exit.setGravity(Gravity.CENTER);
-        exit.setSingleLine(true);
-        exit.setPadding(ui.dp(5), 0, ui.dp(5), 0);
-        exit.setBackground(ui.ripple(
-                ui.rect(KxUi.alpha(0xFFFF5A5A, 0.12f), 99, KxUi.alpha(0xFFFF7A7A, 0.6f)), 99));
+        GradientDrawable exitBg = new GradientDrawable();
+        exitBg.setColor(KxUi.alpha(0xFFFF5A5A, 0.12f));
+        exitBg.setCornerRadius(ui.dp(99));
+        exitBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(0xFFFF7A7A, 0.6f));
+        exit.setBackground(ui.ripple(exitBg, 99));
+        KxIconView power = new KxIconView(a, "power", 0xFFFF9C9C);
+        exit.addView(power, new LinearLayout.LayoutParams(ui.dp(13), ui.dp(13)));
+        TextView exitLabel = ui.single("Keluar", 11f, 0xFFFF9C9C, true);
+        LinearLayout.LayoutParams exitTextLp = new LinearLayout.LayoutParams(-2, -2);
+        exitTextLp.leftMargin = ui.dp(5);
+        exit.addView(exitLabel, exitTextLp);
         exit.setContentDescription("Keluar dari aplikasi KeeyX");
         exit.setOnClickListener(v -> confirmExit());
         controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(32)));
@@ -904,12 +911,12 @@ public final class GameShell {
         version.setSingleLine(true);
         // Keep the version at its intrinsic width, aligned to the action column's end.
         LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(-2, -2);
-        versionLp.topMargin = ui.dp(5);
+        versionLp.topMargin = ui.dp(8);
         controls.addView(version, versionLp);
 
         // Legacy hdr-act uses two 32dp controls with an 8dp gap; exit spans the same 72dp width.
         LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(72), -2);
-        controlsLp.leftMargin = ui.dp(8);
+        controlsLp.leftMargin = ui.dp(12);
         identity.addView(controls, controlsLp);
         wrap.addView(identity, new LinearLayout.LayoutParams(-1, -2));
         wrap.addView(headerActions(), new LinearLayout.LayoutParams(-1, -2));
@@ -1074,9 +1081,13 @@ public final class GameShell {
 
     private View roundIcon(String icon, String desc, View.OnClickListener l) {
         FrameLayout f = new FrameLayout(a);
-        f.setBackground(ui.ripple(ui.rect(KxUi.alpha(ui.PANEL, 0.82f), 18, KxUi.alpha(ui.ACCENT, 0.24f)), 18));
+        GradientDrawable iconBg = new GradientDrawable();
+        iconBg.setShape(GradientDrawable.OVAL);
+        iconBg.setColor(KxUi.alpha(ui.PANEL, 0.82f));
+        iconBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.24f));
+        f.setBackground(ui.ripple(iconBg, 18));
         KxIconView ic = new KxIconView(a, icon, ui.TEXT);
-        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18));
+        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(16), ui.dp(16));
         il.gravity = Gravity.CENTER;
         f.addView(ic, il);
         f.setContentDescription(desc);
