@@ -62,6 +62,9 @@ public final class GameScreens implements GameShell.Renderer {
         CareerScreens career();
         void openSave();
         void exportSave();
+        default void pickSaveFolder() { }
+        default void openSaveUri(android.net.Uri uri) { }
+
         /** Pemasang mod PES 2018: pilih folder tujuan / zip mod. */
         void pickModTree();
         void pickModZip();
@@ -4963,6 +4966,37 @@ public final class GameScreens implements GameShell.Renderer {
 
     // =================================================================== PENGATURAN
 
+    private static final class SaveFolderItem {
+        final android.net.Uri uri; final String name, sizeLabel;
+        SaveFolderItem(android.net.Uri u, String n, String z) { uri=u; name=n; sizeLabel=z; }
+    }
+    private String saveFolderLabel(android.net.Uri tree) {
+        android.database.Cursor c = null;
+        try {
+            String id = android.provider.DocumentsContract.getTreeDocumentId(tree);
+            android.net.Uri doc = android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, id);
+            c = a.getContentResolver().query(doc, new String[]{android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME}, null, null, null);
+            return c != null && c.moveToFirst() ? c.getString(0) : "Folder pilihan";
+        } catch (Exception ignored) { return "Folder pilihan"; } finally { if (c != null) c.close(); }
+    }
+    private java.util.List<SaveFolderItem> listSaveFolder(android.net.Uri tree) {
+        java.util.ArrayList<SaveFolderItem> out = new java.util.ArrayList<>();
+        android.database.Cursor c = null;
+        try {
+            String id = android.provider.DocumentsContract.getTreeDocumentId(tree);
+            android.net.Uri children = android.provider.DocumentsContract.buildChildDocumentsUriUsingTree(tree, id);
+            String[] cols = {android.provider.DocumentsContract.Document.COLUMN_DOCUMENT_ID, android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME, android.provider.DocumentsContract.Document.COLUMN_MIME_TYPE, android.provider.DocumentsContract.Document.COLUMN_SIZE};
+            c = a.getContentResolver().query(children, cols, null, null, android.provider.DocumentsContract.Document.COLUMN_DISPLAY_NAME + " ASC");
+            while (c != null && c.moveToNext()) {
+                String name = c.getString(1), mime = c.getString(2);
+                if (name == null || !name.toLowerCase(java.util.Locale.ROOT).endsWith(".xsave") || android.provider.DocumentsContract.Document.MIME_TYPE_DIR.equals(mime)) continue;
+                String childId = c.getString(0); long size = c.isNull(3) ? -1L : c.getLong(3);
+                String label = size < 0 ? "File .Xsave" : size < 1024 ? size + " B" : String.format(java.util.Locale.ROOT, "%.1f MB", size / 1048576.0);
+                out.add(new SaveFolderItem(android.provider.DocumentsContract.buildDocumentUriUsingTree(tree, childId), name, label));
+            }
+        } catch (Exception ignored) { } finally { if (c != null) c.close(); }
+        return out;
+    }
     private View saveManager() {
         LinearLayout p = newPage();
         SaveFileCodec.SaveDocument d = host.save();
@@ -4986,6 +5020,29 @@ public final class GameScreens implements GameShell.Renderer {
                 }
             } catch (Exception ignored) { }
         }
+        LinearLayout folderBox = ui.section("SAVE DI FOLDER", "Akses cepat file .Xsave di folder pilihan");
+        String folderText = a.getSharedPreferences("kx_save_folder", Context.MODE_PRIVATE).getString("tree_uri", "");
+        android.net.Uri treeUri = null;
+        try { if (!folderText.isEmpty()) treeUri = android.net.Uri.parse(folderText); } catch (RuntimeException ignored) { }
+        android.widget.Button chooseFolder = ui.button(treeUri == null ? "Pilih folder simpan" : "Ganti folder simpan", false);
+        chooseFolder.setOnClickListener(v -> host.pickSaveFolder());
+        folderBox.addView(chooseFolder, ui.match());
+        if (treeUri != null) {
+            folderBox.addView(ui.text("Folder: " + saveFolderLabel(treeUri), 11.5f, ui.MUTED, false), ui.margins(0, 6, 0, 4));
+            java.util.List<SaveFolderItem> entries = listSaveFolder(treeUri);
+            if (entries.isEmpty()) folderBox.addView(ui.text("Belum ada file .Xsave di folder ini.", 12, ui.MUTED, false));
+            for (SaveFolderItem entry : entries) {
+                LinearLayout row = ui.hbox(); row.setGravity(Gravity.CENTER_VERTICAL);
+                LinearLayout meta = ui.vbox();
+                meta.addView(ui.text(entry.name, 12.5f, ui.TEXT, true));
+                meta.addView(ui.text(entry.sizeLabel, 10.5f, ui.MUTED, false));
+                row.addView(meta, new LinearLayout.LayoutParams(0, -2, 1f));
+                android.widget.Button load = ui.button("Buka", false);
+                load.setOnClickListener(v -> host.openSaveUri(entry.uri));
+                row.addView(load); folderBox.addView(row, ui.margins(0, 5, 0, 0));
+            }
+        } else folderBox.addView(ui.text("Pilih folder agar file save mudah ditemukan seperti di index.", 11.5f, ui.MUTED, false), ui.margins(0, 6, 0, 0));
+        box.addView(folderBox, ui.margins(0, 0, 0, 12));
         android.widget.Button open = ui.button("Buka / impor save", true);
         open.setOnClickListener(v -> host.openSave());
         box.addView(open, ui.match());
