@@ -971,8 +971,10 @@ public final class GameShell {
         b.setSingleLine(true);
         b.setEllipsize(android.text.TextUtils.TruncateAt.END);
         b.setGravity(Gravity.CENTER);
-        b.setPadding(ui.dp(landscape ? 11 : 9), 0, ui.dp(landscape ? 11 : 9), 0);
-        if (!landscape) b.setTextSize(13.5f);
+        // Match the legacy header: 6dp horizontal padding and 13sp labels.
+        // Compact sizing preserves readable labels on narrow portrait screens.
+        b.setPadding(ui.dp(6), 0, ui.dp(6), 0);
+        b.setTextSize(13f);
         return b;
     }
 
