@@ -7391,22 +7391,35 @@ public final class GameScreens implements GameShell.Renderer {
             final AIMatchSimulation simulation = new AIMatchSimulation(
                     fixture.mine, fixture.opponent, fixture.names, fixture.seed,
                     tactics, fixture.bench, fixture.mineIsHome, userTeamId, opponentTeamId);
+            final String homeName = sd.clubName(fixture.home);
+            final String awayName = sd.clubName(fixture.away);
+            simulation.prepareReplay(homeName, awayName);
+            final boolean[] committed = {false};
 
             final Runnable commitResult = () -> {
+                if (committed[0]) return;
+                committed[0] = true;
                 try {
                     if (!simulation.isFinished()) simulation.finishNow();
                     final MatchEngine.Result actualResult = simulation.result();
                     final org.json.JSONObject actualStats = simulation.statisticsSnapshot();
                     final MatchDay.Report report = MatchDay.playNextRound(repo, actualResult, tactics, actualStats);
+                    String replayId = null;
+                    try {
+                        replayId = simulation.saveReplay(a);
+                    } catch (java.io.IOException replayError) {
+                        toast("Hasil laga tersimpan, tetapi replay gagal disimpan: " + GameLabels.msg(replayError));
+                    }
                     shell.refresh();
                     showSkipResult(report);
+                    if (replayId != null) offerMatchReplay(replayId, homeName, awayName);
                 } catch (Exception saveError) {
                     toast("Gagal menyimpan hasil laga AI: " + GameLabels.msg(saveError));
                 }
             };
 
             if (watch) {
-                PlayMatchView.showSpectator(a, simulation, sd.clubName(fixture.home), sd.clubName(fixture.away),
+                PlayMatchView.showSpectator(a, simulation, homeName, awayName,
                         fixture.mineIsHome, new PlayMatchView.Callback() {
                             @Override public void finished(PlayMatch game) { commitResult.run(); }
                             @Override public void quit(PlayMatch game) { commitResult.run(); }
@@ -7417,6 +7430,15 @@ public final class GameScreens implements GameShell.Renderer {
                 commitResult.run();
             }
         } catch (Exception e) { toast("Gagal: " + GameLabels.msg(e)); }
+    }
+
+    private void offerMatchReplay(String replayId, String homeName, String awayName) {
+        new KxDialog(a)
+                .setTitle("Replay pertandingan siap")
+                .setMessage(homeName + " vs " + awayName + "\nReplay 3D disimpan di perangkat ini.")
+                .setPositiveButton("Tonton Replay", (d, w) -> MatchReplayDialog.show(a, replayId))
+                .setNegativeButton("Nanti", null)
+                .show();
     }
 
     /** Hasil mesin simulasi hanya menyimpan skor/event gol; statistik visual bukan data faktual. */
