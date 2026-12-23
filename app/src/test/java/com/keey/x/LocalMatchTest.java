@@ -78,7 +78,7 @@ public class LocalMatchTest {
         assertEquals("MF", got[1].homeT.subs.get(0).in.group); // posisi diambil dari bangku
         assertEquals("5-3-2", got[0].awayT.formation);
         assertEquals(1, got[0].homeT.subs.size()); // pergantian dengan pemain keluar tak dikenal dibuang
-        assertEquals("Cadangan", got[1].name("h:c20"));
+        assertEquals("Cadangan 20", got[1].name("h:c20"));
         host.cancel(); guest.cancel();
     }
 
