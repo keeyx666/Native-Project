@@ -769,11 +769,12 @@ public final class MusicPlaybackService extends Service {
         // Judul dari metadata lagu (bukan nama file "Artis - Judul"), sama dengan yang tampil di overlay KeeyX.
         if(same&&now.title!=null&&now.title.length()>0)title=now.title;
         if(same&&now.artist.length()>0&&title.toLowerCase(java.util.Locale.ROOT).startsWith(now.artist.toLowerCase(java.util.Locale.ROOT)+" - "))title=title.substring(now.artist.length()+3).trim();
-        android.graphics.Bitmap notificationArt = blendNotificationArtwork(art);
-        int notificationAccent = KxArtworkPalette.accent(art, 0xFF5AA2FF);
+        // Keep original album artwork untouched; blue is reserved for control accents.
+        android.graphics.Bitmap notificationArt = art;
+        int notificationAccent = 0xFF5AA2FF;
         updateMediaSession(playing,title,artist,notificationArt);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(ctx);
-        if(Build.VERSION.SDK_INT>=26)b.setColor(notificationAccent).setColorized(true);
+        if(Build.VERSION.SDK_INT>=26)b.setColor(notificationAccent).setColorized(false);
         b.setSmallIcon(android.R.drawable.ic_media_play).setContentTitle(title).setContentText(statusLine)
             .setVisibility(Notification.VISIBILITY_SECRET).setShowWhen(false).setOngoing(playing).setOnlyAlertOnce(true)
             .addAction(android.R.drawable.ic_media_previous,ctx.getString(R.string.music_previous),action(ACTION_PREV,1))
@@ -786,26 +787,6 @@ public final class MusicPlaybackService extends Service {
         if(notificationArt!=null)b.setLargeIcon(notificationArt);
         Intent open=new Intent(this,MainActivity.class);PendingIntent pi=PendingIntent.getActivity(this,4,open,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);b.setContentIntent(pi);return b.build();
     }
-    /** Artwork notifikasi dipadukan dengan navy KeeyX; artwork asli di pemutar tidak diubah. */
-    private android.graphics.Bitmap blendNotificationArtwork(android.graphics.Bitmap source){
-        if(source==null||source.isRecycled()||source.getWidth()<=0||source.getHeight()<=0)return null;
-        try{
-            int w=source.getWidth(),h=source.getHeight();
-            float scale=Math.min(1f,512f/Math.max(w,h));
-            int ow=Math.max(1,Math.round(w*scale)),oh=Math.max(1,Math.round(h*scale));
-            android.graphics.Bitmap out=android.graphics.Bitmap.createBitmap(ow,oh,android.graphics.Bitmap.Config.ARGB_8888);
-            android.graphics.Canvas canvas=new android.graphics.Canvas(out);
-            android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
-            canvas.drawBitmap(source,null,new android.graphics.Rect(0,0,ow,oh),paint);
-            // Netral navy hanya pada bayangan notifikasi; jangan mewarnai artwork putih.
-            paint.setShader(new android.graphics.LinearGradient(0,0,ow,oh,
-                    new int[]{0x22303B55,0x44303B55,0x660B1020},null,android.graphics.Shader.TileMode.CLAMP));
-            canvas.drawRect(0,0,ow,oh,paint);
-            paint.setShader(null);
-            return out;
-        }catch(RuntimeException ignored){return source;}
-    }
-
     private void updateMediaSession(boolean playing,String title,String artist,android.graphics.Bitmap art){
         if(mediaSession==null)return;
         try{
