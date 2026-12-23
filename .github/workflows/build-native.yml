@@ -188,24 +188,24 @@ jobs:
           gradle --no-daemon :app:assembleRelease
           echo "VARIAN=release" >> "$GITHUB_ENV"
 
-      - name: Verifikasi tanda tangan APK rilis
-        if: ${{ env.VARIAN == 'release' }}
+      - name: Verifikasi APK Release dan simpan mapping R8
         run: |
-          APK=$(find app/build/outputs/apk/release -name '*.apk' | head -1)
+          set -euo pipefail
+          APK=$(find app/build/outputs/apk/release -maxdepth 1 -name '*.apk' -print -quit)
+          MAP="app/build/outputs/mapping/release/mapping.txt"
+          test -n "$APK" || { echo "::error::APK Release tidak ditemukan."; exit 1; }
+          test -s "$MAP" || { echo "::error::R8 mapping.txt tidak ditemukan."; exit 1; }
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose --print-certs "$APK"
-
-      - name: Salin APK
-        run: |
           mkdir -p out
-          APK=$(find app/build/outputs/apk/${VARIAN} -name '*.apk' | head -1)
-          test -n "$APK" || { echo "::error::APK tidak ditemukan"; exit 1; }
           cp "$APK" "out/KeeyX-${VERSION_FILE}.apk"
-          ls -l out
-
+          cp "$MAP" "out/mapping-${VERSION_FILE}.txt"
+          sha256sum out/KeeyX-${VERSION_FILE}.apk out/mapping-${VERSION_FILE}.txt | tee out/SHA256SUMS.txt
+          echo "APK Release terverifikasi; mapping R8 dipaketkan privat untuk retrace." >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v4
         with:
-          name: KeeyX-${{ env.VERSION_FILE }}
+          name: KeeyX-${{ env.VERSION_FILE }}-release-diagnostics
           path: |
             out/KeeyX-${{ env.VERSION_FILE }}.apk
-            app/build/outputs/mapping/release/mapping.txt
+            out/mapping-${{ env.VERSION_FILE }}.txt
+            out/SHA256SUMS.txt
           if-no-files-found: error
