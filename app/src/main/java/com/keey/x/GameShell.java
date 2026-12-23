@@ -84,6 +84,11 @@ public final class GameShell {
     private TextView exportTitle;
     private View exportDot;
     private KxIconView exportIcon;
+    // Safe-area insets are placed inside the header (so its background reaches behind the status bar)
+    // and around the shell root (so the dock stays clear of Android system gestures/navigation.
+    private View insetHeader;
+    private int insetHeaderBaseTop;
+    private int headerTopInset;
 
     public GameShell(Host host) {
         this.host = host;
@@ -197,15 +202,58 @@ public final class GameShell {
         if (root != null) {
             final View r = root;
             r.setOnApplyWindowInsetsListener((v, in) -> {
-                int l = 0, t = 0, rt = 0, b = 0;
-                // ML/landscape benar-benar edge-to-edge: bilah sistem tidak boleh mengecilkan
-                // area konten saat Android menampilkan bilah sementara. Hanya hormati cutout.
-                if (immersive && Build.VERSION.SDK_INT >= 30) {
-                    android.graphics.Insets i = in.getInsets(WindowInsets.Type.displayCutout());
-                    l = i.left; t = i.top; rt = i.right; b = i.bottom;
-                } else if (immersive && Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) {
-                    android.view.DisplayCutout dc = in.getDisplayCutout();
-                    l = dc.getSafeInsetLeft(); rt = dc.getSafeInsetRight();
+                int l = 0, t = 0, rt = 0, b = 0, headerTop = 0;
+                if (immersive) {
+                    // Lanskap: bilah sistem disembunyikan, tetapi dock tetap harus berada di luar
+                    // area gestur bawah dan konten/header tidak boleh masuk ke area cutout.
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        android.graphics.Insets cutout = in.getInsets(WindowInsets.Type.displayCutout());
+                        android.graphics.Insets safe = in.getInsets(
+                                WindowInsets.Type.displayCutout() | WindowInsets.Type.systemGestures());
+                        l = safe.left;
+                        rt = safe.right;
+                        b = safe.bottom;
+                        headerTop = cutout.top;
+                    } else {
+                        if (Build.VERSION.SDK_INT >= 28 && in.getDisplayCutout() != null) {
+                            android.view.DisplayCutout dc = in.getDisplayCutout();
+                            l = dc.getSafeInsetLeft();
+                            headerTop = dc.getSafeInsetTop();
+                            rt = dc.getSafeInsetRight();
+                            b = dc.getSafeInsetBottom();
+                        }
+                        if (Build.VERSION.SDK_INT >= 29) {
+                            android.graphics.Insets gestures = in.getSystemGestureInsets();
+                            l = Math.max(l, gestures.left);
+                            rt = Math.max(rt, gestures.right);
+                            b = Math.max(b, gestures.bottom);
+                        }
+                    }
+                } else if (Build.VERSION.SDK_INT >= 35) {
+                    // Android 15 memaksa edge-to-edge untuk targetSdk 35. Pindahkan konten
+                    // dari status/navigation bars, tetapi sisipkan inset atas ke header agar
+                    // gradasi header tetap menjadi latar area status bar seperti baseline HTML.
+                    android.graphics.Insets bars = in.getInsets(
+                            WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()
+                                    | WindowInsets.Type.displayCutout());
+                    android.graphics.Insets topBars = in.getInsets(
+                            WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
+                    l = bars.left;
+                    rt = bars.right;
+                    b = bars.bottom;
+                    headerTop = topBars.top;
+                }
+                headerTopInset = headerTop;
+                if (insetHeader != null) {
+                    int wantedTop = insetHeaderBaseTop + headerTop;
+                    if (insetHeader.getPaddingTop() != wantedTop) {
+                        insetHeader.setPadding(insetHeader.getPaddingLeft(), wantedTop,
+                                insetHeader.getPaddingRight(), insetHeader.getPaddingBottom());
+                    }
+                } else {
+                    // Halaman tanpa chrome (mis. pemilih dunia) belum memiliki header untuk
+                    // menampung inset status bar, jadi inset atas diterapkan langsung ke root.
+                    t = headerTop;
                 }
                 if (v.getPaddingLeft() != l || v.getPaddingTop() != t || v.getPaddingRight() != rt || v.getPaddingBottom() != b)
                     v.setPadding(l, t, rt, b);
@@ -322,6 +370,9 @@ public final class GameShell {
         a.getWindow().setStatusBarColor(ui.BG);
         a.getWindow().setNavigationBarColor(ui.BG);
         landscape = isLandNow();
+        insetHeader = null;
+        insetHeaderBaseTop = 0;
+        headerTopInset = 0;
         content = new FrameLayout(a);
         // Seperti index.html: potret dan lanskap memakai kerangka yang sama (header, tab, menu bawah).
         // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
@@ -559,7 +610,9 @@ public final class GameShell {
     private View mlTopBar(int g) {
         String[] gtabs = mlTabsOf(g);
         LinearLayout bar = ui.vbox();
-        bar.setPadding(0, ui.dp(4), 0, ui.dp(4));
+        bar.setPadding(0, ui.dp(4) + headerTopInset, 0, ui.dp(4));
+        insetHeader = bar;
+        insetHeaderBaseTop = ui.dp(4);
         bar.setBackground(ui.card(KxUi.alpha(ui.BG2, 0.94f), 16));
         bar.addView(mlIdentityRow(), new LinearLayout.LayoutParams(-1, -2));
         bar.addView(mlQuickActions(), new LinearLayout.LayoutParams(-1, ui.dp(44)));
@@ -752,6 +805,9 @@ public final class GameShell {
     /** Header mengikuti index.html: crest besar, identitas, lalu aksi dalam grid responsif. */
     private View headerBand() {
         LinearLayout wrap = ui.vbox();
+        insetHeader = wrap;
+        insetHeaderBaseTop = 0;
+        wrap.setPadding(0, headerTopInset, 0, 0);
         wrap.setClipChildren(false);
         wrap.setClipToPadding(false);
 
