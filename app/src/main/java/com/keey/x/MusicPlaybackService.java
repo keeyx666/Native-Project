@@ -797,13 +797,11 @@ public final class MusicPlaybackService extends Service {
             android.graphics.Canvas canvas=new android.graphics.Canvas(out);
             android.graphics.Paint paint=new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG|android.graphics.Paint.FILTER_BITMAP_FLAG);
             canvas.drawBitmap(source,null,new android.graphics.Rect(0,0,ow,oh),paint);
-            int accent=KxArtworkPalette.accent(source,0xFF5AA2FF);
+            // Netral navy hanya pada bayangan notifikasi; jangan mewarnai artwork putih.
             paint.setShader(new android.graphics.LinearGradient(0,0,ow,oh,
-                    new int[]{0x55303B55,0x77303B55,0xAA0B1020},null,android.graphics.Shader.TileMode.CLAMP));
+                    new int[]{0x22303B55,0x44303B55,0x660B1020},null,android.graphics.Shader.TileMode.CLAMP));
             canvas.drawRect(0,0,ow,oh,paint);
             paint.setShader(null);
-            paint.setColor(KxUi.alpha(accent,0.10f));
-            canvas.drawRect(0,0,ow,oh,paint);
             return out;
         }catch(RuntimeException ignored){return source;}
     }
