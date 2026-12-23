@@ -100,7 +100,6 @@ public final class KxMusicPanelActivity extends Activity {
     }
 
     static void importMusic(android.content.Context c, Intent data) {
-        if (!VipStatus.active(c)) return;
         java.util.ArrayList<String> uris = new java.util.ArrayList<>();
         int rejected = 0;
         final int grantFlags = data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
