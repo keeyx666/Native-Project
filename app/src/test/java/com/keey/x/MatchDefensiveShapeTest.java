@@ -26,12 +26,14 @@ public class MatchDefensiveShapeTest {
 
         MatchDefensiveShape.assignMarks(0, 19, x, y, keeper, group, marks, used);
 
+        boolean[] seen = new boolean[PlayMatch.N];
         for (int i = 1; i < 11; i++) {
             int opponent = marks[i];
             if (opponent < 0) continue;
             assertFalse(keeper[opponent]);
             assertEquals(1 - PlayMatch.team(i), PlayMatch.team(opponent));
-            assertFalse("an opponent can only have one marker", used[opponent - 11]);
+            assertFalse("an opponent can only have one marker", seen[opponent]);
+            seen[opponent] = true;
         }
         int assigned = 0;
         for (int i = 0; i < 11; i++) if (used[i]) assigned++;
