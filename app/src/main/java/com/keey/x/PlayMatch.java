@@ -427,8 +427,9 @@ public final class PlayMatch {
         cpuPlanMinute = currentMinute;
         cpuPlanGoalsFor = goalsFor;
         cpuPlanGoalsAgainst = goalsAgainst;
-        homePlan = MatchAiTactics.forState(currentMinute, score[0], score[1]);
-        cpuPlan = MatchAiTactics.forState(currentMinute, goalsFor, goalsAgainst);
+        MatchAiTactics.Pair plans = MatchAiTactics.forTeams(currentMinute, score[0], score[1]);
+        homePlan = plans.home;
+        cpuPlan = plans.away;
     }
 
     private void clearPresses() {
