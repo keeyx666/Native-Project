@@ -104,6 +104,16 @@ public class MatchWorldFrameTest {
         assertEquals(PlayMatch.DT, frame.actionSeconds, 0.000001f);
     }
 
+    @Test public void spectatorFramePreservesGoalkeeperDiveDirection() {
+        AIMatchSimulation match = create(9L, true);
+        PlayMatch engine = match.renderState();
+        engine.triggerAction(0, PlayMatch.ACTION_DIVE, 0.72f, -1f);
+        MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);
+        assertEquals(PlayMatch.ACTION_DIVE, frame.actionType);
+        assertEquals(0, frame.actionPlayer);
+        assertEquals(-1f, frame.actionDirection, 0f);
+    }
+
     @Test public void groundedBallSnapshotUsesThePhysicalBallRadius() {
         AIMatchSimulation match = create(6L, true);
         MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);

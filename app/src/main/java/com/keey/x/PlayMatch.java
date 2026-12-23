@@ -52,8 +52,12 @@ public final class PlayMatch {
     public static final int ACTION_SHOT = 2;
     public static final int ACTION_TACKLE = 3;
     public static final int ACTION_SAVE = 4;
+    public static final int ACTION_HEADER = 5;
+    public static final int ACTION_DIVE = 6;
+    public static final int ACTION_CONTACT = 7;
     public int actionSequence, actionPlayer = -1, actionType = ACTION_NONE;
-    public float actionElapsed, actionDuration;
+    public float actionElapsed, actionDuration, actionDirection;
+    private float contactActionCooldown;
     // Statistik per identitas pemain; tidak mengikuti slot ketika terjadi pergantian.
     private final java.util.Map<String, JSONObject> stablePlayerStats = new LinkedHashMap<>();
 
@@ -388,12 +392,17 @@ public final class PlayMatch {
     }
 
     void triggerAction(int player, int type, float duration) {
-        if (player < 0 || player >= N || type <= ACTION_NONE || type > ACTION_SAVE) return;
+        triggerAction(player, type, duration, 0f);
+    }
+
+    void triggerAction(int player, int type, float duration, float lateralDirection) {
+        if (player < 0 || player >= N || type <= ACTION_NONE || type > ACTION_CONTACT) return;
         actionSequence++;
         actionPlayer = player;
         actionType = type;
         actionElapsed = 0f;
         actionDuration = clamp(duration, 0.1f, 1.5f);
+        actionDirection = clamp(Float.isFinite(lateralDirection) ? lateralDirection : 0f, -1f, 1f);
     }
 
     void advanceAction() {
@@ -404,6 +413,7 @@ public final class PlayMatch {
             actionType = ACTION_NONE;
             actionElapsed = 0f;
             actionDuration = 0f;
+            actionDirection = 0f;
         }
     }
 
@@ -418,6 +428,7 @@ public final class PlayMatch {
         previousBallHeight = ballHeight;
         idle += DT;
         for (int i = 0; i < N; i++) if (cooldown[i] > 0) cooldown[i] -= DT;
+        contactActionCooldown = Math.max(0f, contactActionCooldown - DT);
         advanceAction();
 
         if (stoppage > 0) {
@@ -761,6 +772,8 @@ public final class PlayMatch {
             float sp = vx[i] * vx[i] + vy[i] * vy[i];
             if (sp > 0.5f) { float s = (float) Math.sqrt(sp); fx[i] = vx[i] / s; fy[i] = vy[i] / s; }
         }
+        // Emit a short presentation event only for a real opposing-player approach.
+        updateContactAction();
         // Apply body spacing after all AI targets have moved; cancel inward pair velocity to avoid
         // repeated penetration while preserving tangential movement.
         SpectatorPlayerContacts.resolveMeters(x, y, vx, vy);
@@ -773,6 +786,80 @@ public final class PlayMatch {
         if (owner >= 0 && team(owner) == t) return -1;
         int c = nearestOfTeam(t, owner >= 0 ? x[owner] : bx, owner >= 0 ? y[owner] : by, true, t == 0 && userActive() ? controlled : -1);
         return c;
+    }
+
+    boolean tryHeader(int player, float horizontalSpeed) {
+        if (player < 0 || player >= N || keeper[player] || shotLive
+                || !Float.isFinite(horizontalSpeed) || horizontalSpeed < 2.6f
+                || !Float.isFinite(ballHeight) || ballHeight < 0.72f
+                || ballHeight > MatchBallPhysics.HEADER_REACH_HEIGHT) return false;
+
+        int side = team(player);
+        int target = -1;
+        float bestScore = Float.POSITIVE_INFINITY;
+        for (int i = side * 11; i < side * 11 + 11; i++) {
+            if (i == player || keeper[i]
+                    || MatchOffside.isInOffsidePosition(x, i, side, bx)) continue;
+            float forward = (x[i] - x[player]) * dir(side);
+            if (forward < 1.5f) continue;
+            float distance = dist(x[player], y[player], x[i], y[i]);
+            if (distance < 3f || distance > 30f) continue;
+            float score = distance + Math.abs(y[i] - y[player]) * 0.28f - forward * 0.16f;
+            if (score < bestScore) { bestScore = score; target = i; }
+        }
+
+        float targetX = target >= 0 ? x[target] + vx[target] * 0.24f
+                : clamp(x[player] + dir(side) * 16f, 1f, LEN - 1f);
+        float targetY = target >= 0 ? y[target] + vy[target] * 0.24f
+                : clamp(WID / 2f + (y[player] - WID / 2f) * 0.18f, 1f, WID - 1f);
+        float angle = (float) Math.atan2(targetY - by, targetX - bx);
+        float distance = dist(bx, by, targetX, targetY);
+        float speed = clamp(8.0f + distance * 0.28f, 8f, 16f);
+
+        setOffsideSnapshot(player);
+        triggerAction(player, ACTION_HEADER, 0.60f);
+        MatchBallPhysics.launch(this, (float) Math.cos(angle) * speed,
+                (float) Math.sin(angle) * speed, 2.5f, 0f);
+        owner = -1;
+        lastTouch = player;
+        lastPasser = target >= 0 ? player : -1;
+        lastPassAt = target >= 0 ? clock : -99f;
+        intended = target;
+        shotLive = false;
+        shotBy = -1;
+        if (target >= 0) {
+            stats.pass(player);
+            recordPlayerStat(player, "passes");
+        }
+        event = "Sundulan " + nameOf(player);
+        eventAt = clock;
+        return true;
+    }
+
+    boolean updateContactAction() {
+        if (contactActionCooldown > 0f || actionPlayer >= 0) return false;
+        for (int i = 0; i < N - 1; i++) {
+            if (keeper[i]) continue;
+            for (int j = i + 1; j < N; j++) {
+                if (keeper[j] || team(i) == team(j)) continue;
+                float dx = x[j] - x[i], dy = y[j] - y[i];
+                float distanceSquared = dx * dx + dy * dy;
+                if (!Float.isFinite(distanceSquared) || distanceSquared > 0.82f * 0.82f) continue;
+                float distance = (float) Math.sqrt(Math.max(1.0e-8f, distanceSquared));
+                float nx = dx / distance, ny = dy / distance;
+                float closing = (vx[i] - vx[j]) * nx + (vy[i] - vy[j]) * ny;
+                if (!Float.isFinite(closing) || closing < 1.8f) continue;
+                float speedI = vx[i] * vx[i] + vy[i] * vy[i];
+                float speedJ = vx[j] * vx[j] + vy[j] * vy[j];
+                int actor = speedI >= speedJ ? i : j;
+                float lateral = Math.signum(y[actor] - y[actor == i ? j : i]);
+                if (lateral == 0f) lateral = Math.signum(vy[actor] - vy[actor == i ? j : i]);
+                triggerAction(actor, ACTION_CONTACT, 0.44f, lateral);
+                contactActionCooldown = 0.78f;
+                return true;
+            }
+        }
+        return false;
     }
 
     private void moveBall() {
@@ -802,7 +889,9 @@ public final class PlayMatch {
                         && Math.abs(by - y[gk]) < reach) {
                     float p = 0.38f + (ca[gk] - 150f) / 400f - (sp - 26f) / 30f + (reach - Math.abs(by - y[gk])) * 0.12f;
                     if (rng.next() < clamp(p, 0.1f, 0.85f)) {
-                        triggerAction(gk, ACTION_SAVE, 0.68f);
+                        float diveDirection = Math.signum(by - y[gk]);
+                        if (diveDirection == 0f) diveDirection = Math.signum(bvy);
+                        triggerAction(gk, ACTION_DIVE, 0.72f, diveDirection);
                         stats.save(gk);
                         recordPlayerStat(gk, "saves");
                         owner = gk;
@@ -866,6 +955,7 @@ public final class PlayMatch {
                 return;
             }
             clearOffsideSnapshot();
+            if (tryHeader(best, sp)) return;
             if (shotLive && keeper[best]) { event = "Diselamatkan " + nameOf(best); eventAt = clock; stats.save(best); recordPlayerStat(best, "saves"); }
             if (best == intended && lastPasser >= 0 && team(lastPasser) == team(best)) {
                 stats.passDone(lastPasser);

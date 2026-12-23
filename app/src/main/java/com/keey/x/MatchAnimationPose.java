@@ -3,13 +3,13 @@ package com.keey.x;
 /** Deterministic procedural locomotion pose for the current Filament blockout rig. */
 final class MatchAnimationPose {
     static final class Pose {
-        final float bob, torso, shorts, head;
+        final float bob, torso, shorts, head, lateralShift;
         final float leftArm, leftForearm, leftHand;
         final float rightArm, rightForearm, rightHand;
         final float leftThigh, leftShin, leftFoot;
         final float rightThigh, rightShin, rightFoot;
 
-        Pose(float bob, float torso, float shorts, float head,
+        Pose(float bob, float torso, float shorts, float head, float lateralShift,
                 float leftArm, float leftForearm, float leftHand,
                 float rightArm, float rightForearm, float rightHand,
                 float leftThigh, float leftShin, float leftFoot,
@@ -18,6 +18,7 @@ final class MatchAnimationPose {
             this.torso = torso;
             this.shorts = shorts;
             this.head = head;
+            this.lateralShift = lateralShift;
             this.leftArm = leftArm;
             this.leftForearm = leftForearm;
             this.leftHand = leftHand;
@@ -64,6 +65,13 @@ final class MatchAnimationPose {
     static Pose sample(float simTime, float speedMetersPerSecond,
             float phaseOffset, boolean goalkeeper, float celebrationSeconds, int celebrationRole,
             int actionType, float actionSeconds) {
+        return sample(simTime, speedMetersPerSecond, phaseOffset, goalkeeper,
+                celebrationSeconds, celebrationRole, actionType, actionSeconds, 0f);
+    }
+
+    static Pose sample(float simTime, float speedMetersPerSecond,
+            float phaseOffset, boolean goalkeeper, float celebrationSeconds, int celebrationRole,
+            int actionType, float actionSeconds, float actionDirection) {
         float time = finite(simTime, 0f);
         float speed = clamp(finite(speedMetersPerSecond, 0f), 0f, 9f);
         float offset = finite(phaseOffset, 0f);
@@ -106,6 +114,8 @@ final class MatchAnimationPose {
             rightThigh -= 0.12f;
         }
         float torsoAngle = 0.012f + breathing + movement * 0.10f + crouch * 0.15f;
+        float lateralShift = 0f;
+        float actionSide = clamp(finite(actionDirection, 0f), -1f, 1f);
 
         float actionDuration = actionDuration(actionType);
         float actionProgress = actionDuration <= 0f ? 0f
@@ -136,6 +146,39 @@ final class MatchAnimationPose {
                     leftArm = lerp(leftArm, -0.86f, actionPulse);
                     rightArm = lerp(rightArm, 0.86f, actionPulse);
                     torsoAngle -= 0.16f * actionPulse;
+                    break;
+                case PlayMatch.ACTION_HEADER:
+                    leftArm = lerp(leftArm, -0.58f, actionPulse);
+                    rightArm = lerp(rightArm, 0.58f, actionPulse);
+                    leftForearm = lerp(leftForearm, -0.22f, actionPulse);
+                    rightForearm = lerp(rightForearm, -0.22f, actionPulse);
+                    leftThigh = lerp(leftThigh, -0.24f, actionPulse);
+                    rightThigh = lerp(rightThigh, 0.30f, actionPulse);
+                    leftShin = lerp(leftShin, 0.28f, actionPulse);
+                    rightShin = lerp(rightShin, 0.12f, actionPulse);
+                    torsoAngle += 0.16f * actionPulse;
+                    break;
+                case PlayMatch.ACTION_DIVE:
+                    if (goalkeeper) {
+                        leftArm = lerp(leftArm, actionSide < 0f ? -1.28f : -0.92f, actionPulse);
+                        rightArm = lerp(rightArm, actionSide > 0f ? 1.28f : 0.92f, actionPulse);
+                        leftForearm = lerp(leftForearm, -0.42f, actionPulse);
+                        rightForearm = lerp(rightForearm, -0.42f, actionPulse);
+                        leftThigh = lerp(leftThigh, -0.48f, actionPulse);
+                        rightThigh = lerp(rightThigh, -0.20f, actionPulse);
+                        leftShin = lerp(leftShin, 0.58f, actionPulse);
+                        rightShin = lerp(rightShin, 0.42f, actionPulse);
+                        torsoAngle -= 0.22f * actionPulse;
+                        lateralShift = actionSide * 0.42f * actionPulse;
+                    }
+                    break;
+                case PlayMatch.ACTION_CONTACT:
+                    leftArm = lerp(leftArm, -0.72f, actionPulse);
+                    rightArm = lerp(rightArm, 0.72f, actionPulse);
+                    leftForearm = lerp(leftForearm, -0.34f, actionPulse);
+                    rightForearm = lerp(rightForearm, -0.34f, actionPulse);
+                    torsoAngle -= 0.13f * actionPulse;
+                    lateralShift = actionSide * 0.12f * actionPulse;
                     break;
                 case PlayMatch.ACTION_SAVE:
                     if (goalkeeper) {
@@ -184,6 +227,7 @@ final class MatchAnimationPose {
                 torsoAngle + celebrationFade * (celebrationRole == 1 ? 0.14f : 0.06f),
                 -crouch * 0.18f,
                 (float) Math.sin(phase * 0.31f) * (0.006f + movement * 0.029f),
+                lateralShift,
                 leftArm, leftForearm, leftHand,
                 rightArm, rightForearm, rightHand,
                 leftThigh, leftShin, -leftThigh * 0.24f - leftShin * 0.28f,
@@ -196,6 +240,9 @@ final class MatchAnimationPose {
             case PlayMatch.ACTION_SHOT: return 0.72f;
             case PlayMatch.ACTION_TACKLE: return 0.62f;
             case PlayMatch.ACTION_SAVE: return 0.68f;
+            case PlayMatch.ACTION_HEADER: return 0.60f;
+            case PlayMatch.ACTION_DIVE: return 0.72f;
+            case PlayMatch.ACTION_CONTACT: return 0.44f;
             default: return 0f;
         }
     }

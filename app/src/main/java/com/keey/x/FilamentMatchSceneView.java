@@ -115,11 +115,11 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             MatchAnimationPose.Pose pose = MatchAnimationPose.sample(
                     simTime, speed, i * 0.73f, keeper,
                     frame.celebrationSeconds + blend * PlayMatch.DT, celebrationRole,
-                    actionType, frame.actionSeconds + blend * PlayMatch.DT);
+                    actionType, frame.actionSeconds + blend * PlayMatch.DT, frame.actionDirection);
             float yaw = finite(frame.playerYawRadians[i], 0f);
 
             setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f), pose.bob,
-                    finite(frame.playerZ[i], 34f), (float) (Math.PI * 0.5) - yaw);
+                    finite(frame.playerZ[i], 34f) + pose.lateralShift, (float) (Math.PI * 0.5) - yaw);
             setZRotation(tm, jointInstances[i][TORSO], 0f, .78f, 0f, pose.torso);
             setZRotation(tm, jointInstances[i][SHORTS], 0f, .62f, 0f, pose.shorts);
             setZRotation(tm, jointInstances[i][NECK], 0f, 1.52f, 0f, 0f);

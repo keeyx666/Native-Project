@@ -228,6 +228,49 @@ public class PlayMatchTest {
         assertEquals(clockBefore, match.clock, 0f);
     }
 
+    @Test public void airborneCrossCanBeRedirectedByDeterministicHeader() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 150),
+                new HashMap<>(), 9910L);
+        match.x[9] = 48f; match.y[9] = 34f;
+        match.x[8] = 60f; match.y[8] = 32f;
+        match.bx = 48f; match.by = 34f;
+        match.ballHeight = 1.10f;
+        match.ballVz = -1.0f;
+        match.bvx = 8.0f; match.bvy = 0.2f;
+
+        assertTrue(match.tryHeader(9, 8f));
+        assertEquals(PlayMatch.ACTION_HEADER, match.actionType);
+        assertEquals(9, match.actionPlayer);
+        assertEquals(-1, match.owner);
+        assertEquals(9, match.lastTouchForTests());
+        assertEquals(PlayMatch.HEADER_REACH_HEIGHT, MatchBallPhysics.HEADER_REACH_HEIGHT, 0f);
+        assertTrue(match.ballVz > 0f);
+        assertTrue(match.intended >= 0);
+    }
+
+    @Test public void lowOrGoalboundShotCannotTriggerOutfieldHeader() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 150),
+                new HashMap<>(), 9911L);
+        match.ballHeight = 0.30f;
+        assertFalse(match.tryHeader(9, 8f));
+        match.ballHeight = 1.1f;
+        match.shotLiveForTests(true);
+        assertFalse(match.tryHeader(9, 8f));
+        assertEquals(PlayMatch.ACTION_NONE, match.actionType);
+    }
+
+    @Test public void opposingPlayerClosingContactEmitsOneBoundedImpactEvent() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 150),
+                new HashMap<>(), 9912L);
+        match.x[8] = 40f; match.y[8] = 34f;
+        match.x[19] = 40.70f; match.y[19] = 34f;
+        match.vx[8] = 3f; match.vx[19] = -3f;
+        assertTrue(match.updateContactAction());
+        assertEquals(PlayMatch.ACTION_CONTACT, match.actionType);
+        assertEquals(1, match.actionSequence);
+        assertFalse(match.updateContactAction());
+    }
+
     @Test public void resultMapsToHomeAway() {
         PlayMatch m = run(170, 140, 7);
         MatchEngine.Result asAway = m.toResult(false, 1);

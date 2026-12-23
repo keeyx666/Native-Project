@@ -120,6 +120,36 @@ public class MatchAnimationPoseTest {
         assertTrue(celebration.leftArm < -0.8f);
     }
 
+    @Test public void headerPoseRaisesArmsAndBracesTheBody() {
+        MatchAnimationPose.Pose normal = MatchAnimationPose.sample(0.25f, 0f, 0f, false);
+        MatchAnimationPose.Pose header = MatchAnimationPose.sample(
+                0.25f, 0f, 0f, false, 0f, 0, PlayMatch.ACTION_HEADER, 0.30f);
+        assertTrue(header.leftArm < normal.leftArm - 0.3f);
+        assertTrue(header.rightArm > normal.rightArm + 0.3f);
+        assertTrue(header.torso > normal.torso);
+    }
+
+    @Test public void keeperDiveUsesRequestedLateralDirectionAndExtendsArms() {
+        MatchAnimationPose.Pose left = MatchAnimationPose.sample(
+                0.3f, 0f, 0f, true, 0f, 0, PlayMatch.ACTION_DIVE, 0.36f, -1f);
+        MatchAnimationPose.Pose right = MatchAnimationPose.sample(
+                0.3f, 0f, 0f, true, 0f, 0, PlayMatch.ACTION_DIVE, 0.36f, 1f);
+        assertTrue(left.lateralShift < 0f);
+        assertTrue(right.lateralShift > 0f);
+        assertEquals(-left.lateralShift, right.lateralShift, 0.0001f);
+        assertTrue(left.leftArm < -0.8f);
+        assertTrue(right.rightArm > 0.8f);
+    }
+
+    @Test public void shoulderContactPoseBracesArmsAndShiftsTowardContact() {
+        MatchAnimationPose.Pose contact = MatchAnimationPose.sample(
+                0.2f, 0f, 0f, false, 0f, 0,
+                PlayMatch.ACTION_CONTACT, 0.22f, 1f);
+        assertTrue(contact.leftArm < -0.5f);
+        assertTrue(contact.rightArm > 0.5f);
+        assertTrue(contact.lateralShift > 0f);
+    }
+
     @Test public void stablePlayerPhaseProducesDifferentUnsynchronizedPoses() {
         MatchAnimationPose.Pose first = MatchAnimationPose.sample(0.5f, 4f, 0.0f, false);
         MatchAnimationPose.Pose second = MatchAnimationPose.sample(0.5f, 4f, 1.4f, false);

@@ -25,7 +25,7 @@ public final class MatchWorldFrame {
     public int celebrationSequence, celebrationPlayer = -1;
     public float celebrationSeconds;
     public int actionSequence, actionPlayer = -1, actionType = PlayMatch.ACTION_NONE;
-    public float actionSeconds;
+    public float actionSeconds, actionDirection;
 
     public MatchWorldFrame capture(AIMatchSimulation match, float alpha) {
         if (match == null) throw new IllegalArgumentException("AI match is required");
@@ -79,6 +79,7 @@ public final class MatchWorldFrame {
         actionPlayer = sim.actionPlayer;
         actionType = sim.actionType;
         actionSeconds = Float.isFinite(sim.actionElapsed) ? Math.max(0f, sim.actionElapsed) : 0f;
+        actionDirection = Float.isFinite(sim.actionDirection) ? sim.actionDirection : 0f;
     }
 
     private static float lerp(float a, float b, float t) { return a + (b - a) * t; }
