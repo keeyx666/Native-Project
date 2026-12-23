@@ -1143,7 +1143,7 @@ public final class GameShell {
         tabsRow.setPadding(ui.dp(10), 0, ui.dp(10), 0);
         for (String t : tabs(section)) {
             boolean on = t.equals(tab);
-            TextView tv = ui.single(t, 13, on ? ui.TEXT : ui.MUTED, on);
+            TextView tv = ui.single(Lang.t(t), 13, on ? ui.TEXT : ui.MUTED, on);
             tv.setGravity(Gravity.CENTER);
             tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8));
             tv.setMinHeight(ui.dp(44)); // area sentuh tab lebih nyaman, selaras target aksesibilitas Android.
