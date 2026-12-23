@@ -1,0 +1,201 @@
+name: PES2018 Extra Release Asset Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - .github/workflows/pes2018-extra-release-assets-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  release-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install archive inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full unzip
+
+      - name: Read live release manifest and verify split metadata
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports work/rar-volumes
+          api="https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11"
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "$api" -o work/release.json
+
+          curl --fail --location --retry 3 "$base/content.rar.split_metadata.json" \
+            -o work/content.rar.split_metadata.json
+
+          python - <<'PY'
+          import hashlib, json, pathlib
+          release=json.loads(pathlib.Path("work/release.json").read_text())
+          assets={a["name"]:a for a in release["assets"]}
+          required=[f"content.rar.part{i}" for i in range(1,8)]
+          required += ["content.rar.split_metadata.json",
+                       "pes18_elitevippatch_upd2627_callname.1.zip",
+                       "bahasa_indo.zip",
+                       "PES_2018_P_com.pes2018.port_V_v1.0-22.12.1905.apk"]
+          missing=[n for n in required if n not in assets]
+          if missing:
+              raise SystemExit(f"Missing expected release assets: {missing}")
+          for name in required:
+              a=assets[name]
+              print(f'RELEASE_ASSET {name} size={a["size"]} digest={a.get("digest")}')
+          meta=pathlib.Path("work/content.rar.split_metadata.json")
+          actual=hashlib.sha256(meta.read_bytes()).hexdigest()
+          expected=assets["content.rar.split_metadata.json"].get("digest","").removeprefix("sha256:")
+          if not expected or actual != expected:
+              raise SystemExit(f"split metadata SHA-256 mismatch: actual={actual} expected={expected}")
+          parsed=json.loads(meta.read_text(encoding="utf-8"))
+          pathlib.Path("reports/content-rar-split-metadata.pretty.json").write_text(
+              json.dumps(parsed,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print("SPLIT_METADATA_SHA256_OK",actual)
+          print("SPLIT_METADATA_TOP_LEVEL_KEYS",list(parsed) if isinstance(parsed,dict) else type(parsed).__name__)
+          print("SPLIT_METADATA_JSON")
+          print(json.dumps(parsed,ensure_ascii=False))
+          pathlib.Path("work/assets.json").write_text(json.dumps(assets),encoding="utf-8")
+          PY
+
+      - name: Download and verify all seven RAR volumes
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          for i in 1 2 3 4 5 6 7; do
+            name="content.rar.part$i"
+            file="work/rar-volumes/$name"
+            echo "Downloading $name"
+            curl --fail --location --retry 4 --retry-delay 2 "$base/$name" -o "$file"
+            python - "$name" "$file" <<'PY'
+          import hashlib,json,pathlib,sys
+          name,path=sys.argv[1:]
+          assets=json.loads(pathlib.Path("work/assets.json").read_text())
+          asset=assets[name]
+          p=pathlib.Path(path)
+          size=p.stat().st_size
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          expected_size=asset["size"]
+          expected_digest=(asset.get("digest") or "").removeprefix("sha256:")
+          if size != expected_size:
+              raise SystemExit(f"{name}: size mismatch actual={size} expected={expected_size}")
+          if not expected_digest or digest != expected_digest:
+              raise SystemExit(f"{name}: SHA-256 mismatch actual={digest} expected={expected_digest}")
+          print(f"VERIFIED {name} size={size} sha256={digest}")
+          PY
+          done
+
+      - name: List and test the multipart RAR without extracting game data
+        shell: bash
+        run: |
+          set -euo pipefail
+          first="work/rar-volumes/content.rar.part1"
+          7z l -slt "$first" | tee reports/content-rar-archive-listing.txt
+          7z t -bb1 "$first" 2>&1 | tee reports/content-rar-integrity-test.txt
+          echo "RAR_VOLUME_SET_TEST=PASS" | tee reports/content-rar-result.txt
+
+      - name: Remove verified large RAR volumes
+        if: always()
+        run: rm -rf work/rar-volumes
+
+      - name: Audit callname and Indonesian language ZIP archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          for name in "pes18_elitevippatch_upd2627_callname.1.zip" "bahasa_indo.zip"; do
+            file="work/$name"
+            echo "Downloading $name"
+            curl --fail --location --retry 4 --retry-delay 2 "$base/$name" -o "$file"
+            python - "$name" "$file" <<'PY'
+          import hashlib,json,pathlib,sys,zipfile
+          name,path=sys.argv[1:]
+          assets=json.loads(pathlib.Path("work/assets.json").read_text())
+          asset=assets[name]
+          p=pathlib.Path(path)
+          size=p.stat().st_size
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          expected=(asset.get("digest") or "").removeprefix("sha256:")
+          if size != asset["size"] or not expected or digest != expected:
+              raise SystemExit(f"{name}: release size/digest validation failed")
+          with zipfile.ZipFile(p) as z:
+              bad=z.testzip()
+              if bad:
+                  raise SystemExit(f"{name}: CRC failure at {bad}")
+              rows=[{"name":i.filename,"size":i.file_size,"compressed":i.compress_size}
+                    for i in z.infolist() if not i.is_dir()]
+          out=pathlib.Path("reports")/(name+".inventory.json")
+          out.write_text(json.dumps(rows,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          candidates=[x for x in rows if any(k in x["name"].lower() for k in
+             ("player","call","name","id","index","text","lang","string"))]
+          print(f"ZIP_VERIFIED {name} size={size} sha256={digest} entries={len(rows)}")
+          print("CANDIDATE_ENTRIES",json.dumps(candidates[:250],ensure_ascii=False))
+          PY
+          done
+
+      - name: Audit APK container without installing or executing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          name="PES_2018_P_com.pes2018.port_V_v1.0-22.12.1905.apk"
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          file="work/$name"
+          curl --fail --location --retry 4 --retry-delay 2 "$base/$name" -o "$file"
+          python - "$name" "$file" <<'PY'
+          import hashlib,json,pathlib,sys,zipfile
+          name,path=sys.argv[1:]
+          assets=json.loads(pathlib.Path("work/assets.json").read_text())
+          asset=assets[name]
+          p=pathlib.Path(path)
+          size=p.stat().st_size
+          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          expected=(asset.get("digest") or "").removeprefix("sha256:")
+          if size != asset["size"] or not expected or digest != expected:
+              raise SystemExit(f"{name}: release size/digest validation failed")
+          with zipfile.ZipFile(p) as z:
+              bad=z.testzip()
+              if bad:
+                  raise SystemExit(f"APK ZIP/CRC failure at {bad}")
+              names=z.namelist()
+          summary={
+            "file":name,"size":size,"sha256":digest,
+            "has_manifest":"AndroidManifest.xml" in names,
+            "dex_files":[n for n in names if n.endswith(".dex")],
+            "native_libraries":[n for n in names if n.startswith("lib/") and n.endswith(".so")],
+            "signature_entries":[n for n in names if n.startswith("META-INF/") and n.upper().endswith((".RSA",".DSA",".EC"))],
+            "asset_entry_count":len(names)
+          }
+          pathlib.Path("reports/pes18-port-apk-structural-inventory.json").write_text(
+              json.dumps(summary,indent=2)+"\n",encoding="utf-8")
+          print("APK_CONTAINER_VERIFIED",json.dumps(summary))
+          PY
+
+      - name: Upload audit reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes2018-extra-release-assets-audit
+          path: reports/
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Cleanup downloaded source archives
+        if: always()
+        run: rm -rf work
