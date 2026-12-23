@@ -22,20 +22,18 @@ the linked APKs, game data, or patch archives.
 | 12 | bahasa_indo.zip | https://www.mediafire.com/file/52xk1o5lwvecy6i/bahasa_indo.zip/file | Indonesian localization assets |
 | 13 | pes18_elitevippatch_upd2627_callname.zip | https://www.mediafire.com/file/2in69rm78gka1hq/pes18_elitevippatch_upd2627_callname.zip/file | Call-name patch / player audio or data |
 | 14 | content.rar | https://www.mediafire.com/file/yg58ye0u2r4gmr7/content.rar/file | Game content / asset archive (contents unknown) |
+| 15 | 0.zip (GitHub Release asset) | https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/0.zip | Technical comparison/reference only; not a PES18 production asset |
 
 ## Verification status
 
-- These are third-party URLs supplied by the project owner (items 1–10 are shortened links; items 11–14 are MediaFire share links).
-- The MediaFire share pages were not accessible to the current inspection environment, and an attempted download of the APK did not complete. Therefore, none of the four new files has been downloaded or inspected here.
-- Destination availability, actual file metadata, archive integrity, versions, sizes, and SHA-256 hashes have not yet been independently verified.
-- Do not treat the labels above as proof of the actual contents of each download.
-- Do not execute downloaded APKs or installers without inspecting provenance,
-  signatures, permissions, and contents first.
-- Before importing any files into KeeyX, compare file manifests and hashes, identify
-  formats, and isolate assets from executable code.
-- Public redistribution of proprietary game APKs, original game assets, or patches
-  requires authorization from the relevant rights holders. This document preserves
-  source pointers only and is not a redistribution grant.
+- The GitHub Release `leeyx-body-v11` has been checked directly. Its current manifest contains 35 assets, including `0.zip`, the seven `content.rar.part1`–`part7` files, split metadata, the callname ZIP, `bahasa_indo.zip`, and the PES18 port APK.
+- GitHub Release asset sizes and SHA-256 digests have been recorded for these files. This confirms release metadata, not semantic contents.
+- `0.zip`: 2,798,624 bytes; SHA-256 `04d642ba059d6912b5e0423793b9fcc8fb56e2b6f87938f4fab1c52bbd661699`. It is explicitly reference-only, as are model-v11 sources. Neither may be used as KeeyX production assets.
+- `content.rar.split_metadata.json`: its 1,699-byte release asset and SHA-256 were downloaded and verified by the audit workflow. The metadata declares original `content.rar` size 11,761,530,964 bytes and original SHA-256 `da6ed76cc5e195fd83ffea07f60d49c9255abe9b8f1a8e880bd129981788e6ad`.
+- In the first transfer attempt, parts 1–5 were downloaded and matched their release SHA-256 digests. The part 6 transfer then failed because the connection was reset. No claim is made that the seven-part RAR has been reassembled or integrity-tested yet.
+- The callname ZIP, Indonesian-language ZIP, and APK have release metadata and hashes recorded, but internal entries, CRC, compatibility, signer, and package contents remain pending audit.
+- Do not execute downloaded APKs or installers. The APK audit is limited to container structure and signature-file inventory; installation or execution is not part of the workflow.
+- Public redistribution of proprietary game APKs, original game assets, or patches requires authorization from the relevant rights holders. This document records source references; it is not a redistribution grant.
 
 ## Intended next checks
 
