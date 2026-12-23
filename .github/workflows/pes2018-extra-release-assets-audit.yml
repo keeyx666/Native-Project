@@ -24,6 +24,8 @@ on:
       - tools/pes_model/tests/test_pes18_callname_crosswalk_join.py
       - tools/pes_model/content_rar_model_asset_probe.py
       - tools/pes_model/tests/test_content_rar_model_asset_probe.py
+      - tools/pes_model/pes18_reference_rig_probe.py
+      - tools/pes_model/tests/test_pes18_reference_rig_probe.py
 
 permissions:
   actions: read
@@ -57,7 +59,8 @@ jobs:
             tools.pes_model.tests.test_pes18_edit_data \
             tools.pes_model.tests.test_pes18_save_dpfile_audit \
             tools.pes_model.tests.test_pes18_callname_crosswalk_join \
-            tools.pes_model.tests.test_content_rar_model_asset_probe -v
+            tools.pes_model.tests.test_content_rar_model_asset_probe \
+            tools.pes_model.tests.test_pes18_reference_rig_probe -v
 
       - name: Read live release manifest and verify split metadata
         env:
@@ -320,6 +323,14 @@ jobs:
           print("CANDIDATE_ENTRIES",json.dumps(candidates[:500],ensure_ascii=False))
           PY
           done
+
+          # 0.zip is a technical format reference only. Probe FMDL/SKL structure
+          # with strict extraction limits; never import its assets into app source.
+          python tools/pes_model/pes18_reference_rig_probe.py \
+            --archive work/0.zip \
+            --output reports/0-reference-rig-probe.json \
+            --max-single-mb 2 \
+            --max-total-mb 32
 
       - name: Audit APK container without installing or executing it
         shell: bash
