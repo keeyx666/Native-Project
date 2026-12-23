@@ -154,7 +154,7 @@ final class KxMlPlayer {
             TextView b = KxMasterLeague.label(a, t, 13, on ? KxMasterLeague.TXT : KxMasterLeague.MUT, true);
             b.setGravity(Gravity.CENTER);
             b.setPadding(ui.dp(14), 0, ui.dp(14), 0);
-            b.setBackground(on ? ui.ripple(KxMasterLeague.rect(ui, KxUi.alpha(KxMasterLeague.RED, 0.16f), 3, 0), 3) : null);
+            b.setBackground(on ? ui.ripple(KxMasterLeague.rect(ui, KxUi.alpha(KxMasterLeague.BLUE_HI, 0.16f), 3, 0), 3) : null);
             b.setOnClickListener(v -> { tab = t; act.showSub(safePage(index)); });
             tabRow.addView(b, new LinearLayout.LayoutParams(-2, ui.dp(36)));
             tabViews[i] = b;
