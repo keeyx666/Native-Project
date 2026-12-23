@@ -102,6 +102,8 @@ public final class PlayMatch {
     private final float[] baseX = new float[N], baseY = new float[N];
     private final float[] vx = new float[N], vy = new float[N];
     private final float[] cooldown = new float[N];
+    private final int[] defensiveMarks = new int[N];
+    private final boolean[] markedOpponents = new boolean[11];
     private final MatchEngine.Rng rng;
     private final java.util.Map<String, String> names;
     private int lastTouch = -1, lastPasser = -1, intended = -1;
@@ -717,6 +719,12 @@ public final class PlayMatch {
         int chase0 = chaser(0), chase1 = chaser(1);
         MatchBallPrediction.AerialTarget aerialTarget = owner < 0 && !shotLive
                 ? MatchBallPrediction.aerialTarget(bx, by, bvx, bvy, ballHeight, ballVz) : null;
+        if (poss >= 0) {
+            MatchDefensiveShape.assignMarks(1 - poss, owner, x, y, keeper, group,
+                    defensiveMarks, markedOpponents);
+        } else {
+            java.util.Arrays.fill(defensiveMarks, -1);
+        }
         for (int i = 0; i < N; i++) {
             int t = team(i);
             float tx, ty, speed = 5.2f;
@@ -775,6 +783,16 @@ public final class PlayMatch {
                 float push = poss == t ? attackPush * dir(t) : defencePush * dir(t);
                 tx = clamp(baseX[i] + shift + push, 3f, LEN - 3f);
                 ty = baseY[i] + (by - WID / 2) * 0.28f;
+                int markedOpponent = poss >= 0 && poss != t ? defensiveMarks[i] : -1;
+                if (markedOpponent >= 0) {
+                    float gap = "DF".equals(group[i]) ? 2.8f
+                            : "FW".equals(group[i]) ? 1.7f : 2.2f;
+                    float goalSideX = MatchDefensiveShape.goalSideX(t, x[markedOpponent], gap);
+                    float blend = MatchDefensiveShape.markBlend(group[i]);
+                    tx += (goalSideX - tx) * blend;
+                    ty += (y[markedOpponent] - ty) * blend;
+                    speed = Math.max(speed, 5.6f);
+                }
             }
             speed *= 0.62f + effCa(i) / 450f;
             float dx = tx - x[i], dy = ty - y[i];
@@ -796,6 +814,10 @@ public final class PlayMatch {
         // Apply body spacing after all AI targets have moved; cancel inward pair velocity to avoid
         // repeated penetration while preserving tangential movement.
         SpectatorPlayerContacts.resolveMeters(x, y, vx, vy);
+    }
+
+    int defensiveMarkFor(int player) {
+        return player < 0 || player >= N ? -1 : defensiveMarks[player];
     }
 
     private boolean sprintOn() { return inSprint || inX * inX + inY * inY > 0.85f; }
