@@ -981,8 +981,10 @@ public final class PlayMatch {
                     speed = sprintOn() ? 7.4f : 5.6f;
                     if (Math.abs(inX) + Math.abs(inY) < 0.1f) { tx = x[i]; ty = y[i]; }
                 } else {
-                    tx = t == 0 ? LEN - 8 : 8;
-                    ty = WID / 2 + (y[i] - WID / 2) * 0.6f;
+                    // AI ball carriers advance into space and evade the nearest defender
+                    // instead of following a fixed straight-line route to the goal centre.
+                    tx = carrierTargetX(i);
+                    ty = carrierTargetY(i);
                     speed = 5.0f;
                 }
             } else if (i == controlled && t == 0 && userActive()) {
@@ -1125,6 +1127,41 @@ public final class PlayMatch {
             }
         }
         return best >= 0 ? best : nearestOfTeam(t, targetX, targetY, true, excluded);
+    }
+
+    /**
+     * Short forward dribble target. The lead adapts to remaining pitch so the carrier
+     * advances continuously but doesn't run through the end line near the goal.
+     */
+    float carrierTargetX(int player) {
+        int side = team(player);
+        float remaining = side == 0 ? LEN - x[player] : x[player];
+        float advance = clamp(4.0f + remaining * 0.09f, 4.0f, 9.0f);
+        return clamp(x[player] + dir(side) * advance, 2.0f, LEN - 2.0f);
+    }
+
+    /**
+     * Dribble lane: lean toward the middle in open space, then carry away from
+     * immediate pressure. Winger roles preserve their touchline width.
+     */
+    float carrierTargetY(int player) {
+        int side = team(player);
+        float target = y[player] + (WID * 0.5f - y[player]) * 0.14f;
+        int opponent = nearestOfTeam(1 - side, x[player], y[player], false, -1);
+        if (opponent >= 0) {
+            float pressure = dist(x[player], y[player], x[opponent], y[opponent]);
+            if (pressure < 10.0f) {
+                float away = y[player] - y[opponent];
+                if (Math.abs(away) < 0.25f) away = baseY[player] - WID * 0.5f;
+                if (Math.abs(away) < 0.25f) away = y[player] <= WID * 0.5f ? -1.0f : 1.0f;
+                target += Math.signum(away) * clamp((10.0f - pressure) * 0.55f, 0.0f, 4.2f);
+            }
+        }
+        int style = attackStyle(player);
+        if (style == 4 || style == 18 || style == 19) {
+            target += Math.signum(baseY[player] - WID * 0.5f) * 2.2f;
+        }
+        return clamp(target, 2.5f, WID - 2.5f);
     }
 
     boolean tryHeader(int player, float horizontalSpeed) {
