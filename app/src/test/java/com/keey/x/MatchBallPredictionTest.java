@@ -26,7 +26,8 @@ public class MatchBallPredictionTest {
 
         assertTrue(lower.valid);
         assertTrue(higher.valid);
-        assertTrue(Math.abs(higher.y - 34f) > Math.abs(lower.y - 34f));
+        assertTrue("higher-rated keeper should commit closer to the predicted crossing",
+                Math.abs(higher.y - 34f) < Math.abs(lower.y - 34f));
     }
 
     @Test public void keeperRejectsAwayMovingAndUnreachableShots() {
