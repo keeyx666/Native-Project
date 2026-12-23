@@ -18,12 +18,16 @@ the linked APKs, game data, or patch archives.
 | 8 | Patch pitch / rumput lapangan | https://sfl.gl/RPBUx | Pitch and grass assets |
 | 9 | Patch conference press | https://sfl.gl/qFM00 | Press / presentation assets |
 | 10 | Game PES 2018 | https://sfl.gl/OUBUif | Base game reference |
+| 11 | PES 2018 Android APK (com.pes2018.port, filename indicates v1.0-22.12.1905) | https://www.mediafire.com/file/w2kcyrr0upatxw1/PES_2018_P_com.pes2018.port_V_v1.0-22.12.1905.apk/file | Android app / package and version inspection |
+| 12 | bahasa_indo.zip | https://www.mediafire.com/file/52xk1o5lwvecy6i/bahasa_indo.zip/file | Indonesian localization assets |
+| 13 | pes18_elitevippatch_upd2627_callname.zip | https://www.mediafire.com/file/2in69rm78gka1hq/pes18_elitevippatch_upd2627_callname.zip/file | Call-name patch / player audio or data |
+| 14 | content.rar | https://www.mediafire.com/file/yg58ye0u2r4gmr7/content.rar/file | Game content / asset archive (contents unknown) |
 
 ## Verification status
 
-- These are shortened third-party URLs supplied by the project owner.
-- Destination URLs, filenames, versions, archive formats, sizes, and SHA-256 hashes
-  have not yet been independently verified.
+- These are third-party URLs supplied by the project owner (items 1–10 are shortened links; items 11–14 are MediaFire share links).
+- The MediaFire share pages were not accessible to the current inspection environment, and an attempted download of the APK did not complete. Therefore, none of the four new files has been downloaded or inspected here.
+- Destination availability, actual file metadata, archive integrity, versions, sizes, and SHA-256 hashes have not yet been independently verified.
 - Do not treat the labels above as proof of the actual contents of each download.
 - Do not execute downloaded APKs or installers without inspecting provenance,
   signatures, permissions, and contents first.
