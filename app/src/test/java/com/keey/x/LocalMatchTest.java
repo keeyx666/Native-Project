@@ -9,10 +9,11 @@ import static org.junit.Assert.*;
 
 public class LocalMatchTest {
     static JSONObject team(String club, int ca) throws Exception {
-        JSONArray xi = new JSONArray();
+        JSONArray xi = new JSONArray(), bench = new JSONArray();
         String[] g = {"GK","DF","DF","DF","DF","MF","MF","MF","FW","FW","FW"};
         for (int i = 0; i < 11; i++) xi.put(new JSONObject().put("k", "c" + i).put("g", g[i]).put("ca", ca).put("n", club + " " + i));
-        return new JSONObject().put("v", LocalMatch.VERSION).put("model", MatchEngine.MODEL).put("club", club).put("clubId", 1).put("xi", xi);
+        for (int i = 20; i < 32; i++) bench.put(new JSONObject().put("k", "c" + i).put("g", "MF").put("ca", ca).put("n", "Cadangan " + i));
+        return new JSONObject().put("v", LocalMatch.VERSION).put("model", MatchEngine.MODEL).put("club", club).put("clubId", 1).put("xi", xi).put("bench", bench);
     }
 
     @Test public void twoPhonesAgree() throws Exception {
@@ -72,6 +73,7 @@ public class LocalMatchTest {
         assertTrue(got[0].verified && got[1].verified);
         assertEquals(got[0].result.home, got[1].result.home);
         assertEquals("Menyerang", got[1].homeT.style);
+        assertEquals(0.0, got[1].homeT.coach, 0.0); // bonus manajer Offline tidak diterima di Tanding Lokal
         assertEquals("5-3-2", got[0].awayT.formation);
         assertEquals(1, got[0].homeT.subs.size()); // pergantian dengan pemain keluar tak dikenal dibuang
         assertEquals("Cadangan", got[1].name("h:c20"));
