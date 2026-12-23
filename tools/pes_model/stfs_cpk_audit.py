@@ -329,6 +329,79 @@ class StfsPackage:
         }
 
 
+    def _advance_block(self, entry: dict[str, object], block: int) -> int:
+        if entry["consecutive"]:
+            next_block = block + 1
+        else:
+            _, next_block = self.l0_record(block)
+        if next_block == MAX_BLOCK or next_block >= self.allocated_blocks:
+            raise StfsError(f"STFS block chain ended or escaped allocation after block {block}")
+        return next_block
+
+    def read_entry_range(self, entry: dict[str, object], offset: int, length: int) -> bytes:
+        size = int(entry["size"])
+        if offset < 0 or length < 0 or offset + length > size:
+            raise StfsError(f"inner-file range {offset}+{length} exceeds {size}")
+        if length == 0:
+            return b""
+        first_index = offset // BLOCK
+        last_index = (offset + length - 1) // BLOCK
+        block = int(entry["start"])
+        seen = set()
+        for _ in range(first_index):
+            if block in seen:
+                raise StfsError("STFS block chain loop while seeking inner-file range")
+            seen.add(block)
+            block = self._advance_block(entry, block)
+        output = bytearray()
+        cursor = offset
+        for logical_index in range(first_index, last_index + 1):
+            if block in seen:
+                raise StfsError("STFS block chain loop while reading inner-file range")
+            seen.add(block)
+            payload = self.read_data_block(block)
+            begin = cursor % BLOCK
+            take = min(BLOCK - begin, offset + length - cursor)
+            output.extend(payload[begin:begin + take])
+            cursor += take
+            if logical_index < last_index:
+                block = self._advance_block(entry, block)
+        if len(output) != length:
+            raise StfsError(f"short inner-file range: {len(output)}/{length}")
+        return bytes(output)
+
+    def hash_entry(self, entry: dict[str, object]) -> dict[str, object]:
+        remaining = int(entry["size"])
+        block = int(entry["start"])
+        blocks = int(entry["blocks"])
+        digest = hashlib.sha256()
+        crc = 0
+        seen = set()
+        bytes_read = 0
+        for logical_index in range(blocks):
+            if remaining <= 0:
+                break
+            if block in seen:
+                raise StfsError("STFS block chain loop while hashing inner file")
+            seen.add(block)
+            payload = self.read_data_block(block)
+            take = min(BLOCK, remaining)
+            digest.update(payload[:take])
+            crc = zlib.crc32(payload[:take], crc)
+            remaining -= take
+            bytes_read += take
+            if remaining > 0 and logical_index + 1 < blocks:
+                block = self._advance_block(entry, block)
+        if remaining != 0:
+            raise StfsError(f"inner file ended {remaining} bytes early")
+        return {
+            "size": bytes_read,
+            "sha256": digest.hexdigest(),
+            "crc32": f"{crc & 0xFFFFFFFF:08X}",
+            "blocks_read": len(seen),
+        }
+
+
 def extract_inner_cpk(package_path: Path, output_cpk: Path) -> dict[str, object]:
     with StfsPackage(package_path) as package:
         if package.magic not in {"CON ", "LIVE", "PIRS"}:
