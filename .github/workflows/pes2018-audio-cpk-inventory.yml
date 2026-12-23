@@ -85,6 +85,11 @@ jobs:
             --output reports/acb-analysis \
             --samples-per-bank 2
 
+      - name: Install HCA decoder
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Decode HCA preview samples
         shell: bash
         run: |
