@@ -452,6 +452,9 @@ public final class CareerScreens {
             for (int i = 0; i < r.playerCount(); i++) {
                 Row x = new Row();
                 x.i = i; x.card = r.cardAt(i); x.p = r.player(i); x.name = r.displayName(i);
+                // Catalog/squad snapshots can contain an empty player slot during cloud refresh.
+                // Skip the incomplete row instead of dereferencing a null JSONObject on the UI thread.
+                if (x.p == null) continue;
                 x.pos = GameData.positionName(NativeCareerRepository.param(x.p, 0));
                 if (!matchesFilter(x.pos)) continue;
                 x.age = NativeCareerRepository.age(x.p);
