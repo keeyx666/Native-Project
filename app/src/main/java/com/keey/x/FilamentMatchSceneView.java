@@ -320,7 +320,8 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         cameraRig.update(frame.ballX, frame.ballZ, simTime);
         float focusX = cameraRig.focusX();
         float focusZ = cameraRig.focusZ();
-        viewer.getCamera().lookAt(focusX, 82.0, focusZ - 62.0,
+        viewer.getCamera().lookAt(focusX, cameraRig.cameraHeight(),
+                focusZ - cameraRig.cameraDepth(),
                 focusX, 0.0, focusZ, 0.0, 1.0, 0.0);
     }
 
@@ -361,14 +362,16 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             return false;
         float focusX = cameraRig.focusX();
         float focusZ = cameraRig.focusZ();
-        double length = Math.sqrt(82.0 * 82.0 + 62.0 * 62.0);
-        double forwardY = -82.0 / length;
-        double forwardZ = 62.0 / length;
-        double upY = 62.0 / length;
-        double upZ = 82.0 / length;
+        double cameraHeight = cameraRig.cameraHeight();
+        double cameraDepth = cameraRig.cameraDepth();
+        double length = Math.sqrt(cameraHeight * cameraHeight + cameraDepth * cameraDepth);
+        double forwardY = -cameraHeight / length;
+        double forwardZ = cameraDepth / length;
+        double upY = cameraDepth / length;
+        double upZ = cameraHeight / length;
         double dx = worldX - focusX;
-        double dy = -82.0;
-        double dz = worldZ - (focusZ - 62.0);
+        double dy = -cameraHeight;
+        double dz = worldZ - (focusZ - cameraDepth);
         double depth = dy * forwardY + dz * forwardZ;
         if (!Double.isFinite(depth) || depth <= 0.1) return false;
         double focal = (getHeight() * 0.5) / Math.tan(Math.toRadians(38.0 * 0.5));
