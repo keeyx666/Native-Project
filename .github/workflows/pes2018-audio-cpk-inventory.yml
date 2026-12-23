@@ -137,7 +137,7 @@ jobs:
           path: |
             reports/dt41_eng_all.cpk.json
             reports/audio-candidates.json
-            audio-candidate-files/**
+            audio-candidate-files/audio-extraction-manifest.json
             reports/acb-analysis/**
           if-no-files-found: error
           retention-days: 14
