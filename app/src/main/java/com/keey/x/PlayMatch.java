@@ -64,6 +64,7 @@ public final class PlayMatch {
     private float contactActionCooldown;
     // Statistik per identitas pemain; tidak mengikuti slot ketika terjadi pergantian.
     private final java.util.Map<String, JSONObject> stablePlayerStats = new LinkedHashMap<>();
+    private MatchReplay.Recorder replayRecorder;
 
     /** Gol yang terjadi (untuk ditulis ke save). */
     public static final class GoalLog {
@@ -582,7 +583,18 @@ public final class PlayMatch {
 
     // ------------------------------------------------------------------ satu tick
 
+    void setReplayRecorder(MatchReplay.Recorder recorder) {
+        replayRecorder = recorder;
+        if (replayRecorder != null) replayRecorder.capture(this);
+    }
+
     public void step() {
+        if (finished) return;
+        stepInternal();
+        if (replayRecorder != null) replayRecorder.capture(this);
+    }
+
+    private void stepInternal() {
         if (finished) return;
         System.arraycopy(x, 0, px, 0, N);
         System.arraycopy(y, 0, py, 0, N);
