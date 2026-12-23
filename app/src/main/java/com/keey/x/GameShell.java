@@ -929,7 +929,7 @@ public final class GameShell {
         actions.add(open);
 
         FrameLayout saveF = new FrameLayout(a);
-        android.widget.Button save = ui.button("Simpan", true);
+        android.widget.Button save = headerPrimaryButton("Simpan");
         save.setEnabled(host.save() != null);
         save.setAlpha(host.save() != null ? 1f : 0.4f);
         save.setOnClickListener(v -> { if (host.save() != null) host.exportSave(); });
