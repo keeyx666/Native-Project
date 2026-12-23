@@ -228,6 +228,7 @@ public final class NativeContractRepository {
         }
         if (contract == null) contract = new JSONObject();
         int contractEnd = nextWorld.optInt("season", 0) + proposedYears;
+        int contractEnd = nextWorld.optInt("season", 0) + proposedYears;
         contract.put("wage", proposedWeeklyWage);
         contract.put("until", contractEnd);
         cardData.put("_iml_contract", contract);
