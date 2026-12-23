@@ -268,6 +268,7 @@ public final class PlayMatch {
     }
 
     private int attackStyle(int player) { return profiles[player].attackStyle; }
+    int motionStyle(int player) { return player < 0 || player >= N ? 0 : profiles[player].movementStyle; }
     private int defenceStyle(int player) { return profiles[player].defenceStyle; }
 
     float tackleQuality(int player) {
