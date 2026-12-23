@@ -13,7 +13,7 @@ on:
           - all
         default: small
   push:
-    branches: [main]
+    branches: [KeeyX-Update]
     paths:
       - .github/workflows/pes2018-cpk-release-inventory.yml
       - tools/pes_model/cpk_extract_face_candidates.py
@@ -76,7 +76,7 @@ jobs:
           set -euo pipefail
           mkdir -p reports
           if [ "${{ github.event_name }}" = "push" ] || [ "${{ inputs.asset_set }}" = "all" ]; then
-            assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk dt36_x36.cpk dt40_all.cpk dt41_eng_all.cpk dt42_x36.cpk dt43_bra_x36.cpk dt43_eng_x36.cpk dt44_all.cpk dt70_x36.cpk dt90_x36.cpk"
+            assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk dt36_x36.cpk dt40_all.cpk dt41_eng_all.cpk dt42_x36.cpk dt43_eng_x36.cpk dt44_all.cpk dt70_x36.cpk dt90_x36.cpk"
           else
             assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk"
           fi
@@ -186,5 +186,5 @@ jobs:
         run: |
           rm -f /tmp/dt32_x36.cpk /tmp/dt33_x36.cpk /tmp/dt34_x36.cpk /tmp/dt35_x36.cpk /tmp/dt36_x36.cpk
           rm -f /tmp/dt40_all.cpk /tmp/dt41_eng_all.cpk /tmp/dt42_x36.cpk
-          rm -f /tmp/dt43_bra_x36.cpk /tmp/dt43_eng_x36.cpk /tmp/dt44_all.cpk /tmp/dt70_x36.cpk /tmp/dt90_x36.cpk
+          rm -f /tmp/dt43_eng_x36.cpk /tmp/dt44_all.cpk /tmp/dt70_x36.cpk /tmp/dt90_x36.cpk
           rm -rf candidate-files body-candidate-files decoded-assets decoded-body-candidates nested-cpk-sample
