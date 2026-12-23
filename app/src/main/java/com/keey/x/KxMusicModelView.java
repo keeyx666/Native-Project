@@ -101,7 +101,7 @@ final class KxMusicModelView extends View {
         c.drawCircle(cx,cy,r*1.04f,p);
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF070B12); c.drawCircle(cx,cy,r,p);
         // Rotate only the vinyl grooves and reflected highlights, never the album artwork.
-        c.save(); c.rotate((playing || KxMusicAnimationClock.isAnimating()) && VipStatus.active(getContext()) ? KxMusicAnimationClock.angleDegrees() : 0f,cx,cy);
+        c.save(); c.rotate(VipStatus.active(getContext()) ? KxMusicAnimationClock.angleDegrees() : 0f,cx,cy);
         p.setStyle(Paint.Style.STROKE);
         for(int i=0;i<13;i++){
             p.setStrokeWidth((i%3==0?1.05f:.55f)*d);
@@ -177,7 +177,7 @@ final class KxMusicModelView extends View {
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*d);p.setColor(accent);c.drawRoundRect(r,9*d,9*d,p);p.setStyle(Paint.Style.FILL);
         RectF label=new RectF(w*.17f,h*.2f,w*.83f,h*.42f);drawArtwork(c,label);
         float y=h*.66f,rr=Math.min(w,h)*.13f;
-        for(float x:new float[]{w*.34f,w*.66f}){p.setColor(0xFF080B12);c.drawCircle(x,y,rr,p);p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*d);c.drawCircle(x,y,rr,p);p.setStyle(Paint.Style.FILL);c.save();c.rotate((playing || KxMusicAnimationClock.isAnimating()) && VipStatus.active(getContext()) ? KxMusicAnimationClock.angleDegrees() : 0f,x,y);p.setColor(0xFFDDE6F5);for(int i=0;i<6;i++){double a=i*Math.PI/3;c.drawCircle(x+(float)Math.cos(a)*rr*.65f,y+(float)Math.sin(a)*rr*.65f,1.5f*d,p);}c.restore();}
+        for(float x:new float[]{w*.34f,w*.66f}){p.setColor(0xFF080B12);c.drawCircle(x,y,rr,p);p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*d);c.drawCircle(x,y,rr,p);p.setStyle(Paint.Style.FILL);c.save();c.rotate(VipStatus.active(getContext()) ? KxMusicAnimationClock.angleDegrees() : 0f,x,y);p.setColor(0xFFDDE6F5);for(int i=0;i<6;i++){double a=i*Math.PI/3;c.drawCircle(x+(float)Math.cos(a)*rr*.65f,y+(float)Math.sin(a)*rr*.65f,1.5f*d,p);}c.restore();}
     }
     private void drawReel(Canvas c,float w,float h,float d) {
         p.setColor(0xFF101725);c.drawRoundRect(box,12*d,12*d,p);
