@@ -18,10 +18,16 @@ import sys
 import tempfile
 import zlib
 
-from cpk_archive_batch_audit import parse_slt_listing, safe_member_path, MIB
-from stfs_cpk_audit import StfsPackage, StfsError, TITLE_ID, CONTENT_DLC
-from pesx_decryptor import decrypt_edit_file, PesxError
-from pes18_edit_data import parse_pes18_edit_data, EditDataError, write_outputs
+try:
+    from .cpk_archive_batch_audit import parse_slt_listing, safe_member_path, MIB
+    from .stfs_cpk_audit import StfsPackage, StfsError, TITLE_ID, CONTENT_DLC
+    from .pesx_decryptor import decrypt_edit_file, PesxError
+    from .pes18_edit_data import parse_pes18_edit_data, EditDataError, write_outputs
+except ImportError:
+    from cpk_archive_batch_audit import parse_slt_listing, safe_member_path, MIB
+    from stfs_cpk_audit import StfsPackage, StfsError, TITLE_ID, CONTENT_DLC
+    from pesx_decryptor import decrypt_edit_file, PesxError
+    from pes18_edit_data import parse_pes18_edit_data, EditDataError, write_outputs
 
 DP_MAGIC = 0x00000262
 DP_UNKNOWN0 = 100
