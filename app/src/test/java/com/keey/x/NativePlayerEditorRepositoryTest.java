@@ -183,4 +183,39 @@ public class NativePlayerEditorRepositoryTest {
         assertEquals("Raja Udara", GameData.skillName(saved.getString(4)));
     }
 
+    @Test public void additionalSkillIdsPersistAsFiveDistinctSlotsAndReachMatchProfile() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativePlayerEditorRepository editor = new NativePlayerEditorRepository(doc);
+        editor.setAdditionalSkills("card-test", java.util.Arrays.asList(32, 33, 56, 60, 71));
+
+        JSONArray saved = editor.getAdditionalSkills("card-test");
+        assertEquals(5, saved.length());
+        assertEquals(32, saved.getInt(0));
+        assertEquals(71, saved.getInt(4));
+        MatchPlayerProfile profile = MatchPlayerProfile.fromPlayerData(editor.getPlayer("card-test"));
+        assertTrue(profile.hasSkill("oneTouchPass"));
+        assertTrue(profile.hasSkill("throughPassing"));
+        assertTrue(profile.hasSkill("manMarking"));
+        assertTrue(profile.hasSkill("aerialSuperiority"));
+        assertTrue(profile.hasSkill("superSub"));
+    }
+
+    @Test public void additionalSkillSetterRejectsDuplicateReservedAndMoreThanFiveIds() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativePlayerEditorRepository editor = new NativePlayerEditorRepository(doc);
+        assertAdditionalSkillRejected(editor, java.util.Arrays.asList(32, 32));
+        assertAdditionalSkillRejected(editor, java.util.Arrays.asList(14));
+        assertAdditionalSkillRejected(editor, java.util.Arrays.asList(1, 2, 3, 4, 5, 6));
+    }
+
+    private static void assertAdditionalSkillRejected(NativePlayerEditorRepository editor,
+            java.util.List<Integer> values) throws Exception {
+        try {
+            editor.setAdditionalSkills("card-test", values);
+            fail("ID additional skill tidak valid harus ditolak");
+        } catch (IllegalArgumentException expected) {
+            // Expected validation failure; save remains unchanged.
+        }
+    }
+
 }

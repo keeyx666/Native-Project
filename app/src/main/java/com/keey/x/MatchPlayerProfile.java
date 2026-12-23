@@ -52,6 +52,9 @@ final class MatchPlayerProfile {
             String key = GameData.canonicalSkill(skillArray.optString(i, ""));
             if (GameData.SKILL_NAMES.containsKey(key)) skills.add(key);
         }
+        // PES additional_skill_id is a separate five-slot numeric field. Convert only
+        // IDs with an explicit KeeyX gameplay mapping; never infer an ID by array order.
+        skills.addAll(AdditionalSkillIds.gameplaySkills(player));
 
         JSONArray styles = player.optJSONArray("play_style");
         int attack = styles == null ? -1 : styles.optInt(0, -1);

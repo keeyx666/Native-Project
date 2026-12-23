@@ -160,4 +160,35 @@ public class MatchPlayerProfileTest {
                 restored.hasSkill(skill));
     }
 
+    @Test public void numericAdditionalSkillIdsJoinNativeSkillsAndSurviveLocalWire() throws Exception {
+        JSONObject data = playerData(91, 90, 87, new String[]{"firstTimeShot"}, 14, 29);
+        data.put("additional_skill_id", new JSONArray().put(32).put(33).put(56).put(60).put(71));
+        MatchPlayerProfile profile = MatchPlayerProfile.fromPlayerData(data);
+
+        assertTrue(profile.hasSkill("oneTouchPass"));
+        assertTrue(profile.hasSkill("throughPassing"));
+        assertTrue(profile.hasSkill("manMarking"));
+        assertTrue(profile.hasSkill("aerialSuperiority"));
+        assertTrue(profile.hasSkill("superSub"));
+        assertTrue(profile.hasSkill("firstTimeShot"));
+        assertEquals(6, profile.skillCount());
+
+        JSONObject wire = profile.toWire();
+        assertTrue(MatchPlayerProfile.EMPTY.isValidWire(wire));
+        MatchPlayerProfile restored = MatchPlayerProfile.fromWire(wire);
+        for (String key : new String[]{"oneTouchPass", "throughPassing", "manMarking",
+                "aerialSuperiority", "superSub", "firstTimeShot"}) {
+            assertTrue("Additional skill tidak ikut tersinkron: " + key, restored.hasSkill(key));
+        }
+    }
+
+    @Test public void unsupportedAdditionalSkillIdsDoNotInventGameplayMappings() throws Exception {
+        JSONObject data = playerData(80, 70, 75, new String[0], 0, 0);
+        data.put("additional_skill_id", new JSONArray().put(14).put(25).put(43).put(51).put(52));
+        MatchPlayerProfile profile = MatchPlayerProfile.fromPlayerData(data);
+        assertEquals(0, profile.skillCount());
+        assertTrue(AdditionalSkillIds.read(data).size() == 5);
+        assertEquals("Skill cadangan (ID 14)", AdditionalSkillIds.displayName(14));
+    }
+
 }

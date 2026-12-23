@@ -176,6 +176,45 @@ public final class NativePlayerEditorRepository {
         write(card, p);
     }
 
+    /** Read the separate five-slot PES additional_skill_id list without conflating it with _skills. */
+    public JSONArray getAdditionalSkills(String card) throws JSONException {
+        return AdditionalSkillIds.toJson(AdditionalSkillIds.read(readRequired(card)));
+    }
+
+    /**
+     * Update the five PES additional skill slots atomically.
+     * IDs are validated against the legacy KeeyX editor dictionary; reserved IDs and
+     * duplicates are rejected, while unsupported-but-valid IDs remain storable.
+     */
+    public void setAdditionalSkills(String card, List<Integer> skillIds) throws JSONException {
+        if (skillIds == null) throw new IllegalArgumentException("Daftar additional skill kosong");
+        if (skillIds.size() > AdditionalSkillIds.SLOT_COUNT)
+            throw new IllegalArgumentException("Maksimal lima slot additional skill");
+        JSONObject player = readRequired(card);
+        Set<String> nativeSkills = new LinkedHashSet<>();
+        JSONArray nativeArray = player.optJSONArray("_skills");
+        if (nativeArray == null) nativeArray = player.optJSONArray("skills");
+        for (int i = 0; nativeArray != null && i < nativeArray.length(); i++) {
+            String key = GameData.canonicalSkill(nativeArray.optString(i, ""));
+            if (key != null) nativeSkills.add(key);
+        }
+
+        Set<Integer> unique = new LinkedHashSet<>();
+        for (Integer id : skillIds) {
+            if (id == null || id < AdditionalSkillIds.MIN_ID || id > AdditionalSkillIds.MAX_ID)
+                throw new IllegalArgumentException("ID additional skill harus 1–74");
+            if (!AdditionalSkillIds.isSelectable(id))
+                throw new IllegalArgumentException("ID additional skill " + id + " adalah slot cadangan");
+            if (!unique.add(id))
+                throw new IllegalArgumentException("ID additional skill tidak boleh ganda");
+            String key = AdditionalSkillIds.gameplayKey(id);
+            if (key != null && nativeSkills.contains(key))
+                throw new IllegalArgumentException("Skill sudah dimiliki sebagai skill bawaan: " + GameData.skillName(key));
+        }
+        player.put("additional_skill_id", AdditionalSkillIds.toJson(new java.util.ArrayList<>(unique)));
+        write(card, player);
+    }
+
     /** Update the display name stored in the original player JSON payload. */
     public void setName(String card, String name) throws JSONException {
         if (name == null || name.trim().isEmpty())

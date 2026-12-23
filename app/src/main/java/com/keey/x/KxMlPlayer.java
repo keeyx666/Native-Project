@@ -508,22 +508,23 @@ final class KxMlPlayer {
     // ------------------------------------------------------------------ Skill
 
     private View skillsTab(JSONObject p) {
-        List<String> skills = NativeCareerRepository.skills(p);
-        final int slots = 5;
-        int filled = Math.min(slots, skills.size());
-        LinearLayout box = panel("5 slot skill tambahan", filled + "/" + slots + " terisi");
+        List<Integer> additionalIds = AdditionalSkillIds.read(p);
+        List<String> nativeSkills = NativeCareerRepository.skills(p);
+        int filled = additionalIds.size();
+        LinearLayout box = panel("5 slot additional_skill_id", filled + "/5 terisi");
 
         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
         int per = dm.widthPixels > dm.heightPixels ? 5 : 2;
         LinearLayout row = null;
-        for (int slot = 0; slot < slots; slot++) {
+        for (int slot = 0; slot < AdditionalSkillIds.SLOT_COUNT; slot++) {
             if (slot % per == 0) {
                 row = new LinearLayout(a);
                 row.setOrientation(LinearLayout.HORIZONTAL);
                 box.addView(row, lp(-1, 0, 0, 0, 8));
             }
-            boolean filledSlot = slot < skills.size();
-            String name = filledSlot ? GameData.skillName(skills.get(slot)) : "Kosong";
+            boolean filledSlot = slot < additionalIds.size();
+            int id = filledSlot ? additionalIds.get(slot) : 0;
+            String name = filledSlot ? AdditionalSkillIds.displayName(id) : "Kosong";
 
             LinearLayout cell = new LinearLayout(a);
             cell.setOrientation(LinearLayout.VERTICAL);
@@ -541,48 +542,60 @@ final class KxMlPlayer {
             skill.setMaxLines(2);
             skill.setPadding(0, ui.dp(4), 0, 0);
             cell.addView(skill);
+            if (filledSlot) {
+                String status = AdditionalSkillIds.hasGameplayMapping(id)
+                        ? "Tersinkron ke mesin" : "Disimpan · efek belum dipetakan";
+                cell.addView(KxMasterLeague.label(a, status, 9.5f,
+                        AdditionalSkillIds.hasGameplayMapping(id)
+                                ? KxMasterLeague.GRN : KxMasterLeague.MUT, false),
+                        lp(-1, 0, 4, 0, 0));
+            }
 
             LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1f);
             if (slot % per > 0) params.leftMargin = ui.dp(7);
             row.addView(cell, params);
         }
-        if (slots % per != 0 && row != null) {
-            for (int i = slots % per; i < per; i++) {
+        if (AdditionalSkillIds.SLOT_COUNT % per != 0 && row != null) {
+            for (int i = AdditionalSkillIds.SLOT_COUNT % per; i < per; i++) {
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, 1, 1f);
                 if (i > 0) params.leftMargin = ui.dp(7);
                 row.addView(new View(a), params);
             }
         }
 
-        // Never discard extra values from an older/imported save: keep them visible separately.
-        if (skills.size() > slots) {
-            LinearLayout extras = panel("Skill lain yang tersimpan", (skills.size() - slots) + " skill");
-            LinearLayout extraRow = null;
-            int extraCount = 0;
-            for (int i = slots; i < skills.size(); i++) {
-                int index = i - slots;
-                if (index % per == 0) {
-                    extraRow = new LinearLayout(a);
-                    extras.addView(extraRow, lp(-1, 0, 0, 0, 6));
+        int unmapped = AdditionalSkillIds.unmappedCount(p);
+        if (unmapped > 0) {
+            box.addView(KxMasterLeague.label(a,
+                    unmapped + " ID tersimpan belum memiliki pemetaan gameplay yang terverifikasi. Data tidak dihapus.",
+                    10.5f, KxMasterLeague.MUT, false), lp(-1, 0, 6, 0, 0));
+        }
+
+        if (!nativeSkills.isEmpty()) {
+            LinearLayout nativeBox = panel("Skill pemain tersinkron", nativeSkills.size() + " skill");
+            LinearLayout nativeRow = null;
+            for (int i = 0; i < nativeSkills.size(); i++) {
+                if (i % per == 0) {
+                    nativeRow = new LinearLayout(a);
+                    nativeRow.setOrientation(LinearLayout.HORIZONTAL);
+                    nativeBox.addView(nativeRow, lp(-1, 0, 0, 0, 6));
                 }
-                TextView chip = KxMasterLeague.label(a, GameData.skillName(skills.get(i)),
+                TextView chip = KxMasterLeague.label(a, GameData.skillName(nativeSkills.get(i)),
                         11.5f, KxMasterLeague.TXT, true);
                 chip.setPadding(ui.dp(9), ui.dp(7), ui.dp(9), ui.dp(7));
                 chip.setBackground(KxMasterLeague.rect(ui,
                         KxMasterLeague.panel2A(0.9f), 3, KxMasterLeague.LINE));
                 LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1f);
-                if (index % per > 0) params.leftMargin = ui.dp(7);
-                extraRow.addView(chip, params);
-                extraCount++;
+                if (i % per > 0) params.leftMargin = ui.dp(7);
+                nativeRow.addView(chip, params);
             }
-            if (extraCount % per != 0 && extraRow != null) {
-                for (int i = extraCount % per; i < per; i++) {
+            if (nativeSkills.size() % per != 0 && nativeRow != null) {
+                for (int i = nativeSkills.size() % per; i < per; i++) {
                     LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, 1, 1f);
                     if (i > 0) params.leftMargin = ui.dp(7);
-                    extraRow.addView(new View(a), params);
+                    nativeRow.addView(new View(a), params);
                 }
             }
-            box.addView(extras, lp(-1, 0, 8, 0, 0));
+            box.addView(nativeBox, lp(-1, 0, 8, 0, 0));
         }
         return box;
     }
