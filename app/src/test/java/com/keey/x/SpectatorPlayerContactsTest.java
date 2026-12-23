@@ -54,6 +54,29 @@ public class SpectatorPlayerContactsTest {
         }
     }
 
+
+    @Test public void bodyContactDissipatesOnlyLimitedTangentialVelocity() {
+        float[] x = {20f, 20.2f}, z = {20f, 20f};
+        float[] vx = {2f, -2f}, vz = {3f, -3f};
+        SpectatorPlayerContacts.resolveMeters(x, z, vx, vz);
+
+        assertEquals(0f, vx[0], 0.0001f);
+        assertEquals(0f, vx[1], 0.0001f);
+        assertTrue("contact friction should reduce tangential slip", vz[0] < 3f && vz[1] > -3f);
+        assertEquals(vz[0], -vz[1], 0.0001f);
+        assertMinDistance(x, z, 1f, 1f);
+    }
+
+    @Test public void boundaryAwareSolverPushesTheUnpinnedPlayerOutOfOverlap() {
+        float[] x = {0.31f, 0.50f}, z = {34f, 34f};
+        float[] vx = {0f, 0f}, vz = {0f, 0f};
+        SpectatorPlayerContacts.resolveMeters(x, z, vx, vz);
+
+        assertEquals(0.31f, x[0], 0.0001f);
+        assertTrue("the free player should absorb the remaining correction", x[1] > 0.92f);
+        assertMinDistance(x, z, 1f, 1f);
+    }
+
     private static void assertMinDistance(float[] x, float[] y, float sx, float sy) {
         float dx = (x[1] - x[0]) * sx;
         float dz = (y[1] - y[0]) * sy;
