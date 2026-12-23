@@ -43,4 +43,37 @@ public class KxPesdbSyncTest {
         }
     }
 
+    @Test public void sameIdUpdatePreservesInternalGameplayerIdAndContract() throws Exception {
+        PesdbParser.Result result = new PesdbParser.Result();
+        result.name = "Updated Player";
+        result.card = "123456";
+        result.ovr = 88;
+        PesdbPlan plan = PesdbPlan.build(result,
+                java.util.Collections.<String>emptySet(),
+                java.util.Collections.<Integer>emptySet(),
+                java.util.Collections.<Integer>emptySet(),
+                java.util.Collections.<Integer>emptySet());
+        KxPesdbSync.Pick pick = new KxPesdbSync.Pick("https://pesdb.net/player/123456", plan);
+
+        org.json.JSONArray parameters = new org.json.JSONArray();
+        for (int i = 0; i < 64; i++) parameters.put(0);
+        org.json.JSONObject contract = new org.json.JSONObject()
+                .put("wage", 777).put("until", 2031).put("bonus", 45);
+        org.json.JSONObject player = new org.json.JSONObject()
+                .put("gameplayer_id", new org.json.JSONObject().put("id", 901).put("serial", 7))
+                .put("parameters", parameters)
+                .put("_iml_contract", new org.json.JSONObject(contract.toString()))
+                .put("_iml_ca", new org.json.JSONObject().put("ca", 120).put("pa", 180))
+                .put("_overall", 60);
+
+        KxPesdbSync.apply(player, "901", pick, true);
+
+        assertEquals(901, player.getJSONObject("gameplayer_id").getInt("id"));
+        assertEquals(7, player.getJSONObject("gameplayer_id").getInt("serial"));
+        assertEquals(contract.toString(), player.getJSONObject("_iml_contract").toString());
+        assertEquals("Updated Player", player.getString("name"));
+        assertEquals("123456", player.getString("_pesdb_card_id"));
+        assertEquals(88, player.getInt("_overall"));
+    }
+
 }
