@@ -635,7 +635,9 @@ final class KxMlEntry {
         }
         body.addView(cur);
 
-        int cols =3;
+        // Slot cards need readable metadata and controls on narrow phones.
+        int cols = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE ? 3 : 1;
         String[][] cards = {{"1", "Simpanan 1", "1"}, {"2", "Simpanan 2", "1"}, {"3", "Simpanan 3", "1"},
                 {"4", "Simpanan 4", "1"}, {"5", "Simpanan 5", "1"}, {AUTO, "Simpan otomatis", "0"}, {PRE, "Cadangan sebelum memuat", "0"}};
         LinearLayout row = null;
