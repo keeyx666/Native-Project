@@ -1013,3 +1013,18 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - CI #1417 / run `50971884032` untuk commit UI tersebut **queued** saat checkpoint ini ditulis. Jangan menyatakan perubahan UI tervalidasi sebelum JVM tests dan compile debug APK selesai.
 - Fokus kerja sekarang adalah menyelesaikan perbedaan UI yang masih tersisa dari index, bukan kembali mengaudit `.Xsave`. Setelah CI #1417 lulus, lanjutkan tahap UI berikutnya (prioritas: daftar Pemain — tombol tambah/hapus duplikat setelah API repository aman; atau halaman Keuangan/Sejarah) berdasarkan inspeksi kode yang diperlukan saja.
 - Branch kerja tetap `KeeyX-Update`; `main` tidak disentuh.
+
+## 23 Desember 2026 — AI spectator engine, offside, dan audit renderer
+
+**Status kode pertandingan: fitur AI taktik + offside terintegrasi dan sudah lulus CI Android. Status aset PES18 asli: masih diteliti, belum disetujui untuk produksi.**
+
+- Inspeksi source terbaru memperbarui catatan UI pertandingan tanggal 21 Desember yang menyebut renderer 3D belum dimulai. Implementasi renderer native **Filament sudah ada** di `FilamentMatchSceneView`; ia memuat `assets/match/keeyx_native_match.glb`, menggerakkan 22 root pemain dan joint prosedural, serta memiliki fallback Canvas. Ini belum sama dengan integrasi model pemain PES18 asli.
+- Layar penonton menggunakan `AIMatchSimulation` + `PlayMatch`: kedua tim dikendalikan AI, tidak ada kontrol pemain bagi penonton, pertandingan disimulasikan pada 60 tick/detik, tersedia kecepatan tontonan 1x/2x/4x/8x, dan Skip menyelesaikan simulasi mesin yang sama. Renderer mengikuti kebijakan refresh/performa perangkat melalui `KxPerf` dan `FrameRatePolicy`; laju render bukan batas simulasi.
+- Commit `9f16d3f0c54d181ef6d8a6873ac441e9fd7abc6a`: `MatchAiTactics` menambahkan respons CPU terhadap skor dan menit — mengejar ketertinggalan setelah menit 60, mengejar lebih agresif jika defisit dua gol, melindungi keunggulan pada menit akhir, dan mendorong hasil seri menuju kemenangan.
+- Commit `eea57cff3d5bf0fa608fec55344ffc3e74931b85`: `MatchOffside` menambahkan pemeriksaan posisi offside untuk kedua arah serangan; AI menghindari target umpan offside dan mesin meniup offside saat pemain yang berada dalam posisi offside terlibat menyentuh bola dari snapshot saat umpan/tembakan dilepas.
+- Tes deterministik taktik CPU dan offside ditambahkan. Workflow `Build KeeyX` run #604 / `51349155750` **SUCCESS** (unit test, assembleRelease, verifikasi APK, upload artefak); workflow Native unit tests #2080 / `51349155735` **SUCCESS**. Keduanya menguji commit offside `eea57cff...`.
+- Batas renderer/aset tetap tegas: scene Filament saat ini menggunakan blockout prosedural; `body.skl` dengan 76 tulang belum membuktikan torso, inverse-bind, skin weights, material/UV, tekstur, serta animasi pemain yang cocok. Tidak ada aset PES18 yang boleh menggantikan produksi sebelum semua gate tersebut lulus.
+- Audit `PES2018 Extra Release Asset Audit` run #25 / `51346152773`: tujuh volume RAR dan hash arsip berhasil diverifikasi; semua 36 outer CPK lolos pemeriksaan CRC/size dan STFS; TOC CPK dalam hanya lengkap pada 19/36. Tahap PESX save sebelumnya berhenti pada deklarasi ukuran data yang tidak masuk batas aman (117,923,698 byte), sehingga callname, bahasa Indonesia, dan pemeriksaan APK terlewati.
+- Koreksi audit sedang berjalan pada run #29 / `51350505455`: diagnostik PESX kini melaporkan ukuran input, file type, versi, dan ukuran segmen; save yang belum dapat didekripsi ditandai `partial/pesx_rejected` tanpa menulis payload mentah, agar audit callname/bahasa/APK lain tetap dapat berlanjut. Jangan tandai hasil run #29 sukses sampai seluruh langkah selesai.
+- Branch kerja tetap `KeeyX-Update`; `main` tidak disentuh.
+
