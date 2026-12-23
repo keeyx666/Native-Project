@@ -387,7 +387,7 @@ public final class GameShell {
         if ("ml".equals(section)) return mlChromeActive() ? buildMl() : bareMl();
         boolean multi = tabs(section).length > 1;
         LinearLayout inner = ui.vbox();
-        if (multi) inner.addView(tabStrip(), new LinearLayout.LayoutParams(-1, ui.dp(landscape ? 42 : 46)));
+        if (multi) inner.addView(tabStrip(), new LinearLayout.LayoutParams(-1, ui.dp(48)));
 
         inner.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
 
@@ -1135,6 +1135,7 @@ public final class GameShell {
             TextView tv = ui.single(t, 13, on ? ui.TEXT : ui.MUTED, on);
             tv.setGravity(Gravity.CENTER);
             tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8));
+            tv.setMinHeight(ui.dp(44)); // area sentuh tab lebih nyaman, selaras target aksesibilitas Android.
             if (on) tv.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.24f), 16, KxUi.alpha(ui.ACCENT, 0.6f)));
             tv.setOnClickListener(v -> open(section, t));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
