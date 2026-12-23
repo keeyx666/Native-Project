@@ -240,8 +240,8 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python tools/pes_model/cpk_extract_audio_candidates.py work/nested-cpk/callname-dt41_eng_all.cpk reports/callname-dt41-audio-candidates.json --output work/callname-audio --max-size-mb 256 --max-total-mb 1024 --max-files 4000
-          python tools/pes_model/cpk_extract_audio_candidates.py work/nested-cpk/base-dt41_eng_all.cpk reports/base-dt41-audio-candidates.json --output work/base-audio --max-size-mb 256 --max-total-mb 1024 --max-files 4000
+          python tools/pes_model/cpk_extract_audio_candidates.py work/nested-cpk/callname-dt41_eng_all.cpk reports/callname-dt41-audio-candidates.json --output work/callname-audio --max-size-mb 400 --max-total-mb 1024 --max-files 4000
+          python tools/pes_model/cpk_extract_audio_candidates.py work/nested-cpk/base-dt41_eng_all.cpk reports/base-dt41-audio-candidates.json --output work/base-audio --max-size-mb 400 --max-total-mb 1024 --max-files 4000
 
       - name: Parse baseline and patch ACB cue maps
         shell: bash
@@ -304,6 +304,94 @@ jobs:
                       diff["banks"].append({"bank":name,"base_present":b is not None,"patch_present":p is not None})
           pathlib.Path("reports/callname-patch-vs-base-cue-diff.json").write_text(json.dumps(diff,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
           print("CUE_DIFF_SUMMARY",json.dumps(diff,ensure_ascii=False))
+          PY
+
+      - name: Extract and inspect callname player-name banks from dt40
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,pathlib,re
+          source=pathlib.Path("work/nested-cpk/callname-dt40_all.cpk")
+          report=json.loads(pathlib.Path("reports/callname-dt40-all-cpk.json").read_text())
+          actual=hashlib.sha256(source.read_bytes()).hexdigest()
+          if actual!=report["sha256"]: raise SystemExit("dt40 source hash does not match inventory")
+          header=report["header_values"]; base=min(header["ContentOffset"],header["TocOffset"])
+          output=pathlib.Path("work/dt40-player-name-banks"); output.mkdir(parents=True,exist_ok=True)
+          results=[]
+          with source.open("rb") as stream:
+              for entry in report["directory_entries"]:
+                  path=str(entry["path"])
+                  if not re.search(r"/EditPlayerName_[A-Z0-9]+\.bin$",path): continue
+                  stored=entry["file_size"]; unpacked=entry["extract_size"]; rel=entry["file_offset"]
+                  row={"path":path,"stored_size":stored,"extract_size":unpacked,"file_offset":rel}
+                  if stored!=unpacked:
+                      row["status"]="compressed_entry_not_decoded"
+                  elif stored<=0 or stored>4*1024*1024:
+                      row["status"]="size_limit"
+                  else:
+                      offset=base+rel
+                      if offset<0 or offset+stored>source.stat().st_size:
+                          row["status"]="out_of_bounds"
+                      else:
+                          stream.seek(offset); payload=stream.read(stored)
+                          if len(payload)!=stored:
+                              row["status"]="short_read"
+                          else:
+                              safe=pathlib.PurePosixPath(path)
+                              target=output/safe.name
+                              target.write_bytes(payload)
+                              strings=[x.decode("utf-8","replace") for x in re.findall(rb"[\x20-\x7e]{3,}",payload)]
+                              utf16=[x.decode("utf-16le","replace") for x in re.findall(rb"(?:[\x20-\x7e]\x00){3,}",payload)]
+                              row.update({
+                                "status":"raw_extracted","sha256":hashlib.sha256(payload).hexdigest(),
+                                "size_bytes":len(payload),"first_96_bytes_hex":payload[:96].hex(" "),
+                                "ascii_string_count":len(strings),"utf16le_string_count":len(utf16),
+                                "name_like_string_candidates":(strings+utf16)[:1200],
+                                "output":str(target)
+                              })
+                  results.append(row)
+          result={"source_cpk_sha256":actual,"player_name_bank_count":len(results),"banks":results,
+                  "limitations":"Raw per-file extraction and string heuristics only. No positional or numeric field is yet established as a player ID or callname cue ID."}
+          pathlib.Path("reports/callname-edit-player-name-bank-probe.json").write_text(json.dumps(result,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print("DT40_PLAYER_NAME_BANK_PROBE",json.dumps({"banks":len(results),"extracted":sum(x.get("status")=="raw_extracted" for x in results)}))
+          PY
+
+      - name: Probe CRI UTF string tables in Indonesian CPK candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,pathlib
+          from tools.pes_model.cpk_utf_inventory import MAGIC,parse_utf,decrypt_utf
+          root=pathlib.Path("work/language-files/eng/string")
+          reports=[]
+          for name in ("all.str","staff_list.str"):
+              path=root/name
+              if not path.is_file(): continue
+              raw=path.read_bytes()
+              parsed=[]
+              for variant,label in ((raw,"raw"),(decrypt_utf(raw),"utf-decrypted")):
+                  pos=0
+                  while True:
+                      pos=variant.find(MAGIC,pos)
+                      if pos<0: break
+                      table=parse_utf(variant,pos)
+                      if table:
+                          rows=table["rows"]
+                          reports.append({
+                            "file":name,"variant":label,"table_name":table["table_name"],
+                            "offset":pos,"columns":[c["name"] for c in table["columns"]],
+                            "row_count":len(rows),"sample_rows":rows[:30]
+                          })
+                          parsed.append(pos)
+                      pos+=4
+                  if parsed: break
+              if not parsed:
+                  reports.append({"file":name,"size_bytes":len(raw),"first_96_bytes_hex":raw[:96].hex(" "),
+                                  "status":"no_valid_CRi_UTF_table_detected"})
+          pathlib.Path("reports/bahasa-dt20-cri-utf-probe.json").write_text(json.dumps(reports,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print("LANGUAGE_CRI_UTF_PROBE",json.dumps([{"file":r["file"],"table":r.get("table_name"),"rows":r.get("row_count"),"status":r.get("status")} for r in reports]))
           PY
 
       - name: Extract bounded readable candidates from Indonesian CPK
