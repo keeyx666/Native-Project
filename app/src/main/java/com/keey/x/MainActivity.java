@@ -1428,6 +1428,7 @@ public final class MainActivity extends Activity {
     @Override protected void onResume() {
         super.onResume();
         lastMusicVipState = VipStatus.active(this);
+        if (lastMusicVipState) ExternalMediaSessionListener.promptIfNeeded(this);
         KxMusicBubble.setMainAppVisible(this, true);
         autosaveHandler.removeCallbacks(autosaveTick);
         autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS);
