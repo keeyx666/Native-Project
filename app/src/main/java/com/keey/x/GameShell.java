@@ -762,30 +762,46 @@ public final class GameShell {
         identity.setClipChildren(false);
         identity.setClipToPadding(false);
 
-        // Index header uses the active club crest in a 68dp rounded-square logo slot.
+        // Baseline keeps a 68dp logo visible: KeeyX brand without a save, club crest with a save.
         FrameLayout appMark = new FrameLayout(a);
-        android.graphics.drawable.GradientDrawable markBg = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                new int[]{KxUi.alpha(0xFFFFFFFF, 0.16f), KxUi.alpha(0xFFFFFFFF, 0.05f)});
-        markBg.setCornerRadius(ui.dp(13));
-        markBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(0xFFFFFFFF, 0.18f));
-        appMark.setBackground(markBg);
-        appMark.setElevation(ui.dp(3));
-        CrestView clubMark = new CrestView(a);
-        bindMyCrest(clubMark);
-        FrameLayout.LayoutParams crestLp = new FrameLayout.LayoutParams(ui.dp(50), ui.dp(50), Gravity.CENTER);
-        appMark.addView(clubMark, crestLp);
+        if (host.save() == null) {
+            ImageView brandMark = new ImageView(a);
+            brandMark.setImageResource(R.drawable.keeyx_icon);
+            brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+            appMark.addView(brandMark,
+                    new FrameLayout.LayoutParams(ui.dp(68), ui.dp(68), Gravity.CENTER));
+            appMark.setContentDescription("Logo KeeyX");
+        } else {
+            CrestView clubMark = new CrestView(a);
+            bindMyCrest(clubMark);
+            appMark.addView(clubMark,
+                    new FrameLayout.LayoutParams(ui.dp(68), ui.dp(68), Gravity.CENTER));
+            appMark.setContentDescription("Logo klub aktif");
+            appMark.setOnClickListener(vw -> open("club", null));
+        }
         LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(68), ui.dp(68));
         markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
         identity.addView(appMark, markLp);
-        appMark.setContentDescription("Logo klub aktif");
-        appMark.setVisibility(host.save() == null ? View.GONE : View.VISIBLE);
-        appMark.setOnClickListener(vw -> open("club", null));
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
-        if (musicTab()) col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
-        else col.addView(logoText(19), new LinearLayout.LayoutParams(-2, -2));
+        if (musicTab()) {
+            col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
+        } else {
+            // Match the legacy .ttl treatment: a thin accent outline around the KeeyX wordmark.
+            LinearLayout wordmark = ui.hbox();
+            wordmark.setGravity(Gravity.CENTER_VERTICAL);
+            wordmark.setClipChildren(false);
+            wordmark.setClipToPadding(false);
+            wordmark.setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(2));
+            android.graphics.drawable.GradientDrawable wordmarkBg = new android.graphics.drawable.GradientDrawable();
+            wordmarkBg.setColor(android.graphics.Color.TRANSPARENT);
+            wordmarkBg.setCornerRadius(ui.dp(8));
+            wordmarkBg.setStroke(Math.max(1, ui.dp(2)), ui.ACCENT);
+            wordmark.setBackground(wordmarkBg);
+            wordmark.addView(logoText(19), new LinearLayout.LayoutParams(-2, -2));
+            col.addView(wordmark, new LinearLayout.LayoutParams(-2, -2));
+        }
         String[] hi = headerInfo();
         String sub = host.save() == null ? "Belum ada file" : hi[0] +
                 (hi[1] == null || hi[1].isEmpty() ? "" : " " + hi[1]);
