@@ -81,6 +81,8 @@ final class MatchAnimationPose {
         float armAmplitude = movement * (0.10f + 0.38f * movement);
         float leftKnee = Math.max(0f, -stride) * movement * 0.72f + crouch * 0.75f;
         float rightKnee = Math.max(0f, stride) * movement * 0.72f + crouch * 0.75f;
+        float leftShin = leftKnee;
+        float rightShin = rightKnee;
         float bob = movement * 0.018f * Math.abs(stride);
         float breathing = (float) Math.sin(time * 1.9f + offset * 0.17f) * 0.008f;
 
@@ -184,8 +186,8 @@ final class MatchAnimationPose {
                 (float) Math.sin(phase * 0.31f) * (0.006f + movement * 0.029f),
                 leftArm, leftForearm, leftHand,
                 rightArm, rightForearm, rightHand,
-                leftThigh, leftKnee, -leftThigh * 0.24f - leftKnee * 0.28f,
-                rightThigh, rightKnee, -rightThigh * 0.24f - rightKnee * 0.28f);
+                leftThigh, leftShin, -leftThigh * 0.24f - leftShin * 0.28f,
+                rightThigh, rightShin, -rightThigh * 0.24f - rightShin * 0.28f);
     }
 
     private static float actionDuration(int actionType) {
