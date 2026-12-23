@@ -382,4 +382,48 @@ public class NativeCareerRepositoryTest {
         void run(NativeCareerRepository repository) throws Exception;
     }
 
+    @Test public void pesdbSameIdUpdateKeepsInternalCardAndSynchronizesWorldRecord() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
+        JSONObject worldPlayer = world.getJSONObject("players").getJSONObject("77");
+        worldPlayer.put("wage", 10).put("until", 20);
+        meta.put("iml_world_v1", world.toString());
+
+        NativeCareerRepository repo = new NativeCareerRepository(doc);
+        JSONObject current = repo.player(0);
+        current.put("_pesdb_card_id", "123456");
+        repo.writePlayerSynced(0, current);
+
+        PesdbParser.Result result = new PesdbParser.Result();
+        result.name = "Updated Keeper";
+        result.card = "123456";
+        result.ovr = 88;
+        PesdbPlan plan = PesdbPlan.build(result,
+                java.util.Collections.<String>emptySet(),
+                java.util.Collections.<Integer>emptySet(),
+                java.util.Collections.<Integer>emptySet(),
+                java.util.Collections.<Integer>emptySet());
+        KxPesdbSync.Pick pick = new KxPesdbSync.Pick("https://pesdb.net/player/123456", plan);
+
+        JSONObject updated = repo.player(0);
+        KxPesdbSync.apply(updated, repo.cardAt(0), pick, true);
+        repo.writePlayerSynced(0, updated);
+        repo.syncWorld(0);
+
+        NativeCareerRepository after = new NativeCareerRepository(doc);
+        assertEquals("1001", after.cardAt(0));
+        assertEquals("Updated Keeper", after.player(0).getString("name"));
+        JSONObject syncedWorld = new JSONObject(doc.getData().getJSONObject("meta")
+                .getString("iml_world_v1"));
+        JSONObject synced = syncedWorld.getJSONObject("players").getJSONObject("77");
+        assertEquals("1001", String.valueOf(synced.get("card")));
+        assertEquals("Updated Keeper", synced.getString("name"));
+        assertEquals("GK", synced.getString("pos"));
+        assertEquals(176, synced.getInt("ca"));
+        assertEquals(180, synced.getInt("pa"));
+        assertEquals(10, synced.getInt("wage"));
+        assertEquals(20, synced.getInt("until"));
+    }
+
 }
