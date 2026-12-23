@@ -62,6 +62,39 @@ CRC = 12345678
             MODULE.safe_member_path(r"content\escape.cpk")
 
 
+class AuditExitCodeTests(unittest.TestCase):
+    def test_partial_inner_cpk_inventory_does_not_block_follow_on_audits(self):
+        report = {
+            "expected_package_count": 36,
+            "listed_package_count": 36,
+            "extracted_and_crc_verified_count": 36,
+            "stfs_packages_verified_count": 36,
+            "inner_cpk_directories_parsed_count": 19,
+            "audit_status": "partial",
+        }
+        self.assertEqual(MODULE.audit_exit_code(report), 0)
+
+    def test_outer_crc_failure_is_still_fatal(self):
+        report = {
+            "expected_package_count": 36,
+            "listed_package_count": 36,
+            "extracted_and_crc_verified_count": 35,
+            "stfs_packages_verified_count": 36,
+        }
+        self.assertEqual(MODULE.audit_exit_code(report), 2)
+
+    def test_stfs_failure_is_still_fatal(self):
+        report = {
+            "expected_package_count": 36,
+            "listed_package_count": 36,
+            "extracted_and_crc_verified_count": 36,
+            "stfs_packages_verified_count": 35,
+        }
+        self.assertEqual(MODULE.audit_exit_code(report), 2)
+
+    def test_missing_expected_count_is_fatal(self):
+        self.assertEqual(MODULE.audit_exit_code({}), 2)
+
 class InventorySummaryTests(unittest.TestCase):
     def test_counts_extensions_and_filename_only_candidates(self):
         report = {

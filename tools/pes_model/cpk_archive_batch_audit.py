@@ -517,7 +517,23 @@ def main() -> int:
         "inner_cpk_directories_parsed": inventory_ok,
         "output": str(output_path),
     }), flush=True)
-    return 0 if report["audit_status"] == "complete" else 2
+    return audit_exit_code(report)
+
+
+def audit_exit_code(report: dict[str, object]) -> int:
+    """Gate on archive integrity, not on inner parser coverage.
+
+    Partial inner CPK inventory remains visible in the JSON report, but must not
+    suppress independent EDIT, DpFileList, language, audio, and APK audits.
+    Outer package CRC and STFS validation remain hard requirements.
+    """
+    expected = int(report.get("expected_package_count", 0))
+    return 0 if (
+        expected > 0
+        and int(report.get("listed_package_count", 0)) == expected
+        and int(report.get("extracted_and_crc_verified_count", 0)) == expected
+        and int(report.get("stfs_packages_verified_count", 0)) == expected
+    ) else 2
 
 
 if __name__ == "__main__":
