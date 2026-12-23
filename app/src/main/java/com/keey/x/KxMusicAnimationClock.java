@@ -1,27 +1,34 @@
 package com.keey.x;
 
-/**
- * Shared animation phase for every KeeyX music visual.
- * The phase is frozen while playback is paused and resumes without a jump.
- */
 final class KxMusicAnimationClock {
     private static final long REVOLUTION_MS = 2400L;
-    private static long accumulatedMs;
-    private static long lastTickMs = android.os.SystemClock.uptimeMillis();
-    private static boolean playing;
-
+    private static final State STATE = new State();
     private KxMusicAnimationClock() { }
+    static synchronized void setPlaying(boolean value) { STATE.setPlaying(value, android.os.SystemClock.uptimeMillis()); }
+    static synchronized float angleDegrees() { return STATE.angleDegrees(android.os.SystemClock.uptimeMillis()); }
+    static synchronized boolean isAnimating() { return STATE.isAnimating(android.os.SystemClock.uptimeMillis()); }
 
-    static synchronized void setPlaying(boolean value) {
-        long now = android.os.SystemClock.uptimeMillis();
-        if (playing) accumulatedMs += Math.max(0L, now - lastTickMs);
-        lastTickMs = now;
-        playing = value;
-    }
-
-    static synchronized float angleDegrees() {
-        long elapsed = accumulatedMs;
-        if (playing) elapsed += Math.max(0L, android.os.SystemClock.uptimeMillis() - lastTickMs);
-        return Math.floorMod(elapsed, REVOLUTION_MS) * 360f / REVOLUTION_MS;
+    static final class State {
+        private double angle, speed;
+        private long lastTickMs = -1L;
+        private boolean targetPlaying;
+        void setPlaying(boolean value, long nowMs) { advance(nowMs); targetPlaying = value; }
+        float angleDegrees(long nowMs) { advance(nowMs); return (float) (angle % 360.0); }
+        boolean isAnimating(long nowMs) { advance(nowMs); return targetPlaying || speed > 0.0; }
+        private void advance(long nowMs) {
+            if (lastTickMs < 0L) { lastTickMs = nowMs; return; }
+            long elapsedMs = Math.max(0L, nowMs - lastTickMs);
+            lastTickMs = nowMs;
+            if (elapsedMs == 0L) return;
+            double seconds = elapsedMs / 1000.0;
+            double target = targetPlaying ? 1.0 : 0.0;
+            double easing = targetPlaying ? 2.2 : 1.5;
+            double decay = Math.exp(-easing * seconds);
+            double integratedSpeed = target * seconds + (speed - target) * (1.0 - decay) / easing;
+            angle = (angle + integratedSpeed * 1000.0 * 360.0 / REVOLUTION_MS) % 360.0;
+            speed = target + (speed - target) * decay;
+            if (targetPlaying && Math.abs(1.0 - speed) < 0.003) speed = 1.0;
+            if (!targetPlaying && speed < 0.012) speed = 0.0;
+        }
     }
 }

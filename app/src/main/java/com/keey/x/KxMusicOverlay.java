@@ -358,13 +358,14 @@ public final class KxMusicOverlay {
                 // Fase bersama hanya memutar mekanisme piringan; View dan artwork tidak diputar.
                 spinAngle = KxMusicAnimationClock.angleDegrees();
                 invalidate();
-                postOnAnimation(this);
+                if (playing || KxMusicAnimationClock.isAnimating()) postOnAnimation(this);
+                else spinning = false;
             }
         };
 
         private void syncSpin() {
-            boolean shouldRun = playing && VipStatus.active(getContext())
-                    && isAttachedToWindow() && isShown()
+            boolean shouldRun = (playing || KxMusicAnimationClock.isAnimating())
+                    && VipStatus.active(getContext()) && isAttachedToWindow() && isShown()
                     && ("vinyl".equals(model) || "cd".equals(model)
                     || "deck".equals(model) || "reel".equals(model)
                     || "cassette".equals(model));
@@ -429,7 +430,8 @@ public final class KxMusicOverlay {
                 drawModelArtwork(c,new RectF(cx-r*.58f,cy-r*.39f,cx+r*.58f,cy-r*.08f));
                 RectF window = new RectF(cx-r*.60f,cy+r*.01f,cx+r*.60f,cy+r*.39f);
                 p.setColor(0xFF070B13); c.drawRoundRect(window,r*.08f,r*.08f,p);
-                boolean animateCassette = playing && VipStatus.active(getContext());
+                boolean animateCassette = (playing || KxMusicAnimationClock.isAnimating())
+                        && VipStatus.active(getContext());
                 drawMechanicalReel(c,cx-r*.31f,cy+r*.20f,r*.13f,animateCassette,6,cassetteAccent);
                 drawMechanicalReel(c,cx+r*.31f,cy+r*.20f,r*.13f,animateCassette,6,cassetteAccent);
             } else if ("deck".equals(model)) {

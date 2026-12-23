@@ -477,12 +477,14 @@ public final class KxMusicBubble {
                 if (!spinning) return;
                 // Fase sama dengan kaset dan piringan di dalam aplikasi.
                 setRotation(KxMusicAnimationClock.angleDegrees());
-                postOnAnimation(this);
+                if (playing || KxMusicAnimationClock.isAnimating()) postOnAnimation(this);
+                else spinning = false;
             }
         };
 
         private void syncSpin() {
-            boolean shouldRun = playing && isAttachedToWindow() && isShown();
+            boolean shouldRun = (playing || KxMusicAnimationClock.isAnimating())
+                    && isAttachedToWindow() && isShown();
             if (shouldRun && !spinning) {
                 spinning = true;
                 setRotation(KxMusicAnimationClock.angleDegrees());
@@ -490,7 +492,7 @@ public final class KxMusicBubble {
             } else if (!shouldRun && spinning) {
                 spinning = false;
                 removeCallbacks(spinTick);
-                setRotation(0f);
+                setRotation(KxMusicAnimationClock.angleDegrees());
             }
         }
 

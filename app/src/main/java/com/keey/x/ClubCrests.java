@@ -57,10 +57,21 @@ public final class ClubCrests {
     private final LruCache<Long, Bitmap> memory;
     private final ExecutorService pool = Executors.newFixedThreadPool(2);
     private final Handler main = new Handler(Looper.getMainLooper());
-    private final Set<Long> inflight = new HashSet<>();
-    private final Map<CrestView, Long> waiting = new WeakHashMap<>();
-    // Deduplicate corner-logo loads and deliver the same cached bitmap to every waiting card.
-    private final Map<Long, List<java.util.function.Consumer<Bitmap>>> fetchWaiters = new HashMap<>();
+    private final Map<Long, Long> inflight = new HashMap<>();
+    private final ClubAssetGeneration generations = new ClubAssetGeneration();
+    private final Map<CrestView, CrestRequest> waiting = new WeakHashMap<>();
+    private final Map<Long, FetchRequest> fetchWaiters = new HashMap<>();
+    private static final class CrestRequest {
+        final long clubId, generation; final String name;
+        CrestRequest(long clubId, long generation, String name) {
+            this.clubId=clubId; this.generation=generation; this.name=name==null?"":name;
+        }
+    }
+    private static final class FetchRequest {
+        final long generation;
+        final List<java.util.function.Consumer<Bitmap>> callbacks = new ArrayList<>();
+        FetchRequest(long generation) { this.generation=generation; }
+    }
 
     public static synchronized ClubCrests get(Context c) {
         if (instance == null) instance = new ClubCrests(c.getApplicationContext());
@@ -117,6 +128,18 @@ public final class ClubCrests {
         return b != null ? b : memory.get(clubId * 4);
     }
 
+    private long generation(long clubId) { return generations.current(clubId); }
+    private long invalidateGeneration(long clubId) { return generations.invalidate(clubId); }
+    private boolean isGenerationCurrent(long clubId, long expected) { return generations.isCurrent(clubId, expected); }
+    private synchronized void writeCacheIfCurrent(long clubId, long expected, Bitmap bitmap) {
+        if (bitmap == null || !isGenerationCurrent(clubId, expected)) return;
+        File target=cacheFile(clubId), temp=new File(target.getParentFile(),target.getName()+"."+expected+".tmp");
+        try(FileOutputStream out=new FileOutputStream(temp)) {
+            if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out)){temp.delete();return;}
+            out.getFD().sync();
+        } catch(Exception ignored){temp.delete();return;}
+        if(isGenerationCurrent(clubId,expected)){if(!temp.renameTo(target))temp.delete();}else temp.delete();
+    }
     public boolean enabled() { return prefs.getBoolean(KEY_ENABLED, true); }
 
     public void setEnabled(boolean on) { prefs.edit().putBoolean(KEY_ENABLED, on).apply(); }
@@ -128,15 +151,16 @@ public final class ClubCrests {
         String s = slug == null ? "" : slug.trim().toLowerCase(Locale.ROOT);
         if (s.startsWith("https://www.footylogos.com/logos/")) s = s.substring("https://www.footylogos.com/logos/".length());
         if (s.endsWith("/")) s = s.substring(0, s.length() - 1);
-        SharedPreferences.Editor e = prefs.edit();
-        if (s.isEmpty()) e.remove(KEY_OVERRIDE + clubId);
-        else if (isSlug(s)) e.putString(KEY_OVERRIDE + clubId, s);
-        else throw new IllegalArgumentException("Slug FootyLogos tidak valid");
-        e.remove(KEY_MISS + clubId).apply();
-        memory.remove(clubId * 4);
-        memory.remove(clubId * 4 + 1);
-        //noinspection ResultOfMethodCallIgnored
-        cacheFile(clubId).delete();
+        if(!s.isEmpty()&&!isSlug(s))throw new IllegalArgumentException("Slug FootyLogos tidak valid");
+        synchronized(this){
+            invalidateGeneration(clubId);
+            SharedPreferences.Editor e=prefs.edit();
+            if(s.isEmpty())e.remove(KEY_OVERRIDE+clubId);else e.putString(KEY_OVERRIDE+clubId,s);
+            e.remove(KEY_MISS+clubId).apply();
+            memory.remove(clubId*4);memory.remove(clubId*4+1);
+            //noinspection ResultOfMethodCallIgnored
+            cacheFile(clubId).delete();
+        }
     }
 
     public int cachedCount() {
@@ -145,13 +169,24 @@ public final class ClubCrests {
     }
 
     public void clearCache() {
-        memory.evictAll();
-        File[] f = dir().listFiles();
-        if (f != null) for (File x : f) //noinspection ResultOfMethodCallIgnored
-            x.delete();
-        SharedPreferences.Editor e = prefs.edit();
-        for (String k : prefs.getAll().keySet()) if (k.startsWith(KEY_MISS)) e.remove(k);
-        e.apply();
+        Set<Long> affected=new HashSet<>();
+        synchronized(inflight){affected.addAll(inflight.keySet());}
+        synchronized(waiting){for(CrestRequest request:waiting.values())affected.add(request.clubId);}
+        synchronized(fetchWaiters){affected.addAll(fetchWaiters.keySet());}
+        File[] existing=dir().listFiles();
+        if(existing!=null)for(File file:existing){String name=file.getName();if(name.endsWith(".png"))try{
+            affected.add(Long.parseLong(name.substring(0,name.length()-4)));
+        }catch(NumberFormatException ignored){}}
+        synchronized(this){
+            for(Long id:affected)invalidateGeneration(id);
+            memory.evictAll();
+            File[] f=dir().listFiles();if(f!=null)for(File x:f){//noinspection ResultOfMethodCallIgnored
+                x.delete();
+            }
+            SharedPreferences.Editor e=prefs.edit();
+            for(String k:prefs.getAll().keySet())if(k.startsWith(KEY_MISS))e.remove(k);
+            e.apply();
+        }
     }
 
     // ------------------------------------------------------------------ pemuatan
@@ -166,9 +201,12 @@ public final class ClubCrests {
         // Logo resolusi besar juga dapat dipakai untuk view kecil tanpa decode disk kedua.
         if (hit == null && target <= SMALL_PX) hit = memory.get(clubId * 4 + 1);
         if (hit != null) { view.setCrest(clubId, hit); return; }
-        synchronized (waiting) { waiting.put(view, clubId); }
-        synchronized (inflight) {
-            if (!inflight.add(clubId)) return;
+        final long requestGeneration=generation(clubId);
+        synchronized(waiting){waiting.put(view,new CrestRequest(clubId,requestGeneration,name));}
+        synchronized(inflight){
+            Long active=inflight.get(clubId);
+            if(active!=null&&active==requestGeneration)return;
+            inflight.put(clubId,requestGeneration);
         }
         final boolean network = enabled();
         pool.execute(() -> {
@@ -176,7 +214,7 @@ public final class ClubCrests {
             try {
                 b = readDisk(clubId, target);
                 if (b == null && network && !recentlyMissed(clubId)) {
-                    b = download(clubId, name);
+                    b = download(clubId, name, requestGeneration);
                     if (b == null) prefs.edit().putLong(KEY_MISS + clubId, System.currentTimeMillis()).apply();
                     else {
                         Bitmap sized = readDisk(clubId, target);
@@ -186,21 +224,20 @@ public final class ClubCrests {
             } catch (Throwable ignored) {
                 b = null;
             }
-            final Bitmap result = b;
-            if (result != null) memory.put(key, result);
-            main.post(() -> {
-                synchronized (inflight) { inflight.remove(clubId); }
-                // Selalu lepaskan view yang menunggu, termasuk saat logo gagal diunduh.
-                // Ini mencegah referensi View lama tertahan setelah pindah halaman.
-                List<CrestView> targets = new ArrayList<>();
-                synchronized (waiting) {
-                    for (Map.Entry<CrestView, Long> e : waiting.entrySet())
-                        if (e.getValue() != null && e.getValue() == clubId) targets.add(e.getKey());
-                    for (CrestView v : targets) waiting.remove(v);
+            final Bitmap result=isGenerationCurrent(clubId,requestGeneration)?b:null;
+            if(result!=null)synchronized(this){if(isGenerationCurrent(clubId,requestGeneration))memory.put(key,result);}
+            main.post(()->{
+                synchronized(inflight){Long active=inflight.get(clubId);if(active!=null&&active==requestGeneration)inflight.remove(clubId);}
+                List<CrestView> targets=new ArrayList<>();
+                synchronized(waiting){
+                    java.util.Iterator<Map.Entry<CrestView,CrestRequest>> it=waiting.entrySet().iterator();
+                    while(it.hasNext()){
+                        Map.Entry<CrestView,CrestRequest> entry=it.next();CrestRequest request=entry.getValue();
+                        if(request.clubId==clubId&&request.generation==requestGeneration){targets.add(entry.getKey());it.remove();}
+                    }
                 }
-                if (result != null) {
-                    for (CrestView v : targets) v.setCrest(clubId, result);
-                }
+                if(result!=null)for(CrestView targetView:targets)targetView.setCrest(clubId,result);
+                if(!isGenerationCurrent(clubId,requestGeneration))retryWaiting(clubId);
             });
         });
     }
@@ -212,32 +249,26 @@ public final class ClubCrests {
             return;
         }
 
-        Bitmap cached = memory.get(clubId * 4 + 1);
-        if (cached == null) cached = memory.get(clubId * 4);
-        if (cached != null) {
-            final Bitmap hit = cached;
-            main.post(() -> done.accept(hit));
-            return;
+        final long observedGeneration=generation(clubId);
+        Bitmap cached=memory.get(clubId*4+1);if(cached==null)cached=memory.get(clubId*4);
+        if(cached!=null){final Bitmap hit=cached;main.post(()->{
+            try{done.accept(isGenerationCurrent(clubId,observedGeneration)?hit:null);}catch(RuntimeException ignored){}
+        });return;}
+        final long requestGeneration=generation(clubId);
+        final FetchRequest flight;boolean launch;
+        synchronized(fetchWaiters){
+            FetchRequest request=fetchWaiters.get(clubId);launch=request==null||request.generation!=requestGeneration;
+            if(launch){request=new FetchRequest(requestGeneration);fetchWaiters.put(clubId,request);}
+            flight=request;flight.callbacks.add(done);
         }
-
-        boolean launch;
-        synchronized (fetchWaiters) {
-            List<java.util.function.Consumer<Bitmap>> callbacks = fetchWaiters.get(clubId);
-            launch = callbacks == null;
-            if (callbacks == null) {
-                callbacks = new ArrayList<>();
-                fetchWaiters.put(clubId, callbacks);
-            }
-            callbacks.add(done);
-        }
-        if (!launch) return;
+        if(!launch)return;
 
         pool.execute(() -> {
             Bitmap b = null;
             try {
                 b = readDisk(clubId, TARGET_PX / 2);
                 if (b == null && enabled() && !recentlyMissed(clubId)) {
-                    b = download(clubId, name);
+                    b = download(clubId, name, requestGeneration);
                     if (b == null) {
                         prefs.edit().putLong(KEY_MISS + clubId, System.currentTimeMillis()).apply();
                     } else {
@@ -248,22 +279,27 @@ public final class ClubCrests {
             } catch (Throwable ignored) {
                 b = null;
             }
-            final Bitmap result = b;
-            if (result != null) memory.put(clubId * 4 + 1, result);
-            main.post(() -> {
-                List<java.util.function.Consumer<Bitmap>> callbacks;
-                synchronized (fetchWaiters) {
-                    callbacks = fetchWaiters.remove(clubId);
-                }
-                if (callbacks == null) return;
-                for (java.util.function.Consumer<Bitmap> callback : callbacks) {
-                    if (callback == null) continue;
-                    try { callback.accept(result); } catch (RuntimeException ignored) { }
+            final Bitmap result=isGenerationCurrent(clubId,requestGeneration)?b:null;
+            if(result!=null)synchronized(this){if(isGenerationCurrent(clubId,requestGeneration))memory.put(clubId*4+1,result);}
+            main.post(()->{
+                synchronized(fetchWaiters){if(fetchWaiters.get(clubId)==flight)fetchWaiters.remove(clubId);}
+                for(java.util.function.Consumer<Bitmap> callback:flight.callbacks){
+                    if(callback==null)continue;try{callback.accept(result);}catch(RuntimeException ignored){}
                 }
             });
         });
     }
 
+    private void retryWaiting(long clubId) {
+        List<CrestView> retry=new ArrayList<>();
+        synchronized(waiting){for(Map.Entry<CrestView,CrestRequest> entry:waiting.entrySet()){
+            CrestRequest request=entry.getValue();
+            if(request.clubId==clubId&&request.generation==generation(clubId))retry.add(entry.getKey());
+        }}
+        for(CrestView view:retry){String name;synchronized(waiting){CrestRequest request=waiting.get(view);name=request==null?"":request.name;}
+            bind(view,clubId,name);
+        }
+    }
     private boolean recentlyMissed(long clubId) {
         long at = prefs.getLong(KEY_MISS + clubId, 0L);
         return at > 0 && System.currentTimeMillis() - at < MISS_RETRY_MS;
@@ -295,11 +331,9 @@ public final class ClubCrests {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(f.getAbsolutePath(), bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) {
-            // Buang cache rusak agar pemuatan berikutnya dapat mengunduh ulang logo.
+        if(f.length()<=0||f.length()>MAX_BYTES||!ClubImageValidation.validBounds(bounds.outWidth,bounds.outHeight)){
             //noinspection ResultOfMethodCallIgnored
-            f.delete();
-            return null;
+            f.delete();return null;
         }
         int sample = 1;
         while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2;
@@ -314,6 +348,7 @@ public final class ClubCrests {
         String manual = override(clubId);
         if (isSlug(manual)) out.add(manual);
         List<String> table = slugs.get(String.valueOf(clubId));
+        if(ClubSlugPolicy.isReserveTeam(clubId))return new ArrayList<>(out);
         if (table != null) out.addAll(table);
         if (out.isEmpty()) {
             String base = slugify(SeasonData.cleanClubName(name));
@@ -326,7 +361,7 @@ public final class ClubCrests {
         return new ArrayList<>(out);
     }
 
-    private Bitmap download(long clubId, String name) {
+    private Bitmap download(long clubId, String name, long requestGeneration) {
         for (String slug : candidates(clubId, name)) {
             // PNG penuh dulu supaya logo tetap HD; pratinjau 320 px hanya cadangan.
             String[] urls = {
@@ -338,10 +373,8 @@ public final class ClubCrests {
                 if (data == null) continue;
                 Bitmap b = decodeScaled(data);
                 if (b == null) continue;
-                try (FileOutputStream out = new FileOutputStream(cacheFile(clubId))) {
-                    b.compress(Bitmap.CompressFormat.PNG, 100, out);
-                } catch (Exception ignored) { }
-                return b;
+                writeCacheIfCurrent(clubId,requestGeneration,b);
+                return isGenerationCurrent(clubId,requestGeneration)?b:null;
             }
         }
         return null;
@@ -350,13 +383,15 @@ public final class ClubCrests {
     private static byte[] fetch(String url) {
         HttpURLConnection c = null;
         try {
-            c = (HttpURLConnection) new URL(url).openConnection();
+            URL requested=new URL(url);if(!ClubImageValidation.isAllowedImageUrl(requested))return null;
+            c=(HttpURLConnection)requested.openConnection();
             c.setConnectTimeout(8000);
             c.setReadTimeout(12000);
             c.setInstanceFollowRedirects(true);
             c.setRequestProperty("User-Agent", "KeeyX-Android/1.0 (+https://www.footylogos.com)");
             c.setRequestProperty("Accept", "image/webp,image/png,image/*");
-            if (c.getResponseCode() != 200) return null;
+            if(c.getResponseCode()!=200||!ClubImageValidation.isAllowedImageUrl(c.getURL()))return null;
+            int declaredLength=c.getContentLength();if(declaredLength>MAX_BYTES)return null;
             String type = c.getContentType();
             if (type != null && !type.toLowerCase(Locale.ROOT).startsWith("image/")) return null;
             try (InputStream in = c.getInputStream()) {
@@ -379,8 +414,8 @@ public final class ClubCrests {
     private static Bitmap decodeScaled(byte[] data) {
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+        BitmapFactory.decodeByteArray(data,0,data.length,bounds);
+        if(data.length==0||data.length>MAX_BYTES||!ClubImageValidation.validBounds(bounds.outWidth,bounds.outHeight))return null;
         int sample = 1;
         while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= TARGET_PX) sample *= 2;
         BitmapFactory.Options o = new BitmapFactory.Options();
