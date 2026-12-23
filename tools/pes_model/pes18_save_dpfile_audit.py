@@ -179,7 +179,149 @@ def parse_dp_file_list(data: bytes) -> dict[str, object]:
     }
 
 
-def audit_edit_save(save_path: Path, output_dir: Path) -> dict[str, object]:
+
+def normalize_exact_name(value: str) -> str:
+    import re
+    import unicodedata
+    value = unicodedata.normalize("NFKD", value)
+    value = "".join(ch for ch in value if not unicodedata.combining(ch))
+    value = value.upper()
+    value = re.sub(r"[^A-Z0-9 ]+", " ", value)
+    return " ".join(value.split())
+
+
+def compare_callname_crosswalk(
+    edit_data: dict[str, object],
+    crosswalk_csv: Path,
+    output_dir: Path,
+) -> dict[str, object]:
+    import csv
+    import re
+    token_pattern = re.compile(r"^R([0-9]{6})$")
+    token_rows: dict[int, list[dict[str, str]]] = {}
+    with crosswalk_csv.open("r", encoding="utf-8-sig", newline="") as stream:
+        for row in csv.DictReader(stream):
+            token = str(row.get("resource_token", "")).strip().upper()
+            match = token_pattern.fullmatch(token)
+            if not match:
+                continue
+            numeric = int(match.group(1))
+            token_rows.setdefault(numeric, []).append(row)
+
+    players = edit_data.get("players", [])
+    player_by_id: dict[int, list[dict[str, object]]] = {}
+    for player in players:
+        player_by_id.setdefault(int(player["player_id"]), []).append(player)
+
+    comment_sources: dict[int, list[dict[str, object]]] = {}
+    for player in players:
+        reference = player.get("commentary_name_id")
+        if reference is None:
+            continue
+        comment_sources.setdefault(int(reference), []).append(player)
+
+    output_rows = []
+    player_id_match_count = 0
+    player_id_name_match_count = 0
+    commentary_match_count = 0
+    commentary_target_resolved_count = 0
+    commentary_target_name_match_count = 0
+    ambiguous_token_count = 0
+
+    for numeric, rows in sorted(token_rows.items()):
+        candidate_names = sorted({
+            name.strip()
+            for row in rows
+            for name in str(row.get("candidate_player_name", "")).split("|")
+            if name.strip()
+        })
+        unique_candidate_names = {
+            normalize_exact_name(name) for name in candidate_names if normalize_exact_name(name)
+        }
+        normalized_candidate_name = next(iter(unique_candidate_names)) if len(unique_candidate_names) == 1 else None
+
+        player_matches = player_by_id.get(numeric, [])
+        comment_matches = comment_sources.get(numeric, [])
+        if player_matches:
+            player_id_match_count += 1
+        if comment_matches:
+            commentary_match_count += 1
+        if len(unique_candidate_names) > 1:
+            ambiguous_token_count += 1
+
+        player_name_exact = any(
+            normalized_candidate_name is not None
+            and normalize_exact_name(str(player.get("name", ""))) == normalized_candidate_name
+            for player in player_matches
+        )
+        if player_name_exact:
+            player_id_name_match_count += 1
+
+        target_players = player_matches
+        if comment_matches:
+            for source_player in comment_matches:
+                if player_by_id.get(numeric):
+                    commentary_target_resolved_count += 1
+            target_players = player_matches
+
+        commentary_target_name_exact = bool(target_players) and any(
+            normalized_candidate_name is not None
+            and normalize_exact_name(str(player.get("name", ""))) == normalized_candidate_name
+            for player in target_players
+        )
+        if commentary_target_name_exact and comment_matches:
+            commentary_target_name_match_count += 1
+
+        output_rows.append({
+            "resource_token": f"R{numeric:06d}",
+            "candidate_player_name": " | ".join(candidate_names),
+            "native_card_id_exact_unique": rows[0].get("native_card_id_exact_unique", ""),
+            "native_catalog_exact_name_status": rows[0].get("native_catalog_exact_name_status", ""),
+            "token_equals_edit_player_id": bool(player_matches),
+            "edit_player_ids": " | ".join(str(p["player_id"]) for p in player_matches),
+            "edit_player_names": " | ".join(str(p.get("name", "")) for p in player_matches),
+            "player_id_name_exact_match": player_name_exact,
+            "token_equals_edit_commentary_reference": bool(comment_matches),
+            "commentary_source_player_ids": " | ".join(str(p["player_id"]) for p in comment_matches),
+            "commentary_reference_target_resolves": bool(comment_matches and player_matches),
+            "commentary_target_name_exact_match": commentary_target_name_exact and bool(comment_matches),
+            "candidate_name_conflict": len(unique_candidate_names) > 1,
+        })
+
+    csv_path = output_dir / "pes18-callname-token-edit-save-join.csv"
+    fields = list(output_rows[0].keys()) if output_rows else [
+        "resource_token", "candidate_player_name", "native_card_id_exact_unique",
+        "native_catalog_exact_name_status", "token_equals_edit_player_id",
+        "edit_player_ids", "edit_player_names", "player_id_name_exact_match",
+        "token_equals_edit_commentary_reference", "commentary_source_player_ids",
+        "commentary_reference_target_resolves", "commentary_target_name_exact_match",
+        "candidate_name_conflict",
+    ]
+    with csv_path.open("w", encoding="utf-8-sig", newline="") as stream:
+        writer = csv.DictWriter(stream, fieldnames=fields)
+        writer.writeheader()
+        writer.writerows(output_rows)
+
+    return {
+        "status": "compared",
+        "crosswalk_csv": str(crosswalk_csv),
+        "crosswalk_row_count": len(output_rows),
+        "resource_tokens_equal_to_edit_player_id": player_id_match_count,
+        "player_id_name_exact_matches": player_id_name_match_count,
+        "resource_tokens_equal_to_edit_commentary_reference": commentary_match_count,
+        "commentary_references_resolving_to_edit_player_id": commentary_target_resolved_count,
+        "commentary_target_name_exact_matches": commentary_target_name_match_count,
+        "tokens_with_conflicting_candidate_names": ambiguous_token_count,
+        "join_csv": csv_path.name,
+        "limitations": [
+            "Numeric token matches are reported as observed equality only; they do not prove shared identifier semantics.",
+            "A commentary reference is cross-checked against this save's player IDs only when the target is present in the same save.",
+            "Names are compared by exact normalization (case, diacritics, punctuation and whitespace), not fuzzy matching.",
+            "KeeyX native card IDs are retained as metadata but are not presumed to equal PES18 IDs.",
+        ],
+    }
+
+def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | None = None) -> dict[str, object]:
     with StfsPackage(save_path) as package:
         if package.title_id != TITLE_ID:
             raise StfsError(f"wrong save title ID 0x{package.title_id:08X}")
@@ -212,6 +354,11 @@ def audit_edit_save(save_path: Path, output_dir: Path) -> dict[str, object]:
     encrypted_sha = hashlib.sha256(encrypted).hexdigest()
     pesx = decrypt_edit_file(encrypted, require_edit_type=True)
     edit_data = parse_pes18_edit_data(pesx.data)
+    token_join = (
+        compare_callname_crosswalk(edit_data, crosswalk_csv, output_dir)
+        if crosswalk_csv is not None and crosswalk_csv.is_file()
+        else {"status": "not_run", "reason": "crosswalk CSV not supplied"}
+    )
 
     csv_path = output_dir / "pes18-edit-player-commentary-candidates.csv"
     json_path = output_dir / "pes18-edit-player-commentary-candidates.json"
@@ -244,6 +391,7 @@ def audit_edit_save(save_path: Path, output_dir: Path) -> dict[str, object]:
         },
         "players_json": json_path.name,
         "players_csv": csv_path.name,
+        "callname_token_join": token_join,
         "limitations": [
             "Only the PES18 player table in EDIT data was parsed.",
             "No equality between commentary_name_id and R###### audio resource tokens is assumed.",
@@ -259,6 +407,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--dp-path", default=DP_PATH)
     parser.add_argument("--edit-path", default=EDIT_PATH)
+    parser.add_argument("--crosswalk-csv", type=Path)
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
@@ -303,7 +452,7 @@ def main() -> int:
                 max_bytes=MAX_SAVE_BYTES,
                 expected_magic=(b"CON ", b"LIVE", b"PIRS"),
             )
-            edit_report = audit_edit_save(save_tmp, args.output)
+            edit_report = audit_edit_save(save_tmp, args.output, args.crosswalk_csv)
             edit_report["outer_save"] = save_extract
 
         report = {
