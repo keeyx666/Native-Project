@@ -809,7 +809,7 @@ public final class GameShell {
                 ui.rect(KxUi.alpha(0xFFFF5A5A, 0.12f), 99, KxUi.alpha(0xFFFF7A7A, 0.6f)), 99));
         exit.setContentDescription("Keluar dari aplikasi KeeyX");
         exit.setOnClickListener(v -> confirmExit());
-        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(104), ui.dp(32)));
+        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(32)));
 
         LinearLayout controlIcons = ui.hbox();
         controlIcons.setGravity(Gravity.CENTER);
@@ -832,8 +832,8 @@ public final class GameShell {
         versionLp.topMargin = ui.dp(5);
         controls.addView(version, versionLp);
 
-        // Legacy hdr-act reserves at least 104dp for the action column; keep the same width on compact screens.
-        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(104), -2);
+        // Legacy hdr-act uses two 32dp controls with an 8dp gap; exit spans the same 72dp width.
+        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(72), -2);
         controlsLp.leftMargin = ui.dp(8);
         identity.addView(controls, controlsLp);
         wrap.addView(identity, new LinearLayout.LayoutParams(-1, -2));
