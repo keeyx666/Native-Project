@@ -51,8 +51,8 @@ public final class KxPanels {
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setClickable(true);
-        int p = dp(a, 12);
-        card.setPadding(p, p, p, dp(a, 12));
+        int p = dp(a, 9);
+        card.setPadding(p, p, p, dp(a, 9));
         // index: gradasi aksen samar di pojok kanan atas di atas warna kartu, garis putih 16 %, sudut 14
         GradientDrawable base = new GradientDrawable();
         boolean glass = KxUi.glass(a);
@@ -75,7 +75,7 @@ public final class KxPanels {
         sv.addView(card);
         int sw = a.getResources().getDisplayMetrics().widthPixels;
         int sh = a.getResources().getDisplayMetrics().heightPixels;
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.min(dp(a, 300), sw - dp(a, 24)), -2, Gravity.TOP | Gravity.END);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.min(dp(a, 264), sw - dp(a, 24)), -2, Gravity.TOP | Gravity.END);
         int[] loc = new int[2];
         int t0 = dp(a, 80);
         if (anchor != null) { anchor.getLocationInWindow(loc); t0 = loc[1] + anchor.getHeight() + dp(a, 8); }
@@ -132,9 +132,9 @@ public final class KxPanels {
     }
 
     private static TextView title(Activity a, KxUi ui, LinearLayout card, String t) {
-        TextView h = ui.text(Lang.t(t).toUpperCase(java.util.Locale.ROOT), 14, ui.MUTED, true);
+        TextView h = ui.text(Lang.t(t).toUpperCase(java.util.Locale.ROOT), 12.5f, ui.MUTED, true);
         h.setLetterSpacing(0.02f);
-        card.addView(h, ui.margins(0, 0, 0, 2));
+        card.addView(h, ui.margins(0, 0, 0, 1));
         return h;
     }
 
@@ -142,26 +142,26 @@ public final class KxPanels {
     private static TextView row(Activity a, KxUi ui, LinearLayout card, String name, String state, View right) {
         LinearLayout r = ui.hbox();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(dp(a, 46));
-        r.setPadding(dp(a, 10), dp(a, 7), dp(a, 10), dp(a, 7));
+        r.setMinimumHeight(dp(a, 40));
+        r.setPadding(dp(a, 8), dp(a, 5), dp(a, 8), dp(a, 5));
         r.setBackground(ui.rect(ui.BG2, 10, ui.LINE));
         LinearLayout tx = ui.vbox();
-        tx.addView(ui.text(Lang.t(name), 13.5f, ui.TEXT, true));
-        TextView st = ui.text(Lang.t(state), 11.5f, ui.MUTED, false);
-        tx.addView(st, ui.margins(0, 2, 0, 0));
+        tx.addView(ui.text(Lang.t(name), 12.2f, ui.TEXT, true));
+        TextView st = ui.text(Lang.t(state), 10.2f, ui.MUTED, false);
+        tx.addView(st, ui.margins(0, 1, 0, 0));
         r.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
         if (right != null) {
             LinearLayout.LayoutParams rl = right instanceof KxSwitch
-                    ? new LinearLayout.LayoutParams(dp(a, 50), dp(a, 30)) : new LinearLayout.LayoutParams(dp(a, 80), dp(a, 36));
-            rl.leftMargin = dp(a, 14);
+                    ? new LinearLayout.LayoutParams(dp(a, 44), dp(a, 26)) : new LinearLayout.LayoutParams(dp(a, 68), dp(a, 31));
+            rl.leftMargin = dp(a, 8);
             r.addView(right, rl);
         }
-        card.addView(r, ui.margins(0, 8, 0, 0));
+        card.addView(r, ui.margins(0, 6, 0, 0));
         return st;
     }
 
     private static TextView btn(Activity a, KxUi ui, String t, boolean danger, View.OnClickListener l) {
-        TextView b = ui.single(Lang.t(t), 13, danger ? 0xFFFFB3BB : ui.TEXT, true);
+        TextView b = ui.single(Lang.t(t), 11.5f, danger ? 0xFFFFB3BB : ui.TEXT, true);
         b.setGravity(Gravity.CENTER);
         b.setBackground(danger ? ui.rect(KxUi.mix(0xFFB0293A, ui.BG2, 0.22f), 10, 0xFF7A3340) : ui.rect(ui.PANEL, 10, ui.LINE));
         b.setOnClickListener(l);
@@ -192,7 +192,7 @@ public final class KxPanels {
         r.addView(ui.text(Lang.t(label), 12.5f, ui.MUTED, false), new LinearLayout.LayoutParams(0, -2, 1f));
         final TextView val = ui.text(sp.getInt(key, def) + unit, 12.5f, ui.ACCENT, true);
         r.addView(val);
-        c.addView(r, ui.margins(0, 12, 0, 4));
+        c.addView(r, ui.margins(0, 8, 0, 2));
         SeekBar sb = new SeekBar(a);
         sb.setMax(max - min);
         sb.setProgress(Math.max(0, Math.min(max - min, sp.getInt(key, def) - min)));
@@ -206,7 +206,7 @@ public final class KxPanels {
             @Override public void onStartTrackingTouch(SeekBar s) { }
             @Override public void onStopTrackingTouch(SeekBar s) { }
         });
-        c.addView(sb, new LinearLayout.LayoutParams(-1, dp(a, 32)));
+        c.addView(sb, new LinearLayout.LayoutParams(-1, dp(a, 27)));
         return c;
     }
 
@@ -230,9 +230,9 @@ public final class KxPanels {
                     }));
             // .setmb "Tombol musik": ukuran & bagian terlihat
             LinearLayout mb = ui.vbox();
-            mb.setPadding(dp(a, 12), dp(a, 10), dp(a, 12), dp(a, 12));
+            mb.setPadding(dp(a, 9), dp(a, 7), dp(a, 9), dp(a, 8));
             mb.setBackground(ui.rect(ui.BG2, 10, ui.LINE));
-            mb.addView(ui.text(Lang.t("Tombol musik"), 13.5f, ui.TEXT, true));
+            mb.addView(ui.text(Lang.t("Tombol musik"), 12, ui.TEXT, true));
             SharedPreferences mp = a.getSharedPreferences(KxMusicOverlay.POS, 0);
             mb.addView(slider(a, ui, mp, "size", "Ukuran tombol musik", 60, 160, 100, "%", null));
             mb.addView(slider(a, ui, mp, "show", "Bagian yang terlihat", 30, 100, 100, "%", null));
