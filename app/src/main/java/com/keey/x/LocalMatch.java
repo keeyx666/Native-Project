@@ -132,31 +132,36 @@ public final class LocalMatch {
                 .put("fit", t.fitness).put("subs", subs);
     }
 
-    /** Bangun Tactics dari paket lawan; nilai dibatasi agar data aneh tidak merusak laga. prefix = "h:"/"a:". */
-    static Tactics tacticsOf(JSONObject team, String prefix, List<MatchEngine.Player> xi, Map<String, String> names) {
+    /** Bangun Tactics dari paket lawan. Bonus manajer tidak berlaku di Match Online/Tanding Lokal. */
+    static Tactics tacticsOf(JSONObject team, String prefix, List<MatchEngine.Player> xi,
+                             List<MatchEngine.Player> bench, Map<String, String> names) {
         JSONObject j = team.optJSONObject("t");
         if (j == null) return null;
-        Tactics t = new Tactics(j.optString("f"), j.optString("s"), j.optDouble("c", 0));
-        double fit = j.optDouble("fit", 1.0);
-        if (Double.isNaN(fit) || Double.isInfinite(fit)) fit = 1.0;
+        Tactics t = new Tactics(j.optString("f"), j.optString("s"), 0);
+        java.util.Map<String, MatchEngine.Player> benchByKey = new java.util.HashMap<>();
         java.util.Set<String> xiKeys = new java.util.HashSet<>(), usedOut = new java.util.HashSet<>(), usedIn = new java.util.HashSet<>();
         for (MatchEngine.Player p : xi) xiKeys.add(p.key);
+        for (MatchEngine.Player p : bench) {
+            if (p != null && !xiKeys.contains(p.key) && !benchByKey.containsKey(p.key)) benchByKey.put(p.key, p);
+        }
         List<Stamina.Sub> plan = new ArrayList<>();
         JSONArray subs = j.optJSONArray("subs");
         for (int i = 0; subs != null && i < subs.length() && plan.size() < Stamina.MAX_SUBS; i++) {
             JSONObject s = subs.optJSONObject(i);
-            JSONObject in = s == null ? null : s.optJSONObject("in");
-            if (in == null) continue;
-            String out = prefix + s.optString("out"), inKey = prefix + in.optString("k");
-            if (!xiKeys.contains(out) || xiKeys.contains(inKey) || usedOut.contains(out) || usedIn.contains(inKey)) continue;
-            String g = in.optString("g", "MF");
-            if (!"GK".equals(g) && !"DF".equals(g) && !"MF".equals(g) && !"FW".equals(g)) g = "MF";
+            if (s == null) continue;
+            String out = prefix + s.optString("out"), inKey = prefix + s.optJSONObject("in") == null
+                    ? "" : prefix + s.optJSONObject("in").optString("k");
+            MatchEngine.Player in = benchByKey.get(inKey);
+            int minute = s.optInt("m", 60);
+            if (!xiKeys.contains(out) || in == null || minute < 1 || minute > 89
+                    || usedOut.contains(out) || usedIn.contains(inKey)) continue;
             usedOut.add(out);
             usedIn.add(inKey);
-            names.put(inKey, in.optString("n", "?"));
-            plan.add(new Stamina.Sub(s.optInt("m", 60), out, new MatchEngine.Player(inKey, g, in.optDouble("ca", 100))));
+            names.put(inKey, names.get(inKey) == null ? "?" : names.get(inKey));
+            plan.add(new Stamina.Sub(minute, out, in));
         }
-        return t.withPlan(Math.max(0.95, Math.min(1.05, fit)), plan);
+        // Hitung ulang dari pemain cadangan tepercaya; jangan menerima fitness/CA/posisi kiriman lawan.
+        return t.withPlan(Stamina.fitness(xi, bench, plan, t.drain()), plan);
     }
 
     static List<MatchEngine.Player> players(JSONObject team, String prefix, Map<String, String> names) {
@@ -175,6 +180,21 @@ public final class LocalMatch {
         return out;
     }
 
+    static List<MatchEngine.Player> benchPlayers(JSONObject team, String prefix, Map<String, String> names) {
+        List<MatchEngine.Player> out = new ArrayList<>();
+        JSONArray bench = team.optJSONArray("bench");
+        for (int i = 0; bench != null && i < bench.length() && out.size() < 12; i++) {
+            JSONObject p = bench.optJSONObject(i);
+            if (p == null) continue;
+            String key = prefix + p.optString("k", "b" + i);
+            String group = p.optString("g", "MF");
+            if (!"GK".equals(group) && !"DF".equals(group) && !"MF".equals(group) && !"FW".equals(group)) group = "MF";
+            out.add(new MatchEngine.Player(key, group, p.optDouble("ca", 100)));
+            names.put(key, p.optString("n", "?"));
+        }
+        return out;
+    }
+
     static long seedOf(long hostNonce, long guestNonce) {
         return MatchEngine.mix(hostNonce ^ MatchEngine.mix(guestNonce));
     }
@@ -188,8 +208,10 @@ public final class LocalMatch {
         List<MatchEngine.Player> h = players(home, "h:", o.names), a = players(away, "a:", o.names);
         o.homeXi = h;
         o.awayXi = a;
-        o.homeT = tacticsOf(home, "h:", h, o.names);
-        o.awayT = tacticsOf(away, "a:", a, o.names);
+        List<MatchEngine.Player> hb = benchPlayers(home, "h:", o.names);
+        List<MatchEngine.Player> ab = benchPlayers(away, "a:", o.names);
+        o.homeT = tacticsOf(home, "h:", h, hb, o.names);
+        o.awayT = tacticsOf(away, "a:", a, ab, o.names);
         o.result = MatchEngine.play(h, a, seedOf(home.optLong("nonce"), away.optLong("nonce")), o.homeT, o.awayT);
         return o;
     }
