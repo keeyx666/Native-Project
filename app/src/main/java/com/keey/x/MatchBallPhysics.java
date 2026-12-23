@@ -66,8 +66,10 @@ final class MatchBallPhysics {
             float curveAcceleration = clamp(spin * horizontalSpeed * MAGNUS_COEFFICIENT,
                     -MAX_CURVE_ACCELERATION, MAX_CURVE_ACCELERATION);
             float curveScale = curveAcceleration * dt / horizontalSpeed;
-            horizontalX += -horizontalZ * curveScale;
-            horizontalZ += horizontalX * 0f + finiteOrZero(match.bvx) * curveScale;
+            float curveX = -horizontalZ * curveScale;
+            float curveZ = horizontalX * curveScale;
+            horizontalX += curveX;
+            horizontalZ += curveZ;
         }
         float dragPerSecond = airborne ? 0.18f : 2.0f;
         float damping = Math.max(0f, 1f - dragPerSecond * dt);
