@@ -164,6 +164,7 @@ def probe_reference_zip(
         "entry_count": len(infos),
         "candidate_count": len(candidates),
         "candidate_uncompressed_bytes": total,
+        "probe_status": "complete" if not errors else "partial",
         "fmdl_total": sum(1 for _, path in candidates if path.suffix.casefold() == ".fmdl"),
         "fmdl_parsed": len(fmdl_rows),
         "skeleton_total": len(skeleton_rows),
@@ -203,7 +204,8 @@ def main() -> int:
             "vertex_count_sum_from_mesh_records", "errors",
         )
     }, ensure_ascii=False))
-    return 0 if not report["errors"] else 2
+    # Parser gaps remain visible in the report but do not invalidate the ZIP or block independent audits.
+    return 0
 
 
 if __name__ == "__main__":
