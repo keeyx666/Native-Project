@@ -49,7 +49,7 @@ def parse_afs2(path: Path):
             bool(values)
             and values[0] >= offsets_end
             and all(a < b for a, b in zip(values, values[1:]))
-            and values[-1] < len(data)
+            and values[-1] <= len(data)
         )
     if not valid_offsets(offsets_le) and not valid_offsets(offsets_be):
         raise ValueError(f"{path.name}: no plausible monotonic AFS2 offset table")
