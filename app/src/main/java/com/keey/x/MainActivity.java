@@ -85,6 +85,7 @@ public final class MainActivity extends Activity {
     private static final int REQUEST_MOD_ZIP = 4106;
     private static final int REQUEST_PACK_DATA = 4107;
     private static final int REQUEST_PACK_KOMENTATOR = 4108;
+    private static final int REQUEST_SAVE_FOLDER = 4109;
 
     private SaveFileCodec.SaveDocument activeSave;
     private volatile SaveFileCodec.SaveDocument pendingCloudRestoreDocument;
@@ -153,6 +154,12 @@ public final class MainActivity extends Activity {
             @Override public CareerScreens career() { return MainActivity.this.career(); }
             @Override public void openSave() { openSavePicker(); }
             @Override public void exportSave() { exportSavePicker(); }
+            @Override public void pickSaveFolder() {
+                Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
+                i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION);
+                startActivityForResult(i, REQUEST_SAVE_FOLDER);
+            }
+            @Override public void openSaveUri(Uri uri) { importSave(uri); }
             @Override public void pickModTree() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE);
                 i.putExtra(android.provider.DocumentsContract.EXTRA_INITIAL_URI, android.provider.DocumentsContract.buildDocumentUri(
@@ -2671,6 +2678,15 @@ public final class MainActivity extends Activity {
         }
         if (data.getData() == null) return;
         Uri uri = data.getData();
+        if (requestCode == REQUEST_SAVE_FOLDER) {
+            try {
+                getContentResolver().takePersistableUriPermission(uri, data.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION));
+                getSharedPreferences("kx_save_folder", MODE_PRIVATE).edit().putString("tree_uri", uri.toString()).apply();
+                if (shell != null) shell.refresh();
+                KxToast.make(this, "Folder save disimpan.", Toast.LENGTH_SHORT).show();
+            } catch (Exception e) { KxToast.make(this, "Izin folder tidak dapat disimpan.", Toast.LENGTH_LONG).show(); }
+            return;
+        }
         if (requestCode == REQUEST_MOD_TREE) { if (screens != null) screens.onModTree(uri); return; }
         if (requestCode == REQUEST_MOD_ZIP) { if (screens != null) screens.onModZip(uri); return; }
         if (requestCode == REQUEST_PACK_DATA || requestCode == REQUEST_PACK_KOMENTATOR) {
