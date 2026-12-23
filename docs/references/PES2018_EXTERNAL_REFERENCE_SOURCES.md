@@ -45,3 +45,18 @@ the linked APKs, game data, or patch archives.
 3. Identify which items contain reusable audio, player data, text, pitch, or UI assets.
 4. Compare candidate assets with the existing PES 2018 Release CPK inventory.
 5. Import only assets that are technically compatible and authorized for the intended use.
+
+
+## STFS package-format clarification (2026-12-23)
+
+The first per-member inspection of the reassembled RAR exposed a format-layer distinction: the 36 members whose filenames end in .cpk begin with the STFS content-package magic CON (space), not the CRI CPK magic. Their extracted byte counts and RAR CRC32 values matched the archive listing. This is not evidence that the packages are corrupt; the outer files are Xbox 360 STFS containers that hold inner CPK payloads.
+
+The PES 2018 patch format reference in https://github.com/sharifhidayatulloh/pes2018-recomp/tree/pes2018 documents the expected PES 2018 Europe title ID 0x4A3007D3, STFS CON/LIVE/PIRS packages, inner CPK payloads, and DpFileList.bin. The KeeyX audit implementation uses this only as a technical format reference; no upstream Android code or external game assets are imported into production.
+
+The audit scripts now separate the layers:
+1. Verify the outer RAR member size and CRC32.
+2. Parse the STFS header, enforce the PES 2018 title ID/content type and supported hash-table layout, and validate the header SHA-1, file table, block chain, and per-block SHA-1 hashes.
+3. Read the inner CPK header and referenced CRI UTF directory packets by bounded random access, then record directory paths and extension counts.
+4. Retain path-derived audio/voice matches as candidates only. Compressed CPK payload entries are not decoded, and no audio is semantically auditioned by this audit.
+
+The initial direct-CPK assumption failed closed and did not mark any of the 36 files as corrupt. The new STFS-aware workflow must pass its tests and complete all 36 package inventories before this container audit can be marked complete. The separate EDIT00000000 save candidate and DpFileList.bin are tracked independently; neither is treated as a player-ID mapping until its own structure and identifiers are verified.
