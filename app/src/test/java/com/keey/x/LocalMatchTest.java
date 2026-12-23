@@ -82,6 +82,31 @@ public class LocalMatchTest {
         host.cancel(); guest.cancel();
     }
 
+    @Test public void malformedOrDuplicateRosterPayloadIsRejected() throws Exception {
+        JSONObject duplicate = team("Curang", 150);
+        duplicate.getJSONArray("xi").put(new JSONObject().put("k", "c0").put("g", "FW").put("ca", 150).put("n", "Duplikat"));
+        try {
+            LocalMatch.validateTeamPayload(duplicate);
+            fail("ID pemain duplikat harus ditolak");
+        } catch (IllegalArgumentException expected) { }
+
+        JSONObject invalid = team("Curang", 150);
+        invalid.getJSONArray("bench").getJSONObject(0).put("ca", 9999);
+        try {
+            LocalMatch.validateTeamPayload(invalid);
+            fail("CA di luar batas harus ditolak");
+        } catch (IllegalArgumentException expected) { }
+    }
+
+    @Test public void rosterValidationRequiresAtLeastSevenStarters() throws Exception {
+        JSONObject invalid = team("Kurang", 150);
+        invalid.put("xi", new JSONArray().put(invalid.getJSONArray("xi").getJSONObject(0)));
+        try {
+            LocalMatch.validateTeamPayload(invalid);
+            fail("Skuad kurang dari tujuh pemain harus ditolak");
+        } catch (IllegalArgumentException expected) { }
+    }
+
     @Test public void tacticsChangeExpectedGoals() throws Exception {
         JSONObject y = team("B", 150).put("nonce", 9L);
         MatchEngine.Result neutral = LocalMatch.resolve(team("A", 150).put("nonce", 5L), y, true).result;
