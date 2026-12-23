@@ -4380,17 +4380,23 @@ public final class GameScreens implements GameShell.Renderer {
         theme.addView(open, ui.match());
 
         LinearLayout soundtrack = ui.section("MUSIK OTOMATIS", "Diputar saat KeeyX dibuka");
-        CheckBox autoMusic = new CheckBox(a);
-        autoMusic.setText("Putar musik latar otomatis");
-        autoMusic.setTextColor(ui.TEXT);
-        autoMusic.setTextSize(13);
-        autoMusic.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.ACCENT));
-        autoMusic.setChecked(KxBackgroundSoundtrack.isEnabled(a));
-        autoMusic.setOnCheckedChangeListener((button, checked) -> {
-            KxBackgroundSoundtrack.setEnabled(a, checked);
-            toast(checked ? "Musik otomatis aktif saat aplikasi dibuka." : "Musik otomatis dimatikan.");
-        });
-        soundtrack.addView(autoMusic, ui.match());
+        if (VipStatus.active(a)) {
+            CheckBox autoMusic = new CheckBox(a);
+            autoMusic.setText("Putar musik latar otomatis");
+            autoMusic.setTextColor(ui.TEXT);
+            autoMusic.setTextSize(13);
+            autoMusic.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.ACCENT));
+            autoMusic.setChecked(KxBackgroundSoundtrack.isEnabled(a));
+            autoMusic.setOnCheckedChangeListener((button, checked) -> {
+                KxBackgroundSoundtrack.setEnabled(a, checked);
+                toast(checked ? "Musik otomatis aktif saat aplikasi dibuka." : "Musik otomatis dimatikan.");
+            });
+            soundtrack.addView(autoMusic, ui.match());
+        } else {
+            android.widget.Button lockedMusic = ui.button("Musik otomatis · VIP", false);
+            lockedMusic.setOnClickListener(v -> VipStatus.require(a, NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION));
+            soundtrack.addView(lockedMusic, ui.match());
+        }
 
         LinearLayout haptics = ui.section("GETARAN", "Efek getar saat interaksi di KeeyX");
         CheckBox vibration = new CheckBox(a);
@@ -5422,6 +5428,13 @@ public final class GameScreens implements GameShell.Renderer {
         final android.content.SharedPreferences gp = a.getSharedPreferences(GameShell.PREFS, android.content.Context.MODE_PRIVATE);
         boolean on = gp.getBoolean("glass", false);
         LinearLayout c = ui.section("MODE TAMPILAN", null);
+        if (!VipStatus.active(a)) {
+            c.addView(ui.text("Mode transparan dan pengaturan wallpaper termasuk fitur VIP. Tema standar hitam-navy tetap aktif untuk KeeyX Free.", 12, ui.MUTED, false));
+            android.widget.Button locked = ui.button("Buka fitur VIP", false);
+            locked.setOnClickListener(v -> VipStatus.require(a, NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION));
+            c.addView(locked, ui.margins(0, 8, 0, 0));
+            return c;
+        }
         c.addView(chipRow(new String[]{"Biasa", "Transparan"}, on ? "Transparan" : "Biasa", it -> {
             gp.edit().putBoolean("glass", "Transparan".equals(it)).apply();
             shell.refresh();
