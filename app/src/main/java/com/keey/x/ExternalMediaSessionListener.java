@@ -27,7 +27,7 @@ public final class ExternalMediaSessionListener extends NotificationListenerServ
 
     public static boolean isAccessEnabled(Context context) {
         String enabled = Settings.Secure.getString(context.getContentResolver(),
-                Settings.Secure.ENABLED_NOTIFICATION_LISTENERS);
+                "enabled_notification_listeners");
         if (TextUtils.isEmpty(enabled)) return false;
         ComponentName expected = new ComponentName(context, ExternalMediaSessionListener.class);
         for (String item : enabled.split(":")) {
