@@ -52,6 +52,24 @@ public class MatchAiTacticsTest {
         assertTrue(draw.chaseMultiplier > balanced.chaseMultiplier);
     }
 
+    @Test public void homeAndAwayPlansUseTheirOwnScorePerspective() {
+        MatchAiTactics.Pair homeTrailing = MatchAiTactics.forTeams(82, 0, 1);
+        MatchAiTactics.Pair awayTrailing = MatchAiTactics.forTeams(82, 1, 0);
+
+        assertTrue(homeTrailing.home.attackPush > homeTrailing.away.attackPush);
+        assertTrue(homeTrailing.home.chaseMultiplier > homeTrailing.away.chaseMultiplier);
+        assertTrue(awayTrailing.away.attackPush > awayTrailing.home.attackPush);
+        assertTrue(awayTrailing.away.chaseMultiplier > awayTrailing.home.chaseMultiplier);
+    }
+
+    @Test public void bothTeamsProtectLateLeadsFromTheirOwnPerspective() {
+        MatchAiTactics.Pair homeLeading = MatchAiTactics.forTeams(85, 2, 1);
+        MatchAiTactics.Pair awayLeading = MatchAiTactics.forTeams(85, 1, 2);
+
+        assertTrue(homeLeading.home.attackPush < homeLeading.away.attackPush);
+        assertTrue(awayLeading.away.attackPush < awayLeading.home.attackPush);
+    }
+
     @Test public void minuteInputIsClampedAndPolicyIsDeterministic() {
         MatchAiTactics.Plan beforeKickoff = MatchAiTactics.forState(-50, 0, 1);
         MatchAiTactics.Plan firstMinute = MatchAiTactics.forState(1, 0, 1);
