@@ -15,6 +15,12 @@ on:
       - tools/pes_model/tests/test_cpk_archive_batch_audit.py
       - tools/pes_model/tests/test_stfs_cpk_audit.py
       - tools/pes_model/tests/test_cpk_sparse_utf_inventory.py
+      - tools/pes_model/pesx_decryptor.py
+      - tools/pes_model/pes18_edit_data.py
+      - tools/pes_model/pes18_save_dpfile_audit.py
+      - tools/pes_model/tests/test_pesx_decryptor.py
+      - tools/pes_model/tests/test_pes18_edit_data.py
+      - tools/pes_model/tests/test_pes18_save_dpfile_audit.py
 
 permissions:
   contents: read
@@ -42,7 +48,10 @@ jobs:
           python -m unittest \
             tools.pes_model.tests.test_cpk_archive_batch_audit \
             tools.pes_model.tests.test_stfs_cpk_audit \
-            tools.pes_model.tests.test_cpk_sparse_utf_inventory -v
+            tools.pes_model.tests.test_cpk_sparse_utf_inventory \
+            tools.pes_model.tests.test_pesx_decryptor \
+            tools.pes_model.tests.test_pes18_edit_data \
+            tools.pes_model.tests.test_pes18_save_dpfile_audit -v
 
       - name: Read live release manifest and verify split metadata
         env:
@@ -205,6 +214,16 @@ jobs:
             --expected-count 36 \
             --max-cpk-gb 2.5 \
             --max-scan-mb 512
+
+      - name: Audit DpFileList and PES18 EDIT save identifiers
+        continue-on-error: true
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/pes18-save-audit
+          python tools/pes_model/pes18_save_dpfile_audit.py \
+            --archive work/content.rar \
+            --output reports/pes18-save-audit
 
       - name: Remove verified large RAR volumes
         if: always()
