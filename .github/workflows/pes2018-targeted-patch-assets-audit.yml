@@ -362,7 +362,7 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import collections,hashlib,json,pathlib,re
+          import collections,hashlib,json,pathlib,re,unicodedata
           root=pathlib.Path("work/dt40-player-name-banks")
           source=root/"EditPlayerName_ENG.bin"
           if not source.is_file(): raise SystemExit("English EditPlayerName bank was not extracted")
@@ -417,8 +417,38 @@ jobs:
                 "patch_cue_occurrences":patch_counts.get(token,0),
                 "status":status
               })
+          # Add a separate exact-name comparison against KeeyX's bundled card-name catalog.
+          # No fuzzy surname joins are used; duplicate or absent names remain unresolved.
+          def normalize_name(value):
+              value=unicodedata.normalize("NFKD",value)
+              value="".join(ch for ch in value if not unicodedata.combining(ch))
+              value=value.upper()
+              value=re.sub(r"[^A-Z0-9 ]+"," ",value)
+              return " ".join(value.split())
+          catalog_path=pathlib.Path("app/src/main/assets/player_names.tsv")
+          catalog_sha=hashlib.sha256(catalog_path.read_bytes()).hexdigest()
+          catalog=collections.defaultdict(list)
+          catalog_rows=0
+          for line in catalog_path.read_text(encoding="utf-8").splitlines():
+              if "\\t" not in line: continue
+              card_id,name=line.split("\\t",1)
+              if not card_id.isdigit() or not name.strip(): continue
+              catalog[normalize_name(name)].append(card_id)
+              catalog_rows+=1
+          for row in mapping:
+              normalized={normalize_name(name) for name in row["candidate_names"] if normalize_name(name)}
+              ids=sorted({card_id for key in normalized for card_id in catalog.get(key,[])})
+              row["native_catalog_exact_name_card_ids"]=ids
+              row["native_catalog_exact_name_match_count"]=len(ids)
+              row["native_catalog_exact_name_status"]=(
+                "unique_card_id" if len(ids)==1 else
+                "ambiguous_multiple_card_ids" if len(ids)>1 else
+                "no_exact_match"
+              )
           matched=[x for x in mapping if x["status"]=="cue_token_match"]
           conflicts=[x for x in mapping if x["name_conflict"]]
+          exact_matches=[x for x in mapping if x["native_catalog_exact_name_match_count"]==1]
+          exact_ambiguous=[x for x in mapping if x["native_catalog_exact_name_match_count"]>1]
           output={
             "source":{
               "name_bank_path":"common/sound/menu/edit/EditPlayerName_ENG.bin",
@@ -431,7 +461,9 @@ jobs:
               "patch_10_player_acb_sha256":extraction_hash("work/callname-audio","eng/sound/acb/10_PLAYER.acb"),
               "patch_10_player_awb_sha256":extraction_hash("work/callname-audio","eng/sound/awb/10_PLAYER.awb"),
               "patch_cue_count":patch_cues,
-              "base_cue_count":base_cues
+              "base_cue_count":base_cues,
+              "native_player_names_tsv_sha256":catalog_sha,
+              "native_player_names_tsv_rows":catalog_rows
             },
             "summary":{
               "ascii_string_count":len(raw_strings),
@@ -444,6 +476,10 @@ jobs:
               "name_tokens_matching_base":len(set(token_names)&base_tokens),
               "name_tokens_matching_patch":len(set(token_names)&patch_tokens),
               "matched_single_name_tokens":sum(x["status"]=="cue_token_match" and not x["name_conflict"] for x in mapping),
+              "exact_native_catalog_name_matches":len(exact_matches),
+              "exact_native_catalog_name_match_tokens_in_patch":sum(x["status"]=="cue_token_match" for x in exact_matches),
+              "exact_native_catalog_ambiguous_matches":len(exact_ambiguous),
+              "exact_native_catalog_match_sample":exact_matches[:50],
               "patch_cue_token_coverage":round(len(set(token_names)&patch_tokens)/len(patch_tokens),6) if patch_tokens else 0
             },
             "limitations":"Candidate crosswalk built from adjacent printable cue-code/name strings in the EditPlayerName ENG bank and exact R###### token matches in ACB cue names. The table's semantic schema and actual spoken-audio content have not yet been independently verified. Ambiguous and unmatched records are preserved."
