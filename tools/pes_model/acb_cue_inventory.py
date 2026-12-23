@@ -179,44 +179,41 @@ def main():
             }
 
             preview_count = 0
-            for cue, wf in sample_candidates:
-                if preview_count >= args.samples_per_bank:
-                    break
-                sid = wf["stream_id"]
-                if sid not in stream_map:
-                    continue
-                pos = stream_map[sid]
-                start = awb["offsets"][pos]
-                end = awb["offsets"][pos+1] if pos+1 < len(awb["offsets"]) else len(awb["data"])
-                payload = awb["data"][start:end]
-                magic_at = payload.find(b"HCA\x00", 0, min(32, len(payload)))
-                if magic_at < 0:
-                    continue
-                hca = payload[magic_at:]
-                out_name = f"{acb_path.stem}_cue{cue.index:05d}_{safe_name(cue.name)}.hca"
-                out_path = preview_dir / out_name
-                out_path.write_bytes(hca)
-                sample_rate = wf["sample_rate"]
-                duration = wf["duration_seconds"]
-                # The ACB/Waveform fields are authoritative for the cue-to-stream map.
-                sample_candidates[sample_candidates.index((cue, wf))] = (cue, wf)
-                cue["_preview"] = {
-                    "file": out_name,
-                    "stream_id": sid,
-                    "offset": start,
-                    "prefix_bytes_before_hca": magic_at,
-                    "hca_bytes": len(hca),
-                    "duration_seconds": duration,
-                    "sample_rate": sample_rate,
-                }
-                preview_count += 1
+        preview_by_cue_index = {}
+        for cue, wf in sample_candidates:
+            if preview_count >= args.samples_per_bank:
+                break
+            sid = wf["stream_id"]
+            if sid not in stream_map:
+                continue
+            pos = stream_map[sid]
+            start_offset = awb["offsets"][pos]
+            end_offset = awb["offsets"][pos+1] if pos+1 < len(awb["offsets"]) else len(awb["data"])
+            payload = awb["data"][start_offset:end_offset]
+            magic_at = payload.find(b"HCA\\x00", 0, min(32, len(payload)))
+            if magic_at < 0:
+                continue
+            hca = payload[magic_at:]
+            out_name = f"{acb_path.stem}_cue{cue.index:05d}_{safe_name(cue.name)}.hca"
+            out_path = preview_dir / out_name
+            out_path.write_bytes(hca)
+            preview_by_cue_index[cue.index] = {
+                "file": out_name,
+                "stream_id": sid,
+                "stream_index": pos,
+                "offset": start_offset,
+                "prefix_bytes_before_hca": magic_at,
+                "hca_bytes": len(hca),
+                "duration_seconds": wf["duration_seconds"],
+                "sample_rate": wf["sample_rate"],
+            }
+            preview_count += 1
 
-        # Attach preview information without changing the parser's Cue object.
-        cue_lookup = {c["cue_index"]: c for c in cues}
-        for cue_obj, wf in sample_candidates[:args.samples_per_bank]:
-            marker = getattr(cue_obj, "_preview", None)
-            if marker and cue_obj.index in cue_lookup:
-                cue_lookup[cue_obj.index]["preview"] = marker
+        # Attach previews by cue index; AcbFile Cue objects are dataclasses.
+        cue_lookup = {item["cue_index"]: item for item in cues}
+        for cue_index, marker in preview_by_cue_index.items():
+            if cue_index in cue_lookup:
+                cue_lookup[cue_index]["preview"] = marker
 
         banks.append({
             "acb": acb_path.name,
