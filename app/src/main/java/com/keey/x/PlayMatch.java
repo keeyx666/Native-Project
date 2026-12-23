@@ -782,7 +782,9 @@ public final class PlayMatch {
                 float defencePush = manualHome ? pushDef : (t == 0 ? homePlan.defencePush : cpuPlan.defencePush);
                 float push = poss == t ? attackPush * dir(t) : defencePush * dir(t);
                 tx = clamp(baseX[i] + shift + push, 3f, LEN - 3f);
-                ty = baseY[i] + (by - WID / 2) * 0.28f;
+                ty = poss >= 0 && poss != t
+                        ? MatchDefensiveShape.compactLaneY(baseY[i], by, bx, t, group[i])
+                        : baseY[i] + (by - WID / 2) * 0.28f;
                 int markedOpponent = poss >= 0 && poss != t ? defensiveMarks[i] : -1;
                 if (markedOpponent >= 0) {
                     float gap = "DF".equals(group[i]) ? 2.8f
