@@ -21,7 +21,7 @@ class Afs2HeaderTests(unittest.TestCase):
             offset_start = 16 + count * id_size
             table_end = offset_start + (count + 1) * offset_size
             payloads = b"\x00\x00HCA\x00A\x00\x00HCA\x00B"
-            offsets = struct.pack("<III", table_end, table_end + 6, table_end + 12)
+            offsets = struct.pack("<III", table_end, table_end + 6, table_end + len(payloads))
             header = (
                 b"AFS2"
                 + bytes((1, offset_size, id_size, 0))
