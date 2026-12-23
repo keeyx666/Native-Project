@@ -24,6 +24,7 @@ public final class MatchWorldFrame {
     public final float[] playerGaitPhase = new float[PLAYER_COUNT];
     public final int[] playerHairStyle = new int[PLAYER_COUNT];
     public final int[] playerVisualSeed = new int[PLAYER_COUNT];
+    public final int[] playerMovementStyle = new int[PLAYER_COUNT];
     public final int[] playerState = new int[PLAYER_COUNT];
     public final boolean[] playerHasBall = new boolean[PLAYER_COUNT];
     public final float[] officialX = new float[OFFICIAL_COUNT];
@@ -46,6 +47,89 @@ public final class MatchWorldFrame {
     private final float[] gaitPhaseAccumulator = new float[PLAYER_COUNT];
     private final String[] previousIdentity = new String[PLAYER_COUNT];
     private int previousCaptureTick = Integer.MIN_VALUE;
+
+    /** Copy every render-relevant field from another snapshot. */
+    public MatchWorldFrame copyFrom(MatchWorldFrame source) {
+        if (source == null) throw new IllegalArgumentException("Snapshot replay kosong");
+        copy(source.playerX, playerX); copy(source.playerZ, playerZ);
+        copy(source.playerYawRadians, playerYawRadians); copy(source.playerSpeedMetersPerSecond, playerSpeedMetersPerSecond);
+        copy(source.playerAccelerationForward, playerAccelerationForward);
+        copy(source.playerAccelerationLateral, playerAccelerationLateral);
+        copy(source.playerGaitPhase, playerGaitPhase);
+        copy(source.playerHairStyle, playerHairStyle); copy(source.playerVisualSeed, playerVisualSeed);
+        copy(source.playerMovementStyle, playerMovementStyle); copy(source.playerState, playerState);
+        copy(source.playerHasBall, playerHasBall);
+        copy(source.officialX, officialX); copy(source.officialZ, officialZ);
+        copy(source.officialYawRadians, officialYawRadians);
+        copy(source.officialSpeedMetersPerSecond, officialSpeedMetersPerSecond);
+        raisedAssistant = source.raisedAssistant;
+        ballX = source.ballX; ballY = source.ballY; ballZ = source.ballZ; ballSpin = source.ballSpin;
+        ballAirborne = source.ballAirborne; ballInPlay = source.ballInPlay; finished = source.finished;
+        homeGoals = source.homeGoals; awayGoals = source.awayGoals; matchTick = source.matchTick;
+        celebrationSequence = source.celebrationSequence; celebrationPlayer = source.celebrationPlayer;
+        celebrationSeconds = source.celebrationSeconds;
+        actionSequence = source.actionSequence; actionPlayer = source.actionPlayer; actionType = source.actionType;
+        actionSeconds = source.actionSeconds; actionDirection = source.actionDirection;
+        contactVictim = source.contactVictim; contactVictimSeconds = source.contactVictimSeconds;
+        contactVictimDirection = source.contactVictimDirection;
+        copy(source.previousVelocityX, previousVelocityX); copy(source.previousVelocityZ, previousVelocityZ);
+        copy(source.gaitPhaseAccumulator, gaitPhaseAccumulator);
+        System.arraycopy(source.previousIdentity, 0, previousIdentity, 0, previousIdentity.length);
+        previousCaptureTick = source.previousCaptureTick;
+        return this;
+    }
+
+    /** Interpolate a pair of recorded snapshots without allocating per displayed frame. */
+    static MatchWorldFrame interpolate(MatchWorldFrame from, MatchWorldFrame to, float amount,
+            MatchWorldFrame destination) {
+        if (from == null || to == null || destination == null)
+            throw new IllegalArgumentException("Frame replay tidak lengkap");
+        float t = clamp(Float.isFinite(amount) ? amount : 0f, 0f, 1f);
+        destination.copyFrom(t < 0.5f ? from : to);
+        lerp(from.playerX, to.playerX, destination.playerX, t);
+        lerp(from.playerZ, to.playerZ, destination.playerZ, t);
+        lerpAngles(from.playerYawRadians, to.playerYawRadians, destination.playerYawRadians, t);
+        lerp(from.playerSpeedMetersPerSecond, to.playerSpeedMetersPerSecond, destination.playerSpeedMetersPerSecond, t);
+        lerp(from.playerAccelerationForward, to.playerAccelerationForward, destination.playerAccelerationForward, t);
+        lerp(from.playerAccelerationLateral, to.playerAccelerationLateral, destination.playerAccelerationLateral, t);
+        lerp(from.playerGaitPhase, to.playerGaitPhase, destination.playerGaitPhase, t);
+        lerp(from.officialX, to.officialX, destination.officialX, t);
+        lerp(from.officialZ, to.officialZ, destination.officialZ, t);
+        lerpAngles(from.officialYawRadians, to.officialYawRadians, destination.officialYawRadians, t);
+        lerp(from.officialSpeedMetersPerSecond, to.officialSpeedMetersPerSecond,
+                destination.officialSpeedMetersPerSecond, t);
+        destination.ballX = mix(from.ballX, to.ballX, t);
+        destination.ballY = mix(from.ballY, to.ballY, t);
+        destination.ballZ = mix(from.ballZ, to.ballZ, t);
+        destination.ballSpin = mix(from.ballSpin, to.ballSpin, t);
+        destination.celebrationSeconds = mix(from.celebrationSeconds, to.celebrationSeconds, t);
+        destination.actionSeconds = mix(from.actionSeconds, to.actionSeconds, t);
+        destination.actionDirection = mix(from.actionDirection, to.actionDirection, t);
+        destination.contactVictimSeconds = mix(from.contactVictimSeconds, to.contactVictimSeconds, t);
+        destination.contactVictimDirection = mix(from.contactVictimDirection, to.contactVictimDirection, t);
+        destination.matchTick = Math.round(mix(from.matchTick, to.matchTick, t));
+        return destination;
+    }
+
+    private static void copy(float[] source, float[] target) {
+        System.arraycopy(source, 0, target, 0, Math.min(source.length, target.length));
+    }
+    private static void copy(int[] source, int[] target) {
+        System.arraycopy(source, 0, target, 0, Math.min(source.length, target.length));
+    }
+    private static void copy(boolean[] source, boolean[] target) {
+        System.arraycopy(source, 0, target, 0, Math.min(source.length, target.length));
+    }
+    private static float mix(float a, float b, float t) { return a + (b - a) * t; }
+    private static void lerp(float[] a, float[] b, float[] out, float t) {
+        for (int i = 0; i < out.length; i++) out[i] = mix(a[i], b[i], t);
+    }
+    private static void lerpAngles(float[] a, float[] b, float[] out, float t) {
+        for (int i = 0; i < out.length; i++) {
+            float delta = (float) Math.atan2(Math.sin(b[i] - a[i]), Math.cos(b[i] - a[i]));
+            out[i] = a[i] + delta * t;
+        }
+    }
 
     public MatchWorldFrame capture(AIMatchSimulation match, float alpha) {
         if (match == null) throw new IllegalArgumentException("AI match is required");
@@ -131,6 +215,7 @@ public final class MatchWorldFrame {
             int visualSeed = identity == null ? i * 0x45d9f3b : identity.hashCode();
             playerVisualSeed[i] = visualSeed;
             playerHairStyle[i] = Math.floorMod(visualSeed ^ (visualSeed >>> 16), 3);
+            playerMovementStyle[i] = sim.motionStyle(i);
 
             playerHasBall[i] = i == sim.owner;
             playerState[i] = sim.keeper[i] ? STATE_GOALKEEPER
