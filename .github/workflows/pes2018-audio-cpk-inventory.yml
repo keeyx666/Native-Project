@@ -12,6 +12,7 @@ on:
       - tools/pes_model/tests/test_cpk_extract_audio_candidates.py
       - tools/pes_model/cpk_utf_inventory.py
       - tools/pes_model/acb_cue_inventory.py
+      - tools/pes_model/tests/test_acb_cue_inventory.py
 
 permissions:
   contents: read
@@ -74,6 +75,12 @@ jobs:
         run: |
           git clone https://github.com/Cappuchino1204/acbtoolkit.git /tmp/acbtoolkit
           git -C /tmp/acbtoolkit checkout b7038fa96f57f68ca4bac92056677902393d5c40
+
+      - name: Test ACB and AFS2 stream parser
+        env:
+          PYTHONPATH: /tmp/acbtoolkit
+        run: |
+          python -m unittest tools.pes_model.tests.test_acb_cue_inventory -v
 
       - name: Map ACB cues to AWB streams and extract HCA previews
         env:
