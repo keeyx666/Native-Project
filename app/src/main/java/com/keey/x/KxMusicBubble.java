@@ -235,8 +235,9 @@ public final class KxMusicBubble {
         MusicNow.Snap now = null;
         try { now = MusicNow.poll(c, panel != null); } catch (Throwable ignored) { }
         boolean playing = MusicPlaybackService.isPlaying();
-        // Neutral artwork; KeeyX blue remains the control accent.
-        artworkAccent = 0xFF5AA2FF;
+        // Overlay luar aplikasi memakai palet artwork yang sama dengan panel utama.
+        artworkAccent = now != null && now.art != null && !now.art.isRecycled()
+                ? KxArtworkPalette.accent(now.art, 0xFFE6EAF0) : 0xFFE6EAF0;
         disc.setAccent(accent());
         disc.setModel(c.getSharedPreferences(KxMusicOverlay.POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl"));
         disc.setArt(now == null ? null : now.art);
