@@ -273,6 +273,38 @@ public class PlayMatchTest {
         assertFalse(match.updateContactAction());
     }
 
+    @Test public void spectatorAiAssignsUniqueRoleAwareMarkersAgainstOpposingPossession() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 150),
+                new HashMap<>(), 9913L);
+        for (int i = 1; i < 11; i++) {
+            match.x[i] = 20f + i * 2f;
+            match.y[i] = 20f + (i % 2) * 2f;
+        }
+        for (int i = 11; i < 22; i++) {
+            match.x[i] = 75f;
+            match.y[i] = 58f;
+        }
+        match.x[11] = 100f; match.y[11] = 34f;
+        match.x[12] = 34f; match.y[12] = 30f;
+        match.x[19] = 36f; match.y[19] = 30f;
+        match.x[20] = 85f; match.y[20] = 50f;
+        match.x[21] = 78f; match.y[21] = 55f;
+        match.owner = 20;
+
+        match.step();
+
+        assertEquals("centre-back should pick the nearby forward rather than the same-distance defender",
+                19, match.defensiveMarkFor(1));
+        boolean[] seen = new boolean[PlayMatch.N];
+        for (int i = 1; i < 11; i++) {
+            int opponent = match.defensiveMarkFor(i);
+            if (opponent < 0) continue;
+            assertEquals(1, PlayMatch.team(opponent));
+            assertFalse("one opponent cannot be assigned to multiple defenders", seen[opponent]);
+            seen[opponent] = true;
+        }
+    }
+
     @Test public void resultMapsToHomeAway() {
         PlayMatch m = run(170, 140, 7);
         MatchEngine.Result asAway = m.toResult(false, 1);
