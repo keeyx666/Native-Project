@@ -594,9 +594,15 @@ public final class PlayMatchView extends View {
             bar.addView(skip, blp);
         }
         bar.addView(exit, blp);
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        android.widget.HorizontalScrollView barScroll = new android.widget.HorizontalScrollView(a);
+        barScroll.setHorizontalScrollBarEnabled(false);
+        barScroll.setFillViewport(false);
+        barScroll.addView(bar, new android.widget.HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.TOP | Gravity.START;
-        root.addView(bar, lp);
+        root.addView(barScroll, lp);
         root.setKeepScreenOn(true); // layar tetap menyala selama laga
         d.setContentView(root);
         d.setOnKeyListener((dlg, code, e) -> {
@@ -649,7 +655,7 @@ public final class PlayMatchView extends View {
             name.setTextSize(14f);
             row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
             labels[i] = new TextView(activity);
-            labels[i].setText(values[i] + (i == 2 ? "°" : "°"));
+            labels[i].setText(values[i] + (i == 1 ? " m" : "°"));
             labels[i].setTextSize(14f);
             row.addView(labels[i]);
             content.addView(row);
@@ -660,7 +666,7 @@ public final class PlayMatchView extends View {
             sliders[i].setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
                 @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
                     values[index] = minimums[index] + progress;
-                    labels[index].setText(values[index] + "°");
+                    labels[index].setText(values[index] + (index == 1 ? " m" : "°"));
                 }
                 @Override public void onStartTrackingTouch(SeekBar seekBar) { }
                 @Override public void onStopTrackingTouch(SeekBar seekBar) { }

@@ -108,8 +108,12 @@ public class MatchCameraRigTest {
         assertTrue(rig.goalZoom() > 0f);
         rig.reset();
         assertEquals(0f, rig.goalZoom(), 0f);
-        assertEquals(82f, rig.cameraHeight(), 0f);
-        assertEquals(62f, rig.cameraDepth(), 0f);
+        assertEquals(MatchCameraRig.DEFAULT_DISTANCE
+                * (float) Math.sin(Math.toRadians(MatchCameraRig.DEFAULT_ANGLE_DEGREES)),
+                rig.cameraHeight(), 0.0001f);
+        assertEquals(MatchCameraRig.DEFAULT_DISTANCE
+                * (float) Math.cos(Math.toRadians(MatchCameraRig.DEFAULT_ANGLE_DEGREES)),
+                rig.cameraDepth(), 0.0001f);
     }
 
 
