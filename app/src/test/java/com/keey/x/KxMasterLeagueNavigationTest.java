@@ -39,7 +39,8 @@ public class KxMasterLeagueNavigationTest {
     @Test public void secondaryTabsResolveToTheirExpectedGroups() {
         assertEquals(0, KxMasterLeague.sectionOf("Berita"));
         assertEquals(0, KxMasterLeague.sectionOf("Kotak masuk"));
-        assertEquals(3, KxMasterLeague.sectionOf("Taruhan"));
+        assertEquals(3, KxMasterLeague.sectionOf("Riwayat lama"));
+        assertFalse(java.util.Arrays.asList(KxMasterLeague.tabs()).contains("Taruhan"));
         assertEquals(4, KxMasterLeague.sectionOf("Dewan direksi"));
     }
 }
