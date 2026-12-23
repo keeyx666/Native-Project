@@ -1391,17 +1391,31 @@ public final class CareerScreens {
             lines.add(views[idx[k]].optString("name", "?") + " → " + picks.get(m[k]).plan.r.name);
         }
         final int total = count;
+        if (total == 0) {
+            toast(Lang.t("Tidak ada pemain dengan posisi yang cocok untuk disinkronkan."));
+            return;
+        }
         new KxDialog(a).setTitle(Lang.t("Ganti") + " " + total + " " + Lang.t("pemain?"))
                 .setMessage(KxPesdbSync.preview(lines) + "\n\n" + Lang.t("Umur dan nomor punggung tetap. Pemain yang tidak ada padanannya dibiarkan."))
                 .setNegativeButton(Lang.t("Batal"), null)
                 .setPositiveButton(Lang.t("Terapkan"), (d, w) -> {
                     try {
+                        // Siapkan seluruh hasil terlebih dahulu. Jika satu record PESDB tidak valid,
+                        // tidak ada pemain yang telanjur ditulis sebagian ke save.
+                        List<Integer> stagedIndexes = new ArrayList<>();
+                        List<JSONObject> stagedPlayers = new ArrayList<>();
                         for (int k = 0; k < n; k++) {
                             if (m[k] < 0) continue;
                             int i = idx[k];
-                            JSONObject p = r.player(i);
-                            KxPesdbSync.apply(p, r.cardAt(i), picks.get(m[k]));
-                            r.writePlayerSynced(i, p);
+                            JSONObject staged = r.player(i);
+                            KxPesdbSync.apply(staged, r.cardAt(i), picks.get(m[k]));
+                            stagedIndexes.add(i);
+                            stagedPlayers.add(staged);
+                        }
+                        // Commit dilakukan setelah semua data sumber lolos proses apply.
+                        for (int k = 0; k < stagedIndexes.size(); k++) {
+                            int i = stagedIndexes.get(k);
+                            r.writePlayerSynced(i, stagedPlayers.get(k));
                             r.syncWorld(i);
                         }
                         toast(total + " " + Lang.t("pemain disinkronkan"));
