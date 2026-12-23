@@ -567,7 +567,7 @@ public final class NativeCareerRepository {
         return removePlayersByCard(remove);
     }
 
-    private static String normalizePlayerName(String value) {
+    public static String normalizePlayerName(String value) {
         if (value == null) return "";
         String n = java.text.Normalizer.normalize(value, java.text.Normalizer.Form.NFD)
                 .replaceAll("\\p{M}+", "").toLowerCase(java.util.Locale.ROOT)
