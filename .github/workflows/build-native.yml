@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - KeeyX-Update
       - feature/online-music-keyboard-layout
       - fix/nonvip-soundtrack-resume
     paths:
@@ -32,7 +33,7 @@ on:
       varian:
         description: "Isi varian APK: otomatis, debug, atau release"
         type: string
-        default: otomatis
+        default: release
         required: true
       jalankan_tes:
         description: "Opsional: jalankan unit test sebelum build (bisa memperlama proses)"
@@ -118,13 +119,13 @@ jobs:
 
       - name: Validasi varian APK
         env:
-          VARIAN_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.varian || 'otomatis' }}
+          VARIAN_INPUT: ${{ github.event_name == 'workflow_dispatch' && inputs.varian || 'release' }}
         run: |
           VARIAN_INPUT="$(printf '%s' "$VARIAN_INPUT" | tr '[:upper:]' '[:lower:]' | xargs)"
           case "$VARIAN_INPUT" in
-            otomatis|debug|release) ;;
+            release) ;;
             *)
-              echo "::error::Varian tidak valid. Isi dengan otomatis, debug, atau release."
+              echo "::error::Build KeeyX-Update hanya menerima APK Release bertanda tangan."
               exit 1
               ;;
           esac
@@ -176,23 +177,16 @@ jobs:
         env:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
-          if [ "$VARIAN_INPUT" = "debug" ]; then
-            gradle --no-daemon :app:assembleDebug
-            echo "VARIAN=debug" >> "$GITHUB_ENV"
-          elif [ "$VARIAN_INPUT" = "release" ]; then
-            if [ "${{ steps.ks.outputs.have }}" != "true" ]; then
-              echo "::error::Varian release dipilih, tetapi keystore belum tersedia."
-              exit 1
-            fi
-            gradle --no-daemon :app:assembleRelease
-            echo "VARIAN=release" >> "$GITHUB_ENV"
-          elif [ "${{ steps.ks.outputs.have }}" = "true" ]; then
-            gradle --no-daemon :app:assembleRelease
-            echo "VARIAN=release" >> "$GITHUB_ENV"
-          else
-            gradle --no-daemon :app:assembleDebug
-            echo "VARIAN=debug" >> "$GITHUB_ENV"
+          if [ "$VARIAN_INPUT" != "release" ]; then
+            echo "::error::KeeyX-Update hanya menghasilkan APK Release."
+            exit 1
           fi
+          if [ "${{ steps.ks.outputs.have }}" != "true" ]; then
+            echo "::error::APK Release membutuhkan keystore resmi. Tidak ada fallback ke Debug."
+            exit 1
+          fi
+          gradle --no-daemon :app:assembleRelease
+          echo "VARIAN=release" >> "$GITHUB_ENV"
 
       - name: Verifikasi tanda tangan APK rilis
         if: ${{ env.VARIAN == 'release' }}
