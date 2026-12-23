@@ -1,0 +1,85 @@
+name: PES2018 English Audio CPK Inventory
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - .github/workflows/pes2018-audio-cpk-inventory.yml
+      - tools/pes_model/cpk_audio_candidate_inventory.py
+      - tools/pes_model/cpk_extract_audio_candidates.py
+      - tools/pes_model/tests/test_cpk_audio_candidate_inventory.py
+      - tools/pes_model/tests/test_cpk_extract_audio_candidates.py
+      - tools/pes_model/cpk_utf_inventory.py
+
+permissions:
+  contents: read
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout KeeyX-Update
+        uses: actions/checkout@v4
+        with:
+          ref: KeeyX-Update
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test audio candidate tools
+        run: |
+          python -m unittest \
+            tools.pes_model.tests.test_cpk_audio_candidate_inventory \
+            tools.pes_model.tests.test_cpk_extract_audio_candidates -v
+
+      - name: Download and verify original English PES2018 CPK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          url="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt41_eng_all.cpk"
+          curl --fail --location --retry 3 --retry-delay 3 "$url" -o /tmp/dt41_eng_all.cpk
+          test "$(stat -c%s /tmp/dt41_eng_all.cpk)" = "564536076"
+          echo "fb5acc5f17c96b8b23ce0215cbc1ecf62750c4ee7b0c95b1a4c74876aa7b44cb  /tmp/dt41_eng_all.cpk" | sha256sum --check -
+
+      - name: Parse the full CPK directory
+        run: |
+          python tools/pes_model/cpk_utf_inventory.py \
+            /tmp/dt41_eng_all.cpk \
+            --output reports/dt41_eng_all.cpk.json \
+            --scan-mb 600
+
+      - name: Find audio, commentary and stadium candidates
+        run: |
+          python tools/pes_model/cpk_audio_candidate_inventory.py \
+            reports/dt41_eng_all.cpk.json \
+            --output reports/audio-candidates.json
+
+      - name: Extract bounded uncompressed audio candidates
+        run: |
+          python tools/pes_model/cpk_extract_audio_candidates.py \
+            /tmp/dt41_eng_all.cpk \
+            reports/audio-candidates.json \
+            --output audio-candidate-files \
+            --max-size-mb 128 \
+            --max-total-mb 1024 \
+            --max-files 4000
+
+      - name: Upload reports and raw candidate assets
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes2018-english-audio-candidates
+          path: |
+            reports/dt41_eng_all.cpk.json
+            reports/audio-candidates.json
+            audio-candidate-files/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove downloaded release archive
+        if: always()
+        run: rm -f /tmp/dt41_eng_all.cpk
