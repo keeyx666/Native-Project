@@ -186,30 +186,40 @@ public final class NativeContractRepository {
         JSONObject gameplayers = tablesCopy.optJSONObject("gameplayers");
         JSONArray rows = gameplayers == null ? null : gameplayers.optJSONArray("rows");
         if (rows == null) throw new JSONException("Data kartu pemain tidak ditemukan");
-        boolean cardFound = false;
+        int cardRowIndex = -1;
         for (int i = 0; i < rows.length(); i++) {
             JSONArray row = rows.optJSONArray(i);
             if (row == null || row.length() < 3
                     || !cardId.equals(String.valueOf(row.opt(0)))) continue;
-            JSONObject cardData = parseObject(row.optString(2, ""));
-            JSONObject contract = cardData.optJSONObject("_iml_contract");
-            if (contract != null && contract.has("wage")) {
-                double cardWage = contract.optDouble("wage", Double.NaN);
-                double worldWage = player.optDouble("wage", Double.NaN);
-                if (!Double.isFinite(cardWage) || !Double.isFinite(worldWage)
-                        || Math.abs(cardWage - worldWage) > 0.000001d)
-                    throw new JSONException("Data gaji kartu dan pemain dunia tidak sinkron");
-            }
-            if (contract == null) contract = new JSONObject();
-            int contractEnd = nextWorld.optInt("season", 0) + proposedYears;
-            contract.put("wage", proposedWeeklyWage);
-            contract.put("until", contractEnd);
-            cardData.put("_iml_contract", contract);
-            row.put(2, cardData.toString());
-            cardFound = true;
-            break;
+            if (cardRowIndex >= 0)
+                throw new JSONException("ID kartu pemain muncul lebih dari satu kali di tabel gameplayers");
+            cardRowIndex = i;
         }
-        if (!cardFound) throw new JSONException("Baris kartu pemain tidak ditemukan");
+        if (cardRowIndex < 0) throw new JSONException("Baris kartu pemain tidak ditemukan");
+        JSONArray cardRow = rows.getJSONArray(cardRowIndex);
+        JSONObject cardData;
+        try {
+            Object rawCardData = cardRow.get(2);
+            cardData = rawCardData instanceof JSONObject
+                    ? new JSONObject(rawCardData.toString())
+                    : new JSONObject(String.valueOf(rawCardData));
+        } catch (Exception malformed) {
+            throw new JSONException("Data kartu pemain rusak; perpanjangan dibatalkan");
+        }
+        JSONObject contract = cardData.optJSONObject("_iml_contract");
+        if (contract != null && contract.has("wage")) {
+            double cardWage = contract.optDouble("wage", Double.NaN);
+            double worldWage = player.optDouble("wage", Double.NaN);
+            if (!Double.isFinite(cardWage) || !Double.isFinite(worldWage)
+                    || Math.abs(cardWage - worldWage) > 0.000001d)
+                throw new JSONException("Data gaji kartu dan pemain dunia tidak sinkron");
+        }
+        if (contract == null) contract = new JSONObject();
+        int contractEnd = nextWorld.optInt("season", 0) + proposedYears;
+        contract.put("wage", proposedWeeklyWage);
+        contract.put("until", contractEnd);
+        cardData.put("_iml_contract", contract);
+        cardRow.put(2, cardData.toString());
 
         int contractEnd = nextWorld.optInt("season", 0) + proposedYears;
         player.put("wage", proposedWeeklyWage);
