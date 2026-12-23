@@ -46,7 +46,11 @@ public final class AIMatchSimulation {
     /** Simulate all remaining match ticks. Used by Skip Match and early exit confirmation. */
     public void finishNow() {
         int guard = 0;
-        int maxTicks = (int) Math.ceil(PlayMatch.REAL_SECONDS / PlayMatch.DT) + 8;
+        // The match clock pauses for half-time and every goal celebration. Allow up to
+        // one full match-length of stoppage time as a hard safety bound, rather than
+        // cutting the simulation off just after 90 minutes of clock time.
+        int regulationTicks = (int) Math.ceil(PlayMatch.REAL_SECONDS / PlayMatch.DT);
+        int maxTicks = regulationTicks * 2 + 8;
         while (!engine.finished && guard++ < maxTicks) engine.step();
         if (!engine.finished) throw new IllegalStateException("Simulasi AI tidak mencapai peluit akhir.");
     }
