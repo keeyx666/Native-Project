@@ -166,4 +166,21 @@ public class NativePlayerEditorRepositoryTest {
         assertEquals(2, saved.getInt("schema"));
     }
 
+    @Test public void fiveAdditionalSkillsKeepKeeyXNamesAndCanonicalKeys() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativePlayerEditorRepository editor = new NativePlayerEditorRepository(doc);
+        editor.setSkills("card-test", java.util.Arrays.asList(
+                "soleControl", "throughPassing", "interception",
+                "manMarking", "aerialSuperiority"));
+
+        JSONArray saved = editor.getPlayer("card-test").getJSONArray("_skills");
+        assertEquals(5, saved.length());
+        assertEquals("stepOnSkillControl", saved.getString(0));
+        assertEquals("Kontrol Injak Bola", GameData.skillName(saved.getString(0)));
+        assertEquals("Umpan Pembelah Lini", GameData.skillName(saved.getString(1)));
+        assertEquals("Pemotong Aliran", GameData.skillName(saved.getString(2)));
+        assertEquals("Penjaga Melekat", GameData.skillName(saved.getString(3)));
+        assertEquals("Raja Udara", GameData.skillName(saved.getString(4)));
+    }
+
 }

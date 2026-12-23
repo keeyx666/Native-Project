@@ -509,28 +509,80 @@ final class KxMlPlayer {
 
     private View skillsTab(JSONObject p) {
         List<String> skills = NativeCareerRepository.skills(p);
-        LinearLayout box = panel("Skill pemain", skills.size() + " total");
-        if (skills.isEmpty()) {
-            box.addView(KxMasterLeague.label(a, "Pemain ini belum punya skill.", 12.5f, KxMasterLeague.MUT, false));
-            return box;
-        }
-        LinearLayout rowL = null;
+        final int slots = 5;
+        int filled = Math.min(slots, skills.size());
+        LinearLayout box = panel("5 slot skill tambahan", filled + "/" + slots + " terisi");
+
         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        int per = dm.widthPixels > dm.heightPixels ? 5 : 2, k = 0;
-        for (String s : skills) {
-            if (k % per == 0) { rowL = new LinearLayout(a); box.addView(rowL, lp(-1, 0, 0, 0, 6)); }
-            TextView t = KxMasterLeague.label(a, GameData.skillName(s), 12, KxMasterLeague.TXT, true);
-            t.setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6));
-            t.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panel2A(0.9f), 3, KxMasterLeague.LINE));
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, -2, 1f);
-            if (k % per > 0) l.leftMargin = ui.dp(6);
-            rowL.addView(t, l);
-            k++;
+        int per = dm.widthPixels > dm.heightPixels ? 5 : 2;
+        LinearLayout row = null;
+        for (int slot = 0; slot < slots; slot++) {
+            if (slot % per == 0) {
+                row = new LinearLayout(a);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                box.addView(row, lp(-1, 0, 0, 0, 8));
+            }
+            boolean filledSlot = slot < skills.size();
+            String name = filledSlot ? GameData.skillName(skills.get(slot)) : "Kosong";
+
+            LinearLayout cell = new LinearLayout(a);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER_VERTICAL);
+            cell.setPadding(ui.dp(10), ui.dp(9), ui.dp(10), ui.dp(9));
+            cell.setBackground(KxMasterLeague.rect(ui,
+                    KxMasterLeague.panel2A(filledSlot ? 0.94f : 0.52f), 3,
+                    filledSlot ? KxMasterLeague.BLUE_HI : KxMasterLeague.LINE));
+
+            TextView index = KxMasterLeague.label(a, "SLOT " + (slot + 1),
+                    9.5f, filledSlot ? KxMasterLeague.BLUE_HI : KxMasterLeague.MUT, true);
+            cell.addView(index);
+            TextView skill = KxMasterLeague.label(a, name, 12,
+                    filledSlot ? KxMasterLeague.TXT : KxMasterLeague.MUT, filledSlot);
+            skill.setMaxLines(2);
+            skill.setPadding(0, ui.dp(4), 0, 0);
+            cell.addView(skill);
+
+            LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (slot % per > 0) params.leftMargin = ui.dp(7);
+            row.addView(cell, params);
         }
-        if (rowL != null) for (int j = k % per == 0 ? per : k % per; j < per; j++) {
-            LinearLayout.LayoutParams l = new LinearLayout.LayoutParams(0, 1, 1f);
-            l.leftMargin = ui.dp(6);
-            rowL.addView(new View(a), l);
+        if (slots % per != 0 && row != null) {
+            for (int i = slots % per; i < per; i++) {
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, 1, 1f);
+                if (i > 0) params.leftMargin = ui.dp(7);
+                row.addView(new View(a), params);
+            }
+        }
+
+        // Never discard extra values from an older/imported save: keep them visible separately.
+        if (skills.size() > slots) {
+            LinearLayout extras = panel("Skill lain yang tersimpan", (skills.size() - slots) + " skill");
+            LinearLayout extraRow = null;
+            int extraCount = 0;
+            for (int i = slots; i < skills.size(); i++) {
+                int index = i - slots;
+                if (index % per == 0) {
+                    extraRow = new LinearLayout(a);
+                    extras.addView(extraRow, lp(-1, 0, 0, 0, 6));
+                }
+                TextView chip = KxMasterLeague.label(a, GameData.skillName(skills.get(i)),
+                        11.5f, KxMasterLeague.TXT, true);
+                chip.setPadding(ui.dp(9), ui.dp(7), ui.dp(9), ui.dp(7));
+                chip.setBackground(KxMasterLeague.rect(ui,
+                        KxMasterLeague.panel2A(0.9f), 3, KxMasterLeague.LINE));
+                LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1f);
+                if (index % per > 0) params.leftMargin = ui.dp(7);
+                extraRow.addView(chip, params);
+                extraCount++;
+            }
+            if (extraCount % per != 0 && extraRow != null) {
+                for (int i = extraCount % per; i < per; i++) {
+                    LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, 1, 1f);
+                    if (i > 0) params.leftMargin = ui.dp(7);
+                    extraRow.addView(new View(a), params);
+                }
+            }
+            box.addView(extras, lp(-1, 0, 8, 0, 0));
         }
         return box;
     }
@@ -538,26 +590,44 @@ final class KxMlPlayer {
     // ------------------------------------------------------------------ Gaya
 
     private View styleTab(JSONObject p) {
-        JSONArray ps = p.optJSONArray("play_style");
-        String atk = ps == null ? null : GameData.PLAY_STYLE_ATTACK.get(ps.optInt(0, -1));
-        String def = ps == null ? null : GameData.PLAY_STYLE_DEFENCE.get(ps.optInt(1, -1));
+        JSONArray styles = p.optJSONArray("play_style");
+        int attackId = styles == null ? 0 : styles.optInt(0, 0);
+        int defenceId = styles == null ? 0 : styles.optInt(1, 0);
+        String attackName = GameData.PLAY_STYLE_ATTACK.get(attackId);
+        String defenceName = GameData.PLAY_STYLE_DEFENCE.get(defenceId);
+
         LinearLayout box = panel("Gaya bermain", null);
         LinearLayout row = new LinearLayout(a);
         row.setOrientation(LinearLayout.HORIZONTAL);
-        String[][] items = {{"Menyerang", atk == null ? "-" : Lang.t(atk)}, {"Bertahan", def == null ? "-" : Lang.t(def)}};
-        for (int i = 0; i < 2; i++) {
-            LinearLayout t = new LinearLayout(a);
-            t.setOrientation(LinearLayout.VERTICAL);
-            t.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
-            t.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panel2A(0.9f), 3, KxMasterLeague.LINE));
-            t.addView(KxMasterLeague.label(a, items[i][0], 11, KxMasterLeague.MUT, false));
-            t.addView(KxMasterLeague.label(a, items[i][1], 16, KxMasterLeague.TXT, true), lp(-1, 0, 4, 0, 0));
-            LinearLayout.LayoutParams l =new LinearLayout.LayoutParams(0, -2, 1f);
-            if (i > 0) { l.leftMargin = ui.dp(8); }
-            row.addView(t, l);
-        }
+        row.setGravity(Gravity.TOP);
+        addStyleCard(row, "MENYERANG", attackId,
+                attackName == null ? "Tidak tersedia" : Lang.t(attackName), false);
+        addStyleCard(row, "BERTAHAN", defenceId,
+                defenceName == null ? "Tidak tersedia" : Lang.t(defenceName), true);
         box.addView(row);
-        box.addView(KxMasterLeague.label(a, "Gaya ini menentukan cara pemain bergerak dan terlibat di lapangan.", 11, KxMasterLeague.MUT, false), lp(-1, 0, 8, 0, 0));
         return box;
+    }
+
+    private void addStyleCard(LinearLayout row, String heading, int id,
+            String value, boolean second) {
+        LinearLayout card = new LinearLayout(a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(ui.dp(11), ui.dp(10), ui.dp(11), ui.dp(11));
+        card.setBackground(KxMasterLeague.rect(ui,
+                KxMasterLeague.panel2A(0.92f), 3, KxMasterLeague.LINE));
+        TextView title = KxMasterLeague.label(a, heading, 9.5f,
+                KxMasterLeague.MUT, true);
+        card.addView(title);
+        TextView name = KxMasterLeague.label(a, value, 14,
+                KxMasterLeague.TXT, true);
+        name.setMaxLines(2);
+        name.setPadding(0, ui.dp(5), 0, 0);
+        card.addView(name);
+        card.addView(KxMasterLeague.label(a, "ID " + id, 10,
+                KxMasterLeague.BLUE_HI, true), lp(-1, 0, 6, 0, 0));
+
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(0, -2, 1f);
+        if (second) params.leftMargin = ui.dp(8);
+        row.addView(card, params);
     }
 }
