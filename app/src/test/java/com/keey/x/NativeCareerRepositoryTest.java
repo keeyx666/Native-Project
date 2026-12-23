@@ -508,4 +508,12 @@ public class NativeCareerRepositoryTest {
         assertEquals(before, doc.getData().toString());
     }
 
+    @Test public void duplicateNameNormalizationMatchesAccentedAndPunctuatedNames() {
+        assertEquals("jose", NativeCareerRepository.normalizePlayerName("José"));
+        assertEquals("joaodasilva", NativeCareerRepository.normalizePlayerName("João da Silva"));
+        assertEquals("kylianmbappe", NativeCareerRepository.normalizePlayerName("Kylian Mbappé"));
+        assertEquals("", NativeCareerRepository.normalizePlayerName(" — "));
+    }
+
+
 }
