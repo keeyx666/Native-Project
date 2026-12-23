@@ -46,6 +46,14 @@ public final class PlayMatch {
     public float celebrationElapsed;
     public final int[] scored = new int[N];
     public final MatchStats stats = new MatchStats();
+
+    public static final int ACTION_NONE = 0;
+    public static final int ACTION_PASS = 1;
+    public static final int ACTION_SHOT = 2;
+    public static final int ACTION_TACKLE = 3;
+    public static final int ACTION_SAVE = 4;
+    public int actionSequence, actionPlayer = -1, actionType = ACTION_NONE;
+    public float actionElapsed, actionDuration;
     // Statistik per identitas pemain; tidak mengikuti slot ketika terjadi pergantian.
     private final java.util.Map<String, JSONObject> stablePlayerStats = new LinkedHashMap<>();
 
@@ -348,6 +356,9 @@ public final class PlayMatch {
         clearOffsideSnapshot();
         celebrationPlayer = -1;
         celebrationElapsed = 0f;
+        actionPlayer = -1;
+        actionType = ACTION_NONE;
+        actionElapsed = actionDuration = 0f;
         for (int i = 0; i < N; i++) {
             // separuh lapangan sendiri saat sepak mula
             float bxp = baseX[i];
@@ -376,6 +387,26 @@ public final class PlayMatch {
         eventAt = clock;
     }
 
+    private void triggerAction(int player, int type, float duration) {
+        if (player < 0 || player >= N || type <= ACTION_NONE || type > ACTION_SAVE) return;
+        actionSequence++;
+        actionPlayer = player;
+        actionType = type;
+        actionElapsed = 0f;
+        actionDuration = clamp(duration, 0.1f, 1.5f);
+    }
+
+    private void advanceAction() {
+        if (actionPlayer < 0 || actionType == ACTION_NONE) return;
+        actionElapsed = Math.min(actionDuration, actionElapsed + DT);
+        if (actionElapsed >= actionDuration) {
+            actionPlayer = -1;
+            actionType = ACTION_NONE;
+            actionElapsed = 0f;
+            actionDuration = 0f;
+        }
+    }
+
     // ------------------------------------------------------------------ satu tick
 
     public void step() {
@@ -387,6 +418,7 @@ public final class PlayMatch {
         previousBallHeight = ballHeight;
         idle += DT;
         for (int i = 0; i < N; i++) if (cooldown[i] > 0) cooldown[i] -= DT;
+        advanceAction();
 
         if (stoppage > 0) {
             if (celebrationPlayer >= 0 && celebrationSequence == goalSeq) {
@@ -575,6 +607,7 @@ public final class PlayMatch {
 
     private void pass(int from, int to, float errDeg) {
         if (to < 0) return;
+        triggerAction(from, ACTION_PASS, 0.54f);
         setOffsideSnapshot(from);
         float d = dist(x[from], y[from], x[to], y[to]);
         // umpan ke depan penerima (lead)
@@ -598,6 +631,7 @@ public final class PlayMatch {
     }
 
     private void shoot(int from, float aim) {
+        triggerAction(from, ACTION_SHOT, 0.72f);
         setOffsideSnapshot(from);
         int t = team(from);
         float gx = t == 0 ? LEN + 1 : -1;
@@ -630,6 +664,7 @@ public final class PlayMatch {
     private void slide(int c) {
         cooldown[c] = 1.0f;
         if (owner < 0 || team(owner) == team(c)) return;
+        triggerAction(c, ACTION_TACKLE, 0.62f);
         float d = dist(x[c], y[c], x[owner], y[owner]);
         if (d < 2.6f) {
             float p = 0.45f + 0.35f * effCa(c) / (effCa(c) + effCa(owner));
@@ -642,6 +677,7 @@ public final class PlayMatch {
     }
 
     private void steal(int i, String what) {
+        triggerAction(i, ACTION_TACKLE, 0.62f);
         clearOffsideSnapshot();
         int old = owner;
         stats.tackle(i, old);
@@ -766,6 +802,7 @@ public final class PlayMatch {
                         && Math.abs(by - y[gk]) < reach) {
                     float p = 0.38f + (ca[gk] - 150f) / 400f - (sp - 26f) / 30f + (reach - Math.abs(by - y[gk])) * 0.12f;
                     if (rng.next() < clamp(p, 0.1f, 0.85f)) {
+                        triggerAction(gk, ACTION_SAVE, 0.68f);
                         stats.save(gk);
                         recordPlayerStat(gk, "saves");
                         owner = gk;
