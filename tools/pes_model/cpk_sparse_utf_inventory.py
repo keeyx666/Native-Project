@@ -11,8 +11,13 @@ import json
 from pathlib import Path, PurePosixPath
 import struct
 
-from cpk_utf_inventory import decrypt_utf, parse_utf
-from cpk_audio_candidate_inventory import classify as classify_audio_path
+try:
+    from .cpk_utf_inventory import decrypt_utf, parse_utf
+    from .cpk_audio_candidate_inventory import classify as classify_audio_path
+except ImportError:
+    # Script execution from tools/pes_model has no package context.
+    from cpk_utf_inventory import decrypt_utf, parse_utf
+    from cpk_audio_candidate_inventory import classify as classify_audio_path
 
 
 MAX_PACKET = 256 * 1024 * 1024
