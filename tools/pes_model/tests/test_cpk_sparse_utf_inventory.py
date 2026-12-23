@@ -4,12 +4,27 @@ import unittest
 from tools.pes_model.cpk_sparse_utf_inventory import CpkError, MAX_PACKET, read_utf_packet
 
 
+def minimal_utf_table(table_name=b"CpkTocInfo"):
+    column_name = b"Name"
+    strings = table_name + b"\x00" + column_name + b"\x00"
+    total_size = 54
+    packet = bytearray(total_size)
+    packet[:4] = b"@UTF"
+    struct.pack_into(">IIII", packet, 4, 46, 29, 30, 46)
+    struct.pack_into(">IHHI", packet, 20, 0, 1, 1, 1)
+    packet[32] = 0x10
+    struct.pack_into(">I", packet, 33, len(table_name) + 1)
+    packet[37] = 0
+    packet[38:38 + len(strings)] = strings
+    return bytes(packet)
+
+
 class SparseCpkPacketTests(unittest.TestCase):
     @staticmethod
     def packet_header(tag: bytes, payload_length: int) -> bytes:
         return tag + bytes(4) + struct.pack("<Q", payload_length)
 
-    def test_rejects_wrong_packet_tag(self):
+    def test_rejects_wrong_packet_tag_without_fallback_size(self):
         blob = self.packet_header(b"NOPE", 1) + b"x"
         reader = lambda offset, length: blob[offset:offset + length]
         with self.assertRaisesRegex(CpkError, "expected packet"):
@@ -26,6 +41,17 @@ class SparseCpkPacketTests(unittest.TestCase):
         reader = lambda offset, length: blob[offset:offset + length]
         with self.assertRaisesRegex(CpkError, "outside"):
             read_utf_packet(reader, 0, b"CPK ", len(blob))
+
+    def test_fallback_parses_declared_size_utf_when_packet_tag_unverified(self):
+        utf = minimal_utf_table()
+        blob = b"XX??" + bytes(12) + utf
+        reader = lambda offset, length: blob[offset:offset + length]
+        parsed, size = read_utf_packet(
+            reader, 0, b"TOC ", len(blob), declared_payload_size=len(utf)
+        )
+        self.assertEqual(parsed["table_name"], "CpkTocInfo")
+        self.assertFalse(parsed["_packet_tag_verified"])
+        self.assertEqual(size, len(utf))
 
 
 if __name__ == "__main__":
