@@ -89,7 +89,7 @@ public final class KxMasterLeague {
             {"Penghargaan", "star"}, {"Klasemen", "trophy"}, {"Transfer", "transfer"},
             {"Perkembangan", "dev"}, {"Keuangan", "finance"}, {"Pelatih", "coach"},
             {"Musim", "season"}, {"Laporan", "chart"},
-            {"Dewan direksi", "contract"}, {"Taruhan", "chart"}, {"Berita", "calendar"},
+            {"Dewan direksi", "contract"}, {"Riwayat lama", "chart"}, {"Berita", "calendar"},
             {"Kotak masuk", "calendar"}};
 
     /** Menu samping seperti ml.zip: 6 bagian; tiap bagian punya sub-tab. Semua 15 layar lama tetap terjangkau. */
@@ -97,11 +97,12 @@ public final class KxMasterLeague {
             {"Beranda", "home", "Beranda", "Klub", "Laporan", "Berita", "Kotak masuk"},
             {"Transfer", "transfer", "Transfer", "Kontrak"},
             {"Perkembangan", "dev", "Perkembangan", "Skuad", "Pemain", "Taktik", "Pelatih"},
-            {"Keuangan", "finance", "Keuangan", "Taruhan"},
+            {"Keuangan", "finance", "Keuangan", "Riwayat lama"},
             {"Me", "person", "Penghargaan", "Dewan direksi"},
             {"Musim", "trophy", "Klasemen", "Jadwal", "Musim"}};
 
     static int sectionOf(String tab) {
+        if ("Riwayat lama".equals(tab)) return 3; // Keep legacy archive under Finance, matching production.
         for (int i = 0; i < SECTIONS.length; i++)
             for (int j = 2; j < SECTIONS[i].length; j++) if (SECTIONS[i][j].equals(tab)) return i;
         return 0;
