@@ -219,4 +219,3 @@ public class MatchAnimationPoseTest {
         assertEquals(firstFrame.rightArm, laterRenderFrame.rightArm, 0f);
     }
 }
-}
