@@ -102,6 +102,7 @@ public final class KxMasterLeague {
             {"Musim", "trophy", "Klasemen", "Jadwal", "Musim"}};
 
     static int sectionOf(String tab) {
+        if ("Riwayat lama".equals(tab)) return 3; // Arsip save lama tetap berada di kelompok Keuangan.
         for (int i = 0; i < SECTIONS.length; i++)
             for (int j = 2; j < SECTIONS[i].length; j++) if (SECTIONS[i][j].equals(tab)) return i;
         return 0;
