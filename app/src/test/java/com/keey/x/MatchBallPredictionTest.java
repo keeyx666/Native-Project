@@ -12,10 +12,10 @@ public class MatchBallPredictionTest {
 
         assertTrue(left.valid);
         assertEquals(1.5f, left.timeToGoal, 0.0001f);
-        assertEquals(33f, left.y, 0.2f);
+        assertEquals(33.342f, left.y, 0.02f);
         assertTrue(right.valid);
         assertEquals(1.5f, right.timeToGoal, 0.0001f);
-        assertEquals(35f, right.y, 0.2f);
+        assertEquals(34.658f, right.y, 0.02f);
     }
 
     @Test public void higherAbilityKeeperCommitsFurtherTowardPrediction() {
