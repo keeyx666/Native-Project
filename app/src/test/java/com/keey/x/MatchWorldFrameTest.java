@@ -114,6 +114,46 @@ public class MatchWorldFrameTest {
         assertEquals(-1f, frame.actionDirection, 0f);
     }
 
+    @Test public void playerHairStyleIsStableAndDerivedFromPlayerIdentity() {
+        AIMatchSimulation match = create(12L, true);
+        MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);
+        PlayMatch engine = match.renderState();
+        java.util.Set<Integer> styles = new java.util.HashSet<>();
+        for (int i = 0; i < MatchWorldFrame.PLAYER_COUNT; i++) {
+            String identity = engine.keyOf(i);
+            int expectedSeed = identity == null ? i * 0x45d9f3b : identity.hashCode();
+            assertEquals(expectedSeed, frame.playerVisualSeed[i]);
+            assertEquals(Math.floorMod(expectedSeed ^ (expectedSeed >>> 16), 3),
+                    frame.playerHairStyle[i]);
+            styles.add(frame.playerHairStyle[i]);
+        }
+        assertTrue("Different player identities should have distinct hair silhouettes", styles.size() > 1);
+    }
+
+    @Test public void accelerationSnapshotIsBoundedAndStableAcrossRenderFrames() {
+        AIMatchSimulation match = create(13L, true);
+        MatchWorldFrame frame = new MatchWorldFrame();
+        frame.capture(match, 1f);
+        match.step();
+        frame.capture(match, 1f);
+        int capturedTick = frame.matchTick;
+        float[] forward = frame.playerAccelerationForward.clone();
+        float[] lateral = frame.playerAccelerationLateral.clone();
+
+        frame.capture(match, 0.35f);
+        assertEquals(capturedTick, frame.matchTick);
+        for (int i = 0; i < MatchWorldFrame.PLAYER_COUNT; i++) {
+            assertTrue(Float.isFinite(frame.playerAccelerationForward[i]));
+            assertTrue(Float.isFinite(frame.playerAccelerationLateral[i]));
+            assertTrue(Math.abs(frame.playerAccelerationForward[i]) <= 18f);
+            assertTrue(Math.abs(frame.playerAccelerationLateral[i]) <= 18f);
+            assertEquals("Acceleration must not be integrated again for the same simulation tick",
+                    forward[i], frame.playerAccelerationForward[i], 0f);
+            assertEquals("Lateral acceleration must be stable between display frames",
+                    lateral[i], frame.playerAccelerationLateral[i], 0f);
+        }
+    }
+
     @Test public void groundedBallSnapshotUsesThePhysicalBallRadius() {
         AIMatchSimulation match = create(6L, true);
         MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);
