@@ -97,10 +97,6 @@ final class KxMlCoach {
         wl.topMargin = ui.dp(12);
         left.addView(wallet, wl);
 
-        JSONObject bs = c.optJSONObject("bet_stats");
-        int bets = bs == null ? 0 : bs.optInt("count", 0);
-        left.addView(note(bets == 0 ? "Belum ada taruhan" : bets + " taruhan tercatat"));
-
         // Kemampuan
         LinearLayout right = card("Kemampuan");
         if (attrs != null) {
