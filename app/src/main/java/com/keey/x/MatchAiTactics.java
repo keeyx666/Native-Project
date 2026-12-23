@@ -24,7 +24,24 @@ final class MatchAiTactics {
 
     private static final Plan BALANCED = new Plan(7.0f, -3.0f, 0.22f, 24.0f, 1.0f);
 
+    static final class Pair {
+        final Plan home;
+        final Plan away;
+
+        Pair(Plan home, Plan away) {
+            this.home = home;
+            this.away = away;
+        }
+    }
+
     private MatchAiTactics() { }
+
+    /** Build both sides' plans from the same scoreline, preserving each team's perspective. */
+    static Pair forTeams(int minute, int homeGoals, int awayGoals) {
+        return new Pair(
+                forState(minute, homeGoals, awayGoals),
+                forState(minute, awayGoals, homeGoals));
+    }
 
     /**
      * Return a deterministic plan for the CPU (team 1).
