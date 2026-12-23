@@ -239,7 +239,7 @@ public final class KxUi {
     public Drawable pageBackground() {
         // Samakan kontrol Glass dengan index.html: transparansi = opacity, gelap = campuran hitam.
         android.content.SharedPreferences p = a.getSharedPreferences(GameShell.PREFS, 0);
-        if (!p.getBoolean("glass", false)) return new ColorDrawable(BG);
+        if (!VipStatus.active(a) || !p.getBoolean("glass", false)) return new ColorDrawable(BG);
         int transparency = Math.max(0, Math.min(85, p.getInt("glass_t", 45)));
         int darkness = Math.max(0, Math.min(90, p.getInt("glass_d", 0)));
         int base = mix(0xFF000000, BG, darkness / 100f);
@@ -248,7 +248,7 @@ public final class KxUi {
 
     /** Status Glass disimpan bersama preferensi shell dan dibaca ulang saat kerangka dibangun. */
     public static boolean glass(android.content.Context c) {
-        return c.getSharedPreferences(GameShell.PREFS, 0).getBoolean("glass", false);
+        return VipStatus.active(c) && c.getSharedPreferences(GameShell.PREFS, 0).getBoolean("glass", false);
     }
 
     /** Papan LED: hitam dengan grid titik halus (tanpa grid di mode ringan). */
