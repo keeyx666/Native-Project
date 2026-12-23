@@ -39,6 +39,30 @@ This establishes that the patch supplies a different audio-bank candidate and a 
 
 The ZIP `bahasa_indo.zip` also passed CRC testing and contains one nested CPK, `dt20_eng_x36.cpk` (445,191 bytes). The `eng` token in its filename is not treated as evidence of the actual language.
 
+### First nested-CPK comparison results
+The completed targeted audit run `51314138549` extracted the nested CPKs and compared their ACB cue inventories against the base release CPK.
+
+| Bank | Base cues | Callname patch cues | Cue-name change |
+|---|---:|---:|---|
+| `00_TEAM` | 3,623 | 3,623 | Identical sequence |
+| `10_PLAYER` | 18,924 | 32,760 | 13,836 added names; none removed |
+| `20_MAIN` | 5,503 | 5,503 | Identical sequence |
+| `30_MAIN` | 2,574 | 2,574 | Identical sequence |
+| `40_MAIN` | 259 | 259 | Identical sequence |
+| **Total** | **30,883** | **44,719** | **13,836 additional cue names** |
+
+For `00_TEAM`, `20_MAIN`, `30_MAIN`, and `40_MAIN`, all patch ACB stream IDs mapped to their paired AWB entries. The patch `10_PLAYER.acb` contains 32,760 cues, but its AWB was not present in the initial bounded extraction output. The CPK directory does contain `10_PLAYER.awb` at 326,322,608 bytes; it exceeded the first extractor's per-file cap of 256 MiB. Therefore the initial report's `awb: null` for this bank means **not extracted under the initial size cap**, not that the CPK has no AWB. The workflow cap has been raised to 400 MiB and the full patch-bank mapping is being rerun.
+
+The 13,836 added names are ACB cue-name additions only. They do not prove that those clips are correctly paired, contain spoken names, or correspond to PES18 player IDs. Do not generate an ID crosswalk from the cue strings alone.
+
+### dt40 and save-data discoveries
+The callname ZIP's nested `dt40_all.cpk` contains 39 directory entries. They include `EditPlayerName_*.bin` banks for multiple locale tags (including ENG, FRA, BRA, JPN and others), `EditTeamName_*.bin` banks, and menu sound ACB/AWB files. The `EditPlayerName_ENG.bin` entry is 378,064 bytes. This is a high-priority candidate for a name/voice lookup structure, but no player ID or cue ID field has been established from its filename or position.
+
+The callname `EDIT00000000/data.bin` is 5,203,344 bytes. A bounded raw-string probe found 53,214 ASCII strings and 122 broad name/call-related candidates, including recognizable player-name strings. No `R######` token appeared in that filtered set; this does not exclude binary or compressed references that are not printable strings. The save-data schema and any identifier linkage remain unknown.
+
+### Indonesian archive candidate findings
+The nested `dt20_eng_x36.cpk` has six entries, including `eng/string/all.str` and `eng/string/staff_list.str`, plus four menu-resource binaries. All six raw stored/unpacked entries (436,209 bytes total) were extracted. The simple ASCII/UTF-16 string heuristic did not identify readable locale strings. The archive path uses an `eng` directory, but neither the path nor the ZIP name proves the actual language; the next audit attempts CRI UTF parsing of the `.str` files before classifying it.
+
 The extended workflow `.github/workflows/pes2018-targeted-patch-assets-audit.yml` now:
 1. extracts the two nested callname CPKs, `data.bin`, metadata and tutorial;
 2. extracts the language CPK and scans its directory for bounded, uncompressed text-like candidates;
@@ -46,7 +70,7 @@ The extended workflow `.github/workflows/pes2018-targeted-patch-assets-audit.yml
 4. extracts bounded ACB/AWB candidates from both callname and base `dt41`, maps them with the pinned ACB parser, and writes a cue-name diff;
 5. probes `data.bin` for readable strings without assuming a schema.
 
-The workflow run after this extension is still pending/in progress at the time of this documentation update. No cue-map comparison or player crosswalk result is claimed yet.
+The workflow run after this extension is still pending/in progress at the time of this documentation update. No player-ID crosswalk or semantic audio classification is claimed. The first ACB comparison is recorded above; the patch `10_PLAYER.awb` and locale/name-bank decoding are still being rechecked with a higher extraction cap and CRI UTF probes.
 
 ## Identity mapping status
 No player-name mapping has been established from the ACB cue names alone. The existing `app/src/main/assets/player_names.tsv` maps large numeric card IDs to names; that format is not evidence that the six-digit `R` tokens are the same identifier namespace. Do not join them by numeric resemblance, suffix, order, or guessed arithmetic.
