@@ -60,3 +60,24 @@ The audit scripts now separate the layers:
 4. Retain path-derived audio/voice matches as candidates only. Compressed CPK payload entries are not decoded, and no audio is semantically auditioned by this audit.
 
 The initial direct-CPK assumption failed closed and did not mark any of the 36 files as corrupt. The new STFS-aware workflow must pass its tests and complete all 36 package inventories before this container audit can be marked complete. The separate EDIT00000000 save candidate and DpFileList.bin are tracked independently; neither is treated as a player-ID mapping until its own structure and identifiers are verified.
+
+
+## Latest PES18 content archive priority — 2026-12-23
+
+The current reference bundle to prioritize for PES18 asset discovery is the **latest `content.rar`** published in Release `leeyx-body-v11`, supplied as the ordered volumes `content.rar.part1` through `content.rar.part7` plus `content.rar.split_metadata.json`.
+
+Live GitHub Release metadata confirms the latest split set was uploaded on 2026-12-23 (UTC): part 1 at 08:28, subsequent parts through part 7 at 08:43, and split metadata at 08:45. The seven volumes total **11,761,530,964 bytes**. The reassembled archive SHA-256 is `da6ed76cc5e195fd83ffea07f60d49c9255abe9b8f1a8e880bd129981788e6ad`.
+
+The archive listing contains 42 files and 12 folders. Its important content includes 36 `00-ELITTEE_SOOCCER.cpk` through `35-ELITTEE_SOOCCER.cpk` entries, `DpFileList.bin`, two title-update files, `ContentCache.pkg`, an `EDIT00000000` save, and a profile file. The 36 `.cpk`-named members are **outer Xbox STFS CON packages**, not raw CRI CPK files. Each wraps an inner CPK payload.
+
+### Audit scope and current evidence boundary
+
+The current read-only audit pipeline is `tools/pes_model/cpk_archive_batch_audit.py` plus `tools/pes_model/stfs_cpk_audit.py` and `tools/pes_model/cpk_sparse_utf_inventory.py`. For each of the 36 packages, it is designed to:
+1. Extract one package at a time from the RAR and verify its declared size, archive CRC32, and STFS magic.
+2. Validate the STFS header/hash-table layout, PES18 title ID `0x4A3007D3`, DLC content type, file table, block chains, and every inner-package data-block SHA-1.
+3. Verify the inner CPK magic and SHA-256/CRC32, then sparse-read bounded CRI UTF packets to inventory CPK directory paths and extension counts.
+4. Keep filenames and path-based model/audio matches as candidates only.
+
+A complete pass of this pipeline proves package and directory integrity, **not** that compressed model, texture, animation, or save payloads have been decoded or semantically validated. The CPK payload entries remain a separate extraction/decoder stage. Do not call the archive "fully audited" until the 36-package batch report shows all outer packages verified, all STFS packages verified, and all inner CPK directories parsed. Do not claim a full PES18 player model until its mesh, material, rig weights, bind transforms, and animation have independently passed their validation gates.
+
+The 12 standalone `dt32`–`dt90` release CPK files are a separate reference set. Their previous inventory is useful for comparison but is **not a substitute for the newest `content.rar` bundle**. The newest `content.rar` must be checked first when searching for additional PES18 production candidates. No proprietary archive member is to be copied into Android production assets without compatibility, provenance, and authorization checks.
