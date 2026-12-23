@@ -41,6 +41,9 @@ public final class PlayMatch {
     /** >0 = jeda setelah gol (detik). goalSeq naik tiap gol. */
     public float stoppage;
     public int goalSeq, lastScorer = -1, lastAssist = -1;
+    /** Presentation-only celebration state; it advances during the goal stoppage without changing match time. */
+    public int celebrationSequence, celebrationPlayer = -1;
+    public float celebrationElapsed;
     public final int[] scored = new int[N];
     public final MatchStats stats = new MatchStats();
     // Statistik per identitas pemain; tidak mengikuti slot ketika terjadi pergantian.
@@ -343,6 +346,8 @@ public final class PlayMatch {
 
     private void kickoff(int t) {
         clearOffsideSnapshot();
+        celebrationPlayer = -1;
+        celebrationElapsed = 0f;
         for (int i = 0; i < N; i++) {
             // separuh lapangan sendiri saat sepak mula
             float bxp = baseX[i];
@@ -384,6 +389,9 @@ public final class PlayMatch {
         for (int i = 0; i < N; i++) if (cooldown[i] > 0) cooldown[i] -= DT;
 
         if (stoppage > 0) {
+            if (celebrationPlayer >= 0 && celebrationSequence == goalSeq) {
+                celebrationElapsed = Math.min(3.0f, celebrationElapsed + DT);
+            }
             stoppage -= DT;
             if (stoppage <= 0) {
                 if (kickoffTeam >= 0) { kickoff(kickoffTeam); kickoffTeam = -1; }
@@ -872,6 +880,9 @@ public final class PlayMatch {
         lastScorer = sc;
         lastAssist = as;
         goalSeq++;
+        celebrationSequence = goalSeq;
+        celebrationPlayer = sc;
+        celebrationElapsed = 0f;
         event = "GOL! " + nameOf(sc) + (as >= 0 ? " (assist " + nameOf(as) + ")" : "");
         eventAt = clock;
         bvx = bvy = ballVz = 0;
