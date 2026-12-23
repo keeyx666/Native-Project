@@ -28,6 +28,8 @@ public final class PlayMatch {
     public float ballHeight = MatchBallPhysics.BALL_RADIUS;
     public float previousBallHeight = MatchBallPhysics.BALL_RADIUS;
     public float ballVz;
+    /** Signed side-spin; airborne Magnus force bends the ball across the pitch. */
+    public float ballSpin;
     public int owner = -1, controlled = 9;
     public final int[] score = new int[2];
     public float clock; // detik nyata berjalan
@@ -351,6 +353,7 @@ public final class PlayMatch {
         bx = pbx = LEN / 2;
         by = pby = WID / 2;
         bvx = bvy = ballVz = 0;
+        ballSpin = 0f;
         ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
         owner = taker;
         lastTouch = taker;
@@ -528,8 +531,9 @@ public final class PlayMatch {
         float err = (float) Math.toRadians(errDeg * Math.max(0.4f, 2.1f - effCa(from) / 130f) * (rng.next() * 2 - 1) * 4);
         float sp = Math.min(25f, 9f + d * 0.6f);
         float loftSpeed = 1.7f + Math.min(3.4f, d * 0.09f);
+        float sideSpin = clamp(err * 16f, -2.0f, 2.0f);
         MatchBallPhysics.launch(this, (float) Math.cos(ang + err) * sp,
-                (float) Math.sin(ang + err) * sp, loftSpeed);
+                (float) Math.sin(ang + err) * sp, loftSpeed, sideSpin);
         stats.pass(from);
         recordPlayerStat(from, "passes");
         owner = -1;
@@ -553,8 +557,9 @@ public final class PlayMatch {
         // A small share of shots clear the crossbar instead of being magnetically forced on target.
         if (rng.next() < 0.06f) apex = 2.55f + (float) rng.next() * 0.55f;
         float verticalSpeed = (float) Math.sqrt(2f * MatchBallPhysics.GRAVITY * apex);
+        float sideSpin = clamp(aim * 2.0f + ((float) rng.next() - 0.5f) * 0.8f, -2.4f, 2.4f);
         MatchBallPhysics.launch(this, (float) Math.cos(ang) * sp,
-                (float) Math.sin(ang) * sp, verticalSpeed);
+                (float) Math.sin(ang) * sp, verticalSpeed, sideSpin);
         owner = -1;
         lastTouch = from;
         shotBy = from;
@@ -591,6 +596,7 @@ public final class PlayMatch {
         owner = i;
         ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
         ballVz = 0f;
+        ballSpin = 0f;
         lastTouch = i;
         lastPasser = -1;
         cooldown[i] = 0.6f;
@@ -680,6 +686,7 @@ public final class PlayMatch {
             bvy = vy[owner];
             ballHeight = MatchBallPhysics.BALL_RADIUS;
             ballVz = 0f;
+            ballSpin = 0f;
             return;
         }
         MatchBallPhysics.advance(this);
@@ -702,6 +709,7 @@ public final class PlayMatch {
                         owner = gk;
                         ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
                         ballVz = 0f;
+                        ballSpin = 0f;
                         lastTouch = gk;
                         shotLive = false;
                         aiThink = 0.8f;
@@ -759,6 +767,7 @@ public final class PlayMatch {
             owner = best;
             ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
             ballVz = 0f;
+            ballSpin = 0f;
             lastTouch = best;
             shotLive = false;
             intended = -1;
