@@ -111,9 +111,11 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                     if (dx * dx + dz * dz <= 100f) celebrationRole = 2;
                 }
             }
+            int actionType = frame.actionPlayer == i ? frame.actionType : PlayMatch.ACTION_NONE;
             MatchAnimationPose.Pose pose = MatchAnimationPose.sample(
                     simTime, speed, i * 0.73f, keeper,
-                    frame.celebrationSeconds + blend * PlayMatch.DT, celebrationRole);
+                    frame.celebrationSeconds + blend * PlayMatch.DT, celebrationRole,
+                    actionType, frame.actionSeconds + blend * PlayMatch.DT);
             float yaw = finite(frame.playerYawRadians[i], 0f);
 
             setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f), pose.bob,
