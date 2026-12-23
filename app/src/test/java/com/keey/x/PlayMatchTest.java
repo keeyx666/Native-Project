@@ -45,6 +45,14 @@ public class PlayMatchTest {
     }
 
 
+    @Test public void finishNowReachesNinetyMinutesIncludingStoppage() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 150), new HashMap<>(), 771L);
+        match.finishNow();
+        assertTrue(match.finished);
+        assertEquals(90, match.minute());
+        assertEquals(300f, match.clock, 0.02f);
+        assertEquals(match.score[0] + match.score[1], match.goals.size());
+    }
     @Test public void liveSnapshotKeepsStatsSeparateAcrossSubstitution() throws Exception {
         List<MatchEngine.Player> mine = team("c", 170);
         List<MatchEngine.Player> cpu = team("n", 150);

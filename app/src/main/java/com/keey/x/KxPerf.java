@@ -158,7 +158,7 @@ public final class KxPerf {
         return low;
     }
 
-    /** true = Performa penuh (bawaan semua HP). */
+    /** true = Performa penuh; mode bawaan baru adalah Otomatis. */
     public static boolean full(Context c) { return !"on".equals(mode(c)) && !"auto".equals(mode(c)); }
 
     /** Nama perangkat yang mudah dibaca, mis. "POCO X3 NFC". */

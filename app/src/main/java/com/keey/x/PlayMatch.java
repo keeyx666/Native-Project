@@ -317,6 +317,15 @@ public final class PlayMatch {
 
     public int minute() { return Math.min(90, 1 + (int) (clock / REAL_SECONDS * 90f)); }
 
+    /** Advance the deterministic AI simulation to full-time, including all stoppage periods. */
+    public void finishNow() {
+        int regulationTicks = (int) Math.ceil(REAL_SECONDS / DT);
+        int maxTicks = regulationTicks * 2 + 8; // bound also covers 2s half-time and goal celebrations
+        int guard = 0;
+        while (!finished && guard++ < maxTicks) step();
+        if (!finished) throw new IllegalStateException("Simulasi pertandingan tidak mencapai peluit akhir.");
+    }
+
     static int team(int i) { return i < 11 ? 0 : 1; }
 
     private static float dir(int t) { return t == 0 ? 1f : -1f; }

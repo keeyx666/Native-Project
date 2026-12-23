@@ -2,8 +2,8 @@ package com.keey.x;
 
 /**
  * Penilai ketersendatan (murni Java). Menerima selang antar-frame; bila terlalu banyak frame lambat
- * dalam satu jendela, minta kualitas diturunkan. Ambang tetap 60 fps supaya layar 90/120 Hz yang
- * stabil di 60 fps tidak dianggap tersendat.
+ * dalam satu jendela, minta kualitas diturunkan. Anggaran jank mengikuti target FPS aktual yang
+ * dipilih dari refresh rate panel dan tingkat performa perangkat.
  */
 final class FrameGovernor {
     static final int WINDOW = 120;
