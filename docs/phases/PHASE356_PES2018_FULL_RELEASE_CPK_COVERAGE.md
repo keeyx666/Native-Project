@@ -40,6 +40,27 @@ The live release also contains the following research inputs. Sizes and SHA-256 
 
 The dedicated audit workflow is `.github/workflows/pes2018-extra-release-assets-audit.yml`. It verifies release hashes, inventories ZIP contents without installing the APK, and records the RAR split metadata and integrity checks.
 
+## Completed extra-archive integrity and container inventory (2026-12-23)
+Workflow run `51311938905` completed successfully. The seven `content.rar.part1`–`part7` files each matched their GitHub Release SHA-256. The split metadata also matched its release digest and declared original size/hash. The parts were reassembled in metadata order:
+
+- Original size: `11,761,530,964` bytes.
+- Original SHA-256: `da6ed76cc5e195fd83ffea07f60d49c9255abe9b8f1a8e880bd129981788e6ad` — matched.
+- 7-Zip recognized a single RAR5 archive; archive test result: `Everything is Ok`.
+- Archive listing: 42 files, 12 folders; total uncompressed size `14,910,431,232` bytes. The listing includes 36 files named `00-ELITTEE_SOOCCER.cpk` through `35-ELITTEE_SOOCCER.cpk`, `DpFileList.bin`, two title-update files, `ContentCache.pkg`, an `EDIT00000000` save file, and a profile file.
+
+The RAR was integrity-tested and listed only; its CPKs and save files have **not** been extracted or semantically audited. Filenames and archive structure alone do not prove platform, game compatibility, or player/audio mapping.
+
+The callname ZIP passed ZIP integrity/CRC testing and has seven entries. It contains:
+- `dt41_eng_all.cpk` — 672,639,756 bytes.
+- `dt40_all.cpk` — 157,056,090 bytes.
+- `SAVE DATA/EDIT00000000/data.bin` — 5,203,344 bytes, plus `data.inf`, `data.png`, a title file and `Tutorial.txt`.
+
+The `bahasa_indo.zip` passed ZIP integrity testing and contains one CPK entry, `dt20_eng_x36.cpk` (445,191 bytes). The name `eng` is not treated as proof of its language content.
+
+The 69-entry `0.zip` contains reference model/skeleton files including `body.skl`, `face.skl`, `facial.fmdl`, hands, arms and thigh models. It remains strictly technical-reference-only. The PES18 APK was inspected as a 67-entry ZIP container: its manifest, DEX and native libraries were inventoried, but it was not installed or executed.
+
+Reports are attached to GitHub Actions artifact `pes2018-extra-release-assets-audit` (artifact ID `17653454800`) and `pes2018-targeted-patch-assets-audit` (artifact ID `17653557574`), each retained for 14 days from its run.
+
 ## Release manifest and workflow alignment (verified 2026-12-23)
 The live `leeyx-body-v11` GitHub Release currently exposes exactly 12 files with the `.cpk` extension. The earlier `dt43_bra_x36.cpk` row in this document was stale: that asset is not present in the live release and is not part of the scan set. Every listed size and SHA-256 below was read from the release asset metadata.
 
@@ -74,12 +95,12 @@ The successful workflow artifact is available for 14 days from the run. Its uplo
 Earlier PHASE279 extension inventory covered only dt32–dt35 and explicitly did not prove animation absence. It identified dt36 as unscanned for that inventory. Earlier PHASE250 validated the body skeleton structure (76 unique bones, valid acyclic parent graph), but explicitly did not approve production integration: transform semantics, inverse-bind matrices, matching mesh skin weights, player identity mapping, and runtime animation compatibility remain unverified.
 
 ## Next validation
-1. Run the corrected full inventory against all 12 CPKs.
-2. Confirm each downloaded archive against the release SHA-256 manifest before parsing.
-3. Record dt36 and dt41_eng_all directory inventories, plus bounded nested-container and binary candidate reports.
-4. Identify matching body mesh + skeleton + weights from one asset family.
+1. Audit the callname-patch `dt41_eng_all.cpk` against the base release bank, including complete ACB/AWB cue mapping and cue-name differences.
+2. Inventory the callname-patch `dt40_all.cpk` and the nested `bahasa_indo.zip` `dt20_eng_x36.cpk`; inspect bounded decoded strings before identifying their role.
+3. Inspect `EDIT00000000/data.bin` and determine whether it contains a verifiable PES18 player-ID/name crosswalk; do not infer identity from arbitrary numeric values.
+4. Continue searching for matching body mesh + skeleton + weights from one asset family.
 5. Decode candidate animation payloads and validate pose deformation.
 6. Only after those checks, generate and validate a GLB test asset; do not replace any Android production assets before approval.
 
 ## Status
-Coverage scope correction committed to the working branch: Brazil CPK intentionally excluded. The 12-CPK inventory run #101 completed successfully and its evidence is summarized above. The additional split-RAR, callname, language ZIP, `0.zip` reference, and APK audits remain in progress pending final validation and report review. Runtime animation validation is still pending. This phase does not claim a working animated player or completed 3D match engine.
+Coverage scope correction committed to the working branch: Brazil CPK intentionally excluded. The 12-CPK inventory run #101 completed successfully and its evidence is summarized above. The additional-archive integrity/container inventory completed successfully. Semantic inspection of the nested callname CPKs, language CPK, save data and APK remains separate work; `0.zip` remains reference-only. Runtime animation validation is still pending. This phase does not claim a working animated player or completed 3D match engine.
