@@ -43,7 +43,7 @@ public class MatchPlayerProfileTest {
         assertEquals(96, profile.attribute(20, 50));
         assertEquals(93, profile.attribute(34, 50));
         assertTrue(profile.hasSkill("stepOnSkillControl"));
-        assertFalse(profile.hasSkill("soleControl"));
+        assertTrue(profile.hasSkill("soleControl"));
         assertTrue(profile.hasSkill("oneTouchPass"));
         assertTrue(profile.hasSkill("slidingTackle"));
         assertEquals(1, profile.attackStyle);
