@@ -132,12 +132,9 @@ def extract_verified_member(
 def parse_dp_file_list(data: bytes) -> dict[str, object]:
     if len(data) < DP_RECORD_SIZE or len(data) > MAX_DP_BYTES:
         raise ArchiveAuditError(f"DpFileList size outside bounds: {len(data)}")
-    if len(data) % DP_RECORD_SIZE != 0:
-        # The game can pad after the final empty record. The file itself must
-        # still have an integral number of records to avoid offset ambiguity.
-        raise ArchiveAuditError(
-            f"DpFileList byte count {len(data)} is not a multiple of {DP_RECORD_SIZE}"
-        )
+    trailing_bytes = len(data) % DP_RECORD_SIZE
+    if trailing_bytes and any(data[len(data) - trailing_bytes:]):
+        raise ArchiveAuditError("DpFileList has non-zero trailing bytes after complete records")
     entries = []
     empty_seen = False
     total_records = len(data) // DP_RECORD_SIZE
@@ -204,12 +201,13 @@ def audit_edit_save(save_path: Path, output_dir: Path) -> dict[str, object]:
             raise StfsError("EDIT00000000 STFS package has no data.bin")
         if int(data_bin["size"]) > MAX_SAVE_BYTES:
             raise StfsError(f"data.bin exceeds {MAX_SAVE_BYTES} byte cap")
-        encrypted_path = output_dir / "EDIT00000000-data.bin.tmp"
-        read_report = package.stream_entry(data_bin, encrypted_path)
-        if read_report["size"] != int(data_bin["size"]):
-            raise StfsError("data.bin size did not match the STFS file table")
-        encrypted = encrypted_path.read_bytes()
-        encrypted_path.unlink(missing_ok=True)
+        import tempfile
+        with tempfile.TemporaryDirectory(prefix="keeyx-edit-save-") as temp_root:
+            encrypted_path = Path(temp_root) / "data.bin"
+            read_report = package.stream_entry(data_bin, encrypted_path)
+            if read_report["size"] != int(data_bin["size"]):
+                raise StfsError("data.bin size did not match the STFS file table")
+            encrypted = encrypted_path.read_bytes()
 
     encrypted_sha = hashlib.sha256(encrypted).hexdigest()
     pesx = decrypt_edit_file(encrypted, require_edit_type=True)
@@ -281,32 +279,32 @@ def main() -> int:
             "size": int(dp_row["Size"]),
             "archive_crc32": int(dp_row["CRC"], 16),
         }
-        dp_tmp = args.output / "DpFileList.bin.tmp"
-        dp_extract = extract_verified_member(
-            args.archive, dp_member, dp_tmp, max_bytes=MAX_DP_BYTES
-        )
-        dp_data = dp_tmp.read_bytes()
-        dp_tmp.unlink(missing_ok=True)
-        dp_report = parse_dp_file_list(dp_data)
-        dp_report["source"] = dp_extract
+        with tempfile.TemporaryDirectory(prefix="keeyx-save-dp-") as temp_root:
+            temp_root_path = Path(temp_root)
+            dp_tmp = temp_root_path / "DpFileList.bin"
+            dp_extract = extract_verified_member(
+                args.archive, dp_member, dp_tmp, max_bytes=MAX_DP_BYTES
+            )
+            dp_data = dp_tmp.read_bytes()
+            dp_report = parse_dp_file_list(dp_data)
+            dp_report["source"] = dp_extract
 
-        edit_row = by_path[args.edit_path]
-        edit_member = {
-            "path": args.edit_path,
-            "size": int(edit_row["Size"]),
-            "archive_crc32": int(edit_row["CRC"], 16),
-        }
-        save_tmp = args.output / "EDIT00000000.con.tmp"
-        save_extract = extract_verified_member(
-            args.archive,
-            edit_member,
-            save_tmp,
-            max_bytes=MAX_SAVE_BYTES,
-            expected_magic=(b"CON ", b"LIVE", b"PIRS"),
-        )
-        edit_report = audit_edit_save(save_tmp, args.output)
-        edit_report["outer_save"] = save_extract
-        save_tmp.unlink(missing_ok=True)
+            edit_row = by_path[args.edit_path]
+            edit_member = {
+                "path": args.edit_path,
+                "size": int(edit_row["Size"]),
+                "archive_crc32": int(edit_row["CRC"], 16),
+            }
+            save_tmp = temp_root_path / "EDIT00000000.con"
+            save_extract = extract_verified_member(
+                args.archive,
+                edit_member,
+                save_tmp,
+                max_bytes=MAX_SAVE_BYTES,
+                expected_magic=(b"CON ", b"LIVE", b"PIRS"),
+            )
+            edit_report = audit_edit_save(save_tmp, args.output)
+            edit_report["outer_save"] = save_extract
 
         report = {
             "status": "complete",
