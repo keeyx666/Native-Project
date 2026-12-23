@@ -22,10 +22,10 @@ Native Android remains the runtime. Filament is the 3D renderer foundation. PES2
 
 ## Device-adaptive frame pacing
 
-- Renderer scheduling reads the active Android display refresh rate and combines it with the performance tier.
+- Renderer scheduling reads the active Android display refresh rate and combines it with the performance tier. Both the match view and Filament GLB viewer use this shared cadence policy.
 - High tier follows native panel refresh; medium tier selects a sustainable divisor up to 60 FPS for matches; low tier targets up to 30 FPS. The cadence is aligned to panel refresh where possible (for example 90 Hz medium selects 45 FPS; 120 Hz medium selects 60 FPS).
 - Physics/AI simulation keeps a stable deterministic timestep. Rendering may run at 30/45/60/90/120 Hz and interpolates snapshots; render FPS is not the physics tick rate.
-- The jank budget follows the selected target cadence and refresh-mode changes are sampled during the match.
+- The jank budget follows the selected target cadence and refresh-mode changes are sampled during the match. The Filament viewer samples the current refresh/performance target every 120 display callbacks.
 
 ## Implemented foundation in this phase
 

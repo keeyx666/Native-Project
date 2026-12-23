@@ -32,6 +32,9 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
     private ModelViewer modelViewer;
     private boolean framePosted;
     private boolean destroyed;
+    private long nextRenderNanos;
+    private long renderIntervalNanos;
+    private int cadenceSamples;
     private TextView status;
 
     @Override protected void onCreate(Bundle state) {
@@ -89,15 +92,33 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
     @Override protected void onResume() {
         super.onResume();
         if (modelViewer != null && !destroyed && !framePosted) {
+            refreshRenderCadence();
+            nextRenderNanos = 0L;
+            cadenceSamples = 0;
             framePosted = true;
             Choreographer.getInstance().postFrameCallback(this);
         }
     }
 
+    /** Re-evaluate after each sample window so Android refresh-mode changes are respected. */
+    private void refreshRenderCadence() {
+        float targetFps = KxPerf.targetFrameRate(this, true);
+        renderIntervalNanos = Math.max(1L, (long) (1_000_000_000d / targetFps));
+    }
+
     @Override public void doFrame(long frameTimeNanos) {
         framePosted = false;
         if (destroyed || isFinishing() || modelViewer == null) return;
-        modelViewer.render(frameTimeNanos);
+
+        if (nextRenderNanos == 0L || frameTimeNanos >= nextRenderNanos) {
+            modelViewer.render(frameTimeNanos);
+            nextRenderNanos = frameTimeNanos + renderIntervalNanos;
+        }
+
+        if (++cadenceSamples >= 120) {
+            cadenceSamples = 0;
+            refreshRenderCadence();
+        }
         framePosted = true;
         Choreographer.getInstance().postFrameCallback(this);
     }
@@ -107,6 +128,7 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
             Choreographer.getInstance().removeFrameCallback(this);
             framePosted = false;
         }
+        nextRenderNanos = 0L;
         super.onPause();
     }
 
@@ -114,6 +136,8 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
         destroyed = true;
         if (framePosted) Choreographer.getInstance().removeFrameCallback(this);
         framePosted = false;
+        nextRenderNanos = 0L;
+        renderIntervalNanos = 0L;
         // ModelViewer 1.56.0 owns and tears down its engine when its SurfaceView detaches.
         // Do not call a nonexistent Java destroy() method or destroy the engine twice.
         modelViewer = null;
