@@ -282,10 +282,11 @@ public final class KxMusicBubble {
         };
         panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(16), dp(14), dp(16), dp(12));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF5121A2E);
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{KxUi.mix(accent(), 0xFF18233B, 0.34f), 0xF50B1020});
         bg.setCornerRadius(dp(20));
-        bg.setStroke(dp(1), accent());
+        bg.setStroke(dp(1), KxUi.alpha(accent(), 0.72f));
         panel.setBackground(bg);
 
         LinearLayout top = new LinearLayout(c);
@@ -308,6 +309,10 @@ public final class KxMusicBubble {
 
         progress = new android.widget.ProgressBar(c, null, android.R.attr.progressBarStyleHorizontal);
         progress.setMax(1000);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            progress.setProgressTintList(android.content.res.ColorStateList.valueOf(accent()));
+            progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(KxUi.alpha(accent(), 0.18f)));
+        }
         panel.addView(progress, new LinearLayout.LayoutParams(-1, dp(12)));
 
         LinearLayout ctl = new LinearLayout(c);
@@ -356,7 +361,7 @@ public final class KxMusicBubble {
 
     private View ibtn(String icon, Runnable r) {
         android.widget.FrameLayout f = new android.widget.FrameLayout(c);
-        KxIconView v = new KxIconView(c, icon, Color.WHITE);
+        KxIconView v = new KxIconView(c, icon, accent());
         f.addView(v, new android.widget.FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         f.setTag(v);
         f.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
@@ -367,7 +372,7 @@ public final class KxMusicBubble {
     private TextView btn(String t, Runnable r) {
         TextView v = new TextView(c);
         v.setText(t);
-        v.setTextColor(Color.WHITE);
+        v.setTextColor(accent());
         v.setTextSize(18);
         v.setTypeface(Typeface.DEFAULT_BOLD);
         v.setGravity(Gravity.CENTER);
