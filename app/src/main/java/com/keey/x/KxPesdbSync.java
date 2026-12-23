@@ -96,6 +96,32 @@ public final class KxPesdbSync {
     }
 
     /**
+     * Cocokkan update hanya dengan ID kartu PESDB yang sudah tertaut.
+     * Hasil: indeks pemain internal -> indeks Pick, -1 bila tidak ada update.
+     * Duplikat ID pada save maupun sumber ditolak agar tidak menimpa record yang salah.
+     */
+    public static int[] matchExistingIds(List<String> existingIds, List<String> incomingIds) {
+        if (existingIds == null || incomingIds == null) throw new IllegalArgumentException("Daftar ID kosong");
+        Map<String, Integer> incoming = new LinkedHashMap<>();
+        for (int i = 0; i < incomingIds.size(); i++) {
+            String id = incomingIds.get(i) == null ? "" : incomingIds.get(i).trim();
+            if (!id.matches("\\d{4,18}")) continue;
+            if (incoming.put(id, i) != null) throw new IllegalArgumentException("ID PESDB sumber duplikat: " + id);
+        }
+        Set<String> seen = new java.util.HashSet<>();
+        int[] result = new int[existingIds.size()];
+        java.util.Arrays.fill(result, -1);
+        for (int i = 0; i < existingIds.size(); i++) {
+            String id = existingIds.get(i) == null ? "" : existingIds.get(i).trim();
+            if (!id.matches("\\d{4,18}")) continue;
+            if (!seen.add(id)) throw new IllegalArgumentException("ID PESDB pada save terduplikat: " + id);
+            Integer pick = incoming.get(id);
+            if (pick != null) result[i] = pick;
+        }
+        return result;
+    }
+
+    /**
      * Pasangkan pemain pesdb ke slot skuad. slots = posisi (indeks POS) tiap pemain skuad, sudah urut dari yang
      * terkuat. Hasil: indeks slot → indeks pick (atau -1). Yang terkuat dulu, posisi sekelompok diutamakan.
      */
