@@ -107,16 +107,30 @@ final class MatchAnimationPose {
             int actionType, float actionSeconds, float actionDirection,
             float forwardAcceleration, float lateralAcceleration, float windStrength,
             float distanceDrivenGaitPhase) {
+        return sample(simTime, speedMetersPerSecond, phaseOffset, goalkeeper,
+                celebrationSeconds, celebrationRole, actionType, actionSeconds, actionDirection,
+                forwardAcceleration, lateralAcceleration, windStrength, distanceDrivenGaitPhase, 0);
+    }
+
+    static Pose sample(float simTime, float speedMetersPerSecond,
+            float phaseOffset, boolean goalkeeper, float celebrationSeconds, int celebrationRole,
+            int actionType, float actionSeconds, float actionDirection,
+            float forwardAcceleration, float lateralAcceleration, float windStrength,
+            float distanceDrivenGaitPhase, int movementStyle) {
         float time = finite(simTime, 0f);
         float speed = clamp(finite(speedMetersPerSecond, 0f), 0f, 9f);
         float offset = finite(phaseOffset, 0f);
         float movement = clamp(speed / 6.4f, 0f, 1f);
+        int gaitStyle = Math.max(0, Math.min(3, movementStyle));
+        float strideStyle = gaitStyle == 1 ? 1.12f : gaitStyle == 2 ? 0.91f : gaitStyle == 3 ? 1.04f : 1f;
+        float armStyle = gaitStyle == 1 ? 0.94f : gaitStyle == 2 ? 1.16f : gaitStyle == 3 ? 1.08f : 1f;
+        float cadenceStyle = gaitStyle == 1 ? 0.96f : gaitStyle == 2 ? 1.10f : 1f;
         float accelForward = clamp(finite(forwardAcceleration, 0f), -18f, 18f);
         float accelLateral = clamp(finite(lateralAcceleration, 0f), -18f, 18f);
         float wind = clamp(finite(windStrength, 0f), -1f, 1f);
 
         // One full leg cycle stays within a natural walk-to-sprint cadence.
-        float cycleHz = 0.85f + movement * 1.55f;
+        float cycleHz = (0.85f + movement * 1.55f) * cadenceStyle;
         float phase = Float.isFinite(distanceDrivenGaitPhase)
                 ? distanceDrivenGaitPhase + offset
                 : time * cycleHz * (float) (Math.PI * 2.0) + offset;
@@ -125,8 +139,8 @@ final class MatchAnimationPose {
         float crouch = goalkeeper ? 0.20f : 0f;
 
         // A stationary player must not keep swinging their arms or legs.
-        float legAmplitude = movement * (0.12f + 0.52f * movement);
-        float armAmplitude = movement * (0.10f + 0.38f * movement);
+        float legAmplitude = movement * (0.12f + 0.52f * movement) * strideStyle;
+        float armAmplitude = movement * (0.10f + 0.38f * movement) * armStyle;
         float leftKnee = Math.max(0f, -stride) * movement * 0.72f + crouch * 0.75f;
         float rightKnee = Math.max(0f, stride) * movement * 0.72f + crouch * 0.75f;
         float leftShin = leftKnee;
@@ -153,7 +167,7 @@ final class MatchAnimationPose {
             leftThigh -= 0.12f;
             rightThigh -= 0.12f;
         }
-        float torsoAngle = 0.012f + breathing + movement * 0.10f + crouch * 0.15f
+        float torsoAngle = 0.012f + breathing + movement * (gaitStyle == 1 ? 0.13f : 0.10f) + crouch * 0.15f
                 - accelForward * 0.0038f;
         float lateralShift = clamp(-accelLateral * 0.0015f, -0.035f, 0.035f);
         float bodyDrop = -Math.min(0.018f, Math.abs(accelLateral) * 0.0009f);
