@@ -8,16 +8,20 @@
 - Repository: https://github.com/keeyx666/Native-Project
 - Working branch: `KeeyX-Update`
 - **Do not work on or push to `main`.** All implementation, fixes, tests, and handoff updates belong on `KeeyX-Update`.
-- Audited branch head: `070f730cf9176a65be914997a9f59b4af3ff53d0`
-- Head commit: `docs: add KeeyX master handoff and branch audit` (2026-12-23 06:33:47 UTC).
-- Code parent before this docs-only commit: `b06b55c6a45652175e504334b4e30613c83510c5` (`Remove obsolete direct-control match implementation`).
-- `main` head at audit: `bdd0a09a88b1a693df15076ee48631c45f6a3367` (unchanged).
-- Git comparison: `KeeyX-Update` is 981 commits ahead of `main`, 0 behind. It contains the current `main` history.
-- Latest verified native CI:
-  - Native unit tests run #1904: SUCCESS on current head `070f730cf9176a65be914997a9f59b4af3ff53d0` — https://github.com/keeyx666/Native-Project/actions/runs/51267014300
-  - Build KeeyX run #528: SUCCESS on code parent `b06b55c6a45652175e504334b4e30613c83510c5` — https://github.com/keeyx666/Native-Project/actions/runs/51240439952
-  - Native unit tests run #1903: SUCCESS on code parent `b06b55c6a45652175e504334b4e30613c83510c5` — https://github.com/keeyx666/Native-Project/actions/runs/51240439851
-- Latest backend test run located during audit: run #146 SUCCESS at commit `50604c640d30c172d52f65cb7183203bb8e1f774`; this is **not** the current branch head. Do not describe it as a backend test of `070f730`.
+- Latest code checkpoint: `4785787b2cbe4cb34d4f6bb15941c03699a33a76` (`fix: retain final player model reel phase`).
+- Selective implementation commits after the previous handoff:
+  - `32f147c1ee6e6b3afa0eb5827351c3f9ded78709` — cassette spin-down state machine and club-crest safety integration.
+  - `b4ef2c261970d7a95cabdfb9ff6531ed3dea1dcc` — preserve final cassette angle after coast-down.
+  - `2e28e9f6778b5c4c7ff436b6c8004abb33698af3` — keep Free spectrum animation behavior intact.
+  - `4785787b2cbe4cb34d4f6bb15941c03699a33a76` — preserve final reel phase in the other VIP player models.
+- `main` head: `bdd0a09a88b1a693df15076ee48631c45f6a3367` (unchanged).
+- Git comparison: `KeeyX-Update` is 986 commits ahead of `main`, 0 behind. It contains the current `main` history.
+- Latest verified native CI at this update:
+  - Build KeeyX run #532: SUCCESS on code checkpoint `4785787b2cbe4cb34d4f6bb15941c03699a33a76`; Release APK build and verification succeeded — https://github.com/keeyx666/Native-Project/actions/runs/51269771285
+  - The same Build KeeyX run's native unit-test step: SUCCESS.
+  - Native unit tests run #1909: IN PROGRESS on the same code checkpoint; includes JVM tests, cloud `.Xsave` backend validation, backend syntax, and All Rank leaderboard contract tests — https://github.com/keeyx666/Native-Project/actions/runs/51269771224
+  - Native unit tests run #1907: SUCCESS on parent `b4ef2c261970d7a95cabdfb9ff6531ed3dea1dcc` — https://github.com/keeyx666/Native-Project/actions/runs/51269451241
+- Latest standalone backend test run found in the earlier audit: run #146 SUCCESS at commit `50604c640d30c172d52f65cb7183203bb8e1f774`; do not describe it as a test of the current code checkpoint.
 
 ## 2. Working rules
 
@@ -88,8 +92,8 @@
 ### PESDB / player data / asset handling
 
 - Current native tree contains player database and PESDB-related classes; official competition roster selection is server-canonicalized.
-- Club crests currently use `ClubCrests.java`, an ID-to-slug asset manifest, caching, and bounded downloads.
-- Candidate asset-safety helpers on `KeeyX-AllRank-Standalone` are not present as separate target files: `ClubAssetGeneration.java`, `ClubImageValidation.java`, and `ClubSlugPolicy.java`. Review whether their stale-request protection, image dimension/host validation, and reserve-team slug handling are already covered before deciding to port them.
+- Club crests use `ClubCrests.java`, an ID-to-slug asset manifest, caching, and bounded downloads.
+- The safeguards from `KeeyX-AllRank-Standalone` are now selectively integrated through `ClubAssetGeneration.java`, `ClubImageValidation.java`, and `ClubSlugPolicy.java`: stale async requests cannot publish over newer results, redirected image URLs are restricted to HTTPS FootyLogos hosts, image files/dimensions are bounded, and reserve teams do not inherit automatic first-team slugs.
 
 ## 5. Music and UI request audit
 
@@ -102,12 +106,12 @@
 - Native music panel includes local playlist management, Online list/search UI, queue separation for local and Online tracks, playback controls, equalizer, sleep timer, and floating panel/disc.
 - Sleep timer fades the active MediaPlayer before pausing.
 - Power action stops KeeyX music and closes the app surface. The process is intentionally not killed while the separate floating VolumeService remains active.
-- Cassette/vinyl artwork animates during playback using a shared animation clock and display-frame invalidation.
+- Cassette/vinyl artwork uses a shared animation clock. Pause/stop now eases the shared reel speed down to zero, preserving the final angle instead of freezing or snapping to zero; panel, bubble, and player-model views continue frame callbacks during coast-down.
+- Club crest loading now uses per-club generation tokens, atomic cache writes, HTTPS redirect-host validation, 4 MB file limits, 8192 px / 32 MP dimension limits, and reserve-team slug policy.
 
 ### Still missing, incomplete, or not device-verified
 
-- **Cassette slow spin-down:** native `KxMusicAnimationClock` freezes immediately when playback changes to stopped/paused. The legacy `baseline/legacy-hybrid/MusicService.java` `CassetteView.doFrame()` has a decelerating `rate`/angle model that continues until speed reaches zero. This is a useful source for a selective native port. Do not copy the whole legacy service.
-- **Video/other-audio synchronization:** current native animation clock is driven by KeeyX `MusicPlaybackService` state. A common media-session source for other video/audio playback has not been confirmed.
+- **Video/other-audio synchronization:** the shared native animation clock is still driven by KeeyX `MusicPlaybackService` state. A common media-session source for arbitrary video or other-app audio playback has not been implemented or confirmed.
 - **2× sound-effect loudness:** no active native implementation of a 2× system-volume gain was confirmed. `AudioVolumePolicy` is a normal 0–100 player-volume mapping, and `MusicEqualizer` explicitly avoids fixed loudness gain. Treat sound-effect amplification as a separate requirement; do not mistake EQ boost for a guaranteed 2× output gain.
 - **Telegram credit:** explicitly out of scope per the user's latest clarification. Do not add or recommend `t.me/KeeyX` in KeeyX Native.
 - **Physical-device verification remains required** for hardware media keys, mute/unmute, speaker, Bluetooth/TWS and wired headset routing, track transitions, sleep fade, animation smoothness, and battery impact.
@@ -134,7 +138,7 @@ Do not redo these branch changes without finding a regression or a specific miss
 
 - `feature/ml-index-ui`: 143 unique commits in its comparison. Current target already has the main native ML page classes and recent responsive/inbox work. Its diff spans many shared files; review specific remaining deltas, not a whole merge.
 - `feature/email-cloud-sync`: 166 unique commits. Target already has Email OTP/Google login plus a newer strict, revisioned `.Xsave` cloud-save path. That branch's older `NativeCareerCloudSyncApi` JSON snapshot endpoint and `031_career_cloud_snapshots.sql` are absent. Its migration 031 conflicts with the target's existing `031_online_european_qualifications.sql`; its old cloud snapshot design must not be transplanted as-is.
-- `KeeyX-AllRank-Standalone`: 99 unique commits. Current target has All Rank profile/leaderboard, official roster selection, strict `.Xsave`, and the points-only settlement path. A file-level review found useful, unported `ClubCrests` safeguards in that branch; see the selective findings below.
+- `KeeyX-AllRank-Standalone`: 99 unique commits. Current target has All Rank profile/leaderboard, official roster selection, strict `.Xsave`, and the points-only settlement path. Its useful crest-loading safeguards were selectively ported; do not merge the branch wholesale.
 - `feature/online-music-keyboard-layout`: 95 unique commits. Current target already contains `EqPresets`, `MusicEqualizer`, sleep timer, native overlay/panel, and playback service. Compare any remaining UI/layout or runtime fixes one at a time.
 - `chatgpt-access-check`: 3 unique commits were reviewed. The track-switch fix removes `LoudnessEnhancer` and fixed post-gain; current `MusicEqualizer` also has no `LoudnessEnhancer`. The branch's YouTube removal is present (current overlay has no YouTube/`ytBox` UI), and the current cassette artwork already uses `KEEYX` branding. No cherry-pick is needed from this branch.
 - Other branches with unique histories include `feature/equalizer-on-off-polish`, `feature/manual-wallet-topup`, `fix/all-rank-gm-entry-atomic`, `fix/matchmaking-gm-settlement`, `fix/online-league-rollover-schedule`, `fix/online-league-wib-kickoff-slots`, `fix/player-rating-season-archive-mainline`, `fix/music-eq-dialog-layout-sync`, `fix/music-overlay-cassette-sync`, `fix/music-volume-system-sync`, `fix/nonvip-soundtrack-resume`, `feat/music-floating-notification-bar`, `integration/phase350-pes18-branch-consolidation`, `integration/phase351-native-equalizer`, `integration/phase352-keeyx-online-music-foundation`, and `integration/phase353-feature-consolidation`. Some concepts are already present in current code; review specific diffs before porting.
@@ -145,8 +149,8 @@ Do not redo these branch changes without finding a regression or a specific miss
 - `feature/equalizer-on-off-polish` / `integration/phase351-native-equalizer`: the current target already contains `EqPresets`, `MusicEqualizer`, TWS output handling, and the more developed current overlay. The branch's old circular vinyl/tonearm `KxCassetteView` is a different visual revision from the current rectangular cassette artwork; do not replace the current design wholesale.
 - `fix/music-overlay-cassette-sync`: its older `KxMusicAnimationClock` uses a simple uptime-based phase and does not provide deceleration. It is not a solution for slow spin-down.
 - `fix/nonvip-soundtrack-resume` (6 unique commits): that branch resumes an automatic Non-VIP background soundtrack and stores its track/position. Current target deliberately makes `KxBackgroundSoundtrack.start()` a safe stop/no-op for Free users; this branch conflicts with the current Free/VIP background-playback boundary. Do not port unless that product rule is explicitly changed.
-- `ClubCrests` on `KeeyX-Update` already limits downloads to 4 MB, checks image MIME type, and rejects invalid/empty image dimensions. It does not have the branch's per-club generation token for stale async requests, strict redirect-host allowlisting, maximum decoded-image dimension/pixel bounds, or reserve-team slug policy. `KeeyX-AllRank-Standalone` adds `ClubAssetGeneration`, `ClubImageValidation`, and `ClubSlugPolicy` plus unit tests. These are promising selective ports, not a reason to merge the 99-commit branch.
-- Legacy comparison: `baseline/legacy-hybrid/MusicService.java` `CassetteView.doFrame()` eases `rate` toward zero after playback is no longer wanted, continues advancing `deg` until the rate reaches zero, and only then stops frame callbacks. Native `KxMusicAnimationClock` currently freezes its phase immediately on pause/stop and `KxCassetteView` requests frames only while playing. The legacy deceleration behavior is therefore a genuine missing native behavior. Keep the current native artwork; port only the motion state machine.
+- `ClubCrests` already had a 4 MB download cap and MIME check. The selective port now adds per-club generation tokens, stale-result rejection, atomic generation-checked cache writes, HTTPS redirect-host allowlisting, maximum image dimension/pixel bounds, and reserve-team slug policy. Unit tests cover generation invalidation, URL/bounds validation, and reserve-team detection.
+- Legacy comparison: `baseline/legacy-hybrid/MusicService.java` `CassetteView.doFrame()` eases `rate` toward zero after playback is no longer wanted and keeps advancing `deg` until speed reaches zero. This behavior is now selectively implemented in native `KxMusicAnimationClock.State` using the legacy easing constants, with the final angle retained after stop. Native tests cover coast-down, stopped stability, and resume. Keep the current native artwork; do not copy the legacy service wholesale.
 - Native music animation follows KeeyX `MusicPlaybackService`; this pass did not confirm a shared controller for arbitrary external video/other-app audio. Do not claim that external media synchronization is implemented.
 - The older fixed post-gain/LoudnessEnhancer approach was intentionally removed to address sudden volume jumps on track changes. It is not a safe substitute for the separate 2× in-game sound-effect requirement.
 
@@ -154,13 +158,12 @@ Technical Body v11 / FMDL / PES21 branches (phases 335–349 and related 3D base
 
 ## 7. Next work order
 
-1. Selectively port and test the `ClubAssetGeneration`, `ClubImageValidation`, and `ClubSlugPolicy` safeguards from `KeeyX-AllRank-Standalone`; preserve current `ClubCrests` behavior and verify redirects, oversized images, stale responses, and reserve-team fallbacks.
-2. Port the legacy cassette deceleration state machine into the native shared animation clock; keep it scoped to the current native cassette artwork and test playing → stopping → stopped and resume.
-3. Define the separate 2× in-game sound-effect requirement at the actual effect-output layer; do not use fixed music post-gain. Test speaker, Bluetooth/TWS, and wired headset routes on real devices.
-4. Finish remaining file-level branch reviews, prioritizing `feature/ml-index-ui` and `feature/email-cloud-sync`; preserve current strict `.Xsave`, Online League, and points-only All Rank contracts.
-5. Complete screen-by-screen legacy/native parity review for player/editor, header/stat bar, save dialogs, skills, and Master League interactions.
-6. Refresh stale status documents so there is one current checklist; preserve historical decisions but mark superseded All Rank GM stake notes as superseded by migration 042.
-7. Run backend tests, PostgreSQL clean-install migration tests, native unit tests, APK build, then real-device regression before a release/merge decision.
+1. Verify cassette coast-down timing, final-angle stability, resume, battery impact, and smoothness on physical devices. External video/other-app audio synchronization remains a separate unimplemented item.
+2. Define the separate 2× in-game sound-effect requirement at the actual effect-output layer; do not use fixed music post-gain. Test speaker, Bluetooth/TWS, and wired headset routes on real devices.
+3. Finish remaining file-level branch reviews, prioritizing `feature/ml-index-ui` and `feature/email-cloud-sync`; preserve current strict `.Xsave`, Online League, and points-only All Rank contracts.
+4. Complete screen-by-screen legacy/native parity review for player/editor, header/stat bar, save dialogs, skills, and Master League interactions.
+5. Refresh stale status documents so there is one current checklist; preserve historical decisions but mark superseded All Rank GM stake notes as superseded by migration 042.
+6. Complete the current separate native unit-test workflow, backend migration validation, and real-device regression before a release/merge decision.
 
 ## 8. Resume instruction
 
