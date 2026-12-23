@@ -239,7 +239,8 @@ jobs:
           python tools/pes_model/pes18_save_dpfile_audit.py \
             --archive work/content.rar \
             --output reports/pes18-save-audit \
-            --crosswalk-csv reports/pes18-save-audit/callname-r-token-name-crosswalk-candidate.csv
+            --crosswalk-csv reports/pes18-save-audit/callname-r-token-name-crosswalk-candidate.csv \
+            --cpk-report reports/content-cpk-audit/content-cpk-batch-audit.json
 
       - name: Remove verified large RAR volumes
         if: always()
