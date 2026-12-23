@@ -97,7 +97,20 @@ The bank's repeated structure includes values such as `E_A1_P0_R006566` followed
 
 This is a strong **candidate resource-token-to-player-name crosswalk** because the six-digit token is repeated exactly in the cue identifiers and the menu name bank. It does not yet prove that `R######` is a PES18 player ID or the same numeric namespace as KeeyX card IDs. It also does not prove which recorded HCA waveform speaks that name; cue families and suffix variants still need audio audition and event-role classification.
 
-A separate exact-name join to the native `app/src/main/assets/player_names.tsv` catalog is being added. That file's numeric keys are described by `PlayerNames.java` as card IDs, so any join will be reported as a **card-name candidate match**, not a PES18 internal player ID, and ambiguous/no-match rows will remain unresolved.
+A separate exact-name join to the native `app/src/main/assets/player_names.tsv` catalog was completed in targeted audit run #9 (`51315816641`, artifact `17655991098`). The catalog had 4,093 lines including its header and SHA-256 `100db0c2488715429039a665b9a77f05d0d1b15c`. The join normalizes case and diacritics, then requires the full candidate display name to match exactly; it does not fuzzy-match surnames.
+
+| Native catalog join result | Count |
+|---|---:|
+| Exact normalized name match to exactly one card ID | **135** |
+| Exact normalized name match to multiple card IDs | **40** |
+| No exact name match in native catalog | **4,478** |
+| Total resource-token/name candidates | **4,653** |
+
+Examples of unique exact-name candidates include `R000557 → PARK JI SUNG → 88033407929774`, `R000729 → ROBBIE KEANE → 88029918268847`, `R001624 → ROBERTO CARLOS → 88046292831692`, and `R007511 → MESSI → 89139881967667`. The 40 ambiguous name matches are retained with all matching card IDs; no ID was selected for those rows. The 4,478 unmatched rows may include single surnames, alternate spellings, abbreviations or names not present in the native catalog; they are not guessed.
+
+This provides **135 exact-name candidate links to KeeyX card IDs**, not a complete player-ID mapping and not a proven equality between a PES18 internal ID and a KeeyX card ID. The 4,653 resource-token/name pairs are still a separate layer from audio playback: HCA clips have not yet been auditioned and classified per cue.
+
+A CSV export containing all 4,653 token/name rows, base/patch cue presence, cue counts, and exact native card-name matches is available from this audit session. The workflow JSON remains the reproducible source artifact.
 
 ## Native integration boundary
 - `MatchCommentary.java` currently uses Android Text-to-Speech.
