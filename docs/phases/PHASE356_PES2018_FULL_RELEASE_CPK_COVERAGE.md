@@ -50,6 +50,26 @@ The live `leeyx-body-v11` GitHub Release currently exposes exactly 12 files with
 - `all` mode and push-triggered full scan now include exactly the 12 CPK files listed above.
 - No Android production source or assets were changed by this workflow correction.
 
+## Run #101 — full 12-CPK scan results (2026-12-23)
+The push-triggered run on commit `3fcd5c4b2614962ecc6d1e1400a19974b8565c93` completed successfully. The inventory step scanned the exact 12 CPK files above, then produced and uploaded artifact `pes2018-cpk-inventory` (artifact ID `17652382549`, 3,128,525,858 bytes). The Python body-candidate test suite in that run passed all 6 tests.
+
+### dt36 nested scan
+- Top-level CPK directory inventory: 1,674 entries; the filename-based body-candidate matcher found 0 candidates in dt36.
+- Bounded nested-container sample: 1,670 samples, all 1,670 with valid headers and TOC tables.
+- Nested WESYS decode: 14,508 files decoded, 0 failed.
+- Model-header inventory: 3,147 model files.
+- Structural probe: 3,135 validated; 12 rejected or unsupported.
+- Follow-on structural/hair diagnostic probe: 1,668 files seen, 0 errors.
+
+These are strong discovery and file-structure results, not evidence that dt36 contains a production-ready torso. The current body-candidate ranker found 0 torso candidates. Across extracted body-candidate models, 11 model headers were found (10 validated, 1 rejected/unsupported); the summary reported 844 raw-extracted candidates and 0 structurally validated candidates. Therefore torso geometry, its material binding, skin weights and rig correspondence remain unresolved.
+
+### Existing skeleton/face correspondence cross-check
+- `body.skl`: 76 bones; GLB export remains explicitly unapproved.
+- `facebonepoint.bin`: 31 names were observed to correspond with facial-model names, but facebonepoint record semantics remain unverified.
+- Facebonepoint/mesh cross-check reported 3 candidate blocks; this is investigative evidence, not proof of a complete skinned face/player.
+
+The successful workflow artifact is available for 14 days from the run. Its uploaded ZIP is large (about 3.13 GB), so detailed JSON report review is still a separate step; the run log confirms the counters listed above.
+
 ## Known evidence boundary
 Earlier PHASE279 extension inventory covered only dt32–dt35 and explicitly did not prove animation absence. It identified dt36 as unscanned for that inventory. Earlier PHASE250 validated the body skeleton structure (76 unique bones, valid acyclic parent graph), but explicitly did not approve production integration: transform semantics, inverse-bind matrices, matching mesh skin weights, player identity mapping, and runtime animation compatibility remain unverified.
 
@@ -62,4 +82,4 @@ Earlier PHASE279 extension inventory covered only dt32–dt35 and explicitly did
 6. Only after those checks, generate and validate a GLB test asset; do not replace any Android production assets before approval.
 
 ## Status
-Coverage scope correction committed to the working branch: Brazil CPK intentionally excluded. The 12-CPK workflow inventory run completed successfully on 2026-12-23 (run #101; artifact `pes2018-cpk-inventory`). The additional split-RAR, callname, language ZIP, `0.zip` reference, and APK audits remain pending completion and report review. Runtime animation validation is still pending. This phase does not claim a working animated player or completed 3D match engine.
+Coverage scope correction committed to the working branch: Brazil CPK intentionally excluded. The 12-CPK inventory run #101 completed successfully and its evidence is summarized above. The additional split-RAR, callname, language ZIP, `0.zip` reference, and APK audits remain in progress pending final validation and report review. Runtime animation validation is still pending. This phase does not claim a working animated player or completed 3D match engine.
