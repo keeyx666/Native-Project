@@ -275,38 +275,40 @@ final class KxMlEntry {
         modeNote.setPadding(ui.dp(24), ui.dp(2), ui.dp(24), ui.dp(8));
         page.addView(modeNote, ui.match());
 
-        // daftar liga
-        LinearLayout leagueList =ui.vbox();
+        // Daftar liga dan grid klub responsif: dua kolom di ponsel, empat di lanskap/tablet.
+        final boolean landscape = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        LinearLayout leagueList = landscape ? ui.vbox() : ui.hbox();
         for (int i = 0; i < leagues.length; i++) {
             final int li = i;
             boolean on = i == pickLeague;
             LinearLayout r = ui.hbox();
             r.setGravity(Gravity.CENTER_VERTICAL);
-            r.setPadding(ui.dp(14), ui.dp(13), ui.dp(14), ui.dp(13));
-            r.setBackground(on ? ui.rect(KxUi.alpha(ui.ACCENT, 0.18f),0,0)
-                    :null);
-            TextView n = ui.single(leagues[i].name,15, on ? ui.TEXT : ui.MUTED, true);
+            r.setPadding(ui.dp(14), ui.dp(landscape ? 13 : 10), ui.dp(14), ui.dp(landscape ? 13 : 10));
+            r.setBackground(on ? ui.rect(KxUi.alpha(ui.ACCENT, 0.18f), 0, 0) : null);
+            TextView n = ui.single(leagues[i].name, landscape ? 15 : 12.5f, on ? ui.TEXT : ui.MUTED, true);
             n.setLetterSpacing(0.04f);
-            r.addView(n,new LinearLayout.LayoutParams(0, -2, 1f));
-            TextView c = ui.single(String.valueOf(leagues[i].clubs.length), 13, ui.MUTED, true);
-            c.setPadding(ui.dp(10), 0, 0, 0);
+            r.addView(n, new LinearLayout.LayoutParams(landscape ? 0 : -2, -2, landscape ? 1f : 0f));
+            TextView c = ui.single(String.valueOf(leagues[i].clubs.length), 12, ui.MUTED, true);
+            c.setPadding(ui.dp(8), 0, 0, 0);
             r.addView(c);
             r.setOnClickListener(v -> { pickLeague = li; pickClub = -1; shell.showExternal(newGame()); });
-            LinearLayout.LayoutParams lp =new LinearLayout.LayoutParams(-1, -2);
-            
+            LinearLayout.LayoutParams lp = landscape
+                    ? new LinearLayout.LayoutParams(-1, -2)
+                    : new LinearLayout.LayoutParams(-2, -2);
             leagueList.addView(r, lp);
         }
 
-        // grid klub (urut kekuatan)
+        // Grid klub diurutkan menurut kekuatan; kartu dipadatkan khusus layar potret.
         final Integer[] order = new Integer[lg.clubs.length];
         for (int i = 0; i < order.length; i++) order[i] = i;
         java.util.Arrays.sort(order, (x, y) -> lg.power[y] != lg.power[x] ? lg.power[y] - lg.power[x]
                 : lg.clubs[x].compareToIgnoreCase(lg.clubs[y]));
         int maxP = 1, minP = 100;
         for (int p : lg.power) { maxP = Math.max(maxP, p); minP = Math.min(minP, p); }
-        int cols =4;
+        int cols = landscape ? 4 : 2;
         LinearLayout grid = ui.vbox();
-        grid.setPadding(ui.dp(16), ui.dp(8), ui.dp(16), ui.dp(12));
+        grid.setPadding(ui.dp(landscape ? 16 : 10), ui.dp(8), ui.dp(landscape ? 16 : 10), ui.dp(12));
         LinearLayout row = null;
         for (int k = 0; k < order.length; k++) {
             if (k % cols == 0) {
@@ -317,14 +319,16 @@ final class KxMlEntry {
             boolean sel = ci == pickClub;
             LinearLayout cell = ui.hbox();
             cell.setGravity(Gravity.CENTER_VERTICAL);
-            cell.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
+            int pad = landscape ? 12 : 8;
+            cell.setPadding(ui.dp(pad), ui.dp(pad), ui.dp(pad), ui.dp(pad));
             cell.setBackground(ui.ripple(ui.rect(sel ? KxUi.alpha(ui.ACCENT, 0.16f) : ui.PANEL, 6,
                     sel ? ui.ACCENT : ui.LINE), 6));
-            cell.addView(crest(NewCareer.clubId(pickLeague, ci), lg.clubs[ci],44));
+            cell.addView(crest(NewCareer.clubId(pickLeague, ci), lg.clubs[ci], landscape ? 44 : 34));
             LinearLayout tx = ui.vbox();
-            tx.setPadding(ui.dp(10), 0, 0, 0);
-            TextView nm = ui.single(lg.clubs[ci],14, ui.TEXT, true);
+            tx.setPadding(ui.dp(landscape ? 10 : 6), 0, 0, 0);
+            TextView nm = ui.single(lg.clubs[ci], landscape ? 14 : 12, ui.TEXT, true);
             nm.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            nm.setMaxLines(1);
             tx.addView(nm);
             android.widget.ProgressBar bar = new android.widget.ProgressBar(a, null, android.R.attr.progressBarStyleHorizontal);
             bar.setMax(Math.max(1, maxP - minP + 6));
@@ -334,26 +338,38 @@ final class KxMlEntry {
             tx.addView(bar, new LinearLayout.LayoutParams(-1, ui.dp(5)));
             ((LinearLayout.LayoutParams) bar.getLayoutParams()).topMargin = ui.dp(6);
             cell.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
-            TextView pw = ui.num(String.valueOf(lg.power[ci]), 20, ui.MUTED);
-            pw.setPadding(ui.dp(8), 0, 0, 0);
+            TextView pw = ui.num(String.valueOf(lg.power[ci]), landscape ? 20 : 16, ui.MUTED);
+            pw.setPadding(ui.dp(6), 0, 0, 0);
             cell.addView(pw);
             cell.setOnClickListener(v -> { pickClub = ci; shell.showExternal(newGame()); });
             LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(0, -2, 1f);
-            if (k % cols != 0) cl.leftMargin = ui.dp(10);
+            if (k % cols != 0) cl.leftMargin = ui.dp(8);
             row.addView(cell, cl);
         }
         while (row != null && row.getChildCount() < cols) {
             row.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
         }
         ScrollView gridScroll = new ScrollView(a);
+        gridScroll.setFillViewport(true);
+        gridScroll.setVerticalScrollBarEnabled(false);
         gridScroll.addView(grid);
 
-        LinearLayout body = ui.hbox();
-        ScrollView ls = new ScrollView(a);
-        ls.setBackgroundColor(KxUi.alpha(ui.PANEL, 0.35f));
-        ls.addView(leagueList);
-        body.addView(ls, new LinearLayout.LayoutParams(ui.dp(230), -1));
-        body.addView(gridScroll, new LinearLayout.LayoutParams(0, -1, 1f));
+        LinearLayout body = landscape ? ui.hbox() : ui.vbox();
+        if (landscape) {
+            ScrollView ls = new ScrollView(a);
+            ls.setBackgroundColor(KxUi.alpha(ui.PANEL, 0.35f));
+            ls.addView(leagueList);
+            body.addView(ls, new LinearLayout.LayoutParams(ui.dp(230), -1));
+            body.addView(gridScroll, new LinearLayout.LayoutParams(0, -1, 1f));
+        } else {
+            HorizontalScrollView ls = new HorizontalScrollView(a);
+            ls.setHorizontalScrollBarEnabled(false);
+            ls.setFillViewport(false);
+            ls.setBackgroundColor(KxUi.alpha(ui.PANEL, 0.35f));
+            ls.addView(leagueList);
+            body.addView(ls, new LinearLayout.LayoutParams(-1, -2));
+            body.addView(gridScroll, new LinearLayout.LayoutParams(-1, 0, 1f));
+        }
         page.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
 
         // bilah bawah
