@@ -110,4 +110,32 @@ public class NativeContractRepositoryTest {
             assertEquals(before, doc.getData().toString());
         }
     }
+
+    @Test public void renewalRejectsDuplicateCardRowsWithoutMutatingSave() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(100);
+        JSONObject table = doc.getData().getJSONObject("tables").getJSONObject("gameplayers");
+        table.getJSONArray("rows").put(new JSONArray(table.getJSONArray(0).toString()));
+        String before = doc.getData().toString();
+        try {
+            new NativeContractRepository(doc).commitRenewal("99", 15, 3);
+            fail("Expected duplicate card row rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("lebih dari satu kali"));
+        }
+        assertEquals(before, doc.getData().toString());
+    }
+
+    @Test public void renewalRejectsMalformedCardJsonWithoutMutatingSave() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(100);
+        doc.getData().getJSONObject("tables").getJSONObject("gameplayers")
+                .getJSONArray("rows").getJSONArray(0).put(2, "{broken");
+        String before = doc.getData().toString();
+        try {
+            new NativeContractRepository(doc).commitRenewal("99", 15, 3);
+            fail("Expected malformed card JSON rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("Data kartu pemain rusak"));
+        }
+        assertEquals(before, doc.getData().toString());
+    }
 }
