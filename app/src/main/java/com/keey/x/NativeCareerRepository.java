@@ -199,6 +199,16 @@ public final class NativeCareerRepository {
         SaveIntegrity.mark(document, SaveIntegrity.reasonForMeta(key));
     }
 
+    /** Simpan metadata UI non-gameplay (mis. inbox) tanpa mengubah kelayakan kompetitif save. */
+    public void putSystemMeta(String key, JSONObject value) throws JSONException {
+        guardWrite();
+        if (!"iml_inbox_v1".equals(key)) throw new IllegalArgumentException("Kunci metadata sistem tidak diizinkan");
+        meta.put(key, value.toString());
+        metaCache.remove(key);
+        metaRaw.remove(key);
+        document.markDirty();
+    }
+
     private void dropMeta(String key) {
         meta.remove(key);
         metaCache.remove(key);
