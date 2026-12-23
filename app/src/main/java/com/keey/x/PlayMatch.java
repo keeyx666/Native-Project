@@ -57,6 +57,10 @@ public final class PlayMatch {
     public static final int ACTION_CONTACT = 7;
     public int actionSequence, actionPlayer = -1, actionType = ACTION_NONE;
     public float actionElapsed, actionDuration, actionDirection;
+    /** The opponent who receives the other half of a shoulder/body collision event. */
+    public int contactVictim = -1;
+    public float contactVictimElapsed, contactVictimDirection;
+    private static final float CONTACT_VICTIM_DURATION = 0.44f;
     private float contactActionCooldown;
     // Statistik per identitas pemain; tidak mengikuti slot ketika terjadi pergantian.
     private final java.util.Map<String, JSONObject> stablePlayerStats = new LinkedHashMap<>();
@@ -546,14 +550,24 @@ public final class PlayMatch {
     }
 
     void advanceAction() {
-        if (actionPlayer < 0 || actionType == ACTION_NONE) return;
-        actionElapsed = Math.min(actionDuration, actionElapsed + DT);
-        if (actionElapsed >= actionDuration) {
-            actionPlayer = -1;
-            actionType = ACTION_NONE;
-            actionElapsed = 0f;
-            actionDuration = 0f;
-            actionDirection = 0f;
+        if (actionPlayer >= 0 && actionType != ACTION_NONE) {
+            actionElapsed = Math.min(actionDuration, actionElapsed + DT);
+            if (actionElapsed >= actionDuration) {
+                actionPlayer = -1;
+                actionType = ACTION_NONE;
+                actionElapsed = 0f;
+                actionDuration = 0f;
+                actionDirection = 0f;
+            }
+        }
+        if (contactVictim >= 0) {
+            contactVictimElapsed = Math.min(CONTACT_VICTIM_DURATION,
+                    contactVictimElapsed + DT);
+            if (contactVictimElapsed >= CONTACT_VICTIM_DURATION) {
+                contactVictim = -1;
+                contactVictimElapsed = 0f;
+                contactVictimDirection = 0f;
+            }
         }
     }
 
@@ -1160,9 +1174,15 @@ public final class PlayMatch {
                 float speedI = ivx * ivx + ivy * ivy;
                 float speedJ = jvx * jvx + jvy * jvy;
                 int actor = speedI >= speedJ ? i : j;
-                float lateral = Math.signum(y[actor] - y[actor == i ? j : i]);
-                if (lateral == 0f) lateral = Math.signum(vy[actor] - vy[actor == i ? j : i]);
+                int victim = actor == i ? j : i;
+                float lateral = Math.signum(y[actor] - y[victim]);
+                if (lateral == 0f) lateral = Math.signum(vy[actor] - vy[victim]);
+                if (lateral == 0f) lateral = (actor % 2 == 0) ? 1f : -1f;
                 triggerAction(actor, ACTION_CONTACT, 0.44f, lateral);
+                // The player hit by the challenge receives a separate reaction pulse.
+                contactVictim = victim;
+                contactVictimElapsed = 0f;
+                contactVictimDirection = -lateral;
                 contactActionCooldown = 0.78f;
                 return true;
             }

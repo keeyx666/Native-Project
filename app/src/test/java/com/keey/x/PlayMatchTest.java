@@ -270,6 +270,12 @@ public class PlayMatchTest {
         assertTrue(match.updateContactAction());
         assertEquals(PlayMatch.ACTION_CONTACT, match.actionType);
         assertEquals(1, match.actionSequence);
+        int victim = match.actionPlayer == 8 ? 19 : 8;
+        assertEquals(victim, match.contactVictim);
+        assertEquals(-match.actionDirection, match.contactVictimDirection, 0f);
+        match.advanceAction();
+        assertTrue("contact recipient reaction should advance independently",
+                match.contactVictimElapsed > 0f);
         assertFalse(match.updateContactAction());
     }
 

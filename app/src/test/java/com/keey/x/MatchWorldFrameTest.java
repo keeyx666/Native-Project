@@ -114,6 +114,18 @@ public class MatchWorldFrameTest {
         assertEquals(-1f, frame.actionDirection, 0f);
     }
 
+    @Test public void snapshotCarriesTheSecondPlayersBodyContactReaction() {
+        AIMatchSimulation match = create(10L, true);
+        PlayMatch engine = match.renderState();
+        engine.contactVictim = 19;
+        engine.contactVictimElapsed = 0.18f;
+        engine.contactVictimDirection = -1f;
+        MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);
+        assertEquals(19, frame.contactVictim);
+        assertEquals(0.18f, frame.contactVictimSeconds, 0f);
+        assertEquals(-1f, frame.contactVictimDirection, 0f);
+    }
+
     @Test public void playerHairStyleIsStableAndDerivedFromPlayerIdentity() {
         AIMatchSimulation match = create(12L, true);
         MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);

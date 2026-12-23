@@ -37,6 +37,8 @@ public final class MatchWorldFrame {
     public float celebrationSeconds;
     public int actionSequence, actionPlayer = -1, actionType = PlayMatch.ACTION_NONE;
     public float actionSeconds, actionDirection;
+    public int contactVictim = -1;
+    public float contactVictimSeconds, contactVictimDirection;
 
     private final float[] previousVelocityX = new float[PLAYER_COUNT];
     private final float[] previousVelocityZ = new float[PLAYER_COUNT];
@@ -158,6 +160,11 @@ public final class MatchWorldFrame {
         actionType = sim.actionType;
         actionSeconds = Float.isFinite(sim.actionElapsed) ? Math.max(0f, sim.actionElapsed) : 0f;
         actionDirection = Float.isFinite(sim.actionDirection) ? sim.actionDirection : 0f;
+        contactVictim = sim.contactVictim;
+        contactVictimSeconds = Float.isFinite(sim.contactVictimElapsed)
+                ? Math.max(0f, sim.contactVictimElapsed) : 0f;
+        contactVictimDirection = Float.isFinite(sim.contactVictimDirection)
+                ? sim.contactVictimDirection : 0f;
     }
 
     private static boolean sameIdentity(String a, String b) {

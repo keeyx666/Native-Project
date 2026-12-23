@@ -141,14 +141,21 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                     if (dx * dx + dz * dz <= 100f) celebrationRole = 2;
                 }
             }
-            int actionType = frame.actionPlayer == i ? frame.actionType : PlayMatch.ACTION_NONE;
+            boolean primaryAction = frame.actionPlayer == i;
+            boolean contactVictim = !primaryAction && frame.contactVictim == i;
+            int actionType = primaryAction ? frame.actionType
+                    : contactVictim ? PlayMatch.ACTION_CONTACT : PlayMatch.ACTION_NONE;
+            float actionSeconds = primaryAction ? frame.actionSeconds
+                    : contactVictim ? frame.contactVictimSeconds : 0f;
+            float actionDirection = primaryAction ? frame.actionDirection
+                    : contactVictim ? frame.contactVictimDirection : 0f;
             float wind = (float) Math.sin(simTime * 0.29f + frame.playerX[i] * 0.013f)
                     * 0.55f + (float) Math.sin(simTime * 0.47f + frame.playerZ[i] * 0.021f) * 0.25f;
             float phaseOffset = (frame.playerVisualSeed[i] & 0x7fff) * 0.00031f;
             MatchAnimationPose.Pose pose = MatchAnimationPose.sample(
                     simTime, speed, phaseOffset, keeper,
                     frame.celebrationSeconds + blend * PlayMatch.DT, celebrationRole,
-                    actionType, frame.actionSeconds + blend * PlayMatch.DT, frame.actionDirection,
+                    actionType, actionSeconds + blend * PlayMatch.DT, actionDirection,
                     frame.playerAccelerationForward[i], frame.playerAccelerationLateral[i], wind,
                     frame.playerGaitPhase[i]);
             // Step the secondary spring only when the fixed 60 Hz match tick advances.
@@ -176,7 +183,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                     MatchAnimationPose.Pose secondaryPose = MatchAnimationPose.sample(
                             sampleTime, speed, phaseOffset, keeper,
                             frame.celebrationSeconds + offset, celebrationRole,
-                            actionType, frame.actionSeconds + offset, frame.actionDirection,
+                            actionType, actionSeconds + offset, actionDirection,
                             frame.playerAccelerationForward[i], frame.playerAccelerationLateral[i],
                             sampleWind, sampleGaitPhase);
                     secondaryMotion[i].step(secondaryPose.hairSwing, secondaryPose.jerseyFlutter,
