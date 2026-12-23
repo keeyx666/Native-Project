@@ -11,6 +11,7 @@ on:
       - tools/pes_model/tests/test_cpk_audio_candidate_inventory.py
       - tools/pes_model/tests/test_cpk_extract_audio_candidates.py
       - tools/pes_model/cpk_utf_inventory.py
+      - tools/pes_model/acb_cue_inventory.py
 
 permissions:
   contents: read
@@ -65,9 +66,64 @@ jobs:
             /tmp/dt41_eng_all.cpk \
             reports/audio-candidates.json \
             --output audio-candidate-files \
-            --max-size-mb 128 \
+            --max-size-mb 256 \
             --max-total-mb 1024 \
             --max-files 4000
+
+      - name: Fetch pinned CRI ACB parser
+        run: |
+          git clone https://github.com/Cappuchino1204/acbtoolkit.git /tmp/acbtoolkit
+          git -C /tmp/acbtoolkit checkout b7038fa96f57f68ca4bac92056677902393d5c40
+
+      - name: Map ACB cues to AWB streams and extract HCA previews
+        env:
+          PYTHONPATH: /tmp/acbtoolkit
+        run: |
+          python tools/pes_model/acb_cue_inventory.py \
+            audio-candidate-files/eng/sound/acb \
+            audio-candidate-files/eng/sound/awb \
+            --output reports/acb-analysis \
+            --samples-per-bank 2
+
+      - name: Decode HCA preview samples
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/acb-analysis/decoded-preview
+          command -v ffmpeg
+          shopt -s nullglob
+          previews=(reports/acb-analysis/hca-preview/*.hca)
+          if [ "${#previews[@]}" -eq 0 ]; then
+            echo "No HCA preview clips were mapped from the ACB cue sheets." >&2
+            exit 1
+          fi
+          for sample in "${previews[@]}"; do
+            target="reports/acb-analysis/decoded-preview/$(basename "${sample%.hca}").wav"
+            ffmpeg -hide_banner -loglevel error -y -i "$sample" -t 12 -ac 1 -ar 24000 "$target"
+            test -s "$target"
+          done
+
+      - name: Enforce complete ACB-to-AWB stream mapping
+        env:
+          PYTHONPATH: /tmp/acbtoolkit
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          report = json.loads(Path("reports/acb-analysis/acb-cue-inventory.json").read_text())
+          if len(report["banks"]) != 5:
+              raise SystemExit(f"Expected 5 ACB banks, found {len(report['banks'])}")
+          for bank in report["banks"]:
+              awb = bank.get("awb")
+              if not awb:
+                  raise SystemExit(f"{bank['acb']}: no paired AWB bank")
+              if not awb["acb_stream_ids"] or not awb["all_acb_stream_ids_mapped"]:
+                  raise SystemExit(
+                      f"{bank['acb']}: ACB/AWB stream mismatch "
+                      f"{awb['acb_stream_ids_matched']}/{awb['acb_stream_ids']}"
+                  )
+          print("All five ACB banks mapped to their paired AWB streams.")
+          PY
 
       - name: Upload reports and raw candidate assets
         uses: actions/upload-artifact@v4
@@ -77,6 +133,7 @@ jobs:
             reports/dt41_eng_all.cpk.json
             reports/audio-candidates.json
             audio-candidate-files/**
+            reports/acb-analysis/**
           if-no-files-found: error
           retention-days: 14
 
