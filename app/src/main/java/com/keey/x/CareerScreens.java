@@ -1416,9 +1416,13 @@ public final class CareerScreens {
                 .setPositiveButton(Lang.t("Update"), (d, w) -> {
                     try {
                         java.util.Map<Integer, JSONObject> transaction = new java.util.LinkedHashMap<>();
-                        for (int k = 0; k < indexes.size(); k++)
-                            transaction.put(indexes.get(k), staged.get(k));
-                        r.writePlayersSyncedAtomically(transaction);
+                        java.util.Map<Integer, String> expectedPesdbIds = new java.util.LinkedHashMap<>();
+                        for (int k = 0; k < indexes.size(); k++) {
+                            int index = indexes.get(k);
+                            transaction.put(index, staged.get(k));
+                            expectedPesdbIds.put(index, existingIds.get(index));
+                        }
+                        r.writePlayersSyncedAtomically(transaction, expectedPesdbIds);
                         toast(count + " " + Lang.t("pemain diperbarui berdasarkan ID yang sama"));
                         showPlayers();
                     } catch (Exception e) { toast(Lang.t("Gagal update: ") + msg(e)); }
