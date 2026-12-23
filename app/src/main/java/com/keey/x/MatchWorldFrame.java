@@ -1,53 +1,49 @@
 package com.keey.x;
 
 /**
- * Reusable render-thread snapshot of a live match.
- *
- * Match simulation remains renderer-independent. A 3D renderer maps pitch metres to world X/Z,
- * uses yaw for player heading, and selects clips from the locomotion/action state.
- * Call capture once per rendered frame; this object reuses fixed arrays and performs no allocations.
+ * Reusable render-thread snapshot for the all-AI spectator match.
+ * LiveMatchSim coordinates are normalized; this frame maps them to pitch metres (105 x 68).
+ * Reuse one instance per scene. capture() performs no array or object allocation.
  */
 public final class MatchWorldFrame {
-    public static final int PLAYER_COUNT = PlayMatch.N;
+    public static final int PLAYER_COUNT = LiveMatchSim.N;
     public static final int STATE_IDLE = 0, STATE_WALK = 1, STATE_RUN = 2, STATE_SPRINT = 3, STATE_GOALKEEPER = 4;
     public final float[] playerX = new float[PLAYER_COUNT];
     public final float[] playerZ = new float[PLAYER_COUNT];
     public final float[] playerYawRadians = new float[PLAYER_COUNT];
-    public final float[] playerSpeed = new float[PLAYER_COUNT];
+    public final float[] playerSpeedMetersPerMatchSecond = new float[PLAYER_COUNT];
     public final int[] playerState = new int[PLAYER_COUNT];
-    public final boolean[] playerControlled = new boolean[PLAYER_COUNT];
     public final boolean[] playerHasBall = new boolean[PLAYER_COUNT];
-    public float ballX, ballZ;
+    public float ballX, ballY, ballZ;
     public boolean ballInPlay;
-    public int homeGoals, awayGoals;
-    public float matchSeconds;
+    public int homeGoals, awayGoals, matchTick;
     public boolean finished;
 
-    public MatchWorldFrame capture(PlayMatch game, float alpha) {
-        if (game == null) throw new IllegalArgumentException("Match state is required");
+    public MatchWorldFrame capture(LiveMatchSim sim, float alpha) {
+        if (sim == null) throw new IllegalArgumentException("Spectator match simulation is required");
         float blend = clamp(Float.isFinite(alpha) ? alpha : 0f, 0f, 1f);
         for (int i = 0; i < PLAYER_COUNT; i++) {
-            float dx = game.x[i] - game.px[i];
-            float dz = game.y[i] - game.py[i];
-            playerX[i] = lerp(game.px[i], game.x[i], blend);
-            playerZ[i] = lerp(game.py[i], game.y[i], blend);
-            float speed = (float) Math.sqrt(dx * dx + dz * dz) / PlayMatch.DT;
-            playerSpeed[i] = Float.isFinite(speed) ? speed : 0f;
-            playerYawRadians[i] = (float) Math.atan2(game.fy[i], game.fx[i]);
-            playerControlled[i] = i == game.controlled;
-            playerHasBall[i] = i == game.owner;
-            playerState[i] = game.keeper[i] ? STATE_GOALKEEPER
-                    : speed < 0.35f ? STATE_IDLE
-                    : speed < 2.0f ? STATE_WALK
-                    : speed < 5.5f ? STATE_RUN : STATE_SPRINT;
+            float dx = (sim.x[i] - sim.px[i]) * PlayMatch.LEN;
+            float dz = (sim.y[i] - sim.py[i]) * PlayMatch.WID;
+            playerX[i] = lerp(sim.px[i], sim.x[i], blend) * PlayMatch.LEN;
+            playerZ[i] = lerp(sim.py[i], sim.y[i], blend) * PlayMatch.WID;
+            float speed = (float) Math.sqrt(dx * dx + dz * dz);
+            playerSpeedMetersPerMatchSecond[i] = Float.isFinite(speed) ? speed : 0f;
+            playerYawRadians[i] = speed > 0.03f ? (float) Math.atan2(dz, dx) : (i < 11 ? 0f : (float) Math.PI);
+            playerHasBall[i] = i == sim.owner;
+            playerState[i] = sim.keeper[i] ? STATE_GOALKEEPER
+                    : speed < 0.20f ? STATE_IDLE
+                    : speed < 1.5f ? STATE_WALK
+                    : speed < 4.0f ? STATE_RUN : STATE_SPRINT;
         }
-        ballX = lerp(game.pbx, game.bx, blend);
-        ballZ = lerp(game.pby, game.by, blend);
-        ballInPlay = !game.finished;
-        homeGoals = game.score[0];
-        awayGoals = game.score[1];
-        matchSeconds = game.clock;
-        finished = game.finished;
+        ballX = lerp(sim.pbx, sim.bx, blend) * PlayMatch.LEN;
+        ballY = sim.ballHeight;
+        ballZ = lerp(sim.pby, sim.by, blend) * PlayMatch.WID;
+        ballInPlay = !sim.finished();
+        homeGoals = sim.homeGoals;
+        awayGoals = sim.awayGoals;
+        matchTick = sim.tick;
+        finished = sim.finished();
         return this;
     }
 

@@ -19,6 +19,8 @@ public final class LiveMatchSim {
     public final float[] x = new float[N], y = new float[N];
     public final float[] px = new float[N], py = new float[N]; // posisi tick sebelumnya (untuk animasi halus)
     public float bx = 0.5f, by = 0.5f, pbx = 0.5f, pby = 0.5f;
+    /** Kinematic flight height in metres for the 3D match renderer; zero while grounded. */
+    public float ballHeight;
     public int tick, homeGoals, awayGoals, owner = -1;
     public String event = "Sepak mula";
     public int eventTick;
@@ -42,6 +44,7 @@ public final class LiveMatchSim {
     private boolean flying;
     private float fx, fy, tx, ty;
     private int f0, fdur, receiver = -1;
+    private float flightPeakMeters;
     private int holdUntil;
     private int pauseUntil;
     private boolean shotOnTarget;
@@ -260,6 +263,7 @@ public final class LiveMatchSim {
                 flying = false;
                 bx = goalX;
                 by = 0.5f;
+                ballHeight = 0f;
                 owner = -1;
                 pauseUntil = tick + 5;
                 kickoffSide = side == 0 ? 1 : 0;
@@ -285,6 +289,7 @@ public final class LiveMatchSim {
         owner = side == 0 ? 9 : 20;
         bx = 0.5f;
         by = 0.5f;
+        ballHeight = 0f;
         x[owner] = 0.5f;
         y[owner] = 0.5f;
         holdUntil = tick + 2;
@@ -293,9 +298,11 @@ public final class LiveMatchSim {
     }
 
     private void dribble(int o) {
+        ballHeight = 0f;
         x[o] = clamp(x[o] + attackDir(o) * 0.006f);
         bx = x[o] + attackDir(o) * 0.008f;
         by = y[o];
+        ballHeight = 0f;
     }
 
     private void decide(int o) {
@@ -366,6 +373,9 @@ public final class LiveMatchSim {
         f0 = tick;
         fdur = Math.max(1, dur);
         receiver = to;
+        float passDistance = dist(fx, fy, tx, ty) * (float) Math.sqrt(PlayMatch.LEN * PlayMatch.LEN + PlayMatch.WID * PlayMatch.WID);
+        flightPeakMeters = Math.min(1.8f, 0.18f + passDistance * 0.025f);
+        ballHeight = 0f;
         owner = -1;
     }
 
@@ -378,6 +388,8 @@ public final class LiveMatchSim {
         f0 = tick;
         fdur = dur;
         receiver = scripted ? -2 : -3; // -2 = gol (skenario), -3 = tembakan biasa
+        flightPeakMeters = Math.min(2.8f, 0.75f + dist(fx, fy, tx, ty) * 105f * 0.035f);
+        ballHeight = 0f;
         owner = -1;
     }
 
@@ -389,7 +401,10 @@ public final class LiveMatchSim {
         float t = Math.min(1f, (tick - f0) / (float) fdur);
         bx = fx + (tx - fx) * t;
         by = fy + (ty - fy) * t;
+        // Deterministic ballistic-shaped arc: endpoints touch the ground and peak occurs at mid-flight.
+        ballHeight = Math.max(0f, 4f * flightPeakMeters * t * (1f - t));
         if (t < 1f) return;
+        ballHeight = 0f;
         flying = false;
         if (receiver >= 0) {
             // umpan bisa dipotong lawan terdekat penerima (dipengaruhi CA)
@@ -445,6 +460,8 @@ public final class LiveMatchSim {
             x[i] = clamp(x[i] + dx);
             y[i] = clamp(y[i] + dy);
         }
+        // AI teammates and opponents must not occupy the same physical pitch space.
+        SpectatorPlayerContacts.resolve(x, y);
     }
 
     private int nearestOpponent(int o) {
