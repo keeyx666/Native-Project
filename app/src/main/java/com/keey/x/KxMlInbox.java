@@ -64,7 +64,7 @@ final class KxMlInbox {
         List<MlInbox.Item> current=MlInbox.build(collect());
         boolean readOnly=repo.readOnlyReason()!=null;
         JSONObject inbox=repo.metaObject(MlInboxStore.KEY);
-        if(!readOnly) {
+        if(!readOnly && (inbox!=null || !current.isEmpty())) {
             JSONObject updated=MlInboxStore.sync(inbox,current,System.currentTimeMillis());
             if(inbox==null || !inbox.toString().equals(updated.toString())) {
                 repo.putSystemMeta(MlInboxStore.KEY,updated);
