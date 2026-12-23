@@ -7,6 +7,8 @@ package com.keey.x;
 final class SpectatorPlayerContacts {
     static final float MIN_CENTER_DISTANCE_METERS = 0.62f;
     private static final float EPSILON_SQUARED = 1.0e-8f;
+    private static final float CONTACT_FRICTION = 0.12f;
+    private static final int SOLVER_PASSES = 4;
 
     private SpectatorPlayerContacts() { }
 
@@ -50,7 +52,7 @@ final class SpectatorPlayerContacts {
 
         final float min = MIN_CENTER_DISTANCE_METERS;
         final float min2 = min * min;
-        for (int pass = 0; pass < 2; pass++) {
+        for (int pass = 0; pass < SOLVER_PASSES; pass++) {
             for (int i = 0; i < x.length - 1; i++) {
                 for (int j = i + 1; j < x.length; j++) {
                     float dx = (x[j] - x[i]) * scaleX;
@@ -70,25 +72,68 @@ final class SpectatorPlayerContacts {
 
                     float nx = dx / (distance == 0f ? 1f : distance);
                     float nz = dz / (distance == 0f ? 1f : distance);
-                    float correction = (min - distance) * 0.5f;
-                    x[i] = clamp(x[i] - nx * correction / scaleX, minX, maxX);
-                    y[i] = clamp(y[i] - nz * correction / scaleY, minY, maxY);
-                    x[j] = clamp(x[j] + nx * correction / scaleX, minX, maxX);
-                    y[j] = clamp(y[j] + nz * correction / scaleY, minY, maxY);
+                    float totalCorrection = min - distance;
+                    float halfCorrection = totalCorrection * 0.5f;
+                    float roomI = maxMoveInDirection(x[i], y[i], -nx, -nz,
+                            scaleX, scaleY, minX, maxX, minY, maxY);
+                    float roomJ = maxMoveInDirection(x[j], y[j], nx, nz,
+                            scaleX, scaleY, minX, maxX, minY, maxY);
+                    float moveI = Math.min(halfCorrection, roomI);
+                    float moveJ = Math.min(halfCorrection, roomJ);
+                    float remaining = totalCorrection - moveI - moveJ;
+
+                    // If one player is pinned against a touchline, transfer the remaining
+                    // correction to the player who still has room instead of leaving penetration.
+                    float extraI = Math.min(remaining, Math.max(0f, roomI - moveI));
+                    moveI += extraI;
+                    remaining -= extraI;
+                    float extraJ = Math.min(remaining, Math.max(0f, roomJ - moveJ));
+                    moveJ += extraJ;
+
+                    x[i] = clamp(x[i] - nx * moveI / scaleX, minX, maxX);
+                    y[i] = clamp(y[i] - nz * moveI / scaleY, minY, maxY);
+                    x[j] = clamp(x[j] + nx * moveJ / scaleX, minX, maxX);
+                    y[j] = clamp(y[j] + nz * moveJ / scaleY, minY, maxY);
 
                     if (vx != null) {
                         float closingSpeed = (vx[i] - vx[j]) * nx + (vy[i] - vy[j]) * nz;
                         if (Float.isFinite(closingSpeed) && closingSpeed > 0f) {
-                            float impulse = closingSpeed * 0.5f;
-                            vx[i] -= nx * impulse;
-                            vy[i] -= nz * impulse;
-                            vx[j] += nx * impulse;
-                            vy[j] += nz * impulse;
+                            // Equal-mass, low-rebound body contact: cancel inward normal motion.
+                            float normalImpulse = closingSpeed * 0.5f;
+                            vx[i] -= nx * normalImpulse;
+                            vy[i] -= nz * normalImpulse;
+                            vx[j] += nx * normalImpulse;
+                            vy[j] += nz * normalImpulse;
+
+                            // Coulomb-style tangential friction is bounded by the normal impulse.
+                            float tx = -nz, ty = nx;
+                            float tangentSpeed = (vx[i] - vx[j]) * tx
+                                    + (vy[i] - vy[j]) * ty;
+                            float frictionLimit = normalImpulse * CONTACT_FRICTION;
+                            float frictionImpulse = clamp(tangentSpeed * 0.5f,
+                                    -frictionLimit, frictionLimit);
+                            vx[i] -= tx * frictionImpulse;
+                            vy[i] -= ty * frictionImpulse;
+                            vx[j] += tx * frictionImpulse;
+                            vy[j] += ty * frictionImpulse;
                         }
                     }
                 }
             }
         }
+    }
+
+    private static float maxMoveInDirection(float x, float y, float directionX,
+            float directionY, float scaleX, float scaleY,
+            float minX, float maxX, float minY, float maxY) {
+        float dx = directionX / scaleX;
+        float dy = directionY / scaleY;
+        float allowed = Float.POSITIVE_INFINITY;
+        if (dx > EPSILON_SQUARED) allowed = Math.min(allowed, (maxX - x) / dx);
+        else if (dx < -EPSILON_SQUARED) allowed = Math.min(allowed, (minX - x) / dx);
+        if (dy > EPSILON_SQUARED) allowed = Math.min(allowed, (maxY - y) / dy);
+        else if (dy < -EPSILON_SQUARED) allowed = Math.min(allowed, (minY - y) / dy);
+        return Float.isFinite(allowed) ? Math.max(0f, allowed) : Float.MAX_VALUE;
     }
 
     private static float clamp(float value, float min, float max) {
