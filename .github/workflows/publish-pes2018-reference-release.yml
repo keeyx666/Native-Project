@@ -1,0 +1,38 @@
+name: Publish PES2018 Reference Sources
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - docs/references/PES2018_EXTERNAL_REFERENCE_SOURCES.md
+      - .github/workflows/publish-pes2018-reference-release.yml
+
+permissions:
+  contents: write
+
+jobs:
+  publish-reference:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout KeeyX-Update
+        uses: actions/checkout@v4
+        with:
+          ref: KeeyX-Update
+
+      - name: Publish source list as a reference-only release asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REFERENCE_TAG: pes2018-reference-sources
+        run: |
+          set -euo pipefail
+          asset="docs/references/PES2018_EXTERNAL_REFERENCE_SOURCES.md"
+          test -s "$asset"
+          if gh release view "$REFERENCE_TAG" >/dev/null 2>&1; then
+            gh release upload "$REFERENCE_TAG" "$asset" --clobber
+          else
+            gh release create "$REFERENCE_TAG" "$asset" \
+              --target "$GITHUB_SHA" \
+              --title "PES 2018 — External Reference Sources" \
+              --notes "Reference index of third-party source links supplied for KeeyX research. This release contains only a Markdown source list; it does not redistribute PES 2018 game binaries, proprietary game assets, or patch archives."
+          fi
