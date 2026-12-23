@@ -34,6 +34,12 @@ ROLE_EXTENSIONS = {
     ".anim": "animation",
     ".bin": "binary_character_candidate",
     ".dat": "binary_character_candidate",
+    ".geom": "geometry_companion",
+    ".hkx": "animation_or_physics",
+    ".xml": "model_metadata",
+    ".json": "model_or_animation_metadata",
+    ".irv": "character_auxiliary",
+    ".lmn": "character_auxiliary",
 }
 CHARACTER_PATH_TERMS = (
     "player", "character", "body", "face", "head", "arm", "leg",
@@ -59,7 +65,9 @@ def classify_asset_path(path: str) -> list[str]:
     role = ROLE_EXTENSIONS.get(suffix)
     if role is None:
         return []
-    if suffix in {".bin", ".dat"} and not any(term in normalized for term in CHARACTER_PATH_TERMS):
+    if suffix in {".bin", ".dat", ".xml", ".json", ".irv", ".lmn", ".geom", ".hkx"} and not any(
+        term in normalized for term in CHARACTER_PATH_TERMS
+    ):
         return []
     return [role]
 
@@ -80,7 +88,7 @@ def classify_prefix(prefix: bytes) -> str:
     return "unknown"
 
 
-def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict]]:
+def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict], list[dict]]:
     """Read CPK header and directory UTF tables, returning candidate payload metadata."""
     from cpk_sparse_utf_inventory import PACKETS, read_utf_packet
 
@@ -91,8 +99,9 @@ def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict
         raise ValueError("inner CPK has no valid CpkHeader row")
     values = header["rows"][0]
     tables = [header]
+    diagnostics = []
 
-    for offset_key, tag, _label in PACKETS:
+    for offset_key, tag, label in PACKETS:
         offset = values.get(offset_key)
         if not isinstance(offset, int) or offset <= 0 or offset in (0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF):
             continue
@@ -108,10 +117,25 @@ def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict
                 file_size,
                 declared_payload_size=declared_size if isinstance(declared_size, int) else None,
             )
-        except Exception:
+        except Exception as exc:
+            diagnostic = {"kind": label, "offset": offset, "declared_size": declared_size,
+                          "error": str(exc)[:500]}
+            try:
+                diagnostic["packet_header_hex"] = read_at(offset, min(16, file_size - offset)).hex()
+                preview_size = min(128, file_size - offset - 16)
+                if preview_size > 0:
+                    diagnostic["payload_prefix_hex"] = read_at(offset + 16, preview_size).hex()
+            except Exception as read_exc:
+                diagnostic["preview_error"] = str(read_exc)[:300]
+            diagnostics.append(diagnostic)
             continue
         if "toc" in str(table.get("table_name", "")).lower():
             tables.append(table)
+        else:
+            diagnostics.append({"kind": label, "offset": offset,
+                                "table_name": table.get("table_name"),
+                                "row_count": len(table.get("rows", [])),
+                                "note": "packet parsed but table name is not a TOC table"})
 
     candidates = []
     seen = set()
@@ -149,16 +173,14 @@ def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict
                 "id": entry_id,
             })
     role_order = {
-        "mesh_model": 0, "fmdl_mesh": 1, "skeleton": 2,
-        "material": 3, "texture_dds": 4, "texture_ftex": 5,
-        "texture_image": 6, "animation": 7, "binary_character_candidate": 8,
+        "mesh_model": 0, "fmdl_mesh": 1, "geometry_companion": 2, "skeleton": 3,
+        "material": 4, "texture_dds": 5, "texture_ftex": 6, "texture_image": 7,
+        "animation": 8, "animation_or_physics": 9, "binary_character_candidate": 10,
+        "model_metadata": 11, "model_or_animation_metadata": 12, "character_auxiliary": 13,
     }
-    candidates.sort(key=lambda row: (
-        min(role_order.get(role, 99) for role in row["roles"]),
-        row["path"].lower(),
-        row.get("id") or 0,
-    ))
-    return values, candidates
+    candidates.sort(key=lambda row: (min(role_order.get(role, 99) for role in row["roles"]),
+                                     row["path"].lower(), row.get("id") or 0))
+    return values, candidates, diagnostics
 
 
 def inspect_package(
@@ -217,12 +239,16 @@ def inspect_package(
             return package.read_entry_range(inner, offset, length)
 
         try:
-            header, candidates = build_cpk_asset_candidates(read_cpk, inner_size)
+            header, candidates, packet_diagnostics = build_cpk_asset_candidates(read_cpk, inner_size)
         except Exception as exc:
             package_report.update({
                 "status": "cpk_toc_partial",
                 "cpk_toc_error": str(exc)[:1000],
             })
+            try:
+                package_report["cpk_header_probe_hex"] = read_cpk(0, min(256, inner_size)).hex()
+            except Exception as read_exc:
+                package_report["cpk_header_probe_error"] = str(read_exc)[:300]
             return package_report
         content_offset = header.get("ContentOffset")
         toc_offset = header.get("TocOffset")
@@ -249,6 +275,7 @@ def inspect_package(
             "cpk_toc_offset": toc_offset,
             "cpk_content_base_used": content_base,
             "candidate_count": len(candidates),
+            "cpk_packet_diagnostics": packet_diagnostics,
         })
 
         for candidate_index, candidate in enumerate(candidates[:max_candidates]):

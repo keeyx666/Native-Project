@@ -23,3 +23,18 @@ The workflow should run the existing strict WESYS decoder on raw candidates, the
 ## Safety / production boundary
 
 All extracted files are research evidence under CI reports. Nothing is copied into Android production assets by this probe. The current procedural Filament blockout remains separate until a complete PES18 player asset passes every integration gate.
+
+## Results from the first verified latest-archive run
+
+The first full run of `PES2018 Extra Release Asset Audit` completed its outer archive and STFS gates on 2026-12-23:
+
+- Seven `content.rar.part1`–`part7` files each matched live Release size and SHA-256.
+- Reassembled RAR5 size and original SHA-256 matched `content.rar.split_metadata.json`; 7-Zip reported the archive test `Everything is Ok`.
+- All 36 RAR CPK-named members passed outer CRC/size validation and STFS package verification (36/36).
+- The existing sparse inner CPK reader resolved complete directory TOCs for 19/36 packages. Sixteen were partial; one inner CPK header/UTF parse failed. Therefore the inner-directory coverage status remains `partial`, not a full 36/36 CPK parse.
+- CPK 21 and CPK 32 contain large MODEL/MTL/DDS inventories, but the path samples are dominated by stadium, advertising, TV, and background resources. They are not evidence of 252 or 136 player-body models. CPK 11 has pitch/stadium candidates.
+- The first save-data step exposed that the RAR member named `DpFileList.bin` is itself a STFS `CON ` container, not the 48-byte record table. The audit now extracts and verifies the inner `DpFileList.bin` from that STFS wrapper before parsing it.
+
+The follow-up workflow step now runs the bounded model/rig/texture candidate extractor over all 36 packages, then performs strict WESYS decoding, MODEL v19 structural checks, torso-bone evidence ranking, FTEX header inventory, and FMDL mesh descriptor inventory. Candidate extraction is capped at 32 MiB/file, 64 MiB/package, and 512 MiB total. It records unresolved TOC packet previews and CPK header bytes to support a later format-specific parser; partial TOCs are not silently promoted to complete results.
+
+No asset from `content.rar` is copied into the Android production asset folder by this audit. A candidate must still pass mesh anatomy, skin-weight/bone palette, inverse-bind, material/UV, texture decode, animation and on-device rendering checks before production use.

@@ -8,6 +8,7 @@ from tools.pes_model.pes18_save_dpfile_audit import (
     DP_RECORD_SIZE,
     ArchiveAuditError,
     parse_dp_file_list,
+    extract_dpfile_list_from_stfs,
 )
 
 
@@ -22,7 +23,70 @@ def dp_record(name, priority=7, unknown0=100, unknown1=101, magic=DP_MAGIC):
     return bytes(raw)
 
 
+def build_tiny_stfs_with_file(path, filename, payload):
+    import hashlib
+    block0 = bytearray(0x1000)
+    block1 = bytearray(0x1000)
+    block1[:len(payload)] = payload
+    name = filename.encode("ascii")
+    entry = bytearray(0x40)
+    entry[:len(name)] = name
+    entry[0x28] = len(name) | 0x40
+    entry[0x29:0x2C] = (1).to_bytes(3, "little")
+    entry[0x2F:0x32] = (1).to_bytes(3, "little")
+    entry[0x32:0x34] = bytes((255, 255))
+    entry[0x34:0x38] = len(payload).to_bytes(4, "big")
+    block0[:0x40] = entry
+
+    image = bytearray(0xE000)
+    image[0:4] = b"CON "
+    image[0x340:0x344] = (0xAD0E).to_bytes(4, "big")
+    image[0x344:0x348] = (1).to_bytes(4, "big")
+    image[0x348:0x34C] = (1).to_bytes(4, "big")
+    image[0x360:0x364] = (0x4A3007D3).to_bytes(4, "big")
+    image[0x379] = 0x24
+    image[0x37B] = 0
+    image[0x37C:0x37E] = (1).to_bytes(2, "little")
+    image[0x37E:0x381] = (0).to_bytes(3, "little")
+    image[0x395:0x399] = (2).to_bytes(4, "big")
+
+    image[0xB000:0xB014] = hashlib.sha1(block0).digest()
+    image[0xB014] = 0
+    image[0xB015:0xB018] = (1).to_bytes(3, "big")
+    image[0xB018:0xB02C] = hashlib.sha1(block1).digest()
+    image[0xB02C] = 0
+    image[0xB02D:0xB030] = (0xFFFFFF).to_bytes(3, "big")
+    image[0xC000:0xD000] = block0
+    image[0xD000:0xE000] = block1
+    image[0x32C:0x340] = hashlib.sha1(image[0x344:0xB000]).digest()
+    path.write_bytes(image)
+
+
 class DpFileListTests(unittest.TestCase):
+
+    def test_extracts_actual_dpfilelist_payload_from_con_stfs_wrapper(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            source=root/"DpFileList.con"
+            output=root/"DpFileList.raw"
+            payload=dp_record("00-ELITTEE_SOOCCER.cpk",priority=42)
+            build_tiny_stfs_with_file(source,"DpFileList.bin",payload)
+            stfs_report,data=extract_dpfile_list_from_stfs(source,output)
+            self.assertEqual(stfs_report["stfs_magic"],"CON ")
+            self.assertEqual(stfs_report["inner_path"],"DpFileList.bin")
+            self.assertEqual(data,payload)
+            self.assertEqual(parse_dp_file_list(data)["entries"][0]["priority"],42)
+            self.assertEqual(output.read_bytes(),payload)
+
+    def test_rejects_stfs_wrapper_without_inner_dpfilelist(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root=Path(directory)
+            source=root/"wrong.con"
+            build_tiny_stfs_with_file(source,"not-dp.bin",dp_record("test.cpk"))
+            with self.assertRaisesRegex(Exception,"inner DpFileList.bin"):
+                extract_dpfile_list_from_stfs(source,root/"out.bin")
+
+
     def test_parses_records_and_empty_padding(self):
         data = dp_record("dt41_eng_all.cpk", priority=10) + bytes(DP_RECORD_SIZE)
         report = parse_dp_file_list(data)

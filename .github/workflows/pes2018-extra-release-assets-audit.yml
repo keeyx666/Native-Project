@@ -22,6 +22,8 @@ on:
       - tools/pes_model/tests/test_pes18_edit_data.py
       - tools/pes_model/tests/test_pes18_save_dpfile_audit.py
       - tools/pes_model/tests/test_pes18_callname_crosswalk_join.py
+      - tools/pes_model/content_rar_model_asset_probe.py
+      - tools/pes_model/tests/test_content_rar_model_asset_probe.py
 
 permissions:
   actions: read
@@ -54,7 +56,8 @@ jobs:
             tools.pes_model.tests.test_pesx_decryptor \
             tools.pes_model.tests.test_pes18_edit_data \
             tools.pes_model.tests.test_pes18_save_dpfile_audit \
-            tools.pes_model.tests.test_pes18_callname_crosswalk_join -v
+            tools.pes_model.tests.test_pes18_callname_crosswalk_join \
+            tools.pes_model.tests.test_content_rar_model_asset_probe -v
 
       - name: Read live release manifest and verify split metadata
         env:
@@ -218,8 +221,40 @@ jobs:
             --max-cpk-gb 2.5 \
             --max-scan-mb 512
 
+      - name: Probe nested CPK model, rig, material, texture and animation candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports/content-rar-model-assets
+          python tools/pes_model/content_rar_model_asset_probe.py \
+            --archive work/content.rar \
+            --asset-output reports/content-rar-model-assets/raw \
+            --output reports/content-rar-model-assets/probe.json \
+            --expected-count 36 \
+            --max-file-mb 32 \
+            --max-package-mb 64 \
+            --max-total-mb 512
+          python tools/pes_model/pes2018_wesys_asset_decoder.py \
+            reports/content-rar-model-assets/raw \
+            --output reports/content-rar-model-assets/decoded
+          python tools/pes_model/pes2018_model_header_inventory.py \
+            reports/content-rar-model-assets/decoded \
+            --output reports/content-rar-model-assets/model-header-inventory.json
+          python tools/pes_model/pes2018_model_batch_structural_probe.py \
+            reports/content-rar-model-assets/decoded \
+            --output reports/content-rar-model-assets/model-structural-probe.json
+          python tools/pes_model/pes2018_torso_rig_evidence_ranker.py \
+            reports/content-rar-model-assets/model-structural-probe.json \
+            --output reports/content-rar-model-assets/torso-rig-ranking.json
+          python tools/pes_model/ftex_header_inventory.py \
+            reports/content-rar-model-assets/raw \
+            --output reports/content-rar-model-assets/ftex-header-inventory.json
+          python tools/pes_model/fmdl_mesh_inventory.py \
+            reports/content-rar-model-assets/raw \
+            --output reports/content-rar-model-assets/fmdl-mesh-inventory.json || \
+            echo "FMDL mesh inventory is partial; inspect its JSON error list."
+
       - name: Audit DpFileList and PES18 EDIT save identifiers
-        continue-on-error: true
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash

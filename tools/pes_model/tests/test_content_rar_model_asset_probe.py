@@ -17,6 +17,17 @@ class ModelAssetPathTests(unittest.TestCase):
         self.assertEqual(MODULE.classify_asset_path("common/character1/model/body/skin.ftex"), ["texture_ftex"])
         self.assertEqual(MODULE.classify_asset_path("common/character1/motion/run.mot"), ["animation"])
 
+
+    def test_recognizes_model_companions_and_character_sidecars(self):
+        self.assertEqual(MODULE.classify_asset_path("common/character0/model/body/body.geom"),
+                         ["geometry_companion"])
+        self.assertEqual(MODULE.classify_asset_path("common/character0/motion/player.hkx"),
+                         ["animation_or_physics"])
+        self.assertEqual(MODULE.classify_asset_path("common/character0/model/body/body.xml"),
+                         ["model_metadata"])
+        self.assertEqual(MODULE.classify_asset_path("common/character0/model/body/body.irv"),
+                         ["character_auxiliary"])
+
     def test_binary_candidates_require_character_or_animation_context(self):
         self.assertEqual(MODULE.classify_asset_path("common/character1/model/facebonepoint.bin"),
                          ["binary_character_candidate"])

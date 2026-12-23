@@ -129,6 +129,44 @@ def extract_verified_member(
     }
 
 
+
+def extract_dpfile_list_from_stfs(package_path: Path, output_path: Path) -> tuple[dict[str, object], bytes]:
+    """Extract the actual DpFileList.bin from its verified STFS wrapper."""
+    with StfsPackage(package_path) as package:
+        if package.title_id != TITLE_ID:
+            raise StfsError(f"wrong DpFileList STFS title ID 0x{package.title_id:08X}")
+        if package.content_type != CONTENT_DLC:
+            raise StfsError(f"unexpected DpFileList STFS content type 0x{package.content_type:X}")
+        matches = [
+            entry for entry in package.entries
+            if not entry["directory"] and str(entry["name"]).casefold() == "dpfilelist.bin"
+        ]
+        if len(matches) != 1:
+            raise StfsError(f"expected exactly one inner DpFileList.bin, found {len(matches)}")
+        entry = matches[0]
+        size = int(entry["size"])
+        if size < DP_RECORD_SIZE or size > MAX_DP_BYTES:
+            raise StfsError(f"inner DpFileList size outside bounds: {size}")
+        output_path.parent.mkdir(parents=True, exist_ok=True)
+        stream_report = package.stream_entry(entry, output_path)
+        data = output_path.read_bytes()
+        if len(data) != size or stream_report["size"] != size:
+            raise StfsError(f"inner DpFileList short read: {len(data)}/{size}")
+        return ({
+            "stfs_magic": package.magic,
+            "title_id": f"0x{package.title_id:08X}",
+            "content_type": package.content_type,
+            "metadata_version": package.metadata_version,
+            "layout": package.layout,
+            "display_name": package.display_name,
+            "inner_path": package.entry_path(entry),
+            "size_bytes": size,
+            "blocks_verified": stream_report["blocks_read"],
+            "sha256": stream_report["sha256"],
+            "crc32": stream_report["crc32"],
+        }, data)
+
+
 def parse_dp_file_list(data: bytes) -> dict[str, object]:
     if len(data) < DP_RECORD_SIZE or len(data) > MAX_DP_BYTES:
         raise ArchiveAuditError(f"DpFileList size outside bounds: {len(data)}")
@@ -493,13 +531,16 @@ def main() -> int:
         }
         with tempfile.TemporaryDirectory(prefix="keeyx-save-dp-") as temp_root:
             temp_root_path = Path(temp_root)
-            dp_tmp = temp_root_path / "DpFileList.bin"
+            dp_tmp = temp_root_path / "DpFileList.con"
             dp_extract = extract_verified_member(
-                args.archive, dp_member, dp_tmp, max_bytes=MAX_DP_BYTES
+                args.archive, dp_member, dp_tmp, max_bytes=MAX_SAVE_BYTES,
+                expected_magic=(b"CON ", b"LIVE", b"PIRS"),
             )
-            dp_data = dp_tmp.read_bytes()
+            dp_inner_tmp = temp_root_path / "DpFileList.raw"
+            dp_stfs_report, dp_data = extract_dpfile_list_from_stfs(dp_tmp, dp_inner_tmp)
             dp_report = parse_dp_file_list(dp_data)
             dp_report["source"] = dp_extract
+            dp_report["stfs_payload"] = dp_stfs_report
             dp_report["cpk_inventory_join"] = compare_dpfile_to_cpk_inventory(
                 dp_report, args.cpk_report
             )
