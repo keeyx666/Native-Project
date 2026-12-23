@@ -61,4 +61,17 @@ public class MatchWorldFrameTest {
         assertEquals(expected.home, sim.homeGoals);
         assertEquals(expected.away, sim.awayGoals);
     }
+    @Test public void ballFlightArcIsExposedAsInterpolatedWorldHeight() {
+        LiveMatchSim sim = simulation(46L);
+        boolean airborne = false;
+        for (int i = 0; i < 80 && !sim.finished(); i++) {
+            sim.step();
+            if (sim.ballHeight > 0f) { airborne = true; break; }
+        }
+        assertTrue("AI pass or shot should produce a deterministic airborne segment", airborne);
+        MatchWorldFrame frame = new MatchWorldFrame().capture(sim, 1f);
+        assertEquals(sim.ballHeight, frame.ballY, 0.0001f);
+        assertTrue(frame.ballAirborne);
+    }
+
 }

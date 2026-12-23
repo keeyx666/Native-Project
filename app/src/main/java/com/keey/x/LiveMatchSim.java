@@ -20,7 +20,7 @@ public final class LiveMatchSim {
     public final float[] px = new float[N], py = new float[N]; // posisi tick sebelumnya (untuk animasi halus)
     public float bx = 0.5f, by = 0.5f, pbx = 0.5f, pby = 0.5f;
     /** Kinematic flight height in metres for the 3D match renderer; zero while grounded. */
-    public float ballHeight;
+    public float ballHeight, previousBallHeight;
     public int tick, homeGoals, awayGoals, owner = -1;
     public String event = "Sepak mula";
     public int eventTick;
@@ -219,6 +219,7 @@ public final class LiveMatchSim {
         System.arraycopy(y, 0, py, 0, N);
         pbx = bx;
         pby = by;
+        previousBallHeight = ballHeight;
         tick++;
         if (owner >= 0) stats.tick(home(owner) ? 0 : 1);
         applySubs();
@@ -373,7 +374,9 @@ public final class LiveMatchSim {
         f0 = tick;
         fdur = Math.max(1, dur);
         receiver = to;
-        float passDistance = dist(fx, fy, tx, ty) * (float) Math.sqrt(PlayMatch.LEN * PlayMatch.LEN + PlayMatch.WID * PlayMatch.WID);
+        float passDxMeters = (tx - fx) * PlayMatch.LEN;
+        float passDzMeters = (ty - fy) * PlayMatch.WID;
+        float passDistance = (float) Math.sqrt(passDxMeters * passDxMeters + passDzMeters * passDzMeters);
         flightPeakMeters = Math.min(1.8f, 0.18f + passDistance * 0.025f);
         ballHeight = 0f;
         owner = -1;
@@ -388,7 +391,10 @@ public final class LiveMatchSim {
         f0 = tick;
         fdur = dur;
         receiver = scripted ? -2 : -3; // -2 = gol (skenario), -3 = tembakan biasa
-        flightPeakMeters = Math.min(2.8f, 0.75f + dist(fx, fy, tx, ty) * 105f * 0.035f);
+        float shotDxMeters = (tx - fx) * PlayMatch.LEN;
+        float shotDzMeters = (ty - fy) * PlayMatch.WID;
+        float shotDistanceMeters = (float) Math.sqrt(shotDxMeters * shotDxMeters + shotDzMeters * shotDzMeters);
+        flightPeakMeters = Math.min(2.8f, 0.75f + shotDistanceMeters * 0.035f);
         ballHeight = 0f;
         owner = -1;
     }

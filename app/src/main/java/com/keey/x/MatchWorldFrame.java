@@ -15,7 +15,7 @@ public final class MatchWorldFrame {
     public final int[] playerState = new int[PLAYER_COUNT];
     public final boolean[] playerHasBall = new boolean[PLAYER_COUNT];
     public float ballX, ballY, ballZ;
-    public boolean ballInPlay;
+    public boolean ballAirborne, ballInPlay;
     public int homeGoals, awayGoals, matchTick;
     public boolean finished;
 
@@ -37,7 +37,8 @@ public final class MatchWorldFrame {
                     : speed < 4.0f ? STATE_RUN : STATE_SPRINT;
         }
         ballX = lerp(sim.pbx, sim.bx, blend) * PlayMatch.LEN;
-        ballY = sim.ballHeight;
+        ballY = lerp(sim.previousBallHeight, sim.ballHeight, blend);
+        ballAirborne = ballY > 0.025f;
         ballZ = lerp(sim.pby, sim.by, blend) * PlayMatch.WID;
         ballInPlay = !sim.finished();
         homeGoals = sim.homeGoals;
