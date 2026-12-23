@@ -236,7 +236,7 @@ public final class CareerScreens {
             case "heal": case "boost": case "capa": case "contract": case "age":
                 required = NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR;
                 break;
-            case "budget1": case "budget10": case "wallet1":
+            case "budget100": case "budgetMinus100": case "budget1": case "budget10": case "wallet1":
                 required = NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR;
                 break;
             default:
@@ -250,6 +250,8 @@ public final class CareerScreens {
             case "capa": caPaAll(); break;
             case "contract": contractAll(); break;
             case "age": ageAll(); break;
+            case "budget100": addBudget(1e8); break;
+            case "budgetMinus100": addBudget(-1e8); break;
             case "budget1": addBudget(1e9); break;
             case "budget10": addBudget(1e10); break;
             case "wallet1": addWallet(1e9); break;
