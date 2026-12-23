@@ -4070,6 +4070,8 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private View musicScreen() {
+        if (!VipStatus.active(a))
+            return vipBenefitLocked("MUSIK VIP", "Playlist, tambah lagu, equalizer, kontrol volume, timer tidur, overlay musik, dan pemutaran background tersedia saat entitlement VIP aktif. Akses Free tetap dapat memainkan fitur inti KeeyX.");
         LinearLayout p = newPage();
         LinearLayout box = ui.section(a.getString(R.string.music_player_title).toUpperCase(Locale.ROOT), null);
         box.addView(ui.text(a.getString(R.string.music_player_description), 12, ui.MUTED, false), ui.margins(0, 0, 0, 12));
@@ -5598,6 +5600,17 @@ public final class GameScreens implements GameShell.Renderer {
         return wrap(p);
     }
 
+    private View vipBenefitLocked(String heading, String description) {
+        LinearLayout p = newPage();
+        LinearLayout box = ui.section(heading, "Benefit KeeyX VIP");
+        box.addView(ui.text(description, 12.5f, ui.MUTED, false));
+        android.widget.Button go = ui.accentButton("Lihat status dan benefit VIP");
+        go.setOnClickListener(v -> shell.open("settings", "VIP"));
+        box.addView(go, ui.margins(0, 12, 0, 0));
+        p.addView(box);
+        return wrap(p);
+    }
+
     private View vipScreen() {
         LinearLayout p = newPage();
         boolean on = VipStatus.active(a);
@@ -5663,12 +5676,13 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout feats = ui.section("PEMBAGIAN FITUR", null);
         String[][] rows = {
-                {"VIP", "Editor pemain Offline, termasuk edit individu dan aksi massal"},
-                {"VIP", "Ubah dana klub, pelatih, dan saldo karier Offline"},
-                {"VIP", "Pilih tema dan aksen sendiri, simpan serta gunakan preset"},
-                {"Gratis", "Gameplay inti, kompetisi, data klub, musim, dan statistik"},
+                {"VIP", "Musik lengkap: playlist, tambah lagu, equalizer, kontrol volume, timer, overlay, dan pemutaran background"},
+                {"VIP", "Kustomisasi tema, warna aksen, dan preset tampilan"},
+                {"VIP", "Editor pemain Offline tingkat lanjut dan aksi massal"},
+                {"VIP", "Pengaturan lanjutan dana klub, pelatih, dan saldo karier Offline"},
+                {"Gratis", "Gameplay inti, pertandingan, kompetisi, klub, musim, dan statistik"},
                 {"Gratis", "Susunan skuad, formasi, kontrak, transfer, dan trofi"},
-                {"Gratis", "Impor/ekspor .Xsave dan fitur dasar aplikasi"}};
+                {"Gratis", "Impor/ekspor .Xsave dan penyimpanan karier dasar"}};
         for (String[] r : rows) {
             LinearLayout row = ui.hbox();
             row.setPadding(0, ui.dp(6), 0, ui.dp(6));
@@ -5880,6 +5894,8 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** Pengaturan tombol volume melayang (dari VolumeBridge lama: kunci & rentang nilai yang sama). */
     private View volumeScreen() {
+        if (!VipStatus.active(a))
+            return vipBenefitLocked("TOMBOL VOLUME VIP", "Tombol volume mengambang di atas aplikasi lain merupakan benefit VIP. Status VIP diverifikasi melalui entitlement KeeyX.");
         LinearLayout p = newPage();
         final android.content.SharedPreferences vp = a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE);
         if (!"custom".equals(vp.getString("cmode", "app")) && !"album".equals(vp.getString("cmode", "app")))
