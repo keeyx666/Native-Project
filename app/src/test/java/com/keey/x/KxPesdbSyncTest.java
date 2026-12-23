@@ -14,4 +14,33 @@ public class KxPesdbSyncTest {
         assertTrue(links.get(0).endsWith("john-doe-123456"));
         assertTrue(links.get(1).endsWith("john-doe-654321"));
     }
+    @Test public void updateMatchesOnlyTheSamePesdbCardId() {
+        int[] match = KxPesdbSync.matchExistingIds(
+                java.util.Arrays.asList("123456", "654321", ""),
+                java.util.Arrays.asList("654321", "999999", "123456"));
+        assertArrayEquals(new int[]{2, 0, -1}, match);
+    }
+
+    @Test public void updateRejectsDuplicatePesdbIdsInSave() {
+        try {
+            KxPesdbSync.matchExistingIds(
+                    java.util.Arrays.asList("123456", "123456"),
+                    java.util.Arrays.asList("123456"));
+            fail("duplicate existing ID must be rejected");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("terduplikat"));
+        }
+    }
+
+    @Test public void updateRejectsDuplicatePesdbIdsInIncomingData() {
+        try {
+            KxPesdbSync.matchExistingIds(
+                    java.util.Arrays.asList("123456"),
+                    java.util.Arrays.asList("123456", "123456"));
+            fail("duplicate incoming ID must be rejected");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("duplikat"));
+        }
+    }
+
 }
