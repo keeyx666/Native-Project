@@ -1,5 +1,7 @@
 import struct
+import tempfile
 import unittest
+from pathlib import Path
 
 from tools.pes_model.pes18_save_dpfile_audit import (
     DP_MAGIC,
@@ -56,6 +58,35 @@ class DpFileListTests(unittest.TestCase):
         data = dp_record("dt41_eng_all.cpk") + b"X" + bytes(31)
         with self.assertRaisesRegex(ArchiveAuditError, "non-zero trailing"):
             parse_dp_file_list(data)
+
+    def test_exact_joins_dpfile_entries_to_inner_cpk_names(self):
+        import json
+        from tools.pes_model.pes18_save_dpfile_audit import compare_dpfile_to_cpk_inventory
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "cpk-report.json"
+            path.write_text(json.dumps({
+                "cpks": [
+                    {
+                        "archive_path": "content/one.cpk",
+                        "stfs": {"status": "verified", "inner_cpk_name": "00-ELITTEE_SOOCCER.cpk", "inner_cpk_sha256": "abc"},
+                        "inventory_status": "parsed",
+                        "cpk_inventory": {"directory_entry_count": 2},
+                    }
+                ]
+            }))
+            dp = {
+                "entries": [{
+                    "record_index": 0,
+                    "priority": 5,
+                    "name": "00-ELITTEE_SOOCCER.cpk",
+                }]
+            }
+            report = compare_dpfile_to_cpk_inventory(dp, path)
+            self.assertEqual(report["matched_dpfile_entries_to_one_package"], 1)
+            self.assertEqual(report["dpfile_names_missing_from_cpk_inventory"], [])
+            self.assertEqual(report["cpk_packages_not_referenced_by_dpfile"], [])
+            self.assertEqual(report["mappings"][0]["inner_cpk_sha256"], "abc")
 
 
 if __name__ == "__main__":
