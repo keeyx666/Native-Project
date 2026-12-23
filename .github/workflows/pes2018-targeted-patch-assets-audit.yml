@@ -1,0 +1,143 @@
+name: PES2018 Targeted Patch Asset Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - .github/workflows/pes2018-targeted-patch-assets-audit.yml
+
+permissions:
+  contents: read
+
+jobs:
+  patch-assets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and inventory targeted release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work reports
+          api="https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11"
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" "$api" -o work/release.json
+
+          python - <<'PY'
+          import json,pathlib
+          release=json.loads(pathlib.Path("work/release.json").read_text())
+          assets={a["name"]:a for a in release["assets"]}
+          required=[
+            "pes18_elitevippatch_upd2627_callname.1.zip",
+            "bahasa_indo.zip",
+            "0.zip",
+            "PES_2018_P_com.pes2018.port_V_v1.0-22.12.1905.apk",
+          ]
+          missing=[name for name in required if name not in assets]
+          if missing:
+              raise SystemExit(f"Missing release assets: {missing}")
+          pathlib.Path("work/assets.json").write_text(json.dumps(assets),encoding="utf-8")
+          for name in required:
+              asset=assets[name]
+              print(f'RELEASE_ASSET {name} size={asset["size"]} digest={asset.get("digest")}')
+          PY
+
+          for name in \
+            "pes18_elitevippatch_upd2627_callname.1.zip" \
+            "bahasa_indo.zip" \
+            "0.zip" \
+            "PES_2018_P_com.pes2018.port_V_v1.0-22.12.1905.apk"; do
+            file="work/$name"
+            curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+              --retry-max-time 1800 --connect-timeout 60 --continue-at - \
+              "$base/$name" -o "$file"
+
+            python - "$name" "$file" <<'PY'
+          import collections,hashlib,json,pathlib,sys,zipfile
+          name,path=sys.argv[1:]
+          assets=json.loads(pathlib.Path("work/assets.json").read_text())
+          asset=assets[name]
+          source=pathlib.Path(path)
+          actual_size=source.stat().st_size
+          hasher=hashlib.sha256()
+          with source.open("rb") as stream:
+              for block in iter(lambda: stream.read(8*1024*1024),b""):
+                  hasher.update(block)
+          actual_hash=hasher.hexdigest()
+          expected_hash=str(asset.get("digest","")).removeprefix("sha256:")
+          if actual_size != asset["size"] or not expected_hash or actual_hash != expected_hash:
+              raise SystemExit(f"{name}: size/SHA-256 does not match GitHub Release")
+          report={
+            "asset":name,
+            "release_size_bytes":asset["size"],
+            "sha256":actual_hash,
+            "reference_only":name=="0.zip",
+            "entries":[],
+            "extension_counts":{},
+            "candidate_entries":[],
+            "limitations":"Archive directory metadata only; entries are not semantically validated or imported into production."
+          }
+          with zipfile.ZipFile(source) as z:
+              infos=[i for i in z.infolist() if not i.is_dir()]
+              ext=collections.Counter(pathlib.PurePosixPath(i.filename).suffix.lower() or "<no-extension>" for i in infos)
+              report["entry_count"]=len(infos)
+              report["uncompressed_total_bytes"]=sum(i.file_size for i in infos)
+              report["extension_counts"]=dict(sorted(ext.items()))
+              mapping_terms=("player","call","name","id","index","roster","list","database","voice","sound","text","lang","string","map")
+              mapping=[]
+              for i in infos:
+                  row={
+                    "path":i.filename,
+                    "size":i.file_size,
+                    "compressed_size":i.compress_size,
+                    "crc32":f"{i.CRC:08x}",
+                    "extension":pathlib.PurePosixPath(i.filename).suffix.lower()
+                  }
+                  report["entries"].append(row)
+                  if any(term in i.filename.lower() for term in mapping_terms):
+                      mapping.append(row)
+              report["candidate_entries"]=mapping[:5000]
+              report["candidate_entry_count"]=len(mapping)
+              if name.endswith(".apk"):
+                  names={i.filename for i in infos}
+                  report["apk_structure"]={
+                    "android_manifest_present":"AndroidManifest.xml" in names,
+                    "dex_files":[n for n in sorted(names) if n.endswith(".dex")],
+                    "native_libraries":[n for n in sorted(names) if n.startswith("lib/") and n.endswith(".so")],
+                    "signature_files":[n for n in sorted(names) if n.startswith("META-INF/") and n.upper().endswith((".RSA",".DSA",".EC"))],
+                  }
+          report_path=pathlib.Path("reports")/(name+".inventory.json")
+          report_path.write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print("ASSET_HASH_VERIFIED",name,actual_size,actual_hash)
+          print("ASSET_ARCHIVE_INVENTORY",name,"entries",report["entry_count"],"mapping_candidates",report["candidate_entry_count"])
+          if name=="0.zip":
+              print("REFERENCE_ONLY: 0.zip is not a PES18 production source.")
+          if name.endswith(".apk"):
+              print("APK_CONTAINER_ONLY: not installed or executed.")
+          PY
+          done
+
+      - name: Upload targeted patch inventory reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes2018-targeted-patch-assets-audit
+          path: reports/*.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Cleanup downloaded archives
+        if: always()
+        run: rm -rf work
