@@ -255,19 +255,32 @@ public final class MusicPlaybackService extends Service {
     @Override public int onStartCommand(Intent in,int flags,int id){
         if(destroyed)return START_NOT_STICKY;
         String requestedAction=in==null?null:in.getAction();
-        // Pertahanan di lapisan service: intent internal/restore tidak boleh membuka pemutar untuk Non-VIP.
-        // ACTION_STOP tetap diizinkan agar audio lama dapat dihentikan saat status VIP berakhir.
+        // Free tetap boleh memakai pemutar dasar di dalam aplikasi (Basic: maksimal 2 lagu).
+        // Hak background/media-session eksternal tetap VIP; ACTION_STOP selalu diizinkan.
         if(!VipStatus.active(this) && !ACTION_STOP.equals(requestedAction)){
-            cancelSleepFade();playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();
-            stateHandler.removeCallbacks(sleepStop);
-            getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
-            SleepTimerReceiver.cancel(this);
-            persistPlaybackState();
-            if(mediaSession!=null){try{mediaSession.setActive(false);mediaSession.release();}catch(RuntimeException ignored){}mediaSession=null;}
-            MusicNow.listener=null;
-            stopForeground(true);
-            try{((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(41);}catch(RuntimeException ignored){}
-            stopSelf();return START_NOT_STICKY;
+            boolean foregroundPlayback = "com.keey.x.music.QUEUE".equals(requestedAction)
+                    || ACTION_PLAY.equals(requestedAction)
+                    || ACTION_PAUSE.equals(requestedAction)
+                    || ACTION_NEXT.equals(requestedAction)
+                    || ACTION_PREV.equals(requestedAction)
+                    || ACTION_JUMP.equals(requestedAction)
+                    || "MUTE".equals(requestedAction)
+                    || "VOLUME".equals(requestedAction)
+                    || ACTION_EQ.equals(requestedAction)
+                    || ACTION_SLEEP.equals(requestedAction)
+                    || ACTION_SLEEP_EXPIRED.equals(requestedAction);
+            if(!foregroundPlayback){
+                cancelSleepFade();playbackRequested=false;resumeOnFocusGain=false;abandonFocus();releasePlayer();
+                stateHandler.removeCallbacks(sleepStop);
+                getSharedPreferences(PREF,0).edit().remove("sleep_at").apply();
+                SleepTimerReceiver.cancel(this);
+                persistPlaybackState();
+                if(mediaSession!=null){try{mediaSession.setActive(false);mediaSession.release();}catch(RuntimeException ignored){}mediaSession=null;}
+                MusicNow.listener=null;
+                stopForeground(true);
+                try{((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).cancel(41);}catch(RuntimeException ignored){}
+                stopSelf();return START_NOT_STICKY;
+            }
         }
         if(in==null){
             // Android recreated the service after process pressure. Restore the saved queue
