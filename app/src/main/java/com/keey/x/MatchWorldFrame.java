@@ -19,7 +19,7 @@ public final class MatchWorldFrame {
     public final float[] playerSpeedMetersPerSecond = new float[PLAYER_COUNT];
     public final int[] playerState = new int[PLAYER_COUNT];
     public final boolean[] playerHasBall = new boolean[PLAYER_COUNT];
-    public float ballX, ballY, ballZ;
+    public float ballX, ballY, ballZ, ballSpin;
     public boolean ballAirborne, ballInPlay, finished;
     public int homeGoals, awayGoals, matchTick;
 
@@ -63,6 +63,7 @@ public final class MatchWorldFrame {
         ballX = lerp(sim.pbx, sim.bx, blend);
         ballY = lerp(sim.previousBallHeight, sim.ballHeight, blend);
         ballZ = lerp(sim.pby, sim.by, blend);
+        ballSpin = sim.ballSpin;
         ballAirborne = sim.ballHeight > MatchBallPhysics.BALL_RADIUS + 0.04f
                 || Math.abs(sim.ballVz) > 0.25f;
         matchTick = Math.round(sim.clock / PlayMatch.DT);
