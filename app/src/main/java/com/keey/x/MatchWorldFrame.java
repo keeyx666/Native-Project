@@ -29,6 +29,7 @@ public final class MatchWorldFrame {
     public final float[] officialX = new float[OFFICIAL_COUNT];
     public final float[] officialZ = new float[OFFICIAL_COUNT];
     public final float[] officialYawRadians = new float[OFFICIAL_COUNT];
+    public final float[] officialSpeedMetersPerSecond = new float[OFFICIAL_COUNT];
     public int raisedAssistant = -1;
     public float ballX, ballY, ballZ, ballSpin;
     public boolean ballAirborne, ballInPlay, finished;
@@ -142,6 +143,7 @@ public final class MatchWorldFrame {
             officialX[i] = sim.officials.renderX(i, blend);
             officialZ[i] = sim.officials.renderY(i, blend);
             officialYawRadians[i] = sim.officials.renderYaw(i);
+            officialSpeedMetersPerSecond[i] = sim.officials.speedMetersPerSecond(i);
         }
         raisedAssistant = sim.officials.raisedAssistant(sim.clock);
         ballX = lerp(sim.pbx, sim.bx, blend);

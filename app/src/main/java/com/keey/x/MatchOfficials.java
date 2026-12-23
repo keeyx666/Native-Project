@@ -19,6 +19,7 @@ final class MatchOfficials {
     private final float[] previousX = new float[COUNT];
     private final float[] previousY = new float[COUNT];
     private final float[] yaw = new float[COUNT];
+    private final float[] speed = new float[COUNT];
     private boolean initialized;
     private int flagAssistant = -1;
     private float flagUntil;
@@ -60,6 +61,8 @@ final class MatchOfficials {
                 ASSISTANT_SPEED * PlayMatch.DT);
 
         for (int i = 0; i < COUNT; i++) {
+            float dx = x[i] - previousX[i], dy = y[i] - previousY[i];
+            speed[i] = (float) Math.sqrt(dx * dx + dy * dy) / PlayMatch.DT;
             yaw[i] = (float) Math.atan2(match.by - y[i], match.bx - x[i]);
         }
     }
@@ -119,6 +122,11 @@ final class MatchOfficials {
     float renderYaw(int official) {
         checkIndex(official);
         return yaw[official];
+    }
+
+    float speedMetersPerSecond(int official) {
+        checkIndex(official);
+        return speed[official];
     }
 
     private static void checkIndex(int index) {

@@ -65,11 +65,15 @@ public class MatchOfficialsTest {
         assertEquals(MatchOfficials.COUNT, frame.officialX.length);
         assertEquals(MatchOfficials.COUNT, frame.officialZ.length);
         assertEquals(MatchOfficials.COUNT, frame.officialYawRadians.length);
+        assertEquals(MatchOfficials.COUNT, frame.officialSpeedMetersPerSecond.length);
         assertEquals(MatchOfficials.ASSISTANT_TOP, frame.raisedAssistant);
         for (int i = 0; i < MatchOfficials.COUNT; i++) {
             assertTrue(Float.isFinite(frame.officialX[i]));
             assertTrue(Float.isFinite(frame.officialZ[i]));
             assertTrue(Float.isFinite(frame.officialYawRadians[i]));
+            assertTrue(Float.isFinite(frame.officialSpeedMetersPerSecond[i]));
+            assertTrue(frame.officialSpeedMetersPerSecond[i] >= 0f);
+            assertTrue(frame.officialSpeedMetersPerSecond[i] <= 7.5f);
         }
     }
 }
