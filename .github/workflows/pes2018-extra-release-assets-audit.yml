@@ -67,29 +67,39 @@ jobs:
           if not expected or actual != expected:
               raise SystemExit(f"split metadata SHA-256 mismatch: actual={actual} expected={expected}")
           parsed=json.loads(meta.read_text(encoding="utf-8"))
+          if parsed.get("originalFileName") != "content.rar":
+              raise SystemExit(f"Unexpected original archive name: {parsed.get('originalFileName')}")
           expected_parts=[f"content.rar.part{i}" for i in range(1,8)]
-          discovered=[]
-          def collect_part_names(value):
-              if isinstance(value,dict):
-                  for nested in value.values():
-                      collect_part_names(nested)
-              elif isinstance(value,list):
-                  for nested in value:
-                      collect_part_names(nested)
-              elif isinstance(value,str) and value in expected_parts:
-                  if value not in discovered:
-                      discovered.append(value)
-          collect_part_names(parsed)
-          if discovered and set(discovered)!=set(expected_parts):
-              raise SystemExit(f"split metadata references an incomplete or unexpected part set: {discovered}")
-          part_order=discovered if len(discovered)==7 else expected_parts
+          metadata_parts=parsed.get("parts")
+          if not isinstance(metadata_parts,list) or len(metadata_parts)!=7:
+              raise SystemExit("Split metadata must declare exactly seven parts")
+          part_order=[]
+          declared_total=0
+          for index,part in enumerate(metadata_parts, start=1):
+              name=part.get("fileName")
+              if name != expected_parts[index-1] or part.get("partNumber") != index:
+                  raise SystemExit(f"Unexpected split part order at item {index}: {part}")
+              if name not in assets:
+                  raise SystemExit(f"Part missing from live GitHub release: {name}")
+              release_asset=assets[name]
+              part_hash=str(part.get("hash","")).removeprefix("sha256:")
+              release_hash=str(release_asset.get("digest","")).removeprefix("sha256:")
+              if part.get("size") != release_asset["size"] or part_hash != release_hash:
+                  raise SystemExit(f"Split metadata disagrees with release asset metadata for {name}")
+              declared_total += part["size"]
+              part_order.append(name)
+          if parsed.get("originalSize") != declared_total:
+              raise SystemExit(f"Original size mismatch: metadata={parsed.get('originalSize')} parts={declared_total}")
           pathlib.Path("work/parts.json").write_text(json.dumps(part_order),encoding="utf-8")
+          pathlib.Path("work/original-rar-metadata.json").write_text(json.dumps(parsed),encoding="utf-8")
           pathlib.Path("reports/content-rar-split-metadata.pretty.json").write_text(
               json.dumps(parsed,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
           print("SPLIT_METADATA_SHA256_OK",actual)
-          print("SPLIT_METADATA_TOP_LEVEL_KEYS",list(parsed) if isinstance(parsed,dict) else type(parsed).__name__)
-          print("SPLIT_PART_ORDER_SOURCE","split_metadata" if discovered else "numbered_filename_sequence")
+          print("SPLIT_METADATA_TOP_LEVEL_KEYS",list(parsed))
+          print("SPLIT_PART_ORDER_SOURCE","content.rar.split_metadata.json")
           print("SPLIT_PART_ORDER",json.dumps(part_order))
+          print("SPLIT_METADATA_ORIGINAL_SIZE",parsed["originalSize"])
+          print("SPLIT_METADATA_ORIGINAL_SHA256",parsed["originalHash"])
           print("SPLIT_METADATA_JSON")
           print(json.dumps(parsed,ensure_ascii=False))
           pathlib.Path("work/assets.json").write_text(json.dumps(assets),encoding="utf-8")
@@ -104,7 +114,7 @@ jobs:
             name="content.rar.part$i"
             file="work/rar-volumes/$name"
             echo "Downloading $name"
-            curl --fail --location --retry 4 --retry-delay 2 "$base/$name" -o "$file"
+            curl --fail --location --retry-all-errors --retry 12 --retry-delay 5 --retry-max-time 3600 --connect-timeout 60 --continue-at - "$base/$name" -o "$file"
             python - "$name" "$file" <<'PY'
           import hashlib,json,pathlib,sys
           name,path=sys.argv[1:]
@@ -132,12 +142,15 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import json,pathlib,shutil
+          import hashlib,json,pathlib,shutil
           source=pathlib.Path("work/rar-volumes")
           target=pathlib.Path("work/content.rar")
           part_order=json.loads(pathlib.Path("work/parts.json").read_text())
           assets=json.loads(pathlib.Path("work/assets.json").read_text())
-          expected_size=sum(assets[name]["size"] for name in part_order)
+          metadata=json.loads(pathlib.Path("work/original-rar-metadata.json").read_text())
+          expected_size=metadata["originalSize"]
+          if sum(assets[name]["size"] for name in part_order) != expected_size:
+              raise SystemExit("Release split sizes do not add up to originalSize")
           with target.open("wb") as out:
               for name in part_order:
                   part=source/name
@@ -150,7 +163,16 @@ jobs:
           actual_size=target.stat().st_size
           if actual_size != expected_size:
               raise SystemExit(f"Reassembled size mismatch: actual={actual_size} expected={expected_size}")
+          hasher=hashlib.sha256()
+          with target.open("rb") as stream:
+              for chunk in iter(lambda: stream.read(8*1024*1024),b""):
+                  hasher.update(chunk)
+          actual_hash=hasher.hexdigest()
+          expected_hash=str(metadata["originalHash"]).removeprefix("sha256:")
+          if actual_hash != expected_hash:
+              raise SystemExit(f"Original RAR SHA-256 mismatch: actual={actual_hash} expected={expected_hash}")
           print("REASSEMBLED_SIZE",actual_size)
+          print("REASSEMBLED_SHA256_OK",actual_hash)
           print("REASSEMBLED_SOURCE_ORDER",json.dumps(part_order))
           PY
           7z l -slt work/content.rar | tee reports/content-rar-archive-listing.txt
