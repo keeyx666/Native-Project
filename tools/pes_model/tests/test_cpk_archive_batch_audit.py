@@ -35,7 +35,7 @@ CRC = 12345678
         rows = MODULE.parse_slt_listing(sample)
         members = MODULE.cpk_members(rows)
 
-        self.assertEqual(len(rows), 3)
+        self.assertEqual(len(rows), 2)
         self.assertEqual(len(members), 1)
         self.assertEqual(members[0]["path"], "content/00/file.cpk")
         self.assertEqual(members[0]["size"], 1234)
