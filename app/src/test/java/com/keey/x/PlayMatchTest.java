@@ -178,6 +178,56 @@ public class PlayMatchTest {
         assertEquals(2, match.celebrationSequence);
     }
 
+    @Test public void userPassEmitsDeterministicPassAnimationEvent() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 150),
+                new HashMap<>(), 9901L);
+        match.pressPass();
+        match.step();
+
+        assertEquals(PlayMatch.ACTION_PASS, match.actionType);
+        assertEquals(9, match.actionPlayer);
+        assertEquals(1, match.actionSequence);
+        assertEquals(0f, match.actionElapsed, 0f);
+    }
+
+    @Test public void userShotEmitsDeterministicShotAnimationEvent() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 150),
+                new HashMap<>(), 9902L);
+        match.pressShoot();
+        match.step();
+
+        assertEquals(PlayMatch.ACTION_SHOT, match.actionType);
+        assertEquals(9, match.actionPlayer);
+        assertEquals(1, match.actionSequence);
+    }
+
+    @Test public void defensiveSlideEmitsTackleAnimationEvent() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 150),
+                new HashMap<>(), 9903L);
+        match.owner = 20;
+        match.x[9] = match.x[20] + 1f;
+        match.y[9] = match.y[20];
+        match.bx = match.x[20];
+        match.by = match.y[20];
+        match.pressShoot();
+        match.step();
+
+        assertEquals(PlayMatch.ACTION_TACKLE, match.actionType);
+        assertEquals(9, match.actionPlayer);
+    }
+
+    @Test public void actionTimerExpiresWithoutChangingMatchClock() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 150),
+                new HashMap<>(), 9904L);
+        float clockBefore = match.clock;
+        match.triggerAction(8, PlayMatch.ACTION_SHOT, 0.20f);
+        for (int i = 0; i < 20; i++) match.advanceAction();
+
+        assertEquals(PlayMatch.ACTION_NONE, match.actionType);
+        assertEquals(-1, match.actionPlayer);
+        assertEquals(clockBefore, match.clock, 0f);
+    }
+
     @Test public void resultMapsToHomeAway() {
         PlayMatch m = run(170, 140, 7);
         MatchEngine.Result asAway = m.toResult(false, 1);
