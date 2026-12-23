@@ -213,20 +213,47 @@ def decrypt_edit_file(
     if len(file_header) != PES18_FILE_HEADER_SIZE:
         raise PesxError("decrypted PESX file header has an invalid size")
 
+    file_type_raw = file_header[144:176]
+    game_version_raw = file_header[176:208]
+    file_type = file_type_raw.split(b"\\x00", 1)[0].decode("ascii", "replace").strip()
+    game_version = game_version_raw.split(b"\\x00", 1)[0].decode("ascii", "replace").strip()
+    if require_edit_type and "EDIT" not in file_type.upper():
+        raise PesxError(
+            f"PESX file type is not EDIT: {file_type!r} "
+            f"(input={len(encrypted)} bytes, version={game_version!r})"
+        )
+
     data_size, logo_size, desc_size, serial_units = struct.unpack_from("<4I", file_header, 64)
     if data_size > MAX_DATA_BYTES:
-        raise PesxError(f"PESX data segment too large: {data_size}")
+        raise PesxError(
+            f"PESX data segment too large: {data_size} "
+            f"(input={len(encrypted)} bytes, logo={logo_size}, description={desc_size}, "
+            f"serial_units={serial_units}, file_type={file_type!r}, version={game_version!r})"
+        )
     if logo_size > MAX_LOGO_BYTES:
-        raise PesxError(f"PESX logo segment too large: {logo_size}")
+        raise PesxError(
+            f"PESX logo segment too large: {logo_size} "
+            f"(input={len(encrypted)} bytes, data={data_size}, description={desc_size}, "
+            f"file_type={file_type!r}, version={game_version!r})"
+        )
     if desc_size > MAX_DESCRIPTION_BYTES:
-        raise PesxError(f"PESX description segment too large: {desc_size}")
+        raise PesxError(
+            f"PESX description segment too large: {desc_size} "
+            f"(input={len(encrypted)} bytes, data={data_size}, logo={logo_size}, "
+            f"file_type={file_type!r}, version={game_version!r})"
+        )
     if serial_units > MAX_SERIAL_UNITS:
-        raise PesxError(f"PESX serial string too large: {serial_units}")
+        raise PesxError(
+            f"PESX serial string too large: {serial_units} "
+            f"(input={len(encrypted)} bytes, file_type={file_type!r}, version={game_version!r})"
+        )
     serial_size = serial_units * 2
     expected_total = minimum + desc_size + logo_size + data_size + serial_size
     if expected_total != len(encrypted):
         raise PesxError(
-            f"PESX segment lengths resolve to {expected_total} bytes, input has {len(encrypted)}"
+            f"PESX segment lengths resolve to {expected_total} bytes, input has {len(encrypted)} "
+            f"(data={data_size}, logo={logo_size}, description={desc_size}, "
+            f"serial_units={serial_units}, file_type={file_type!r}, version={game_version!r})"
         )
 
     def take(size: int) -> bytes:
@@ -243,13 +270,6 @@ def decrypt_edit_file(
     logo = crypt_stream(logo_enc, _xor_u64_words(bytes(rolling), 1))
     data = crypt_stream(data_enc, _xor_u64_words(bytes(rolling), 2))
     serial = crypt_stream(serial_enc, _xor_u64_words(bytes(rolling), 3))
-
-    file_type_raw = file_header[144:176]
-    game_version_raw = file_header[176:208]
-    file_type = file_type_raw.split(b"\x00", 1)[0].decode("ascii", "replace").strip()
-    game_version = game_version_raw.split(b"\x00", 1)[0].decode("ascii", "replace").strip()
-    if require_edit_type and "EDIT" not in file_type.upper():
-        raise PesxError(f"PESX file type is not EDIT: {file_type!r}")
 
     return PesxFile(
         encryption_header=encryption_header,
