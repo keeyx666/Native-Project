@@ -441,8 +441,9 @@ public final class KxMusicOverlay {
                 drawMechanicalReel(c,cx-r*.34f,cy+r*.24f,r*.17f,animateDeck,6,accent);
                 drawMechanicalReel(c,cx+r*.34f,cy+r*.24f,r*.17f,animateDeck,6,accent);
             } else if ("reel".equals(model)) {
-                drawMechanicalReel(c,cx-r*.36f,cy,r*.29f,playing,6,accent);
-                drawMechanicalReel(c,cx+r*.36f,cy,r*.29f,playing,6,accent);
+                boolean animateReel = playing && VipStatus.active(getContext());
+                drawMechanicalReel(c,cx-r*.36f,cy,r*.29f,animateReel,6,accent);
+                drawMechanicalReel(c,cx+r*.36f,cy,r*.29f,animateReel,6,accent);
                 p.setColor(accent); c.drawRect(cx-r*.08f,cy-r*.035f,cx+r*.08f,cy+r*.035f,p);
             } else if ("cd".equals(model)) {
                 p.setColor(0xFFB9C7DA); c.drawCircle(cx,cy,r*.72f,p);
