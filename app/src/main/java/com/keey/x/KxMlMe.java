@@ -133,7 +133,7 @@ final class KxMlMe {
 
     View bets() throws JSONException {
         LinearLayout p = ml.pageBox();
-        p.addView(ml.title("Taruhan"));
+        p.addView(ml.title("Riwayat lama"));
         JSONObject c = repo.coach();
         JSONObject bs = c.optJSONObject("bet_stats");
         JSONArray list = c.optJSONArray("bets");
@@ -141,14 +141,14 @@ final class KxMlMe {
 
         LinearLayout left = card("Ringkasan");
         if (bs == null || count == 0) {
-            left.addView(note("Belum ada taruhan."));
+            left.addView(note("Tidak ada catatan lama."));
         } else {
             long staked = bs.optLong("settled_staked", bs.optLong("staked", 0));
             long returned = bs.optLong("returned", 0);
             long net = returned - staked;
             int won = bs.optInt("won", 0), lost = bs.optInt("lost", 0), voided = bs.optInt("void", 0);
-            left.addView(line("Total taruhan", String.valueOf(count)));
-            left.addView(line("Total modal", KxUi.money(bs.optDouble("staked", staked))));
+            left.addView(line("Catatan tersimpan", String.valueOf(count)));
+            left.addView(line("Nilai historis", KxUi.money(bs.optDouble("staked", staked))));
             left.addView(line("Dikembalikan", KxUi.money(returned)));
             LinearLayout nl = line("Laba / rugi", (net >= 0 ? "+" : "") + KxUi.money(net));
             ((TextView) nl.getChildAt(1)).setTextColor(net >= 0 ? KxMasterLeague.GRN : KxMasterLeague.RED);
@@ -159,11 +159,11 @@ final class KxMlMe {
             if (won + lost > 0) left.addView(line("Tingkat menang",
                     String.format(Locale.US, "%.0f%%", won * 100.0 / (won + lost))));
         }
-        left.addView(note("Memasang taruhan baru belum tersedia di versi ini; hanya riwayat dari save."));
+        left.addView(note("Arsip historis yang terbawa dari save lama. Tidak ada aktivitas baru yang dapat dibuat di sini."));
 
-        LinearLayout right = card("Riwayat taruhan");
+        LinearLayout right = card("Arsip dari save lama");
         if (list == null || list.length() == 0) {
-            right.addView(note("Belum ada taruhan."));
+            right.addView(note("Belum ada catatan arsip."));
         } else {
             int shown = 0;
             for (int i = list.length() - 1; i >= 0 && shown < MAX_BETS; i--) {
@@ -172,7 +172,7 @@ final class KxMlMe {
                 right.addView(betRow(b));
                 shown++;
             }
-            if (count > shown) right.addView(note("Menampilkan " + shown + " taruhan terbaru dari " + count + "."));
+            if (count > shown) right.addView(note("Menampilkan " + shown + " catatan terbaru dari " + count + "."));
         }
         columns(p, left, right);
         return ml.scroll(p);
@@ -205,7 +205,7 @@ final class KxMlMe {
         rr.setOrientation(LinearLayout.VERTICAL);
         rr.setGravity(Gravity.END);
         rr.addView(KxMasterLeague.label(a, statusLabel + (won ? " +" + KxUi.money(b.optDouble("return_eur", 0)) : ""), 13, scol, true));
-        rr.addView(KxMasterLeague.label(a, "Taruhan " + KxUi.money(b.optDouble("stake_eur", 0)), 11, KxMasterLeague.MUT, false));
+        rr.addView(KxMasterLeague.label(a, "Catatan historis · " + KxUi.money(b.optDouble("stake_eur", 0)), 11, KxMasterLeague.MUT, false));
         r.addView(rr);
         return r;
     }
