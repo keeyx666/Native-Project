@@ -30,6 +30,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private final int[][] jointInstances = new int[PLAYERS][JOINT_NAMES.length];
     private final int[] hairInstances = new int[PLAYERS];
     private final int[] jerseyHemInstances = new int[PLAYERS];
+    private final int[][] sleeveInstances = new int[PLAYERS][2];
     private final MatchSecondaryMotion[] secondaryMotion = new MatchSecondaryMotion[PLAYERS];
     private final int[] secondaryMotionTick = new int[PLAYERS];
     private int ballInstance;
@@ -93,6 +94,14 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             jerseyHemInstances[i] = tm.getInstance(hem);
             if (hairInstances[i] == 0 || jerseyHemInstances[i] == 0)
                 throw new IllegalStateException("Dynamic attachment transform missing for " + prefix);
+            int leftSleeve = asset.getFirstEntityByName(prefix + "_sleeve_l");
+            int rightSleeve = asset.getFirstEntityByName(prefix + "_sleeve_r");
+            if (leftSleeve == 0 || rightSleeve == 0)
+                throw new IllegalStateException("Missing jersey sleeves for " + prefix);
+            sleeveInstances[i][0] = tm.getInstance(leftSleeve);
+            sleeveInstances[i][1] = tm.getInstance(rightSleeve);
+            if (sleeveInstances[i][0] == 0 || sleeveInstances[i][1] == 0)
+                throw new IllegalStateException("Jersey sleeve transform missing for " + prefix);
         }
         int ball = asset.getFirstEntityByName("match_ball");
         if (ball == 0) throw new IllegalStateException("Missing ball node");
@@ -133,16 +142,24 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             // Step the secondary spring only when the fixed 60 Hz match tick advances.
             // Display refresh may be 30/45/60/90/120 Hz; cloth motion stays deterministic.
             int tick = frame.matchTick;
-            if (secondaryMotionTick[i] < 0) {
+            if (secondaryMotionTick[i] < 0 || tick < secondaryMotionTick[i]) {
                 secondaryMotion[i].reset();
                 secondaryMotionTick[i] = tick;
             } else {
-                int missed = Math.min(8, Math.max(0, tick - secondaryMotionTick[i]));
-                for (int step = 0; step < missed; step++) {
-                    secondaryMotion[i].step(pose.hairSwing, pose.jerseyFlutter,
-                            pose.shortsFlutter, PlayMatch.DT);
+                // Re-sample every missed simulation tick so the result does not depend
+                // on whether the display renders at 30, 60, 90 or 120 Hz.
+                int steps = Math.min(120, Math.max(0, tick - secondaryMotionTick[i]));
+                for (int step = 0; step < steps; step++) {
+                    int sampleTick = tick - steps + step + 1;
+                    float offset = (sampleTick - tick) * PlayMatch.DT;
+                    MatchAnimationPose.Pose secondaryPose = MatchAnimationPose.sample(
+                            sampleTick * PlayMatch.DT, speed, i * 0.73f, keeper,
+                            frame.celebrationSeconds + offset, celebrationRole,
+                            actionType, frame.actionSeconds + offset, frame.actionDirection);
+                    secondaryMotion[i].step(secondaryPose.hairSwing, secondaryPose.jerseyFlutter,
+                            secondaryPose.shortsFlutter, PlayMatch.DT);
                 }
-                secondaryMotionTick[i] = Math.max(secondaryMotionTick[i], tick);
+                secondaryMotionTick[i] = tick;
             }
             float hairSwing = secondaryMotion[i].hairSwing();
             float jerseyFlutter = secondaryMotion[i].jerseyFlutter();
@@ -159,9 +176,11 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             setYRotation(tm, jointInstances[i][HEAD], 0f, 1.52f, 0f, pose.head);
 
             setZRotation(tm, jointInstances[i][ARM_L], -.235f, 1.30f, 0f, pose.leftArm);
+            setZRotation(tm, sleeveInstances[i][0], 0f, 0f, 0f, -jerseyFlutter * 0.42f);
             setZRotation(tm, jointInstances[i][FOREARM_L], 0f, -.31f, 0f, pose.leftForearm);
             setZRotation(tm, jointInstances[i][HAND_L], 0f, -.27f, 0f, pose.leftHand);
             setZRotation(tm, jointInstances[i][ARM_R], .235f, 1.30f, 0f, pose.rightArm);
+            setZRotation(tm, sleeveInstances[i][1], 0f, 0f, 0f, jerseyFlutter * 0.42f);
             setZRotation(tm, jointInstances[i][FOREARM_R], 0f, -.31f, 0f, pose.rightForearm);
             setZRotation(tm, jointInstances[i][HAND_R], 0f, -.27f, 0f, pose.rightHand);
 

@@ -1,15 +1,15 @@
 # PHASE 361 — Secondary Hair and Jersey Motion
 
 ## Scope
-- Add an original hair cap with short rear locks and a separate lower jersey-hem mesh to each of the 22 articulated blockout players.
-- Attach hair under the head and cloth under the torso, so both inherit body orientation and root motion.
+- Add an original hair cap with short rear locks, a lower jersey-hem mesh and two upper-arm jersey sleeves to each of the 22 articulated blockout players.
+- Attach hair under the head, jersey hem under the torso, and sleeves under each upper-arm joint so all inherit body orientation and root/arm motion.
 - Drive local rotations using deterministic gait/action targets and fixed-60-Hz damped springs. Hair and cloth retain momentum briefly after braking or stopping instead of snapping still.
 - Shorts, arms/sleeves, legs, socks and boots continue following their articulated segments.
 
 ## Technical limits
 - This is procedural secondary-motion blockout, not a full cloth solver, groomed-strand simulation, or PES18 production rig.
 - The base figures remain low-poly blockout players. Hair has generic colour variations; player-specific hairstyles, fabric wrinkles, cloth collision, skinning, motion-captured clips and identity detail are still required for production.
-- The jersey hem is a separate simple mesh attached to the torso. It moves as a damped panel, not as a fully simulated shirt.
+- The jersey hem and upper-arm sleeves are separate simple meshes attached to the torso/arm joints. They move with damped panel motion, not as a fully simulated shirt.
 - No original PES source asset is modified; this active match GLB receives only original KeeyX low-poly geometry.
 
 ## Validation
