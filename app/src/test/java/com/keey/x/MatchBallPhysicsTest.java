@@ -53,4 +53,30 @@ public class MatchBallPhysicsTest {
         assertEquals(0f, match.bvy, 0f);
         assertEquals(0f, match.ballVz, 0f);
     }
+
+    @Test public void oppositeSideSpinProducesOppositeMagnusCurves() {
+        PlayMatch positive = new PlayMatch(PlayMatchTest.team("h", 160),
+                PlayMatchTest.team("a", 150), new java.util.HashMap<>(), 554L);
+        PlayMatch straight = new PlayMatch(PlayMatchTest.team("h", 160),
+                PlayMatchTest.team("a", 150), new java.util.HashMap<>(), 554L);
+        PlayMatch negative = new PlayMatch(PlayMatchTest.team("h", 160),
+                PlayMatchTest.team("a", 150), new java.util.HashMap<>(), 554L);
+
+        MatchBallPhysics.launch(positive, 18f, 0f, 4.5f, 3f);
+        MatchBallPhysics.launch(straight, 18f, 0f, 4.5f, 0f);
+        MatchBallPhysics.launch(negative, 18f, 0f, 4.5f, -3f);
+        for (int i = 0; i < 45; i++) {
+            MatchBallPhysics.advance(positive);
+            MatchBallPhysics.advance(straight);
+            MatchBallPhysics.advance(negative);
+        }
+
+        assertTrue("positive spin should curve toward positive pitch width",
+                positive.by > straight.by + 0.1f);
+        assertTrue("negative spin should curve toward negative pitch width",
+                negative.by < straight.by - 0.1f);
+        assertTrue(Math.abs(positive.ballSpin) < 3f);
+        assertTrue(Math.abs(negative.ballSpin) < 3f);
+    }
+
 }
