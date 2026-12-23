@@ -8,9 +8,13 @@ on:
       - docs/references/PES2018_EXTERNAL_REFERENCE_SOURCES.md
       - .github/workflows/pes2018-extra-release-assets-audit.yml
       - tools/pes_model/cpk_archive_batch_audit.py
+      - tools/pes_model/stfs_cpk_audit.py
+      - tools/pes_model/cpk_sparse_utf_inventory.py
       - tools/pes_model/cpk_utf_inventory.py
       - tools/pes_model/cpk_audio_candidate_inventory.py
       - tools/pes_model/tests/test_cpk_archive_batch_audit.py
+      - tools/pes_model/tests/test_stfs_cpk_audit.py
+      - tools/pes_model/tests/test_cpk_sparse_utf_inventory.py
 
 permissions:
   contents: read
@@ -35,7 +39,10 @@ jobs:
 
       - name: Test sequential CPK archive audit helpers
         run: |
-          python -m unittest tools.pes_model.tests.test_cpk_archive_batch_audit -v
+          python -m unittest \
+            tools.pes_model.tests.test_cpk_archive_batch_audit \
+            tools.pes_model.tests.test_stfs_cpk_audit \
+            tools.pes_model.tests.test_cpk_sparse_utf_inventory -v
 
       - name: Read live release manifest and verify split metadata
         env:
