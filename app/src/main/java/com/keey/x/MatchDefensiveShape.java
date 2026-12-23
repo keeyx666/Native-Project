@@ -74,6 +74,29 @@ final class MatchDefensiveShape {
                 0.5f, PlayMatch.LEN - 0.5f);
     }
 
+    /**
+     * Compress the defensive block laterally as the ball approaches the team's own goal.
+     * The whole line also slides toward the ball side, while role weighting keeps forwards
+     * higher and centre-backs compact. The formula is mirrored for both directions of play.
+     */
+    static float compactLaneY(float baseY, float ballY, float ballX,
+            int defendingTeam, String group) {
+        if (!Float.isFinite(baseY) || !Float.isFinite(ballY) || !Float.isFinite(ballX)
+                || (defendingTeam != 0 && defendingTeam != 1)) {
+            return PlayMatch.WID * 0.5f;
+        }
+        float goalX = defendingTeam == 0 ? 0f : PlayMatch.LEN;
+        float goalDistance = Math.abs(ballX - goalX);
+        float threat = 1f - clamp(goalDistance / 60f, 0f, 1f);
+        float roleWeight = roleRank(group) == 0 ? 1f : roleRank(group) == 1 ? 0.76f : 0.48f;
+        float compression = (0.06f + threat * 0.24f) * roleWeight;
+        float ballSideShift = 0.10f + threat * 0.12f;
+        float centre = PlayMatch.WID * 0.5f;
+        float lane = centre + (baseY - centre) * (1f - compression)
+                + (ballY - centre) * ballSideShift;
+        return clamp(lane, 1f, PlayMatch.WID - 1f);
+    }
+
     /** Blend with the zonal shape: centre-backs track tightly, forwards preserve more shape. */
     static float markBlend(String group) {
         switch (roleRank(group)) {
