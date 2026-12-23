@@ -205,7 +205,6 @@ public class MatchAnimationPoseTest {
                 PlayMatch.ACTION_NONE, 0f, 0f, -12f, 0f, 0f);
         assertTrue(accelerating.torso < braking.torso);
     }
-}
 
     @Test public void gaitPoseFollowsDistancePhaseInsteadOfRenderClock() {
         MatchAnimationPose.Pose firstFrame = MatchAnimationPose.sample(
@@ -219,4 +218,5 @@ public class MatchAnimationPoseTest {
         assertEquals(firstFrame.leftArm, laterRenderFrame.leftArm, 0f);
         assertEquals(firstFrame.rightArm, laterRenderFrame.rightArm, 0f);
     }
+}
 }
