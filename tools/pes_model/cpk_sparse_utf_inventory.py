@@ -28,24 +28,16 @@ class CpkError(ValueError):
     pass
 
 
-def read_exact(stream, offset: int, length: int, file_size: int) -> bytes:
-    if offset < 0 or length < 0 or offset + length > file_size:
-        raise CpkError(f"packet read out of bounds: offset={offset}, length={length}")
-    stream.seek(offset)
-    value = stream.read(length)
-    if len(value) != length:
-        raise CpkError(f"short CPK read at {offset}: {len(value)}/{length}")
-    return value
-
-
-def read_utf_packet(stream, offset: int, expected_tag: bytes, file_size: int):
-    head = read_exact(stream, offset, 16, file_size)
+def read_utf_packet(read_at, offset: int, expected_tag: bytes, file_size: int):
+    head = read_at(offset, 16)
     if head[:4] != expected_tag:
         raise CpkError(f"expected packet {expected_tag!r} at {offset}, got {head[:4]!r}")
     length = struct.unpack_from("<Q", head, 8)[0]
     if length <= 0 or length > MAX_PACKET:
         raise CpkError(f"packet length {length} outside 1..{MAX_PACKET}")
-    packet = read_exact(stream, offset + 16, length, file_size)
+    if offset + 16 + length > file_size:
+        raise CpkError(f"packet {expected_tag!r} exceeds CPK size")
+    packet = read_at(offset + 16, length)
     if packet[:4] != b"@UTF":
         packet = decrypt_utf(packet)
     if packet[:4] != b"@UTF":
@@ -56,44 +48,42 @@ def read_utf_packet(stream, offset: int, expected_tag: bytes, file_size: int):
     return parsed, length
 
 
-def inventory_cpk(path: Path) -> dict[str, object]:
-    file_size = path.stat().st_size
+def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str, object]:
     if file_size < 16:
         raise CpkError("CPK is shorter than its packet header")
-    with path.open("rb") as stream:
-        header, header_packet_size = read_utf_packet(stream, 0, b"CPK ", file_size)
-        if header["table_name"] != "CpkHeader":
-            raise CpkError(f"expected CpkHeader table, got {header['table_name']!r}")
-        if not header["rows"]:
-            raise CpkError("CpkHeader has no rows")
-        values = header["rows"][0]
-        packets = [{
-            "kind": "CPK_HDR",
-            "table_name": header["table_name"],
-            "offset": 0,
-            "packet_bytes": header_packet_size + 16,
-            "row_count": len(header["rows"]),
-        }]
-        tables = [header]
-        for key, tag, label in PACKETS:
-            offset = values.get(key)
-            if not isinstance(offset, int) or offset < 0 or offset in (0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF):
-                continue
-            if offset + 16 > file_size:
-                continue
-            try:
-                table, packet_size = read_utf_packet(stream, offset, tag, file_size)
-            except CpkError as exc:
-                packets.append({"kind": label, "offset": offset, "status": "invalid", "error": str(exc)})
-                continue
-            tables.append(table)
-            packets.append({
-                "kind": label,
-                "offset": offset,
-                "packet_bytes": packet_size + 16,
-                "table_name": table["table_name"],
-                "row_count": len(table["rows"]),
-            })
+    header, header_packet_size = read_utf_packet(read_at, 0, b"CPK ", file_size)
+    if header["table_name"] != "CpkHeader":
+        raise CpkError(f"expected CpkHeader table, got {header['table_name']!r}")
+    if not header["rows"]:
+        raise CpkError("CpkHeader has no rows")
+    values = header["rows"][0]
+    packets = [{
+        "kind": "CPK_HDR",
+        "table_name": header["table_name"],
+        "offset": 0,
+        "packet_bytes": header_packet_size + 16,
+        "row_count": len(header["rows"]),
+    }]
+    tables = [header]
+    for key, tag, label in PACKETS:
+        offset = values.get(key)
+        if not isinstance(offset, int) or offset < 0 or offset in (0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF):
+            continue
+        if offset + 16 > file_size:
+            continue
+        try:
+            table, packet_size = read_utf_packet(read_at, offset, tag, file_size)
+        except CpkError as exc:
+            packets.append({"kind": label, "offset": offset, "status": "invalid", "error": str(exc)})
+            continue
+        tables.append(table)
+        packets.append({
+            "kind": label,
+            "offset": offset,
+            "packet_bytes": packet_size + 16,
+            "table_name": table["table_name"],
+            "row_count": len(table["rows"]),
+        })
 
     entries = []
     ext_counts: dict[str, int] = {}
@@ -126,7 +116,7 @@ def inventory_cpk(path: Path) -> dict[str, object]:
                 candidates.append({**entry, "categories": categories})
 
     return {
-        "file": path.name,
+        "file": display_name,
         "size_bytes": file_size,
         "header_values": values,
         "packets": packets,
@@ -151,6 +141,22 @@ def inventory_cpk(path: Path) -> dict[str, object]:
             "Path-based voice/audio labels are search candidates, not semantic audio validation.",
         ],
     }
+
+
+def inventory_cpk(path: Path) -> dict[str, object]:
+    file_size = path.stat().st_size
+
+    def read_at(offset: int, length: int) -> bytes:
+        if offset < 0 or length < 0 or offset + length > file_size:
+            raise CpkError(f"packet read out of bounds: offset={offset}, length={length}")
+        with path.open("rb") as stream:
+            stream.seek(offset)
+            value = stream.read(length)
+        if len(value) != length:
+            raise CpkError(f"short CPK read at {offset}: {len(value)}/{length}")
+        return value
+
+    return inventory_cpk_reader(read_at, file_size, path.name)
 
 
 def main() -> int:
