@@ -5,7 +5,7 @@ on:
   push:
     branches: [KeeyX-Update]
     paths:
-      - .github/workflows/pes2018-extra-release-assets-audit.yml
+      - docs/phases/PHASE356_PES2018_FULL_RELEASE_CPK_COVERAGE.md
 
 permissions:
   contents: read
@@ -94,10 +94,10 @@ jobs:
           p=pathlib.Path(path)
           size=p.stat().st_size
           hasher=hashlib.sha256()
-with p.open("rb") as stream:
-    for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
-        hasher.update(chunk)
-digest=hasher.hexdigest()
+          with p.open("rb") as stream:
+              for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+                  hasher.update(chunk)
+          digest=hasher.hexdigest()
           expected_size=asset["size"]
           expected_digest=(asset.get("digest") or "").removeprefix("sha256:")
           if size != expected_size:
@@ -108,18 +108,32 @@ digest=hasher.hexdigest()
           PY
           done
 
-      - name: List and test the multipart RAR without extracting game data
+      - name: Reassemble split RAR and test without extracting game data
         shell: bash
         run: |
           set -euo pipefail
-          first="work/rar-volumes/content.rar.part1"
-          7z l -slt "$first" | tee reports/content-rar-archive-listing.txt
-          7z t -bb1 "$first" 2>&1 | tee reports/content-rar-integrity-test.txt
-          echo "RAR_VOLUME_SET_TEST=PASS" | tee reports/content-rar-result.txt
+          python - <<'PY'
+          import pathlib,shutil
+          source=pathlib.Path("work/rar-volumes")
+          target=pathlib.Path("work/content.rar")
+          with target.open("wb") as out:
+              for i in range(1,8):
+                  part=source/f"content.rar.part{i}"
+                  if not part.is_file():
+                      raise SystemExit(f"Missing split volume: {part}")
+                  with part.open("rb") as stream:
+                      shutil.copyfileobj(stream,out,length=8*1024*1024)
+                  part.unlink()
+                  print(f"APPENDED_AND_REMOVED {part.name}")
+          print("REASSEMBLED_SIZE",target.stat().st_size)
+          PY
+          7z l -slt work/content.rar | tee reports/content-rar-archive-listing.txt
+          7z t -bb1 work/content.rar 2>&1 | tee reports/content-rar-integrity-test.txt
+          echo "RAR_ARCHIVE_TEST=PASS" | tee reports/content-rar-result.txt
 
       - name: Remove verified large RAR volumes
         if: always()
-        run: rm -rf work/rar-volumes
+        run: rm -rf work/rar-volumes work/content.rar
 
       - name: Audit callname and Indonesian language ZIP archives
         shell: bash
@@ -137,7 +151,11 @@ digest=hasher.hexdigest()
           asset=assets[name]
           p=pathlib.Path(path)
           size=p.stat().st_size
-          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          hasher=hashlib.sha256()
+          with p.open("rb") as stream:
+              for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+                  hasher.update(chunk)
+          digest=hasher.hexdigest()
           expected=(asset.get("digest") or "").removeprefix("sha256:")
           if size != asset["size"] or not expected or digest != expected:
               raise SystemExit(f"{name}: release size/digest validation failed")
@@ -172,7 +190,11 @@ digest=hasher.hexdigest()
           asset=assets[name]
           p=pathlib.Path(path)
           size=p.stat().st_size
-          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          hasher=hashlib.sha256()
+          with p.open("rb") as stream:
+              for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+                  hasher.update(chunk)
+          digest=hasher.hexdigest()
           expected=(asset.get("digest") or "").removeprefix("sha256:")
           if size != asset["size"] or not expected or digest != expected:
               raise SystemExit(f"{name}: release size/digest validation failed")
