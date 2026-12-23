@@ -149,15 +149,15 @@ public final class LocalMatch {
         for (int i = 0; subs != null && i < subs.length() && plan.size() < Stamina.MAX_SUBS; i++) {
             JSONObject s = subs.optJSONObject(i);
             if (s == null) continue;
-            String out = prefix + s.optString("out"), inKey = prefix + s.optJSONObject("in") == null
-                    ? "" : prefix + s.optJSONObject("in").optString("k");
+            JSONObject incoming = s.optJSONObject("in");
+            if (incoming == null) continue;
+            String out = prefix + s.optString("out"), inKey = prefix + incoming.optString("k");
             MatchEngine.Player in = benchByKey.get(inKey);
             int minute = s.optInt("m", 60);
             if (!xiKeys.contains(out) || in == null || minute < 1 || minute > 89
                     || usedOut.contains(out) || usedIn.contains(inKey)) continue;
             usedOut.add(out);
             usedIn.add(inKey);
-            names.put(inKey, names.get(inKey) == null ? "?" : names.get(inKey));
             plan.add(new Stamina.Sub(minute, out, in));
         }
         // Hitung ulang dari pemain cadangan tepercaya; jangan menerima fitness/CA/posisi kiriman lawan.
