@@ -4001,6 +4001,20 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout funds = ui.section("DANA TRANSFER", null);
         funds.addView(ui.num(KxUi.money(budget), land ? 38 : 32, KxUi.GOLD));
         funds.addView(ui.text("Anggaran transfer tersedia", 12, ui.MUTED, false), ui.margins(0, 4, 0, 12));
+        LinearLayout quickBudget = ui.hbox();
+        String[] quickLabels = {"+100 jt", "+1 M", "+10 M", "−100 jt"};
+        String[] quickActions = {"budget100", "budget1", "budget10", "budgetMinus100"};
+        for (int i = 0; i < quickLabels.length; i++) {
+            final String action = quickActions[i];
+            android.widget.Button q = ui.button(quickLabels[i], false);
+            q.setTextSize(10.5f);
+            q.setOnClickListener(v -> {
+                if (!host.offlineCareerActive()) { toast("Dana hanya dapat diubah pada karier Offline."); return; }
+                host.career().quickAction(action);
+            });
+            quickBudget.addView(q, ui.weight(1, i == 0 ? 0 : 5));
+        }
+        funds.addView(quickBudget, ui.margins(0, 0, 0, 10));
         double alloc = f == null ? 0 : f.optDouble("wage_alloc", 0);
         funds.addView(kv("Dipindahkan ke gaji", KxUi.moneyK(alloc)));
         funds.addView(kv("Dana awal karier", KxUi.money(f == null ? 0 : f.optDouble("start", 0))));
