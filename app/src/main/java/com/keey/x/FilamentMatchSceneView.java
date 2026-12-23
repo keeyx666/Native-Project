@@ -100,7 +100,20 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         for (int i = 0; i < PLAYERS; i++) {
             float speed = finite(frame.playerSpeedMetersPerSecond[i], 0f);
             boolean keeper = frame.playerState[i] == MatchWorldFrame.STATE_GOALKEEPER;
-            MatchAnimationPose.Pose pose = MatchAnimationPose.sample(simTime, speed, i * 0.73f, keeper);
+            int celebrationRole = 0;
+            int scorer = frame.celebrationPlayer;
+            if (scorer >= 0 && scorer < PLAYERS && i / 11 == scorer / 11 && !keeper) {
+                if (i == scorer) {
+                    celebrationRole = 1;
+                } else {
+                    float dx = frame.playerX[i] - frame.playerX[scorer];
+                    float dz = frame.playerZ[i] - frame.playerZ[scorer];
+                    if (dx * dx + dz * dz <= 100f) celebrationRole = 2;
+                }
+            }
+            MatchAnimationPose.Pose pose = MatchAnimationPose.sample(
+                    simTime, speed, i * 0.73f, keeper,
+                    frame.celebrationSeconds + blend * PlayMatch.DT, celebrationRole);
             float yaw = finite(frame.playerYawRadians[i], 0f);
 
             setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f), pose.bob,
