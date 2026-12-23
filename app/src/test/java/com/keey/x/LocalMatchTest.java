@@ -47,7 +47,7 @@ public class LocalMatchTest {
     static JSONObject withTactics(JSONObject team, String f, String st, boolean subs) throws Exception {
         JSONArray sa = new JSONArray();
         if (subs) {
-            sa.put(new JSONObject().put("m", 60).put("out", "c6").put("in", new JSONObject().put("k", "c20").put("g", "MF").put("ca", 170).put("n", "Cadangan")));
+            sa.put(new JSONObject().put("m", 60).put("out", "c6").put("in", new JSONObject().put("k", "c20").put("g", "FW").put("ca", 999).put("n", "Cadangan Palsu")));
             sa.put(new JSONObject().put("m", 70).put("out", "c99").put("in", new JSONObject().put("k", "c21").put("g", "MF").put("ca", 140).put("n", "Salah")));
         }
         return team.put("t", new JSONObject().put("f", f).put("s", st).put("c", 60).put("fit", 1.03).put("subs", sa));
@@ -74,6 +74,8 @@ public class LocalMatchTest {
         assertEquals(got[0].result.home, got[1].result.home);
         assertEquals("Menyerang", got[1].homeT.style);
         assertEquals(0.0, got[1].homeT.coach, 0.0); // bonus manajer Offline tidak diterima di Tanding Lokal
+        assertEquals(170.0, got[1].homeT.subs.get(0).in.ca, 0.0); // CA diambil dari bangku, bukan paket taktik
+        assertEquals("MF", got[1].homeT.subs.get(0).in.group); // posisi diambil dari bangku
         assertEquals("5-3-2", got[0].awayT.formation);
         assertEquals(1, got[0].homeT.subs.size()); // pergantian dengan pemain keluar tak dikenal dibuang
         assertEquals("Cadangan", got[1].name("h:c20"));
