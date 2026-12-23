@@ -406,6 +406,14 @@ public final class NativeTransferRepository {
         JSONArray rows = gameplayers == null ? null : gameplayers.optJSONArray("rows");
         boolean cardUpdated = false;
         if (card != null && card != JSONObject.NULL) {
+            java.util.Iterator<String> playerIds = players.keys();
+            while (playerIds.hasNext()) {
+                String candidateId = playerIds.next();
+                if (worldPlayerId.equals(candidateId)) continue;
+                JSONObject candidate = players.optJSONObject(candidateId);
+                if (candidate != null && card.equals(candidate.opt("card")))
+                    throw new JSONException("Kartu pemain terhubung ke lebih dari satu pemain dunia; transfer dibatalkan");
+            }
             if (rows == null) throw new JSONException("Tabel kartu pemain tidak ditemukan");
             int cardRowIndex = -1;
             for (int i = 0; i < rows.length(); i++) {
@@ -429,6 +437,14 @@ public final class NativeTransferRepository {
                 throw new JSONException("Data kartu pemain rusak; transfer dibatalkan");
             }
             JSONObject contract = cardData.optJSONObject("_iml_contract");
+            if (contract != null && contract.has("wage")) {
+                double cardWage = contract.optDouble("wage", Double.NaN);
+                if (!Double.isFinite(cardWage) || Math.abs(cardWage - oldWage) > 0.000001d)
+                    throw new JSONException("Data gaji kartu dan pemain dunia tidak sinkron; transfer dibatalkan");
+            }
+            if (contract != null && contract.has("until")
+                    && contract.optInt("until", Integer.MIN_VALUE) != player.optInt("until", Integer.MAX_VALUE))
+                throw new JSONException("Masa kontrak kartu dan pemain dunia tidak sinkron; transfer dibatalkan");
             if (contract == null) contract = new JSONObject();
             contract.put("wage", weeklyWage);
             contract.put("until", contractEnd);
