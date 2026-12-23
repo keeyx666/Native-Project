@@ -193,7 +193,7 @@ def audit_edit_save(save_path: Path, output_dir: Path) -> dict[str, object]:
             }
             for entry in package.entries
         ]
-        data_bin = package.find_named("data.bin")
+        data_bin = next((entry for entry in package.entries if not entry["directory"] and str(entry["name"]).lower() == "data.bin"), None)
         if data_bin is None:
             raise StfsError("EDIT00000000 STFS package has no data.bin")
         if int(data_bin["size"]) > MAX_SAVE_BYTES:
@@ -224,7 +224,7 @@ def audit_edit_save(save_path: Path, output_dir: Path) -> dict[str, object]:
             "size": int(data_bin["size"]),
             "stfs_blocks_verified": read_report["blocks_read"],
             "sha256": encrypted_sha,
-            "sha1_stream": read_report["sha1"],
+            "crc32": read_report["crc32"],
         },
         "pesx": {
             "file_type": pesx.file_type,
