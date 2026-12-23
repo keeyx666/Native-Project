@@ -61,9 +61,10 @@ public final class MatchWorldFrame {
                     : speed < 5.5f ? STATE_RUN : STATE_SPRINT;
         }
         ballX = lerp(sim.pbx, sim.bx, blend);
-        ballY = 0f; // grounded in this planar simulation; 3D flight physics is a later gate.
+        ballY = lerp(sim.previousBallHeight, sim.ballHeight, blend);
         ballZ = lerp(sim.pby, sim.by, blend);
-        ballAirborne = false;
+        ballAirborne = sim.ballHeight > MatchBallPhysics.BALL_RADIUS + 0.04f
+                || Math.abs(sim.ballVz) > 0.25f;
         matchTick = Math.round(sim.clock / PlayMatch.DT);
     }
 
