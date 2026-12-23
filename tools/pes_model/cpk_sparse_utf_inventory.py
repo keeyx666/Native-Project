@@ -206,7 +206,7 @@ def main() -> int:
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(report))
         return 2
-    report["status"] = "parsed" if any(p["kind"] == "TOC_HDR" and p.get("status") != "invalid" for p in report["packets"]) else "partial"
+    report["status"] = "parsed" if any(p["kind"] == "TOC_HDR" and p.get("table_name") for p in report["packets"]) else "partial"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({
