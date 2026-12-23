@@ -110,7 +110,7 @@ final class MatchAnimationPose {
                 : clamp(finite(actionSeconds, 0f) / actionDuration, 0f, 1f);
         float actionPulse = actionDuration <= 0f || actionProgress >= 1f
                 ? 0f : (float) Math.sin(Math.PI * actionProgress);
-        if (actionPulse > 0f) {
+        if (actionPulse > 0f && celebrationRole == 0) {
             switch (actionType) {
                 case PlayMatch.ACTION_PASS:
                     rightThigh = lerp(rightThigh, -0.88f, actionPulse);
