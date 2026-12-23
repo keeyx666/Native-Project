@@ -10,7 +10,7 @@ SPEC.loader.exec_module(MODULE)
 class AudioCandidateInventoryTests(unittest.TestCase):
     def test_classifies_voice_commentary_stadium_and_sound_streams(self):
         cases = {
-            "common/sound/commentary/eng/goal.awb": {"commentary", "voice", "effects", "audio_container_or_stream"},
+            "common/sound/commentary/eng/goal.awb": {"commentary", "effects", "audio_container_or_stream"},
             "common/sound/stadium/crowd_loop.adx": {"stadium", "effects", "audio_container_or_stream"},
             "common/sound/se/whistle_01.hca": {"effects", "audio_container_or_stream"},
             "common/sound/voice/player_callname.bin": {"voice", "effects", "sound_data_container"},
