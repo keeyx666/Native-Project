@@ -265,7 +265,8 @@ public class PlayMatchTest {
                 new HashMap<>(), 9912L);
         match.x[8] = 40f; match.y[8] = 34f;
         match.x[19] = 40.70f; match.y[19] = 34f;
-        match.vx[8] = 3f; match.vx[19] = -3f;
+        match.px[8] = 39.95f; match.py[8] = 34f;
+        match.px[19] = 40.75f; match.py[19] = 34f;
         assertTrue(match.updateContactAction());
         assertEquals(PlayMatch.ACTION_CONTACT, match.actionType);
         assertEquals(1, match.actionSequence);

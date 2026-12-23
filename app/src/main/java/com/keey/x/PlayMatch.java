@@ -847,10 +847,12 @@ public final class PlayMatch {
                 if (!Float.isFinite(distanceSquared) || distanceSquared > 0.82f * 0.82f) continue;
                 float distance = (float) Math.sqrt(Math.max(1.0e-8f, distanceSquared));
                 float nx = dx / distance, ny = dy / distance;
-                float closing = (vx[i] - vx[j]) * nx + (vy[i] - vy[j]) * ny;
+                float ivx = (x[i] - px[i]) / DT, ivy = (y[i] - py[i]) / DT;
+                float jvx = (x[j] - px[j]) / DT, jvy = (y[j] - py[j]) / DT;
+                float closing = (ivx - jvx) * nx + (ivy - jvy) * ny;
                 if (!Float.isFinite(closing) || closing < 1.8f) continue;
-                float speedI = vx[i] * vx[i] + vy[i] * vy[i];
-                float speedJ = vx[j] * vx[j] + vy[j] * vy[j];
+                float speedI = ivx * ivx + ivy * ivy;
+                float speedJ = jvx * jvx + jvy * jvy;
                 int actor = speedI >= speedJ ? i : j;
                 float lateral = Math.signum(y[actor] - y[actor == i ? j : i]);
                 if (lateral == 0f) lateral = Math.signum(vy[actor] - vy[actor == i ? j : i]);
