@@ -785,7 +785,7 @@ public final class GameShell {
             TextView tv = ui.single(subs != null ? KxMasterLeague.topSubLabel(t) : mlTabLabel(t), 13, on ? ui.TEXT : ui.MUTED, on);
             tv.setLetterSpacing(0.04f);
             tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(6));
-            tv.setMinHeight(ui.dp(48)); // Target sentuh Android 48dp; tinggi tab induk disamakan.
+            tv.setMinHeight(ui.dp(46)); // Sel yang menerima klik 48dp; 2dp sisanya untuk garis aktif.
             cell.addView(tv);
             View ul = new View(a);
             ul.setBackgroundColor(on ? ui.ACCENT : 0x00000000);
