@@ -23,7 +23,12 @@ def classify(path: str):
     suffix = Path(normalized).suffix.lower()
     hits = []
     for category, terms in AUDIO_TERMS.items():
-        if any(term in normalized for term in terms):
+        matched = any(term in normalized for term in terms if term != "se")
+        # "se" is common inside unrelated words (face, base, etc.); accept it
+        # only as an explicit path segment.
+        if category == "effects" and "se" in normalized.split("/"):
+            matched = True
+        if matched:
             hits.append(category)
     if suffix in AUDIO_EXTENSIONS:
         hits.append("audio_container_or_stream")
