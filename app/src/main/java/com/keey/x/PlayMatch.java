@@ -1030,7 +1030,6 @@ public final class PlayMatch {
                 if (markedOpponent >= 0) {
                     float gap = "DF".equals(group[i]) ? 2.8f
                             : "FW".equals(group[i]) ? 1.7f : 2.2f;
-                    int style = defenceStyle(i);
                     if (style == 31) gap = 1.35f;               // Tough Marker
                     else if (style == 9) gap = 1.8f;             // The Destroyer steps out
                     else if (style == 29) gap = 3.0f;            // Covering Role keeps cover depth
