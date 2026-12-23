@@ -160,6 +160,24 @@ public class PlayMatchTest {
         assertTrue(players.has("10:n8"));
     }
 
+    @Test public void goalCelebrationAdvancesDuringStoppageWithoutAdvancingMatchClock() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 150),
+                new HashMap<>(), 8871L);
+        match.clock = 42f;
+        match.stoppage = 1f;
+        match.goalSeq = 2;
+        match.celebrationSequence = 2;
+        match.celebrationPlayer = 8;
+        match.celebrationElapsed = 0f;
+
+        match.step();
+
+        assertEquals(PlayMatch.DT, match.celebrationElapsed, 0.000001f);
+        assertEquals("presentation timer must not alter regulation time", 42f, match.clock, 0f);
+        assertEquals(8, match.celebrationPlayer);
+        assertEquals(2, match.celebrationSequence);
+    }
+
     @Test public void resultMapsToHomeAway() {
         PlayMatch m = run(170, 140, 7);
         MatchEngine.Result asAway = m.toResult(false, 1);
