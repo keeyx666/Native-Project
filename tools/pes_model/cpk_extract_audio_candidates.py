@@ -7,7 +7,7 @@ import json
 from pathlib import Path, PurePosixPath
 
 KNOWN_SIGNATURES = (
-    (b"HCA\\x00", "cri_hca"),
+    (b"HCA\x00", "cri_hca"),
     (b"AFS2", "cri_afs2_awb"),
     (b"RIFF", "riff_container"),
     (b"OggS", "ogg"),
