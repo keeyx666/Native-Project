@@ -20,6 +20,8 @@ public final class MatchWorldFrame {
     public final float[] playerSpeedMetersPerSecond = new float[PLAYER_COUNT];
     public final float[] playerAccelerationForward = new float[PLAYER_COUNT];
     public final float[] playerAccelerationLateral = new float[PLAYER_COUNT];
+    /** Cumulative gait phase advanced by actual pitch distance, not render time. */
+    public final float[] playerGaitPhase = new float[PLAYER_COUNT];
     public final int[] playerHairStyle = new int[PLAYER_COUNT];
     public final int[] playerVisualSeed = new int[PLAYER_COUNT];
     public final int[] playerState = new int[PLAYER_COUNT];
@@ -38,6 +40,8 @@ public final class MatchWorldFrame {
 
     private final float[] previousVelocityX = new float[PLAYER_COUNT];
     private final float[] previousVelocityZ = new float[PLAYER_COUNT];
+    private final float[] gaitPhaseAccumulator = new float[PLAYER_COUNT];
+    private final String[] previousIdentity = new String[PLAYER_COUNT];
     private int previousCaptureTick = Integer.MIN_VALUE;
 
     public MatchWorldFrame capture(AIMatchSimulation match, float alpha) {
@@ -77,30 +81,50 @@ public final class MatchWorldFrame {
             playerSpeedMetersPerSecond[i] = Float.isFinite(speed) ? speed : 0f;
             playerYawRadians[i] = (float) Math.atan2(sim.fy[i], sim.fx[i]);
 
+            String identity = sim.keyOf(i);
+            boolean identityChanged = !sameIdentity(identity, previousIdentity[i]);
             if (newTick) {
-                float ax = 0f, az = 0f;
-                if (elapsedTicks > 0 && elapsedTicks <= 8) {
-                    float divisor = elapsedTicks * PlayMatch.DT;
-                    ax = (velocityX - previousVelocityX[i]) / divisor;
-                    az = (velocityZ - previousVelocityZ[i]) / divisor;
-                }
-                float facingX = finite(sim.fx[i], 1f);
-                float facingZ = finite(sim.fy[i], 0f);
-                float facingLength = (float) Math.sqrt(facingX * facingX + facingZ * facingZ);
-                if (facingLength > 0.001f) {
-                    facingX /= facingLength;
-                    facingZ /= facingLength;
+                if (identityChanged || elapsedTicks < 0) {
+                    // A substitute/new match starts a fresh gait cycle; never inherit the
+                    // outgoing player's accumulated foot phase or velocity.
+                    gaitPhaseAccumulator[i] = 0f;
+                    playerAccelerationForward[i] = 0f;
+                    playerAccelerationLateral[i] = 0f;
                 } else {
-                    facingX = 1f;
-                    facingZ = 0f;
+                    float ax = 0f, az = 0f;
+                    if (elapsedTicks > 0 && elapsedTicks <= 8) {
+                        float divisor = elapsedTicks * PlayMatch.DT;
+                        ax = (velocityX - previousVelocityX[i]) / divisor;
+                        az = (velocityZ - previousVelocityZ[i]) / divisor;
+                    }
+                    float facingX = finite(sim.fx[i], 1f);
+                    float facingZ = finite(sim.fy[i], 0f);
+                    float facingLength = (float) Math.sqrt(facingX * facingX + facingZ * facingZ);
+                    if (facingLength > 0.001f) {
+                        facingX /= facingLength;
+                        facingZ /= facingLength;
+                    } else {
+                        facingX = 1f;
+                        facingZ = 0f;
+                    }
+                    playerAccelerationForward[i] = clamp(ax * facingX + az * facingZ, -18f, 18f);
+                    playerAccelerationLateral[i] = clamp(-ax * facingZ + az * facingX, -18f, 18f);
+
+                    // One full left/right gait cycle corresponds to a distance-scaled stride.
+                    // This makes foot cadence follow actual travel, avoiding treadmill legs.
+                    float movement = clamp(speed / 6.4f, 0f, 1f);
+                    float strideLength = 1.0f + 1.67f * movement;
+                    float distance = (float) Math.sqrt(dx * dx + dz * dz);
+                    if (Float.isFinite(distance) && distance > 0f)
+                        gaitPhaseAccumulator[i] += distance / strideLength
+                                * (float) (Math.PI * 2.0);
                 }
-                playerAccelerationForward[i] = clamp(ax * facingX + az * facingZ, -18f, 18f);
-                playerAccelerationLateral[i] = clamp(-ax * facingZ + az * facingX, -18f, 18f);
                 previousVelocityX[i] = finite(velocityX, 0f);
                 previousVelocityZ[i] = finite(velocityZ, 0f);
+                previousIdentity[i] = identity;
             }
+            playerGaitPhase[i] = gaitPhaseAccumulator[i];
 
-            String identity = sim.keyOf(i);
             int visualSeed = identity == null ? i * 0x45d9f3b : identity.hashCode();
             playerVisualSeed[i] = visualSeed;
             playerHairStyle[i] = Math.floorMod(visualSeed ^ (visualSeed >>> 16), 3);
@@ -136,6 +160,9 @@ public final class MatchWorldFrame {
         actionDirection = Float.isFinite(sim.actionDirection) ? sim.actionDirection : 0f;
     }
 
+    private static boolean sameIdentity(String a, String b) {
+        return a == null ? b == null : a.equals(b);
+    }
     private static float finite(float value, float fallback) { return Float.isFinite(value) ? value : fallback; }
     private static float lerp(float a, float b, float t) { return a + (b - a) * t; }
     private static float clamp(float v, float min, float max) { return Math.max(min, Math.min(max, v)); }

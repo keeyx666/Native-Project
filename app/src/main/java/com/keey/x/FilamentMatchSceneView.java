@@ -149,7 +149,8 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                     simTime, speed, phaseOffset, keeper,
                     frame.celebrationSeconds + blend * PlayMatch.DT, celebrationRole,
                     actionType, frame.actionSeconds + blend * PlayMatch.DT, frame.actionDirection,
-                    frame.playerAccelerationForward[i], frame.playerAccelerationLateral[i], wind);
+                    frame.playerAccelerationForward[i], frame.playerAccelerationLateral[i], wind,
+                    frame.playerGaitPhase[i]);
             // Step the secondary spring only when the fixed 60 Hz match tick advances.
             // Display refresh may be 30/45/60/90/120 Hz; cloth motion stays deterministic.
             int tick = frame.matchTick;
@@ -166,11 +167,18 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                     float sampleTime = sampleTick * PlayMatch.DT;
                     float sampleWind = (float) Math.sin(sampleTime * 0.29f + frame.playerX[i] * 0.013f)
                             * 0.55f + (float) Math.sin(sampleTime * 0.47f + frame.playerZ[i] * 0.021f) * 0.25f;
+                    float movement = Math.max(0f, Math.min(1f, speed / 6.4f));
+                    float strideLength = 1.0f + 1.67f * movement;
+                    float phaseAdvancePerTick = speed * PlayMatch.DT / strideLength
+                            * (float) (Math.PI * 2.0);
+                    float sampleGaitPhase = frame.playerGaitPhase[i]
+                            - (tick - sampleTick) * phaseAdvancePerTick;
                     MatchAnimationPose.Pose secondaryPose = MatchAnimationPose.sample(
                             sampleTime, speed, phaseOffset, keeper,
                             frame.celebrationSeconds + offset, celebrationRole,
                             actionType, frame.actionSeconds + offset, frame.actionDirection,
-                            frame.playerAccelerationForward[i], frame.playerAccelerationLateral[i], sampleWind);
+                            frame.playerAccelerationForward[i], frame.playerAccelerationLateral[i],
+                            sampleWind, sampleGaitPhase);
                     secondaryMotion[i].step(secondaryPose.hairSwing, secondaryPose.jerseyFlutter,
                             secondaryPose.shortsFlutter, PlayMatch.DT);
                 }

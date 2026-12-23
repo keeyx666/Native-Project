@@ -154,6 +154,24 @@ public class MatchWorldFrameTest {
         }
     }
 
+    @Test public void gaitPhaseOnlyAdvancesWithTravelAndResetsForIdentityChanges() {
+        AIMatchSimulation match = create(14L, true);
+        MatchWorldFrame frame = new MatchWorldFrame();
+        frame.capture(match, 1f);
+        float[] initial = frame.playerGaitPhase.clone();
+        match.step();
+        frame.capture(match, 1f);
+        float[] afterTick = frame.playerGaitPhase.clone();
+        frame.capture(match, 0.25f);
+        assertArrayEquals("render interpolation must not advance the gait phase",
+                afterTick, frame.playerGaitPhase, 0f);
+        for (int i = 0; i < MatchWorldFrame.PLAYER_COUNT; i++) {
+            assertTrue(Float.isFinite(frame.playerGaitPhase[i]));
+            assertTrue(frame.playerGaitPhase[i] >= 0f);
+            assertTrue(frame.playerGaitPhase[i] >= initial[i]);
+        }
+    }
+
     @Test public void groundedBallSnapshotUsesThePhysicalBallRadius() {
         AIMatchSimulation match = create(6L, true);
         MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);

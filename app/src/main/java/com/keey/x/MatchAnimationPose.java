@@ -95,6 +95,17 @@ final class MatchAnimationPose {
             float phaseOffset, boolean goalkeeper, float celebrationSeconds, int celebrationRole,
             int actionType, float actionSeconds, float actionDirection,
             float forwardAcceleration, float lateralAcceleration, float windStrength) {
+        return sample(simTime, speedMetersPerSecond, phaseOffset, goalkeeper,
+                celebrationSeconds, celebrationRole, actionType, actionSeconds, actionDirection,
+                forwardAcceleration, lateralAcceleration, windStrength, Float.NaN);
+    }
+
+    /** Optional gait phase is accumulated from real player travel distance for foot planting. */
+    static Pose sample(float simTime, float speedMetersPerSecond,
+            float phaseOffset, boolean goalkeeper, float celebrationSeconds, int celebrationRole,
+            int actionType, float actionSeconds, float actionDirection,
+            float forwardAcceleration, float lateralAcceleration, float windStrength,
+            float distanceDrivenGaitPhase) {
         float time = finite(simTime, 0f);
         float speed = clamp(finite(speedMetersPerSecond, 0f), 0f, 9f);
         float offset = finite(phaseOffset, 0f);
@@ -105,7 +116,9 @@ final class MatchAnimationPose {
 
         // One full leg cycle stays within a natural walk-to-sprint cadence.
         float cycleHz = 0.85f + movement * 1.55f;
-        float phase = time * cycleHz * (float) (Math.PI * 2.0) + offset;
+        float phase = Float.isFinite(distanceDrivenGaitPhase)
+                ? distanceDrivenGaitPhase + offset
+                : time * cycleHz * (float) (Math.PI * 2.0) + offset;
         float stride = (float) Math.sin(phase);
         float recovery = Math.max(0f, (float) Math.cos(phase));
         float crouch = goalkeeper ? 0.20f : 0f;
