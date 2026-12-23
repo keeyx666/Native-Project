@@ -70,4 +70,29 @@ public class AIMatchSimulationTest {
         assertEquals(MatchStatsSnapshot.ACTUAL,
                 stats.getJSONObject("provenance").getString("team_stats"));
     }
+
+    @Test public void watchedAndSkippedMatchesHaveIdenticalFullTimeResultsForSameSeed() {
+        AIMatchSimulation watched = match(1205L, true);
+        AIMatchSimulation skipped = match(1205L, true);
+
+        int guard = 0;
+        while (!watched.isFinished() && guard++ < 40000) watched.step();
+        assertTrue("Tonton harus mencapai full-time", watched.isFinished());
+        skipped.finishNow();
+
+        MatchEngine.Result a = watched.result();
+        MatchEngine.Result b = skipped.result();
+        assertEquals(a.seed, b.seed);
+        assertEquals(a.home, b.home);
+        assertEquals(a.away, b.away);
+        assertEquals(a.goals.size(), b.goals.size());
+        for (int i = 0; i < a.goals.size(); i++) {
+            MatchEngine.Goal ga = a.goals.get(i), gb = b.goals.get(i);
+            assertEquals(ga.side, gb.side);
+            assertEquals(ga.minute, gb.minute);
+            assertEquals(ga.scorer, gb.scorer);
+            assertEquals(ga.assist, gb.assist);
+        }
+    }
+
 }
