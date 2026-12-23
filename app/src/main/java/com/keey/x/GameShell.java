@@ -700,7 +700,7 @@ public final class GameShell {
         olp.leftMargin = ui.dp(6);
         row.addView(open, olp);
 
-        android.widget.Button save = ui.button("Simpan", true);
+        android.widget.Button save = headerPrimaryButton("Simpan");
         save.setOnClickListener(v -> { if (host.save() == null) host.openSave(); else host.exportSave(); });
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ui.dp(40), 1f);
         slp.leftMargin = ui.dp(6);
@@ -956,9 +956,20 @@ public final class GameShell {
     }
 
     private android.widget.Button headerButton(String label) {
-        android.widget.Button b = ui.button(label, false);
+        return fitHeaderButton(ui.button(label, false));
+    }
+
+    private android.widget.Button headerPrimaryButton(String label) {
+        return fitHeaderButton(ui.button(label, true));
+    }
+
+    /** Samakan teks tombol header dengan index: satu baris dan elipsis bila ruang menyempit. */
+    private android.widget.Button fitHeaderButton(android.widget.Button b) {
         b.setMinWidth(0);
         b.setMinimumWidth(0);
+        b.setSingleLine(true);
+        b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        b.setGravity(Gravity.CENTER);
         b.setPadding(ui.dp(landscape ? 11 : 9), 0, ui.dp(landscape ? 11 : 9), 0);
         if (!landscape) b.setTextSize(13.5f);
         return b;
