@@ -53,6 +53,7 @@ jobs:
           required += ["content.rar.split_metadata.json",
                        "pes18_elitevippatch_upd2627_callname.1.zip",
                        "bahasa_indo.zip",
+                       "0.zip",
                        "PES_2018_P_com.pes2018.port_V_v1.0-22.12.1905.apk"]
           missing=[n for n in required if n not in assets]
           if missing:
@@ -92,7 +93,11 @@ jobs:
           asset=assets[name]
           p=pathlib.Path(path)
           size=p.stat().st_size
-          digest=hashlib.sha256(p.read_bytes()).hexdigest()
+          hasher=hashlib.sha256()
+with p.open("rb") as stream:
+    for chunk in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+        hasher.update(chunk)
+digest=hasher.hexdigest()
           expected_size=asset["size"]
           expected_digest=(asset.get("digest") or "").removeprefix("sha256:")
           if size != expected_size:
@@ -121,7 +126,7 @@ jobs:
         run: |
           set -euo pipefail
           base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
-          for name in "pes18_elitevippatch_upd2627_callname.1.zip" "bahasa_indo.zip"; do
+          for name in "pes18_elitevippatch_upd2627_callname.1.zip" "bahasa_indo.zip" "0.zip"; do
             file="work/$name"
             echo "Downloading $name"
             curl --fail --location --retry 4 --retry-delay 2 "$base/$name" -o "$file"
@@ -144,10 +149,11 @@ jobs:
                     for i in z.infolist() if not i.is_dir()]
           out=pathlib.Path("reports")/(name+".inventory.json")
           out.write_text(json.dumps(rows,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
-          candidates=[x for x in rows if any(k in x["name"].lower() for k in
+          candidates=rows[:500] if name == "0.zip" else [x for x in rows if any(k in x["name"].lower() for k in
              ("player","call","name","id","index","text","lang","string"))]
           print(f"ZIP_VERIFIED {name} size={size} sha256={digest} entries={len(rows)}")
-          print("CANDIDATE_ENTRIES",json.dumps(candidates[:250],ensure_ascii=False))
+          print("ARCHIVE_ROLE", "technical-reference-only; not a PES18 production asset" if name == "0.zip" else "research input")
+          print("CANDIDATE_ENTRIES",json.dumps(candidates[:500],ensure_ascii=False))
           PY
           done
 
