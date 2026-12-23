@@ -37,7 +37,7 @@ public class SpectatorPlayerContactsTest {
         assertArrayEquals(beforeY, y, 0f);
     }
     @Test public void bodyContactRemovesOnlyInwardRelativeVelocity() {
-        float[] x = {20f, 20.2f}, y = {20f, 20f};
+        float[] x = {0.50f, 0.502f}, y = {0.50f, 0.50f};
         float[] vx = {2f, -2f}, vy = {0.4f, 0.4f};
         SpectatorPlayerContacts.resolve(x, y, vx, vy);
         assertEquals(0f, vx[0], 0.0001f);
