@@ -16,11 +16,13 @@ test('canonical Android identity is com.keey.x across Gradle and manifest', () =
   assert.doesNotMatch(gradle + manifest, /com\.x\.keeyx2/);
 });
 
-test('debug CI installs SDK 35 and runs tests before packaging', () => {
+test('release CI installs SDK 35 and runs debug unit tests before release packaging', () => {
   const workflow = read('.github/workflows/build-native.yml');
   assert.match(workflow, /platforms;android-35/);
   assert.match(workflow, /build-tools;35\.0\.0/);
-  assert.ok(workflow.indexOf('testDebugUnitTest') < workflow.indexOf('assembleDebug'));
+  const tests = workflow.indexOf('testDebugUnitTest');
+  const release = workflow.indexOf('assembleRelease');
+  assert.ok(tests >= 0 && release > tests);
   assert.match(workflow, /upload-artifact@v4/);
 });
 
