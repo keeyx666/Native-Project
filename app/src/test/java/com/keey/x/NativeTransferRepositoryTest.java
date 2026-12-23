@@ -785,4 +785,39 @@ public class NativeTransferRepositoryTest {
             assertEquals(before, doc.getData().toString());
         }
     }
+    @Test public void transferRejectsDuplicateWorldPlayerCardReferenceWithoutMutation() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
+        JSONObject player = world.getJSONObject("players").getJSONObject("9");
+        world.getJSONObject("players").put("10", new JSONObject(player.toString()).put("id", "10"));
+        meta.put("iml_world_v1", world.toString());
+        doc.getData().put("meta", meta);
+        String before = doc.getData().toString();
+        try {
+            new NativeTransferRepository(doc).commitTransfer("9", 2, 25, 15, 3);
+            fail("Expected duplicate world-player card rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("lebih dari satu pemain dunia"));
+        }
+        assertEquals(before, doc.getData().toString());
+    }
+
+    @Test public void transferRejectsCardWorldWageMismatchWithoutMutation() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject tables = doc.getData().getJSONObject("tables");
+        JSONObject cardTable = tables.getJSONObject("gameplayers");
+        JSONObject card = new JSONObject(cardTable.getJSONArray("rows").getJSONArray(0).getString(2));
+        card.getJSONObject("_iml_contract").put("wage", 77);
+        cardTable.getJSONArray("rows").getJSONArray(0).put(2, card.toString());
+        String before = doc.getData().toString();
+        try {
+            new NativeTransferRepository(doc).commitTransfer("9", 2, 25, 15, 3);
+            fail("Expected card/world wage mismatch rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("tidak sinkron"));
+        }
+        assertEquals(before, doc.getData().toString());
+    }
+
 }
