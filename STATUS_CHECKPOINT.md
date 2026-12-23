@@ -1097,3 +1097,13 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Artifact Release ID `17675625537`: `KeeyX-1.0.0.apk` (73.783.970 byte), checksum cocok dengan `SHA256SUMS.txt`: `3ff9e1408750a066f41fe4744322eb32a211fb180818256333f9ad0c567a4d8c`. File APK sudah diekstrak dan dicocokkan di `/mnt/data/KeeyX_Build_637/KeeyX-1.0.0.apk`.
 - Batas validasi: CI sudah compile dan lulus tes otomatis, tetapi kamera/render belum diuji visual di perangkat fisik. Model pemain tetap procedural blockout sampai ada torso/rig PES18 yang lolos seluruh kriteria validasi.
 - Branch kerja `KeeyX-Update`; `main` tidak disentuh.
+
+## 24 Desember 2026 — Antisipasi kiper dan duel udara AI
+
+- MatchBallPrediction.java menambahkan prediksi murni/deterministik untuk dua keadaan: titik lintasan tembakan saat mencapai garis gawang (termasuk sisi gawang kiri/kanan, batas tiang dan mistar) dan titik temu bola udara pada jendela ketinggian sundulan ketika bola turun. Horizon duel udara dibatasi 0,12–1,20 detik dan target dipotong ke dalam batas lapangan; input non-finite/bola datar ditolak.
+- PlayMatch.movePlayers() memakai prediksi kiper hanya saat ada tembakan hidup dari tim lawan. Kiper bergerak lateral menuju titik lintasan, dengan komitmen respons meningkat menurut effective ability/kelelahan. Pemain pengejar dan penerima umpan udara diarahkan ke titik temu terproyeksi; pemilihan chaser juga dihitung dari titik tersebut, bukan hanya posisi bola saat ini. Semua keputusan tetap berjalan pada fixed simulation tick, bukan refresh renderer.
+- MatchBallPredictionTest mencakup kedua arah serangan, respons berdasarkan ability, tembakan menjauh/terlalu lebar/terlalu tinggi, tembakan rendah, lintasan bola udara turun/naik, input non-finite dan pembatasan target. Setelah koreksi assertion arah komitmen, Native unit tests #2140 / run 51392306622: SUCCESS (578 tes JVM, compile Debug APK, validasi backend .Xsave, sintaks server, dan leaderboard contract).
+- Build KeeyX #643 / run 51392306646, source commit 808365a8e5748fe8d03277b5c0fdac2ff915716d: SUCCESS — unit tests, signed assembleRelease, verifikasi APK/R8 mapping, dan upload artefak lulus.
+- Artifact Release ID 17688201495: KeeyX-1.0.0.apk (73.783.970 byte). APK hasil unduh dicocokkan dengan checksum internal SHA256SUMS.txt: SHA-256 26dbff6d8625f39e611cf0895859b7b7d9472323f75001f29ac93f315e720f3c. File lokal terverifikasi: /mnt/data/KeeyX_Build_643/KeeyX-1.0.0.apk.
+- Batas validasi: tes dan kompilasi CI sukses; gerakan kiper/duel udara belum diverifikasi visual pada perangkat Android fisik. Kamera/renderer tetap harus diuji perangkat, dan model pemain Filament masih procedural blockout—bukan mesh/rig PES18 produksi.
+- Branch kerja KeeyX-Update; main tidak disentuh.
