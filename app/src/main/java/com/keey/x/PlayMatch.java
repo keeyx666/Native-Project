@@ -302,7 +302,7 @@ public final class PlayMatch {
     }
 
     /** Forward/back-line and lane tendencies from the player's KeeyX attacking style ID. */
-    private float attackStylePush(int player) {
+    float attackStylePush(int player) {
         boolean forward = "FW".equals(group[player]);
         boolean defender = "DF".equals(group[player]);
         switch (attackStyle(player)) {
@@ -327,7 +327,7 @@ public final class PlayMatch {
                 || hasSkill(player, "attackingSurge") || hasSkill(player, "attackTrigger"));
     }
 
-    private float attackStyleLaneShift(int player) {
+    float attackStyleLaneShift(int player) {
         int style = attackStyle(player);
         float side = Math.signum(baseY[player] - WID * 0.5f);
         if (style == 4 || style == 18 || style == 19) return side * 2.6f; // Winger / Roaming / Cross Specialist
@@ -336,7 +336,7 @@ public final class PlayMatch {
     }
 
     /** Defensive line-height tendency from the player's KeeyX defensive style ID. */
-    private float defenceStylePush(int player) {
+    float defenceStylePush(int player) {
         switch (defenceStyle(player)) {
             case 9: return 2.2f; // The Destroyer steps toward the ball
             case 23: return 1.0f; // Press Back
@@ -351,7 +351,7 @@ public final class PlayMatch {
         }
     }
 
-    private float defenceStyleLaneShift(int player) {
+    float defenceStyleLaneShift(int player) {
         int style = defenceStyle(player);
         if (style == 28 || style == 29) {
             return (WID * 0.5f - baseY[player]) * 0.08f;
