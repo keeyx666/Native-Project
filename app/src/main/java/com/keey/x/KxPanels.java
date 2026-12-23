@@ -265,6 +265,28 @@ public final class KxPanels {
         }
         row(a, ui, card, "Bahasa", Lang.current().equals("id") ? "Indonesia" : KeeyXLocale.displayName(KeeyXLocale.getTag(a)),
                 btn(a, ui, "Pilih", false, v -> { close(); nav.languagePicker(); }));
+        // Index setNt: native Android notification permission/status, used by media controls.
+        boolean notificationsOn = true;
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) a.getSystemService(android.content.Context.NOTIFICATION_SERVICE);
+            notificationsOn = nm != null && nm.areNotificationsEnabled();
+        } catch (RuntimeException ignored) { }
+        final boolean notifAllowed = notificationsOn;
+        row(a, ui, card, "Notifikasi musik", notifAllowed ? "Diizinkan" : "Belum diizinkan · kontrol musik mungkin tidak tampil",
+                btn(a, ui, notifAllowed ? "Pengaturan" : "Izinkan", !notifAllowed, v -> {
+                    close();
+                    if (android.os.Build.VERSION.SDK_INT >= 33
+                            && a.checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS)
+                            != android.content.pm.PackageManager.PERMISSION_GRANTED) {
+                        a.requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, 7314);
+                    } else {
+                        try {
+                            android.content.Intent i = new android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                            i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, a.getPackageName());
+                            a.startActivity(i);
+                        } catch (RuntimeException ignored) { }
+                    }
+                }));
         row(a, ui, card, "Tombol volume", VolumeService.wanted(a) ? "Aktif" : "Mati",
                 btn(a, ui, "Atur", false, v -> { close(); nav.openPage("settings", "Tombol volume"); }));
         row(a, ui, card, "Pengaturan lainnya", "Save, VIP, akun, tema, musik",
