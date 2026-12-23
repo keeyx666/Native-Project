@@ -1415,11 +1415,10 @@ public final class CareerScreens {
                 .setNegativeButton(Lang.t("Batal"), null)
                 .setPositiveButton(Lang.t("Update"), (d, w) -> {
                     try {
-                        for (int k = 0; k < indexes.size(); k++) {
-                            int i = indexes.get(k);
-                            r.writePlayerSynced(i, staged.get(k));
-                            r.syncWorld(i);
-                        }
+                        java.util.Map<Integer, JSONObject> transaction = new java.util.LinkedHashMap<>();
+                        for (int k = 0; k < indexes.size(); k++)
+                            transaction.put(indexes.get(k), staged.get(k));
+                        r.writePlayersSyncedAtomically(transaction);
                         toast(count + " " + Lang.t("pemain diperbarui berdasarkan ID yang sama"));
                         showPlayers();
                     } catch (Exception e) { toast(Lang.t("Gagal update: ") + msg(e)); }
