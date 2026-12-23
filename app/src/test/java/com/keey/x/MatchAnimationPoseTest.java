@@ -173,7 +173,6 @@ public class MatchAnimationPoseTest {
         assertTrue(hairSprint > 0.02f);
         assertTrue(clothSprint > 0.02f);
     }
-}
 
     @Test public void hairAndClothRespondToWindAndLateralAcceleration() {
         MatchAnimationPose.Pose calm = MatchAnimationPose.sample(
@@ -206,3 +205,4 @@ public class MatchAnimationPoseTest {
                 PlayMatch.ACTION_NONE, 0f, 0f, -12f, 0f, 0f);
         assertTrue(accelerating.torso < braking.torso);
     }
+}
