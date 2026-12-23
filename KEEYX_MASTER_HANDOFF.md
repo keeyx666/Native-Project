@@ -19,7 +19,8 @@
 - Latest verified native CI at this update:
   - Build KeeyX run #532: SUCCESS on code checkpoint `4785787b2cbe4cb34d4f6bb15941c03699a33a76`; Release APK build and verification succeeded — https://github.com/keeyx666/Native-Project/actions/runs/51269771285
   - The same Build KeeyX run's native unit-test step: SUCCESS.
-  - Native unit tests run #1909: IN PROGRESS on the same code checkpoint; includes JVM tests, cloud `.Xsave` backend validation, backend syntax, and All Rank leaderboard contract tests — https://github.com/keeyx666/Native-Project/actions/runs/51269771224
+  - Native unit tests run #1909: SUCCESS on the same code checkpoint; includes JVM tests, cloud `.Xsave` backend validation, backend syntax, and All Rank leaderboard contract tests — https://github.com/keeyx666/Native-Project/actions/runs/51269771224
+  - Native unit tests run #1910: SUCCESS on docs checkpoint `0d50e48b6f82e99370706a2789b36dc8706a82ec` — https://github.com/keeyx666/Native-Project/actions/runs/51270365981
   - Native unit tests run #1907: SUCCESS on parent `b4ef2c261970d7a95cabdfb9ff6531ed3dea1dcc` — https://github.com/keeyx666/Native-Project/actions/runs/51269451241
 - Latest standalone backend test run found in the earlier audit: run #146 SUCCESS at commit `50604c640d30c172d52f65cb7183203bb8e1f774`; do not describe it as a test of the current code checkpoint.
 
@@ -94,6 +95,13 @@
 - Current native tree contains player database and PESDB-related classes; official competition roster selection is server-canonicalized.
 - Club crests use `ClubCrests.java`, an ID-to-slug asset manifest, caching, and bounded downloads.
 - The safeguards from `KeeyX-AllRank-Standalone` are now selectively integrated through `ClubAssetGeneration.java`, `ClubImageValidation.java`, and `ClubSlugPolicy.java`: stale async requests cannot publish over newer results, redirected image URLs are restricted to HTTPS FootyLogos hosts, image files/dimensions are bounded, and reserve teams do not inherit automatic first-team slugs.
+
+## 5. Audio follow-up audit (2026-12-23)
+
+- The current `AudioVolumePolicy` is consumed by `MusicPlaybackService` for music-player gain and audio-focus ducking. The active music service deliberately keeps MediaPlayer at unity gain and uses Android `STREAM_MUSIC` as the single volume authority. Do not implement the requested 2× game sound-effect gain by changing this policy or the music service; that would affect music as well.
+- The current native source tree has no `res/raw` sound-effect assets and no identified `SoundPool`/`AudioTrack` game-effect playback layer. The 2× SFX requirement is therefore **not yet implementable at the correct output layer**. First locate or introduce the actual effect asset/playback pipeline, then apply a dedicated per-effect gain policy with clipping protection and tests. Verify speaker, Bluetooth/TWS, and wired output on physical devices; do not promise a literal acoustic 2× because Android routing, device DSP, and headroom vary.
+- KeeyX's own `MediaSession` describes only `MusicPlaybackService`. It cannot reliably observe arbitrary video or audio playback in other apps. Android cross-app session discovery requires user-granted Notification Listener access; adding that permission/service would expose broad notification/session metadata and must be presented as an explicit opt-in with a clear explanation and a disable path. **Do not silently add or request this access.** Until the user explicitly approves this privacy trade-off, keep external-app cassette synchronization unimplemented. In-app video/audio sources can be integrated separately if they expose their own playback state.
+- No code changes were made for these two follow-up items in this audit; this is an architecture/permission gate, not a completed implementation.
 
 ## 5. Music and UI request audit
 
