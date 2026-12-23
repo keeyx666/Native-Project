@@ -132,6 +132,41 @@ public final class LocalMatch {
                 .put("fit", t.fitness).put("subs", subs);
     }
 
+    /**
+     * Pemeriksaan struktur paket P2P. Ini menolak data rusak/duplikat, tetapi bukan autentikasi
+     * roster: tanpa tanda tangan server, lawan tetap dapat mengirim skuad buatan sendiri.
+     */
+    static void validateTeamPayload(JSONObject team) {
+        if (team == null) throw new IllegalArgumentException("Paket tim kosong.");
+        JSONArray xi = team.optJSONArray("xi"), bench = team.optJSONArray("bench");
+        if (xi == null || xi.length() < 7 || xi.length() > 11)
+            throw new IllegalArgumentException("Paket harus berisi 7–11 pemain utama.");
+        if (bench == null || bench.length() > 12)
+            throw new IllegalArgumentException("Daftar cadangan tidak valid.");
+        java.util.Set<String> keys = new java.util.HashSet<>();
+        validatePlayers(xi, keys, "utama");
+        validatePlayers(bench, keys, "cadangan");
+        String club = team.optString("club", "");
+        if (club.length() > 40) throw new IllegalArgumentException("Nama klub terlalu panjang.");
+    }
+
+    private static void validatePlayers(JSONArray players, java.util.Set<String> keys, String label) {
+        for (int i = 0; i < players.length(); i++) {
+            JSONObject p = players.optJSONObject(i);
+            if (p == null) throw new IllegalArgumentException("Data pemain " + label + " tidak valid.");
+            String key = p.optString("k", "").trim(), group = p.optString("g", "");
+            double ca = p.optDouble("ca", Double.NaN);
+            if (key.isEmpty() || key.length() > 80 || !keys.add(key))
+                throw new IllegalArgumentException("ID pemain " + label + " kosong atau duplikat.");
+            if (!"GK".equals(group) && !"DF".equals(group) && !"MF".equals(group) && !"FW".equals(group))
+                throw new IllegalArgumentException("Posisi pemain " + label + " tidak valid.");
+            if (Double.isNaN(ca) || Double.isInfinite(ca) || ca < 0 || ca > 400)
+                throw new IllegalArgumentException("Nilai pemain " + label + " di luar batas.");
+            if (p.optString("n", "").length() > 80)
+                throw new IllegalArgumentException("Nama pemain terlalu panjang.");
+        }
+    }
+
     /** Bangun Tactics dari paket lawan. Bonus manajer tidak berlaku di Match Online/Tanding Lokal. */
     static Tactics tacticsOf(JSONObject team, String prefix, List<MatchEngine.Player> xi,
                              List<MatchEngine.Player> bench, Map<String, String> names) {
@@ -201,6 +236,8 @@ public final class LocalMatch {
 
     /** Hitung laga dari dua paket (sama persis di kedua HP). */
     public static Outcome resolve(JSONObject home, JSONObject away, boolean iAmHome) {
+        validateTeamPayload(home);
+        validateTeamPayload(away);
         Outcome o = new Outcome();
         o.home = home;
         o.away = away;
@@ -216,15 +253,45 @@ public final class LocalMatch {
         return o;
     }
 
+    /** Digest untuk membandingkan hasil kedua perangkat; bukan tanda tangan/otorisasi roster. */
     static String scoreLine(MatchEngine.Result r) {
-        StringBuilder b = new StringBuilder().append(r.home).append('-').append(r.away);
-        for (MatchEngine.Goal g : r.goals) b.append('|').append(g.side).append(g.minute).append(g.scorer).append(g.assist);
-        return Long.toHexString(MatchEngine.mix(b.toString().hashCode()));
+        StringBuilder b = new StringBuilder().append(r.home).append('|').append(r.away);
+        for (MatchEngine.Goal g : r.goals) {
+            b.append('|').append(g.side).append(':').append(g.minute).append(':')
+                    .append(g.scorer == null ? "" : g.scorer).append(':')
+                    .append(g.assist == null ? "" : g.assist);
+        }
+        return sha256(b.toString());
     }
 
     static String tacticsLine(Outcome o) {
-        return (o.homeT == null ? "-" : o.homeT.label() + o.homeT.fitness + o.homeT.subs.size()) + "/"
-                + (o.awayT == null ? "-" : o.awayT.label() + o.awayT.fitness + o.awayT.subs.size());
+        StringBuilder b = new StringBuilder();
+        appendTactics(b, o.homeT);
+        b.append('/');
+        appendTactics(b, o.awayT);
+        return sha256(b.toString());
+    }
+
+    private static void appendTactics(StringBuilder b, Tactics t) {
+        if (t == null) { b.append('-'); return; }
+        b.append(t.formation).append('|').append(t.style).append('|').append(t.coach)
+                .append('|').append(t.fitness);
+        for (Stamina.Sub sub : t.subs) {
+            b.append('|').append(sub.minute).append(':').append(sub.outKey).append(':')
+                    .append(sub.in.key).append(':').append(sub.in.group).append(':').append(sub.in.ca);
+        }
+    }
+
+    private static String sha256(String value) {
+        try {
+            byte[] digest = java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(value.getBytes(StandardCharsets.UTF_8));
+            StringBuilder hex = new StringBuilder(digest.length * 2);
+            for (byte v : digest) hex.append(String.format(java.util.Locale.ROOT, "%02x", v & 0xff));
+            return hex.toString();
+        } catch (java.security.GeneralSecurityException e) {
+            throw new IllegalStateException("SHA-256 tidak tersedia.", e);
+        }
     }
 
     // ------------------------------------------------------------------ jaringan
@@ -299,6 +366,8 @@ public final class LocalMatch {
         String line = scoreLine(o.result) + ":" + Long.toHexString(MatchEngine.mix(tacticsLine(o).hashCode()));
         send(out, new JSONObject().put("type", "score").put("hash", line));
         JSONObject check = read(in);
+        if (!"score".equals(check.optString("type")))
+            throw new IllegalStateException("Lawan tidak mengirim konfirmasi hasil.");
         o.verified = line.equals(check.optString("hash"));
         return o;
     }
