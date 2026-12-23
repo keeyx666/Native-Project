@@ -357,6 +357,103 @@ jobs:
           print("DT40_PLAYER_NAME_BANK_PROBE",json.dumps({"banks":len(results),"extracted":sum(x.get("status")=="raw_extracted" for x in results)}))
           PY
 
+      - name: Build candidate crosswalk from EditPlayerName to 10_PLAYER cues
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import collections,hashlib,json,pathlib,re
+          root=pathlib.Path("work/dt40-player-name-banks")
+          source=root/"EditPlayerName_ENG.bin"
+          if not source.is_file(): raise SystemExit("English EditPlayerName bank was not extracted")
+          data=source.read_bytes()
+          digest=hashlib.sha256(data).hexdigest()
+          raw_strings=[x.decode("ascii","replace").strip() for x in re.findall(rb"[ -~]{3,}",data)]
+          code_pattern=re.compile(r"^[A-Z]_[A-Z0-9]+_P[A-Z0-9]+_R(?P<resource>\d{6})$")
+          token_names=collections.defaultdict(set)
+          pairs=[]
+          for index,value in enumerate(raw_strings[:-1]):
+              match=code_pattern.fullmatch(value)
+              if not match: continue
+              token="R"+match.group("resource")
+              name=raw_strings[index+1].strip()
+              if not name or code_pattern.fullmatch(name): continue
+              token_names[token].add(name)
+              pairs.append({"resource_token":token,"cue_code":value,"candidate_player_name":name,"following_string_index":index+1})
+          def cue_set(report_path):
+              report=json.loads(pathlib.Path(report_path).read_text())
+              bank=next((b for b in report["banks"] if b["acb"]=="10_PLAYER.acb"),None)
+              if bank is None: raise SystemExit(f"10_PLAYER bank missing from {report_path}")
+              cue_names=[x["cue_name"] for x in bank["cues"]]
+              tokens=set()
+              counts=collections.Counter()
+              for cue in cue_names:
+                  match=re.search(r"R(\d{6})",cue)
+                  if match:
+                      token="R"+match.group(1); tokens.add(token); counts[token]+=1
+              return tokens,counts,bank,len(cue_names)
+          base_tokens,base_counts,base_bank,base_cues=cue_set("reports/base-acb-analysis/acb-cue-inventory.json")
+          patch_tokens,patch_counts,patch_bank,patch_cues=cue_set("reports/callname-patch-acb-analysis/acb-cue-inventory.json")
+          patch_report=json.loads(pathlib.Path("reports/callname-dt41-eng-cpk.json").read_text())
+          name_bank_report=json.loads(pathlib.Path("reports/callname-edit-player-name-bank-probe.json").read_text())
+          name_bank=next(x for x in name_bank_report["banks"] if x["path"].endswith("EditPlayerName_ENG.bin"))
+          def extraction_hash(root_path,relative):
+              p=pathlib.Path(root_path)/"audio-extraction-manifest.json"
+              manifest=json.loads(p.read_text())
+              row=next((x for x in manifest["entries"] if x["path"]==relative and x["status"]=="extracted_raw"),None)
+              return row.get("sha256") if row else None
+          mapping=[]
+          for token,names in sorted(token_names.items()):
+              status=("ambiguous_name" if len(names)>1 else
+                      "cue_token_match" if token in patch_tokens else
+                      "not_in_patch_10_PLAYER")
+              mapping.append({
+                "resource_token":token,
+                "candidate_names":sorted(names),
+                "name_conflict":len(names)>1,
+                "present_in_base_10_PLAYER":token in base_tokens,
+                "present_in_patch_10_PLAYER":token in patch_tokens,
+                "base_cue_occurrences":base_counts.get(token,0),
+                "patch_cue_occurrences":patch_counts.get(token,0),
+                "status":status
+              })
+          matched=[x for x in mapping if x["status"]=="cue_token_match"]
+          conflicts=[x for x in mapping if x["name_conflict"]]
+          output={
+            "source":{
+              "name_bank_path":"common/sound/menu/edit/EditPlayerName_ENG.bin",
+              "name_bank_sha256":digest,
+              "name_bank_size_bytes":len(data),
+              "name_bank_cpk_sha256":json.loads(pathlib.Path("reports/callname-dt40-all-cpk.json").read_text())["sha256"],
+              "patch_dt41_cpk_sha256":patch_report["sha256"],
+              "base_10_player_acb_sha256":extraction_hash("work/base-audio","eng/sound/acb/10_PLAYER.acb"),
+              "base_10_player_awb_sha256":extraction_hash("work/base-audio","eng/sound/awb/10_PLAYER.awb"),
+              "patch_10_player_acb_sha256":extraction_hash("work/callname-audio","eng/sound/acb/10_PLAYER.acb"),
+              "patch_10_player_awb_sha256":extraction_hash("work/callname-audio","eng/sound/awb/10_PLAYER.awb"),
+              "patch_cue_count":patch_cues,
+              "base_cue_count":base_cues
+            },
+            "summary":{
+              "ascii_string_count":len(raw_strings),
+              "candidate_pairs":len(pairs),
+              "unique_resource_tokens":len(token_names),
+              "unique_single_name_tokens":sum(len(v)==1 for v in token_names.values()),
+              "ambiguous_tokens":len(conflicts),
+              "base_10_player_unique_tokens":len(base_tokens),
+              "patch_10_player_unique_tokens":len(patch_tokens),
+              "name_tokens_matching_base":len(set(token_names)&base_tokens),
+              "name_tokens_matching_patch":len(set(token_names)&patch_tokens),
+              "matched_single_name_tokens":sum(x["status"]=="cue_token_match" and not x["name_conflict"] for x in mapping),
+              "patch_cue_token_coverage":round(len(set(token_names)&patch_tokens)/len(patch_tokens),6) if patch_tokens else 0
+            },
+            "limitations":"Candidate crosswalk built from adjacent printable cue-code/name strings in the EditPlayerName ENG bank and exact R###### token matches in ACB cue names. The table's semantic schema and actual spoken-audio content have not yet been independently verified. Ambiguous and unmatched records are preserved."
+          }
+          output["mappings"]=mapping
+          pathlib.Path("reports/callname-r-token-name-crosswalk-candidate.json").write_text(json.dumps(output,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print("CALLNAME_CROSSWALK_CANDIDATE",json.dumps(output["summary"]))
+          print("CALLNAME_CROSSWALK_EVIDENCE",json.dumps(output["source"]))
+          PY
+
       - name: Probe CRI UTF string tables in Indonesian CPK candidates
         shell: bash
         run: |
@@ -459,6 +556,9 @@ jobs:
           path: |
             reports/*.json
             reports/*-acb-analysis/**
+            reports/callname-Tutorial.txt
+            work/base-audio/audio-extraction-manifest.json
+            work/callname-audio/audio-extraction-manifest.json
             work/extracted-members.json
           if-no-files-found: error
           retention-days: 14
