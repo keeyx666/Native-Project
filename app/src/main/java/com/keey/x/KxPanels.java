@@ -51,7 +51,7 @@ public final class KxPanels {
         LinearLayout card = new LinearLayout(a);
         card.setOrientation(LinearLayout.VERTICAL);
         card.setClickable(true);
-        int p = dp(a, 14);
+        int p = dp(a, 12);
         card.setPadding(p, p, p, dp(a, 12));
         // index: gradasi aksen samar di pojok kanan atas di atas warna kartu, garis putih 16 %, sudut 14
         GradientDrawable base = new GradientDrawable();
@@ -75,7 +75,7 @@ public final class KxPanels {
         sv.addView(card);
         int sw = a.getResources().getDisplayMetrics().widthPixels;
         int sh = a.getResources().getDisplayMetrics().heightPixels;
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.min(dp(a, 420), sw - dp(a, 32)), -2, Gravity.TOP | Gravity.END);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.min(dp(a, 300), sw - dp(a, 24)), -2, Gravity.TOP | Gravity.END);
         int[] loc = new int[2];
         int t0 = dp(a, 80);
         if (anchor != null) { anchor.getLocationInWindow(loc); t0 = loc[1] + anchor.getHeight() + dp(a, 8); }
@@ -142,8 +142,8 @@ public final class KxPanels {
     private static TextView row(Activity a, KxUi ui, LinearLayout card, String name, String state, View right) {
         LinearLayout r = ui.hbox();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(dp(a, 58));
-        r.setPadding(dp(a, 12), dp(a, 10), dp(a, 12), dp(a, 10));
+        r.setMinimumHeight(dp(a, 46));
+        r.setPadding(dp(a, 10), dp(a, 7), dp(a, 10), dp(a, 7));
         r.setBackground(ui.rect(ui.BG2, 10, ui.LINE));
         LinearLayout tx = ui.vbox();
         tx.addView(ui.text(Lang.t(name), 13.5f, ui.TEXT, true));
