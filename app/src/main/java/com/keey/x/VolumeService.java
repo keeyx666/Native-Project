@@ -82,6 +82,7 @@ public class VolumeService extends Service {
     @Override public IBinder onBind(Intent intent) { return null; }
 
     private String lastAlbumColorUri = "";
+    private int lastAlbumAccent = 0;
 
     /** Refresh only when the active track changes; avoid rebuilding the overlay every poll. */
     private final Runnable albumWatch = new Runnable() {
@@ -95,8 +96,11 @@ public class VolumeService extends Service {
                 boolean changed = false;
                 if (watchColor) {
                     String uri = snap == null ? "" : snap.uri;
-                    if (!uri.equals(lastAlbumColorUri)) {
+                    int accent = snap != null && snap.art != null && !snap.art.isRecycled()
+                            ? KxArtworkPalette.accent(snap.art, 0xFFE6EAF0) : 0xFFE6EAF0;
+                    if (!uri.equals(lastAlbumColorUri) || accent != lastAlbumAccent) {
                         lastAlbumColorUri = uri;
+                        lastAlbumAccent = accent;
                         changed = true;
                     }
                 }
