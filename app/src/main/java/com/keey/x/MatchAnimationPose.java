@@ -52,6 +52,18 @@ final class MatchAnimationPose {
      */
     static Pose sample(float simTime, float speedMetersPerSecond,
             float phaseOffset, boolean goalkeeper, float celebrationSeconds, int celebrationRole) {
+        return sample(simTime, speedMetersPerSecond, phaseOffset, goalkeeper,
+                celebrationSeconds, celebrationRole, PlayMatch.ACTION_NONE, 0f);
+    }
+
+    /**
+     * Action pose is driven by a deterministic event emitted by PlayMatch.
+     * @param actionType PlayMatch.ACTION_* value
+     * @param actionSeconds elapsed simulation time since the action started
+     */
+    static Pose sample(float simTime, float speedMetersPerSecond,
+            float phaseOffset, boolean goalkeeper, float celebrationSeconds, int celebrationRole,
+            int actionType, float actionSeconds) {
         float time = finite(simTime, 0f);
         float speed = clamp(finite(speedMetersPerSecond, 0f), 0f, 9f);
         float offset = finite(phaseOffset, 0f);
@@ -91,6 +103,56 @@ final class MatchAnimationPose {
             leftThigh -= 0.12f;
             rightThigh -= 0.12f;
         }
+        float torsoAngle = 0.012f + breathing + movement * 0.10f + crouch * 0.15f;
+
+        float actionDuration = actionDuration(actionType);
+        float actionProgress = actionDuration <= 0f ? 0f
+                : clamp(finite(actionSeconds, 0f) / actionDuration, 0f, 1f);
+        float actionPulse = actionDuration <= 0f || actionProgress >= 1f
+                ? 0f : (float) Math.sin(Math.PI * actionProgress);
+        if (actionPulse > 0f) {
+            switch (actionType) {
+                case PlayMatch.ACTION_PASS:
+                    rightThigh = lerp(rightThigh, -0.88f, actionPulse);
+                    rightShin = lerp(rightShin, 0.58f, actionPulse);
+                    leftArm = lerp(leftArm, -0.38f, actionPulse);
+                    rightArm = lerp(rightArm, 0.18f, actionPulse);
+                    torsoAngle -= 0.085f * actionPulse;
+                    break;
+                case PlayMatch.ACTION_SHOT:
+                    rightThigh = lerp(rightThigh, -1.32f, actionPulse);
+                    rightShin = lerp(rightShin, 0.92f, actionPulse);
+                    leftArm = lerp(leftArm, -0.62f, actionPulse);
+                    rightArm = lerp(rightArm, 0.38f, actionPulse);
+                    torsoAngle -= 0.20f * actionPulse;
+                    break;
+                case PlayMatch.ACTION_TACKLE:
+                    leftThigh = lerp(leftThigh, -0.88f, actionPulse);
+                    rightThigh = lerp(rightThigh, 0.62f, actionPulse);
+                    leftShin = lerp(leftShin, 0.52f, actionPulse);
+                    rightShin = lerp(rightShin, 0.20f, actionPulse);
+                    leftArm = lerp(leftArm, -0.86f, actionPulse);
+                    rightArm = lerp(rightArm, 0.86f, actionPulse);
+                    torsoAngle -= 0.16f * actionPulse;
+                    break;
+                case PlayMatch.ACTION_SAVE:
+                    if (goalkeeper) {
+                        leftArm = lerp(leftArm, -1.05f, actionPulse);
+                        rightArm = lerp(rightArm, 1.05f, actionPulse);
+                        leftForearm = lerp(leftForearm, -0.36f, actionPulse);
+                        rightForearm = lerp(rightForearm, -0.36f, actionPulse);
+                        leftThigh = lerp(leftThigh, -0.36f, actionPulse);
+                        rightThigh = lerp(rightThigh, -0.36f, actionPulse);
+                        leftShin = lerp(leftShin, 0.46f, actionPulse);
+                        rightShin = lerp(rightShin, 0.46f, actionPulse);
+                    }
+                    break;
+                default:
+                    break;
+            }
+            leftHand = -leftForearm * 0.25f;
+            rightHand = -rightForearm * 0.25f;
+        }
 
         float celebration = clamp(finite(celebrationSeconds, 0f), 0f, 3f);
         float celebrationFade = celebrationRole == 0 ? 0f
@@ -117,14 +179,23 @@ final class MatchAnimationPose {
 
         return new Pose(
                 bob + celebrationFade * (celebrationRole == 1 ? 0.045f : 0.018f),
-                0.012f + breathing + movement * 0.10f + crouch * 0.15f
-                        + celebrationFade * (celebrationRole == 1 ? 0.14f : 0.06f),
+                torsoAngle + celebrationFade * (celebrationRole == 1 ? 0.14f : 0.06f),
                 -crouch * 0.18f,
                 (float) Math.sin(phase * 0.31f) * (0.006f + movement * 0.029f),
                 leftArm, leftForearm, leftHand,
                 rightArm, rightForearm, rightHand,
                 leftThigh, leftKnee, -leftThigh * 0.24f - leftKnee * 0.28f,
                 rightThigh, rightKnee, -rightThigh * 0.24f - rightKnee * 0.28f);
+    }
+
+    private static float actionDuration(int actionType) {
+        switch (actionType) {
+            case PlayMatch.ACTION_PASS: return 0.54f;
+            case PlayMatch.ACTION_SHOT: return 0.72f;
+            case PlayMatch.ACTION_TACKLE: return 0.62f;
+            case PlayMatch.ACTION_SAVE: return 0.68f;
+            default: return 0f;
+        }
     }
 
     private static float lerp(float from, float to, float amount) {
