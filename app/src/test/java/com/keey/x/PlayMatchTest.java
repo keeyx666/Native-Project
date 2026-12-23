@@ -166,4 +166,21 @@ public class PlayMatchTest {
         assertEquals(m.score[0], asAway.away);
         assertEquals(m.score[1], asAway.home);
     }
+
+    @Test public void activeAiMatchProducesThreeDimensionalBallFlight() {
+        PlayMatch match = new PlayMatch(team("h", 165), team("a", 150),
+                new HashMap<>(), 8851L);
+        float highestBallCentre = MatchBallPhysics.BALL_RADIUS;
+        int guard = 0;
+        while (!match.finished && guard++ < 40000) {
+            match.step();
+            highestBallCentre = Math.max(highestBallCentre, match.ballHeight);
+            assertTrue(Float.isFinite(match.ballHeight));
+            assertTrue(Float.isFinite(match.ballVz));
+            assertTrue(match.ballHeight >= MatchBallPhysics.BALL_RADIUS);
+        }
+        assertTrue("AI passes and shots should produce visible ball flight",
+                highestBallCentre > MatchBallPhysics.BALL_RADIUS + 0.25f);
+    }
+
 }
