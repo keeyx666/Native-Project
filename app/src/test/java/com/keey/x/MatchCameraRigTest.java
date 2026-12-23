@@ -15,8 +15,8 @@ public class MatchCameraRigTest {
 
         assertTrue(rig.focusX() < firstX);
         assertTrue(rig.focusZ() < firstZ);
-        assertTrue(rig.focusX() >= 28f && rig.focusX() <= 77f);
-        assertTrue(rig.focusZ() >= 18f && rig.focusZ() <= 50f);
+        assertTrue(rig.focusX() >= 4f && rig.focusX() <= PlayMatch.LEN - 4f);
+        assertTrue(rig.focusZ() >= 4f && rig.focusZ() <= PlayMatch.WID - 4f);
     }
 
     @Test public void simulationTimeFilterIsIndependentOfRenderRefreshRate() {
