@@ -6,6 +6,11 @@ on:
     branches: [KeeyX-Update]
     paths:
       - .github/workflows/pes2018-targeted-patch-assets-audit.yml
+      - tools/pes_model/cpk_utf_inventory.py
+      - tools/pes_model/cpk_audio_candidate_inventory.py
+      - tools/pes_model/cpk_extract_audio_candidates.py
+      - tools/pes_model/acb_cue_inventory.py
+      - tools/pes_model/tests/test_acb_cue_inventory.py
 
 permissions:
   contents: read
