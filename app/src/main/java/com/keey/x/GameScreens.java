@@ -368,6 +368,33 @@ public final class GameScreens implements GameShell.Renderer {
         return l;
     }
 
+    private View saveFolderCard() {
+        LinearLayout card = idxCard("Save di folder");
+        String raw = a.getSharedPreferences("kx_save_folder", Context.MODE_PRIVATE).getString("tree_uri", "");
+        android.net.Uri tree = null;
+        try { if (!raw.isEmpty()) tree = android.net.Uri.parse(raw); } catch (RuntimeException ignored) { }
+        android.widget.Button pick = ui.button(tree == null ? "Pilih folder simpan" : "Ganti folder", false);
+        pick.setOnClickListener(v -> host.pickSaveFolder());
+        card.addView(pick, ui.match());
+        if (tree != null) {
+            card.addView(ui.text(saveFolderLabel(tree), 11.5f, ui.MUTED, false), ui.margins(0, 5, 0, 2));
+            java.util.List<SaveFolderItem> entries = listSaveFolder(tree);
+            int count = Math.min(5, entries.size());
+            for (int i = 0; i < count; i++) {
+                SaveFolderItem entry = entries.get(i);
+                LinearLayout row = ui.hbox(); row.setGravity(Gravity.CENTER_VERTICAL);
+                row.addView(ui.text(entry.name, 12, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
+                android.widget.Button open = ui.button("Buka", false);
+                open.setOnClickListener(v -> host.openSaveUri(entry.uri));
+                row.addView(open);
+                card.addView(row, ui.margins(0, 4, 0, 0));
+            }
+            if (entries.size() > count) card.addView(ui.text("+" + (entries.size()-count) + " file lainnya · lihat Pengaturan > Save", 10.5f, ui.MUTED, false), ui.margins(0, 4, 0, 0));
+            if (entries.isEmpty()) card.addView(ui.text("Belum ada file .Xsave di folder ini.", 11.5f, ui.MUTED, false), ui.margins(0, 5, 0, 0));
+        } else card.addView(ui.text("Pilih folder agar file karier mudah ditemukan.", 11.5f, ui.MUTED, false), ui.margins(0, 5, 0, 0));
+        return card;
+    }
+
     // =================================================================== SELAMAT DATANG
 
     /** Layar awal tanpa save, persis index.html: kotak "Buka file save", kartu menu, Cara pakai. */
@@ -408,6 +435,7 @@ public final class GameScreens implements GameShell.Renderer {
         priv.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
         dz.addView(priv, ui.margins(0, 16, 0, 0));
         p.addView(dz);
+        p.addView(saveFolderCard(), ui.margins(0, 12, 0, 0));
 
         // Empat pintasan awal mengikuti .hfeat di index.html.
         p.addView(qaGrid(new View[]{
