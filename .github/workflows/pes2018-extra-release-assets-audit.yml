@@ -21,8 +21,10 @@ on:
       - tools/pes_model/tests/test_pesx_decryptor.py
       - tools/pes_model/tests/test_pes18_edit_data.py
       - tools/pes_model/tests/test_pes18_save_dpfile_audit.py
+      - tools/pes_model/tests/test_pes18_callname_crosswalk_join.py
 
 permissions:
+  actions: read
   contents: read
 
 jobs:
@@ -51,7 +53,8 @@ jobs:
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_pesx_decryptor \
             tools.pes_model.tests.test_pes18_edit_data \
-            tools.pes_model.tests.test_pes18_save_dpfile_audit -v
+            tools.pes_model.tests.test_pes18_save_dpfile_audit \
+            tools.pes_model.tests.test_pes18_callname_crosswalk_join -v
 
       - name: Read live release manifest and verify split metadata
         env:
@@ -217,13 +220,26 @@ jobs:
 
       - name: Audit DpFileList and PES18 EDIT save identifiers
         continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p reports/pes18-save-audit
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/keeyx666/Native-Project/actions/artifacts/17655343738/zip" \
+            -o work/callname-crosswalk.zip
+          unzip -p work/callname-crosswalk.zip \
+            reports/callname-r-token-name-crosswalk-candidate.csv \
+            > reports/pes18-save-audit/callname-r-token-name-crosswalk-candidate.csv
+          echo "be9670560be32fd7b86b74480104077332684bfd19535cf83fced9bc9d8f6f21  reports/pes18-save-audit/callname-r-token-name-crosswalk-candidate.csv" \
+            | sha256sum --check -
           python tools/pes_model/pes18_save_dpfile_audit.py \
             --archive work/content.rar \
-            --output reports/pes18-save-audit
+            --output reports/pes18-save-audit \
+            --crosswalk-csv reports/pes18-save-audit/callname-r-token-name-crosswalk-candidate.csv
 
       - name: Remove verified large RAR volumes
         if: always()
