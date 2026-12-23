@@ -655,9 +655,11 @@ public final class PlayMatch {
             float d = (float) Math.sqrt(dx * dx + dy * dy);
             float wantX = 0, wantY = 0;
             if (d > 0.3f) { wantX = dx / d * Math.min(speed, d * 3f); wantY = dy / d * Math.min(speed, d * 3f); }
-            // percepatan halus
-            vx[i] += (wantX - vx[i]) * Math.min(1f, DT * 6f);
-            vy[i] += (wantY - vy[i]) * Math.min(1f, DT * 6f);
+            // Acceleration and braking are bounded in metres per second squared.
+            // Effective ability includes fatigue, so tired footballers turn and recover more slowly.
+            float athleticism = clamp(0.82f + effCa(i) / 650f, 0.88f, 1.22f);
+            PlayerLocomotion.approachVelocity(vx, vy, i, wantX, wantY, DT,
+                    5.5f * athleticism, 8.5f * athleticism);
             x[i] = clamp(x[i] + vx[i] * DT, 0.5f, LEN - 0.5f);
             y[i] = clamp(y[i] + vy[i] * DT, 0.5f, WID - 0.5f);
             float sp = vx[i] * vx[i] + vy[i] * vy[i];
