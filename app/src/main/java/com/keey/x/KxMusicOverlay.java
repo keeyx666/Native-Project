@@ -2290,7 +2290,8 @@ public final class KxMusicOverlay {
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
         KxMusicAnimationClock.setPlaying(playing);
         MusicNow.Snap s = MusicNow.poll(a, open);
-        artworkAccent = KxArtworkPalette.accent(s == null ? null : s.art, ui == null ? 0xFF5AA2FF : ui.ACCENT);
+        // Keep original artwork colors separate from the blue control accent.
+        artworkAccent = ui == null ? 0xFF5AA2FF : ui.ACCENT;
         if (panelWallpaper != null) {
             Bitmap wallpaperArt = s == null ? null : s.art;
             if (wallpaperArt != panelWallpaperArt) {
