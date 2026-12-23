@@ -134,11 +134,27 @@ public final class ClubCrests {
     private synchronized void writeCacheIfCurrent(long clubId, long expected, Bitmap bitmap) {
         if (bitmap == null || !isGenerationCurrent(clubId, expected)) return;
         File target=cacheFile(clubId), temp=new File(target.getParentFile(),target.getName()+"."+expected+".tmp");
-        try(FileOutputStream out=new FileOutputStream(temp)) {
-            if(!bitmap.compress(Bitmap.CompressFormat.PNG,100,out)){temp.delete();return;}
+        try (FileOutputStream out = new FileOutputStream(temp)) {
+            if (!bitmap.compress(Bitmap.CompressFormat.PNG, 100, out)) {
+                //noinspection ResultOfMethodCallIgnored
+                temp.delete();
+                return;
+            }
             out.getFD().sync();
-        } catch(Exception ignored){temp.delete();return;}
-        if(isGenerationCurrent(clubId,expected)){if(!temp.renameTo(target))temp.delete();}else temp.delete();
+        } catch (Exception ignored) {
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
+            return;
+        }
+        if (temp.length() > MAX_BYTES || !isGenerationCurrent(clubId, expected)) {
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
+            return;
+        }
+        if (!temp.renameTo(target)) {
+            //noinspection ResultOfMethodCallIgnored
+            temp.delete();
+        }
     }
     public boolean enabled() { return prefs.getBoolean(KEY_ENABLED, true); }
 
@@ -327,19 +343,31 @@ public final class ClubCrests {
 
     private Bitmap readDisk(long clubId, int target) {
         File f = cacheFile(clubId);
-        if (!f.isFile() || f.length() == 0) return null;
+        if (!f.isFile()) return null;
+        long length = f.length();
+        if (length <= 0 || length > MAX_BYTES) {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+            return null;
+        }
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(f.getAbsolutePath(), bounds);
-        if(f.length()<=0||f.length()>MAX_BYTES||!ClubImageValidation.validBounds(bounds.outWidth,bounds.outHeight)){
+        if (!ClubImageValidation.validBounds(bounds.outWidth, bounds.outHeight)) {
             //noinspection ResultOfMethodCallIgnored
-            f.delete();return null;
+            f.delete();
+            return null;
         }
         int sample = 1;
         while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= target) sample *= 2;
         BitmapFactory.Options o = new BitmapFactory.Options();
         o.inSampleSize = sample;
-        return BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+        Bitmap decoded = BitmapFactory.decodeFile(f.getAbsolutePath(), o);
+        if (decoded == null) {
+            //noinspection ResultOfMethodCallIgnored
+            f.delete();
+        }
+        return decoded;
     }
 
     /** Urutan slug yang dicoba: manual → tabel terverifikasi → turunan nama klub. */
@@ -347,8 +375,8 @@ public final class ClubCrests {
         LinkedHashSet<String> out = new LinkedHashSet<>();
         String manual = override(clubId);
         if (isSlug(manual)) out.add(manual);
+        if (ClubSlugPolicy.isReserveTeam(clubId)) return new ArrayList<>(out);
         List<String> table = slugs.get(String.valueOf(clubId));
-        if(ClubSlugPolicy.isReserveTeam(clubId))return new ArrayList<>(out);
         if (table != null) out.addAll(table);
         if (out.isEmpty()) {
             String base = slugify(SeasonData.cleanClubName(name));
@@ -412,10 +440,11 @@ public final class ClubCrests {
     }
 
     private static Bitmap decodeScaled(byte[] data) {
+        if (data == null || data.length == 0 || data.length > MAX_BYTES) return null;
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
-        BitmapFactory.decodeByteArray(data,0,data.length,bounds);
-        if(data.length==0||data.length>MAX_BYTES||!ClubImageValidation.validBounds(bounds.outWidth,bounds.outHeight))return null;
+        BitmapFactory.decodeByteArray(data, 0, data.length, bounds);
+        if (!ClubImageValidation.validBounds(bounds.outWidth, bounds.outHeight)) return null;
         int sample = 1;
         while (Math.max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= TARGET_PX) sample *= 2;
         BitmapFactory.Options o = new BitmapFactory.Options();

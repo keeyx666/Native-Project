@@ -430,8 +430,7 @@ public final class KxMusicOverlay {
                 drawModelArtwork(c,new RectF(cx-r*.58f,cy-r*.39f,cx+r*.58f,cy-r*.08f));
                 RectF window = new RectF(cx-r*.60f,cy+r*.01f,cx+r*.60f,cy+r*.39f);
                 p.setColor(0xFF070B13); c.drawRoundRect(window,r*.08f,r*.08f,p);
-                boolean animateCassette = (playing || KxMusicAnimationClock.isAnimating())
-                        && VipStatus.active(getContext());
+                boolean animateCassette = VipStatus.active(getContext());
                 drawMechanicalReel(c,cx-r*.31f,cy+r*.20f,r*.13f,animateCassette,6,cassetteAccent);
                 drawMechanicalReel(c,cx+r*.31f,cy+r*.20f,r*.13f,animateCassette,6,cassetteAccent);
             } else if ("deck".equals(model)) {
@@ -439,11 +438,11 @@ public final class KxMusicOverlay {
                 p.setColor(0xFF313B4E); c.drawRoundRect(frame,r*.12f,r*.12f,p);
                 p.setColor(accent); p.setStyle(Paint.Style.STROKE); c.drawRoundRect(frame,r*.12f,r*.12f,p); p.setStyle(Paint.Style.FILL);
                 drawModelArtwork(c,new RectF(cx-r*.59f,cy-r*.38f,cx+r*.59f,cy-r*.08f));
-                boolean animateDeck = playing && VipStatus.active(getContext());
+                boolean animateDeck = VipStatus.active(getContext());
                 drawMechanicalReel(c,cx-r*.34f,cy+r*.24f,r*.17f,animateDeck,6,accent);
                 drawMechanicalReel(c,cx+r*.34f,cy+r*.24f,r*.17f,animateDeck,6,accent);
             } else if ("reel".equals(model)) {
-                boolean animateReel = playing && VipStatus.active(getContext());
+                boolean animateReel = VipStatus.active(getContext());
                 drawMechanicalReel(c,cx-r*.36f,cy,r*.29f,animateReel,6,accent);
                 drawMechanicalReel(c,cx+r*.36f,cy,r*.29f,animateReel,6,accent);
                 p.setColor(accent); c.drawRect(cx-r*.08f,cy-r*.035f,cx+r*.08f,cy+r*.035f,p);

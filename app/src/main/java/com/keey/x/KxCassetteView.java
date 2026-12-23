@@ -159,8 +159,9 @@ public final class KxCassetteView extends View {
         c.drawPath(tape, stroke);
         // The shared clock also advances for other player models. Keep Free cassette
         // artwork at a deterministic still frame; only VIP playback may animate its reels.
-        boolean animating = VipStatus.active(getContext()) && KxMusicAnimationClock.isAnimating();
-        float reelAngle = animating ? KxMusicAnimationClock.angleDegrees() : 0f;
+        boolean vipAnimation = VipStatus.active(getContext());
+        float reelAngle = vipAnimation ? KxMusicAnimationClock.angleDegrees() : 0f;
+        boolean animating = vipAnimation && KxMusicAnimationClock.isAnimating();
         drawReel(c, leftX, cy, reelR, reelAngle, trim);
         drawReel(c, rightX, cy, reelR, -reelAngle, trim);
 
