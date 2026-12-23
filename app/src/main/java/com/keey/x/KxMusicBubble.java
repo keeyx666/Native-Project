@@ -515,9 +515,8 @@ public final class KxMusicBubble {
             float w = getWidth(), h = getHeight();
             float cx = w / 2f, cy = h / 2f;
             float radius = Math.min(w, h) / 2f - 1f;
+            // Artwork (mis. emblem putih) harus tetap warna aslinya; aksen ring terpisah.
             int tone = accent;
-            if (art != null && !art.isRecycled() && art.getWidth() > 0 && art.getHeight() > 0)
-                tone = art.getPixel(art.getWidth() / 2, art.getHeight() / 2);
 
             p.setStyle(Paint.Style.FILL);
             p.setColor(0xFF05070C);
@@ -531,7 +530,7 @@ public final class KxMusicBubble {
                 canvas.drawCircle(cx, cy, radius * k, p);
             }
             p.setStyle(Paint.Style.FILL);
-            p.setColor(KxUi.alpha(tone, 0xB8));
+            p.setColor(0xFFF2F4F8);
             canvas.drawCircle(cx, cy, radius * 0.385f, p);
             if (art != null && !art.isRecycled() && artShader != null) {
                 float cr = radius * 0.34f;
