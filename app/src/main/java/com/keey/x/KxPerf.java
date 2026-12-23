@@ -27,7 +27,7 @@ public final class KxPerf {
 
     public static String mode(Context c) {
         if (cachedMode == null) {
-            String m = c.getSharedPreferences(GameShell.PREFS, Context.MODE_PRIVATE).getString(PREF, "full");
+            String m = c.getSharedPreferences(GameShell.PREFS, Context.MODE_PRIVATE).getString(PREF, "auto");
             cachedMode = "off".equals(m) ? "full" : m; // "off" (versi lama) = penuh
         }
         return cachedMode;
@@ -97,15 +97,27 @@ public final class KxPerf {
 
     public static String tierName(int t) { return t >= LOW ? "Hemat" : t == MID ? "Sedang" : "Tinggi"; }
 
-    /** Jeda antar gambar (ms) untuk animasi; 0 = ikut refresh layar. match = layar laga (tetap bergerak di mode hemat). */
-    public static int frameGapMs(Context c, boolean match) {
-        int t = tier(c);
-        if (t >= LOW) return 33;
-        if (t == MID) return match ? 25 : 33;
-        return 0;
+    /** Current physical display refresh rate. Falls back safely when Android cannot report it. */
+    public static float displayRefreshRate(Context c) {
+        try {
+            android.view.WindowManager wm = (android.view.WindowManager) c.getSystemService(Context.WINDOW_SERVICE);
+            if (wm != null && wm.getDefaultDisplay() != null)
+                return FrameRatePolicy.normalizeRefreshRate(wm.getDefaultDisplay().getRefreshRate());
+        } catch (RuntimeException ignored) { }
+        return FrameRatePolicy.FALLBACK_REFRESH_HZ;
     }
 
-    /** Jadwalkan gambar berikutnya sesuai tingkat kualitas (pengganti postInvalidateOnAnimation). */
+    /** Effective target FPS after combining display refresh and hardware quality tier. */
+    public static float targetFrameRate(Context c, boolean match) {
+        return FrameRatePolicy.targetFps(displayRefreshRate(c), tier(c), match);
+    }
+
+    /** Delay between renders; 0 follows every panel vsync, otherwise aligns to a sustainable divisor. */
+    public static int frameGapMs(Context c, boolean match) {
+        return FrameRatePolicy.frameGapMs(displayRefreshRate(c), tier(c), match);
+    }
+
+    /** Schedule rendering to the device's current refresh/performance tier. */
     public static void nextFrame(android.view.View v, boolean match) {
         int gap = frameGapMs(v.getContext(), match);
         if (gap <= 0) v.postInvalidateOnAnimation(); else v.postInvalidateDelayed(gap);

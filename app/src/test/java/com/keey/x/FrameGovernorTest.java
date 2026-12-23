@@ -42,4 +42,17 @@ public class FrameGovernorTest {
         for (int i = 0; i < 120; i++) g.add(i % 10 == 0 ? 60_000_000L : 16_700_000L);
         assertFalse(g.shouldDegrade());
     }
+    @Test public void highRefreshTargetUsesTighterFrameBudget() {
+        FrameGovernor g = new FrameGovernor();
+        g.setTargetFps(120f);
+        feed(g, 120, 16_700_000L);
+        assertTrue(g.shouldDegrade());
+    }
+
+    @Test public void thirtyFpsTargetAllowsItsLongerFrameBudget() {
+        FrameGovernor g = new FrameGovernor();
+        g.setTargetFps(30f);
+        feed(g, 120, 27_000_000L);
+        assertFalse(g.shouldDegrade());
+    }
 }

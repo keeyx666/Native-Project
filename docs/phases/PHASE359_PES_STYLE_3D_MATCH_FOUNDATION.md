@@ -20,6 +20,13 @@ Native Android remains the runtime. Filament is the 3D renderer foundation. PES2
 - Current FMDL components do not yet prove complete PES18 player assemblies, compatible skeleton, skinning, bind matrices, materials, or animation clips.
 - `PlayMatch` is the underlying autonomous 60 Hz engine for `AIMatchSimulation`. Its direct-control UI remains a separate legacy prototype and is not used by Master League spectator mode.
 
+## Device-adaptive frame pacing
+
+- Renderer scheduling reads the active Android display refresh rate and combines it with the performance tier.
+- High tier follows native panel refresh; medium tier selects a sustainable divisor up to 60 FPS for matches; low tier targets up to 30 FPS. The cadence is aligned to panel refresh where possible (for example 90 Hz medium selects 45 FPS; 120 Hz medium selects 60 FPS).
+- Physics/AI simulation keeps a stable deterministic timestep. Rendering may run at 30/45/60/90/120 Hz and interpolates snapshots; render FPS is not the physics tick rate.
+- The jank budget follows the selected target cadence and refresh-mode changes are sampled during the match.
+
 ## Implemented foundation in this phase
 
 - `SpectatorPlayerContacts` resolves overlapping positions among all 22 AI players in pitch metres, deterministically and with bounded work. It is a positional spacing constraint, not yet a complete body/limb collision solver.

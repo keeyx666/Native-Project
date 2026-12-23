@@ -24,6 +24,7 @@ public final class KxJank implements Choreographer.FrameCallback {
         if (I.refs++ == 0) {
             I.last = 0;
             I.gov.reset();
+            I.gov.setTargetFps(KxPerf.targetFrameRate(I.app, true));
             Choreographer.getInstance().postFrameCallback(I);
         }
     }
@@ -40,10 +41,12 @@ public final class KxJank implements Choreographer.FrameCallback {
             if (gov.shouldDegrade()) {
                 gov.reset();
                 if (app != null && KxPerf.learnDegrade(app)) {
+                    gov.setTargetFps(KxPerf.targetFrameRate(app, true));
                     try { KxToast.make(app, "Grafis diturunkan otomatis agar tetap lancar", Toast.LENGTH_SHORT).show(); } catch (RuntimeException ignored) { }
                 }
-            } else {
-                gov.windowDone();
+            } else if (gov.windowDone() && app != null) {
+                // Refresh-mode changes (60/90/120 Hz) update the pacing budget at each sample window.
+                gov.setTargetFps(KxPerf.targetFrameRate(app, true));
             }
         }
         last = frameTimeNanos;
