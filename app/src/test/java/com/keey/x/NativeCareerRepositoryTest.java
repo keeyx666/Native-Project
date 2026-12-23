@@ -466,4 +466,46 @@ public class NativeCareerRepositoryTest {
         assertFalse(doc.isDirty());
     }
 
+    @Test public void pesdbAtomicUpdateRejectsStalePesdbMappingWithoutMutation() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativeCareerRepository repo = new NativeCareerRepository(doc);
+        JSONObject current = repo.player(0);
+        current.put("_pesdb_card_id", "123456");
+        repo.writePlayerSynced(0, current);
+        String before = doc.getData().toString();
+
+        JSONObject proposed = repo.player(0);
+        proposed.put("name", "Stale Update");
+        java.util.Map<Integer, JSONObject> updates = new java.util.LinkedHashMap<>();
+        updates.put(0, proposed);
+        java.util.Map<Integer, String> expected = new java.util.LinkedHashMap<>();
+        expected.put(0, "654321");
+
+        try {
+            repo.writePlayersSyncedAtomically(updates, expected);
+            org.junit.Assert.fail("stale PESDB mapping must be rejected");
+        } catch (org.json.JSONException expectedFailure) {
+            assertTrue(expectedFailure.getMessage().contains("berubah sejak preview"));
+        }
+        assertEquals(before, doc.getData().toString());
+    }
+
+    @Test public void pesdbAtomicUpdateRejectsChangedInternalSerialWithoutMutation() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativeCareerRepository repo = new NativeCareerRepository(doc);
+        String before = doc.getData().toString();
+        JSONObject proposed = repo.player(0);
+        proposed.getJSONObject("gameplayer_id").put("serial", 99);
+        java.util.Map<Integer, JSONObject> updates = new java.util.LinkedHashMap<>();
+        updates.put(0, proposed);
+
+        try {
+            repo.writePlayersSyncedAtomically(updates);
+            org.junit.Assert.fail("changed internal serial must be rejected");
+        } catch (org.json.JSONException expectedFailure) {
+            assertTrue(expectedFailure.getMessage().contains("Serial internal"));
+        }
+        assertEquals(before, doc.getData().toString());
+    }
+
 }
