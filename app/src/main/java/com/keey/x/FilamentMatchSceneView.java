@@ -169,8 +169,12 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
 
     private void configureCamera() {
         if (viewer == null) return;
+        cameraRig.reset();
         viewer.getCamera().setProjection(38.0, 16.0 / 9.0, .1, 420.0, Camera.Fov.VERTICAL);
-        viewer.getCamera().lookAt(cameraX, 82.0, -28.0, cameraX, 0.0, 34.0, 0.0, 1.0, 0.0);
+        float focusX = cameraRig.focusX();
+        float focusZ = cameraRig.focusZ();
+        viewer.getCamera().lookAt(focusX, 82.0, focusZ - 62.0,
+                focusX, 0.0, focusZ, 0.0, 1.0, 0.0);
     }
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
