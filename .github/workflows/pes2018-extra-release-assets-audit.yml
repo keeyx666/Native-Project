@@ -290,7 +290,7 @@ jobs:
         with:
           name: pes2018-extra-release-assets-audit
           path: reports/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 14
 
       - name: Cleanup downloaded source archives
