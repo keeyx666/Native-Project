@@ -40,7 +40,7 @@ public final class KxPanels {
 
     private static int dp(Activity a, float v) { return Math.round(v * a.getResources().getDisplayMetrics().density); }
 
-    /** Lapisan layar penuh + kartu panel di kanan atas (di bawah header), lebar maks 420 dp. */
+    /** Lapisan layar penuh + kartu panel ringkas di kanan atas (di bawah header), lebar maks 264 dp seperti index. */
     private static LinearLayout frame(Activity a, KxUi ui, View anchor) {
         close();
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
