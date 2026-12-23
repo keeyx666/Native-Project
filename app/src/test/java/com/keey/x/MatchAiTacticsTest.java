@@ -52,6 +52,23 @@ public class MatchAiTacticsTest {
         assertTrue(draw.chaseMultiplier > balanced.chaseMultiplier);
     }
 
+    @Test public void scoreResponsePreservesSelectedTacticalBaseline() {
+        MatchAiTactics.Plan selected = new MatchAiTactics.Plan(12.0f, -6.0f, 0.35f, 30.0f, 1.2f);
+        MatchAiTactics.Plan unchanged = MatchAiTactics.combine(
+                selected, MatchAiTactics.forState(45, 0, 0));
+        assertEquals(selected.attackPush, unchanged.attackPush, 0.0001f);
+        assertEquals(selected.defencePush, unchanged.defencePush, 0.0001f);
+        assertEquals(selected.passProbability, unchanged.passProbability, 0.0001f);
+        assertEquals(selected.shotRange, unchanged.shotRange, 0.0001f);
+        assertEquals(selected.chaseMultiplier, unchanged.chaseMultiplier, 0.0001f);
+
+        MatchAiTactics.Plan trailing = MatchAiTactics.combine(
+                selected, MatchAiTactics.forState(70, 0, 1));
+        assertTrue(trailing.attackPush > selected.attackPush);
+        assertTrue(trailing.shotRange > selected.shotRange);
+        assertTrue(trailing.chaseMultiplier > selected.chaseMultiplier);
+    }
+
     @Test public void homeAndAwayPlansUseTheirOwnScorePerspective() {
         MatchAiTactics.Pair homeTrailing = MatchAiTactics.forTeams(82, 0, 1);
         MatchAiTactics.Pair awayTrailing = MatchAiTactics.forTeams(82, 1, 0);
