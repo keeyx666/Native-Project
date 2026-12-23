@@ -1,6 +1,8 @@
 import struct
 import unittest
 
+import tools.pes_model.pesx_decryptor as PESX_MODULE
+
 from tools.pes_model.pesx_decryptor import (
     PES18_FILE_HEADER_SIZE,
     PES18_MASTER_KEY,
@@ -56,6 +58,25 @@ class PesxStreamTests(unittest.TestCase):
         encrypted = encrypt_fixture(b"data", file_type=b"SYSTEM")
         with self.assertRaisesRegex(PesxError, "not EDIT"):
             decrypt_edit_file(encrypted, require_edit_type=True)
+
+    def test_oversized_segment_error_includes_header_diagnostics(self):
+        encrypted = encrypt_fixture(
+            b"tiny",
+            file_type=b"EDIT",
+            game_version=b"PES 2018",
+        )
+        original_limit = PESX_MODULE.MAX_DATA_BYTES
+        try:
+            PESX_MODULE.MAX_DATA_BYTES = 1
+            with self.assertRaisesRegex(PesxError, "PESX data segment too large") as caught:
+                decrypt_edit_file(encrypted, require_edit_type=True)
+        finally:
+            PESX_MODULE.MAX_DATA_BYTES = original_limit
+
+        message = str(caught.exception)
+        self.assertIn(f"input={len(encrypted)} bytes", message)
+        self.assertIn("file_type='EDIT'", message)
+        self.assertIn("version='PES 2018'", message)
 
     def test_file_header_size_contract(self):
         self.assertEqual(PES18_FILE_HEADER_SIZE, 208)
