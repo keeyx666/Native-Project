@@ -69,9 +69,11 @@ public class MatchWorldFrameTest {
         engine.previousBallHeight = 0.50f;
         engine.ballHeight = 1.50f;
         engine.ballVz = 2.0f;
+        engine.ballSpin = 1.25f;
 
         MatchWorldFrame frame = new MatchWorldFrame().capture(match, 0.5f);
         assertEquals(1.0f, frame.ballY, 0.0001f);
+        assertEquals(1.25f, frame.ballSpin, 0f);
         assertTrue(frame.ballAirborne);
     }
 
