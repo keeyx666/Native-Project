@@ -362,7 +362,7 @@ jobs:
         run: |
           set -euo pipefail
           python - <<'PY'
-          import collections,hashlib,json,pathlib,re,unicodedata
+          import collections,csv,hashlib,json,pathlib,re,unicodedata
           root=pathlib.Path("work/dt40-player-name-banks")
           source=root/"EditPlayerName_ENG.bin"
           if not source.is_file(): raise SystemExit("English EditPlayerName bank was not extracted")
@@ -486,6 +486,31 @@ jobs:
           }
           output["mappings"]=mapping
           pathlib.Path("reports/callname-r-token-name-crosswalk-candidate.json").write_text(json.dumps(output,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          csv_path=pathlib.Path("reports/callname-r-token-name-crosswalk-candidate.csv")
+          csv_fields=[
+            "resource_token","candidate_player_name","native_card_id_exact_unique",
+            "native_catalog_exact_name_card_ids","native_catalog_exact_name_status",
+            "present_in_base_10_PLAYER","present_in_patch_10_PLAYER",
+            "base_cue_occurrences","patch_cue_occurrences","cue_mapping_status"
+          ]
+          with csv_path.open("w",newline="",encoding="utf-8-sig") as stream:
+              writer=csv.DictWriter(stream,fieldnames=csv_fields)
+              writer.writeheader()
+              for row in mapping:
+                  ids=row["native_catalog_exact_name_card_ids"]
+                  writer.writerow({
+                    "resource_token":row["resource_token"],
+                    "candidate_player_name":" | ".join(row["candidate_names"]),
+                    "native_card_id_exact_unique":ids[0] if len(ids)==1 else "",
+                    "native_catalog_exact_name_card_ids":" | ".join(ids),
+                    "native_catalog_exact_name_status":row["native_catalog_exact_name_status"],
+                    "present_in_base_10_PLAYER":row["present_in_base_10_PLAYER"],
+                    "present_in_patch_10_PLAYER":row["present_in_patch_10_PLAYER"],
+                    "base_cue_occurrences":row["base_cue_occurrences"],
+                    "patch_cue_occurrences":row["patch_cue_occurrences"],
+                    "cue_mapping_status":row["status"]
+                  })
+          print("CALLNAME_CROSSWALK_CSV",str(csv_path),csv_path.stat().st_size)
           print("CALLNAME_CROSSWALK_CANDIDATE",json.dumps(output["summary"]))
           print("CALLNAME_CROSSWALK_EVIDENCE",json.dumps(output["source"]))
           PY
@@ -591,6 +616,7 @@ jobs:
           name: pes2018-targeted-patch-assets-audit
           path: |
             reports/*.json
+            reports/*.csv
             reports/*-acb-analysis/**
             reports/callname-Tutorial.txt
             work/base-audio/audio-extraction-manifest.json
