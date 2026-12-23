@@ -408,8 +408,9 @@ public class NativeCareerRepositoryTest {
 
         JSONObject updated = repo.player(0);
         KxPesdbSync.apply(updated, repo.cardAt(0), pick, true);
-        repo.writePlayerSynced(0, updated);
-        repo.syncWorld(0);
+        java.util.Map<Integer, JSONObject> stagedUpdates = new java.util.LinkedHashMap<>();
+        stagedUpdates.put(0, updated);
+        repo.writePlayersSyncedAtomically(stagedUpdates);
 
         NativeCareerRepository after = new NativeCareerRepository(doc);
         assertEquals("1001", after.cardAt(0));
@@ -424,6 +425,45 @@ public class NativeCareerRepositoryTest {
         assertEquals(180, synced.getInt("pa"));
         assertEquals(10, synced.getInt("wage"));
         assertEquals(20, synced.getInt("until"));
+    }
+
+    @Test public void pesdbAtomicUpdateRejectsChangedInternalIdWithoutPartialMutation() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativeCareerRepository repo = new NativeCareerRepository(doc);
+        String before = doc.getData().toString();
+        JSONObject changed = repo.player(0);
+        changed.getJSONObject("gameplayer_id").put("id", 9999L);
+        java.util.Map<Integer, JSONObject> updates = new java.util.LinkedHashMap<>();
+        updates.put(0, changed);
+
+        try {
+            repo.writePlayersSyncedAtomically(updates);
+            org.junit.Assert.fail("changed internal ID must be rejected");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("ID internal"));
+        }
+        assertEquals(before, doc.getData().toString());
+        assertFalse(doc.isDirty());
+    }
+
+    @Test public void pesdbAtomicUpdateRejectsBadLaterIndexWithoutCommittingEarlierPlayer() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativeCareerRepository repo = new NativeCareerRepository(doc);
+        String before = doc.getData().toString();
+        JSONObject first = repo.player(0);
+        first.put("name", "Should Not Commit");
+        java.util.Map<Integer, JSONObject> updates = new java.util.LinkedHashMap<>();
+        updates.put(0, first);
+        updates.put(99, first);
+
+        try {
+            repo.writePlayersSyncedAtomically(updates);
+            org.junit.Assert.fail("invalid later index must abort transaction");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("Target update"));
+        }
+        assertEquals(before, doc.getData().toString());
+        assertFalse(doc.isDirty());
     }
 
 }
