@@ -20,9 +20,9 @@ public class MatchBallPredictionTest {
 
     @Test public void higherAbilityKeeperCommitsFurtherTowardPrediction() {
         MatchBallPrediction.KeeperTarget lower = MatchBallPrediction.keeperTarget(
-                0, 25f, 25f, -20f, 2f, 0.2f, 0f, 34f, 70f);
+                0, 25f, 31.5f, -20f, 2f, 0.2f, 0f, 30f, 70f);
         MatchBallPrediction.KeeperTarget higher = MatchBallPrediction.keeperTarget(
-                0, 25f, 25f, -20f, 2f, 0.2f, 0f, 34f, 240f);
+                0, 25f, 31.5f, -20f, 2f, 0.2f, 0f, 30f, 240f);
 
         assertTrue(lower.valid);
         assertTrue(higher.valid);
@@ -35,7 +35,7 @@ public class MatchBallPredictionTest {
         assertFalse(MatchBallPrediction.keeperTarget(
                 0, 20f, 34f, -20f, 8f, 0.4f, 0f, 34f, 160f).valid);
         assertFalse(MatchBallPrediction.keeperTarget(
-                0, 20f, 34f, -20f, 0f, 3.5f, 0f, 34f, 160f).valid);
+                0, 20f, 34f, -20f, 0f, 3.5f, 8f, 34f, 160f).valid);
     }
 
     @Test public void lowShotThatWouldRollBeforeTheGoalStillHasAReachableTarget() {
