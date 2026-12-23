@@ -22,6 +22,7 @@ final class KxArtworkPalette {
         int[] hueCount = new int[HUE_BINS];
         long[] hueR = new long[HUE_BINS], hueG = new long[HUE_BINS], hueB = new long[HUE_BINS];
         long neutralCount = 0, neutralR = 0, neutralG = 0, neutralB = 0;
+        long vividTotal = 0;
         float[] hsv = new float[3];
         for (int y = step / 2; y < h; y += step) {
             for (int x = step / 2; x < w; x += step) {
@@ -38,6 +39,7 @@ final class KxArtworkPalette {
                 if (sat < 0.30f || val < 0.18f || val > 0.97f) continue;
                 int bin = Math.min(HUE_BINS - 1, (int)(hsv[0] / 360f * HUE_BINS));
                 hueCount[bin]++;
+                vividTotal++;
                 hueR[bin] += Color.red(color); hueG[bin] += Color.green(color); hueB[bin] += Color.blue(color);
             }
         }
@@ -46,7 +48,7 @@ final class KxArtworkPalette {
         int vividCount = vividBest < 0 ? 0 : hueCount[vividBest];
         // Neutral artwork wins when it is genuinely the dominant surface; a small logo
         // or isolated saturated pixel must not force a permanent blue/red tint on the UI.
-        if (neutralCount > 0 && neutralCount >= Math.max(1, vividCount) * 1.15f) {
+        if (neutralCount > 0 && neutralCount >= Math.max(1L, vividTotal) * 1.15f) {
             return Color.rgb((int)(neutralR / neutralCount), (int)(neutralG / neutralCount), (int)(neutralB / neutralCount));
         }
         if (vividBest >= 0 && vividCount > 0) {
