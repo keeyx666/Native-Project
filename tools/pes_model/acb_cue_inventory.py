@@ -30,7 +30,8 @@ def parse_afs2(path: Path):
     ids_start = 16
     ids_end = ids_start + count * id_size
     offsets_start = ids_end
-    offsets_end = offsets_start + count * offset_size
+    # AFS2 stores N+1 offsets; the final value is the end sentinel for stream N-1.
+    offsets_end = offsets_start + (count + 1) * offset_size
     if offsets_end > len(data):
         raise ValueError(f"{path.name}: AFS2 index table exceeds file bounds")
 
@@ -40,8 +41,8 @@ def parse_afs2(path: Path):
 
     ids_le = read_ints(ids_start, id_size, "little", count)
     ids_be = read_ints(ids_start, id_size, "big", count)
-    offsets_le = read_ints(offsets_start, offset_size, "little", count)
-    offsets_be = read_ints(offsets_start, offset_size, "big", count)
+    offsets_le = read_ints(offsets_start, offset_size, "little", count + 1)
+    offsets_be = read_ints(offsets_start, offset_size, "big", count + 1)
 
     def valid_offsets(values):
         return (
