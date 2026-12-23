@@ -568,7 +568,7 @@ public final class GameShell {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
         if ((gtabs.length > 1 || g == 0 || KxMasterLeague.topSubTabs(tab) != null)) {
-            row.addView(mlTabs(gtabs), new LinearLayout.LayoutParams(0, ui.dp(36), 1f));
+            row.addView(mlTabs(gtabs), new LinearLayout.LayoutParams(0, ui.dp(44), 1f));
         } else {
             TextView title = ui.single(g < 0 ? "Klub" : ML_GROUPS[g][1], 15, ui.TEXT, true);
             title.setLetterSpacing(0.06f);
@@ -732,6 +732,7 @@ public final class GameShell {
             TextView tv = ui.single(subs != null ? KxMasterLeague.topSubLabel(t) : mlTabLabel(t), 13, on ? ui.TEXT : ui.MUTED, on);
             tv.setLetterSpacing(0.04f);
             tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(6));
+            tv.setMinHeight(ui.dp(44)); // Samakan target sentuh tab Master League dengan tab utama.
             cell.addView(tv);
             View ul = new View(a);
             ul.setBackgroundColor(on ? ui.ACCENT : 0x00000000);
