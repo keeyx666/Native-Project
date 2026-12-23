@@ -6,6 +6,11 @@ on:
     branches: [KeeyX-Update]
     paths:
       - docs/references/PES2018_EXTERNAL_REFERENCE_SOURCES.md
+      - .github/workflows/pes2018-extra-release-assets-audit.yml
+      - tools/pes_model/cpk_archive_batch_audit.py
+      - tools/pes_model/cpk_utf_inventory.py
+      - tools/pes_model/cpk_audio_candidate_inventory.py
+      - tools/pes_model/tests/test_cpk_archive_batch_audit.py
 
 permissions:
   contents: read
@@ -27,6 +32,10 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y p7zip-full unzip
+
+      - name: Test sequential CPK archive audit helpers
+        run: |
+          python -m unittest tools.pes_model.tests.test_cpk_archive_batch_audit -v
 
       - name: Read live release manifest and verify split metadata
         env:
@@ -179,6 +188,17 @@ jobs:
           7z t -bb1 work/content.rar 2>&1 | tee reports/content-rar-integrity-test.txt
           echo "RAR_ARCHIVE_TEST=PASS" | tee reports/content-rar-result.txt
 
+      - name: Sequentially audit all 36 embedded CPK containers
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_archive_batch_audit.py \
+            --archive work/content.rar \
+            --output reports/content-cpk-audit \
+            --expected-count 36 \
+            --max-cpk-gb 2.5 \
+            --max-scan-mb 512
+
       - name: Remove verified large RAR volumes
         if: always()
         run: rm -rf work/rar-volumes work/content.rar
@@ -265,6 +285,7 @@ jobs:
           PY
 
       - name: Upload audit reports
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pes2018-extra-release-assets-audit
