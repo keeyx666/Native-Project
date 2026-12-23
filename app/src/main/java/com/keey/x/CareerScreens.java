@@ -1373,6 +1373,60 @@ public final class CareerScreens {
     }
 
     private void confirmPesdbSync(NativeCareerRepository r, List<KxPesdbSync.Pick> picks) throws JSONException {
+        new KxDialog(a).setTitle(Lang.t("Pembaruan pemain"))
+                .setMessage(Lang.t("Pilih Update ID yang sama agar data pemain yang sudah terhubung diperbarui pada record dan ID internal yang sama. Opsi penggantian skuad tetap tersedia terpisah."))
+                .setNegativeButton(Lang.t("Batal"), null)
+                .setNeutralButton(Lang.t("Ganti skuad"), (d, w) -> {
+                    try { confirmPesdbSquadReplace(r, picks); } catch (Exception e) { toast(msg(e)); }
+                })
+                .setPositiveButton(Lang.t("Update ID sama"), (d, w) -> {
+                    try { confirmPesdbExistingIds(r, picks); } catch (Exception e) { toast(msg(e)); }
+                }).show();
+    }
+
+    /** Update hanya record yang sudah memiliki _pesdb_card_id sama; ID internal gameplayer tidak berubah. */
+    private void confirmPesdbExistingIds(NativeCareerRepository r, List<KxPesdbSync.Pick> picks) throws JSONException {
+        int n = r.playerCount();
+        List<String> existingIds = new ArrayList<>();
+        List<String> incomingIds = new ArrayList<>();
+        for (int i = 0; i < n; i++) existingIds.add(r.pesdbCardId(i));
+        for (KxPesdbSync.Pick pick : picks) incomingIds.add(pick.plan.r.card);
+        final int[] matched = KxPesdbSync.matchExistingIds(existingIds, incomingIds);
+        List<Integer> indexes = new ArrayList<>();
+        List<JSONObject> staged = new ArrayList<>();
+        List<String> preview = new ArrayList<>();
+        for (int i = 0; i < matched.length; i++) {
+            if (matched[i] < 0) continue;
+            JSONObject player = r.player(i);
+            JSONObject next = new JSONObject(player.toString());
+            KxPesdbSync.apply(next, r.cardAt(i), picks.get(matched[i]));
+            indexes.add(i);
+            staged.add(next);
+            preview.add(player.optString("name", "?") + " → " + picks.get(matched[i]).plan.r.name
+                    + " · ID " + existingIds.get(i));
+        }
+        final int count = indexes.size();
+        if (count == 0) {
+            toast(Lang.t("Tidak ada ID PESDB yang sama. Tidak ada pemain yang diubah; gunakan Ganti skuad hanya jika memang ingin mengganti pemain."));
+            return;
+        }
+        new KxDialog(a).setTitle(Lang.t("Update") + " " + count + " " + Lang.t("pemain"))
+                .setMessage(KxPesdbSync.preview(preview) + "\n\n" + Lang.t("Record pemain dan ID internal dipertahankan. Data PESDB terbaru menimpa data yang bersesuaian."))
+                .setNegativeButton(Lang.t("Batal"), null)
+                .setPositiveButton(Lang.t("Update"), (d, w) -> {
+                    try {
+                        for (int k = 0; k < indexes.size(); k++) {
+                            int i = indexes.get(k);
+                            r.writePlayerSynced(i, staged.get(k));
+                            r.syncWorld(i);
+                        }
+                        toast(count + " " + Lang.t("pemain diperbarui berdasarkan ID yang sama"));
+                        showPlayers();
+                    } catch (Exception e) { toast(Lang.t("Gagal update: ") + msg(e)); }
+                }).show();
+    }
+
+    private void confirmPesdbSquadReplace(NativeCareerRepository r, List<KxPesdbSync.Pick> picks) throws JSONException {
         int n = r.playerCount();
         // slot skuad urut dari yang terkuat, supaya pemain asli terbaik menggantikan pemain terkuat
         Integer[] idx = new Integer[n];
