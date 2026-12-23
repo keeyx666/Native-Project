@@ -405,21 +405,36 @@ public final class NativeTransferRepository {
         JSONObject gameplayers = tables == null ? null : tables.optJSONObject("gameplayers");
         JSONArray rows = gameplayers == null ? null : gameplayers.optJSONArray("rows");
         boolean cardUpdated = false;
-        if (rows != null && card != null && card != JSONObject.NULL) {
+        if (card != null && card != JSONObject.NULL) {
+            if (rows == null) throw new JSONException("Tabel kartu pemain tidak ditemukan");
+            int cardRowIndex = -1;
             for (int i = 0; i < rows.length(); i++) {
                 JSONArray row = rows.optJSONArray(i);
                 if (row == null || row.length() < 3
                         || !String.valueOf(card).equals(String.valueOf(row.opt(0)))) continue;
-                JSONObject cardData = parseObject(row.optString(2, ""));
-                JSONObject contract = cardData.optJSONObject("_iml_contract");
-                if (contract == null) contract = new JSONObject();
-                contract.put("wage", weeklyWage);
-                contract.put("until", contractEnd);
-                cardData.put("_iml_contract", contract);
-                row.put(2, cardData.toString());
-                cardUpdated = true;
-                break;
+                if (cardRowIndex >= 0)
+                    throw new JSONException("ID kartu pemain muncul lebih dari satu kali di tabel gameplayers");
+                cardRowIndex = i;
             }
+            if (cardRowIndex < 0)
+                throw new JSONException("Baris kartu pemain tidak ditemukan; transfer dibatalkan");
+            JSONArray cardRow = rows.getJSONArray(cardRowIndex);
+            JSONObject cardData;
+            try {
+                Object rawCardData = cardRow.get(2);
+                cardData = rawCardData instanceof JSONObject
+                        ? new JSONObject(rawCardData.toString())
+                        : new JSONObject(String.valueOf(rawCardData));
+            } catch (Exception malformed) {
+                throw new JSONException("Data kartu pemain rusak; transfer dibatalkan");
+            }
+            JSONObject contract = cardData.optJSONObject("_iml_contract");
+            if (contract == null) contract = new JSONObject();
+            contract.put("wage", weeklyWage);
+            contract.put("until", contractEnd);
+            cardData.put("_iml_contract", contract);
+            cardRow.put(2, cardData.toString());
+            cardUpdated = true;
         }
 
         // Commit only after all cloned structures have been updated successfully.
