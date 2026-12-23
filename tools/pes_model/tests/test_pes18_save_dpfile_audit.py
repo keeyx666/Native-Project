@@ -46,9 +46,16 @@ class DpFileListTests(unittest.TestCase):
         with self.assertRaisesRegex(ArchiveAuditError, "after empty padding"):
             parse_dp_file_list(data)
 
-    def test_rejects_non_aligned_file_size(self):
-        with self.assertRaisesRegex(ArchiveAuditError, "not a multiple"):
-            parse_dp_file_list(bytes(DP_RECORD_SIZE + 1))
+    def test_accepts_zero_padding_after_complete_records(self):
+        data = dp_record("dt41_eng_all.cpk") + bytes(32)
+        report = parse_dp_file_list(data)
+        self.assertEqual(report["active_entry_count"], 1)
+        self.assertEqual(report["total_record_slots"], 1)
+
+    def test_rejects_non_zero_trailing_padding(self):
+        data = dp_record("dt41_eng_all.cpk") + b"X" + bytes(31)
+        with self.assertRaisesRegex(ArchiveAuditError, "non-zero trailing"):
+            parse_dp_file_list(data)
 
 
 if __name__ == "__main__":
