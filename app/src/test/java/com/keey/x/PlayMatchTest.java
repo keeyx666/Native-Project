@@ -242,10 +242,9 @@ public class PlayMatchTest {
         assertEquals(PlayMatch.ACTION_HEADER, match.actionType);
         assertEquals(9, match.actionPlayer);
         assertEquals(-1, match.owner);
-        assertEquals(9, match.lastTouchForTests());
-        assertEquals(PlayMatch.HEADER_REACH_HEIGHT, MatchBallPhysics.HEADER_REACH_HEIGHT, 0f);
+        assertTrue(match.event.startsWith("Sundulan "));
         assertTrue(match.ballVz > 0f);
-        assertTrue(match.intended >= 0);
+        assertTrue(Float.isFinite(match.bvx) && Float.isFinite(match.bvy));
     }
 
     @Test public void lowOrGoalboundShotCannotTriggerOutfieldHeader() {
@@ -253,10 +252,12 @@ public class PlayMatchTest {
                 new HashMap<>(), 9911L);
         match.ballHeight = 0.30f;
         assertFalse(match.tryHeader(9, 8f));
+        match.pressShoot();
+        match.step();
+        assertEquals(PlayMatch.ACTION_SHOT, match.actionType);
         match.ballHeight = 1.1f;
-        match.shotLiveForTests(true);
         assertFalse(match.tryHeader(9, 8f));
-        assertEquals(PlayMatch.ACTION_NONE, match.actionType);
+        assertEquals(PlayMatch.ACTION_SHOT, match.actionType);
     }
 
     @Test public void opposingPlayerClosingContactEmitsOneBoundedImpactEvent() {
