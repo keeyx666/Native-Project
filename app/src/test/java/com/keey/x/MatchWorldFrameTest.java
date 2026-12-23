@@ -91,6 +91,19 @@ public class MatchWorldFrameTest {
         assertEquals(0.75f, frame.celebrationSeconds, 0f);
     }
 
+    @Test public void spectatorSnapshotCarriesActiveMatchActionEvent() {
+        AIMatchSimulation match = create(8L, true);
+        PlayMatch engine = match.renderState();
+        engine.triggerAction(9, PlayMatch.ACTION_SHOT, 0.72f);
+        engine.advanceAction();
+        MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);
+
+        assertEquals(engine.actionSequence, frame.actionSequence);
+        assertEquals(9, frame.actionPlayer);
+        assertEquals(PlayMatch.ACTION_SHOT, frame.actionType);
+        assertEquals(PlayMatch.DT, frame.actionSeconds, 0.000001f);
+    }
+
     @Test public void groundedBallSnapshotUsesThePhysicalBallRadius() {
         AIMatchSimulation match = create(6L, true);
         MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);
