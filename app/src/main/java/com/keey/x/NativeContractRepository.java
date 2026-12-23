@@ -227,6 +227,7 @@ public final class NativeContractRepository {
                 throw new JSONException("Data gaji kartu dan pemain dunia tidak sinkron");
         }
         if (contract == null) contract = new JSONObject();
+        int contractEnd = nextWorld.optInt("season", 0) + proposedYears;
         contract.put("wage", proposedWeeklyWage);
         contract.put("until", contractEnd);
         cardData.put("_iml_contract", contract);
