@@ -13,7 +13,7 @@ permissions:
 jobs:
   patch-assets:
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -130,11 +130,257 @@ jobs:
           PY
           done
 
+      - name: Extract verified nested CPKs, save data and reference samples
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/nested-cpk work/save-data work/reference reports
+          python - <<'PY'
+          import hashlib,json,pathlib,shutil,zipfile
+          base=pathlib.Path("work")
+          manifest=[]
+          def extract(zip_name, member, target, role):
+              source=base/zip_name
+              with zipfile.ZipFile(source) as archive:
+                  info=archive.getinfo(member)
+                  out=pathlib.Path(target)
+                  out.parent.mkdir(parents=True,exist_ok=True)
+                  digest=hashlib.sha256()
+                  total=0
+                  with archive.open(info) as src, out.open("wb") as dst:
+                      for block in iter(lambda: src.read(8*1024*1024),b""):
+                          dst.write(block); digest.update(block); total+=len(block)
+                  if total != info.file_size:
+                      raise SystemExit(f"{member}: extracted byte count mismatch")
+                  manifest.append({
+                    "zip":zip_name,"member":member,"role":role,
+                    "zip_uncompressed_size":info.file_size,"zip_crc32":f"{info.CRC:08x}",
+                    "extracted_size":total,"sha256":digest.hexdigest(),"output":str(out)
+                  })
+                  print("EXTRACTED_ZIP_MEMBER",zip_name,member,total,digest.hexdigest(),role)
+          call="pes18_elitevippatch_upd2627_callname.1.zip"
+          extract(call,"pes18_elitevippatch_upd2627_callname/dt41_eng_all.cpk","work/nested-cpk/callname-dt41_eng_all.cpk","patch-audio-candidate")
+          extract(call,"pes18_elitevippatch_upd2627_callname/dt40_all.cpk","work/nested-cpk/callname-dt40_all.cpk","patch-support-candidate")
+          extract(call,"pes18_elitevippatch_upd2627_callname/SAVE DATA/EDIT00000000/data.bin","work/save-data/EDIT00000000-data.bin","save-database-investigation")
+          extract(call,"pes18_elitevippatch_upd2627_callname/SAVE DATA/EDIT00000000/data.inf","work/save-data/EDIT00000000-data.inf","save-metadata")
+          extract(call,"pes18_elitevippatch_upd2627_callname/Tutorial.txt","work/save-data/callname-Tutorial.txt","patch-documentation")
+          extract("bahasa_indo.zip","dt20_eng_x36.cpk","work/nested-cpk/bahasa-dt20_eng_x36.cpk","language-candidate")
+          reference="0.zip"
+          for name in ("body.skl","face.skl","facial.fmdl","arm.fmdl","thigh_short.fmdl"):
+              extract(reference,name,f"work/reference/0zip/{name}","reference-only-not-production")
+          pathlib.Path("work/extracted-members.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          tutorial=pathlib.Path("work/save-data/callname-Tutorial.txt")
+          pathlib.Path("reports/callname-Tutorial.txt").write_text(tutorial.read_text(encoding="utf-8",errors="replace"),encoding="utf-8")
+          data=pathlib.Path("work/save-data/EDIT00000000-data.bin").read_bytes()
+          import re
+          ascii_strings=[x.decode("ascii","replace") for x in re.findall(rb"[ -~]{5,}",data)]
+          utf16_strings=[]
+          for endian in ("little","big"):
+              pattern=rb"(?:[\x20-\x7e]\x00){4,}" if endian=="little" else rb"(?:\x00[\x20-\x7e]){4,}"
+              for raw in re.findall(pattern,data):
+                  try:
+                      text=raw.decode("utf-16le" if endian=="little" else "utf-16be","replace").strip()
+                      if text and text not in utf16_strings: utf16_strings.append(text)
+                  except UnicodeDecodeError:
+                      pass
+          terms=("player","name","call","audio","sound","team","roster","edit","face","playerid","comment","lang","id_")
+          filtered=[s for s in ascii_strings+utf16_strings if any(t in s.lower() for t in terms)]
+          report={
+            "file":"EDIT00000000/data.bin","size_bytes":len(data),
+            "sha256":hashlib.sha256(data).hexdigest(),
+            "first_64_bytes_hex":data[:64].hex(" "),
+            "ascii_string_count":len(ascii_strings),"utf16_string_count":len(utf16_strings),
+            "matching_string_candidates":filtered[:1200],
+            "limitations":"Raw string heuristics only. No save schema or player-ID meaning is inferred from these strings."
+          }
+          pathlib.Path("reports/callname-edit-data-string-probe.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print("SAVE_DATA_STRING_PROBE",json.dumps({k:report[k] for k in ("size_bytes","sha256","ascii_string_count","utf16_string_count")}))
+          pathlib.Path("reports/nested-source-extraction-manifest.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          PY
+
+      - name: Download and verify baseline PES18 English audio CPK
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 --retry-max-time 1800 --connect-timeout 60 "$base/dt41_eng_all.cpk" -o work/nested-cpk/base-dt41_eng_all.cpk
+          python - <<'PY'
+          import hashlib,json,pathlib
+          assets=json.loads(pathlib.Path("work/assets.json").read_text())
+          a=assets["dt41_eng_all.cpk"]
+          p=pathlib.Path("work/nested-cpk/base-dt41_eng_all.cpk")
+          h=hashlib.sha256()
+          with p.open("rb") as stream:
+              for block in iter(lambda:stream.read(8*1024*1024),b""): h.update(block)
+          actual=h.hexdigest()
+          expected=str(a["digest"]).removeprefix("sha256:")
+          if p.stat().st_size != a["size"] or actual != expected:
+              raise SystemExit("Baseline dt41_eng_all.cpk did not match release size/SHA-256")
+          print("BASELINE_Dt41_VERIFIED",p.stat().st_size,actual)
+          PY
+
+      - name: Inventory the three nested PES18 CPK candidates
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_utf_inventory.py work/nested-cpk/callname-dt41_eng_all.cpk --output reports/callname-dt41-eng-cpk.json --scan-mb 700
+          python tools/pes_model/cpk_utf_inventory.py work/nested-cpk/base-dt41_eng_all.cpk --output reports/base-dt41-eng-cpk.json --scan-mb 600
+          python tools/pes_model/cpk_utf_inventory.py work/nested-cpk/callname-dt40_all.cpk --output reports/callname-dt40-all-cpk.json --scan-mb 180
+          python tools/pes_model/cpk_utf_inventory.py work/nested-cpk/bahasa-dt20_eng_x36.cpk --output reports/bahasa-dt20-cpk.json --scan-mb 4
+          python tools/pes_model/cpk_audio_candidate_inventory.py reports/callname-dt41-eng-cpk.json --output reports/callname-dt41-audio-candidates.json
+          python tools/pes_model/cpk_audio_candidate_inventory.py reports/base-dt41-eng-cpk.json --output reports/base-dt41-audio-candidates.json
+          python tools/pes_model/cpk_audio_candidate_inventory.py reports/callname-dt40-all-cpk.json --output reports/callname-dt40-audio-candidates.json
+
+      - name: Extract bounded audio candidates from base and callname-patch CPKs
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_extract_audio_candidates.py work/nested-cpk/callname-dt41_eng_all.cpk reports/callname-dt41-audio-candidates.json --output work/callname-audio --max-size-mb 256 --max-total-mb 1024 --max-files 4000
+          python tools/pes_model/cpk_extract_audio_candidates.py work/nested-cpk/base-dt41_eng_all.cpk reports/base-dt41-audio-candidates.json --output work/base-audio --max-size-mb 256 --max-total-mb 1024 --max-files 4000
+
+      - name: Parse baseline and patch ACB cue maps
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone https://github.com/Cappuchino1204/acbtoolkit.git work/acbtoolkit
+          git -C work/acbtoolkit checkout b7038fa96f57f68ca4bac92056677902393d5c40
+          export PYTHONPATH="$PWD/work/acbtoolkit"
+          python -m unittest tools.pes_model.tests.test_acb_cue_inventory -v
+          python - <<'PY'
+          import json,pathlib,subprocess,sys
+          def locate(root):
+              root=pathlib.Path(root)
+              acbs=list(root.rglob("*.acb"))
+              if not acbs: return None,None,0
+              counts={}
+              for file in acbs: counts.setdefault(file.parent,[]).append(file)
+              choices=[]
+              for folder,files in counts.items():
+                  sibling=folder.parent/"awb"
+                  matches=sum(1 for file in files if (sibling/(file.stem+".awb")).is_file())
+                  choices.append((matches,folder,sibling,len(files)))
+              matches,acb_dir,awb_dir,count=max(choices,key=lambda x:x[0])
+              if matches==0: return None,None,count
+              return acb_dir,awb_dir,count
+          for label,root in (("base","work/base-audio"),("callname-patch","work/callname-audio")):
+              acb,awb,count=locate(root)
+              if acb is None:
+                  pathlib.Path(f"reports/{label}-acb-discovery.json").write_text(json.dumps({"acb_files_found":count,"paired_directory_found":False},indent=2)+"\n")
+                  print("ACB_DISCOVERY_NO_PAIRED_DIRECTORY",label,count)
+                  continue
+              out=f"reports/{label}-acb-analysis"
+              print("ACB_AWB_DIRECTORIES",label,str(acb),str(awb),"acb_files",count)
+              subprocess.run([sys.executable,"tools/pes_model/acb_cue_inventory.py",str(acb),str(awb),"--output",out,"--samples-per-bank","0"],check=True,env=__import__("os").environ.copy())
+          def read_report(label):
+              path=pathlib.Path(f"reports/{label}-acb-analysis/acb-cue-inventory.json")
+              if not path.is_file(): return None
+              return json.loads(path.read_text())
+          base=read_report("base"); patch=read_report("callname-patch")
+          diff={"base_available":base is not None,"patch_available":patch is not None,"banks":[]}
+          if base and patch:
+              base_banks={b["acb"]:b for b in base["banks"]}
+              patch_banks={b["acb"]:b for b in patch["banks"]}
+              for name in sorted(set(base_banks)|set(patch_banks)):
+                  b=base_banks.get(name); p=patch_banks.get(name)
+                  if b and p:
+                      bn=[x.get("cue_name","") for x in b.get("cues",[])]
+                      pn=[x.get("cue_name","") for x in p.get("cues",[])]
+                      bs=set(bn); ps=set(pn)
+                      diff["banks"].append({
+                        "bank":name,"base_cues":len(bn),"patch_cues":len(pn),
+                        "base_awb_all_ids_mapped":bool((b.get("awb") or {}).get("all_acb_stream_ids_mapped")),
+                        "patch_awb_all_ids_mapped":bool((p.get("awb") or {}).get("all_acb_stream_ids_mapped")),
+                        "added_cue_names_count":len(ps-bs),"removed_cue_names_count":len(bs-ps),
+                        "added_cue_name_examples":sorted(ps-bs)[:100],
+                        "removed_cue_name_examples":sorted(bs-ps)[:100],
+                        "same_cue_name_sequence":bn==pn
+                      })
+                  else:
+                      diff["banks"].append({"bank":name,"base_present":b is not None,"patch_present":p is not None})
+          pathlib.Path("reports/callname-patch-vs-base-cue-diff.json").write_text(json.dumps(diff,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print("CUE_DIFF_SUMMARY",json.dumps(diff,ensure_ascii=False))
+          PY
+
+      - name: Extract bounded readable candidates from Indonesian CPK
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,pathlib,re
+          report=json.loads(pathlib.Path("reports/bahasa-dt20-cpk.json").read_text())
+          source=pathlib.Path("work/nested-cpk/bahasa-dt20_eng_x36.cpk")
+          actual=hashlib.sha256(source.read_bytes()).hexdigest()
+          if actual != report["sha256"]: raise SystemExit("Language CPK hash does not match its inventory")
+          h=report["header_values"]; base=min(h["ContentOffset"],h["TocOffset"])
+          output=pathlib.Path("work/language-files"); output.mkdir(parents=True,exist_ok=True)
+          manifest=[]; snippets=[]
+          ext_ok={".bin",".dat",".txt",".str",".msg",".fnt",".xml",".csv",".json",".lng"}
+          terms=("text","lang","name","player","string","message","font","team","menu","country","comment")
+          total=0; limit=96*1024*1024
+          with source.open("rb") as stream:
+              for entry in report["directory_entries"]:
+                  path=str(entry.get("path","")); lower=path.lower(); suffix=pathlib.Path(path).suffix.lower()
+                  if suffix not in ext_ok or not any(term in lower for term in terms): continue
+                  stored=entry.get("file_size"); expanded=entry.get("extract_size"); rel=entry.get("file_offset")
+                  row={"path":path,"stored":stored,"extract":expanded}
+                  if not all(isinstance(v,int) and v>=0 for v in (stored,expanded,rel)):
+                      row["status"]="invalid_metadata"
+                  elif stored!=expanded:
+                      row["status"]="compressed_entry_not_decoded"
+                  elif stored<=0 or stored>8*1024*1024 or total+stored>limit:
+                      row["status"]="size_limit"
+                  else:
+                      off=base+rel
+                      if off<0 or off+stored>source.stat().st_size:
+                          row["status"]="out_of_bounds"
+                      else:
+                          stream.seek(off); payload=stream.read(stored)
+                          if len(payload)!=stored: row["status"]="short_read"
+                          else:
+                              safe=pathlib.PurePosixPath(path)
+                              if ".." in safe.parts or safe.is_absolute(): row["status"]="unsafe_path"
+                              else:
+                                  target=output/pathlib.Path(*safe.parts); target.parent.mkdir(parents=True,exist_ok=True); target.write_bytes(payload)
+                                  row.update({"status":"raw_extracted","sha256":hashlib.sha256(payload).hexdigest(),"output":str(target)})
+                                  total+=stored
+                                  strings=[]
+                                  strings += [x.decode("utf-8","replace") for x in re.findall(rb"[\x20-\x7e\xc0-\xff]{5,}",payload)]
+                                  strings += [x.decode("utf-16le","replace") for x in re.findall(rb"(?:[\x20-\x7e]\x00){4,}",payload)]
+                                  strings += [x.decode("utf-16be","replace") for x in re.findall(rb"(?:\x00[\x20-\x7e]){4,}",payload)]
+                                  for value in strings:
+                                      value=value.strip()
+                                      if value and any(term in value.lower() for term in terms):
+                                          snippets.append({"path":path,"text":value[:400]})
+                  manifest.append(row)
+          result={"source_cpk_sha256":actual,"candidate_entries":len(manifest),"raw_extracted_bytes":total,
+                  "entries":manifest,"string_candidates":snippets[:3000],
+                  "limitations":"Filename heuristic and readable-string probes only. Compressed entries were not decompressed; text semantics and locale are not inferred from the asset name."}
+          pathlib.Path("reports/bahasa-dt20-text-candidates.json").write_text(json.dumps(result,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print("BAHASA_CPK_TEXT_PROBE",json.dumps({"candidate_entries":len(manifest),"extracted_bytes":total,"string_candidates":len(snippets)}))
+          PY
+
       - name: Upload targeted patch inventory reports
         uses: actions/upload-artifact@v4
         with:
           name: pes2018-targeted-patch-assets-audit
-          path: reports/*.json
+          path: |
+            reports/*.json
+            reports/*-acb-analysis/**
+            work/extracted-members.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Cleanup downloaded archives and extracted working files
+        if: always()
+        run: rm -rf work
+      - name: Upload targeted patch inventory reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes2018-targeted-patch-assets-audit
+          path: |
+            reports/*.json
+            reports/*-acb-analysis/**
+            work/extracted-members.json
           if-no-files-found: error
           retention-days: 14
 
