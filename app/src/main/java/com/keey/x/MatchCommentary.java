@@ -94,6 +94,10 @@ public final class MatchCommentary implements TextToSpeech.OnInitListener {
 
     public void say(String text) {
         if (!enabled || !ready || released || tts == null || text == null || text.trim().isEmpty()) return;
+        // Read the shared preference for every utterance so the Settings slider
+        // takes effect immediately, including while this TTS instance is alive.
+        volume = Math.max(0f, Math.min(1f, appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getFloat("volume", volume)));
         Bundle params = new Bundle();
         params.putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, volume);
         tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, "kx-match-" + System.nanoTime());
