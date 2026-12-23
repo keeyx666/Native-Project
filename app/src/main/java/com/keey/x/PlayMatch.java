@@ -107,6 +107,7 @@ public final class PlayMatch {
     private int subIdx;
     public int subsMade;
     private float pushAtk = 7f, pushDef = -3f, passProb = 0.22f, shotRange = 24f, chaseBoost = 1f;
+    private MatchAiTactics.Plan homePlan = MatchAiTactics.forState(1, 0, 0);
     private MatchAiTactics.Plan cpuPlan = MatchAiTactics.forState(1, 0, 0);
     private int cpuPlanMinute = -1, cpuPlanGoalsFor = -1, cpuPlanGoalsAgainst = -1;
 
@@ -426,6 +427,7 @@ public final class PlayMatch {
         cpuPlanMinute = currentMinute;
         cpuPlanGoalsFor = goalsFor;
         cpuPlanGoalsAgainst = goalsAgainst;
+        homePlan = MatchAiTactics.forState(currentMinute, score[0], score[1]);
         cpuPlan = MatchAiTactics.forState(currentMinute, goalsFor, goalsAgainst);
     }
 
@@ -505,12 +507,14 @@ public final class PlayMatch {
         float pressure = opp < 0 ? 99 : dist(x[o], y[o], x[opp], y[opp]);
         float skill = effCa(o) / 180f;
         if (keeper[o]) { int to = bestPass(o); if (to >= 0) pass(o, to, 0.5f); return; }
-        float range = t == 0 ? shotRange : cpuPlan.shotRange;
+        boolean manualHome = t == 0 && userActive();
+        MatchAiTactics.Plan plan = t == 0 ? homePlan : cpuPlan;
+        float range = manualHome ? shotRange : plan.shotRange;
         if (dGoal < range && rng.next() < (dGoal < 14f ? 0.75 : 0.35) * Math.min(1.2, skill)) {
             shoot(o, (float) (rng.next() * 2 - 1) * 0.8f);
             return;
         }
-        if (pressure < 3.2f || rng.next() < (t == 0 ? passProb : cpuPlan.passProbability)) {
+        if (pressure < 3.2f || rng.next() < (manualHome ? passProb : plan.passProbability)) {
             int to = bestPass(o);
             if (to >= 0) { pass(o, to, 1.2f - Math.min(0.8f, skill * 0.6f)); return; }
         }
@@ -679,14 +683,19 @@ public final class PlayMatch {
             } else if ((t == 0 && i == chase0) || (t == 1 && i == chase1)) {
                 tx = owner >= 0 ? x[owner] : bx + bvx * 0.25f;
                 ty = owner >= 0 ? y[owner] : by + bvy * 0.25f;
-                speed = 6.6f * (t == 0 ? chaseBoost : cpuPlan.chaseMultiplier);
+                float chaseMultiplier = t == 0
+                        ? (userActive() ? chaseBoost : homePlan.chaseMultiplier)
+                        : cpuPlan.chaseMultiplier;
+                speed = 6.6f * chaseMultiplier;
             } else if (owner < 0 && i == intended) {
                 tx = bx + bvx * 0.3f;
                 ty = by + bvy * 0.3f;
                 speed = 6.4f;
             } else {
-                float push = poss == t ? (t == 0 ? pushAtk : cpuPlan.attackPush) * dir(t)
-                        : (t == 0 ? pushDef : cpuPlan.defencePush) * dir(t);
+                boolean manualHome = t == 0 && userActive();
+                float attackPush = manualHome ? pushAtk : (t == 0 ? homePlan.attackPush : cpuPlan.attackPush);
+                float defencePush = manualHome ? pushDef : (t == 0 ? homePlan.defencePush : cpuPlan.defencePush);
+                float push = poss == t ? attackPush * dir(t) : defencePush * dir(t);
                 tx = clamp(baseX[i] + shift + push, 3f, LEN - 3f);
                 ty = baseY[i] + (by - WID / 2) * 0.28f;
             }
