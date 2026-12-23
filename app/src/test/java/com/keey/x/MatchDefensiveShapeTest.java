@@ -100,6 +100,34 @@ public class MatchDefensiveShapeTest {
         for (int i = 1; i < 11; i++) assertEquals(-1, marks[i]);
     }
 
+    @Test public void defensiveBlockNarrowsWhenBallApproachesItsOwnGoal() {
+        float nearTop = MatchDefensiveShape.compactLaneY(18f, 34f, 10f, 0, "DF");
+        float nearBottom = MatchDefensiveShape.compactLaneY(50f, 34f, 10f, 0, "DF");
+        float farTop = MatchDefensiveShape.compactLaneY(18f, 34f, 50f, 0, "DF");
+        float farBottom = MatchDefensiveShape.compactLaneY(50f, 34f, 50f, 0, "DF");
+
+        assertTrue(Math.abs(nearBottom - nearTop) < Math.abs(farBottom - farTop));
+    }
+
+    @Test public void defensiveCompressionIsMirroredForTheAwayTeam() {
+        float home = MatchDefensiveShape.compactLaneY(18f, 52f, 10f, 0, "DF");
+        float away = MatchDefensiveShape.compactLaneY(18f, 52f, 95f, 1, "DF");
+        assertEquals(home, away, 0.0001f);
+    }
+
+    @Test public void defensiveBlockSlidesTowardBallSideAndStaysBounded() {
+        float upper = MatchDefensiveShape.compactLaneY(34f, 8f, 12f, 0, "MF");
+        float lower = MatchDefensiveShape.compactLaneY(34f, 60f, 12f, 0, "MF");
+        assertTrue(upper < 34f);
+        assertTrue(lower > 34f);
+        assertEquals(34f, MatchDefensiveShape.compactLaneY(
+                Float.NaN, 40f, 12f, 0, "DF"), 0f);
+        assertTrue(MatchDefensiveShape.compactLaneY(
+                0f, 1000f, -200f, 0, "DF") >= 1f);
+        assertTrue(MatchDefensiveShape.compactLaneY(
+                0f, 1000f, -200f, 0, "DF") <= PlayMatch.WID - 1f);
+    }
+
     private static int countMarks(int[] marks, int team) {
         int count = 0;
         for (int i = team * 11; i < team * 11 + 11; i++) if (marks[i] >= 0) count++;
