@@ -1520,8 +1520,9 @@ public final class KxMusicOverlay {
         // bukan kartu berwarna besar yang tetap kosong ketika belum ada lirik.
         LinearLayout b = col();
         b.setGravity(Gravity.CENTER_HORIZONTAL);
-        b.setPadding(dp(8), dp(2), dp(8), dp(2));
+        b.setPadding(dp(4), dp(1), dp(4), dp(1));
         b.setBackgroundColor(0x00000000);
+        b.setMinimumHeight(dp(28));
         lyricsSurface = b;
         lyrPrev = lyricLine(11.5f, ui.MUTED, false, 0.72f);
         lyrCur = lyricLine(14, artworkAccent, true, 1f);
@@ -2271,15 +2272,15 @@ public final class KxMusicOverlay {
                                     KxUi.mix(ui.PANEL, ui.BG, 0.34f),
                                     ui.BG});
             shade.setCornerRadius(dp(14));
-            shade.setAlpha(255);
+            // Jangan menutup wallpaper sepenuhnya: artwork harus tetap terbaca sebagai
+            // latar blur yang lembut, sementara panel gelap menjaga kontras teks.
+            shade.setAlpha(184);
             panelWallpaperShade.setBackground(shade);
         }
-        if (lyricsSurface != null && ui != null) {
-            // Lirik tetap satu keluarga dengan panel gelap; warna artwork hanya aksen,
-            // supaya area lirik tidak berubah menjadi bidang biru/merah yang menyilaukan.
-            lyricsSurface.setBackground(ui.rect(
-                    KxUi.mix(ui.PANEL, artworkAccent, 0.10f), 12,
-                    KxUi.alpha(artworkAccent, 0.42f)));
+        if (lyricsSurface != null) {
+            // Index menampilkan lirik sebagai teks di atas panel, bukan kartu/tombol
+            // berwarna. Artwork hanya mewarnai teks aktif, tidak menjadi latar lirik.
+            lyricsSurface.setBackgroundColor(0x00000000);
         }
     }
 
