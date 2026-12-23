@@ -61,7 +61,7 @@ final class KxMusicModelView extends View {
             case "minimal": drawMinimal(c,w,h,d); break;
             default: drawVinyl(c,w,h,d); break;
         }
-        if (VipStatus.active(getContext()) && KxMusicAnimationClock.isAnimating()
+        if ((playing || (VipStatus.active(getContext()) && KxMusicAnimationClock.isAnimating()))
                 && isAttachedToWindow()) postInvalidateOnAnimation();
     }
     private void drawArtwork(Canvas c, RectF r) {
