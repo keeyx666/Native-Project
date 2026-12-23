@@ -33,11 +33,26 @@ class CpkError(ValueError):
     pass
 
 
-def read_utf_packet(read_at, offset: int, expected_tag: bytes, file_size: int):
+def read_utf_packet(
+    read_at,
+    offset: int,
+    expected_tag: bytes,
+    file_size: int,
+    declared_payload_size: int | None = None,
+):
     head = read_at(offset, 16)
-    if head[:4] != expected_tag:
-        raise CpkError(f"expected packet {expected_tag!r} at {offset}, got {head[:4]!r}")
-    length = struct.unpack_from("<Q", head, 8)[0]
+    tag_verified = head[:4] == expected_tag
+    if tag_verified:
+        length = struct.unpack_from("<Q", head, 8)[0]
+    else:
+        # Some game CPK variants encrypt or replace the 16-byte packet
+        # envelope. The CpkHeader size field still bounds the UTF payload.
+        length = declared_payload_size if isinstance(declared_payload_size, int) else 0
+        if length <= 0:
+            raise CpkError(
+                f"expected packet {expected_tag!r} at {offset}, got {head[:4]!r}; "
+                "no valid declared packet size for bounded fallback"
+            )
     if length <= 0 or length > MAX_PACKET:
         raise CpkError(f"packet length {length} outside 1..{MAX_PACKET}")
     if offset + 16 + length > file_size:
@@ -46,10 +61,14 @@ def read_utf_packet(read_at, offset: int, expected_tag: bytes, file_size: int):
     if packet[:4] != b"@UTF":
         packet = decrypt_utf(packet)
     if packet[:4] != b"@UTF":
-        raise CpkError(f"packet {expected_tag!r} does not contain a CRI UTF table")
+        raise CpkError(
+            f"packet {expected_tag!r} payload is not CRI UTF "
+            f"(head={head.hex()}, payload={packet[:8].hex()})"
+        )
     parsed = parse_utf(packet, 0)
     if parsed is None:
         raise CpkError(f"invalid CRI UTF table in packet {expected_tag!r}")
+    parsed["_packet_tag_verified"] = tag_verified
     return parsed, length
 
 
@@ -72,14 +91,23 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
     tables = [header]
     for key, tag, label in PACKETS:
         offset = values.get(key)
-        if not isinstance(offset, int) or offset < 0 or offset in (0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF):
+        if not isinstance(offset, int) or offset <= 0 or offset in (0xFFFFFFFF, 0xFFFFFFFFFFFFFFFF):
             continue
         if offset + 16 > file_size:
             continue
+        size_key = key.replace("Offset", "Size")
+        declared_size = values.get(size_key)
         try:
-            table, packet_size = read_utf_packet(read_at, offset, tag, file_size)
+            table, packet_size = read_utf_packet(
+                read_at, offset, tag, file_size,
+                declared_payload_size=declared_size if isinstance(declared_size, int) else None,
+            )
         except CpkError as exc:
-            packets.append({"kind": label, "offset": offset, "status": "invalid", "error": str(exc)})
+            packet_probe = read_at(offset, min(24, file_size - offset)).hex()
+            packets.append({
+                "kind": label, "offset": offset, "status": "unresolved",
+                "packet_probe_hex": packet_probe, "error": str(exc),
+            })
             continue
         tables.append(table)
         packets.append({
@@ -88,6 +116,7 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
             "packet_bytes": packet_size + 16,
             "table_name": table["table_name"],
             "row_count": len(table["rows"]),
+            "packet_tag_verified": table.get("_packet_tag_verified", True),
         })
 
     entries = []
