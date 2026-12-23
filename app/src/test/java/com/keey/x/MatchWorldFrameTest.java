@@ -77,6 +77,20 @@ public class MatchWorldFrameTest {
         assertTrue(frame.ballAirborne);
     }
 
+    @Test public void snapshotCarriesGoalCelebrationIdentityAndElapsedTime() {
+        AIMatchSimulation match = create(7L, true);
+        PlayMatch engine = match.renderState();
+        engine.goalSeq = 3;
+        engine.celebrationSequence = 3;
+        engine.celebrationPlayer = 8;
+        engine.celebrationElapsed = 0.75f;
+
+        MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);
+        assertEquals(3, frame.celebrationSequence);
+        assertEquals(8, frame.celebrationPlayer);
+        assertEquals(0.75f, frame.celebrationSeconds, 0f);
+    }
+
     @Test public void groundedBallSnapshotUsesThePhysicalBallRadius() {
         AIMatchSimulation match = create(6L, true);
         MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);
