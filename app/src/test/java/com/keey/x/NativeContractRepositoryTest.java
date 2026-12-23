@@ -114,7 +114,7 @@ public class NativeContractRepositoryTest {
     @Test public void renewalRejectsDuplicateCardRowsWithoutMutatingSave() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture(100);
         JSONObject table = doc.getData().getJSONObject("tables").getJSONObject("gameplayers");
-        table.getJSONArray("rows").put(new JSONArray(table.getJSONArray(0).toString()));
+        table.getJSONArray("rows").put(new JSONArray(table.getJSONArray("rows").getJSONArray(0).toString()));
         String before = doc.getData().toString();
         try {
             new NativeContractRepository(doc).commitRenewal("99", 15, 3);
@@ -138,4 +138,32 @@ public class NativeContractRepositoryTest {
         }
         assertEquals(before, doc.getData().toString());
     }
+    @Test public void contractLookupRejectsDuplicateCardRows() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(100);
+        JSONObject table = doc.getData().getJSONObject("tables").getJSONObject("gameplayers");
+        JSONArray rows = table.getJSONArray("rows");
+        rows.put(new JSONArray(rows.getJSONArray(0).toString()));
+        try {
+            new NativeContractRepository(doc).getContractByCard("99");
+            fail("Expected duplicate card row rejection during lookup");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("lebih dari satu kali"));
+        }
+    }
+
+    @Test public void contractLookupRejectsDuplicateWorldPlayerCardReferences() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture(100);
+        JSONObject meta = doc.getData().getJSONObject("meta");
+        JSONObject world = new JSONObject(meta.getString("iml_world_v1"));
+        JSONObject original = world.getJSONObject("players").getJSONObject("9");
+        world.getJSONObject("players").put("10", new JSONObject(original.toString()).put("id", "10"));
+        meta.put("iml_world_v1", world.toString());
+        try {
+            new NativeContractRepository(doc).getContractByCard("99");
+            fail("Expected duplicate world card reference rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("lebih dari satu"));
+        }
+    }
+
 }
