@@ -449,4 +449,64 @@ public class PlayMatchTest {
                 winger.carrierTargetY(8) < neutral.carrierTargetY(8));
     }
 
+
+    @Test public void shotOpportunityRewardsCloseCentralAndUnpressuredFinishingWindows() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 160),
+                new HashMap<>(), 99146L);
+        for (int i = 11; i < 22; i++) {
+            match.x[i] = 100f;
+            match.y[i] = 2f;
+        }
+        match.x[8] = 93f;
+        match.y[8] = PlayMatch.WID * 0.5f;
+        float closeCentral = match.shotOpportunityScore(8, 12f);
+
+        match.y[8] = PlayMatch.WID * 0.5f + 20f;
+        float wideAngle = match.shotOpportunityScore(8, 12f);
+
+        match.x[8] = 62f;
+        match.y[8] = PlayMatch.WID * 0.5f;
+        float longRange = match.shotOpportunityScore(8, 12f);
+
+        match.x[8] = 93f;
+        match.y[8] = PlayMatch.WID * 0.5f;
+        float underPressure = match.shotOpportunityScore(8, 1.5f);
+
+        assertTrue("A close central chance should beat a wide-angle attempt",
+                closeCentral > wideAngle);
+        assertTrue("A close central chance should beat a speculative long shot",
+                closeCentral > longRange);
+        assertTrue("A defender closing the shooter should reduce shot quality",
+                closeCentral > underPressure);
+    }
+
+    @Test public void passOpportunityRewardsOpenReceiverAndPenalizesBlockedPassingLane() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 160),
+                new HashMap<>(), 99147L);
+        match.x[5] = 35f;
+        match.y[5] = PlayMatch.WID * 0.5f;
+        match.x[8] = 57f;
+        match.y[8] = PlayMatch.WID * 0.5f;
+        for (int i = 11; i < 22; i++) {
+            match.x[i] = 100f;
+            match.y[i] = 2f;
+        }
+        float openLane = match.passOpportunityScore(5, 8);
+
+        match.x[13] = 46f;
+        match.y[13] = PlayMatch.WID * 0.5f;
+        float blockedLane = match.passOpportunityScore(5, 8);
+
+        match.x[13] = 57f;
+        match.y[13] = PlayMatch.WID * 0.5f;
+        float markedReceiver = match.passOpportunityScore(5, 8);
+
+        assertTrue("Open passing lane should score better than a blocked lane",
+                openLane > blockedLane);
+        assertTrue("An unmarked receiver should score better than a tightly marked one",
+                openLane > markedReceiver);
+        assertTrue(openLane > 0f);
+        assertEquals(0f, match.passOpportunityScore(5, 5), 0f);
+    }
+
 }

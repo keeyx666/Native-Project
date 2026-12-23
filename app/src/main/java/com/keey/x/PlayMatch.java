@@ -730,6 +730,7 @@ public final class PlayMatch {
         if (hasSkill(o, "firstTimeShot") || hasSkill(o, "phenomenalFinishing")
                 || hasSkill(o, "snapStrike") || hasSkill(o, "acrobaticFinishing")) decision *= 1.08f;
         if (keeper[o]) { int to = bestPass(o); if (to >= 0) pass(o, to, 0.5f); return; }
+
         boolean manualHome = t == 0 && userActive();
         MatchAiTactics.Plan plan = t == 0 ? homePlan : cpuPlan;
         float range = manualHome ? shotRange : plan.shotRange;
@@ -738,10 +739,10 @@ public final class PlayMatch {
         if (hasSkill(o, "longRangeShooting") || hasSkill(o, "longRangeDrive")
                 || hasSkill(o, "phenomenalFinishing") || hasSkill(o, "lowScreamer")) range += 3.0f;
         if (hasSkill(o, "longRangeShooting") || hasSkill(o, "longRangeDrive")) decision *= 1.06f;
-        if (dGoal < range && rng.next() < (dGoal < 14f ? 0.75 : 0.35) * decision) {
-            shoot(o, (float) (rng.next() * 2 - 1) * 0.8f);
-            return;
-        }
+
+        int receiver = bestPass(o);
+        float passQuality = receiver < 0 ? 0f : passOpportunityScore(o, receiver);
+        float shotQuality = shotOpportunityScore(o, pressure);
         float passing = effectiveAttribute(o, 21);
         float passDecision = clamp(1.18f - passing * 0.004f, 0.55f, 1.0f);
         if (hasSkill(o, "throughPassing") || hasSkill(o, "weightedPass")
@@ -750,41 +751,120 @@ public final class PlayMatch {
                 || hasSkill(o, "oneTouchPass") || hasSkill(o, "maestroSignal")) passDecision *= 0.86f;
         if (style == 5 || style == 14 || style == 15 || style == 20) passDecision *= 0.82f;
         float passChance = (manualHome ? passProb : plan.passProbability) * passDecision;
-        if (pressure < 3.2f || rng.next() < passChance) {
-            int to = bestPass(o);
-            if (to >= 0) { pass(o, to, 1.2f - Math.min(0.8f, decision * 0.65f)); return; }
+
+        // A clear shooting lane wins over a merely available pass. Under pressure,
+        // a safe passing lane or a clearly better receiver option takes priority.
+        boolean clearShot = dGoal < range && shotQuality >= 0.61f;
+        if (clearShot && shotQuality >= passQuality + 0.13f) {
+            float shootChance = clamp(0.10f + (shotQuality - 0.50f) * 1.75f,
+                    0.08f, 0.86f) * decision;
+            if (rng.next() < clamp(shootChance, 0.06f, 0.92f)) {
+                shoot(o, (float) (rng.next() * 2 - 1) * 0.8f);
+                return;
+            }
+        }
+
+        if (receiver >= 0 && passQuality >= 0.43f) {
+            float tacticalChance = clamp(passChance
+                    + Math.max(0f, passQuality - 0.50f) * 0.28f, 0.04f, 0.88f);
+            boolean urgentRelease = pressure < 3.2f;
+            boolean betterOption = passQuality >= Math.max(0.54f, shotQuality + 0.08f);
+            if (urgentRelease || betterOption || rng.next() < tacticalChance) {
+                float error = 1.2f - Math.min(0.8f, decision * 0.65f);
+                error *= 1.12f - passQuality * 0.32f;
+                pass(o, receiver, error);
+                return;
+            }
+        }
+
+        // Keep the ball when neither the shot window nor passing lane is good.
+        if (clearShot) {
+            float shootChance = clamp(0.08f + (shotQuality - 0.48f) * 1.55f,
+                    0.06f, 0.78f) * decision;
+            if (rng.next() < clamp(shootChance, 0.05f, 0.88f)) {
+                shoot(o, (float) (rng.next() * 2 - 1) * 0.8f);
+            }
         }
     }
 
-    /** Teman terbaik untuk diumpan: maju ke depan, tidak dijaga, jalur bersih. */
+    /** Expected shot quality from range, shooting angle, pressure and player profile. */
+    float shotOpportunityScore(int player, float pressure) {
+        if (player < 0 || player >= N || keeper[player]) return 0f;
+        float goalX = team(player) == 0 ? LEN : 0f;
+        float distance = dist(x[player], y[player], goalX, WID * 0.5f);
+        float maxDistance = 27f;
+        int style = attackStyle(player);
+        if (style == 1 || style == 3 || style == 6 || style == 10 || style == 21)
+            maxDistance += 2f;
+        boolean longRange = hasSkill(player, "longRangeShooting")
+                || hasSkill(player, "longRangeDrive") || hasSkill(player, "lowScreamer");
+        if (longRange) maxDistance += 6f;
+
+        float distanceQuality = 1f - clamp((distance - 6f) / (maxDistance - 6f), 0f, 1f);
+        float angleQuality = 1f - clamp(Math.abs(y[player] - WID * 0.5f) / 22f, 0f, 1f);
+        float spaceQuality = clamp((pressure - 1.25f) / 7.5f, 0f, 1f);
+        float finishingQuality = effectiveAttribute(player, 20) / 99f;
+        float awarenessQuality = effectiveAttribute(player, 14) / 99f;
+        float score = distanceQuality * 0.38f + angleQuality * 0.27f
+                + spaceQuality * 0.14f + finishingQuality * 0.13f
+                + awarenessQuality * 0.08f;
+        if (hasSkill(player, "firstTimeShot") || hasSkill(player, "phenomenalFinishing")
+                || hasSkill(player, "snapStrike") || hasSkill(player, "acrobaticFinishing"))
+            score += 0.035f;
+        if (longRange) score += 0.035f;
+        if (style == 1 || style == 3 || style == 6) score += 0.025f;
+        return clamp(score, 0f, 1f);
+    }
+
+    /** Quality of one pass option, including receiver space and opponents crossing the lane. */
+    float passOpportunityScore(int from, int to) {
+        if (from < 0 || from >= N || to < 0 || to >= N
+                || team(from) != team(to) || from == to) return 0f;
+        float distance = dist(x[from], y[from], x[to], y[to]);
+        if (distance < 4f || distance > 38f
+                || MatchOffside.isInOffsidePosition(x, to, team(from), bx)) return 0f;
+
+        int opponents = team(from) == 0 ? 11 : 0;
+        float nearestReceiverOpponent = Float.POSITIVE_INFINITY;
+        float nearestLaneOpponent = Float.POSITIVE_INFINITY;
+        for (int i = opponents; i < opponents + 11; i++) {
+            float receiverGap = dist(x[to], y[to], x[i], y[i]);
+            nearestReceiverOpponent = Math.min(nearestReceiverOpponent, receiverGap);
+            float laneGap = segDist(x[from], y[from], x[to], y[to], x[i], y[i]);
+            nearestLaneOpponent = Math.min(nearestLaneOpponent, laneGap);
+        }
+        float receiverSpace = clamp((nearestReceiverOpponent - 1.4f) / 6.5f, 0f, 1f);
+        float laneSpace = clamp((nearestLaneOpponent - 0.75f) / 2.8f, 0f, 1f);
+        float forward = (x[to] - x[from]) * dir(team(from));
+        float progression = clamp((forward + 7f) / 24f, 0f, 1f);
+        float distanceQuality = 1f - clamp((distance - 8f) / 30f, 0f, 1f);
+        int passIndex = distance > 22f ? 22 : 21;
+        float ability = effectiveAttribute(from, passIndex) / 99f;
+        float score = progression * 0.38f + receiverSpace * 0.23f
+                + laneSpace * 0.20f + distanceQuality * 0.08f + ability * 0.11f;
+        int style = attackStyle(from);
+        if (style == 5 || style == 14 || style == 15 || style == 20) score += 0.025f;
+        if (hasSkill(from, "throughPassing") || hasSkill(from, "visionaryPass")
+                || hasSkill(from, "phenomenalPassing") || hasSkill(from, "gameChangingPass"))
+            score += 0.035f;
+        if ((hasSkill(from, "pinpointCrossing") || hasSkill(from, "earlyCross")
+                || hasSkill(from, "edgedCrossing")) && Math.abs(y[to] - WID * 0.5f) > 15f)
+            score += 0.025f;
+        return clamp(score, 0f, 1f);
+    }
+
+    /** Teman terbaik untuk diumpan: jalur aman, penerima bebas, lalu progresi ke depan. */
     private int bestPass(int o) {
-        int t = team(o), off = t == 0 ? 0 : 11, oo = t == 0 ? 11 : 0;
+        int t = team(o), off = t == 0 ? 0 : 11;
         int best = -1;
-        float bs = -99;
+        float bestScore = -1f;
         for (int i = off; i < off + 11; i++) {
             if (i == o) continue;
-            float d = dist(x[o], y[o], x[i], y[i]);
-            if (d < 4f || d > 38f) continue;
-            if (MatchOffside.isInOffsidePosition(x, i, t, bx)) continue;
-            float fwd = (x[i] - x[o]) * dir(t);
-            float risk = 0;
-            for (int j = oo; j < oo + 11; j++) {
-                float sd = segDist(x[o], y[o], x[i], y[i], x[j], y[j]);
-                if (sd < 2.2f) risk += (2.2f - sd) * 2.5f;
-                float near = dist(x[i], y[i], x[j], y[j]);
-                if (near < 3f) risk += (3f - near);
-            }
-            float passVision = effectiveAttribute(o, fwd > 18f ? 22 : 21);
-            float riskAwareness = clamp(0.78f + passVision * 0.0034f, 0.85f, 1.16f);
-            float styleBonus = attackStyle(o) == 5 || attackStyle(o) == 14
-                    || attackStyle(o) == 15 || attackStyle(o) == 20 ? 0.35f : 0f;
-            if (hasSkill(o, "throughPassing") || hasSkill(o, "visionaryPass")
-                    || hasSkill(o, "phenomenalPassing") || hasSkill(o, "gameChangingPass")) styleBonus += 0.45f;
-            if ((hasSkill(o, "pinpointCrossing") || hasSkill(o, "earlyCross")
-                    || hasSkill(o, "edgedCrossing")) && Math.abs(y[i] - WID / 2f) > 15f) styleBonus += 0.35f;
-            float s = fwd * 0.12f - risk * riskAwareness - d * 0.02f
-                    - (keeper[i] ? 3f : 0) + styleBonus + (float) rng.next() * 0.6f;
-            if (s > bs) { bs = s; best = i; }
+            float score = passOpportunityScore(o, i);
+            if (score <= 0f) continue;
+            // A tiny seeded tie-break keeps identical-position options deterministic.
+            score += (float) rng.next() * 0.015f;
+            if (score > bestScore) { bestScore = score; best = i; }
         }
         return best;
     }
