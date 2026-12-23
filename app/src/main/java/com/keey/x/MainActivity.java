@@ -111,12 +111,11 @@ public final class MainActivity extends Activity {
             if (vipNow != lastMusicVipState) {
                 lastMusicVipState = vipNow;
                 if (vipNow) {
-                    // Bersihkan defensif service soundtrack lama; Free kini tidak memiliki audio.
+                    // Hentikan hanya soundtrack latar lama; pemutar lokal dalam aplikasi tetap memakai engine yang sama.
                     KxBackgroundSoundtrack.stop(MainActivity.this);
                     installFloatingMusicControl();
                 } else {
-                    // Saat VIP berakhir ketika app masih terbuka, hentikan seluruh audio dan kontrol musik.
-                    MusicPlaybackService.command(MainActivity.this, MusicPlaybackService.ACTION_STOP);
+                    // Saat VIP berakhir, cabut overlay/kontrol luar aplikasi tetapi jangan mematikan pemutaran lokal Free.
                     installFloatingMusicControl();
                     KxMusicBubble.update(MainActivity.this);
                 }
@@ -693,7 +692,7 @@ public final class MainActivity extends Activity {
     private KxMusicOverlay musicOverlay;
 
     private void installFloatingMusicControl() {
-        // Seluruh kontrol musik visual hanya tersedia untuk VIP.
+        // Kontrol luar aplikasi (overlay/floating) hanya tersedia untuk VIP; pemutar dalam aplikasi tetap tersedia untuk Free.
         if (!VipStatus.active(this)) {
             // Bersihkan seluruh kontrol yang mungkin masih tertinggal setelah VIP berakhir,
             // termasuk fallback bubble bila pemasangan overlay native sebelumnya gagal.
