@@ -47,11 +47,17 @@ final class MlInboxStore {
             JSONObject prior=byId.optJSONObject(id);
             boolean wasActive=prior != null && prior.optBoolean("active");
             JSONObject r=prior == null ? new JSONObject() : new JSONObject(prior.toString());
+            boolean changed = prior == null || !wasActive
+                    || !item.title.equals(prior.optString("title"))
+                    || !item.detail.equals(prior.optString("detail"))
+                    || !item.tab.equals(prior.optString("tab"))
+                    || !item.action.equals(prior.optString("action"))
+                    || item.severity != prior.optInt("severity");
             r.put("id",id).put("title",item.title).put("detail",item.detail)
                     .put("tab",item.tab).put("action",item.action).put("severity",item.severity)
                     .put("active",true).put("read",wasActive && r.optBoolean("read"))
                     .put("first_seen",prior == null ? now : prior.optLong("first_seen",now))
-                    .put("updated_at",now);
+                    .put("updated_at",changed ? now : prior.optLong("updated_at",now));
             byId.put(id,r);
         }
         List<JSONObject> all=new ArrayList<>();
