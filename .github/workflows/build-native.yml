@@ -31,7 +31,7 @@ on:
         default: ""
         required: true
       varian:
-        description: "Isi varian APK: otomatis, debug, atau release"
+        description: "Build APK Release bertanda tangan resmi"
         type: string
         default: release
         required: true
@@ -170,7 +170,7 @@ jobs:
             echo "have=true" >> "$GITHUB_OUTPUT"
           else
             echo "have=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::KEYSTORE_BASE64 / KEYSTORE_PASSWORD belum diisi: build debug."
+            echo "::error::KEYSTORE_BASE64 / KEYSTORE_PASSWORD belum diisi: APK Release tidak dapat dibuat."
           fi
 
       - name: Build APK
@@ -205,5 +205,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: KeeyX-${{ env.VERSION_FILE }}
-          path: out/KeeyX-${{ env.VERSION_FILE }}.apk
+          path: |
+            out/KeeyX-${{ env.VERSION_FILE }}.apk
+            app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: error
