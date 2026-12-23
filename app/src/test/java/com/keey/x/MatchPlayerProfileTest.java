@@ -143,4 +143,21 @@ public class MatchPlayerProfileTest {
         assertTrue(skilled.homeXg > baseline.homeXg);
     }
 
+    @Test public void allFiveAdditionalSkillSlotsSurviveSnapshotAndLocalMatchSync() throws Exception {
+        String[] five = {"oneTouchPass", "throughPassing", "interception",
+                "manMarking", "aerialSuperiority"};
+        MatchPlayerProfile profile = MatchPlayerProfile.fromPlayerData(
+                playerData(90, 92, 88, five, 14, 29));
+
+        assertEquals(5, profile.skillCount());
+        JSONObject wire = profile.toWire();
+        assertEquals(5, wire.getJSONArray("skills").length());
+        assertTrue(MatchPlayerProfile.EMPTY.isValidWire(wire));
+
+        MatchPlayerProfile restored = MatchPlayerProfile.fromWire(wire);
+        assertEquals(5, restored.skillCount());
+        for (String skill : five) assertTrue("Skill slot tidak ikut tersinkron: " + skill,
+                restored.hasSkill(skill));
+    }
+
 }

@@ -356,7 +356,7 @@ public class PlayMatchTest {
 
         assertTrue(match.profileFor(8).hasSkill("firstTimeShot"));
         int guard = 0;
-        while (match.minute() < 1 && guard++ < 500) match.step();
+        while ("h8".equals(match.keyOf(8)) && guard++ < 500) match.step();
         assertTrue(match.minute() >= 1);
         assertEquals("h99", match.keyOf(8));
         assertTrue(match.profileFor(8).hasSkill("powerTackle"));
