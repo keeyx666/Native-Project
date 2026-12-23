@@ -33,6 +33,10 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private final int[] jerseyHemInstances = new int[PLAYERS];
     private final int[][] sleeveInstances = new int[PLAYERS][2];
     private final int[][] sockInstances = new int[PLAYERS][2];
+    private final int[] officialInstances = new int[MatchOfficials.COUNT];
+    private final int[][] officialJointInstances = new int[MatchOfficials.COUNT][JOINT_NAMES.length];
+    private final int[] assistantFlagInstances = new int[2];
+    private final int[] assistantFlagPoleInstances = new int[2];
     private final MatchSecondaryMotion[] secondaryMotion = new MatchSecondaryMotion[PLAYERS];
     private final int[] secondaryMotionTick = new int[PLAYERS];
     private final int[] secondaryMotionVisualSeed = new int[PLAYERS];
@@ -120,6 +124,28 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             sockInstances[i][1] = tm.getInstance(rightSock);
             if (sockInstances[i][0] == 0 || sockInstances[i][1] == 0)
                 throw new IllegalStateException("Kit sock transform missing for " + prefix);
+        }
+        for (int i = 0; i < MatchOfficials.COUNT; i++) {
+            String prefix = String.format(java.util.Locale.US, "official_%02d", i);
+            int root = asset.getFirstEntityByName(prefix);
+            if (root == 0) throw new IllegalStateException("Missing 3D official root " + prefix);
+            officialInstances[i] = tm.getInstance(root);
+            if (officialInstances[i] == 0) throw new IllegalStateException("Official root transform missing " + prefix);
+            for (int joint = 0; joint < JOINT_NAMES.length; joint++) {
+                int jointEntity = asset.getFirstEntityByName(prefix + "_" + JOINT_NAMES[joint]);
+                if (jointEntity == 0) throw new IllegalStateException("Missing official joint " + prefix + "_" + JOINT_NAMES[joint]);
+                officialJointInstances[i][joint] = tm.getInstance(jointEntity);
+                if (officialJointInstances[i][joint] == 0) throw new IllegalStateException("Official joint transform missing " + joint);
+            }
+            if (i > 0) {
+                int flag = asset.getFirstEntityByName(prefix + "_flag");
+                int pole = asset.getFirstEntityByName(prefix + "_flag_pole");
+                if (flag == 0 || pole == 0) throw new IllegalStateException("Missing assistant referee flag " + prefix);
+                assistantFlagInstances[i - 1] = tm.getInstance(flag);
+                assistantFlagPoleInstances[i - 1] = tm.getInstance(pole);
+                if (assistantFlagInstances[i - 1] == 0 || assistantFlagPoleInstances[i - 1] == 0)
+                    throw new IllegalStateException("Assistant flag transform missing " + prefix);
+            }
         }
         int ball = asset.getFirstEntityByName("match_ball");
         if (ball == 0) throw new IllegalStateException("Missing ball node");
@@ -249,6 +275,44 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             setZRotation(tm, jointInstances[i][SHIN_R], 0f, -.40f, 0f, pose.rightShin);
             setZRotation(tm, sockInstances[i][1], 0f, 0f, 0f, -sockFlutter);
             setZRotation(tm, jointInstances[i][FOOT_R], 0f, -.38f, 0f, pose.rightFoot);
+        }
+
+        // The referee and both assistant referees are full articulated scene entities.
+        // Their speed/yaw/positions are captured from the same deterministic 60 Hz simulation.
+        for (int i = 0; i < MatchOfficials.COUNT; i++) {
+            float officialSpeed = finite(frame.officialSpeedMetersPerSecond[i], 0f);
+            MatchAnimationPose.Pose officialPose = MatchAnimationPose.sample(
+                    simTime, officialSpeed, 2.3f + i * 1.17f, false);
+            float officialYaw = finite(frame.officialYawRadians[i], 0f);
+            boolean flagRaised = frame.raisedAssistant == i;
+            setYRotation(tm, officialInstances[i],
+                    finite(frame.officialX[i], 52.5f), officialPose.bob,
+                    finite(frame.officialZ[i], 34f),
+                    (float) (Math.PI * 0.5) - officialYaw);
+            setZRotation(tm, officialJointInstances[i][TORSO], 0f, .78f, 0f, officialPose.torso);
+            setZRotation(tm, officialJointInstances[i][SHORTS], 0f, .62f, 0f, officialPose.shorts);
+            setZRotation(tm, officialJointInstances[i][NECK], 0f, 1.38f, 0f, 0f);
+            setYRotation(tm, officialJointInstances[i][HEAD], 0f, 1.52f, 0f, officialPose.head);
+            setZRotation(tm, officialJointInstances[i][ARM_L], -.235f, 1.30f, 0f, officialPose.leftArm);
+            setZRotation(tm, officialJointInstances[i][FOREARM_L], 0f, -.31f, 0f, officialPose.leftForearm);
+            setZRotation(tm, officialJointInstances[i][HAND_L], 0f, -.27f, 0f, officialPose.leftHand);
+            float rightArm = flagRaised ? 1.32f : officialPose.rightArm;
+            float rightForearm = flagRaised ? 0.08f : officialPose.rightForearm;
+            float rightHand = flagRaised ? 0f : officialPose.rightHand;
+            setZRotation(tm, officialJointInstances[i][ARM_R], .235f, 1.30f, 0f, rightArm);
+            setZRotation(tm, officialJointInstances[i][FOREARM_R], 0f, -.31f, 0f, rightForearm);
+            setZRotation(tm, officialJointInstances[i][HAND_R], 0f, -.27f, 0f, rightHand);
+            setZRotation(tm, officialJointInstances[i][THIGH_L], -.11f, .78f, 0f, officialPose.leftThigh);
+            setZRotation(tm, officialJointInstances[i][SHIN_L], 0f, -.40f, 0f, officialPose.leftShin);
+            setZRotation(tm, officialJointInstances[i][FOOT_L], 0f, -.38f, 0f, officialPose.leftFoot);
+            setZRotation(tm, officialJointInstances[i][THIGH_R], .11f, .78f, 0f, officialPose.rightThigh);
+            setZRotation(tm, officialJointInstances[i][SHIN_R], 0f, -.40f, 0f, officialPose.rightShin);
+            setZRotation(tm, officialJointInstances[i][FOOT_R], 0f, -.38f, 0f, officialPose.rightFoot);
+            if (i > 0) {
+                float flagWave = flagRaised ? (float) Math.sin(simTime * 8.0f + i) * 0.11f : 0f;
+                setZRotation(tm, assistantFlagInstances[i - 1], 0f, 0f, 0f, flagWave);
+                setZRotation(tm, assistantFlagPoleInstances[i - 1], 0f, 0f, 0f, 0f);
+            }
         }
 
         setYRotation(tm, ballInstance, finite(frame.ballX, 52.5f),

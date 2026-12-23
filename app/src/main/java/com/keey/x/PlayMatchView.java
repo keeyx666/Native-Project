@@ -265,6 +265,20 @@ public final class PlayMatchView extends View {
 
             boolean referee = i == MatchOfficials.REFEREE;
             boolean flagRaised = !referee && game.officials.raisedAssistant(game.clock) == i;
+            if (project3d) {
+                // The 3D official mesh and 3D assistant flag are rendered by Filament.
+                // Keep only compact identifiers/status text in the Canvas overlay.
+                text.setTextSize(Math.max(7f, marker * 1.25f));
+                text.setColor(flagRaised ? 0xFFFFD54F : 0xFFFFFFFF);
+                c.drawText(referee ? "W" : i == MatchOfficials.ASSISTANT_TOP ? "A1" : "A2",
+                        px, py - marker * 2.2f, text);
+                if (flagRaised) {
+                    text.setColor(0xFFFFD54F);
+                    text.setTextSize(Math.max(7f, marker * 1.05f));
+                    c.drawText("OFFSIDE", px + marker * 2f, py - marker, text);
+                }
+                continue;
+            }
             dot.setColor(referee ? 0xFFFFC928 : 0xFFF1F3F6);
             c.drawCircle(px, py, marker, dot);
             fill.setColor(referee ? 0xFF202020 : 0xFF263747);

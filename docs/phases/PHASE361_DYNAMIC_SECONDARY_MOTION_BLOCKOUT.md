@@ -16,3 +16,11 @@
 - GLB JSON/BIN lengths, node names, accessors, indices and all 22 attachment references are checked during generation.
 - JVM tests cover stronger hair/cloth/sock movement at sprint speed, wind/lateral acceleration response, body recoil/squash on contact, spring follow-through after sudden stops and bounded motion; the GLB asset test validates each player's hair, hem, sleeves and socks are parented to the correct pivots and all buffer views stay in bounds.
 - Native unit-test and APK workflows must both pass before this phase is called integrated.
+
+
+## Phase 362 — Articulated 3D match officials
+- Added three independent 3D official figures using the same articulated pivot convention as the 22 AI players.
+- The referee tracks the play; both assistant referees remain tied to the second-last-defender line on their respective touchlines.
+- Each assistant carries a visible 3D flag. The assistant identified by the offside event raises the arm and flag; the Canvas overlay retains only a compact W/A1/A2 label and OFFSIDE status above the actual Filament figure.
+- Official position, yaw and movement speed are captured in MatchWorldFrame from MatchOfficials at the fixed simulation tick.
+- These are original low-poly KeeyX official figures, not imported PES models. Full face detail, fabric simulation and production character rigs remain part of the later asset gate.

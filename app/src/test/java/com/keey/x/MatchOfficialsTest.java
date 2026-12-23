@@ -73,6 +73,8 @@ public class MatchOfficialsTest {
             assertTrue(Float.isFinite(frame.officialYawRadians[i]));
             assertTrue(Float.isFinite(frame.officialSpeedMetersPerSecond[i]));
             assertTrue(frame.officialSpeedMetersPerSecond[i] >= 0f);
+            assertTrue(Float.isFinite(frame.officialSpeedMetersPerSecond[i]));
+            assertTrue(frame.officialSpeedMetersPerSecond[i] >= 0f);
             assertTrue(frame.officialSpeedMetersPerSecond[i] <= 7.5f);
         }
     }

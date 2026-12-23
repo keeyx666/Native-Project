@@ -90,6 +90,32 @@ public class MatchSceneAssetTest {
         assertNotNull("Ball node must exist", indices.get("match_ball"));
     }
 
+    @Test public void allThreeOfficialsHaveArticulatedModelsAndAssistantFlags() throws Exception {
+        byte[] bytes = Files.readAllBytes(Paths.get("src/main/assets/match/keeyx_native_match.glb"));
+        ByteBuffer data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        int jsonLength = data.getInt(12);
+        JSONObject gltf = new JSONObject(new String(bytes, 20, jsonLength, StandardCharsets.UTF_8).trim());
+        JSONArray nodes = gltf.getJSONArray("nodes");
+        Map<String, Integer> indices = new HashMap<>();
+        for (int i = 0; i < nodes.length(); i++) indices.put(nodes.getJSONObject(i).getString("name"), i);
+        JSONArray roots = gltf.getJSONArray("scenes").getJSONObject(gltf.getInt("scene")).getJSONArray("nodes");
+        for (int i = 0; i < MatchOfficials.COUNT; i++) {
+            String prefix = String.format(java.util.Locale.US, "official_%02d", i);
+            Integer root = indices.get(prefix);
+            assertNotNull("Missing 3D match official " + prefix, root);
+            assertTrue("Official must be a scene root", contains(roots, root));
+            for (String joint : JOINTS)
+                assertNotNull("Missing official pivot " + prefix + "_" + joint, indices.get(prefix + "_" + joint));
+        }
+        for (int i = 1; i < MatchOfficials.COUNT; i++) {
+            String prefix = String.format(java.util.Locale.US, "official_%02d", i);
+            assertNotNull(indices.get(prefix + "_flag"));
+            assertNotNull(indices.get(prefix + "_flag_pole"));
+            assertHasChild(nodes, indices, prefix + "_hand_r", prefix + "_flag");
+            assertHasChild(nodes, indices, prefix + "_hand_r", prefix + "_flag_pole");
+        }
+    }
+
     @Test public void currentBlockoutDoesNotPretendToContainPES18SkinWeights() throws Exception {
         byte[] bytes = Files.readAllBytes(Paths.get("src/main/assets/match/keeyx_native_match.glb"));
         ByteBuffer data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
