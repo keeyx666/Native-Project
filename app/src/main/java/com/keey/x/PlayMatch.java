@@ -428,7 +428,9 @@ public final class PlayMatch {
         cpuPlanGoalsFor = goalsFor;
         cpuPlanGoalsAgainst = goalsAgainst;
         MatchAiTactics.Pair plans = MatchAiTactics.forTeams(currentMinute, score[0], score[1]);
-        homePlan = plans.home;
+        MatchAiTactics.Plan selectedHomeStyle = new MatchAiTactics.Plan(
+                pushAtk, pushDef, passProb, shotRange, chaseBoost);
+        homePlan = MatchAiTactics.combine(selectedHomeStyle, plans.home);
         cpuPlan = plans.away;
     }
 
