@@ -700,6 +700,8 @@ public final class PlayMatch {
                         stats.save(gk);
                         recordPlayerStat(gk, "saves");
                         owner = gk;
+                        ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
+                        ballVz = 0f;
                         lastTouch = gk;
                         shotLive = false;
                         aiThink = 0.8f;
