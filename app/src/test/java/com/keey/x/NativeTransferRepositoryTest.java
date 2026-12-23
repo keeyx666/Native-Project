@@ -74,6 +74,34 @@ public class NativeTransferRepositoryTest {
         assertEquals("Pemain • Card 99", fallbackRepo.getWorldPlayer("9").getString("name"));
     }
 
+    @Test public void transferRejectsMalformedCardJsonWithoutMutatingSave() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject table = doc.getData().getJSONObject("tables").getJSONObject("gameplayers");
+        table.getJSONArray("rows").getJSONArray(0).put(2, "{broken");
+        String before = doc.getData().toString();
+        try {
+            new NativeTransferRepository(doc).commitTransfer("9", 2, 25, 15, 3);
+            fail("Expected malformed card JSON rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("Data kartu pemain rusak"));
+        }
+        assertEquals(before, doc.getData().toString());
+    }
+
+    @Test public void transferRejectsDuplicateCardRowsWithoutMutatingSave() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        JSONObject table = doc.getData().getJSONObject("tables").getJSONObject("gameplayers");
+        table.getJSONArray("rows").put(new JSONArray(table.getJSONArray(0).toString()));
+        String before = doc.getData().toString();
+        try {
+            new NativeTransferRepository(doc).commitTransfer("9", 2, 25, 15, 3);
+            fail("Expected duplicate card row rejection");
+        } catch (org.json.JSONException expected) {
+            assertTrue(expected.getMessage().contains("lebih dari satu kali"));
+        }
+        assertEquals(before, doc.getData().toString());
+    }
+
     @Test public void saleRejectsZeroFeeWithoutMutatingSave() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture();
         String before = doc.getData().toString();
