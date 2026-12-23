@@ -43,6 +43,15 @@ final class MatchAnimationPose {
      */
     static Pose sample(float simTime, float speedMetersPerSecond,
             float phaseOffset, boolean goalkeeper) {
+        return sample(simTime, speedMetersPerSecond, phaseOffset, goalkeeper, 0f, 0);
+    }
+
+    /**
+     * @param celebrationSeconds elapsed deterministic goal-stoppage time
+     * @param celebrationRole 0 = normal, 1 = scorer, 2 = nearby teammate
+     */
+    static Pose sample(float simTime, float speedMetersPerSecond,
+            float phaseOffset, boolean goalkeeper, float celebrationSeconds, int celebrationRole) {
         float time = finite(simTime, 0f);
         float speed = clamp(finite(speedMetersPerSecond, 0f), 0f, 9f);
         float offset = finite(phaseOffset, 0f);
@@ -81,15 +90,43 @@ final class MatchAnimationPose {
             rightThigh -= 0.12f;
         }
 
+        float celebration = clamp(finite(celebrationSeconds, 0f), 0f, 3f);
+        float celebrationFade = celebrationRole == 0 ? 0f
+                : clamp(1f - celebration / 2.8f, 0f, 1f);
+        if (celebrationRole == 1) {
+            // Scorer raises both arms, opens the chest, and slows the run into a brief celebration.
+            leftArm = lerp(leftArm, -1.18f, celebrationFade);
+            rightArm = lerp(rightArm, 1.18f, celebrationFade);
+            leftForearm = lerp(leftForearm, -0.42f, celebrationFade);
+            rightForearm = lerp(rightForearm, -0.42f, celebrationFade);
+            leftHand = -leftForearm * 0.15f;
+            rightHand = -rightForearm * 0.15f;
+            leftThigh *= 1f - celebrationFade * 0.55f;
+            rightThigh *= 1f - celebrationFade * 0.55f;
+        } else if (celebrationRole == 2) {
+            // Nearby teammates spread their arms and jog toward the scorer.
+            leftArm = lerp(leftArm, -0.78f, celebrationFade);
+            rightArm = lerp(rightArm, 0.78f, celebrationFade);
+            leftForearm = lerp(leftForearm, -0.18f, celebrationFade);
+            rightForearm = lerp(rightForearm, -0.18f, celebrationFade);
+            leftHand = -leftForearm * 0.18f;
+            rightHand = -rightForearm * 0.18f;
+        }
+
         return new Pose(
-                bob,
-                0.012f + breathing + movement * 0.10f + crouch * 0.15f,
+                bob + celebrationFade * (celebrationRole == 1 ? 0.045f : 0.018f),
+                0.012f + breathing + movement * 0.10f + crouch * 0.15f
+                        + celebrationFade * (celebrationRole == 1 ? 0.14f : 0.06f),
                 -crouch * 0.18f,
                 (float) Math.sin(phase * 0.31f) * (0.006f + movement * 0.029f),
-                leftArm, leftForearm, -leftForearm * 0.25f,
-                rightArm, rightForearm, -rightForearm * 0.25f,
+                leftArm, leftForearm, leftHand,
+                rightArm, rightForearm, rightHand,
                 leftThigh, leftKnee, -leftThigh * 0.24f - leftKnee * 0.28f,
                 rightThigh, rightKnee, -rightThigh * 0.24f - rightKnee * 0.28f);
+    }
+
+    private static float lerp(float from, float to, float amount) {
+        return from + (to - from) * amount;
     }
 
     private static float finite(float value, float fallback) {
