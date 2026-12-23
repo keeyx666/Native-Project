@@ -467,7 +467,7 @@ public final class LiveMatchSim {
             y[i] = clamp(y[i] + dy);
         }
         // AI teammates and opponents must not occupy the same physical pitch space.
-        SpectatorPlayerContacts.resolve(x, y);
+        SpectatorPlayerContacts.resolveNormalized(x, y);
     }
 
     private int nearestOpponent(int o) {

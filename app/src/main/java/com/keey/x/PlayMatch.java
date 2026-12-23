@@ -646,7 +646,7 @@ public final class PlayMatch {
         }
         // Apply body spacing after all AI targets have moved; cancel inward pair velocity to avoid
         // repeated penetration while preserving tangential movement.
-        SpectatorPlayerContacts.resolve(x, y, vx, vy);
+        SpectatorPlayerContacts.resolveMeters(x, y, vx, vy);
     }
 
     private boolean sprintOn() { return inSprint || inX * inX + inY * inY > 0.85f; }
