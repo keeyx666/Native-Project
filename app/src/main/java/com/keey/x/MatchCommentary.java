@@ -56,6 +56,18 @@ public final class MatchCommentary implements TextToSpeech.OnInitListener {
         appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putFloat("volume", volume).apply();
     }
 
+    public static int getVolumePercent(Context context) {
+        float value = context.getApplicationContext()
+                .getSharedPreferences(PREFS, Context.MODE_PRIVATE).getFloat("volume", 0.85f);
+        return Math.round(Math.max(0f, Math.min(1f, value)) * 100f);
+    }
+
+    public static void setVolumePercent(Context context, int percent) {
+        float value = Math.max(0, Math.min(100, percent)) / 100f;
+        context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .edit().putFloat("volume", value).apply();
+    }
+
     public void goal(boolean ownTeam, String scorer) {
         String name = safeName(scorer);
         say(INDONESIAN.equals(language)
