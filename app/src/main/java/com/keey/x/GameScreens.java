@@ -7898,7 +7898,9 @@ public final class GameScreens implements GameShell.Renderer {
             if (g.assist != null) m.append(" (").append(o.name(g.assist)).append(")");
             m.append("  · ").append(g.side == 0 ? hn : an);
         }
-        m.append("\n\n").append(o.verified ? "✓ Hasil cocok di kedua HP." : "⚠ Hasil di HP lawan berbeda. Samakan versi KeeyX.");
+        m.append("\n\n").append(o.verified
+                ? "✓ Perhitungan cocok di kedua HP. Catatan: skuad lawan belum diverifikasi server."
+                : "⚠ Perhitungan berbeda di kedua HP. Samakan versi KeeyX.");
         int mine = o.iAmHome ? r.home : r.away, theirs = o.iAmHome ? r.away : r.home;
         String t = mine > theirs ? "Menang" : mine == theirs ? "Seri" : "Kalah";
         LiveMatchSim sim = new LiveMatchSim(o.homeXi, o.awayXi, o.result, o.names);
