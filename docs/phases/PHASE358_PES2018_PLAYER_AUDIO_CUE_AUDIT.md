@@ -110,7 +110,7 @@ Examples of unique exact-name candidates include `R000557 → PARK JI SUNG → 8
 
 This provides **135 exact-name candidate links to KeeyX card IDs**, not a complete player-ID mapping and not a proven equality between a PES18 internal ID and a KeeyX card ID. The 4,653 resource-token/name pairs are still a separate layer from audio playback: HCA clips have not yet been auditioned and classified per cue.
 
-A CSV export containing all 4,653 token/name rows, base/patch cue presence, cue counts, and exact native card-name matches is available from this audit session. The workflow JSON remains the reproducible source artifact.
+The targeted audit workflow now publishes both JSON and CSV crosswalks in its artifact. Run #10 (`51316422389`) succeeded on commit `c3968940dede22869e8ca29399432c0feaf48e18`; artifact ID `17655343738` includes `reports/callname-r-token-name-crosswalk-candidate.csv` and the full JSON evidence report. The CSV contains all 4,653 token/name rows, base/patch cue presence, cue counts, and exact native card-name matches.
 
 ## Native integration boundary
 - `MatchCommentary.java` currently uses Android Text-to-Speech.
