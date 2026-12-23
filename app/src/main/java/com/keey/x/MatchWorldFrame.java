@@ -22,6 +22,8 @@ public final class MatchWorldFrame {
     public float ballX, ballY, ballZ, ballSpin;
     public boolean ballAirborne, ballInPlay, finished;
     public int homeGoals, awayGoals, matchTick;
+    public int celebrationSequence, celebrationPlayer = -1;
+    public float celebrationSeconds;
 
     public MatchWorldFrame capture(AIMatchSimulation match, float alpha) {
         if (match == null) throw new IllegalArgumentException("AI match is required");
@@ -67,6 +69,10 @@ public final class MatchWorldFrame {
         ballAirborne = sim.ballHeight > MatchBallPhysics.BALL_RADIUS + 0.04f
                 || Math.abs(sim.ballVz) > 0.25f;
         matchTick = Math.round(sim.clock / PlayMatch.DT);
+        celebrationSequence = sim.celebrationSequence;
+        celebrationPlayer = sim.celebrationPlayer;
+        celebrationSeconds = Float.isFinite(sim.celebrationElapsed)
+                ? Math.max(0f, sim.celebrationElapsed) : 0f;
     }
 
     private static float lerp(float a, float b, float t) { return a + (b - a) * t; }
