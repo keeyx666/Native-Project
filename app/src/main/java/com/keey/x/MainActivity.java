@@ -2369,6 +2369,22 @@ public final class MainActivity extends Activity {
         themeBox.addView(resetTheme, resetParams);
         page.addView(themeBox, margin(0, 0, 0, 12));
 
+        LinearLayout gameAudioSettings = panel();
+        gameAudioSettings.addView(text("PENGATURAN SUARA PERTANDINGAN", 16, TEXT, true));
+        gameAudioSettings.addView(text("Atur keras atau pelannya suara komentar pertandingan secara terpisah dari musik.", 12, MUTED, false), margin(0, 4, 0, 8));
+        SeekBar gameAudioVolume = new SeekBar(this);
+        gameAudioVolume.setMax(100);
+        gameAudioVolume.setProgress(MatchCommentary.getVolumePercent(this));
+        gameAudioVolume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
+                if (fromUser) MatchCommentary.setVolumePercent(MainActivity.this, value);
+            }
+            public void onStartTrackingTouch(SeekBar bar) { }
+            public void onStopTrackingTouch(SeekBar bar) { }
+        });
+        gameAudioSettings.addView(gameAudioVolume, matchWrap());
+        page.addView(gameAudioSettings, margin(0, 0, 0, 12));
+
         // index.html places floating-button and audio-EQ controls in the main Settings panel.
         if (VipStatus.active(this)) {
             LinearLayout musicSettings = panel();
