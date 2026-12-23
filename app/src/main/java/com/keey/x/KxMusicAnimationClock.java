@@ -5,6 +5,9 @@ final class KxMusicAnimationClock {
     private static final State STATE = new State();
     private KxMusicAnimationClock() { }
     static synchronized void setPlaying(boolean value) { STATE.setPlaying(value, android.os.SystemClock.uptimeMillis()); }
+    static synchronized void setExternalAudioActive(boolean value) {
+        STATE.setExternalAudioActive(value, android.os.SystemClock.uptimeMillis());
+    }
     static synchronized float angleDegrees() { return STATE.angleDegrees(android.os.SystemClock.uptimeMillis()); }
     static synchronized boolean isAnimating() { return STATE.isAnimating(android.os.SystemClock.uptimeMillis()); }
 
@@ -12,7 +15,18 @@ final class KxMusicAnimationClock {
         private double angle, speed;
         private long lastTickMs = -1L;
         private boolean targetPlaying;
-        void setPlaying(boolean value, long nowMs) { advance(nowMs); targetPlaying = value; }
+        private boolean localPlaying;
+        private boolean externalAudioActive;
+        void setPlaying(boolean value, long nowMs) {
+            advance(nowMs);
+            localPlaying = value;
+            targetPlaying = localPlaying && !externalAudioActive;
+        }
+        void setExternalAudioActive(boolean value, long nowMs) {
+            advance(nowMs);
+            externalAudioActive = value;
+            targetPlaying = localPlaying && !externalAudioActive;
+        }
         float angleDegrees(long nowMs) { advance(nowMs); return (float) (angle % 360.0); }
         boolean isAnimating(long nowMs) { advance(nowMs); return targetPlaying || speed > 0.0; }
         private void advance(long nowMs) {
