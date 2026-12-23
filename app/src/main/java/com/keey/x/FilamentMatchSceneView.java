@@ -99,47 +99,30 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
 
         for (int i = 0; i < PLAYERS; i++) {
             float speed = finite(frame.playerSpeedMetersPerSecond[i], 0f);
-            float movement = clamp(speed / 6.4f, 0f, 1f);
             boolean keeper = frame.playerState[i] == MatchWorldFrame.STATE_GOALKEEPER;
-            float phase = simTime * (1.65f + movement * 2.15f) * (float) (Math.PI * 2.0) + i * 0.73f;
-            float stride = (float) Math.sin(phase);
-            float recovery = Math.max(0f, (float) Math.cos(phase));
-            float legAmplitude = 0.10f + 0.58f * movement;
-            float armAmplitude = 0.08f + 0.47f * movement;
-            float leftKnee = Math.max(0f, -stride) * movement * 0.72f;
-            float rightKnee = Math.max(0f, stride) * movement * 0.72f;
-            float crouch = keeper ? 0.20f : 0f;
-            float bob = movement * 0.018f * Math.abs(stride);
+            MatchAnimationPose.Pose pose = MatchAnimationPose.sample(simTime, speed, i * 0.73f, keeper);
             float yaw = finite(frame.playerYawRadians[i], 0f);
 
-            setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f), bob,
+            setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f), pose.bob,
                     finite(frame.playerZ[i], 34f), (float) (Math.PI * 0.5) - yaw);
-            setZRotation(tm, jointInstances[i][TORSO], 0f, .78f, 0f, .025f + movement * .10f + crouch * .15f);
-            setZRotation(tm, jointInstances[i][SHORTS], 0f, .62f, 0f, -crouch * .18f);
+            setZRotation(tm, jointInstances[i][TORSO], 0f, .78f, 0f, pose.torso);
+            setZRotation(tm, jointInstances[i][SHORTS], 0f, .62f, 0f, pose.shorts);
             setZRotation(tm, jointInstances[i][NECK], 0f, 1.52f, 0f, 0f);
-            setYRotation(tm, jointInstances[i][HEAD], 0f, 1.52f, 0f,
-                    (float) Math.sin(phase * .31f) * (.025f + movement * .035f));
+            setYRotation(tm, jointInstances[i][HEAD], 0f, 1.52f, 0f, pose.head);
 
-            float leftArm = -stride * armAmplitude, rightArm = stride * armAmplitude;
-            float leftForearm = -.06f - recovery * movement * .22f;
-            float rightForearm = -.06f - (1f - recovery) * movement * .22f;
-            if (keeper) { leftArm = -.24f; rightArm = .24f; leftForearm = -.18f; rightForearm = -.18f; }
-            setZRotation(tm, jointInstances[i][ARM_L], -.235f, 1.30f, 0f, leftArm);
-            setZRotation(tm, jointInstances[i][FOREARM_L], 0f, -.31f, 0f, leftForearm);
-            setZRotation(tm, jointInstances[i][HAND_L], 0f, -.27f, 0f, -leftForearm * .25f);
-            setZRotation(tm, jointInstances[i][ARM_R], .235f, 1.30f, 0f, rightArm);
-            setZRotation(tm, jointInstances[i][FOREARM_R], 0f, -.31f, 0f, rightForearm);
-            setZRotation(tm, jointInstances[i][HAND_R], 0f, -.27f, 0f, -rightForearm * .25f);
+            setZRotation(tm, jointInstances[i][ARM_L], -.235f, 1.30f, 0f, pose.leftArm);
+            setZRotation(tm, jointInstances[i][FOREARM_L], 0f, -.31f, 0f, pose.leftForearm);
+            setZRotation(tm, jointInstances[i][HAND_L], 0f, -.27f, 0f, pose.leftHand);
+            setZRotation(tm, jointInstances[i][ARM_R], .235f, 1.30f, 0f, pose.rightArm);
+            setZRotation(tm, jointInstances[i][FOREARM_R], 0f, -.31f, 0f, pose.rightForearm);
+            setZRotation(tm, jointInstances[i][HAND_R], 0f, -.27f, 0f, pose.rightHand);
 
-            float leftThigh = stride * legAmplitude, rightThigh = -stride * legAmplitude;
-            leftKnee += crouch * .75f; rightKnee += crouch * .75f;
-            if (keeper) { leftThigh -= .12f; rightThigh -= .12f; }
-            setZRotation(tm, jointInstances[i][THIGH_L], -.11f, .78f, 0f, leftThigh);
-            setZRotation(tm, jointInstances[i][SHIN_L], 0f, -.40f, 0f, leftKnee);
-            setZRotation(tm, jointInstances[i][FOOT_L], 0f, -.38f, 0f, -leftThigh * .24f - leftKnee * .28f);
-            setZRotation(tm, jointInstances[i][THIGH_R], .11f, .78f, 0f, rightThigh);
-            setZRotation(tm, jointInstances[i][SHIN_R], 0f, -.40f, 0f, rightKnee);
-            setZRotation(tm, jointInstances[i][FOOT_R], 0f, -.38f, 0f, -rightThigh * .24f - rightKnee * .28f);
+            setZRotation(tm, jointInstances[i][THIGH_L], -.11f, .78f, 0f, pose.leftThigh);
+            setZRotation(tm, jointInstances[i][SHIN_L], 0f, -.40f, 0f, pose.leftShin);
+            setZRotation(tm, jointInstances[i][FOOT_L], 0f, -.38f, 0f, pose.leftFoot);
+            setZRotation(tm, jointInstances[i][THIGH_R], .11f, .78f, 0f, pose.rightThigh);
+            setZRotation(tm, jointInstances[i][SHIN_R], 0f, -.40f, 0f, pose.rightShin);
+            setZRotation(tm, jointInstances[i][FOOT_R], 0f, -.38f, 0f, pose.rightFoot);
         }
 
         setYRotation(tm, ballInstance, finite(frame.ballX, 52.5f),
