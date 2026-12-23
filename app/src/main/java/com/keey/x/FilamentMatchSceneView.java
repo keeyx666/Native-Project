@@ -34,8 +34,8 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private long renderIntervalNanos = 16_666_667L;
     private int cadenceSamples;
     private final MatchWorldFrame frame = new MatchWorldFrame();
+    private final MatchCameraRig cameraRig = new MatchCameraRig();
     private final float[] transform = new float[16];
-    private float cameraX = PlayMatch.LEN * 0.5f;
 
     public FilamentMatchSceneView(Context context) {
         super(context);
@@ -142,8 +142,11 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
 
         setYRotation(tm, ballInstance, finite(frame.ballX, 52.5f),
                 Math.max(.115f, finite(frame.ballY, .115f)), finite(frame.ballZ, 34f), finite(frame.ballSpin, 0f));
-        cameraX += (clamp(frame.ballX, 42f, 63f) - cameraX) * .075f;
-        viewer.getCamera().lookAt(cameraX, 82.0, -28.0, cameraX, 0.0, 34.0, 0.0, 1.0, 0.0);
+        cameraRig.update(frame.ballX, frame.ballZ, simTime);
+        float focusX = cameraRig.focusX();
+        float focusZ = cameraRig.focusZ();
+        viewer.getCamera().lookAt(focusX, 82.0, focusZ - 62.0,
+                focusX, 0.0, focusZ, 0.0, 1.0, 0.0);
     }
 
     private void setYRotation(TransformManager tm, int instance, float x, float y, float z, float angle) {
