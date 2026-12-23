@@ -233,14 +233,14 @@ public final class GameShell {
                     // Android 15 memaksa edge-to-edge untuk targetSdk 35. Pindahkan konten
                     // dari status/navigation bars, tetapi sisipkan inset atas ke header agar
                     // gradasi header tetap menjadi latar area status bar seperti baseline HTML.
-                    android.graphics.Insets bars = in.getInsets(
+                    android.graphics.Insets systemBarInsets = in.getInsets(
                             WindowInsets.Type.statusBars() | WindowInsets.Type.navigationBars()
                                     | WindowInsets.Type.displayCutout());
                     android.graphics.Insets topBars = in.getInsets(
                             WindowInsets.Type.statusBars() | WindowInsets.Type.displayCutout());
-                    l = bars.left;
-                    rt = bars.right;
-                    b = bars.bottom;
+                    l = systemBarInsets.left;
+                    rt = systemBarInsets.right;
+                    b = systemBarInsets.bottom;
                     headerTop = topBars.top;
                 }
                 headerTopInset = headerTop;
