@@ -7,6 +7,7 @@ package com.keey.x;
  */
 public final class MatchWorldFrame {
     public static final int PLAYER_COUNT = PlayMatch.N;
+    public static final int OFFICIAL_COUNT = MatchOfficials.COUNT;
     public static final int STATE_IDLE = 0;
     public static final int STATE_WALK = 1;
     public static final int STATE_RUN = 2;
@@ -19,6 +20,10 @@ public final class MatchWorldFrame {
     public final float[] playerSpeedMetersPerSecond = new float[PLAYER_COUNT];
     public final int[] playerState = new int[PLAYER_COUNT];
     public final boolean[] playerHasBall = new boolean[PLAYER_COUNT];
+    public final float[] officialX = new float[OFFICIAL_COUNT];
+    public final float[] officialZ = new float[OFFICIAL_COUNT];
+    public final float[] officialYawRadians = new float[OFFICIAL_COUNT];
+    public int raisedAssistant = -1;
     public float ballX, ballY, ballZ, ballSpin;
     public boolean ballAirborne, ballInPlay, finished;
     public int homeGoals, awayGoals, matchTick;
@@ -64,6 +69,12 @@ public final class MatchWorldFrame {
                     : speed < 2.0f ? STATE_WALK
                     : speed < 5.5f ? STATE_RUN : STATE_SPRINT;
         }
+        for (int i = 0; i < OFFICIAL_COUNT; i++) {
+            officialX[i] = sim.officials.renderX(i, blend);
+            officialZ[i] = sim.officials.renderY(i, blend);
+            officialYawRadians[i] = sim.officials.renderYaw(i);
+        }
+        raisedAssistant = sim.officials.raisedAssistant(sim.clock);
         ballX = lerp(sim.pbx, sim.bx, blend);
         ballY = lerp(sim.previousBallHeight, sim.ballHeight, blend);
         ballZ = lerp(sim.pby, sim.by, blend);

@@ -119,6 +119,8 @@ public final class PlayMatch {
 
     // ---- taktik, stamina & pergantian (tim 0 = timmu)
     public final Tactics tactics;
+    /** Match officials are part of the deterministic world state, but never influence player input. */
+    public final MatchOfficials officials = new MatchOfficials();
     private final String[] group = new String[N];
     private final float[] entered = new float[N]; // menit pemain masuk lapangan
     private final java.util.List<Stamina.Sub> subPlan = new java.util.ArrayList<>();
@@ -158,6 +160,7 @@ public final class PlayMatch {
         java.util.Collections.sort(subPlan, (x, y) -> x.minute - y.minute);
         for (int i = 0; i < N; i++) stats.keeper[i] = keeper[i];
         kickoff(0);
+        officials.update(this);
         event = "Sepak mula";
     }
 
@@ -599,6 +602,7 @@ public final class PlayMatch {
         aiTeams();
         movePlayers();
         moveBall();
+        officials.update(this);
         clearPresses();
     }
 
@@ -1257,6 +1261,8 @@ public final class PlayMatch {
         }
         if (best >= 0) {
             if (offsideTeam >= 0 && team(best) == offsideTeam && offsideAtPass[best]) {
+                // The assistant on the receiver's touchline raises the flag for the offside call.
+                officials.signalOffside(y[best], clock);
                 int defendingTeam = 1 - offsideTeam;
                 int taker = nearestOfTeam(defendingTeam, x[best], y[best], true, -1);
                 restart(taker, clamp(x[best], 0.5f, LEN - 0.5f),

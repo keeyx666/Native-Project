@@ -154,6 +154,7 @@ public final class PlayMatchView extends View {
         boolean use3dScene = spectator && spectatorScene != null && spectatorScene.isReady();
         if (use3dScene) {
             spectatorScene.update(game, a);
+            drawOfficials(c, a, true);
         } else {
         drawPitch(c);
 
@@ -183,6 +184,7 @@ public final class PlayMatchView extends View {
                 c.drawText(game.label[i], x, y - rad * 1.8f, text);
             }
         }
+        drawOfficials(c, a, false);
         float ballScreenX = sx(bx), ballGroundY = sy(by);
         float liftMeters = Math.max(0f, ballHeight - MatchBallPhysics.BALL_RADIUS);
         float ballScreenY = ballGroundY - liftMeters * scale * 1.15f;
@@ -231,6 +233,56 @@ public final class PlayMatchView extends View {
                 lite, 3.0f, game.goalSeq * 7919L + sc);
         commentary.goal(mine == mineIsHome, game.nameOf(sc));
         fxStart = now;
+    }
+
+    private void drawOfficials(Canvas c, float alpha, boolean project3d) {
+        float[] point = new float[2];
+        float marker = project3d ? Math.max(3.2f, Math.min(getWidth(), getHeight()) * 0.0065f)
+                : Math.max(3.2f, scale * 0.43f);
+        for (int i = 0; i < MatchOfficials.COUNT; i++) {
+            float worldX = game.officials.renderX(i, alpha);
+            float worldY = game.officials.renderY(i, alpha);
+            float px, py;
+            if (project3d) {
+                if (!spectatorScene.projectWorldPoint(worldX, worldY, point)) continue;
+                px = point[0];
+                py = point[1];
+                if (px < -marker * 4 || px > getWidth() + marker * 4
+                        || py < hudH * 0.7f || py > getHeight() + marker * 4) continue;
+            } else {
+                px = sx(worldX);
+                py = sy(worldY);
+            }
+
+            boolean referee = i == MatchOfficials.REFEREE;
+            boolean flagRaised = !referee && game.officials.raisedAssistant(game.clock) == i;
+            dot.setColor(referee ? 0xFFFFC928 : 0xFFF1F3F6);
+            c.drawCircle(px, py, marker, dot);
+            fill.setColor(referee ? 0xFF202020 : 0xFF263747);
+            c.drawRect(px - marker * 0.42f, py - marker * 0.42f,
+                    px + marker * 0.42f, py + marker * 0.42f, fill);
+            line.setStrokeWidth(Math.max(1.2f, marker * 0.24f));
+            line.setColor(0xFF101820);
+            c.drawLine(px, py + marker * 0.5f, px - marker * 0.35f, py + marker * 1.05f, line);
+            c.drawLine(px, py + marker * 0.5f, px + marker * 0.35f, py + marker * 1.05f, line);
+
+            if (!referee) {
+                float poleX = px + marker * 0.9f;
+                float poleY = py - marker * 0.4f;
+                line.setColor(0xFF202020);
+                c.drawLine(poleX, poleY, poleX, poleY - marker * 2.0f, line);
+                fill.setColor(flagRaised ? 0xFFFF3D3D : 0xFFFFD54F);
+                c.drawRect(poleX, poleY - marker * 1.9f,
+                        poleX + marker * (flagRaised ? 1.5f : 1.0f),
+                        poleY - marker * 0.8f, fill);
+            }
+            if (!lite || flagRaised) {
+                text.setTextSize(Math.max(7f, marker * 1.25f));
+                text.setColor(referee ? 0xFFFFE082 : 0xFFFFFFFF);
+                c.drawText(referee ? "W" : i == MatchOfficials.ASSISTANT_TOP ? "A1" : "A2",
+                        px, py - marker * 1.25f, text);
+            }
+        }
     }
 
     private void drawPitch(Canvas c) {

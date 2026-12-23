@@ -167,6 +167,32 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         tm.setTransform(instance, transform);
     }
 
+    /**
+     * Project a pitch-metre point through the active spectator camera for small 2D overlays
+     * (flags/official markers) drawn by PlayMatchView above the Filament surface.
+     */
+    boolean projectWorldPoint(float worldX, float worldZ, float[] out) {
+        if (!isReady() || out == null || out.length < 2 || getWidth() <= 0 || getHeight() <= 0)
+            return false;
+        float focusX = cameraRig.focusX();
+        float focusZ = cameraRig.focusZ();
+        double length = Math.sqrt(82.0 * 82.0 + 62.0 * 62.0);
+        double forwardY = -82.0 / length;
+        double forwardZ = 62.0 / length;
+        double upY = 62.0 / length;
+        double upZ = 82.0 / length;
+        double dx = worldX - focusX;
+        double dy = -82.0;
+        double dz = worldZ - (focusZ - 62.0);
+        double depth = dy * forwardY + dz * forwardZ;
+        if (!Double.isFinite(depth) || depth <= 0.1) return false;
+        double focal = (getHeight() * 0.5) / Math.tan(Math.toRadians(38.0 * 0.5));
+        // Filament's lookAt handedness makes +pitch-X project toward screen-left.
+        out[0] = (float) (getWidth() * 0.5 - dx * focal / depth);
+        out[1] = (float) (getHeight() * 0.5 - (dy * upY + dz * upZ) * focal / depth);
+        return Float.isFinite(out[0]) && Float.isFinite(out[1]);
+    }
+
     private void configureCamera() {
         if (viewer == null) return;
         cameraRig.reset();
