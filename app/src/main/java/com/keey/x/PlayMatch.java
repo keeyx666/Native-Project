@@ -99,6 +99,7 @@ public final class PlayMatch {
     // ------------------------------------------------------------------ internal
     private final String[] key = new String[N];
     private final float[] ca = new float[N];
+    private final MatchPlayerProfile[] profiles = new MatchPlayerProfile[N];
     private final float[] baseX = new float[N], baseY = new float[N];
     private final float[] vx = new float[N], vy = new float[N];
     private final float[] cooldown = new float[N];
@@ -169,6 +170,7 @@ public final class PlayMatch {
             key[i] = p == null ? null : p.key;
             group[i] = p == null ? (s == 0 ? "GK" : "MF") : p.group;
             ca[i] = p == null ? 110f : (float) Math.max(60, Math.min(260, p.ca));
+            profiles[i] = p == null || p.profile == null ? MatchPlayerProfile.EMPTY : p.profile;
             keeper[i] = s == 0;
             String nm = p == null || names == null ? null : names.get(p.key);
             label[i] = nm == null ? String.valueOf(s + 1) : LiveMatchSim.shortName(nm);
@@ -226,14 +228,143 @@ public final class PlayMatch {
         }
     }
 
-    /** Kelelahan 0..0,25 (gaya main timmu memengaruhi laju; CPU laju normal). */
+    /** Kelelahan dipengaruhi daya tahan dan skill mental milik pemain, bukan CA saja. */
     public float fatigue(int i) {
-        double mins = Math.max(0, clock / REAL_SECONDS * 90f - entered[i]);
-        return (float) Stamina.fatigue(group[i] == null ? "MF" : group[i], mins, team(i) == 0 ? tactics.drain() : 1.0);
+        double matchMinute = clock / REAL_SECONDS * 90.0;
+        double mins = Math.max(0, matchMinute - entered[i]);
+        float base = (float) Stamina.fatigue(group[i] == null ? "MF" : group[i],
+                mins, team(i) == 0 ? tactics.drain() : 1.0);
+        float resistance = clamp(1.22f - attribute(i, 40) * 0.004f, 0.82f, 1.18f);
+        if (hasSkill(i, "fightingSpirit")) resistance *= 0.94f;
+        if (hasSkill(i, "willPower")) resistance *= 0.96f;
+        if (hasSkill(i, "captaincy")) resistance *= 0.985f;
+        if (hasSkill(i, "superSub") && matchMinute >= 60.0 && matchMinute - entered[i] <= 30.0)
+            resistance *= 0.88f;
+        return clamp(base * resistance, 0f, 0.35f);
     }
 
     /** CA efektif setelah kelelahan. */
     private float effCa(int i) { return ca[i] * (1f - fatigue(i)); }
+
+    /** Nilai parameter memakai indeks resmi GameData; profil lama tetap mendapat baseline netral. */
+    private int attribute(int player, int parameterIndex) {
+        return profiles[player].attribute(parameterIndex, 65);
+    }
+
+    private float effectiveAttribute(int player, int parameterIndex) {
+        return attribute(player, parameterIndex) * (1f - fatigue(player) * 0.58f);
+    }
+
+    private boolean hasSkill(int player, String key) {
+        return profiles[player].hasSkill(key);
+    }
+
+    private int attackStyle(int player) { return profiles[player].attackStyle; }
+    private int defenceStyle(int player) { return profiles[player].defenceStyle; }
+
+    float tackleQuality(int player) {
+        float quality = 0.78f + effectiveAttribute(player, 24) * 0.0022f
+                + effectiveAttribute(player, 26) * 0.0017f
+                + effectiveAttribute(player, 25) * 0.0008f;
+        if (hasSkill(player, "slidingTackle")) quality += 0.08f;
+        if (hasSkill(player, "longReachTackle")) quality += 0.06f;
+        if (hasSkill(player, "powerTackle")) quality += 0.08f;
+        if (hasSkill(player, "interception")) quality += 0.04f;
+        if (hasSkill(player, "blocker") || hasSkill(player, "fortress")) quality += 0.03f;
+        if (hasSkill(player, "gamesmanship")) quality += 0.025f;
+        if (defenceStyle(player) == 9 || defenceStyle(player) == 31) quality += 0.06f;
+        return clamp(quality, 0.72f, 1.38f);
+    }
+
+    float ballRetention(int player) {
+        float quality = 0.78f + effectiveAttribute(player, 18) * 0.0017f
+                + effectiveAttribute(player, 19) * 0.0017f
+                + effectiveAttribute(player, 36) * 0.0012f
+                + effectiveAttribute(player, 35) * 0.0008f;
+        if (hasSkill(player, "stepOnSkillControl") || hasSkill(player, "doubleTouch")
+                || hasSkill(player, "magneticFeet") || hasSkill(player, "momentumDribbling")
+                || hasSkill(player, "mazingRun") || hasSkill(player, "trickster")
+                || hasSkill(player, "scissorsFeint") || hasSkill(player, "flipFlap")
+                || hasSkill(player, "marseilleTurn") || hasSkill(player, "cutBehindTurn")
+                || hasSkill(player, "crossOverTurn") || hasSkill(player, "hellTrick")
+                || hasSkill(player, "tapTrick") || hasSkill(player, "scotchMove")
+                || hasSkill(player, "sombrero") || hasSkill(player, "improviser")) quality += 0.10f;
+        if (hasSkill(player, "fightingSpirit") || hasSkill(player, "willPower")
+                || hasSkill(player, "captaincy")) quality += 0.025f;
+        return clamp(quality, 0.72f, 1.42f);
+    }
+
+    /** Forward/back-line and lane tendencies from the player's KeeyX attacking style ID. */
+    private float attackStylePush(int player) {
+        boolean forward = "FW".equals(group[player]);
+        boolean defender = "DF".equals(group[player]);
+        switch (attackStyle(player)) {
+            case 1: case 3: case 6: case 10:
+                return forward ? 3.0f : 1.2f; // Goal Poacher / Fox / Hole Player / Extra Frontman
+            case 2: return forward ? -1.6f : 0.4f; // Dummy Runner drops to make room
+            case 5: case 14: case 20:
+                return forward ? -2.6f : -1.2f; // Classic No.10 / Creative Playmaker / Orchestrator
+            case 7: return 1.8f; // Box-to-Box
+            case 8: return -3.4f; // Anchor Man
+            case 11: return defender ? 3.4f : 0.8f; // Offensive Full-back
+            case 12: return defender ? -2.0f : -0.4f; // Defensive Full-back
+            case 13: return forward ? -2.8f : -0.8f; // Deep-lying Forward
+            case 15: return -1.8f; // Build Up
+            case 21: return defender ? 2.8f : 1.0f; // Full-back Finisher
+            default: return 0f;
+        }
+    }
+
+    private boolean attackingRunStyle(int player, int possession, int side) {
+        return possession == side && (hasSkill(player, "incisiveRun")
+                || hasSkill(player, "attackingSurge") || hasSkill(player, "attackTrigger"));
+    }
+
+    private float attackStyleLaneShift(int player) {
+        int style = attackStyle(player);
+        float side = Math.signum(baseY[player] - WID * 0.5f);
+        if (style == 4 || style == 18 || style == 19) return side * 2.6f; // Winger / Roaming / Cross Specialist
+        if (style == 5 || style == 14 || style == 20 || style == 13) return -side * 1.6f;
+        return 0f;
+    }
+
+    /** Defensive line-height tendency from the player's KeeyX defensive style ID. */
+    private float defenceStylePush(int player) {
+        switch (defenceStyle(player)) {
+            case 9: return 2.2f; // The Destroyer steps toward the ball
+            case 23: return 1.0f; // Press Back
+            case 24: return 1.8f; // Front Line Pressure
+            case 27: return 1.3f; // All-Action Defender
+            case 28: return 0.7f; // Pass Disruptor
+            case 29: return -1.2f; // Covering Role
+            case 30: return 3.2f; // High-line Master
+            case 31: return 0.8f; // Tough Marker
+            case 32: return -2.8f; // Deep Defender
+            default: return 0f;
+        }
+    }
+
+    private float defenceStyleLaneShift(int player) {
+        int style = defenceStyle(player);
+        if (style == 28 || style == 29) {
+            return (WID * 0.5f - baseY[player]) * 0.08f;
+        }
+        if (style == 30 || style == 32) {
+            return (WID * 0.5f - baseY[player]) * 0.035f;
+        }
+        return 0f;
+    }
+
+    float pressingMultiplier(int player) {
+        float value = 1f;
+        int style = defenceStyle(player);
+        if (style == 9 || style == 24) value += 0.10f;       // The Destroyer / Front Line Pressure
+        else if (style == 23 || style == 27 || style == 28) value += 0.05f;
+        if (hasSkill(player, "shadowHunt")) value += 0.07f;
+        if (hasSkill(player, "trackBack")) value += 0.04f;
+        if (hasSkill(player, "attackTrigger")) value += 0.035f;
+        return clamp(value, 0.9f, 1.28f);
+    }
 
     private void applySubs() {
         while (subIdx < subPlan.size() && minute() >= subPlan.get(subIdx).minute && subsMade < Stamina.MAX_SUBS) {
@@ -249,6 +380,7 @@ public final class PlayMatch {
             key[i] = sb.in.key;
             group[i] = sb.in.group;
             ca[i] = (float) Math.max(60, Math.min(260, sb.in.ca)) * (float) tactics.coachBonus();
+            profiles[i] = sb.in.profile == null ? MatchPlayerProfile.EMPTY : sb.in.profile;
             String nm = names == null ? null : names.get(sb.in.key);
             label[i] = nm == null ? label[i] : LiveMatchSim.shortName(nm);
             entered[i] = minute();
@@ -547,7 +679,8 @@ public final class PlayMatch {
                 if (i == controlled && userActive()) continue;
                 float d = dist(x[i], y[i], x[owner], y[owner]);
                 if (d < 1.3f) {
-                    float ci = effCa(i), co = effCa(owner);
+                    float ci = effCa(i) * tackleQuality(i);
+                    float co = effCa(owner) * ballRetention(owner);
                     float rate = 1.1f * 2f * ci * ci / (ci * ci + co * co);
                     if (rng.next() < rate * DT) { steal(i, "Bola direbut "); break; }
                 }
@@ -561,18 +694,35 @@ public final class PlayMatch {
         float dGoal = dist(x[o], y[o], gx, WID / 2);
         int opp = nearestOfTeam(1 - t, x[o], y[o], false, -1);
         float pressure = opp < 0 ? 99 : dist(x[o], y[o], x[opp], y[opp]);
-        float skill = effCa(o) / 180f;
+        float finishing = effectiveAttribute(o, 20);
+        float awareness = effectiveAttribute(o, 14);
+        float decision = clamp(0.62f + finishing * 0.0028f + awareness * 0.0018f, 0.72f, 1.18f);
+        if (hasSkill(o, "firstTimeShot") || hasSkill(o, "phenomenalFinishing")
+                || hasSkill(o, "snapStrike") || hasSkill(o, "acrobaticFinishing")) decision *= 1.08f;
         if (keeper[o]) { int to = bestPass(o); if (to >= 0) pass(o, to, 0.5f); return; }
         boolean manualHome = t == 0 && userActive();
         MatchAiTactics.Plan plan = t == 0 ? homePlan : cpuPlan;
         float range = manualHome ? shotRange : plan.shotRange;
-        if (dGoal < range && rng.next() < (dGoal < 14f ? 0.75 : 0.35) * Math.min(1.2, skill)) {
+        int style = attackStyle(o);
+        if (style == 1 || style == 3 || style == 6 || style == 10 || style == 21) range += 2.5f;
+        if (hasSkill(o, "longRangeShooting") || hasSkill(o, "longRangeDrive")
+                || hasSkill(o, "phenomenalFinishing") || hasSkill(o, "lowScreamer")) range += 3.0f;
+        if (hasSkill(o, "longRangeShooting") || hasSkill(o, "longRangeDrive")) decision *= 1.06f;
+        if (dGoal < range && rng.next() < (dGoal < 14f ? 0.75 : 0.35) * decision) {
             shoot(o, (float) (rng.next() * 2 - 1) * 0.8f);
             return;
         }
-        if (pressure < 3.2f || rng.next() < (manualHome ? passProb : plan.passProbability)) {
+        float passing = effectiveAttribute(o, 21);
+        float passDecision = clamp(1.18f - passing * 0.004f, 0.55f, 1.0f);
+        if (hasSkill(o, "throughPassing") || hasSkill(o, "weightedPass")
+                || hasSkill(o, "visionaryPass") || hasSkill(o, "phenomenalPassing")
+                || hasSkill(o, "gameChangingPass") || hasSkill(o, "noLookPass")
+                || hasSkill(o, "oneTouchPass") || hasSkill(o, "maestroSignal")) passDecision *= 0.86f;
+        if (style == 5 || style == 14 || style == 15 || style == 20) passDecision *= 0.82f;
+        float passChance = (manualHome ? passProb : plan.passProbability) * passDecision;
+        if (pressure < 3.2f || rng.next() < passChance) {
             int to = bestPass(o);
-            if (to >= 0) { pass(o, to, 1.2f - Math.min(0.8f, skill * 0.6f)); return; }
+            if (to >= 0) { pass(o, to, 1.2f - Math.min(0.8f, decision * 0.65f)); return; }
         }
     }
 
@@ -594,7 +744,16 @@ public final class PlayMatch {
                 float near = dist(x[i], y[i], x[j], y[j]);
                 if (near < 3f) risk += (3f - near);
             }
-            float s = fwd * 0.12f - risk - d * 0.02f - (keeper[i] ? 3f : 0) + (float) rng.next() * 0.6f;
+            float passVision = effectiveAttribute(o, fwd > 18f ? 22 : 21);
+            float riskAwareness = clamp(0.78f + passVision * 0.0034f, 0.85f, 1.16f);
+            float styleBonus = attackStyle(o) == 5 || attackStyle(o) == 14
+                    || attackStyle(o) == 15 || attackStyle(o) == 20 ? 0.35f : 0f;
+            if (hasSkill(o, "throughPassing") || hasSkill(o, "visionaryPass")
+                    || hasSkill(o, "phenomenalPassing") || hasSkill(o, "gameChangingPass")) styleBonus += 0.45f;
+            if ((hasSkill(o, "pinpointCrossing") || hasSkill(o, "earlyCross")
+                    || hasSkill(o, "edgedCrossing")) && Math.abs(y[i] - WID / 2f) > 15f) styleBonus += 0.35f;
+            float s = fwd * 0.12f - risk * riskAwareness - d * 0.02f
+                    - (keeper[i] ? 3f : 0) + styleBonus + (float) rng.next() * 0.6f;
             if (s > bs) { bs = s; best = i; }
         }
         return best;
@@ -626,9 +785,25 @@ public final class PlayMatch {
         // umpan ke depan penerima (lead)
         float lx = x[to] + vx[to] * d / 20f, ly = y[to] + vy[to] * d / 20f;
         float ang = (float) Math.atan2(ly - by, lx - bx);
-        float err = (float) Math.toRadians(errDeg * Math.max(0.4f, 2.1f - effCa(from) / 130f) * (rng.next() * 2 - 1) * 4);
+        int passingIndex = d > 22f ? 22 : 21;
+        float passing = effectiveAttribute(from, passingIndex);
+        float precision = clamp(1.28f - passing * 0.0053f, 0.48f, 1.12f);
+        if (hasSkill(from, "rabona")) precision *= 0.96f;
+        if (hasSkill(from, "oneTouchPass") || hasSkill(from, "weightedPass")
+                || hasSkill(from, "throughPassing") || hasSkill(from, "lowLoftedPass")
+                || hasSkill(from, "longBallExpert") || hasSkill(from, "phenomenalPassing")
+                || hasSkill(from, "visionaryPass") || hasSkill(from, "gameChangingPass")
+                || hasSkill(from, "noLookPass") || hasSkill(from, "maestroSignal")) precision *= 0.82f;
+        int style = attackStyle(from);
+        if (style == 5 || style == 14 || style == 15 || style == 20) precision *= 0.88f;
+        float err = (float) Math.toRadians(errDeg
+                * Math.max(0.4f, 2.1f - effCa(from) / 130f) * precision
+                * (rng.next() * 2 - 1) * 4);
         float sp = Math.min(25f, 9f + d * 0.6f);
         float loftSpeed = 1.7f + Math.min(3.4f, d * 0.09f);
+        if (hasSkill(from, "lowLoftedPass") || hasSkill(from, "gkLowPunt")) loftSpeed *= 0.78f;
+        if (hasSkill(from, "gkHighPunt") || hasSkill(from, "longBallExpert")) loftSpeed = Math.min(5.8f, loftSpeed + 0.65f);
+        if (hasSkill(from, "gkLongThrow") && keeper[from]) sp = Math.min(25f, sp + 2.2f);
         float sideSpin = clamp(err * 16f, -2.0f, 2.0f);
         MatchBallPhysics.launch(this, (float) Math.cos(ang + err) * sp,
                 (float) Math.sin(ang + err) * sp, loftSpeed, sideSpin);
@@ -649,15 +824,30 @@ public final class PlayMatch {
         int t = team(from);
         float gx = t == 0 ? LEN + 1 : -1;
         float d = dist(x[from], y[from], gx, WID / 2);
-        float spread = (0.7f + d / 22f) * Math.max(0.5f, 2.1f - effCa(from) / 130f);
+        float finishing = effectiveAttribute(from, 20);
+        float awareness = effectiveAttribute(from, 14);
+        float accuracy = clamp(1.32f - finishing * 0.0045f - awareness * 0.0011f, 0.62f, 1.12f);
+        if (hasSkill(from, "firstTimeShot") || hasSkill(from, "phenomenalFinishing")
+                || hasSkill(from, "snapStrike") || hasSkill(from, "lowScreamer")
+                || hasSkill(from, "risingShots") || hasSkill(from, "dippingShot")
+                || hasSkill(from, "knuckleShot") || hasSkill(from, "blitzCurler")
+                || hasSkill(from, "chipShotControl") || hasSkill(from, "acrobaticFinishing")) accuracy *= 0.82f;
+        float spread = (0.7f + d / 22f) * Math.max(0.5f,
+                2.1f - effCa(from) / 130f) * accuracy;
         float ty = WID / 2 + aim * 2.9f + (float) (rng.next() * 2 - 1) * spread;
         float ang = (float) Math.atan2(ty - by, gx - bx);
-        float sp = 24f + effCa(from) / 40f;
+        float sp = 22f + effectiveAttribute(from, 37) * 0.035f
+                + effCa(from) / 90f;
+        if (hasSkill(from, "longRangeShooting") || hasSkill(from, "longRangeDrive")) sp += 1.0f;
         float apex = 0.25f + (float) rng.next() * 0.75f;
         // A small share of shots clear the crossbar instead of being magnetically forced on target.
         if (rng.next() < 0.06f) apex = 2.55f + (float) rng.next() * 0.55f;
         float verticalSpeed = (float) Math.sqrt(2f * MatchBallPhysics.GRAVITY * apex);
-        float sideSpin = clamp(aim * 2.0f + ((float) rng.next() - 0.5f) * 0.8f, -2.4f, 2.4f);
+        float curl = effectiveAttribute(from, 28);
+        float sideSpin = clamp(aim * (1.15f + curl * 0.013f)
+                + ((float) rng.next() - 0.5f) * 0.8f, -2.8f, 2.8f);
+        if (hasSkill(from, "blitzCurler") || hasSkill(from, "outsideCurler")
+                || hasSkill(from, "longRangeDrive")) sideSpin = clamp(sideSpin * 1.12f, -3.0f, 3.0f);
         MatchBallPhysics.launch(this, (float) Math.cos(ang) * sp,
                 (float) Math.sin(ang) * sp, verticalSpeed, sideSpin);
         owner = -1;
@@ -680,8 +870,12 @@ public final class PlayMatch {
         triggerAction(c, ACTION_TACKLE, 0.62f);
         float d = dist(x[c], y[c], x[owner], y[owner]);
         if (d < 2.6f) {
-            float p = 0.45f + 0.35f * effCa(c) / (effCa(c) + effCa(owner));
-            if (rng.next() < p) { steal(c, "Tekel bersih "); return; }
+            float tackler = effCa(c) * tackleQuality(c);
+            float carrier = effCa(owner) * ballRetention(owner);
+            float p = 0.42f + 0.38f * tackler / (tackler + carrier);
+            if (hasSkill(c, "slidingTackle")) p += 0.04f;
+            if (hasSkill(owner, "fightingSpirit") || hasSkill(owner, "willPower")) p -= 0.025f;
+            if (rng.next() < clamp(p, 0.30f, 0.88f)) { steal(c, "Tekel bersih "); return; }
         }
         // meluncur ke arah bola
         float a = (float) Math.atan2(by - y[c], bx - x[c]);
@@ -730,6 +924,12 @@ public final class PlayMatch {
             float tx, ty, speed = 5.2f;
             if (keeper[i]) {
                 tx = t == 0 ? 1.8f : LEN - 1.8f;
+                int keeperStyle = defenceStyle(i);
+                if (poss >= 0 && poss != t && (keeperStyle == 16 || keeperStyle == 33)) {
+                    tx = t == 0 ? 4.6f : LEN - 4.6f;
+                } else if (keeperStyle == 17) {
+                    tx = t == 0 ? 1.3f : LEN - 1.3f;
+                }
                 ty = clamp(by, WID / 2 - 2.0f, WID / 2 + 2.0f);
                 if (shotLive && shotBy >= 0 && team(shotBy) != t) {
                     MatchBallPrediction.KeeperTarget predicted = MatchBallPrediction.keeperTarget(
@@ -771,7 +971,8 @@ public final class PlayMatch {
                 float chaseMultiplier = t == 0
                         ? (userActive() ? chaseBoost : homePlan.chaseMultiplier)
                         : cpuPlan.chaseMultiplier;
-                speed = (aerialTarget != null && aerialTarget.valid ? speed : 6.6f) * chaseMultiplier;
+                speed = (aerialTarget != null && aerialTarget.valid ? speed : 6.6f)
+                        * chaseMultiplier * pressingMultiplier(i);
             } else if (owner < 0 && i == intended) {
                 tx = aerialTarget != null && aerialTarget.valid ? aerialTarget.x : bx + bvx * 0.3f;
                 ty = aerialTarget != null && aerialTarget.valid ? aerialTarget.y : by + bvy * 0.3f;
@@ -780,30 +981,63 @@ public final class PlayMatch {
                 boolean manualHome = t == 0 && userActive();
                 float attackPush = manualHome ? pushAtk : (t == 0 ? homePlan.attackPush : cpuPlan.attackPush);
                 float defencePush = manualHome ? pushDef : (t == 0 ? homePlan.defencePush : cpuPlan.defencePush);
-                float push = poss == t ? attackPush * dir(t) : defencePush * dir(t);
+                boolean attacking = poss == t;
+                float stylePush = attacking ? attackStylePush(i) : defenceStylePush(i);
+                if (attacking && (hasSkill(i, "incisiveRun") || hasSkill(i, "attackingSurge")))
+                    stylePush += 1.8f;
+                if (attacking && hasSkill(i, "attackTrigger")) stylePush += 0.8f;
+                float push = (attacking ? attackPush : defencePush) * dir(t)
+                        + stylePush * dir(t);
                 tx = clamp(baseX[i] + shift + push, 3f, LEN - 3f);
                 ty = poss >= 0 && poss != t
                         ? MatchDefensiveShape.compactLaneY(baseY[i], by, bx, t, group[i])
                         : baseY[i] + (by - WID / 2) * 0.28f;
+                ty = clamp(ty + (attacking ? attackStyleLaneShift(i) : defenceStyleLaneShift(i)),
+                        1f, WID - 1f);
                 int markedOpponent = poss >= 0 && poss != t ? defensiveMarks[i] : -1;
                 if (markedOpponent >= 0) {
                     float gap = "DF".equals(group[i]) ? 2.8f
                             : "FW".equals(group[i]) ? 1.7f : 2.2f;
+                    int style = defenceStyle(i);
+                    if (style == 31) gap = 1.35f;               // Tough Marker
+                    else if (style == 9) gap = 1.8f;             // The Destroyer steps out
+                    else if (style == 29) gap = 3.0f;            // Covering Role keeps cover depth
+                    else if (style == 32) gap = 3.6f;            // Deep Defender protects space
+                    if (hasSkill(i, "manMarking")) gap *= 0.84f;
                     float goalSideX = MatchDefensiveShape.goalSideX(t, x[markedOpponent], gap);
                     float blend = MatchDefensiveShape.markBlend(group[i]);
-                    tx += (goalSideX - tx) * blend;
-                    ty += (y[markedOpponent] - ty) * blend;
+                    if (hasSkill(i, "manMarking") || style == 31) blend += 0.12f;
+                    if (style == 29 || style == 32) blend -= 0.12f;
+                    tx += (goalSideX - tx) * clamp(blend, 0.18f, 0.86f);
+                    ty += (y[markedOpponent] - ty) * clamp(blend, 0.18f, 0.86f);
+                    if (style == 28 || style == 29) {
+                        // Pass Disruptor / Covering Role shade the lane from the ball carrier.
+                        int carrier = owner >= 0 && team(owner) != t ? owner : -1;
+                        if (carrier >= 0) {
+                            tx = (tx * 0.68f) + ((x[carrier] + x[markedOpponent]) * 0.16f);
+                            ty = (ty * 0.68f) + ((y[carrier] + y[markedOpponent]) * 0.16f);
+                        }
+                    }
                     speed = Math.max(speed, 5.6f);
                 }
             }
-            speed *= 0.62f + effCa(i) / 450f;
+            // KeeyX physical ratings drive running: Speed + Acceleration; stamina is handled in fatigue().
+            float pace = clamp(0.78f + effectiveAttribute(i, 34) * 0.0018f
+                    + effectiveAttribute(i, 38) * 0.0022f, 0.86f, 1.20f);
+            if (hasSkill(i, "accelerationBurst")) pace *= 1.06f;
+            if (attackingRunStyle(i, poss, t)) pace *= 1.025f;
+            if (poss >= 0 && poss != t && hasSkill(i, "trackBack")) pace *= 1.035f;
+            if (poss >= 0 && poss != t && (defenceStyle(i) == 9 || defenceStyle(i) == 24))
+                pace *= 1.035f;
+            speed *= (0.62f + effCa(i) / 450f) * pace;
             float dx = tx - x[i], dy = ty - y[i];
             float d = (float) Math.sqrt(dx * dx + dy * dy);
             float wantX = 0, wantY = 0;
             if (d > 0.3f) { wantX = dx / d * Math.min(speed, d * 3f); wantY = dy / d * Math.min(speed, d * 3f); }
             // Acceleration and braking are bounded in metres per second squared.
             // Effective ability includes fatigue, so tired footballers turn and recover more slowly.
-            float athleticism = clamp(0.82f + effCa(i) / 650f, 0.88f, 1.22f);
+            float athleticism = clamp(0.78f + effectiveAttribute(i, 34) * 0.0015f
+                    + effectiveAttribute(i, 38) * 0.0023f, 0.86f, 1.22f);
             PlayerLocomotion.approachVelocity(vx, vy, i, wantX, wantY, DT,
                     5.5f * athleticism, 8.5f * athleticism);
             x[i] = clamp(x[i] + vx[i] * DT, 0.5f, LEN - 0.5f);
@@ -820,6 +1054,10 @@ public final class PlayMatch {
 
     int defensiveMarkFor(int player) {
         return player < 0 || player >= N ? -1 : defensiveMarks[player];
+    }
+
+    MatchPlayerProfile profileFor(int player) {
+        return player < 0 || player >= N ? MatchPlayerProfile.EMPTY : profiles[player];
     }
 
     private boolean sprintOn() { return inSprint || inX * inX + inY * inY > 0.85f; }
@@ -844,8 +1082,13 @@ public final class PlayMatch {
     boolean tryHeader(int player, float horizontalSpeed) {
         if (player < 0 || player >= N || keeper[player] || shotLive
                 || !Float.isFinite(horizontalSpeed) || horizontalSpeed < 2.6f
-                || !Float.isFinite(ballHeight) || ballHeight < 0.72f
-                || ballHeight > MatchBallPhysics.HEADER_REACH_HEIGHT) return false;
+                || !Float.isFinite(ballHeight) || ballHeight < 0.72f) return false;
+        float jumpReach = 1.62f + effectiveAttribute(player, 39) * 0.0036f;
+        if (hasSkill(player, "aerialSuperiority") || hasSkill(player, "aerialForte")
+                || hasSkill(player, "bulletHeader") || hasSkill(player, "headingSkill")
+                || hasSkill(player, "acrobaticClear")) jumpReach += 0.12f;
+        jumpReach = Math.min(MatchBallPhysics.HEADER_REACH_HEIGHT + 0.25f, jumpReach);
+        if (ballHeight > jumpReach) return false;
 
         int side = team(player);
         int target = -1;
@@ -867,7 +1110,10 @@ public final class PlayMatch {
                 : clamp(WID / 2f + (y[player] - WID / 2f) * 0.18f, 1f, WID - 1f);
         float angle = (float) Math.atan2(targetY - by, targetX - bx);
         float distance = dist(bx, by, targetX, targetY);
-        float speed = clamp(8.0f + distance * 0.28f, 8f, 16f);
+        float heading = effectiveAttribute(player, 23);
+        float speed = clamp(7.5f + distance * 0.25f + heading * 0.035f, 8f, 18f);
+        if (hasSkill(player, "headingSkill") || hasSkill(player, "bulletHeader")
+                || hasSkill(player, "aerialForte") || hasSkill(player, "aerialSuperiority")) speed *= 1.08f;
 
         setOffsideSnapshot(player);
         triggerAction(player, ACTION_HEADER, 0.60f);
@@ -939,10 +1185,18 @@ public final class PlayMatch {
             boolean passed = defT == 1 ? bx >= x[gk] : bx <= x[gk];
             if (passed) {
                 savedChecked = true;
-                float reach = 1.2f + ca[gk] / 200f;
+                float reach = clamp(1.2f + ca[gk] / 200f
+                        + (effectiveAttribute(gk, 32) - 65f) * 0.006f
+                        + (hasSkill(gk, "gkDirectDefending") ? 0.10f : 0f), 1.0f, 2.45f);
                 if (ballHeight <= MatchBallPhysics.KEEPER_REACH_HEIGHT
                         && Math.abs(by - y[gk]) < reach) {
-                    float p = 0.38f + (ca[gk] - 150f) / 400f - (sp - 26f) / 30f + (reach - Math.abs(by - y[gk])) * 0.12f;
+                    float p = 0.38f + (ca[gk] - 150f) / 400f - (sp - 26f) / 30f
+                        + (reach - Math.abs(by - y[gk])) * 0.12f
+                        + (effectiveAttribute(gk, 31) - 65f) * 0.0030f
+                        + (effectiveAttribute(gk, 29) - 65f) * 0.0014f
+                        + (effectiveAttribute(gk, 16) - 65f) * 0.0012f;
+                if (hasSkill(gk, "gkDirectDefending")) p += 0.05f;
+                if (hasSkill(gk, "gkSpiritRoar")) p += 0.025f;
                     if (rng.next() < clamp(p, 0.1f, 0.85f)) {
                         float diveDirection = Math.signum(by - y[gk]);
                         if (diveDirection == 0f) diveDirection = Math.signum(bvy);

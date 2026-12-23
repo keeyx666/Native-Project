@@ -328,4 +328,65 @@ public class PlayMatchTest {
                 highestBallCentre > MatchBallPhysics.BALL_RADIUS + 0.05f);
     }
 
+    @Test public void matchSubstitutionReplacesTheOutgoingPlayersSkillsAndPlayStyles() throws Exception {
+        List<MatchEngine.Player> home = team("h", 160);
+        List<MatchEngine.Player> away = team("a", 150);
+        org.json.JSONArray starterParameters = new org.json.JSONArray();
+        for (int i = 0; i <= 62; i++) starterParameters.put(0);
+        starterParameters.put(14, 84).put(20, 93).put(34, 88).put(38, 90)
+                .put(61, 1).put(62, 0);
+        MatchPlayerProfile starterProfile = MatchPlayerProfile.fromPlayerData(
+                new JSONObject().put("parameters", starterParameters)
+                        .put("_skills", new org.json.JSONArray().put("firstTimeShot"))
+                        .put("play_style", new org.json.JSONArray().put(1).put(0)));
+        home.set(8, new MatchEngine.Player("h8", "FW", 170, starterProfile));
+
+        org.json.JSONArray replacementParameters = new org.json.JSONArray();
+        for (int i = 0; i <= 62; i++) replacementParameters.put(0);
+        replacementParameters.put(14, 70).put(20, 72).put(24, 97)
+                .put(34, 72).put(38, 74).put(61, 0).put(62, 31);
+        MatchPlayerProfile replacementProfile = MatchPlayerProfile.fromPlayerData(
+                new JSONObject().put("parameters", replacementParameters)
+                        .put("_skills", new org.json.JSONArray().put("powerTackle").put("manMarking"))
+                        .put("play_style", new org.json.JSONArray().put(0).put(31)));
+        MatchEngine.Player incoming = new MatchEngine.Player("h99", "FW", 180, replacementProfile);
+        Tactics tactics = Tactics.neutral().withPlan(1.0,
+                Collections.singletonList(new Stamina.Sub(1, "h8", incoming)));
+        PlayMatch match = new PlayMatch(home, away, new HashMap<>(), 99141L, tactics, null);
+
+        assertTrue(match.profileFor(8).hasSkill("firstTimeShot"));
+        int guard = 0;
+        while (match.minute() < 1 && guard++ < 500) match.step();
+        assertTrue(match.minute() >= 1);
+        assertEquals("h99", match.keyOf(8));
+        assertTrue(match.profileFor(8).hasSkill("powerTackle"));
+        assertTrue(match.profileFor(8).hasSkill("manMarking"));
+        assertEquals(31, match.profileFor(8).defenceStyle);
+    }
+
+    @Test public void keeyxSkillsAndIndividualAttributesChangeLiveDuelProfiles() throws Exception {
+        org.json.JSONArray attributes = new org.json.JSONArray();
+        for (int i = 0; i <= 62; i++) attributes.put(0);
+        attributes.put(18, 98).put(19, 97).put(24, 98).put(25, 96)
+                .put(26, 97).put(34, 92).put(35, 95).put(36, 98)
+                .put(38, 94).put(39, 96).put(40, 99).put(61, 0).put(62, 9);
+        MatchPlayerProfile specialist = MatchPlayerProfile.fromPlayerData(
+                new JSONObject().put("parameters", attributes)
+                        .put("_skills", new org.json.JSONArray().put("slidingTackle")
+                                .put("longReachTackle").put("powerTackle").put("interception")
+                                .put("shadowHunt").put("trackBack").put("magneticFeet")
+                                .put("stepOnSkillControl"))
+                        .put("play_style", new org.json.JSONArray().put(0).put(9)));
+
+        List<MatchEngine.Player> home = team("h", 160);
+        List<MatchEngine.Player> away = team("a", 160);
+        home.set(1, new MatchEngine.Player("h1", "DF", 160, specialist));
+        home.set(8, new MatchEngine.Player("h8", "FW", 160, specialist));
+        PlayMatch match = new PlayMatch(home, away, new HashMap<>(), 99142L);
+
+        assertTrue(match.tackleQuality(1) > match.tackleQuality(12));
+        assertTrue(match.pressingMultiplier(1) > match.pressingMultiplier(12));
+        assertTrue(match.ballRetention(8) > match.ballRetention(19));
+    }
+
 }

@@ -28,11 +28,17 @@ public final class MatchEngine {
         public final String key;
         public final String group; // GK/DF/MF/FW
         public final double ca;
+        public final MatchPlayerProfile profile;
 
         public Player(String key, String group, double ca) {
+            this(key, group, ca, MatchPlayerProfile.EMPTY);
+        }
+
+        public Player(String key, String group, double ca, MatchPlayerProfile profile) {
             this.key = key;
             this.group = group == null ? "MF" : group;
             this.ca = ca;
+            this.profile = profile == null ? MatchPlayerProfile.EMPTY : profile;
         }
     }
 
@@ -152,14 +158,47 @@ public final class MatchEngine {
         }
     }
 
+    static double playerWeight(Player player, boolean assist) {
+        double ca = Math.max(40, Math.min(400, player.ca));
+        int attackAwareness = player.profile.attribute(14, 65);
+        int finishing = player.profile.attribute(20, 65);
+        int lowPass = player.profile.attribute(21, 65);
+        int loftedPass = player.profile.attribute(22, 65);
+        double quality;
+        if (assist) {
+            quality = 0.58 + (lowPass + loftedPass) / 260.0 + attackAwareness / 520.0;
+            if (hasAny(player, "oneTouchPass", "throughPassing", "weightedPass", "lowLoftedPass",
+                    "longBallExpert", "phenomenalPassing", "visionaryPass", "gameChangingPass",
+                    "noLookPass", "maestroSignal", "pinpointCrossing", "earlyCross", "edgedCrossing")) {
+                quality *= 1.10;
+            }
+            int style = player.profile.attackStyle;
+            if (style == 5 || style == 14 || style == 15 || style == 20) quality *= 1.08;
+        } else {
+            quality = 0.52 + finishing / 145.0 + attackAwareness / 360.0;
+            if (hasAny(player, "firstTimeShot", "longRangeShooting", "longRangeDrive",
+                    "phenomenalFinishing", "snapStrike", "lowScreamer", "risingShots",
+                    "dippingShot", "knuckleShot", "blitzCurler", "acrobaticFinishing",
+                    "chipShotControl")) quality *= 1.12;
+            int style = player.profile.attackStyle;
+            if (style == 1 || style == 3 || style == 6 || style == 10 || style == 21) quality *= 1.10;
+        }
+        return (assist ? assistWeight(player.group) : scoreWeight(player.group))
+                * ca * ca * Math.max(0.45, Math.min(1.55, quality));
+    }
+
+    private static boolean hasAny(Player player, String... keys) {
+        for (String key : keys) if (player.profile.hasSkill(key)) return true;
+        return false;
+    }
+
     static Player pick(List<Player> list, Rng r, boolean assist, String exclude) {
         double total = 0;
         double[] w = new double[list.size()];
         for (int i = 0; i < list.size(); i++) {
             Player p = list.get(i);
             if (p.key.equals(exclude)) continue;
-            double ca = Math.max(40, Math.min(400, p.ca));
-            w[i] = (assist ? assistWeight(p.group) : scoreWeight(p.group)) * ca * ca;
+            w[i] = playerWeight(p, assist);
             total += w[i];
         }
         if (total <= 0) return null;
@@ -172,14 +211,74 @@ public final class MatchEngine {
         return null;
     }
 
+    /**
+     * Modest team-level influence from each player's actual KeeyX role attributes,
+     * special skills and play styles. CA remains the primary team-strength input.
+     */
+    static double profileStrengthFactor(List<Player> squad) {
+        if (squad == null || squad.isEmpty()) return 1.0;
+        double total = 0.0;
+        int count = 0;
+        for (Player player : squad) {
+            if (player == null) continue;
+            MatchPlayerProfile p = player.profile;
+            double roleRating;
+            double skillBonus = 0.0;
+            int styleBonus = 0;
+            switch (player.group) {
+                case "FW":
+                    roleRating = (p.attribute(14, 65) + p.attribute(17, 65)
+                            + p.attribute(20, 65) + p.attribute(34, 65)
+                            + p.attribute(38, 65)) / 5.0;
+                    if (hasAny(player, "firstTimeShot", "phenomenalFinishing", "longRangeShooting",
+                            "longRangeDrive", "incisiveRun", "attackingSurge", "acrobaticFinishing")) skillBonus += 0.003;
+                    if (p.attackStyle == 1 || p.attackStyle == 3 || p.attackStyle == 6
+                            || p.attackStyle == 10 || p.attackStyle == 21) styleBonus++;
+                    break;
+                case "DF":
+                    roleRating = (p.attribute(15, 65) + p.attribute(24, 65)
+                            + p.attribute(25, 65) + p.attribute(26, 65)
+                            + p.attribute(35, 65) + p.attribute(39, 65)) / 6.0;
+                    if (hasAny(player, "interception", "manMarking", "slidingTackle", "longReachTackle",
+                            "powerTackle", "blocker", "fortress", "aerialSuperiority")) skillBonus += 0.003;
+                    if (p.defenceStyle == 9 || p.defenceStyle == 27 || p.defenceStyle == 30
+                            || p.defenceStyle == 31) styleBonus++;
+                    break;
+                case "GK":
+                    roleRating = (p.attribute(16, 65) + p.attribute(29, 65)
+                            + p.attribute(30, 65) + p.attribute(31, 65)
+                            + p.attribute(32, 65)) / 5.0;
+                    if (hasAny(player, "gkDirectDefending", "gkPenaltySaver", "gkSpiritRoar")) skillBonus += 0.003;
+                    if (p.defenceStyle == 16 || p.defenceStyle == 17 || p.defenceStyle == 33) styleBonus++;
+                    break;
+                default:
+                    roleRating = (p.attribute(14, 65) + p.attribute(17, 65)
+                            + p.attribute(18, 65) + p.attribute(19, 65)
+                            + p.attribute(21, 65) + p.attribute(22, 65)
+                            + p.attribute(40, 65)) / 7.0;
+                    if (hasAny(player, "oneTouchPass", "throughPassing", "weightedPass",
+                            "phenomenalPassing", "visionaryPass", "gameChangingPass",
+                            "longBallExpert", "maestroSignal")) skillBonus += 0.003;
+                    if (p.attackStyle == 5 || p.attackStyle == 14
+                            || p.attackStyle == 15 || p.attackStyle == 20) styleBonus++;
+                    break;
+            }
+            total += 1.0 + (roleRating - 65.0) * 0.0008
+                    + skillBonus + styleBonus * 0.0015;
+            count++;
+        }
+        return count == 0 ? 1.0 : Math.max(0.94, Math.min(1.06, total / count));
+    }
+
     /** Mainkan satu laga. homeXi/awayXi boleh kosong (gol tetap dihitung, tanpa nama pencetak). */
     public static Result play(List<Player> homeXi, List<Player> awayXi, long seed) {
         return play(homeXi, awayXi, seed, null, null);
     }
 
-    /** Sama, dengan taktik tiap sisi (null = netral, hasil identik dengan versi tanpa taktik). */
+    /** Same, with each side's tactics and KeeyX player profiles applied. */
     public static Result play(List<Player> homeXi, List<Player> awayXi, long seed, Tactics homeT, Tactics awayT) {
-        double hs = strength(homeXi), as = strength(awayXi);
+        double hs = strength(homeXi) * profileStrengthFactor(homeXi);
+        double as = strength(awayXi) * profileStrengthFactor(awayXi);
         double hx = expectedGoals(hs, as, true), ax = expectedGoals(as, hs, false);
         if (homeT != null) hs *= safeFitness(homeT.fitness);
         if (awayT != null) as *= safeFitness(awayT.fitness);

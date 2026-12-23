@@ -99,6 +99,8 @@ public final class MatchDay {
 
     static Map<Long, List<MatchEngine.Player>> worldSquads(NativeCareerRepository repo, Map<String, String> names) throws JSONException {
         Map<Long, List<MatchEngine.Player>> out = new HashMap<>();
+        Map<String, Integer> careerIndexByCard = new HashMap<>();
+        for (int i = 0; i < repo.playerCount(); i++) careerIndexByCard.put(repo.cardAt(i), i);
         JSONObject meta = repo.metaKeysHolder();
         Iterator<String> keys = meta.keys();
         List<String> worldKeys = new ArrayList<>();
@@ -121,7 +123,12 @@ public final class MatchDay {
                 if (club <= 0) continue;
                 List<MatchEngine.Player> l = out.get(club);
                 if (l == null) { l = new ArrayList<>(); out.put(club, l); }
-                l.add(new MatchEngine.Player("n" + pid, groupOf(p.optString("pos"), p.optString("grp")), p.optDouble("ca", 100)));
+                Integer careerIndex = careerIndexByCard.get(String.valueOf(p.opt("card")));
+                MatchPlayerProfile profile = careerIndex != null
+                        ? MatchPlayerProfile.fromPlayerData(repo.playerView(careerIndex))
+                        : MatchPlayerProfile.fromPlayerData(p);
+                l.add(new MatchEngine.Player("n" + pid, groupOf(p.optString("pos"), p.optString("grp")),
+                        p.optDouble("ca", 100), profile));
                 if (names != null) names.put("n" + pid, p.optString("name", ""));
             }
         }
@@ -558,7 +565,7 @@ public final class MatchDay {
         String card = repo.cardAt(i);
         String grp = groupOf(GameData.positionName(NativeCareerRepository.param(p, 0)), null);
         int base = PlayerBase.ca(p, card);
-        if (base > 0) return new MatchEngine.Player("c" + card, grp, base);
+        if (base > 0) return new MatchEngine.Player("c" + card, grp, base, MatchPlayerProfile.fromPlayerData(p));
         if (PlayerBase.has(p))
             throw new IllegalStateException("Nilai asli " + repo.displayName(i) + " tidak sah (diubah manual). Pemain ini tidak bisa dipakai di Match Online.");
         if (SaveIntegrity.hasReason(repo.document().getData(), SaveIntegrity.PLAYER))
@@ -573,7 +580,7 @@ public final class MatchDay {
         JSONObject caObj = p.optJSONObject("_iml_ca");
         double ca = caObj != null && caObj.optDouble("ca", 0) > 0 ? caObj.optDouble("ca") : p.optInt("_overall", 60) * 2.0;
         String grp = groupOf(GameData.positionName(NativeCareerRepository.param(p, 0)), null);
-        return new MatchEngine.Player("c" + repo.cardAt(i), grp, ca);
+        return new MatchEngine.Player("c" + repo.cardAt(i), grp, ca, MatchPlayerProfile.fromPlayerData(p));
     }
 
     /** Pemeriksaan sebelum simulasi: cegah jadwal kosong, ID klub invalid/duplikat, dan laga klub hilang/ganda. */

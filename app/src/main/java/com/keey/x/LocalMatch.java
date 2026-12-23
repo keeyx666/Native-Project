@@ -37,7 +37,7 @@ import java.util.Map;
  * Save tidak diubah.
  */
 public final class LocalMatch {
-    public static final int PORT = 47123, DISCOVERY_PORT = 47124, VERSION = 2;
+    public static final int PORT = 47123, DISCOVERY_PORT = 47124, VERSION = 3;
     static final String TAG = "KEEYX1";
 
     public interface Listener {
@@ -93,14 +93,16 @@ public final class LocalMatch {
         JSONArray xi = new JSONArray();
         for (int i : MatchDay.xiIndexes(repo)) {
             MatchEngine.Player p = MatchDay.enginePlayer(repo, i, online);
-            xi.put(new JSONObject().put("k", p.key).put("g", p.group).put("ca", Math.round(p.ca)).put("n", repo.displayName(i)));
+            xi.put(new JSONObject().put("k", p.key).put("g", p.group).put("ca", Math.round(p.ca))
+                    .put("n", repo.displayName(i)).put("profile", p.profile.toWire()));
         }
         if (xi.length() < 7) throw new IllegalStateException("Susunan utama belum lengkap (minimal 7 pemain).");
         JSONArray bench = new JSONArray();
         for (int i : MatchDay.benchIndexes(repo)) {
             if (bench.length() >= 12) break;
             MatchEngine.Player p = MatchDay.enginePlayer(repo, i, online);
-            bench.put(new JSONObject().put("k", p.key).put("g", p.group).put("ca", Math.round(p.ca)).put("n", repo.displayName(i)));
+            bench.put(new JSONObject().put("k", p.key).put("g", p.group).put("ca", Math.round(p.ca))
+                    .put("n", repo.displayName(i)).put("profile", p.profile.toWire()));
         }
         JSONObject o = new JSONObject();
         o.put("bench", bench);
@@ -126,7 +128,7 @@ public final class LocalMatch {
                 } catch (Exception ignored) { }
             }
             subs.put(new JSONObject().put("m", sb.minute).put("out", sb.outKey)
-                    .put("in", new JSONObject().put("k", sb.in.key).put("g", sb.in.group).put("ca", Math.round(sb.in.ca)).put("n", name)));
+                    .put("in", new JSONObject().put("k", sb.in.key).put("g", sb.in.group).put("ca", Math.round(sb.in.ca)).put("n", name).put("profile", sb.in.profile.toWire())));
         }
         return new JSONObject().put("f", t.formation).put("s", t.style).put("c", Math.round(t.coach))
                 .put("fit", t.fitness).put("subs", subs);
@@ -164,6 +166,9 @@ public final class LocalMatch {
                 throw new IllegalArgumentException("Nilai pemain " + label + " di luar batas.");
             if (p.optString("n", "").length() > 80)
                 throw new IllegalArgumentException("Nama pemain terlalu panjang.");
+            JSONObject profile = p.optJSONObject("profile");
+            if (profile != null && !MatchPlayerProfile.EMPTY.isValidWire(profile))
+                throw new IllegalArgumentException("Profil atribut, skill, atau gaya bermain tidak valid.");
         }
     }
 
@@ -209,7 +214,8 @@ public final class LocalMatch {
             String key = prefix + p.optString("k", "p" + i);
             String g = p.optString("g", "MF");
             if (!"GK".equals(g) && !"DF".equals(g) && !"MF".equals(g) && !"FW".equals(g)) g = "MF";
-            out.add(new MatchEngine.Player(key, g, p.optDouble("ca", 100)));
+            out.add(new MatchEngine.Player(key, g, p.optDouble("ca", 100),
+                    MatchPlayerProfile.fromWire(p.optJSONObject("profile"))));
             names.put(key, p.optString("n", "?"));
         }
         return out;
@@ -224,7 +230,8 @@ public final class LocalMatch {
             String key = prefix + p.optString("k", "b" + i);
             String group = p.optString("g", "MF");
             if (!"GK".equals(group) && !"DF".equals(group) && !"MF".equals(group) && !"FW".equals(group)) group = "MF";
-            out.add(new MatchEngine.Player(key, group, p.optDouble("ca", 100)));
+            out.add(new MatchEngine.Player(key, group, p.optDouble("ca", 100),
+                    MatchPlayerProfile.fromWire(p.optJSONObject("profile"))));
             names.put(key, p.optString("n", "?"));
         }
         return out;
