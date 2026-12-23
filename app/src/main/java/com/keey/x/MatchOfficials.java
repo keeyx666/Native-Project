@@ -41,7 +41,7 @@ final class MatchOfficials {
         }
 
         int attackingTeam = match.owner >= 0 ? PlayMatch.team(match.owner)
-                : match.lastTouch >= 0 ? PlayMatch.team(match.lastTouch)
+                : match.lastTouchPlayer() >= 0 ? PlayMatch.team(match.lastTouchPlayer())
                 : match.bx < PlayMatch.LEN * 0.5f ? 0 : 1;
         float attackDirection = attackingTeam == 0 ? 1f : -1f;
         float offsideLine = secondLastDefenderX(match, attackingTeam);

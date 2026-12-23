@@ -4,6 +4,8 @@ package com.keey.x;
 final class MatchAnimationPose {
     static final class Pose {
         final float bob, torso, shorts, head, lateralShift;
+        /** Secondary motion targets for the separate hair and jersey-hem meshes. */
+        final float hairSwing, jerseyFlutter, shortsFlutter;
         final float leftArm, leftForearm, leftHand;
         final float rightArm, rightForearm, rightHand;
         final float leftThigh, leftShin, leftFoot;
@@ -13,7 +15,8 @@ final class MatchAnimationPose {
                 float leftArm, float leftForearm, float leftHand,
                 float rightArm, float rightForearm, float rightHand,
                 float leftThigh, float leftShin, float leftFoot,
-                float rightThigh, float rightShin, float rightFoot) {
+                float rightThigh, float rightShin, float rightFoot,
+                float hairSwing, float jerseyFlutter, float shortsFlutter) {
             this.bob = bob;
             this.torso = torso;
             this.shorts = shorts;
@@ -31,6 +34,9 @@ final class MatchAnimationPose {
             this.rightThigh = rightThigh;
             this.rightShin = rightShin;
             this.rightFoot = rightFoot;
+            this.hairSwing = hairSwing;
+            this.jerseyFlutter = jerseyFlutter;
+            this.shortsFlutter = shortsFlutter;
         }
     }
 
@@ -222,6 +228,28 @@ final class MatchAnimationPose {
             rightHand = -rightForearm * 0.18f;
         }
 
+        // Separate cloth and hair follow the body with a phase delay. These are targets
+        // for the fixed-60-Hz damped springs in MatchSecondaryMotion, so they keep moving
+        // briefly after a sudden stop instead of snapping to rest with the skeleton.
+        float hairSwing = (float) Math.sin(phase - 0.72f)
+                * movement * (0.018f + 0.060f * movement);
+        float jerseyFlutter = (float) Math.sin(phase * 2.05f - 0.64f)
+                * (0.004f + movement * 0.052f)
+                + (float) Math.sin(phase * 3.1f + offset) * movement * 0.009f;
+        float shortsFlutter = (float) Math.sin(phase * 1.75f + 0.38f)
+                * movement * 0.022f;
+        if (actionPulse > 0f && celebrationRole == 0) {
+            hairSwing += actionPulse * 0.025f;
+            jerseyFlutter += actionPulse * 0.035f;
+            shortsFlutter += actionPulse * 0.012f;
+        }
+        if (celebrationRole == 1) {
+            hairSwing += celebrationFade * 0.055f;
+            jerseyFlutter += celebrationFade * 0.025f;
+        } else if (celebrationRole == 2) {
+            jerseyFlutter += celebrationFade * 0.012f;
+        }
+
         return new Pose(
                 bob + celebrationFade * (celebrationRole == 1 ? 0.045f : 0.018f),
                 torsoAngle + celebrationFade * (celebrationRole == 1 ? 0.14f : 0.06f),
@@ -231,7 +259,8 @@ final class MatchAnimationPose {
                 leftArm, leftForearm, leftHand,
                 rightArm, rightForearm, rightHand,
                 leftThigh, leftShin, -leftThigh * 0.24f - leftShin * 0.28f,
-                rightThigh, rightShin, -rightThigh * 0.24f - rightShin * 0.28f);
+                rightThigh, rightShin, -rightThigh * 0.24f - rightShin * 0.28f,
+                hairSwing, jerseyFlutter, shortsFlutter);
     }
 
     private static float actionDuration(int actionType) {

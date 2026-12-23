@@ -28,6 +28,10 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private ModelViewer viewer;
     private final int[] playerInstances = new int[PLAYERS];
     private final int[][] jointInstances = new int[PLAYERS][JOINT_NAMES.length];
+    private final int[] hairInstances = new int[PLAYERS];
+    private final int[] jerseyHemInstances = new int[PLAYERS];
+    private final MatchSecondaryMotion[] secondaryMotion = new MatchSecondaryMotion[PLAYERS];
+    private final int[] secondaryMotionTick = new int[PLAYERS];
     private int ballInstance;
     private boolean ready, destroyed, framePosted;
     private long nextRenderNanos;
@@ -41,6 +45,8 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         super(context);
         setFocusable(false);
         setFocusableInTouchMode(false);
+        java.util.Arrays.fill(secondaryMotionTick, -1);
+        for (int i = 0; i < PLAYERS; i++) secondaryMotion[i] = new MatchSecondaryMotion();
         try {
             viewer = new ModelViewer(this, com.google.android.filament.Engine.create(),
                     new UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK), null);
@@ -79,6 +85,14 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                 jointInstances[i][joint] = tm.getInstance(jointEntity);
                 if (jointInstances[i][joint] == 0) throw new IllegalStateException("Joint transform missing " + joint);
             }
+            int hair = asset.getFirstEntityByName(prefix + "_hair");
+            int hem = asset.getFirstEntityByName(prefix + "_jersey_hem");
+            if (hair == 0 || hem == 0)
+                throw new IllegalStateException("Missing dynamic hair/jersey attachment for " + prefix);
+            hairInstances[i] = tm.getInstance(hair);
+            jerseyHemInstances[i] = tm.getInstance(hem);
+            if (hairInstances[i] == 0 || jerseyHemInstances[i] == 0)
+                throw new IllegalStateException("Dynamic attachment transform missing for " + prefix);
         }
         int ball = asset.getFirstEntityByName("match_ball");
         if (ball == 0) throw new IllegalStateException("Missing ball node");
@@ -116,12 +130,31 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                     simTime, speed, i * 0.73f, keeper,
                     frame.celebrationSeconds + blend * PlayMatch.DT, celebrationRole,
                     actionType, frame.actionSeconds + blend * PlayMatch.DT, frame.actionDirection);
+            // Step the secondary spring only when the fixed 60 Hz match tick advances.
+            // Display refresh may be 30/45/60/90/120 Hz; cloth motion stays deterministic.
+            int tick = frame.matchTick;
+            if (secondaryMotionTick[i] < 0) {
+                secondaryMotion[i].reset();
+                secondaryMotionTick[i] = tick;
+            } else {
+                int missed = Math.min(8, Math.max(0, tick - secondaryMotionTick[i]));
+                for (int step = 0; step < missed; step++) {
+                    secondaryMotion[i].step(pose.hairSwing, pose.jerseyFlutter,
+                            pose.shortsFlutter, PlayMatch.DT);
+                }
+                secondaryMotionTick[i] = Math.max(secondaryMotionTick[i], tick);
+            }
+            float hairSwing = secondaryMotion[i].hairSwing();
+            float jerseyFlutter = secondaryMotion[i].jerseyFlutter();
+            float shortsFlutter = secondaryMotion[i].shortsFlutter();
             float yaw = finite(frame.playerYawRadians[i], 0f);
 
             setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f), pose.bob,
                     finite(frame.playerZ[i], 34f) + pose.lateralShift, (float) (Math.PI * 0.5) - yaw);
-            setZRotation(tm, jointInstances[i][TORSO], 0f, .78f, 0f, pose.torso);
-            setZRotation(tm, jointInstances[i][SHORTS], 0f, .62f, 0f, pose.shorts);
+            setZRotation(tm, jointInstances[i][TORSO], 0f, .78f, 0f, pose.torso + jerseyFlutter * 0.18f);
+            setZRotation(tm, jointInstances[i][SHORTS], 0f, .62f, 0f, pose.shorts + shortsFlutter);
+            setZRotation(tm, jerseyHemInstances[i], 0f, 0f, 0f, jerseyFlutter);
+            setZRotation(tm, hairInstances[i], 0f, 0f, 0f, hairSwing);
             setZRotation(tm, jointInstances[i][NECK], 0f, 1.52f, 0f, 0f);
             setYRotation(tm, jointInstances[i][HEAD], 0f, 1.52f, 0f, pose.head);
 

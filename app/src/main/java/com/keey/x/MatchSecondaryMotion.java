@@ -1,0 +1,42 @@
+package com.keey.x;
+
+/**
+ * Fixed-tick damped secondary motion for loose hair and cloth attachments.
+ * A target follows the gait/action; a critically damped spring adds inertia and
+ * lets the pieces settle after sprinting, braking, jumping and body contact.
+ */
+final class MatchSecondaryMotion {
+    private float hair, hairVelocity;
+    private float jersey, jerseyVelocity;
+    private float shorts, shortsVelocity;
+
+    void step(float hairTarget, float jerseyTarget, float shortsTarget, float deltaSeconds) {
+        float dt = Float.isFinite(deltaSeconds) ? Math.max(0f, Math.min(0.05f, deltaSeconds)) : 0f;
+        if (dt <= 0f) return;
+        hairVelocity = springVelocity(hair, hairVelocity, hairTarget, 92f, 17f, dt);
+        hair = clamp(hair + hairVelocity * dt, -0.19f, 0.19f);
+        jerseyVelocity = springVelocity(jersey, jerseyVelocity, jerseyTarget, 108f, 19f, dt);
+        jersey = clamp(jersey + jerseyVelocity * dt, -0.15f, 0.15f);
+        shortsVelocity = springVelocity(shorts, shortsVelocity, shortsTarget, 118f, 20f, dt);
+        shorts = clamp(shorts + shortsVelocity * dt, -0.10f, 0.10f);
+    }
+
+    private static float springVelocity(float value, float velocity, float target,
+            float stiffness, float damping, float dt) {
+        float safeTarget = Float.isFinite(target) ? target : 0f;
+        float acceleration = (safeTarget - value) * stiffness - velocity * damping;
+        return clamp(velocity + acceleration * dt, -2.8f, 2.8f);
+    }
+
+    float hairSwing() { return hair; }
+    float jerseyFlutter() { return jersey; }
+    float shortsFlutter() { return shorts; }
+
+    void reset() {
+        hair = hairVelocity = jersey = jerseyVelocity = shorts = shortsVelocity = 0f;
+    }
+
+    private static float clamp(float value, float min, float max) {
+        return Math.max(min, Math.min(max, value));
+    }
+}

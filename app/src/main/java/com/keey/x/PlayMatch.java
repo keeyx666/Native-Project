@@ -478,6 +478,9 @@ public final class PlayMatch {
 
     public String keyOf(int i) { return i < 0 ? null : key[i]; }
 
+    /** Last player to touch the ball; package-scoped for deterministic match officials. */
+    int lastTouchPlayer() { return lastTouch; }
+
     public int minute() { return Math.min(90, 1 + (int) (clock / REAL_SECONDS * 90f)); }
 
     /** Advance the deterministic AI simulation to full-time, including all stoppage periods. */
