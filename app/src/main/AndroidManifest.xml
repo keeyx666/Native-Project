@@ -26,6 +26,16 @@
         android:theme="@style/KeeyXTheme"
         android:supportsRtl="true">
         <service android:name=".MusicPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
+        <!-- Opt-in: Android displays this service in Notification Access settings. -->
+        <service
+            android:name=".ExternalMediaSessionListener"
+            android:label="KeeyX Sinkronisasi Audio Eksternal"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.service.notification.NotificationListenerService" />
+            </intent-filter>
+        </service>
         <receiver android:name=".SleepTimerReceiver" android:enabled="true" android:exported="false" />
         <!-- Panel musik di atas aplikasi lain (dibuka dari piringan luar). -->
         <activity
