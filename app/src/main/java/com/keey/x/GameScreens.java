@@ -183,9 +183,9 @@ public final class GameScreens implements GameShell.Renderer {
                 case "settings/Umum": return generalSettings();
                 case "settings/Save": return saveManager();
                 case "settings/VIP": return vipScreen();
-                case "settings/Tampilan": return crestSettings();
+                case "settings/Tampilan": return displaySettings();
                 case "settings/Aset": return KxBodyAssetsScreen.build(a, ui);
-                case "settings/Tema": return crestSettings();
+                case "settings/Tema": return themeSettings();
                 case "settings/Musik": return musicScreen();
                 case "settings/Tombol volume": return volumeScreen();
                 case "settings/Akun": return accountScreen();
@@ -5500,11 +5500,16 @@ public final class GameScreens implements GameShell.Renderer {
                 }).show();
     }
 
-    /** Tampilan: Mode tampilan (Biasa / Transparan) + Tema dalam satu tab. Performa & frame rate memakai bawaan penuh, logo klub otomatis. */
-    private View crestSettings() {
+    /** Tab Tampilan: kontrol Biasa/Transparan, transparansi, dan tingkat gelap seperti index. */
+    private View displaySettings() {
         LinearLayout p = newPage();
-        // Pengaturan Glass dan tema mengikuti kontrol yang tersedia pada index.html.
         p.addView(glassCard(), ui.margins(0, 0, 0, 12));
+        return wrap(p);
+    }
+
+    /** Tab Tema: palet klub, aksen bebas, dan preset VIP dipisah dari pengaturan permukaan. */
+    private View themeSettings() {
+        LinearLayout p = newPage();
         p.addView(themeCard(), ui.margins(0, 0, 0, 12));
         return wrap(p);
     }
