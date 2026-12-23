@@ -7369,13 +7369,12 @@ public final class GameScreens implements GameShell.Renderer {
         if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.MATCH_SIMULATION)) return;
         int r = MatchDay.nextRound(repo);
         if (r < 0) { toast("Tidak ada pekan yang bisa dilewati"); return; }
-        String[] opts = {Lang.t("Lewati · hasil langsung"), Lang.t("Tonton laga"), Lang.t("Main sendiri (kendalikan pemain)")};
+        String[] opts = {Lang.t("Simulasikan hasil"), Lang.t("Tonton simulasi")};
         new KxDialog(a)
                 .setTitle("Pekan " + r)
                 .setItems(opts, (d, w) -> {
                     if (w == 0) runRound(r, false);
                     else if (w == 1) runRound(r, true);
-                    else playLive(r);
                 })
                 .setNegativeButton("Batal", null)
                 .show();
