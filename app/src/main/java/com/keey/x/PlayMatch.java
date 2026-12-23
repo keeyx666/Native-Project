@@ -783,6 +783,7 @@ public final class PlayMatch {
         bx = rx;
         by = ry;
         bvx = bvy = ballVz = 0;
+        ballSpin = 0f;
         ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
         owner = taker;
         lastTouch = taker;
@@ -810,6 +811,7 @@ public final class PlayMatch {
         event = "GOL! " + nameOf(sc) + (as >= 0 ? " (assist " + nameOf(as) + ")" : "");
         eventAt = clock;
         bvx = bvy = ballVz = 0;
+        ballSpin = 0f;
         ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
         owner = -1;
         shotLive = false;
