@@ -24,6 +24,10 @@ public final class PlayMatch {
     public final float[] x = new float[N], y = new float[N], px = new float[N], py = new float[N];
     public final float[] fx = new float[N], fy = new float[N]; // arah hadap
     public float bx = LEN / 2, by = WID / 2, pbx = bx, pby = by, bvx, bvy;
+    /** Ball centre height above the turf (metres), previous render sample, and vertical velocity. */
+    public float ballHeight = MatchBallPhysics.BALL_RADIUS;
+    public float previousBallHeight = MatchBallPhysics.BALL_RADIUS;
+    public float ballVz;
     public int owner = -1, controlled = 9;
     public final int[] score = new int[2];
     public float clock; // detik nyata berjalan
@@ -346,7 +350,8 @@ public final class PlayMatch {
         y[taker] = py[taker] = WID / 2;
         bx = pbx = LEN / 2;
         by = pby = WID / 2;
-        bvx = bvy = 0;
+        bvx = bvy = ballVz = 0;
+        ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
         owner = taker;
         lastTouch = taker;
         lastPasser = -1;
@@ -365,6 +370,7 @@ public final class PlayMatch {
         System.arraycopy(y, 0, py, 0, N);
         pbx = bx;
         pby = by;
+        previousBallHeight = ballHeight;
         idle += DT;
         for (int i = 0; i < N; i++) if (cooldown[i] > 0) cooldown[i] -= DT;
 
@@ -521,8 +527,9 @@ public final class PlayMatch {
         float ang = (float) Math.atan2(ly - by, lx - bx);
         float err = (float) Math.toRadians(errDeg * Math.max(0.4f, 2.1f - effCa(from) / 130f) * (rng.next() * 2 - 1) * 4);
         float sp = Math.min(25f, 9f + d * 0.6f);
-        bvx = (float) Math.cos(ang + err) * sp;
-        bvy = (float) Math.sin(ang + err) * sp;
+        float loftSpeed = 1.7f + Math.min(3.4f, d * 0.09f);
+        MatchBallPhysics.launch(this, (float) Math.cos(ang + err) * sp,
+                (float) Math.sin(ang + err) * sp, loftSpeed);
         stats.pass(from);
         recordPlayerStat(from, "passes");
         owner = -1;
@@ -542,8 +549,12 @@ public final class PlayMatch {
         float ty = WID / 2 + aim * 2.9f + (float) (rng.next() * 2 - 1) * spread;
         float ang = (float) Math.atan2(ty - by, gx - bx);
         float sp = 24f + effCa(from) / 40f;
-        bvx = (float) Math.cos(ang) * sp;
-        bvy = (float) Math.sin(ang) * sp;
+        float apex = 0.25f + (float) rng.next() * 0.75f;
+        // A small share of shots clear the crossbar instead of being magnetically forced on target.
+        if (rng.next() < 0.06f) apex = 2.55f + (float) rng.next() * 0.55f;
+        float verticalSpeed = (float) Math.sqrt(2f * MatchBallPhysics.GRAVITY * apex);
+        MatchBallPhysics.launch(this, (float) Math.cos(ang) * sp,
+                (float) Math.sin(ang) * sp, verticalSpeed);
         owner = -1;
         lastTouch = from;
         shotBy = from;
@@ -578,6 +589,8 @@ public final class PlayMatch {
         recordPlayerStat(i, "tackles");
         recordPlayerStat(old, "times_possession_lost");
         owner = i;
+        ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
+        ballVz = 0f;
         lastTouch = i;
         lastPasser = -1;
         cooldown[i] = 0.6f;
@@ -665,14 +678,12 @@ public final class PlayMatch {
             by = y[owner] + oy * 0.75f;
             bvx = vx[owner];
             bvy = vy[owner];
+            ballHeight = MatchBallPhysics.BALL_RADIUS;
+            ballVz = 0f;
             return;
         }
-        bx += bvx * DT;
-        by += bvy * DT;
+        MatchBallPhysics.advance(this);
         float sp = (float) Math.sqrt(bvx * bvx + bvy * bvy);
-        float slow = Math.max(0f, 1f - 1.1f * DT);
-        bvx *= slow;
-        bvy *= slow;
 
         // kiper menghadang tembakan
         if (shotLive && !savedChecked) {
@@ -682,7 +693,8 @@ public final class PlayMatch {
             if (passed) {
                 savedChecked = true;
                 float reach = 1.2f + ca[gk] / 200f;
-                if (Math.abs(by - y[gk]) < reach) {
+                if (ballHeight <= MatchBallPhysics.KEEPER_REACH_HEIGHT
+                        && Math.abs(by - y[gk]) < reach) {
                     float p = 0.38f + (ca[gk] - 150f) / 400f - (sp - 26f) / 30f + (reach - Math.abs(by - y[gk])) * 0.12f;
                     if (rng.next() < clamp(p, 0.1f, 0.85f)) {
                         stats.save(gk);
@@ -701,7 +713,8 @@ public final class PlayMatch {
 
         // gol?
         if (bx <= 0f || bx >= LEN) {
-            boolean inGoal = Math.abs(by - WID / 2) < GOAL_HALF;
+            boolean inGoal = Math.abs(by - WID / 2) < GOAL_HALF
+                    && ballHeight <= MatchBallPhysics.GOAL_CROSSBAR_HEIGHT - MatchBallPhysics.BALL_RADIUS;
             int scoringTeam = bx >= LEN ? 0 : 1;
             if (inGoal) { goal(scoringTeam); return; }
             // keluar garis gawang: tendangan gawang / sepak pojok
@@ -731,7 +744,9 @@ public final class PlayMatch {
             float d = dist(x[i], y[i], bx, by);
             float lim = i == intended ? 1.4f : keeper[i] ? 1.6f : 1.0f;
             float maxSpeed = i == intended ? 30f : keeper[i] ? 30f : 15f;
-            if (d < lim && sp < maxSpeed && d < bd) { bd = d; best = i; }
+            float controlHeight = keeper[i] ? MatchBallPhysics.KEEPER_REACH_HEIGHT
+                    : MatchBallPhysics.HEADER_REACH_HEIGHT;
+            if (ballHeight <= controlHeight && d < lim && sp < maxSpeed && d < bd) { bd = d; best = i; }
         }
         if (best >= 0) {
             if (shotLive && keeper[best]) { event = "Diselamatkan " + nameOf(best); eventAt = clock; stats.save(best); recordPlayerStat(best, "saves"); }
@@ -740,6 +755,8 @@ public final class PlayMatch {
                 recordPlayerStat(lastPasser, "passes_completed");
             }
             owner = best;
+            ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
+            ballVz = 0f;
             lastTouch = best;
             shotLive = false;
             intended = -1;
@@ -754,7 +771,8 @@ public final class PlayMatch {
         y[taker] = ry;
         bx = rx;
         by = ry;
-        bvx = bvy = 0;
+        bvx = bvy = ballVz = 0;
+        ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
         owner = taker;
         lastTouch = taker;
         lastPasser = -1;
@@ -780,7 +798,8 @@ public final class PlayMatch {
         goalSeq++;
         event = "GOL! " + nameOf(sc) + (as >= 0 ? " (assist " + nameOf(as) + ")" : "");
         eventAt = clock;
-        bvx = bvy = 0;
+        bvx = bvy = ballVz = 0;
+        ballHeight = previousBallHeight = MatchBallPhysics.BALL_RADIUS;
         owner = -1;
         shotLive = false;
         stoppage = 3.0f;
