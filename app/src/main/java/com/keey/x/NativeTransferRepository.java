@@ -411,7 +411,7 @@ public final class NativeTransferRepository {
                 String candidateId = playerIds.next();
                 if (worldPlayerId.equals(candidateId)) continue;
                 JSONObject candidate = players.optJSONObject(candidateId);
-                if (candidate != null && card.equals(candidate.opt("card")))
+                if (candidate != null && String.valueOf(card).equals(String.valueOf(candidate.opt("card"))))
                     throw new JSONException("Kartu pemain terhubung ke lebih dari satu pemain dunia; transfer dibatalkan");
             }
             if (rows == null) throw new JSONException("Tabel kartu pemain tidak ditemukan");
