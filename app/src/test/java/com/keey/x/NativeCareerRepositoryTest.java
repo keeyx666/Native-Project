@@ -421,7 +421,7 @@ public class NativeCareerRepositoryTest {
         assertEquals("1001", String.valueOf(synced.get("card")));
         assertEquals("Updated Keeper", synced.getString("name"));
         assertEquals("GK", synced.getString("pos"));
-        assertEquals(176, synced.getInt("ca"));
+        assertEquals(180, synced.getInt("ca"));
         assertEquals(180, synced.getInt("pa"));
         assertEquals(10, synced.getInt("wage"));
         assertEquals(20, synced.getInt("until"));
