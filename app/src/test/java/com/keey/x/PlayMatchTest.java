@@ -398,4 +398,55 @@ public class PlayMatchTest {
         assertTrue(match.ballRetention(8) > match.ballRetention(19));
     }
 
+
+    @Test public void aiCarrierDribbleTargetAdvancesTowardEitherGoalAndRespectsEndLine() {
+        PlayMatch match = new PlayMatch(team("h", 160), team("a", 160),
+                new HashMap<>(), 99143L);
+        match.x[9] = 50f;
+        match.x[20] = 50f;
+        assertTrue("Home carrier should advance toward the right goal",
+                match.carrierTargetX(9) > match.x[9]);
+        assertTrue("Away carrier should advance toward the left goal",
+                match.carrierTargetX(20) < match.x[20]);
+
+        match.x[9] = PlayMatch.LEN - 2f;
+        match.x[20] = 2f;
+        assertEquals(PlayMatch.LEN - 2f, match.carrierTargetX(9), 0f);
+        assertEquals(2f, match.carrierTargetX(20), 0f);
+    }
+
+    @Test public void aiCarrierDribblesAwayFromPressureAndWingersKeepWidth() throws Exception {
+        List<MatchEngine.Player> home = team("h", 160);
+        List<MatchEngine.Player> away = team("a", 160);
+        PlayMatch pressured = new PlayMatch(home, away, new HashMap<>(), 99144L);
+        for (int i = 11; i < 22; i++) {
+            pressured.x[i] = 95f;
+            pressured.y[i] = PlayMatch.WID * 0.5f;
+        }
+        pressured.x[8] = 45f;
+        pressured.y[8] = 20f;
+        pressured.x[19] = 48f;
+        pressured.y[19] = 21f;
+        assertTrue("Carrier should move away from the defender on its inside shoulder",
+                pressured.carrierTargetY(8) < pressured.y[8]);
+
+        org.json.JSONArray parameters = new org.json.JSONArray();
+        for (int i = 0; i <= 62; i++) parameters.put(0);
+        MatchPlayerProfile wingerProfile = MatchPlayerProfile.fromPlayerData(
+                new JSONObject().put("parameters", parameters)
+                        .put("play_style", new org.json.JSONArray().put(4).put(0)));
+        List<MatchEngine.Player> wideHome = team("w", 160);
+        wideHome.set(8, new MatchEngine.Player("wide-forward", "FW", 160, wingerProfile));
+        PlayMatch winger = new PlayMatch(wideHome, away, new HashMap<>(), 99145L);
+        PlayMatch neutral = new PlayMatch(team("n", 160), away, new HashMap<>(), 99145L);
+        for (int i = 11; i < 22; i++) {
+            winger.x[i] = neutral.x[i] = 95f;
+            winger.y[i] = neutral.y[i] = PlayMatch.WID * 0.5f;
+        }
+        winger.x[8] = neutral.x[8] = 50f;
+        winger.y[8] = neutral.y[8] = PlayMatch.WID * 0.18f;
+        assertTrue("Prolific Winger should retain a wider carry lane than a neutral forward",
+                winger.carrierTargetY(8) < neutral.carrierTargetY(8));
+    }
+
 }
