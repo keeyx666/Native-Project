@@ -84,3 +84,9 @@ Native Android remains the runtime. Filament is the 3D renderer foundation. PES2
 - Original PES source assets remain byte-identical; derived assets require manifests and hashes.
 - `0.zip` and Body v11 remain references, not automatically trusted production assets.
 - No asset, identity, animation, match realism or performance is called verified without reproducible evidence.
+## Phase 360 — first active Filament spectator scene blockout
+
+- Added an original low-poly 3D pitch, pitch markings, stadium stand silhouettes, goal frames, a ball mesh and 22 independently transformable team-coloured mannequin placeholders as one local GLB scene. The active Master League spectator view loads this scene through Filament and applies the same interpolated `MatchWorldFrame` positions / headings / ball height each render frame.
+- The existing Canvas HUD, goal effects, pause, speed and Skip Match controls remain on top. If the GLB cannot be loaded or any named entity is missing, the spectator view falls back to the existing Canvas renderer rather than blocking the match.
+- Rendering follows `KxPerf.targetFrameRate` and re-evaluates cadence every 120 display callbacks; the simulation remains fixed at 60 Hz. The camera follows the ball within a bounded centre window.
+- This is a renderer integration milestone, not the final PES-style visual target: the 22 figures are low-poly placeholders with no skeleton, skinning, gait animation, facial detail, real kit textures or unique identity. The pitch, goal/net detail, crowd, replay cameras, player model assembly and motion retargeting remain delivery work. No incomplete FMDL component is mislabelled as a complete footballer.

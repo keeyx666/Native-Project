@@ -46,6 +46,7 @@ public final class PlayMatchView extends View {
     private final RectF r = new RectF();
     private final GoalFx fx = new GoalFx();
     private final MatchCommentary commentary;
+    private FilamentMatchSceneView spectatorScene;
     private int seenGoal;
     private long fxStart;
     private boolean fullTimeCommentarySent;
@@ -88,6 +89,8 @@ public final class PlayMatchView extends View {
         camX = game.bx;
         camY = game.by;
     }
+
+    void setSpectatorScene(FilamentMatchSceneView scene) { this.spectatorScene = scene; }
 
     public void togglePause() { paused = !paused; lastNs = 0; invalidate(); }
 
@@ -148,6 +151,10 @@ public final class PlayMatchView extends View {
         camX += (wantX - camX) * 0.12f;
         camY += (wantY - camY) * 0.12f;
 
+        boolean use3dScene = spectator && spectatorScene != null && spectatorScene.isReady();
+        if (use3dScene) {
+            spectatorScene.update(game, a);
+        } else {
         drawPitch(c);
 
         float rad = Math.max(scale * 0.85f, 6f);
@@ -188,6 +195,8 @@ public final class PlayMatchView extends View {
         dot.setColor(Color.WHITE);
         float ballRadius = Math.max(3f, rad * 0.5f * (1f - Math.min(0.12f, liftMeters * 0.025f)));
         c.drawCircle(ballScreenX, ballScreenY, ballRadius, dot);
+
+        }
 
         drawHud(c);
         if (game.goalSeq != seenGoal) startGoalFx(now);
@@ -447,6 +456,11 @@ public final class PlayMatchView extends View {
         };
         final PlayMatchView v = new PlayMatchView(a, game, homeName, awayName, mineIsHome, spectator, once);
         FrameLayout root = new FrameLayout(a);
+        if (spectator) {
+            FilamentMatchSceneView scene = new FilamentMatchSceneView(a);
+            root.addView(scene, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            v.setSpectatorScene(scene);
+        }
         root.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout bar = new LinearLayout(a);
         bar.setOrientation(LinearLayout.HORIZONTAL);
