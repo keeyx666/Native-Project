@@ -6557,7 +6557,8 @@ public final class GameScreens implements GameShell.Renderer {
                     JSONObject row=rows.optJSONObject(i);if(row==null)continue;
                     String card=row.optString("card_id",""),serial=row.optString("serial_id","");
                     JSONObject player=row.optJSONObject("player");
-                    if(card.isEmpty()||serial.isEmpty()||player==null)continue;
+                    if(player==null)player=row; // catalog endpoint returns flat player identity/name fields
+                    if(card.isEmpty()||serial.isEmpty()||!clubId.equals(row.optString("club_id",clubId)))continue;
                     keys.add(card+":"+serial);
                     labels.add(player.optString("name",player.optString("short_name","Pemain"))+
                         " · "+player.optString("position","Resmi"));
