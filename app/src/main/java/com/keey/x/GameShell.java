@@ -694,13 +694,13 @@ public final class GameShell {
         xlp.leftMargin = ui.dp(6);
         row.addView(xi, xlp);
 
-        android.widget.Button open = headerButton("Buka");
+        android.widget.Button open = headerButton(Lang.t("Buka"));
         open.setOnClickListener(v -> host.openSave());
         LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0, ui.dp(40), 1f);
         olp.leftMargin = ui.dp(6);
         row.addView(open, olp);
 
-        android.widget.Button save = headerPrimaryButton("Simpan");
+        android.widget.Button save = headerPrimaryButton(Lang.t("Simpan"));
         save.setOnClickListener(v -> { if (host.save() == null) host.openSave(); else host.exportSave(); });
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ui.dp(40), 1f);
         slp.leftMargin = ui.dp(6);
@@ -924,12 +924,12 @@ public final class GameShell {
         xi.setOnClickListener(v -> { if (xiOn) open("home", null); else open("club", "Skuad"); });
         actions.add(xi);
 
-        android.widget.Button open = headerButton("Buka");
+        android.widget.Button open = headerButton(Lang.t("Buka"));
         open.setOnClickListener(v -> host.openSave());
         actions.add(open);
 
         FrameLayout saveF = new FrameLayout(a);
-        android.widget.Button save = headerPrimaryButton("Simpan");
+        android.widget.Button save = headerPrimaryButton(Lang.t("Simpan"));
         save.setEnabled(host.save() != null);
         save.setAlpha(host.save() != null ? 1f : 0.4f);
         save.setOnClickListener(v -> { if (host.save() != null) host.exportSave(); });
