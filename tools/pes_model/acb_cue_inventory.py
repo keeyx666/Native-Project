@@ -154,6 +154,10 @@ def main():
                 sample_candidates.append((cue, cue_waveforms[0]))
 
         awb_report = None
+        # ACBs can exist without a companion AWB in partial or size-bounded extracts.
+        # Keep these defaults defined so the cue inventory can still report unresolved streams.
+        stream_map = {}
+        preview_count = 0
         if awb:
             # Select ID byte order by matching the ACB's declared legacy stream IDs.
             acb_ids = {w["stream_id"] for w in waveform_rows if w["stream_id"] is not None}
