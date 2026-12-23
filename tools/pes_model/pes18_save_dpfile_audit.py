@@ -438,9 +438,20 @@ def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | Non
             }
             for entry in package.entries
         ]
-        data_bin = next((entry for entry in package.entries if not entry["directory"] and str(entry["name"]).lower() == "data.bin"), None)
-        if data_bin is None:
+        data_bin_candidates = [
+            entry for entry in package.entries
+            if not entry["directory"] and str(entry["name"]).casefold() == "data.bin"
+        ]
+        if not data_bin_candidates:
             raise StfsError("EDIT00000000 STFS package has no data.bin")
+        if len(data_bin_candidates) != 1:
+            raise StfsError(
+                f"EDIT00000000 STFS package has {len(data_bin_candidates)} data.bin candidates; "
+                "refusing ambiguous selection"
+            )
+        data_bin = data_bin_candidates[0]
+        data_bin_path = package.entry_path(data_bin)
+        save_display_name = package.display_name
         if int(data_bin["size"]) > MAX_SAVE_BYTES:
             raise StfsError(f"data.bin exceeds {MAX_SAVE_BYTES} byte cap")
         import tempfile
@@ -452,7 +463,36 @@ def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | Non
             encrypted = encrypted_path.read_bytes()
 
     encrypted_sha = hashlib.sha256(encrypted).hexdigest()
-    pesx = decrypt_edit_file(encrypted, require_edit_type=True)
+    try:
+        pesx = decrypt_edit_file(encrypted, require_edit_type=True)
+    except PesxError as exc:
+        # Preserve verified STFS evidence without treating an unsupported/wrong PESX
+        # header as a successful player-table parse. No decrypted payload is emitted.
+        return {
+            "status": "pesx_rejected",
+            "stfs_magic": "CON",
+            "title_id": f"0x{TITLE_ID:08X}",
+            "layout": "save",
+            "display_name": save_display_name,
+            "file_table": file_table,
+            "data_bin": {
+                "path": data_bin_path,
+                "size": int(data_bin["size"]),
+                "stfs_blocks_verified": read_report["blocks_read"],
+                "sha256": encrypted_sha,
+                "crc32": read_report["crc32"],
+            },
+            "pesx_diagnostic": {
+                "input_size_bytes": len(encrypted),
+                "error": str(exc),
+                "payload_written": False,
+            },
+            "limitations": [
+                "The STFS SAVE container and data.bin block hashes were verified.",
+                "PESX header or segment validation was rejected; player records were not parsed.",
+                "The raw encrypted or decrypted save payload is not included in the artifact.",
+            ],
+        }
     edit_data = parse_pes18_edit_data(pesx.data)
     token_join = (
         compare_callname_crosswalk(edit_data, crosswalk_csv, output_dir)
@@ -469,7 +509,7 @@ def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | Non
         "stfs_magic": "CON",
         "title_id": f"0x{TITLE_ID:08X}",
         "layout": "save",
-        "display_name": package.display_name if "package" in locals() else None,
+        "display_name": save_display_name,
         "file_table": file_table,
         "data_bin": {
             "size": int(data_bin["size"]),
@@ -563,7 +603,7 @@ def main() -> int:
             edit_report["outer_save"] = save_extract
 
         report = {
-            "status": "complete",
+            "status": "complete" if edit_report.get("status") == "parsed" else "partial",
             "dp_file_list": dp_report,
             "edit_save": edit_report,
             "crosswalk_status": "not_joined",
@@ -586,12 +626,15 @@ def main() -> int:
         json.dumps(report, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
+    edit_summary = edit_report.get("edit_data", {})
     print(json.dumps({
         "status": report["status"],
         "dpfile_entries": dp_report["active_entry_count"],
-        "player_count": edit_report["edit_data"]["player_count"],
-        "unique_player_ids": edit_report["edit_data"]["unique_player_id_count"],
-        "unique_commentary_refs": edit_report["edit_data"]["unique_commentary_reference_count"],
+        "edit_save_status": edit_report.get("status"),
+        "player_count": edit_summary.get("player_count"),
+        "unique_player_ids": edit_summary.get("unique_player_id_count"),
+        "unique_commentary_refs": edit_summary.get("unique_commentary_reference_count"),
+        "pesx_diagnostic": edit_report.get("pesx_diagnostic"),
     }))
     return 0
 
