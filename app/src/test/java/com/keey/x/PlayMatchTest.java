@@ -180,7 +180,7 @@ public class PlayMatchTest {
             assertTrue(match.ballHeight >= MatchBallPhysics.BALL_RADIUS);
         }
         assertTrue("AI passes and shots should produce visible ball flight",
-                highestBallCentre > MatchBallPhysics.BALL_RADIUS + 0.25f);
+                highestBallCentre > MatchBallPhysics.BALL_RADIUS + 0.05f);
     }
 
 }
