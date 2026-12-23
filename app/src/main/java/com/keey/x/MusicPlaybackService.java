@@ -771,7 +771,8 @@ public final class MusicPlaybackService extends Service {
         if(same&&now.artist.length()>0&&title.toLowerCase(java.util.Locale.ROOT).startsWith(now.artist.toLowerCase(java.util.Locale.ROOT)+" - "))title=title.substring(now.artist.length()+3).trim();
         // Keep original album artwork untouched; blue is reserved for control accents.
         android.graphics.Bitmap notificationArt = art;
-        int notificationAccent = 0xFF5AA2FF;
+        int notificationAccent = notificationArt != null && !notificationArt.isRecycled()
+                ? KxArtworkPalette.accent(notificationArt, 0xFFE6EAF0) : 0xFFE6EAF0;
         updateMediaSession(playing,title,artist,notificationArt);
         Notification.Builder b=Build.VERSION.SDK_INT>=26?new Notification.Builder(this,CHANNEL):new Notification.Builder(ctx);
         if(Build.VERSION.SDK_INT>=26)b.setColor(notificationAccent).setColorized(false);
