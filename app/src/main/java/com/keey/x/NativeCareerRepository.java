@@ -292,6 +292,51 @@ public final class NativeCareerRepository {
         return !SaveIntegrity.hasReason(d, SaveIntegrity.MATCH) && !SaveIntegrity.hasReason(d, SaveIntegrity.PLAYER);
     }
 
+    /**
+     * Terapkan banyak update PESDB dalam satu transaksi: semua pemain dan rekam dunia
+     * diproses pada dokumen staging. Dokumen aktif baru disentuh setelah seluruh update valid.
+     */
+    public void writePlayersSyncedAtomically(Map<Integer, JSONObject> updates) throws JSONException {
+        guardWrite();
+        if (updates == null || updates.isEmpty()) throw new IllegalArgumentException("Update pemain kosong");
+        SaveFileCodec.SaveDocument stagedDocument;
+        try {
+            byte[] bytes = document.getData().toString().getBytes(java.nio.charset.StandardCharsets.UTF_8);
+            stagedDocument = SaveFileCodec.read(new java.io.ByteArrayInputStream(bytes));
+        } catch (Exception e) {
+            throw new JSONException("Tidak bisa menyiapkan transaksi update pemain: " + e.getMessage());
+        }
+        NativeCareerRepository staged = new NativeCareerRepository(stagedDocument);
+        for (Map.Entry<Integer, JSONObject> entry : updates.entrySet()) {
+            Integer index = entry.getKey();
+            JSONObject player = entry.getValue();
+            if (index == null || index < 0 || index >= staged.playerCount() || player == null)
+                throw new JSONException("Target update pemain tidak valid");
+            String originalCard = staged.cardAt(index);
+            JSONObject candidateId = player.optJSONObject("gameplayer_id");
+            if (candidateId != null && candidateId.has("id")
+                    && !originalCard.equals(String.valueOf(candidateId.opt("id"))))
+                throw new JSONException("ID internal pemain berubah; update dibatalkan");
+            staged.writePlayerSynced(index, new JSONObject(player.toString()));
+            staged.syncWorld(index);
+        }
+
+        // Commit sekali saja setelah seluruh baris dan rekam dunia lolos validasi.
+        JSONObject live = document.getData();
+        JSONObject ready = stagedDocument.getData();
+        Iterator<String> oldKeys = live.keys();
+        List<String> remove = new ArrayList<>();
+        while (oldKeys.hasNext()) remove.add(oldKeys.next());
+        for (String key : remove) live.remove(key);
+        Iterator<String> newKeys = ready.keys();
+        while (newKeys.hasNext()) {
+            String key = newKeys.next();
+            live.put(key, ready.get(key));
+        }
+        document.markDirty();
+        NativeCareerRepository.invalidate(document);
+    }
+
     /** Tulis pemain hasil sinkron pesdb (nilai asli sudah dicap ulang): bukan "editor pemain", jadi tidak menandai PLAYER. */
     public void writePlayerSynced(int i, JSONObject p) throws JSONException {
         guardWrite();
