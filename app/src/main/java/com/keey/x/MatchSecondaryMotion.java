@@ -13,11 +13,11 @@ final class MatchSecondaryMotion {
     void step(float hairTarget, float jerseyTarget, float shortsTarget, float deltaSeconds) {
         float dt = Float.isFinite(deltaSeconds) ? Math.max(0f, Math.min(0.05f, deltaSeconds)) : 0f;
         if (dt <= 0f) return;
-        hairVelocity = springVelocity(hair, hairVelocity, hairTarget, 92f, 17f, dt);
+        hairVelocity = springVelocity(hair, hairVelocity, hairTarget, 92f, 19.2f, dt);
         hair = clamp(hair + hairVelocity * dt, -0.19f, 0.19f);
-        jerseyVelocity = springVelocity(jersey, jerseyVelocity, jerseyTarget, 108f, 19f, dt);
+        jerseyVelocity = springVelocity(jersey, jerseyVelocity, jerseyTarget, 108f, 20.8f, dt);
         jersey = clamp(jersey + jerseyVelocity * dt, -0.15f, 0.15f);
-        shortsVelocity = springVelocity(shorts, shortsVelocity, shortsTarget, 118f, 20f, dt);
+        shortsVelocity = springVelocity(shorts, shortsVelocity, shortsTarget, 118f, 21.7f, dt);
         shorts = clamp(shorts + shortsVelocity * dt, -0.10f, 0.10f);
     }
 

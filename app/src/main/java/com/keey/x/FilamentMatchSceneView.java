@@ -34,6 +34,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private final int[][] sleeveInstances = new int[PLAYERS][2];
     private final MatchSecondaryMotion[] secondaryMotion = new MatchSecondaryMotion[PLAYERS];
     private final int[] secondaryMotionTick = new int[PLAYERS];
+    private final int[] secondaryMotionVisualSeed = new int[PLAYERS];
     private int ballInstance;
     private boolean ready, destroyed, framePosted;
     private long nextRenderNanos;
@@ -48,6 +49,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         setFocusable(false);
         setFocusableInTouchMode(false);
         java.util.Arrays.fill(secondaryMotionTick, -1);
+        java.util.Arrays.fill(secondaryMotionVisualSeed, Integer.MIN_VALUE);
         java.util.Arrays.fill(activeHairStyle, -1);
         for (int i = 0; i < PLAYERS; i++) secondaryMotion[i] = new MatchSecondaryMotion();
         try {
@@ -161,9 +163,14 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             // Step the secondary spring only when the fixed 60 Hz match tick advances.
             // Display refresh may be 30/45/60/90/120 Hz; cloth motion stays deterministic.
             int tick = frame.matchTick;
-            if (secondaryMotionTick[i] < 0 || tick < secondaryMotionTick[i]) {
+            int visualSeed = frame.playerVisualSeed[i];
+            if (secondaryMotionTick[i] < 0 || tick < secondaryMotionTick[i]
+                    || secondaryMotionVisualSeed[i] != visualSeed) {
+                // A substitute inherits neither the previous player's hair/cloth momentum
+                // nor their spring state. Keep visual identity and physics identity aligned.
                 secondaryMotion[i].reset();
                 secondaryMotionTick[i] = tick;
+                secondaryMotionVisualSeed[i] = visualSeed;
             } else {
                 // Re-sample every missed simulation tick so the result does not depend
                 // on whether the display renders at 30, 60, 90 or 120 Hz.
