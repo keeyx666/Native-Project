@@ -91,7 +91,7 @@ public class NativeTransferRepositoryTest {
     @Test public void transferRejectsDuplicateCardRowsWithoutMutatingSave() throws Exception {
         SaveFileCodec.SaveDocument doc = fixture();
         JSONObject table = doc.getData().getJSONObject("tables").getJSONObject("gameplayers");
-        table.getJSONArray("rows").put(new JSONArray(table.getJSONArray(0).toString()));
+        table.getJSONArray("rows").put(new JSONArray(table.getJSONArray("rows").getJSONArray(0).toString()));
         String before = doc.getData().toString();
         try {
             new NativeTransferRepository(doc).commitTransfer("9", 2, 25, 15, 3);
