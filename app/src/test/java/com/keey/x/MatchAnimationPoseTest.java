@@ -67,6 +67,59 @@ public class MatchAnimationPoseTest {
         assertEquals(normal.rightArm, faded.rightArm, 0.0001f);
     }
 
+    @Test public void passPoseAddsAControlledFollowThroughKick() {
+        MatchAnimationPose.Pose normal = MatchAnimationPose.sample(0.25f, 0f, 0f, false);
+        MatchAnimationPose.Pose pass = MatchAnimationPose.sample(
+                0.25f, 0f, 0f, false, 0f, 0, PlayMatch.ACTION_PASS, 0.27f);
+
+        assertTrue(pass.rightThigh < normal.rightThigh - 0.5f);
+        assertTrue(pass.rightShin > normal.rightShin + 0.3f);
+        assertTrue(pass.leftArm < normal.leftArm);
+    }
+
+    @Test public void shotPoseHasMorePowerfulLegAndTorsoMotionThanPass() {
+        MatchAnimationPose.Pose pass = MatchAnimationPose.sample(
+                0.25f, 0f, 0f, false, 0f, 0, PlayMatch.ACTION_PASS, 0.27f);
+        MatchAnimationPose.Pose shot = MatchAnimationPose.sample(
+                0.25f, 0f, 0f, false, 0f, 0, PlayMatch.ACTION_SHOT, 0.36f);
+
+        assertTrue(shot.rightThigh < pass.rightThigh);
+        assertTrue(shot.rightShin > pass.rightShin);
+        assertTrue(shot.torso < pass.torso);
+    }
+
+    @Test public void tacklePoseLowersTheBodyAndSpreadsBothArms() {
+        MatchAnimationPose.Pose normal = MatchAnimationPose.sample(0.3f, 0f, 0f, false);
+        MatchAnimationPose.Pose tackle = MatchAnimationPose.sample(
+                0.3f, 0f, 0f, false, 0f, 0, PlayMatch.ACTION_TACKLE, 0.31f);
+
+        assertTrue(tackle.leftThigh < normal.leftThigh - 0.4f);
+        assertTrue(tackle.rightThigh > normal.rightThigh + 0.4f);
+        assertTrue(tackle.leftArm < normal.leftArm - 0.4f);
+        assertTrue(tackle.rightArm > normal.rightArm + 0.4f);
+    }
+
+    @Test public void keeperSavePoseExtendsBothArms() {
+        MatchAnimationPose.Pose ready = MatchAnimationPose.sample(0.25f, 0f, 0f, true);
+        MatchAnimationPose.Pose save = MatchAnimationPose.sample(
+                0.25f, 0f, 0f, true, 0f, 0, PlayMatch.ACTION_SAVE, 0.34f);
+
+        assertTrue(save.leftArm < ready.leftArm - 0.4f);
+        assertTrue(save.rightArm > ready.rightArm + 0.4f);
+    }
+
+    @Test public void actionPoseFadesBackToLocomotionAndCelebrationTakesPriority() {
+        MatchAnimationPose.Pose normal = MatchAnimationPose.sample(0.4f, 3f, 0.2f, false);
+        MatchAnimationPose.Pose expired = MatchAnimationPose.sample(
+                0.4f, 3f, 0.2f, false, 0f, 0, PlayMatch.ACTION_SHOT, 0.72f);
+        MatchAnimationPose.Pose celebration = MatchAnimationPose.sample(
+                0.4f, 3f, 0.2f, false, 0.1f, 1, PlayMatch.ACTION_SHOT, 0.2f);
+
+        assertEquals(normal.rightThigh, expired.rightThigh, 0.0001f);
+        assertTrue(celebration.rightArm > 0.8f);
+        assertTrue(celebration.leftArm < -0.8f);
+    }
+
     @Test public void stablePlayerPhaseProducesDifferentUnsynchronizedPoses() {
         MatchAnimationPose.Pose first = MatchAnimationPose.sample(0.5f, 4f, 0.0f, false);
         MatchAnimationPose.Pose second = MatchAnimationPose.sample(0.5f, 4f, 1.4f, false);
