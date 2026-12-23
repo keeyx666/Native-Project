@@ -7380,32 +7380,6 @@ public final class GameScreens implements GameShell.Renderer {
                 .show();
     }
 
-    /** Main sendiri: laga klubmu dimainkan langsung, laga lain pekan itu dihitung mesin. */
-    private void playLive(int r) {
-        final MatchDay.Fixture fx;
-        try { fx = MatchDay.nextFixture(repo); } catch (Exception e) { toast("Gagal: " + GameLabels.msg(e)); return; }
-        final PlayMatch game = new PlayMatch(fx.mine, fx.opponent, fx.names, fx.seed, TacticsStore.current(a, repo), fx.bench);
-        PlayMatchView.show(a, game, sd.clubName(fx.home), sd.clubName(fx.away), fx.mineIsHome, new PlayMatchView.Callback() {
-            @Override public void finished(PlayMatch g) { saveLive(r, g.toResult(fx.mineIsHome, fx.seed), g, fx.mineIsHome, fx.home, fx.away); }
-            @Override public void quit(PlayMatch g) { saveLive(r, null, null, fx.mineIsHome, fx.home, fx.away); }
-        });
-    }
-
-    private void saveLive(int r, MatchEngine.Result played, PlayMatch g, boolean mineIsHome,
-                          long homeTeamId, long awayTeamId) {
-        try {
-            host.career().backup("sebelum main pekan " + r);
-            JSONObject liveStats = g == null ? null : g.statisticsSnapshot(
-                    mineIsHome ? homeTeamId : awayTeamId,
-                    mineIsHome ? awayTeamId : homeTeamId, mineIsHome);
-            MatchDay.Report rep = MatchDay.playNextRound(repo, played,
-                    TacticsStore.current(a, repo), liveStats);
-            shell.refresh();
-            if (g != null) showSkipResult(rep, g.stats, mineIsHome, 0, g::nameOf);
-            else showSkipResult(rep);
-        } catch (Exception e) { toast("Gagal: " + GameLabels.msg(e)); }
-    }
-
     private void runRound(int r, boolean watch) {
         try {
             host.career().backup("sebelum lewati pekan " + r);
