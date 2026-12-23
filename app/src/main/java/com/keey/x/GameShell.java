@@ -1147,14 +1147,15 @@ public final class GameShell {
             return scroll;
         }
 
-        // Index reference: full-width horizontal bar, scrollable on narrow screens.
-        int screenWidth = a.getResources().getDisplayMetrics().widthPixels;
-        int itemWidth = Math.max(ui.dp(68), screenWidth / NAV.length);
+        // Legacy nav: five equal columns when possible, 68dp minimum when the viewport is narrow.
+        // Width is finalized from the measured nav view so cutouts, gesture insets, and split-screen
+        // are included instead of using the full DisplayMetrics width.
+        final int minItemWidth = ui.dp(68);
         LinearLayout items = ui.hbox();
         items.setGravity(Gravity.CENTER);
         for (String[] item : NAV) {
             items.addView(dockItem(item[0], item[1], item[2], false, false),
-                    new LinearLayout.LayoutParams(itemWidth, -1));
+                    new LinearLayout.LayoutParams(minItemWidth, -1));
         }
 
         HorizontalScrollView scroll = new HorizontalScrollView(a);
@@ -1175,6 +1176,22 @@ public final class GameShell {
         nav.setBackground(navBg);
         nav.setElevation(ui.dp(8));
         nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
+        nav.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
+            int available = right - left;
+            if (available <= 0) return;
+            int baseWidth = Math.max(minItemWidth, available / NAV.length);
+            boolean fits = available >= minItemWidth * NAV.length;
+            int remainder = fits ? available - baseWidth * NAV.length : 0;
+            for (int i = 0; i < items.getChildCount(); i++) {
+                View child = items.getChildAt(i);
+                LinearLayout.LayoutParams lp = (LinearLayout.LayoutParams) child.getLayoutParams();
+                int wanted = baseWidth + (fits && i == NAV.length - 1 ? remainder : 0);
+                if (lp.width != wanted) {
+                    lp.width = wanted;
+                    child.setLayoutParams(lp);
+                }
+            }
+        });
         View topLine = new View(a);
         topLine.setBackgroundColor(KxUi.alpha(ui.LINE, 0.9f));
         FrameLayout.LayoutParams lineLp = new FrameLayout.LayoutParams(-1,
