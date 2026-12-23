@@ -635,6 +635,8 @@ public final class PlayMatch {
             float sp = vx[i] * vx[i] + vy[i] * vy[i];
             if (sp > 0.5f) { float s = (float) Math.sqrt(sp); fx[i] = vx[i] / s; fy[i] = vy[i] / s; }
         }
+        // Keep player bodies from occupying the same pitch space after AI/input movement.
+        PlayerContactSolver.resolve(x, y, vx, vy, LEN, WID);
     }
 
     private boolean sprintOn() { return inSprint || inX * inX + inY * inY > 0.85f; }
