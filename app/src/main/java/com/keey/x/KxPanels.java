@@ -228,6 +228,18 @@ public final class KxPanels {
                         KxMusicOverlay.setDiscShown(a, !KxMusicOverlay.discShown(a));
                         showSettings(a, ui, anchor, nav);
                     }));
+            // Index: pengaturan auto-play saat aplikasi dibuka khusus VIP.
+            if (VipStatus.active(a)) {
+                SharedPreferences musicPrefs = a.getSharedPreferences("keeyx_native_music", 0);
+                boolean autoPlay = musicPrefs.getBoolean("auto_play_on_launch", true);
+                row(a, ui, card, "Putar otomatis saat app dibuka",
+                        autoPlay ? "Aktif · lanjutkan playlist lokal" : "Mati",
+                        btn(a, ui, autoPlay ? "Matikan" : "Aktifkan", false, v -> {
+                            boolean next = !musicPrefs.getBoolean("auto_play_on_launch", true);
+                            musicPrefs.edit().putBoolean("auto_play_on_launch", next).apply();
+                            showSettings(a, ui, anchor, nav);
+                        }));
+            }
             // .setmb "Tombol musik": ukuran & bagian terlihat
             LinearLayout mb = ui.vbox();
             mb.setPadding(dp(a, 9), dp(a, 7), dp(a, 9), dp(a, 8));
