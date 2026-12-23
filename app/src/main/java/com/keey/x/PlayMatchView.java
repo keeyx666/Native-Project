@@ -17,6 +17,10 @@ import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
+import android.widget.TextView;
+import android.widget.CheckBox;
+import android.app.AlertDialog;
 
 /**
  * Layar main langsung (tahap 2). Kamera mengikuti bola; logika PlayMatch 60 tick/detik, gambar ikut refresh layar.
@@ -551,9 +555,11 @@ public final class PlayMatchView extends View {
         final Button exit = KxUi.overlayButton(new Button(a));
         exit.setText(Lang.t("Keluar"));
         final Button speed = spectator ? KxUi.overlayButton(new Button(a)) : null;
+        final Button camera = spectator ? KxUi.overlayButton(new Button(a)) : null;
         final Button skip = spectator ? KxUi.overlayButton(new Button(a)) : null;
         if (spectator) {
             speed.setText(v.speedLabel());
+            camera.setText(Lang.t("Kamera"));
             skip.setText(Lang.t("Skip Match"));
         }
         final Runnable askQuit = () -> {
@@ -575,6 +581,7 @@ public final class PlayMatchView extends View {
         pause.setOnClickListener(x -> { v.togglePause(); pause.setText(Lang.t(v.isPaused() ? "Lanjut" : "Jeda")); });
         if (spectator) {
             speed.setOnClickListener(x -> { v.cycleSpeed(); speed.setText(v.speedLabel()); });
+            camera.setOnClickListener(x -> showCameraSettings(a, v.spectatorScene));
             skip.setOnClickListener(x -> v.skipToEnd());
         }
         exit.setOnClickListener(x -> askQuit.run());
@@ -583,6 +590,7 @@ public final class PlayMatchView extends View {
         bar.addView(pause, blp);
         if (spectator) {
             bar.addView(speed, blp);
+            bar.addView(camera, blp);
             bar.addView(skip, blp);
         }
         bar.addView(exit, blp);
@@ -605,6 +613,88 @@ public final class PlayMatchView extends View {
         d.show();
         v.requestFocus();
         return d;
+    }
+
+
+    /** Camera controls are available during the AI spectator match and persist between fixtures. */
+    private static void showCameraSettings(Activity activity, FilamentMatchSceneView scene) {
+        if (scene == null) return;
+        android.content.SharedPreferences prefs = activity.getSharedPreferences(
+                FilamentMatchSceneView.CAMERA_PREFS, Context.MODE_PRIVATE);
+        int angle = prefs.getInt("angle", MatchCameraRig.DEFAULT_ANGLE_DEGREES);
+        int distance = prefs.getInt("distance", MatchCameraRig.DEFAULT_DISTANCE);
+        int fov = prefs.getInt("fov", MatchCameraRig.DEFAULT_FOV_DEGREES);
+        boolean follow = prefs.getBoolean("follow_ball", true);
+        boolean adaptiveZoom = prefs.getBoolean("adaptive_zoom", true);
+
+        LinearLayout content = new LinearLayout(activity);
+        content.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (18f * activity.getResources().getDisplayMetrics().density);
+        content.setPadding(pad, pad / 2, pad, 0);
+
+        final int[] values = {angle, distance, fov};
+        TextView[] labels = new TextView[3];
+        SeekBar[] sliders = new SeekBar[3];
+        String[] names = {"Sudut kamera", "Jarak kamera", "Bidang pandang"};
+        int[] minimums = {MatchCameraRig.MIN_ANGLE_DEGREES, MatchCameraRig.MIN_DISTANCE,
+                MatchCameraRig.MIN_FOV_DEGREES};
+        int[] maximums = {MatchCameraRig.MAX_ANGLE_DEGREES, MatchCameraRig.MAX_DISTANCE,
+                MatchCameraRig.MAX_FOV_DEGREES};
+        for (int i = 0; i < 3; i++) {
+            final int index = i;
+            LinearLayout row = new LinearLayout(activity);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            TextView name = new TextView(activity);
+            name.setText(Lang.t(names[i]));
+            name.setTextSize(14f);
+            row.addView(name, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            labels[i] = new TextView(activity);
+            labels[i].setText(values[i] + (i == 2 ? "°" : "°"));
+            labels[i].setTextSize(14f);
+            row.addView(labels[i]);
+            content.addView(row);
+            sliders[i] = new SeekBar(activity);
+            sliders[i].setMax(maximums[i] - minimums[i]);
+            sliders[i].setProgress(values[i] - minimums[i]);
+            content.addView(sliders[i]);
+            sliders[i].setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override public void onProgressChanged(SeekBar seekBar, int progress, boolean fromUser) {
+                    values[index] = minimums[index] + progress;
+                    labels[index].setText(values[index] + "°");
+                }
+                @Override public void onStartTrackingTouch(SeekBar seekBar) { }
+                @Override public void onStopTrackingTouch(SeekBar seekBar) { }
+            });
+        }
+        CheckBox followBox = new CheckBox(activity);
+        followBox.setText(Lang.t("Ikuti pergerakan bola"));
+        followBox.setChecked(follow);
+        content.addView(followBox);
+        CheckBox zoomBox = new CheckBox(activity);
+        zoomBox.setText(Lang.t("Zoom otomatis di area gawang"));
+        zoomBox.setChecked(adaptiveZoom);
+        content.addView(zoomBox);
+
+        AlertDialog dialog = new AlertDialog.Builder(activity)
+                .setTitle(Lang.t("Pengaturan Kamera"))
+                .setView(content)
+                .setPositiveButton(Lang.t("Terapkan"), (d, which) -> {
+                    prefs.edit().putInt("angle", values[0]).putInt("distance", values[1])
+                            .putInt("fov", values[2])
+                            .putBoolean("follow_ball", followBox.isChecked())
+                            .putBoolean("adaptive_zoom", zoomBox.isChecked()).apply();
+                    scene.applyCameraSettings(values[0], values[1], values[2],
+                            followBox.isChecked(), zoomBox.isChecked());
+                })
+                .setNeutralButton(Lang.t("Reset"), (d, which) -> {
+                    prefs.edit().clear().apply();
+                    scene.applyCameraSettings(MatchCameraRig.DEFAULT_ANGLE_DEGREES,
+                            MatchCameraRig.DEFAULT_DISTANCE, MatchCameraRig.DEFAULT_FOV_DEGREES,
+                            true, true);
+                })
+                .setNegativeButton(Lang.t("Batal"), null)
+                .create();
+        dialog.show();
     }
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); KxJank.acquire(getContext()); }

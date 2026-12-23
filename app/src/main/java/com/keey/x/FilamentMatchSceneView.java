@@ -17,6 +17,7 @@ import java.nio.ByteBuffer;
 /** Filament spectator renderer. Placeholder articulation is not a PES18 production rig. */
 public final class FilamentMatchSceneView extends SurfaceView implements Choreographer.FrameCallback {
     private static final String ASSET = "match/keeyx_native_match.glb";
+    static final String CAMERA_PREFS = "keeyx_match_camera";
     private static final int PLAYERS = PlayMatch.N;
     private static final int TORSO=0, SHORTS=1, NECK=2, HEAD=3, ARM_L=4, FOREARM_L=5, HAND_L=6,
             ARM_R=7, FOREARM_R=8, HAND_R=9, THIGH_L=10, SHIN_L=11, FOOT_L=12, THIGH_R=13, SHIN_R=14, FOOT_R=15;
@@ -57,6 +58,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         java.util.Arrays.fill(secondaryMotionVisualSeed, Integer.MIN_VALUE);
         java.util.Arrays.fill(activeHairStyle, -1);
         for (int i = 0; i < PLAYERS; i++) secondaryMotion[i] = new MatchSecondaryMotion();
+        loadCameraSettings();
         try {
             viewer = new ModelViewer(this, com.google.android.filament.Engine.create(),
                     new UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK), null);
@@ -374,17 +376,40 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         double dz = worldZ - (focusZ - cameraDepth);
         double depth = dy * forwardY + dz * forwardZ;
         if (!Double.isFinite(depth) || depth <= 0.1) return false;
-        double focal = (getHeight() * 0.5) / Math.tan(Math.toRadians(38.0 * 0.5));
+        double focal = (getHeight() * 0.5) / Math.tan(Math.toRadians(cameraRig.cameraFov() * 0.5));
         // Filament's lookAt handedness makes +pitch-X project toward screen-left.
         out[0] = (float) (getWidth() * 0.5 - dx * focal / depth);
         out[1] = (float) (getHeight() * 0.5 - (dy * upY + dz * upZ) * focal / depth);
         return Float.isFinite(out[0]) && Float.isFinite(out[1]);
     }
 
+
+    private void loadCameraSettings() {
+        android.content.SharedPreferences prefs = getContext().getSharedPreferences(
+                CAMERA_PREFS, Context.MODE_PRIVATE);
+        cameraRig.configure(
+                prefs.getInt("angle", MatchCameraRig.DEFAULT_ANGLE_DEGREES),
+                prefs.getInt("distance", MatchCameraRig.DEFAULT_DISTANCE),
+                prefs.getInt("fov", MatchCameraRig.DEFAULT_FOV_DEGREES),
+                prefs.getBoolean("follow_ball", true),
+                prefs.getBoolean("adaptive_zoom", true));
+    }
+
+    /** Apply saved/user-selected camera settings without rebuilding the match scene. */
+    public void applyCameraSettings(int angle, int distance, int fov,
+            boolean followBall, boolean adaptiveZoom) {
+        cameraRig.configure(angle, distance, fov, followBall, adaptiveZoom);
+        if (viewer != null) {
+            viewer.getCamera().setProjection(cameraRig.cameraFov(),
+                    Math.max(.1, (double) getWidth() / Math.max(1, getHeight())),
+                    .1, 420.0, Camera.Fov.VERTICAL);
+        }
+    }
+
     private void configureCamera() {
         if (viewer == null) return;
         cameraRig.reset();
-        viewer.getCamera().setProjection(38.0, 16.0 / 9.0, .1, 420.0, Camera.Fov.VERTICAL);
+        viewer.getCamera().setProjection(cameraRig.cameraFov(), 16.0 / 9.0, .1, 420.0, Camera.Fov.VERTICAL);
         float focusX = cameraRig.focusX();
         float focusZ = cameraRig.focusZ();
         viewer.getCamera().lookAt(focusX, 82.0, focusZ - 62.0,
@@ -394,7 +419,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
         if (viewer != null && w > 0 && h > 0)
-            viewer.getCamera().setProjection(38.0, Math.max(.1, (double) w / h), .1, 420.0, Camera.Fov.VERTICAL);
+            viewer.getCamera().setProjection(cameraRig.cameraFov(), Math.max(.1, (double) w / h), .1, 420.0, Camera.Fov.VERTICAL);
     }
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); startFrames(); }

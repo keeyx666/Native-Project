@@ -112,4 +112,40 @@ public class MatchCameraRigTest {
         assertEquals(62f, rig.cameraDepth(), 0f);
     }
 
+
+    @Test public void manualCameraSettingsControlAngleDistanceAndLens() {
+        MatchCameraRig rig = new MatchCameraRig();
+        rig.configure(60, 120, 32, true, false);
+        rig.update(12f, 34f, 0f);
+        rig.update(12f, 34f, 1f);
+        assertEquals(60, rig.angleDegrees());
+        assertEquals(120, rig.distance());
+        assertEquals(32, rig.fovDegrees());
+        assertEquals(0f, rig.goalZoom(), 0f);
+        assertEquals(120f * (float) Math.sin(Math.toRadians(60)), rig.cameraHeight(), 0.0001f);
+        assertEquals(120f * (float) Math.cos(Math.toRadians(60)), rig.cameraDepth(), 0.0001f);
+    }
+
+    @Test public void userCanDisableBallTrackingAndKeepCentreBroadcastFraming() {
+        MatchCameraRig rig = new MatchCameraRig();
+        rig.configure(53, 103, 38, false, false);
+        rig.update(12f, 8f, 0f);
+        rig.update(12f, 8f, 1f);
+        assertEquals(PlayMatch.LEN * 0.5f, rig.focusX(), 0f);
+        assertEquals(PlayMatch.WID * 0.5f, rig.focusZ(), 0f);
+        assertEquals(0f, rig.goalZoom(), 0f);
+    }
+
+    @Test public void manualCameraValuesAreClampedToSafeRanges() {
+        MatchCameraRig rig = new MatchCameraRig();
+        rig.configure(100, 10, 5, true, true);
+        assertEquals(MatchCameraRig.MAX_ANGLE_DEGREES, rig.angleDegrees());
+        assertEquals(MatchCameraRig.MIN_DISTANCE, rig.distance());
+        assertEquals(MatchCameraRig.MIN_FOV_DEGREES, rig.fovDegrees());
+        rig.configure(-10, 999, 120, true, true);
+        assertEquals(MatchCameraRig.MIN_ANGLE_DEGREES, rig.angleDegrees());
+        assertEquals(MatchCameraRig.MAX_DISTANCE, rig.distance());
+        assertEquals(MatchCameraRig.MAX_FOV_DEGREES, rig.fovDegrees());
+    }
+
 }
