@@ -138,6 +138,7 @@ public final class PlayMatchView extends View {
         }
         float a = Math.min(1f, acc / PlayMatch.DT);
         float bx = LiveMatchView.lerp(game.pbx, game.bx, a), by = LiveMatchView.lerp(game.pby, game.by, a);
+        float ballHeight = LiveMatchView.lerp(game.previousBallHeight, game.ballHeight, a);
 
         // kamera mengikuti bola dengan halus
         float visW = getWidth() / scale, visH = (getHeight() - hudH) / scale;
@@ -175,8 +176,18 @@ public final class PlayMatchView extends View {
                 c.drawText(game.label[i], x, y - rad * 1.8f, text);
             }
         }
+        float ballScreenX = sx(bx), ballGroundY = sy(by);
+        float liftMeters = Math.max(0f, ballHeight - MatchBallPhysics.BALL_RADIUS);
+        float ballScreenY = ballGroundY - liftMeters * scale * 1.15f;
+        float shadowScale = 1f / (1f + liftMeters * 0.12f);
+        float shadowW = rad * 0.95f * shadowScale;
+        float shadowH = rad * 0.42f * shadowScale;
+        fill.setColor(0x66000000);
+        c.drawOval(ballScreenX - shadowW, ballGroundY - shadowH,
+                ballScreenX + shadowW, ballGroundY + shadowH, fill);
         dot.setColor(Color.WHITE);
-        c.drawCircle(sx(bx), sy(by), rad * 0.5f, dot);
+        float ballRadius = Math.max(3f, rad * 0.5f * (1f - Math.min(0.12f, liftMeters * 0.025f)));
+        c.drawCircle(ballScreenX, ballScreenY, ballRadius, dot);
 
         drawHud(c);
         if (game.goalSeq != seenGoal) startGoalFx(now);
