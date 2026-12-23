@@ -92,6 +92,9 @@ jobs:
               python tools/pes_model/pes2018_wesys_asset_decoder.py nested-cpk-sample/extracted-assets --output nested-cpk-sample/decoded-assets
               python tools/pes_model/pes2018_model_header_inventory.py nested-cpk-sample/decoded-assets --output nested-cpk-sample/model-header-inventory.json
               python tools/pes_model/pes2018_model_batch_structural_probe.py nested-cpk-sample/decoded-assets --output nested-cpk-sample/model-structural-probe.json
+              python tools/pes_model/pes2018_torso_rig_evidence_ranker.py \
+                nested-cpk-sample/model-structural-probe.json \
+                --output reports/nested-model-torso-rig-ranking.json
               python tools/pes_model/pes2018_hair_vertex_diagnostic.py nested-cpk-sample/decoded-assets --output nested-cpk-sample/hair-vertex-diagnostic.json
             fi
             if [ "$asset" = "dt32_x36.cpk" ]; then
@@ -164,6 +167,7 @@ jobs:
             reports/body-candidate-structural-probe.json
             reports/body-candidate-summary.json
             reports/torso-rig-evidence-ranking.json
+            reports/nested-model-torso-rig-ranking.json
             reports/model-header-inventory.json
             reports/model-header-bounds.json
             reports/model-range-fingerprints.json

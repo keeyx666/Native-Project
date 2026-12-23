@@ -15,8 +15,13 @@ def main():
     report=json.loads(a.structural_report.read_text(encoding="utf-8"))
     rows=[]
     for model in report.get("models",[]):
+        # Reports from the focused body probe may include bone_names, while the
+        # broad nested MODEL probe exposes names through mesh bone groups and
+        # active per-vertex weight histograms. Merge all three evidence sources.
         names=set(model.get("bone_names",[]))
         groups=[set(x.get("bone_group_names",[])) for x in model.get("meshes",[])]
+        for group in groups:
+            names.update(group)
         weighted_names=set()
         for geom in model.get("geometries",[]):
             for hist in geom.get("active_bone_index_histograms",[]):
@@ -24,6 +29,7 @@ def main():
                     if count>0:
                         parts=key.split(":",2)
                         if len(parts)==3: weighted_names.add(parts[2])
+        names.update(weighted_names)
         chain_present=[n for n in CHAIN if n in names]
         torso_present=[n for n in TORSO_BONES if n in names]
         weighted_torso=sorted(weighted_names & set(TORSO_BONES))
@@ -34,7 +40,8 @@ def main():
             "structurally_validated":bool(model.get("validated")),
             "geometry_count":model.get("geometry_count",0),
             "mesh_count":model.get("mesh_count",0),
-            "bone_count":model.get("bone_name_count",0),
+            "bone_count":model.get("bone_name_count",len(names)),
+            "bone_names_evidence_count":len(names),
             "shared_face_body_chain_present":chain_present,
             "torso_related_bones_present":torso_present,
             "torso_bones_with_active_vertex_weights":weighted_torso,

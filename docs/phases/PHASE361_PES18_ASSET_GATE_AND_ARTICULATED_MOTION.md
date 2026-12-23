@@ -32,3 +32,9 @@ This is procedural segment articulation on low-poly placeholder geometry. It is 
 5. Build one complete PES18 player GLB and test it in Filament on-device before assigning identities or multiplying it to 22 players.
 
 No source PES18 CPK, MODEL, SKL, DIF or texture data is modified by this phase.
+
+## Broader PES18 torso-candidate discovery
+
+The dt36 nested MODEL batch probe produces structural records with bone-group names and active per-vertex weight histograms, but it does not include the full top-level `bone_names` array used by the earlier path-focused body-candidate report. The torso evidence ranker now merges names from all available sources: explicit model bone names, mesh bone groups, and non-zero active weight histograms. The PES18 CPK workflow applies this broader ranker to the full bounded dt36 nested structural sample and publishes `reports/nested-model-torso-rig-ranking.json`.
+
+This broadens discovery beyond filenames containing `body` or `torso`. A ranked hit is still only a candidate requiring anatomical visual review, source material verification, bind / inverse-bind checks, and posed-deformation validation. Unvalidated models remain `not_proven_torso`; no candidate is automatically exported or assigned to a player.
