@@ -151,6 +151,11 @@ public final class KxPesdbSync {
 
     /** Terapkan data PESDB. ID internal gameplayer tetap; ID kartu PESDB disimpan terpisah sebagai identitas provider. */
     public static void apply(JSONObject p, String card, Pick pk) throws JSONException {
+        apply(p, card, pk, false);
+    }
+
+    /** Apply PESDB fields while optionally preserving the existing career contract verbatim. */
+    public static void apply(JSONObject p, String card, Pick pk, boolean preserveContract) throws JSONException {
         PesdbPlan pl = pk.plan;
         PesdbParser.Result r = pl.r;
         if (r.card == null || !r.card.trim().matches("\\d{4,18}"))
@@ -186,11 +191,13 @@ public final class KxPesdbSync {
         JSONObject cp = p.optJSONObject("_iml_ca");
         int pa = Math.max(ca, cp == null ? ca : cp.optInt("pa", ca));
         NativeCareerRepository.applyCaPa(p, ca, Math.min(200, pa));
-        JSONObject ct = p.optJSONObject("_iml_contract");
-        int until = ct == null ? 2028 : ct.optInt("until", 2028);
-        if (ct == null) ct = new JSONObject();
-        ct.put("wage", NewCareer.weeklyWageK(ovr)).put("until", until); // satuan sama dengan NewCareer (ribu €/minggu)
-        p.put("_iml_contract", ct);
+        if (!preserveContract) {
+            JSONObject ct = p.optJSONObject("_iml_contract");
+            int until = ct == null ? 2028 : ct.optInt("until", 2028);
+            if (ct == null) ct = new JSONObject();
+            ct.put("wage", NewCareer.weeklyWageK(ovr)).put("until", until); // satuan sama dengan NewCareer (ribu €/minggu)
+            p.put("_iml_contract", ct);
+        }
         // nilai asli = data pesdb (dipakai Match Online): cap ulang
         p.remove(PlayerBase.KEY);
         PlayerBase.stamp(p, card, ovr, ca);
