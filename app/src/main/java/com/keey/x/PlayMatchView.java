@@ -31,8 +31,10 @@ public final class PlayMatchView extends View {
 
     final PlayMatch game;
     private final String homeName, awayName;
-    private final boolean mineIsHome, lite;
+    private final boolean mineIsHome, lite, spectator;
     private final Callback cb;
+    private int speedIdx;
+    private static final int[] SPECTATOR_SPEEDS = {1, 2, 4, 8};
     private boolean paused, ended;
     private long lastNs;
     private float acc;
@@ -57,11 +59,17 @@ public final class PlayMatchView extends View {
     static final int MINE = LiveMatchView.HOME, MINE_GK = LiveMatchView.HOME_GK, CPU = LiveMatchView.AWAY, CPU_GK = LiveMatchView.AWAY_GK;
 
     public PlayMatchView(Context c, PlayMatch game, String homeName, String awayName, boolean mineIsHome, Callback cb) {
+        this(c, game, homeName, awayName, mineIsHome, false, cb);
+    }
+
+    private PlayMatchView(Context c, PlayMatch game, String homeName, String awayName,
+                          boolean mineIsHome, boolean spectator, Callback cb) {
         super(c);
         this.game = game;
         this.homeName = homeName;
         this.awayName = awayName;
         this.mineIsHome = mineIsHome;
+        this.spectator = spectator;
         this.cb = cb;
         this.commentary = new MatchCommentary(c);
         this.lite = KxPerf.lite(c);
@@ -84,6 +92,18 @@ public final class PlayMatchView extends View {
     public void togglePause() { paused = !paused; lastNs = 0; invalidate(); }
 
     public boolean isPaused() { return paused; }
+
+    public void cycleSpeed() { speedIdx = (speedIdx + 1) % SPECTATOR_SPEEDS.length; invalidate(); }
+
+    public String speedLabel() { return SPECTATOR_SPEEDS[speedIdx] + "×"; }
+
+    public void skipToEnd() {
+        if (!game.finished) game.finishNow();
+        paused = false;
+        lastNs = 0;
+        acc = 0f;
+        invalidate();
+    }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
@@ -110,7 +130,7 @@ public final class PlayMatchView extends View {
         long now = System.nanoTime();
         if (!paused && !game.finished) {
             if (lastNs != 0) {
-                acc += Math.min(0.25f, (now - lastNs) / 1e9f);
+                acc += Math.min(0.25f, (now - lastNs) / 1e9f) * (spectator ? SPECTATOR_SPEEDS[speedIdx] : 1f);
                 int steps = 0;
                 while (acc >= PlayMatch.DT && steps < 30) { game.step(); acc -= PlayMatch.DT; steps++; }
             }
@@ -135,7 +155,7 @@ public final class PlayMatchView extends View {
             boolean mine = i < 11;
             dot.setColor(game.keeper[i] ? (mine ? MINE_GK : CPU_GK) : (mine ? MINE : CPU));
             c.drawCircle(x, y, rad, dot);
-            if (i == game.controlled) {
+            if (!spectator && i == game.controlled) {
                 line.setStrokeWidth(Math.max(2f, rad * 0.25f));
                 line.setColor(0xFFFFD54F);
                 c.drawCircle(x, y, rad * 1.5f, line);
@@ -164,7 +184,7 @@ public final class PlayMatchView extends View {
             float t = (now - fxStart) / 1e9f / 3.0f;
             if (t >= 1f || game.stoppage <= 0f) fxStart = 0; else fx.draw(c, t, getWidth(), getHeight(), 0, hudH, getWidth(), getHeight() - hudH, hud);
         }
-        if (!gamepadMode) drawControls(c);
+        if (!spectator && !gamepadMode) drawControls(c);
         if (paused) {
             hud.setTextAlign(Paint.Align.CENTER);
             c.drawText(Lang.t("JEDA"), getWidth() / 2f, getHeight() / 2f, hud);
@@ -285,6 +305,7 @@ public final class PlayMatchView extends View {
     }
 
     @Override public boolean onTouchEvent(MotionEvent e) {
+        if (spectator) return true;
         gamepadMode = false;
         int act = e.getActionMasked();
         int idx = e.getActionIndex();
@@ -320,6 +341,7 @@ public final class PlayMatchView extends View {
     private float padX, padY, hatX, hatY;
 
     @Override public boolean onGenericMotionEvent(MotionEvent e) {
+        if (spectator) return true;
         if ((e.getSource() & InputDevice.SOURCE_JOYSTICK) == InputDevice.SOURCE_JOYSTICK && e.getAction() == MotionEvent.ACTION_MOVE) {
             gamepadMode = true;
             padX = dead(e.getAxisValue(MotionEvent.AXIS_X));
@@ -342,6 +364,10 @@ public final class PlayMatchView extends View {
 
     /** Dipanggil dari dialog untuk ACTION_DOWN dan ACTION_UP. */
     boolean key(int code, boolean isDown) {
+        if (spectator) {
+            if (code == KeyEvent.KEYCODE_BUTTON_START && isDown) { togglePause(); return true; }
+            return false;
+        }
         switch (code) {
             case KeyEvent.KEYCODE_DPAD_UP: gamepadMode = true; up = isDown; dpad(); return true;
             case KeyEvent.KEYCODE_DPAD_DOWN: gamepadMode = true; down = isDown; dpad(); return true;
@@ -377,8 +403,20 @@ public final class PlayMatchView extends View {
 
     // ------------------------------------------------------------------ dialog
 
+    /** Spectator-only AI match: no joystick, no pass/shoot/switch buttons, only pause/speed/skip. */
+    public static Dialog showSpectator(final Activity a, final AIMatchSimulation simulation,
+            String homeName, String awayName, boolean mineIsHome, final Callback cb) {
+        if (simulation == null) throw new IllegalArgumentException("Simulasi AI diperlukan.");
+        return showInternal(a, simulation.renderState(), homeName, awayName, mineIsHome, true, cb);
+    }
+
     public static Dialog show(final Activity a, final PlayMatch game, String homeName, String awayName, boolean mineIsHome,
                               final Callback cb) {
+        return showInternal(a, game, homeName, awayName, mineIsHome, false, cb);
+    }
+
+    private static Dialog showInternal(final Activity a, final PlayMatch game, String homeName, String awayName,
+            boolean mineIsHome, boolean spectator, final Callback cb) {
         final Dialog d = new Dialog(a, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
         final boolean[] done = {false};
         final Callback once = new Callback() {
@@ -396,7 +434,7 @@ public final class PlayMatchView extends View {
                 cb.quit(g);
             }
         };
-        final PlayMatchView v = new PlayMatchView(a, game, homeName, awayName, mineIsHome, once);
+        final PlayMatchView v = new PlayMatchView(a, game, homeName, awayName, mineIsHome, spectator, once);
         FrameLayout root = new FrameLayout(a);
         root.addView(v, new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         LinearLayout bar = new LinearLayout(a);
@@ -405,21 +443,41 @@ public final class PlayMatchView extends View {
         pause.setText(Lang.t("Jeda"));
         final Button exit = KxUi.overlayButton(new Button(a));
         exit.setText(Lang.t("Keluar"));
+        final Button speed = spectator ? KxUi.overlayButton(new Button(a)) : null;
+        final Button skip = spectator ? KxUi.overlayButton(new Button(a)) : null;
+        if (spectator) {
+            speed.setText(v.speedLabel());
+            skip.setText(Lang.t("Skip Match"));
+        }
         final Runnable askQuit = () -> {
             if (!v.isPaused()) v.togglePause();
             pause.setText(Lang.t("Lanjut"));
             new KxDialog(a)
                     .setTitle(Lang.t("Keluar dari laga?"))
-                    .setMessage(Lang.t("Hasil laga ini akan dihitung KeeyX."))
-                    .setPositiveButton(Lang.t("Keluar"), (x, w) -> once.quit(game))
+                    .setMessage(Lang.t(spectator
+                            ? "Simulasi akan diselesaikan oleh AI dan hasil akhirnya disimpan."
+                            : "Hasil laga ini akan dihitung KeeyX."))
+                    .setPositiveButton(Lang.t(spectator ? "Skip Match" : "Keluar"),
+                            (x, w) -> {
+                                if (spectator) { v.skipToEnd(); once.finished(game); }
+                                else once.quit(game);
+                            })
                     .setNegativeButton(Lang.t("Lanjut main"), null)
                     .show();
         };
         pause.setOnClickListener(x -> { v.togglePause(); pause.setText(Lang.t(v.isPaused() ? "Lanjut" : "Jeda")); });
+        if (spectator) {
+            speed.setOnClickListener(x -> { v.cycleSpeed(); speed.setText(v.speedLabel()); });
+            skip.setOnClickListener(x -> v.skipToEnd());
+        }
         exit.setOnClickListener(x -> askQuit.run());
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         blp.setMargins(8, 8, 0, 0);
         bar.addView(pause, blp);
+        if (spectator) {
+            bar.addView(speed, blp);
+            bar.addView(skip, blp);
+        }
         bar.addView(exit, blp);
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.TOP | Gravity.START;

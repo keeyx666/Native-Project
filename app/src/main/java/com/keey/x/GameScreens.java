@@ -7383,15 +7383,38 @@ public final class GameScreens implements GameShell.Renderer {
     private void runRound(int r, boolean watch) {
         try {
             host.career().backup("sebelum lewati pekan " + r);
-            final MatchDay.Report rep = MatchDay.playNextRound(repo, null, TacticsStore.current(a, repo));
-            shell.refresh();
-            if (watch && rep.match != null) {
-                Tactics tt = TacticsStore.current(a, repo);
-                boolean mineHome = rep.home == sd.myTeam();
-                LiveMatchView.show(a, sd.clubName(rep.home), sd.clubName(rep.away), rep.homeXi, rep.awayXi, rep.match, rep.names,
-                        tt, mineHome, () -> showSkipResult(rep));
+            final Tactics tactics = TacticsStore.current(a, repo);
+            final MatchDay.Fixture fixture = MatchDay.nextFixture(repo);
+            if (fixture.round != r) throw new IllegalStateException("Pekan pertandingan berubah. Muat ulang jadwal.");
+            final long userTeamId = sd.myTeam();
+            final long opponentTeamId = fixture.mineIsHome ? fixture.away : fixture.home;
+            final AIMatchSimulation simulation = new AIMatchSimulation(
+                    fixture.mine, fixture.opponent, fixture.names, fixture.seed,
+                    tactics, fixture.bench, fixture.mineIsHome, userTeamId, opponentTeamId);
+
+            final Runnable commitResult = () -> {
+                try {
+                    if (!simulation.isFinished()) simulation.finishNow();
+                    final MatchEngine.Result actualResult = simulation.result();
+                    final org.json.JSONObject actualStats = simulation.statisticsSnapshot();
+                    final MatchDay.Report report = MatchDay.playNextRound(repo, actualResult, tactics, actualStats);
+                    shell.refresh();
+                    showSkipResult(report);
+                } catch (Exception saveError) {
+                    toast("Gagal menyimpan hasil laga AI: " + GameLabels.msg(saveError));
+                }
+            };
+
+            if (watch) {
+                PlayMatchView.showSpectator(a, simulation, sd.clubName(fixture.home), sd.clubName(fixture.away),
+                        fixture.mineIsHome, new PlayMatchView.Callback() {
+                            @Override public void finished(PlayMatch game) { commitResult.run(); }
+                            @Override public void quit(PlayMatch game) { commitResult.run(); }
+                        });
             } else {
-                showSkipResult(rep);
+                // Skip Match advances exactly the same 60 Hz AI simulation used by Watch.
+                simulation.finishNow();
+                commitResult.run();
             }
         } catch (Exception e) { toast("Gagal: " + GameLabels.msg(e)); }
     }
