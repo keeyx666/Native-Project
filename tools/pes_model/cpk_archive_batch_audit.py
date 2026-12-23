@@ -328,11 +328,6 @@ def inventory_stfs_package(package_path: Path, archive_path: str, index: int) ->
         # itself is not written to disk; only the CRI UTF packets are read next.
         inner_hash = package.hash_entry(inner)
         size = int(inner["size"])
-        inventory = inventory_cpk_reader(
-            lambda offset, length: package.read_entry_range(inner, offset, length),
-            size,
-            inner_name,
-        )
         stfs_report = {
             "status": "verified",
             "source_archive_path": archive_path,
@@ -362,6 +357,18 @@ def inventory_stfs_package(package_path: Path, archive_path: str, index: int) ->
             "inner_cpk_crc32": inner_hash["crc32"],
             "inner_cpk_blocks_verified": inner_hash["blocks_read"],
         }
+        try:
+            inventory = inventory_cpk_reader(
+                lambda offset, length: package.read_entry_range(inner, offset, length),
+                size,
+                inner_name,
+            )
+            inventory["status"] = "parsed" if any(
+                packet.get("kind") == "TOC_HDR" and packet.get("table_name")
+                for packet in inventory.get("packets", [])
+            ) else "partial"
+        except Exception as exc:
+            inventory = {"status": "failed", "error": str(exc), "file": inner_name}
         return stfs_report, inventory
 
 
@@ -442,11 +449,11 @@ def main() -> int:
                         cpk_path, str(member["path"]), index
                     )
                     row["stfs"] = stfs_report
-                    row["inventory_status"] = "parsed" if any(
-                        p["kind"] == "TOC_HDR" and p.get("status") != "invalid"
-                        for p in inventory.get("packets", [])
-                    ) else "partial"
-                    row["cpk_inventory"] = inventory
+                    row["inventory_status"] = inventory.get("status", "partial")
+                    if inventory.get("status") == "failed":
+                        row["inventory_error"] = inventory.get("error")
+                    else:
+                        row["cpk_inventory"] = inventory
                 except Exception as exc:
                     row["stfs_status"] = "failed"
                     row["stfs_error"] = str(exc)
@@ -457,7 +464,7 @@ def main() -> int:
                 "member": member["path"],
                 "extraction": extracted.get("status"),
                 "inventory": row.get("inventory_status", "not_run"),
-                "directory_entries": row.get("directory_entry_count"),
+                "directory_entries": (row.get("cpk_inventory") or {}).get("directory_entry_count"),
                 "sha256": extracted.get("sha256"),
             }, ensure_ascii=False), flush=True)
     finally:
@@ -466,7 +473,7 @@ def main() -> int:
         temp_dir.rmdir()
 
     extraction_ok = sum(
-        row.get("extraction", {}).get("status") == "verified"
+        row.get("outer_package", {}).get("status") == "verified"
         for row in results
     )
     stfs_ok = sum(row.get("stfs", {}).get("status") == "verified" for row in results)
