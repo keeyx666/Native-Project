@@ -15,19 +15,27 @@ export function sanitizeTeam(raw) {
   const xi = [], seen = new Set();
   for (const p of raw.xi.slice(0, 11)) { const c = cleanPlayer(p); if (c && !seen.has(c.k)) { seen.add(c.k); xi.push(c); } }
   if (xi.length < 7) return null;
-  const bench = [];
-  for (const p of (Array.isArray(raw.bench) ? raw.bench : []).slice(0, 13)) { const c = cleanPlayer(p); if (c && !seen.has(c.k) && !bench.some(b => b.k === c.k)) bench.push(c); }
+  const bench = [], benchByKey = new Map();
+  for (const p of (Array.isArray(raw.bench) ? raw.bench : []).slice(0, 13)) {
+    const c = cleanPlayer(p);
+    if (c && !seen.has(c.k) && !benchByKey.has(c.k)) { bench.push(c); benchByKey.set(c.k, c); }
+  }
   const team = { v: Math.round(clamp(raw.v, 0, 99, 0)), model: str(raw.model, 40), club: str(raw.club, 40) || 'Klub',
     clubId: Math.round(clamp(raw.clubId, 0, 2 ** 31, 0)), coach: str(raw.coach, 40), xi, bench };
   const t = raw.t;
   if (t && typeof t === 'object') {
-    const subs = [], usedIn = new Set(seen);
+    const subs = [], field = new Set(xi.map(p => p.k)), usedIn = new Set(), usedOut = new Set();
     for (const s of (Array.isArray(t.subs) ? t.subs : []).slice(0, 5)) {
-      const inP = cleanPlayer(s?.in); const out = String(s?.out ?? '');
-      if (!inP || !seen.has(out) || usedIn.has(inP.k)) continue;
-      usedIn.add(inP.k); subs.push({ m: Math.round(clamp(s.m, 1, 120, 60)), out, in: inP });
+      const out = String(s?.out ?? ''), inKey = String(s?.in?.k ?? '');
+      const inP = benchByKey.get(inKey), minute = Math.round(clamp(s?.m, 1, 89, 60));
+      if (!inP || !field.has(out) || usedOut.has(out) || usedIn.has(inKey) || !Number.isFinite(Number(s?.m)) || Number(s.m) < 1 || Number(s.m) > 89) continue;
+      field.delete(out); field.add(inKey);
+      usedOut.add(out); usedIn.add(inKey);
+      subs.push({ m: minute, out, in: inP });
     }
-    team.t = { f: str(t.f, 16), s: str(t.s, 16), c: clamp(t.c, 0, 200, 0), fit: clamp(t.fit, 0.95, 1.05, 1), subs };
+    // Online tidak menerima bonus manajer atau pengali kebugaran yang dikirim klien.
+    team.t = { f: LIVE_FORMATIONS.includes(str(t.f, 16)) ? str(t.f, 16) : '4-3-3',
+      s: LIVE_STYLES.includes(str(t.s, 16)) ? str(t.s, 16) : 'Seimbang', c: 0, fit: 1, subs };
   }
   return team;
 }
