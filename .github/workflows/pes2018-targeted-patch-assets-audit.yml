@@ -430,8 +430,8 @@ jobs:
           catalog=collections.defaultdict(list)
           catalog_rows=0
           for line in catalog_path.read_text(encoding="utf-8").splitlines():
-              if "\\t" not in line: continue
-              card_id,name=line.split("\\t",1)
+              if "\t" not in line: continue
+              card_id,name=line.split("\t",1)
               if not card_id.isdigit() or not name.strip(): continue
               catalog[normalize_name(name)].append(card_id)
               catalog_rows+=1
