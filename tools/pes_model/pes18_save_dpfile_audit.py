@@ -321,6 +321,68 @@ def compare_callname_crosswalk(
         ],
     }
 
+
+def compare_dpfile_to_cpk_inventory(
+    dp_report: dict[str, object],
+    cpk_report_path: Path | None,
+) -> dict[str, object]:
+    if cpk_report_path is None or not cpk_report_path.is_file():
+        return {"status": "not_run", "reason": "CPK batch report was not supplied"}
+    cpk_report = json.loads(cpk_report_path.read_text(encoding="utf-8"))
+    packages = cpk_report.get("cpks", [])
+    by_name: dict[str, list[dict[str, object]]] = {}
+    for package in packages:
+        name = str((package.get("stfs") or {}).get("inner_cpk_name", "")).casefold()
+        if name:
+            by_name.setdefault(name, []).append(package)
+
+    mappings = []
+    missing = []
+    duplicate_dp_names = []
+    seen = set()
+    for entry in dp_report.get("entries", []):
+        name = str(entry["name"])
+        key = name.casefold()
+        matches = by_name.get(key, [])
+        if key in seen:
+            duplicate_dp_names.append(name)
+        seen.add(key)
+        if not matches:
+            missing.append(name)
+        mappings.append({
+            "dp_record_index": entry["record_index"],
+            "dp_priority": entry["priority"],
+            "dp_cpk_name": name,
+            "matched_package_count": len(matches),
+            "archive_path": matches[0].get("archive_path") if matches else None,
+            "stfs_status": (matches[0].get("stfs") or {}).get("status") if matches else None,
+            "cpk_inventory_status": matches[0].get("inventory_status") if matches else None,
+            "directory_entry_count": (matches[0].get("cpk_inventory") or {}).get("directory_entry_count") if matches else None,
+            "inner_cpk_sha256": (matches[0].get("stfs") or {}).get("inner_cpk_sha256") if matches else None,
+        })
+
+    dp_names = {str(entry["name"]).casefold() for entry in dp_report.get("entries", [])}
+    not_in_dp = sorted(
+        str((package.get("stfs") or {}).get("inner_cpk_name", ""))
+        for package in packages
+        if str((package.get("stfs") or {}).get("inner_cpk_name", "")).casefold() not in dp_names
+    )
+    matched = sum(item["matched_package_count"] == 1 for item in mappings)
+    return {
+        "status": "compared",
+        "cpk_report": str(cpk_report_path),
+        "dpfile_entry_count": len(mappings),
+        "matched_dpfile_entries_to_one_package": matched,
+        "dpfile_names_missing_from_cpk_inventory": missing,
+        "cpk_packages_not_referenced_by_dpfile": not_in_dp,
+        "duplicate_dpfile_names": duplicate_dp_names,
+        "mappings": mappings,
+        "limitations": [
+            "This is an exact filename join, not a proof that the game successfully loads or plays each package.",
+            "An inner CPK whose STFS or CPK inventory failed may still appear as unmatched.",
+        ],
+    }
+
 def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | None = None) -> dict[str, object]:
     with StfsPackage(save_path) as package:
         if package.title_id != TITLE_ID:
@@ -408,6 +470,7 @@ def main() -> int:
     parser.add_argument("--dp-path", default=DP_PATH)
     parser.add_argument("--edit-path", default=EDIT_PATH)
     parser.add_argument("--crosswalk-csv", type=Path)
+    parser.add_argument("--cpk-report", type=Path)
     args = parser.parse_args()
 
     args.output.mkdir(parents=True, exist_ok=True)
@@ -437,6 +500,9 @@ def main() -> int:
             dp_data = dp_tmp.read_bytes()
             dp_report = parse_dp_file_list(dp_data)
             dp_report["source"] = dp_extract
+            dp_report["cpk_inventory_join"] = compare_dpfile_to_cpk_inventory(
+                dp_report, args.cpk_report
+            )
 
             edit_row = by_path[args.edit_path]
             edit_member = {
