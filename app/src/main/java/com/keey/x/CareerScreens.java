@@ -1399,7 +1399,7 @@ public final class CareerScreens {
             if (matched[i] < 0) continue;
             JSONObject player = r.player(i);
             JSONObject next = new JSONObject(player.toString());
-            KxPesdbSync.apply(next, r.cardAt(i), picks.get(matched[i]));
+            KxPesdbSync.apply(next, r.cardAt(i), picks.get(matched[i]), true);
             indexes.add(i);
             staged.add(next);
             preview.add(player.optString("name", "?") + " → " + picks.get(matched[i]).plan.r.name
