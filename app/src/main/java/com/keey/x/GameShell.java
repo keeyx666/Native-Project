@@ -794,7 +794,6 @@ public final class GameShell {
         st.setEllipsize(android.text.TextUtils.TruncateAt.END);
         st.setSingleLine(true);
         col.addView(st);
-        col.setMinimumWidth(ui.dp(88));
         identity.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
 
         // Kolom kontrol kanan mengikuti hdrTidy/hdrRight di index.html:
@@ -908,7 +907,8 @@ public final class GameShell {
         grid.setColumnCount(columns);
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
-        grid.setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(10));
+        // Match the legacy header grid: 8dp gap above the actions and 10dp bottom inset.
+        grid.setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(6));
         int h = ui.dp(40);
         java.util.ArrayList<View> actions = new java.util.ArrayList<>();
 
@@ -950,7 +950,11 @@ public final class GameShell {
                     GridLayout.spec(i / columns), GridLayout.spec(i % columns, 1f));
             lp.width = 0;
             lp.height = h;
-            lp.setMargins(ui.dp(4), ui.dp(4), ui.dp(4), ui.dp(4));
+            int column = i % columns;
+            int left = column == 0 ? 0 : 4;
+            int right = column == columns - 1 ? 0 : 4;
+            // The legacy CSS grid has 8dp between cells, with no extra outer margins.
+            lp.setMargins(ui.dp(left), ui.dp(4), ui.dp(right), ui.dp(4));
             grid.addView(actions.get(i), lp);
         }
         refreshStatus();
