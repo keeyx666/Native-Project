@@ -715,13 +715,27 @@ public final class PlayMatch {
         int poss = owner >= 0 ? team(owner) : (lastTouch >= 0 ? team(lastTouch) : -1);
         float shift = (bx - LEN / 2) * 0.45f;
         int chase0 = chaser(0), chase1 = chaser(1);
+        MatchBallPrediction.AerialTarget aerialTarget = owner < 0 && !shotLive
+                ? MatchBallPrediction.aerialTarget(bx, by, bvx, bvy, ballHeight, ballVz) : null;
         for (int i = 0; i < N; i++) {
             int t = team(i);
             float tx, ty, speed = 5.2f;
             if (keeper[i]) {
                 tx = t == 0 ? 1.8f : LEN - 1.8f;
                 ty = clamp(by, WID / 2 - 2.0f, WID / 2 + 2.0f);
-                if (owner < 0 && dist(x[i], y[i], bx, by) < 12f && Math.abs(bx - tx) < 16f) { tx = bx; ty = by; speed = 6.5f; }
+                if (shotLive && shotBy >= 0 && team(shotBy) != t) {
+                    MatchBallPrediction.KeeperTarget predicted = MatchBallPrediction.keeperTarget(
+                            t, bx, by, bvx, bvy, ballHeight, ballVz, y[i], effCa(i));
+                    if (predicted.valid) {
+                        ty = predicted.y;
+                        speed = 6.4f;
+                    }
+                } else if (owner < 0 && dist(x[i], y[i], bx, by) < 12f
+                        && Math.abs(bx - tx) < 16f) {
+                    tx = bx;
+                    ty = by;
+                    speed = 6.5f;
+                }
             } else if (i == owner) {
                 if (i == controlled && t == 0 && userActive()) {
                     tx = x[i] + inX * 10;
@@ -741,13 +755,18 @@ public final class PlayMatch {
             } else if ((t == 0 && i == chase0) || (t == 1 && i == chase1)) {
                 tx = owner >= 0 ? x[owner] : bx + bvx * 0.25f;
                 ty = owner >= 0 ? y[owner] : by + bvy * 0.25f;
+                if (aerialTarget != null && aerialTarget.valid) {
+                    tx = aerialTarget.x;
+                    ty = aerialTarget.y;
+                    speed = 7.0f;
+                }
                 float chaseMultiplier = t == 0
                         ? (userActive() ? chaseBoost : homePlan.chaseMultiplier)
                         : cpuPlan.chaseMultiplier;
-                speed = 6.6f * chaseMultiplier;
+                speed = (aerialTarget != null && aerialTarget.valid ? speed : 6.6f) * chaseMultiplier;
             } else if (owner < 0 && i == intended) {
-                tx = bx + bvx * 0.3f;
-                ty = by + bvy * 0.3f;
+                tx = aerialTarget != null && aerialTarget.valid ? aerialTarget.x : bx + bvx * 0.3f;
+                ty = aerialTarget != null && aerialTarget.valid ? aerialTarget.y : by + bvy * 0.3f;
                 speed = 6.4f;
             } else {
                 boolean manualHome = t == 0 && userActive();
@@ -784,8 +803,18 @@ public final class PlayMatch {
     /** Pemain (bukan kiper) terdekat ke bola yang mengejar bila tim tidak menguasai bola. */
     private int chaser(int t) {
         if (owner >= 0 && team(owner) == t) return -1;
-        int c = nearestOfTeam(t, owner >= 0 ? x[owner] : bx, owner >= 0 ? y[owner] : by, true, t == 0 && userActive() ? controlled : -1);
-        return c;
+        float targetX = owner >= 0 ? x[owner] : bx;
+        float targetY = owner >= 0 ? y[owner] : by;
+        if (owner < 0 && !shotLive) {
+            MatchBallPrediction.AerialTarget predicted = MatchBallPrediction.aerialTarget(
+                    bx, by, bvx, bvy, ballHeight, ballVz);
+            if (predicted.valid) {
+                targetX = predicted.x;
+                targetY = predicted.y;
+            }
+        }
+        return nearestOfTeam(t, targetX, targetY, true,
+                t == 0 && userActive() ? controlled : -1);
     }
 
     boolean tryHeader(int player, float horizontalSpeed) {
