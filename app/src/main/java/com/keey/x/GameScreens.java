@@ -6616,21 +6616,20 @@ public final class GameScreens implements GameShell.Renderer {
                 }
                 if(starters.size()!=11){toast("Pilih tepat 11 pemain utama.");return;}
                 chooseOfficialLeagueBench(status,button,totals,league,table,fixtures,awards,performance,
-                    seasonHistory,token,clubId,clubName,squadKeys,starters,remainingKeys,remainingLabels);
+                    seasonHistory,token,clubId,clubName,squadKeys,squadLabels,starters,remainingKeys,remainingLabels);
             }).show();
     }
 
     private void chooseOfficialLeagueBench(TextView status,android.widget.Button button,TextView totals,
             TextView league,TextView table,TextView fixtures,TextView awards,TextView performance,TextView seasonHistory,
-            String token,String clubId,String clubName,ArrayList<String> squadKeys,ArrayList<String> starters,
-            ArrayList<String> remainingKeys,ArrayList<String> remainingLabels) {
+            String token,String clubId,String clubName,ArrayList<String> squadKeys,ArrayList<String> squadLabels,
+            ArrayList<String> starters,ArrayList<String> remainingKeys,ArrayList<String> remainingLabels) {
         final boolean[] checked=new boolean[remainingKeys.size()];
         new KxDialog(a).setTitle("X LEAGUE · 13 CADANGAN")
             .setMessage("Pilih tepat 13 pemain cadangan dari 19 pemain skuad yang tersisa.")
             .setMultiChoiceItems(remainingLabels.toArray(new String[0]),checked,(d,w,selected)->checked[w]=selected)
             .setNegativeButton("Kembali",(d,w)->chooseOfficialLeagueStartingXi(status,button,totals,league,
-                table,fixtures,awards,performance,seasonHistory,token,clubId,clubName,squadKeys,
-                new ArrayList<String>(squadKeys.size()) {{ for(String key:squadKeys) add(key); }}))
+                table,fixtures,awards,performance,seasonHistory,token,clubId,clubName,squadKeys,squadLabels))
             .setPositiveButton("Daftarkan klub",(d,w)->{
                 JSONArray matchdayKeys=new JSONArray();
                 for(String key:starters)matchdayKeys.put(key);
