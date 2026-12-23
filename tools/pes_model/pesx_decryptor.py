@@ -215,8 +215,8 @@ def decrypt_edit_file(
 
     file_type_raw = file_header[144:176]
     game_version_raw = file_header[176:208]
-    file_type = file_type_raw.split(b"\\x00", 1)[0].decode("ascii", "replace").strip()
-    game_version = game_version_raw.split(b"\\x00", 1)[0].decode("ascii", "replace").strip()
+    file_type = file_type_raw.split(b"\x00", 1)[0].decode("ascii", "replace").strip()
+    game_version = game_version_raw.split(b"\x00", 1)[0].decode("ascii", "replace").strip()
     if require_edit_type and "EDIT" not in file_type.upper():
         raise PesxError(
             f"PESX file type is not EDIT: {file_type!r} "
