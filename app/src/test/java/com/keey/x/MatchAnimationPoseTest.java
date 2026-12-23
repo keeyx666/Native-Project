@@ -47,6 +47,26 @@ public class MatchAnimationPoseTest {
         assertEquals(0f, pose.leftThigh, 0f);
     }
 
+    @Test public void scorerCelebrationRaisesBothArmsAboveNormalRunningPose() {
+        MatchAnimationPose.Pose normal = MatchAnimationPose.sample(1.2f, 4f, 0.4f, false);
+        MatchAnimationPose.Pose scorer = MatchAnimationPose.sample(1.2f, 4f, 0.4f, false, 0.2f, 1);
+
+        assertTrue("scorer should raise the left arm", scorer.leftArm < normal.leftArm - 0.5f);
+        assertTrue("scorer should raise the right arm", scorer.rightArm > normal.rightArm + 0.5f);
+        assertTrue(scorer.torso > normal.torso);
+    }
+
+    @Test public void nearbyTeammateCelebrationOpensArmsAndFadesOut() {
+        MatchAnimationPose.Pose normal = MatchAnimationPose.sample(1.1f, 2.5f, 0.8f, false);
+        MatchAnimationPose.Pose active = MatchAnimationPose.sample(1.1f, 2.5f, 0.8f, false, 0.25f, 2);
+        MatchAnimationPose.Pose faded = MatchAnimationPose.sample(1.1f, 2.5f, 0.8f, false, 3f, 2);
+
+        assertTrue(active.leftArm < normal.leftArm);
+        assertTrue(active.rightArm > normal.rightArm);
+        assertEquals(normal.leftArm, faded.leftArm, 0.0001f);
+        assertEquals(normal.rightArm, faded.rightArm, 0.0001f);
+    }
+
     @Test public void stablePlayerPhaseProducesDifferentUnsynchronizedPoses() {
         MatchAnimationPose.Pose first = MatchAnimationPose.sample(0.5f, 4f, 0.0f, false);
         MatchAnimationPose.Pose second = MatchAnimationPose.sample(0.5f, 4f, 1.4f, false);
