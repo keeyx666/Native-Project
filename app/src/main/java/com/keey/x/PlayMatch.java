@@ -341,6 +341,8 @@ public final class PlayMatch {
             case 9: return 2.2f; // The Destroyer steps toward the ball
             case 23: return 1.0f; // Press Back
             case 24: return 1.8f; // Front Line Pressure
+            case 25: return 0.8f; // Front Line Poacher screens lanes without charging the carrier
+            case 26: return 3.4f; // Attack Outlet stays high for the first counter pass
             case 27: return 1.3f; // All-Action Defender
             case 28: return 0.7f; // Pass Disruptor
             case 29: return -1.2f; // Covering Role
@@ -353,6 +355,11 @@ public final class PlayMatch {
 
     float defenceStyleLaneShift(int player) {
         int style = defenceStyle(player);
+        if (style == 25) {
+            // Front Line Poacher narrows toward central build-up lanes rather than
+            // following an individual opponent all the way out of the front line.
+            return (WID * 0.5f - baseY[player]) * 0.10f;
+        }
         if (style == 28 || style == 29) {
             return (WID * 0.5f - baseY[player]) * 0.08f;
         }
@@ -367,10 +374,12 @@ public final class PlayMatch {
         int style = defenceStyle(player);
         if (style == 9 || style == 24) value += 0.10f;       // The Destroyer / Front Line Pressure
         else if (style == 23 || style == 27 || style == 28) value += 0.05f;
+        if (style == 25) value -= 0.04f; // Screens the lane instead of sprinting at the carrier
+        if (style == 26) value -= 0.22f; // Conserves energy while holding the advanced outlet
         if (hasSkill(player, "shadowHunt")) value += 0.07f;
         if (hasSkill(player, "trackBack")) value += 0.04f;
         if (hasSkill(player, "attackTrigger")) value += 0.035f;
-        return clamp(value, 0.9f, 1.28f);
+        return clamp(value, 0.78f, 1.28f);
     }
 
     private void applySubs() {
@@ -1015,7 +1024,9 @@ public final class PlayMatch {
                         : baseY[i] + (by - WID / 2) * 0.28f;
                 ty = clamp(ty + (attacking ? attackStyleLaneShift(i) : defenceStyleLaneShift(i)),
                         1f, WID - 1f);
-                int markedOpponent = poss >= 0 && poss != t ? defensiveMarks[i] : -1;
+                int style = defenceStyle(i);
+                int markedOpponent = poss >= 0 && poss != t && style != 25 && style != 26
+                        ? defensiveMarks[i] : -1;
                 if (markedOpponent >= 0) {
                     float gap = "DF".equals(group[i]) ? 2.8f
                             : "FW".equals(group[i]) ? 1.7f : 2.2f;
@@ -1084,7 +1095,7 @@ public final class PlayMatch {
     private boolean sprintOn() { return inSprint || inX * inX + inY * inY > 0.85f; }
 
     /** Pemain (bukan kiper) terdekat ke bola yang mengejar bila tim tidak menguasai bola. */
-    private int chaser(int t) {
+    int chaser(int t) {
         if (owner >= 0 && team(owner) == t) return -1;
         float targetX = owner >= 0 ? x[owner] : bx;
         float targetY = owner >= 0 ? y[owner] : by;
@@ -1096,8 +1107,25 @@ public final class PlayMatch {
                 targetY = predicted.y;
             }
         }
-        return nearestOfTeam(t, targetX, targetY, true,
-                t == 0 && userActive() ? controlled : -1);
+
+        // Front Line Poacher screens passing lanes; Attack Outlet remains advanced.
+        // Let a more suitable teammate apply direct pressure, but retain a fallback
+        // so a team made entirely of these styles can still contest a loose ball.
+        int excluded = t == 0 && userActive() ? controlled : -1;
+        int best = -1;
+        float bestDistance = Float.POSITIVE_INFINITY;
+        int offset = t * 11;
+        for (int i = offset; i < offset + 11; i++) {
+            if (i == excluded || keeper[i]) continue;
+            int style = defenceStyle(i);
+            if (style == 25 || style == 26) continue;
+            float distance = dist(x[i], y[i], targetX, targetY);
+            if (distance < bestDistance) {
+                bestDistance = distance;
+                best = i;
+            }
+        }
+        return best >= 0 ? best : nearestOfTeam(t, targetX, targetY, true, excluded);
     }
 
     boolean tryHeader(int player, float horizontalSpeed) {

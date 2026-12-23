@@ -94,6 +94,48 @@ public class MatchPlayingStyleTest {
                 match.tackleQuality(3) > match.tackleQuality(2));
     }
 
+    @Test public void frontLinePoacherAndAttackOutletKeepDistinctDefensiveRoles() throws Exception {
+        List<MatchEngine.Player> home = team("h");
+        home.set(8, player("h8", "FW", 0, 25)); // Screens central passing lanes
+        home.set(9, player("h9", "FW", 0, 26)); // Stays high for counter-attacks
+
+        PlayMatch match = new PlayMatch(home, team("a"),
+                new HashMap<String, String>(), 41005L);
+        assertEquals(0.8f, match.defenceStylePush(8), 0.0001f);
+        assertEquals(3.4f, match.defenceStylePush(9), 0.0001f);
+        assertTrue("Front Line Poacher narrows toward central passing lanes",
+                match.defenceStyleLaneShift(8) > 0f);
+        assertEquals("Attack Outlet does not drift toward a defensive wing lane",
+                0f, match.defenceStyleLaneShift(9), 0f);
+        assertTrue("Attack Outlet conserves effort when selected as the fallback presser",
+                match.pressingMultiplier(9) < match.pressingMultiplier(7));
+
+        // Even when the styled forwards are nearest to the ball, another teammate
+        // takes the direct press so these roles can keep their intended positioning.
+        match.owner = 20;
+        match.x[20] = 100f;
+        match.y[20] = PlayMatch.WID * 0.5f;
+        match.x[8] = 98f;
+        match.x[9] = 99f;
+        assertNotEquals(8, match.chaser(0));
+        assertNotEquals(9, match.chaser(0));
+    }
+
+    @Test public void allFrontLineRolePlayersStillProvideALooseBallChaserFallback() throws Exception {
+        List<MatchEngine.Player> home = team("h");
+        for (int i = 1; i < 11; i++) {
+            String role = ROLES[i];
+            home.set(i, player("h" + i, role, 0, i % 2 == 0 ? 25 : 26));
+        }
+        PlayMatch match = new PlayMatch(home, team("a"),
+                new HashMap<String, String>(), 41006L);
+        match.owner = 20;
+        match.x[20] = 80f;
+        match.y[20] = PlayMatch.WID * 0.5f;
+        assertTrue("Fallback should still choose an outfield player",
+                match.chaser(0) > 0);
+    }
+
     @Test public void neutralStyleIdsDoNotAddAnArtificialMovementOrPressingBonus() throws Exception {
         List<MatchEngine.Player> home = team("h");
         PlayMatch match = new PlayMatch(home, team("a"),
