@@ -25,10 +25,13 @@ MAX_STRINGS = 80
 
 
 def _safe_member_name(name: str) -> PurePosixPath:
-    if not name or "\x00" in name or "\\" in name:
+    if not name or "\\x00" in name or "\\\\" in name:
+        raise ValueError(f"unsafe reference ZIP member path: {name!r}")
+    raw_parts = name.split("/")
+    if any(part in ("", ".", "..") for part in raw_parts):
         raise ValueError(f"unsafe reference ZIP member path: {name!r}")
     path = PurePosixPath(name)
-    if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
+    if path.is_absolute():
         raise ValueError(f"unsafe reference ZIP member path: {name!r}")
     return path
 
