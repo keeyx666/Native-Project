@@ -621,7 +621,7 @@ public final class GameShell {
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
         if ((gtabs.length > 1 || g == 0 || KxMasterLeague.topSubTabs(tab) != null)) {
-            row.addView(mlTabs(gtabs), new LinearLayout.LayoutParams(0, ui.dp(44), 1f));
+            row.addView(mlTabs(gtabs), new LinearLayout.LayoutParams(0, ui.dp(48), 1f));
         } else {
             TextView title = ui.single(g < 0 ? "Klub" : ML_GROUPS[g][1], 15, ui.TEXT, true);
             title.setLetterSpacing(0.06f);
@@ -785,7 +785,7 @@ public final class GameShell {
             TextView tv = ui.single(subs != null ? KxMasterLeague.topSubLabel(t) : mlTabLabel(t), 13, on ? ui.TEXT : ui.MUTED, on);
             tv.setLetterSpacing(0.04f);
             tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(6));
-            tv.setMinHeight(ui.dp(44)); // Samakan target sentuh tab Master League dengan tab utama.
+            tv.setMinHeight(ui.dp(48)); // Target sentuh Android 48dp; tinggi tab induk disamakan.
             cell.addView(tv);
             View ul = new View(a);
             ul.setBackgroundColor(on ? ui.ACCENT : 0x00000000);
@@ -812,7 +812,8 @@ public final class GameShell {
         wrap.setClipToPadding(false);
 
         LinearLayout identity = ui.hbox();
-        identity.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
+        // The bottom inset is supplied by the action grid so the header matches the legacy row gap.
+        identity.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), 0);
         identity.setGravity(Gravity.CENTER_VERTICAL);
         identity.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         identity.setClipChildren(false);
@@ -871,7 +872,8 @@ public final class GameShell {
         // Kolom kontrol kanan mengikuti hdrTidy/hdrRight di index.html:
         // Keluar di atas, dua kontrol bundar di bawah, lalu versi aplikasi.
         LinearLayout controls = ui.vbox();
-        controls.setGravity(Gravity.CENTER_HORIZONTAL);
+        // Legacy hdrRight aligns the exit, icon pair, and version to the right edge.
+        controls.setGravity(Gravity.END);
 
         TextView exit = ui.single("⏻  " + Lang.t("Keluar"), 10.5f, 0xFFFF9C9C, true);
         exit.setGravity(Gravity.CENTER);
@@ -884,7 +886,7 @@ public final class GameShell {
         controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(32)));
 
         LinearLayout controlIcons = ui.hbox();
-        controlIcons.setGravity(Gravity.CENTER);
+        controlIcons.setGravity(Gravity.END);
         View appearance = roundIcon("drop", "Mode tampilan",
                 v -> KxPanels.showGlass(a, ui, v, panelNav()));
         View settings = roundIcon("settings", "Pengaturan",
@@ -900,7 +902,8 @@ public final class GameShell {
         TextView version = ui.single(KxVersion.label(), 12f, ui.MUTED, true);
         version.setGravity(Gravity.CENTER);
         version.setSingleLine(true);
-        LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(-1, -2);
+        // Keep the version at its intrinsic width, aligned to the action column's end.
+        LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(-2, -2);
         versionLp.topMargin = ui.dp(5);
         controls.addView(version, versionLp);
 
@@ -1226,7 +1229,7 @@ public final class GameShell {
             TextView tv = ui.single(Lang.t(t), 13, on ? ui.TEXT : ui.MUTED, on);
             tv.setGravity(Gravity.CENTER);
             tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8));
-            tv.setMinHeight(ui.dp(44)); // area sentuh tab lebih nyaman, selaras target aksesibilitas Android.
+            tv.setMinHeight(ui.dp(48)); // Target sentuh Android 48dp; strip induk setinggi 48dp.
             if (on) tv.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.24f), 16, KxUi.alpha(ui.ACCENT, 0.6f)));
             tv.setOnClickListener(v -> open(section, t));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
