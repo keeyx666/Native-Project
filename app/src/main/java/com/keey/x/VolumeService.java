@@ -292,8 +292,13 @@ public class VolumeService extends Service {
     private boolean followAlbum() { return !"custom".equals(prefs.getString("cmode", "app")); }
 
     private int albumAccent() {
-        // Album artwork stays original; floating volume controls use KeeyX blue.
-        return DEF_C1;
+        // Ikuti artwork lagu yang sedang aktif. Jangan fallback ke biru saat cover putih/monokrom.
+        try {
+            MusicNow.Snap snap = MusicNow.poll(this, false);
+            if (snap != null && snap.art != null && !snap.art.isRecycled())
+                return KxArtworkPalette.accent(snap.art, 0xFFE6EAF0);
+        } catch (Throwable ignored) { }
+        return 0xFFE6EAF0;
     }
 
     private int colorA() {
