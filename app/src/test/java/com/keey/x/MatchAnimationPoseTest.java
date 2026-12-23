@@ -158,6 +158,7 @@ public class MatchAnimationPoseTest {
 
     @Test public void hairJerseyAndShortsMotionIncreaseWithRunningSpeed() {
         float hairWalk = 0f, hairSprint = 0f, clothWalk = 0f, clothSprint = 0f;
+        float sockWalk = 0f, sockSprint = 0f;
         for (int i = 0; i < 120; i++) {
             float time = i / 60f;
             MatchAnimationPose.Pose walk = MatchAnimationPose.sample(time, 2f, 0.3f, false);
@@ -166,12 +167,17 @@ public class MatchAnimationPoseTest {
             hairSprint = Math.max(hairSprint, Math.abs(sprint.hairSwing));
             clothWalk = Math.max(clothWalk, Math.abs(walk.jerseyFlutter));
             clothSprint = Math.max(clothSprint, Math.abs(sprint.jerseyFlutter));
+            sockWalk = Math.max(sockWalk, Math.abs(walk.sockFlutter));
+            sockSprint = Math.max(sockSprint, Math.abs(sprint.sockFlutter));
             assertTrue(Float.isFinite(sprint.shortsFlutter));
+            assertTrue(Float.isFinite(sprint.sockFlutter));
         }
         assertTrue(hairSprint > hairWalk);
         assertTrue(clothSprint > clothWalk);
         assertTrue(hairSprint > 0.02f);
         assertTrue(clothSprint > 0.02f);
+        assertTrue(sockSprint > sockWalk);
+        assertTrue(sockSprint > 0.003f);
     }
 
     @Test public void hairAndClothRespondToWindAndLateralAcceleration() {

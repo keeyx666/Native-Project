@@ -6,7 +6,7 @@ final class MatchAnimationPose {
         final float bob, torso, shorts, head, lateralShift;
         final float bodyDrop, impactSquash;
         /** Secondary motion targets for the separate hair and jersey-hem meshes. */
-        final float hairSwing, jerseyFlutter, shortsFlutter;
+        final float hairSwing, jerseyFlutter, shortsFlutter, sockFlutter;
         final float leftArm, leftForearm, leftHand;
         final float rightArm, rightForearm, rightHand;
         final float leftThigh, leftShin, leftFoot;
@@ -18,7 +18,7 @@ final class MatchAnimationPose {
                 float leftThigh, float leftShin, float leftFoot,
                 float rightThigh, float rightShin, float rightFoot,
                 float hairSwing, float jerseyFlutter, float shortsFlutter,
-                float bodyDrop, float impactSquash) {
+                float sockFlutter, float bodyDrop, float impactSquash) {
             this.bob = bob;
             this.torso = torso;
             this.shorts = shorts;
@@ -39,6 +39,7 @@ final class MatchAnimationPose {
             this.hairSwing = hairSwing;
             this.jerseyFlutter = jerseyFlutter;
             this.shortsFlutter = shortsFlutter;
+            this.sockFlutter = sockFlutter;
             this.bodyDrop = bodyDrop;
             this.impactSquash = impactSquash;
         }
@@ -285,6 +286,10 @@ final class MatchAnimationPose {
                 + ambientGust * 0.013f + accelForward * 0.0010f + accelLateral * 0.0015f;
         float shortsFlutter = (float) Math.sin(phase * 1.75f + 0.38f)
                 * movement * 0.022f + ambientGust * 0.005f + accelForward * 0.0004f;
+        // Socks follow the calf with a smaller, quicker fabric response than the jersey.
+        float sockFlutter = (float) Math.sin(phase * 2.35f + offset * 0.44f)
+                * movement * 0.014f + ambientGust * 0.003f
+                + accelLateral * 0.0008f + accelForward * 0.00025f;
         if (actionPulse > 0f && celebrationRole == 0) {
             hairSwing += actionPulse * 0.025f;
             jerseyFlutter += actionPulse * 0.035f;
@@ -293,6 +298,7 @@ final class MatchAnimationPose {
                 hairSwing += actionPulse * 0.045f;
                 jerseyFlutter += actionPulse * 0.055f;
                 shortsFlutter += actionPulse * 0.018f;
+                sockFlutter += actionPulse * 0.020f;
             }
         }
         if (celebrationRole == 1) {
@@ -312,7 +318,7 @@ final class MatchAnimationPose {
                 rightArm, rightForearm, rightHand,
                 leftThigh, leftShin, -leftThigh * 0.24f - leftShin * 0.28f,
                 rightThigh, rightShin, -rightThigh * 0.24f - rightShin * 0.28f,
-                hairSwing, jerseyFlutter, shortsFlutter, bodyDrop, impactSquash);
+                hairSwing, jerseyFlutter, shortsFlutter, sockFlutter, bodyDrop, impactSquash);
     }
 
     private static float actionDuration(int actionType) {

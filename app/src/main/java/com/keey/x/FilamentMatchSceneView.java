@@ -32,6 +32,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private final int[] activeHairStyle = new int[PLAYERS];
     private final int[] jerseyHemInstances = new int[PLAYERS];
     private final int[][] sleeveInstances = new int[PLAYERS][2];
+    private final int[][] sockInstances = new int[PLAYERS][2];
     private final MatchSecondaryMotion[] secondaryMotion = new MatchSecondaryMotion[PLAYERS];
     private final int[] secondaryMotionTick = new int[PLAYERS];
     private final int[] secondaryMotionVisualSeed = new int[PLAYERS];
@@ -111,6 +112,14 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             sleeveInstances[i][1] = tm.getInstance(rightSleeve);
             if (sleeveInstances[i][0] == 0 || sleeveInstances[i][1] == 0)
                 throw new IllegalStateException("Jersey sleeve transform missing for " + prefix);
+            int leftSock = asset.getFirstEntityByName(prefix + "_sock_l");
+            int rightSock = asset.getFirstEntityByName(prefix + "_sock_r");
+            if (leftSock == 0 || rightSock == 0)
+                throw new IllegalStateException("Missing kit socks for " + prefix);
+            sockInstances[i][0] = tm.getInstance(leftSock);
+            sockInstances[i][1] = tm.getInstance(rightSock);
+            if (sockInstances[i][0] == 0 || sockInstances[i][1] == 0)
+                throw new IllegalStateException("Kit sock transform missing for " + prefix);
         }
         int ball = asset.getFirstEntityByName("match_ball");
         if (ball == 0) throw new IllegalStateException("Missing ball node");
@@ -194,13 +203,14 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                             frame.playerAccelerationForward[i], frame.playerAccelerationLateral[i],
                             sampleWind, sampleGaitPhase);
                     secondaryMotion[i].step(secondaryPose.hairSwing, secondaryPose.jerseyFlutter,
-                            secondaryPose.shortsFlutter, PlayMatch.DT);
+                            secondaryPose.shortsFlutter, secondaryPose.sockFlutter, PlayMatch.DT);
                 }
                 secondaryMotionTick[i] = tick;
             }
             float hairSwing = secondaryMotion[i].hairSwing();
             float jerseyFlutter = secondaryMotion[i].jerseyFlutter();
             float shortsFlutter = secondaryMotion[i].shortsFlutter();
+            float sockFlutter = secondaryMotion[i].sockFlutter();
             float yaw = finite(frame.playerYawRadians[i], 0f);
 
             setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f),
@@ -233,9 +243,11 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
 
             setZRotation(tm, jointInstances[i][THIGH_L], -.11f, .78f, 0f, pose.leftThigh);
             setZRotation(tm, jointInstances[i][SHIN_L], 0f, -.40f, 0f, pose.leftShin);
+            setZRotation(tm, sockInstances[i][0], 0f, 0f, 0f, sockFlutter);
             setZRotation(tm, jointInstances[i][FOOT_L], 0f, -.38f, 0f, pose.leftFoot);
             setZRotation(tm, jointInstances[i][THIGH_R], .11f, .78f, 0f, pose.rightThigh);
             setZRotation(tm, jointInstances[i][SHIN_R], 0f, -.40f, 0f, pose.rightShin);
+            setZRotation(tm, sockInstances[i][1], 0f, 0f, 0f, -sockFlutter);
             setZRotation(tm, jointInstances[i][FOOT_R], 0f, -.38f, 0f, pose.rightFoot);
         }
 
