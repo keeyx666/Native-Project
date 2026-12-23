@@ -18,6 +18,7 @@ public final class AIMatchSimulation {
     private final boolean mineIsHome;
     private final long seed;
     private final long userTeamId, opponentTeamId;
+    private MatchReplay.Recorder replayRecorder;
 
     public AIMatchSimulation(List<MatchEngine.Player> mine, List<MatchEngine.Player> opponent,
             Map<String, String> names, long seed, Tactics tactics,
@@ -59,6 +60,25 @@ public final class AIMatchSimulation {
     public JSONObject statisticsSnapshot() throws JSONException {
         if (!engine.finished) throw new IllegalStateException("Statistik final tersedia setelah peluit akhir.");
         return engine.statisticsSnapshot(userTeamId, opponentTeamId, mineIsHome);
+    }
+
+    /** Begin recording before the first tick so Watch and Skip produce the same replay. */
+    public void prepareReplay(String homeName, String awayName) {
+        if (replayRecorder != null) return;
+        replayRecorder = new MatchReplay.Recorder(homeName, awayName, seed, engine);
+        engine.setReplayRecorder(replayRecorder);
+    }
+
+    /** Persist the completed match replay into the app-private replay library. */
+    public String saveReplay(android.content.Context context) throws java.io.IOException {
+        if (replayRecorder == null) throw new IllegalStateException("Perekam replay belum disiapkan.");
+        if (!engine.finished) engine.finishNow();
+        replayRecorder.capture(engine);
+        return MatchReplay.Store.save(context, replayRecorder);
+    }
+
+    public int recordedReplayFrames() {
+        return replayRecorder == null ? 0 : replayRecorder.frameCount();
     }
 
     /** Package-private read-only bridge for the spectator renderer. */
