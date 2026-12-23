@@ -353,6 +353,7 @@ public final class NativeTransferRepository {
         if (fromId != 0 && fromClub == null) throw new JSONException("Klub asal tidak ditemukan");
 
         double oldWage = player.optDouble("wage", 0);
+        int oldContractUntil = player.optInt("until", Integer.MIN_VALUE);
         double buyerBudget = toClub.optDouble("budget", 0);
         double buyerPayroll = toClub.optDouble("payroll", 0);
         double wageCap = toClub.optDouble("wage_cap", 0);
@@ -443,7 +444,7 @@ public final class NativeTransferRepository {
                     throw new JSONException("Data gaji kartu dan pemain dunia tidak sinkron; transfer dibatalkan");
             }
             if (contract != null && contract.has("until")
-                    && contract.optInt("until", Integer.MIN_VALUE) != player.optInt("until", Integer.MAX_VALUE))
+                    && contract.optInt("until", Integer.MIN_VALUE) != oldContractUntil)
                 throw new JSONException("Masa kontrak kartu dan pemain dunia tidak sinkron; transfer dibatalkan");
             if (contract == null) contract = new JSONObject();
             contract.put("wage", weeklyWage);
