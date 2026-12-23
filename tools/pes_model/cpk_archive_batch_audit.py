@@ -142,7 +142,8 @@ def extract_member(
     size_ok = written == expected_size
     with target.open("rb") as stream:
         magic = stream.read(4) if target.exists() else b""
-    if return_code != 0 or not size_ok or not crc_ok or magic != b"CPK ":
+    valid_magic = magic in (b"CON ", b"LIVE", b"PIRS")
+    if return_code != 0 or not size_ok or not crc_ok or not valid_magic:
         target.unlink(missing_ok=True)
         reasons = []
         if return_code != 0:
@@ -151,8 +152,8 @@ def extract_member(
             reasons.append(f"size={written}, expected={expected_size}")
         if not crc_ok:
             reasons.append(f"CRC={actual_crc:08X}, expected={expected_crc}")
-        if magic != b"CPK ":
-            reasons.append(f"magic={magic.hex()}")
+        if not valid_magic:
+            reasons.append(f"expected STFS CON/LIVE/PIRS magic, got {magic.hex()}")
         if stderr:
             reasons.append(stderr[-1000:])
         return {
@@ -298,6 +299,72 @@ def summarize_inventory(report: dict[str, object], classify_path) -> dict[str, o
     }
 
 
+
+def inventory_stfs_package(package_path: Path, archive_path: str, index: int) -> tuple[dict[str, object], dict[str, object]]:
+    """Validate one STFS wrapper, hash its entire inner CPK, and sparse-read CPK UTF."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from stfs_cpk_audit import StfsPackage, StfsError, TITLE_ID, CONTENT_DLC
+    from cpk_sparse_utf_inventory import inventory_cpk_reader
+
+    with StfsPackage(package_path) as package:
+        if package.title_id != TITLE_ID:
+            raise StfsError(f"wrong PES18 title ID 0x{package.title_id:08X}")
+        if package.content_type != CONTENT_DLC:
+            raise StfsError(f"unexpected content type 0x{package.content_type:X}")
+        if package.layout != "persistent":
+            raise StfsError(f"expected persistent STFS layout, found {package.layout}")
+        files = [entry for entry in package.entries if not entry["directory"]]
+        if len(files) != 1:
+            raise StfsError(f"expected one inner file, found {len(files)}")
+        inner = files[0]
+        inner_name = str(inner["name"])
+        if not inner_name.lower().endswith(".cpk"):
+            raise StfsError(f"inner payload is not a CPK: {inner_name}")
+        prefix = package.read_entry_range(inner, 0, min(5, int(inner["size"])))
+        if len(prefix) != 5 or prefix[:4] != b"CPK " or prefix[4] not in (0x00, 0xFF):
+            raise StfsError(f"inner file has invalid CPK magic/variant: {prefix.hex()}")
+
+        # Hash and verify every allocated data block of this inner CPK. The CPK
+        # itself is not written to disk; only the CRI UTF packets are read next.
+        inner_hash = package.hash_entry(inner)
+        size = int(inner["size"])
+        inventory = inventory_cpk_reader(
+            lambda offset, length: package.read_entry_range(inner, offset, length),
+            size,
+            inner_name,
+        )
+        stfs_report = {
+            "status": "verified",
+            "source_archive_path": archive_path,
+            "stfs_magic": package.magic,
+            "stfs_header_size": f"0x{package.header_size:04X}",
+            "stfs_layout": package.layout,
+            "content_type": package.content_type,
+            "metadata_version": package.metadata_version,
+            "title_id": f"0x{package.title_id:08X}",
+            "display_name": package.display_name,
+            "allocated_blocks": package.allocated_blocks,
+            "file_table_blocks": package.file_table_blocks,
+            "file_table": [
+                {
+                    "path": package.entry_path(entry),
+                    "directory": bool(entry["directory"]),
+                    "size": int(entry["size"]),
+                    "blocks": int(entry["blocks"]),
+                    "start_block": int(entry["start"]),
+                    "consecutive": bool(entry["consecutive"]),
+                }
+                for entry in package.entries
+            ],
+            "inner_cpk_name": inner_name,
+            "inner_cpk_size": size,
+            "inner_cpk_sha256": inner_hash["sha256"],
+            "inner_cpk_crc32": inner_hash["crc32"],
+            "inner_cpk_blocks_verified": inner_hash["blocks_read"],
+        }
+        return stfs_report, inventory
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", type=Path, required=True)
@@ -367,21 +434,23 @@ def main() -> int:
                 extracted = extract_member(args.archive, member, cpk_path, max_cpk_bytes)
             except Exception as exc:
                 extracted = {"status": "extraction_error", "error": str(exc)}
-            row["extraction"] = extracted
+            row["outer_package"] = extracted
             if extracted.get("status") == "verified":
                 extracted_total += int(extracted["extracted_size"])
-                inventory, parser_error = run_cpk_inventory(
-                    cpk_path, parser_report_path, args.cpk_parser, args.max_scan_mb
-                )
-                if inventory is None:
-                    row["inventory_status"] = "parser_failed"
-                    row["inventory_error"] = parser_error
-                else:
-                    row["inventory_status"] = "parsed" if parser_error is None else "partial"
-                    row["inventory_warning"] = parser_error
-                    row.update(summarize_inventory(inventory, classify_audio_path))
+                try:
+                    stfs_report, inventory = inventory_stfs_package(
+                        cpk_path, str(member["path"]), index
+                    )
+                    row["stfs"] = stfs_report
+                    row["inventory_status"] = "parsed" if any(
+                        p["kind"] == "TOC_HDR" and p.get("status") != "invalid"
+                        for p in inventory.get("packets", [])
+                    ) else "partial"
+                    row["cpk_inventory"] = inventory
+                except Exception as exc:
+                    row["stfs_status"] = "failed"
+                    row["stfs_error"] = str(exc)
                 cpk_path.unlink(missing_ok=True)
-                parser_report_path.unlink(missing_ok=True)
             results.append(row)
             print(json.dumps({
                 "index": index,
@@ -400,24 +469,27 @@ def main() -> int:
         row.get("extraction", {}).get("status") == "verified"
         for row in results
     )
+    stfs_ok = sum(row.get("stfs", {}).get("status") == "verified" for row in results)
     inventory_ok = sum(row.get("inventory_status") == "parsed" for row in results)
     report = {
         "source_archive": str(args.archive),
-        "expected_cpk_count": args.expected_count,
-        "listed_cpk_count": len(members),
+        "expected_package_count": args.expected_count,
+        "listed_package_count": len(members),
         "extracted_and_crc_verified_count": extraction_ok,
-        "fully_parsed_cpk_count": inventory_ok,
+        "stfs_packages_verified_count": stfs_ok,
+        "inner_cpk_directories_parsed_count": inventory_ok,
         "declared_unpacked_total_bytes": total_declared,
         "actually_extracted_total_bytes": extracted_total,
         "audit_status": (
             "complete"
             if len(members) == args.expected_count
             and extraction_ok == args.expected_count
+            and stfs_ok == args.expected_count
             and inventory_ok == args.expected_count
             else "partial"
         ),
         "limitations": [
-            "Only the CPK container directory and CRI UTF metadata were inspected.",
+            "Outer RAR members are Xbox STFS CON/LIVE/PIRS wrappers; each was verified and its inner CPK directory packets were parsed.",
             "Compressed CPK payload entries were not fully extracted or decoded.",
             "Audio paths are candidates only; no sample has been semantically auditioned.",
             "Model or roster filenames do not establish internal PES18 player IDs.",
@@ -432,9 +504,10 @@ def main() -> int:
     )
     print(json.dumps({
         "audit_status": report["audit_status"],
-        "listed": len(members),
-        "extraction_verified": extraction_ok,
-        "inventory_parsed": inventory_ok,
+        "listed_packages": len(members),
+        "outer_packages_crc_verified": extraction_ok,
+        "stfs_packages_verified": stfs_ok,
+        "inner_cpk_directories_parsed": inventory_ok,
         "output": str(output_path),
     }), flush=True)
     return 0 if report["audit_status"] == "complete" else 2
