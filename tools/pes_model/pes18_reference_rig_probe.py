@@ -16,7 +16,12 @@ import zipfile
 from collections import Counter
 from pathlib import Path, PurePosixPath
 
-from tools.pes_model.fmdl_mesh_inventory import inspect as inspect_fmdl
+try:
+    # Direct CLI execution puts tools/pes_model on sys.path.
+    from fmdl_mesh_inventory import inspect as inspect_fmdl
+except ModuleNotFoundError:
+    # Unit tests import this module from the repository root.
+    from tools.pes_model.fmdl_mesh_inventory import inspect as inspect_fmdl
 
 MAX_ENTRIES = 2_000
 MAX_SINGLE_BYTES = 2 * 1024 * 1024
