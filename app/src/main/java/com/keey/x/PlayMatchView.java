@@ -236,6 +236,15 @@ public final class PlayMatchView extends View {
     }
 
     private void drawOfficials(Canvas c, float alpha, boolean project3d) {
+        // This method shares paints with the pitch, player and ball renderers.
+        // Restore them so official overlays cannot leak styles into the next frame.
+        int oldDotColor = dot.getColor();
+        int oldFillColor = fill.getColor();
+        int oldLineColor = line.getColor();
+        float oldLineWidth = line.getStrokeWidth();
+        int oldTextColor = text.getColor();
+        float oldTextSize = text.getTextSize();
+
         float[] point = new float[2];
         float marker = project3d ? Math.max(3.2f, Math.min(getWidth(), getHeight()) * 0.0065f)
                 : Math.max(3.2f, scale * 0.43f);
@@ -283,6 +292,13 @@ public final class PlayMatchView extends View {
                         px, py - marker * 1.25f, text);
             }
         }
+
+        dot.setColor(oldDotColor);
+        fill.setColor(oldFillColor);
+        line.setColor(oldLineColor);
+        line.setStrokeWidth(oldLineWidth);
+        text.setColor(oldTextColor);
+        text.setTextSize(oldTextSize);
     }
 
     private void drawPitch(Canvas c) {
