@@ -351,16 +351,13 @@ public final class KxMusicOverlay {
         // Putaran digerakkan per frame (postOnAnimation), jadi tetap jalan walau skala animasi sistem/hemat daya = 0,
         // sama seperti CSS animation di index. Hanya aktif saat view terpasang dan terlihat.
         private boolean spinning;
+        private float spinAngle;
         private final Runnable spinTick = new Runnable() {
             @Override public void run() {
                 if (!spinning) return;
-                // Semua visual musik membaca jam fase yang sama: posisi piringan tetap
-                // identik saat berpindah antara tampilan dalam dan bubble luar aplikasi.
-                if ("vinyl".equals(model) || "cd".equals(model))
-                    setRotation(KxMusicAnimationClock.angleDegrees());
-                else
-                    setRotation(0f);
-                invalidate(); // alternate decks animate their mechanical reels, not the artwork/view
+                // Fase bersama hanya memutar mekanisme piringan; View dan artwork tidak diputar.
+                spinAngle = KxMusicAnimationClock.angleDegrees();
+                invalidate();
                 postOnAnimation(this);
             }
         };
@@ -372,15 +369,13 @@ public final class KxMusicOverlay {
                     || ("cassette".equals(model) && VipStatus.active(getContext())));
             if (shouldRun && !spinning) {
                 spinning = true;
-                if ("vinyl".equals(model) || "cd".equals(model))
-                    setRotation(KxMusicAnimationClock.angleDegrees());
-                else
-                    setRotation(0f);
+                spinAngle = KxMusicAnimationClock.angleDegrees();
                 postOnAnimation(spinTick);
             } else if (!shouldRun && spinning) {
                 spinning = false;
                 removeCallbacks(spinTick);
-                setRotation(0f);
+                spinAngle = KxMusicAnimationClock.angleDegrees();
+                invalidate();
             }
         }
 
@@ -554,7 +549,10 @@ public final class KxMusicOverlay {
             c.drawCircle(cx, cy, r, p);
             p.setShader(null);
 
-            // Alur vinyl halus tetap terlihat di sekeliling label album.
+            // Hanya platter/alur vinyl yang berputar. Label artwork digambar setelah restore,
+            // sehingga foto album tetap tegak dan diam saat musik berjalan.
+            int recordSave = c.save();
+            c.rotate(spinAngle, cx, cy);
             p.setStyle(Paint.Style.STROKE);
             for (float k = 0.96f; k > 0.43f; k -= 0.018f) {
                 p.setStrokeWidth(Math.max(0.55f, r * 0.006f));
@@ -566,11 +564,12 @@ public final class KxMusicOverlay {
             c.drawCircle(cx, cy, r * 0.985f, p);
             p.setStyle(Paint.Style.FILL);
 
-            // Kilau refleksi tipis pada permukaan piringan.
+            // Kilau permukaan ikut platter; artwork label tidak ikut diputar.
             p.setShader(new LinearGradient(cx-r*0.72f, cy-r*0.75f, cx+r*0.65f, cy+r*0.8f,
                     new int[]{0x20FFFFFF, 0x04FFFFFF, 0x00000000}, null, Shader.TileMode.CLAMP));
             c.drawCircle(cx, cy, r * 0.94f, p);
             p.setShader(null);
+            c.restoreToCount(recordSave);
 
             // Artwork hanya mengisi label tengah; bukan menutupi alur vinyl.
             float labelR = r * 0.385f;
