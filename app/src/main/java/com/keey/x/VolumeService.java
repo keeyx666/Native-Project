@@ -292,10 +292,8 @@ public class VolumeService extends Service {
     private boolean followAlbum() { return !"custom".equals(prefs.getString("cmode", "app")); }
 
     private int albumAccent() {
-        try {
-            MusicNow.Snap snap = MusicNow.poll(this, false);
-            return KxArtworkPalette.accent(snap == null ? null : snap.art, DEF_C1);
-        } catch (RuntimeException ignored) { return DEF_C1; }
+        // Album artwork stays original; floating volume controls use KeeyX blue.
+        return DEF_C1;
     }
 
     private int colorA() {
