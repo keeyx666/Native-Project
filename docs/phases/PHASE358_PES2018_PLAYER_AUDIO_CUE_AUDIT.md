@@ -77,6 +77,28 @@ No player-name mapping has been established from the ACB cue names alone. The ex
 
 The callname ZIP's outer container and nested files have now been inventoried; its altered `dt41` bank and `data.bin` are under deeper audit, but no bridge from `R` resource IDs to PES18 player IDs/names has been verified. The `content.rar` container is integrity-verified and listed but not semantically extracted. The language ZIP's outer container is verified and its nested `dt20` CPK is still under directory/string audit. The APK remains container-only and was not installed or executed. Any ID crosswalk still needs independent evidence.
 
+## Full EditPlayerName → 10_PLAYER token crosswalk candidate (2026-12-23)
+The successful targeted audit run #7 (`51315107202`, artifact `17655990174`) parsed the complete English `EditPlayerName_ENG.bin` bank and compared its resource tokens with the base and callname-patch `10_PLAYER.acb` cue names.
+
+| Metric | Result |
+|---|---:|
+| Printable ASCII strings in `EditPlayerName_ENG.bin` | 9,519 |
+| Adjacent cue-code/name candidate pairs | 4,653 |
+| Unique six-digit R resource tokens in the name bank | 4,653 |
+| Tokens with more than one different adjacent name | 0 |
+| Candidate resource tokens present in patch `10_PLAYER` | 4,653 / 4,653 |
+| Patch `10_PLAYER` unique R tokens | 5,532 |
+| Patch cue-token coverage from this name bank | 84.11% |
+| Tokens also present in base `10_PLAYER` | 1,669 |
+| Tokens introduced relative to base and present in name bank | 2,984 / 3,043 |
+| Newly introduced patch tokens without an ENG name-bank token | 59 |
+
+The bank's repeated structure includes values such as `E_A1_P0_R006566` followed by `ABATE`; the exact `R006566` token occurs in several `10_PLAYER` cue families. Another example is `E_A1_P0_R070572` followed by `AABAN`; `R070572` is absent from the base cue bank but occurs in six patch `10_PLAYER` cue names. The parser found 4,653 distinct tokens and no conflicting names in this adjacent-string pass.
+
+This is a strong **candidate resource-token-to-player-name crosswalk** because the six-digit token is repeated exactly in the cue identifiers and the menu name bank. It does not yet prove that `R######` is a PES18 player ID or the same numeric namespace as KeeyX card IDs. It also does not prove which recorded HCA waveform speaks that name; cue families and suffix variants still need audio audition and event-role classification.
+
+A separate exact-name join to the native `app/src/main/assets/player_names.tsv` catalog is being added. That file's numeric keys are described by `PlayerNames.java` as card IDs, so any join will be reported as a **card-name candidate match**, not a PES18 internal player ID, and ambiguous/no-match rows will remain unresolved.
+
 ## Native integration boundary
 - `MatchCommentary.java` currently uses Android Text-to-Speech.
 - No HCA cue has been connected to a native match event.
@@ -86,7 +108,7 @@ The callname ZIP's outer container and nested files have now been inventoried; i
 
 ## Next validation
 1. Review the new callname-patch vs base-release ACB/AWB cue-name diff and bank mapping results.
-2. Inspect extracted `data.bin` and the PES18 player database for an explicit bridge from `R` tokens to PES18 player IDs or names.
+2. Inspect exact-name joins against `player_names.tsv` and the PES18 database for an independently supported bridge from the R token/name pair to a stable PES18 player ID or KeeyX card ID.
 3. Inspect language CPK string candidates and verify actual locale using decoded values, not filenames.
 4. Build a machine-readable candidate crosswalk with original evidence path and hash for every supported mapping.
 5. Validate representative mappings with independent metadata and decoded-audio listening; mark unmatched or ambiguous rows unresolved.
