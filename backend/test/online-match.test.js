@@ -5,6 +5,21 @@ import { sanitizeTeam, normalizeGoals, sameReport, statRows, matchRating } from 
 const mk = (club, id, n = 11) => sanitizeTeam({ v: 2, model: 'm', club, clubId: id, xi: Array.from({ length: n }, (_, i) => ({ k: `p${i}`, g: i ? 'MF' : 'GK', ca: 120, n: `${club}${i}` })) });
 const match = () => ({ home_team: mk('A', 1), away_team: mk('B', 2) });
 
+test('online tactics discard client coach and fitness bonuses and trust only selected bench players', () => {
+  const xi = Array.from({ length: 11 }, (_, i) => ({ k: `p${i}`, g: i ? 'MF' : 'GK', ca: 120, n: `A${i}` }));
+  const bench = [{ k: 'b0', g: 'MF', ca: 90, n: 'Bench 0' }, { k: 'b1', g: 'FW', ca: 95, n: 'Bench 1' }];
+  const team = sanitizeTeam({ v: 2, model: 'm', club: 'A', clubId: 1, xi, bench,
+    t: { f: '4-4-2', s: 'Menyerang', c: 90, fit: 1.05, subs: [
+      { m: 65, out: 'p1', in: { k: 'b0', g: 'FW', ca: 200, n: 'Forged' } },
+      { m: 70, out: 'p1', in: { k: 'b1', g: 'FW', ca: 200, n: 'Duplicate out' } },
+      { m: 75, out: 'p2', in: { k: 'fake', g: 'FW', ca: 200, n: 'Not on bench' } }
+    ] }
+  });
+  assert.equal(team.t.c, 0);
+  assert.equal(team.t.fit, 1);
+  assert.equal(team.t.subs.length, 1);
+  assert.deepEqual(team.t.subs[0].in, bench[0]);
+});
 test('tim kurang dari 7 pemain ditolak', () => assert.equal(mk('A', 1, 6), null));
 test('gol dengan pemain di luar skuad ditolak', () => assert.equal(normalizeGoals(match(), [{ s: 0, m: 10, p: 'zzz', a: null }]), null));
 test('pencetak dan pengumpan tidak boleh orang yang sama', () => assert.equal(normalizeGoals(match(), [{ s: 0, m: 10, p: 'p1', a: 'p1' }]), null));
