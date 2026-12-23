@@ -99,19 +99,21 @@ final class KxMusicModelView extends View {
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f*d); p.setColor(0xFF8292A8);
         c.drawCircle(cx,cy,r*1.04f,p);
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF070B12); c.drawCircle(cx,cy,r,p);
+        // Rotate only the vinyl grooves and reflected highlights, never the album artwork.
+        c.save(); c.rotate(KxMusicAnimationClock.angleDegrees(),cx,cy);
         p.setStyle(Paint.Style.STROKE);
         for(int i=0;i<13;i++){
             p.setStrokeWidth((i%3==0?1.05f:.55f)*d);
             p.setColor(i%2==0?0x557F9BBE:0x333A4A61);
             c.drawCircle(cx,cy,r*(.43f+i*.043f),p);
         }
+        c.restore();
         p.setStyle(Paint.Style.FILL);
         p.setShader(new android.graphics.RadialGradient(cx-r*.2f,cy-r*.25f,r*.48f,
                 new int[]{KxUi.mix(accent,0xFFFFFFFF,.18f),accent,KxUi.mix(accent,0xFF050914,.72f)},
                 null,android.graphics.Shader.TileMode.CLAMP));
         c.drawCircle(cx,cy,r*.39f,p); p.setShader(null);
-        c.save(); c.rotate(KxMusicAnimationClock.angleDegrees(),cx,cy);
-        drawArtwork(c,new RectF(cx-r*.345f,cy-r*.345f,cx+r*.345f,cy+r*.345f)); c.restore();
+        drawArtwork(c,new RectF(cx-r*.345f,cy-r*.345f,cx+r*.345f,cy+r*.345f));
         p.setColor(0xFFE5EDF8); c.drawCircle(cx,cy,2.1f*d,p);
 
         // Tonearm assembly with metallic pivot, arm tube, counterweight, and stylus.
