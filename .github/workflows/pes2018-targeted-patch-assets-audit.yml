@@ -373,17 +373,3 @@ jobs:
       - name: Cleanup downloaded archives and extracted working files
         if: always()
         run: rm -rf work
-      - name: Upload targeted patch inventory reports
-        uses: actions/upload-artifact@v4
-        with:
-          name: pes2018-targeted-patch-assets-audit
-          path: |
-            reports/*.json
-            reports/*-acb-analysis/**
-            work/extracted-members.json
-          if-no-files-found: error
-          retention-days: 14
-
-      - name: Cleanup downloaded archives
-        if: always()
-        run: rm -rf work
