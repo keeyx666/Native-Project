@@ -91,6 +91,8 @@ public final class PlayMatch {
     private final java.util.Map<String, String> names;
     private int lastTouch = -1, lastPasser = -1, intended = -1;
     private float lastPassAt = -99f, aiThink;
+    private final boolean[] offsideAtPass = new boolean[N];
+    private int offsideTeam = -1;
     private boolean shotLive; // bola sedang ditembak ke gawang
     private int shotBy = -1;
     private boolean savedChecked;
@@ -339,6 +341,7 @@ public final class PlayMatch {
     private static float dir(int t) { return t == 0 ? 1f : -1f; }
 
     private void kickoff(int t) {
+        clearOffsideSnapshot();
         for (int i = 0; i < N; i++) {
             // separuh lapangan sendiri saat sepak mula
             float bxp = baseX[i];
@@ -522,6 +525,7 @@ public final class PlayMatch {
             if (i == o) continue;
             float d = dist(x[o], y[o], x[i], y[i]);
             if (d < 4f || d > 38f) continue;
+            if (MatchOffside.isInOffsidePosition(x, i, t, bx)) continue;
             float fwd = (x[i] - x[o]) * dir(t);
             float risk = 0;
             for (int j = oo; j < oo + 11; j++) {
@@ -536,10 +540,27 @@ public final class PlayMatch {
         return best;
     }
 
+    private void setOffsideSnapshot(int from) {
+        clearOffsideSnapshot();
+        int side = team(from);
+        offsideTeam = side;
+        int first = side == 0 ? 0 : 11;
+        for (int i = first; i < first + 11; i++) {
+            if (i != from && MatchOffside.isInOffsidePosition(x, i, side, bx))
+                offsideAtPass[i] = true;
+        }
+    }
+
+    private void clearOffsideSnapshot() {
+        for (int i = 0; i < offsideAtPass.length; i++) offsideAtPass[i] = false;
+        offsideTeam = -1;
+    }
+
     // ------------------------------------------------------------------ aksi
 
     private void pass(int from, int to, float errDeg) {
         if (to < 0) return;
+        setOffsideSnapshot(from);
         float d = dist(x[from], y[from], x[to], y[to]);
         // umpan ke depan penerima (lead)
         float lx = x[to] + vx[to] * d / 20f, ly = y[to] + vy[to] * d / 20f;
@@ -562,6 +583,7 @@ public final class PlayMatch {
     }
 
     private void shoot(int from, float aim) {
+        setOffsideSnapshot(from);
         int t = team(from);
         float gx = t == 0 ? LEN + 1 : -1;
         float d = dist(x[from], y[from], gx, WID / 2);
@@ -605,6 +627,7 @@ public final class PlayMatch {
     }
 
     private void steal(int i, String what) {
+        clearOffsideSnapshot();
         int old = owner;
         stats.tackle(i, old);
         recordPlayerStat(i, "tackles");
@@ -778,6 +801,14 @@ public final class PlayMatch {
             if (ballHeight <= controlHeight && d < lim && sp < maxSpeed && d < bd) { bd = d; best = i; }
         }
         if (best >= 0) {
+            if (offsideTeam >= 0 && team(best) == offsideTeam && offsideAtPass[best]) {
+                int defendingTeam = 1 - offsideTeam;
+                int taker = nearestOfTeam(defendingTeam, x[best], y[best], true, -1);
+                restart(taker, clamp(x[best], 0.5f, LEN - 0.5f),
+                        clamp(y[best], 0.5f, WID - 0.5f), "Offside");
+                return;
+            }
+            clearOffsideSnapshot();
             if (shotLive && keeper[best]) { event = "Diselamatkan " + nameOf(best); eventAt = clock; stats.save(best); recordPlayerStat(best, "saves"); }
             if (best == intended && lastPasser >= 0 && team(lastPasser) == team(best)) {
                 stats.passDone(lastPasser);
@@ -796,6 +827,7 @@ public final class PlayMatch {
     }
 
     private void restart(int taker, float rx, float ry, String what) {
+        clearOffsideSnapshot();
         if (taker < 0) taker = 0;
         x[taker] = rx;
         y[taker] = ry;
@@ -816,6 +848,7 @@ public final class PlayMatch {
     }
 
     private void goal(int t) {
+        clearOffsideSnapshot();
         score[t]++;
         int sc = lastTouch >= 0 && team(lastTouch) == t ? lastTouch : (shotBy >= 0 && team(shotBy) == t ? shotBy : (t == 0 ? 9 : 20));
         int as = lastPasser >= 0 && team(lastPasser) == t && lastPasser != sc && clock - lastPassAt < 8f ? lastPasser : -1;
