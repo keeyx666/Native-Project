@@ -2290,8 +2290,10 @@ public final class KxMusicOverlay {
         boolean playing = MusicPlaybackService.isPlaying(); // Sumber status tunggal: keadaan MediaPlayer yang benar-benar berjalan.
         KxMusicAnimationClock.setPlaying(playing);
         MusicNow.Snap s = MusicNow.poll(a, open);
-        // Keep original artwork colors separate from the blue control accent.
-        artworkAccent = ui == null ? 0xFF5AA2FF : ui.ACCENT;
+        // Semua kontrol musik mengikuti artwork lagu aktif; tanpa artwork gunakan tema aktif.
+        artworkAccent = s != null && s.art != null && !s.art.isRecycled()
+                ? KxArtworkPalette.accent(s.art, ui == null ? 0xFFE6EAF0 : ui.ACCENT)
+                : (ui == null ? 0xFFE6EAF0 : ui.ACCENT);
         if (panelWallpaper != null) {
             Bitmap wallpaperArt = s == null ? null : s.art;
             if (wallpaperArt != panelWallpaperArt) {
@@ -2353,8 +2355,8 @@ public final class KxMusicOverlay {
         setIcon(playBtn, playing ? "pause" : "play");
         int mode = MusicPlaybackService.getPlayMode(a);
         setIcon(modeBtn, mode == MusicPlaybackService.MODE_SHUFFLE ? "shuffle" : mode == MusicPlaybackService.MODE_REPEAT ? "repeat" : "seq");
-        modeBtn.setBackground(ui.rect(mode == 0 ? ui.PANEL2 : KxUi.alpha(ui.ACCENT, 0.18f), 10, mode == 0 ? ui.LINE : ui.ACCENT));
-        timerBtn.setTextColor(MusicPlaybackService.sleepAt(a) > 0 ? ui.ACCENT : ui.TEXT);
+        modeBtn.setBackground(ui.rect(mode == 0 ? ui.PANEL2 : KxUi.alpha(artworkAccent, 0.18f), 10, mode == 0 ? ui.LINE : artworkAccent));
+        timerBtn.setTextColor(MusicPlaybackService.sleepAt(a) > 0 ? artworkAccent : ui.TEXT);
 
         int pos = MusicPlaybackService.positionMs(), dur = MusicPlaybackService.durationMs();
         if (pos < 0) pos = has ? sp.getInt("position_ms", 0) : 0;
