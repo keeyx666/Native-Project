@@ -6627,7 +6627,7 @@ public final class GameScreens implements GameShell.Renderer {
             ArrayList<String> starters,ArrayList<String> remainingKeys,ArrayList<String> remainingLabels) {
         final boolean[] checked=new boolean[remainingKeys.size()];
         new KxDialog(a).setTitle("X LEAGUE · 13 CADANGAN")
-            .setMessage("Pilih tepat 13 pemain cadangan dari 19 pemain skuad yang tersisa.")
+            .setMessage("Pilih tepat 13 pemain cadangan dari 19 pemain skuad yang tersisa.\nBiaya registrasi X LEAGUE: 25 juta GM per klub per musim.")
             .setMultiChoiceItems(remainingLabels.toArray(new String[0]),checked,(d,w,selected)->checked[w]=selected)
             .setNegativeButton("Kembali",(d,w)->chooseOfficialLeagueStartingXi(status,button,totals,league,
                 table,fixtures,awards,performance,seasonHistory,token,clubId,clubName,squadKeys,squadLabels))
