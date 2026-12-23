@@ -387,7 +387,7 @@ public final class PlayMatch {
         eventAt = clock;
     }
 
-    private void triggerAction(int player, int type, float duration) {
+    void triggerAction(int player, int type, float duration) {
         if (player < 0 || player >= N || type <= ACTION_NONE || type > ACTION_SAVE) return;
         actionSequence++;
         actionPlayer = player;
@@ -396,7 +396,7 @@ public final class PlayMatch {
         actionDuration = clamp(duration, 0.1f, 1.5f);
     }
 
-    private void advanceAction() {
+    void advanceAction() {
         if (actionPlayer < 0 || actionType == ACTION_NONE) return;
         actionElapsed = Math.min(actionDuration, actionElapsed + DT);
         if (actionElapsed >= actionDuration) {
