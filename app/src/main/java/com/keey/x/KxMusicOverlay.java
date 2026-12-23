@@ -700,7 +700,7 @@ public final class KxMusicOverlay {
         panelWallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
         // Artwork hanya menjadi tekstur atmosfer yang sangat halus; bukan lapisan transparan
         // yang membuat ikon/home screen di belakang panel terlihat mengganggu.
-        panelWallpaper.setAlpha(0.035f);
+        panelWallpaper.setAlpha(0.48f);
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             panelWallpaper.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
                     dp(24), dp(24), android.graphics.Shader.TileMode.CLAMP));
@@ -716,7 +716,7 @@ public final class KxMusicOverlay {
         wallpaperShade.setCornerRadius(dp(14));
         wallpaperShade.setGradientType(android.graphics.drawable.GradientDrawable.LINEAR_GRADIENT);
         wallpaperShade.setGradientRadius(dp(280));
-        wallpaperShade.setAlpha(255);
+        wallpaperShade.setAlpha(198);
         wallpaperShade.setTintList(null);
         panelWallpaperShade.setBackground(wallpaperShade);
         card.addView(panelWallpaperShade, new FrameLayout.LayoutParams(-1, -1));
