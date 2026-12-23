@@ -83,6 +83,45 @@ public class MatchSceneAssetTest {
         assertFalse("PES18 skinning stays gated until its rig is validated", gltf.has("skins"));
     }
 
+
+    @Test public void stadiumPitchAndGoalsAreAttachedToTheScene() throws Exception {
+        byte[] bytes = Files.readAllBytes(Paths.get("src/main/assets/match/keeyx_native_match.glb"));
+        ByteBuffer data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        int jsonLength = data.getInt(12);
+        JSONObject gltf = new JSONObject(new String(bytes, 20, jsonLength, StandardCharsets.UTF_8).trim());
+        JSONArray nodes = gltf.getJSONArray("nodes");
+        JSONArray sceneRoots = gltf.getJSONArray("scenes").getJSONObject(gltf.getInt("scene")).getJSONArray("nodes");
+        Map<String, Integer> indices = new HashMap<>();
+        for (int i = 0; i < nodes.length(); i++) indices.put(nodes.getJSONObject(i).getString("name"), i);
+        String[] environment = {
+                "environment_pitch_turf", "environment_mowing_stripes", "environment_pitch_markings",
+                "environment_center_circle", "environment_stadium_base", "environment_north_stand",
+                "environment_south_stand", "environment_west_stand", "environment_east_stand",
+                "environment_north_roof", "environment_south_roof", "environment_west_goal_post_a",
+                "environment_west_goal_post_b", "environment_west_goal_crossbar", "environment_east_goal_post_a",
+                "environment_east_goal_post_b", "environment_east_goal_crossbar"
+        };
+        for (String name : environment) {
+            Integer index = indices.get(name);
+            assertNotNull("Missing environment node " + name, index);
+            assertTrue("Environment node must be a scene root: " + name, contains(sceneRoots, index));
+            assertTrue("Environment node must reference a mesh: " + name, nodes.getJSONObject(index).has("mesh"));
+        }
+        JSONObject baseMesh = gltf.getJSONArray("meshes").getJSONObject(
+                nodes.getJSONObject(indices.get("environment_stadium_base")).getInt("mesh"));
+        int positionAccessor = baseMesh.getJSONArray("primitives").getJSONObject(0)
+                .getJSONObject("attributes").getInt("POSITION");
+        JSONArray min = gltf.getJSONArray("accessors").getJSONObject(positionAccessor).getJSONArray("min");
+        JSONArray max = gltf.getJSONArray("accessors").getJSONObject(positionAccessor).getJSONArray("max");
+        assertTrue("Stadium foundation must sit below the grass plane", max.getDouble(1) < 0.0);
+        assertTrue(min.getDouble(1) < max.getDouble(1));
+    }
+
+    private static boolean contains(JSONArray array, int value) throws Exception {
+        for (int i = 0; i < array.length(); i++) if (array.getInt(i) == value) return true;
+        return false;
+    }
+
     private static void assertHasChild(JSONArray nodes, Map<String, Integer> indices,
                                        String parent, String child) throws Exception {
         JSONObject node = nodes.getJSONObject(indices.get(parent));
