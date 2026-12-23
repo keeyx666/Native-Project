@@ -9,8 +9,16 @@ final class SpectatorPlayerContacts {
     private SpectatorPlayerContacts() { }
 
     static void resolve(float[] x, float[] y) {
+        resolve(x, y, null, null);
+    }
+
+    /** Resolve positions and remove only the inward component of relative velocity. */
+    static void resolve(float[] x, float[] y, float[] vx, float[] vy) {
         if (x == null || y == null || x.length != y.length)
             throw new IllegalArgumentException("Player position arrays must have equal lengths");
+        if ((vx == null) != (vy == null)
+                || (vx != null && (vx.length != x.length || vy.length != y.length)))
+            throw new IllegalArgumentException("Player velocity arrays must match position lengths");
         if (x.length < 2) return;
         final float min = MIN_CENTER_DISTANCE_METERS;
         final float min2 = min * min;
@@ -38,6 +46,17 @@ final class SpectatorPlayerContacts {
                     y[i] = clamp(y[i] - nz * correction / PlayMatch.WID, minZ, maxZ);
                     x[j] = clamp(x[j] + nx * correction / PlayMatch.LEN, minX, maxX);
                     y[j] = clamp(y[j] + nz * correction / PlayMatch.WID, minZ, maxZ);
+
+                    if (vx != null) {
+                        float closingSpeed = (vx[i] - vx[j]) * nx + (vy[i] - vy[j]) * nz;
+                        if (Float.isFinite(closingSpeed) && closingSpeed > 0f) {
+                            float impulse = closingSpeed * 0.5f;
+                            vx[i] -= nx * impulse;
+                            vy[i] -= nz * impulse;
+                            vx[j] += nx * impulse;
+                            vy[j] += nz * impulse;
+                        }
+                    }
                 }
             }
         }

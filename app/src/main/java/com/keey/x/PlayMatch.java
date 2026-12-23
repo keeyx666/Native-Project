@@ -644,6 +644,9 @@ public final class PlayMatch {
             float sp = vx[i] * vx[i] + vy[i] * vy[i];
             if (sp > 0.5f) { float s = (float) Math.sqrt(sp); fx[i] = vx[i] / s; fy[i] = vy[i] / s; }
         }
+        // Apply body spacing after all AI targets have moved; cancel inward pair velocity to avoid
+        // repeated penetration while preserving tangential movement.
+        SpectatorPlayerContacts.resolve(x, y, vx, vy);
     }
 
     private boolean sprintOn() { return inSprint || inX * inX + inY * inY > 0.85f; }

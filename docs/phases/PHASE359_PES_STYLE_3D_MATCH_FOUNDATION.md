@@ -29,7 +29,7 @@ Native Android remains the runtime. Filament is the 3D renderer foundation. PES2
 
 ## Implemented foundation in this phase
 
-- `SpectatorPlayerContacts` resolves overlapping positions among all 22 AI players in pitch metres, deterministically and with bounded work. It is a positional spacing constraint, not yet a complete body/limb collision solver.
+- `SpectatorPlayerContacts` is now called by the active Master League `PlayMatch` AI engine after all 22 players move. It resolves body spacing in pitch metres and removes only inward relative pair velocity, preserving tangential motion. It is deterministic and bounded, but not yet a complete body/limb collision solver.
 - `LiveMatchSim` provides a simple deterministic parabolic flight-height profile for passes and shots. It makes ball height available to the 3D bridge; it is a kinematic presentation arc, not yet full gravity/Magnus/impact physics.
 - `MatchWorldFrame` captures either the legacy visual simulation or the full AI engine, exposing all players, pitch-metre coordinates, heading, approximate locomotion state, keeper/possession flags, ball position, score and tick to a reusable renderer snapshot.
 

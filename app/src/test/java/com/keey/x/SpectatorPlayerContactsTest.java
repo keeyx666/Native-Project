@@ -36,4 +36,26 @@ public class SpectatorPlayerContactsTest {
         assertArrayEquals(beforeX, x, 0f);
         assertArrayEquals(beforeY, y, 0f);
     }
+    @Test public void bodyContactRemovesOnlyInwardRelativeVelocity() {
+        float[] x = {20f, 20.2f}, y = {20f, 20f};
+        float[] vx = {2f, -2f}, vy = {0.4f, 0.4f};
+        SpectatorPlayerContacts.resolve(x, y, vx, vy);
+        assertEquals(0f, vx[0], 0.0001f);
+        assertEquals(0f, vx[1], 0.0001f);
+        assertEquals(0.4f, vy[0], 0.0001f);
+        assertEquals(0.4f, vy[1], 0.0001f);
+        float dx = (x[1] - x[0]) * PlayMatch.LEN;
+        float dz = (y[1] - y[0]) * PlayMatch.WID;
+        assertTrue((float) Math.sqrt(dx * dx + dz * dz)
+                >= SpectatorPlayerContacts.MIN_CENTER_DISTANCE_METERS - 0.001f);
+    }
+
+    @Test public void rejectsMismatchedVelocityArrays() {
+        try {
+            SpectatorPlayerContacts.resolve(new float[2], new float[2], new float[1], new float[2]);
+            fail("Expected invalid velocity array lengths to be rejected");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(expected.getMessage().contains("velocity arrays"));
+        }
+    }
 }
