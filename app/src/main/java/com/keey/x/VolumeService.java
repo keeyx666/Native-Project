@@ -288,8 +288,8 @@ public class VolumeService extends Service {
     }
 
     // ---------- warna ----------
-    private boolean followApp() { return !"custom".equals(prefs.getString("cmode", "app")) && !"album".equals(prefs.getString("cmode", "app")); }
-    private boolean followAlbum() { return "album".equals(prefs.getString("cmode", "app")); }
+    private boolean followApp() { return false; }
+    private boolean followAlbum() { return !"custom".equals(prefs.getString("cmode", "app")); }
 
     private int albumAccent() {
         try {
