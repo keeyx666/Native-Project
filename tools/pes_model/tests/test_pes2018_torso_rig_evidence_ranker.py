@@ -69,8 +69,11 @@ class TorsoRigEvidenceRankerTests(unittest.TestCase):
             self.assertEqual(result["torso_candidates"],1)
             self.assertEqual(model["shared_face_body_chain_present"],
                              ["sk_belly","sk_chest","sk_neck","sk_head"])
+            # The active histogram also contains sk_neck, but the ranker's
+            # torso-weight subset intentionally includes only TORSO_BONES.
             self.assertEqual(model["torso_bones_with_active_vertex_weights"],
-                             ["sk_belly","sk_chest","sk_pelvis","sk_neck"])
+                             ["sk_belly","sk_chest","sk_pelvis"])
+            self.assertIn("sk_neck", model["shared_face_body_chain_present"])
             self.assertEqual(model["classification"],
                              "torso_candidate_requires_visual_and_bind_validation")
 
