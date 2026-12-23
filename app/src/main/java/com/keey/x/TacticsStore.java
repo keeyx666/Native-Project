@@ -94,7 +94,7 @@ public final class TacticsStore {
 
     /** online = true: taktik Match Online dengan nilai asli pemain (editan tidak dipakai). */
     public static Tactics current(Context c, NativeCareerRepository repo, boolean online) {
-        Tactics t = new Tactics(formation(c, online), style(c, online), coachRating(repo));
+        Tactics t = new Tactics(formation(c, online), style(c, online), online ? 0 : coachRating(repo));
         try {
             java.util.List<MatchEngine.Player> xi = new java.util.ArrayList<>();
             java.util.Map<String, MatchEngine.Player> bench = new java.util.LinkedHashMap<>();
