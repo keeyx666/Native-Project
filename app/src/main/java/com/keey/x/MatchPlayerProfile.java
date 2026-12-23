@@ -19,19 +19,22 @@ final class MatchPlayerProfile {
     static final int ATTRIBUTE_COUNT = LAST_ATTRIBUTE - FIRST_ATTRIBUTE + 1;
 
     static final MatchPlayerProfile EMPTY = new MatchPlayerProfile(
-            new int[ATTRIBUTE_COUNT], Collections.<String>emptySet(), 0, 0);
+            new int[ATTRIBUTE_COUNT], Collections.<String>emptySet(), 0, 0, 0);
 
     private final int[] attributes;
     private final Set<String> skills;
     final int attackStyle;
     final int defenceStyle;
+    /** Cosmetic-only movement animation preset: 0 natural, 1 powerful, 2 agile, 3 classic. */
+    final int movementStyle;
 
     private MatchPlayerProfile(int[] attributes, Set<String> skills,
-            int attackStyle, int defenceStyle) {
+            int attackStyle, int defenceStyle, int movementStyle) {
         this.attributes = attributes.clone();
         this.skills = Collections.unmodifiableSet(new LinkedHashSet<>(skills));
         this.attackStyle = validAttackStyle(attackStyle) ? attackStyle : 0;
         this.defenceStyle = validDefenceStyle(defenceStyle) ? defenceStyle : 0;
+        this.movementStyle = clamp(movementStyle, 0, 3);
     }
 
     static MatchPlayerProfile fromPlayerData(JSONObject player) {
@@ -61,7 +64,9 @@ final class MatchPlayerProfile {
         int defence = styles == null ? -1 : styles.optInt(1, -1);
         if (attack < 0 && parameters != null) attack = parameters.optInt(61, 0);
         if (defence < 0 && parameters != null) defence = parameters.optInt(62, 0);
-        return new MatchPlayerProfile(attributes, skills, attack, defence);
+        JSONObject appearance = player.optJSONObject("_kx_appearance");
+        int movement = appearance == null ? 0 : movementStyleId(appearance.opt("movement_style"));
+        return new MatchPlayerProfile(attributes, skills, attack, defence, movement);
     }
 
     static MatchPlayerProfile fromWire(JSONObject wire) {
@@ -78,7 +83,7 @@ final class MatchPlayerProfile {
             if (GameData.SKILL_NAMES.containsKey(key)) skills.add(key);
         }
         return new MatchPlayerProfile(attributes, skills,
-                wire.optInt("attack_style", 0), wire.optInt("defence_style", 0));
+                wire.optInt("attack_style", 0), wire.optInt("defence_style", 0), 0);
     }
 
     boolean isValidWire(JSONObject wire) {
@@ -133,6 +138,17 @@ final class MatchPlayerProfile {
 
     private static boolean validDefenceStyle(int id) {
         return id == 0 || GameData.PLAY_STYLE_DEFENCE.containsKey(id);
+    }
+
+    private static int movementStyleId(Object value) {
+        if (value instanceof Number) return clamp(((Number) value).intValue(), 0, 3);
+        String raw = value == null ? "natural" : String.valueOf(value).trim().toLowerCase(java.util.Locale.ROOT);
+        switch (raw) {
+            case "power": case "powerful": case "powerful_stride": return 1;
+            case "agile": case "quick": return 2;
+            case "classic": case "traditional": return 3;
+            default: return 0;
+        }
     }
 
     private static int clamp(int value, int min, int max) {
