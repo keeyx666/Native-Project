@@ -13,6 +13,7 @@ import json
 from pathlib import Path, PurePosixPath
 import sys
 import tempfile
+import subprocess
 from collections import Counter
 
 MIB = 1024 * 1024
@@ -147,6 +148,16 @@ def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict
                 "relative_offset": relative,
                 "id": entry_id,
             })
+    role_order = {
+        "mesh_model": 0, "fmdl_mesh": 1, "skeleton": 2,
+        "material": 3, "texture_dds": 4, "texture_ftex": 5,
+        "texture_image": 6, "animation": 7, "binary_character_candidate": 8,
+    }
+    candidates.sort(key=lambda row: (
+        min(role_order.get(role, 99) for role in row["roles"]),
+        row["path"].lower(),
+        row.get("id") or 0,
+    ))
     return values, candidates
 
 
@@ -188,17 +199,43 @@ def inspect_package(
         inner = files[0]
         inner_name = str(inner["name"])
         inner_size = int(inner["size"])
+        package_report.update({
+            "stfs_status": "verified",
+            "stfs_title_id": f"0x{package.title_id:08X}",
+            "stfs_display_name": package.display_name,
+            "inner_cpk_name": inner_name,
+            "inner_cpk_size": inner_size,
+        })
         if not inner_name.lower().endswith(".cpk"):
-            raise ValueError(f"inner STFS payload is not CPK: {inner_name}")
+            package_report.update({
+                "status": "cpk_toc_partial",
+                "cpk_toc_error": f"inner STFS payload is not CPK: {inner_name}",
+            })
+            return package_report
 
         def read_cpk(offset: int, length: int) -> bytes:
             return package.read_entry_range(inner, offset, length)
 
-        header, candidates = build_cpk_asset_candidates(read_cpk, inner_size)
+        try:
+            header, candidates = build_cpk_asset_candidates(read_cpk, inner_size)
+        except Exception as exc:
+            package_report.update({
+                "status": "cpk_toc_partial",
+                "cpk_toc_error": str(exc)[:1000],
+            })
+            return package_report
         content_offset = header.get("ContentOffset")
         toc_offset = header.get("TocOffset")
-        if not isinstance(content_offset, int) or not isinstance(toc_offset, int):
-            raise ValueError("CPK header does not expose integer ContentOffset/TocOffset")
+        if (
+            not isinstance(content_offset, int) or not isinstance(toc_offset, int)
+            or content_offset < 0 or toc_offset < 0
+            or content_offset >= inner_size or toc_offset >= inner_size
+        ):
+            package_report.update({
+                "status": "cpk_toc_partial",
+                "cpk_toc_error": "CPK ContentOffset/TocOffset are missing or outside the inner CPK",
+            })
+            return package_report
         # This offset convention is also used by the project's existing bounded CPK
         # body extractor. The resolved base is stored in every extraction record.
         content_base = min(content_offset, toc_offset)
@@ -312,7 +349,7 @@ def main() -> int:
 
     from cpk_archive_batch_audit import parse_slt_listing, cpk_members, extract_member
 
-    listing = subprocess_run = __import__("subprocess").run(
+    listing = subprocess.run(
         ["7z", "l", "-slt", str(args.archive)],
         capture_output=True,
         text=True,
@@ -337,6 +374,9 @@ def main() -> int:
         "max_file_bytes": max_file_bytes,
         "max_package_bytes": max_package_bytes,
         "max_archive_candidate_bytes": total_budget["limit"],
+        "outer_packages_crc_verified_count": 0,
+        "stfs_packages_verified_count": 0,
+        "inner_cpk_toc_parsed_count": 0,
         "packages": [],
         "limitations": [
             "Candidate paths and extensions are discovery hints, not proof of mesh/rig semantics.",
@@ -358,8 +398,10 @@ def main() -> int:
                     "archive_path": member["path"],
                     "status": "outer_package_verification_failed",
                     "outer_package": extracted,
+                    "stfs_status": "not_run",
                 })
                 continue
+            report["outer_packages_crc_verified_count"] += 1
             try:
                 package = inspect_package(
                     outer_path, str(member["path"]), index, args.asset_output,
@@ -369,11 +411,16 @@ def main() -> int:
                 package["outer_package_sha256"] = extracted.get("sha256")
                 package["outer_package_size"] = extracted.get("extracted_size")
                 report["packages"].append(package)
+                if package.get("stfs_status") == "verified":
+                    report["stfs_packages_verified_count"] += 1
+                if package.get("status") == "parsed":
+                    report["inner_cpk_toc_parsed_count"] += 1
             except Exception as exc:
                 report["packages"].append({
                     "package_index": index,
                     "archive_path": member["path"],
                     "status": "package_probe_failed",
+                    "stfs_status": "failed_or_unresolved",
                     "error": str(exc)[:1000],
                 })
             summary = report["packages"][-1]
@@ -393,7 +440,9 @@ def main() -> int:
     report["audit_status"] = (
         "complete"
         if len(report["packages"]) == args.expected_count
-        and all(row.get("status") == "parsed" for row in report["packages"])
+        and report["outer_packages_crc_verified_count"] == args.expected_count
+        and report["stfs_packages_verified_count"] == args.expected_count
+        and report["inner_cpk_toc_parsed_count"] == args.expected_count
         else "partial"
     )
     role_counts = Counter(
@@ -415,13 +464,22 @@ def main() -> int:
         "packages": len(report["packages"]),
         "raw_candidate_files_extracted": report["raw_candidate_files_extracted"],
         "raw_candidate_bytes_extracted": report["raw_candidate_bytes_extracted"],
+        "outer_packages_crc_verified_count": report["outer_packages_crc_verified_count"],
+        "stfs_packages_verified_count": report["stfs_packages_verified_count"],
+        "inner_cpk_toc_parsed_count": report["inner_cpk_toc_parsed_count"],
         "role_counts": report["role_counts"],
         "prefix_class_counts": report["prefix_class_counts"],
         "output": str(args.output),
     }), flush=True)
     # Outer integrity failures remain visible and fatal; model decode issues do not
     # prevent the independent audit from reporting partial candidate coverage.
-    return 0 if report["audit_status"] == "complete" else 2
+    # Preserve follow-on audits when the outer STFS packages are all valid but an
+    # inner TOC is only partially understood. Source-integrity failures remain fatal.
+    return 0 if (
+        len(report["packages"]) == args.expected_count
+        and report["outer_packages_crc_verified_count"] == args.expected_count
+        and report["stfs_packages_verified_count"] == args.expected_count
+    ) else 2
 
 
 if __name__ == "__main__":
