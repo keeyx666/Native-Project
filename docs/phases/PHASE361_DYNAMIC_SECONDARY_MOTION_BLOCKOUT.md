@@ -9,10 +9,10 @@
 ## Technical limits
 - This is procedural secondary-motion blockout, not a full cloth solver, groomed-strand simulation, or PES18 production rig.
 - The base figures remain low-poly blockout players. Three geometry silhouettes are selected deterministically from each player's stable identity; production hair materials/grooming, fabric wrinkles, cloth collision, skinning, motion-captured clips and identity detail are still required.
-- The jersey hem, upper-arm sleeves and kit socks are separate simple meshes attached to the torso/arm/shin joints. They move with damped panel motion, not as fully simulated fabric.
+- The jersey hem, upper-arm sleeves and kit-coloured socks are separate simple meshes attached to the torso/arm/shin joints. They move with damped panel motion, not as fully simulated fabric.
 - No original PES source asset is modified; this active match GLB receives only original KeeyX low-poly geometry.
 
 ## Validation
 - GLB JSON/BIN lengths, node names, accessors, indices and all 22 attachment references are checked during generation.
-- JVM tests cover stronger hair/cloth movement at sprint speed, wind/lateral acceleration response, body recoil/squash on contact, spring follow-through after sudden stops and bounded motion.
+- JVM tests cover stronger hair/cloth/sock movement at sprint speed, wind/lateral acceleration response, body recoil/squash on contact, spring follow-through after sudden stops and bounded motion; the GLB asset test validates each player's hair, hem, sleeves and socks are parented to the correct pivots and all buffer views stay in bounds.
 - Native unit-test and APK workflows must both pass before this phase is called integrated.

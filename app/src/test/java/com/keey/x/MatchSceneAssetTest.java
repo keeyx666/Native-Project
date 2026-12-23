@@ -67,6 +67,21 @@ public class MatchSceneAssetTest {
             assertHasChild(nodes, indices, prefix + "_forearm_l", prefix + "_hand_l");
             assertHasChild(nodes, indices, prefix + "_thigh_l", prefix + "_shin_l");
             assertHasChild(nodes, indices, prefix + "_shin_l", prefix + "_foot_l");
+            assertNotNull("Missing jersey hem", indices.get(prefix + "_jersey_hem"));
+            assertNotNull("Missing left sleeve", indices.get(prefix + "_sleeve_l"));
+            assertNotNull("Missing right sleeve", indices.get(prefix + "_sleeve_r"));
+            for (int style = 0; style < 3; style++)
+                assertNotNull("Missing hairstyle " + style, indices.get(prefix + "_hair_style_" + style));
+            assertNotNull("Missing left kit sock", indices.get(prefix + "_sock_l"));
+            assertNotNull("Missing right kit sock", indices.get(prefix + "_sock_r"));
+            assertHasChild(nodes, indices, prefix + "_head", prefix + "_hair_style_0");
+            assertHasChild(nodes, indices, prefix + "_head", prefix + "_hair_style_1");
+            assertHasChild(nodes, indices, prefix + "_head", prefix + "_hair_style_2");
+            assertHasChild(nodes, indices, prefix + "_torso", prefix + "_jersey_hem");
+            assertHasChild(nodes, indices, prefix + "_arm_l", prefix + "_sleeve_l");
+            assertHasChild(nodes, indices, prefix + "_arm_r", prefix + "_sleeve_r");
+            assertHasChild(nodes, indices, prefix + "_shin_l", prefix + "_sock_l");
+            assertHasChild(nodes, indices, prefix + "_shin_r", prefix + "_sock_r");
             assertHasChild(nodes, indices, prefix + "_arm_r", prefix + "_forearm_r");
             assertHasChild(nodes, indices, prefix + "_forearm_r", prefix + "_hand_r");
             assertHasChild(nodes, indices, prefix + "_thigh_r", prefix + "_shin_r");
@@ -83,6 +98,22 @@ public class MatchSceneAssetTest {
         assertFalse("PES18 skinning stays gated until its rig is validated", gltf.has("skins"));
     }
 
+
+    @Test public void glbBufferViewsStayInsideTheDeclaredBinaryBuffer() throws Exception {
+        byte[] bytes = Files.readAllBytes(Paths.get("src/main/assets/match/keeyx_native_match.glb"));
+        ByteBuffer data = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN);
+        int jsonLength = data.getInt(12);
+        JSONObject gltf = new JSONObject(new String(bytes, 20, jsonLength, StandardCharsets.UTF_8).trim());
+        int binaryLength = gltf.getJSONArray("buffers").getJSONObject(0).getInt("byteLength");
+        JSONArray views = gltf.getJSONArray("bufferViews");
+        for (int i = 0; i < views.length(); i++) {
+            JSONObject view = views.getJSONObject(i);
+            int offset = view.optInt("byteOffset", 0);
+            int length = view.getInt("byteLength");
+            assertTrue("bufferView " + i + " exceeds declared binary buffer",
+                    offset >= 0 && length >= 0 && offset + length <= binaryLength);
+        }
+    }
 
     @Test public void stadiumPitchAndGoalsAreAttachedToTheScene() throws Exception {
         byte[] bytes = Files.readAllBytes(Paths.get("src/main/assets/match/keeyx_native_match.glb"));
