@@ -69,24 +69,36 @@ public final class NativeContractRepository {
         JSONObject gameplayers = tables.optJSONObject("gameplayers");
         JSONArray rows = gameplayers == null ? null : gameplayers.optJSONArray("rows");
         if (rows == null) return null;
+        JSONArray matchingRows = new JSONArray();
         for (int i = 0; i < rows.length(); i++) {
             JSONArray row = rows.optJSONArray(i);
             if (row == null || row.length() < 3
                     || !cardId.equals(String.valueOf(row.opt(0)))) continue;
-            JSONObject data = parseObject(row.optString(2, ""));
-            JSONObject contract = data.optJSONObject("_iml_contract");
-            JSONObject worldPlayer = findWorldPlayerByCard(cardId);
-            JSONObject result = new JSONObject();
-            result.put("card_id", cardId);
-            result.put("contract", contract == null ? JSONObject.NULL
-                    : new JSONObject(contract.toString()));
-            result.put("world_player", worldPlayer == null ? JSONObject.NULL
-                    : new JSONObject(worldPlayer.toString()));
-            result.put("renewal_talk", renewalTalks == null
-                    ? JSONObject.NULL : (renewalTalks.has(cardId) ? renewalTalks.opt(cardId) : JSONObject.NULL));
-            return result;
+            matchingRows.put(row);
         }
-        return null;
+        if (matchingRows.length() == 0) return null;
+        if (matchingRows.length() != 1)
+            throw new JSONException("ID kartu pemain muncul lebih dari satu kali di tabel gameplayers");
+        JSONArray row = matchingRows.getJSONArray(0);
+        JSONObject data;
+        try {
+            Object raw = row.get(2);
+            data = raw instanceof JSONObject ? new JSONObject(raw.toString())
+                    : new JSONObject(String.valueOf(raw));
+        } catch (Exception malformed) {
+            throw new JSONException("Data kartu pemain rusak; kontrak tidak dapat dibaca");
+        }
+        JSONObject contract = data.optJSONObject("_iml_contract");
+        JSONObject worldPlayer = findWorldPlayerByCard(cardId);
+        JSONObject result = new JSONObject();
+        result.put("card_id", cardId);
+        result.put("contract", contract == null ? JSONObject.NULL
+                : new JSONObject(contract.toString()));
+        result.put("world_player", worldPlayer == null ? JSONObject.NULL
+                : new JSONObject(worldPlayer.toString()));
+        result.put("renewal_talk", renewalTalks == null
+                ? JSONObject.NULL : (renewalTalks.has(cardId) ? renewalTalks.opt(cardId) : JSONObject.NULL));
+        return result;
     }
 
     /**
@@ -257,23 +269,31 @@ public final class NativeContractRepository {
         return result;
     }
 
-    private JSONObject findWorldPlayerByCard(String card) {
+    private JSONObject findWorldPlayerByCard(String card) throws JSONException {
+        JSONObject found = null;
         java.util.Iterator<String> keys = worldPlayers.keys();
         while (keys.hasNext()) {
             JSONObject p = worldPlayers.optJSONObject(keys.next());
-            if (p != null && card.equals(String.valueOf(p.opt("card")))) return p;
+            if (p == null || !card.equals(String.valueOf(p.opt("card")))) continue;
+            if (found != null)
+                throw new JSONException("Kartu terhubung ke lebih dari satu pemain dunia");
+            found = p;
         }
-        return null;
+        return found;
     }
 
-    private String findWorldPlayerIdByCard(String card) {
+    private String findWorldPlayerIdByCard(String card) throws JSONException {
+        String found = "";
         java.util.Iterator<String> keys = worldPlayers.keys();
         while (keys.hasNext()) {
             String key = keys.next();
             JSONObject p = worldPlayers.optJSONObject(key);
-            if (p != null && card.equals(String.valueOf(p.opt("card")))) return key;
+            if (p == null || !card.equals(String.valueOf(p.opt("card")))) continue;
+            if (!found.isEmpty())
+                throw new JSONException("Kartu terhubung ke lebih dari satu ID pemain dunia");
+            found = key;
         }
-        return "";
+        return found;
     }
 
     private static JSONObject parseObject(String json) {
