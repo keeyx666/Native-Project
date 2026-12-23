@@ -62,4 +62,24 @@ public class MatchWorldFrameTest {
         assertTrue(frame.finished);
         assertFalse(frame.ballInPlay);
     }
+
+    @Test public void capturesInterpolatedBallFlightHeightForThreeDimensionalRenderer() {
+        AIMatchSimulation match = create(5L, true);
+        PlayMatch engine = match.renderState();
+        engine.previousBallHeight = 0.50f;
+        engine.ballHeight = 1.50f;
+        engine.ballVz = 2.0f;
+
+        MatchWorldFrame frame = new MatchWorldFrame().capture(match, 0.5f);
+        assertEquals(1.0f, frame.ballY, 0.0001f);
+        assertTrue(frame.ballAirborne);
+    }
+
+    @Test public void groundedBallSnapshotUsesThePhysicalBallRadius() {
+        AIMatchSimulation match = create(6L, true);
+        MatchWorldFrame frame = new MatchWorldFrame().capture(match, 1f);
+        assertEquals(MatchBallPhysics.BALL_RADIUS, frame.ballY, 0f);
+        assertFalse(frame.ballAirborne);
+    }
+
 }
