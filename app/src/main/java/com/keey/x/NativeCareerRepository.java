@@ -297,6 +297,11 @@ public final class NativeCareerRepository {
      * diproses pada dokumen staging. Dokumen aktif baru disentuh setelah seluruh update valid.
      */
     public void writePlayersSyncedAtomically(Map<Integer, JSONObject> updates) throws JSONException {
+        writePlayersSyncedAtomically(updates, null);
+    }
+
+    public void writePlayersSyncedAtomically(Map<Integer, JSONObject> updates,
+                                             Map<Integer, String> expectedPesdbIds) throws JSONException {
         guardWrite();
         if (updates == null || updates.isEmpty()) throw new IllegalArgumentException("Update pemain kosong");
         SaveFileCodec.SaveDocument stagedDocument;
@@ -314,9 +319,17 @@ public final class NativeCareerRepository {
                 throw new JSONException("Target update pemain tidak valid");
             String originalCard = staged.cardAt(index);
             JSONObject candidateId = player.optJSONObject("gameplayer_id");
-            if (candidateId != null && candidateId.has("id")
-                    && !originalCard.equals(String.valueOf(candidateId.opt("id"))))
-                throw new JSONException("ID internal pemain berubah; update dibatalkan");
+            if (candidateId == null || !candidateId.has("id")
+                    || !originalCard.equals(String.valueOf(candidateId.opt("id"))))
+                throw new JSONException("ID internal pemain berubah atau tidak lengkap; update dibatalkan");
+            long rowSerial = staged.serialAt(index);
+            if (candidateId.has("serial") && candidateId.optLong("serial", Long.MIN_VALUE) != rowSerial)
+                throw new JSONException("Serial internal pemain berubah; update dibatalkan");
+            if (expectedPesdbIds != null) {
+                String expected = expectedPesdbIds.get(index);
+                if (expected == null || !expected.equals(staged.pesdbCardId(index)))
+                    throw new JSONException("ID PESDB pemain berubah sejak preview; muat ulang daftar pemain");
+            }
             staged.writePlayerSynced(index, new JSONObject(player.toString()));
             staged.syncWorld(index);
         }
