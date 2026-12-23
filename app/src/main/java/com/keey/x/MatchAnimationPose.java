@@ -76,6 +76,8 @@ final class MatchAnimationPose {
         float rightArm = stride * armAmplitude;
         float leftForearm = -0.06f - recovery * movement * 0.22f;
         float rightForearm = -0.06f - (1f - recovery) * movement * 0.22f;
+        float leftHand = -leftForearm * 0.25f;
+        float rightHand = -rightForearm * 0.25f;
         if (goalkeeper) {
             leftArm = -0.24f;
             rightArm = 0.24f;
