@@ -190,7 +190,7 @@ def main():
             start_offset = awb["offsets"][pos]
             end_offset = awb["offsets"][pos+1] if pos+1 < len(awb["offsets"]) else len(awb["data"])
             payload = awb["data"][start_offset:end_offset]
-            magic_at = payload.find(b"HCA\\x00", 0, min(32, len(payload)))
+            magic_at = payload.find(b"HCA\x00", 0, min(32, len(payload)))
             if magic_at < 0:
                 continue
             hca = payload[magic_at:]
