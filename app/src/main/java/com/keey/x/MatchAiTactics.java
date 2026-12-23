@@ -36,6 +36,22 @@ final class MatchAiTactics {
 
     private MatchAiTactics() { }
 
+    /** Overlay score-state adjustments onto a team's selected tactical baseline. */
+    static Plan combine(Plan baseline, Plan situation) {
+        if (baseline == null) baseline = BALANCED;
+        if (situation == null) situation = BALANCED;
+        return new Plan(
+                clamp(baseline.attackPush + situation.attackPush - BALANCED.attackPush, -20f, 20f),
+                clamp(baseline.defencePush + situation.defencePush - BALANCED.defencePush, -20f, 20f),
+                clamp(baseline.passProbability + situation.passProbability - BALANCED.passProbability, 0.04f, 0.85f),
+                clamp(baseline.shotRange + situation.shotRange - BALANCED.shotRange, 12f, 40f),
+                clamp(baseline.chaseMultiplier * situation.chaseMultiplier, 0.65f, 1.6f));
+    }
+
+    private static float clamp(float value, float minimum, float maximum) {
+        return Math.max(minimum, Math.min(maximum, value));
+    }
+
     /** Build both sides' plans from the same scoreline, preserving each team's perspective. */
     static Pair forTeams(int minute, int homeGoals, int awayGoals) {
         return new Pair(
