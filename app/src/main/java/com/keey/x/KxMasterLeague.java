@@ -89,7 +89,7 @@ public final class KxMasterLeague {
             {"Penghargaan", "star"}, {"Klasemen", "trophy"}, {"Transfer", "transfer"},
             {"Perkembangan", "dev"}, {"Keuangan", "finance"}, {"Pelatih", "coach"},
             {"Musim", "season"}, {"Laporan", "chart"},
-            {"Dewan direksi", "contract"}, {"Taruhan", "chart"}, {"Berita", "calendar"},
+            {"Dewan direksi", "contract"}, {"Riwayat lama", "chart"}, {"Berita", "calendar"},
             {"Kotak masuk", "calendar"}};
 
     /** Menu samping seperti ml.zip: 6 bagian; tiap bagian punya sub-tab. Semua 15 layar lama tetap terjangkau. */
@@ -97,7 +97,7 @@ public final class KxMasterLeague {
             {"Beranda", "home", "Beranda", "Klub", "Laporan", "Berita", "Kotak masuk"},
             {"Transfer", "transfer", "Transfer", "Kontrak"},
             {"Perkembangan", "dev", "Perkembangan", "Skuad", "Pemain", "Taktik", "Pelatih"},
-            {"Keuangan", "finance", "Keuangan", "Taruhan"},
+            {"Keuangan", "finance", "Keuangan", "Riwayat lama"},
             {"Me", "person", "Penghargaan", "Dewan direksi"},
             {"Musim", "trophy", "Klasemen", "Jadwal", "Musim"}};
 
@@ -323,7 +323,7 @@ public final class KxMasterLeague {
             case "Dompet": content = new KxMlCoach(this, a, ui, repo, sd, act).wallet(); break;
             case "Kursus": content = new KxMlPages(this, a, ui, repo, sd, act).courses(); break;
             case "Dewan direksi": content = new KxMlMe(this, a, ui, repo, sd).board(); break;
-            case "Taruhan": content = new KxMlMe(this, a, ui, repo, sd).bets(); break;
+            case "Riwayat lama": content = new KxMlMe(this, a, ui, repo, sd).bets(); break;
             case "Berita": content = new KxMlNews(this, a, ui, repo, sd, act).page(); break;
             case "Kotak masuk": content = new KxMlInbox(this, a, ui, repo, sd, act).page(); break;
             case "Editor": content = act.delegate("editor", "Aksi cepat"); break;
