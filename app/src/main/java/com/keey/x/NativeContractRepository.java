@@ -233,7 +233,6 @@ public final class NativeContractRepository {
         cardData.put("_iml_contract", contract);
         cardRow.put(2, cardData.toString());
 
-        int contractEnd = nextWorld.optInt("season", 0) + proposedYears;
         player.put("wage", proposedWeeklyWage);
         player.put("until", contractEnd);
         club.put("payroll", nextPayroll);
