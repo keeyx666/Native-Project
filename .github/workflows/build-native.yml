@@ -133,7 +133,15 @@ jobs:
 
       - name: Unit test
         if: ${{ github.event_name != 'workflow_dispatch' || inputs.jalankan_tes }}
-        run: gradle --no-daemon :app:testDebugUnitTest
+        run: gradle --no-daemon :app:testDebugUnitTest --stacktrace
+
+      - name: Simpan laporan unit test untuk diagnosis
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-unit-test-report
+          path: app/build/reports/tests/testDebugUnitTest/
+          if-no-files-found: ignore
 
       - name: Keystore rilis
         id: ks
