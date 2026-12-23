@@ -72,7 +72,7 @@ public class VolumeService extends Service {
                     if ("logo_src".equals(k) || "cmode".equals(k)) {
                         h.removeCallbacks(albumWatch);
                         if (("album".equals(p.getString("logo_src", "club"))
-                                || "album".equals(p.getString("cmode", "app"))) && ready)
+                                || !"custom".equals(p.getString("cmode", "app"))) && ready)
                             h.postDelayed(albumWatch, 1200);
                         else albumShown = null;
                     }
@@ -88,7 +88,7 @@ public class VolumeService extends Service {
         public void run() {
             if (!ready || prefs == null) return;
             boolean watchLogo = "album".equals(prefs.getString("logo_src", "club"));
-            boolean watchColor = "album".equals(prefs.getString("cmode", "app"));
+            boolean watchColor = !"custom".equals(prefs.getString("cmode", "app"));
             if (!watchLogo && !watchColor) return;
             try {
                 MusicNow.Snap snap = MusicNow.poll(VolumeService.this, false);
@@ -107,7 +107,7 @@ public class VolumeService extends Service {
                 if (changed) applyStyle();
             } catch (Throwable ignored) { }
             if (ready && ("album".equals(prefs.getString("logo_src", "club"))
-                    || "album".equals(prefs.getString("cmode", "app"))))
+                    || !"custom".equals(prefs.getString("cmode", "app"))))
                 h.postDelayed(this, 1500);
         }
     };
@@ -283,7 +283,7 @@ public class VolumeService extends Service {
         ready = true;
         applyStyle();
         prefs.registerOnSharedPreferenceChangeListener(listener);
-        if ("album".equals(prefs.getString("logo_src", "club")) || "album".equals(prefs.getString("cmode", "app")))
+        if ("album".equals(prefs.getString("logo_src", "club")) || !"custom".equals(prefs.getString("cmode", "app")) )
             h.postDelayed(albumWatch, 1200);
     }
 
