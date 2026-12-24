@@ -13,6 +13,45 @@ def cstring(buf, pos, limit):
     if end<0: end=min(limit,len(buf))
     return buf[pos:end].decode("utf-8","replace")
 
+def probe_utf_layout(buf, start=0, max_descriptor_bytes=2048):
+    """Return bounded raw CRI UTF layout evidence without interpreting descriptors."""
+    if start < 0 or start + 32 > len(buf) or buf[start:start+4] != MAGIC:
+        return {"valid_magic": False}
+    size, rr, sr, dr = struct.unpack_from(">IIII", buf, start + 4)
+    end = start + 8 + size
+    base = start + 8
+    rows_off = base + rr
+    strings_off = base + sr
+    data_off = base + dr
+    name_rel, ncols, rowlen, nrows = struct.unpack_from(">IHHI", buf, start + 20)
+    descriptor_start = start + 32
+    descriptor_end = min(end, rows_off, len(buf))
+    descriptor_length = max(0, descriptor_end - descriptor_start)
+    descriptor_bytes = buf[descriptor_start:descriptor_start + min(descriptor_length, max_descriptor_bytes)]
+    strings_prefix = b""
+    if 0 <= strings_off < min(end, len(buf)):
+        strings_prefix = buf[strings_off:min(end, strings_off + 128)]
+    return {
+        "valid_magic": True,
+        "table_size_field": size,
+        "table_end": end,
+        "rows_offset": rows_off,
+        "strings_offset": strings_off,
+        "data_offset": data_off,
+        "table_name_relative_offset": name_rel,
+        "table_name_probe": cstring(buf, strings_off + name_rel, end),
+        "column_count": ncols,
+        "row_length": rowlen,
+        "row_count": nrows,
+        "descriptor_region_start": descriptor_start,
+        "descriptor_region_length": descriptor_length,
+        "descriptor_region_truncated": descriptor_length > len(descriptor_bytes),
+        "descriptor_region_hex": descriptor_bytes.hex(),
+        "strings_prefix_hex": strings_prefix.hex(),
+        "bounds_valid": size >= 24 and end <= len(buf) and descriptor_start <= descriptor_end,
+    }
+
+
 def value_at(buf,p,typ,strings,data,end):
     if typ in (0,1): return buf[p]
     if typ in (2,3): return struct.unpack_from(">H",buf,p)[0]
@@ -33,9 +72,11 @@ def parse_utf(buf,start):
     base=start+8; rows_off,strings_off,data_off=base+rr,base+sr,base+dr
     name_rel,ncols,rowlen,nrows=struct.unpack_from(">IHHI",buf,start+20)
     if not (0<ncols<=512 and nrows<=2_000_000 and 0<rowlen<=65535): return None
-    cols=[]; cp=start+32
+    cols=[]; column_descriptors=[]; cp=start+32
     try:
-        for _ in range(ncols):
+        for column_index in range(ncols):
+            descriptor_start=cp
+            raw_window=buf[descriptor_start:min(descriptor_start+12,end)]
             flags=buf[cp]
             name_rel_col=struct.unpack_from(">I",buf,cp+1)[0]
             cp+=5
@@ -51,6 +92,17 @@ def parse_utf(buf,start):
                     const=value_at(buf,cp,typ,strings_off,data_off,end)
                 cp+=SIZES[typ]
             cols.append((name,flags,const))
+            column_descriptors.append({
+                "index": column_index,
+                "descriptor_offset": descriptor_start - start,
+                "fixed5_raw_hex": buf[descriptor_start:descriptor_start+5].hex(),
+                "window_hex": raw_window.hex(),
+                "flag_fixed5": flags,
+                "name_offset_fixed5": name_rel_col,
+                "name_fixed5": name,
+                "storage_fixed5": storage,
+                "type_fixed5": typ,
+            })
         if rows_off<cp or rows_off+nrows*rowlen>end or strings_off>=end: return None
         rows=[]
         for ri in range(nrows):
@@ -71,7 +123,8 @@ def parse_utf(buf,start):
                 p+=n
             rows.append(row)
         return {"table_name":cstring(buf,strings_off+name_rel,end),"offset":start,
-                "table_size":size,"columns":[{"name":n,"flags":f,"constant":v} for n,f,v in cols],"rows":rows}
+                "table_size":size,"columns":[{"name":n,"flags":f,"constant":v} for n,f,v in cols],
+                "column_descriptors":column_descriptors,"rows":rows}
     except (IndexError,struct.error,ValueError):
         return None
 
