@@ -1,4 +1,5 @@
 import json
+import struct
 import tempfile
 import unittest
 from pathlib import Path
@@ -7,6 +8,7 @@ from tools.pes_model.cpk_model_asset_census import (
     CensusError,
     census_cpk,
     classify_asset_path,
+    companion_asset_detail,
     core_rig_evidence,
     compare_bone_payloads,
     CORE_RIG_BONES,
@@ -102,6 +104,45 @@ class ModelEntrySelectionTests(unittest.TestCase):
             "environment",
         )
 
+
+class CompanionAssetInspectionTests(unittest.TestCase):
+    def test_validates_same_directory_material_xml_text(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cpk = root / "source.cpk"
+            payload = b"<material><texture>playersuit_bsm.dds</texture></material>"
+            data = bytearray(b"\x00" * 320)
+            data[136:136 + len(payload)] = payload
+            cpk.write_bytes(data)
+            entry = {"path": "common/character/playersuit/playersuit.xml", "file_size": len(payload), "extract_size": len(payload), "file_offset": 8}
+            with cpk.open("rb") as source:
+                result = companion_asset_detail(source, entry, {"ContentOffset": 128, "TocOffset": 240}, len(data))
+            self.assertEqual(result["status"], "text_preview_validated")
+            self.assertIn("playersuit_bsm.dds", result["text_preview"])
+
+    def test_validates_standard_dds_header_and_mip_metadata(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cpk = root / "source.cpk"
+            payload = bytearray(128)
+            payload[0:4] = b"DDS "
+            struct.pack_into("<I", payload, 4, 124)
+            struct.pack_into("<I", payload, 12, 512)
+            struct.pack_into("<I", payload, 16, 1024)
+            struct.pack_into("<I", payload, 28, 10)
+            struct.pack_into("<I", payload, 80, 4)
+            payload[84:88] = b"DXT5"
+            data = bytearray(b"\x00" * 320)
+            data[136:264] = payload
+            cpk.write_bytes(data)
+            entry = {"path": "common/character/playersuit_bsm.dds", "file_size": 128, "extract_size": 128, "file_offset": 8}
+            with cpk.open("rb") as source:
+                result = companion_asset_detail(source, entry, {"ContentOffset": 128, "TocOffset": 240}, len(data))
+            self.assertEqual(result["status"], "dds_header_validated")
+            self.assertEqual(result["dds"]["width"], 1024)
+            self.assertEqual(result["dds"]["height"], 512)
+            self.assertEqual(result["dds"]["mipmap_count"], 10)
+            self.assertEqual(result["dds"]["fourcc"], "DXT5")
 
 class BoundedModelCensusTests(unittest.TestCase):
     def test_reads_exact_toc_offset_and_reports_non_model_signature(self):
