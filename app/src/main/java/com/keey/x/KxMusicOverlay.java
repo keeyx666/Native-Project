@@ -791,6 +791,7 @@ public final class KxMusicOverlay {
         // silently never rendered. Kaset is the first-run default; other selected models
         // reuse the same stage and remain synchronized with the floating button.
         top.addView(playerArtwork(), lp(-1, dp(132), 0, 2, 0, 6));
+        top.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 6));
         top.addView(nowRow(), lp(-1, -2, 0, 4, 0, 0));
         top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
         top.addView(controls(), lp(-1, dp(44), 0, 2, 0, 0));
@@ -2365,7 +2366,14 @@ public final class KxMusicOverlay {
             centerCassetteView.setPlaybackState(playing ? "Playing" : (has ? "Paused" : "Stopped"));
             centerCassetteView.setVisibility("cassette".equals(selectedPlayerModel) ? View.VISIBLE : View.GONE);
         }
-        if (playerModelButton != null) playerModelButton.setTextColor(artworkAccent);
+        if (playerModelButton != null) {
+            playerModelButton.setTextColor(artworkAccent);
+            int selectedIndex = 1;
+            for (int i = 0; i < KxMusicModelView.IDS.length; i++) {
+                if (KxMusicModelView.IDS[i].equals(selectedPlayerModel)) { selectedIndex = i; break; }
+            }
+            playerModelButton.setText(KxMusicModelView.LABELS[selectedIndex] + "  ▾");
+        }
         if (!open || title == null) return;
 
         String key = s.uri + "|" + (s.art != null);
