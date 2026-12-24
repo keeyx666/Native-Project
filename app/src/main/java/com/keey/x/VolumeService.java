@@ -89,7 +89,7 @@ public class VolumeService extends Service {
         public void run() {
             if (!ready || prefs == null) return;
             boolean watchLogo = "album".equals(prefs.getString("logo_src", "club"));
-            boolean watchColor = !"custom".equals(prefs.getString("cmode", "app"));
+            boolean watchColor = "album".equals(prefs.getString("cmode", "app"));
             if (!watchLogo && !watchColor) return;
             try {
                 MusicNow.Snap snap = MusicNow.poll(VolumeService.this, false);
@@ -111,7 +111,7 @@ public class VolumeService extends Service {
                 if (changed) applyStyle();
             } catch (Throwable ignored) { }
             if (ready && ("album".equals(prefs.getString("logo_src", "club"))
-                    || !"custom".equals(prefs.getString("cmode", "app"))))
+                    || "album".equals(prefs.getString("cmode", "app"))))
                 h.postDelayed(this, 1500);
         }
     };
@@ -287,13 +287,13 @@ public class VolumeService extends Service {
         ready = true;
         applyStyle();
         prefs.registerOnSharedPreferenceChangeListener(listener);
-        if ("album".equals(prefs.getString("logo_src", "club")) || !"custom".equals(prefs.getString("cmode", "app")) )
+        if ("album".equals(prefs.getString("logo_src", "club")) || "album".equals(prefs.getString("cmode", "app")))
             h.postDelayed(albumWatch, 1200);
     }
 
     // ---------- warna ----------
-    private boolean followApp() { return false; }
-    private boolean followAlbum() { return !"custom".equals(prefs.getString("cmode", "app")); }
+    private boolean followApp() { return "app".equals(prefs.getString("cmode", "app")); }
+    private boolean followAlbum() { return "album".equals(prefs.getString("cmode", "app")); }
 
     private int albumAccent() {
         // Ikuti artwork lagu yang sedang aktif. Jangan fallback ke biru saat cover putih/monokrom.
