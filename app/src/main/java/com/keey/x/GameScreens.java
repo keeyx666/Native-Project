@@ -6273,11 +6273,11 @@ public final class GameScreens implements GameShell.Renderer {
                 "Kelola berkas game, komentator, serta paket mapping PESDB melalui satu tempat.",
                 ready + " / 3 terpasang");
         LinearLayout a1 = dataPackBox(DataPackManager.Pack.DATA, "DATA PACK",
-                "folder data aplikasi", "https://… (link zip/rar data pack)");
+                "folder data aplikasi", "Paket data game disimpan di folder privat KeeyX, terpisah dari folder Download.");
         LinearLayout a2 = dataPackBox(DataPackManager.Pack.KOMENTATOR, "DATA PACK · KOMENTATOR",
-                "folder komentator aplikasi", "https://… (link zip/rar komentator)");
+                "folder komentator aplikasi", "Paket audio komentator dikelola terpisah agar tidak menimpa data game.");
         LinearLayout a3 = dataPackBox(DataPackManager.Pack.PESDB, "PESDB RELEASE DATA PACK",
-                "folder PESDB aplikasi", "mapping identitas & foto pemain terverifikasi");
+                "folder PESDB aplikasi", "Mapping identitas dan foto pemain diambil dari GitHub Releases versi stabil.");
         p.addView(a1);
         p.addView(a2, ui.margins(0, 14, 0, 0));
         p.addView(a3, ui.margins(0, 14, 0, 0));
