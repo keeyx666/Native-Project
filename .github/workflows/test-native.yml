@@ -2,7 +2,7 @@ name: Native unit tests
 
 on:
   push:
-    branches: [main, KeeyX-Update]
+    branches: [main, KeeyX-Update, KeeyX-Claude]
   pull_request:
     branches: [main]
 
