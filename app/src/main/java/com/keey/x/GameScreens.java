@@ -460,42 +460,65 @@ public final class GameScreens implements GameShell.Renderer {
     /** Layar awal tanpa save, persis index.html: kotak "Buka file save", kartu menu, Cara pakai. */
     /** Three-world dashboard cards shared by Welcome and the saved-career Home. */
     private View worldHub(boolean showCareerActions) {
-        // World chooser is a page composition; only the three selectable worlds are tiles.
         LinearLayout panel = ui.vbox();
-        panel.setPadding(0, 0, 0, 0);
-        panel.setBackgroundColor(0x00000000);
-        LinearLayout identity = ui.hbox(); identity.setGravity(Gravity.CENTER_VERTICAL);
+        panel.setBackground(ui.card(ui.PANEL, 19));
+        panel.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
+
+        LinearLayout identity = ui.hbox();
+        identity.setGravity(Gravity.CENTER_VERTICAL);
         ImageView mark = new ImageView(a);
-        mark.setImageResource(VipStatus.active(a) ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
-        mark.setScaleType(ImageView.ScaleType.FIT_CENTER); identity.addView(mark, new LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)));
-        LinearLayout copy = ui.vbox(); copy.setPadding(ui.dp(10), 0, 0, 0);
+        mark.setImageResource(VipStatus.active(a)
+                ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        identity.addView(mark, new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48)));
+
+        LinearLayout copy = ui.vbox();
+        copy.setPadding(ui.dp(12), 0, 0, 0);
         copy.addView(ui.caps("X UNIVERSE", 9.5f, ui.ACCENT));
-        copy.addView(ui.single("Three Worlds, One Universe", 15, ui.TEXT, true), ui.margins(0, 3, 0, 0));
-        copy.addView(ui.single("Your Football, Your Control.", 10.5f, ui.MUTED, false), ui.margins(0, 2, 0, 0));
-        identity.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f)); panel.addView(identity, ui.margins(0, 0, 0, 12));
-        View legacy = qaTile("trophy", "X Legacy", "Karier profesional · Offline", v -> shell.open("ml", "Menu"));
-        View league = qaTile("trophy", "X League", "Kompetisi resmi · Online", v -> shell.open("league", "Beranda"));
-        View majesty = qaTile("starf", "X Majesty", "Peringkat global · All Rank", v -> shell.open("majesty", "Beranda"));
+        copy.addView(ui.single("Three Worlds, One Universe", 16, ui.TEXT, true),
+                ui.margins(0, 3, 0, 0));
+        copy.addView(ui.single("Your Football, Your Control.", 9.5f, ui.MUTED, false),
+                ui.margins(0, 3, 0, 0));
+        identity.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
+        panel.addView(identity, ui.margins(0, 0, 0, 14));
+
+        View legacy = qaTile("trophy", "X Legacy", "Karier profesional · Offline",
+                v -> shell.open("ml", "Menu"));
+        View league = qaTile("trophy", "X League", "Kompetisi resmi · Online",
+                v -> shell.open("league", "Beranda"));
+        View majesty = qaTile("starf", "X Majesty", "Peringkat global · All Rank",
+                v -> shell.open("majesty", "Beranda"));
         panel.addView(ui.columns(wide, new float[]{1f, 1f, 1f}, legacy, league, majesty));
+
         if (showCareerActions) {
             LinearLayout actions = ui.hbox();
-            android.widget.Button open = ui.button("Buka Save", true); open.setOnClickListener(v -> host.openSave());
-            android.widget.Button fresh = ui.button("Karier Baru", false); fresh.setOnClickListener(v -> newCareerWizard());
-            actions.addView(open, ui.weight(1f, 0)); actions.addView(fresh, ui.weight(1f, 8));
-            panel.addView(actions, ui.margins(0, 12, 0, 0));
+            android.widget.Button open = ui.button("Buka Save", true);
+            open.setOnClickListener(v -> host.openSave());
+            android.widget.Button fresh = ui.button("Karier Baru", false);
+            fresh.setOnClickListener(v -> newCareerWizard());
+            actions.addView(open, ui.weight(1f, 0));
+            actions.addView(fresh, ui.weight(1f, 8));
+            panel.addView(actions, ui.margins(0, 14, 0, 0));
         }
         return panel;
     }
 
     private View welcome() {
-        LinearLayout page = newPage(); page.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12));
-        // One world selector and four compact shortcuts; folder tools stay in Save settings.
-        page.addView(worldHub(true), ui.margins(0, 0, 0, 12));
+        LinearLayout page = newPage();
+        page.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(20));
+        addPageIntro(page, "KEEYX FOOTBALL PLATFORM",
+                "Selamat datang di KeeyX",
+                "Pilih dunia permainan atau buka database dan aset sepak bola.",
+                null);
+        page.addView(worldHub(true), ui.margins(0, 0, 0, 16));
+
+        page.addView(ui.header("JELAJAHI FITUR", "PINTASAN"), ui.margins(0, 0, 0, 8));
         page.addView(qaGrid(new View[]{
-                qaTile("person", "Pemain", "Cari dan kelola pemain", v -> needCareer()),
-                qaTile("euro", "Keuangan", "Dana dan riwayat klub", v -> needCareer()),
-                qaTile("knight", "Pelatih", "Profil dan taktik pelatih", v -> needCareer()),
-                qaTile("starf", "Sejarah", "Musim dan penghargaan", v -> needCareer())}));
+                qaTile("person", "Pemain", "Kelola pemain dan skuad", v -> needCareer()),
+                qaTile("open", "Database", "PESDB dan Data Pack", v -> shell.open("database", "Data Pack")),
+                qaTile("editor", "Mod & Aset", "Kelola konten PES", v -> shell.open("mods", "Mod PES")),
+                qaTile("settings", "Pengaturan", "Tampilan dan kontrol", v -> shell.open("settings", "Umum"))
+        }));
         return wrap(page);
     }
 
@@ -550,26 +573,36 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** Kartu menu (.hf di layar awal index.html): ikon kotak + judul + keterangan. */
     private View qaTile(String icon, String title, String desc, View.OnClickListener l) {
-        LinearLayout t = ui.hbox();
-        t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setBackground(ui.card(ui.PANEL, 10));
-        t.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
-        FrameLayout box = new FrameLayout(a);
-        box.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 8, KxUi.alpha(ui.ACCENT, 0.32f)));
+        LinearLayout tile = ui.hbox();
+        tile.setGravity(Gravity.CENTER_VERTICAL);
+        tile.setBackground(ui.card(ui.PANEL, 14));
+        tile.setPadding(ui.dp(14), ui.dp(14), ui.dp(12), ui.dp(14));
+        tile.setMinimumHeight(ui.dp(76));
+        tile.setElevation(ui.lite ? 0 : ui.dp(2));
+
+        FrameLayout iconPlate = new FrameLayout(a);
+        iconPlate.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.15f), 12,
+                KxUi.alpha(ui.ACCENT, 0.52f)));
         KxIconView ic = new KxIconView(a, icon, ui.ACCENT);
-        FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18));
-        il.gravity = Gravity.CENTER;
-        box.addView(ic, il);
-        t.addView(box, new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
+        FrameLayout.LayoutParams iconLp = new FrameLayout.LayoutParams(ui.dp(21), ui.dp(21));
+        iconLp.gravity = Gravity.CENTER;
+        iconPlate.addView(ic, iconLp);
+        tile.addView(iconPlate, new LinearLayout.LayoutParams(ui.dp(42), ui.dp(42)));
+
         LinearLayout tx = ui.vbox();
-        tx.setPadding(ui.dp(10), 0, 0, 0);
-        tx.addView(ui.single(title, 13.5f, ui.TEXT, true));
-        TextView d = ui.text(desc, 11.5f, ui.MUTED, false);
-        d.setMaxLines(2);
-        tx.addView(d);
-        t.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
-        t.setOnClickListener(l);
-        return t;
+        tx.setPadding(ui.dp(12), 0, ui.dp(6), 0);
+        tx.addView(ui.single(title, 14, ui.TEXT, true));
+        TextView detail = ui.text(desc, 11, ui.MUTED, false);
+        detail.setMaxLines(2);
+        detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        tx.addView(detail);
+        tile.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView arrow = ui.single("›", 22, ui.ACCENT, true);
+        tile.addView(arrow);
+        tile.setOnClickListener(l);
+        tile.setFocusable(true);
+        tile.setClickable(true);
+        return tile;
     }
 
     private View qaGrid(View[] tiles) { return idxGrid(tiles, 2); }
@@ -808,6 +841,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View home() throws JSONException {
         LinearLayout p = newPage();
+        p.addView(worldHub(false), ui.margins(0, 0, 0, 14));
         JSONObject summary = repo.summary();
         long me = sd.myTeam();
         if (repo.readOnlyReason() != null) {

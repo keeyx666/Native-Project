@@ -210,10 +210,15 @@ public final class KxUi {
 
     public GradientDrawable rect(int fill, float radiusDp, int stroke) {
         GradientDrawable g = new GradientDrawable();
-        g.setColor(fill);
-        // Sudut terukur: kontrol, chip, dan panel tidak berubah menjadi pil yang berlebihan.
-        g.setCornerRadius(dp(Math.max(4f, Math.min(radiusDp, 12f))));
-        if (stroke != 0) g.setStroke(Math.max(1, dp(1)), stroke);
+        if (fill == 0x00000000) {
+            g.setColor(fill);
+        } else {
+            g.setOrientation(GradientDrawable.Orientation.TL_BR);
+            g.setColors(new int[]{mix(fill, ACCENT, 0.07f), fill, mix(fill, BG, 0.10f)});
+        }
+        g.setCornerRadius(dp(Math.max(7f, Math.min(radiusDp, 22f))));
+        if (stroke != 0) g.setStroke(Math.max(1, dp(1)), mix(stroke, ACCENT, 0.16f));
+        g.setDither(true);
         return g;
     }
 
@@ -226,19 +231,18 @@ public final class KxUi {
         return new RippleDrawable(ColorStateList.valueOf(alpha(0xFFFFFFFF, 0.20f)), content, mask);
     }
 
-    /** Kartu solid navy: tanpa kaca/transparansi/gradasi dekoratif, dengan garis pemisah halus. */
+    /** Premium KeeyX surface: layered navy, precise electric-blue outline. */
     public Drawable card(int fill, float radiusDp) {
-        // Shared stadium-glass surface: deep navy body, restrained accent bloom, crisp edge.
         GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{mix(fill, ACCENT, 0.065f), fill, mix(fill, BG, 0.045f)});
-        g.setCornerRadius(dp(Math.max(6f, Math.min(radiusDp, 14f))));
-        g.setStroke(Math.max(1, dp(1)), KxUi.mix(LINE, ACCENT, 0.18f));
+                new int[]{mix(fill, ACCENT, 0.075f), fill, mix(fill, 0xFF020611, 0.20f)});
+        g.setCornerRadius(dp(Math.max(10f, Math.min(radiusDp, 20f))));
+        g.setStroke(Math.max(1, dp(1)), mix(LINE, ACCENT, 0.30f));
+        g.setDither(true);
         return g;
     }
 
-    /** Latar halaman mengikuti mode tampilan index: transparan di atas wallpaper bila Glass aktif. */
+    /** Near-black stadium canvas with a restrained blue light field. */
     public Drawable pageBackground() {
-        // Deep stadium navy with a very low-energy accent wash; Glass remains user-controlled.
         android.content.SharedPreferences p = a.getSharedPreferences(GameShell.PREFS, 0);
         if (VipStatus.active(a) && p.getBoolean("glass", false)) {
             int transparency = Math.max(0, Math.min(85, p.getInt("glass_t", 45)));
@@ -247,7 +251,7 @@ public final class KxUi {
             return new ColorDrawable(alpha(base, 1f - transparency / 100f));
         }
         return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{mix(BG, ACCENT, 0.035f), BG, mix(BG, 0xFF000000, 0.08f)});
+                new int[]{mix(BG, ACCENT2, 0.07f), BG, 0xFF02050C});
     }
 
     /** Status Glass disimpan bersama preferensi shell dan dibaca ulang saat kerangka dibangun. */
@@ -255,12 +259,13 @@ public final class KxUi {
         return VipStatus.active(c) && c.getSharedPreferences(GameShell.PREFS, 0).getBoolean("glass", false);
     }
 
-    /** Papan LED: hitam dengan grid titik halus (tanpa grid di mode ringan). */
+    /** Scoreboard surface — deep black with a cool LED edge. */
     public Drawable ledBoard(float radiusDp) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                lite ? new int[]{0xFF05070C, 0xFF05070C} : new int[]{0xFF0B0F18, 0xFF04060A});
-        g.setCornerRadius(dp(snapRadius(radiusDp)));
-        g.setStroke(Math.max(1, dp(1)), mix(LED, 0xFF05070C, 0.18f));
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                lite ? new int[]{0xFF030711, 0xFF030711} : new int[]{0xFF07152A, 0xFF02050C});
+        g.setCornerRadius(dp(Math.max(10f, radiusDp)));
+        g.setStroke(Math.max(1, dp(1)), alpha(ACCENT, 0.66f));
+        if (!lite) g.setDither(true);
         return g;
     }
 
@@ -279,47 +284,49 @@ public final class KxUi {
 
     public LinearLayout panel() {
         LinearLayout p = vbox();
-        p.setBackground(card(PANEL, 10));
-        p.setPadding(dp(14), dp(14), dp(14), dp(14));
+        p.setBackground(card(PANEL, 16));
+        p.setPadding(dp(16), dp(16), dp(16), dp(16));
+        p.setElevation(lite ? 0 : dp(2));
         return p;
     }
 
-    /** Tag siaran: pil berwarna klub berisi judul, keterangan abu di kanan. */
+    /** Section heading: neon-blue marker, strong title, quiet supporting value. */
     public LinearLayout header(String title, String right) {
         LinearLayout h = hbox();
-
-        // KeeyX signature: a narrow club-colour rail anchors section titles across every native page.
-        GradientDrawable rail = new GradientDrawable();
-        rail.setColor(BRAND ? LG_RT : ACCENT);
-        rail.setCornerRadius(dp(2));
+        GradientDrawable rail = new GradientDrawable(
+                GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{BRAND ? LG_RT : ACCENT, mix(BRAND ? LG_RT : ACCENT, ACCENT2, 0.35f)});
+        rail.setCornerRadius(dp(3));
         View mark = new View(a);
         mark.setBackground(rail);
-        h.addView(mark, new LinearLayout.LayoutParams(dp(3), dp(13)));
+        h.addView(mark, new LinearLayout.LayoutParams(dp(3), dp(18)));
 
-        TextView t = caps(title, 12.5f, BRAND ? LG_RT : MUTED);
-        t.setLetterSpacing(0.09f);
+        TextView t = caps(title, 12.5f, BRAND ? LG_RT : ACCENT);
+        t.setLetterSpacing(0.10f);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setMaxWidth(dp(280));
-        t.setPadding(0, dp(2), 0, dp(2));
+        t.setMaxWidth(dp(300));
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-2, -2);
-        titleLp.leftMargin = dp(8);
+        titleLp.leftMargin = dp(9);
         h.addView(t, titleLp);
 
-        TextView r = single(right == null ? "" : right, 11, MUTED, false);
+        TextView r = single(right == null ? "" : right, 10.5f, MUTED, false);
         r.setGravity(Gravity.END);
         r.setPadding(dp(10), 0, 0, 0);
         h.addView(r, new LinearLayout.LayoutParams(0, -2, 1f));
-        h.setPadding(0, 0, 0, dp(8));
+        h.setPadding(0, 0, 0, dp(10));
         return h;
     }
 
-    /** A section is a flat working area; only standalone data/actions receive a card surface. */
     public LinearLayout section(String title, String right) {
         LinearLayout section = vbox();
-        section.setPadding(0, dp(5), 0, 0);
+        section.setPadding(0, dp(8), 0, 0);
         section.addView(header(title, right));
-        section.addView(divider());
+        View divider = new View(a);
+        GradientDrawable line = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{alpha(ACCENT, 0.68f), alpha(LINE, 0.46f), 0x001B416D});
+        divider.setBackground(line);
+        section.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
         return section;
     }
 
@@ -395,60 +402,58 @@ public final class KxUi {
     }
 
     public TextView chip(String s, int fg, int bg) {
-        TextView t = text(s, 11, fg, true);
+        TextView t = text(s, 10.5f, fg, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(rect(bg, 99, 0));
-        t.setPadding(dp(10), dp(4), dp(10), dp(4));
+        t.setBackground(rect(bg, 99, alpha(ACCENT, 0.42f)));
+        t.setPadding(dp(11), dp(5), dp(11), dp(5));
         return oneLine(t);
     }
 
     public TextView outlineChip(String s, int color) {
-        TextView t = text(s, 11, color, true);
+        TextView t = text(s, 10.5f, color, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(rect(0x00000000, 99, alpha(color, 0.5f)));
-        t.setPadding(dp(10), dp(4), dp(10), dp(4));
+        t.setBackground(rect(0x00000000, 99, alpha(color, 0.72f)));
+        t.setPadding(dp(11), dp(5), dp(11), dp(5));
         return oneLine(t);
     }
 
-    /** Kotak statistik: label kecil, angka besar. */
     public LinearLayout stat(String label, String value, int valueColor) {
         LinearLayout s = vbox();
-        s.setBackground(card(PANEL2, 9));
-        s.setPadding(dp(12), dp(10), dp(12), dp(10));
+        s.setBackground(card(PANEL2, 13));
+        s.setPadding(dp(14), dp(12), dp(14), dp(12));
         s.addView(caps(label, 9.5f, MUTED));
-        TextView v = num(value, 20, valueColor);
-        v.setPadding(0, dp(6), 0, 0);
+        TextView v = num(value, 21, valueColor);
+        v.setPadding(0, dp(7), 0, 0);
         v.setSingleLine(true);
         v.setEllipsize(TextUtils.TruncateAt.END);
         s.addView(v);
         return s;
     }
 
-    /** Tombol pil. Utama = warna klub; biasa = garis tipis. */
     public Button button(String label, boolean primary) {
         Button b = new Button(a);
         b.setText(Lang.t(label));
         b.setAllCaps(false);
         b.setTextSize(14);
-        b.setTypeface(primary ? BOLD : Typeface.DEFAULT);
-        b.setMinHeight(dp(44));
-        b.setMinimumHeight(dp(44));
-        b.setPadding(dp(14), dp(9), dp(14), dp(9));
+        b.setTypeface(primary ? BOLD : Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        b.setMinHeight(dp(48));
+        b.setMinimumHeight(dp(48));
+        b.setPadding(dp(16), dp(10), dp(16), dp(10));
         b.setStateListAnimator(null);
         if (primary) {
-            // Electric-blue action treatment from the reference, still driven by the active club palette.
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                    new int[]{mix(ACCENT2, ACCENT, 0.28f), ACCENT, mix(ACCENT, 0xFFFFFFFF, 0.10f)});
-            g.setCornerRadius(dp(10));
-            g.setStroke(Math.max(1, dp(1)), KxUi.mix(ACCENT, 0xFFFFFFFF, 0.22f));
+            GradientDrawable g = new GradientDrawable(
+                    GradientDrawable.Orientation.TL_BR,
+                    new int[]{mix(ACCENT, 0xFF7CEBFF, 0.10f), ACCENT, ACCENT2});
+            g.setCornerRadius(dp(13));
+            g.setStroke(Math.max(1, dp(1)), alpha(0xFFBEEBFF, 0.42f));
             b.setBackground(g);
             b.setTextColor(0xFFFFFFFF);
+            if (!lite) b.setElevation(dp(3));
         } else {
-            b.setBackground(card(BG2, 10));
+            b.setBackground(card(BG2, 13));
             b.setTextColor(TEXT);
         }
-        b.setBackground(ripple(b.getBackground(), 10));
+        b.setBackground(ripple(b.getBackground(), 13));
         return b;
     }
 

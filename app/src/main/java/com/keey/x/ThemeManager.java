@@ -63,21 +63,20 @@ public final class ThemeManager {
     /** Tampilan bawaan KeeyX native (dipakai saat belum ada save / klub tidak diketahui). */
     public static Palette defaultPalette() {
         Palette p = new Palette();
-        // KeeyX Premium Night: solid navy/black surfaces, cool readable text, restrained electric-blue accents.
-        // Exact :root palette from source-reference/index.html (single source of truth).
-        p.bg = 0xFF0B1020;
-        p.bg2 = 0xFF121A2E;
-        p.card = 0xFF18233B;
-        p.line = 0xFF2A3A5C;
-        p.hdr = 0xEB0B1020; // rgba(11,16,32,.92)
-        p.inp = 0xFF0F172A;
-        p.inp2 = 0xFF10213F;
-        p.sf = 0xFF223457;
-        p.tx = 0xFFEEF3FF;
-        p.mut = 0xFF93A4C6;
-        p.tagc = 0xFFCFE2FF;
-        p.ac = 0xFF5AA2FF;
-        p.ac2 = 0xFF2F6FD6;
+        // KeeyX signature: obsidian navy, electric-blue light, high-contrast matchday surfaces.
+        p.bg = 0xFF050914;
+        p.bg2 = 0xFF08152A;
+        p.card = 0xFF0B1C35;
+        p.line = 0xFF1B416D;
+        p.hdr = 0xF2050914;
+        p.inp = 0xFF071326;
+        p.inp2 = 0xFF0B2343;
+        p.sf = 0xFF12315B;
+        p.tx = 0xFFF2F7FF;
+        p.mut = 0xFF91A9CB;
+        p.tagc = 0xFFD7E9FF;
+        p.ac = 0xFF149BFF;
+        p.ac2 = 0xFF0756D8;
         p.kit1 = p.ac2;
         p.kit2 = p.bg;
         p.kitt = 0xFFFFFFFF;
