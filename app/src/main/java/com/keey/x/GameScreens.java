@@ -4333,21 +4333,32 @@ public final class GameScreens implements GameShell.Renderer {
         boolean overlayPermission = android.provider.Settings.canDrawOverlays(a);
         android.content.SharedPreferences volumePrefs = a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE);
 
-        LinearLayout music = ui.section("TOMBOL MUSIK", KxMusicOverlay.installed(a) ? "Pemutar aktif" : "Pemutar mati");
-        music.addView(ui.text("Atur model kaset/vinyl, ukuran tombol, bagian yang terlihat, dan kemunculan tombol di dalam maupun di luar aplikasi.", 12.5f, ui.MUTED, false));
-        music.addView(kv("Status", !vip ? "Khusus VIP" : !overlayPermission ? "Izin overlay belum diberikan" : KxMusicBubble.enabled(a) ? "Siap digunakan" : "Dimatikan"));
-        android.widget.Button musicButton = ui.accentButton("Atur tombol Musik");
-        musicButton.setOnClickListener(v -> shell.open("settings", "Musik"));
-        music.addView(musicButton, ui.margins(0, 10, 0, 0));
+        boolean musicEnabled = KxMusicOverlay.installed(a);
         boolean volumeEnabled = volumePrefs.getBoolean("enabled", false) && overlayPermission && vip;
-        LinearLayout volume = ui.section("TOMBOL VOLUME", volumeEnabled ? "Aktif" : "Tidak aktif");
-        volume.addView(ui.text("Atur bentuk, ukuran, transparansi, jarak, warna, gambar, dan visibilitas tombol + / −.", 12.5f, ui.MUTED, false));
-        volume.addView(kv("Status", !vip ? "Khusus VIP" : !overlayPermission ? "Izin overlay belum diberikan" : volumeEnabled ? "Berjalan" : "Dimatikan"));
-        android.widget.Button volumeButton = ui.accentButton("Atur tombol Volume");
+        String combinedStatus = volumeEnabled
+                ? "Kontrol gabungan aktif"
+                : musicEnabled ? "Pemutar aktif · tombol global belum aktif" : "Kontrol belum diaktifkan";
+
+        LinearLayout combined = ui.section("KONTROL TERPADU", combinedStatus);
+        combined.addView(ui.text("Satu tombol mengambang untuk volume dan pemutar musik. Tidak ada dua tombol yang saling menumpuk.", 12.5f, ui.MUTED, false));
+        combined.addView(ui.divider(), ui.margins(0, 10, 0, 8));
+        combined.addView(kv("Ketuk singkat", "Kontrol volume sistem"));
+        combined.addView(kv("Tekan dan tahan", "Buka pemutar musik KeeyX"));
+        combined.addView(kv("Geser", "Pindahkan posisi tombol"));
+        combined.addView(kv("Status player", musicEnabled ? "Terpasang" : "Belum diaktifkan"));
+        combined.addView(kv("Status tombol global",
+                !vip ? "Khusus VIP" : !overlayPermission ? "Izin overlay belum diberikan"
+                        : volumeEnabled ? "Aktif" : "Tidak aktif"));
+
+        LinearLayout actions = ui.hbox();
+        android.widget.Button playerButton = ui.button("Atur pemutar", false);
+        playerButton.setOnClickListener(v -> shell.open("settings", "Musik"));
+        android.widget.Button volumeButton = ui.accentButton("Atur tombol gabungan");
         volumeButton.setOnClickListener(v -> shell.open("settings", "Tombol volume"));
-        volume.addView(volumeButton, ui.margins(0, 10, 0, 0));
-        page.addView(ui.columns(land, new float[]{1f, 1f}, music, volume),
-                ui.margins(0, 0, 0, 12));
+        actions.addView(playerButton, ui.weight(1f, 0));
+        actions.addView(volumeButton, ui.weight(1f, 8));
+        combined.addView(actions, ui.margins(0, 12, 0, 0));
+        page.addView(combined, ui.margins(0, 0, 0, 12));
 
         if (!overlayPermission) {
             android.widget.Button permission = ui.button("Berikan izin tampil di atas aplikasi lain", false);
