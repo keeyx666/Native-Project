@@ -468,7 +468,8 @@ public final class GameShell {
         LinearLayout.LayoutParams mainLp = new LinearLayout.LayoutParams(-1, 0, 1f);
         int maxW = ui.dp(860);
         int screenW = a.getResources().getDisplayMetrics().widthPixels;
-        if (screenW > maxW) {
+        // Portrait uses a readable content measure; landscape deliberately fills the full width.
+        if (!landscape && screenW > maxW) {
             mainLp.width = maxW;
             mainLp.gravity = Gravity.CENTER_HORIZONTAL;
         }
@@ -940,6 +941,12 @@ public final class GameShell {
         seasonMeta.setLetterSpacing(0.10f);
         seasonMeta.setPadding(0, ui.dp(2), 0, 0);
         col.addView(seasonMeta);
+        // Keep the canonical KeeyX slogan visible both before and after a save is opened.
+        TextView slogan = ui.single("Your Football Save, Your Control.", 8.5f, ui.MUTED, false);
+        slogan.setSingleLine(true);
+        slogan.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        slogan.setPadding(0, ui.dp(2), 0, 0);
+        col.addView(slogan);
         identity.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
 
         // Kolom kontrol kanan mengikuti hdrTidy/hdrRight di index.html:
