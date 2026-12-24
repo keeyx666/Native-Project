@@ -46,6 +46,36 @@ def utf_table_with_raw_descriptor(descriptor: bytes, row_bytes: bytes, table_nam
     return bytes(packet)
 
 
+def utf_table_with_raw_schema(schema: bytes, row_bytes: bytes, strings: bytes, column_count: int, table_name_offset: int = 7):
+    rows_offset = 32 + len(schema)
+    strings_offset = rows_offset + len(row_bytes)
+    data_offset = strings_offset + len(strings)
+    packet = bytearray(data_offset)
+    packet[:4] = b"@UTF"
+    struct.pack_into(
+        ">IIII",
+        packet,
+        4,
+        len(packet) - 8,
+        rows_offset - 8,
+        strings_offset - 8,
+        data_offset - 8,
+    )
+    struct.pack_into(
+        ">IHHI",
+        packet,
+        20,
+        table_name_offset,
+        column_count,
+        len(row_bytes),
+        1,
+    )
+    packet[32:rows_offset] = schema
+    packet[rows_offset:strings_offset] = row_bytes
+    packet[strings_offset:data_offset] = strings
+    return bytes(packet)
+
+
 class DatabasePathCandidateTests(unittest.TestCase):
     def test_recognizes_known_pes_database_files(self):
         from tools.pes_model.cpk_sparse_utf_inventory import is_player_database_path
@@ -106,6 +136,66 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
         self.assertEqual(probe["descriptor_region_hex"], descriptor.hex())
         self.assertEqual(probe["column_count"], 1)
         self.assertEqual(probe["table_name_probe"], "CpkTocInfo")
+
+    def test_cpktocinfoex_44_byte_schema_includes_constant_value_not_padding(self):
+        strings = (
+            b"<NULL>\\x00CpkTocInfoEx\\x00DirName\\x00FileName\\x00FileSize\\x00"
+            b"ExtractSize\\x00FileOffset\\x00ID\\x00UserString\\x00CRC\\x00"
+        )
+        schema = b"".join([
+            b"\\x5a" + struct.pack(">I", 20),  # DirName: row string
+            b"\\x5a" + struct.pack(">I", 28),  # FileName: row string
+            b"\\x54" + struct.pack(">I", 37),  # FileSize: row u32
+            b"\\x54" + struct.pack(">I", 46),  # ExtractSize: row u32
+            b"\\x56" + struct.pack(">I", 58),  # FileOffset: row u64
+            b"\\x54" + struct.pack(">I", 69),  # ID: row u32
+            b"\\x3a" + struct.pack(">I", 72) + struct.pack(">I", 0),  # UserString: constant string
+            b"\\x54" + struct.pack(">I", 83),  # CRC: row u32
+        ])
+        packet = utf_table_with_raw_schema(schema, bytes(32), strings, 8)
+        parsed = parse_utf(packet, 0)
+        probe = probe_utf_layout(packet, 0)
+
+        self.assertIsNotNone(parsed)
+        self.assertEqual(
+            [column["name"] for column in parsed["columns"]],
+            ["DirName", "FileName", "FileSize", "ExtractSize", "FileOffset", "ID", "UserString", "CRC"],
+        )
+        self.assertEqual(probe["descriptor_region_length"], 44)
+        self.assertEqual(probe["descriptor_region_hex"], schema.hex())
+        self.assertEqual(parsed["columns"][6]["storage"], 0x30)
+
+    def test_unresolved_leading_names_do_not_shift_later_five_byte_descriptors(self):
+        strings = (
+            b"<NULL>\\x00CpkTocInfoEx\\x00DirName\\x00FileName\\x00FileSize\\x00"
+            b"ExtractSize\\x00FileOffset\\x00ID\\x00UserString\\x00CRC\\x00"
+        )
+        schema = b"".join([
+            bytes.fromhex("5a70000014"),  # unresolved name offset
+            bytes.fromhex("5a7d00001c"),  # unresolved name offset
+            bytes.fromhex("54814cc660"),  # unresolved name offset
+            b"\\x54" + struct.pack(">I", 46),
+            b"\\x56" + struct.pack(">I", 58),
+            b"\\x54" + struct.pack(">I", 69),
+            b"\\x3a" + struct.pack(">I", 72) + struct.pack(">I", 0),
+            b"\\x54" + struct.pack(">I", 83),
+        ])
+        packet = utf_table_with_raw_schema(schema, bytes(32), strings, 8)
+        parsed = parse_utf(packet, 0)
+        probe = probe_utf_layout(packet, 0)
+
+        self.assertIsNotNone(parsed)
+        self.assertEqual(
+            [column["name"] for column in parsed["columns"]],
+            ["", "", "", "ExtractSize", "FileOffset", "ID", "UserString", "CRC"],
+        )
+        self.assertEqual(
+            [column["name"] for column in parsed["columns"]][3:],
+            ["ExtractSize", "FileOffset", "ID", "UserString", "CRC"],
+        )
+        self.assertEqual(probe["descriptor_region_length"], 44)
+        self.assertEqual(probe["descriptor_region_hex"], schema.hex())
+        self.assertEqual(parsed["columns"][6]["storage"], 0x30)
 
     def test_invalid_utf_packet_carries_bounded_raw_descriptor_evidence(self):
         name_offset = len(b"CpkTocInfo") + 1
