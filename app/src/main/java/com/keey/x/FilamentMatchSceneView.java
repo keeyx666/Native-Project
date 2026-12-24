@@ -379,6 +379,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         else if (cycle < 5.45f) speed = 4.25f;
         else speed = 6.65f;
         frame.matchTick = Math.max(0, Math.round(editorPreviewSeconds / PlayMatch.DT));
+        frame.simulationTick = frame.matchTick;
         frame.playerSpeedMetersPerSecond[editorPreviewPlayer] = speed;
         frame.playerState[editorPreviewPlayer] = speed < .35f ? MatchWorldFrame.STATE_IDLE
                 : speed < 2f ? MatchWorldFrame.STATE_WALK
@@ -414,7 +415,8 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private void renderSnapshot(float alpha) {
         TransformManager tm = viewer.getEngine().getTransformManager();
         float blend = clamp(Float.isFinite(alpha) ? alpha : 0f, 0f, 1f);
-        float simTime = frame.matchTick * PlayMatch.DT + blend * PlayMatch.DT;
+        int absoluteRenderTick = frame.simulationTick > 0 ? frame.simulationTick : frame.matchTick;
+        float simTime = absoluteRenderTick * PlayMatch.DT + blend * PlayMatch.DT;
 
         for (int i = 0; i < PLAYERS; i++) {
             if (editorPreview && i != editorPreviewPlayer) continue;
@@ -451,7 +453,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                     frame.playerGaitPhase[i], frame.playerMovementStyle[i]);
             // Step the secondary spring only when the fixed 60 Hz match tick advances.
             // Display refresh may be 30/45/60/90/120 Hz; cloth motion stays deterministic.
-            int tick = frame.matchTick;
+            int tick = absoluteRenderTick;
             int visualSeed = frame.playerVisualSeed[i];
             if (secondaryMotionTick[i] < 0 || tick < secondaryMotionTick[i]
                     || secondaryMotionVisualSeed[i] != visualSeed) {
