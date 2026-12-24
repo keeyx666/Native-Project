@@ -3207,7 +3207,7 @@ public final class MainActivity extends Activity {
             case "Klasemen ini merupakan hasil perhitungan dari hasil pertandingan yang tersimpan; bukan prediksi atau klasemen live.": return getString(R.string.ui_read_only_standings);
             case "Edit titik pemain ": return getString(R.string.ui_player_edit_point);
 
-            default: return value;
+            default: return Lang.exact(value);
         }
     }
 

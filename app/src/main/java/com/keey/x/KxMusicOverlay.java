@@ -1566,7 +1566,7 @@ public final class KxMusicOverlay {
         boolean phoneAvailable = o.phoneBatteryLevel >= 0;
         phoneBatIcon.setVisibility(phoneAvailable ? View.VISIBLE : View.GONE);
         phoneBatLabel.setVisibility(phoneAvailable ? View.VISIBLE : View.GONE);
-        phoneBatLabel.setText(phoneAvailable ? "HP " + o.phoneBatteryLevel + "%" : "");
+        phoneBatLabel.setText(phoneAvailable ? Lang.t("HP ") + o.phoneBatteryLevel + "%" : "");
         phoneBatLabel.setTextColor(phoneAvailable && o.phoneBatteryLevel <= 20 ? 0xFFFF6464 : ui.MUTED);
 
         if (bluetooth && KxAudioOut.btPermissionMissing(a)

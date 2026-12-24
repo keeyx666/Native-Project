@@ -112,7 +112,7 @@ public class LangTest {
     }
 
     @Test public void walletMusicAccessibilityAndLeagueFeedbackAreTranslated() {
-        assertEquals("Manual transfer to KeeyX account", Lang.t("TRANSFER MANUAL KE REKENING KEEYX"));
+        assertEquals("MANUAL TRANSFER TO KEEYX ACCOUNT", Lang.t("TRANSFER MANUAL KE REKENING KEEYX"));
         assertEquals("Account number: ", Lang.t("No. rekening: "));
         assertEquals("Account name: ", Lang.t("Atas nama: "));
         assertEquals("Unmute music", Lang.t("Suarakan musik"));
@@ -122,6 +122,19 @@ public class LangTest {
         assertEquals("This club catalog only has ", Lang.t("Katalog klub ini hanya menyediakan "));
         assertEquals("Registration failed: ", Lang.t("Pendaftaran gagal: "));
         assertEquals("KeeyX Manager", Lang.t("Pelatih KeeyX"));
+    }
+
+    @Test public void exactLookupTranslatesKnownLabelsWithoutChangingDynamicText() {
+        assertEquals("Sign in with Google", Lang.exact("Login dengan Google"));
+        assertEquals("Pekan 2 dari 5", Lang.exact("Pekan 2 dari 5"));
+        assertEquals("Matchday 2 of 5", Lang.t("Pekan 2 dari 5"));
+        assertEquals("\nYOUR CLUB POSITION\n", Lang.t("\nPOSISI KLUBMU\n"));
+        assertEquals("Sign in with Google", Lang.exact("Login dengan Google"));
+        assertEquals("Manage Release v11 Assets", Lang.exact("Kelola Aset Release v11"));
+        assertEquals("VIP Plans & Payments in Indonesia", Lang.t("Paket VIP & pembayaran Indonesia"));
+        assertEquals("Cards", Lang.t("Kartu"));
+        assertEquals("TACTICS SETUP", Lang.t("SET TAKTIK"));
+        assertEquals("Back to Home", Lang.exact("Kembali ke Beranda"));
     }
 
     @Test public void indonesianScreenLabelsRemainIndonesian() throws Exception {

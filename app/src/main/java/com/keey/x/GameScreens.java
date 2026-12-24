@@ -571,7 +571,7 @@ public final class GameScreens implements GameShell.Renderer {
         nl.leftMargin = ui.dp(8);
         btns.addView(nc, nl);
         dz.addView(btns);
-        TextView priv = ui.text("\uD83D\uDD12  Karier Offline dan file .Xsave tersimpan di perangkat. Online memakai akun KeeyX.", 11.5f, ui.MUTED, false);
+        TextView priv = ui.text("\uD83D\uDD12  " + Lang.t("Karier Offline dan file .Xsave tersimpan di perangkat. Online memakai akun KeeyX."), 11.5f, ui.MUTED, false);
         priv.setBackground(ui.rect(KxUi.alpha(KxUi.GREEN, 0.12f), 99, KxUi.alpha(KxUi.GREEN, 0.3f))); // .dz-priv: pil penuh, --ok 12%/30%
         priv.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
         dz.addView(priv, ui.margins(0, 16, 0, 0));
@@ -6795,34 +6795,34 @@ public final class GameScreens implements GameShell.Renderer {
                 String period=result==null?"":result.optString("period","");
                 String reset=result==null?"":result.optString("next_reset_at","");
                 StringBuilder text=new StringBuilder();
-                if(leaderboard==null||leaderboard.length()==0)text.append("Belum ada hasil All Rank pada periode ini.");
+                if(leaderboard==null||leaderboard.length()==0)text.append(Lang.t("Belum ada hasil All Rank pada periode ini."));
                 else for(int i=0;i<leaderboard.length()&&i<20;i++){
                     JSONObject row=leaderboard.optJSONObject(i);if(row==null)continue;
                     int rank=row.optInt("rank",i+1),points=row.optInt("points"),played=row.optInt("played");
                     String club=row.optString("club_name","Klub");
                     text.append(String.format(Locale.US,"%02d  %s\n",rank,club));
-                    text.append("     ").append(points).append(" poin · ").append(played).append(" laga")
+                    text.append("     ").append(points).append(Lang.t(" poin · ")).append(played).append(Lang.t(" laga"))
                         .append(" · W ").append(row.optInt("won")).append(" / D ").append(row.optInt("drawn"))
                         .append(" / L ").append(row.optInt("lost"))
                         .append(" · GD ").append(row.optInt("goal_difference")).append("\n");
                 }
                 if(mine!=null){
-                    text.append("\nPOSISI KLUBMU\n").append("#").append(mine.optInt("rank"))
+                    text.append(Lang.t("\nPOSISI KLUBMU\n")).append("#").append(mine.optInt("rank"))
                         .append(" · ").append(mine.optString("club_name","Klub"))
-                        .append(" · ").append(mine.optInt("points")).append(" poin");
-                }else text.append("\nKlubmu belum memiliki hasil terverifikasi pada periode ini.");
-                String summary="Periode "+(period.isEmpty()?"bulan berjalan":period)
-                    +(reset.isEmpty()?"":" · reset berikutnya "+reset);
+                        .append(" · ").append(mine.optInt("points")).append(Lang.t(" poin"));
+                }else text.append("\n").append(Lang.t("Klubmu belum memiliki hasil terverifikasi pada periode ini."));
+                String summary=Lang.t("Periode ")+(period.isEmpty()?Lang.t("bulan berjalan"):period)
+                    +(reset.isEmpty()?"":Lang.t(" · reset berikutnya ")+reset);
                 String output=text.toString();
                 leagueMain.post(()->{
                     if(!KxDialog.alive(a))return;
-                    status.setText(summary);rows.setText(output);refresh.setEnabled(true);refresh.setText("Perbarui peringkat");
+                    status.setText(summary);rows.setText(output);refresh.setEnabled(true);refresh.setText(Lang.t("Perbarui peringkat"));
                 });
             }catch(Exception e){
-                String message="Peringkat global belum dapat dimuat: "+GameLabels.msg(e);
+                String message=Lang.t("Peringkat global belum dapat dimuat: ")+GameLabels.msg(e);
                 leagueMain.post(()->{
                     if(!KxDialog.alive(a))return;
-                    status.setText(message);rows.setText("");refresh.setEnabled(true);refresh.setText("Coba lagi");
+                    status.setText(message);rows.setText("");refresh.setEnabled(true);refresh.setText(Lang.t("Coba lagi"));
                 });
             }
         });
@@ -7083,8 +7083,8 @@ public final class GameScreens implements GameShell.Renderer {
                     if(player==null)player=row; // catalog endpoint returns flat player identity/name fields
                     if(card.isEmpty()||serial.isEmpty()||!clubId.equals(row.optString("club_id",clubId)))continue;
                     keys.add(card+":"+serial);
-                    labels.add(player.optString("name",player.optString("short_name","Pemain"))+
-                        " · "+player.optString("position","Resmi"));
+                    labels.add(player.optString("name",player.optString("short_name",Lang.t("Pemain")))+
+                        " · "+player.optString("position",Lang.t("Resmi")));
                 }
                 leagueMain.post(()->{
                     button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));
