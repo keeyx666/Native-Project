@@ -182,6 +182,7 @@ public final class GameScreens implements GameShell.Renderer {
                 case "editor/Formasi": return formationEditor();
                 case "editor/Bersihkan": host.career().showHistory(); return null;
                 case "settings/Umum": return generalSettings();
+                case "settings/Kontrol": return controlsSettings();
                 case "settings/Save": return saveManager();
                 case "settings/VIP": return vipScreen();
                 case "settings/Tampilan": return displaySettings();
@@ -4114,6 +4115,42 @@ public final class GameScreens implements GameShell.Renderer {
         return wrap(p);
     }
 
+    /** Satu pintu pengaturan untuk kedua kontrol mengambang agar mudah ditemukan pengguna. */
+    private View controlsSettings() {
+        LinearLayout page = newPage();
+        addPageIntro(page, "PENGATURAN / KONTROL", "Kontrol mengambang", "Atur tombol Musik dan Volume dari satu tempat. Perubahan desain diterapkan pada kontrol aktif.", "KeeyX Native");
+
+        boolean vip = VipStatus.active(a);
+        boolean overlayPermission = android.provider.Settings.canDrawOverlays(a);
+        android.content.SharedPreferences musicPrefs = a.getSharedPreferences(KxMusicOverlay.POS, android.content.Context.MODE_PRIVATE);
+        android.content.SharedPreferences volumePrefs = a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE);
+
+        LinearLayout music = ui.section("TOMBOL MUSIK", KxMusicOverlay.installed(a) ? "Pemutar aktif" : "Pemutar mati");
+        music.addView(ui.text("Atur model kaset/vinyl, ukuran tombol, bagian yang terlihat, dan kemunculan tombol di dalam maupun di luar aplikasi.", 12.5f, ui.MUTED, false));
+        music.addView(kv("Status", !vip ? "Khusus VIP" : !overlayPermission ? "Izin overlay belum diberikan" : KxMusicBubble.enabled(a) ? "Siap digunakan" : "Dimatikan"));
+        android.widget.Button musicButton = ui.accentButton("Atur tombol Musik");
+        musicButton.setOnClickListener(v -> shell.open("settings", "Musik"));
+        music.addView(musicButton, ui.margins(0, 10, 0, 0));
+        page.addView(music, ui.margins(0, 0, 0, 12));
+
+        boolean volumeEnabled = volumePrefs.getBoolean("enabled", false) && overlayPermission && vip;
+        LinearLayout volume = ui.section("TOMBOL VOLUME", volumeEnabled ? "Aktif" : "Tidak aktif");
+        volume.addView(ui.text("Atur bentuk, ukuran, transparansi, jarak, warna, gambar, dan visibilitas tombol + / −.", 12.5f, ui.MUTED, false));
+        volume.addView(kv("Status", !vip ? "Khusus VIP" : !overlayPermission ? "Izin overlay belum diberikan" : volumeEnabled ? "Berjalan" : "Dimatikan"));
+        android.widget.Button volumeButton = ui.accentButton("Atur tombol Volume");
+        volumeButton.setOnClickListener(v -> shell.open("settings", "Tombol volume"));
+        volume.addView(volumeButton, ui.margins(0, 10, 0, 0));
+        page.addView(volume, ui.margins(0, 0, 0, 12));
+
+        if (!overlayPermission) {
+            android.widget.Button permission = ui.button("Berikan izin tampil di atas aplikasi lain", false);
+            permission.setOnClickListener(v -> openOverlayPermission());
+            page.addView(permission);
+        }
+        page.addView(ui.text("Pengaturan ini tersimpan di perangkat dan tidak mengubah file karier atau playlist.", 11.5f, ui.MUTED, false));
+        return wrap(page);
+    }
+
     private View musicScreen() {
         if (!VipStatus.active(a))
             return vipBenefitLocked("MUSIK VIP", "Playlist, tambah lagu, equalizer, kontrol volume, timer tidur, overlay musik, dan pemutaran background tersedia saat entitlement VIP aktif. Akses Free tetap dapat memainkan fitur inti KeeyX.");
@@ -4201,8 +4238,8 @@ public final class GameScreens implements GameShell.Renderer {
             LinearLayout body = ui.vbox();
             body.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0);
             body.addView(ui.text("Model tombol musik", 12, ui.MUTED, false));
-            String selectedModel = mp.getString(KxMusicModelView.PREF_KEY, "vinyl");
-            String selectedLabel = "Vinyl";
+            String selectedModel = mp.getString(KxMusicModelView.PREF_KEY, "cassette");
+            String selectedLabel = "Kaset";
             for (int mi=0; mi<KxMusicModelView.IDS.length; mi++)
                 if (KxMusicModelView.IDS[mi].equals(selectedModel)) selectedLabel = KxMusicModelView.LABELS[mi];
             body.addView(chipRow(KxMusicModelView.LABELS, selectedLabel, it -> {
@@ -4210,6 +4247,7 @@ public final class GameScreens implements GameShell.Renderer {
                     if (KxMusicModelView.LABELS[mi].equals(it)) {
                         mp.edit().putString(KxMusicModelView.PREF_KEY, KxMusicModelView.IDS[mi]).apply();
                         KxMusicBubble.update(a);
+                        shell.refresh();
                         break;
                     }
                 }
