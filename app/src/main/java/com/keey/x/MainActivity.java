@@ -376,6 +376,9 @@ public final class MainActivity extends Activity {
 
     @Override public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        // KxPanels uses viewport-relative bounds; dismiss it rather than retaining stale
+        // width/height/anchor coordinates across a portrait/landscape or window-size change.
+        KxPanels.close();
         if (shell != null) shell.onConfigurationChanged();
         if (career != null) career.onConfigurationChanged();
         if (floatingMusicPopup != null && floatingMusicPopup.isShowing()) floatingMusicPopup.dismiss();
