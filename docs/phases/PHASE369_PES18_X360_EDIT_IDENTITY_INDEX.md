@@ -34,11 +34,20 @@ A separate X360 profile parser was added. It does not relax the generic PC EDIT 
 
 The raw source yields 19,312 non-empty player-name fields and 19,306 non-empty shirt-name fields. It has no invalid UTF-8 name fields under this layout. A total of 19,191 records have a non-zero appearance-reference field; all 19,191 of those references reproduce the player-ID field's same four raw bytes. The remaining 124 appearance-reference fields are zero.
 
-Both numeric interpretations of the four ID bytes are unique. The big-endian candidates are strictly increasing in record order, while little-endian candidates are not. This strongly favors big-endian ordering, but the parser deliberately keeps the selection unresolved until the verified `PlayerAppearance.bin` index from `dt36_x36.cpk` is compared with both candidate sets.
+Both numeric interpretations of the four ID bytes are unique. The big-endian candidates are strictly increasing in record order, while little-endian candidates are not. This is evidence for big-endian ordering, but the parser deliberately does not select a byte order from ordering alone.
+
+The verified `dt36_x36.cpk` `PlayerAppearance.bin` comparison was run against the Release asset after exact size/SHA-256 verification. The index contains 13,290 unique, nonzero IDs in 60-byte records. Cross-check result:
+
+- Big-endian EDIT candidates: 12,026/13,290 appearance IDs overlap (90.4891% appearance-index coverage); 12,026/19,315 roster IDs overlap (62.2625% roster coverage); 1,264 appearance IDs absent from the EDIT candidate set; 7,289 EDIT candidates absent from this appearance index.
+- Little-endian EDIT candidates: zero overlap with the 13,290 appearance IDs.
+- The configured confirmation thresholds require at least 95% appearance coverage and 90% roster coverage, with a strong separation from the alternate candidate. Big-endian passes the separation signal but fails both coverage thresholds, so the result remains **inconclusive**. No byte order is selected in the Data Pack or parser output.
+
+The limited overlap may reflect different database snapshots, an incomplete appearance index for this roster, or another ID-space distinction; this comparison alone cannot distinguish those causes. Do not force-match the remaining 7,289 EDIT candidates or claim all 19,315 IDs are appearance-resolved.
 
 ## Statistics and roster limits
 
 - This phase exports identity fields only: raw ID bytes, both numeric ID candidates, player name, shirt name, and raw appearance-reference bytes.
+- The parser's ID endian status stays unresolved even though the big-endian candidate matches the verified appearance index much better than little-endian.
 - Attributes, positions, skills, overall rating, team assignments, transfers, and commentary-name linkage are **not** decoded or claimed.
 - No record is mapped to a PESDB/eFootball card ID.
 - The 4,653 callname R-token candidates remain audio/name evidence only; their association with player IDs is not established here.
@@ -48,12 +57,14 @@ Both numeric interpretations of the four ID bytes are unique. The big-endian can
 The targeted release-audit workflow now:
 1. Parses the X360 identity table after ZIP extraction.
 2. Downloads `dt36_x36.cpk` from the same pinned Release and verifies its size and SHA-256 against the Release manifest.
-3. Uses the existing CPK mapper to locate/extract `PlayerAppearance.bin` when present.
-4. Compares both EDIT ID-endianness candidates with that index. It selects a byte order only if coverage thresholds strongly distinguish one candidate; otherwise the report stays inconclusive.
+3. Uses the existing CPK mapper to locate/extract `PlayerAppearance.bin` when present; the extracted index is validated for 60-byte geometry, unique/nonzero IDs, and raw source bounds.
+4. Compares both EDIT ID-endianness candidates with that index. The current verified `dt36` comparison is inconclusive (BE overlap 12,026; LE overlap 0) because coverage is below the pre-set confirmation thresholds.
 5. Uploads the CSV and JSON audit reports as a workflow artifact.
+
+A separate CPK-batch inventory improvement now retains full TOC directory entries and extracts database-path candidates from the entire TOC, rather than relying on the first 500 sample paths. Known candidate names include `Player.bin`, `Team.bin`, `PlayerAssignment.bin`, `Coach.bin`, and selected competition/tactics files. Path discovery is not the same as decoding those data files.
 
 Unit tests cover valid X360 table geometry, the appearance-reference raw-byte relation, invalid UTF-8, duplicate IDs, reserved-capacity rejection, and strong-versus-weak ID cross-check results.
 
 ## Status
 
-Identity-field indexing is ready for source audit. This is not yet a complete or production-ready PES18 database pack. Data Pack 0.3.0 remains the separate 30-row PESDB/eFootball mapping release. The next production-data task depends on decoding the remaining CPK database files and validating attribute, position, team-assignment, and transfer schemas against a known reference.
+Identity-field indexing is structurally validated, but numeric ID byte order remains inconclusive against the current dt36 appearance index. The complete 36-CPK batch audit is being extended to expose all database-path candidates; those tables must still be extracted and schema-validated before any statistics or team data can be imported. This is not yet a complete or production-ready PES18 database pack. Data Pack 0.3.0 remains the separate 30-row PESDB/eFootball mapping release.
