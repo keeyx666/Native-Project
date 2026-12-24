@@ -300,6 +300,47 @@ public final class NativePlayerEditorRepository {
         write(card, player);
     }
 
+    /** Save the complete offline appearance profile, including sleeve/sock/motion variants. */
+    public void setAppearance(String card, String kitId, String bootId, String hairId,
+            boolean hasTattoos, String tattooId, String sleeveId, String socksId,
+            String movementStyle) throws JSONException {
+        validateAssetId(kitId, "Seragam");
+        validateAssetId(bootId, "Sepatu");
+        validateAssetId(hairId, "Rambut");
+        validateAssetId(tattooId, "Tato", true);
+        validateAssetId(sleeveId, "Model lengan");
+        validateAssetId(socksId, "Model kaus kaki");
+        validateAssetId(movementStyle, "Gaya gerak");
+        if (!"short".equals(sleeveId) && !"long".equals(sleeveId))
+            throw new IllegalArgumentException("Model lengan tidak dikenal");
+        if (!"long".equals(socksId) && !"middle".equals(socksId)
+                && !"short".equals(socksId) && !"noguard".equals(socksId))
+            throw new IllegalArgumentException("Model kaus kaki tidak dikenal");
+        if (!"natural".equals(movementStyle) && !"power".equals(movementStyle)
+                && !"agile".equals(movementStyle) && !"classic".equals(movementStyle))
+            throw new IllegalArgumentException("Gaya gerak tidak dikenal");
+
+        JSONObject player = readRequired(card);
+        JSONObject appearance = player.optJSONObject("_kx_appearance");
+        if (appearance == null) appearance = new JSONObject();
+        appearance.put("kit", kitId.trim());
+        appearance.put("kit_id", kitId.trim());
+        appearance.put("boots", bootId.trim());
+        appearance.put("boot_id", bootId.trim());
+        appearance.put("hair", hairId.trim());
+        appearance.put("hair_id", hairId.trim());
+        appearance.put("has_tattoos", hasTattoos);
+        appearance.put("tattoo", hasTattoos ? tattooId.trim() : "none");
+        appearance.put("tattoo_id", hasTattoos ? tattooId.trim() : "");
+        appearance.put("sleeve", sleeveId.trim());
+        appearance.put("socks", socksId.trim());
+        appearance.put("socks_id", socksId.trim());
+        appearance.put("movement_style", movementStyle.trim());
+        appearance.put("schema", Math.max(3, appearance.optInt("schema", 1)));
+        player.put("_kx_appearance", appearance);
+        write(card, player);
+    }
+
     /** Return cosmetic selections, or an empty object for an uncustomized player. */
     public JSONObject getAppearance(String card) throws JSONException {
         JSONObject player = readRequired(card);
