@@ -1,10 +1,12 @@
 import unittest
+import zlib
 
 from tools.pes_model.pes18_x360_database_extract import (
     DatabaseExtractError,
     cri_crc32,
     cpk_content_base,
     cpk_crc_metadata,
+    decode_wesys_payload,
     cpk_entry_absolute_range,
     cpk_entry_offset_candidates,
     safe_database_relative_path,
@@ -39,6 +41,53 @@ class CpkCrcMetadataTests(unittest.TestCase):
             metadata["CrcTable"]["sha256"],
             "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
         )
+
+
+
+class WesysPayloadTests(unittest.TestCase):
+    def test_decodes_pes18_big_endian_wesys_zlib_container(self):
+        plain = b"PES18 WESYS database sample" * 40
+        packed = zlib.compress(plain)
+        container = (
+            b"\\x01\\x10\\x81WESYS"
+            + len(packed).to_bytes(4, "big")
+            + len(plain).to_bytes(4, "big")
+            + packed
+        )
+        decoded, metadata = decode_wesys_payload(container)
+        self.assertEqual(decoded, plain)
+        self.assertEqual(metadata["format"], "wesys_zlib")
+        self.assertTrue(metadata["is_wesys"])
+        self.assertEqual(metadata["flags_hex"], "011081")
+        self.assertEqual(metadata["compressed_size"], len(packed))
+        self.assertEqual(metadata["uncompressed_size"], len(plain))
+        self.assertEqual(metadata["zlib_header_hex"], packed[:2].hex())
+
+    def test_passes_through_non_wesys_payloads(self):
+        payload = b"plain binary data"
+        decoded, metadata = decode_wesys_payload(payload)
+        self.assertEqual(decoded, payload)
+        self.assertFalse(metadata["is_wesys"])
+
+    def test_rejects_bad_size_and_oversized_wesys_payloads(self):
+        plain = b"bounded"
+        packed = zlib.compress(plain)
+        bad_size = b"\\x01\\x10\\x81WESYS" + (len(packed) + 1).to_bytes(4, "big") + len(plain).to_bytes(4, "big") + packed
+        with self.assertRaises(DatabaseExtractError):
+            decode_wesys_payload(bad_size)
+        good = b"\\x01\\x10\\x81WESYS" + len(packed).to_bytes(4, "big") + len(plain).to_bytes(4, "big") + packed
+        with self.assertRaises(DatabaseExtractError):
+            decode_wesys_payload(good, max_output_size=len(plain) - 1)
+
+    def test_rejects_truncated_or_wrong_length_zlib_stream(self):
+        plain = b"payload"
+        packed = zlib.compress(plain)
+        truncated = b"\\x01\\x10\\x81WESYS" + (len(packed) - 1).to_bytes(4, "big") + len(plain).to_bytes(4, "big") + packed[:-1]
+        with self.assertRaises(DatabaseExtractError):
+            decode_wesys_payload(truncated)
+        wrong_size = b"\\x01\\x10\\x81WESYS" + len(packed).to_bytes(4, "big") + (len(plain) + 1).to_bytes(4, "big") + packed
+        with self.assertRaises(DatabaseExtractError):
+            decode_wesys_payload(wrong_size)
 
 
 
