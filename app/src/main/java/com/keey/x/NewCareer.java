@@ -160,6 +160,27 @@ public final class NewCareer {
         return out;
     }
 
+    /** Resolve source-save club IDs by the source world's own club catalog before falling back to PES IDs. */
+    static long sourceClubId(JSONObject world, String clubName, long fallbackId) {
+        JSONObject clubs = world == null ? null : world.optJSONObject("clubs");
+        if (clubs == null || clubName == null) return fallbackId;
+        String wanted = normalizeClubName(clubName);
+        java.util.Iterator<String> keys = clubs.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            JSONObject club = clubs.optJSONObject(key);
+            if (club == null || !wanted.equals(normalizeClubName(club.optString("name", "")))) continue;
+            try { return Long.parseLong(key); } catch (NumberFormatException ignored) { }
+        }
+        return fallbackId;
+    }
+
+    private static String normalizeClubName(String value) {
+        String normalized = java.text.Normalizer.normalize(value == null ? "" : value,
+                java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
+        return normalized.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+    }
+
     static int recOvr(JSONObject r) {
         int v = r.optInt("ovr", r.optInt("overall", 0));
         if (v <= 0) v = r.optInt("ca", 120) / 2;
@@ -197,7 +218,7 @@ public final class NewCareer {
         if (o.club < 0 || o.club >= lg.clubs.length) throw new IllegalArgumentException("Klub tidak valid");
         if (o.requireOfficialSquads) {
             for (int c = 0; c < lg.clubs.length; c++) {
-                int available = realSquad(o.sourceWorld, clubId(o.league, c)).size();
+                int available = realSquad(o.sourceWorld, sourceClubId(o.sourceWorld, lg.clubs[c], clubId(o.league, c))).size();
                 if (available < SQUAD_SIZE) throw new IllegalStateException(
                         "Skuad resmi " + lg.clubs[c] + " belum lengkap (" + available + "/" + SQUAD_SIZE + "). Muat save sumber resmi yang lengkap dulu.");
             }
@@ -221,7 +242,7 @@ public final class NewCareer {
             long cid = clubId(o.league, c);
             int power = lg.power[c];
             double payroll = 0;
-            List<JSONObject> real = realSquad(o.sourceWorld, cid);
+            List<JSONObject> real = realSquad(o.sourceWorld, sourceClubId(o.sourceWorld, lg.clubs[c], cid));
             boolean useReal = real.size() >= 16;
             int count = SQUAD_SIZE;
             for (int k = 0; k < count; k++) {

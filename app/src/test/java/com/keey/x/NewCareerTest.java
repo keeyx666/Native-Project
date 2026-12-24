@@ -48,6 +48,15 @@ public class NewCareerTest {
         }
     }
 
+    @Test public void sourceClubIdUsesSourceWorldCatalogBeforePesFallback() throws Exception {
+        JSONObject world = new JSONObject().put("clubs", new JSONObject()
+                .put("99001", new JSONObject().put("name", "Deportivo Alavés"))
+                .put("99002", new JSONObject().put("name", "Real Betis")));
+        assertEquals(99001L, NewCareer.sourceClubId(world, "Deportivo Alavés", 4145L));
+        assertEquals(99002L, NewCareer.sourceClubId(world, "Real Betis", 194L));
+        assertEquals(4145L, NewCareer.sourceClubId(world, "Unknown Club", 4145L));
+    }
+
     @Test public void officialCareerRejectsMissingSourceRoster() throws Exception {
         NewCareer.Options o = opts(0, 0);
         o.requireOfficialSquads = true;

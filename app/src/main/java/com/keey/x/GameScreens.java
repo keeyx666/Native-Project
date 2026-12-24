@@ -7330,7 +7330,7 @@ public final class GameScreens implements GameShell.Renderer {
                             o.sourceCards = new java.util.HashMap<>();
                             for (int i = 0; i < src.playerCount(); i++) o.sourceCards.put(src.cardAt(i), src.player(i));
                             for (int c = 0; c < NewCareer.LEAGUES[li].clubs.length; c++)
-                                if (NewCareer.realSquad(w, NewCareer.clubId(li, c)).size() >= NewCareer.SQUAD_SIZE) realClubs++;
+                                if (NewCareer.realSquad(w, NewCareer.sourceClubId(w, NewCareer.LEAGUES[li].clubs[c], NewCareer.clubId(li, c))).size() >= NewCareer.SQUAD_SIZE) realClubs++;
                         }
                     } catch (Exception ignored) { o.sourceWorld = null; o.sourceCards = null; }
                 }
