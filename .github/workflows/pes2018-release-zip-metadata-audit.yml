@@ -1,0 +1,44 @@
+name: PES2018 Release ZIP Metadata Inventory
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - .github/workflows/pes2018-release-zip-metadata-audit.yml
+      - tools/pes_model/pes18_release_zip_metadata_inventory.py
+      - tools/pes_model/tests/test_pes18_release_zip_metadata_inventory.py
+
+permissions:
+  contents: read
+
+jobs:
+  metadata:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test bounded ZIP metadata reader
+        run: python -m unittest tools.pes_model.tests.test_pes18_release_zip_metadata_inventory -v
+
+      - name: Inventory release ZIP/APK central directories by HTTP range
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          python tools/pes_model/pes18_release_zip_metadata_inventory.py \
+            --output reports/pes18-release-zip-metadata-inventory.json
+
+      - name: Upload compact release metadata inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes2018-release-zip-metadata-inventory
+          path: reports/pes18-release-zip-metadata-inventory.json
+          if-no-files-found: error
+          retention-days: 14
