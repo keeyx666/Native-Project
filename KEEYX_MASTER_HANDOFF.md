@@ -1,6 +1,6 @@
 # KEEYX MASTER HANDOFF
 
-> Last audited: 2026-12-23 (Asia/Jakarta)  
+> Last audited: 2026-12-24 (Asia/Jakarta)  
 > Purpose: continue KeeyX Native from the current GitHub checkpoint without repeating completed work or importing stale branch logic.
 
 ## 1. Repository and working checkpoint
@@ -8,20 +8,22 @@
 - Repository: https://github.com/keeyx666/Native-Project
 - Working branch: `KeeyX-Update`
 - **Do not work on or push to `main`.** All implementation, fixes, tests, and handoff updates belong on `KeeyX-Update`.
-- Latest code checkpoint: `4785787b2cbe4cb34d4f6bb15941c03699a33a76` (`fix: retain final player model reel phase`).
+- Latest code checkpoint: `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e` (`fix: ignore kickoff baseline in match replay events`).
 - Selective implementation commits after the previous handoff:
   - `32f147c1ee6e6b3afa0eb5827351c3f9ded78709` — cassette spin-down state machine and club-crest safety integration.
   - `b4ef2c261970d7a95cabdfb9ff6531ed3dea1dcc` — preserve final cassette angle after coast-down.
   - `2e28e9f6778b5c4c7ff436b6c8004abb33698af3` — keep Free spectrum animation behavior intact.
   - `4785787b2cbe4cb34d4f6bb15941c03699a33a76` — preserve final reel phase in the other VIP player models.
 - `main` head: `bdd0a09a88b1a693df15076ee48631c45f6a3367` (unchanged).
-- Git comparison: `KeeyX-Update` is 986 commits ahead of `main`, 0 behind. It contains the current `main` history.
-- Latest verified native CI at this update:
-  - Build KeeyX run #532: SUCCESS on code checkpoint `4785787b2cbe4cb34d4f6bb15941c03699a33a76`; Release APK build and verification succeeded — https://github.com/keeyx666/Native-Project/actions/runs/51269771285
-  - The same Build KeeyX run's native unit-test step: SUCCESS.
-  - Native unit tests run #1909: SUCCESS on the same code checkpoint; includes JVM tests, cloud `.Xsave` backend validation, backend syntax, and All Rank leaderboard contract tests — https://github.com/keeyx666/Native-Project/actions/runs/51269771224
-  - Native unit tests run #1910: SUCCESS on docs checkpoint `0d50e48b6f82e99370706a2789b36dc8706a82ec` — https://github.com/keeyx666/Native-Project/actions/runs/51270365981
-  - Native unit tests run #1907: SUCCESS on parent `b4ef2c261970d7a95cabdfb9ff6531ed3dea1dcc` — https://github.com/keeyx666/Native-Project/actions/runs/51269451241
+- Git comparison (2026-12-24): `KeeyX-Update` is 1321 commits ahead of `main`, 0 behind. `main` remains at `bdd0a09a88b1a693df15076ee48631c45f6a3367` and was not modified.
+- Latest verified CI (2026-12-24), both **SUCCESS** on code checkpoint `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e`:
+  - Native unit tests run #2242 — https://github.com/keeyx666/Native-Project/actions/runs/51476143371. JVM unit tests, native Debug APK compile, strict cloud `.Xsave` backend validation, backend syntax, and All Rank leaderboard contract tests all passed.
+  - Build KeeyX run #743 — https://github.com/keeyx666/Native-Project/actions/runs/51476143447. Signed Release APK build, APK signature verification, R8 mapping generation, and artifact upload all passed.
+  - Release diagnostics artifact ID `17723626179`, archive size 62,785,781 bytes, digest `sha256:f16dde5da4ba0f208ce2de17d84e60b0e038ff00f6b0b19e33c041ccc43b4764`, expires 2027-03-24. Native unit-test report artifact ID `17723620873`.
+- Replay follow-up commits after the older handoff:
+  - `044452ac884db5b5375c79288957ac8103fedaef` — restart playback from frame zero after a replay reaches its end; tested timeline bounds, pause/resume, speed, seek, and stop behavior.
+  - `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e` — make the first recorder snapshot a baseline, so kickoff text is not emitted as a match event; add tests for baseline suppression and single goal-event capture.
+- Replay is integrated into MatchDay Watch and Skip: both use the same deterministic AI simulation, persist the recording to app-private storage, and expose it through the saved replay library. This is a code/CI verified path, not yet a physical-device UX verification.
 - Latest standalone backend test run found in the earlier audit: run #146 SUCCESS at commit `50604c640d30c172d52f65cb7183203bb8e1f774`; do not describe it as a test of the current code checkpoint.
 
 ## 2. Working rules
@@ -178,3 +180,13 @@ Technical Body v11 / FMDL / PES21 branches (phases 335–349 and related 3D base
 For a new ChatGPT session/account, continue from this repository and branch, verify the live head and CI first, then read this file and the current changelog/status docs:
 
 **“Lanjutkan KeeyX dari checkpoint terakhir di `keeyx666/Native-Project`, branch `KeeyX-Update`. Jangan sentuh `main`. Cocokkan perubahan dengan branch lain dan legacy sebelum mengerjakan ulang.”**
+
+## 9. Replay/editor follow-up audit — 2026-12-24
+
+- Replay playback now uses the testable `MatchReplayTimeline` state machine. Reaching the final frame pauses playback; pressing Play from the end restarts at frame zero; seeking and intermediate pause/resume retain their positions. End-of-playback updates the UI label, and the surface pauses when detached.
+- Recorder event handling treats the first snapshot as baseline. The initial `PlayMatch.event = "Sepak mula"` and `goalSeq = 0` are not falsely inserted into the event list. Later event/goal changes are recorded once, with a `Gol!` fallback when a goal sequence changes without a non-empty event caption.
+- CI tests cover the timeline and recorder regression. Native Unit Tests #2242 and Build KeeyX #743 passed on the latest code checkpoint.
+- Appearance edits are read from the career player's `.Xsave` row when MatchDay constructs its MatchPlayerProfile, so kit colors, boots, hair, sleeve, socks, and motion style flow into simulation snapshots/replay. Tattoo and accessory selections are currently persisted as metadata but are not yet rendered on the Filament match player.
+- **Not production complete:** the match GLB is still a procedural blockout, not a validated PES18 player mesh/rig. Historical PES18 probes did not establish a production-ready torso, rig hierarchy/inverse binds, skin weights, and compatible animation. Do not label this as PES18 asset integration.
+- Real Android-device verification remains outstanding for actual 3D replay frame pacing, orientation/layout, battery/thermal load, and full editor visuals. CI proves compilation/tests only.
+- The separate 2× game SFX pipeline and cross-app media-session synchronization remain unresolved architectural items described in the audio audit above; do not silently add Notification Listener access or route SFX changes through the music gain policy.

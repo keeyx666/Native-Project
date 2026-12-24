@@ -512,3 +512,13 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Memastikan pemanggilan arsip berulang pada musim/klub yang sama bersifat idempoten dan tidak menggandakan atau menimpa arsip.
 - Memastikan arsip yang sudah ada dengan identitas musim/klub berbeda ditolak.
 - Perubahan hanya pada branch KeeyX-Update; menunggu CI.
+
+
+## 2026-12-24 — Stabilitas pemutar replay pertandingan
+- Memisahkan playback clock replay ke `MatchReplayTimeline` yang dapat diuji di JVM.
+- Replay yang mencapai frame akhir berhenti; menekan Putar dari akhir memulai lagi dari frame nol. Pause/resume pada posisi tengah, seek, pembatas kecepatan 0.25–4×, dan batas elapsed time tetap terjaga.
+- Surface replay memperbarui label menjadi Putar saat selesai dan menghentikan animasi saat dilepas dari window.
+- Recorder mengabaikan snapshot pertama sebagai baseline agar "Sepak mula" tidak tercatat sebagai event palsu; event gol sesudah baseline hanya tercatat sekali.
+- Watch dan Skip tetap memakai simulasi AI yang sama; replay disimpan di app-private storage dan dapat dibuka melalui Replay tersimpan.
+- Tes Native, backend, dan Release build untuk checkpoint `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e` seluruhnya SUCCESS. Run #2242: https://github.com/keeyx666/Native-Project/actions/runs/51476143371 ; Build #743: https://github.com/keeyx666/Native-Project/actions/runs/51476143447 .
+- Batas: belum ada validasi perangkat Android fisik; model match tetap procedural blockout, bukan rig PES18 produksi. Aksesori/tato masih metadata dan belum dirender di pemain pertandingan.

@@ -1,3 +1,22 @@
+# KeeyX Native — Status Checkpoint 24 Desember 2026
+
+## Status terkini (diperbarui setelah CI commit 9a58cc1)
+- Repository: `keeyx666/Native-Project`; branch kerja satu-satunya `KeeyX-Update`.
+- Code HEAD: `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e`.
+- `main` tetap di `bdd0a09a88b1a693df15076ee48631c45f6a3367`; tidak diubah. Perbandingan branch: 1321 ahead, 0 behind.
+- Native unit tests #2242 / run `51476143371`: **SUCCESS** — JVM tests, compile Debug APK, cloud `.Xsave` validation, server syntax, All Rank leaderboard contract.
+- Build KeeyX #743 / run `51476143447`: **SUCCESS** — signed APK Release, APK signature verification, R8 mapping, dan upload artifact.
+- Release diagnostics artifact ID: `17723626179` (62,785,781 byte; ZIP digest `f16dde5da4ba0f208ce2de17d84e60b0e038ff00f6b0b19e33c041ccc43b4764`). Unit-test report artifact ID: `17723620873`.
+- Replay fixes: playback restarts at frame zero after reaching the end; first recorder capture is a baseline and no longer creates a false “Sepak mula” event. Both changes have regression tests and the latest CI passed.
+- Replay integration: MatchDay Watch and Skip share the same deterministic AI simulation, save the replay to app-private storage, and expose it through Replay tersimpan.
+- Player appearance: kit/boots/hair/sleeves/socks/motion metadata follows the career `.Xsave` player into MatchPlayerProfile and replay snapshots. Tattoo/accessory metadata is stored but is not yet rendered on the Filament match player.
+- **Batas penting:** Filament match model remains a procedural blockout, not a production PES18 player mesh/rig. Physical Android verification of replay rendering/performance, editor visuals, and audio routing is still required. CI success is not a substitute for device testing.
+- Audio follow-ups still open: a dedicated 2× in-game SFX output path has not been identified; arbitrary external-app video/audio cassette sync would require explicit Notification Listener opt-in. Do not change music gain or silently add that permission.
+- Telegram credit remains out of scope per the user's earlier clarification.
+- Bagian di bawah ini memuat riwayat checkpoint lama; catatan historis yang menyebut CI belum berjalan tidak menggambarkan status terbaru di atas.
+
+---
+
 # KeeyX Native — Checkpoint 18 Desember 2026 (tahap 22: sisa tab Pemain disamakan dengan index)
 
 ## Status verifikasi (baca dulu)
@@ -1117,3 +1136,15 @@ Bagian terdahulu yang menyebut 10–100 juta sebagai tier hadiah dan biaya tetap
 - Artifact Release ID 17709576755: KeeyX-1.0.0.apk, 73.783.970 byte. APK lokal hasil unduh diverifikasi terhadap SHA256SUMS.txt (APK dan mapping keduanya OK); SHA-256 APK: a8817346c989402946099e269171cb27b8c29e99f24fbae57fbdeac188662cd7. Path lokal: /mnt/data/KeeyX_Build_651/KeeyX-1.0.0.apk.
 - Batas validasi: seluruh tes/kompilasi CI sukses, tetapi gerakan formasi/marking baru belum diuji visual di perangkat Android fisik. Filament tetap memakai procedural blockout; belum ada torso/rig/skinning PES18 produksi yang lolos audit aset.
 - Branch kerja KeeyX-Update; main tidak disentuh. Source APK di 7ac5419...; commit checkpoint dokumentasi sesudahnya hanya menambah catatan ini.
+
+
+## 24 Desember 2026 — Regression replay dan CI release terbaru
+
+- `MatchReplayTimeline.java` memisahkan state playback dari Android View. Timeline berhenti di frame terakhir dan Play dari posisi akhir kembali ke frame nol; seek, pause/resume, kecepatan 0.25–4×, elapsed cap, dan input non-finite dibatasi. `MatchReplayDialog` memakai timeline ini, memperbarui label Putar saat playback berakhir, dan menghentikan surface saat dilepas.
+- `MatchReplay.Recorder` kini memperlakukan capture pertama sebagai baseline. State awal `Sepak mula`/`goalSeq=0` tidak ditulis sebagai kejadian pertandingan palsu. Perubahan event dan goal setelah baseline dicatat sekali; bila goal sequence berubah tanpa caption, event memakai fallback `Gol!`.
+- Tes regresi baru: `MatchReplayTimelineTest` (restart akhir, seek akhir, pause/resume, speed/elapsed bounds, invalid frame count); `MatchReplayTest` (kickoff baseline tidak dicatat, event gol setelah baseline ditangkap sekali).
+- Replay tersambung ke MatchDay: Watch dan Skip menjalankan mesin AI 60 tick/detik yang sama; hasil disimpan ke folder privat aplikasi dan dapat dibuka dari Replay tersimpan.
+- Native unit tests #2242 / run `51476143371`: **SUCCESS** pada JVM tests, Debug APK compile, cloud `.Xsave` backend validation, backend server syntax, serta All Rank contract tests.
+- Build KeeyX #743 / run `51476143447`: **SUCCESS** untuk Release build bertanda tangan, verifikasi sertifikat APK, R8 mapping, dan upload artifact. Release diagnostics artifact ID `17723626179`; unit test report artifact ID `17723620873`.
+- Branch HEAD `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e`; `main` tidak disentuh.
+- Belum diverifikasi pada perangkat: framing/pacing renderer replay, layout layar fisik, performa/baterai, dan visual editor. Model Filament tetap procedural blockout; tato/aksesori belum diwujudkan pada mesh 3D.
