@@ -59,7 +59,7 @@ PES2018 Extra Release Asset Audit mengunduh tujuh volume RAR, total kira-kira 11
 
 Workflow .github/workflows/pes2018-extra-release-assets-audit.yml sekarang manual dispatch saja. Audit penuh dapat dijalankan sengaja saat memang ada perubahan sumber/aset yang memerlukan pemindaian ulang. Perubahan parser biasa menggunakan PES18 Parser Regression yang ringan.
 
-Run #70 (51572833246) yang sudah terlanjur dimulai saat perubahan parser masih berlangsung pada tahap reassembly; perubahan trigger ini tidak membatalkan run aktif tersebut. Tidak ada alasan untuk menunggu run itu agar bisa memakai bukti identity index dan artefak targeted yang sudah berhasil dihasilkan.
+Run #70 (51572833246) yang sudah terlanjur dimulai sebelum trigger diubah kini sudah menyelesaikan reassembly dan langkah sequential audit seluruh 36 embedded CPK (step 9: SUCCESS). Saat catatan ini diperbarui, workflow masih menjalankan probe aset nested lanjutan (step 10); laporan akhir dan artifact run tersebut belum tersedia. Perubahan trigger ini tidak membatalkan run aktif. Tidak perlu menunggu run itu untuk memakai bukti identity index dan artefak targeted yang sudah berhasil dihasilkan.
 
 ## Data Pack dan aplikasi
 
