@@ -44,6 +44,20 @@ public class GameShellNavigationTest {
                 GameShell.primaryNavigationKeys());
     }
 
+    @Test public void allNinePrimaryPagesOpenTheirIntendedLandingTab() {
+        assertEquals("Ikhtisar", GameShell.defaultTab("home"));
+        assertEquals("Menu", GameShell.defaultTab("ml"));
+        assertEquals("Beranda", GameShell.defaultTab("league"));
+        assertEquals("Beranda", GameShell.defaultTab("majesty"));
+        assertEquals("Pemain", GameShell.defaultTab("players"));
+        assertEquals("Data Pack", GameShell.defaultTab("database"));
+        assertEquals("Mod PES", GameShell.defaultTab("mods"));
+        assertEquals("Taktik", GameShell.defaultTab("tactics"));
+        assertEquals("Umum", GameShell.defaultTab("settings"));
+        assertEquals("Beranda", GameShell.defaultTab("x-league"));
+        assertEquals("Beranda", GameShell.defaultTab("x-majesty"));
+    }
+
     @Test public void primaryPagesHaveOwnSubmenusAndLegacyAliasesRemainStable() {
         org.junit.Assert.assertArrayEquals(new String[]{"Data Pack"}, GameShell.tabs("database"));
         org.junit.Assert.assertArrayEquals(new String[]{"Mod PES", "Aset 3D"}, GameShell.tabs("mods"));
