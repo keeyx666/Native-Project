@@ -99,6 +99,13 @@ class Pes18X360GamePlanTests(unittest.TestCase):
         with self.assertRaisesRegex(GamePlanFormatError, "attacking_style"):
             parse_x360_gameplans(bytes(data), teams, assignments)
 
+    def test_reports_nonzero_trailing_bytes_as_unclassified(self):
+        raw, teams, assignments = fixture()
+        report = parse_x360_gameplans(raw + b"\x01\x00", teams, assignments)
+        self.assertEqual(report["section"]["trailing_bytes_count"], 2)
+        self.assertFalse(report["section"]["trailing_all_zero"])
+        self.assertEqual(len(report["section"]["trailing_sha256"]), 64)
+
     def test_rejects_tight_marking_in_edit_mode(self):
         raw, teams, assignments = fixture()
         data = bytearray(raw)
