@@ -74,7 +74,8 @@ class FaceHairHierarchyAuditTests(unittest.TestCase):
         result = analyze_hierarchy(model, skl)
         self.assertFalse(result["all_model_palette_parent_ancestors_present"])
         self.assertEqual(result["model_palette_parent_chain_ancestors_missing"], [
-            {"bone": "eye", "missing_palette_ancestors": ["root"]}
+            {"bone": "eye", "missing_palette_ancestors": ["root"]},
+            {"bone": "head", "missing_palette_ancestors": ["root"]}
         ])
 
     def test_reports_active_bone_missing_from_body_skl(self):
