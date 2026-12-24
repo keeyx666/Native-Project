@@ -56,7 +56,20 @@ public final class KxSplash extends View {
     private final Path beamLeft = new Path();
     private final Path beamRight = new Path();
     private Bitmap stadiumBitmap;
+    private String stadiumAssetName;
     private Drawable brandIcon;
+    private volatile float loadingProgress = 0.86f;
+    private volatile String loadingMessage;
+    private long completionStartNanos;
+    private boolean removePosted;
+    private final Paint ballFill = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ballEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ballPatch = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ballSeam = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ballAura = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint ballShadow = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF ballShadowRect = new RectF();
+    private final Path ballPolygon = new Path();
     private final Paint brandIconPlate = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint brandIconEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF brandIconRect = new RectF();
@@ -82,9 +95,9 @@ public final class KxSplash extends View {
         this.lite = KxPerf.lite(c);
         this.version = KxVersion.label();
         this.footer = "© 2026 KeeyX  ·  v" + version;
-        this.stadiumBitmap = decodeStadium(c);
         try { brandIcon = c.getDrawable(VipStatus.active(c) ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular); } catch (RuntimeException ignored) { brandIcon = null; }
-        this.status = new String[]{Lang.t("Menghidupkan stadion…"), Lang.t("Memuat skuad…"), Lang.t("Menyiapkan mesin laga…"), Lang.t("Siap")};
+        this.status = new String[]{Lang.t("Menyiapkan stadion…"), Lang.t("Memuat identitas KeeyX…"), Lang.t("Menyusun halaman…"), Lang.t("Siap")};
+        this.loadingMessage = status[2];
         Typeface black = Typeface.create("sans-serif-black", Typeface.NORMAL);
         word.setTypeface(black);
         x.setTypeface(black);
@@ -102,8 +115,8 @@ public final class KxSplash extends View {
         // Prioritas: palet yang baru dihitung saat startup, lalu warna aksen terakhir tersimpan.
         // Jangan bergantung pada WeakReference KxUi yang bisa belum dibuat saat splash dirender.
         android.content.SharedPreferences splashPrefs = c.getSharedPreferences("keeyx_prefs", Context.MODE_PRIVATE);
-        int savedAccent = splashPrefs.getInt("kx_last_splash_accent", 0xFF5AA2FF);
-        int savedAccent2 = splashPrefs.getInt("kx_last_splash_accent2", 0xFF2F6FD6);
+        int savedAccent = splashPrefs.getInt("kx_last_splash_accent", 0xFF16C8FF);
+        int savedAccent2 = splashPrefs.getInt("kx_last_splash_accent2", 0xFF075DEB);
         if (VipStatus.active(c)) {
             int customAccent = KxTheme.get(c, "ac");
             if (customAccent != 0) {
@@ -126,11 +139,13 @@ public final class KxSplash extends View {
     }
 
     /** Decode the bundled reference stadium once, at a device-appropriate sample size. */
-    private static Bitmap decodeStadium(Context context) {
+    /** Decode the bundled portrait or widescreen stadium frame once, at a device-appropriate sample size. */
+    private static Bitmap decodeStadium(Context context, String assetName) {
         try {
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
-            try (java.io.InputStream in = context.getAssets().open("splash/keeyx_stadium.webp")) {
+            String assetPath = "splash/" + assetName;
+            try (java.io.InputStream in = context.getAssets().open(assetPath)) {
                 BitmapFactory.decodeStream(in, null, bounds);
             }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
@@ -140,7 +155,7 @@ public final class KxSplash extends View {
             options.inSampleSize = sample;
             options.inPreferredConfig = Bitmap.Config.RGB_565;
             options.inDither = true;
-            try (java.io.InputStream in = context.getAssets().open("splash/keeyx_stadium.webp")) {
+            try (java.io.InputStream in = context.getAssets().open(assetPath)) {
                 return BitmapFactory.decodeStream(in, null, options);
             }
         } catch (Exception unavailable) {
@@ -148,11 +163,24 @@ public final class KxSplash extends View {
         }
     }
 
+    /** Progress is advanced by the app after its actual startup work has completed. */
+    public void setProgress(float progress, String message) {
+        loadingProgress = Math.max(0f, Math.min(1f, progress));
+        if (message != null && !message.trim().isEmpty()) loadingMessage = message;
+        postInvalidateOnAnimation();
+    }
+
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
         // Recompute the entire lockup when the device rotates. Portrait gets a vertical
         // crest/wordmark stack; landscape uses a compact horizontal lockup with safe margins.
         landscapeLayout = w > h;
+        String wantedAsset = landscapeLayout ? "keeyx_stadium_landscape.webp" : "keeyx_stadium.webp";
+        if (!wantedAsset.equals(stadiumAssetName) || stadiumBitmap == null || stadiumBitmap.isRecycled()) {
+            if (stadiumBitmap != null && !stadiumBitmap.isRecycled()) stadiumBitmap.recycle();
+            stadiumBitmap = decodeStadium(getContext(), wantedAsset);
+            stadiumAssetName = wantedAsset;
+        }
         float density = getResources().getDisplayMetrics().density;
         float shortSide = Math.min(w, h);
         cx = w / 2f;
@@ -175,8 +203,8 @@ public final class KxSplash extends View {
         keeyW = word.measureText("Keey");
         xW = word.measureText("X");
         brandTextWidth = keeyW + xW;
-        brandBadgeSize = wordSize * (landscapeLayout ? 0.92f : 0.98f);
-        brandBadgeGap = wordSize * 0.24f;
+        brandBadgeSize = wordSize * (landscapeLayout ? 1.16f : 1.34f);
+        brandBadgeGap = wordSize * 0.20f;
         float groupWidth = landscapeLayout ? brandBadgeSize + brandBadgeGap + brandTextWidth : brandTextWidth;
         brandGroupLeft = cx - groupWidth / 2f;
         textLeft = landscapeLayout ? brandGroupLeft + brandBadgeSize + brandBadgeGap : cx - brandTextWidth / 2f;
@@ -243,7 +271,9 @@ public final class KxSplash extends View {
     @Override protected void onDraw(Canvas c) {
         float t = t();
         int w = getWidth(), h = getHeight();
-        float fade = 1f - span(t, TOTAL - FADE, TOTAL);
+        float fade = done
+                ? 1f - span((System.nanoTime() - completionStartNanos) / 1e9f, 0f, 0.42f)
+                : 1f;
         c.drawRect(0, 0, w, h, bg);
         drawBackdrop(c, t, w, h, fade);
 
@@ -357,10 +387,14 @@ public final class KxSplash extends View {
             c.drawText("Your Football, Your Control.", textCenter, baseY + wordSize * 0.91f + (1 - tg) * 6f, subTag);
         }
 
-        // bar loading
-        float lt = span(t, 1.0f, 1.3f);
+        // Bola muncul selepas wordmark: lukisan native, bebas resolusi dan ikut orientasi layar.
+        drawSoccerBall(c, t, w, h, fade);
+
+        // Progress bermula pada tahap startup yang benar-benar selesai, lalu diselesaikan
+        // setelah shell merender halaman pertama. Ini bukan persentase timer dekoratif.
+        float lt = ease(span(t, 0.35f, 1.05f));
         if (lt > 0) {
-            float p = ease(span(t, 1.0f, 3.0f));
+            float p = clamp01(loadingProgress);
             float bw = Math.min(w * 0.42f, wordSize * 3.2f), bx = cx - bw / 2, by = splashProgressY, bh = Math.max(3f, wordSize * 0.03f);
             int alpha = (int) (255 * lt * fade);
             float rad = bh / 2f;
@@ -384,7 +418,7 @@ public final class KxSplash extends View {
             }
             small.setAlpha(alpha);
             small.setTextAlign(Paint.Align.LEFT);
-            String s = status[Math.min(status.length - 1, (int) (p * status.length))];
+            String s = loadingMessage == null ? status[0] : loadingMessage;
             c.drawText(s, bx, by - bh * 2.5f, small);
             small.setTextAlign(Paint.Align.RIGHT);
             c.drawText(Math.round(p * 100) + "%", bx + bw, by - bh * 2.5f, small);
@@ -402,12 +436,99 @@ public final class KxSplash extends View {
         small.setAlpha((int) (160 * fade * span(t, 0.8f, 1.4f)));
         c.drawText(footer, cx, h - Math.max(24f, h * 0.04f), small);
 
-        if (t >= TOTAL) {
-            // Jangan melepas view dari dalam onDraw (bisa membuat app tertutup); tunda ke antrean berikutnya.
+        if (!done && t >= TOTAL) {
+            // Render halaman utama saat splash masih berada di atasnya; lalu tampilkan status Siap.
             if (!finishPosted) { finishPosted = true; post(this::finish); }
             return;
         }
+        if (done) {
+            if (fade <= 0f) {
+                if (!removePosted) { removePosted = true; post(this::removeSplash); }
+                return;
+            }
+        }
         postInvalidateOnAnimation();
+    }
+
+    /** Bola sepak bercahaya, digambar dengan Canvas agar tetap tajam di semua kepadatan layar. */
+    private void drawSoccerBall(Canvas c, float t, int w, int h, float fade) {
+        float radius = Math.min(w, h) * (landscapeLayout ? 0.115f : 0.145f);
+        float bob = lite ? 0f : (float) Math.sin(t * 2.0f) * radius * 0.025f;
+        float bx = cx;
+        float by = splashProgressY - radius * 2.18f + bob;
+        float pulse = lite ? 1f : 0.84f + 0.16f * (float) Math.sin(t * 2.4f);
+
+        ballAura.setShader(new RadialGradient(bx, by, radius * 1.55f,
+                new int[]{KxUi.alpha(acc, 0x40), KxUi.alpha(acc2, 0x20), 0x00000000},
+                new float[]{0f, 0.58f, 1f}, Shader.TileMode.CLAMP));
+        ballAura.setAlpha((int) (220 * pulse * fade));
+        c.drawCircle(bx, by, radius * 1.55f, ballAura);
+
+        ballShadow.setShader(new RadialGradient(bx, by + radius * 0.94f, radius * 1.08f,
+                new int[]{0x99000612, 0x44000612, 0x00000612},
+                new float[]{0f, 0.62f, 1f}, Shader.TileMode.CLAMP));
+        ballShadowRect.set(bx - radius * 1.25f, by + radius * 0.62f,
+                bx + radius * 1.25f, by + radius * 1.18f);
+        c.drawOval(ballShadowRect, ballShadow);
+
+        ballFill.setShader(new RadialGradient(bx - radius * 0.34f, by - radius * 0.42f, radius * 1.65f,
+                new int[]{0xFFFFFFFF, 0xFFBFDFFF, 0xFF4775A8, 0xFF091B35},
+                new float[]{0f, 0.34f, 0.73f, 1f}, Shader.TileMode.CLAMP));
+        c.drawCircle(bx, by, radius, ballFill);
+
+        ballPatch.setShader(null);
+        ballPatch.setColor(0xE9071428);
+        ballPatch.setStyle(Paint.Style.FILL);
+        makeBallPolygon(ballPolygon, bx, by, radius * 0.29f, 5, -1.5708f);
+        c.drawPath(ballPolygon, ballPatch);
+
+        ballSeam.setShader(null);
+        ballSeam.setColor(0xB80A2B55);
+        ballSeam.setStrokeWidth(Math.max(1.2f, radius * 0.025f));
+        ballSeam.setStyle(Paint.Style.STROKE);
+        for (int i = 0; i < 5; i++) {
+            float angle = (float) (-Math.PI / 2.0 + i * Math.PI * 2.0 / 5.0);
+            float px = bx + (float) Math.cos(angle) * radius * 0.66f;
+            float py = by + (float) Math.sin(angle) * radius * 0.66f;
+            c.drawLine(bx + (float) Math.cos(angle) * radius * 0.23f,
+                    by + (float) Math.sin(angle) * radius * 0.23f, px, py, ballSeam);
+            makeBallPolygon(ballPolygon, px, py, radius * 0.17f, 5, angle);
+            ballPatch.setColor(0xD90A1C34);
+            c.drawPath(ballPolygon, ballPatch);
+            ballPatch.setColor(0xE9071428);
+        }
+        ballSeam.setStyle(Paint.Style.FILL);
+
+        ballEdge.setShader(new LinearGradient(bx - radius, by - radius, bx + radius, by + radius,
+                new int[]{0xFFE8F8FF, acc, 0xFF103D78}, null, Shader.TileMode.CLAMP));
+        ballEdge.setStyle(Paint.Style.STROKE);
+        ballEdge.setStrokeWidth(Math.max(1.5f, radius * 0.035f));
+        c.drawCircle(bx, by, radius, ballEdge);
+        ballEdge.setStyle(Paint.Style.FILL);
+
+        if (!lite) {
+            ballEdge.setShader(null);
+            ballEdge.setColor(0xBFFFFFFF);
+            ballEdge.setAlpha((int) (150 * fade));
+            ballEdge.setStrokeWidth(Math.max(1.2f, radius * 0.018f));
+            ballEdge.setStyle(Paint.Style.STROKE);
+            RectF highlight = new RectF(bx - radius * 0.72f, by - radius * 0.78f,
+                    bx + radius * 0.30f, by + radius * 0.20f);
+            c.drawArc(highlight, 205, 105, false, ballEdge);
+            ballEdge.setStyle(Paint.Style.FILL);
+        }
+    }
+
+    private static void makeBallPolygon(Path path, float cx, float cy, float radius,
+                                        int sides, float rotation) {
+        path.reset();
+        for (int i = 0; i < sides; i++) {
+            float angle = rotation + (float) (Math.PI * 2.0 * i / sides);
+            float x = cx + (float) Math.cos(angle) * radius;
+            float y = cy + (float) Math.sin(angle) * radius;
+            if (i == 0) path.moveTo(x, y); else path.lineTo(x, y);
+        }
+        path.close();
     }
 
     /** Latar: pita miring bertema, lingkaran tengah + garis tengah lapangan tergambar, kilau X, debu cahaya. */
@@ -504,7 +625,8 @@ public final class KxSplash extends View {
         // Android may detach/re-attach the decor during a live orientation change.
         // Re-acquire the bundled stadium frame instead of leaving a blank backdrop.
         if (stadiumBitmap == null || stadiumBitmap.isRecycled()) {
-            stadiumBitmap = decodeStadium(getContext());
+            stadiumAssetName = landscapeLayout ? "keeyx_stadium_landscape.webp" : "keeyx_stadium.webp";
+            stadiumBitmap = decodeStadium(getContext(), stadiumAssetName);
         }
     }
 
@@ -530,16 +652,27 @@ public final class KxSplash extends View {
     private void finish() {
         if (done) return;
         done = true;
-        ViewGroup p = (ViewGroup) getParent();
-        if (p != null) p.removeView(this);
-        if (onDone != null) onDone.run();
+        loadingProgress = 1f;
+        loadingMessage = status[status.length - 1];
+        try {
+            if (onDone != null) onDone.run();
+        } finally {
+            completionStartNanos = System.nanoTime();
+            postInvalidateOnAnimation();
+        }
     }
 
-    /** Tampilkan di atas semua konten (aman walau setContentView dipanggil ulang). */
-    public static void show(Activity a, Runnable after) {
+    private void removeSplash() {
+        ViewGroup parent = (ViewGroup) getParent();
+        if (parent != null) parent.removeView(this);
+    }
+
+    /** Tampilkan di atas semua konten dan kembalikan instance untuk progress startup aktual. */
+    public static KxSplash show(Activity a, Runnable after) {
         ViewGroup decor = (ViewGroup) a.getWindow().getDecorView();
-        KxSplash s = new KxSplash(a, after);
-        decor.addView(s, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        s.bringToFront();
+        KxSplash splash = new KxSplash(a, after);
+        decor.addView(splash, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        splash.bringToFront();
+        return splash;
     }
 }

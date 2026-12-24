@@ -279,11 +279,15 @@ public final class MainActivity extends Activity {
         KxAccount.init(this);
         installFloatingMusicControl();
         KxFps.apply(this);
-        // Intro KeeyX.Corp hanya saat app baru dibuka; dialog (Data Pack, laporan crash) menunggu intro selesai.
+        final KxSplash[] splashRef = new KxSplash[1];
+        // Dialog dan halaman utama baru dipasang setelah intro; splash tetap di atas saat frame pertama dirender.
         Runnable afterIntro = () -> {
             if (isFinishing()) return;
-            // Render Beranda setelah intro selesai agar konstruksi layar utama tidak membebani frame splash.
+            if (splashRef[0] != null)
+                splashRef[0].setProgress(0.94f, Lang.t("Menyusun halaman utama…"));
             shell.open(GameShell.startupSection(this), null);
+            if (splashRef[0] != null)
+                splashRef[0].setProgress(1f, Lang.t("Siap"));
             // Gerbang login: wajib hanya bila server KeeyX sudah dikonfigurasi dan belum ada sesi akun.
             if (KxLoginGate.required(this)) {
                 KxLoginGate.show(this, () -> {
@@ -301,7 +305,7 @@ public final class MainActivity extends Activity {
         // Laporan crash sesi sebelumnya ditampilkan LEBIH DULU (sebelum intro), supaya tetap bisa dibaca
         // walau aplikasi tertutup lagi di akhir intro.
         CrashLog.showIfAny(this);
-        if (state == null) KxSplash.show(this, afterIntro); else afterIntro.run();
+        if (state == null) splashRef[0] = KxSplash.show(this, afterIntro); else afterIntro.run();
     }
 
     private GameShell shell;
