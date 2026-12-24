@@ -226,7 +226,7 @@ public final class MatchReplayDialog {
 
             MatchReplay.Event current = null;
             for (MatchReplay.Event event : replay.events) {
-                if (event.tick <= f.matchTick) current = event;
+                if (event.tick <= f.simulationTick) current = event;
                 else break;
             }
             if (current != null && !current.text.isEmpty()) {
