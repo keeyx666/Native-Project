@@ -90,29 +90,30 @@ public class MatchReplayTest {
         assertEquals(3, recording.frames.get(1).simulationTick);
     }
 
-    @Test public void replayFrameCarriesTheSelectedPlayersCompleteAppearance() {
-        AIMatchSimulation simulation = match(411L);
-        PlayMatch engine = simulation.renderState();
-        // Player 1 is an outfield player; use the same persisted profile contract as the editor.
-        org.json.JSONObject data = new org.json.JSONObject();
-        try {
-            org.json.JSONArray params = new org.json.JSONArray();
-            for (int i = 0; i <= 62; i++) params.put(0);
-            data.put("parameters", params);
-            data.put("_kx_appearance", new org.json.JSONObject()
-                    .put("kit", "home_red").put("boots", "gold")
-                    .put("hair", "curly").put("sleeve", "long")
-                    .put("socks", "noguard").put("movement_style", "agile"));
-        } catch (org.json.JSONException failure) {
-            throw new AssertionError(failure);
-        }
-        List<MatchEngine.Player> players = team("profile", 160);
-        // The profile loader is covered independently; this assertion exercises world capture arrays.
-        MatchWorldFrame frame = new MatchWorldFrame().capture(engine, 1f);
-        assertEquals(22, frame.playerKitPrimaryColor.length);
-        assertEquals(22, frame.playerBootColor.length);
-        assertEquals(22, frame.playerSleeveStyle.length);
-        assertEquals(22, frame.playerSocksStyle.length);
+    @Test public void replayFrameCarriesTheSelectedPlayersCompleteAppearance() throws Exception {
+        org.json.JSONArray params = new org.json.JSONArray();
+        for (int i = 0; i <= 62; i++) params.put(0);
+        org.json.JSONObject data = new org.json.JSONObject()
+                .put("parameters", params)
+                .put("_kx_appearance", new org.json.JSONObject()
+                        .put("kit", "home_red").put("boots", "gold")
+                        .put("hair", "curly").put("sleeve", "long")
+                        .put("socks", "noguard").put("movement_style", "agile"));
+        MatchPlayerProfile profile = MatchPlayerProfile.fromPlayerData(data);
+        List<MatchEngine.Player> home = team("home", 160);
+        home.set(1, new MatchEngine.Player("profiled-outfield", "DF", 160, profile));
+        AIMatchSimulation simulation = new AIMatchSimulation(home, team("away", 155),
+                new HashMap<String, String>(), 411L, Tactics.neutral(), null,
+                true, 100L, 200L);
+
+        MatchWorldFrame frame = new MatchWorldFrame().capture(simulation.renderState(), 1f);
+        assertEquals(0xFFC9273B, frame.playerKitPrimaryColor[1]);
+        assertEquals(0xFFF6F6F6, frame.playerKitSecondaryColor[1]);
+        assertEquals(0xFFB58A2D, frame.playerBootColor[1]);
+        assertEquals(2, frame.playerHairStyle[1]);
+        assertEquals(1, frame.playerSleeveStyle[1]);
+        assertEquals(3, frame.playerSocksStyle[1]);
+        assertEquals(2, frame.playerMovementStyle[1]);
     }
 
 }
