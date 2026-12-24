@@ -29,6 +29,8 @@ on:
       - tools/pes_model/tests/test_crilayla.py
       - tools/pes_model/pes18_x360_database_extract.py
       - tools/pes_model/tests/test_pes18_x360_database_extract.py
+      - tools/pes_model/pes18_pesdb.py
+      - tools/pes_model/tests/test_pes18_pesdb.py
 
 permissions:
   contents: read
@@ -60,6 +62,7 @@ jobs:
             tools/pes_model/cpk_sparse_utf_inventory.py \
             tools/pes_model/crilayla.py \
             tools/pes_model/pes18_x360_database_extract.py
+            tools/pes_model/pes18_pesdb.py
 
       - name: Run PES18 parser regression tests
         run: |
@@ -75,3 +78,4 @@ jobs:
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_crilayla \
             tools.pes_model.tests.test_pes18_x360_database_extract
+            tools.pes_model.tests.test_pes18_pesdb

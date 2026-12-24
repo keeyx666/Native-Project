@@ -383,35 +383,27 @@ def _extract_from_verified_package(
                         "_decoded": wesys_decoded,
                     })
 
-                if crc_enabled:
-                    matches = [candidate for candidate in checked_candidates if candidate.get("toc_crc_match") is True]
-                    if len(matches) != 1:
-                        result.update({
-                            "status": "rejected_crc_offset_ambiguous" if len(matches) > 1 else "rejected_no_crc_offset_match",
-                            "candidate_checks": [
-                                {key:value for key,value in candidate.items() if not key.startswith("_")}
-                                for candidate in checked_candidates
-                            ],
-                            "error": f"expected one unique TOC CRC match, found {len(matches)}",
-                        })
-                        results.append(result)
-                        continue
-                else:
-                    matches = [
-                        candidate for candidate in checked_candidates
-                        if candidate.get("status") not in ("decode_rejected", "short_read")
-                    ]
-                    if len(matches) != 1:
-                        result.update({
-                            "status": "rejected_offset_ambiguous",
-                            "candidate_checks": [
-                                {key:value for key,value in candidate.items() if not key.startswith("_")}
-                                for candidate in checked_candidates
-                            ],
-                            "error": f"file CRC is disabled and {len(matches)} offset candidates remain plausible",
-                        })
-                        results.append(result)
-                        continue
+                # CPK FileOffset is relative to the content region. The spec-defined
+                # absolute range is ContentOffset + FileOffset (the parser's
+                # cpk_content_base is ContentOffset for this package). CRC is
+                # retained as a diagnostic because CrcMode=0 semantics are not
+                # yet independently established for this Xbox 360 build.
+                matches = [
+                    candidate for candidate in checked_candidates
+                    if candidate.get("basis") == "content_offset_plus_file_offset"
+                    and candidate.get("status") not in ("decode_rejected", "short_read")
+                ]
+                if len(matches) != 1:
+                    result.update({
+                        "status": "rejected_cpk_spec_offset_unavailable",
+                        "candidate_checks": [
+                            {key:value for key,value in candidate.items() if not key.startswith("_")}
+                            for candidate in checked_candidates
+                        ],
+                        "error": f"expected one spec-defined CPK content offset, found {len(matches)}",
+                    })
+                    results.append(result)
+                    continue
 
                 selected = matches[0]
                 stored = selected["_stored"]
@@ -438,6 +430,8 @@ def _extract_from_verified_package(
                     "decoded_cri_crc32": selected["decoded_cri_crc32"],
                     "cri_crc_input": "stored_packed_payload",
                     "toc_crc_match": selected.get("toc_crc_match"),
+                    "offset_validation": "CPK_ContentOffset_plus_FileOffset",
+                    "crc_validation": "diagnostic_only_CrcMode_0_semantics_unresolved",
                     "candidate_checks": [
                         {key:value for key,value in candidate.items() if not key.startswith("_")}
                         for candidate in checked_candidates

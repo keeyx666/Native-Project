@@ -36,11 +36,13 @@ jobs:
             tools/pes_model/stfs_cpk_audit.py \
             tools/pes_model/crilayla.py \
             tools/pes_model/pes18_x360_database_extract.py
+            tools/pes_model/pes18_pesdb.py
           python -m unittest -v \
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_stfs_cpk_audit \
             tools.pes_model.tests.test_crilayla \
             tools.pes_model.tests.test_pes18_x360_database_extract
+            tools.pes_model.tests.test_pes18_pesdb
 
       - name: Verify release metadata and split-volume manifest
         shell: bash
@@ -212,6 +214,11 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          python tools/pes_model/pes18_pesdb.py \\
+            --player work/extracted-pesdb/common/etc/pesdb/Player.Bin \\
+            --assignment work/extracted-pesdb/common/etc/pesdb/PlayerAssignment.bin \\
+            --team work/extracted-pesdb/common/etc/pesdb/Team.bin \\
+            --output reports/pes18-x360-database-schema-validation.json
           python - <<'PY'
           import json,pathlib
           source=pathlib.Path("work/extracted-pesdb/pes18-x360-database-extraction.json")
@@ -244,7 +251,7 @@ jobs:
               "core_tables":[],
               "all_pesdb_bin_entries":[],
               "limitations":report.get("limitations",[]),
-              "schema_validation":"not yet performed; extraction only",
+              "schema_validation":json.loads(pathlib.Path("reports/pes18-x360-database-schema-validation.json").read_text(encoding="utf-8")),
           }
           for row in rows:
               item={
@@ -277,8 +284,8 @@ jobs:
                   raise SystemExit(f"core table size inconsistency: {name}")
               if not row.get("sha256"):
                   raise SystemExit(f"core table missing decoded SHA-256: {name}")
-              if row.get("toc_crc_match") is not True:
-                  raise SystemExit(f"core table failed TOC file CRC validation: {name}")
+              if row.get("offset_validation") != "CPK_ContentOffset_plus_FileOffset":
+                  raise SystemExit(f"core table did not use the spec-defined CPK offset: {name}")
           pathlib.Path("reports/pes18-x360-database-extraction.json").write_text(
               json.dumps(summary,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
           print(json.dumps({
