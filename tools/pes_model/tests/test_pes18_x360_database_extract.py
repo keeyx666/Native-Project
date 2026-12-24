@@ -4,6 +4,7 @@ from tools.pes_model.pes18_x360_database_extract import (
     DatabaseExtractError,
     cpk_content_base,
     cpk_entry_absolute_range,
+    cpk_entry_offset_candidates,
     safe_database_relative_path,
     select_pesdb_bin_entries,
 )
@@ -45,6 +46,26 @@ class CpkEntryBoundsTests(unittest.TestCase):
                 {"file_offset": 200, "file_size": 100, "extract_size": 100},
                 1000,
             )
+
+
+class CpkOffsetCandidateTests(unittest.TestCase):
+    def test_returns_bounded_offset_interpretations_without_guessing(self):
+        header = {"ContentOffset": 2048, "TocOffset": 45476352}
+        entry = {"file_offset": 42956288, "file_size": 936932, "extract_size": 936932}
+        self.assertEqual(
+            cpk_entry_offset_candidates(header, entry, 45491576),
+            [
+                ("file_offset_absolute", 42956288, 936932, 936932),
+                ("content_offset_plus_file_offset", 42958336, 936932, 936932),
+                ("file_offset_minus_content_offset", 42954240, 936932, 936932),
+            ],
+        )
+
+    def test_rejects_offsets_that_cross_the_toc_or_leave_file(self):
+        header = {"ContentOffset": 2048, "TocOffset": 4096}
+        entry = {"file_offset": 4000, "file_size": 200, "extract_size": 200}
+        with self.assertRaises(DatabaseExtractError):
+            cpk_entry_offset_candidates(header, entry, 5000)
 
 
 class DatabasePathSelectionTests(unittest.TestCase):

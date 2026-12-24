@@ -87,6 +87,43 @@ def select_pesdb_bin_entries(directory_entries: list[dict[str, Any]]):
     return selected
 
 
+def cpk_entry_offset_candidates(
+    header_values: dict[str, Any], entry: dict[str, Any], cpk_size: int
+) -> list[tuple[str, int, int, int]]:
+    """Return bounded CPK offset interpretations; CRC must select exactly one."""
+    content_offset = header_values.get("ContentOffset")
+    toc_offset = header_values.get("TocOffset")
+    relative_offset = entry.get("file_offset")
+    stored_size = entry.get("file_size")
+    extract_size = entry.get("extract_size")
+    if not all(isinstance(value, int) for value in (
+        content_offset, toc_offset, relative_offset, stored_size, extract_size
+    )):
+        raise DatabaseExtractError("CPK header/entry offsets and sizes must be integers")
+    if not (0 <= content_offset < toc_offset <= cpk_size):
+        raise DatabaseExtractError("CPK content/TOC bounds are invalid")
+    if relative_offset < 0 or stored_size <= 0 or extract_size <= 0:
+        raise DatabaseExtractError("CPK entry has negative offset or non-positive size")
+
+    raw_candidates = (
+        ("file_offset_absolute", relative_offset),
+        ("content_offset_plus_file_offset", content_offset + relative_offset),
+        ("file_offset_minus_content_offset", relative_offset - content_offset),
+    )
+    output = []
+    seen = set()
+    for basis, absolute in raw_candidates:
+        if absolute in seen:
+            continue
+        seen.add(absolute)
+        if absolute < content_offset or absolute + stored_size > toc_offset:
+            continue
+        output.append((basis, absolute, stored_size, extract_size))
+    if not output:
+        raise DatabaseExtractError("no CPK entry offset interpretation fits the content region")
+    return output
+
+
 def cpk_entry_absolute_range(
     header_values: dict[str, Any], entry: dict[str, Any], cpk_size: int
 ) -> tuple[int, int, int]:
@@ -175,35 +212,103 @@ def _extract_from_verified_package(
                     result.update({"status": "empty_placeholder", "stored_size": 0, "extract_size": 0})
                     results.append(result)
                     continue
-                absolute_offset, stored_size, extract_size = cpk_entry_absolute_range(
+                candidate_ranges = cpk_entry_offset_candidates(
                     header_values, row, inner_size
                 )
+                _basis, _offset, stored_size, extract_size = candidate_ranges[0]
                 if stored_size > max_entry_bytes or extract_size > max_entry_bytes:
                     result.update({
                         "status": "skipped_entry_size_limit",
-                        "absolute_offset": absolute_offset,
                         "stored_size": stored_size,
                         "extract_size": extract_size,
                         "limit_bytes": max_entry_bytes,
                     })
                     results.append(result)
                     continue
-                stored = package.read_entry_range(inner, absolute_offset, stored_size)
-                if len(stored) != stored_size:
-                    raise DatabaseExtractError("short read from inner CPK entry")
-                decoded, compression = extract_cpk_payload(
-                    stored,
-                    stored_size=stored_size,
-                    extract_size=extract_size,
-                    max_output_size=max_entry_bytes,
-                )
-                if len(decoded) != extract_size:
-                    raise DatabaseExtractError("decoded entry length does not match TOC ExtractSize")
+
+                crc_enabled = bool(header_values.get("EnableFileCrc"))
+                toc_crc = row.get("crc")
+                if crc_enabled and not isinstance(toc_crc, int):
+                    raise DatabaseExtractError("CPK enables file CRC but TOC row has no integer CRC")
+                checked_candidates = []
+                for basis, absolute_offset, stored_size, extract_size in candidate_ranges:
+                    stored = package.read_entry_range(inner, absolute_offset, stored_size)
+                    if len(stored) != stored_size:
+                        checked_candidates.append({
+                            "basis": basis, "absolute_offset": absolute_offset,
+                            "status": "short_read",
+                        })
+                        continue
+                    try:
+                        decoded, compression = extract_cpk_payload(
+                            stored,
+                            stored_size=stored_size,
+                            extract_size=extract_size,
+                            max_output_size=max_entry_bytes,
+                        )
+                    except (CrilaylaError, ValueError) as decode_error:
+                        checked_candidates.append({
+                            "basis": basis, "absolute_offset": absolute_offset,
+                            "status": "decode_rejected", "error": str(decode_error),
+                        })
+                        continue
+                    decoded_crc = zlib.crc32(decoded) & 0xFFFFFFFF
+                    crc_match = decoded_crc == int(toc_crc) if isinstance(toc_crc, int) else None
+                    checked_candidates.append({
+                        "basis": basis,
+                        "absolute_offset": absolute_offset,
+                        "compression": compression,
+                        "stored_size": stored_size,
+                        "extract_size": extract_size,
+                        "stored_sha256": hashlib.sha256(stored).hexdigest(),
+                        "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
+                        "decoded_crc32": f"{decoded_crc:08X}",
+                        "toc_crc_match": crc_match,
+                        "_stored": stored,
+                        "_decoded": decoded,
+                    })
+
+                if crc_enabled:
+                    matches = [candidate for candidate in checked_candidates if candidate.get("toc_crc_match") is True]
+                    if len(matches) != 1:
+                        result.update({
+                            "status": "rejected_crc_offset_ambiguous" if len(matches) > 1 else "rejected_no_crc_offset_match",
+                            "candidate_checks": [
+                                {key:value for key,value in candidate.items() if not key.startswith("_")}
+                                for candidate in checked_candidates
+                            ],
+                            "error": f"expected one unique TOC CRC match, found {len(matches)}",
+                        })
+                        results.append(result)
+                        continue
+                else:
+                    matches = [
+                        candidate for candidate in checked_candidates
+                        if candidate.get("status") not in ("decode_rejected", "short_read")
+                    ]
+                    if len(matches) != 1:
+                        result.update({
+                            "status": "rejected_offset_ambiguous",
+                            "candidate_checks": [
+                                {key:value for key,value in candidate.items() if not key.startswith("_")}
+                                for candidate in checked_candidates
+                            ],
+                            "error": f"file CRC is disabled and {len(matches)} offset candidates remain plausible",
+                        })
+                        results.append(result)
+                        continue
+
+                selected = matches[0]
+                stored = selected["_stored"]
+                decoded = selected["_decoded"]
+                absolute_offset = selected["absolute_offset"]
+                compression = selected["compression"]
                 destination = output_dir / safe_path
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(decoded)
                 result.update({
                     "status": "extracted_validated",
+                    "offset_basis": selected["basis"],
                     "compression": compression,
                     "absolute_offset": absolute_offset,
                     "stored_size": stored_size,
@@ -211,11 +316,12 @@ def _extract_from_verified_package(
                     "stored_sha256": hashlib.sha256(stored).hexdigest(),
                     "sha256": hashlib.sha256(decoded).hexdigest(),
                     "stored_crc32": f"{zlib.crc32(stored) & 0xFFFFFFFF:08X}",
-                    "decoded_crc32": f"{zlib.crc32(decoded) & 0xFFFFFFFF:08X}",
-                    "toc_crc_match": (
-                        (zlib.crc32(decoded) & 0xFFFFFFFF) == int(row["crc"])
-                        if isinstance(row.get("crc"), int) else None
-                    ),
+                    "decoded_crc32": selected["decoded_crc32"],
+                    "toc_crc_match": selected.get("toc_crc_match"),
+                    "candidate_checks": [
+                        {key:value for key,value in candidate.items() if not key.startswith("_")}
+                        for candidate in checked_candidates
+                    ],
                     "output": str(destination),
                 })
             except (DatabaseExtractError, CrilaylaError, OSError, ValueError) as exc:

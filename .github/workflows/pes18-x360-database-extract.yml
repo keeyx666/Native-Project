@@ -223,6 +223,8 @@ jobs:
                   "extract_size":row.get("extract_size"),
                   "file_offset":row.get("file_offset"),
                   "absolute_offset":row.get("absolute_offset"),
+                  "offset_basis":row.get("offset_basis"),
+                  "candidate_checks":row.get("candidate_checks"),
                   "compression":row.get("compression"),
                   "stored_sha256":row.get("stored_sha256"),
                   "sha256":row.get("sha256"),
@@ -241,6 +243,8 @@ jobs:
                   raise SystemExit(f"core table size inconsistency: {name}")
               if not row.get("sha256"):
                   raise SystemExit(f"core table missing decoded SHA-256: {name}")
+              if row.get("toc_crc_match") is not True:
+                  raise SystemExit(f"core table failed TOC file CRC validation: {name}")
           pathlib.Path("reports/pes18-x360-database-extraction.json").write_text(
               json.dumps(summary,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
           print(json.dumps({
