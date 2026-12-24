@@ -1,3 +1,13 @@
+## 2026-12-24 — Finalisasi sinkronisasi overlay musik pada index reference
+- Panel utama native mengikuti alur `source-reference/index.html`: judul Now Playing → seekbar → transport controls → volume/mute → playlist; shortcut settings dan favorit tetap tersedia.
+- Perbaiki crash tersembunyi pada refresh saat view artwork opsional tidak dibuat. Status judul, tombol playback, slider, lirik, dan daftar lagu kini tetap di-refresh.
+- Seek asynchronous mempertahankan target posisi yang baru diminta sampai `MediaPlayer.onSeekComplete` mengonfirmasi posisi aktual. Posisi disimpan konsisten dan dibatasi durasi lagu; regression test ditambahkan.
+- Panel mandiri dari tombol floating kini ikut menerima perubahan playback walaupun disc tidak attached; polling dikendalikan oleh lifecycle Activity/panel.
+- Build KeeyX run `51490889145`: **SUCCESS** — signed Release APK, APK verification, R8 mapping, artifact upload. Artifact `17729072811`.
+- APK Release 73,864,532 bytes; SHA-256 `d953d148e62dc2cc205e398a6b7af7c82758ccc02dec77e41ef5fa19c63ab334` cocok dengan `SHA256SUMS.txt`.
+- Native unit tests run `51490889251`: JVM tests pass; compile Debug APK masih berlangsung saat catatan ini dibuat. Jangan anggap seluruh native workflow lulus sebelum hasil akhir dicek.
+- Verifikasi perangkat Android fisik masih diperlukan; sinkronisasi audio dari aplikasi/video eksternal tetap belum termasuk pada pekerjaan ini.
+
 ## 2026-12-24 — Penyelarasan UI overlay musik dan sinkronisasi playback
 - Panel pemutar native disusun ulang mengikuti `source-reference/index.html`: header/Now Playing, seekbar, kontrol transport, volume/mute, dan playlist. Tampilan hero artwork besar serta strip tab atas tidak lagi memenuhi panel utama.
 - Settings dan tombol favorit/playlist tersedia di header; fitur native lanjutan tetap tersedia melalui Settings dan kontrol playlist. Lirik hanya muncul saat pengguna mengaktifkannya dan tersedia.
