@@ -71,6 +71,19 @@ class CpkDatabasePathInventoryTests(unittest.TestCase):
             self.assertEqual(report["database_candidate_count"], 0)
             self.assertEqual(report["directory_schema_unresolved_count"], 0)
 
+    def test_valid_toc_with_no_directory_rows_remains_partial(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            assets = root / "assets.txt"
+            assets.write_text("dt35_x36.cpk\\n", encoding="utf-8")
+            write_report(root, "dt35_x36.cpk", [])
+            report = build_inventory(root, assets)
+
+            self.assertEqual(report["status"], "partial")
+            self.assertEqual(report["directory_schema_resolved_count"], 0)
+            self.assertEqual(report["unresolved_assets"], ["dt35_x36.cpk"])
+            self.assertEqual(report["database_candidate_count"], 0)
+
     def test_unresolved_toc_does_not_allow_a_negative_database_claim(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
