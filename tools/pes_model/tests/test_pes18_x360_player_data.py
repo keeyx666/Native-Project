@@ -93,6 +93,28 @@ class Pes18X360PlayerDataTests(unittest.TestCase):
         self.assertEqual(appearance["kit"]["boots_id"], 230)
         self.assertTrue(report["validation"]["player_ids_unique"])
 
+    def test_decodes_documented_motion_fields_and_keeps_unknown_motion_raw(self):
+        record = bytearray(player_record(0x100001))
+        set_bits(record, 0x13, 4, 4, 4)
+        set_bits(record, 0x1F, 4, 3, 5)
+        set_bits(record, 0x24, 7, 3, 2)
+        set_bits(record, 0x25, 2, 3, 3)
+        set_bits(record, 0x25, 5, 3, 4)
+        set_bits(record, 0x2A, 2, 2, 1)
+        set_bits(record, 0x2A, 4, 2, 2)
+        set_bits(record, 0x2A, 6, 2, 3)
+        report = parse_x360_player_data(fixture([bytes(record)]))
+        motions = report["players"][0]["motions"]
+        self.assertEqual(motions["free_kick_encoded"], 4)
+        self.assertEqual(motions["free_kick_in_game"], 5)
+        self.assertEqual(motions["arm_movement_dribbling_in_game"], 3)
+        self.assertEqual(motions["arm_movement_running_in_game"], 4)
+        self.assertEqual(motions["corner_kick_in_game"], 5)
+        self.assertEqual(motions["hunching_dribbling_in_game"], 2)
+        self.assertEqual(motions["hunching_running_in_game"], 3)
+        self.assertEqual(motions["penalty_kick_in_game"], 4)
+        self.assertEqual(motions["unknown_motion_0x1F_bit4_hex"], "0x5")
+
     def test_zero_appearance_key_is_preserved_as_absent(self):
         record = bytearray(player_record(0x100001))
         app = PLAYER_RECORD_SIZE - 0x48
