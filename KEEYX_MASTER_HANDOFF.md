@@ -9,8 +9,8 @@
 - Working branch: `KeeyX-Update`.
 - **Never work on or push to `main`.** Implementation, tests, and handoff updates stay on `KeeyX-Update`.
 - Latest fully CI-verified checkpoint before the current UI redesign: `9cb281e358b2782d49aa320d12f57fdad3f758b4` (Build KeeyX #777 **SUCCESS** and Native unit tests #2290 **SUCCESS**).
-- Current UI redesign HEAD at handoff: `8c243ff1e3f51e73e66221ef811d9d826ee1b26e`. This is newer than the passing checkpoint; do not mark the redesign release-ready until CI for this exact HEAD completes.
-- UI redesign scope: `KxUi.java` shared surfaces, controls and branded section headings; `GameShell.java` identity header, action rail, tabs, dock and Master League chrome; `GameScreens.java` Home club-season summary, Club profile and empty-save welcome surface. Master League exit now closes the app consistently with the main header.
+- Current UI redesign HEAD at handoff: `bf7ea94e96cda1e569dc1e2a8628e164802c0710`. This is newer than the passing checkpoint; do not mark the redesign release-ready until CI for this exact HEAD completes.
+- UI redesign scope: `KxUi.java` shared surfaces, controls and branded section headings; `GameShell.java` identity header, action rail, tabs, dock and Master League chrome; `GameScreens.java` Home club-season summary, Club profile and empty-save welcome surface. Master League exit now closes the app consistently with the main header. A first CI compile exposed a missing `ImageView` import in the welcome screen; that import is fixed in the current HEAD and must be rechecked by CI.
 - Implementation commits for this screenshot fix:
   - `161721a7c74c279e48e46a0baf8a4edc8df8ec9b` — selected club must have 30 official source players; incomplete opponent squads are completed with KeeyX players rather than blocking the league.
   - `3a81a9851c14ad7d62a5323c0bd825d140e292fc` — identify official source saves before starting; distinguish no-source/generated saves from valid official sources and clarify the new-career UI.
@@ -21,7 +21,7 @@
   - `43b8fe3ab233179be518faa32c855dfa77bf8550` — refresh Online sessions on worker threads; show verified account/VIP state.
   - `215e5f992fa4b1c59a04b0bb56ad475217c47712` — refresh credentials for Online Rank season filter.
 - `main` head: `bdd0a09a88b1a693df15076ee48631c45f6a3367` (unchanged).
-- Latest branch comparison: `KeeyX-Update` is 1376 commits ahead of `main`, 0 behind. `main` was not changed.
+- Latest branch comparison: `KeeyX-Update` is 1378 commits ahead of `main`, 0 behind. `main` was not changed.
 - Latest verified CI, both **SUCCESS** on code checkpoint `a85dcce07fab7125a9ccf486ad8e1d1ce07c11a1`:
   - Native unit tests #2260 — https://github.com/keeyx666/Native-Project/actions/runs/51486184591. JVM tests, Debug APK compilation, strict cloud `.Xsave` validation, backend syntax, and All Rank leaderboard contract tests all passed.
   - Build KeeyX #758 — https://github.com/keeyx666/Native-Project/actions/runs/51486184600. Unit tests, signed Release APK build, APK signature verification, R8 mapping, and artifact upload all passed.
