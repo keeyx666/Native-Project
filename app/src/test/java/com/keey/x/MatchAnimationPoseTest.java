@@ -224,4 +224,24 @@ public class MatchAnimationPoseTest {
         assertEquals(firstFrame.leftArm, laterRenderFrame.leftArm, 0f);
         assertEquals(firstFrame.rightArm, laterRenderFrame.rightArm, 0f);
     }
+    @Test public void cosmeticMovementPresetsChangeStrideAndArmStyle() {
+        MatchAnimationPose.Pose natural = MatchAnimationPose.sample(
+                0.25f, 5.4f, 0.4f, false, 0f, 0,
+                PlayMatch.ACTION_NONE, 0f, 0f, 0f, 0f, 0f, 2.75f, 0);
+        MatchAnimationPose.Pose power = MatchAnimationPose.sample(
+                0.25f, 5.4f, 0.4f, false, 0f, 0,
+                PlayMatch.ACTION_NONE, 0f, 0f, 0f, 0f, 0f, 2.75f, 1);
+        MatchAnimationPose.Pose agile = MatchAnimationPose.sample(
+                0.25f, 5.4f, 0.4f, false, 0f, 0,
+                PlayMatch.ACTION_NONE, 0f, 0f, 0f, 0f, 0f, 2.75f, 2);
+        MatchAnimationPose.Pose classic = MatchAnimationPose.sample(
+                0.25f, 5.4f, 0.4f, false, 0f, 0,
+                PlayMatch.ACTION_NONE, 0f, 0f, 0f, 0f, 0f, 2.75f, 3);
+
+        assertTrue(Math.abs(power.leftThigh) > Math.abs(natural.leftThigh));
+        assertTrue(Math.abs(agile.leftThigh) < Math.abs(natural.leftThigh));
+        assertTrue(Math.abs(agile.leftArm) > Math.abs(natural.leftArm));
+        assertTrue(Math.abs(classic.leftArm) > Math.abs(natural.leftArm));
+    }
+
 }
