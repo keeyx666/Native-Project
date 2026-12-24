@@ -242,25 +242,8 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** Hero halaman: identitas, konteks, metadata, dan aksen klub yang konsisten di portrait/landscape. */
     private void addPageIntro(LinearLayout page, String section, String title, String subtitle, String meta) {
-        FrameLayout intro = new FrameLayout(a);
-        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                new int[]{
-                        KxUi.mix(ui.PANEL, ui.ACCENT, 0.13f),
-                        ui.PANEL,
-                        KxUi.mix(ui.BG, ui.ACCENT2, 0.12f)
-                });
-        background.setCornerRadius(ui.dp(15));
-        background.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.34f));
-        intro.setBackground(background);
-        intro.setClipToOutline(true);
-        intro.setElevation(ui.dp(2));
-
-        LinearLayout body = ui.hbox();
-        body.setGravity(Gravity.CENTER_VERTICAL);
-        body.setPadding(ui.dp(14), ui.dp(14), ui.dp(12), ui.dp(14));
-        LinearLayout copy = ui.vbox();
-
+        // Page headings are typography, not another boxed hero above boxed sections.
+        LinearLayout intro = ui.vbox();
         LinearLayout eyebrowRow = ui.hbox();
         TextView eyebrow = ui.caps(section, 9.5f, ui.ACCENT);
         eyebrow.setLetterSpacing(0.12f);
@@ -268,52 +251,22 @@ public final class GameScreens implements GameShell.Renderer {
         eyebrow.setEllipsize(android.text.TextUtils.TruncateAt.END);
         eyebrowRow.addView(eyebrow, new LinearLayout.LayoutParams(0, -2, 1f));
         if (meta != null && !meta.trim().isEmpty()) {
-            TextView badge = ui.chip(meta, ui.TEXT, KxUi.alpha(ui.ACCENT, 0.16f));
-            badge.setTextSize(9.5f);
+            TextView badge = ui.chip(meta, ui.TEXT, KxUi.alpha(ui.ACCENT, 0.14f));
+            badge.setTextSize(8.8f);
             badge.setMaxLines(1);
             badge.setEllipsize(android.text.TextUtils.TruncateAt.END);
             eyebrowRow.addView(badge, new LinearLayout.LayoutParams(-2, -2));
         }
-        copy.addView(eyebrowRow);
-
-        TextView heading = ui.text(title, wide ? 23 : 21, ui.TEXT, true);
+        intro.addView(eyebrowRow);
+        TextView heading = ui.text(title, wide ? 22 : 20, ui.TEXT, true);
         heading.setMaxLines(2);
         heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        copy.addView(heading, ui.margins(0, 5, 0, 0));
-
-        TextView detail = ui.text(subtitle, 12, ui.MUTED, false);
-        detail.setLineSpacing(ui.dp(1), 1f);
-        detail.setMaxLines(3);
+        intro.addView(heading, ui.margins(0, 3, 0, 0));
+        TextView detail = ui.text(subtitle, 11.5f, ui.MUTED, false);
+        detail.setMaxLines(2);
         detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        copy.addView(detail, ui.margins(0, 4, 0, 0));
-        body.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        FrameLayout emblem = new FrameLayout(a);
-        emblem.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 14,
-                KxUi.alpha(ui.ACCENT, 0.36f)));
-        String source = section == null ? "" : section.toUpperCase(Locale.ROOT);
-        String icon = source.contains("PEMAIN") ? "person"
-                : source.contains("DATABASE") || source.contains("DATA PACK") ? "open"
-                : source.contains("MOD") || source.contains("ASET") || source.contains("EDITOR") ? "editor"
-                : source.contains("TAKTIK") || source.contains("FORMASI") ? "pitch"
-                : source.contains("MAJESTY") || source.contains("GLOBAL") || source.contains("SEJARAH") ? "starf"
-                : source.contains("LEAGUE") || source.contains("MUSIM") || source.contains("MATCH") ? "trophy"
-                : source.contains("TRANSFER") ? "transfer"
-                : source.contains("KEUANGAN") || source.contains("GAJI") ? "finance"
-                : source.contains("PENGATURAN") ? "settings"
-                : source.contains("PELATIH") ? "coach"
-                : source.contains("KLUB") || source.contains("LEGACY") ? "club" : "home";
-        KxIconView mark = new KxIconView(a, icon, ui.ACCENT);
-        emblem.addView(mark, new FrameLayout.LayoutParams(ui.dp(30), ui.dp(30), Gravity.CENTER));
-        LinearLayout.LayoutParams emblemLp = new LinearLayout.LayoutParams(ui.dp(54), ui.dp(54));
-        emblemLp.leftMargin = ui.dp(12);
-        body.addView(emblem, emblemLp);
-
-        View rail = new View(a);
-        rail.setBackgroundColor(ui.ACCENT);
-        intro.addView(rail, new FrameLayout.LayoutParams(ui.dp(3), -1, Gravity.START));
-        intro.addView(body, new FrameLayout.LayoutParams(-1, -2));
-        page.addView(intro, ui.margins(0, 0, 0, 12));
+        intro.addView(detail, ui.margins(0, 3, 0, 0));
+        page.addView(intro, ui.margins(0, 0, 0, 10));
     }
 
     private View wrap(LinearLayout page) { return ui.scroller(page); }
@@ -561,15 +514,10 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** .card: latar --card, garis --line, sudut 14, padding 14, judul huruf kapital abu (h2). */
     private LinearLayout idxCard(String title) {
+        // Section headings stay flat; independent tiles are the only card surfaces.
         LinearLayout c = ui.vbox();
-        // Match index .card and .card h2 rather than enlarging every dashboard card.
-        c.setBackground(ui.card(ui.PANEL, 10));
-        c.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
-        if (title != null) {
-            TextView h = ui.text(title.toUpperCase(Locale.ROOT), 12.5f, ui.MUTED, true);
-            h.setLetterSpacing(0.09f);
-            c.addView(h, ui.margins(0, 0, 0, 10));
-        }
+        c.setPadding(0, ui.dp(4), 0, ui.dp(2));
+        if (title != null) c.addView(ui.header(title, null));
         return c;
     }
 
@@ -871,23 +819,10 @@ public final class GameScreens implements GameShell.Renderer {
         // Beranda mengikuti urutan vHome pada index: satu kartu ringkasan klub,
         // pergantian klub, tindakan cepat, lalu catatan.
         LinearLayout summaryContent = ui.vbox();
-        android.graphics.drawable.GradientDrawable base = new android.graphics.drawable.GradientDrawable();
-        base.setColor(ui.PANEL);
-        base.setCornerRadius(ui.dp(12));
-        base.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.22f));
-
-        android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
-        glow.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
-        glow.setGradientCenter(0.90f, 0.0f);
-        glow.setGradientRadius(ui.dp(360));
-        glow.setColors(new int[]{KxUi.alpha(ui.ACCENT2, 0.18f), 0x00000000});
-        glow.setCornerRadius(ui.dp(14));
-
+        // Dashboard data shares one canvas; avoid a card wrapping smaller stat cards.
         FrameLayout summaryCard = new FrameLayout(a);
-        summaryCard.setBackground(new android.graphics.drawable.LayerDrawable(
-                new android.graphics.drawable.Drawable[]{base, glow}));
-        summaryCard.setElevation(ui.dp(2));
-        summaryContent.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
+        summaryCard.setBackgroundColor(0x00000000);
+        summaryContent.setPadding(0, 0, 0, 0);
 
         // Club identity and season line are the focal point; stats are limited to match-day essentials.
         LinearLayout clubIntro = ui.hbox();
@@ -947,9 +882,6 @@ public final class GameScreens implements GameShell.Renderer {
             summaryCard.addView(logoLayer, 0, new FrameLayout.LayoutParams(-1, -1));
             attachCornerLogo(logoLayer, me, sd.clubName(me), 0.66f, 0.09f, 0.06f, 0.30f, ui.dp(16));
         }
-        View accent = new View(a);
-        accent.setBackgroundColor(ui.ACCENT);
-        summaryCard.addView(accent, new FrameLayout.LayoutParams(-1, ui.dp(3), Gravity.TOP));
         summaryCard.addView(summaryContent, new FrameLayout.LayoutParams(-1, -2));
         View quick = quickCard();
 

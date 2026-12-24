@@ -658,46 +658,13 @@ public final class GameShell {
     }
 
     private View independentWorldHeader() {
-        boolean majesty = "majesty".equals(section);
-        int accent = majesty ? KxUi.GOLD : ui.ACCENT;
-
-        LinearLayout bar = ui.hbox();
-        bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(ui.dp(16), ui.dp(9) + headerTopInset, ui.dp(16), ui.dp(9));
-        bar.setBackgroundColor(ui.BG2);
-        insetHeader = bar;
-        insetHeaderBaseTop = ui.dp(9);
-
-        LinearLayout identity = ui.vbox();
-        identity.setGravity(Gravity.CENTER_VERTICAL);
-        identity.addView(logoText(18), new LinearLayout.LayoutParams(-2, -2));
-        TextView world = ui.single(majesty ? "X MAJESTY · PERINGKAT GLOBAL" : "X LEAGUE · DUNIA ONLINE",
-                9.5f, accent, true);
-        world.setLetterSpacing(0.08f);
-        world.setPadding(0, ui.dp(2), 0, 0);
-        identity.addView(world);
-        TextView slogan = ui.single(KEEYX_SLOGAN, 8.5f, ui.MUTED, false);
-        slogan.setSingleLine(true);
-        slogan.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(slogan);
-        bar.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        TextView switchWorld = ui.outlineChip("GANTI DUNIA", accent);
-        switchWorld.setTextSize(9.5f);
-        switchWorld.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
-        switchWorld.setOnClickListener(v -> open("mode-select", null));
-        switchWorld.setContentDescription(Lang.t("Kembali ke pemilih dunia"));
-        bar.addView(switchWorld, new LinearLayout.LayoutParams(-2, -2));
-
-        View divider = new View(a);
-        divider.setBackgroundColor(KxUi.alpha(ui.LINE, 0.9f));
-        LinearLayout shell = ui.vbox();
-        shell.addView(bar, new LinearLayout.LayoutParams(-1, -2));
-        shell.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1))));
-        return shell;
+        // Online worlds use the same top bar as offline screens; their world badge sits in the brand row.
+        return headerBand();
     }
 
     // ------------------------------------------------------------------ kerangka Master League
+
+// ------------------------------------------------------------------ kerangka Master League
 
     /** Kelompok menu samping Master League: {kunci, label, ikon, tab (dipisah koma)}. */
     private static final String[][] ML_GROUPS = {
@@ -888,31 +855,7 @@ public final class GameShell {
 
     /** Crest klub aktif + logo KeeyX di kiri; Keluar, mode tampilan dan pengaturan di kanan. */
     private View mlIdentityRow() {
-        LinearLayout row = ui.hbox(); row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(12), ui.dp(5), ui.dp(10), ui.dp(5));
-        CrestView crest = new CrestView(a); bindMyCrest(crest);
-        crest.setContentDescription(Lang.t("Logo klub aktif")); crest.setOnClickListener(v -> open("ml", "Klub"));
-        row.addView(crest, new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
-        LinearLayout identity = ui.vbox(); identity.setGravity(Gravity.CENTER_VERTICAL);
-        identity.addView(logoText(18), new LinearLayout.LayoutParams(-2, -2));
-        String[] info = clubIdentity();
-        TextView club = ui.single(info[0] + "  ·  " + info[1], 9.5f, ui.MUTED, false);
-        club.setSingleLine(true); club.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(club, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(0, -2, 1f); il.leftMargin = ui.dp(9);
-        row.addView(identity, il);
-        TextView language = ui.chip(Lang.current().toUpperCase(java.util.Locale.ROOT), ui.TEXT, ui.PANEL);
-        language.setTextSize(8.5f); language.setGravity(Gravity.CENTER); language.setPadding(ui.dp(5), 0, ui.dp(5), 0);
-        language.setOnClickListener(v -> host.languagePicker()); row.addView(language, new LinearLayout.LayoutParams(-2, ui.dp(28)));
-        View save = exportBlock(false);
-        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); sl.leftMargin = ui.dp(4); row.addView(save, sl);
-        View appearance = roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav()));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); ap.leftMargin = ui.dp(4); row.addView(appearance, ap);
-        View settings = roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav()));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); sp.leftMargin = ui.dp(4); row.addView(settings, sp);
-        View power = roundIcon("power", "Keluar dari aplikasi", v -> confirmExit());
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); pp.leftMargin = ui.dp(4); row.addView(power, pp);
-        return row;
+        return headerBand();
     }
 
     private String mlNextCaption() {
@@ -958,65 +901,168 @@ public final class GameShell {
 
     /** Header mengikuti index.html: crest besar, identitas, lalu aksi dalam grid responsif. */
     private View headerBand() {
-        // Single compact app bar: identity left, primary actions right.
+        // One shared app bar: brand, club/world context, live figures, and compact actions.
+        int contentWidthPx = Math.max(ui.dp(1),
+                viewportWidthPx() - (landscape ? ui.dp(78) : 0));
+        int contentWidthDp = Math.round(contentWidthPx / ui.density);
+        boolean roomy = contentWidthDp >= 390;
+        boolean wideHeader = contentWidthDp >= 700;
+        boolean independentWorld = "league".equals(section) || "majesty".equals(section);
+        SaveFileCodec.SaveDocument document = host.save();
+        boolean localCareer = document != null && !independentWorld;
+
         LinearLayout bar = ui.hbox();
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setPadding(ui.dp(12), ui.dp(6) + headerTopInset, ui.dp(8), ui.dp(6));
-        bar.setMinimumHeight(ui.dp(52));
+        bar.setPadding(ui.dp(9), ui.dp(5) + headerTopInset, ui.dp(8), ui.dp(5));
+        bar.setMinimumHeight(ui.dp(48));
         bar.setClipChildren(false);
         bar.setClipToPadding(false);
         insetHeader = bar;
-        insetHeaderBaseTop = ui.dp(6);
-        LinearLayout identity = ui.vbox();
-        identity.setGravity(Gravity.CENTER_VERTICAL);
+        insetHeaderBaseTop = ui.dp(5);
+
         LinearLayout brand = ui.hbox();
         brand.setGravity(Gravity.CENTER_VERTICAL);
-        if (musicTab()) brand.addView(musikLogo(24), new LinearLayout.LayoutParams(-2, ui.dp(26)));
-        else brand.addView(logoText(20), new LinearLayout.LayoutParams(-2, -2));
-        if (VipStatus.active(a)) {
-            TextView vip = ui.chip("VIP", KxUi.INK, KxUi.GOLD);
-            vip.setTextSize(8.5f); vip.setPadding(ui.dp(6), ui.dp(3), ui.dp(6), ui.dp(3));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.leftMargin = ui.dp(7);
-            brand.addView(vip, lp);
+        brand.addView(musicTab() ? musikLogo(23) : logoText(18),
+                new LinearLayout.LayoutParams(-2, -2));
+        if (independentWorld) {
+            boolean majesty = "majesty".equals(section);
+            TextView world = ui.outlineChip(majesty ? "X MAJESTY" : "X LEAGUE",
+                    majesty ? KxUi.GOLD : ui.ACCENT);
+            world.setTextSize(8.5f);
+            world.setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4));
+            LinearLayout.LayoutParams worldLp = new LinearLayout.LayoutParams(-2, -2);
+            worldLp.leftMargin = ui.dp(6);
+            brand.addView(world, worldLp);
         }
-        identity.addView(brand, new LinearLayout.LayoutParams(-1, -2));
-        TextView slogan = ui.single(KEEYX_SLOGAN, 8.5f, ui.MUTED, false);
-        slogan.setSingleLine(true); slogan.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        slogan.setPadding(0, ui.dp(2), 0, 0);
-        identity.addView(slogan, new LinearLayout.LayoutParams(-1, -2));
-        identity.setOnClickListener(v -> open("mode-select", null));
-        identity.setContentDescription(Lang.t("KeeyX — Three Worlds, One Universe"));
-        bar.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
-        LinearLayout actions = ui.hbox(); actions.setGravity(Gravity.CENTER_VERTICAL);
-        TextView language = ui.chip(Lang.current().toUpperCase(java.util.Locale.ROOT), ui.TEXT, ui.PANEL);
-        language.setTextSize(9); language.setGravity(Gravity.CENTER);
-        language.setPadding(ui.dp(6), 0, ui.dp(6), 0); language.setMinWidth(ui.dp(30));
-        language.setOnClickListener(v -> host.languagePicker());
-        language.setContentDescription(Lang.t("Pilih bahasa"));
-        actions.addView(language, new LinearLayout.LayoutParams(-2, ui.dp(30)));
+        brand.setOnClickListener(v -> open("mode-select", null));
+        brand.setContentDescription(Lang.t("KeeyX — Three Worlds, One Universe"));
+        bar.addView(brand, new LinearLayout.LayoutParams(-2, -2));
+
+        if (localCareer) {
+            View separator = new View(a);
+            separator.setBackgroundColor(KxUi.alpha(ui.LINE, 0.9f));
+            LinearLayout.LayoutParams separatorLp = new LinearLayout.LayoutParams(
+                    Math.max(1, ui.dp(1)), ui.dp(28));
+            separatorLp.leftMargin = ui.dp(8);
+            separatorLp.rightMargin = ui.dp(8);
+            bar.addView(separator, separatorLp);
+
+            CrestView activeCrest = new CrestView(a);
+            bindMyCrest(activeCrest);
+            activeCrest.setContentDescription(Lang.t("Logo klub aktif"));
+            activeCrest.setOnClickListener(v -> {
+                if ("ml".equals(section)) open("ml", "Klub");
+                else open("club", "Ikhtisar");
+            });
+            bar.addView(activeCrest, new LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)));
+
+            LinearLayout identity = ui.vbox();
+            identity.setGravity(Gravity.CENTER_VERTICAL);
+            TextView clubName;
+            TextView seasonInfo;
+            try {
+                NativeCareerRepository repository = NativeCareerRepository.of(document);
+                SeasonData season = SeasonData.of(repository);
+                clubName = ui.single(season.clubName(season.myTeam()), 11.5f, ui.TEXT, true);
+                JSONObject state = season.myState();
+                int currentRound = state == null ? 0 : season.currentRound(state);
+                int totalRounds = state == null ? season.rounds() : season.totalRounds(state);
+                String meta = season.myLeagueName() + " · S" + season.season();
+                if (totalRounds > 0) meta += " · P" + currentRound + "/" + totalRounds;
+                seasonInfo = ui.single(meta, 8.5f, ui.MUTED, false);
+            } catch (Exception unavailable) {
+                clubName = ui.single("Karier aktif", 11.5f, ui.TEXT, true);
+                seasonInfo = ui.single("Data musim", 8.5f, ui.MUTED, false);
+            }
+            identity.addView(clubName);
+            identity.addView(seasonInfo, new LinearLayout.LayoutParams(-1, -2));
+            identity.setOnClickListener(v -> {
+                if ("ml".equals(section)) open("ml", "Klub");
+                else open("club", "Ikhtisar");
+            });
+            LinearLayout.LayoutParams identityLp = new LinearLayout.LayoutParams(0, -2, 1f);
+            identityLp.leftMargin = ui.dp(6);
+            bar.addView(identity, identityLp);
+
+            try {
+                NativeCareerRepository repository = NativeCareerRepository.of(document);
+                if (contentWidthDp >= 360) {
+                    bar.addView(metricChip("euro", KxUi.moneyM(repository.budget()), KxUi.GOLD),
+                            headerActionLp(4));
+                }
+                if (contentWidthDp >= 430) {
+                    bar.addView(metricChip("coin", KxUi.moneyM(repository.walletBalance()), ui.ACCENT),
+                            headerActionLp(4));
+                }
+            } catch (Exception ignored) { }
+        } else {
+            TextView context = ui.single(independentWorld
+                            ? ("majesty".equals(section) ? "Peringkat global · All Rank" : "Kompetisi resmi · Online")
+                            : "Three Worlds, One Universe",
+                    9.5f, ui.MUTED, false);
+            LinearLayout.LayoutParams contextLp = new LinearLayout.LayoutParams(0, -2, 1f);
+            contextLp.leftMargin = ui.dp(10);
+            bar.addView(context, contextLp);
+        }
+
+        if (roomy && VipStatus.active(a)) {
+            TextView vip = ui.chip("VIP", KxUi.INK, KxUi.GOLD);
+            vip.setTextSize(8.5f);
+            vip.setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4));
+            bar.addView(vip, headerActionLp(4));
+        }
+
+        if (wideHeader) {
+            TextView language = ui.chip(Lang.current().toUpperCase(java.util.Locale.ROOT), ui.TEXT, ui.PANEL);
+            language.setTextSize(8.5f);
+            language.setPadding(ui.dp(6), ui.dp(4), ui.dp(6), ui.dp(4));
+            language.setOnClickListener(v -> host.languagePicker());
+            language.setContentDescription(Lang.t("Pilih bahasa"));
+            bar.addView(language, headerActionLp(4));
+            View appearance = roundIcon("drop", "Mode tampilan",
+                    v -> KxPanels.showGlass(a, ui, v, panelNav()));
+            bar.addView(appearance, headerActionLp(4));
+        }
+
         View save = exportBlock(false);
-        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
-        saveLp.leftMargin = ui.dp(4); actions.addView(save, saveLp);
-        View appearance = roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav()));
-        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); ap.leftMargin = ui.dp(4);
-        actions.addView(appearance, ap);
-        View settings = roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav()));
-        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); sp.leftMargin = ui.dp(4);
-        actions.addView(settings, sp);
+        bar.addView(save, headerActionLp(4));
+        View settings = roundIcon("settings", "Pengaturan",
+                v -> KxPanels.showSettings(a, ui, v, panelNav()));
+        bar.addView(settings, headerActionLp(4));
         View power = roundIcon("power", "Keluar dari aplikasi", v -> confirmExit());
-        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); pp.leftMargin = ui.dp(4);
-        actions.addView(power, pp);
-        bar.addView(actions, new LinearLayout.LayoutParams(-2, ui.dp(34)));
-        boolean glass = KxUi.glass(a);
-        int glassT = Math.max(0, Math.min(85, a.getSharedPreferences(PREFS, 0).getInt("glass_t", 45)));
-        float opacity = glass ? 1f - glassT / 100f : 1f;
-        int top = KxUi.mix(ui.BG2, ui.ACCENT, 0.055f);
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{KxUi.alpha(top, opacity), KxUi.alpha(ui.BG2, opacity)});
-        bg.setCornerRadius(ui.dp(10));
-        bg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, glass ? 0.48f : 0.72f));
-        bar.setBackground(bg);
+        bar.addView(power, headerActionLp(4));
+
+        GradientDrawable background = new GradientDrawable();
+        background.setColor(ui.BG2);
+        background.setCornerRadius(ui.dp(8));
+        background.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, 0.84f));
+        bar.setBackground(background);
         return bar;
+    }
+
+    private LinearLayout.LayoutParams headerActionLp(int leftMarginDp) {
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
+        lp.leftMargin = ui.dp(leftMarginDp);
+        return lp;
+    }
+
+    private View metricChip(String icon, String value, int color) {
+        LinearLayout chip = ui.hbox();
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(ui.dp(6), ui.dp(4), ui.dp(7), ui.dp(4));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(KxUi.alpha(ui.PANEL, 0.92f));
+        bg.setCornerRadius(ui.dp(99));
+        bg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
+        chip.setBackground(bg);
+        chip.addView(new KxIconView(a, icon, color),
+                new LinearLayout.LayoutParams(ui.dp(13), ui.dp(13)));
+        TextView amount = ui.single(value, 8.8f, ui.TEXT, true);
+        LinearLayout.LayoutParams valueLp = new LinearLayout.LayoutParams(-2, -2);
+        valueLp.leftMargin = ui.dp(4);
+        chip.addView(amount, valueLp);
+        chip.setContentDescription(value);
+        return chip;
     }
 
     /** Logo teks "Keey" + "X" berwarna aksen, persis header index.html (.ttl 22px, tebal 800, tanpa bingkai). */

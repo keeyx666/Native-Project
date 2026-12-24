@@ -310,14 +310,17 @@ public final class KxUi {
         r.setGravity(Gravity.END);
         r.setPadding(dp(10), 0, 0, 0);
         h.addView(r, new LinearLayout.LayoutParams(0, -2, 1f));
-        h.setPadding(0, 0, 0, dp(12));
+        h.setPadding(0, 0, 0, dp(8));
         return h;
     }
 
+    /** A section is a flat working area; only standalone data/actions receive a card surface. */
     public LinearLayout section(String title, String right) {
-        LinearLayout p = panel();
-        p.addView(header(title, right));
-        return p;
+        LinearLayout section = vbox();
+        section.setPadding(0, dp(5), 0, 0);
+        section.addView(header(title, right));
+        section.addView(divider());
+        return section;
     }
 
     public View divider() {
