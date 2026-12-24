@@ -841,7 +841,7 @@ public final class GameScreens implements GameShell.Renderer {
                 idxStat("DIMAINKAN", String.valueOf(played)),
                 idxStat("SELISIH GOL", gdLabel)
         };
-        summaryContent.addView(idxGrid(stats, 4), ui.margins(0, 12, 0, 0));
+        summaryContent.addView(idxGrid(stats, land ? 4 : 2), ui.margins(0, 12, 0, 0));
 
         // Watermark crest mengikuti klub aktif dan hanya tampil untuk VIP seperti clubLogoHTML.
         if (VipStatus.active(a)) {
