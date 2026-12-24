@@ -14,9 +14,14 @@ import zlib
 from pathlib import Path
 from typing import Any
 
-from cpk_model_asset_census import compare_inverse_skl_payloads
-from pes2018_model_structarray_probe import inspect as inspect_model
-from pes2018_wesys_skl_parser import parse as parse_skeleton
+try:
+    from .cpk_model_asset_census import compare_inverse_skl_payloads
+    from .pes2018_model_structarray_probe import inspect as inspect_model
+    from .pes2018_wesys_skl_parser import parse as parse_skeleton
+except ImportError:
+    from cpk_model_asset_census import compare_inverse_skl_payloads
+    from pes2018_model_structarray_probe import inspect as inspect_model
+    from pes2018_wesys_skl_parser import parse as parse_skeleton
 
 MAX_DECODED_BYTES = 64 * 1024 * 1024
 
