@@ -17,7 +17,6 @@ import android.graphics.RectF;
 import android.graphics.Path;
 import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
-import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
@@ -97,8 +96,9 @@ public final class KxMusicOverlay {
         int color = m ? 0xFFFF8A8A : artworkAccent;
         muteIcon.setIcon(m ? "volmute" : "vol");
         muteIcon.setColor(color);
-        if (muteButton != null && ui != null) {
-            muteButton.setBackground(ui.rect(KxUi.alpha(color, 0.12f), 10,
+        if (muteButton != null) {
+            muteButton.setContentDescription(m ? "Suarakan musik" : "Bisukan musik");
+            if (ui != null) muteButton.setBackground(ui.rect(KxUi.alpha(color, 0.12f), 10,
                     KxUi.alpha(color, 0.38f)));
         }
     }
@@ -718,83 +718,10 @@ public final class KxMusicOverlay {
 
     /** Open the full music panel without toggling it closed when the request is repeated. */
     public void show() {
-        dismissVolumePopup();
         if (!open) openPanel();
     }
 
-    private void dismissVolumePopup() {
-        if (volumePopup != null) {
-            try { if (volumePopup.isShowing()) volumePopup.dismiss(); } catch (RuntimeException ignored) { }
-            volumePopup = null;
-        }
-    }
-
-    /** Compact system-volume popup used when the global combined button is not enabled. */
-    private android.widget.PopupWindow volumePopup;
-
-    private void showVolumePopup(View anchor) {
-        if (ui == null) ui = KxUi.current();
-        if (ui == null) ui = new KxUi(a, KxUi.lastColors(a));
-        if (volumePopup != null && volumePopup.isShowing()) {
-            dismissVolumePopup();
-            return;
-        }
-        AudioManager am = (AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
-        if (am == null) return;
-
-        LinearLayout card = col();
-        card.setPadding(dp(14), dp(10), dp(14), dp(10));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF20B1220);
-        bg.setCornerRadius(dp(14));
-        bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.85f));
-        card.setBackground(bg);
-
-        LinearLayout row = row();
-        TextView title = ui.text("Volume sistem", 12, ui.TEXT, true);
-        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
-        int max = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
-        int current = Math.max(0, Math.min(max, am.getStreamVolume(AudioManager.STREAM_MUSIC)));
-        TextView value = ui.text(Math.round(current * 100f / max) + "%", 12, ui.TEXT, true);
-        row.addView(value, new LinearLayout.LayoutParams(-2, -2));
-        card.addView(row);
-
-        android.widget.SeekBar slider = new android.widget.SeekBar(a);
-        slider.setMax(max);
-        slider.setProgress(current);
-        if (android.os.Build.VERSION.SDK_INT >= 21) {
-            slider.setProgressTintList(android.content.res.ColorStateList.valueOf(artworkAccent));
-            slider.setThumbTintList(android.content.res.ColorStateList.valueOf(artworkAccent));
-        }
-        slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
-                if (!fromUser) return;
-                try { am.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0); } catch (RuntimeException ignored) { }
-                value.setText(Math.round(progress * 100f / max) + "%");
-            }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) { }
-            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) { }
-        });
-        card.addView(slider, new LinearLayout.LayoutParams(-1, dp(30)));
-
-        volumePopup = new android.widget.PopupWindow(card, dp(228), dp(76), true);
-        volumePopup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
-        volumePopup.setOutsideTouchable(true);
-        volumePopup.setElevation(dp(14));
-        volumePopup.setOnDismissListener(() -> volumePopup = null);
-
-        int[] loc = new int[2];
-        anchor.getLocationOnScreen(loc);
-        int screenW = a.getResources().getDisplayMetrics().widthPixels;
-        int x = Math.max(dp(8), Math.min(loc[0] + (anchor.getWidth() - dp(228)) / 2,
-                screenW - dp(236)));
-        int y = Math.max(dp(8), loc[1] - dp(84));
-        try { volumePopup.showAtLocation(decor(), Gravity.TOP | Gravity.START, x, y); }
-        catch (RuntimeException unavailable) { dismissVolumePopup(); }
-    }
-
     public void close() {
-        dismissVolumePopup();
         open = false;
         try { decor().getViewTreeObserver().removeOnGlobalLayoutListener(imeWatch); } catch (RuntimeException ignored) { }
         try {
@@ -1874,7 +1801,7 @@ public final class KxMusicOverlay {
         muteIcon = new KxIconView(a, MusicPlaybackService.isMuted(a) ? "volmute" : "vol",
                 MusicPlaybackService.isMuted(a) ? 0xFFFF8A8A : artworkAccent);
         muteButton = new FrameLayout(a);
-        muteButton.setContentDescription("Bisu");
+        muteButton.setContentDescription(MusicPlaybackService.isMuted(a) ? "Suarakan musik" : "Bisukan musik");
         muteButton.setOnClickListener(v -> {
             boolean on = !MusicPlaybackService.isMuted(a);
             MusicPlaybackService.setMuted(a, on);
