@@ -246,6 +246,78 @@ def companion_asset_detail(
         result["status"] = "companion_payload_decoded"
     return result
 
+def invert_affine_3x4(values: list[float]) -> list[float]:
+    """Invert a row-major 3x4 affine matrix, without assigning engine semantics."""
+    if len(values) != 12:
+        raise ValueError("affine matrix must contain exactly 12 floats")
+    a, b, c, tx, d, e, f, ty, g, h, i, tz = [float(x) for x in values]
+    det = a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g)
+    if not math.isfinite(det) or abs(det) < 1e-12:
+        raise ValueError("affine matrix has singular or non-finite rotation basis")
+    inv_det = 1.0 / det
+    r00 = (e * i - f * h) * inv_det
+    r01 = (c * h - b * i) * inv_det
+    r02 = (b * f - c * e) * inv_det
+    r10 = (f * g - d * i) * inv_det
+    r11 = (a * i - c * g) * inv_det
+    r12 = (c * d - a * f) * inv_det
+    r20 = (d * h - e * g) * inv_det
+    r21 = (b * g - a * h) * inv_det
+    r22 = (a * e - b * d) * inv_det
+    itx = -(r00 * tx + r01 * ty + r02 * tz)
+    ity = -(r10 * tx + r11 * ty + r12 * tz)
+    itz = -(r20 * tx + r21 * ty + r22 * tz)
+    return [r00, r01, r02, itx, r10, r11, r12, ity, r20, r21, r22, itz]
+
+
+def compare_inverse_skl_payloads(
+    model_matrices: list[dict[str, Any]],
+    skeleton_records: list[dict[str, Any]],
+    *,
+    thresholds: tuple[float, ...] = (1e-5, 1e-4, 1e-3),
+) -> dict[str, Any]:
+    """Compare MODEL 3x4 payloads with the numeric inverse of same-name SKL payloads."""
+    skeleton_by_name = {record.get("name"): record for record in skeleton_records}
+    rows = []
+    skipped = []
+    for matrix in model_matrices:
+        name = matrix.get("bone_name")
+        record = skeleton_by_name.get(name)
+        values = matrix.get("values")
+        reference = record.get("raw_float_payload_12") if record else None
+        if not isinstance(values, list) or not isinstance(reference, list) or len(values) != 12 or len(reference) != 12:
+            continue
+        try:
+            expected = invert_affine_3x4(reference)
+        except (TypeError, ValueError, OverflowError) as exc:
+            skipped.append({"bone_name": name, "reason": str(exc)[:240]})
+            continue
+        differences = [abs(float(actual) - predicted) for actual, predicted in zip(values, expected)]
+        maximum = max(differences, default=0.0)
+        row = {
+            "bone_name": name,
+            "max_absolute_difference": round(maximum, 9),
+            "matches_exactly": all(value == 0.0 for value in differences),
+        }
+        for threshold in thresholds:
+            row["within_" + format(threshold, ".0e").replace("+", "")] = maximum <= threshold
+        rows.append(row)
+    result = {
+        "compared_bone_count": len(rows),
+        "skipped_bone_count": len(skipped),
+        "exact_numeric_match_count": sum(row["matches_exactly"] for row in rows),
+        "tolerance_match_counts": {
+            format(threshold, ".0e").replace("+", ""): sum(
+                row["max_absolute_difference"] <= threshold for row in rows
+            ) for threshold in thresholds
+        },
+        "max_absolute_difference": round(max((row["max_absolute_difference"] for row in rows), default=0.0), 9),
+        "per_bone": rows,
+        "skipped": skipped,
+        "hypothesis": "MODEL 3x4 payload is compared numerically with inverse(row-major SKL 3x4 payload). This supports a reference-transform crosswalk only; it does not prove GLB inverseBindMatrices, parent-space, handedness, or animation semantics.",
+    }
+    return result
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -521,6 +593,9 @@ def census_cpk(
             model_matrices, body_skl_records,
             include_values=core_evidence["full_body_rig_coverage_candidate"],
         ) if body_skl_records else {"compared_bone_count": 0, "interpretation": "No validated body SKL supplied."}
+        row["body_skl_inverse_numeric_comparison"] = compare_inverse_skl_payloads(
+            model_matrices, body_skl_records
+        ) if body_skl_records else {"compared_bone_count": 0, "hypothesis": "No validated body SKL supplied."}
         if row["full_body_rig_coverage_candidate"]:
             body_core_rig_candidates.append(row["path"])
 
