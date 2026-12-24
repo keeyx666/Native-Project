@@ -21,12 +21,12 @@ import zlib
 try:
     from .cpk_archive_batch_audit import parse_slt_listing, safe_member_path, MIB
     from .stfs_cpk_audit import StfsPackage, StfsError, TITLE_ID, CONTENT_DLC
-    from .pesx_decryptor import decrypt_edit_file, PesxError
+    from .pes18_edit_payload import parse_pes18_edit_payload, EditPayloadError
     from .pes18_edit_data import parse_pes18_edit_data, EditDataError, write_outputs
 except ImportError:
     from cpk_archive_batch_audit import parse_slt_listing, safe_member_path, MIB
     from stfs_cpk_audit import StfsPackage, StfsError, TITLE_ID, CONTENT_DLC
-    from pesx_decryptor import decrypt_edit_file, PesxError
+    from pes18_edit_payload import parse_pes18_edit_payload, EditPayloadError
     from pes18_edit_data import parse_pes18_edit_data, EditDataError, write_outputs
 
 DP_MAGIC = 0x00000262
@@ -464,12 +464,12 @@ def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | Non
 
     encrypted_sha = hashlib.sha256(encrypted).hexdigest()
     try:
-        pesx = decrypt_edit_file(encrypted, require_edit_type=True)
-    except PesxError as exc:
-        # Preserve verified STFS evidence without treating an unsupported/wrong PESX
-        # header as a successful player-table parse. No decrypted payload is emitted.
+        parsed_payload = parse_pes18_edit_payload(encrypted)
+    except EditPayloadError as exc:
+        # A successful STFS extraction is not treated as a successful player-table
+        # parse. The diagnostic preserves both raw-block and full-PESX attempts.
         return {
-            "status": "pesx_rejected",
+            "status": "payload_rejected",
             "stfs_magic": "CON",
             "title_id": f"0x{TITLE_ID:08X}",
             "layout": "save",
@@ -482,18 +482,16 @@ def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | Non
                 "sha256": encrypted_sha,
                 "crc32": read_report["crc32"],
             },
-            "pesx_diagnostic": {
-                "input_size_bytes": len(encrypted),
-                "error": str(exc),
-                "payload_written": False,
-            },
+            "payload_diagnostic": exc.as_dict(),
             "limitations": [
                 "The STFS SAVE container and data.bin block hashes were verified.",
-                "PESX header or segment validation was rejected; player records were not parsed.",
+                "Both direct EDIT-data parsing and full PESX-file parsing were attempted.",
+                "Player records were not exported because neither supported payload interpretation validated.",
                 "The raw encrypted or decrypted save payload is not included in the artifact.",
             ],
         }
-    edit_data = parse_pes18_edit_data(pesx.data)
+    edit_data = parsed_payload["edit_data"]
+
     token_join = (
         compare_callname_crosswalk(edit_data, crosswalk_csv, output_dir)
         if crosswalk_csv is not None and crosswalk_csv.is_file()
@@ -517,15 +515,8 @@ def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | Non
             "sha256": encrypted_sha,
             "crc32": read_report["crc32"],
         },
-        "pesx": {
-            "file_type": pesx.file_type,
-            "game_version": pesx.game_version,
-            "description_bytes": pesx.description_size,
-            "logo_bytes": pesx.logo_size,
-            "data_bytes": pesx.data_size,
-            "serial_utf16_units": pesx.serial_units,
-            "decrypted_data_sha256": hashlib.sha256(pesx.data).hexdigest(),
-        },
+        "edit_payload_format": parsed_payload["payload_format"],
+        "pesx": parsed_payload.get("pesx_metadata"),
         "edit_data": {
             key: value for key, value in edit_data.items() if key != "players"
         },

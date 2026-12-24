@@ -17,6 +17,8 @@ on:
       - tools/pes_model/tests/test_cpk_sparse_utf_inventory.py
       - tools/pes_model/pesx_decryptor.py
       - tools/pes_model/pes18_edit_data.py
+      - tools/pes_model/pes18_edit_payload.py
+      - tools/pes_model/pes18_zip_edit_data_audit.py
       - tools/pes_model/pes18_save_dpfile_audit.py
       - tools/pes_model/tests/test_pesx_decryptor.py
       - tools/pes_model/tests/test_pes18_edit_data.py
@@ -57,6 +59,7 @@ jobs:
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_pesx_decryptor \
             tools.pes_model.tests.test_pes18_edit_data \
+            tools.pes_model.tests.test_pes18_edit_payload \
             tools.pes_model.tests.test_pes18_save_dpfile_audit \
             tools.pes_model.tests.test_pes18_callname_crosswalk_join \
             tools.pes_model.tests.test_content_rar_model_asset_probe \
