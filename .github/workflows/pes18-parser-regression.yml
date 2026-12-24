@@ -1,0 +1,51 @@
+name: PES18 Parser Regression
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - .github/workflows/pes18-parser-regression.yml
+      - tools/pes_model/content_rar_model_asset_probe.py
+      - tools/pes_model/tests/test_content_rar_model_asset_probe.py
+      - tools/pes_model/pes18_callname_x360_name_crosscheck.py
+      - tools/pes_model/tests/test_pes18_callname_x360_name_crosscheck.py
+      - tools/pes_model/pes18_x360_edit_roster.py
+      - tools/pes_model/tests/test_pes18_x360_edit_roster.py
+      - tools/pes_model/pes18_x360_id_crosscheck.py
+      - tools/pes_model/tests/test_pes18_x360_id_crosscheck.py
+      - tools/pes_model/pes18_save_dpfile_audit.py
+      - tools/pes_model/tests/test_pes18_save_dpfile_audit.py
+
+permissions:
+  contents: read
+
+jobs:
+  parser-regression:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile changed PES18 parsers
+        run: |
+          python -m py_compile \
+            tools/pes_model/content_rar_model_asset_probe.py \
+            tools/pes_model/pes18_callname_x360_name_crosscheck.py \
+            tools/pes_model/pes18_x360_edit_roster.py \
+            tools/pes_model/pes18_x360_id_crosscheck.py \
+            tools/pes_model/pes18_save_dpfile_audit.py
+
+      - name: Run PES18 parser regression tests
+        run: |
+          python -m unittest -v \
+            tools.pes_model.tests.test_content_rar_model_asset_probe \
+            tools.pes_model.tests.test_pes18_callname_x360_name_crosscheck \
+            tools.pes_model.tests.test_pes18_x360_edit_roster \
+            tools.pes_model.tests.test_pes18_x360_id_crosscheck \
+            tools.pes_model.tests.test_pes18_save_dpfile_audit
