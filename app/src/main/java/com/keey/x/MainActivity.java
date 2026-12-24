@@ -2665,47 +2665,26 @@ public final class MainActivity extends Activity {
 
     private void showLanguagePicker() {
         final String[] tags = KeeyXLocale.availableTags();
-        final java.util.ArrayList<String> allLabels = new java.util.ArrayList<>();
-        allLabels.add(getString(R.string.system_default));
-        for (String tag : tags) allLabels.add(KeeyXLocale.displayName(tag));
+        final String[] labels = new String[tags.length];
+        for (int i = 0; i < tags.length; i++) labels[i] = KeeyXLocale.displayName(tags[i]);
 
-        LinearLayout content = new LinearLayout(this);
-        content.setOrientation(LinearLayout.VERTICAL);
-        content.setPadding(dp(18), dp(8), dp(18), dp(4));
-        EditText search = new EditText(this);
-        search.setSingleLine(true);
-        search.setHint(getString(R.string.search_language_hint));
-        content.addView(search, new LinearLayout.LayoutParams(-1, dp(48)));
         ListView list = new ListView(this);
-        ArrayAdapter<String> adapter = new ArrayAdapter<>(this, android.R.layout.simple_list_item_1,
-                new java.util.ArrayList<>(allLabels));
-        list.setAdapter(adapter);
-        content.addView(list, new LinearLayout.LayoutParams(-1, dp(420)));
+        list.setChoiceMode(ListView.CHOICE_MODE_SINGLE);
+        list.setAdapter(new ArrayAdapter<>(this, android.R.layout.simple_list_item_single_choice, labels));
+        list.setItemChecked("en".equals(KeeyXLocale.getTag(this)) ? 1 : 0, true);
+        list.setLayoutParams(new LinearLayout.LayoutParams(-1, dp(112)));
 
         AlertDialog dialog = new KxDialog(this)
                 .setTitle(getString(R.string.language_title))
-                .setView(content)
+                .setView(list)
                 .setNegativeButton(getString(R.string.cancel), null)
                 .create();
         list.setOnItemClickListener((parent, view, position, id) -> {
-            String selected = adapter.getItem(position);
-            int originalIndex = allLabels.indexOf(selected);
-            KeeyXLocale.setTag(this, originalIndex <= 0 ? "" : tags[originalIndex - 1]);
+            if (position < 0 || position >= tags.length) return;
+            KeeyXLocale.setTag(this, tags[position]);
             dialog.dismiss();
             KxToast.make(this, getString(R.string.language_saved), Toast.LENGTH_LONG).show();
             recreate();
-        });
-        search.addTextChangedListener(new TextWatcher() {
-            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
-            @Override public void onTextChanged(CharSequence s, int start, int before, int count) {
-                String query = s.toString().trim().toLowerCase(java.util.Locale.ROOT);
-                adapter.clear();
-                for (String label : allLabels) {
-                    if (query.isEmpty() || label.toLowerCase(java.util.Locale.ROOT).contains(query)) adapter.add(label);
-                }
-                adapter.notifyDataSetChanged();
-            }
-            @Override public void afterTextChanged(Editable e) { }
         });
         dialog.show();
     }
