@@ -197,6 +197,11 @@ public class MatchWorldFrameTest {
         from.playerZ[0] = 5f;
         from.playerYawRadians[0] = (float) Math.toRadians(350);
         from.playerMovementStyle[0] = 1;
+        from.playerSleeveStyle[0] = 1;
+        from.playerSocksStyle[0] = 3;
+        from.playerKitPrimaryColor[0] = 0xFFC9273B;
+        from.playerKitSecondaryColor[0] = 0xFFF6F6F6;
+        from.playerBootColor[0] = 0xFFB58A2D;
         from.ballX = 12f;
         from.ballZ = 8f;
         from.matchTick = 60;
@@ -221,11 +226,21 @@ public class MatchWorldFrameTest {
         assertEquals(13f, output.ballZ, 0.0001f);
         assertEquals(63, output.matchTick);
         assertEquals(2, output.playerMovementStyle[0]);
+        assertEquals(1, output.playerSleeveStyle[0]);
+        assertEquals(3, output.playerSocksStyle[0]);
+        assertEquals(0xFFC9273B, output.playerKitPrimaryColor[0]);
+        assertEquals(0xFFF6F6F6, output.playerKitSecondaryColor[0]);
+        assertEquals(0xFFB58A2D, output.playerBootColor[0]);
         assertEquals(2, output.homeGoals);
 
         MatchWorldFrame copied = new MatchWorldFrame().copyFrom(output);
         assertEquals(output.playerX[0], copied.playerX[0], 0f);
         assertEquals(output.playerMovementStyle[0], copied.playerMovementStyle[0]);
+        assertEquals(output.playerSleeveStyle[0], copied.playerSleeveStyle[0]);
+        assertEquals(output.playerSocksStyle[0], copied.playerSocksStyle[0]);
+        assertEquals(output.playerKitPrimaryColor[0], copied.playerKitPrimaryColor[0]);
+        assertEquals(output.playerKitSecondaryColor[0], copied.playerKitSecondaryColor[0]);
+        assertEquals(output.playerBootColor[0], copied.playerBootColor[0]);
         assertEquals(output.ballZ, copied.ballZ, 0f);
     }
 
