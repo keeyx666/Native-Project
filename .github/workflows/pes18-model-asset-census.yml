@@ -73,6 +73,20 @@ jobs:
                   "digest":"4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
                   "url":base+"dt32_x36.cpk",
               },
+              "dt33_x36.cpk":{
+                  "release_tag":"leeyx-body-v11",
+                  "asset_name":"dt33_x36.cpk",
+                  "size":43335503,
+                  "digest":"9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032",
+                  "url":base+"dt33_x36.cpk",
+              },
+              "dt35_x36.cpk":{
+                  "release_tag":"leeyx-body-v11",
+                  "asset_name":"dt35_x36.cpk",
+                  "size":101075947,
+                  "digest":"39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51",
+                  "url":base+"dt35_x36.cpk",
+              },
               "dt34_x36.cpk":{
                   "release_tag":"leeyx-body-v11",
                   "asset_name":"dt34_x36.cpk",
@@ -91,7 +105,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for asset in dt32_x36.cpk dt34_x36.cpk; do
+          for asset in dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk; do
             python - "$asset" <<'PY'
           import json,pathlib,sys
           asset=sys.argv[1]
@@ -147,8 +161,12 @@ jobs:
           path: |
             reports/dt32_x36.cpk.inventory.json
             reports/dt32_x36-model-asset-census.json
+            reports/dt33_x36.cpk.inventory.json
+            reports/dt33_x36-model-asset-census.json
             reports/dt34_x36.cpk.inventory.json
             reports/dt34_x36-model-asset-census.json
+            reports/dt35_x36.cpk.inventory.json
+            reports/dt35_x36-model-asset-census.json
             reports/playersuit-rest-pose-diagnostic.glb
             reports/playersuit-rest-pose-diagnostic.json
             reports/playersuit-basic-cnsr-material/
