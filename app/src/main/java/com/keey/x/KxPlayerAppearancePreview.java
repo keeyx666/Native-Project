@@ -160,7 +160,7 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
     }
 
     private void refreshFigure() {
-        if (figure != null) figure.setAppearance(kitId, bootsId, sleeveId, socksId,
+        if (figure != null) figure.setAppearance(kitId, bootsId, hairId, sleeveId, socksId,
                 accessoriesId, !"none".equals(tattooId));
     }
 
