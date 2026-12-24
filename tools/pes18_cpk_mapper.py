@@ -43,20 +43,31 @@ def utf_table(blob, expected=None, outer_offset=0):
     return {"table":table_name,"base_offset":outer_offset,"row_count":row_count,"columns":[{"name":n,"type":t,"storage":s} for n,t,s,_ in cols],"rows":rows}
 
 def read_value(buf,p,dtype,strings,data):
-    fmt={0:">B",2:">H",4:">I",6:">Q",8:">f"}
+    # CRI UTF types 0..9 include both signed and unsigned integer widths,
+    # float32 and float64. Keep the full type coverage from the earlier
+    # PES18 CPK mapper branch; rejecting signed columns can hide valid TOCs.
+    fmt={
+        0:">B", 1:">b", 2:">H", 3:">h", 4:">I",
+        5:">i", 6:">Q", 7:">q", 8:">f", 9:">d",
+    }
     if dtype in fmt:
         f=fmt[dtype]; size=struct.calcsize(f)
+        if p<0 or p+size>len(buf): raise ValueError("truncated UTF numeric value")
         return struct.unpack_from(f,buf,p)[0],p+size
     if dtype==10:
+        if p<0 or p+4>len(buf): raise ValueError("truncated UTF string reference")
         off=struct.unpack_from(">I",buf,p)[0]
-        end=strings.find(b"\0",off)
+        if off>=len(strings): raise ValueError("UTF string offset out of range")
+        end=strings.find(b"\\0",off)
         if end<0: raise ValueError("unterminated row string")
         return strings[off:end].decode("utf-8","replace"),p+4
     if dtype==11:
+        if p<0 or p+8>len(buf): raise ValueError("truncated UTF data reference")
         off,size=struct.unpack_from(">II",buf,p)
+        if off>len(data) or size>len(data)-off:
+            raise ValueError("UTF data reference outside data area")
         return {"offset":off,"size":size},p+8
     raise ValueError(f"unsupported UTF datum type {dtype}")
-
 def decrypt_utf(data):
     # PES CPK wraps UTF in a 16-byte little-endian CPK/TOC header.
     if len(data)<16: raise ValueError("truncated outer CPK header")
