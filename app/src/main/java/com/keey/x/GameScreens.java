@@ -918,7 +918,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout more = idxCard("Menu lainnya");
         more.addView(qaGrid(new View[]{
                 qaTile("club", "Klub & Skuad", "Susunan, pemain, kontrak", v -> shell.open("club", null)),
-                qaTile("pitch", "Taktik", "Karier & Match Online", v -> shell.open("club", "Taktik")),
+                qaTile("pitch", "Taktik", "Karier & Match Online", v -> shell.open("tactics", "Taktik")),
                 qaTile("season", "Musim", "Klasemen, jadwal, statistik", v -> shell.open("season", null)),
                 qaTile("transfer", "Transfer", "Pasar & kontrak", v -> shell.open("transfer", null)),
                 qaTile("dev", "Perkembangan", "Catatan, akademi, latihan", v -> shell.open("dev", null)),
