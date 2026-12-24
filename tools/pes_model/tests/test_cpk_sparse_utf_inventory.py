@@ -21,7 +21,7 @@ def minimal_utf_table(table_name=b"CpkTocInfo"):
 
 
 def utf_table_with_raw_descriptor(descriptor: bytes, row_bytes: bytes, table_name=b"CpkTocInfo", column_name=b"Name"):
-    strings = table_name + b"\\x00" + column_name + b"\\x00"
+    strings = table_name + b"\x00" + column_name + b"\x00"
     rows_offset = 32 + len(descriptor)
     strings_offset = rows_offset + len(row_bytes)
     data_offset = strings_offset + len(strings)
@@ -79,8 +79,8 @@ class DatabasePathCandidateTests(unittest.TestCase):
 class UtfDescriptorDiagnosticTests(unittest.TestCase):
     def test_probe_preserves_normal_five_byte_descriptor(self):
         name_offset = len(b"CpkTocInfo") + 1
-        descriptor = b"\\x50" + struct.pack(">I", name_offset)
-        packet = utf_table_with_raw_descriptor(descriptor, b"\\x42")
+        descriptor = b"\x50" + struct.pack(">I", name_offset)
+        packet = utf_table_with_raw_descriptor(descriptor, b"\x42")
         parsed = parse_utf(packet, 0)
         probe = probe_utf_layout(packet, 0)
 
@@ -93,7 +93,7 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
     def test_probe_captures_candidate_three_byte_padding_without_reinterpreting(self):
         name_offset = len(b"CpkTocInfo") + 1
         descriptor = b"\\x00\\x00\\x00\\x00\\x50" + struct.pack(">I", name_offset)
-        packet = utf_table_with_raw_descriptor(descriptor, b"\\x42")
+        packet = utf_table_with_raw_descriptor(descriptor, b"\x42")
         parsed = parse_utf(packet, 0)
         probe = probe_utf_layout(packet, 0)
 
@@ -106,8 +106,8 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
 
     def test_invalid_utf_packet_carries_bounded_raw_descriptor_evidence(self):
         name_offset = len(b"CpkTocInfo") + 1
-        descriptor = b"\\xF0" + struct.pack(">I", name_offset)
-        packet = utf_table_with_raw_descriptor(descriptor, b"\\x42")
+        descriptor = b"\xF0" + struct.pack(">I", name_offset)
+        packet = utf_table_with_raw_descriptor(descriptor, b"\x42")
         blob = b"TOC " + bytes(4) + struct.pack("<Q", len(packet)) + packet
         reader = lambda offset, length: blob[offset:offset + length]
 
