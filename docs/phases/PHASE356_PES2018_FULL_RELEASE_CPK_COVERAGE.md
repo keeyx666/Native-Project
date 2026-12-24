@@ -201,3 +201,13 @@ The match does **not** resolve the full mode-5 TOC schema:
 Therefore no production skip-three interpretation has been enabled. A generic “if any flag is zero, skip three bytes” parser change would be unsafe without first understanding the preceding column layout and confirming behavior across every mode-5 table type (including `CpkExtendId`). The new regression uses the exact 44-byte signature, asserts the candidate offsets, and asserts that the current parser still rejects the unresolved table.
 
 The three mode-3 TOCs at indices 01, 13, and 24 remain a separate failure family: they do not contain this final zero-flag marker; their first three fixed five-byte descriptor name offsets are unresolved while the later five descriptors align normally.
+
+### Mode-5 ITOC cross-check — why the sentinel cannot be applied globally
+
+The same mode-5 sample's independently parsed metadata packets provide a useful negative control:
+
+- `CpkEtocInfo` resolves as two ordinary 5-byte descriptors (`UpdateDateTime`, `LocalDir`).
+- `CpkGtocInfo` resolves as six ordinary 5-byte descriptors (`Glink`, `Flink`, `Attr`, `Gdata`, `Fdata`, `AttrData`).
+- `CpkExtendId` resolves as a two-column table with descriptor bytes `5af405d004` and `5a302c750c`. Both name offsets remain outside the string-pool bounds under the ordinary layout. Neither descriptor starts with the zero-flag / three-byte-skip marker.
+
+Thus, the final TOC sentinel is a local descriptor-level match, not a mode-wide decoding rule. Applying CriPakTools' skip-three branch to every descriptor in mode 5 would not explain the two unresolved `CpkExtendId` descriptors and could shift their schema incorrectly. Preserve the raw packet bytes and keep the parser's general five-byte path unchanged until the complete mode-5 schema is independently established.
