@@ -13,6 +13,26 @@ public class GameShellNavigationTest {
         org.junit.Assert.assertArrayEquals(new String[]{"Beranda"}, GameShell.tabs("majesty"));
     }
 
+    @Test public void portraitWorldPagesReserveSpaceForTheirBottomDock() {
+        assertEquals(68, GameShell.contentBottomInsetDp(false, "ml"));
+        assertEquals(68, GameShell.contentBottomInsetDp(false, "league"));
+        assertEquals(68, GameShell.contentBottomInsetDp(false, "majesty"));
+        assertEquals(68, GameShell.contentBottomInsetDp(false, "x-legacy"));
+    }
+
+    @Test public void landscapeWorldPagesUseLeftRailWithoutBottomInset() {
+        assertEquals(0, GameShell.contentBottomInsetDp(true, "ml"));
+        assertEquals(0, GameShell.contentBottomInsetDp(true, "league"));
+        assertEquals(0, GameShell.contentBottomInsetDp(true, "majesty"));
+    }
+
+    @Test public void regularPortraitPagesKeepTheirBottomDockInsetAndSelectorRemainsFullScreen() {
+        assertEquals(88, GameShell.contentBottomInsetDp(false, "home"));
+        assertEquals(88, GameShell.contentBottomInsetDp(false, "settings"));
+        assertEquals(0, GameShell.contentBottomInsetDp(false, "mode-select"));
+        assertEquals(0, GameShell.contentBottomInsetDp(true, "home"));
+    }
+
     @Test public void legacyWorldKeepsItsOwnMasterLeagueNavigation() {
         org.junit.Assert.assertTrue(GameShell.tabs("ml").length > 1);
         org.junit.Assert.assertFalse(java.util.Arrays.asList(GameShell.tabs("ml")).contains("Ikhtisar"));
