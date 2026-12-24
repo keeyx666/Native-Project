@@ -351,7 +351,7 @@ class CpkTocSchemaRecoveryTests(unittest.TestCase):
 
         self.assertEqual(parsed["rows"][0]["FileName"], "Player.bin")
         self.assertEqual(parsed["rows"][0]["DirName"], "common/etc/pesdb")
-        self.assertIn("schema_recovery", parsed)
+        self.assertIn("_schema_recovery", parsed)
 
     def test_recovers_toc_when_string_table_stores_filename_before_dirname(self):
         schema = bytes.fromhex(
@@ -364,7 +364,7 @@ class CpkTocSchemaRecoveryTests(unittest.TestCase):
 
         self.assertEqual(parsed["rows"][0]["DirName"], "common/etc/pesdb")
         self.assertEqual(parsed["rows"][0]["FileName"], "Player.bin")
-        self.assertIn("schema_recovery", parsed)
+        self.assertIn("_schema_recovery", parsed)
 
     def test_refuses_a_different_toc_table_layout(self):
         schema = bytes.fromhex(
