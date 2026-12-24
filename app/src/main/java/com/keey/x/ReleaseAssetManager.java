@@ -10,7 +10,6 @@ import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.io.OutputStream;
 import java.io.RandomAccessFile;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -309,7 +308,7 @@ public final class ReleaseAssetManager {
 
     private static void copyMove(File source, File target) throws IOException {
         try (InputStream input = new FileInputStream(source);
-             OutputStream output = new FileOutputStream(target)) {
+             FileOutputStream output = new FileOutputStream(target)) {
             byte[] buffer = new byte[256 * 1024];
             int count;
             while ((count = input.read(buffer)) != -1) output.write(buffer, 0, count);
