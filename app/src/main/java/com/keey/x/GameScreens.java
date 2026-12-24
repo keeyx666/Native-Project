@@ -7396,8 +7396,8 @@ public final class GameScreens implements GameShell.Renderer {
                 ids.add(id);
                 String date = DateTimeFormatter.ofPattern("dd MMM HH:mm", Locale.getDefault())
                         .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(recording.createdAtMillis));
-                labels.add(recording.homeName + "  " + recording.homeGoals + " - "
-                        + recording.awayGoals + "  " + recording.awayName + "\n" + date);
+                labels.add(recording.homeName + "  " + recording.homeGoals() + " - "
+                        + recording.awayGoals() + "  " + recording.awayName + "\n" + date);
             } catch (Exception ignored) {
                 // One damaged file must not prevent other valid replays from appearing.
             }
