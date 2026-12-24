@@ -9,7 +9,7 @@
 - Working branch: `KeeyX-Update`.
 - **Never work on or push to `main`.** Implementation, tests, and handoff updates stay on `KeeyX-Update`.
 - Latest fully CI-verified UI redesign code checkpoint: `bf7ea94e96cda1e569dc1e2a8628e164802c0710` (Build KeeyX #785 **SUCCESS** and Native unit tests #2299 **SUCCESS**).
-- Current UI code HEAD at handoff: `bf7ea94e96cda1e569dc1e2a8628e164802c0710`; latest branch tip after documentation-only update: `18d273cc4ddcc5568b1ac85f7b733cc97585bf70`.
+- Current UI code HEAD at handoff: `bf7ea94e96cda1e569dc1e2a8628e164802c0710`; subsequent branch-tip commits in this handoff pass only update documentation.
 - Initial CI found a missing `ImageView` import in the welcome screen; it was fixed in the current code HEAD and the full Release build, signature verification, native tests and Debug compile then passed.
 - UI redesign scope: `KxUi.java` shared surfaces, controls and branded section headings; `GameShell.java` identity header, action rail, tabs, dock and Master League chrome; `GameScreens.java` Home club-season summary, Club profile and empty-save welcome surface. Master League exit now closes the app consistently with the main header. A first CI compile exposed a missing `ImageView` import in the welcome screen; that import is fixed in the current HEAD and must be rechecked by CI.
 - Implementation commits for this screenshot fix:
@@ -22,7 +22,7 @@
   - `43b8fe3ab233179be518faa32c855dfa77bf8550` — refresh Online sessions on worker threads; show verified account/VIP state.
   - `215e5f992fa4b1c59a04b0bb56ad475217c47712` — refresh credentials for Online Rank season filter.
 - `main` head: `bdd0a09a88b1a693df15076ee48631c45f6a3367` (unchanged).
-- Latest branch comparison: `KeeyX-Update` is 1380 commits ahead of `main`, 0 behind. `main` was not changed.
+- Latest branch comparison: `KeeyX-Update` is 1381 commits ahead of `main`, 0 behind. `main` was not changed.
 - Latest verified CI, both **SUCCESS** on code checkpoint `a85dcce07fab7125a9ccf486ad8e1d1ce07c11a1`:
   - Native unit tests #2260 — https://github.com/keeyx666/Native-Project/actions/runs/51486184591. JVM tests, Debug APK compilation, strict cloud `.Xsave` validation, backend syntax, and All Rank leaderboard contract tests all passed.
   - Build KeeyX #758 — https://github.com/keeyx666/Native-Project/actions/runs/51486184600. Unit tests, signed Release APK build, APK signature verification, R8 mapping, and artifact upload all passed.
