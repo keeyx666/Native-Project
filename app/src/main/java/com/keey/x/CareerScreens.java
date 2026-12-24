@@ -2344,8 +2344,20 @@ public final class CareerScreens {
 
     /** Beberapa kolom sama lebar dalam satu baris. */
     private LinearLayout fieldRow(View... cells) {
+        int width = a.getResources().getDisplayMetrics().widthPixels;
+        float density = a.getResources().getDisplayMetrics().density;
+        boolean sideBySide = UiLayoutPolicy.useColumns(width, density, cells.length);
         LinearLayout row = new LinearLayout(a);
-        for (int k = 0; k < cells.length; k++) row.addView(cells[k], weight(k == 0 ? 0 : 10));
+        row.setOrientation(sideBySide ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        for (int k = 0; k < cells.length; k++) {
+            if (sideBySide) {
+                row.addView(cells[k], weight(k == 0 ? 0 : 10));
+            } else {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                if (k > 0) lp.topMargin = dp(10);
+                row.addView(cells[k], lp);
+            }
+        }
         return row;
     }
 
@@ -2460,8 +2472,9 @@ public final class CareerScreens {
     }
 
     private boolean isLandscape() {
-        return a.getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        return dm.widthPixels > dm.heightPixels
+                && UiLayoutPolicy.useColumns(dm.widthPixels, dm.density, 2);
     }
 
     private int dp(float v) { return (int) (v * a.getResources().getDisplayMetrics().density + 0.5f); }

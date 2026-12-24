@@ -11,18 +11,28 @@ import android.view.View;
 /** Native selectable music-player artwork: vinyl, deck, reel, CD, or spectrum. */
 final class KxMusicModelView extends View {
     static final String PREF_KEY = "player_visual_model";
-    static final String[] IDS = {"vinyl", "cassette", "deck", "reel", "cd", "spectrum", "minimal"};
-    static final String[] LABELS = {"Vinyl", "Kaset", "Deck Modern", "Reel", "CD", "Spektrum", "Minimal"};
+    static final String[] IDS = {"vinyl", "deck", "reel", "cd", "spectrum"};
+    static final String[] LABELS = {"Vinyl", "Deck", "Reel", "CD", "Spectrum"};
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG);
     private final RectF box = new RectF();
     private Bitmap art;
     private int accent = 0xFF5AA2FF;
     private int artTone = 0xFF555555;
-    private String model = "cassette";
+    private String model = "vinyl";
     private boolean playing;
 
     KxMusicModelView(Context c) { super(c); setLayerType(View.LAYER_TYPE_HARDWARE, null); }
-    void setModel(String id) { if (id == null) id = "cassette"; if (!model.equals(id)) { model = id; invalidate(); } }
+    static String normalizeModelId(String id) {
+        if (id == null) return "vinyl";
+        for (String supported : IDS) if (supported.equals(id)) return supported;
+        // Preferences from older versions used cassette/minimal; preserve a valid player by falling back.
+        return "vinyl";
+    }
+
+    void setModel(String id) {
+        String normalized = normalizeModelId(id);
+        if (!model.equals(normalized)) { model = normalized; invalidate(); }
+    }
     void setAccent(int color) { if (accent != color) { accent = color; invalidate(); } }
     void setArt(Bitmap bitmap) {
         if (art == bitmap) return;
@@ -48,8 +58,7 @@ final class KxMusicModelView extends View {
         float pad=3*d; box.set(pad,pad,w-pad,h-pad);
         p.setColor(0xFF090D18); p.setStyle(Paint.Style.FILL);
         c.drawRoundRect(box, 13*d, 13*d, p);
-        int frameAccent = "cassette".equals(model) && art != null && !art.isRecycled()
-                ? KxUi.mix(artTone, 0xFF090D18, 0.34f) : accent;
+        int frameAccent = accent;
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.4f*d); p.setColor(frameAccent);
         c.drawRoundRect(box, 13*d, 13*d, p); p.setStyle(Paint.Style.FILL);
         switch(model) {
@@ -210,7 +219,7 @@ final class KxMusicModelView extends View {
     }
     private void drawSpectrum(Canvas c,float w,float h,float d) {
         drawArtwork(c,new RectF(w*.12f,h*.12f,w*.88f,h*.48f));
-        int[] levels={.24f>0?5:4,9,14,8,18,12,7,16,10,5,13,8};
+        int[] levels={5,9,14,8,18,12,7,16,10,5,13,8};
         float gap=w*.018f,bw=(w*.66f-gap*(levels.length-1))/levels.length,x=w*.17f;
         p.setColor(accent);
         for(int i=0;i<levels.length;i++){float factor=playing?(float)(.55+.45*Math.abs(Math.sin(System.nanoTime()/260000000.0+i*.8))):.65f;float bh=h*.34f*levels[i]/18f*factor;c.drawRoundRect(x,h*.84f-bh,x+bw,h*.84f,2*d,2*d,p);x+=bw+gap;}

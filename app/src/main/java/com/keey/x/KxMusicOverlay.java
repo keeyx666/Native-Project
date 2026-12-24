@@ -30,6 +30,7 @@ import android.view.animation.LinearInterpolator;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -86,6 +87,10 @@ public final class KxMusicOverlay {
     private View panelWallpaperShade;
     private Bitmap panelWallpaperArt;
     private TextView title, artist, lyrPrev, lyrCur, lyrNext, lyrPlain, tCur, tDur, count, timerBtn;
+    private final ArrayList<View> modelCards = new ArrayList<>();
+    private final ArrayList<KxMusicModelView> modelPreviews = new ArrayList<>();
+    private final ArrayList<TextView> modelLabels = new ArrayList<>();
+    private String modelPickerSelection = "";
     private KxIconView muteIcon;
     private FrameLayout muteButton;
 
@@ -421,12 +426,15 @@ public final class KxMusicOverlay {
         private int accent = 0xFF5AA2FF;
         private int artworkTone = 0xFF555555;
         private boolean playing;
-        private String model = "cassette";
+        private String model = "vinyl";
 
         Disc(Context c) { super(c); setClickable(true); }
 
         void setAccent(int c) { if (c != accent) { accent = c; invalidate(); } }
-        void setModel(String id) { if (id == null) id = "cassette"; if (!model.equals(id)) { model = id; syncSpin(); invalidate(); } }
+        void setModel(String id) {
+            String normalized = KxMusicModelView.normalizeModelId(id);
+            if (!model.equals(normalized)) { model = normalized; syncSpin(); invalidate(); }
+        }
 
         void setArt(Bitmap b) {
             if (b == art) return;
@@ -874,12 +882,12 @@ public final class KxMusicOverlay {
             top.addView(outputStatusRow(), lp(-1, -2, 0, 6, 0, 2));
             top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
         } else {
-            top.addView(playerArtwork(), lp(-1, dp(164), 0, 2, 0, 6));
-            top.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 6));
-            top.addView(nowRow(), lp(-1, -2, 0, 4, 0, 0));
-            top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
-            top.addView(controls(), lp(-1, dp(44), 0, 2, 0, 0));
-            top.addView(volumeRow(), lp(-1, -2, 0, 4, 0, 0));
+            top.addView(playerArtwork(), lp(-1, dp(192), 0, 2, 0, 5));
+            top.addView(nowRow(), lp(-1, -2, 0, 3, 0, 2));
+            top.addView(seekRow(), lp(-1, -2, 0, 1, 0, 0));
+            top.addView(controls(), lp(-1, dp(44), 0, 1, 0, 0));
+            top.addView(volumeRow(), lp(-1, -2, 0, 2, 0, 0));
+            top.addView(playerModelPicker(), lp(-1, -2, 0, 5, 0, 4));
             top.addView(outputStatusRow(), lp(-1, -2, 0, 8, 0, 2));
             top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
         }
@@ -1664,34 +1672,102 @@ public final class KxMusicOverlay {
         return now;
     }
 
+    /** Five selectable player models, shown as visual cards instead of a cramped dropdown. */
     private View playerModelPicker() {
-        LinearLayout wrap = row();
-        wrap.setGravity(Gravity.CENTER_VERTICAL);
-        TextView label = ui.text("Model pemutar & tombol overlay", 11, ui.MUTED, true);
-        wrap.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
-        playerModelButton = smallBtn("Kaset  ▾");
-        playerModelButton.setTextColor(artworkAccent);
-        playerModelButton.setOnClickListener(v -> {
-            String[] labels = KxMusicModelView.LABELS;
-            new KxDialog(a).setTitle("Pilih Model Pemutar dan Overlay").setItems(labels, (dlg, which) -> {
-                String id = KxMusicModelView.IDS[which];
-                a.getSharedPreferences(POS, 0).edit().putString(KxMusicModelView.PREF_KEY, id).apply();
-                applyCenterPlayerModel(id);
-                update();
-                KxMusicBubble.update(a);
-                if (playerModelView != null) playerModelView.setModel(id);
-                if (playerModelButton != null) {
-                    playerModelButton.setText(labels[which] + "  ▾");
-                    playerModelButton.setTextColor(artworkAccent);
-                }
-            }).show();
-        });
-        String current = a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "cassette");
-        int selected = 0;
-        for (int i=0;i<KxMusicModelView.IDS.length;i++) if (KxMusicModelView.IDS[i].equals(current)) selected=i;
-        playerModelButton.setText(KxMusicModelView.LABELS[selected] + "  ▾");
-        wrap.addView(playerModelButton);
+        LinearLayout wrap = col();
+        wrap.setPadding(dp(2), dp(4), dp(2), dp(2));
+
+        LinearLayout heading = row();
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        heading.addView(ui.text("Pilih Model Pemutar", 11, ui.MUTED, true),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        heading.addView(ui.single("5 MODEL", 9, ui.MUTED, true));
+        wrap.addView(heading, lp(-1, -2, 0, 0, 0, 5));
+
+        HorizontalScrollView scroller = new HorizontalScrollView(a);
+        scroller.setHorizontalScrollBarEnabled(false);
+        scroller.setClipToPadding(false);
+        scroller.setFillViewport(false);
+
+        LinearLayout choices = row();
+        choices.setGravity(Gravity.CENTER_VERTICAL);
+        choices.setPadding(0, 0, dp(2), 0);
+
+        modelCards.clear();
+        modelPreviews.clear();
+        modelLabels.clear();
+        modelPickerSelection = "";
+
+        SharedPreferences modelPrefs = a.getSharedPreferences(POS, 0);
+        String selected = KxMusicModelView.normalizeModelId(
+                modelPrefs.getString(KxMusicModelView.PREF_KEY, "vinyl"));
+
+        for (int i = 0; i < KxMusicModelView.IDS.length; i++) {
+            final String id = KxMusicModelView.IDS[i];
+            final String labelText = KxMusicModelView.LABELS[i];
+            LinearLayout card = col();
+            card.setGravity(Gravity.CENTER);
+            card.setPadding(dp(5), dp(4), dp(5), dp(3));
+
+            KxMusicModelView preview = new KxMusicModelView(a);
+            preview.setModel(id);
+            preview.setAccent(artworkAccent);
+            preview.setPlaying(MusicPlaybackService.isPlaying());
+            card.addView(preview, new LinearLayout.LayoutParams(dp(58), dp(40)));
+
+            TextView label = ui.single(labelText, 10, ui.TEXT, true);
+            label.setGravity(Gravity.CENTER);
+            label.setSingleLine(true);
+            label.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            card.addView(label, new LinearLayout.LayoutParams(-1, dp(18)));
+
+            modelCards.add(card);
+            modelPreviews.add(preview);
+            modelLabels.add(label);
+
+            card.setContentDescription("Pilih model pemutar " + labelText);
+            card.setOnClickListener(v -> selectPlayerModel(id));
+
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(dp(72), dp(68));
+            cardLp.rightMargin = dp(6);
+            choices.addView(card, cardLp);
+        }
+
+        scroller.addView(choices, new ViewGroup.LayoutParams(-2, -1));
+        wrap.addView(scroller, lp(-1, dp(72), 0, 0, 0, 0));
+        refreshPlayerModelPicker(selected);
         return wrap;
+    }
+
+    private void selectPlayerModel(String id) {
+        String selected = KxMusicModelView.normalizeModelId(id);
+        a.getSharedPreferences(POS, 0).edit()
+                .putString(KxMusicModelView.PREF_KEY, selected).apply();
+        applyCenterPlayerModel(selected);
+        refreshPlayerModelPicker(selected);
+        if (playerModelButton != null) {
+            int index = 0;
+            for (int i = 0; i < KxMusicModelView.IDS.length; i++) {
+                if (KxMusicModelView.IDS[i].equals(selected)) { index = i; break; }
+            }
+            playerModelButton.setText(KxMusicModelView.LABELS[index] + "  ▾");
+        }
+        KxMusicBubble.update(a);
+        update();
+    }
+
+    private void refreshPlayerModelPicker(String selectedId) {
+        if (ui == null) return;
+        String selected = KxMusicModelView.normalizeModelId(selectedId);
+        for (int i = 0; i < modelCards.size(); i++) {
+            boolean activeModel = KxMusicModelView.IDS[i].equals(selected);
+            modelCards.get(i).setBackground(ui.rect(
+                    activeModel ? KxUi.alpha(artworkAccent, 0.18f) : ui.PANEL2,
+                    10, activeModel ? artworkAccent : ui.LINE));
+            modelLabels.get(i).setTextColor(activeModel ? artworkAccent : ui.TEXT);
+            modelPreviews.get(i).setAccent(artworkAccent);
+        }
+        modelPickerSelection = selected;
     }
 
     private View lyricsBox() {
@@ -2505,7 +2581,11 @@ public final class KxMusicOverlay {
             panelCassette.setInfo(has ? s.title : "Belum ada lagu", has ? s.artist : "");
             panelCassette.setPlaybackState(playing ? "Playing" : (has ? "Paused" : "Stopped"));
         }
-        String selectedPlayerModel = sp.getString(KxMusicModelView.PREF_KEY, "cassette");
+        String storedModel = sp.getString(KxMusicModelView.PREF_KEY, "vinyl");
+        String selectedPlayerModel = KxMusicModelView.normalizeModelId(storedModel);
+        if (!selectedPlayerModel.equals(storedModel)) {
+            sp.edit().putString(KxMusicModelView.PREF_KEY, selectedPlayerModel).apply();
+        }
         if (playerModelView != null) {
             playerModelView.setArt(has ? s.art : null);
             playerModelView.setAccent(artworkAccent);
@@ -2513,14 +2593,22 @@ public final class KxMusicOverlay {
             playerModelView.setModel(selectedPlayerModel);
             playerModelView.setVisibility("cassette".equals(selectedPlayerModel) ? View.GONE : View.VISIBLE);
         }
+        for (KxMusicModelView preview : modelPreviews) {
+            preview.setArt(has ? s.art : null);
+            preview.setAccent(artworkAccent);
+            preview.setPlaying(playing);
+        }
         if (centerCassetteView != null) {
             centerCassetteView.setArt(has ? s.art : null);
             centerCassetteView.setPlaybackState(playing ? "Playing" : (has ? "Paused" : "Stopped"));
             centerCassetteView.setVisibility("cassette".equals(selectedPlayerModel) ? View.VISIBLE : View.GONE);
         }
+        if (!selectedPlayerModel.equals(modelPickerSelection)) {
+            refreshPlayerModelPicker(selectedPlayerModel);
+        }
         if (playerModelButton != null) {
             playerModelButton.setTextColor(artworkAccent);
-            int selectedIndex = 1;
+            int selectedIndex = 0;
             for (int i = 0; i < KxMusicModelView.IDS.length; i++) {
                 if (KxMusicModelView.IDS[i].equals(selectedPlayerModel)) { selectedIndex = i; break; }
             }

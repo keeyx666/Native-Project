@@ -47,6 +47,10 @@ public final class NativeModeSelector {
         final int muted = color(palette, 3, 0xFF9AA7B8);
         final int accent = color(palette, 4, 0xFF6F91B8);
         final int line = color(palette, 6, 0xFF293548);
+        // Three world cards need a real minimum width; compact landscape phones stack them.
+        boolean wideLayout = landscape && UiLayoutPolicy.useColumns(
+                activity.getResources().getDisplayMetrics().widthPixels,
+                activity.getResources().getDisplayMetrics().density, 3);
 
         FrameLayout backdrop = new FrameLayout(activity);
         GradientDrawable background = new GradientDrawable(
@@ -61,13 +65,13 @@ public final class NativeModeSelector {
 
         LinearLayout page = new LinearLayout(activity);
         page.setOrientation(LinearLayout.VERTICAL);
-        int horizontal = dp(activity, landscape ? 30 : 20);
-        page.setPadding(horizontal, dp(activity, landscape ? 18 : 24),
-                horizontal, dp(activity, landscape ? 22 : 28));
+        int horizontal = dp(activity, wideLayout ? 30 : 20);
+        page.setPadding(horizontal, dp(activity, wideLayout ? 18 : 24),
+                horizontal, dp(activity, wideLayout ? 22 : 28));
 
         LinearLayout brandRow = new LinearLayout(activity);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand = label(activity, "KEEY X  /  FOOTBALL SYSTEM", 10, accent, true);
+        TextView brand = label(activity, "KEEYX  /  FOOTBALL SYSTEM", 10, accent, true);
         brand.setLetterSpacing(0.17f);
         brandRow.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView count = label(activity, "03 WORLDS", 9.5f, muted, true);
@@ -83,14 +87,14 @@ public final class NativeModeSelector {
         heroBg.setCornerRadius(dp(activity, 22));
         heroBg.setStroke(dp(activity, 1), mix(line, accent, 0.48f));
         hero.setBackground(heroBg);
-        hero.setPadding(dp(activity, 20), dp(activity, landscape ? 17 : 21),
-                dp(activity, 20), dp(activity, landscape ? 17 : 21));
+        hero.setPadding(dp(activity, 20), dp(activity, wideLayout ? 17 : 21),
+                dp(activity, 20), dp(activity, wideLayout ? 17 : 21));
         LinearLayout heroContent = new LinearLayout(activity);
         heroContent.setOrientation(LinearLayout.VERTICAL);
         TextView eyebrow = label(activity, "ONE PLATFORM  ·  THREE DISTINCT WORLDS", 9.5f, accent, true);
         eyebrow.setLetterSpacing(0.1f);
         heroContent.addView(eyebrow);
-        TextView title = label(activity, "X UNIVERSE", landscape ? 31 : 34, text, true);
+        TextView title = label(activity, "X UNIVERSE", wideLayout ? 31 : 34, text, true);
         title.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
         title.setLetterSpacing(0.035f);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-1, -2);
@@ -125,23 +129,23 @@ public final class NativeModeSelector {
 
         hero.addView(heroContent, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL));
         LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(-1, -2);
-        heroLp.topMargin = dp(activity, landscape ? 13 : 18);
+        heroLp.topMargin = dp(activity, wideLayout ? 13 : 18);
         page.addView(hero, heroLp);
 
         TextView choose = label(activity, "PILIH DUNIA", 10, muted, true);
         choose.setLetterSpacing(0.15f);
         LinearLayout.LayoutParams chooseLp = new LinearLayout.LayoutParams(-1, -2);
-        chooseLp.topMargin = dp(activity, landscape ? 17 : 22);
+        chooseLp.topMargin = dp(activity, wideLayout ? 17 : 22);
         chooseLp.bottomMargin = dp(activity, 9);
         page.addView(choose, chooseLp);
 
         LinearLayout worlds = new LinearLayout(activity);
-        worlds.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        worlds.setOrientation(wideLayout ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         worlds.setGravity(Gravity.TOP);
         page.addView(worlds, new LinearLayout.LayoutParams(-1, -2));
 
         for (int i = 0; i < MODES.length; i++) {
-            addWorld(activity, worlds, landscape, i, panel, line, text, muted,
+            addWorld(activity, worlds, wideLayout, i, panel, line, text, muted,
                     listener);
         }
 
