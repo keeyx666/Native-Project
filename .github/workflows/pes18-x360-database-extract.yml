@@ -44,15 +44,31 @@ jobs:
 
       - name: Verify release metadata and split-volume manifest
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p work/rar-volumes reports
-          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          api_base="https://api.github.com/repos/keeyx666/Native-Project"
           curl --fail --location --retry 3 \
-            "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            "$api_base/releases/tags/leeyx-body-v11" \
             -o work/release.json
+          manifest_asset_url="$(python - <<'PY'
+          import json,pathlib
+          release=json.loads(pathlib.Path("work/release.json").read_text())
+          assets={asset["name"]:asset for asset in release.get("assets",[])}
+          asset=assets.get("content.rar.split_metadata.json")
+          if not asset or not asset.get("url"):
+              raise SystemExit("split metadata asset is missing from the release")
+          print(asset["url"])
+          PY
+          )"
           curl --fail --location --retry 3 \
-            "$base/content.rar.split_metadata.json" \
+            --header "Accept: application/octet-stream" \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            "$manifest_asset_url" \
             -o work/content.rar.split_metadata.json
           python - <<'PY'
           import hashlib,json,pathlib
@@ -94,15 +110,28 @@ jobs:
 
       - name: Download and verify seven content.rar volumes
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          api_base="https://api.github.com/repos/keeyx666/Native-Project"
           for i in 1 2 3 4 5 6 7; do
             name="content.rar.part$i"
             file="work/rar-volumes/$name"
+            asset_url="$(python - "$name" <<'PY'
+          import json,pathlib,sys
+          assets=json.loads(pathlib.Path("work/assets.json").read_text())
+          asset=assets.get(sys.argv[1])
+          if not asset or not asset.get("url"):
+              raise SystemExit(f"missing GitHub API asset URL: {sys.argv[1]}")
+          print(asset["url"])
+          PY
+            )"
             curl --fail --location --retry-all-errors --retry 12 --retry-delay 5 \
               --retry-max-time 3600 --connect-timeout 60 --continue-at - \
-              "$base/$name" -o "$file"
+              --header "Accept: application/octet-stream" \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              "$asset_url" -o "$file"
             python - "$name" "$file" <<'PY'
           import hashlib,json,pathlib,sys
           name,path=sys.argv[1:]
