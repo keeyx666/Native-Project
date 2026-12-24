@@ -54,6 +54,33 @@ The non-matches are not evenly distributed across the roster:
 
 These clusters are evidence that the two lists may represent different roster slices, different data snapshots, or different inclusion rules. They do not prove which explanation is correct, and they do not justify inferring player identities from ID proximity or record order.
 
+A coarse 1,000-record bucket count confirms the discontinuity (bucket is the X360 EDIT `record_index`; the final bucket contains 315 records):
+
+| EDIT record-index range | IDs also present in dt36 PlayerAppearance |
+|---|---:|
+| 0–999 | 429 |
+| 1,000–1,999 | 0 |
+| 2,000–2,999 | 0 |
+| 3,000–3,999 | 44 |
+| 4,000–4,999 | 863 |
+| 5,000–5,999 | 832 |
+| 6,000–6,999 | 800 |
+| 7,000–7,999 | 987 |
+| 8,000–8,999 | 944 |
+| 9,000–9,999 | 857 |
+| 10,000–10,999 | 785 |
+| 11,000–11,999 | 831 |
+| 12,000–12,999 | 709 |
+| 13,000–13,999 | 746 |
+| 14,000–14,999 | 739 |
+| 15,000–15,999 | 871 |
+| 16,000–16,999 | 671 |
+| 17,000–17,999 | 0 |
+| 18,000–18,999 | 608 |
+| 19,000–19,314 | 310 |
+
+The bucket counts sum to the same 12,026 exact ID overlaps. This is a diagnostic of set coverage only; it does not assign a club, league, or semantic role to any record-index band.
+
 The limited overlap may reflect different database snapshots, an incomplete appearance index for this roster, or another ID-space distinction; this comparison alone cannot distinguish those causes. Do not force-match the remaining 7,289 EDIT candidates or claim all 19,315 IDs are appearance-resolved.
 
 ## Statistics and roster limits
