@@ -2,7 +2,7 @@
 <resources>
     <string name="settings_title">PENGATURAN</string>
     <string name="back_home">Kembali ke Beranda</string>
-    <string name="language_title">Bahasa / Language</string>
+    <string name="language_title">Bahasa</string>
     <string name="language_description">Pilih Bahasa Indonesia atau English untuk antarmuka KeeyX. Nama pemain, nama klub, dan data save tetap memakai bahasa aslinya.</string>
     <string name="choose_language">Pilih Bahasa</string>
     <string name="theme_title">Tema &amp; warna klub</string>
@@ -72,12 +72,12 @@
     <string name="ui_tidak_ada_file_audio_dipilih">Tidak ada file audio dipilih.</string>
     <string name="ui_file_audio_dimuat"> file audio dimuat.</string>
     <string name="ui_gagal_memuat_audio">Gagal memuat audio: </string>
-    <string name="ui_save_berhasil_dibuka">Save berhasil dibuka</string>
+    <string name="ui_save_berhasil_dibuka">Data save berhasil dibuka</string>
     <string name="ui_belum_ada_save_yang_dibuka">Belum ada save yang dibuka.</string>
     <string name="ui_impor_file_xsave_untuk_membaca_data_save">Impor file .Xsave untuk membaca data save.</string>
-    <string name="ui_save_berhasil_diimpor">Save berhasil diimpor.</string>
+    <string name="ui_save_berhasil_diimpor">Data save berhasil diimpor.</string>
     <string name="ui_gagal_membuka_save">Gagal membuka save: </string>
-    <string name="ui_save_berhasil_diekspor">Save berhasil diekspor.</string>
+    <string name="ui_save_berhasil_diekspor">Data save berhasil diekspor.</string>
     <string name="ui_gagal_ekspor_save">Gagal ekspor save: </string>
     <string name="music_screen_title">KEEYX MUSIC &amp; AUDIO</string>
     <string name="music_back_home">Kembali ke Beranda</string>
