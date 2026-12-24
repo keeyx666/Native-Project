@@ -190,13 +190,15 @@ def build_audit(
             raise BootsAuditError(f"{cpk.name}: inventory size differs from CPK source")
     output_dir.mkdir(parents=True, exist_ok=True)
 
-    body_skl_raw, body_source, _ = _extract(dt32_cpk, dt32_inv, BODY_SKL)
-    body_skl_decoded = decode_wesys(body_skl_raw, BODY_SKL)
+    body_skl_decoded, body_source, body_skl_raw = _extract(dt32_cpk, dt32_inv, BODY_SKL)
+    if decode_wesys(body_skl_raw, BODY_SKL) != body_skl_decoded:
+        raise BootsAuditError("body.skl WESYS wrapper and extracted payload disagree")
     body_skl_info = _save_source(output_dir, "body.skl.wesys", body_skl_raw, body_skl_decoded)
     body_skl_path = output_dir / "source-wesys" / "body.skl.wesys"
 
-    boots_list_raw, boots_list_source, _ = _extract(dt33_cpk, dt33_inv, BOOT_LIST)
-    boots_list_decoded = decode_wesys(boots_list_raw, BOOT_LIST)
+    boots_list_decoded, boots_list_source, boots_list_raw = _extract(dt33_cpk, dt33_inv, BOOT_LIST)
+    if decode_wesys(boots_list_raw, BOOT_LIST) != boots_list_decoded:
+        raise BootsAuditError("BootsList WESYS wrapper and extracted payload disagree")
     _save_source(output_dir, "BootsList.bin.wesys", boots_list_raw, boots_list_decoded)
     table = parse_boots_list_payload(boots_list_decoded)
     mapping = find_boots_model_code(table, player_id)
@@ -205,12 +207,14 @@ def build_audit(
     model_path = f"{BOOT_ROOT}/{folder}/boots.model"
     mtl_path = f"{BOOT_ROOT}/{folder}/boots.mtl"
 
-    boots_model_raw, boots_model_source, _ = _extract(dt33_cpk, dt33_inv, model_path)
-    boots_model_decoded = decode_wesys(boots_model_raw, model_path)
+    boots_model_decoded, boots_model_source, boots_model_raw = _extract(dt33_cpk, dt33_inv, model_path)
+    if decode_wesys(boots_model_raw, model_path) != boots_model_decoded:
+        raise BootsAuditError("boots.model WESYS wrapper and extracted payload disagree")
     model_info = _save_source(output_dir, "boots.model.wesys", boots_model_raw, boots_model_decoded)
 
-    boots_mtl_raw, boots_mtl_source, _ = _extract(dt33_cpk, dt33_inv, mtl_path)
-    boots_mtl_decoded = decode_wesys(boots_mtl_raw, mtl_path)
+    boots_mtl_decoded, boots_mtl_source, boots_mtl_raw = _extract(dt33_cpk, dt33_inv, mtl_path)
+    if decode_wesys(boots_mtl_raw, mtl_path) != boots_mtl_decoded:
+        raise BootsAuditError("boots.mtl WESYS wrapper and extracted payload disagree")
     _save_source(output_dir, "boots.mtl.wesys", boots_mtl_raw, boots_mtl_decoded)
     parsed_mtl = parse_boots_mtl(boots_mtl_decoded, code)
 
@@ -221,16 +225,18 @@ def build_audit(
     }
     textures = {}
     for filename, path in texture_files.items():
-        raw, source, _ = _extract(dt33_cpk, dt33_inv, path)
-        decoded = decode_wesys(raw, path)
+        decoded, source, raw = _extract(dt33_cpk, dt33_inv, path)
+        if decode_wesys(raw, path) != decoded:
+            raise BootsAuditError(f"{path}: WESYS wrapper and extracted DDS disagree")
         _save_source(output_dir, filename + ".wesys", raw, decoded)
         textures[filename] = {
             "source_path": path, "source": source,
             **validate_dds_mip_chain(decoded),
         }
 
-    shared_stain_raw, shared_stain_source, _ = _extract(dt32_cpk, dt32_inv, SHARED_STAIN)
-    shared_stain_decoded = decode_wesys(shared_stain_raw, SHARED_STAIN)
+    shared_stain_decoded, shared_stain_source, shared_stain_raw = _extract(dt32_cpk, dt32_inv, SHARED_STAIN)
+    if decode_wesys(shared_stain_raw, SHARED_STAIN) != shared_stain_decoded:
+        raise BootsAuditError("shared Stain WESYS wrapper and extracted DDS disagree")
     _save_source(output_dir, "boots_stain_g.DDS.wesys", shared_stain_raw, shared_stain_decoded)
     shared_stain = {
         "source_path": SHARED_STAIN, "source": shared_stain_source,
