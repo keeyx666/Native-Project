@@ -499,6 +499,15 @@ public final class KxSplash extends View {
         }
     }
 
+    @Override protected void onAttachedToWindow() {
+        super.onAttachedToWindow();
+        // Android may detach/re-attach the decor during a live orientation change.
+        // Re-acquire the bundled stadium frame instead of leaving a blank backdrop.
+        if (stadiumBitmap == null || stadiumBitmap.isRecycled()) {
+            stadiumBitmap = decodeStadium(getContext());
+        }
+    }
+
     @Override protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
         if (stadiumBitmap != null && !stadiumBitmap.isRecycled()) {
