@@ -823,7 +823,7 @@ public final class CareerScreens {
             final LinearLayout tProf = panes[0], tPos = panes[1], tAbil = panes[2], tSkill = panes[3], tAppearance = panes[4], tPes = panes[5];
 
             // ---------- Penampilan pemain: pilihan disimpan sebagai metadata profil
-            final String[] appearance = new String[]{"home_red", "classic_black", "default", "none", "short", "none"};
+            final String[] appearance = new String[]{"home_red", "classic_black", "default", "none", "short", "none", "middle", "natural"};
             JSONObject savedAppearance = p.optJSONObject("_kx_appearance");
             if (savedAppearance != null) {
                 appearance[0] = savedAppearance.optString("kit", savedAppearance.optString("kit_id", appearance[0]));
@@ -834,23 +834,22 @@ public final class CareerScreens {
                 org.json.JSONArray savedAccessories = savedAppearance.optJSONArray("accessories");
                 if (savedAccessories != null && savedAccessories.length() > 0) appearance[5] = savedAccessories.optString(0, "none");
                 else appearance[5] = savedAppearance.optString("accessory", appearance[5]);
+                appearance[6] = savedAppearance.optString("socks", savedAppearance.optString("socks_id", appearance[6]));
+                appearance[7] = savedAppearance.optString("movement_style", appearance[7]);
             }
             int[] appearanceColors = new int[]{ACCENT, TEXT};
             KxPlayerAppearancePreview appearancePreview = new KxPlayerAppearancePreview(
                     a, kx, p.optString("player_id", card), originalName, originalNumber, "GK".equalsIgnoreCase(pos0), card,
-                    NativeCareerRepository.param(p, 47), NativeCareerRepository.param(p, 48), appearanceColors, (kitId, bootsId, hairId, tattooId, sleeveId, accessoriesId) -> {
+                    NativeCareerRepository.param(p, 47), NativeCareerRepository.param(p, 48), appearanceColors,
+                    (kitId, bootsId, hairId, tattooId, sleeveId, accessoriesId, socksId, movementStyleId) -> {
                         appearance[0] = kitId; appearance[1] = bootsId;
-                        appearance[2] = hairId; appearance[3] = tattooId; appearance[4] = sleeveId; appearance[5] = accessoriesId;
+                        appearance[2] = hairId; appearance[3] = tattooId; appearance[4] = sleeveId;
+                        appearance[5] = accessoriesId; appearance[6] = socksId; appearance[7] = movementStyleId;
                     });
-            appearancePreview.setInitialAppearance(appearance[0], appearance[1], appearance[2], appearance[3], appearance[4], appearance[5]);
+            appearancePreview.setInitialAppearance(appearance[0], appearance[1], appearance[2], appearance[3],
+                    appearance[4], appearance[5], appearance[6], appearance[7]);
             tAppearance.addView(appearancePreview, lp(0, 0, 0, 12));
-            tAppearance.addView(text("Preview 3D pemain belum aktif. Pilihan seragam, sepatu, rambut, tato, lengan, dan aksesori saat ini hanya tersimpan sebagai metadata; belum mengubah model 3D atau tampilan pertandingan.", 11, MUTED, false), lp(0, 0, 0, 8));
-            Button glbTest = new Button(a);
-            glbTest.setText("BUKA MODEL UJI 3D");
-            glbTest.setAllCaps(false);
-            glbTest.setOnClickListener(v -> a.startActivity(
-                    new android.content.Intent(a, KxGlbViewerActivity.class)));
-            tAppearance.addView(glbTest, lp(0, 0, 0, 8));
+            tAppearance.addView(text("Preview figur pemain diperbarui langsung. Pilihan penampilan tersimpan di .Xsave; gaya gerak diterapkan pada animasi pertandingan 3D.", 11, MUTED, false), lp(0, 0, 0, 8));
 
             // ---------- Profil: identitas, data diri, kesehatan
             LinearLayout id = section(tProf, "IDENTITAS");
@@ -1168,6 +1167,9 @@ public final class CareerScreens {
                     appearanceData.put("hair", appearance[2]);
                     appearanceData.put("tattoo", appearance[3]);
                     appearanceData.put("sleeve", appearance[4]);
+                    appearanceData.put("socks", appearance[6]);
+                    appearanceData.put("socks_id", appearance[6]);
+                    appearanceData.put("movement_style", appearance[7]);
                     // Keep aliases used by the repository API so either reader can restore the same profile.
                     appearanceData.put("kit_id", appearance[0]);
                     appearanceData.put("boot_id", appearance[1]);
@@ -1177,7 +1179,8 @@ public final class CareerScreens {
                     org.json.JSONArray accessoryIds = new org.json.JSONArray();
                     if (!"none".equals(appearance[5])) accessoryIds.put(appearance[5]);
                     appearanceData.put("accessories", accessoryIds);
-                    appearanceData.put("schema", Math.max(2, appearanceData.optInt("schema", 1)));
+                    appearanceData.put("accessory", appearance[5]);
+                    appearanceData.put("schema", Math.max(3, appearanceData.optInt("schema", 1)));
                     p.put("_kx_appearance", appearanceData);
                     boolean nameChanged = !nm.isEmpty() && !nm.equals(originalName);
                     if (nameChanged) {
