@@ -6063,6 +6063,8 @@ public final class GameScreens implements GameShell.Renderer {
                 body.addView(chipRow(colorNames, colorNames[selectedIndex], it -> {
                     for (int ci = 0; ci < colorNames.length; ci++) if (colorNames[ci].equals(it)) {
                         vp.edit().putInt("color", colors[ci]).apply();
+                        if (settingsDialog[0] != null) settingsDialog[0].dismiss();
+                        setButton.postDelayed(() -> setButton.performClick(), 160);
                         break;
                     }
                 }), ui.margins(0, 8, 0, 0));
@@ -6074,8 +6076,11 @@ public final class GameScreens implements GameShell.Renderer {
             String[] models = new String[30];
             for (int n = 0; n < 30; n++) models[n] = "Model " + (n + 1);
             body.addView(ui.text("Model (6 bentuk × 5 gaya)", 12, ui.MUTED, false), ui.margins(0, 10, 0, 4));
-            body.addView(chipRow(models, models[Math.max(0, Math.min(29, vp.getInt("model", 0)))], it ->
-                    vp.edit().putInt("model", Integer.parseInt(it.substring(6)) - 1).apply()));
+            body.addView(chipRow(models, models[Math.max(0, Math.min(29, vp.getInt("model", 0)))], it -> {
+                vp.edit().putInt("model", Integer.parseInt(it.substring(6)) - 1).apply();
+                if (settingsDialog[0] != null) settingsDialog[0].dismiss();
+                setButton.postDelayed(() -> setButton.performClick(), 160);
+            }));
             body.addView(volSwitch(vp, "bubble", "Gelembung (bulatan saat ditutup)", false), ui.margins(0, 8, 0, 0));
             body.addView(ui.divider(), ui.margins(0, 12, 0, 8));
             body.addView(ui.text("Gambar di tombol", 13, ui.TEXT, true));
