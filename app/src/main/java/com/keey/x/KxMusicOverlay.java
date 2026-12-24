@@ -2316,7 +2316,9 @@ public final class KxMusicOverlay {
         if (!open || title == null) return;
 
         String key = s.uri + "|" + (s.art != null);
-        if (!key.equals(artKey)) {
+        // Artwork thumbnail is optional in the index-matched panel. Never abort the
+        // remaining playback-state refresh when no thumbnail view is attached.
+        if (art != null && !key.equals(artKey)) {
             artKey = key;
             if (has && s.art != null) art.setImageBitmap(s.art);
             else art.setImageResource(com.keey.x.R.drawable.keeyx_icon);
