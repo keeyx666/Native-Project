@@ -757,18 +757,15 @@ public final class KxMusicOverlay {
         main.setPadding(dp(compactPanel ? 10 : 14), dp(compactPanel ? 10 : 14),
                 dp(compactPanel ? 10 : 14), dp(compactPanel ? 9 : 12));
         main.addView(headerRow());
-        // Portrait reference: shortcuts sit below the header; landscape places them
-        // at the top of the right-hand playlist column.
-        if (!land && !compactPanel) main.addView(navigationTabs(), lp(-1, dp(48), 0, 8, 0, 8));
+        // Urutan panel mengikuti index.html: judul, seekbar, kontrol, volume, playlist.
+        // Online, timer, lirik, EQ, dan model tetap tersedia melalui tombol dan Pengaturan.
+        main.addView(outputStatusRow(), lp(-1, dp(30), 0, 4, 0, 0));
         LinearLayout top = col();
-        top.addView(nowRow(), lp(-1, -2, 0, compactPanel ? 6 : 8, 0, 0));
-        if (!compactPanel) {
-            top.addView(lyricsBox(), lp(-1, -2, 0, 4, 0, 0));
-            top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
-        }
-        top.addView(controls(), lp(-1, dp(compactPanel ? 34 : 48), 0, compactPanel ? 2 : 6, 0, 0));
-        top.addView(volumeRow(), lp(-1, -2, 0, compactPanel ? 3 : 8, 0, 0));
-        top.addView(outputStatusRow(), lp(-1, dp(30), 0, 2, 0, 0));
+        top.addView(nowRow(), lp(-1, -2, 0, 4, 0, 0));
+        top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
+        top.addView(controls(), lp(-1, dp(44), 0, 2, 0, 0));
+        top.addView(volumeRow(), lp(-1, -2, 0, 4, 0, 0));
+        top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
         main.addView(top);
         // The playback controls are the collapsible section in both orientations.
         // In landscape the playlist/search column remains visible while the keyboard is open.
@@ -1292,19 +1289,23 @@ public final class KxMusicOverlay {
         logo.setGravity(Gravity.CENTER_VERTICAL);
         logo.setPadding(dp(10), dp(3), dp(10), dp(4));
         logo.setBackground(ui.rect(0x00000000, 9, ui.ACCENT));
-        logo.addView(ui.single("Keey", 17, ui.TEXT, true));
-        { KxBoltX bx = new KxBoltX(a, 17, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
-        logo.addView(ui.single(" Musik", 17, ui.TEXT, true));
+        logo.addView(ui.single("Keey", 19, ui.TEXT, true));
+        { KxBoltX bx = new KxBoltX(a, 19, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
+        logo.addView(ui.single(" Musik", 19, ui.TEXT, true));
         r.addView(logo);
+        View settings = iconBtn("settings", artworkAccent, ui.PANEL2, ui.LINE);
+        settings.setContentDescription("Pengaturan musik");
+        settings.setOnClickListener(v -> showMusicSettings());
+        r.addView(settings, lp(dp(34), dp(34), 6, 0, 4, 0));
         View favorites = iconBtn("heart", artworkAccent, ui.PANEL2, ui.LINE);
-        favorites.setContentDescription("Favorit");
+        favorites.setContentDescription("Favorit / Playlist");
         favorites.setOnClickListener(v -> {
-            activeTab = "favorites";
+            activeTab = "favorites".equals(activeTab) ? "playlist" : "favorites";
             listKey = "";
             if (search != null) search.setText("");
             update();
         });
-        r.addView(favorites, lp(dp(34), dp(34), 6, 0, 4, 0));
+        r.addView(favorites, lp(dp(34), dp(34), 4, 0, 4, 0));
         r.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
         if (onClose != null) { // panel di luar aplikasi: sama seperti index (buka app + power di pojok atas)
             View open = iconBtn("launch", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
@@ -1444,67 +1445,20 @@ public final class KxMusicOverlay {
         }
     }
 
+    /** Baris Now Playing satu baris seperti #muNow pada source-reference/index.html. */
     private View nowRow() {
-        boolean land = a.getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-        if (!compactPanel) {
-            // Main player mengikuti referensi: judul di atas, artwork besar di tengah.
-            LinearLayout hero = col();
-            hero.setGravity(Gravity.CENTER_HORIZONTAL);
-            title = ui.text("Tidak ada musik diputar", 18, ui.TEXT, true);
-            title.setGravity(Gravity.CENTER);
-            title.setMaxLines(1);
-            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            artist = ui.text("Pilih lagu dari HP atau Cari Online", 12, ui.MUTED, false);
-            artist.setGravity(Gravity.CENTER);
-            artist.setMaxLines(1);
-            artist.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            hero.addView(title, lp(-1, -2, 0, 2, 0, 0));
-            hero.addView(artist, lp(-1, -2, 0, 3, 0, 8));
-
-            String selectedModel = a.getSharedPreferences(POS, 0)
-                    .getString(KxMusicModelView.PREF_KEY, "vinyl");
-            playerModelView = new KxMusicModelView(a);
-            playerModelView.setModel(selectedModel);
-            playerModelView.setAccent(artworkAccent);
-            int artSize = dp(land ? 136 : 160);
-            int ringSize = artSize + dp(34);
-            playerArtStage = new FrameLayout(a);
-            ringSeek = new RingSeekView(a);
-            playerArtStage.addView(ringSeek, new FrameLayout.LayoutParams(-1, -1));
-            FrameLayout.LayoutParams artLp = new FrameLayout.LayoutParams(artSize, artSize, Gravity.CENTER);
-            playerArtStage.addView(playerModelView, artLp);
-            centerCassetteView = new KxCassetteView(a, artworkAccent);
-            FrameLayout.LayoutParams cassetteLp = new FrameLayout.LayoutParams(
-                    Math.round(artSize * 1.30f), Math.round(artSize * 0.86f), Gravity.CENTER);
-            playerArtStage.addView(centerCassetteView, cassetteLp);
-            playerModelView.setVisibility("cassette".equals(selectedModel) ? View.GONE : View.VISIBLE);
-            centerCassetteView.setVisibility("cassette".equals(selectedModel) ? View.VISIBLE : View.GONE);
-            LinearLayout.LayoutParams stageLp = new LinearLayout.LayoutParams(ringSize, ringSize);
-            stageLp.gravity = Gravity.CENTER_HORIZONTAL;
-            hero.addView(playerArtStage, stageLp);
-            return hero;
-        }
-
-        // Panel mini tetap ringkas untuk bubble di luar aplikasi.
-        LinearLayout hero = new LinearLayout(a);
-        hero.setGravity(Gravity.CENTER_VERTICAL);
-        hero.setOrientation(LinearLayout.HORIZONTAL);
-        panelDisc = new Disc(a);
-        int vinyl = dp(land ? 116 : 104);
-        LinearLayout.LayoutParams vinylLp = new LinearLayout.LayoutParams(vinyl, vinyl);
-        vinylLp.rightMargin = dp(12);
-        hero.addView(panelDisc, vinylLp);
-        LinearLayout details = col();
-        details.setGravity(Gravity.CENTER_VERTICAL);
-        title = ui.text("Tidak ada musik diputar", 14, ui.TEXT, true);
-        title.setMaxLines(2);
+        LinearLayout now = col();
+        now.setGravity(Gravity.CENTER_VERTICAL);
+        now.setPadding(dp(2), dp(1), dp(2), dp(1));
+        title = ui.text("Tidak ada musik diputar", 12, ui.MUTED, false);
+        title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        artist = ui.single("", 12, ui.MUTED, false);
-        details.addView(title);
-        details.addView(artist, lp(-1, -2, 0, 3, 0, 0));
-        hero.addView(details, new LinearLayout.LayoutParams(0, -2, 1f));
-        return hero;
+        title.setGravity(Gravity.CENTER_VERTICAL);
+        artist = ui.single("", 11, ui.MUTED, false);
+        artist.setVisibility(View.GONE);
+        now.addView(title, lp(-1, -2, 0, 1, 0, 0));
+        now.addView(artist);
+        return now;
     }
 
     private View playerModelPicker() {
