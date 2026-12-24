@@ -61,7 +61,8 @@ public final class MatchReplayDialog {
         buttons.addView(close, new LinearLayout.LayoutParams(0, dp(activity, 44), 1f));
         controls.addView(buttons);
 
-        ReplaySurface surface = new ReplaySurface(activity, replay, scene, timeline);
+        ReplaySurface surface = new ReplaySurface(activity, replay, scene, timeline,
+                () -> play.setText("Putar"));
         FrameLayout.LayoutParams surfaceLp = new FrameLayout.LayoutParams(-1, -1);
         root.addView(surface, surfaceLp);
         FrameLayout.LayoutParams controlsLp = new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM);
@@ -118,55 +119,56 @@ public final class MatchReplayDialog {
     }
 
     private static final class ReplaySurface extends View {
-        private static final float SAMPLE_RATE = 20f;
         private final MatchReplay.Recording replay;
         private final FilamentMatchSceneView scene;
         private final SeekBar timeline;
+        private final Runnable onPlaybackEnded;
         private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
         private final RectF rect = new RectF();
         private final MatchWorldFrame interpolated = new MatchWorldFrame();
         private final List<MatchWorldFrame> frames;
-        private float position, speed = 1f;
+        private final MatchReplayTimeline playback;
         private long lastNanos;
-        private boolean playing = true;
 
         ReplaySurface(Activity activity, MatchReplay.Recording replay,
-                FilamentMatchSceneView scene, SeekBar timeline) {
+                FilamentMatchSceneView scene, SeekBar timeline, Runnable onPlaybackEnded) {
             super(activity);
             this.replay = replay;
             this.scene = scene;
             this.timeline = timeline;
             this.frames = replay.frames;
+            this.playback = new MatchReplayTimeline(frames.size());
+            this.onPlaybackEnded = onPlaybackEnded;
             setLayerType(View.LAYER_TYPE_HARDWARE, null);
             setClickable(false);
             setFocusable(false);
         }
 
-        boolean isPlaying() { return playing; }
-        void togglePlayback() { playing = !playing; lastNanos = 0L; invalidate(); }
-        void pause() { playing = false; lastNanos = 0L; }
-        void setSpeed(float value) { speed = Math.max(0.25f, Math.min(4f, value)); }
-        void seek(int frame) {
-            position = Math.max(0f, Math.min(frames.size() - 1f, frame));
-            lastNanos = 0L;
-            invalidate();
+        boolean isPlaying() { return playback.isPlaying(); }
+        void togglePlayback() { playback.toggle(); lastNanos = 0L; invalidate(); }
+        void pause() { playback.pause(); lastNanos = 0L; }
+        void setSpeed(float value) { playback.setSpeed(value); }
+        void seek(int frame) { playback.seek(frame); lastNanos = 0L; invalidate(); }
+
+        @Override protected void onDetachedFromWindow() {
+            pause();
+            super.onDetachedFromWindow();
         }
 
         @Override protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
             long now = System.nanoTime();
-            if (playing) {
+            if (playback.isPlaying()) {
                 if (lastNanos != 0L) {
                     float elapsed = Math.min(0.10f, Math.max(0f, (now - lastNanos) / 1_000_000_000f));
-                    position += elapsed * SAMPLE_RATE * speed;
-                    if (position >= frames.size() - 1) {
-                        position = frames.size() - 1;
-                        playing = false;
-                    }
+                    if (playback.advance(elapsed) && onPlaybackEnded != null) onPlaybackEnded.run();
                 }
-                lastNanos = now;
+                lastNanos = playback.isPlaying() ? now : 0L;
+            } else {
+                lastNanos = 0L;
             }
 
+            float position = playback.position();
             int first = Math.min(frames.size() - 1, (int) position);
             int second = Math.min(frames.size() - 1, first + 1);
             float alpha = Math.max(0f, Math.min(1f, position - first));
@@ -176,7 +178,7 @@ public final class MatchReplayDialog {
             drawHud(canvas, interpolated);
             int progress = Math.max(0, Math.min(timeline.getMax(), Math.round(position)));
             if (timeline.getProgress() != progress) timeline.post(() -> timeline.setProgress(progress));
-            if (playing) postInvalidateDelayed(16);
+            if (playback.isPlaying()) postInvalidateDelayed(16);
         }
 
         private void drawFallbackPitch(Canvas c, MatchWorldFrame f) {
@@ -222,7 +224,7 @@ public final class MatchReplayDialog {
             int matchMinute = Math.min(90, f.matchTick / 200);
             int matchSecond = Math.max(0, Math.min(59, (f.matchTick % 200) * 60 / 200));
             String time = String.format(java.util.Locale.ROOT, "%02d:%02d", matchMinute, matchSecond);
-            c.drawText(time + (playing ? "  •  REPLAY" : "  •  JEDA"), w / 2f, h * 0.122f, paint);
+            c.drawText(time + (playback.isPlaying() ? "  •  REPLAY" : "  •  JEDA"), w / 2f, h * 0.122f, paint);
 
             MatchReplay.Event current = null;
             for (MatchReplay.Event event : replay.events) {
