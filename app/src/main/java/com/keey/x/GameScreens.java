@@ -6085,8 +6085,16 @@ public final class GameScreens implements GameShell.Renderer {
         cl.bottomMargin = ui.dp(12);
         box.addView(ui.chip(done ? "Terpasang" : "Belum terpasang", done ? KxUi.INK : ui.TEXT, done ? KxUi.GREEN : ui.PANEL2), cl);
         if (hint != null && !hint.trim().isEmpty()) {
-            box.addView(ui.text(hint, 12, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+            box.addView(ui.text(hint, 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
         }
+        java.io.File destination = pack == DataPackManager.Pack.DATA
+                ? DataPackManager.dataFolder(a)
+                : pack == DataPackManager.Pack.KOMENTATOR
+                        ? DataPackManager.commentaryFolder(a) : DataPackManager.pesdbFolder(a);
+        TextView location = ui.text("Lokasi penyimpanan · " + destination.getAbsolutePath(),
+                10.5f, ui.MUTED, false);
+        location.setTextIsSelectable(true);
+        box.addView(location, ui.margins(0, 0, 0, 10));
         TextView status = ui.text(DataPackManager.isRunning(pack) ? "Proses berjalan…" : "", 12, ui.MUTED, false);
         // Unduh: link bawaan (atau link pengguna). Impor: arsip .zip/.rar yang sudah ada di HP.
         boolean hasLink = pack == DataPackManager.Pack.PESDB || !DataPackManager.url(a, pack).trim().isEmpty();
