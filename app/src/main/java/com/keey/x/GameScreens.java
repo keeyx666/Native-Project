@@ -228,11 +228,79 @@ public final class GameScreens implements GameShell.Renderer {
         return p;
     }
 
-    /** Intro ringkas per halaman: identitas section, tujuan, dan konteks data tanpa mengubah aksi layar. */
+    /** Hero halaman: identitas, konteks, metadata, dan aksen klub yang konsisten di portrait/landscape. */
     private void addPageIntro(LinearLayout page, String section, String title, String subtitle, String meta) {
-        LinearLayout intro = ui.section(section, meta);
-        intro.addView(ui.text(title, land ? 23 : 21, ui.TEXT, true));
-        intro.addView(ui.text(subtitle, 12.5f, ui.MUTED, false), ui.margins(0, 4, 0, 0));
+        FrameLayout intro = new FrameLayout(a);
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable(
+                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                new int[]{
+                        KxUi.mix(ui.PANEL, ui.ACCENT, 0.13f),
+                        ui.PANEL,
+                        KxUi.mix(ui.BG, ui.ACCENT2, 0.12f)
+                });
+        background.setCornerRadius(ui.dp(15));
+        background.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.34f));
+        intro.setBackground(background);
+        intro.setClipToOutline(true);
+        intro.setElevation(ui.dp(2));
+
+        LinearLayout body = ui.hbox();
+        body.setGravity(Gravity.CENTER_VERTICAL);
+        body.setPadding(ui.dp(14), ui.dp(14), ui.dp(12), ui.dp(14));
+        LinearLayout copy = ui.vbox();
+
+        LinearLayout eyebrowRow = ui.hbox();
+        TextView eyebrow = ui.caps(section, 9.5f, ui.ACCENT);
+        eyebrow.setLetterSpacing(0.12f);
+        eyebrow.setMaxLines(1);
+        eyebrow.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        eyebrowRow.addView(eyebrow, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (meta != null && !meta.trim().isEmpty()) {
+            TextView badge = ui.chip(meta, ui.TEXT, KxUi.alpha(ui.ACCENT, 0.16f));
+            badge.setTextSize(9.5f);
+            badge.setMaxLines(1);
+            badge.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            eyebrowRow.addView(badge, new LinearLayout.LayoutParams(-2, -2));
+        }
+        copy.addView(eyebrowRow);
+
+        TextView heading = ui.text(title, land ? 23 : 21, ui.TEXT, true);
+        heading.setMaxLines(2);
+        heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        copy.addView(heading, ui.margins(0, 5, 0, 0));
+
+        TextView detail = ui.text(subtitle, 12, ui.MUTED, false);
+        detail.setLineSpacing(ui.dp(1), 1f);
+        detail.setMaxLines(3);
+        detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        copy.addView(detail, ui.margins(0, 4, 0, 0));
+        body.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        FrameLayout emblem = new FrameLayout(a);
+        emblem.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 14,
+                KxUi.alpha(ui.ACCENT, 0.36f)));
+        String source = section == null ? "" : section.toUpperCase(Locale.ROOT);
+        String icon = source.contains("PEMAIN") ? "person"
+                : source.contains("DATABASE") || source.contains("DATA PACK") ? "open"
+                : source.contains("MOD") || source.contains("ASET") || source.contains("EDITOR") ? "editor"
+                : source.contains("TAKTIK") || source.contains("FORMASI") ? "pitch"
+                : source.contains("MAJESTY") || source.contains("GLOBAL") || source.contains("SEJARAH") ? "starf"
+                : source.contains("LEAGUE") || source.contains("MUSIM") || source.contains("MATCH") ? "trophy"
+                : source.contains("TRANSFER") ? "transfer"
+                : source.contains("KEUANGAN") || source.contains("GAJI") ? "finance"
+                : source.contains("PENGATURAN") ? "settings"
+                : source.contains("PELATIH") ? "coach"
+                : source.contains("KLUB") || source.contains("LEGACY") ? "club" : "home";
+        KxIconView mark = new KxIconView(a, icon, ui.ACCENT);
+        emblem.addView(mark, new FrameLayout.LayoutParams(ui.dp(30), ui.dp(30), Gravity.CENTER));
+        LinearLayout.LayoutParams emblemLp = new LinearLayout.LayoutParams(ui.dp(54), ui.dp(54));
+        emblemLp.leftMargin = ui.dp(12);
+        body.addView(emblem, emblemLp);
+
+        View rail = new View(a);
+        rail.setBackgroundColor(ui.ACCENT);
+        intro.addView(rail, new FrameLayout.LayoutParams(ui.dp(3), -1, Gravity.START));
+        intro.addView(body, new FrameLayout.LayoutParams(-1, -2));
         page.addView(intro, ui.margins(0, 0, 0, 12));
     }
 
@@ -798,6 +866,9 @@ public final class GameScreens implements GameShell.Renderer {
         JSONObject summary = repo.summary();
         long me = sd.myTeam();
         addBanners(p);
+        addPageIntro(p, "BERANDA KEEYX / MATCH CENTER", "Pusat Pertandingan",
+                "Ringkasan klub, performa musim, jadwal, dan aktivitas karier dalam satu halaman.",
+                "Musim " + sd.season());
         if (repo.readOnlyReason() != null) {
             LinearLayout warn = idxCard("Mode lihat saja");
             warn.addView(ui.text(repo.readOnlyReason(), 13, ui.TEXT, true));
@@ -4784,6 +4855,9 @@ public final class GameScreens implements GameShell.Renderer {
     private View tacticsScreen() throws Exception {
         LinearLayout p = newPage();
         final boolean on = tacOnline;
+        addPageIntro(p, "TAKTIK / MATCH PLAN", "Rencana Pertandingan",
+                "Atur formasi, gaya bermain, efek pelatih, dan rencana pergantian pemain.",
+                on ? "Match Online" : "Karier Offline");
         LinearLayout mode = ui.section("SET TAKTIK", on ? "Match Online" : "Karier");
         mode.addView(chipRow(new String[]{"Karier", "Match Online"}, on ? "Match Online" : "Karier",
                 it -> { tacOnline = "Match Online".equals(it); shell.refresh(); }));
@@ -5972,6 +6046,9 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(-2, -2);
         cl.bottomMargin = ui.dp(12);
         box.addView(ui.chip(done ? "Terpasang" : "Belum terpasang", done ? KxUi.INK : ui.TEXT, done ? KxUi.GREEN : ui.PANEL2), cl);
+        if (hint != null && !hint.trim().isEmpty()) {
+            box.addView(ui.text(hint, 12, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+        }
         TextView status = ui.text(DataPackManager.isRunning(pack) ? "Proses berjalan…" : "", 12, ui.MUTED, false);
         // Unduh: link bawaan (atau link pengguna). Impor: arsip .zip/.rar yang sudah ada di HP.
         boolean hasLink = pack == DataPackManager.Pack.PESDB || !DataPackManager.url(a, pack).trim().isEmpty();
@@ -6151,6 +6228,12 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View dataPack() {
         LinearLayout p = newPage();
+        int ready = (DataPackManager.isInstalled(a, DataPackManager.Pack.DATA) ? 1 : 0)
+                + (DataPackManager.isInstalled(a, DataPackManager.Pack.KOMENTATOR) ? 1 : 0)
+                + (DataPackManager.isInstalled(a, DataPackManager.Pack.PESDB) ? 1 : 0);
+        addPageIntro(p, "DATABASE / DATA PACK", "Pusat Data KeeyX",
+                "Kelola berkas game, komentator, serta paket mapping PESDB melalui satu tempat.",
+                ready + " / 3 terpasang");
         LinearLayout a1 = dataPackBox(DataPackManager.Pack.DATA, "DATA PACK",
                 "folder data aplikasi", "https://… (link zip/rar data pack)");
         LinearLayout a2 = dataPackBox(DataPackManager.Pack.KOMENTATOR, "DATA PACK · KOMENTATOR",
@@ -6432,6 +6515,9 @@ public final class GameScreens implements GameShell.Renderer {
     /** X MAJESTY: All Rank independen, memakai roster resmi dan poin bulanan server. */
     private View majestyWorld() {
         LinearLayout page=newPage();
+        addPageIntro(page, "X MAJESTY / GLOBAL RANK", "Panggung Global",
+                "Bersaing dalam All Rank, kumpulkan poin, dan pantau posisi pada papan peringkat.",
+                "Online · Global");
         if (!KxAccount.hasLogin(a)) {
             LinearLayout gate=ui.section("X MAJESTY","Global Rank · poin kompetitif");
             gate.addView(ui.text("Login akun KeeyX untuk memilih klub resmi, memainkan All Rank, dan melihat peringkat global. Data ini terpisah dari .Xsave dan GM.",12,ui.MUTED,false));
@@ -6449,6 +6535,9 @@ public final class GameScreens implements GameShell.Renderer {
     /** X LEAGUE uses the existing server-owned league dashboard, without mixing All Rank controls. */
     private View onlineLeagueWorld() {
         LinearLayout page=newPage();
+        addPageIntro(page, "X LEAGUE / OFFICIAL COMPETITION", "Kompetisi Resmi",
+                "Registrasi klub, jalani musim, pantau klasemen, dan kelola aktivitas liga online.",
+                "Online · Server");
         if (!KxAccount.hasLogin(a)) {
             LinearLayout gate=ui.section("X LEAGUE","Liga resmi · data dikelola server");
             gate.addView(ui.text("Login akun KeeyX untuk registrasi klub, jadwal, klasemen, transfer, dan riwayat musim. Karier Offline tetap tersimpan terpisah di .Xsave.",12,ui.MUTED,false));
@@ -8644,6 +8733,10 @@ public final class GameScreens implements GameShell.Renderer {
     private View modPes() {
         LinearLayout p = newPage();
         final int tgt = PesModInstaller.target(a);
+        int installedCount = PesModInstaller.installed(a).size();
+        addPageIntro(p, "MOD & ASET / PES 2018", "Workshop Mod & Aset",
+                "Pilih target instalasi, tentukan folder patch, lalu pasang arsip mod secara terarah.",
+                installedCount + " mod terpasang");
         LinearLayout box = ui.section("MOD PES 2018", PesModInstaller.TARGETS[tgt][1]);
         String[] tnames = new String[PesModInstaller.TARGETS.length];
         for (int i = 0; i < tnames.length; i++) tnames[i] = PesModInstaller.TARGETS[i][0];
