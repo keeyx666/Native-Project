@@ -304,6 +304,13 @@ def summarize_inventory(report: dict[str, object], classify_path) -> dict[str, o
 
 
 
+def classify_inner_cpk_inventory(inventory: dict[str, object]) -> str:
+    """Only count an inner CPK as parsed when its actual file-directory schema is usable."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from cpk_sparse_utf_inventory import has_usable_cpk_directory
+    return "parsed" if has_usable_cpk_directory(inventory) else "partial"
+
+
 def inventory_stfs_package(package_path: Path, archive_path: str, index: int) -> tuple[dict[str, object], dict[str, object]]:
     """Validate one STFS wrapper, hash its entire inner CPK, and sparse-read CPK UTF."""
     sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -367,10 +374,7 @@ def inventory_stfs_package(package_path: Path, archive_path: str, index: int) ->
                 size,
                 inner_name,
             )
-            inventory["status"] = "parsed" if any(
-                packet.get("kind") == "TOC_HDR" and packet.get("table_name")
-                for packet in inventory.get("packets", [])
-            ) else "partial"
+            inventory["status"] = classify_inner_cpk_inventory(inventory)
         except Exception as exc:
             inventory = {"status": "failed", "error": str(exc), "file": inner_name}
         return stfs_report, inventory
