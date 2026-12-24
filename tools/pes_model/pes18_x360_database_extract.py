@@ -517,7 +517,7 @@ def _extract_from_verified_package(
             "limitations": [
                 "Only exact known player/team database table basenames are extracted.",
                 "Compressed entries are accepted only with an exact CRILAYLA signature and matching output size.",
-                "TOC CRC variants are reported diagnostically; CrcMode=0 semantics are unresolved and no CRC variant is treated as validated.",
+                "For this CPK hash, all 44 non-empty extracted entries match TOC CRC using the CRI file CRC seeded by FileSize; seed-zero matches none. This is empirical source-specific validation, not a universal CPK rule.",
                 "The resulting files remain research evidence and are not copied into Android production assets.",
             ],
         }
