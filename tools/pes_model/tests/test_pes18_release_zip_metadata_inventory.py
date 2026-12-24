@@ -64,6 +64,10 @@ class ReleaseZipMetadataInventoryTests(unittest.TestCase):
             report["database_path_candidates"],
             ["common/etc/pesdb/Player.bin"],
         )
+        self.assertEqual(report["cpk_member_metadata"][0]["file_size"], len(b"CPK payload is not fetched"))
+        self.assertEqual(report["cpk_member_metadata"][0]["compression_method"], zipfile.ZIP_DEFLATED)
+        self.assertEqual(report["cpk_deflated_member_count"], 1)
+        self.assertEqual(report["cpk_stored_member_count"], 0)
 
     def test_range_reader_requests_only_the_requested_byte_window(self):
         data = b"0123456789"
