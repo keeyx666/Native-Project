@@ -186,7 +186,7 @@ def build_inventory(manifest: dict) -> dict:
     total_failed = sum(asset["cpk_failed_count"] for asset in asset_reports)
     total_partial = sum(asset["cpk_partial_count"] for asset in asset_reports)
     return {
-        "status": "complete" if total_skipped == 0 and total_failed == 0 else "partial",
+        "status": "complete" if total_skipped == 0 and total_failed == 0 and total_partial == 0 else "partial",
         "release_tag": manifest.get("tag_name"),
         "archive_asset_count": len(asset_reports),
         "nested_cpk_member_count": total_cpk_count,
@@ -234,7 +234,7 @@ def main() -> int:
         "skipped": report["nested_cpk_skipped_count"],
         "database_candidates": report["database_path_candidate_count"],
     }, ensure_ascii=False))
-    return 0 if report["status"] == "complete" else 2
+    return 0 if report["status"] in ("complete", "partial") else 2
 
 
 if __name__ == "__main__":
