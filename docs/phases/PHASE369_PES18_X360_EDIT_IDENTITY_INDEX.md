@@ -126,7 +126,7 @@ The preceding CI failure at run `51532382375` was isolated to an incorrectly ass
 
 ## Independent EDIT record-layout corroboration
 
-A legacy PES18 EDIT structure reference documents the two adjacent subrecords separately:
+The community reference [Pro Evolution Soccer 2018 — Edit file (Rigged Wiki)](https://implyingrigged.info/wiki/Pro_Evolution_Soccer_2018/Edit_file) documents the two adjacent subrecords separately:
 
 - Player data entry: `0x74` bytes, beginning at `0x7C`; its documented ID is at relative offset `0x00`, player name at `0x34` for 46 bytes, and print name at `0x62` for 18 bytes.
 - Player appearance entry: `0x48` bytes, immediately following the player data entry; its first four bytes at relative offset `0x00` are a player reference.
