@@ -37,13 +37,11 @@ jobs:
             tools/pes_model/crilayla.py \
             tools/pes_model/pes18_x360_database_extract.py \
             tools/pes_model/pes18_pesdb.py
-            tools/pes_model/pes18_pesdb.py
           python -m unittest -v \
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_stfs_cpk_audit \
             tools.pes_model.tests.test_crilayla \
             tools.pes_model.tests.test_pes18_x360_database_extract \
-            tools.pes_model.tests.test_pes18_pesdb
             tools.pes_model.tests.test_pes18_pesdb
 
       - name: Verify release metadata and split-volume manifest
