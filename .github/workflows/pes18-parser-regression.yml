@@ -3,7 +3,7 @@ name: PES18 Parser Regression
 on:
   workflow_dispatch:
   push:
-    branches: [KeeyX-Update]
+    branches: [KeeyX-Update, KeeyX-PES-New]
     paths:
       - .github/workflows/pes18-parser-regression.yml
       - tools/pes_model/content_rar_model_asset_probe.py
