@@ -58,6 +58,7 @@ public final class KxMusicBubble {
     private int artworkAccent = 0xFF5AA2FF;
     private int discSize, discHide; // ukuran piringan dan bagian yang menyelip keluar layar (px)
     private final SharedPreferences.OnSharedPreferenceChangeListener lookListener;
+    private final SharedPreferences.OnSharedPreferenceChangeListener volumeModeListener;
 
     /** Ukuran (60–160%) dan bagian terlihat (30–100%) dari Pengaturan › Tombol musik, sama dengan di dalam aplikasi. */
     private void readLook() {
@@ -92,6 +93,11 @@ public final class KxMusicBubble {
                 h.post(() -> { if (disc != null) disc.invalidate(); });
             }
         };
+        volumeModeListener = (prefs, key) -> {
+            if ("enabled".equals(key)) update(this.c);
+        };
+        this.c.getSharedPreferences(VolumeService.PREFS, 0)
+                .registerOnSharedPreferenceChangeListener(volumeModeListener);
     }
 
     /** Terapkan perubahan ukuran/posisi terlihat tanpa menutup panel atau memulai ulang musik. */
@@ -160,9 +166,11 @@ public final class KxMusicBubble {
     public static void update(Context ctx) {
         final Context c = ctx.getApplicationContext();
         new Handler(Looper.getMainLooper()).post(() -> {
+            // When the combined volume orb is enabled, it owns the one visible floating control.
+            // Hide the separate music bubble until that global volume control is disabled again.
             boolean want = VipStatus.active(c) && KxMusicOverlay.installed(c)
                     && KxMusicOverlay.discShown(c) && !mainAppVisible && !musicPanelVisible
-                    && !shutting && enabled(c) && permitted(c); // VIP saja; patuhi Pengaturan index.html
+                    && !shutting && enabled(c) && permitted(c) && !VolumeService.wanted(c);
             try {
                 if (want) {
                     if (inst == null) inst = new KxMusicBubble(c);
