@@ -4130,8 +4130,6 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button musicButton = ui.accentButton("Atur tombol Musik");
         musicButton.setOnClickListener(v -> shell.open("settings", "Musik"));
         music.addView(musicButton, ui.margins(0, 10, 0, 0));
-        page.addView(music, ui.margins(0, 0, 0, 12));
-
         boolean volumeEnabled = volumePrefs.getBoolean("enabled", false) && overlayPermission && vip;
         LinearLayout volume = ui.section("TOMBOL VOLUME", volumeEnabled ? "Aktif" : "Tidak aktif");
         volume.addView(ui.text("Atur bentuk, ukuran, transparansi, jarak, warna, gambar, dan visibilitas tombol + / −.", 12.5f, ui.MUTED, false));
@@ -4139,7 +4137,8 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button volumeButton = ui.accentButton("Atur tombol Volume");
         volumeButton.setOnClickListener(v -> shell.open("settings", "Tombol volume"));
         volume.addView(volumeButton, ui.margins(0, 10, 0, 0));
-        page.addView(volume, ui.margins(0, 0, 0, 12));
+        page.addView(ui.columns(land, new float[]{1f, 1f}, music, volume),
+                ui.margins(0, 0, 0, 12));
 
         if (!overlayPermission) {
             android.widget.Button permission = ui.button("Berikan izin tampil di atas aplikasi lain", false);
