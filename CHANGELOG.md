@@ -1,3 +1,10 @@
+## 2026-12-24 — Penyelarasan UI overlay musik dan sinkronisasi playback
+- Panel pemutar native disusun ulang mengikuti `source-reference/index.html`: header/Now Playing, seekbar, kontrol transport, volume/mute, dan playlist. Tampilan hero artwork besar serta strip tab atas tidak lagi memenuhi panel utama.
+- Settings dan tombol favorit/playlist tersedia di header; fitur native lanjutan tetap tersedia melalui Settings dan kontrol playlist. Lirik hanya muncul saat pengguna mengaktifkannya dan tersedia.
+- Perbaiki kontrol Play/Pause mini agar membaca status MediaPlayer aktual, bukan cache `ui_state`; sinkronisasi UI dipacu oleh listener playback service selama Activity aktif.
+- Perbarui progress panel bubble setiap 250 ms saat panel terbuka. Artwork opsional tidak boleh menghentikan sinkronisasi judul, kontrol, seekbar, lirik, atau playlist ketika view thumbnail tidak ada.
+- CI/Gradle untuk perubahan ini masih menunggu; verifikasi perangkat fisik tetap diperlukan. Sinkronisasi media dari aplikasi lain/video tetap belum diaktifkan karena membutuhkan izin Notification Listener eksplisit.
+
 ## 2026-12-24 — Perbaikan validasi roster karier baru (Alavés 0/30)
 - Memperbaiki validasi yang sebelumnya mewajibkan setiap klub liga memiliki 30 pemain sumber, sehingga klub pilihan Barcelona ikut gagal hanya karena Deportivo Alavés tidak ditemukan pada save sumber.
 - Mode roster resmi kini mewajibkan 30 pemain resmi untuk klub pilihan; klub lain memakai pemain sumber bila tersedia dan slot yang hilang dilengkapi roster KeeyX.
