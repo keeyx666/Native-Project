@@ -444,6 +444,7 @@ def _extract_from_verified_package(
                         "crc_diagnostics": crc_diagnostics,
                         "cri_crc_input": "stored_packed_payload_seeded_by_FileSize",
                         "stored_cri_file_crc32": f"{stored_cri_file_crc:08X}",
+                        "toc_crc": f"{int(toc_crc):08X}" if isinstance(toc_crc, int) else None,
                         "toc_crc_match": crc_match,
                         "stored_prefix_hex": stored[:32].hex(),
                         "_stored": stored,
