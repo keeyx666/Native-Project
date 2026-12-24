@@ -45,6 +45,7 @@ public final class GameShell {
     /** Pembuat isi tab. Mengembalikan View, atau null bila layar lama memasang dirinya sendiri. */
     public interface Renderer { View render(String section, String tab); }
 
+    private static final String KEEYX_SLOGAN = "Your Football Save, Your Control.";
     public static final String PREFS = "keeyx_prefs";
     public static final String PREF_ORIENTATION = "kx_orientation";
     public static final String[][] SECTIONS = {
@@ -525,6 +526,10 @@ public final class GameShell {
         world.setLetterSpacing(0.08f);
         world.setPadding(0, ui.dp(2), 0, 0);
         identity.addView(world);
+        TextView slogan = ui.single(KEEYX_SLOGAN, 8.5f, ui.MUTED, false);
+        slogan.setSingleLine(true);
+        slogan.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        identity.addView(slogan);
         bar.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
 
         TextView switchWorld = ui.outlineChip("GANTI DUNIA", accent);
@@ -754,6 +759,10 @@ public final class GameShell {
         season.setMaxLines(1);
         season.setEllipsize(android.text.TextUtils.TruncateAt.END);
         identity.addView(season, new LinearLayout.LayoutParams(-1, -2));
+        TextView slogan = ui.single(KEEYX_SLOGAN, 8.5f, ui.MUTED, false);
+        slogan.setSingleLine(true);
+        slogan.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        identity.addView(slogan, new LinearLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams identityLp = new LinearLayout.LayoutParams(0, -2, 1f);
         identityLp.leftMargin = ui.dp(12);
         row.addView(identity, identityLp);
@@ -942,7 +951,7 @@ public final class GameShell {
         seasonMeta.setPadding(0, ui.dp(2), 0, 0);
         col.addView(seasonMeta);
         // Keep the canonical KeeyX slogan visible both before and after a save is opened.
-        TextView slogan = ui.single("Your Football Save, Your Control.", 8.5f, ui.MUTED, false);
+        TextView slogan = ui.single(KEEYX_SLOGAN, 8.5f, ui.MUTED, false);
         slogan.setSingleLine(true);
         slogan.setEllipsize(android.text.TextUtils.TruncateAt.END);
         slogan.setPadding(0, ui.dp(2), 0, 0);
