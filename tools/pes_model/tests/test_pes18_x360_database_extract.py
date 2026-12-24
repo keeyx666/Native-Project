@@ -4,6 +4,7 @@ import zlib
 from tools.pes_model.pes18_x360_database_extract import (
     DatabaseExtractError,
     cri_crc32,
+    cri_cpk_file_crc32,
     cpk_content_base,
     cpk_crc_metadata,
     cpk_crc_report_fields,
@@ -20,6 +21,8 @@ class CriCrc32Tests(unittest.TestCase):
         self.assertEqual(cri_crc32(b""), 0xFFFFFFFE)
         self.assertEqual(cri_crc32(b"abc"), 0xFC9392D9)
         self.assertEqual(cri_crc32(b"Player database sample"), 0xA797AF9B)
+        self.assertEqual(cri_cpk_file_crc32(b""), 0xFFFFFFFE)
+        self.assertEqual(cri_cpk_file_crc32(b"abc"), 0xAB4277D6)
 
 
 class CpkCrcReportFieldTests(unittest.TestCase):

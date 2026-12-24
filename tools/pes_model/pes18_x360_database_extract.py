@@ -57,6 +57,11 @@ def cri_crc32(data: bytes, seed: int = 0) -> int:
     return (~(value if value != 0 else 1)) & 0xFFFFFFFF
 
 
+def cri_cpk_file_crc32(data: bytes) -> int:
+    """CRI CPK file CRC: seed the multiply-add hash with stored FileSize."""
+    return cri_crc32(data, len(data))
+
+
 
 def decode_wesys_payload(data: bytes, *, max_output_size: int = DEFAULT_MAX_ENTRY_BYTES):
     """Decode the PES18 WESYS + zlib wrapper using its big-endian size fields.
@@ -354,11 +359,21 @@ def _extract_from_verified_package(
                             "status": "decode_rejected", "error": str(decode_error),
                         })
                         continue
-                    wesys_decoded, wesys_metadata = decode_wesys_payload(
-                        decoded, max_output_size=max_entry_bytes
-                    )
+                    try:
+                        wesys_decoded, wesys_metadata = decode_wesys_payload(
+                            decoded, max_output_size=max_entry_bytes
+                        )
+                    except DatabaseExtractError as wesys_error:
+                        checked_candidates.append({
+                            "basis": basis,
+                            "absolute_offset": absolute_offset,
+                            "status": "wesys_decode_rejected",
+                            "error": str(wesys_error),
+                        })
+                        continue
                     stored_crc = zlib.crc32(stored) & 0xFFFFFFFF
                     stored_cri_crc = cri_crc32(stored)
+                    stored_cri_file_crc = cri_cpk_file_crc32(stored)
                     cpk_decoded_crc = zlib.crc32(decoded) & 0xFFFFFFFF
                     cpk_decoded_cri_crc = cri_crc32(decoded)
                     wesys_decoded_crc = zlib.crc32(wesys_decoded) & 0xFFFFFFFF
@@ -368,10 +383,11 @@ def _extract_from_verified_package(
                     wesys_stream_cri_crc = cri_crc32(wesys_stream)
                     # Keep the gate on the CPK-stored payload. Other variants
                     # are diagnostic until the actual CPK CRC mode is proven.
-                    crc_match = stored_cri_crc == int(toc_crc) if isinstance(toc_crc, int) else None
+                    crc_match = stored_cri_file_crc == int(toc_crc) if isinstance(toc_crc, int) else None
                     crc_diagnostics = {
                         "zlib_crc32_cpk_stored": f"{stored_crc:08X}",
-                        "cri_crc32_cpk_stored": f"{stored_cri_crc:08X}",
+                        "cri_crc32_cpk_stored_seed0": f"{stored_cri_crc:08X}",
+                        "cri_cpk_file_crc32_seed_file_size": f"{stored_cri_file_crc:08X}",
                         "zlib_crc32_cpk_decoded": f"{cpk_decoded_crc:08X}",
                         "cri_crc32_cpk_decoded": f"{cpk_decoded_cri_crc:08X}",
                         "zlib_crc32_wesys_decoded": f"{wesys_decoded_crc:08X}",
@@ -394,7 +410,8 @@ def _extract_from_verified_package(
                         "cpk_decoded_sha256": hashlib.sha256(decoded).hexdigest(),
                         "wesys_decoded_sha256": hashlib.sha256(wesys_decoded).hexdigest(),
                         "crc_diagnostics": crc_diagnostics,
-                        "cri_crc_input": "stored_packed_payload",
+                        "cri_crc_input": "stored_packed_payload_seeded_by_FileSize",
+                        "stored_cri_file_crc32": f"{stored_cri_file_crc:08X}",
                         "toc_crc_match": crc_match,
                         "stored_prefix_hex": stored[:32].hex(),
                         "_stored": stored,
@@ -447,7 +464,7 @@ def _extract_from_verified_package(
                     "cri_crc_input": "stored_packed_payload",
                     "toc_crc_match": selected.get("toc_crc_match"),
                     "offset_validation": "CPK_ContentOffset_plus_FileOffset",
-                    "crc_validation": "diagnostic_only_CrcMode_0_semantics_unresolved",
+                    "crc_validation": "CRI_CPK_file_crc_seeded_by_stored_FileSize",
                     "candidate_checks": [
                         {key:value for key,value in candidate.items() if not key.startswith("_")}
                         for candidate in checked_candidates

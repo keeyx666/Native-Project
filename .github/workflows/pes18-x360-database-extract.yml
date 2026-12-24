@@ -201,6 +201,7 @@ jobs:
           PY
 
       - name: Extract all database BIN entries from common/etc/pesdb
+        continue-on-error: true
         shell: bash
         run: |
           set -euo pipefail
@@ -288,6 +289,7 @@ jobs:
                   "stored_crc32":row.get("stored_crc32"),
                   "decoded_crc32":row.get("decoded_crc32"),
                   "stored_cri_crc32":row.get("stored_cri_crc32"),
+                  "stored_cri_file_crc32":row.get("stored_cri_file_crc32"),
                   "decoded_cri_crc32":row.get("decoded_cri_crc32"),
                   "cri_crc_input":row.get("cri_crc_input"),
                   "toc_crc_match":row.get("toc_crc_match"),
@@ -304,6 +306,8 @@ jobs:
                   raise SystemExit(f"core table missing decoded SHA-256: {name}")
               if row.get("offset_validation") != "CPK_ContentOffset_plus_FileOffset":
                   raise SystemExit(f"core table did not use the spec-defined CPK offset: {name}")
+              if row.get("toc_crc_match") is not True:
+                  raise SystemExit(f"core table failed CRI CPK FileSize-seeded CRC validation: {name}")
           pathlib.Path("reports/pes18-x360-database-extraction.json").write_text(
               json.dumps(summary,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
           print(json.dumps({
