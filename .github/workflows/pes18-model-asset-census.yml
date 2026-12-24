@@ -43,12 +43,14 @@ jobs:
             tools/pes_model/crilayla.py \
             tools/pes_model/pes2018_model_structarray_probe.py \
             tools/pes_model/pes18_playersuit_skin_glb_export.py \
+            tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py \
             tools/pes_model/fmdl_mesh_inventory.py \
             tools/pes_model/pes2018_wesys_skl_parser.py
           python -m unittest -v \
             tools.pes_model.tests.test_cpk_model_asset_census \
             tools.pes_model.tests.test_cpk_extract_body_candidates \
-            tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker
+            tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker \
+            tools.pes_model.tests.test_pes18_playersuit_skin_glb_export
 
       - name: Pin verified Release asset metadata
         run: |
