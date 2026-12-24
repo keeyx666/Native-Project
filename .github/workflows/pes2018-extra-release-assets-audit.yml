@@ -2,32 +2,9 @@ name: PES2018 Extra Release Asset Audit
 
 on:
   workflow_dispatch:
-  push:
-    branches: [KeeyX-Update]
-    paths:
-      - docs/references/PES2018_EXTERNAL_REFERENCE_SOURCES.md
-      - .github/workflows/pes2018-extra-release-assets-audit.yml
-      - tools/pes_model/cpk_archive_batch_audit.py
-      - tools/pes_model/stfs_cpk_audit.py
-      - tools/pes_model/cpk_sparse_utf_inventory.py
-      - tools/pes_model/tests/test_cpk_sparse_utf_inventory.py
-      - tools/pes_model/tests/test_cpk_archive_batch_audit.py
-      - tools/pes_model/cpk_utf_inventory.py
-      - tools/pes_model/cpk_audio_candidate_inventory.py
-      - tools/pes_model/tests/test_stfs_cpk_audit.py
-      - tools/pes_model/pesx_decryptor.py
-      - tools/pes_model/pes18_edit_data.py
-      - tools/pes_model/pes18_edit_payload.py
-      - tools/pes_model/pes18_zip_edit_data_audit.py
-      - tools/pes_model/pes18_save_dpfile_audit.py
-      - tools/pes_model/tests/test_pesx_decryptor.py
-      - tools/pes_model/tests/test_pes18_edit_data.py
-      - tools/pes_model/tests/test_pes18_save_dpfile_audit.py
-      - tools/pes_model/tests/test_pes18_callname_crosswalk_join.py
-      - tools/pes_model/content_rar_model_asset_probe.py
-      - tools/pes_model/tests/test_content_rar_model_asset_probe.py
-      - tools/pes_model/pes18_reference_rig_probe.py
-      - tools/pes_model/tests/test_pes18_reference_rig_probe.py
+  # This workflow reassembles and audits a ~12 GB split RAR. Keep it manual:
+  # parser changes are covered by PES18 Parser Regression and must not trigger
+  # a full release-asset download/reassembly on every commit.
 
 permissions:
   actions: read
