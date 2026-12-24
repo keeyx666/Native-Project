@@ -139,11 +139,7 @@ public final class KxMusicOverlay {
     };
     private SharedPreferences registeredPosPrefs;
     private SharedPreferences registeredVolumePrefs;
-    private final SharedPreferences.OnSharedPreferenceChangeListener volumeModeListener = (sp, key) -> {
-        if (!"enabled".equals(key)) return;
-        if (VolumeService.wanted(a)) installPanelOnly();
-        else install();
-    };
+    private final SharedPreferences.OnSharedPreferenceChangeListener volumeModeListener;
 
     private void observeVolumeMode() {
         if (registeredVolumePrefs != null) return;
@@ -191,6 +187,11 @@ public final class KxMusicOverlay {
         this.a = a;
         this.host = host;
         this.den = a.getResources().getDisplayMetrics().density;
+        this.volumeModeListener = (sp, key) -> {
+            if (!"enabled".equals(key)) return;
+            if (VolumeService.wanted(this.a)) installPanelOnly();
+            else install();
+        };
     }
 
     private int dp(float v) { return Math.round(v * den); }
