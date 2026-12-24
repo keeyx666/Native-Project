@@ -26,6 +26,26 @@ class DatabasePathCandidateTests(unittest.TestCase):
         self.assertTrue(is_player_database_path("common/character0/model/character/appearance/PlayerAppearance.bin"))
         self.assertTrue(is_player_database_path("common/etc/pesdb/PlayerAssignment.bin"))
 
+    def test_recognizes_full_known_player_and_team_database_set(self):
+        from tools.pes_model.cpk_sparse_utf_inventory import is_player_database_path
+        paths = [
+            "common/etc/pesdb/Player.bin",
+            "common/etc/pesdb/Coach.bin",
+            "common/etc/pesdb/PlayerAssignment.bin",
+            "common/etc/pesdb/Team.bin",
+            "common/etc/pesdb/Competition.bin",
+            "common/etc/pesdb/CompetitionEntry.bin",
+            "common/etc/pesdb/CompetitionRegulation.bin",
+            "common/etc/pesdb/Stadium.bin",
+            "common/etc/pesdb/Tactics.bin",
+            "common/etc/pesdb/TacticsFormation.bin",
+            "common/character0/model/character/appearance/PlayerAppearance.bin",
+            "common/character0/model/character/appearance/RefereeAppearance.bin",
+        ]
+        for path in paths:
+            with self.subTest(path=path):
+                self.assertTrue(is_player_database_path(path))
+
     def test_ignores_unrelated_audio_and_model_files(self):
         from tools.pes_model.cpk_sparse_utf_inventory import is_player_database_path
         self.assertFalse(is_player_database_path("sound/callname/player.acb"))
