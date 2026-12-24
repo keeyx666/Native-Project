@@ -361,7 +361,7 @@ public final class KxSplash extends View {
         float lt = span(t, 1.0f, 1.3f);
         if (lt > 0) {
             float p = ease(span(t, 1.0f, 3.0f));
-            float bw = Math.min(w * 0.42f, wordSize * 3.2f), bx = cx - bw / 2, by = h * 0.82f, bh = Math.max(3f, wordSize * 0.03f);
+            float bw = Math.min(w * 0.42f, wordSize * 3.2f), bx = cx - bw / 2, by = splashProgressY, bh = Math.max(3f, wordSize * 0.03f);
             int alpha = (int) (255 * lt * fade);
             float rad = bh / 2f;
             track.setShader(null);
