@@ -607,9 +607,9 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python tools/pes_model/pes18_callname_x360_name_crosscheck.py \\
-            --callname-csv reports/callname-r-token-name-crosswalk-candidate.csv \\
-            --x360-roster-csv reports/pes18-x360-edit-roster/pes18-x360-player-identities.csv \\
+          python tools/pes_model/pes18_callname_x360_name_crosscheck.py \
+            --callname-csv reports/callname-r-token-name-crosswalk-candidate.csv \
+            --x360-roster-csv reports/pes18-x360-edit-roster/pes18-x360-player-identities.csv \
             --output-dir reports/callname-x360-crosscheck
 
       - name: Probe CRI UTF string tables in Indonesian CPK candidates
