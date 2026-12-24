@@ -104,6 +104,11 @@ public final class MainActivity extends Activity {
     private Animation floatingDiscAnimation;
     private final Handler floatingMusicHandler = new Handler(Looper.getMainLooper());
     private boolean lastMusicVipState;
+    private volatile boolean floatingMusicUiActive;
+    private final Runnable floatingMusicPlaybackListener = () -> {
+        if (!floatingMusicUiActive || isFinishing() || isDestroyed()) return;
+        syncFloatingMusicUi();
+    };
     private final Runnable floatingMusicSync = new Runnable() {
         @Override public void run() {
             if (isFinishing() || isDestroyed()) return;
@@ -900,7 +905,10 @@ public final class MainActivity extends Activity {
         Button prev = actionButton("|◀"); prev.setOnClickListener(v -> MusicPlaybackService.command(this, MusicPlaybackService.ACTION_PREV));
         controls.addView(prev, new LinearLayout.LayoutParams(0, dp(44), 1));
         floatingMusicPlay = text("▶", 21, TEXT, true); floatingMusicPlay.setGravity(Gravity.CENTER);
-        floatingMusicPlay.setOnClickListener(v -> { String state = musicPrefs().getString("ui_state", "Paused"); MusicPlaybackService.command(this, "Playing".equals(state) ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY); });
+        floatingMusicPlay.setOnClickListener(v -> {
+            boolean playing = MusicPlaybackService.isPlaying();
+            MusicPlaybackService.command(this, playing ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY);
+        });
         controls.addView(floatingMusicPlay, new LinearLayout.LayoutParams(0, dp(44), 1));
         Button next = actionButton("▶|"); next.setOnClickListener(v -> MusicPlaybackService.command(this, MusicPlaybackService.ACTION_NEXT));
         controls.addView(next, new LinearLayout.LayoutParams(0, dp(44), 1));
@@ -1493,6 +1501,8 @@ public final class MainActivity extends Activity {
         autosaveHandler.removeCallbacks(autosaveTick);
         autosaveHandler.postDelayed(autosaveTick, AUTOSAVE_INTERVAL_MS);
         KxFps.apply(this);
+        floatingMusicUiActive = true;
+        MusicPlaybackService.addPlaybackStateListener(floatingMusicPlaybackListener);
         installFloatingMusicControl();
         if (musicOverlay != null) musicOverlay.setActive(true);
         syncVolumeButton();
@@ -1502,12 +1512,14 @@ public final class MainActivity extends Activity {
     @Override public void onWindowFocusChanged(boolean hasFocus) { super.onWindowFocusChanged(hasFocus); if (hasFocus && shell != null) shell.reapplySystemBars(); }
     @Override protected void onPause() {
         // Dialog atau Activity sementara tidak boleh mematikan sesi VIP yang masih aktif.
+        floatingMusicUiActive = false;
+        MusicPlaybackService.removePlaybackStateListener(floatingMusicPlaybackListener);
         if (musicOverlay != null) musicOverlay.setActive(false);
         autosaveHandler.removeCallbacks(autosaveTick);
         floatingMusicHandler.removeCallbacks(floatingMusicSync);
         super.onPause();
     }
-    @Override protected void onDestroy() { floatingMusicHandler.removeCallbacksAndMessages(null); if(floatingMusicPopup!=null){floatingMusicPopup.dismiss();floatingMusicPopup=null;} try { if(floatingMusicButton!=null && floatingMusicButton.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup)floatingMusicButton.getParent()).removeView(floatingMusicButton); } catch(RuntimeException ignored){} super.onDestroy(); }
+    @Override protected void onDestroy() { floatingMusicUiActive = false; MusicPlaybackService.removePlaybackStateListener(floatingMusicPlaybackListener); floatingMusicHandler.removeCallbacksAndMessages(null); if(floatingMusicPopup!=null){floatingMusicPopup.dismiss();floatingMusicPopup=null;} try { if(floatingMusicButton!=null && floatingMusicButton.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup)floatingMusicButton.getParent()).removeView(floatingMusicButton); } catch(RuntimeException ignored){} super.onDestroy(); }
 
     private void showMusicScreen() {
         if (!VipStatus.active(this)) {
