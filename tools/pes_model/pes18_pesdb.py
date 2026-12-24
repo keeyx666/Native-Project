@@ -2,7 +2,8 @@
 """Conservative PES 2018 Player/Team/Assignment record parser.
 
 Only PES2018.exe-verified record strides and identity/name offsets are decoded.
-Unknown bytes and fields remain opaque.
+Unknown bytes and fields remain opaque. Duplicate identities are reported,
+not discarded: PES18 can legitimately carry multiple records for one ID.
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import argparse
 import hashlib
 import json
 import struct
+from collections import Counter, defaultdict
 from pathlib import Path
 
 PLAYER_RECORD_SIZE = 192
@@ -32,14 +34,28 @@ def _records(data: bytes, stride: int, label: str) -> list[bytes]:
 
 
 def _decode_name(raw: bytes) -> tuple[str, bool]:
-    value = raw.split(b"\x00", 1)[0]
+    value = raw.split(bytes((0,)), 1)[0]
     decoded = value.decode("utf-8", "replace").strip()
     return decoded, "\ufffd" in decoded
+
+
+def _duplicate_summary(values: list[int]) -> dict:
+    counts = Counter(values)
+    duplicates = [(value, count) for value, count in counts.items() if count > 1]
+    return {
+        "duplicate_id_value_count": len(duplicates),
+        "duplicate_record_count": sum(count - 1 for _value, count in duplicates),
+        "duplicate_id_samples": [
+            {"id": value, "count": count}
+            for value, count in sorted(duplicates)[:20]
+        ],
+    }
 
 
 def parse_player_bin(data: bytes) -> dict:
     rows = _records(data, PLAYER_RECORD_SIZE, "Player.bin")
     ids: list[int] = []
+    by_id: dict[int, list[dict]] = defaultdict(list)
     missing_names = 0
     utf8_replacements = 0
     for index, row in enumerate(rows):
@@ -48,13 +64,18 @@ def parse_player_bin(data: bytes) -> dict:
             raise Pes18DatabaseError(f"Player.bin record {index} has zero player ID")
         primary, bad_primary = _decode_name(row[144:192])
         fallback, bad_fallback = _decode_name(row[98:144])
-        if not primary and not fallback:
+        name = primary or fallback
+        if not name:
             missing_names += 1
         utf8_replacements += int(bad_primary or bad_fallback)
         ids.append(player_id)
-    duplicates = len(ids) - len(set(ids))
-    if duplicates:
-        raise Pes18DatabaseError(f"Player.bin contains {duplicates} duplicate player IDs")
+        by_id[player_id].append({"record_index": index, "name": name})
+    duplicates = _duplicate_summary(ids)
+    duplicate_details = [
+        {"id": player_id, "records": records}
+        for player_id, records in sorted(by_id.items())
+        if len(records) > 1
+    ][:20]
     return {
         "record_size": PLAYER_RECORD_SIZE,
         "record_count": len(rows),
@@ -63,6 +84,8 @@ def parse_player_bin(data: bytes) -> dict:
         "id_max": max(ids),
         "missing_name_count": missing_names,
         "utf8_replacement_records": utf8_replacements,
+        **duplicates,
+        "duplicate_record_samples": duplicate_details,
         "ids": set(ids),
     }
 
@@ -70,6 +93,7 @@ def parse_player_bin(data: bytes) -> dict:
 def parse_team_bin(data: bytes) -> dict:
     rows = _records(data, TEAM_RECORD_SIZE, "Team.bin")
     ids: list[int] = []
+    by_id: dict[int, list[dict]] = defaultdict(list)
     missing_names = 0
     utf8_replacements = 0
     for index, row in enumerate(rows):
@@ -80,9 +104,13 @@ def parse_team_bin(data: bytes) -> dict:
         missing_names += int(not name)
         utf8_replacements += int(bad)
         ids.append(team_id)
-    duplicates = len(ids) - len(set(ids))
-    if duplicates:
-        raise Pes18DatabaseError(f"Team.bin contains {duplicates} duplicate team IDs")
+        by_id[team_id].append({"record_index": index, "name": name})
+    duplicates = _duplicate_summary(ids)
+    duplicate_details = [
+        {"id": team_id, "records": records}
+        for team_id, records in sorted(by_id.items())
+        if len(records) > 1
+    ][:20]
     return {
         "record_size": TEAM_RECORD_SIZE,
         "record_count": len(rows),
@@ -91,6 +119,8 @@ def parse_team_bin(data: bytes) -> dict:
         "id_max": max(ids),
         "missing_english_name_count": missing_names,
         "utf8_replacement_records": utf8_replacements,
+        **duplicates,
+        "duplicate_record_samples": duplicate_details,
         "ids": set(ids),
     }
 
@@ -101,6 +131,7 @@ def parse_player_assignment_bin(data: bytes, player_ids: set[int], team_ids: set
     missing_teams: set[int] = set()
     pairs: set[tuple[int, int]] = set()
     duplicate_pairs = 0
+    duplicate_samples = []
     for index, row in enumerate(rows):
         _entry_id, player_id, team_id, _flags = struct.unpack("<4I", row)
         if player_id == 0 or team_id == 0:
@@ -114,11 +145,11 @@ def parse_player_assignment_bin(data: bytes, player_ids: set[int], team_ids: set
         pair = (player_id, team_id)
         if pair in pairs:
             duplicate_pairs += 1
+            if len(duplicate_samples) < 20:
+                duplicate_samples.append({
+                    "player_id": player_id, "team_id": team_id, "record_index": index
+                })
         pairs.add(pair)
-    if duplicate_pairs:
-        raise Pes18DatabaseError(
-            f"PlayerAssignment.bin contains {duplicate_pairs} duplicate player/team links"
-        )
     if missing_players:
         raise Pes18DatabaseError(
             f"PlayerAssignment.bin references {len(missing_players)} missing Player.bin IDs; "
@@ -135,6 +166,8 @@ def parse_player_assignment_bin(data: bytes, player_ids: set[int], team_ids: set
         "unique_player_count": len({player for player, _team in pairs}),
         "unique_team_count": len({team for _player, team in pairs}),
         "unique_player_team_links": len(pairs),
+        "duplicate_player_team_link_count": duplicate_pairs,
+        "duplicate_player_team_link_samples": duplicate_samples,
         "missing_player_references": 0,
         "missing_team_references": 0,
     }
@@ -182,6 +215,8 @@ def main() -> int:
             name: {
                 "record_size": value["record_size"],
                 "record_count": value["record_count"],
+                "unique_id_count": value.get("unique_id_count"),
+                "duplicate_record_count": value.get("duplicate_record_count"),
                 "sha256": value["sha256"],
             }
             for name, value in report["tables"].items()
