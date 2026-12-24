@@ -411,6 +411,8 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         float simTime = frame.matchTick * PlayMatch.DT + blend * PlayMatch.DT;
 
         for (int i = 0; i < PLAYERS; i++) {
+            if (editorPreview && i != 0) continue;
+            applyPlayerAppearanceMaterials(i);
             float speed = finite(frame.playerSpeedMetersPerSecond[i], 0f);
             boolean keeper = frame.playerState[i] == MatchWorldFrame.STATE_GOALKEEPER;
             int celebrationRole = 0;
@@ -487,7 +489,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
 
             setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f),
                     pose.bob + pose.bodyDrop, finite(frame.playerZ[i], 34f) + pose.lateralShift,
-                    (float) (Math.PI * 0.5) - yaw);
+                    (float) (Math.PI * 0.5) - yaw + (editorPreview && i == 0 ? editorPreviewYaw : 0f));
             setZRotationScale(tm, jointInstances[i][TORSO], 0f, .78f, 0f,
                     pose.torso + jerseyFlutter * 0.18f,
                     1f + pose.impactSquash * 0.22f,
@@ -505,22 +507,35 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             setYRotation(tm, jointInstances[i][HEAD], 0f, 1.52f, 0f, pose.head);
 
             setZRotation(tm, jointInstances[i][ARM_L], -.235f, 1.30f, 0f, pose.leftArm);
-            setZRotation(tm, sleeveInstances[i][0], 0f, 0f, 0f, -jerseyFlutter * 0.42f);
+            float sleeveLengthScale = frame.playerSleeveStyle[i] == 1 ? 1.58f : 1f;
+            setZRotationScale(tm, sleeveInstances[i][0], 0f, 0f, 0f,
+                    -jerseyFlutter * 0.42f, 1f, sleeveLengthScale, 1f);
             setZRotation(tm, jointInstances[i][FOREARM_L], 0f, -.31f, 0f, pose.leftForearm);
             setZRotation(tm, jointInstances[i][HAND_L], 0f, -.27f, 0f, pose.leftHand);
             setZRotation(tm, jointInstances[i][ARM_R], .235f, 1.30f, 0f, pose.rightArm);
-            setZRotation(tm, sleeveInstances[i][1], 0f, 0f, 0f, jerseyFlutter * 0.42f);
+            setZRotationScale(tm, sleeveInstances[i][1], 0f, 0f, 0f,
+                    jerseyFlutter * 0.42f, 1f, sleeveLengthScale, 1f);
             setZRotation(tm, jointInstances[i][FOREARM_R], 0f, -.31f, 0f, pose.rightForearm);
             setZRotation(tm, jointInstances[i][HAND_R], 0f, -.27f, 0f, pose.rightHand);
 
             setZRotation(tm, jointInstances[i][THIGH_L], -.11f, .78f, 0f, pose.leftThigh);
             setZRotation(tm, jointInstances[i][SHIN_L], 0f, -.40f, 0f, pose.leftShin);
-            setZRotation(tm, sockInstances[i][0], 0f, 0f, 0f, sockFlutter);
+            float socksLengthScale = frame.playerSocksStyle[i] == 1 ? 1.34f
+                    : frame.playerSocksStyle[i] == 2 ? 0.72f
+                    : frame.playerSocksStyle[i] == 3 ? 0.0001f : 1f;
+            setZRotationScale(tm, sockInstances[i][0], 0f, 0f, 0f,
+                    sockFlutter, 1f, socksLengthScale, 1f);
             setZRotation(tm, jointInstances[i][FOOT_L], 0f, -.38f, 0f, pose.leftFoot);
             setZRotation(tm, jointInstances[i][THIGH_R], .11f, .78f, 0f, pose.rightThigh);
             setZRotation(tm, jointInstances[i][SHIN_R], 0f, -.40f, 0f, pose.rightShin);
-            setZRotation(tm, sockInstances[i][1], 0f, 0f, 0f, -sockFlutter);
+            setZRotationScale(tm, sockInstances[i][1], 0f, 0f, 0f,
+                    -sockFlutter, 1f, socksLengthScale, 1f);
             setZRotation(tm, jointInstances[i][FOOT_R], 0f, -.38f, 0f, pose.rightFoot);
+        }
+
+        if (editorPreview) {
+            configureEditorCamera();
+            return;
         }
 
         // The referee and both assistant referees are full articulated scene entities.
