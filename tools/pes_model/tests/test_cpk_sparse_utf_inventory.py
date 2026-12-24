@@ -2,6 +2,7 @@ import struct
 import unittest
 
 from tools.pes_model.cpk_sparse_utf_inventory import CpkError, MAX_PACKET, read_utf_packet
+from tools.pes_model.cpk_utf_inventory import parse_utf, probe_utf_layout
 
 
 def minimal_utf_table(table_name=b"CpkTocInfo"):
@@ -16,6 +17,29 @@ def minimal_utf_table(table_name=b"CpkTocInfo"):
     struct.pack_into(">I", packet, 33, len(table_name) + 1)
     packet[37] = 0
     packet[38:38 + len(strings)] = strings
+    return bytes(packet)
+
+
+def utf_table_with_raw_descriptor(descriptor: bytes, row_bytes: bytes, table_name=b"CpkTocInfo", column_name=b"Name"):
+    strings = table_name + b"\\x00" + column_name + b"\\x00"
+    rows_offset = 32 + len(descriptor)
+    strings_offset = rows_offset + len(row_bytes)
+    data_offset = strings_offset + len(strings)
+    packet = bytearray(data_offset)
+    packet[:4] = b"@UTF"
+    struct.pack_into(
+        ">IIII",
+        packet,
+        4,
+        len(packet) - 8,
+        rows_offset - 8,
+        strings_offset - 8,
+        data_offset - 8,
+    )
+    struct.pack_into(">IHHI", packet, 20, 0, 1, len(row_bytes), 1)
+    packet[32:rows_offset] = descriptor
+    packet[rows_offset:strings_offset] = row_bytes
+    packet[strings_offset:data_offset] = strings
     return bytes(packet)
 
 
@@ -50,6 +74,50 @@ class DatabasePathCandidateTests(unittest.TestCase):
         from tools.pes_model.cpk_sparse_utf_inventory import is_player_database_path
         self.assertFalse(is_player_database_path("sound/callname/player.acb"))
         self.assertFalse(is_player_database_path("model/player/body.fmdl"))
+
+
+class UtfDescriptorDiagnosticTests(unittest.TestCase):
+    def test_probe_preserves_normal_five_byte_descriptor(self):
+        name_offset = len(b"CpkTocInfo") + 1
+        descriptor = b"\\x50" + struct.pack(">I", name_offset)
+        packet = utf_table_with_raw_descriptor(descriptor, b"\\x42")
+        parsed = parse_utf(packet, 0)
+        probe = probe_utf_layout(packet, 0)
+
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed["columns"][0]["name"], "Name")
+        self.assertEqual(parsed["column_descriptors"][0]["fixed5_raw_hex"], descriptor.hex())
+        self.assertEqual(probe["descriptor_region_length"], 5)
+        self.assertEqual(probe["descriptor_region_hex"], descriptor.hex())
+
+    def test_probe_captures_candidate_three_byte_padding_without_reinterpreting(self):
+        name_offset = len(b"CpkTocInfo") + 1
+        descriptor = b"\\x00\\x00\\x00\\x00\\x50" + struct.pack(">I", name_offset)
+        packet = utf_table_with_raw_descriptor(descriptor, b"\\x42")
+        parsed = parse_utf(packet, 0)
+        probe = probe_utf_layout(packet, 0)
+
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed["columns"][0]["name"], "")
+        self.assertEqual(probe["descriptor_region_length"], 8)
+        self.assertEqual(probe["descriptor_region_hex"], descriptor.hex())
+        self.assertEqual(probe["column_count"], 1)
+        self.assertEqual(probe["table_name_probe"], "CpkTocInfo")
+
+    def test_invalid_utf_packet_carries_bounded_raw_descriptor_evidence(self):
+        name_offset = len(b"CpkTocInfo") + 1
+        descriptor = b"\\xF0" + struct.pack(">I", name_offset)
+        packet = utf_table_with_raw_descriptor(descriptor, b"\\x42")
+        blob = b"TOC " + bytes(4) + struct.pack("<Q", len(packet)) + packet
+        reader = lambda offset, length: blob[offset:offset + length]
+
+        with self.assertRaises(CpkError) as caught:
+            read_utf_packet(reader, 0, b"TOC ", len(blob))
+
+        diagnostic = caught.exception.diagnostic
+        self.assertEqual(diagnostic["descriptor_region_hex"], descriptor.hex())
+        self.assertEqual(len(diagnostic["decrypted_payload_prefix_hex"]) // 2, len(packet))
+        self.assertLessEqual(len(diagnostic["decrypted_payload_prefix_hex"]), 1024)
 
 
 class SparseCpkPacketTests(unittest.TestCase):
