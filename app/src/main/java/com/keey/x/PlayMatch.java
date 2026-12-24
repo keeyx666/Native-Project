@@ -504,6 +504,9 @@ public final class PlayMatch {
 
     public int minute() { return Math.min(90, 1 + (int) (clock / REAL_SECONDS * 90f)); }
 
+    /** Absolute fixed-step tick including stoppage time; match clock itself can pause. */
+    int simulationTick() { return Math.max(0, Math.round(idle / DT)); }
+
     /** Advance the deterministic AI simulation to full-time, including all stoppage periods. */
     public void finishNow() {
         int regulationTicks = (int) Math.ceil(REAL_SECONDS / DT);
