@@ -127,6 +127,7 @@ def cpk_crc_report_fields(diagnostics: dict[str, str]) -> dict[str, str]:
         "stored_crc32": "zlib_crc32_cpk_stored",
         "decoded_crc32": "zlib_crc32_cpk_decoded",
         "stored_cri_crc32": "cri_crc32_cpk_stored_seed0",
+        "stored_cri_file_crc32": "cri_cpk_file_crc32_seed_file_size",
         "decoded_cri_crc32": "cri_crc32_cpk_decoded",
         "wesys_decoded_crc32": "zlib_crc32_wesys_decoded",
         "wesys_decoded_cri_crc32": "cri_crc32_wesys_decoded",
