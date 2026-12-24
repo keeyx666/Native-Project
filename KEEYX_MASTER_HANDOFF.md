@@ -8,8 +8,9 @@
 - Repository: https://github.com/keeyx666/Native-Project
 - Working branch: `KeeyX-Update`.
 - **Never work on or push to `main`.** Implementation, tests, and handoff updates stay on `KeeyX-Update`.
-- Latest fully CI-verified checkpoint before the current UI redesign: `9cb281e358b2782d49aa320d12f57fdad3f758b4` (Build KeeyX #777 **SUCCESS** and Native unit tests #2290 **SUCCESS**).
-- Current UI redesign HEAD at handoff: `bf7ea94e96cda1e569dc1e2a8628e164802c0710`. This is newer than the passing checkpoint; do not mark the redesign release-ready until CI for this exact HEAD completes.
+- Latest fully CI-verified UI redesign code checkpoint: `bf7ea94e96cda1e569dc1e2a8628e164802c0710` (Build KeeyX #785 **SUCCESS** and Native unit tests #2299 **SUCCESS**).
+- Current UI code HEAD at handoff: `bf7ea94e96cda1e569dc1e2a8628e164802c0710`; latest branch tip after documentation-only update: `18d273cc4ddcc5568b1ac85f7b733cc97585bf70`.
+- Initial CI found a missing `ImageView` import in the welcome screen; it was fixed in the current code HEAD and the full Release build, signature verification, native tests and Debug compile then passed.
 - UI redesign scope: `KxUi.java` shared surfaces, controls and branded section headings; `GameShell.java` identity header, action rail, tabs, dock and Master League chrome; `GameScreens.java` Home club-season summary, Club profile and empty-save welcome surface. Master League exit now closes the app consistently with the main header. A first CI compile exposed a missing `ImageView` import in the welcome screen; that import is fixed in the current HEAD and must be rechecked by CI.
 - Implementation commits for this screenshot fix:
   - `161721a7c74c279e48e46a0baf8a4edc8df8ec9b` — selected club must have 30 official source players; incomplete opponent squads are completed with KeeyX players rather than blocking the league.
@@ -21,12 +22,14 @@
   - `43b8fe3ab233179be518faa32c855dfa77bf8550` — refresh Online sessions on worker threads; show verified account/VIP state.
   - `215e5f992fa4b1c59a04b0bb56ad475217c47712` — refresh credentials for Online Rank season filter.
 - `main` head: `bdd0a09a88b1a693df15076ee48631c45f6a3367` (unchanged).
-- Latest branch comparison: `KeeyX-Update` is 1378 commits ahead of `main`, 0 behind. `main` was not changed.
+- Latest branch comparison: `KeeyX-Update` is 1380 commits ahead of `main`, 0 behind. `main` was not changed.
 - Latest verified CI, both **SUCCESS** on code checkpoint `a85dcce07fab7125a9ccf486ad8e1d1ce07c11a1`:
   - Native unit tests #2260 — https://github.com/keeyx666/Native-Project/actions/runs/51486184591. JVM tests, Debug APK compilation, strict cloud `.Xsave` validation, backend syntax, and All Rank leaderboard contract tests all passed.
   - Build KeeyX #758 — https://github.com/keeyx666/Native-Project/actions/runs/51486184600. Unit tests, signed Release APK build, APK signature verification, R8 mapping, and artifact upload all passed.
 - Release diagnostics artifact ID `17727209038`, archive size 62,828,230 bytes, digest `sha256:52274aa866746e6bcfa97b72dbd109ee0b14d16e880d3060f510f9f21d972b5a`; native unit-test report artifact ID `17726733233`. Both expire 2027-03-24.
 - APK `KeeyX-1.0.0.apk` from run #758: 73,864,532 bytes; SHA-256 `da2c0cf70765072ad0c946090d732dd9e6e5a2cfe5ee476ef7ce1278f084371a`. It matches the internal `SHA256SUMS.txt`; the Release workflow's apksigner verification passed.
+- Redesigned UI APK `KeeyX-1.0.0.apk` from Build KeeyX #785: SHA-256 `a48c96ea30af015e5ba3e81e69655a82d5252ef4d903da99ebfa3de8419caf8f`; Release apksigner verification passed (APK Signature Scheme v2). R8 mapping SHA-256 `fe488371b9530e0a48ddb3add703a490e9018c217075db57e2592b53b17b9249`.
+- Build #785 diagnostics artifact ID `17729719564` (62,825,776 bytes; ZIP digest `sha256:0f141d36a5bceff267abf3eec9839ba055a8d94c34275b3711ac150150e4a04f`); Native test report artifact ID `17730695610` (141,122 bytes; ZIP digest `sha256:40b73c93daf45e2bf12b5631bd39710bf7e474569e0e392ee46202049f01025d`).
 - New-career roster behavior (fix for the Deportivo Alavés 0/30 error when another club is selected):
   - Official-source mode requires 30 real source players for the **selected club**, not 30 for every opponent in the league.
   - Other clubs use source players where present; missing squad slots are filled with KeeyX-generated players so the season schedule can still be created.

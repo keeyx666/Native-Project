@@ -2,10 +2,10 @@
 
 ## Status terkini (24 Desember 2026 — redesign UI utama native)
 - Repository: `keeyx666/Native-Project`; branch kerja satu-satunya: `KeeyX-Update`. Jangan pernah ubah `main`.
-- Current code HEAD: `bf7ea94e96cda1e569dc1e2a8628e164802c0710` — branded section-heading signature, following shared surface/header/navigation refinements and Home/Club/welcome redesign.
-- Latest fully CI-verified checkpoint before the redesign: `9cb281e358b2782d49aa320d12f57fdad3f758b4`; Build KeeyX #777 and Native unit tests #2290 both **SUCCESS** on that exact commit.
-- UI changes newer than `9cb281e` are not yet fully CI-verified at this checkpoint. A CI compile failure on the earlier welcome-screen commit was traced to a missing `ImageView` import and fixed in this HEAD; recheck Actions for this exact HEAD before calling it release-ready.
-- `main` remains at `bdd0a09a88b1a693df15076ee48631c45f6a3367`; it was not modified. Branch comparison: 1378 ahead, 0 behind.
+- Current UI code HEAD: `bf7ea94e96cda1e569dc1e2a8628e164802c0710` — branded section-heading signature, following shared surface/header/navigation refinements and Home/Club/welcome redesign. Latest docs-only branch tip: `18d273cc4ddcc5568b1ac85f7b733cc97585bf70`.
+- Current redesign code commit `bf7ea94e96cda1e569dc1e2a8628e164802c0710`: Build KeeyX #785 **SUCCESS** and Native unit tests #2299 **SUCCESS**. The initial missing `ImageView` import was fixed before this passing commit.
+- Release APK checksum: `a48c96ea30af015e5ba3e81e69655a82d5252ef4d903da99ebfa3de8419caf8f`; apksigner verified APK Signature Scheme v2. Release diagnostics artifact: `17729719564`.
+- `main` remains at `bdd0a09a88b1a693df15076ee48631c45f6a3367`; it was not modified. Branch comparison: 1380 ahead, 0 behind.
 - **Implemented in this UI pass:**
   - `KxUi.java`: restrained native surfaces, controlled corner radii, solid primary actions, quieter secondary controls, and a vertical club-colour signature on section headings shared by all pages.
   - `GameShell.java`: tighter KeeyX identity header, smaller crest/app mark, compact action rail, underline tab states, solid bottom dock with clearer active item, and consistent Master League exit action that closes the app.

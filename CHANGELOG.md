@@ -4,8 +4,9 @@
 - Beranda kini memprioritaskan identitas klub dan empat metrik musim yang relevan: posisi, poin, laga dimainkan, dan selisih gol; grid menyesuaikan orientasi.
 - Profil Klub memakai susunan lambang + identitas horizontal; layar awal tanpa save memakai app icon dan alur Buka save/Karier baru yang lebih jelas.
 - Tombol Keluar di header Master League kini memakai konfirmasi keluar yang sama dengan header utama.
-- UI pass HEAD `bf7ea94e96cda1e569dc1e2a8628e164802c0710`; checkpoint penuh terakhir yang terverifikasi CI sebelum pass ini adalah `9cb281e358b2782d49aa320d12f57fdad3f758b4` (Build #777 dan Native #2290 **SUCCESS**). CI untuk HEAD redesign harus diperiksa terpisah.
-- CI awal menemukan import `ImageView` terlewat pada welcome screen; perbaikan masuk pada commit `bf7ea94e96cda1e569dc1e2a8628e164802c0710` dan perlu konfirmasi pada workflow terbaru.
+- UI pass code commit `bf7ea94e96cda1e569dc1e2a8628e164802c0710`; Build KeeyX #785 dan Native unit tests #2299 **SUCCESS** pada commit tersebut.
+- CI awal menemukan import `ImageView` terlewat pada welcome screen; perbaikan masuk pada commit `bf7ea94e96cda1e569dc1e2a8628e164802c0710` lalu Release build, signature verification dan seluruh native tests berhasil.
+- APK SHA-256: `a48c96ea30af015e5ba3e81e69655a82d5252ef4d903da99ebfa3de8419caf8f`; apksigner v2 verified; diagnostics artifact `17729719564`.
 - Verifikasi tampilan pada perangkat Android fisik tetap diperlukan; belum diklaim selesai hanya berdasarkan CI.
 
 ## 2026-12-24 — Finalisasi sinkronisasi overlay musik pada index reference
