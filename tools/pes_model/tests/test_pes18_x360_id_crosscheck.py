@@ -20,8 +20,8 @@ class Pes18X360IdCrosscheckTests(unittest.TestCase):
             roster, appearance = root / "roster.csv", root / "appearance.csv"
             write_csv(roster, ["player_id_le_candidate", "player_id_be_candidate"], [
                 {"player_id_le_candidate": 1526726656, "player_id_be_candidate": 91},
-                {"player_id_le_candidate": 2365587456, "player_id_be_candidate": 141},
-                {"player_id_le_candidate": 3254845440, "player_id_be_candidate": 450},
+                {"player_id_le_candidate": 65536, "player_id_be_candidate": 256},
+                {"player_id_le_candidate": 16842752, "player_id_be_candidate": 257},
             ])
             write_csv(appearance, ["player_id"], [
                 {"player_id": 91}, {"player_id": 141}, {"player_id": 450}
@@ -37,16 +37,17 @@ class Pes18X360IdCrosscheckTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             roster, appearance = root / "roster.csv", root / "appearance.csv"
+            values = [250, 251] + list(range(256, 284))
             rows = [
                 {
-                    "player_id_le_candidate": (value << 24),
+                    "player_id_le_candidate": int.from_bytes(value.to_bytes(4, "big"), "little"),
                     "player_id_be_candidate": value,
                 }
-                for value in range(100, 130)
+                for value in values
             ]
             write_csv(roster, ["player_id_le_candidate", "player_id_be_candidate"], rows)
             write_csv(appearance, ["player_id"], [
-                {"player_id": value} for value in range(100, 109)
+                {"player_id": value} for value in values[:9]
             ] + [{"player_id": 5000}])
             report = cross_check(roster, appearance)
             self.assertEqual(report["status"], "cross_checked")
@@ -60,8 +61,8 @@ class Pes18X360IdCrosscheckTests(unittest.TestCase):
             roster, appearance = root / "roster.csv", root / "appearance.csv"
             write_csv(roster, ["player_id_le_candidate", "player_id_be_candidate"], [
                 {"player_id_le_candidate": 1526726656, "player_id_be_candidate": 91},
-                {"player_id_le_candidate": 2365587456, "player_id_be_candidate": 141},
-                {"player_id_le_candidate": 3254845440, "player_id_be_candidate": 450},
+                {"player_id_le_candidate": 65536, "player_id_be_candidate": 256},
+                {"player_id_le_candidate": 16842752, "player_id_be_candidate": 257},
             ])
             write_csv(appearance, ["player_id"], [
                 {"player_id": 91}, {"player_id": 999999}, {"player_id": 888888}
@@ -76,8 +77,8 @@ class Pes18X360IdCrosscheckTests(unittest.TestCase):
             roster, appearance = root / "roster.csv", root / "appearance.csv"
             write_csv(roster, ["player_id_le_candidate", "player_id_be_candidate"], [
                 {"player_id_le_candidate": 1526726656, "player_id_be_candidate": 91},
-                {"player_id_le_candidate": 2365587456, "player_id_be_candidate": 141},
-                {"player_id_le_candidate": 3254845440, "player_id_be_candidate": 450},
+                {"player_id_le_candidate": 65536, "player_id_be_candidate": 256},
+                {"player_id_le_candidate": 16842752, "player_id_be_candidate": 257},
             ])
             write_csv(appearance, ["player_id"], [
                 {"player_id": 141}, {"player_id": 91}, {"player_id": 450}
