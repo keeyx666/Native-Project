@@ -793,7 +793,7 @@ public final class Lang {
         put("Aktifkan pemutar musik", "Enable music player");
         put("Tampilkan tombol musik", "Show music button");
         put("Cari lagu atau artis", "Search songs or artists");
-        put("Putar musik latar otomatis", "Play background music automatically");
+        put("Putar musik latar otomatis", "Auto-play background music");
         put("Aktifkan getaran", "Enable vibration");
         put("Keluar dari akun", "Sign out");
         put("Keluar dari semua perangkat?", "Sign out of all devices?");
