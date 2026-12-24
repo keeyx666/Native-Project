@@ -26,6 +26,9 @@ public class ReleaseAssetManagerTest {
 
     @Test public void currentCatalogIncludesNewReleaseAssetsAndExcludesRemovedOnes() {
         assertNotNull(ReleaseAssetManager.findByName("0.zip"));
+        assertEquals(ReleaseAssetManager.Category.ARCHIVE_REFERENCE, ReleaseAssetManager.findByName("0.zip").category);
+        assertFalse(ReleaseAssetManager.findByName("0.zip").canAnalyzeAsModZip());
+        assertTrue(ReleaseAssetManager.findByName("0.zip").isReferenceOnly());
         assertNotNull(ReleaseAssetManager.findByName("bahasa_indo.zip"));
         assertNotNull(ReleaseAssetManager.findByName("KeeyX-NonVIP-Soundtrack-Pack.zip"));
         assertNotNull(ReleaseAssetManager.findByName("content.rar.part7"));

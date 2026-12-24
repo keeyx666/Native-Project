@@ -33,6 +33,7 @@ public final class ReleaseAssetManager {
   METADATA("METADATA ARSIP", "File pendamping untuk menjelaskan set arsip terpecah; tidak diterapkan sebagai data game."),
   SAVE_BACKUP("CADANGAN SAVE", "File cadangan. Hanya KeeyX .Xsave yang dapat dimuat melalui editor; format .imlsave dan .efsave.zip hanya disimpan sebagai arsip."),
   SOUNDTRACK("PAKET SOUNDTRACK", "Arsip soundtrack opsional. Diunduh dan diverifikasi saja; tidak diaktifkan otomatis atau mengubah aturan VIP."),
+  ARCHIVE_REFERENCE("ARSIP REFERENSI", "0.zip dipertahankan sebagai arsip referensi. Tidak dianalisis atau diterapkan sebagai patch."),
   REFERENCE_APK("APK REFERENSI", "File APK hanya disimpan dan diverifikasi sebagai referensi. KeeyX tidak memasang atau menjalankan APK Release.");
         public final String title;
         public final String usage;
@@ -40,7 +41,7 @@ public final class ReleaseAssetManager {
     }
 
     private static final List<Asset> ASSETS = Collections.unmodifiableList(Arrays.asList(
-        new Asset(23, "0.zip", 2798624L, "04d642ba059d6912b5e0423793b9fcc8fb56e2b6f87938f4fab1c52bbd661699", 927355906L, Category.PATCH_ARCHIVE),
+        new Asset(23, "0.zip", 2798624L, "04d642ba059d6912b5e0423793b9fcc8fb56e2b6f87938f4fab1c52bbd661699", 927355906L, Category.ARCHIVE_REFERENCE),
         new Asset(24, "73efootball-V9-20261206-171710.efsave.zip", 7470682L, "96e45fafba1ae6248a60840170cf922c245f431b5d618007aafbb30bbe195142", 919840176L, Category.SAVE_BACKUP),
         new Asset(25, "73ML-S7-20261205-0145-v4-cadangan-sebelum-kompres-120235-cadangan-sebelum-kompres-133120.imlsave", 2440461L, "b7e80e15591cfc87b75535310098aa1d41d0164d8db4e4057f7de77b98d3c114", 919842867L, Category.SAVE_BACKUP),
         new Asset(26, "bahasa_indo.zip", 442197L, "38823c4d46f95286823ba593c384045533b9e254fe149c54f64a98f9fff0c07a", 926668361L, Category.PATCH_ARCHIVE),
@@ -100,7 +101,7 @@ public final class ReleaseAssetManager {
         }
         public boolean canAnalyzeAsModZip() { return category == Category.PATCH_ARCHIVE; }
         public boolean canImportKeeyXSave() { return name.toLowerCase(Locale.ROOT).endsWith(".xsave"); }
-        public boolean isReferenceOnly() { return category == Category.REFERENCE_APK; }
+        public boolean isReferenceOnly() { return category == Category.REFERENCE_APK || category == Category.ARCHIVE_REFERENCE; }
         public String verifiedActionLabel() {
             if (canAnalyzeAsModZip()) return "Analisis & pasang";
             if (canImportKeeyXSave()) return "Impor save";
@@ -144,8 +145,8 @@ public final class ReleaseAssetManager {
         catch (Exception ignored) { return false; }
     }
     public static String humanSize(long bytes) {
-        if (bytes >= (1L << 30)) return String.format(Locale.ROOT, "%.2f GB", bytes / 1073741824.0);
-        if (bytes >= (1L << 20)) return String.format(Locale.ROOT, "%.1f MB", bytes / 1048576.0);
+        if (bytes >= 1000000000L) return String.format(Locale.ROOT, "%.2f GB", bytes / 1000000000.0);
+        if (bytes >= 1000000L) return String.format(Locale.ROOT, "%.1f MB", bytes / 1000000.0);
         return String.format(Locale.ROOT, "%.1f KB", bytes / 1024.0);
     }
 

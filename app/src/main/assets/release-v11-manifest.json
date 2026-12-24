@@ -12,7 +12,7 @@
       "contentType": "application/zip",
       "updatedAt": "2026-12-23T10:33:35Z",
       "id": 23,
-      "category": "PATCH_ARCHIVE",
+      "category": "ARCHIVE_REFERENCE",
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/0.zip"
     },
     {
@@ -418,6 +418,10 @@
     "REFERENCE_APK": {
       "title": "APK REFERENSI",
       "usage": "File APK hanya disimpan dan diverifikasi sebagai referensi. KeeyX tidak memasang atau menjalankan APK Release."
+    },
+    "ARCHIVE_REFERENCE": {
+      "title": "ARSIP REFERENSI",
+      "usage": "0.zip dipertahankan sebagai arsip referensi. Tidak dianalisis atau diterapkan sebagai patch."
     }
   }
 }

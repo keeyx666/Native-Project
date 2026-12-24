@@ -6286,7 +6286,9 @@ public final class GameScreens implements GameShell.Renderer {
             return;
         }
         if (asset.isReferenceOnly()) {
-            toast("APK ini hanya disimpan sebagai referensi. KeeyX tidak memasang atau menjalankannya.");
+            toast(asset.category == ReleaseAssetManager.Category.REFERENCE_APK
+                    ? "APK ini hanya disimpan sebagai referensi. KeeyX tidak memasang atau menjalankannya."
+                    : "0.zip hanya arsip referensi dan tidak diterapkan sebagai patch.");
             return;
         }
         if (asset.category == ReleaseAssetManager.Category.SPLIT_ARCHIVE) {
