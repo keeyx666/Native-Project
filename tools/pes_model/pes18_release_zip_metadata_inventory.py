@@ -105,7 +105,7 @@ class HttpRangeReader:
                 f"server did not honor byte range (HTTP {status}); full download refused"
             )
         content_range = headers.get("Content-Range", "")
-        match = re.fullmatch(r"bytes (\\d+)-(\\d+)/(\\d+)", content_range.strip())
+        match = re.fullmatch(r"bytes (\d+)-(\d+)/(\d+)", content_range.strip())
         if not match:
             raise RangeReadError(f"missing/invalid Content-Range: {content_range!r}")
         actual_start, actual_end, actual_size = map(int, match.groups())
@@ -262,12 +262,12 @@ def main() -> int:
     except Exception as exc:
         report = {"status": "rejected", "error": str(exc)}
         args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(report))
         return 2
 
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({
         "status": report["status"],
         "archive_asset_count": report["archive_asset_count"],
