@@ -8,7 +8,8 @@
 - Repository: https://github.com/keeyx666/Native-Project
 - Working branch: `KeeyX-Update`.
 - **Never work on or push to `main`.** Implementation, tests, and handoff updates stay on `KeeyX-Update`.
-- Latest verified code checkpoint: `a85dcce07fab7125a9ccf486ad8e1d1ce07c11a1` — reject empty official-roster catalogs; selected-club career mode and explicit source-mode handling are CI-verified.
+- Latest previously CI-verified code checkpoint: `a85dcce07fab7125a9ccf486ad8e1d1ce07c11a1` — selected-club career mode and official-source validation.
+- New music UI/synchronization changes are committed after that checkpoint on `KeeyX-Update`; current CI status is being checked before treating them as release-ready.
 - Implementation commits for this screenshot fix:
   - `161721a7c74c279e48e46a0baf8a4edc8df8ec9b` — selected club must have 30 official source players; incomplete opponent squads are completed with KeeyX players rather than blocking the league.
   - `3a81a9851c14ad7d62a5323c0bd825d140e292fc` — identify official source saves before starting; distinguish no-source/generated saves from valid official sources and clarify the new-career UI.
@@ -42,6 +43,17 @@
   - Manual top-up remains deferred to the final phase, as previously requested.
   - Production PES18 mesh/rig integration is not complete; the Filament match player remains a procedural blockout. Tattoo/accessory rendering, audio routing, and device-level replay/performance checks remain open.
   - Do not claim production PES18 player assets are complete until mesh, rig, skinning, and device rendering have passed their evidence gates.
+
+## 1A. Music UI and synchronization update — 2026-12-24
+
+- `source-reference/index.html` is still read-only. Native `KxMusicOverlay` now follows the reference panel sequence: header/Now Playing, timeline, transport controls, volume/mute, then playlist. The large in-panel artwork hero and default top navigation strip are removed from the main player surface.
+- The header exposes Settings and a toggleable Favorites/Playlist control. Online search/list, sleep timer, lyrics toggle, equalizer, model selection, and other native features remain reachable through playlist controls or Music Settings; lyrics are shown only when enabled and available.
+- The mini floating Play/Pause action in `MainActivity` now reads `MusicPlaybackService.isPlaying()` rather than cached `ui_state`, matching the icon's actual MediaPlayer state.
+- `MainActivity` subscribes to playback-state notifications while resumed and unregisters on pause/destroy, so the floating UI refreshes immediately on service state transitions while the slower periodic poll remains a fallback.
+- `KxMusicBubble` refreshes every 250 ms while its panel is open, reducing progress-bar lag; idle polling remains slow to conserve battery.
+- Optional artwork rendering in `KxMusicOverlay` is null-safe so an absent thumbnail view cannot interrupt the remainder of playback UI synchronization.
+- Cross-app arbitrary audio/video session synchronization remains a separate privacy-gated feature; do not add Notification Listener access without explicit user approval.
+- CI/Gradle and physical-device verification for these latest changes are pending. Do not present the new code as release-verified until workflow success and device checks.
 
 ## 2. Working rules
 
