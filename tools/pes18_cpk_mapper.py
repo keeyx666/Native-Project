@@ -120,21 +120,42 @@ def main():
                         # FileOffset is relative to this base, not directly to ContentOffset.
                         off=toc_base+int(entry["FileOffset"])
                         length=int(entry.get("FileSize") or 0)
-                        if length<=0 or off<0 or off+length>size:
-                            raise ValueError(f"invalid bounds for {target}: offset={off}, size={length}")
+                        expanded=int(entry.get("ExtractSize") or 0)
+                        if length<=0 or expanded<=0 or off<0 or off+length>size:
+                            raise ValueError(f"invalid bounds for {target}: offset={off}, stored={length}, expanded={expanded}")
+                        info={"name":target,"offset":off,"stored_size":length,"extract_size":expanded}
+                        if length != expanded:
+                            info["status"]="compressed_payload_not_decoded"
+                            extracted.append(info)
+                            continue
                         src.seek(off); payload=src.read(length)
                         if len(payload)!=length: raise ValueError(f"short read extracting {target}")
                         (out/target).write_bytes(payload)
-                        info={"name":target,"offset":off,"size":length,"first_32_bytes_hex":payload[:32].hex(" ")}
-                        if target=="PlayerAppearance.bin" and length%60==0:
-                            # Player IDs are stored big-endian in PES appearance records.
-                            ids=[struct.unpack_from(">I",payload,i)[0] for i in range(0,length,60)]
-                            info.update({"record_size":60,"record_count":len(ids),"unique_ids":len(set(ids)),"first_20_ids":ids[:20],"last_10_ids":ids[-10:],"ids_strictly_increasing":all(x<y for x,y in zip(ids,ids[1:])),"id_endianness":"big"})
-                            with (out/"player-appearance-index.csv").open("w",newline="",encoding="utf-8") as pf:
-                                pw=csv.writer(pf); pw.writerow(["player_id","record_index","record_offset","appearance_data_hex"])
-                                for idx,pid in enumerate(ids):
-                                    start=idx*60
-                                    pw.writerow([pid,idx,start,payload[start+4:start+60].hex()])
+                        info.update({"size":length,"first_32_bytes_hex":payload[:32].hex(" ")})
+                        if target=="PlayerAppearance.bin":
+                            if length%60:
+                                info["status"]="invalid_record_geometry"
+                            else:
+                                # Player IDs are stored big-endian in PES appearance records.
+                                ids=[struct.unpack_from(">I",payload,i)[0] for i in range(0,length,60)]
+                                unique_ids=len(set(ids))
+                                nonzero_ids=sum(value != 0 for value in ids)
+                                info.update({"record_size":60,"record_count":len(ids),"unique_ids":unique_ids,
+                                             "nonzero_ids":nonzero_ids,
+                                             "first_20_ids":ids[:20],"last_10_ids":ids[-10:],
+                                             "ids_strictly_increasing":all(x<y for x,y in zip(ids,ids[1:])),
+                                             "id_endianness":"big"})
+                                if unique_ids != len(ids) or nonzero_ids != len(ids):
+                                    info["status"]="invalid_id_index"
+                                else:
+                                    info["status"]="parsed"
+                                    with (out/"player-appearance-index.csv").open("w",newline="",encoding="utf-8") as pf:
+                                        pw=csv.writer(pf); pw.writerow(["player_id","record_index","record_offset","appearance_data_hex"])
+                                        for idx,pid in enumerate(ids):
+                                            start=idx*60
+                                            pw.writerow([pid,idx,start,payload[start+4:start+60].hex()])
+                        else:
+                            info["status"]="raw_extracted"
                         extracted.append(info)
             # Inspect three representative nested real-face CPKs without extracting their payloads.
             nested_reports=[]

@@ -14,6 +14,11 @@ on:
       - tools/pes_model/pes18_edit_payload.py
       - tools/pes_model/pes18_zip_edit_data_audit.py
       - tools/pes_model/tests/test_pes18_edit_payload.py
+      - tools/pes_model/pes18_x360_edit_roster.py
+      - tools/pes_model/tests/test_pes18_x360_edit_roster.py
+      - tools/pes_model/pes18_x360_id_crosscheck.py
+      - tools/pes_model/tests/test_pes18_x360_id_crosscheck.py
+      - tools/pes18_cpk_mapper.py
 
 permissions:
   contents: read
@@ -31,9 +36,12 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test PES18 EDIT payload parser
+      - name: Test PES18 EDIT and X360 identity parsers
         run: |
-          python -m unittest tools.pes_model.tests.test_pes18_edit_payload -v
+          python -m unittest \
+            tools.pes_model.tests.test_pes18_edit_payload \
+            tools.pes_model.tests.test_pes18_x360_edit_roster \
+            tools.pes_model.tests.test_pes18_x360_id_crosscheck -v
 
       - name: Download and inventory targeted release assets
         env:
@@ -217,6 +225,66 @@ jobs:
           python tools/pes_model/pes18_zip_edit_data_audit.py \
             --archive work/pes18_elitevippatch_upd2627_callname.1.zip \
             --output reports/callname-patch-edit-data
+
+      - name: Index PES18 X360 EDIT identity records
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_x360_edit_roster.py \
+            --input work/save-data/EDIT00000000-data.bin \
+            --output reports/pes18-x360-edit-roster
+
+      - name: Verify dt36 and cross-check PlayerAppearance IDs
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/cpk reports/dt36-cpk-map
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 1800 --connect-timeout 60 \
+            "$base/dt36_x36.cpk" -o work/cpk/dt36_x36.cpk
+          python - <<'PY'
+          import hashlib,json,pathlib
+          assets=json.loads(pathlib.Path("work/assets.json").read_text())
+          asset=assets.get("dt36_x36.cpk")
+          if not asset:
+              raise SystemExit("dt36_x36.cpk is missing from the pinned GitHub Release")
+          path=pathlib.Path("work/cpk/dt36_x36.cpk")
+          digest=hashlib.sha256()
+          with path.open("rb") as stream:
+              for block in iter(lambda: stream.read(8*1024*1024),b""):
+                  digest.update(block)
+          actual=digest.hexdigest()
+          expected=str(asset.get("digest","")).removeprefix("sha256:")
+          report={"asset":"dt36_x36.cpk","size_bytes":path.stat().st_size,"expected_size_bytes":asset["size"],
+                  "sha256":actual,"expected_sha256":expected,"verified":path.stat().st_size==asset["size"] and actual==expected}
+          pathlib.Path("reports/dt36-cpk-map/source-asset-verification.json").write_text(
+              json.dumps(report,indent=2)+"\n",encoding="utf-8")
+          if not report["verified"]:
+              raise SystemExit("dt36_x36.cpk size/SHA-256 does not match the pinned Release")
+          PY
+          set +e
+          python tools/pes18_cpk_mapper.py work/cpk/dt36_x36.cpk --out reports/dt36-cpk-map
+          mapper_status=$?
+          set -e
+          if [ "$mapper_status" -ne 0 ]; then
+            python - <<'PY'
+          import json,pathlib
+          pathlib.Path("reports/pes18-x360-id-endianness-crosscheck.json").write_text(
+              json.dumps({"status":"cpk_mapper_failed","id_endianness_selected":None},indent=2)+"\n",encoding="utf-8")
+          PY
+          elif [ -s reports/dt36-cpk-map/player-appearance-index.csv ]; then
+            python tools/pes_model/pes18_x360_id_crosscheck.py \
+              --roster-csv reports/pes18-x360-edit-roster/pes18-x360-player-identities.csv \
+              --appearance-csv reports/dt36-cpk-map/player-appearance-index.csv \
+              --output reports/pes18-x360-id-endianness-crosscheck.json
+          else
+            python - <<'PY'
+          import json,pathlib
+          pathlib.Path("reports/pes18-x360-id-endianness-crosscheck.json").write_text(
+              json.dumps({"status":"appearance_index_not_found_in_dt36","id_endianness_selected":None},indent=2)+"\n",encoding="utf-8")
+          PY
+          fi
 
       - name: Download and verify baseline PES18 English audio CPK
         shell: bash
@@ -634,6 +702,9 @@ jobs:
             reports/*.csv
             reports/*-acb-analysis/**
             reports/callname-patch-edit-data/**
+            reports/pes18-x360-edit-roster/**
+            reports/dt36-cpk-map/**
+            reports/pes18-x360-id-endianness-crosscheck.json
             reports/callname-Tutorial.txt
             work/base-audio/audio-extraction-manifest.json
             work/callname-audio/audio-extraction-manifest.json

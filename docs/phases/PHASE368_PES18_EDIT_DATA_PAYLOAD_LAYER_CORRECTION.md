@@ -45,10 +45,10 @@ Targeted audit run [51525377238](https://github.com/keeyx666/Native-Project/acti
 - Member: `pes18_elitevippatch_upd2627_callname/SAVE DATA/EDIT00000000/data.bin`
 - Size: `5,203,344` bytes
 - SHA-256: `be219373d7bfbdb3f95a97a424ebac08662e59fb90bc2dc77ce8e3601184d078`
-- Raw EDIT parser: rejected because the field at the documented player-count offset resolves to `29,515`, above the parser's `20,000` safety limit.
-- Full PESX parser: rejected because the supplied member does not identify itself as an EDIT PESX wrapper.
+- The initial generic/PC EDIT parser interpreted the count as little-endian (`29,515`) and the full PESX parser rejected the data-block as an outer PESX wrapper. That first attempt did not export rows.
+- Phase 369 supersedes that initial result with a dedicated X360 table profile: it reads the X360 count words as big-endian and validates a bounded 19,315-record identity table. The numeric player-ID byte order and all player attributes remain separately unresolved.
 
-This is a format mismatch, not proof that the patch contains no player data. Do not patch the offset, relax the count limit, or export guessed records. The next step is to inspect the exact data-block wrapper/schema and compare the ZIP member with the separate STFS-contained save data. The targeted workflow now retains the raw member and the parser's diagnostic report in its CI artifact for that investigation.
+The initial rejection was a format-profile mismatch, not proof that the patch contains no player data. The generic parser's safety limits remain unchanged; X360 support lives in a separate parser with its own geometry checks.
 
 ## Additional CPK mapper cross-check
 

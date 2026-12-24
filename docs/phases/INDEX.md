@@ -119,3 +119,4 @@ Dibuat otomatis dari judul tiap catatan fase.
 | 366 | Phase 366 — PESDB Mapping Curation Batch 2 and Data Pack 0.2.0 | [PHASE366_PESDB_MAPPING_CURATION_BATCH_2.md](PHASE366_PESDB_MAPPING_CURATION_BATCH_2.md) |
 | 367 | Phase 367 — PESDB Mapping Curation Batch 3 and Data Pack 0.3.0 | [PHASE367_PESDB_MAPPING_CURATION_BATCH_3.md](PHASE367_PESDB_MAPPING_CURATION_BATCH_3.md) |
 | 368 | Phase 368 — PES18 EDIT data-bin layer correction and callname ZIP player audit | [PHASE368_PES18_EDIT_DATA_PAYLOAD_LAYER_CORRECTION.md](PHASE368_PES18_EDIT_DATA_PAYLOAD_LAYER_CORRECTION.md) |
+| 369 | Phase 369 — PES18 X360 EDIT identity index and PlayerAppearance ID cross-check | [PHASE369_PES18_X360_EDIT_IDENTITY_INDEX.md](PHASE369_PES18_X360_EDIT_IDENTITY_INDEX.md) |
