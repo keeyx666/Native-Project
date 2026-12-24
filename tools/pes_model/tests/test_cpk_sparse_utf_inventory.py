@@ -1,7 +1,10 @@
 import struct
 import unittest
 
-from tools.pes_model.cpk_sparse_utf_inventory import CpkError, MAX_PACKET, read_utf_packet
+from tools.pes_model.cpk_sparse_utf_inventory import (
+    CpkError, MAX_PACKET, read_utf_packet,
+    cpk_directory_table_diagnostic, has_usable_cpk_directory,
+)
 from tools.pes_model.cpk_utf_inventory import parse_utf, probe_utf_layout
 
 
@@ -118,6 +121,68 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
         self.assertEqual(diagnostic["descriptor_region_hex"], descriptor.hex())
         self.assertEqual(len(diagnostic["decrypted_payload_prefix_hex"]) // 2, len(packet))
         self.assertLessEqual(len(diagnostic["decrypted_payload_prefix_hex"]), 1024)
+
+
+class DirectorySchemaValidationTests(unittest.TestCase):
+    def test_accepts_toc_with_required_file_directory_columns_and_rows(self):
+        table = {
+            "table_name": "CpkTocInfoEx",
+            "columns": [
+                {"name": name}
+                for name in ("DirName", "FileName", "FileSize", "ExtractSize", "FileOffset", "ID")
+            ],
+            "rows": [{
+                "DirName": "common/etc/pesdb",
+                "FileName": "Player.bin",
+                "FileSize": 1024,
+                "ExtractSize": 1024,
+                "FileOffset": 4096,
+                "ID": 1,
+            }],
+        }
+        diagnostic = cpk_directory_table_diagnostic(table)
+        self.assertTrue(diagnostic["usable_directory_table"])
+        self.assertEqual(diagnostic["missing_required_columns"], [])
+        self.assertEqual(diagnostic["nonempty_filename_rows"], 1)
+        report = {
+            "directory_entry_count": 1,
+            "directory_table_validation": {"usable_table_count": 1},
+        }
+        self.assertTrue(has_usable_cpk_directory(report))
+
+    def test_rejects_toc_name_without_file_name_and_file_size_schema(self):
+        # Mirrors the observed CpkTocInfoEx columns in CPK 01, 13 and 24:
+        # the table name exists, but the first three column names are unresolved.
+        table = {
+            "table_name": "CpkTocInfoEx",
+            "columns": [
+                {"name": name}
+                for name in ("", "", "", "ExtractSize", "FileOffset", "ID", "UserString", "CRC")
+            ],
+            "rows": [{"": "opaque", "ExtractSize": 100, "FileOffset": 200}],
+        }
+        diagnostic = cpk_directory_table_diagnostic(table)
+        self.assertFalse(diagnostic["usable_directory_table"])
+        self.assertEqual(
+            diagnostic["missing_required_columns"],
+            ["FileName", "FileSize"],
+        )
+        report = {
+            "directory_entry_count": 0,
+            "directory_table_validation": {"usable_table_count": 0},
+        }
+        self.assertFalse(has_usable_cpk_directory(report))
+
+    def test_rejects_toc_schema_without_any_nonempty_file_name_rows(self):
+        table = {
+            "table_name": "CpkTocInfo",
+            "columns": [
+                {"name": name}
+                for name in ("FileName", "FileOffset", "FileSize", "ExtractSize")
+            ],
+            "rows": [{"FileName": "", "FileOffset": 0, "FileSize": 0, "ExtractSize": 0}],
+        }
+        self.assertFalse(cpk_directory_table_diagnostic(table)["usable_directory_table"])
 
 
 class SparseCpkPacketTests(unittest.TestCase):
