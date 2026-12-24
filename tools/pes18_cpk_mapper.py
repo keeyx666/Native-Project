@@ -58,7 +58,7 @@ def read_value(buf,p,dtype,strings,data):
         if p<0 or p+4>len(buf): raise ValueError("truncated UTF string reference")
         off=struct.unpack_from(">I",buf,p)[0]
         if off>=len(strings): raise ValueError("UTF string offset out of range")
-        end=strings.find(b"\\0",off)
+        end=strings.find(b"\0",off)
         if end<0: raise ValueError("unterminated row string")
         return strings[off:end].decode("utf-8","replace"),p+4
     if dtype==11:
