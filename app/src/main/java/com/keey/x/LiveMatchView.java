@@ -462,14 +462,19 @@ public final class LiveMatchView extends View {
         end.setOnClickListener(x -> v.skipToEnd());
         close.setOnClickListener(x -> finish.run());
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.setMargins(4, 0, 4, 8);
+        blp.setMargins(dp(a, 4), 0, dp(a, 4), dp(a, 8));
         bar.addView(pause, blp);
         bar.addView(speed, blp);
         bar.addView(end, blp);
         bar.addView(close, blp);
+        android.widget.HorizontalScrollView barScroll = new android.widget.HorizontalScrollView(a);
+        barScroll.setHorizontalScrollBarEnabled(false);
+        barScroll.setFillViewport(false);
+        barScroll.addView(bar, new android.widget.HorizontalScrollView.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         lp.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
-        root.addView(bar, lp);
+        root.addView(barScroll, lp);
         root.setKeepScreenOn(true); // layar tetap menyala selama laga
         d.setContentView(root);
         d.setOnKeyListener((dlg, code, e) -> {
@@ -487,6 +492,10 @@ public final class LiveMatchView extends View {
     }
 
     private static void v0(Runnable r) { r.run(); }
+
+    private static int dp(Context context, float value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
 
     private static Button smallButton(Context c, String label) {
         Button b = KxUi.overlayButton(new Button(c));
