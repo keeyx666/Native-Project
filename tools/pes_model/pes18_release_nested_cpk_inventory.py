@@ -128,16 +128,17 @@ def _inspect_cpk_stream(stream, info: zipfile.ZipInfo, display_name: str) -> dic
                     entry for entry in package.entries
                     if not bool(entry.get("directory"))
                 ]
-                if len(files) != 1:
+                cpk_files = [
+                    entry for entry in files
+                    if str(entry.get("name", "")).lower().endswith(".cpk")
+                ]
+                if len(cpk_files) != 1:
                     raise StfsError(
-                        f"expected one inner file in DLC STFS package, found {len(files)}"
+                        "expected exactly one inner CPK in DLC STFS package, "
+                        f"found {len(cpk_files)} among {len(files)} files"
                     )
-                inner = files[0]
+                inner = cpk_files[0]
                 inner_name = str(inner.get("name", ""))
-                if not inner_name.lower().endswith(".cpk"):
-                    raise StfsError(
-                        f"expected inner CPK, found {inner_name!r}"
-                    )
                 inner_size = int(inner.get("size", 0))
                 if inner_size <= 0:
                     raise StfsError("inner CPK is empty")
@@ -174,6 +175,11 @@ def _inspect_cpk_stream(stream, info: zipfile.ZipInfo, display_name: str) -> dic
                     "display_name": package.display_name,
                     "inner_cpk_name": inner_name,
                     "inner_cpk_size_bytes": inner_size,
+                    "package_file_count": len(files),
+                    "non_cpk_files": [
+                        {"name": str(entry.get("name", "")), "size_bytes": int(entry.get("size", 0))}
+                        for entry in files if entry is not inner
+                    ],
                     "inner_cpk_access": "STFS random-access; each read data block is SHA-1 checked",
                 }
                 result = _summary_from_cpk_report(
