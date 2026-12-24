@@ -191,4 +191,42 @@ public class MatchWorldFrameTest {
         assertFalse(frame.ballAirborne);
     }
 
+    @Test public void copiedAndInterpolatedReplayFramesPreservePlayerAndBallMotion() {
+        MatchWorldFrame from = new MatchWorldFrame();
+        from.playerX[0] = 10f;
+        from.playerZ[0] = 5f;
+        from.playerYawRadians[0] = (float) Math.toRadians(350);
+        from.playerMovementStyle[0] = 1;
+        from.ballX = 12f;
+        from.ballZ = 8f;
+        from.matchTick = 60;
+        from.homeGoals = 1;
+
+        MatchWorldFrame to = new MatchWorldFrame();
+        to.playerX[0] = 20f;
+        to.playerZ[0] = 15f;
+        to.playerYawRadians[0] = (float) Math.toRadians(10);
+        to.playerMovementStyle[0] = 2;
+        to.ballX = 22f;
+        to.ballZ = 18f;
+        to.matchTick = 66;
+        to.homeGoals = 2;
+
+        MatchWorldFrame output = new MatchWorldFrame();
+        MatchWorldFrame.interpolate(from, to, 0.5f, output);
+        assertEquals(15f, output.playerX[0], 0.0001f);
+        assertEquals(10f, output.playerZ[0], 0.0001f);
+        assertEquals(0f, output.playerYawRadians[0], 0.0001f);
+        assertEquals(17f, output.ballX, 0.0001f);
+        assertEquals(13f, output.ballZ, 0.0001f);
+        assertEquals(63, output.matchTick);
+        assertEquals(2, output.playerMovementStyle[0]);
+        assertEquals(2, output.homeGoals);
+
+        MatchWorldFrame copied = new MatchWorldFrame().copyFrom(output);
+        assertEquals(output.playerX[0], copied.playerX[0], 0f);
+        assertEquals(output.playerMovementStyle[0], copied.playerMovementStyle[0]);
+        assertEquals(output.ballZ, copied.ballZ, 0f);
+    }
+
 }
