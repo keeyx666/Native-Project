@@ -174,6 +174,77 @@ def compare_bone_payloads(
         "interpretation": "Raw numeric correspondence only; does not identify matrix layout, transform space, or inverse-bind semantics.",
     }
 
+def companion_asset_detail(
+    source, entry: dict[str, Any], header: dict[str, Any], cpk_size: int,
+    *, max_bytes: int = 4 * 1024 * 1024,
+) -> dict[str, Any]:
+    """Decode a bounded same-directory companion and report text/DDS header metadata only."""
+    path = safe_cpk_path(entry.get("path"))
+    stored_size = entry.get("file_size")
+    extract_size = entry.get("extract_size")
+    if not isinstance(stored_size, int) or not isinstance(extract_size, int):
+        raise CensusError("companion entry has missing/non-integer sizes")
+    if stored_size <= 0 or extract_size <= 0:
+        return {"path": path.as_posix(), "status": "empty_placeholder"}
+    if stored_size > max_bytes or extract_size > max_bytes:
+        return {"path": path.as_posix(), "status": "over_companion_size_limit"}
+    absolute, checked_size, checked_extract = cpk_entry_absolute_range(header, entry, cpk_size)
+    if checked_size != stored_size or checked_extract != extract_size:
+        raise CensusError("companion entry range disagrees with CPK TOC")
+    source.seek(absolute)
+    stored = source.read(stored_size)
+    if len(stored) != stored_size:
+        raise CensusError("short read while inspecting companion asset")
+    decoded, codec = extract_cpk_payload(
+        stored, stored_size=stored_size, extract_size=extract_size,
+        max_output_size=max_bytes,
+    )
+    payload, wesys = decode_wesys_payload(decoded, max_output_size=max_bytes)
+    result: dict[str, Any] = {
+        "path": path.as_posix(),
+        "file_size": stored_size,
+        "extract_size": extract_size,
+        "absolute_offset": absolute,
+        "cpk_codec": codec,
+        "wesys": wesys,
+        "decoded_size": len(payload),
+        "stored_sha256": _sha256(stored),
+        "decoded_sha256": _sha256(payload),
+        "prefix_hex": payload[:32].hex(),
+    }
+    suffix = path.suffix.casefold()
+    if suffix == ".dds":
+        if len(payload) >= 128 and payload[:4] == b"DDS " and struct.unpack_from("<I", payload, 4)[0] == 124:
+            pixel_flags = struct.unpack_from("<I", payload, 80)[0]
+            fourcc = payload[84:88].decode("ascii", "replace").rstrip("\x00")
+            dds = {
+                "header_valid": True,
+                "width": struct.unpack_from("<I", payload, 16)[0],
+                "height": struct.unpack_from("<I", payload, 12)[0],
+                "mipmap_count": max(1, struct.unpack_from("<I", payload, 28)[0]),
+                "pixel_format_flags": pixel_flags,
+                "fourcc": fourcc,
+                "rgb_bit_count": struct.unpack_from("<I", payload, 88)[0],
+            }
+            if fourcc == "DX10" and len(payload) >= 148:
+                dds["dx10_format"] = struct.unpack_from("<I", payload, 128)[0]
+                dds["dx10_resource_dimension"] = struct.unpack_from("<I", payload, 132)[0]
+                dds["dx10_array_size"] = struct.unpack_from("<I", payload, 140)[0]
+            result["dds"] = dds
+            result["status"] = "dds_header_validated"
+        else:
+            result["status"] = "dds_signature_or_header_rejected"
+    elif suffix in {".mtl", ".xml"}:
+        text = payload.decode("utf-8", "replace")
+        printable = sum(ch.isprintable() or ch in "\r\n\t" for ch in text)
+        ratio = printable / max(1, len(text))
+        result["text_preview"] = text[:4096] if ratio >= 0.9 else ""
+        result["text_printable_ratio"] = round(ratio, 4)
+        result["status"] = "text_preview_validated" if ratio >= 0.9 else "text_payload_not_plain_text"
+    else:
+        result["status"] = "companion_payload_decoded"
+    return result
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -471,6 +542,36 @@ def census_cpk(
                 })
         row["material_companion_assets"] = sorted(companions, key=lambda x: x["path"].casefold())
 
+    companion_read_bytes = 0
+    companion_total_budget = 32 * 1024 * 1024
+    companion_entry_by_path = {
+        safe_cpk_path(entry.get("path")).as_posix(): entry
+        for entry in directory_entries
+    }
+    with cpk_path.open("rb") as companion_source:
+        for row in model_rows:
+            if not row.get("full_body_rig_coverage_candidate"):
+                continue
+            details = []
+            for companion in row.get("material_companion_assets", []):
+                entry = companion_entry_by_path.get(companion["path"])
+                if not entry:
+                    details.append({"path": companion["path"], "status": "toc_entry_missing"})
+                    continue
+                size = entry.get("file_size")
+                if not isinstance(size, int) or companion_read_bytes + size > companion_total_budget:
+                    details.append({"path": companion["path"], "status": "companion_read_budget_reached"})
+                    continue
+                try:
+                    detail = companion_asset_detail(
+                        companion_source, entry, header, cpk_path.stat().st_size
+                    )
+                    companion_read_bytes += size
+                except (CensusError, CrilaylaError, OSError, ValueError) as exc:
+                    detail = {"path": companion["path"], "status": "companion_rejected", "error": str(exc)[:500]}
+                details.append(detail)
+            row["material_companion_details"] = details
+
     source_hash = hashlib.sha256()
     with cpk_path.open("rb") as source:
         for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
@@ -486,6 +587,7 @@ def census_cpk(
         "extension_counts": dict(sorted(extension_counts.items())),
         "model_asset_candidate_count": len(candidates),
         "candidates_read_bytes": total_read,
+        "companion_read_bytes": companion_read_bytes,
         "status_counts": dict(sorted(status_counts.items())),
         "path_category_counts": dict(sorted(category_counts.items())),
         "model_v19_structurally_validated_count": len(model_rows),
