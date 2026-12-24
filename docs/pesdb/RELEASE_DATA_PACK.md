@@ -27,7 +27,7 @@ File: `data/pesdb/mappings.csv`. Header wajib:
 | `verification_status` | Harus persis `verified`; kandidat tidak boleh masuk release. |
 | `verified_at` | Tanggal `YYYY-MM-DD`. |
 
-Satu pasangan `game_player_id + game_player_serial` hanya boleh muncul sekali. Satu `pesdb_card_id` juga hanya boleh digunakan satu kali di satu dataset. Perubahan nama atau kemiripan nama saja tidak cukup menjadi bukti. Cocokkan setidaknya informasi identitas yang relevan pada sumber (misalnya nama, klub/riwayat, posisi, dan konteks edisi kartu). Jangan menebak ID.
+Satu pasangan `game_player_id + game_player_serial` hanya boleh muncul sekali. Satu `pesdb_card_id` juga hanya boleh digunakan satu kali di satu dataset. Perubahan nama atau kemiripan nama saja tidak cukup menjadi bukti. Cocokkan setidaknya informasi identitas yang relevan pada sumber (misalnya nama, klub/riwayat, posisi, dan konteks edisi kartu). Jangan menebak ID.\n\nSaat membangun release melalui CLI, generator juga mencocokkan setiap pasangan ID + serial terhadap `app/src/main/assets/players/squad_registry.json` dan mencocokkan `player_name` terhadap `app/src/main/assets/player_names.tsv`. Kedua file tersebut menjadi default `--roster-json` dan `--player-names-tsv`; keduanya harus tersedia dan lolos validasi. Pemeriksaan silang ini mencegah baris dari roster lain atau serial yang keliru masuk ke paket. Pemeriksaan ini **bukan** pengganti verifikasi halaman PESDB oleh kurator: nama yang cocok tidak dengan sendirinya membuktikan kartu PESDB yang benar.
 
 Contoh berikut hanya format, **bukan mapping produksi**:
 
@@ -74,4 +74,4 @@ Perintah kedua akan gagal selama CSV masih hanya berisi header. Itu disengaja: r
 
 ## Batasan dan jaminan
 
-Validasi otomatis membuktikan format, keunikan, URL host/ID, status yang dicatat kurator, dan integritas file. Validasi otomatis **tidak** dapat membuktikan bahwa manusia benar-benar memilih pemain yang tepat. Keakuratan identitas tetap tanggung jawab proses kurasi dan bukti yang dicatat. KeeyX Native tidak mengubah `.Xsave` saat memakai mapping pack; mapping hanya menjadi fallback foto untuk identitas internal + serial yang cocok. Nilai `_pesdb_card_id` eksplisit pada save lebih diutamakan.
+Validasi otomatis membuktikan format, keunikan, URL host/ID, status yang dicatat kurator, kecocokan pasangan ID + serial ke roster sumber, kecocokan nama ke TSV, dan integritas file. Validasi otomatis **tidak** dapat membuktikan bahwa manusia benar-benar memilih kartu PESDB yang tepat. Keakuratan identitas tetap tanggung jawab proses kurasi dan bukti yang dicatat. KeeyX Native tidak mengubah `.Xsave` saat memakai mapping pack; mapping hanya menjadi fallback foto untuk identitas internal + serial yang cocok. Nilai `_pesdb_card_id` eksplisit pada save lebih diutamakan.

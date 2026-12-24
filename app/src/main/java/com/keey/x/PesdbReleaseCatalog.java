@@ -56,7 +56,7 @@ final class PesdbReleaseCatalog {
                     JSONObject a=assets.optJSONObject(j);
                     if(a==null||!ASSET.equals(a.optString("name",""))) continue;
                     String url=a.optString("browser_download_url",""); long size=a.optLong("size",-1);
-                    if(!validAssetUrl(url)||size<=0||size>512L*1024*1024) continue;
+                    if(!validAssetUrl(url,tag)||size<=0||size>512L*1024*1024) continue;
                     ReleaseInfo candidate=new ReleaseInfo(version,tag,url,size);
                     if(best==null||compareVersions(candidate.version,best.version)>0) best=candidate;
                 }
@@ -72,11 +72,13 @@ final class PesdbReleaseCatalog {
         return 0;
     }
 
-    private static boolean validAssetUrl(String value){
+    static boolean validAssetUrl(String value,String tag){
         try{
             URL u=new URL(value);
+            String expected="/keeyx666/Native-Project/releases/download/"+tag+"/"+ASSET;
             return "https".equals(u.getProtocol())&&"github.com".equals(u.getHost().toLowerCase(Locale.ROOT))
-                    &&u.getPath().contains("/releases/download/pesdb-data-v");
+                    &&u.getPort()==-1&&u.getUserInfo()==null&&u.getQuery()==null&&u.getRef()==null
+                    &&expected.equals(u.getPath());
         }catch(Exception e){return false;}
     }
 }

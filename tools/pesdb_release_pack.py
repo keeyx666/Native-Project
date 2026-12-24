@@ -11,6 +11,7 @@ import os
 import re
 import struct
 import sys
+import unicodedata
 import zipfile
 from pathlib import Path
 from urllib.parse import urlparse
@@ -43,7 +44,78 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def read_mappings(csv_path: Path) -> list[dict]:
+def _normalized_name(value: str) -> str:
+    """Normalize Unicode and whitespace before comparing roster display names."""
+    return " ".join(unicodedata.normalize("NFC", value or "").split()).casefold()
+
+
+def validate_roster_crosswalk(rows: list[dict], roster_json: Path, player_names_tsv: Path) -> None:
+    """Require every mapping to identify one exact game-player ID + serial and matching name."""
+    try:
+        roster_obj = json.loads(roster_json.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise PackError(f"Roster JSON tidak dapat dibaca: {exc}") from exc
+    players = roster_obj.get("players") if isinstance(roster_obj, dict) else None
+    if not isinstance(players, list) or not players:
+        raise PackError("Roster JSON tidak memiliki daftar players yang valid")
+
+    roster_by_pair: dict[tuple[str, int], dict] = {}
+    for index, player in enumerate(players, start=1):
+        if not isinstance(player, dict):
+            raise PackError(f"Record roster ke-{index} bukan objek")
+        game_id = str(player.get("player_id", "")).strip()
+        raw_serial = player.get("serial")
+        if (not GAME_ID_RE.fullmatch(game_id) or isinstance(raw_serial, bool)
+                or not re.fullmatch(r"\d+", str(raw_serial).strip())):
+            raise PackError(f"Identitas roster ke-{index} tidak valid")
+        try:
+            serial = int(raw_serial)
+        except (TypeError, ValueError) as exc:
+            raise PackError(f"Serial roster ke-{index} tidak valid") from exc
+        if serial < 0 or serial > 9_223_372_036_854_775_807:
+            raise PackError(f"Serial roster ke-{index} di luar rentang")
+        key = (game_id, serial)
+        if key in roster_by_pair:
+            raise PackError(f"Pasangan ID + serial duplikat di roster: {game_id}:{serial}")
+        roster_by_pair[key] = player
+
+    names_by_id: dict[str, str] = {}
+    try:
+        with player_names_tsv.open("r", encoding="utf-8-sig", newline="") as handle:
+            for line_no, line in enumerate(handle, start=1):
+                line = line.rstrip("\r\n")
+                if "\t" not in line:
+                    continue
+                game_id, name = (part.strip() for part in line.split("\t", 1))
+                if not GAME_ID_RE.fullmatch(game_id) or not name:
+                    continue
+                previous = names_by_id.get(game_id)
+                if previous is not None and _normalized_name(previous) != _normalized_name(name):
+                    raise PackError(f"Nama roster ambigu di player_names.tsv untuk ID {game_id} (baris {line_no})")
+                names_by_id[game_id] = name
+    except OSError as exc:
+        raise PackError(f"player_names.tsv tidak dapat dibaca: {exc}") from exc
+    if not names_by_id:
+        raise PackError("player_names.tsv tidak memiliki nama pemain valid")
+
+    for row in rows:
+        game_id = row["game_player_id"]
+        key = (game_id, row["game_player_serial"])
+        roster_player = roster_by_pair.get(key)
+        if roster_player is None:
+            raise PackError(f"Mapping tidak ditemukan pada roster untuk ID + serial {game_id}:{key[1]}")
+        expected_name = names_by_id.get(game_id)
+        if expected_name is None:
+            raise PackError(f"Nama ID {game_id} tidak tersedia di player_names.tsv")
+        if _normalized_name(row["player_name"]) != _normalized_name(expected_name):
+            raise PackError(f"Nama mapping tidak cocok dengan player_names.tsv untuk ID {game_id}")
+        roster_name = str(roster_player.get("name") or "").strip()
+        if roster_name and _normalized_name(row["player_name"]) != _normalized_name(roster_name):
+            raise PackError(f"Nama mapping tidak cocok dengan nama roster untuk ID {game_id}")
+
+
+def read_mappings(csv_path: Path, roster_json: Path | None = None,
+                  player_names_tsv: Path | None = None) -> list[dict]:
     try:
         with csv_path.open("r", encoding="utf-8-sig", newline="") as handle:
             reader = csv.DictReader(handle)
@@ -69,7 +141,7 @@ def read_mappings(csv_path: Path) -> list[dict]:
                     raise PackError(f"Baris {line_no}: pesdb_card_id harus angka 4–18 digit")
                 if not row["player_name"] or len(row["player_name"]) > 120:
                     raise PackError(f"Baris {line_no}: player_name wajib (maks. 120 karakter)")
-                if row["verification_status"].lower() != "verified":
+                if row["verification_status"] != "verified":
                     raise PackError(f"Baris {line_no}: mapping belum berstatus verified")
                 if len(row["evidence"]) < 12:
                     raise PackError(f"Baris {line_no}: evidence wajib menjelaskan dasar pencocokan (min. 12 karakter)")
@@ -78,10 +150,18 @@ def read_mappings(csv_path: Path) -> list[dict]:
                 except ValueError as exc:
                     raise PackError(f"Baris {line_no}: verified_at harus YYYY-MM-DD") from exc
                 parsed = urlparse(row["source_url"])
-                if parsed.scheme != "https" or parsed.hostname not in {"pesdb.net", "www.pesdb.net"}:
-                    raise PackError(f"Baris {line_no}: source_url harus HTTPS dari pesdb.net")
-                if not re.search(rf"(?<!\d){re.escape(row['pesdb_card_id'])}(?!\d)", parsed.path + "?" + parsed.query):
-                    raise PackError(f"Baris {line_no}: source_url tidak mengandung PESDB ID yang sama")
+                try:
+                    valid_port = parsed.port in (None, 443)
+                except ValueError:
+                    valid_port = False
+                if (parsed.scheme != "https" or parsed.hostname not in {"pesdb.net", "www.pesdb.net"}
+                        or not parsed.path.startswith("/efootball/players/")
+                        or parsed.username is not None or parsed.password is not None or not valid_port
+                        or parsed.query or parsed.fragment):
+                    raise PackError(f"Baris {line_no}: source_url harus URL HTTPS kanonis dari pesdb.net")
+                final_segment = parsed.path.rstrip("/").rsplit("/", 1)[-1]
+                if not final_segment.endswith("-" + row["pesdb_card_id"]):
+                    raise PackError(f"Baris {line_no}: source_url tidak mengandung PESDB ID yang sama di slug pemain")
                 game_key = (row["game_player_id"], serial)
                 if game_key in game_keys:
                     raise PackError(f"Baris {line_no}: game_player_id + serial terduplikat")
@@ -105,6 +185,10 @@ def read_mappings(csv_path: Path) -> list[dict]:
         raise PackError("Tidak ada mapping terverifikasi; Release Data Pack kosong tidak boleh diterbitkan")
     if len(rows) > MAX_MAPPINGS:
         raise PackError(f"Jumlah mapping melebihi batas {MAX_MAPPINGS}")
+    if (roster_json is None) != (player_names_tsv is None):
+        raise PackError("Validasi crosswalk membutuhkan roster JSON dan player_names.tsv sekaligus")
+    if roster_json is not None and player_names_tsv is not None:
+        validate_roster_crosswalk(rows, roster_json, player_names_tsv)
     rows.sort(key=lambda r: (int(r["game_player_id"]), r["game_player_serial"]))
     return rows
 
@@ -162,10 +246,11 @@ def zip_write_bytes(zf: zipfile.ZipFile, name: str, data: bytes) -> None:
 
 
 def build_pack(csv_path: Path, output: Path, version: str, photos_dir: Path | None = None,
-               generated_at: str | None = None) -> dict:
+               generated_at: str | None = None, roster_json: Path | None = None,
+               player_names_tsv: Path | None = None) -> dict:
     if not VERSION_RE.fullmatch(version):
         raise PackError("Versi harus SemVer stabil X.Y.Z, contoh 1.0.0")
-    rows = read_mappings(csv_path)
+    rows = read_mappings(csv_path, roster_json, player_names_tsv)
     mappings_obj = {"schema_version": SCHEMA_VERSION, "dataset_version": version, "mappings": rows}
     mappings_bytes = (json.dumps(mappings_obj, ensure_ascii=False, indent=2, sort_keys=True) + "\n").encode("utf-8")
     photos = collect_photos(photos_dir, {r["pesdb_card_id"] for r in rows})
@@ -206,11 +291,16 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--csv", type=Path, default=Path("data/pesdb/mappings.csv"))
     parser.add_argument("--photos-dir", type=Path, default=Path("data/pesdb/photos"))
+    parser.add_argument("--roster-json", type=Path, default=Path("app/src/main/assets/players/squad_registry.json"),
+                        help="Roster sumber untuk memverifikasi pasangan game_player_id + serial")
+    parser.add_argument("--player-names-tsv", type=Path, default=Path("app/src/main/assets/player_names.tsv"),
+                        help="Nama pemain sumber untuk validasi silang identitas")
     parser.add_argument("--version", required=True)
     parser.add_argument("--output", type=Path, default=Path(f"dist/{ASSET_NAME}"))
     args = parser.parse_args(argv)
     try:
-        result = build_pack(args.csv, args.output, args.version, args.photos_dir)
+        result = build_pack(args.csv, args.output, args.version, args.photos_dir,
+                            roster_json=args.roster_json, player_names_tsv=args.player_names_tsv)
     except PackError as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

@@ -23,6 +23,43 @@ class PesdbReleasePackTests(unittest.TestCase):
             w = csv.DictWriter(f, fieldnames=COLUMNS)
             w.writeheader(); w.writerows(rows)
 
+    def write_crosswalk(self, root, game_id="12345", serial=7, name="Example Player"):
+        roster = root / "squad_registry.json"
+        names = root / "player_names.tsv"
+        roster.write_text(json.dumps({"players": [
+            {"player_id": game_id, "serial": serial, "name": None}
+        ]}), encoding="utf-8")
+        names.write_text(f"{game_id}\t{name}\n", encoding="utf-8")
+        return roster, names
+
+    def test_crosswalk_requires_exact_roster_pair_and_player_name(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td); source = root / "mappings.csv"
+            self.write_csv(source, [row()])
+            roster, names = self.write_crosswalk(root)
+            self.assertEqual(1, len(read_mappings(source, roster, names)))
+
+            wrong_serial = root / "wrong-serial.json"
+            wrong_serial.write_text(json.dumps({"players": [
+                {"player_id": "12345", "serial": 8, "name": None}
+            ]}), encoding="utf-8")
+            with self.assertRaises(PackError):
+                read_mappings(source, wrong_serial, names)
+
+            wrong_names = root / "wrong-names.tsv"
+            wrong_names.write_text("12345\tDifferent Player\n", encoding="utf-8")
+            with self.assertRaisesRegex(PackError, "player_names.tsv"):
+                read_mappings(source, roster, wrong_names)
+
+    def test_checked_in_production_mappings_match_current_roster_crosswalk(self):
+        root = Path(__file__).resolve().parents[2]
+        rows = read_mappings(
+            root / "data/pesdb/mappings.csv",
+            root / "app/src/main/assets/players/squad_registry.json",
+            root / "app/src/main/assets/player_names.tsv",
+        )
+        self.assertGreaterEqual(len(rows), 10)
+
     def test_builds_versioned_pack_with_manifest_checksum(self):
         with tempfile.TemporaryDirectory() as td:
             root = Path(td); source = root / "mappings.csv"; output = root / "pack.zip"

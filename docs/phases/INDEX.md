@@ -115,3 +115,4 @@ Dibuat otomatis dari judul tiap catatan fase.
 | 321 | Phase 321 — DT CPK FACE WESYS size-field / physical-payload audit | [PHASE321_DT_CPK_FACE_WESYS_SIZE_FIELD_PHYSICAL_PAYLOAD_AUDIT.md](PHASE321_DT_CPK_FACE_WESYS_SIZE_FIELD_PHYSICAL_PAYLOAD_AUDIT.md) |
 
 | 321 | Phase 321 — DT CPK FACE WESYS length-field and segment-boundary audit | [PHASE321_DT_CPK_FACE_WESYS_LENGTH_FIELD_AUDIT.md](PHASE321_DT_CPK_FACE_WESYS_LENGTH_FIELD_AUDIT.md) |
+| 365 | Phase 365 — PESDB Release Pack roster cross-validation and asset URL hardening | [PHASE365_PESDB_RELEASE_PACK_ROSTER_VALIDATION.md](PHASE365_PESDB_RELEASE_PACK_ROSTER_VALIDATION.md) |
