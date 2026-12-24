@@ -2412,6 +2412,11 @@ public final class CareerScreens {
         return p;
     }
 
+    private boolean isLandscape() {
+        return a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+    }
+
     private int dp(float v) { return (int) (v * a.getResources().getDisplayMetrics().density + 0.5f); }
 
     private void toast(String m) { KxToast.make(a, m, Toast.LENGTH_SHORT).show(); }
