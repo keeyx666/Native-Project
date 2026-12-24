@@ -72,7 +72,7 @@ public class VolumeService extends Service {
                     if ("logo_src".equals(k) || "cmode".equals(k)) {
                         h.removeCallbacks(albumWatch);
                         if (("album".equals(p.getString("logo_src", "club"))
-                                || !"custom".equals(p.getString("cmode", "app"))) && ready)
+                                || "album".equals(p.getString("cmode", "app"))) && ready)
                             h.postDelayed(albumWatch, 1200);
                         else albumShown = null;
                     }
