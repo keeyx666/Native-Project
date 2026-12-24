@@ -38,6 +38,42 @@ public class LangTest {
         assertEquals("Your Football, Your Control.", Lang.t("Your Football, Your Control."));
     }
 
+    @Test public void coreNativeScreensHaveEnglishLabelsWithoutIndonesianFallback() {
+        assertEquals("Week", Lang.t("Pekan"));
+        assertEquals("Join Online League", Lang.t("Daftar Liga Online"));
+        assertEquals("Choose an official club", Lang.t("Pilih klub resmi"));
+        assertEquals("ONLINE TRANSFER MARKET", Lang.t("BURSA TRANSFER ONLINE"));
+        assertEquals("KeeyX Data Center", Lang.t("Pusat Data KeeyX"));
+        assertEquals("Individual training", Lang.t("Latihan individu"));
+        assertEquals("Players", Lang.t("Pemain"));
+        assertEquals("Fixtures", Lang.t("Jadwal"));
+        assertEquals("Standings", Lang.t("Klasemen"));
+    }
+
+    @Test public void musicOverlayAndDialogCopyAreCovered() {
+        assertEquals("Music Settings", Lang.t("Pengaturan Musik"));
+        assertEquals("Disable", Lang.t("Nonaktifkan"));
+        assertEquals("Music button size · 120%", Lang.t("Ukuran tombol musik · 120%"));
+        assertEquals("Mute music", Lang.t("Bisukan musik"));
+        assertEquals("Clear playlist?", Lang.t("Kosongkan playlist?"));
+        assertEquals("All songs will be removed from the playlist. Files on your phone will not be deleted.",
+                Lang.t("Semua lagu dihapus dari playlist. File di HP tidak dihapus."));
+    }
+
+    @Test public void indonesianScreenLabelsRemainIndonesian() throws Exception {
+        use("id");
+        assertEquals("Daftar Liga Online", Lang.t("Daftar Liga Online"));
+        assertEquals("Pengaturan Musik", Lang.t("Pengaturan Musik"));
+        assertEquals("Pekan", Lang.t("Pekan"));
+    }
+
+    @Test public void appLanguageSelectorMatchesTheShippedTranslationPair() {
+        org.junit.Assert.assertArrayEquals(new String[]{"id", "en"}, KeeyXLocale.availableTags());
+        org.junit.Assert.assertEquals("id", KeeyXLocale.normalizeTag("fr"));
+        org.junit.Assert.assertEquals("id", KeeyXLocale.normalizeTag("in"));
+        org.junit.Assert.assertEquals("en", KeeyXLocale.normalizeTag("en-US"));
+    }
+
     @Test public void indonesianIsUntouched() throws Exception {
         use("id");
         assertEquals("Peringkat 11", Lang.t("Peringkat 11"));
