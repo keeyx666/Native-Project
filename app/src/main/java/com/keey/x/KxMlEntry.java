@@ -282,7 +282,7 @@ final class KxMlEntry {
         // Mode Offline: karier lokal tetap terpisah dari keanggotaan Liga Online.
         LinearLayout seg = ui.hbox();
         seg.setBackground(ui.rect(KxUi.alpha(ui.PANEL, 0.7f), 18, ui.LINE));
-        TextView s1 = ui.single("OFFLINE CAREER", 12.5f, ui.ON_ACCENT, true);
+        TextView s1 = ui.single("KARIER OFFLINE", 12.5f, ui.ON_ACCENT, true);
         s1.setPadding(ui.dp(16), ui.dp(7), ui.dp(16), ui.dp(7));
         s1.setBackground(ui.rect(ui.ACCENT, 18, 0));
         seg.addView(s1);

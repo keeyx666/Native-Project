@@ -55,7 +55,7 @@ public final class KxMusicPanelActivity extends Activity {
             catch (RuntimeException e) {
                 songPickerOpen = false;
                 KxMusicBubble.setPanelVisible(this, true);
-                KxToast.make(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show();
+                KxToast.make(this, Lang.t("Pemilih file tidak tersedia di HP ini."), Toast.LENGTH_SHORT).show();
             }
         });
         overlay.openStandalone(this::finish);

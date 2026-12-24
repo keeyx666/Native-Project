@@ -955,7 +955,7 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout clubIdentity = ui.vbox();
         clubIdentity.setPadding(ui.dp(14), 0, 0, 0);
-        TextView eyebrow = ui.caps("CLUB REPORT", 9.5f, ui.ACCENT);
+        TextView eyebrow = ui.caps("LAPORAN KLUB", 9.5f, ui.ACCENT);
         eyebrow.setLetterSpacing(0.16f);
         clubIdentity.addView(eyebrow);
         TextView clubTitle = ui.single(sd.clubName(me), 21, ui.TEXT, true);
@@ -1318,7 +1318,7 @@ public final class GameScreens implements GameShell.Renderer {
         box.setBackground(heroBackground());
         box.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(16));
         LinearLayout top = ui.hbox();
-        TextView tag = ui.caps("Matchday", 10.5f, ui.ON_ACCENT);
+        TextView tag = ui.caps("Pekan Pertandingan", 10.5f, ui.ON_ACCENT);
         tag.setBackground(ui.rect(ui.ACCENT, 11, 0));
         tag.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
         top.addView(tag);
@@ -1576,7 +1576,7 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout identity = ui.vbox();
         identity.setPadding(ui.dp(14), 0, 0, 0);
-        TextView profileEyebrow = ui.caps("CLUB PROFILE", 9.5f, ui.ACCENT);
+        TextView profileEyebrow = ui.caps("PROFIL KLUB", 9.5f, ui.ACCENT);
         profileEyebrow.setLetterSpacing(0.14f);
         identity.addView(profileEyebrow);
         TextView name = ui.text(sd.clubName(me), 20, ui.TEXT, true);
@@ -2455,7 +2455,7 @@ public final class GameScreens implements GameShell.Renderer {
 
         // ---- bilah atas (index.html vPlayers): cari, urut, arah urutan
         android.widget.EditText q = new android.widget.EditText(a);
-        q.setHint("Cari nama, posisi, negara, ID…");
+        q.setHint(Lang.t("Cari nama, posisi, negara, ID…"));
         q.setText(playerQuery);
         q.setSingleLine(true);
         q.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH);
@@ -4525,7 +4525,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout btnBox = ui.section("TOMBOL MUSIK", "piringan");
         // Samakan kontrol utama dengan legacy index.html: pemutar dan tombol piringan diatur terpisah.
         android.widget.Switch playerEnabled = new android.widget.Switch(a);
-        playerEnabled.setText("Aktifkan pemutar musik");
+        playerEnabled.setText(Lang.t("Aktifkan pemutar musik"));
         playerEnabled.setTextColor(ui.TEXT);
         playerEnabled.setChecked(KxMusicOverlay.installed(a));
         playerEnabled.setOnCheckedChangeListener((button, checked) -> {
@@ -4564,7 +4564,7 @@ public final class GameScreens implements GameShell.Renderer {
             body.addView(volSlider(mp, "size", "Ukuran tombol musik", 60, 160, 100, "%"));
             body.addView(volSlider(mp, "show", "Bagian yang terlihat", 30, 100, 100, "%"));
             android.widget.Switch visible = new android.widget.Switch(a);
-            visible.setText("Tampilkan tombol musik");
+            visible.setText(Lang.t("Tampilkan tombol musik"));
             visible.setTextColor(ui.TEXT);
             visible.setChecked(!mp.getBoolean("hidden", false));
             visible.setOnCheckedChangeListener((b, checked) -> KxMusicOverlay.setDiscShown(a, checked));
@@ -4662,7 +4662,7 @@ public final class GameScreens implements GameShell.Renderer {
         c.addView(ui.text("KeeyX Online · butuh internet", 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
         final EditText q = new EditText(a);
         ui.styleInput(q);
-        q.setHint("Cari lagu atau artis");
+        q.setHint(Lang.t("Cari lagu atau artis"));
         q.setHintTextColor(ui.DIM);
         q.setTextColor(ui.TEXT);
         q.setSingleLine(true);
@@ -4727,7 +4727,7 @@ public final class GameScreens implements GameShell.Renderer {
         EditText q = new EditText(a);
         ui.styleInput(q);
         q.setSingleLine(true);
-        q.setHint("Nama atau posisi");
+        q.setHint(Lang.t("Nama atau posisi"));
         q.setTextColor(ui.TEXT);
         q.setHintTextColor(ui.MUTED);
         find.addView(q, ui.match());
@@ -4834,7 +4834,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout soundtrack = ui.section("MUSIK OTOMATIS", "Diputar saat KeeyX dibuka");
         if (VipStatus.active(a)) {
             CheckBox autoMusic = new CheckBox(a);
-            autoMusic.setText("Putar musik latar otomatis");
+            autoMusic.setText(Lang.t("Putar musik latar otomatis"));
             autoMusic.setTextColor(ui.TEXT);
             autoMusic.setTextSize(13);
             autoMusic.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.ACCENT));
@@ -4852,7 +4852,7 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout haptics = ui.section("GETARAN", "Efek getar saat interaksi di KeeyX");
         CheckBox vibration = new CheckBox(a);
-        vibration.setText("Aktifkan getaran");
+        vibration.setText(Lang.t("Aktifkan getaran"));
         vibration.setTextColor(ui.TEXT);
         vibration.setTextSize(13);
         vibration.setButtonTintList(android.content.res.ColorStateList.valueOf(ui.ACCENT));
@@ -6126,7 +6126,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout redeem = ui.section("MASUKKAN KODE VIP", null);
         EditText in = new EditText(a);
         ui.styleInput(in);
-        in.setHint("Tempel kode VIP di sini");
+        in.setHint(Lang.t("Tempel kode VIP di sini"));
         in.setTextColor(ui.TEXT);
         in.setHintTextColor(ui.MUTED);
         in.setMinLines(2);
@@ -6248,12 +6248,12 @@ public final class GameScreens implements GameShell.Renderer {
         if (DataPackManager.isRunning()) { toast("Unduhan lain masih berjalan"); return; }
         install.setEnabled(false);
         status.setVisibility(View.VISIBLE);
-        status.setText("Memeriksa GitHub Releases…");
+        status.setText(Lang.t("Memeriksa GitHub Releases…"));
         new Thread(() -> {
             try {
                 PesdbReleaseCatalog.ReleaseInfo release = PesdbReleaseCatalog.fetchLatest();
                 a.runOnUiThread(() -> {
-                    status.setText("Mengunduh PESDB Data Pack v" + release.version + "…");
+                    status.setText(Lang.t("Mengunduh PESDB Data Pack v") + release.version + "…");
                     installDataPackAtUrl(DataPackManager.Pack.PESDB, release.assetUrl, install, status);
                 });
             } catch (Exception e) {
@@ -6403,7 +6403,7 @@ public final class GameScreens implements GameShell.Renderer {
         EditText in = new EditText(a);
         ui.styleInput(in);
         in.setSingleLine(true);
-        in.setHint("mis. fc-barcelona");
+        in.setHint(Lang.t("mis. fc-barcelona"));
         in.setText(crests.override(id));
         LinearLayout wrapBox = ui.vbox();
         wrapBox.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
@@ -6542,7 +6542,7 @@ public final class GameScreens implements GameShell.Renderer {
             body.addView(ui.text("Gambar album mengikuti lagu yang sedang diputar. Gambar HP dipilih dari galeri.",
                     11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
             android.widget.Switch visible = new android.widget.Switch(a);
-            visible.setText("Tampilkan tombol volume");
+            visible.setText(Lang.t("Tampilkan tombol volume"));
             visible.setTextColor(ui.TEXT);
             visible.setChecked(vp.getBoolean("visible", true));
             visible.setOnCheckedChangeListener((b, checked) -> {
@@ -6784,8 +6784,8 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void loadAllRankLeaderboard(TextView status,TextView rows,android.widget.Button refresh) {
         NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX untuk melihat peringkat global.");rows.setText("");refresh.setEnabled(false);return;}
-        refresh.setEnabled(false);refresh.setText("Memuat…");
+        if(!KxAccount.hasLogin(a)){status.setText(Lang.t("Login akun KeeyX untuk melihat peringkat global."));rows.setText("");refresh.setEnabled(false);return;}
+        refresh.setEnabled(false);refresh.setText(Lang.t("Memuat…"));
         leagueExecutor.execute(()->{
             try {
                 String token=prepareOnlineTokenOnWorker(cfg);
@@ -6876,7 +6876,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void loadAllRankProfileStatus(TextView status) {
         NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX untuk mengaktifkan All Rank.");return;}
+        if(!KxAccount.hasLogin(a)){status.setText(Lang.t("Login akun KeeyX untuk mengaktifkan All Rank."));return;}
         leagueExecutor.execute(()->{
             try {
                 String token=prepareOnlineTokenOnWorker(cfg);
@@ -6893,8 +6893,8 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void setupAllRankProfile(TextView status,android.widget.Button button) {
         NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX terlebih dahulu untuk memilih klub All Rank.");toast("Login akun KeeyX terlebih dahulu.");return;}
-        button.setEnabled(false);button.setText("Memuat klub…");
+        if(!KxAccount.hasLogin(a)){status.setText(Lang.t("Login akun KeeyX terlebih dahulu untuk memilih klub All Rank."));toast(Lang.t("Login akun KeeyX terlebih dahulu."));return;}
+        button.setEnabled(false);button.setText(Lang.t("Memuat klub…"));
         leagueExecutor.execute(()->{
             try {
                 String token=prepareOnlineTokenOnWorker(cfg);
@@ -6908,36 +6908,36 @@ public final class GameScreens implements GameShell.Renderer {
                     choices.add(club);labels.add(name+" · 30 pemain");
                 }
                 leagueMain.post(()->{
-                    button.setEnabled(true);button.setText("Pilih klub resmi");
-                    if(choices.isEmpty()){status.setText("Katalog resmi belum menyediakan klub dengan 30 pemain tervalidasi.");return;}
+                    button.setEnabled(true);button.setText(Lang.t("Pilih klub resmi"));
+                    if(choices.isEmpty()){status.setText(Lang.t("Katalog resmi belum menyediakan klub dengan 30 pemain tervalidasi."));return;}
                     new KxDialog(a).setTitle("PILIH KLUB ALL RANK")
                         .setMessage("Roster 30 pemain diambil dan diverifikasi server. Ini tidak mengubah klub atau save Offline.")
                         .setItems(labels.toArray(new String[0]),(d,w)->{
                             if(w<0||w>=choices.size())return;
                             JSONObject chosen=choices.get(w);
-                            button.setEnabled(false);button.setText("Menyimpan…");
+                            button.setEnabled(false);button.setText(Lang.t("Menyimpan…"));
                             leagueExecutor.execute(()->{
                                 try {
                                     JSONObject saved=api.saveAllRankProfile(token,chosen.optString("club_id",""));
                                     JSONObject profile=api.allRankProfile(token);
                                     String msg=profile==null?"Profil tersimpan, tetapi roster belum dapat dimuat.":
                                         profile.optString("club_name",chosen.optString("club_name"))+" · "+profile.optInt("player_count")+" pemain resmi siap.";
-                                    leagueMain.post(()->{button.setEnabled(true);button.setText("Pilih klub resmi");status.setText(msg);});
+                                    leagueMain.post(()->{button.setEnabled(true);button.setText(Lang.t("Pilih klub resmi"));status.setText(msg);});
                                 } catch(Exception e){String msg="Gagal menyimpan klub: "+GameLabels.msg(e);
-                                    leagueMain.post(()->{button.setEnabled(true);button.setText("Pilih klub resmi");status.setText(msg);});}
+                                    leagueMain.post(()->{button.setEnabled(true);button.setText(Lang.t("Pilih klub resmi"));status.setText(msg);});}
                             });
                         }).setNegativeButton("Batal",null).show();
                 });
             } catch(Exception e){String msg=GameLabels.msg(e);leagueMain.post(()->{
-                button.setEnabled(true);button.setText("Pilih klub resmi");status.setText("Katalog gagal dimuat: "+msg);
+                button.setEnabled(true);button.setText(Lang.t("Pilih klub resmi"));status.setText("Katalog gagal dimuat: "+msg);
             });}
         });
     }
 
     private void startAllRank(TextView status,android.widget.Button button) {
         NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX terlebih dahulu untuk bermain All Rank.");toast("Login akun KeeyX terlebih dahulu.");return;}
-        button.setEnabled(false);button.setText("Memuat roster…");
+        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX terlebih dahulu untuk bermain All Rank.");toast(Lang.t("Login akun KeeyX terlebih dahulu."));return;}
+        button.setEnabled(false);button.setText(Lang.t("Memuat roster…"));
         leagueExecutor.execute(()->{
             try {
                 String token=prepareOnlineTokenOnWorker(cfg);
@@ -6955,11 +6955,11 @@ public final class GameScreens implements GameShell.Renderer {
                     labels.add(player.optString("name",player.optString("short_name","Pemain "+(i+1)))+" · "+player.optString("position", "Resmi"));
                 }
                 leagueMain.post(()->{
-                    button.setEnabled(true);button.setText("Main All Rank");
+                    button.setEnabled(true);button.setText(Lang.t("Main All Rank"));
                     chooseAllRankStartingXi(token,profile.optString("club_name","Klub resmi"),keys,labels);
                 });
             }catch(Exception e){String msg=GameLabels.msg(e);leagueMain.post(()->{
-                button.setEnabled(true);button.setText("Main All Rank");status.setText(msg);
+                button.setEnabled(true);button.setText(Lang.t("Main All Rank"));status.setText(msg);
             });}
         });
     }
@@ -7030,9 +7030,9 @@ public final class GameScreens implements GameShell.Renderer {
     /** Pilih klub dan skuad dari katalog resmi server; tidak menyentuh save Offline. */
     private void selectOfficialOnlineClub(TextView status,android.widget.Button button,TextView totals,
             TextView league,TextView table,TextView fixtures,TextView awards,TextView performance,TextView seasonHistory) {
-        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX terlebih dahulu.");return;}
+        if(!KxAccount.hasLogin(a)){status.setText(Lang.t("Login akun KeeyX terlebih dahulu."));return;}
         final NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        button.setEnabled(false);button.setText("Memuat klub resmi...");
+        button.setEnabled(false);button.setText(Lang.t("Memuat klub resmi..."));
         leagueExecutor.execute(()->{
             try {
                 String token=prepareOnlineTokenOnWorker(cfg);
@@ -7046,9 +7046,9 @@ public final class GameScreens implements GameShell.Renderer {
                     available.add(club);labels.add(name+" · 30 pemain resmi");
                 }
                 leagueMain.post(()->{
-                    button.setEnabled(true);button.setText("Daftar Liga Online");
+                    button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));
                     if(available.isEmpty()){
-                        status.setText("Katalog klub resmi belum tersedia atau belum memiliki 30 pemain tervalidasi. Pendaftaran ditahan; tidak memakai data .Xsave Offline.");
+                        status.setText(Lang.t("Katalog klub resmi belum tersedia atau belum memiliki 30 pemain tervalidasi. Pendaftaran ditahan; tidak memakai data .Xsave Offline."));
                         return;
                     }
                     new KxDialog(a).setTitle("PILIH KLUB RESMI").setMessage("Pilih klub dari katalog server KeeyX. Skuad Online akan dibuat server dan terpisah dari Offline.")
@@ -7059,7 +7059,7 @@ public final class GameScreens implements GameShell.Renderer {
                         }).setNegativeButton("Batal",null).show();
                 });
             }catch(Exception e){String msg=e.getMessage()==null?"Gagal memuat katalog resmi":e.getMessage();
-                leagueMain.post(()->{button.setEnabled(true);button.setText("Daftar Liga Online");status.setText(msg);});}
+                leagueMain.post(()->{button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));status.setText(msg);});}
         });
     }
 
@@ -7067,9 +7067,9 @@ public final class GameScreens implements GameShell.Renderer {
             TextView league,TextView table,TextView fixtures,TextView awards,TextView performance,TextView seasonHistory,
             String token,JSONObject club) {
         final String clubId=club.optString("club_id",""),clubName=club.optString("club_name","");
-        if(clubId.isEmpty()||clubName.isEmpty()){status.setText("Identitas klub resmi tidak valid.");return;}
-        button.setEnabled(false);button.setText("Memuat roster resmi...");
-        status.setText("Mengambil katalog pemain resmi untuk klub terpilih.");
+        if(clubId.isEmpty()||clubName.isEmpty()){status.setText(Lang.t("Identitas klub resmi tidak valid."));return;}
+        button.setEnabled(false);button.setText(Lang.t("Memuat roster resmi..."));
+        status.setText(Lang.t("Mengambil katalog pemain resmi untuk klub terpilih."));
         leagueExecutor.execute(()->{
             try {
                 NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
@@ -7087,7 +7087,7 @@ public final class GameScreens implements GameShell.Renderer {
                         " · "+player.optString("position","Resmi"));
                 }
                 leagueMain.post(()->{
-                    button.setEnabled(true);button.setText("Daftar Liga Online");
+                    button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));
                     if(keys.size()<30){
                         status.setText("Katalog klub ini hanya menyediakan "+keys.size()+
                             " pemain valid. Registrasi membutuhkan tepat 30 pemain resmi; pendaftaran belum dikirim.");
@@ -7098,7 +7098,7 @@ public final class GameScreens implements GameShell.Renderer {
                 });
             }catch(Exception e){
                 String msg=e.getMessage()==null?"Gagal memuat roster resmi":e.getMessage();
-                leagueMain.post(()->{button.setEnabled(true);button.setText("Daftar Liga Online");
+                leagueMain.post(()->{button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));
                     status.setText("Roster resmi gagal dimuat: "+msg);});
             }
         });
@@ -7169,19 +7169,19 @@ public final class GameScreens implements GameShell.Renderer {
             TextView league,TextView table,TextView fixtures,TextView awards,TextView performance,TextView seasonHistory,
             String token,String clubId,String clubName,ArrayList<String> squadKeys,JSONArray matchdayKeys) {
         JSONArray squad=new JSONArray();for(String key:squadKeys)squad.put(key);
-        button.setEnabled(false);button.setText("Mendaftarkan...");
-        status.setText("Mengirim skuad 30 pemain dan matchday 11+13 ke server KeeyX.");
+        button.setEnabled(false);button.setText(Lang.t("Mendaftarkan..."));
+        status.setText(Lang.t("Mengirim skuad 30 pemain dan matchday 11+13 ke server KeeyX."));
         leagueExecutor.execute(()->{
             try {
                 NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
                 JSONObject result=api.registerLeague(token,clubId,clubName,squad,matchdayKeys);
                 String message=result.optBoolean("already_registered")?"Akun sudah terdaftar di liga aktif.":
                     "Pendaftaran berhasil. Divisi "+result.optInt("division")+".";
-                leagueMain.post(()->{button.setEnabled(true);button.setText("Daftar Liga Online");status.setText(message);
+                leagueMain.post(()->{button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));status.setText(message);
                     loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory);});
             }catch(Exception e){
                 String msg=e.getMessage()==null?"Pendaftaran gagal":e.getMessage();
-                leagueMain.post(()->{button.setEnabled(true);button.setText("Daftar Liga Online");
+                leagueMain.post(()->{button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));
                     status.setText("Pendaftaran gagal: "+msg);});
             }
         });
@@ -7191,7 +7191,7 @@ public final class GameScreens implements GameShell.Renderer {
     private void openOnlineTransferMarket(android.widget.Button trigger) {
         if(!KxAccount.hasLogin(a)){new KxDialog(a).setTitle("BURSA TRANSFER ONLINE").setMessage("Login akun KeeyX terlebih dahulu.").setPositiveButton("Tutup",null).show();return;}
         final NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        trigger.setEnabled(false);trigger.setText("Memuat bursa...");
+        trigger.setEnabled(false);trigger.setText(Lang.t("Memuat bursa..."));
         leagueExecutor.execute(()->{
             try {
                 String token=prepareOnlineTokenOnWorker(cfg);
@@ -7206,11 +7206,11 @@ public final class GameScreens implements GameShell.Renderer {
                 JSONArray offers=api.incomingLeagueTransferOffers(token,seasonId);
                 JSONObject budget=api.leagueTransferBudget(token,seasonId); long balance=budget.optLong("balance",0);
                 leagueMain.post(()->{
-                    trigger.setEnabled(true);trigger.setText("Buka bursa transfer online");
+                    trigger.setEnabled(true);trigger.setText(Lang.t("Buka bursa transfer online"));
                     showOnlineTransferMenu(token,seasonId,clubs,offers,balance);
                 });
             }catch(Exception e){String msg=e.getMessage()==null?"Gagal memuat bursa":e.getMessage();leagueMain.post(()->{
-                trigger.setEnabled(true);trigger.setText("Buka bursa transfer online");
+                trigger.setEnabled(true);trigger.setText(Lang.t("Buka bursa transfer online"));
                 new KxDialog(a).setTitle("BURSA TRANSFER").setMessage(msg).setPositiveButton("Tutup",null).show();
             });}
         });
@@ -7278,7 +7278,7 @@ public final class GameScreens implements GameShell.Renderer {
     private void showOnlineTransferFee(String token,String seasonId,long target,String playerKey,String playerName,String clubName) {
         LinearLayout form=ui.vbox();
         form.addView(ui.text("Masukkan biaya transfer dalam KX. Isi 0 untuk transfer gratis.",12,ui.MUTED,false));
-        EditText feeInput=new EditText(a);ui.styleInput(feeInput);feeInput.setSingleLine(true);feeInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);feeInput.setHint("Biaya transfer (KX)");feeInput.setText("0");
+        EditText feeInput=new EditText(a);ui.styleInput(feeInput);feeInput.setSingleLine(true);feeInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);feeInput.setHint(Lang.t("Biaya transfer (KX)"));feeInput.setText("0");
         form.addView(feeInput,ui.margins(0,10,0,0));
         new KxDialog(a).setTitle("NEGOSIASI BIAYA TRANSFER").setView(form).setNegativeButton("Batal",null).setPositiveButton("Kirim penawaran",(d,w)->{
             try { long fee=Long.parseLong(feeInput.getText().toString().trim()); if(fee<0||fee>1000000000L)throw new IllegalArgumentException();
@@ -7334,9 +7334,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void loadOnlineLeagueDashboard(TextView status,TextView totals,TextView league,
             TextView table,TextView fixtures,TextView awards,TextView performance,TextView seasonHistory) {
-        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX diperlukan untuk membuka Liga Online.");return;}
+        if(!KxAccount.hasLogin(a)){status.setText(Lang.t("Login akun KeeyX diperlukan untuk membuka Liga Online."));return;}
         final NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        status.setText("Menghubungkan ke server KeeyX...");
+        status.setText(Lang.t("Menghubungkan ke server KeeyX..."));
         leagueExecutor.execute(()->{
             try {
                 String token=prepareOnlineTokenOnWorker(cfg);
@@ -7403,7 +7403,7 @@ public final class GameScreens implements GameShell.Renderer {
                 final String x1=total,x2=leagueText,x3=tableText,x4=fixtureText,x5=awardText,x6=performanceText,x7=historyText.toString();
                 final JSONArray clubDirectory=directoryRows;
                 final JSONArray matchHistory=fixtureRows;
-                leagueMain.post(()->{status.setText("Terhubung · data diperbarui dari server.");totals.setText(x1);
+                leagueMain.post(()->{status.setText(Lang.t("Terhubung · data diperbarui dari server."));totals.setText(x1);
                     league.setText(x2);table.setText(x3);fixtures.setText(x4);awards.setText(x5);performance.setText(x6);seasonHistory.setText(x7);
                     if(clubDirectory!=null&&clubDirectory.length()>0){
                         table.setText(x3+"\n\nKetuk untuk melihat profil klub dan lawan.");
@@ -7412,7 +7412,7 @@ public final class GameScreens implements GameShell.Renderer {
                         fixtures.setOnClickListener(v->showOnlineFixtureHistory(matchHistory));
                     }else{table.setOnClickListener(null);fixtures.setOnClickListener(null);}
                 });
-            }catch(Exception e){String msg=e.getMessage()==null?"Koneksi gagal":e.getMessage();leagueMain.post(()->status.setText("Gagal memuat: "+msg));}
+            }catch(Exception e){String msg=e.getMessage()==null?"Koneksi gagal":e.getMessage();leagueMain.post(()->status.setText(Lang.t("Gagal memuat: ")+msg));}
         });
     }
 
@@ -7817,7 +7817,7 @@ public final class GameScreens implements GameShell.Renderer {
         final EditText in = new EditText(a);
         ui.styleInput(in);
         in.setSingleLine(true);
-        in.setHint("Nama pelatih");
+        in.setHint(Lang.t("Nama pelatih"));
         in.setText("Pelatih KeeyX");
         LinearLayout f = ui.vbox();
         f.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
@@ -8170,7 +8170,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** Online memakai roster resmi server; tidak membaca repo, activeSave, atau .Xsave Offline. */
     private void startOnline(final boolean live) {
         final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
-        if (!KxAccount.hasLogin(a)) { toast("Login akun KeeyX terlebih dahulu."); return; }
+        if (!KxAccount.hasLogin(a)) { toast(Lang.t("Login akun KeeyX terlebih dahulu.")); return; }
         new Thread(() -> {
             try {
                 final String token = prepareOnlineTokenOnWorker(cfg);
@@ -8311,7 +8311,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void showOnlineRank(final String sort, final String query, final int division, final String seasonId) {
         final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
-        if (!KxAccount.hasLogin(a)) { toast("Login akun KeeyX terlebih dahulu."); return; }
+        if (!KxAccount.hasLogin(a)) { toast(Lang.t("Login akun KeeyX terlebih dahulu.")); return; }
         new Thread(() -> {
             try {
                 final String token = prepareOnlineTokenOnWorker(cfg);
@@ -8332,7 +8332,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout searchRow = ui.hbox();
         android.widget.EditText search = new android.widget.EditText(a);
         search.setSingleLine(true); search.setText(query == null ? "" : query);
-        search.setHint("Nama pemain / klub"); search.setTextColor(ui.TEXT); search.setHintTextColor(ui.MUTED);
+        search.setHint(Lang.t("Nama pemain / klub")); search.setTextColor(ui.TEXT); search.setHintTextColor(ui.MUTED);
         searchRow.addView(search, ui.weight(1, 0));
         android.widget.Button find = ui.button("Cari", true);
         find.setOnClickListener(v -> showOnlineRank(sort, search.getText().toString().trim(), division, seasonId));
@@ -8340,7 +8340,7 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(searchRow, ui.margins(0, 0, 0, 8));
         LinearLayout filterRow=ui.hbox();
         android.widget.EditText divInput=new android.widget.EditText(a);divInput.setSingleLine(true);divInput.setInputType(android.text.InputType.TYPE_CLASS_NUMBER);
-        divInput.setHint("Divisi 1-10 (opsional)");divInput.setTextColor(ui.TEXT);divInput.setHintTextColor(ui.MUTED);
+        divInput.setHint(Lang.t("Divisi 1-10 (opsional)"));divInput.setTextColor(ui.TEXT);divInput.setHintTextColor(ui.MUTED);
         if(division>0)divInput.setText(String.valueOf(division));
         filterRow.addView(divInput,ui.weight(0.9f,0));
         final String[] selectedSeason={seasonId==null?"":seasonId};
@@ -8562,7 +8562,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void askIp(JSONObject team, LocalMatch lm, LocalMatch.Listener l) {
         final android.widget.EditText ip = new android.widget.EditText(a);
-        ip.setHint("contoh 192.168.43.1");
+        ip.setHint(Lang.t("contoh 192.168.43.1"));
         ip.setInputType(android.text.InputType.TYPE_CLASS_PHONE);
         new KxDialog(a)
                 .setTitle("IP tuan rumah")
@@ -9109,7 +9109,7 @@ public final class GameScreens implements GameShell.Renderer {
         save.setOnClickListener(v -> {
             if (!VipStatus.require(a, NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION)) return;
             final android.widget.EditText name = new android.widget.EditText(a);
-            name.setHint("mis. Barca, Malam, Emas");
+            name.setHint(Lang.t("mis. Barca, Malam, Emas"));
             new KxDialog(a).setTitle("Nama preset").setView(name)
                     .setPositiveButton("Simpan", (dd, w) -> {
                         String n = name.getText().toString().trim();

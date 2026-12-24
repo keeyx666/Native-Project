@@ -618,7 +618,7 @@ public final class GameShell {
         LinearLayout identity = ui.vbox();
         identity.setGravity(Gravity.CENTER_VERTICAL);
         identity.addView(logoText(18), new LinearLayout.LayoutParams(-2, -2));
-        TextView world = ui.single(majesty ? "X MAJESTY  ·  GLOBAL RANK" : "X LEAGUE  ·  ONLINE WORLD",
+        TextView world = ui.single(majesty ? "X MAJESTY · PERINGKAT GLOBAL" : "X LEAGUE · DUNIA ONLINE",
                 9.5f, accent, true);
         world.setLetterSpacing(0.08f);
         world.setPadding(0, ui.dp(2), 0, 0);
@@ -1061,12 +1061,12 @@ public final class GameShell {
         }
         col.addView(brandLine, new LinearLayout.LayoutParams(-1, -2));
         String[] hi = headerInfo();
-        TextView clubName = ui.single(host.save() == null ? "Football management" : hi[0],
+        TextView clubName = ui.single(host.save() == null ? "Manajemen Sepak Bola" : hi[0],
                 12.5f, ui.TEXT, true);
         clubName.setPadding(0, ui.dp(4), 0, 0);
         clubName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         col.addView(clubName);
-        TextView seasonMeta = ui.single(host.save() == null ? "NATIVE EDITION" : hi[1] + "  ·  KEEYX CAREER",
+        TextView seasonMeta = ui.single(host.save() == null ? "EDISI NATIVE" : hi[1] + "  ·  KARIER KEEYX",
                 9.5f, ui.MUTED, true);
         seasonMeta.setLetterSpacing(0.10f);
         seasonMeta.setPadding(0, ui.dp(2), 0, 0);

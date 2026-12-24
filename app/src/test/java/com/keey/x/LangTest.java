@@ -60,6 +60,35 @@ public class LangTest {
                 Lang.t("Semua lagu dihapus dari playlist. File di HP tidak dihapus."));
     }
 
+    @Test public void homeCareerDatabaseAndSettingsCopyAreTranslated() {
+        assertEquals("Choose save folder", Lang.t("Pilih folder simpan"));
+        assertEquals("Match Center", Lang.t("Pusat Pertandingan"));
+        assertEquals("Player database", Lang.t("Database pemain"));
+        assertEquals("Sync players from PESDB", Lang.t("Sinkron pemain dari PESDB"));
+        assertEquals("Formation editor", Lang.t("Editor formasi"));
+        assertEquals("Club finances", Lang.t("Keuangan klub"));
+        assertEquals("Cloud version history", Lang.t("Riwayat versi Cloud"));
+        assertEquals("Display mode", Lang.t("Mode Tampilan"));
+        assertEquals("OFFLINE CAREER", Lang.t("KARIER OFFLINE"));
+    }
+
+    @Test public void assetAndAccountFeedbackAreTranslated() {
+        assertEquals("Download Body v11", Lang.t("Unduh Body v11"));
+        assertEquals("Package is already available", Lang.t("Paket sudah tersedia"));
+        assertEquals("Sign in before purchasing VIP.", Lang.t("Login terlebih dahulu untuk membeli VIP."));
+        assertEquals("Transfer failed", Lang.t("Transfer gagal"));
+    }
+
+    @Test public void directInputAndOnlineCompetitionLabelsAreTranslated() {
+        assertEquals("Search name, position, country, ID…", Lang.t("Cari nama, posisi, negara, ID…"));
+        assertEquals("Enable music player", Lang.t("Aktifkan pemutar musik"));
+        assertEquals("Show volume button", Lang.t("Tampilkan tombol volume"));
+        assertEquals("Auto-play background music", Lang.t("Putar musik latar otomatis"));
+        assertEquals("Checking GitHub Releases…", Lang.t("Memeriksa GitHub Releases…"));
+        assertEquals("Loading official clubs...", Lang.t("Memuat klub resmi..."));
+        assertEquals("Join Online League", Lang.t("Daftar Liga Online"));
+    }
+
     @Test public void indonesianScreenLabelsRemainIndonesian() throws Exception {
         use("id");
         assertEquals("Daftar Liga Online", Lang.t("Daftar Liga Online"));
