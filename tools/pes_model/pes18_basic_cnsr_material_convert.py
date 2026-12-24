@@ -40,7 +40,12 @@ def parse_mtl(data: bytes) -> dict[str, Any]:
     for role,filename in MAPS.items():
         if samplers[role]["path"] != filename: raise ConvertError(f"{role} path must be local {filename}")
         srgb = "1" if role == "DiffuseMap" else "0"
-        if samplers[role].get("srgb") != srgb: raise ConvertError(f"{role} expected sRGB={srgb}")
+        actual_srgb = samplers[role].get("srgb")
+        if role == "RoughnessMap" and actual_srgb is None:
+            # PES18 source MTL omits this attribute for RoughnessMap; preserve omission.
+            continue
+        if actual_srgb != srgb:
+            raise ConvertError(f"{role} expected sRGB={srgb}, got {actual_srgb!r}")
     states = {}
     for s in mat.findall("state"):
         n,v=s.get("name"),s.get("value")

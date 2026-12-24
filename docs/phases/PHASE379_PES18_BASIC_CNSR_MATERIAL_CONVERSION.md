@@ -14,15 +14,15 @@ Add a repeatable, read-only converter for the PES18 playersuit source material:
 - Samplers: \`DiffuseMap\`, \`NormalMap\`, \`RoughnessMap\`, and \`SpecularMap\`
 - Textures: \`playersuit_bsm.dds\`, \`playersuit_nrm.dds\`, \`playersuit_rgm.dds\`, and \`playersuit_spe.dds\`
 
-The converter uses the existing bounds-checked CPK/WESYS reader. It validates the MTL/XML, requires the exact four sampler roles and material-local paths, checks the sRGB flags, validates each complete declared DDS mip payload, retains the decoded original DDS files, and decodes the top mip of DXT1/DXT5 into RGBA8 PNG previews. Source sampler attributes and material states are retained in a JSON report with hashes.
+The converter uses the existing bounds-checked CPK/WESYS reader. It validates the MTL/XML, requires the exact four sampler roles and material-local paths, validates declared sRGB flags while preserving an omitted RoughnessMap flag, and checks each complete declared DDS mip payload, retains the decoded original DDS files, and decodes the top mip of DXT1/DXT5 into RGBA8 PNG previews. Source sampler attributes and material states are retained in a JSON report with hashes.
 
 ## Material semantics boundary
 
-This phase proves source conversion, not shader equivalence. The four source maps stay distinct. The MTL's diffuse sRGB flag and non-sRGB flags for normal/specular/roughness are retained. No guessed channel packing or mapping of SpecularMap/RoughnessMap to glTF metallic-roughness is performed. A Filament Basic_CNSR-equivalent material remains a later renderer task.
+This phase proves source conversion, not shader equivalence. The four source maps stay distinct. The MTL's diffuse sRGB flag and its declared non-sRGB flags are retained. The source omits the sRGB attribute for RoughnessMap, so the converter preserves that omission rather than supplying an assumed value. No guessed channel packing or mapping of SpecularMap/RoughnessMap to glTF metallic-roughness is performed. A Filament Basic_CNSR-equivalent material remains a later renderer task.
 
 ## Tests and workflow
 
-Nine focused tests cover DXT1 opaque/transparent decoding, DXT5 alpha decoding, complete mip accounting, PNG CRC/scanline validation, invalid DDS rejection, exact Basic_CNSR sampler mapping, path traversal rejection, and wrong-shader rejection. The PES18 core CPK census workflow compiles and runs the converter tests, executes the converter on the pinned dt32 CPK, and uploads the MTL, decoded DDS files, PNG previews, and conversion report as an Actions artifact.
+Ten focused tests cover DXT1 opaque/transparent decoding, DXT5 alpha decoding, complete mip accounting, PNG CRC/scanline validation, invalid DDS rejection, exact Basic_CNSR sampler mapping, path traversal rejection, and wrong-shader rejection. The PES18 core CPK census workflow compiles and runs the converter tests, executes the converter on the pinned dt32 CPK, and uploads the MTL, decoded DDS files, PNG previews, and conversion report as an Actions artifact.
 
 ## Production boundary
 

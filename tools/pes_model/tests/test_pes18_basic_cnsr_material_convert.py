@@ -47,6 +47,16 @@ class MtlTests(unittest.TestCase):
         r=parse_mtl(x)
         self.assertEqual(r["shader"],"Basic_CNSR")
         self.assertEqual(len(r["samplers"]),4)
+    def test_roughness_srgb_omission_is_preserved_not_guessed(self):
+        x=b'''<materialset><material name="playersuit" shader="Basic_CNSR">
+        <sampler name="DiffuseMap" path="./playersuit_bsm.dds" srgb="1"/>
+        <sampler name="NormalMap" path="./playersuit_nrm.dds" srgb="0"/>
+        <sampler name="RoughnessMap" path="./playersuit_rgm.dds"/>
+        <sampler name="SpecularMap" path="./playersuit_spe.dds" srgb="0"/>
+        </material></materialset>'''
+        r=parse_mtl(x)
+        self.assertNotIn("srgb",r["samplers"]["RoughnessMap"])
+
     def test_reject_path_traversal(self):
         x=b'''<materialset><material name="p" shader="Basic_CNSR">
         <sampler name="DiffuseMap" path="../../playersuit_bsm.dds" srgb="1"/>
