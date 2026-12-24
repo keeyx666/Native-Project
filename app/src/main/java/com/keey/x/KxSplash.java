@@ -13,6 +13,7 @@ import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
 import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
@@ -55,6 +56,14 @@ public final class KxSplash extends View {
     private final Path beamLeft = new Path();
     private final Path beamRight = new Path();
     private Bitmap stadiumBitmap;
+    private Drawable brandIcon;
+    private final Paint brandIconPlate = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint brandIconEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF brandIconRect = new RectF();
+    private final Path brandIconClip = new Path();
+    private boolean landscapeLayout;
+    private float textLeft, brandGroupLeft, brandBadgeSize, brandBadgeGap, brandTextWidth, brandTextCenter;
+    private float splashProgressY;
     private String footer;
     // dekorasi: warna aksen mengikuti tema, lapangan, pita miring, kilau X, partikel
     private final int acc, acc2;
@@ -74,6 +83,7 @@ public final class KxSplash extends View {
         this.version = KxVersion.label();
         this.footer = "© 2026 KeeyX.Corp  ·  v" + version;
         this.stadiumBitmap = decodeStadium(c);
+        try { brandIcon = c.getDrawable(R.drawable.keeyx_icon); } catch (RuntimeException ignored) { brandIcon = null; }
         this.status = new String[]{Lang.t("Menghidupkan stadion…"), Lang.t("Memuat skuad…"), Lang.t("Menyiapkan mesin laga…"), Lang.t("Siap")};
         Typeface black = Typeface.create("sans-serif-black", Typeface.NORMAL);
         word.setTypeface(black);
@@ -137,11 +147,17 @@ public final class KxSplash extends View {
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
         super.onSizeChanged(w, h, ow, oh);
+        // Recompute the entire lockup when the device rotates. Portrait gets a vertical
+        // crest/wordmark stack; landscape uses a compact horizontal lockup with safe margins.
+        landscapeLayout = w > h;
+        float density = getResources().getDisplayMetrics().density;
+        float shortSide = Math.min(w, h);
         cx = w / 2f;
-        cy = h * 0.46f;
+        cy = h * (landscapeLayout ? 0.48f : 0.455f);
         bg.setShader(new RadialGradient(cx, cy, Math.max(w, h) * 0.75f,
                 new int[]{KxUi.mix(acc2, 0xFF0A1220, 0.82f), 0xFF070B14, 0xFF000000}, new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
-        wordSize = Math.min(w * 0.15f, h * 0.13f);
+        wordSize = Math.max(24f * density, shortSide * (landscapeLayout ? 0.112f : 0.142f));
+        wordSize = Math.min(wordSize, landscapeLayout ? h * 0.145f : w * 0.17f);
         word.setTextSize(wordSize);
         x.setTextSize(wordSize);
         shine.setTextSize(wordSize);
@@ -152,12 +168,20 @@ public final class KxSplash extends View {
         keeyW = word.measureText("Keey");
         xW = word.measureText("X");
         corpW = corp.measureText(".Corp");
+        brandTextWidth = keeyW + xW + corpW * 0.98f;
+        brandBadgeSize = wordSize * (landscapeLayout ? 0.88f : 0.92f);
+        brandBadgeGap = wordSize * 0.24f;
+        float groupWidth = landscapeLayout ? brandBadgeSize + brandBadgeGap + brandTextWidth : brandTextWidth;
+        brandGroupLeft = cx - groupWidth / 2f;
+        textLeft = landscapeLayout ? brandGroupLeft + brandBadgeSize + brandBadgeGap : cx - brandTextWidth / 2f;
+        brandTextCenter = textLeft + brandTextWidth / 2f;
+        splashProgressY = h * (landscapeLayout ? 0.825f : 0.79f);
         float top = cy - wordSize * 0.78f, bottom = cy + wordSize * 0.12f;
         silver = new LinearGradient(0, top, 0, bottom, new int[]{0xFFFFFFFF, 0xFFDCE2EC, 0xFF9AA4B5, 0xFFE9EDF3},
                 new float[]{0f, 0.45f, 0.55f, 1f}, Shader.TileMode.CLAMP);
         gold = new LinearGradient(0, top, 0, bottom, new int[]{KxUi.mix(acc, 0xFFFFFFFF, 0.72f), acc, acc2}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP);
-        float lineHalf = (keeyW + xW + corpW * 0.98f) * 0.62f;
-        lineGradient = new LinearGradient(cx - lineHalf, 0, cx + lineHalf, 0,
+        float lineHalf = brandTextWidth * 0.62f;
+        lineGradient = new LinearGradient(brandTextCenter - lineHalf, 0, brandTextCenter + lineHalf, 0,
                 new int[]{(acc & 0x00FFFFFF), ((0xCC << 24) | (acc & 0x00FFFFFF)), (acc & 0x00FFFFFF)}, null, Shader.TileMode.CLAMP);
         shineGradient = new LinearGradient(-wordSize * 0.5f, -wordSize, wordSize * 0.5f, 0,
                 new int[]{0x00FFFFFF, 0xAAFFFFFF, 0x00FFFFFF}, null, Shader.TileMode.CLAMP);
@@ -166,8 +190,7 @@ public final class KxSplash extends View {
         word.setShader(silver);
         x.setShader(gold);
         hint.setTextSize(Math.max(10f, wordSize * 0.11f));
-        float total0 = keeyW + xW + corpW * 0.98f;
-        glowX = cx - total0 / 2f + keeyW + xW / 2f;
+        glowX = textLeft + keeyW + xW / 2f;
         glow.setShader(new RadialGradient(glowX, cy - wordSize * 0.3f, wordSize * 1.3f,
                 new int[]{((0x66 << 24) | (acc & 0x00FFFFFF)), ((0x22 << 24) | (acc2 & 0x00FFFFFF)), (acc2 & 0x00FFFFFF)}, new float[]{0f, 0.5f, 1f}, Shader.TileMode.CLAMP));
         if (!lite) {
@@ -219,15 +242,17 @@ public final class KxSplash extends View {
         drawBackdrop(c, t, w, h, fade);
 
         // ---- wordmark plate: a restrained broadcast-style glass panel over the stadium.
-        float total = keeyW + xW + corpW * 0.98f;
-        float left = cx - total / 2f;
+        float total = brandTextWidth;
+        float left = textLeft;
         float baseY = cy;
+        float textCenter = brandTextCenter;
         float plateProgress = ease(span(t, 0.42f, 1.02f));
         float platePad = wordSize * 0.30f;
-        brandRect.set(left - platePad,
-                baseY - wordSize * 1.12f,
-                left + total + platePad,
-                baseY + wordSize * 1.25f);
+        float plateLeft = landscapeLayout ? brandGroupLeft : left;
+        float plateRight = landscapeLayout ? brandGroupLeft + brandBadgeSize + brandBadgeGap + total : left + total;
+        float plateTop = baseY - wordSize * 0.92f;
+        float plateBottom = baseY + wordSize * 1.18f;
+        brandRect.set(plateLeft - platePad, plateTop, plateRight + platePad, plateBottom);
         brandPlate.setColor(0xA707111F);
         brandPlate.setAlpha((int) (210 * plateProgress * fade));
         if (!lite) brandPlate.setShadowLayer(wordSize * 0.20f, 0, wordSize * 0.08f, 0xAA000000);
@@ -240,6 +265,42 @@ public final class KxSplash extends View {
         c.drawRoundRect(brandRect, wordSize * 0.20f, wordSize * 0.20f, brandEdge);
         brandEdge.setStyle(Paint.Style.FILL);
 
+        // App mark from the exact KeeyX launcher artwork; side-by-side in landscape,
+        // stacked above the wordmark in portrait. This keeps the visual identity clear
+        // without clipping or shrinking the title on short/wide displays.
+        float badgeCx = landscapeLayout ? brandGroupLeft + brandBadgeSize / 2f : cx;
+        float badgeCy = landscapeLayout ? baseY - wordSize * 0.18f : plateTop - brandBadgeSize * 0.67f;
+        brandIconRect.set(badgeCx - brandBadgeSize / 2f, badgeCy - brandBadgeSize / 2f,
+                badgeCx + brandBadgeSize / 2f, badgeCy + brandBadgeSize / 2f);
+        brandIconPlate.setColor(0xCC07111F);
+        brandIconPlate.setAlpha((int) (220 * plateProgress * fade));
+        c.drawRoundRect(brandIconRect, wordSize * 0.18f, wordSize * 0.18f, brandIconPlate);
+        if (brandIcon != null) {
+            c.save();
+            brandIconClip.reset();
+            brandIconClip.addRoundRect(brandIconRect, wordSize * 0.15f, wordSize * 0.15f, Path.Direction.CW);
+            c.clipPath(brandIconClip);
+            brandIcon.setBounds(Math.round(brandIconRect.left), Math.round(brandIconRect.top),
+                    Math.round(brandIconRect.right), Math.round(brandIconRect.bottom));
+            brandIcon.setAlpha((int) (255 * plateProgress * fade));
+            brandIcon.draw(c);
+            c.restore();
+        } else {
+            brandIconPlate.setColor(acc);
+            c.drawCircle(badgeCx, badgeCy, brandBadgeSize * 0.30f, brandIconPlate);
+            brandIconPlate.setColor(0xFFFFFFFF);
+            brandIconPlate.setTextAlign(Paint.Align.CENTER);
+            brandIconPlate.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
+            brandIconPlate.setTextSize(brandBadgeSize * 0.35f);
+            c.drawText("KX", badgeCx, badgeCy + brandBadgeSize * 0.12f, brandIconPlate);
+        }
+        brandIconEdge.setStyle(Paint.Style.STROKE);
+        brandIconEdge.setStrokeWidth(Math.max(1f, wordSize * 0.012f));
+        brandIconEdge.setColor(KxUi.mix(acc, 0xFFFFFFFF, 0.20f));
+        brandIconEdge.setAlpha((int) (190 * plateProgress * fade));
+        c.drawRoundRect(brandIconRect, wordSize * 0.18f, wordSize * 0.18f, brandIconEdge);
+        brandIconEdge.setStyle(Paint.Style.FILL);
+
         // garis cahaya di bawah wordmark
         float lw = ease(span(t, 0.0f, 0.6f)) * total * 0.62f;
         if (lw > 1) {
@@ -247,7 +308,7 @@ public final class KxSplash extends View {
             line.setStrokeWidth(Math.max(2f, wordSize * 0.025f));
             line.setAlpha((int) (255 * fade));
             float ly = baseY + wordSize * 0.32f;
-            c.drawLine(cx - lw, ly, cx + lw, ly, line);
+            c.drawLine(textCenter - lw, ly, textCenter + lw, ly, line);
         }
 
         // sapuan muncul kiri → kanan
@@ -257,7 +318,7 @@ public final class KxSplash extends View {
         float scale = 0.94f + 0.06f * ease(span(t, 0.3f, 1.4f));
         int a = (int) (255 * fade * clamp01(span(t, 0.3f, 0.7f) * 1.4f));
         c.save();
-        c.scale(scale, scale, cx, baseY - wordSize * 0.3f);
+        c.scale(scale, scale, textCenter, baseY - wordSize * 0.3f);
         c.save();
         c.clipRect(left - wordSize, 0, clipX + wordSize * 0.05f, h);
         word.setAlpha(a);
@@ -291,9 +352,9 @@ public final class KxSplash extends View {
         float tg = ease(span(t, 1.35f, 1.95f));
         if (tg > 0) {
             tag.setAlpha((int) (255 * tg * fade));
-            c.drawText("THREE WORLDS. ONE FOOTBALL UNIVERSE.", cx, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
+            c.drawText("THREE WORLDS. ONE FOOTBALL UNIVERSE.", textCenter, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
             subTag.setAlpha((int) (220 * tg * fade));
-            c.drawText("Your Football Career, Your Control.", cx, baseY + wordSize * 0.91f + (1 - tg) * 6f, subTag);
+            c.drawText("Your Football Career, Your Control.", textCenter, baseY + wordSize * 0.91f + (1 - tg) * 6f, subTag);
         }
 
         // bar loading
@@ -333,7 +394,7 @@ public final class KxSplash extends View {
         float ht = span(t, 1.0f, 1.6f) * (1f - span(t, TOTAL - 0.9f, TOTAL - FADE));
         if (ht > 0) {
             hint.setAlpha((int) (120 * ht * fade));
-            c.drawText(Lang.t("Ketuk untuk melewati"), cx, h * 0.82f + Math.max(26f, h * 0.045f), hint);
+            c.drawText(Lang.t("Ketuk untuk melewati"), cx, splashProgressY + Math.max(26f, h * 0.045f), hint);
         }
 
         // footer
