@@ -212,8 +212,12 @@ public final class KxMusicOverlay {
     private final SharedPreferences.OnSharedPreferenceChangeListener posListener = (sp, key) -> {
         if ("size".equals(key) || "show".equals(key) || "hidden".equals(key) || "off".equals(key)) h.post(this::place);
         if (KxMusicModelView.PREF_KEY.equals(key)) h.post(this::update);
-        if (KxMusicModelView.PREF_KEY.equals(key) || "hidden".equals(key) || "off".equals(key)) KxMusicBubble.update(a);
+        if (KxMusicModelView.PREF_KEY.equals(key) || "hidden".equals(key) || "off".equals(key)) refreshBubbleForSettings();
     };
+
+    private void refreshBubbleForSettings() {
+        KxMusicBubble.update(a);
+    }
 
     // ================================================================== piringan
 
