@@ -100,8 +100,8 @@ public final class KxMusicOverlay {
                     KxUi.alpha(color, 0.38f)));
         }
     }
-    private KxIconView outIcon, batIcon;
-    private TextView outLabel, batLabel;
+    private KxIconView outIcon, batIcon, phoneBatIcon;
+    private TextView outLabel, outMeta, batLabel, phoneBatLabel;
     private long outAt;
     private View playBtn, modeBtn; // tombol ikon putih (KxIconView di dalam)
     private ScrollView lyrPlainScroll;
@@ -790,12 +790,13 @@ public final class KxMusicOverlay {
         // feeds it album art and playback state, but without these views the artwork was
         // silently never rendered. Kaset is the first-run default; other selected models
         // reuse the same stage and remain synchronized with the floating button.
-        top.addView(playerArtwork(), lp(-1, dp(132), 0, 2, 0, 6));
+        top.addView(playerArtwork(), lp(-1, dp(164), 0, 2, 0, 6));
         top.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 6));
         top.addView(nowRow(), lp(-1, -2, 0, 4, 0, 0));
         top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
         top.addView(controls(), lp(-1, dp(44), 0, 2, 0, 0));
         top.addView(volumeRow(), lp(-1, -2, 0, 4, 0, 0));
+        top.addView(outputStatusRow(), lp(-1, -2, 0, 8, 0, 2));
         top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
         main.addView(top);
         // The playback controls are the collapsible section in both orientations.
@@ -1326,10 +1327,7 @@ public final class KxMusicOverlay {
         { KxBoltX bx = new KxBoltX(a, 19, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
         logo.addView(ui.single(" Musik", 19, ui.TEXT, true));
         r.addView(logo);
-        // Sejajar dengan indikator output di judul panel pada index.html.
-        LinearLayout.LayoutParams outputLp = new LinearLayout.LayoutParams(-2, dp(28));
-        outputLp.setMargins(dp(5), 0, dp(2), 0);
-        r.addView(outputStatusRow(), outputLp);
+        // Output route lives in a full-width status card below the playback controls.
         View settings = iconBtn("settings", artworkAccent, ui.PANEL2, ui.LINE);
         settings.setContentDescription("Pengaturan musik");
         settings.setOnClickListener(v -> showMusicSettings());
@@ -1361,23 +1359,60 @@ public final class KxMusicOverlay {
         return r;
     }
 
-    /** Status output hanya untuk perangkat eksternal; speaker bawaan HP tidak ditampilkan. */
+    /** Active route card: device battery and phone battery are never conflated. */
     private View outputStatusRow() {
-        LinearLayout r = row();
-        r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(2), 0, dp(2), 0);
-        r.setBackgroundColor(0x00000000);
-        outIcon = new KxIconView(a, "headset", ui.MUTED);
-        r.addView(outIcon, new LinearLayout.LayoutParams(dp(20), dp(20)));
-        outLabel = ui.text("", 11, ui.MUTED, true);
-        r.addView(outLabel, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout card = col();
+        card.setPadding(dp(10), dp(8), dp(10), dp(8));
+        card.setBackground(ui.rect(ui.PANEL2, 11, ui.LINE));
+
+        LinearLayout row = row();
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        outIcon = new KxIconView(a, "speaker", artworkAccent);
+        row.addView(outIcon, lp(dp(24), dp(24), 0, 0, 9, 0));
+
+        LinearLayout identity = col();
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        outLabel = ui.text("Speaker HP", 11.5f, ui.TEXT, true);
+        identity.addView(outLabel);
+        outMeta = ui.text("OUTPUT INTERNAL", 9, ui.MUTED, true);
+        identity.addView(outMeta, lp(-1, -2, 0, 1, 0, 0));
+        row.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        LinearLayout deviceBattery = row();
+        deviceBattery.setGravity(Gravity.CENTER_VERTICAL);
         batIcon = new KxIconView(a, "battery", ui.MUTED);
-        r.addView(batIcon, lp(dp(17), dp(17), 4, 0, 3, 0));
-        batLabel = ui.text("", 11, ui.MUTED, true);
-        r.addView(batLabel);
-        r.setVisibility(View.GONE);
+        deviceBattery.addView(batIcon, lp(dp(15), dp(15), 0, 0, 3, 0));
+        batLabel = ui.text("BT —", 10, ui.MUTED, true);
+        deviceBattery.addView(batLabel);
+        row.addView(deviceBattery, lp(-2, -2, 5, 0, 0, 0));
+
+        LinearLayout phoneBattery = row();
+        phoneBattery.setGravity(Gravity.CENTER_VERTICAL);
+        phoneBatIcon = new KxIconView(a, "battery", ui.MUTED);
+        phoneBattery.addView(phoneBatIcon, lp(dp(14), dp(14), 0, 0, 2, 0));
+        phoneBatLabel = ui.text("HP —", 10, ui.MUTED, true);
+        phoneBattery.addView(phoneBatLabel);
+        row.addView(phoneBattery, lp(-2, -2, 9, 0, 0, 0));
+
+        card.addView(row);
+        TextView change = ui.text("GANTI OUTPUT  ›", 9, artworkAccent, true);
+        change.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
+        change.setPadding(0, dp(7), 0, 0);
+        card.addView(change, lp(-1, -2, 0, 0, 0, 0));
+        card.setContentDescription("Output audio aktif. Ketuk untuk membuka pengaturan Bluetooth.");
+        card.setOnClickListener(v -> openAudioOutputSettings());
+        change.setOnClickListener(v -> openAudioOutputSettings());
         updateOutput();
-        return r;
+        return card;
+    }
+
+    private void openAudioOutputSettings() {
+        try {
+            a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_BLUETOOTH_SETTINGS));
+        } catch (RuntimeException unavailable) {
+            try { a.startActivity(new android.content.Intent(android.provider.Settings.ACTION_SOUND_SETTINGS)); }
+            catch (RuntimeException ignored) { }
+        }
     }
 
     private void updateOutput() {
@@ -1386,21 +1421,37 @@ public final class KxMusicOverlay {
         if (now - outAt < 2500) return;
         outAt = now;
         KxAudioOut.Info o = KxAudioOut.current(a);
-        boolean external = o != null && o.type != null && !o.type.equals("speaker");
-        View row = (View) outIcon.getParent();
-        row.setVisibility(external ? View.VISIBLE : View.GONE);
-        if (!external) return;
+        if (o == null) return;
+
         outIcon.setIcon(o.type);
+        outIcon.setColor(artworkAccent);
         outLabel.setText(o.name == null || o.name.trim().isEmpty() ? "Perangkat audio" : o.name);
-        boolean batteryAvailable = o.battery >= 0;
-        batIcon.setVisibility(batteryAvailable ? View.VISIBLE : View.GONE);
-        batLabel.setVisibility(batteryAvailable ? View.VISIBLE : View.GONE);
-        batLabel.setText(batteryAvailable ? o.battery + "%" : "");
-        batLabel.setTextColor(batteryAvailable && o.battery <= 20 ? 0xFFFF5252 : ui.MUTED);
-        if ((o.type.equals("bt_speaker") || o.type.equals("bt_headset") || o.type.equals("bt_tws")) && KxAudioOut.btPermissionMissing(a)
+
+        boolean bluetooth = "bt_speaker".equals(o.type) || "bt_headset".equals(o.type) || "bt_tws".equals(o.type);
+        String kind = "bt_tws".equals(o.type) ? "BLUETOOTH · TWS"
+                : "bt_headset".equals(o.type) ? "BLUETOOTH · HEADSET"
+                : "bt_speaker".equals(o.type) ? "BLUETOOTH · SPEAKER"
+                : "headset".equals(o.type) ? "KABEL / USB · HEADSET" : "OUTPUT INTERNAL";
+        if (outMeta != null) outMeta.setText(kind);
+
+        // Show a stable BT field for Bluetooth routes. A dash means Android/device
+        // doesn't publish a battery percentage; never substitute the phone battery.
+        batIcon.setVisibility(bluetooth ? View.VISIBLE : View.GONE);
+        batLabel.setVisibility(bluetooth ? View.VISIBLE : View.GONE);
+        batLabel.setText(bluetooth ? "BT " + (o.battery >= 0 ? o.battery + "%" : "—") : "");
+        batLabel.setTextColor(o.battery >= 0 && o.battery <= 20 ? 0xFFFF6464 : ui.MUTED);
+
+        boolean phoneAvailable = o.phoneBatteryLevel >= 0;
+        phoneBatIcon.setVisibility(phoneAvailable ? View.VISIBLE : View.GONE);
+        phoneBatLabel.setVisibility(phoneAvailable ? View.VISIBLE : View.GONE);
+        phoneBatLabel.setText(phoneAvailable ? "HP " + o.phoneBatteryLevel + "%" : "");
+        phoneBatLabel.setTextColor(phoneAvailable && o.phoneBatteryLevel <= 20 ? 0xFFFF6464 : ui.MUTED);
+
+        if (bluetooth && KxAudioOut.btPermissionMissing(a)
                 && !prefs().getBoolean("bt_asked", false) && android.os.Build.VERSION.SDK_INT >= 31) {
             prefs().edit().putBoolean("bt_asked", true).apply();
-            try { a.requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 77); } catch (RuntimeException ignored) { }
+            try { a.requestPermissions(new String[]{android.Manifest.permission.BLUETOOTH_CONNECT}, 77); }
+            catch (RuntimeException ignored) { }
         }
     }
 
