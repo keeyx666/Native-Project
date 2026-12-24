@@ -4,6 +4,22 @@ import org.junit.Test;
 import static org.junit.Assert.assertEquals;
 
 public class GameShellNavigationTest {
+    @Test public void firstLaunchShowsWorldSelectorAndOnlyValidWorldsAreRestored() {
+        assertEquals("mode-select", GameShell.startupSection((String) null));
+        assertEquals("mode-select", GameShell.startupSection("not-a-world"));
+        assertEquals("ml", GameShell.startupSection("ml"));
+        assertEquals("league", GameShell.startupSection("x-league"));
+        assertEquals("majesty", GameShell.startupSection("x-majesty"));
+    }
+
+    @Test public void backFromEveryWorldRootReturnsToWorldSelector() {
+        assertEquals("mode-select", GameShell.worldRootBackTarget("ml"));
+        assertEquals("mode-select", GameShell.worldRootBackTarget("league"));
+        assertEquals("mode-select", GameShell.worldRootBackTarget("majesty"));
+        org.junit.Assert.assertNull(GameShell.worldRootBackTarget("settings"));
+        org.junit.Assert.assertNull(GameShell.worldRootBackTarget("mode-select"));
+    }
+
     @Test public void legacyMoneyTabRoutesToNativeFinancePage() {
         assertEquals("finance", GameShell.canonicalSectionKey("money"));
     }

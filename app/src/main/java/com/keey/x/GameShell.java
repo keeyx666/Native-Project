@@ -48,6 +48,8 @@ public final class GameShell {
     private static final String KEEYX_SLOGAN = "Your Football, Your Control.";
     public static final String PREFS = "keeyx_prefs";
     public static final String PREF_ORIENTATION = "kx_orientation";
+    /** Last valid world selection; does not contain or mutate any world data. */
+    public static final String PREF_LAST_WORLD = "kx_last_world";
     /** Sembilan halaman utama KeeyX; rute legacy tetap tersedia untuk modul internal. */
     public static final String[][] SECTIONS = {
             {"home", "Beranda KeeyX", "home"},
@@ -315,10 +317,37 @@ public final class GameShell {
         return screens.length == 0 ? "Ikhtisar" : screens[0];
     }
 
+    /** Accept only a known world route; a missing or stale value opens the selector. */
+    static String startupSection(String savedWorld) {
+        String route = canonicalSectionKey(savedWorld);
+        return isWorldSection(route) ? route : "mode-select";
+    }
+
+    static String startupSection(Context context) {
+        if (context == null) return "mode-select";
+        String saved = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+                .getString(PREF_LAST_WORLD, null);
+        return startupSection(saved);
+    }
+
+    static boolean isWorldSection(String section) {
+        String route = canonicalSectionKey(section);
+        return "ml".equals(route) || "league".equals(route) || "majesty".equals(route);
+    }
+
+    /** Android Back from any world root returns to the world selector, never another world's home. */
+    static String worldRootBackTarget(String section) {
+        return isWorldSection(section) ? "mode-select" : null;
+    }
+
     public void open(String sectionKey, String tabKey) {
         section = canonicalSectionKey(sectionKey);
         String[] tabs = tabs(section);
         tab = tabKey != null ? tabKey : defaultTab(section);
+        if (isWorldSection(section)) {
+            a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
+                    .putString(PREF_LAST_WORLD, section).apply();
+        }
         enforceOrientation();
         buildChrome();
         renderCurrent();
@@ -371,15 +400,16 @@ public final class GameShell {
 
     /** Tombol Kembali Android. */
     public boolean handleBack() {
-        // Sub-layar (mis. editor pemain dari tabel) kembali ke tabnya; layar utama tab lanjut ke tab pertama/Beranda.
+        // Sub-layar (mis. editor pemain dari tabel) kembali ke tab induknya terlebih dahulu.
         if ("mode-select".equals(section)) return false;
-        if ("league".equals(section) || "majesty".equals(section)) {
-            open("home", "Ikhtisar");
-            return true;
-        }
         if (!currentTabRoot) { open(section, tab); return true; }
         if ("ml".equals(section) && tab != null && !"Menu".equals(tab)) {
             open("ml", "Beranda".equals(tab) ? "Menu" : "Beranda");
+            return true;
+        }
+        String worldBack = worldRootBackTarget(section);
+        if (worldBack != null) {
+            open(worldBack, null);
             return true;
         }
         String[] tabs = tabs(section);

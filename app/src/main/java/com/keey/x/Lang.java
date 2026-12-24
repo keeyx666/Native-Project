@@ -724,5 +724,15 @@ public final class Lang {
         put("Password salah.", "Wrong password.");
         put("Arsip kosong", "Archive is empty");
         put("Arsip ini dikunci password. Isi password, lalu coba lagi (tidak perlu unduh ulang).", "This archive is password-protected. Enter the password and try again (no need to download again).");
+        put("Satu gerbang. Tiga cara menjalani sepak bola.", "One gateway. Three ways to experience football.");
+        put("PILIH DUNIA", "CHOOSE YOUR WORLD");
+        put("MASUK  ↗", "ENTER  ↗");
+        put("Masuk ", "Enter ");
+        put("Bangun klub dari nol, bentuk skuad, atur taktik, dan tulis sejarah kariermu dalam file .Xsave.",
+                "Build a club from the ground up, shape your squad, set your tactics, and write your career history in a .Xsave file.");
+        put("Masuk ke kompetisi resmi. Hadapi klub lain melalui jadwal, klasemen, dan progres yang dikelola server.",
+                "Enter official competition. Face other clubs through server-managed fixtures, standings, and progression.");
+        put("Buktikan kemampuan di panggung global. Kumpulkan poin kompetitif dan kejar posisi terbaik dunia.",
+                "Prove yourself on the global stage. Earn competitive points and chase the world's top spots.");
     }
 }

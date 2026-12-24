@@ -27,6 +27,17 @@ public class LangTest {
         assertEquals("Points", Lang.t("Poin"));
     }
 
+    @Test public void worldSelectorCopyIsTranslatedButCanonicalBrandingStaysExact() {
+        assertEquals("CHOOSE YOUR WORLD", Lang.t("PILIH DUNIA"));
+        assertEquals("ENTER  ↗", Lang.t("MASUK  ↗"));
+        assertEquals("One gateway. Three ways to experience football.",
+                Lang.t("Satu gerbang. Tiga cara menjalani sepak bola."));
+        assertEquals("Build a club from the ground up, shape your squad, set your tactics, and write your career history in a .Xsave file.",
+                Lang.t("Bangun klub dari nol, bentuk skuad, atur taktik, dan tulis sejarah kariermu dalam file .Xsave."));
+        assertEquals("Three Worlds, One Universe", Lang.t("Three Worlds, One Universe"));
+        assertEquals("Your Football, Your Control.", Lang.t("Your Football, Your Control."));
+    }
+
     @Test public void indonesianIsUntouched() throws Exception {
         use("id");
         assertEquals("Peringkat 11", Lang.t("Peringkat 11"));

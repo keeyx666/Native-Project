@@ -196,7 +196,7 @@ public final class NativeModeSelector {
         bottom.addView(enter);
         card.addView(bottom);
 
-        card.setContentDescription("Masuk " + NAMES[index]);
+        card.setContentDescription(Lang.t("Masuk ") + NAMES[index]);
         View.OnClickListener click = v -> {
             if (listener != null) listener.onSelect(MODES[index]);
         };
@@ -224,7 +224,7 @@ public final class NativeModeSelector {
 
     private static TextView label(Activity a, String value, float size, int color, boolean bold) {
         TextView v = new TextView(a);
-        v.setText(value);
+        v.setText(Lang.t(value));
         v.setTextSize(size);
         v.setTextColor(color);
         v.setTypeface(Typeface.create("sans-serif", bold ? Typeface.BOLD : Typeface.NORMAL));
