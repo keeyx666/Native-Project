@@ -382,7 +382,7 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
                 "patch.zip!/nested/DUAL.cpk::two.cpk",
             ],
         )
-        self.assertEqual(observed["entries"], ["one.cpk", "one.cpk", "two.cpk", "two.cpk"])
+        self.assertEqual(observed["entries"], ["one.cpk", "two.cpk"])
         self.assertEqual(len(observed["display_names"]), 2)
         self.assertEqual(used, len(stfs_bytes))
 
