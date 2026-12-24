@@ -6762,73 +6762,30 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     /** Tab Beranda › Online: semua mode main bersama. */
+    /** Legacy Online shortcut is a gateway only; X LEAGUE and X MAJESTY keep independent dashboards. */
     private View onlineScreen() {
-        LinearLayout page=newPage();
-        if (!KxAccount.hasLogin(a)) {
-            LinearLayout gate=ui.section("KeeyX Online","Mode Online menggunakan akun KeeyX, bukan file .Xsave.");
-            gate.addView(ui.text("Login dengan Google atau Email / OTP untuk membuka liga, pertandingan, peringkat, dan progres Online. Karier Offline dan file .Xsave tetap terpisah.",12,ui.MUTED,false));
-            android.widget.Button login=ui.accentButton("Login akun KeeyX");
-            login.setOnClickListener(v->shell.open("settings","Akun"));
-            gate.addView(login,ui.margins(0,12,0,0));
-            page.addView(gate);
-            return wrap(page);
-        }
-        page.addView(allRankPanel(),ui.margins(0,0,0,12));
-        LinearLayout hero=ui.section("KeeyX Online","Liga resmi · dikelola otomatis oleh sistem");
-        hero.addView(ui.text("Gunakan skuad Master League. Divisi, grup, jadwal, klasemen, promosi, dan degradasi diatur otomatis oleh KeeyX.",12,ui.MUTED,false));
-        TextView status=ui.text("Memuat data liga...",12,ui.MUTED,false); hero.addView(status,ui.margins(0,10,0,0));
-        android.widget.Button refresh=ui.button("Muat ulang dashboard",true);hero.addView(refresh,ui.margins(0,12,0,0));
-        android.widget.Button register=ui.button("Daftar Liga Online",false);hero.addView(register,ui.margins(0,8,0,0));page.addView(hero);
-        TextView totals=addLeaguePanel(page,"RINGKASAN MUSIM","Statistik akun dan pencapaian","Gelar 0 · Podium 0\nPromosi 0 · Degradasi 0\nPoin KeeyX 0");
-        TextView league=addLeaguePanel(page,"LIGA SAYA","Divisi · grup · peserta","Belum ada keanggotaan liga aktif.");
-        TextView table=addLeaguePanel(page,"KLASEMEN","Peringkat klub di musim berjalan","Klasemen akan tampil setelah terdaftar.");
-        TextView fixtures=addLeaguePanel(page,"JADWAL PERTANDINGAN","38 ronde · kandang dan tandang","Jadwal pertandingan akan tampil di sini.");
-        android.widget.Button calendar=ui.button("Kalender musim & agenda ronde",false);page.addView(calendar,ui.margins(0,6,0,0));
-        calendar.setOnClickListener(v->showOnlineSeasonCalendar());
-        android.widget.Button remind=ui.button("Ingatkan jadwal berikutnya",false);page.addView(remind,ui.margins(0,6,0,0));
-        remind.setOnClickListener(v->sendNextOnlineFixtureReminder());
-        android.widget.Button inbox=ui.button("Pusat notifikasi Liga Online",false);page.addView(inbox,ui.margins(0,6,0,0));
-        inbox.setOnClickListener(v->showOnlineNotificationCenter());
-        android.widget.Button notificationSettings=ui.button("Pengaturan notifikasi",false);page.addView(notificationSettings,ui.margins(0,6,0,0));
-        notificationSettings.setOnClickListener(v->showOnlineNotificationSettings());
-        TextView awards=addLeaguePanel(page,"HASIL MUSIM","Hadiah poin dan pergerakan divisi","Belum ada hasil musim yang tercatat.");
-        TextView performance=addLeaguePanel(page,"PERFORMA KLUB","Rekap statistik klub pada musim aktif","Statistik tampil setelah klub terdaftar.");
-        TextView seasonHistory=addLeaguePanel(page,"RIWAYAT MUSIM","Rekap pencapaian musim sebelumnya","Belum ada riwayat musim.");
-        LinearLayout playerStats=ui.section("STATISTIK PEMAIN ONLINE","Peringkat dari seluruh laga online terverifikasi");
-        playerStats.addView(ui.text("Top skor, assist terbanyak, dan rating terbaik. Statistik ini merupakan peringkat global online, bukan hanya satu divisi atau musim.",11,ui.MUTED,false));
-        LinearLayout rankActions=ui.hbox();
-        android.widget.Button topGoals=ui.button("Top skor",false);
-        android.widget.Button topAssists=ui.button("Assist",false);
-        android.widget.Button topRating=ui.button("Rating",false);
-        android.widget.Button topAppear=ui.button("Penampilan",false);
-        topGoals.setOnClickListener(v->showOnlineRank("goals"));
-        topAssists.setOnClickListener(v->showOnlineRank("assists"));
-        topRating.setOnClickListener(v->showOnlineRank("rating"));
-        topAppear.setOnClickListener(v->showOnlineRank("appearances"));
-        rankActions.addView(topGoals,ui.weight(1,0));rankActions.addView(topAssists,ui.weight(1,6));rankActions.addView(topRating,ui.weight(1,6));
-        LinearLayout rankActions2=ui.hbox();
-        android.widget.Button clean=ui.button("Clean sheet",false), saves=ui.button("Save kiper",false), cards=ui.button("Kartu",false);
-        clean.setOnClickListener(v->showOnlineRank("clean_sheets"));
-        saves.setOnClickListener(v->showOnlineRank("saves"));
-        cards.setOnClickListener(v->showOnlineRank("yellow_cards"));
-        rankActions2.addView(topAppear,ui.weight(1,0));rankActions2.addView(clean,ui.weight(1,6));rankActions2.addView(saves,ui.weight(1,6));
-        playerStats.addView(rankActions,ui.margins(0,10,0,0));
-        playerStats.addView(rankActions2,ui.margins(0,6,0,0));
-        playerStats.addView(cards,ui.margins(0,6,0,0));
-        android.widget.Button redCards=ui.button("Kartu merah",false);
-        redCards.setOnClickListener(v->showOnlineRank("red_cards"));
-        playerStats.addView(redCards,ui.margins(0,6,0,0));
-        page.addView(playerStats,ui.margins(0,10,0,0));
-        LinearLayout transferPanel=ui.section("BURSA TRANSFER LIGA ONLINE","Penawaran pemain antarklub · diproses server");
-        transferPanel.addView(ui.text("Pilih klub tujuan, ajukan pemain dari skuad Master League, atau tinjau penawaran yang masuk. Transfer baru berlaku setelah klub tujuan menyetujui.",11,ui.MUTED,false));
-        android.widget.Button manageTransfers=ui.button("Buka bursa transfer online",true);
-        transferPanel.addView(manageTransfers,ui.margins(0,10,0,0));
-        manageTransfers.setOnClickListener(v->openOnlineTransferMarket(manageTransfers));
-        page.addView(transferPanel,ui.margins(0,10,0,0));
-        page.addView(playTogetherPanel(),ui.margins(0,10,0,0));
-        refresh.setOnClickListener(v->loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory));
-        register.setOnClickListener(v->selectOfficialOnlineClub(status,register,totals,league,table,fixtures,awards,performance,seasonHistory));
-        loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory);
+        LinearLayout page = newPage();
+        addPageIntro(page, "X UNIVERSE / ONLINE WORLDS", "Pilih Dunia Online",
+                "Pilih kompetisi resmi X League atau peringkat global X Majesty. Keduanya memiliki progres dan dashboard terpisah.",
+                "2 DUNIA");
+
+        LinearLayout league = ui.vbox();
+        league.addView(menuTile("trophy", "X LEAGUE",
+                "Kompetisi resmi berbasis server: registrasi klub, jadwal, klasemen, dan musim.",
+                true, v -> shell.open("league", "Beranda")));
+
+        LinearLayout majesty = ui.vbox();
+        majesty.addView(menuTile("starf", "X MAJESTY",
+                "Peringkat global berbasis poin kompetitif, statistik, dan riwayat musim.",
+                false, v -> shell.open("majesty", "Beranda")));
+
+        page.addView(ui.columns(land, new float[]{1f, 1f}, league, majesty),
+                ui.margins(0, 0, 0, 12));
+
+        LinearLayout note = ui.section("PROGRES TERPISAH", null);
+        note.addView(ui.text("X League memakai data kompetisi server. X Majesty memakai poin dan peringkat global. Keduanya tidak mengubah karier Offline atau file .Xsave.",
+                12, ui.MUTED, false));
+        page.addView(note);
         return wrap(page);
     }
 

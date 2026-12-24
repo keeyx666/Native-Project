@@ -734,5 +734,17 @@ public final class Lang {
                 "Enter official competition. Face other clubs through server-managed fixtures, standings, and progression.");
         put("Buktikan kemampuan di panggung global. Kumpulkan poin kompetitif dan kejar posisi terbaik dunia.",
                 "Prove yourself on the global stage. Earn competitive points and chase the world's top spots.");
+        put("X UNIVERSE / ONLINE WORLDS", "X UNIVERSE / ONLINE WORLDS");
+        put("Pilih Dunia Online", "Choose an Online World");
+        put("Pilih kompetisi resmi X League atau peringkat global X Majesty. Keduanya memiliki progres dan dashboard terpisah.",
+                "Choose official X League competition or the X Majesty global ranking. Each has separate progress and its own dashboard.");
+        put("2 DUNIA", "2 WORLDS");
+        put("Kompetisi resmi berbasis server: registrasi klub, jadwal, klasemen, dan musim.",
+                "Server-managed official competition: club registration, fixtures, standings, and seasons.");
+        put("Peringkat global berbasis poin kompetitif, statistik, dan riwayat musim.",
+                "Global ranking based on competitive points, statistics, and season history.");
+        put("PROGRES TERPISAH", "SEPARATE PROGRESS");
+        put("X League memakai data kompetisi server. X Majesty memakai poin dan peringkat global. Keduanya tidak mengubah karier Offline atau file .Xsave.",
+                "X League uses server-owned competition data. X Majesty uses global points and rankings. Neither changes the Offline career or .Xsave files.");
     }
 }
