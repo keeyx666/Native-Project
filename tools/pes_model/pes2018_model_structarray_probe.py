@@ -26,7 +26,7 @@ def cstr(d,o,limit):
     if e<0: raise ValueError(f"unterminated string at {o}")
     return d[o:e].decode("ascii")
 
-def inspect(p):
+def inspect(p, *, include_buffers=False):
     d=p.read_bytes()
     if len(d)<36 or d[:8]!=b"MODEL\0\0\0": raise ValueError("invalid MODEL header")
     toc=u32(d,8); unknown,version,unknown2,flags=struct.unpack_from(">HHII",d,12)
@@ -73,7 +73,7 @@ def inspect(p):
         if vsa["count"]!=1: raise ValueError(f"vertex set count mismatch: {gi}")
         flds=arr(d,sec[1]+u32(d,vsa["records"]),{20},{8})
         if any(flds["header"]): raise ValueError(f"vertex field header nonzero: {gi}")
-        fields=[]; vc=None; weights=None; boneids=None; vector_stats={}; uv_stats=None
+        fields=[]; vc=None; weights=None; boneids=None; positions=None; normals=None; uvs=None; vector_stats={}; uv_stats=None
         for fi in range(flds["count"]):
             off,typ,fmt,count,unknown5=struct.unpack_from(">5I",d,flds["records"]+20*fi)
             if unknown5 or fmt not in SIZES: raise ValueError(f"bad vertex descriptor {gi}:{fi}")
@@ -87,6 +87,8 @@ def inspect(p):
                 vals=struct.unpack(">"+("f"*(count*3)),d[start:end])
                 if not all(math.isfinite(x) for x in vals): raise ValueError(f"non-finite vector data in field {typ}")
                 triples=[vals[k:k+3] for k in range(0,len(vals),3)]
+                if typ==2: positions=[list(v) for v in triples]
+                elif typ==3: normals=[list(v) for v in triples]
                 mags=[math.sqrt(sum(v*v for v in xyz)) for xyz in triples]
                 if typ in (3,16) and any(abs(m-1.0)>0.002 for m in mags):
                     raise ValueError(f"non-unit normal/tangent vector in field {typ}")
@@ -96,6 +98,7 @@ def inspect(p):
             if typ==7 and fmt==4:
                 vals=struct.unpack(">"+("f"*(count*2)),d[start:end])
                 if not all(math.isfinite(x) for x in vals): raise ValueError("non-finite UV data")
+                uvs=[list(vals[k:k+2]) for k in range(0,len(vals),2)]
                 uv_stats={"min":round(min(vals),6),"max":round(max(vals),6)}
             if typ==17:
                 if fmt not in (4,6): raise ValueError(f"unsupported bone-weight format {fmt}")
@@ -115,6 +118,7 @@ def inspect(p):
         if start<sec[1] or end>sec[2]: raise ValueError("face buffer outside section 1")
         inds=struct.unpack_from(">"+("H"*fc),d,start) if fc else ()
         if inds and max(inds)>=vc: raise ValueError("face index outside vertex table")
+        face_indices=list(inds) if include_buffers else None
         if (weights is None)!=(boneids is None): raise ValueError("incomplete skinning descriptors")
         sums=[sum(x) for x in weights] if weights is not None else []
         if sums and (min(sums)<0.98 or max(sums)>1.02): raise ValueError("bone weight sums outside 0.98..1.02")
@@ -127,7 +131,9 @@ def inspect(p):
           "weight_sum_min":round(min(sums),6) if sums else None,
           "weight_sum_max":round(max(sums),6) if sums else None,
           "vector_stats":vector_stats,"uv_stats":uv_stats,
-          "_weights":weights,"_boneids":boneids})
+          "_weights":weights,"_boneids":boneids,
+          **({"_positions":positions,"_normals":normals,"_uvs":uvs,
+              "_face_indices":face_indices} if include_buffers else {})})
 
     # Section 4: resolve mesh -> geometry and mesh -> local bone group.
     ma=arr(d,sec[4],{20,24},{0}); meshes=[]
@@ -164,8 +170,9 @@ def inspect(p):
             "bone_group_global_ids":group_ids,
             "bone_group_names":[names[x] for x in group_ids],
             "material_pointer_nonzero":mr!=0})
-    for g in geoms:
-        g.pop("_weights"); g.pop("_boneids")
+    if not include_buffers:
+        for g in geoms:
+            g.pop("_weights"); g.pop("_boneids")
     return {"file":p.name,"model_version":version,"section_count":len(sec),
       "bone_name_count":len(names),"bone_names":names,"bone_matrix_count":matrices,
       "bone_matrices_in_file_order":matrix_records,

@@ -1,0 +1,150 @@
+name: PES18 Core CPK Model Asset Census
+run-name: PES18 path-agnostic model census (dt32 + dt34)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Claude]
+    paths:
+      - .github/workflows/pes18-model-asset-census.yml
+      - tools/pes_model/cpk_model_asset_census.py
+      - tools/pes_model/tests/test_cpk_model_asset_census.py
+      - tools/pes_model/cpk_utf_inventory.py
+      - tools/pes_model/pes18_x360_database_extract.py
+      - tools/pes_model/crilayla.py
+      - tools/pes_model/pes2018_model_structarray_probe.py
+      - tools/pes_model/pes18_playersuit_skin_glb_export.py
+      - tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py
+      - tools/pes_model/fmdl_mesh_inventory.py
+      - tools/pes_model/pes2018_wesys_skl_parser.py
+
+permissions:
+  contents: read
+
+jobs:
+  core-model-census:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile model census tools and run focused tests
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/cpk_model_asset_census.py \
+            tools/pes_model/cpk_utf_inventory.py \
+            tools/pes_model/pes18_x360_database_extract.py \
+            tools/pes_model/crilayla.py \
+            tools/pes_model/pes2018_model_structarray_probe.py \
+            tools/pes_model/pes18_playersuit_skin_glb_export.py \
+            tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py \
+            tools/pes_model/fmdl_mesh_inventory.py \
+            tools/pes_model/pes2018_wesys_skl_parser.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_cpk_model_asset_census \
+            tools.pes_model.tests.test_cpk_extract_body_candidates \
+            tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker \
+            tools.pes_model.tests.test_pes18_playersuit_skin_glb_export
+
+      - name: Pin verified Release asset metadata
+        run: |
+          set -euo pipefail
+          mkdir -p work reports
+          python - <<'PY'
+          import json,pathlib
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/"
+          assets={
+              "dt32_x36.cpk":{
+                  "release_tag":"leeyx-body-v11",
+                  "asset_name":"dt32_x36.cpk",
+                  "size":267567962,
+                  "digest":"4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
+                  "url":base+"dt32_x36.cpk",
+              },
+              "dt34_x36.cpk":{
+                  "release_tag":"leeyx-body-v11",
+                  "asset_name":"dt34_x36.cpk",
+                  "size":210993034,
+                  "digest":"bbddf961362c7984a7301b4baa58aa17eb80a719bfec3aeac057c974e58a80f4",
+                  "url":base+"dt34_x36.cpk",
+              },
+          }
+          pathlib.Path("work/source-assets.json").write_text(
+              json.dumps(assets,indent=2)+"\n",encoding="utf-8")
+          for name,row in assets.items():
+              print("SOURCE_ASSET_SHA256_PINNED",name,row["size"],row["digest"])
+          PY
+
+      - name: Download, verify and census dt32 and dt34
+        shell: bash
+        run: |
+          set -euo pipefail
+          for asset in dt32_x36.cpk dt34_x36.cpk; do
+            python - "$asset" <<'PY'
+          import json,pathlib,sys
+          asset=sys.argv[1]
+          meta=json.loads(pathlib.Path("work/source-assets.json").read_text())[asset]
+          pathlib.Path("work/download-url.txt").write_text(meta["url"],encoding="utf-8")
+          PY
+            url="$(cat work/download-url.txt)"
+            curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+              --retry-max-time 1800 --connect-timeout 60 "$url" -o "work/$asset"
+            python - "$asset" <<'PY'
+          import hashlib,json,pathlib,sys
+          asset=sys.argv[1]
+          meta=json.loads(pathlib.Path("work/source-assets.json").read_text())[asset]
+          p=pathlib.Path("work")/asset
+          h=hashlib.sha256()
+          with p.open("rb") as f:
+              for block in iter(lambda:f.read(8*1024*1024),b""):
+                  h.update(block)
+          actual=h.hexdigest()
+          if p.stat().st_size!=meta["size"] or actual!=meta["digest"]:
+              raise SystemExit(f"{asset}: source size/SHA-256 differs from the pinned Release manifest")
+          print("SOURCE_SHA256_VERIFIED",asset,p.stat().st_size,actual)
+          PY
+            base="$(basename "$asset" .cpk)"
+            python tools/pes_model/cpk_utf_inventory.py \
+              "work/$asset" \
+              --output "reports/$asset.inventory.json" \
+              --scan-mb 64
+            python tools/pes_model/cpk_model_asset_census.py \
+              "work/$asset" \
+              "reports/$asset.inventory.json" \
+              --output "reports/$base-model-asset-census.json" \
+              --max-file-mb 128 \
+              --max-total-mb 512
+            if [ "$asset" = "dt32_x36.cpk" ]; then
+              python tools/pes_model/pes18_playersuit_skin_glb_export.py \
+                "work/$asset" \
+                "reports/$asset.inventory.json" \
+                --output-glb reports/playersuit-rest-pose-diagnostic.glb \
+                --output-report reports/playersuit-rest-pose-diagnostic.json
+            fi
+            rm -f "work/$asset"
+          done
+
+      - name: Upload model census and rest-pose GLB diagnostic
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-core-cpk-census-and-playersuit-glb-diagnostic
+          path: |
+            reports/dt32_x36.cpk.inventory.json
+            reports/dt32_x36-model-asset-census.json
+            reports/dt34_x36.cpk.inventory.json
+            reports/dt34_x36-model-asset-census.json
+            reports/playersuit-rest-pose-diagnostic.glb
+            reports/playersuit-rest-pose-diagnostic.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove source CPKs
+        if: always()
+        run: rm -rf work
