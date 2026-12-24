@@ -4,6 +4,12 @@ import org.junit.Test;
 import static org.junit.Assert.*;
 
 public class EqPresetsTest {
+    @Test public void flatPresetIsSafeNeutralDefaultForNewProfiles() {
+        int[] flat = EqPresets.preset(0);
+        assertArrayEquals(new int[]{0, 0, 0, 0, 0}, flat);
+        assertEquals(0, EqPresets.match(flat));
+    }
+
     @Test public void everyNamedPresetRoundTripsThroughMatch() {
         for (int i = 0; i < EqPresets.CUSTOM; i++) {
             int[] values = EqPresets.preset(i);
