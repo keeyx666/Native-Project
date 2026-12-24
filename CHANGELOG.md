@@ -1,3 +1,12 @@
+## 2026-12-24 — Redesign UI utama KeeyX Native
+- Menyatukan bahasa visual native dengan permukaan lebih tenang, kontrol utama solid, sudut komponen terukur, serta penanda vertikal warna klub pada heading panel.
+- Merapikan header identitas KeeyX/klub, action rail, strip tab, dock navigasi, dan chrome Master League agar proporsional di potret maupun lanskap.
+- Beranda kini memprioritaskan identitas klub dan empat metrik musim yang relevan: posisi, poin, laga dimainkan, dan selisih gol; grid menyesuaikan orientasi.
+- Profil Klub memakai susunan lambang + identitas horizontal; layar awal tanpa save memakai app icon dan alur Buka save/Karier baru yang lebih jelas.
+- Tombol Keluar di header Master League kini memakai konfirmasi keluar yang sama dengan header utama.
+- UI pass HEAD `8c243ff1e3f51e73e66221ef811d9d826ee1b26e`; checkpoint penuh terakhir yang terverifikasi CI sebelum pass ini adalah `9cb281e358b2782d49aa320d12f57fdad3f758b4` (Build #777 dan Native #2290 **SUCCESS**). CI untuk HEAD redesign harus diperiksa terpisah.
+- Verifikasi tampilan pada perangkat Android fisik tetap diperlukan; belum diklaim selesai hanya berdasarkan CI.
+
 ## 2026-12-24 — Finalisasi sinkronisasi overlay musik pada index reference
 - Panel utama native mengikuti alur `source-reference/index.html`: judul Now Playing → seekbar → transport controls → volume/mute → playlist; shortcut settings dan favorit tetap tersedia.
 - Perbaiki crash tersembunyi pada refresh saat view artwork opsional tidak dibuat. Status judul, tombol playback, slider, lirik, dan daftar lagu kini tetap di-refresh.

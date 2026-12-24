@@ -1,31 +1,19 @@
 # KeeyX Native — Status Checkpoint 24 Desember 2026
 
-## Status terkini (24 Desember 2026 — native music overlay alignment + sync)
+## Status terkini (24 Desember 2026 — redesign UI utama native)
 - Repository: `keeyx666/Native-Project`; branch kerja satu-satunya: `KeeyX-Update`. Jangan pernah ubah `main`.
-- Latest code checkpoint: `78733aeb4bf531b2c712f0bcd3092ce252d1fcb8` — music overlay UI/index parity, seek synchronization, null-safe refresh, dan standalone panel lifecycle sync.
-- `main` tetap di `bdd0a09a88b1a693df15076ee48631c45f6a3367`; tidak diubah.
-- Music changes:
-  - `951d5534ef65ab9b30ddd5b1a3c01a9e471333f9` — susun panel native mengikuti `source-reference/index.html`: judul Now Playing, seekbar, kontrol, volume/mute, playlist; settings/favorites tetap tersedia.
-  - `6f4b81dbfe0cb965d9052e7f3b5af83fc8565494` — cegah null artwork view menghentikan seluruh refresh overlay.
-  - `0859ad9a3347bca7f6ad6d633b78049d7179c364` — pertahankan posisi seek yang diminta sampai callback `MediaPlayer.onSeekComplete`; progress tidak memantul ke posisi lama saat seek asynchronous berlangsung.
-  - `84f7e45ea2b7e39d9605aa1ff005839e52cecd60` + `acbc46bceeb083d0913c108d823caea1539a1cda` — pure seek position policy dan regression tests untuk posisi pending serta batas durasi.
-  - `78733aeb4bf531b2c712f0bcd3092ce252d1fcb8` — standalone floating panel tetap menerima refresh ketika piringan tidak attached; lifecycle polling panel dibatasi saat Activity visible.
-- Build KeeyX workflow run `51490889145`: **SUCCESS** — unit test step, signed Release APK build, APK signature verification, R8 mapping, dan artifact upload lulus.
-- Release diagnostics artifact `17729072811` (62,825,410 bytes; ZIP digest `sha256:290f3d6e518a5463db554ef26711bc24afeb4c4009af6ff8b78e43a54c019169`); expires 2027-03-24.
-- APK Release `KeeyX-1.0.0.apk`: 73,864,532 bytes; SHA-256 `d953d148e62dc2cc205e398a6b7af7c82758ccc02dec77e41ef5fa19c63ab334`; cocok dengan `SHA256SUMS.txt` internal, dan langkah apksigner workflow sukses. Local verified path: `/mnt/data/KeeyX_Release_MusicUI/KeeyX-1.0.0.apk`.
-- Native unit tests run `51490889251`: **SUCCESS** — JVM tests, compile Debug APK, cloud `.Xsave` backend validation, backend server syntax, serta All Rank leaderboard contract tests semuanya lulus.
-- Physical Android verification is still required: compare actual overlay/panel layout with index, test play/pause/seek/track changes with local and online audio, rotation, screen sizes, foreground/background transitions, audio routing, battery/thermal. Do not claim physical validation.
-- External app/video media synchronization remains separate and unimplemented; no Notification Listener permission was silently added.
-
-- **Roster error fixed:** career creation no longer rejects Barcelona (or another selected club) merely because an unrelated opponent such as Deportivo Alavés has 0/30 source players. Selected club must still have 30 official players; opponent squads use official source records when available and KeeyX fills only missing slots.
-- Mixed-roster provenance is explicit: `keeyx_generated=true` when synthetic squad players were needed, with `keeyx_mixed_rosters`, `keeyx_official_club_count`, and `keeyx_roster_policy`. Mixed saves are not accepted as fully official source catalogs later.
-- No-source flow: the new-career screen distinguishes a valid official `.Xsave` from a generated/empty catalog and offers “Buka save resmi” or “Mulai skuad KeeyX”. It no longer tries to treat an empty or generated catalog as official.
-- Regression coverage: selected official club succeeds with missing opponents; selected club with 29/30 is rejected with the selected club name; mixed provenance is marked; empty/generated sources are rejected.
-- Other UI work remains in the same branch: reference-aligned navigation, native shortcut routing, account refresh on Online API paths, verified VIP label, and the cinematic stadium splash.
-- **Device verification still required:** test the new source-choice flow on the Android device, inspect splash and navigation visually, and verify portrait/landscape layout and tap areas. CI success is not a substitute for physical-device testing.
-- **Important limits:** backend login/Online requires valid server/provider configuration; manual top-up remains deferred to the final phase; production PES18 mesh/rig integration is not complete; audio routing and device-level replay/performance checks remain open.
+- Current code HEAD: `8c243ff1e3f51e73e66221ef811d9d826ee1b26e` — branded section-heading signature, following shared surface/header/navigation refinements and Home/Club/welcome redesign.
+- Latest fully CI-verified checkpoint before the redesign: `9cb281e358b2782d49aa320d12f57fdad3f758b4`; Build KeeyX #777 and Native unit tests #2290 both **SUCCESS** on that exact commit.
+- UI changes newer than `9cb281e` are not yet fully CI-verified at this checkpoint. Recheck Actions for the exact HEAD before calling this release-ready; do not infer success from earlier runs.
+- `main` remains at `bdd0a09a88b1a693df15076ee48631c45f6a3367`; it was not modified. Branch comparison: 1376 ahead, 0 behind.
+- **Implemented in this UI pass:**
+  - `KxUi.java`: restrained native surfaces, controlled corner radii, solid primary actions, quieter secondary controls, and a vertical club-colour signature on section headings shared by all pages.
+  - `GameShell.java`: tighter KeeyX identity header, smaller crest/app mark, compact action rail, underline tab states, solid bottom dock with clearer active item, and consistent Master League exit action that closes the app.
+  - `GameScreens.java`: Home focuses on club identity and four season essentials (position, points, played, goal difference), with 2-column portrait / 4-column landscape metrics; Club profile uses a horizontal crest-and-identity layout; empty-save welcome uses the real app icon and clearer open/new-career actions instead of a generic folder emoji.
+- Existing save, career, player, finance, match, VIP, language, music and navigation handlers were kept attached; this is a UI layer change, not a rewrite of those subsystems.
+- Physical-device verification remains required for portrait/landscape, narrow screens, cutouts, tap targets and actual visual balance. CI compilation is not a substitute for device inspection.
+- Previous verified music overlay, seek synchronization and roster-validation work remains in this branch history. Earlier APK SHA values refer to earlier releases, not to the redesigned HEAD.
 - Telegram credit remains out of scope.
-- Historical checkpoints below are preserved; older notes about incomplete rosters or unverified builds refer to the stage when they were written, not to Release #758.
 
 
 ---
