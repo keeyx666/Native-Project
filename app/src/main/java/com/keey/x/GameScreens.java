@@ -503,7 +503,7 @@ public final class GameScreens implements GameShell.Renderer {
         // A real app mark replaces the generic folder drop-zone; import/new-career actions stay unchanged.
         dz.setBackground(ui.card(ui.PANEL, 12));
         dz.setPadding(ui.dp(20), ui.dp(24), ui.dp(20), ui.dp(20));
-        TextView kicker = ui.caps("KEEYX NATIVE  /  OFFLINE", 9.5f, ui.ACCENT);
+        TextView kicker = ui.caps("KEEYX  /  OFFLINE", 9.5f, ui.ACCENT);
         kicker.setLetterSpacing(0.16f);
         dz.addView(kicker);
         FrameLayout ico = new FrameLayout(a);
@@ -4358,7 +4358,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** Satu pintu pengaturan untuk kedua kontrol mengambang agar mudah ditemukan pengguna. */
     private View controlsSettings() {
         LinearLayout page = newPage();
-        addPageIntro(page, "PENGATURAN / KONTROL", "Kontrol mengambang", "Atur tombol Musik dan Volume dari satu tempat. Perubahan desain diterapkan pada kontrol aktif.", "KeeyX Native");
+        addPageIntro(page, "PENGATURAN / KONTROL", "Kontrol mengambang", "Atur tombol Musik dan Volume dari satu tempat. Perubahan desain diterapkan pada kontrol aktif.", "KeeyX");
 
         boolean vip = VipStatus.active(a);
         boolean overlayPermission = android.provider.Settings.canDrawOverlays(a);
