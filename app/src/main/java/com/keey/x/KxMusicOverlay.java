@@ -275,7 +275,7 @@ public final class KxMusicOverlay {
         installedDecor = target;
         disc = new Disc(a);
         disc.setElevation(dp(10));
-        disc.setContentDescription("Ketuk untuk membuka pemutar musik KeeyX, tahan untuk membuka pemutar musik, geser untuk memindahkan");
+        disc.setContentDescription(Lang.t("Ketuk untuk membuka pemutar musik KeeyX, tahan untuk membuka pemutar musik, geser untuk memindahkan"));
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP | Gravity.START);
         target.addView(disc, lp);
         disc.setOnClickListener(v -> show());
@@ -1350,7 +1350,7 @@ public final class KxMusicOverlay {
                 }).show());
 
         CheckBox ringEq = new CheckBox(a);
-        ringEq.setText("Tampilkan equalizer melingkar");
+        ringEq.setText(Lang.t("Tampilkan equalizer melingkar"));
         ringEq.setTextColor(ui.TEXT);
         ringEq.setTextSize(13);
         ringEq.setChecked(sp.getBoolean("mu_eq", true));
@@ -1438,15 +1438,15 @@ public final class KxMusicOverlay {
         r.addView(logo);
         // Output route lives in a full-width status card below the playback controls.
         View settings = iconBtn("settings", artworkAccent, ui.PANEL2, ui.LINE);
-        settings.setContentDescription("Pengaturan musik");
+        settings.setContentDescription(Lang.t("Pengaturan musik"));
         settings.setOnClickListener(v -> showMusicSettings());
         r.addView(settings, lp(dp(34), dp(34), 6, 0, 4, 0));
         View favorites = iconBtn("heart", artworkAccent, ui.PANEL2, ui.LINE);
-        favorites.setContentDescription("Favorit / Playlist");
+        favorites.setContentDescription(Lang.t("Favorit / Playlist"));
         favorites.setOnClickListener(v -> {
             activeTab = "favorites".equals(activeTab) ? "playlist" : "favorites";
             listKey = "";
-            if (search != null) search.setText("");
+            if (search != null) search.setText(Lang.t(""));
             update();
         });
         r.addView(favorites, lp(dp(34), dp(34), 4, 0, 4, 0));
@@ -1508,7 +1508,7 @@ public final class KxMusicOverlay {
         change.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
         change.setPadding(0, dp(7), 0, 0);
         card.addView(change, lp(-1, -2, 0, 0, 0, 0));
-        card.setContentDescription("Output audio aktif. Ketuk untuk membuka pengaturan Bluetooth.");
+        card.setContentDescription(Lang.t("Output audio aktif. Ketuk untuk membuka pengaturan Bluetooth."));
         card.setOnClickListener(v -> openAudioOutputSettings());
         change.setOnClickListener(v -> openAudioOutputSettings());
         updateOutput();
@@ -1652,7 +1652,7 @@ public final class KxMusicOverlay {
         stage.addView(centerCassetteView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         String selected = a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "cassette");
         applyCenterPlayerModel(selected);
-        stage.setContentDescription("Artwork album dan animasi pemutar KeeyX Musik");
+        stage.setContentDescription(Lang.t("Artwork album dan animasi pemutar KeeyX Musik"));
         return stage;
     }
 
@@ -1725,7 +1725,7 @@ public final class KxMusicOverlay {
             modelPreviews.add(preview);
             modelLabels.add(label);
 
-            card.setContentDescription("Pilih model pemutar " + labelText);
+            card.setContentDescription(Lang.t("Pilih model pemutar ") + labelText);
             card.setOnClickListener(v -> selectPlayerModel(id));
 
             LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(dp(72), dp(68));
@@ -1955,7 +1955,7 @@ public final class KxMusicOverlay {
         final TextView[] presetChips = new TextView[EqPresets.CUSTOM];
         final Runnable syncPresetSelection = () -> {
             int selected = EqPresets.match(gains);
-            presetTitle.setText("Preset • " + EqPresets.NAMES[selected]);
+            presetTitle.setText(Lang.t("Preset • ") + EqPresets.NAMES[selected]);
             for (int i = 0; i < presetChips.length; i++) {
                 styleEqualizerPresetChip(presetChips[i], i == selected);
             }
@@ -2104,7 +2104,7 @@ public final class KxMusicOverlay {
         search = new EditText(a);
         ui.styleInput(search);
         search.setSingleLine(true);
-        search.setHint("Cari lagu…");
+        search.setHint(Lang.t("Cari lagu…"));
         search.setTextSize(13);
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         search.setOnEditorActionListener((v, act, ev) -> {
@@ -2183,7 +2183,7 @@ public final class KxMusicOverlay {
             item.addView(play,wrapLp(dp(42),5));
             TextView del=smallBtn("✕");
             del.setTextSize(17); del.setTextColor(ui.ACCENT);
-            del.setContentDescription("Hapus lagu dari playlist online");
+            del.setContentDescription(Lang.t("Hapus lagu dari playlist online"));
             del.setOnClickListener(v->new KxDialog(a)
                     .setTitle("Hapus lagu online?")
 .setMessage("\""+label+"\" akan dihapus dari playlist Online KeeyX. Lagu lokal tidak akan terpengaruh.")
@@ -2191,7 +2191,7 @@ public final class KxMusicOverlay {
                     .setPositiveButton("Ya, hapus",(dlg,w)->{
                         MusicPlaybackService.removeOnlineTrackAt(a,at,uri);
                         rows.removeView(item);
-                        countOnline.setText(Math.max(0,rows.getChildCount())+" lagu di playlist online");
+                        countOnline.setText(Math.max(0,rows.getChildCount()) + " " + Lang.t("lagu di playlist online"));
                     }).show());
             item.addView(del,wrapLp(dp(36),4)); rows.addView(item);
         }
@@ -2237,7 +2237,7 @@ public final class KxMusicOverlay {
         request[0] = () -> {
             final int generation = ++requestGeneration[0];
             String term = query.getText().toString().trim();
-            status.setText(term.isEmpty() ? "Memuat lagu populer…" : "Mencari: " + term);
+            status.setText(term.isEmpty() ? Lang.t("Memuat lagu populer…") : Lang.t("Mencari: ") + term);
             results.removeAllViews();
             TextView loading = ui.text("Mengambil daftar lagu…", 13, ui.MUTED, false);
             loading.setGravity(Gravity.CENTER);
@@ -2257,12 +2257,12 @@ public final class KxMusicOverlay {
                     if (!dialog.isShowing() || generation != requestGeneration[0]) return;
                     results.removeAllViews();
                     if (problem != null) {
-                        status.setText("Koneksi Online gagal. Periksa internet lalu coba lagi.");
+                        status.setText(Lang.t("Koneksi Online gagal. Periksa internet lalu coba lagi."));
                         TextView detail = ui.text(problem, 11, ui.MUTED, false);
                         results.addView(detail);
                         return;
                     }
-                    status.setText(found.size() + " lagu tersedia");
+                    status.setText(found.size() + " " + Lang.t("lagu tersedia"));
                     if (found.isEmpty()) {
                         TextView empty = ui.text("Tidak ada lagu yang ditemukan.", 13, ui.MUTED, false);
                         empty.setGravity(Gravity.CENTER);
@@ -2285,7 +2285,7 @@ public final class KxMusicOverlay {
                         info.addView(by);
                         item.addView(info, new LinearLayout.LayoutParams(0, -2, 1f));
                         TextView add = smallBtn("+");
-                        add.setContentDescription("Tambahkan ke antrean");
+                        add.setContentDescription(Lang.t("Tambahkan ke antrean"));
                         add.setOnClickListener(v -> {
                             MusicPlaybackService.addOnlineTrack(a, AudiusApi.queueUri(track), false);
                             KxToast.make(a, "Ditambahkan ke antrean: " + track.title,
@@ -2672,7 +2672,7 @@ public final class KxMusicOverlay {
         int localSize = 0, onlineSize = 0;
         try { localSize = new JSONArray(sp.getString("local_queue_json", "[]")).length(); } catch (Exception ignored) { }
         try { onlineSize = new JSONArray(sp.getString("online_queue_json", "[]")).length(); } catch (Exception ignored) { }
-        count.setText(localSize + " lokal · " + onlineSize + " online");
+        count.setText(localSize + " " + Lang.t("lokal · ") + onlineSize + Lang.t(" online"));
         boolean dataChanged = listKey.isEmpty() || !(qj == lastQJson || qj.equals(lastQJson))
                 || !(qn == lastQNames || qn.equals(lastQNames)) || !q.equals(lastQuery)
                 || !favoritesJson.equals(lastFavoritesJson) || !activeTab.equals(lastActiveTab);
@@ -2794,7 +2794,7 @@ public final class KxMusicOverlay {
         del.setTextSize(18);
         del.setTextColor(ui.ACCENT);
         del.setGravity(Gravity.CENTER);
-        del.setContentDescription("Hapus lagu dari playlist lokal");
+        del.setContentDescription(Lang.t("Hapus lagu dari playlist lokal"));
         del.setOnClickListener(v -> new KxDialog(a)
                 .setTitle("Hapus lagu offline?")
                 .setMessage("\"" + name + "\" akan dihapus dari playlist lokal KeeyX. File musik asli di HP tetap aman dan tidak akan dihapus.")

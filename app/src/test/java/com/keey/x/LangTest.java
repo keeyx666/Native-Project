@@ -89,6 +89,28 @@ public class LangTest {
         assertEquals("Join Online League", Lang.t("Daftar Liga Online"));
     }
 
+    @Test public void walletPaymentAndMusicOverlayFeedbackAreTranslated() {
+        assertEquals("Transfer amount (IDR 10,000–5,000,000)", Lang.t("Nominal transfer (Rp10.000–Rp5.000.000)"));
+        assertEquals("Sender name as shown on the bank account", Lang.t("Nama pengirim sesuai rekening"));
+        assertEquals("Bank transaction reference number", Lang.t("Nomor referensi transaksi bank"));
+        assertEquals("Processing purchase…", Lang.t("Memproses pembelian..."));
+        assertEquals("Request manual top-up", Lang.t("Ajukan Top-up Manual"));
+        assertEquals("Creating order...", Lang.t("Membuat order..."));
+        assertEquals("Show circular equalizer", Lang.t("Tampilkan equalizer melingkar"));
+        assertEquals("Search songs…", Lang.t("Cari lagu…"));
+        assertEquals("Remove song from local playlist", Lang.t("Hapus lagu dari playlist lokal"));
+    }
+
+    @Test public void walletDynamicStatusesAndMusicCountsAreTranslated() {
+        assertEquals("KeeyX floating music controls", Lang.t("Kontrol musik mengambang KeeyX"));
+        assertEquals("Now playing", Lang.t("Sedang diputar"));
+        assertEquals("Paused", Lang.t("Dijeda"));
+        assertEquals("songs in online playlist", Lang.t("lagu di playlist online"));
+        assertEquals("songs available", Lang.t("lagu tersedia"));
+        assertEquals(", selected", Lang.t(", dipilih"));
+        assertEquals("Payment is pending. Return here and check the status.", Lang.t(" • Menunggu pembayaran. Kembali ke sini lalu periksa status."));
+    }
+
     @Test public void indonesianScreenLabelsRemainIndonesian() throws Exception {
         use("id");
         assertEquals("Daftar Liga Online", Lang.t("Daftar Liga Online"));

@@ -633,7 +633,7 @@ public final class GameShell {
         switchWorld.setTextSize(9.5f);
         switchWorld.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
         switchWorld.setOnClickListener(v -> open("mode-select", null));
-        switchWorld.setContentDescription("Kembali ke pemilih dunia");
+        switchWorld.setContentDescription(Lang.t("Kembali ke pemilih dunia"));
         bar.addView(switchWorld, new LinearLayout.LayoutParams(-2, -2));
 
         View divider = new View(a);
@@ -764,7 +764,7 @@ public final class GameShell {
         CrestView crest = new CrestView(a);
         bindMyCrest(crest);
         crest.setOnClickListener(v -> open("ml", "Klub"));
-        crest.setContentDescription("Klub");
+        crest.setContentDescription(Lang.t("Klub"));
         LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.dp(44), ui.dp(44));
         cl.bottomMargin = ui.dp(8);
         items.addView(crest, cl);
@@ -859,7 +859,7 @@ public final class GameShell {
 
         CrestView crest = new CrestView(a);
         bindMyCrest(crest);
-        crest.setContentDescription("Logo klub aktif");
+        crest.setContentDescription(Lang.t("Logo klub aktif"));
         crest.setOnClickListener(v -> open("ml", "Klub"));
         row.addView(crest, new LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)));
 
@@ -893,7 +893,7 @@ public final class GameShell {
         exit.setPadding(ui.dp(5), 0, ui.dp(5), 0);
         exit.setBackground(ui.ripple(
                 ui.rect(KxUi.alpha(0xFFFF5A5A, 0.12f), 10, KxUi.alpha(0xFFFF7A7A, 0.6f)), 10));
-        exit.setContentDescription("Keluar dari aplikasi KeeyX");
+        exit.setContentDescription(Lang.t("Keluar dari aplikasi KeeyX"));
         exit.setOnClickListener(v -> confirmExit());
         controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(30)));
 
@@ -1048,7 +1048,7 @@ public final class GameShell {
         LinearLayout.LayoutParams universeLp = new LinearLayout.LayoutParams(-2, -2);
         universeLp.leftMargin = ui.dp(8);
         brandLine.addView(universe, universeLp);
-        universe.setContentDescription("X Universe — buka X Legacy, X League, dan X Majesty");
+        universe.setContentDescription(Lang.t("X Universe — buka X Legacy, X League, dan X Majesty"));
         universe.setOnClickListener(v -> open("mode-select", null));
         if (VipStatus.active(a)) {
             TextView vip = ui.chip("VIP", KxUi.INK, KxUi.GOLD);
@@ -1098,7 +1098,7 @@ public final class GameShell {
         LinearLayout.LayoutParams exitTextLp = new LinearLayout.LayoutParams(-2, -2);
         exitTextLp.leftMargin = ui.dp(5);
         exit.addView(exitLabel, exitTextLp);
-        exit.setContentDescription("Keluar dari aplikasi KeeyX");
+        exit.setContentDescription(Lang.t("Keluar dari aplikasi KeeyX"));
         exit.setOnClickListener(v -> confirmExit());
         controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(30)));
 
@@ -1176,7 +1176,7 @@ public final class GameShell {
             bl.gravity = Gravity.CENTER_VERTICAL;
             l.addView(b, bl);
         }
-        l.setContentDescription("KeeyX");
+        l.setContentDescription(Lang.t("KeeyX"));
         return l;
     }
 
@@ -1214,7 +1214,7 @@ public final class GameShell {
         boolean xiOn = "club".equals(section) && "Skuad".equals(tab);
         xi.setBackground(ui.ripple(ui.rect(xiOn ? KxUi.alpha(ui.ACCENT, 0.3f) : ui.PANEL,
                 10, KxUi.alpha(0xFFEBF3FF, 0.55f)), 10));
-        xi.setContentDescription("Buka susunan pemain utama (XI)");
+        xi.setContentDescription(Lang.t("Buka susunan pemain utama (XI)"));
         xi.setOnClickListener(v -> { if (xiOn) open("home", null); else open("club", "Skuad"); });
         actions.add(xi);
 
@@ -1458,7 +1458,7 @@ public final class GameShell {
             item.addView(activeLine, markerLp);
         }
         item.setSelected(on);
-        item.setContentDescription(on ? Lang.t(label) + ", dipilih" : Lang.t(label));
+        item.setContentDescription(on ? Lang.t(label) + Lang.t(", dipilih") : Lang.t(label));
         item.setFocusable(true);
         item.setClickable(true);
         item.setOnClickListener(v -> open(route, defaultTab(route)));
@@ -1485,7 +1485,7 @@ public final class GameShell {
             markerLp.bottomMargin = ui.dp(1);
             cell.addView(marker, markerLp);
             cell.setSelected(on);
-            cell.setContentDescription(on ? Lang.t(t) + ", dipilih" : Lang.t(t));
+            cell.setContentDescription(on ? Lang.t(t) + Lang.t(", dipilih") : Lang.t(t));
             cell.setOnClickListener(v -> open(section, t));
             tabsRow.addView(cell, new LinearLayout.LayoutParams(-2, -1));
         }
@@ -1585,7 +1585,7 @@ public final class GameShell {
             b.addView(exportTitle);
             f.addView(b, new FrameLayout.LayoutParams(-2, -1));
             f.setOnClickListener(click);
-            f.setContentDescription("Ekspor save");
+            f.setContentDescription(Lang.t("Ekspor save"));
         }
         exportDot = new View(a);
         exportDot.setBackground(new KxUi.Badge(KxUi.YELLOW, ui.BG, Math.max(1.5f, ui.dp(2))));

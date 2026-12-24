@@ -201,7 +201,7 @@ public final class CareerScreens {
                         if (which < 0 || which >= choices.size()) return;
                         NativeClubSwitchService.ClubOption selected = choices.get(which);
                         CheckBox useTargetBudget = new CheckBox(a);
-                        useTargetBudget.setText("Gunakan anggaran klub tujuan (default: pertahankan anggaran aktif)");
+                        useTargetBudget.setText(Lang.t("Gunakan anggaran klub tujuan (default: pertahankan anggaran aktif)"));
                         useTargetBudget.setTextColor(TEXT);
                         useTargetBudget.setButtonTintList(ColorStateList.valueOf(ACCENT));
                         new KxDialog(a).setTitle("Konfirmasi ganti klub")
@@ -1095,9 +1095,9 @@ public final class CareerScreens {
                 attrColumn = (attrColumn + 1) % 3;
             }
             LinearLayout abActions = new LinearLayout(a);
-            abActions.addView(wideButton("Semua 99", true, () -> { for (EditText e : attrIn) e.setText("99"); }), weight(0));
+            abActions.addView(wideButton("Semua 99", true, () -> { for (EditText e : attrIn) e.setText(Lang.t("99")); }), weight(0));
             abActions.addView(wideButton("Lapangan 99", true, () -> {
-                for (int k = 0; k < attrIn.size(); k++) if (!GameData.isGoalkeeperAttribute(attrIdx.get(k)[0])) attrIn.get(k).setText("99");
+                for (int k = 0; k < attrIn.size(); k++) if (!GameData.isGoalkeeperAttribute(attrIdx.get(k)[0])) attrIn.get(k).setText(Lang.t("99"));
             }), weight(8));
             abBox.addView(abActions, lp(0, 10, 0, 0));
 
@@ -1384,7 +1384,7 @@ public final class CareerScreens {
         box.addView(open, lp(0, 10, 0, 6));
         final EditText link = new EditText(a);
         link.setSingleLine(true);
-        link.setHint("https://pesdb.net/efootball/players/?…");
+        link.setHint(Lang.t("https://pesdb.net/efootball/players/?…"));
         styleInput(link);
         box.addView(link, lp(0, 4, 0, 0));
         new KxDialog(a).setTitle(Lang.t("Sinkron pemain asli")).setView(box)
@@ -1779,7 +1779,7 @@ public final class CareerScreens {
             SeekBar photoSize = new SeekBar(a);
             photoSize.setMax(48);
             photoSize.setProgress(Math.max(0, Math.min(48, benchPhotoWidthDp - 32)));
-            photoSize.setContentDescription("Atur ukuran semua foto pemain di lapangan dan cadangan");
+            photoSize.setContentDescription(Lang.t("Atur ukuran semua foto pemain di lapangan dan cadangan"));
             photoSizePanel.addView(photoSize, lp(0, 2, 0, 0));
             page.addView(photoSizePanel, lp(0, 0, 0, 8));
             List<PlayerPhotoView> benchPortraits = new ArrayList<>();
@@ -1963,7 +1963,7 @@ public final class CareerScreens {
                     bar.setMax(90);
                     bar.setProgress(attrs.optInt(k));
                     bar.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
-                        @Override public void onProgressChanged(SeekBar s, int v, boolean u) { label.setText(coachLabel(k) + ": " + v); }
+                        @Override public void onProgressChanged(SeekBar s, int v, boolean u) { label.setText(Lang.t(coachLabel(k)) + ": " + v); }
                         @Override public void onStartTrackingTouch(SeekBar s) { }
                         @Override public void onStopTrackingTouch(SeekBar s) { }
                     });

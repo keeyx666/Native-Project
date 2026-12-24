@@ -470,7 +470,7 @@ public final class MainActivity extends Activity {
             Button logout = actionButton("Keluar dari Akun");
             logout.setOnClickListener(v -> {
                 logout.setEnabled(false);
-                logout.setText("Keluar...");
+                logout.setText(Lang.t("Keluar..."));
                 KxAccount.logout(this, () -> {
                     KxToast.make(this, "Berhasil keluar dari akun KeeyX.", Toast.LENGTH_LONG).show();
                     showAccountScreen();
@@ -505,11 +505,11 @@ public final class MainActivity extends Activity {
         page.addView(balancePanel, margin(0, 0, 0, 12));
         TextView transferInstructions = text("Memuat rekening tujuan KeeyX...", 12, MUTED, false);
         page.addView(transferInstructions, margin(0, 0, 0, 12));
-        EditText amountInput = new EditText(this); amountInput.setSingleLine(true); amountInput.setInputType(InputType.TYPE_CLASS_NUMBER); amountInput.setHint("Nominal transfer (Rp10.000–Rp5.000.000)"); amountInput.setTextColor(TEXT); amountInput.setHintTextColor(MUTED); amountInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+        EditText amountInput = new EditText(this); amountInput.setSingleLine(true); amountInput.setInputType(InputType.TYPE_CLASS_NUMBER); amountInput.setHint(Lang.t("Nominal transfer (Rp10.000–Rp5.000.000)")); amountInput.setTextColor(TEXT); amountInput.setHintTextColor(MUTED); amountInput.setPadding(dp(12), dp(10), dp(12), dp(10));
         page.addView(amountInput, margin(0, 0, 0, 8));
-        EditText payerNameInput = new EditText(this); payerNameInput.setSingleLine(true); payerNameInput.setHint("Nama pengirim sesuai rekening"); payerNameInput.setTextColor(TEXT); payerNameInput.setHintTextColor(MUTED); payerNameInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+        EditText payerNameInput = new EditText(this); payerNameInput.setSingleLine(true); payerNameInput.setHint(Lang.t("Nama pengirim sesuai rekening")); payerNameInput.setTextColor(TEXT); payerNameInput.setHintTextColor(MUTED); payerNameInput.setPadding(dp(12), dp(10), dp(12), dp(10));
         page.addView(payerNameInput, margin(0, 0, 0, 8));
-        EditText paymentReferenceInput = new EditText(this); paymentReferenceInput.setSingleLine(true); paymentReferenceInput.setHint("Nomor referensi transaksi bank"); paymentReferenceInput.setTextColor(TEXT); paymentReferenceInput.setHintTextColor(MUTED); paymentReferenceInput.setPadding(dp(12), dp(10), dp(12), dp(10));
+        EditText paymentReferenceInput = new EditText(this); paymentReferenceInput.setSingleLine(true); paymentReferenceInput.setHint(Lang.t("Nomor referensi transaksi bank")); paymentReferenceInput.setTextColor(TEXT); paymentReferenceInput.setHintTextColor(MUTED); paymentReferenceInput.setPadding(dp(12), dp(10), dp(12), dp(10));
         page.addView(paymentReferenceInput, margin(0, 0, 0, 8));
         Button topup = actionButton("Ajukan Top-up Manual"); topup.setEnabled(signedIn && config.hasApiEndpoint()); topup.setAlpha(topup.isEnabled()?1f:0.55f); page.addView(topup, margin(0, 0, 0, 8));
         final String[] latestTopupId = {null};
@@ -532,8 +532,8 @@ public final class MainActivity extends Activity {
                     .setMessage("Beli paket " + plan[0] + " seharga " + plan[2] + " menggunakan saldo KeeyX Wallet?\n\nSaldo akan dipotong hanya jika server mengonfirmasi transaksi berhasil.")
                     .setNegativeButton("Batal", (dialog, which) -> dialog.dismiss())
                     .setPositiveButton("Konfirmasi", (dialog, which) -> {
-                        if (!KxAccount.hasLogin(this)) { status.setText("Login terlebih dahulu untuk membeli VIP."); return; }
-                        purchase.setEnabled(false); purchase.setText("Memproses pembelian...");
+                        if (!KxAccount.hasLogin(this)) { status.setText(Lang.t("Login terlebih dahulu untuk membeli VIP.")); return; }
+                        purchase.setEnabled(false); purchase.setText(Lang.t("Memproses pembelian..."));
                         new Thread(() -> {
                             try {
                                 String token = KxAccount.prepareCloudAccessToken(MainActivity.this);
@@ -552,27 +552,27 @@ public final class MainActivity extends Activity {
                                 }
                                 final NativeWalletVipStatusSync.Result verifiedStatus = vipStatus;
                                 runOnUiThread(() -> {
-                                    purchase.setEnabled(true); purchase.setText("Beli VIP " + plan[0] + " • " + plan[2]);
-                                    balance.setText("Rp" + String.format(java.util.Locale.US, "%,d", result.balance));
+                                    purchase.setEnabled(true); purchase.setText(Lang.t("Beli VIP ") + plan[0] + " • " + plan[2]);
+                                    balance.setText(Lang.t("Rp") + String.format(java.util.Locale.US, "%,d", result.balance));
                                     if (verifiedStatus.state == NativeWalletVipStatusSync.State.ACTIVE) {
                                         String expiryLabel = new java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(verifiedStatus.expiresAtEpochSeconds * 1000L));
-                                        status.setText("Pembelian " + result.id + " berhasil. Status VIP terverifikasi aktif sampai " + expiryLabel + ".");
-                                        walletNote.setText("Status VIP diverifikasi melalui tanda tangan server.");
+                                        status.setText(Lang.t("Pembelian ") + result.id + Lang.t(" berhasil. Status VIP terverifikasi aktif sampai ") + expiryLabel + ".");
+                                        walletNote.setText(Lang.t("Status VIP diverifikasi melalui tanda tangan server."));
                                         KxToast.make(this, "Pembelian berhasil dan VIP terverifikasi aktif.", Toast.LENGTH_LONG).show();
                                     } else if (verifiedStatus.state == NativeWalletVipStatusSync.State.INACTIVE) {
-                                        status.setText("Pembelian " + result.id + " berhasil, tetapi server melaporkan VIP belum aktif. Periksa kembali status akun.");
-                                        walletNote.setText("Pembayaran tercatat; status VIP belum aktif menurut server.");
+                                        status.setText(Lang.t("Pembelian ") + result.id + Lang.t(" berhasil, tetapi server melaporkan VIP belum aktif. Periksa kembali status akun."));
+                                        walletNote.setText(Lang.t("Pembayaran tercatat; status VIP belum aktif menurut server."));
                                         KxToast.make(this, "Pembelian tercatat. Status VIP belum aktif.", Toast.LENGTH_LONG).show();
                                     } else {
-                                        status.setText("Pembelian " + result.id + " berhasil. Status VIP belum dapat diverifikasi; periksa kembali saat koneksi tersedia.");
-                                        walletNote.setText("Pembelian berhasil, tetapi sinkronisasi status VIP belum tersedia.");
+                                        status.setText(Lang.t("Pembelian ") + result.id + Lang.t(" berhasil. Status VIP belum dapat diverifikasi; periksa kembali saat koneksi tersedia."));
+                                        walletNote.setText(Lang.t("Pembelian berhasil, tetapi sinkronisasi status VIP belum tersedia."));
                                         KxToast.make(this, "Pembelian berhasil; status VIP menunggu verifikasi server.", Toast.LENGTH_LONG).show();
                                     }
                                     refresh.performClick();
                                 });
                             } catch (Exception failure) {
                                 runOnUiThread(() -> {
-                                    purchase.setEnabled(true); purchase.setText("Coba Beli Lagi • " + plan[0]);
+                                    purchase.setEnabled(true); purchase.setText(Lang.t("Coba Beli Lagi • ") + plan[0]);
                                     status.setText(failure.getMessage() == null ? "Pembelian VIP belum berhasil." : failure.getMessage());
                                 });
                             }
@@ -587,27 +587,27 @@ public final class MainActivity extends Activity {
         page.addView(vipPanel, margin(0, 0, 0, 12));
         page.addView(text("Top-up dilakukan melalui transfer bank manual. Saldo baru masuk setelah admin memeriksa pembayaran. Wallet adalah kredit internal aplikasi, bukan uang tunai dan tidak dapat ditarik ke rekening.", 11, MUTED, false), margin(2, 8, 2, 0));
         topup.setOnClickListener(v -> {
-            if (!KxAccount.hasLogin(this)) { status.setText("Login terlebih dahulu untuk melakukan top-up."); return; }
+            if (!KxAccount.hasLogin(this)) { status.setText(Lang.t("Login terlebih dahulu untuk melakukan top-up.")); return; }
             String raw=amountInput.getText().toString().replace(",","").replace(".","").trim();
-            long amount; try{amount=Long.parseLong(raw);}catch(Exception e){status.setText("Masukkan nominal angka yang valid.");return;}
+            long amount; try{amount=Long.parseLong(raw);}catch(Exception e){status.setText(Lang.t("Masukkan nominal angka yang valid."));return;}
             String payerName=payerNameInput.getText().toString().trim();
             String paymentReference=paymentReferenceInput.getText().toString().trim();
-            topup.setEnabled(false);topup.setText("Mengirim permintaan...");
+            topup.setEnabled(false);topup.setText(Lang.t("Mengirim permintaan..."));
             new Thread(() -> {try{
                 String token=KxAccount.prepareCloudAccessToken(MainActivity.this);
                 if(token==null)throw new IllegalStateException("Sesi akun berakhir. Login kembali.");
                 NativeWalletApiClient.Topup t=new NativeWalletApiClient(config.apiBaseUrl).createTopup(token,amount,payerName,paymentReference);
                 runOnUiThread(() -> {
-                    topup.setEnabled(true);topup.setText("Ajukan Top-up Manual");latestTopupId[0]=t.id;
+                    topup.setEnabled(true);topup.setText(Lang.t("Ajukan Top-up Manual"));latestTopupId[0]=t.id;
                     check.setEnabled(true);check.setAlpha(1f);
-                    status.setText("Permintaan "+t.id+" terkirim. Menunggu verifikasi admin; saldo belum ditambahkan.");
+                    status.setText(Lang.t("Permintaan ") + t.id + Lang.t(" terkirim. Menunggu verifikasi admin; saldo belum ditambahkan."));
                 });
-            }catch(Exception e){runOnUiThread(() -> {topup.setEnabled(true);topup.setText("Ajukan Top-up Manual");status.setText(e.getMessage()==null?"Top-up gagal.":e.getMessage());});}
+            }catch(Exception e){runOnUiThread(() -> {topup.setEnabled(true);topup.setText(Lang.t("Ajukan Top-up Manual"));status.setText(e.getMessage()==null?"Top-up gagal.":e.getMessage());});}
             },"keeyx-wallet-topup").start();
         });
         check.setOnClickListener(v -> {
             String id=latestTopupId[0];
-            if(!KxAccount.hasLogin(this)||id==null){status.setText("Login kembali atau ajukan top-up terlebih dahulu.");return;}
+            if(!KxAccount.hasLogin(this)||id==null){status.setText(Lang.t("Login kembali atau ajukan top-up terlebih dahulu."));return;}
             check.setEnabled(false);
             new Thread(() -> {try{
                 String token=KxAccount.prepareCloudAccessToken(MainActivity.this);
@@ -616,12 +616,12 @@ public final class MainActivity extends Activity {
                 String label="paid".equalsIgnoreCase(t.status)?"Disetujui — saldo sudah masuk":
                     "failed".equalsIgnoreCase(t.status)?"Ditolak":"Menunggu verifikasi admin";
                 if("failed".equalsIgnoreCase(t.status)&&t.reviewNote!=null&&!t.reviewNote.isEmpty())label+=" • "+t.reviewNote;
-                final String labelResult=label;
-                runOnUiThread(() -> {status.setText("Top-up "+t.id+" • "+labelResult);check.setEnabled(true);});
+                final String labelResult=Lang.t(label);
+                runOnUiThread(() -> {status.setText(Lang.t("Top-up ")+t.id+" • "+labelResult);check.setEnabled(true);});
             }catch(Exception e){runOnUiThread(() -> {status.setText(e.getMessage()==null?"Status belum tersedia.":e.getMessage());check.setEnabled(true);});}
             },"keeyx-wallet-status").start();
         });
-        refresh.setOnClickListener(v -> {if(!KxAccount.hasLogin(this)){walletNote.setText("Login kembali untuk memuat wallet.");return;}refresh.setEnabled(false);refresh.setText("Memuat...");new Thread(() -> {try{String token=KxAccount.prepareCloudAccessToken(MainActivity.this);if(token==null)throw new IllegalStateException("Sesi akun berakhir. Login kembali.");NativeWalletApiClient api=new NativeWalletApiClient(config.apiBaseUrl);NativeWalletApiClient.Wallet w=api.getWallet(token);NativeWalletApiClient.Transaction[] rows=api.getTransactions(token);StringBuilder out=new StringBuilder();if(rows.length==0)out.append("Belum ada transaksi wallet.");for(NativeWalletApiClient.Transaction x:rows){if(x==null)continue;out.append(x.type.equals("credit")?"+":"-").append("Rp").append(String.format(java.util.Locale.US,"%,d",x.amount)).append(" • ").append(x.description).append("\n");}String h=out.toString();runOnUiThread(() -> {balance.setText("Rp"+String.format(java.util.Locale.US,"%,d",w.balance));history.setText(h);walletNote.setText("Saldo berhasil diperbarui dari server.");refresh.setEnabled(true);refresh.setText("Muat Ulang Saldo & Riwayat");});}catch(Exception e){runOnUiThread(() -> {walletNote.setText(e.getMessage()==null?"Gagal memuat wallet.":e.getMessage());refresh.setEnabled(true);refresh.setText("Coba Muat Lagi");});}},"keeyx-wallet-load").start();});
+        refresh.setOnClickListener(v -> {if(!KxAccount.hasLogin(this)){walletNote.setText(Lang.t("Login kembali untuk memuat wallet."));return;}refresh.setEnabled(false);refresh.setText(Lang.t("Memuat..."));new Thread(() -> {try{String token=KxAccount.prepareCloudAccessToken(MainActivity.this);if(token==null)throw new IllegalStateException("Sesi akun berakhir. Login kembali.");NativeWalletApiClient api=new NativeWalletApiClient(config.apiBaseUrl);NativeWalletApiClient.Wallet w=api.getWallet(token);NativeWalletApiClient.Transaction[] rows=api.getTransactions(token);StringBuilder out=new StringBuilder();if(rows.length==0)out.append(Lang.t("Belum ada transaksi wallet."));for(NativeWalletApiClient.Transaction x:rows){if(x==null)continue;out.append(x.type.equals("credit")?"+":"-").append("Rp").append(String.format(java.util.Locale.US,"%,d",x.amount)).append(" • ").append(x.description).append("\n");}String h=out.toString();runOnUiThread(() -> {balance.setText(Lang.t("Rp")+String.format(java.util.Locale.US,"%,d",w.balance));history.setText(h);walletNote.setText(Lang.t("Saldo berhasil diperbarui dari server."));refresh.setEnabled(true);refresh.setText(Lang.t("Muat Ulang Saldo & Riwayat"));});}catch(Exception e){runOnUiThread(() -> {walletNote.setText(e.getMessage()==null?"Gagal memuat wallet.":e.getMessage());refresh.setEnabled(true);refresh.setText(Lang.t("Coba Muat Lagi"));});}},"keeyx-wallet-load").start();});
         if(signedIn && config.hasApiEndpoint()) {
             refresh.performClick();
             new Thread(() -> {
@@ -693,7 +693,7 @@ public final class MainActivity extends Activity {
             buy.setAlpha(buy.isEnabled() ? 1f : 0.55f);
             buy.setOnClickListener(v -> {
                 if (!KxAccount.hasLogin(this)) { KxToast.make(this, "Login terlebih dahulu untuk membeli VIP.", Toast.LENGTH_LONG).show(); return; }
-                buy.setEnabled(false); buy.setText("Membuat order...");
+                buy.setEnabled(false); buy.setText(Lang.t("Membuat order..."));
                 new Thread(() -> {
                     try {
                         String token = KxAccount.prepareCloudAccessToken(MainActivity.this);
@@ -701,12 +701,12 @@ public final class MainActivity extends Activity {
                         NativeMidtransPaymentApiClient client = new NativeMidtransPaymentApiClient(config.apiBaseUrl);
                         NativeMidtransPaymentApiClient.Order order = client.createOrder(token, plan[1]);
                         runOnUiThread(() -> {
-                            buy.setEnabled(true); buy.setText("Lanjut ke Pembayaran");
+                            buy.setEnabled(true); buy.setText(Lang.t("Lanjut ke Pembayaran"));
                             try {
                                 Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(order.checkoutUrl));
                                 latestOrderId[0] = order.id;
                                 checkStatus.setEnabled(true); checkStatus.setAlpha(1f);
-                                paymentStatus.setText("Order " + order.id + " • Menunggu pembayaran. Kembali ke sini lalu periksa status.");
+                                paymentStatus.setText(Lang.t("Order ") + order.id + Lang.t(" • Menunggu pembayaran. Kembali ke sini lalu periksa status."));
                                 startActivity(intent);
                                 KxToast.make(this, "Checkout dibuat. Selesaikan pembayaran di Midtrans.", Toast.LENGTH_LONG).show();
                             } catch (Exception openFailure) {
@@ -714,7 +714,7 @@ public final class MainActivity extends Activity {
                             }
                         });
                     } catch (Exception failure) {
-                        runOnUiThread(() -> { buy.setEnabled(true); buy.setText("Coba Lagi");
+                        runOnUiThread(() -> { buy.setEnabled(true); buy.setText(Lang.t("Coba Lagi"));
                             KxToast.make(this, failure.getMessage() == null ? "Checkout gagal." : failure.getMessage(), Toast.LENGTH_LONG).show(); });
                     }
                 }, "keeyx-payment-order").start();
@@ -730,35 +730,35 @@ public final class MainActivity extends Activity {
         page.addView(paymentStatus, margin(0, 0, 0, 8));
         checkStatus.setOnClickListener(v -> {
             String orderId = latestOrderId[0];
-            if (!KxAccount.hasLogin(this) || orderId == null) { paymentStatus.setText("Login kembali atau buat order terlebih dahulu."); return; }
-            checkStatus.setEnabled(false); checkStatus.setText("Memeriksa...");
+            if (!KxAccount.hasLogin(this) || orderId == null) { paymentStatus.setText(Lang.t("Login kembali atau buat order terlebih dahulu.")); return; }
+            checkStatus.setEnabled(false); checkStatus.setText(Lang.t("Memeriksa..."));
             new Thread(() -> {
                 try {
                     String token = KxAccount.prepareCloudAccessToken(MainActivity.this);
                     if (token == null) throw new IllegalStateException("Sesi akun berakhir. Login kembali.");
                     NativeMidtransPaymentApiClient.HistoryItem item = new NativeMidtransPaymentApiClient(config.apiBaseUrl).getOrderStatus(token, orderId);
                     String label = paymentStatusLabel(item.status);
-                    runOnUiThread(() -> { paymentStatus.setText("Order " + item.id + " • " + label); checkStatus.setEnabled(true); checkStatus.setText("Periksa Ulang Status Pembayaran"); });
+                    runOnUiThread(() -> { paymentStatus.setText(Lang.t("Order ") + item.id + " • " + Lang.t(label)); checkStatus.setEnabled(true); checkStatus.setText(Lang.t("Periksa Ulang Status Pembayaran")); });
                 } catch (Exception failure) {
-                    runOnUiThread(() -> { paymentStatus.setText(failure.getMessage() == null ? "Status belum dapat diperiksa." : failure.getMessage()); checkStatus.setEnabled(true); checkStatus.setText("Coba Periksa Lagi"); });
+                    runOnUiThread(() -> { paymentStatus.setText(failure.getMessage() == null ? "Status belum dapat diperiksa." : failure.getMessage()); checkStatus.setEnabled(true); checkStatus.setText(Lang.t("Coba Periksa Lagi")); });
                 }
             }, "keeyx-payment-status").start();
         });
         history.setOnClickListener(v -> {
-            if(!KxAccount.hasLogin(this)){historyResult.setText("Login terlebih dahulu untuk melihat riwayat pembayaran.");return;}
-            history.setEnabled(false); history.setText("Memuat...");
+            if(!KxAccount.hasLogin(this)){historyResult.setText(Lang.t("Login terlebih dahulu untuk melihat riwayat pembayaran."));return;}
+            history.setEnabled(false); history.setText(Lang.t("Memuat..."));
             new Thread(() -> {
                 try {
                     String token=KxAccount.prepareCloudAccessToken(MainActivity.this);
                     if(token==null)throw new IllegalStateException("Sesi akun berakhir. Login kembali.");
                     NativeMidtransPaymentApiClient.HistoryItem[] rows = new NativeMidtransPaymentApiClient(config.apiBaseUrl).getHistory(token);
                     StringBuilder out = new StringBuilder();
-                    if(rows.length>0 && rows[0]!=null) { latestOrderId[0]=rows[0].id; runOnUiThread(() -> { checkStatus.setEnabled(true); checkStatus.setAlpha(1f); paymentStatus.setText("Order terakhir: " + rows[0].id + " • " + paymentStatusLabel(rows[0].status)); }); }
-                    if(rows.length==0) out.append("Belum ada transaksi.");
+                    if(rows.length>0 && rows[0]!=null) { latestOrderId[0]=rows[0].id; runOnUiThread(() -> { checkStatus.setEnabled(true); checkStatus.setAlpha(1f); paymentStatus.setText(Lang.t("Order terakhir: ") + rows[0].id + " • " + Lang.t(paymentStatusLabel(rows[0].status))); }); }
+                    if(rows.length==0) out.append(Lang.t("Belum ada transaksi."));
                     for(NativeMidtransPaymentApiClient.HistoryItem row:rows){if(row==null)continue;
                         out.append(row.planId).append(" • Rp").append(String.format(java.util.Locale.US,"%,d",row.amount)).append(" • ").append(row.status).append("\n");}
-                    String result=out.toString(); runOnUiThread(() -> {historyResult.setText(result);history.setEnabled(true);history.setText("Muat Ulang Riwayat");});
-                } catch(Exception failure){runOnUiThread(() -> {historyResult.setText(failure.getMessage()==null?"Gagal memuat riwayat.":failure.getMessage());history.setEnabled(true);history.setText("Coba Muat Riwayat Lagi");});}
+                    String result=out.toString(); runOnUiThread(() -> {historyResult.setText(result);history.setEnabled(true);history.setText(Lang.t("Muat Ulang Riwayat"));});
+                } catch(Exception failure){runOnUiThread(() -> {historyResult.setText(failure.getMessage()==null?"Gagal memuat riwayat.":failure.getMessage());history.setEnabled(true);history.setText(Lang.t("Coba Muat Riwayat Lagi"));});}
             }, "keeyx-payment-history").start();
         });
         page.addView(text("Status pembayaran dan aktivasi VIP ditentukan server setelah notifikasi Midtrans diverifikasi. Jangan menutup transaksi hanya berdasarkan halaman kembali dari checkout.", 11, MUTED, false), margin(2, 12, 2, 0));
@@ -889,12 +889,12 @@ public final class MainActivity extends Activity {
             android.view.ViewGroup decor = (android.view.ViewGroup) getWindow().getDecorView();
             if (floatingMusicButton != null && floatingMusicButton.getParent() != null) return;
             TextView bubble = new TextView(this);
-            bubble.setText("♫"); bubble.setTextColor(Color.WHITE); bubble.setTextSize(24f);
+            bubble.setText(Lang.t("♫")); bubble.setTextColor(Color.WHITE); bubble.setTextSize(24f);
             bubble.setGravity(Gravity.CENTER);
             GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
                     new int[]{0xFFE45B78, 0xFF8D2345});
             bg.setShape(GradientDrawable.OVAL); bg.setStroke(dp(2), 0x99FFFFFF);
-            bubble.setBackground(bg); bubble.setElevation(dp(9)); bubble.setContentDescription("KeeyX floating music controls");
+            bubble.setBackground(bg); bubble.setElevation(dp(9)); bubble.setContentDescription(Lang.t("Kontrol musik mengambang KeeyX"));
             final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.BOTTOM | Gravity.END);
             decor.addView(bubble, lp);
             // Posisi dihitung ulang setiap kali inset/orientasi berubah: di lanskap bilah navigasi sistem ada di
@@ -1073,8 +1073,8 @@ public final class MainActivity extends Activity {
         int count = p.getInt("ui_queue_size", 0), mode = p.getInt("play_mode",0);
         if (floatingMusicTitle != null) floatingMusicTitle.setText(title);
         updateFloatingMusicArtwork(p);
-        if (floatingMusicState != null) floatingMusicState.setText(count == 0 ? "Playlist kosong" : (state + "  •  " + count + " lagu"));
-        if (floatingMusicPlay != null) floatingMusicPlay.setText("Playing".equals(state) ? "Ⅱ" : "▶");
+        if (floatingMusicState != null) floatingMusicState.setText(count == 0 ? Lang.t("Playlist kosong") : ("Playing".equals(state) ? Lang.t("Sedang diputar") : Lang.t("Dijeda")) + "  •  " + count + " " + Lang.t("lagu"));
+        if (floatingMusicPlay != null) floatingMusicPlay.setText(Lang.t("Playing").equals(state) ? "Ⅱ" : "▶");
         if (floatingMusicMode != null) floatingMusicMode.setText(MusicPlaybackService.playModeLabel(mode));
         updateFloatingDiscAnimation("Playing".equals(state));
         if (floatingMusicVolume != null && !floatingMusicVolume.isPressed())
@@ -1653,7 +1653,7 @@ public final class MainActivity extends Activity {
         Button pause=actionButton(getString(R.string.music_pause_button));pause.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_PAUSE));box.addView(pause,margin(0,8,0,0));
         Button next=actionButton(getString(R.string.music_next_track));next.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_NEXT));box.addView(next,margin(0,8,0,0));
         Button prev=actionButton(getString(R.string.music_previous_track));prev.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_PREV));box.addView(prev,margin(0,8,0,0));
-        Button mode=actionButton("Mode putar: "+MusicPlaybackService.playModeLabel(MusicPlaybackService.getPlayMode(this)));mode.setOnClickListener(v->{int newMode=(MusicPlaybackService.getPlayMode(this)+1)%3;MusicPlaybackService.setPlayMode(this,newMode);mode.setText("Mode putar: "+MusicPlaybackService.playModeLabel(newMode));});box.addView(mode,margin(0,8,0,0));
+        Button mode=actionButton("Mode putar: "+MusicPlaybackService.playModeLabel(MusicPlaybackService.getPlayMode(this)));mode.setOnClickListener(v->{int newMode=(MusicPlaybackService.getPlayMode(this)+1)%3;MusicPlaybackService.setPlayMode(this,newMode);mode.setText(Lang.t("Mode putar: ")+MusicPlaybackService.playModeLabel(newMode));});box.addView(mode,margin(0,8,0,0));
         Button stop=actionButton(getString(R.string.music_stop_player));stop.setOnClickListener(v->MusicPlaybackService.command(this,MusicPlaybackService.ACTION_STOP));box.addView(stop,margin(0,8,0,0));
         box.addView(text(getString(R.string.music_volume),13,TEXT,true),margin(0,14,0,4));
         SeekBar volume=new SeekBar(this);volume.setMax(100);volume.setProgress(getSharedPreferences("keeyx_native_music",0).getInt("volume",80));volume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){public void onProgressChanged(SeekBar b,int value,boolean user){if(user)MusicPlaybackService.setVolume(MainActivity.this,value);}public void onStartTrackingTouch(SeekBar b){}public void onStopTrackingTouch(SeekBar b){}});box.addView(volume,matchWrap());
@@ -1832,7 +1832,7 @@ public final class MainActivity extends Activity {
         EditText fee = editorField(form, "Biaya transfer (0 untuk free agent)", 0);
         EditText wage = editorField(form, "Gaji mingguan", 1);
         EditText years = editorField(form, "Durasi kontrak (tahun)", 2);
-        if (freeAgent) fee.setText("0");
+        if (freeAgent) fee.setText(Lang.t("0"));
         new KxDialog(this).setTitle("Rekrut " + playerName).setView(form)
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Konfirmasi transaksi", (dialog, which) -> {
@@ -2362,7 +2362,7 @@ public final class MainActivity extends Activity {
                 editableInputs.add(editorField(form, "Atribut " + parameterIndex + " (0–120)", params.optInt(parameterIndex, 0)));
             }
             CheckBox lockedInput = new CheckBox(this);
-            lockedInput.setText("Kunci pemain (is_lock)");
+            lockedInput.setText(Lang.t("Kunci pemain (is_lock)"));
             lockedInput.setTextColor(TEXT);
             lockedInput.setButtonTintList(android.content.res.ColorStateList.valueOf(ACCENT));
             lockedInput.setChecked("YES".equalsIgnoreCase(player.optString("is_lock", "NO")));
@@ -2675,18 +2675,18 @@ public final class MainActivity extends Activity {
                 busy[0] = true;
                 for (Button b : controls) { b.setEnabled(false); b.setAlpha(0.55f); }
                 download.setEnabled(false);
-                status.setText("Menyiapkan unduhan…");
+                status.setText(Lang.t("Menyiapkan unduhan…"));
                 ReleaseAssetManager.download(MainActivity.this, asset, new ReleaseAssetManager.Listener() {
                     @Override public void onProgress(ReleaseAssetManager.Asset a, long done, long total) {
                         status.setText(String.format(java.util.Locale.ROOT, "Mengunduh %.1f%%", total <= 0 ? 0 : done * 100.0 / total));
                     }
                     @Override public void onComplete(ReleaseAssetManager.Asset a, File file) {
-                        status.setText("Terverifikasi • " + file.length() + " byte");
+                        status.setText(Lang.t("Terverifikasi • ") + file.length() + " byte");
                         busy[0] = false;
                         for (Button b : controls) { b.setEnabled(true); b.setAlpha(1f); }
                     }
                     @Override public void onError(ReleaseAssetManager.Asset a, String message) {
-                        status.setText("Belum selesai: " + message);
+                        status.setText(Lang.t("Belum selesai: ") + message);
                         busy[0] = false;
                         for (Button b : controls) { b.setEnabled(true); b.setAlpha(1f); }
                     }
