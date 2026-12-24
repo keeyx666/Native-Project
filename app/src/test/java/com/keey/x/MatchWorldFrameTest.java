@@ -212,6 +212,12 @@ public class MatchWorldFrameTest {
         to.playerZ[0] = 15f;
         to.playerYawRadians[0] = (float) Math.toRadians(10);
         to.playerMovementStyle[0] = 2;
+        // Appearance is discrete; keep the selected kit stable across both interpolation frames.
+        to.playerSleeveStyle[0] = 1;
+        to.playerSocksStyle[0] = 3;
+        to.playerKitPrimaryColor[0] = 0xFFC9273B;
+        to.playerKitSecondaryColor[0] = 0xFFF6F6F6;
+        to.playerBootColor[0] = 0xFFB58A2D;
         to.ballX = 22f;
         to.ballZ = 18f;
         to.matchTick = 66;
