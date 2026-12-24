@@ -91,7 +91,7 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(used, len(cpk_bytes))
         self.assertEqual(observed["size"], len(cpk_bytes))
         self.assertEqual(observed["display_name"], "patch.zip!/patch/ONFIRE01.cpk")
-        self.assertEqual(observed["probe"], b"K 0")
+        self.assertEqual(observed["probe"], b"K 01")
         self.assertGreater(report["http_range_requests"], 0)
 
     def test_skips_nested_cpk_above_explicit_size_budget(self):
