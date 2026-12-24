@@ -139,11 +139,13 @@ public final class KxMusicOverlay {
     private boolean installed;
     private boolean active = true;
     private final android.view.ViewTreeObserver.OnGlobalLayoutListener imeWatch = this::checkIme;
-    private final Runnable playbackStateListener = () -> {
+    private final Runnable playbackStateListener = this::refreshAfterPlaybackStateChanged;
+
+    private void refreshAfterPlaybackStateChanged() {
         if (!active || !installed || a.isFinishing() || a.isDestroyed()) return;
         h.removeCallbacks(tick);
         h.post(tick);
-    };
+    }
 
     /** UI polling hanya berjalan saat Activity terlihat; saat pindah aplikasi, bubble/service mengambil alih. */
     public void setActive(boolean value) {
