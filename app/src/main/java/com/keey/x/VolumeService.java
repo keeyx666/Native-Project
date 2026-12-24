@@ -47,6 +47,7 @@ import android.widget.TextView;
  */
 public class VolumeService extends Service {
     static final String PREFS = "keeyx_volume";
+    static final String EXTRA_OPEN_MUSIC_PANEL = "com.keey.x.extra.OPEN_MUSIC_PANEL";
     static final int DEF_C1 = 0xFF5AA2FF;     // --ac bawaan editor
     static final int DEF_C2 = 0xFF2F6FD6;     // --ac2 bawaan editor
     static final int DEF_CUSTOM = 0xFF1565C0;
@@ -254,9 +255,12 @@ public class VolumeService extends Service {
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
 
         ball = new View(this);
+        ball.setClickable(true);
+        ball.setContentDescription("Ketuk untuk kontrol volume, tahan untuk pemutar musik, geser untuk memindahkan");
+        ball.setOnClickListener(v -> setOpen(true));
         up = label("+");
         down = label("−");
-        ball.setOnTouchListener(new Touch(false, new Runnable() { public void run() { setOpen(true); } }));
+        ball.setOnTouchListener(new CombinedTouch());
         up.setOnTouchListener(new Touch(true, new Runnable() {
             public void run() { adjust(AudioManager.ADJUST_RAISE); } }));
         down.setOnTouchListener(new Touch(true, new Runnable() {
@@ -632,6 +636,82 @@ public class VolumeService extends Service {
     private void armCollapse() {
         h.removeCallbacks(collapse);
         if (open) h.postDelayed(collapse, 3000);
+    }
+
+    /** Kontrol gabungan: ketuk membuka volume, tahan membuka player, geser memindahkan tombol. */
+    private void launchMusicPanel() {
+        setOpen(false);
+        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
+        if (launch == null) return;
+        launch.putExtra(EXTRA_OPEN_MUSIC_PANEL, true);
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        try { startActivity(launch); } catch (RuntimeException ignored) { }
+    }
+
+    private final class CombinedTouch implements View.OnTouchListener {
+        private float sx, sy;
+        private int px, py;
+        private boolean moved, held;
+        private final Runnable longPress = new Runnable() {
+            @Override public void run() {
+                if (moved || held || !ready) return;
+                held = true;
+                KxHaptics.tick(ball);
+                launchMusicPanel();
+            }
+        };
+
+        @Override public boolean onTouch(View v, MotionEvent e) {
+            switch (e.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    sx = e.getRawX();
+                    sy = e.getRawY();
+                    px = lp.x;
+                    py = lp.y;
+                    moved = false;
+                    held = false;
+                    v.animate().cancel();
+                    v.animate().scaleX(0.86f).scaleY(0.86f).alpha(0.85f)
+                            .setStartDelay(0).setDuration(animMs(90)).start();
+                    h.removeCallbacks(collapse);
+                    h.removeCallbacks(longPress);
+                    h.postDelayed(longPress, Math.max(450L, android.view.ViewConfiguration.getLongPressTimeout()));
+                    return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = e.getRawX() - sx;
+                    float dy = e.getRawY() - sy;
+                    if (!moved && !held && Math.abs(dx) + Math.abs(dy) > dp(10)) {
+                        moved = true;
+                        h.removeCallbacks(longPress);
+                    }
+                    if (moved) {
+                        lp.x = px + (int) dx;
+                        lp.y = Math.min(Math.max(0, py + (int) dy),
+                                Math.max(0, screenHeight() - stackHeight()));
+                        try { wm.updateViewLayout(root, lp); } catch (RuntimeException ignored) { }
+                    }
+                    return true;
+                }
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    h.removeCallbacks(longPress);
+                    v.animate().cancel();
+                    v.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(0)
+                            .setDuration(animMs(180))
+                            .setInterpolator(new OvershootInterpolator(2.5f)).start();
+                    if (moved) snap();
+                    else if (!held && e.getActionMasked() == MotionEvent.ACTION_UP) {
+                        KxHaptics.tick(v);
+                        v.performClick();
+                    }
+                    armCollapse();
+                    return true;
+                default:
+                    return true;
+            }
+        }
     }
 
     /** Sentuh: ketuk = aksi, tahan = ulang, geser = pindah lalu menempel ke tepi. */
