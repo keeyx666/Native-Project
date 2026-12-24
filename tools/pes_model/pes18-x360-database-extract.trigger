@@ -8,3 +8,4 @@ Retry after CRI CRC field alignment fix.
 PES18 X360 schema validation and CPK spec offset rescan.
 Retry with clean parser workflow command list.
 # rerun after nested CRC report mapping and PESDB validation workflow fixes
+PES18 duplicate-ID aware schema and FileSize-seeded CPK CRC validation.
