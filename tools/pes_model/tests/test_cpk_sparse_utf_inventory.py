@@ -199,18 +199,18 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
 
     def test_constant_user_string_value_is_not_misread_as_a_zero_flag(self):
         strings = (
-            b"<NULL>\\x00CpkTocInfoEx\\x00DirName\\x00FileName\\x00FileSize\\x00"
-            b"ExtractSize\\x00FileOffset\\x00ID\\x00UserString\\x00CRC\\x00"
+            b"<NULL>\x00CpkTocInfoEx\x00DirName\x00FileName\x00FileSize\x00"
+            b"ExtractSize\x00FileOffset\x00ID\x00UserString\x00CRC\x00"
         )
         schema = b"".join([
-            b"\\x5a" + struct.pack(">I", 20),
-            b"\\x5a" + struct.pack(">I", 28),
-            b"\\x54" + struct.pack(">I", 37),
-            b"\\x54" + struct.pack(">I", 46),
-            b"\\x56" + struct.pack(">I", 58),
-            b"\\x54" + struct.pack(">I", 69),
-            b"\\x3a" + struct.pack(">I", 72) + struct.pack(">I", 0),
-            b"\\x54" + struct.pack(">I", 83),
+            b"\x5a" + struct.pack(">I", 20),
+            b"\x5a" + struct.pack(">I", 28),
+            b"\x54" + struct.pack(">I", 37),
+            b"\x54" + struct.pack(">I", 46),
+            b"\x56" + struct.pack(">I", 58),
+            b"\x54" + struct.pack(">I", 69),
+            b"\x3a" + struct.pack(">I", 72) + struct.pack(">I", 0),
+            b"\x54" + struct.pack(">I", 83),
         ])
         packet = utf_table_with_raw_schema(schema, bytes(32), strings, 8)
         parsed = parse_utf(packet, 0)
