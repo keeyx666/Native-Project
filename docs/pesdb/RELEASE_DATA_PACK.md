@@ -29,14 +29,14 @@ File: `data/pesdb/mappings.csv`. Header wajib:
 
 Satu pasangan `game_player_id + game_player_serial` hanya boleh muncul sekali. Satu `pesdb_card_id` juga hanya boleh digunakan satu kali di satu dataset. Perubahan nama atau kemiripan nama saja tidak cukup menjadi bukti. Cocokkan setidaknya informasi identitas yang relevan pada sumber (misalnya nama, klub/riwayat, posisi, dan konteks edisi kartu). Jangan menebak ID.
 
-Contoh berikut hanya format, **bukan mapping pemain nyata**:
+Contoh berikut hanya format, **bukan mapping produksi**:
 
 ```csv
 game_player_id,game_player_serial,pesdb_card_id,player_name,source_url,evidence,verification_status,verified_at
 12345,7,123456,Example Player,https://pesdb.net/efootball/players/example-123456,"Nama dan klub cocok pada halaman pemain PESDB.",verified,2026-12-24
 ```
 
-Jangan menyalin baris contoh ke dataset produksi. CSV yang ada saat ini sengaja hanya berisi header sampai mapping nyata selesai diverifikasi.
+**Status kurasi awal (24 Desember 2026):** CSV produksi berisi 10 mapping pertama yang diperiksa langsung terhadap halaman kanonis PESDB dan dicocokkan dengan pasangan ID + serial pada `squad_registry.json`. Kesepuluh halaman mengembalikan nama yang sama, dan ID di URL PESDB sama dengan ID roster. Terdapat 551 irisan ID pada `player_names.tsv` dan `squad_registry.json`; irisan itu hanya daftar kandidat, bukan otomatis 551 mapping terverifikasi. Kandidat lain tetap belum dipublikasikan sampai halaman PESDB dan identitasnya diperiksa satu per satu.
 
 ## Format release
 
