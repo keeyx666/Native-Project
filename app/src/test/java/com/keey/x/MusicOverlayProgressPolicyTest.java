@@ -17,6 +17,19 @@ public class MusicOverlayProgressPolicyTest {
         assertEquals(0, MusicOverlayProgressPolicy.toPermille(250, -1));
     }
 
+    @Test public void pendingSeekRemainsVisibleUntilPlayerConfirmsIt() {
+        assertEquals(42000, MusicOverlayProgressPolicy.displayedPositionMs(8000, 42000));
+        assertEquals(8000, MusicOverlayProgressPolicy.displayedPositionMs(8000, -1));
+        assertEquals(0, MusicOverlayProgressPolicy.displayedPositionMs(-8, -1));
+    }
+
+    @Test public void seekTargetIsBoundedToTrackDuration() {
+        assertEquals(0, MusicOverlayProgressPolicy.clampSeekPositionMs(-10, 1000));
+        assertEquals(500, MusicOverlayProgressPolicy.clampSeekPositionMs(500, 1000));
+        assertEquals(1000, MusicOverlayProgressPolicy.clampSeekPositionMs(1500, 1000));
+        assertEquals(500, MusicOverlayProgressPolicy.clampSeekPositionMs(500, -1));
+    }
+
     @Test public void seekIsDisabledUntilDurationIsKnown() {
         assertFalse(MusicOverlayProgressPolicy.canSeek(0));
         assertFalse(MusicOverlayProgressPolicy.canSeek(-1));
