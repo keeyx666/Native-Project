@@ -2378,8 +2378,7 @@ public final class KxMusicOverlay {
         if (dur > 0) pos = Math.max(0, Math.min(pos, dur));
         if (!seeking) {
             if (ringSeek != null) ringSeek.setProgress(dur > 0 ? (float) pos / dur : 0f);
-            if (seek != null) seek.setProgress(dur > 0
-                    ? (int) (Math.max(0L, Math.min((long) pos, (long) dur)) * 1000L / dur) : 0);
+            if (seek != null) seek.setProgress(MusicOverlayProgressPolicy.toPermille(pos, dur));
             if (tCur != null) tCur.setText(time(pos));
         }
         if (tDur != null) tDur.setText(time(Math.max(0, dur)));
