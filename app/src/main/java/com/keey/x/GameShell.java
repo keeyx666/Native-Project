@@ -720,7 +720,8 @@ public final class GameShell {
         t.setPadding(ui.dp(2), ui.dp(4), ui.dp(2), 0);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         item.addView(t, new LinearLayout.LayoutParams(-1, -2));
-        item.setContentDescription(gr[1]);
+        item.setSelected(on);
+        item.setContentDescription(on ? gr[1] + ", dipilih" : gr[1]);
         final String first = gr[3].split(",")[0];
         item.setOnClickListener(v -> { if (i != mlGroupOf(tab)) open("ml", first); });
         return item;
@@ -1414,7 +1415,8 @@ public final class GameShell {
             markerLp.topMargin = ui.dp(3);
             item.addView(activeLine, markerLp);
         }
-        item.setContentDescription(Lang.t(label));
+        item.setSelected(on);
+        item.setContentDescription(on ? Lang.t(label) + ", dipilih" : Lang.t(label));
         item.setFocusable(true);
         item.setClickable(true);
         item.setOnClickListener(v -> open(route, defaultTab(route)));
@@ -1440,7 +1442,8 @@ public final class GameShell {
             markerLp.gravity = Gravity.CENTER_HORIZONTAL;
             markerLp.bottomMargin = ui.dp(1);
             cell.addView(marker, markerLp);
-            cell.setContentDescription(Lang.t(t));
+            cell.setSelected(on);
+            cell.setContentDescription(on ? Lang.t(t) + ", dipilih" : Lang.t(t));
             cell.setOnClickListener(v -> open(section, t));
             tabsRow.addView(cell, new LinearLayout.LayoutParams(-2, -1));
         }
