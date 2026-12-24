@@ -99,6 +99,35 @@ def classify_asset_path(path: str) -> str:
     return "unclassified"
 
 
+def core_rig_evidence(
+    bone_names: set[str], active_bones: set[str], body_skl_names: set[str],
+    path_category: str | None,
+) -> dict[str, Any]:
+    """Report full-body rig-name/weight coverage without claiming a complete player."""
+    core_present = sorted(bone_names & CORE_RIG_BONES)
+    active_core = sorted(active_bones & CORE_RIG_BONES)
+    skl_overlap = sorted(bone_names & body_skl_names)
+    skl_missing = sorted(bone_names - body_skl_names) if body_skl_names else []
+    candidate = (
+        len(core_present) >= 14
+        and len(active_core) >= 12
+        and "sk_belly" in active_bones
+        and "sk_chest" in active_bones
+        and path_category != "face"
+    )
+    return {
+        "core_rig_bones_present": core_present,
+        "active_core_rig_bones": active_core,
+        "body_skl_exact_name_overlap_count": len(skl_overlap),
+        "body_skl_missing_bone_names": skl_missing,
+        "body_core_rig_coverage": {
+            "bone_names_present": len(core_present),
+            "active_weighted_core_bones": len(active_core),
+            "expected_core_bone_count": len(CORE_RIG_BONES),
+        },
+        "full_body_rig_coverage_candidate": candidate,
+    }
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -342,31 +371,11 @@ def census_cpk(
         if weighted or mesh_groups:
             torso_candidates.append(row["path"])
 
-        core_present = sorted(bone_names & CORE_RIG_BONES)
-        active_core = sorted(active & CORE_RIG_BONES)
-        skl_overlap = sorted(bone_names & body_skl_names)
-        skl_missing = sorted(bone_names - body_skl_names) if body_skl_names else []
         row["active_bone_names"] = sorted(active)
-        row["core_rig_bones_present"] = core_present
-        row["active_core_rig_bones"] = active_core
-        row["body_skl_exact_name_overlap_count"] = len(skl_overlap)
-        row["body_skl_missing_bone_names"] = skl_missing
-        row["body_core_rig_coverage"] = {
-            "bone_names_present": len(core_present),
-            "active_weighted_core_bones": len(active_core),
-            "expected_core_bone_count": len(CORE_RIG_BONES),
-        }
-
-        # Broad rig evidence only: this does not prove anatomical skin or a complete player.
-        is_core_candidate = (
-            len(core_present) >= 14
-            and len(active_core) >= 12
-            and "sk_belly" in active
-            and "sk_chest" in active
-            and row.get("path_category") != "face"
-        )
-        row["full_body_rig_coverage_candidate"] = is_core_candidate
-        if is_core_candidate:
+        row.update(core_rig_evidence(
+            bone_names, active, body_skl_names, row.get("path_category")
+        ))
+        if row["full_body_rig_coverage_candidate"]:
             body_core_rig_candidates.append(row["path"])
 
         # Record companion MTL/XML/texture inventory without extracting or assigning it.
