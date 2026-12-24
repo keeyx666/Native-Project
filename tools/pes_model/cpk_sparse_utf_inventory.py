@@ -27,6 +27,9 @@ PACKETS = (
     ("ItocOffset", b"ITOC", "ITOC_HDR"),
     ("GtocOffset", b"GTOC", "GTOC_HDR"),
 )
+CPK_DIRECTORY_REQUIRED_COLUMNS = frozenset({
+    "FileName", "FileOffset", "FileSize", "ExtractSize",
+})
 
 
 class CpkError(ValueError):
@@ -95,6 +98,43 @@ def is_player_database_path(path_text: str) -> bool:
     return basename in DATABASE_FILE_NAMES or "/pesdb/" in f"/{lower}/"
 
 
+def cpk_directory_table_diagnostic(table: dict) -> dict[str, object]:
+    """Validate the minimum filename-directory schema without guessing column meanings."""
+    table_name = str(table.get("table_name", ""))
+    columns = table.get("columns", [])
+    column_names = {
+        str(column.get("name", ""))
+        for column in columns
+        if isinstance(column, dict) and column.get("name")
+    }
+    required = set(CPK_DIRECTORY_REQUIRED_COLUMNS)
+    missing = sorted(required - column_names)
+    rows = table.get("rows", [])
+    filename_rows = sum(
+        isinstance(row, dict) and isinstance(row.get("FileName"), str) and bool(row["FileName"])
+        for row in rows
+    ) if isinstance(rows, list) else 0
+    is_toc = "toc" in table_name.casefold()
+    usable = is_toc and not missing and filename_rows > 0
+    return {
+        "table_name": table_name,
+        "row_count": len(rows) if isinstance(rows, list) else 0,
+        "column_names": sorted(column_names),
+        "missing_required_columns": missing,
+        "nonempty_filename_rows": filename_rows,
+        "usable_directory_table": usable,
+    }
+
+
+def has_usable_cpk_directory(report: dict[str, object]) -> bool:
+    validation = report.get("directory_table_validation")
+    if not isinstance(validation, dict):
+        return False
+    return int(validation.get("usable_table_count", 0)) > 0 and int(
+        report.get("directory_entry_count", 0)
+    ) > 0
+
+
 def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str, object]:
     if file_size < 16:
         raise CpkError("CPK is shorter than its packet header")
@@ -148,14 +188,24 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
             "packet_tag_verified": table.get("_packet_tag_verified", True),
         })
 
+    toc_tables = [
+        table for table in tables
+        if "toc" in str(table.get("table_name", "")).casefold()
+    ]
+    directory_table_diagnostics = [
+        cpk_directory_table_diagnostic(table) for table in toc_tables
+    ]
+    valid_directory_tables = [
+        table for table, diagnostic in zip(toc_tables, directory_table_diagnostics)
+        if diagnostic["usable_directory_table"]
+    ]
+
     entries = []
     ext_counts: dict[str, int] = {}
     category_counts: dict[str, int] = {}
     candidates = []
     database_candidates = []
-    for table in tables:
-        if "toc" not in str(table["table_name"]).lower():
-            continue
+    for table in valid_directory_tables:
         for row in table["rows"]:
             filename = row.get("FileName", "")
             dirname = row.get("DirName", "")
@@ -198,6 +248,23 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
             for table in tables
         ],
         "directory_entry_count": len(entries),
+        "directory_table_validation": {
+            "required_columns": sorted(CPK_DIRECTORY_REQUIRED_COLUMNS),
+            "toc_table_count": len(toc_tables),
+            "usable_table_count": len(valid_directory_tables),
+            "tables": directory_table_diagnostics,
+            "unresolved_toc_packets": [
+                {
+                    "kind": packet.get("kind"),
+                    "offset": packet.get("offset"),
+                    "status": packet.get("status"),
+                    "error": packet.get("error"),
+                    "utf_diagnostic": packet.get("utf_diagnostic"),
+                }
+                for packet in packets
+                if packet.get("kind") == "TOC_HDR" and packet.get("status") == "unresolved"
+            ],
+        },
         "extension_counts": dict(sorted(ext_counts.items())),
         "path_category_counts": dict(sorted(category_counts.items())),
         "audio_path_candidate_count": len(candidates),
@@ -243,7 +310,7 @@ def main() -> int:
         args.output.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
         print(json.dumps(report))
         return 2
-    report["status"] = "parsed" if any(p["kind"] == "TOC_HDR" and p.get("table_name") for p in report["packets"]) else "partial"
+    report["status"] = "parsed" if has_usable_cpk_directory(report) else "partial"
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({
