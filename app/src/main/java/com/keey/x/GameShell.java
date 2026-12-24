@@ -333,7 +333,7 @@ public final class GameShell {
         section = canonicalSectionKey(section);
         if ("mode-select".equals(section)) return 0;
         if ("ml".equals(section) || "league".equals(section) || "majesty".equals(section)) return 68;
-        return 68;
+        return 88;
     }
 
     /** First native screen to open from the primary navigation. */
