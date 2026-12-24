@@ -228,23 +228,26 @@ public final class KxUi {
 
     /** Kartu solid navy: tanpa kaca/transparansi/gradasi dekoratif, dengan garis pemisah halus. */
     public Drawable card(int fill, float radiusDp) {
-        // Restrained surface geometry keeps the interface closer to a finished native product.
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(fill);
-        g.setCornerRadius(dp(Math.max(6f, Math.min(radiusDp, 12f))));
-        g.setStroke(Math.max(1, dp(1)), KxUi.mix(LINE, BG, 0.18f));
+        // Shared stadium-glass surface: deep navy body, restrained accent bloom, crisp edge.
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{mix(fill, ACCENT, 0.065f), fill, mix(fill, BG, 0.045f)});
+        g.setCornerRadius(dp(Math.max(6f, Math.min(radiusDp, 14f))));
+        g.setStroke(Math.max(1, dp(1)), KxUi.mix(LINE, ACCENT, 0.18f));
         return g;
     }
 
     /** Latar halaman mengikuti mode tampilan index: transparan di atas wallpaper bila Glass aktif. */
     public Drawable pageBackground() {
-        // Samakan kontrol Glass dengan index.html: transparansi = opacity, gelap = campuran hitam.
+        // Deep stadium navy with a very low-energy accent wash; Glass remains user-controlled.
         android.content.SharedPreferences p = a.getSharedPreferences(GameShell.PREFS, 0);
-        if (!VipStatus.active(a) || !p.getBoolean("glass", false)) return new ColorDrawable(BG);
-        int transparency = Math.max(0, Math.min(85, p.getInt("glass_t", 45)));
-        int darkness = Math.max(0, Math.min(90, p.getInt("glass_d", 0)));
-        int base = mix(0xFF000000, BG, darkness / 100f);
-        return new ColorDrawable(alpha(base, 1f - transparency / 100f));
+        if (VipStatus.active(a) && p.getBoolean("glass", false)) {
+            int transparency = Math.max(0, Math.min(85, p.getInt("glass_t", 45)));
+            int darkness = Math.max(0, Math.min(90, p.getInt("glass_d", 0)));
+            int base = mix(0xFF000000, BG, darkness / 100f);
+            return new ColorDrawable(alpha(base, 1f - transparency / 100f));
+        }
+        return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{mix(BG, ACCENT, 0.035f), BG, mix(BG, 0xFF000000, 0.08f)});
     }
 
     /** Status Glass disimpan bersama preferensi shell dan dibaca ulang saat kerangka dibangun. */
@@ -430,11 +433,12 @@ public final class KxUi {
         b.setPadding(dp(14), dp(9), dp(14), dp(9));
         b.setStateListAnimator(null);
         if (primary) {
-            // A steady club accent reads more like a polished native action than a loud gradient.
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
-            g.setColor(ACCENT);
+            // Electric-blue action treatment from the reference, still driven by the active club palette.
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
+                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                    new int[]{mix(ACCENT2, ACCENT, 0.28f), ACCENT, mix(ACCENT, 0xFFFFFFFF, 0.10f)});
             g.setCornerRadius(dp(10));
-            g.setStroke(Math.max(1, dp(1)), KxUi.mix(ACCENT, 0xFF000000, 0.18f));
+            g.setStroke(Math.max(1, dp(1)), KxUi.mix(ACCENT, 0xFFFFFFFF, 0.22f));
             b.setBackground(g);
             b.setTextColor(0xFFFFFFFF);
         } else {

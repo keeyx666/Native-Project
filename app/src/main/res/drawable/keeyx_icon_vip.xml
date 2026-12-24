@@ -1,9 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <item android:drawable="@drawable/keeyx_icon_regular" />
-    <item
-        android:drawable="@drawable/keeyx_vip_badge"
-        android:width="148dp"
-        android:height="98dp"
-        android:gravity="bottom|right" />
+    <!-- Exact KeeyX VIP artwork: silver/blue KX mark with the gold crown and VIP wordmark. -->
+    <item android:drawable="@drawable/keeyx_icon_vip_artwork" />
 </layer-list>

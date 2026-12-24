@@ -162,17 +162,23 @@ public final class KxMasterLeague {
 
     /** Surface kartu mengikuti .card pada index.html: --card, --line, radius 14dp. */
     static GradientDrawable cardSurface(KxUi ui) {
-        return rect(ui, PANEL, 14, LINE);
+        GradientDrawable surface = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{KxUi.mix(PANEL, BLUE_HI, 0.07f), PANEL, KxUi.mix(PANEL, BG_BOT, 0.04f)});
+        surface.setCornerRadius(ui.dp(14));
+        surface.setStroke(Math.max(1, ui.dp(1)), KxUi.mix(LINE, BLUE_HI, 0.20f));
+        return surface;
     }
 
     static TextView blueButton(Activity a, KxUi ui, String s, boolean strong) {
         TextView b = label(a, s, 14, ON_BTN, true);
         b.setGravity(Gravity.CENTER);
         // Match index.html button.pri: solid --ac2, 10dp radius, clean rounded treatment.
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(strong ? BLUE : PANEL);
+        GradientDrawable g = strong
+                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                        new int[]{KxUi.mix(BLUE, BLUE_HI, 0.28f), BLUE_HI, KxUi.mix(BLUE_HI, 0xFFFFFFFF, 0.10f)})
+                : rect(ui, PANEL, 10, KxUi.mix(LINE, BLUE_HI, 0.18f));
         g.setCornerRadius(ui.dp(10));
-        if (!strong) g.setStroke(Math.max(1, ui.dp(1)), LINE);
+        if (strong) g.setStroke(Math.max(1, ui.dp(1)), KxUi.mix(BLUE_HI, 0xFFFFFFFF, 0.20f));
         b.setTextColor(strong ? ON_BTN : TXT);
         b.setBackground(ui.ripple(g, 10));
         return b;

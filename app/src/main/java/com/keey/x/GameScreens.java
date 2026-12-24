@@ -113,6 +113,7 @@ public final class GameScreens implements GameShell.Renderer {
     private final Activity a;
     private KxUi ui;
     private boolean land;
+    private boolean wide;
     private NativeCareerRepository repo;
     private SeasonData sd;
     private NativeCareerRepository photoRepo;
@@ -137,6 +138,9 @@ public final class GameScreens implements GameShell.Renderer {
     @Override public View render(String section, String tab) {
         ui = shell.ui();
         land = shell.isLandscape();
+        android.util.DisplayMetrics viewport = a.getResources().getDisplayMetrics();
+        wide = land && MusicPanelLayoutPolicy.useLandscapeColumns(
+                viewport.widthPixels, viewport.heightPixels, viewport.density);
         SaveFileCodec.SaveDocument d = host.save();
         if ("mode-select".equals(section)) return NativeModeSelector.build(a,
                 new int[]{ui.BG, ui.PANEL, ui.TEXT, ui.MUTED, ui.ACCENT, ui.ACCENT2, ui.LINE},
@@ -272,7 +276,7 @@ public final class GameScreens implements GameShell.Renderer {
         }
         copy.addView(eyebrowRow);
 
-        TextView heading = ui.text(title, land ? 23 : 21, ui.TEXT, true);
+        TextView heading = ui.text(title, wide ? 23 : 21, ui.TEXT, true);
         heading.setMaxLines(2);
         heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
         copy.addView(heading, ui.margins(0, 5, 0, 0));
@@ -959,7 +963,7 @@ public final class GameScreens implements GameShell.Renderer {
                 idxStat("TANGGAL GAME", date),
                 idxStat("JUMLAH PEMAIN", String.valueOf(repo.playerCount()))
         };
-        summaryContent.addView(idxGrid(stats, land ? 4 : 2), ui.margins(0, 12, 0, 0));
+        summaryContent.addView(idxGrid(stats, wide ? 4 : 2), ui.margins(0, 12, 0, 0));
 
         // Watermark crest mengikuti klub aktif dan hanya tampil untuk VIP seperti clubLogoHTML.
         if (VipStatus.active(a)) {
@@ -1006,8 +1010,8 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout note = idxCard("Catatan");
         note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file .Xsave baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.",
                 12.5f, ui.MUTED, false));
-        if (land) {
-            // Match Center uses the full landscape width in two balanced work columns.
+        if (wide) {
+            // Match Center uses two balanced work columns only when the landscape viewport has room.
             LinearLayout overview = ui.vbox();
             overview.addView(clubSwitch, ui.margins(0, 12, 0, 0));
             overview.addView(quick, ui.margins(0, 12, 0, 0));
@@ -1018,7 +1022,7 @@ public final class GameScreens implements GameShell.Renderer {
             activity.addView(notificationPanel, ui.margins(0, 12, 0, 0));
             activity.addView(recentResults, ui.margins(0, 12, 0, 0));
             activity.addView(note, ui.margins(0, 12, 0, 0));
-            p.addView(ui.columns(true, new float[]{1f, 1f}, overview, activity),
+            p.addView(ui.columns(wide, new float[]{1f, 1f}, overview, activity),
                     ui.margins(0, 0, 0, 0));
         } else {
             p.addView(clubSwitch, ui.margins(0, 12, 0, 0));
@@ -1591,7 +1595,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout right = ui.vbox();
         right.addView(clubScorers());
 
-        p.addView(ui.columns(land, new float[]{0.9f, 1.25f, 1f}, card, middle, right));
+        p.addView(ui.columns(wide, new float[]{0.9f, 1.25f, 1f}, card, middle, right));
         return wrap(p);
     }
 
@@ -1937,7 +1941,7 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button full = ui.button("Formasi & slot lengkap", false);
         full.setOnClickListener(v -> shell.open("editor", "Formasi"));
         bench.addView(full, ui.margins(0, 10, 0, 0));
-        p.addView(ui.columns(land, new float[]{1.1f, 1f}, leftCol, bench));
+        p.addView(ui.columns(wide, new float[]{1.1f, 1f}, leftCol, bench));
         return wrap(p);
     }
 
@@ -2133,7 +2137,7 @@ public final class GameScreens implements GameShell.Renderer {
                 lineup.addView(ui.divider());
             }
         }
-        p.addView(ui.columns(land, new float[]{1.1f, 1f}, board, lineup));
+        p.addView(ui.columns(wide, new float[]{1.1f, 1f}, board, lineup));
         View w = wrap(p);
         if (w instanceof android.widget.ScrollView) {
             final android.widget.ScrollView sc = (android.widget.ScrollView) w;
@@ -2951,7 +2955,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout left = ui.vbox();
         left.addView(room);
         left.addView(list, ui.margins(0, 10, 0, 0));
-        p.addView(ui.columns(land, new float[]{1.3f, 1f}, left, trend));
+        p.addView(ui.columns(wide, new float[]{1.3f, 1f}, left, trend));
         return wrap(p);
     }
 
@@ -3069,7 +3073,7 @@ public final class GameScreens implements GameShell.Renderer {
             if (m.round == cur) r.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.2f), 2, 0));
             mine.addView(r);
         }
-        p.addView(ui.columns(land, new float[]{2.2f, 1f}, box, mine));
+        p.addView(ui.columns(wide, new float[]{2.2f, 1f}, box, mine));
         return wrap(p);
     }
 
@@ -3426,7 +3430,7 @@ public final class GameScreens implements GameShell.Renderer {
         View as = board("ASSIST TERBANYAK", assists, true, 0xFF4A90E2);
         View cb = contributionBoard(goals);
         View rt = ratingBoard();
-        p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f}, g, as, cb, rt));
+        p.addView(ui.columns(wide, new float[]{1f, 1f, 1f, 1f}, g, as, cb, rt));
         p.addView(seasonClubMatchPerformance(), ui.margins(0, 12, 0, 0));
         p.addView(seasonClubHistoryComparison(), ui.margins(0, 12, 0, 0));
         p.addView(seasonMatchPlayerPerformance(), ui.margins(0, 12, 0, 0));
@@ -3938,7 +3942,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout round = ui.section(anyPlayed ? "HASIL PEKAN " + last : "PEKAN 1 · JADWAL", null);
         long me = sd.myTeam();
         for (SeasonData.Match m : ms) round.addView(matchLine(m, m.home == me || m.away == me));
-        p.addView(ui.columns(land, new float[]{1.15f, 1f}, table, round));
+        p.addView(ui.columns(wide, new float[]{1.15f, 1f}, table, round));
         return wrap(p);
     }
 
@@ -4004,7 +4008,7 @@ public final class GameScreens implements GameShell.Renderer {
         }
         md.addView(ui.hscroll(mdRow), ui.margins(0, 0, 0, 8));
         for (SeasonData.Match m : all) if (m.round == euroMd) md.addView(matchLine(m, m.home == me || m.away == me));
-        p.addView(ui.columns(land, new float[]{1.2f, 1f}, table, md));
+        p.addView(ui.columns(wide, new float[]{1.2f, 1f}, table, md));
         return wrap(p);
     }
 
@@ -4130,7 +4134,7 @@ public final class GameScreens implements GameShell.Renderer {
             list.addView(card, ui.margins(0, i == 0 ? 0 : 8, 0, 0));
         }
         if (drawn.length() == 0) list.addView(ui.text("Belum ada pemain akademi.", 12, ui.MUTED, false));
-        p.addView(ui.columns(land, new float[]{1f, 1.6f}, head, list));
+        p.addView(ui.columns(wide, new float[]{1f, 1.6f}, head, list));
 
         // Kandidat yang masih menunggu direkrut ditampilkan terpisah dari riwayat angkatan.
         LinearLayout waitingPanel = ui.section("KANDIDAT MENUNGGU", "Rekrutmen ke skuad Offline");
@@ -4248,7 +4252,7 @@ public final class GameScreens implements GameShell.Renderer {
             r.addView(s, new LinearLayout.LayoutParams(0, -2, 1f));
             focus.addView(r, ui.margins(0, 0, 0, 8));
         }
-        p.addView(ui.columns(land, new float[]{1.5f, 1f}, box, focus));
+        p.addView(ui.columns(wide, new float[]{1.5f, 1f}, box, focus));
         return wrap(p);
     }
 
@@ -4344,7 +4348,7 @@ public final class GameScreens implements GameShell.Renderer {
             LinearLayout financeLeft = ui.vbox();
             financeLeft.addView(funds);
             financeLeft.addView(wages, ui.margins(0, 12, 0, 0));
-            p.addView(ui.columns(true, new float[]{1f, 1.08f}, financeLeft, ops));
+            p.addView(ui.columns(wide, new float[]{1f, 1.08f}, financeLeft, ops));
         } // Portrait sections are already attached to the page by ui.section().
         return wrap(p);
     }
@@ -4562,7 +4566,7 @@ public final class GameScreens implements GameShell.Renderer {
             LinearLayout right = new LinearLayout(a);
             right.setOrientation(LinearLayout.VERTICAL);
             right.addView(sleep, ui.margins(0, 12, 0, 0));
-            p.addView(ui.columns(true, new float[]{1f, 1f}, left, right));
+            p.addView(ui.columns(wide, new float[]{1f, 1f}, left, right));
         } else {
             p.addView(now);
             p.addView(audiusCard(), ui.margins(0, 12, 0, 0));
@@ -4768,9 +4772,9 @@ public final class GameScreens implements GameShell.Renderer {
             LinearLayout marketLeft = ui.vbox();
             marketLeft.addView(st);
             marketLeft.addView(find, ui.margins(0, 12, 0, 0));
-            p.addView(ui.columns(true, new float[]{1.04f, 1f}, marketLeft, sell));
+            p.addView(ui.columns(wide, new float[]{1.04f, 1f}, marketLeft, sell));
         } // Portrait sections are already attached to the page by ui.section().
-        p.addView(ui.columns(land, new float[]{1f, 1f}, free, hl), ui.margins(0, 12, 0, 0));
+        p.addView(ui.columns(wide, new float[]{1f, 1f}, free, hl), ui.margins(0, 12, 0, 0));
         return wrap(p);
     }
 
@@ -4827,7 +4831,7 @@ public final class GameScreens implements GameShell.Renderer {
         try { version = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         about.addView(ui.text("KeeyX " + KxVersion.label(), 13, ui.TEXT, true));
         about.addView(ui.text("© 2026 KeeyX.Corp", 12, ui.MUTED, false), ui.margins(0, 4, 0, 0));
-        p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f, 1f}, lang, theme, soundtrack, haptics, about));
+        p.addView(ui.columns(wide, new float[]{1f, 1f, 1f, 1f, 1f}, lang, theme, soundtrack, haptics, about));
         return wrap(p);
     }
 
@@ -4901,7 +4905,7 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button pay = ui.accentButton("Paket VIP & pembayaran Indonesia");
         pay.setOnClickListener(v -> host.vipPayments());
         vip.addView(pay, ui.margins(0, 12, 0, 0));
-        p.addView(ui.columns(land, new float[]{1f, 1f}, acc, vip));
+        p.addView(ui.columns(wide, new float[]{1f, 1f}, acc, vip));
         return wrap(p);
     }
 
@@ -4995,7 +4999,7 @@ public final class GameScreens implements GameShell.Renderer {
         st.addView(ui.text(GameLabels.styleNote(curS), 12, ui.MUTED, false), ui.margins(0, 10, 0, 0));
 
         if (on) {
-            p.addView(ui.columns(land, new float[]{1f, 1f}, fm, st));
+            p.addView(ui.columns(wide, new float[]{1f, 1f}, fm, st));
         } else {
             LinearLayout mg = ui.section("MANAJER & EFEK", null);
             mg.addView(kv("Kemampuan manajer", rating <= 0 ? "-" : String.valueOf(Math.round(rating))));
@@ -5003,7 +5007,7 @@ public final class GameScreens implements GameShell.Renderer {
             mg.addView(kv("Kebugaran (stamina)", String.format(Locale.US, "%+.1f%%", (t.fitness - 1) * 100)));
             mg.addView(kv("Sebagai unggulan", t.effect(own + 10, own)));
             mg.addView(kv("Sebagai underdog", t.effect(own - 10, own)));
-            p.addView(ui.columns(land, new float[]{1.2f, 1f, 1f}, fm, st, mg));
+            p.addView(ui.columns(wide, new float[]{1.2f, 1f, 1f}, fm, st, mg));
             p.addView(subsSection(t), ui.margins(0, 12, 0, 0));
         }
         return wrap(p);
@@ -5118,7 +5122,7 @@ public final class GameScreens implements GameShell.Renderer {
             list.addView(r, ui.margins(0, 5, 0, 5));
             shown++;
         }
-        p.addView(ui.columns(land, new float[]{1f, 1.6f}, sum, list));
+        p.addView(ui.columns(wide, new float[]{1f, 1.6f}, sum, list));
         return wrap(p);
     }
 
@@ -5187,7 +5191,7 @@ public final class GameScreens implements GameShell.Renderer {
             list.addView(row);
             list.addView(ui.divider());
         }
-        p.addView(ui.columns(land, new float[]{1f, 2f}, sum, list));
+        p.addView(ui.columns(wide, new float[]{1f, 2f}, sum, list));
         return wrap(p);
     }
 
@@ -5320,7 +5324,7 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button edit = ui.button("Edit nama & data lengkap", false);
         edit.setOnClickListener(v -> host.career().showCoach());
         ab.addView(edit, ui.margins(0, 8, 0, 0));
-        p.addView(ui.columns(land, new float[]{1f, 1.1f}, card, ab));
+        p.addView(ui.columns(wide, new float[]{1f, 1.1f}, card, ab));
         return wrap(p);
     }
 
@@ -5363,7 +5367,7 @@ public final class GameScreens implements GameShell.Renderer {
             hist.addView(r);
             hist.addView(ui.divider());
         }
-        p.addView(ui.columns(land, new float[]{1f, 1.3f}, left, hist));
+        p.addView(ui.columns(wide, new float[]{1f, 1.3f}, left, hist));
         return wrap(p);
     }
 
@@ -5424,7 +5428,7 @@ public final class GameScreens implements GameShell.Renderer {
         android.widget.Button exact = ui.accentButton("Atur nilai pasti…");
         exact.setOnClickListener(v -> shell.open("finance", "Dana"));
         money.addView(exact, ui.margins(0, 8, 0, 0));
-        p.addView(ui.columns(land, new float[]{1.4f, 1f}, box, money));
+        p.addView(ui.columns(wide, new float[]{1.4f, 1f}, box, money));
         return wrap(p);
     }
 
@@ -5537,7 +5541,7 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(restore, ui.margins(0, 8, 0, 0));
         LinearLayout info = ui.section("CATATAN", null);
         info.addView(ui.text("Ekspor membuat file baru. File asli tidak diubah.", 12.5f, ui.MUTED, false));
-        p.addView(ui.columns(land, new float[]{1.3f, 1f}, box, info));
+        p.addView(ui.columns(wide, new float[]{1.3f, 1f}, box, info));
         return wrap(p);
     }
 
@@ -6139,7 +6143,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout right = ui.vbox();
         right.addView(redeem);
         right.addView(feats, ui.margins(0, 12, 0, 0));
-        p.addView(ui.columns(land, new float[]{1f, 1f}, left, right));
+        p.addView(ui.columns(wide, new float[]{1f, 1f}, left, right));
         return wrap(p);
     }
 
@@ -6353,7 +6357,7 @@ public final class GameScreens implements GameShell.Renderer {
                 "folder komentator aplikasi", "Paket audio komentator dikelola terpisah agar tidak menimpa data game.");
         LinearLayout a3 = dataPackBox(DataPackManager.Pack.PESDB, "PESDB RELEASE DATA PACK",
                 "folder PESDB aplikasi", "Mapping identitas dan foto pemain diambil dari GitHub Releases versi stabil.");
-        p.addView(ui.columns(land, new float[]{1f, 1f, 1f}, a1, a2, a3));
+        p.addView(ui.columns(wide, new float[]{1f, 1f, 1f}, a1, a2, a3));
         return wrap(p);
     }
 
@@ -6643,7 +6647,7 @@ public final class GameScreens implements GameShell.Renderer {
         }
         View rank = allRankPanel();
         View leaderboard = allRankLeaderboardPanel();
-        page.addView(ui.columns(land, new float[]{1f, 1f}, rank, leaderboard));
+        page.addView(ui.columns(wide, new float[]{1f, 1f}, rank, leaderboard));
         return wrap(page);
     }
 
@@ -6676,7 +6680,7 @@ public final class GameScreens implements GameShell.Renderer {
         TextView league=addLeaguePanel(overviewLeft,"LIGA SAYA","Divisi · grup · peserta","Belum ada keanggotaan liga aktif.");
         TextView table=addLeaguePanel(overviewRight,"KLASEMEN","Peringkat klub di musim berjalan","Klasemen akan tampil setelah terdaftar.");
         TextView fixtures=addLeaguePanel(overviewRight,"JADWAL PERTANDINGAN","38 ronde · kandang dan tandang","Jadwal pertandingan akan tampil di sini.");
-        page.addView(ui.columns(land,new float[]{1f,1f},overviewLeft,overviewRight),
+        page.addView(ui.columns(wide,new float[]{1f,1f},overviewLeft,overviewRight),
                 ui.margins(0,0,0,10));
         android.widget.Button calendar=ui.button("Kalender musim & agenda ronde",false);
         page.addView(calendar,ui.margins(0,6,0,0));
@@ -6805,7 +6809,7 @@ public final class GameScreens implements GameShell.Renderer {
                 "Peringkat global berbasis poin kompetitif, statistik, dan riwayat musim.",
                 false, v -> shell.open("majesty", "Beranda")));
 
-        page.addView(ui.columns(land, new float[]{1f, 1f}, league, majesty),
+        page.addView(ui.columns(wide, new float[]{1f, 1f}, league, majesty),
                 ui.margins(0, 0, 0, 12));
 
         LinearLayout note = ui.section("PROGRES TERPISAH", null);
@@ -8855,7 +8859,7 @@ public final class GameScreens implements GameShell.Renderer {
             row.addView(del);
             list.addView(row, ui.margins(0, 6, 0, 6));
         }
-        p.addView(ui.columns(land, new float[]{1f, 1f}, box, list));
+        p.addView(ui.columns(wide, new float[]{1f, 1f}, box, list));
         return p;
     }
 

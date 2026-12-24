@@ -164,13 +164,18 @@ public final class KxSplash extends View {
         word.setTextSize(wordSize);
         x.setTextSize(wordSize);
         shine.setTextSize(wordSize);
-        tag.setTextSize(Math.max(10f, Math.min(wordSize * 0.15f, w * 0.88f / Math.max(1f, tag.measureText("Three Worlds, One Universe") / Math.max(1f, tag.getTextSize())))));
+        float tagBaseSize = Math.max(10f, wordSize * 0.15f);
+        tag.setTextSize(tagBaseSize);
+        float tagWidth = tag.measureText("Three Worlds, One Universe");
+        if (tagWidth > w * 0.88f && tagWidth > 0f) {
+            tag.setTextSize(Math.max(9f, tagBaseSize * (w * 0.88f / tagWidth)));
+        }
         subTag.setTextSize(Math.max(9f, tag.getTextSize() * 0.78f));
         small.setTextSize(Math.max(10f, wordSize * 0.12f));
         keeyW = word.measureText("Keey");
         xW = word.measureText("X");
         brandTextWidth = keeyW + xW;
-        brandBadgeSize = wordSize * (landscapeLayout ? 0.88f : 0.92f);
+        brandBadgeSize = wordSize * (landscapeLayout ? 0.92f : 0.98f);
         brandBadgeGap = wordSize * 0.24f;
         float groupWidth = landscapeLayout ? brandBadgeSize + brandBadgeGap + brandTextWidth : brandTextWidth;
         brandGroupLeft = cx - groupWidth / 2f;

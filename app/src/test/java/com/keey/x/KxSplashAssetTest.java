@@ -32,16 +32,18 @@ public class KxSplashAssetTest {
         assertEquals("WEBP", new String(bytes, 8, 4, StandardCharsets.US_ASCII));
     }
 
-    @Test public void vipIconLayersCrownBadgeOverTheRegularBrand() throws Exception {
+    @Test public void vipIconUsesTheDedicatedKeeyxArtwork() throws Exception {
         String icon = new String(Files.readAllBytes(Paths.get("src/main/res/drawable/keeyx_icon_vip.xml")),
                 StandardCharsets.UTF_8);
-        String badge = new String(Files.readAllBytes(Paths.get("src/main/res/drawable/keeyx_vip_badge.xml")),
+        assertTrue(icon.contains("@drawable/keeyx_icon_vip_artwork"));
+        assertWebp("src/main/res/drawable-nodpi/keeyx_icon_vip_artwork.webp");
+    }
+
+    @Test public void android12SplashUsesTheRegularBrandBeforeNativeVipAwareIntro() throws Exception {
+        String styles = new String(Files.readAllBytes(Paths.get("src/main/res/values-v31/styles.xml")),
                 StandardCharsets.UTF_8);
-        assertTrue(icon.contains("@drawable/keeyx_icon_regular"));
-        assertTrue(icon.contains("@drawable/keeyx_vip_badge"));
-        assertTrue(icon.contains("android:width"));
-        assertTrue(icon.contains("android:height"));
-        assertTrue(badge.contains("android:strokeColor"));
+        assertTrue(styles.contains("@drawable/keeyx_icon_regular"));
+        assertTrue(styles.contains("windowSplashScreenBackground"));
     }
 
     @Test public void launcherAliasesHaveOneDefaultAndOneVipEntry() throws Exception {

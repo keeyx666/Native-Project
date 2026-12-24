@@ -79,7 +79,7 @@ public final class GameShell {
             {"database", "Database", "open"},
             {"mods", "Mod & Aset", "editor"},
             {"tactics", "Taktik", "pitch"},
-            {"settings", "Pengaturan", "settings"}};
+            {"settings", "Lainnya", "settings"}};
     public static String[] primaryNavigationKeys() {
         String[] keys = new String[NAV.length];
         for (int i = 0; i < NAV.length; i++) keys[i] = NAV[i][0];
@@ -1016,21 +1016,17 @@ public final class GameShell {
 
         // Baseline keeps a 68dp logo visible: KeeyX brand without a save, club crest with a save.
         FrameLayout appMark = new FrameLayout(a);
-        if (host.save() == null) {
-            ImageView brandMark = new ImageView(a);
-            brandMark.setImageResource(R.drawable.keeyx_icon);
-            brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
-            appMark.addView(brandMark,
-                    new FrameLayout.LayoutParams(ui.dp(56), ui.dp(56), Gravity.CENTER));
-            appMark.setContentDescription("Logo KeeyX");
-        } else {
-            CrestView clubMark = new CrestView(a);
-            bindMyCrest(clubMark);
-            appMark.addView(clubMark,
-                    new FrameLayout.LayoutParams(ui.dp(56), ui.dp(56), Gravity.CENTER));
-            appMark.setContentDescription("Logo klub aktif");
-            appMark.setOnClickListener(vw -> open("club", null));
-        }
+        appMark.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.10f), 13,
+                KxUi.alpha(ui.ACCENT, 0.48f)));
+        ImageView brandMark = new ImageView(a);
+        brandMark.setImageResource(VipStatus.active(a)
+                ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
+        brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        brandMark.setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2));
+        appMark.addView(brandMark,
+                new FrameLayout.LayoutParams(ui.dp(54), ui.dp(54), Gravity.CENTER));
+        appMark.setContentDescription(VipStatus.active(a) ? "Logo KeeyX VIP" : "Logo KeeyX");
+        appMark.setOnClickListener(vw -> open("mode-select", null));
         LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(56), ui.dp(56));
         markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
@@ -1050,10 +1046,19 @@ public final class GameShell {
         universe.setTextSize(10);
         universe.setPadding(ui.dp(9), ui.dp(6), ui.dp(9), ui.dp(6));
         LinearLayout.LayoutParams universeLp = new LinearLayout.LayoutParams(-2, -2);
-        universeLp.leftMargin = ui.dp(10);
+        universeLp.leftMargin = ui.dp(8);
         brandLine.addView(universe, universeLp);
         universe.setContentDescription("X Universe — buka X Legacy, X League, dan X Majesty");
         universe.setOnClickListener(v -> open("mode-select", null));
+        if (VipStatus.active(a)) {
+            TextView vip = ui.chip("VIP", KxUi.INK, KxUi.GOLD);
+            vip.setTextSize(9);
+            vip.setPadding(ui.dp(7), ui.dp(4), ui.dp(7), ui.dp(4));
+            LinearLayout.LayoutParams vipLp = new LinearLayout.LayoutParams(-2, -2);
+            vipLp.leftMargin = ui.dp(6);
+            vipLp.gravity = Gravity.CENTER_VERTICAL;
+            brandLine.addView(vip, vipLp);
+        }
         col.addView(brandLine, new LinearLayout.LayoutParams(-1, -2));
         String[] hi = headerInfo();
         TextView clubName = ui.single(host.save() == null ? "Football management" : hi[0],
@@ -1426,10 +1431,17 @@ public final class GameShell {
         item.setGravity(Gravity.CENTER);
         item.setPadding(ui.dp(3), ui.dp(5), ui.dp(3), ui.dp(4));
         item.setMinimumWidth(ui.dp(60));
-        if (on) item.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.13f), 9, 0));
+        if (on) {
+            GradientDrawable selected = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                    new int[]{KxUi.alpha(ui.ACCENT, 0.22f), KxUi.alpha(ui.ACCENT2, 0.13f)});
+            selected.setCornerRadius(ui.dp(9));
+            selected.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.66f));
+            item.setBackground(ui.ripple(selected, 9));
+            item.setElevation(ui.dp(1));
+        }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
-        item.addView(ic, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
-        TextView t = ui.single(Lang.t(label), vertical ? 10.5f : 11.5f, on ? ui.ACCENT : ui.MUTED, on);
+        item.addView(ic, new LinearLayout.LayoutParams(ui.dp(vertical ? 20 : 18), ui.dp(vertical ? 20 : 18)));
+        TextView t = ui.single(Lang.t(label), 10.5f, on ? ui.ACCENT : ui.MUTED, on);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
         t.setPadding(0, ui.dp(3), 0, 0);

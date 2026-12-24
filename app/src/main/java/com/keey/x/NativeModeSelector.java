@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -67,9 +68,16 @@ public final class NativeModeSelector {
 
         LinearLayout brandRow = new LinearLayout(activity);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView brandMark = new ImageView(activity);
+        brandMark.setImageResource(VipStatus.active(activity)
+                ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
+        brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        brandRow.addView(brandMark, new LinearLayout.LayoutParams(dp(activity, 34), dp(activity, 34)));
         TextView brand = label(activity, "KEEY X  /  FOOTBALL SYSTEM", 10, accent, true);
         brand.setLetterSpacing(0.17f);
-        brandRow.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(0, -2, 1f);
+        brandLp.leftMargin = dp(activity, 9);
+        brandRow.addView(brand, brandLp);
         TextView count = label(activity, "03 WORLDS", 9.5f, muted, true);
         count.setPadding(dp(activity, 10), dp(activity, 6), dp(activity, 10), dp(activity, 6));
         count.setBackground(pill(activity, panel, line));
@@ -159,9 +167,9 @@ public final class NativeModeSelector {
         card.setPadding(dp(a, 16), dp(a, 15), dp(a, 16), dp(a, 15));
         GradientDrawable shape = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
-                new int[]{mix(panel, tone, 0.13f), panel});
+                new int[]{mix(panel, tone, 0.18f), panel, mix(panel, 0xFF07101D, 0.08f)});
         shape.setCornerRadius(dp(a, 17));
-        shape.setStroke(dp(a, 1), mix(line, tone, 0.48f));
+        shape.setStroke(dp(a, 1), mix(line, tone, 0.72f));
         card.setBackground(shape);
         card.setClickable(true);
         card.setFocusable(true);
@@ -179,12 +187,29 @@ public final class NativeModeSelector {
         top.addView(tag);
         card.addView(top);
 
+        LinearLayout identity = new LinearLayout(a);
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        FrameLayout emblem = new FrameLayout(a);
+        GradientDrawable emblemBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
+                new int[]{mix(panel, tone, 0.32f), mix(panel, tone, 0.09f)});
+        emblemBg.setCornerRadius(dp(a, 12));
+        emblemBg.setStroke(dp(a, 1), mix(line, tone, 0.68f));
+        emblem.setBackground(emblemBg);
+        KxIconView worldIcon = new KxIconView(a,
+                index == 2 ? "starf" : "trophy", tone);
+        emblem.addView(worldIcon, new FrameLayout.LayoutParams(dp(a, 25), dp(a, 25), Gravity.CENTER));
+        identity.addView(emblem, new LinearLayout.LayoutParams(dp(a, 48), dp(a, 48)));
         TextView name = label(a, NAMES[index], horizontal ? 20 : 22, text, true);
         name.setTypeface(Typeface.create("sans-serif-black", Typeface.NORMAL));
         name.setLetterSpacing(0.025f);
-        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(-1, -2);
-        nameLp.topMargin = dp(a, 13);
-        card.addView(name, nameLp);
+        name.setMaxLines(2);
+        name.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        LinearLayout.LayoutParams nameLp = new LinearLayout.LayoutParams(0, -2, 1f);
+        nameLp.leftMargin = dp(a, 11);
+        identity.addView(name, nameLp);
+        LinearLayout.LayoutParams identityLp = new LinearLayout.LayoutParams(-1, -2);
+        identityLp.topMargin = dp(a, 11);
+        card.addView(identity, identityLp);
 
         TextView description = label(a, DESCRIPTIONS[index], 12.5f, muted, false);
         description.setLineSpacing(dp(a, 2), 1f);
@@ -208,7 +233,7 @@ public final class NativeModeSelector {
         TextView enter = label(a, "MASUK  ↗", 10, tone, true);
         enter.setGravity(Gravity.CENTER);
         enter.setPadding(dp(a, 11), dp(a, 8), dp(a, 11), dp(a, 8));
-        enter.setBackground(pill(a, mix(panel, tone, 0.14f), mix(line, tone, 0.75f)));
+        enter.setBackground(pill(a, mix(panel, tone, 0.24f), mix(line, tone, 0.92f)));
         bottom.addView(enter);
         card.addView(bottom);
 
@@ -219,7 +244,7 @@ public final class NativeModeSelector {
         card.setOnClickListener(click);
 
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                horizontal ? 0 : -1, horizontal ? dp(a, 235) : -2,
+                horizontal ? 0 : -1, horizontal ? dp(a, 252) : -2,
                 horizontal ? 1f : 0f);
         if (horizontal) {
             if (index > 0) lp.leftMargin = dp(a, 7);
