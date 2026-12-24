@@ -151,7 +151,12 @@ def census_cpk(
         raise CensusError("CPK ContentOffset/TocOffset is outside the source file")
     content_base = min(content_offset, toc_offset)
 
-    candidates = select_model_entries(inventory.get("directory_entries", []))
+    directory_entries = inventory.get("directory_entries", [])
+    extension_counts: Counter[str] = Counter()
+    for entry in directory_entries:
+        candidate_path = safe_cpk_path(entry.get("path"))
+        extension_counts[candidate_path.suffix.casefold() or "<no-extension>"] += 1
+    candidates = select_model_entries(directory_entries)
     results = []
     total_read = 0
     status_counts: Counter[str] = Counter()
@@ -323,7 +328,8 @@ def census_cpk(
         "source_sha256": source_hash.hexdigest(),
         "source_title_id": header.get("CpkId"),
         "cpk_content_base": content_base,
-        "directory_entry_count": len(inventory.get("directory_entries", [])),
+        "directory_entry_count": len(directory_entries),
+        "extension_counts": dict(sorted(extension_counts.items())),
         "model_asset_candidate_count": len(candidates),
         "candidates_read_bytes": total_read,
         "status_counts": dict(sorted(status_counts.items())),
