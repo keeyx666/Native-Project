@@ -13,6 +13,7 @@ from tools.pes_model.pes18_x360_database_extract import (
     cpk_entry_offset_candidates,
     safe_database_relative_path,
     select_pesdb_bin_entries,
+    select_validated_cpk_candidate,
 )
 
 
@@ -30,7 +31,7 @@ class CpkCrcReportFieldTests(unittest.TestCase):
         diagnostics = {
             "zlib_crc32_cpk_stored": "11223344",
             "zlib_crc32_cpk_decoded": "22334455",
-            "cri_crc32_cpk_stored": "33445566",
+            "cri_crc32_cpk_stored_seed0": "33445566",
             "cri_crc32_cpk_decoded": "44556677",
             "zlib_crc32_wesys_decoded": "55667788",
             "cri_crc32_wesys_decoded": "66778899",
@@ -47,6 +48,55 @@ class CpkCrcReportFieldTests(unittest.TestCase):
         with self.assertRaises(DatabaseExtractError):
             cpk_crc_report_fields({"zlib_crc32_cpk_stored": "11223344"})
 
+
+
+class CpkCandidateSelectionTests(unittest.TestCase):
+    @staticmethod
+    def candidate(**overrides):
+        value = {
+            "basis": "content_offset_plus_file_offset",
+            "toc_crc_match": True,
+            "stored_cri_file_crc32": "AB4277D6",
+            "_stored": b"abc",
+            "_decoded": b"decoded",
+        }
+        value.update(overrides)
+        return value
+
+    def test_requires_file_size_seeded_crc_match_when_enabled(self):
+        candidate = self.candidate(toc_crc_match=False)
+        with self.assertRaisesRegex(DatabaseExtractError, "CRC mismatch"):
+            select_validated_cpk_candidate([candidate], crc_enabled=True)
+
+    def test_rejects_wesys_decode_failure_as_payload_candidate(self):
+        failed = {
+            "basis": "content_offset_plus_file_offset",
+            "status": "wesys_decode_rejected",
+            "error": "WESYS size mismatch",
+        }
+        with self.assertRaisesRegex(DatabaseExtractError, "found 0"):
+            select_validated_cpk_candidate([failed], crc_enabled=True)
+
+    def test_rejects_candidate_without_payload_bytes(self):
+        candidate = {
+            "basis": "content_offset_plus_file_offset",
+            "toc_crc_match": True,
+        }
+        with self.assertRaisesRegex(DatabaseExtractError, "no validated payload bytes"):
+            select_validated_cpk_candidate([candidate], crc_enabled=True)
+
+    def test_allows_crc_absent_only_when_file_crc_is_disabled(self):
+        candidate = self.candidate(toc_crc_match=None)
+        self.assertIs(
+            select_validated_cpk_candidate([candidate], crc_enabled=False),
+            candidate,
+        )
+
+    def test_requires_exactly_one_spec_defined_candidate(self):
+        candidate = self.candidate()
+        other = self.candidate(absolute_offset=123)
+        with self.assertRaisesRegex(DatabaseExtractError, "found 2"):
+            select_validated_cpk_candidate([candidate, other], crc_enabled=True)
 
 
 class CpkCrcMetadataTests(unittest.TestCase):
