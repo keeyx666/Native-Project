@@ -206,7 +206,7 @@ def main() -> int:
         "database_candidates": report["database_candidate_count"],
         "unresolved_assets": report["unresolved_assets"],
     }, ensure_ascii=False))
-    return 0 if report["status"] == "complete" else 2
+    return 0 if report["status"] in ("complete", "partial") else 2
 
 
 if __name__ == "__main__":
