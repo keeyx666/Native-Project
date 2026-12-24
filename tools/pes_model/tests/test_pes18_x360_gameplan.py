@@ -99,6 +99,13 @@ class Pes18X360GamePlanTests(unittest.TestCase):
         with self.assertRaisesRegex(GamePlanFormatError, "attacking_style"):
             parse_x360_gameplans(bytes(data), teams, assignments)
 
+    def test_rejects_tight_marking_in_edit_mode(self):
+        raw, teams, assignments = fixture()
+        data = bytearray(raw)
+        data[GAME_PLAN_OFFSET + 4 + 0x7C] = 0x0D
+        with self.assertRaisesRegex(GamePlanFormatError, "invalid instruction 0x0D"):
+            parse_x360_gameplans(bytes(data), teams, assignments)
+
     def test_rejects_tactic_slider_outside_range(self):
         raw, teams, assignments = fixture()
         data = bytearray(raw)
