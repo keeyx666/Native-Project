@@ -97,21 +97,23 @@ def _inspect_report(report_path: Path, expected_name: str) -> tuple[dict, list[d
         status = "directory_schema_resolved"
 
     candidates = []
-    for entry in entries:
-        if not isinstance(entry, dict):
-            continue
-        path_text = str(entry.get("path", ""))
-        if not path_text or not is_player_database_path(path_text):
-            continue
-        candidates.append({
-            "cpk_file": expected_name,
-            "path": path_text,
-            "table": entry.get("table"),
-            "file_size": entry.get("file_size"),
-            "extract_size": entry.get("extract_size"),
-            "file_offset": entry.get("file_offset"),
-            "id": entry.get("id"),
-        })
+    # Never promote filename/path guesses from a TOC whose column schema failed.
+    if status == "directory_schema_resolved":
+        for entry in entries:
+            if not isinstance(entry, dict):
+                continue
+            path_text = str(entry.get("path", ""))
+            if not path_text or not is_player_database_path(path_text):
+                continue
+            candidates.append({
+                "cpk_file": expected_name,
+                "path": path_text,
+                "table": entry.get("table"),
+                "file_size": entry.get("file_size"),
+                "extract_size": entry.get("extract_size"),
+                "file_offset": entry.get("file_offset"),
+                "id": entry.get("id"),
+            })
 
     header = report.get("header_values")
     if not isinstance(header, dict):
