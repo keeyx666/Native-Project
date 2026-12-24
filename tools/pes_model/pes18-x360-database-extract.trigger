@@ -1,2 +1,3 @@
 One-time trigger for the targeted PES18 X360 database extraction from verified Release package 35.
 CRI CRC verification rescan; standard zlib CRC is retained only as a diagnostic.
+# diagnostic rerun after preserving extraction decision report
