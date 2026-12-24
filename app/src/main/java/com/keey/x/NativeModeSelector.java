@@ -71,7 +71,7 @@ public final class NativeModeSelector {
 
         LinearLayout brandRow = new LinearLayout(activity);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
-        TextView brand = label(activity, "KEEY X  /  FOOTBALL SYSTEM", 10, accent, true);
+        TextView brand = label(activity, "KEEYX  /  FOOTBALL SYSTEM", 10, accent, true);
         brand.setLetterSpacing(0.17f);
         brandRow.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
         TextView count = label(activity, "03 WORLDS", 9.5f, muted, true);
