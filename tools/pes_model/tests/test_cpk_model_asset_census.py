@@ -1,5 +1,6 @@
 import json
 import struct
+import zlib
 import tempfile
 import unittest
 from pathlib import Path
@@ -273,26 +274,34 @@ class BoundedModelCensusTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             cpk = root / "source.cpk"
-            payload = b"decoded!"
-            data = bytearray(b"\\x00" * 320)
-            data[136:144] = payload
+            plain = b"decoded-wesys-payload"
+            compressed = zlib.compress(plain)
+            payload = (
+                b"\\x01\\x10\\x81WESYS"
+                + len(compressed).to_bytes(4, "big")
+                + len(plain).to_bytes(4, "big")
+                + compressed
+            )
+            data = bytearray(b"\\x00" * 512)
+            data[136:136 + len(payload)] = payload
             cpk.write_bytes(data)
             report = {
                 "size_bytes": len(data),
-                "header_values": {"ContentOffset": 128, "TocOffset": 240},
+                "header_values": {"ContentOffset": 128, "TocOffset": 480},
                 "directory_entries": [
                     {
                         "path": "common/character/body/arm.model",
-                        "file_size": 8,
-                        "extract_size": 8,
+                        "file_size": len(payload),
+                        "extract_size": len(payload),
                         "file_offset": 8,
                     },
                 ],
             }
-            result = census_cpk(cpk, report, max_total_decoded_bytes=7)
+            result = census_cpk(cpk, report, max_total_decoded_bytes=len(plain) - 1)
             self.assertEqual(result["entries"][0]["status"], "decoded_output_budget_reached")
-            self.assertEqual(result["decoded_output_bytes"], 0)
-            self.assertEqual(result["candidates_read_bytes"], 8)
+            self.assertEqual(result["entries"][0]["advertised_decoded_size"], len(plain))
+            self.assertEqual(result["candidate_decoded_output_bytes"], 0)
+            self.assertEqual(result["candidates_read_bytes"], len(payload))
 
     def test_rejects_non_list_directory_entries_and_non_integer_limits(self):
         with tempfile.TemporaryDirectory() as temp:
