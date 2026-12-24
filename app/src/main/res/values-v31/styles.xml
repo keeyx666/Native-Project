@@ -1,5 +1,5 @@
 <resources>
-    <!-- Android 12+: layar pembuka sistem gelap (tanpa kilatan putih) sebelum intro KeeyX.Corp -->
+    <!-- Android 12+: layar pembuka sistem gelap (tanpa kilatan putih) sebelum intro KeeyX -->
     <style name="KeeyXTheme" parent="android:style/Theme.Material.NoActionBar">
         <item name="android:fontFamily">sans</item>
         <item name="android:windowLightStatusBar">false</item>

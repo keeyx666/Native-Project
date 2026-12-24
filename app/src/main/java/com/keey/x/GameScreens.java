@@ -507,7 +507,7 @@ public final class GameScreens implements GameShell.Renderer {
         FrameLayout ico = new FrameLayout(a);
         ico.setBackground(ui.rect(ui.BG2, 12, KxUi.alpha(ui.LINE, 0.9f)));
         ImageView appIcon = new ImageView(a);
-        appIcon.setImageResource(R.drawable.keeyx_icon);
+        appIcon.setImageResource(R.drawable.keeyx_icon_regular);
         appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
         appIcon.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
         ico.addView(appIcon, new FrameLayout.LayoutParams(-1, -1));

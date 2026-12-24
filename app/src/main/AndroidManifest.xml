@@ -22,7 +22,8 @@
         android:appCategory="game"
         android:allowBackup="false"
         android:label="KeeyX"
-        android:icon="@drawable/keeyx_icon"
+        android:icon="@drawable/keeyx_icon_regular"
+        android:roundIcon="@drawable/keeyx_icon_regular"
         android:theme="@style/KeeyXTheme"
         android:supportsRtl="true">
         <service android:name=".MusicPlaybackService" android:exported="false" android:foregroundServiceType="mediaPlayback" />
@@ -51,12 +52,33 @@
             android:name=".MainActivity"
             android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|navigation"
             android:windowSoftInputMode="adjustResize|stateHidden"
-            android:exported="true">
+            android:exported="true" />
+        <activity-alias
+            android:name=".LauncherDefault"
+            android:targetActivity=".MainActivity"
+            android:enabled="true"
+            android:exported="true"
+            android:label="KeeyX"
+            android:icon="@drawable/keeyx_icon_regular"
+            android:roundIcon="@drawable/keeyx_icon_regular">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+        <activity-alias
+            android:name=".LauncherVip"
+            android:targetActivity=".MainActivity"
+            android:enabled="false"
+            android:exported="true"
+            android:label="KeeyX"
+            android:icon="@drawable/keeyx_icon_vip"
+            android:roundIcon="@drawable/keeyx_icon_vip">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
             <receiver android:name=".VolumeBootReceiver" android:enabled="true" android:exported="true">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />

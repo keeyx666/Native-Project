@@ -116,6 +116,9 @@ public final class MainActivity extends Activity {
             boolean vipNow = VipStatus.active(MainActivity.this);
             if (vipNow != lastMusicVipState) {
                 lastMusicVipState = vipNow;
+                // Entitlement berubah saat aplikasi terbuka: sinkronkan tema, ikon launcher, dan layar aktif.
+                applyTheme();
+                if (shell != null) shell.refresh();
                 if (vipNow) {
                     // Hentikan hanya soundtrack latar lama; pemutar lokal dalam aplikasi tetap memakai engine yang sama.
                     KxBackgroundSoundtrack.stop(MainActivity.this);
@@ -1573,6 +1576,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        syncLauncherIcon();
         lastMusicVipState = VipStatus.active(this);
         if (lastMusicVipState) ExternalMediaSessionListener.promptIfNeeded(this);
         KxMusicBubble.setMainAppVisible(this, true);
@@ -2479,6 +2483,38 @@ public final class MainActivity extends Activity {
         } catch (Exception ignored) { }
     }
 
+    /**
+     * Android launcher memakai resource ikon statis. Activity-alias memberi ikon reguler dan VIP
+     * yang terpisah, sementara MainActivity tetap menjadi satu-satunya layar aplikasi.
+     */
+    private void syncLauncherIcon() {
+        boolean vip = VipStatus.active(this);
+        android.content.pm.PackageManager pm = getPackageManager();
+        android.content.ComponentName regular = new android.content.ComponentName(
+                this, getPackageName() + ".LauncherDefault");
+        android.content.ComponentName premium = new android.content.ComponentName(
+                this, getPackageName() + ".LauncherVip");
+        try {
+            if (vip) {
+                if (pm.getComponentEnabledSetting(premium) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+                    pm.setComponentEnabledSetting(premium, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                            android.content.pm.PackageManager.DONT_KILL_APP);
+                if (pm.getComponentEnabledSetting(regular) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+                    pm.setComponentEnabledSetting(regular, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            android.content.pm.PackageManager.DONT_KILL_APP);
+            } else {
+                if (pm.getComponentEnabledSetting(regular) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED)
+                    pm.setComponentEnabledSetting(regular, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                            android.content.pm.PackageManager.DONT_KILL_APP);
+                if (pm.getComponentEnabledSetting(premium) != android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED)
+                    pm.setComponentEnabledSetting(premium, android.content.pm.PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                            android.content.pm.PackageManager.DONT_KILL_APP);
+            }
+        } catch (RuntimeException unavailable) {
+            android.util.Log.w("KeeyXLauncher", "Tidak dapat memperbarui ikon launcher.", unavailable);
+        }
+    }
+
     /** Hitung palet untuk klub aktif lalu pasang ke warna aplikasi dan bar sistem. */
     private void applyTheme() {
         long team = currentTeamId();
@@ -2498,6 +2534,7 @@ public final class MainActivity extends Activity {
                 .putInt("kx_last_splash_accent", ACCENT)
                 .putInt("kx_last_splash_accent2", ACCENT2)
                 .apply();
+        syncLauncherIcon();
         getWindow().setStatusBarColor(BG);
         getWindow().setNavigationBarColor(BG);
     }

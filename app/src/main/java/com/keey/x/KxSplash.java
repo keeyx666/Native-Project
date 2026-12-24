@@ -23,7 +23,7 @@ import android.view.ViewGroup;
  *
  * 0,0–1,0 s  stadion muncul dengan dorongan kamera dan lampu sorot sinematik
  * 0,4–1,6 s  wordmark "KeeyX" tersapu muncul (perak metalik, X aksen) di atas panel kaca
- * 1,3–2,5 s  ".Corp" + tagline
+ * 1,3–2,5 s  tagline dan identitas KeeyX
  * 1,3–3,9 s  bar loading + status
  * 3,95–4,5 s memudar ke aplikasi. Ketuk untuk melewati (setelah 0,8 s).
  */
@@ -39,9 +39,9 @@ public final class KxSplash extends View {
     private final String[] status;
 
     private final Paint bg = new Paint(), word = new Paint(Paint.ANTI_ALIAS_FLAG), x = new Paint(Paint.ANTI_ALIAS_FLAG),
-            shine = new Paint(Paint.ANTI_ALIAS_FLAG), corp = new Paint(Paint.ANTI_ALIAS_FLAG), tag = new Paint(Paint.ANTI_ALIAS_FLAG), subTag = new Paint(Paint.ANTI_ALIAS_FLAG),
+            shine = new Paint(Paint.ANTI_ALIAS_FLAG), tag = new Paint(Paint.ANTI_ALIAS_FLAG), subTag = new Paint(Paint.ANTI_ALIAS_FLAG),
             line = new Paint(Paint.ANTI_ALIAS_FLAG), bar = new Paint(Paint.ANTI_ALIAS_FLAG), small = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private float cx, cy, wordSize, keeyW, xW, corpW;
+    private float cx, cy, wordSize, keeyW, xW;
     private LinearGradient silver, gold, shineGradient, barGradient, lineGradient;
     private final Matrix shineMatrix = new Matrix();
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -81,17 +81,14 @@ public final class KxSplash extends View {
         this.onDone = onDone;
         this.lite = KxPerf.lite(c);
         this.version = KxVersion.label();
-        this.footer = "© 2026 KeeyX.Corp  ·  v" + version;
+        this.footer = "© 2026 KeeyX  ·  v" + version;
         this.stadiumBitmap = decodeStadium(c);
-        try { brandIcon = c.getDrawable(R.drawable.keeyx_icon); } catch (RuntimeException ignored) { brandIcon = null; }
+        try { brandIcon = c.getDrawable(VipStatus.active(c) ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular); } catch (RuntimeException ignored) { brandIcon = null; }
         this.status = new String[]{Lang.t("Menghidupkan stadion…"), Lang.t("Memuat skuad…"), Lang.t("Menyiapkan mesin laga…"), Lang.t("Siap")};
         Typeface black = Typeface.create("sans-serif-black", Typeface.NORMAL);
         word.setTypeface(black);
         x.setTypeface(black);
         shine.setTypeface(black);
-        corp.setTypeface(Typeface.create("sans-serif-light", Typeface.NORMAL));
-        corp.setColor(0xFFC9D1DE);
-        corp.setLetterSpacing(0.06f);
         tag.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tag.setColor(0xFFE2E8F5);
         tag.setLetterSpacing(0.025f);
@@ -104,12 +101,18 @@ public final class KxSplash extends View {
         small.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         // Prioritas: palet yang baru dihitung saat startup, lalu warna aksen terakhir tersimpan.
         // Jangan bergantung pada WeakReference KxUi yang bisa belum dibuat saat splash dirender.
-        KxUi ui = KxUi.current();
         android.content.SharedPreferences splashPrefs = c.getSharedPreferences("keeyx_prefs", Context.MODE_PRIVATE);
-        int savedAccent = splashPrefs.getInt("kx_last_splash_accent", 0xFF3D8BFF);
-        int savedAccent2 = splashPrefs.getInt("kx_last_splash_accent2", 0xFF1E4FD4);
-        acc = ui != null ? ui.ACCENT : savedAccent;
-        acc2 = ui != null ? ui.ACCENT2 : savedAccent2;
+        int savedAccent = splashPrefs.getInt("kx_last_splash_accent", 0xFF5AA2FF);
+        int savedAccent2 = splashPrefs.getInt("kx_last_splash_accent2", 0xFF2F6FD6);
+        if (VipStatus.active(c)) {
+            int customAccent = KxTheme.get(c, "ac");
+            if (customAccent != 0) {
+                savedAccent = customAccent;
+                savedAccent2 = KxUi.mix(customAccent, 0xFF070B14, 0.42f);
+            }
+        }
+        acc = savedAccent;
+        acc2 = savedAccent2;
         pitch.setStyle(Paint.Style.STROKE);
         hint.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         hint.setColor(0xFF8794A8);
@@ -161,14 +164,12 @@ public final class KxSplash extends View {
         word.setTextSize(wordSize);
         x.setTextSize(wordSize);
         shine.setTextSize(wordSize);
-        corp.setTextSize(wordSize * 0.42f);
-        tag.setTextSize(Math.max(10f, Math.min(wordSize * 0.15f, w * 0.88f / Math.max(1f, tag.measureText("THREE WORLDS. ONE FOOTBALL UNIVERSE.") / Math.max(1f, tag.getTextSize())))));
+        tag.setTextSize(Math.max(10f, Math.min(wordSize * 0.15f, w * 0.88f / Math.max(1f, tag.measureText("Three Worlds, One Universe") / Math.max(1f, tag.getTextSize())))));
         subTag.setTextSize(Math.max(9f, tag.getTextSize() * 0.78f));
         small.setTextSize(Math.max(10f, wordSize * 0.12f));
         keeyW = word.measureText("Keey");
         xW = word.measureText("X");
-        corpW = corp.measureText(".Corp");
-        brandTextWidth = keeyW + xW + corpW * 0.98f;
+        brandTextWidth = keeyW + xW;
         brandBadgeSize = wordSize * (landscapeLayout ? 0.88f : 0.92f);
         brandBadgeGap = wordSize * 0.24f;
         float groupWidth = landscapeLayout ? brandBadgeSize + brandBadgeGap + brandTextWidth : brandTextWidth;
@@ -340,21 +341,15 @@ public final class KxSplash extends View {
             }
         }
 
-        // ".Corp"
-        float ct = ease(span(t, 1.1f, 1.7f));
-        if (ct > 0) {
-            corp.setAlpha((int) (255 * ct * fade));
-            c.drawText(".Corp", wordEnd + wordSize * 0.02f + (1 - ct) * wordSize * 0.25f, baseY, corp);
-        }
         c.restore();
 
         // tagline
         float tg = ease(span(t, 1.35f, 1.95f));
         if (tg > 0) {
             tag.setAlpha((int) (255 * tg * fade));
-            c.drawText("THREE WORLDS. ONE FOOTBALL UNIVERSE.", textCenter, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
+            c.drawText("Three Worlds, One Universe", textCenter, baseY + wordSize * 0.62f + (1 - tg) * 6f, tag);
             subTag.setAlpha((int) (220 * tg * fade));
-            c.drawText("Your Football Career, Your Control.", textCenter, baseY + wordSize * 0.91f + (1 - tg) * 6f, subTag);
+            c.drawText("Your Football, Your Control.", textCenter, baseY + wordSize * 0.91f + (1 - tg) * 6f, subTag);
         }
 
         // bar loading
