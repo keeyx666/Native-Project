@@ -6,6 +6,7 @@ from tools.pes_model.pes18_x360_database_extract import (
     cri_crc32,
     cpk_content_base,
     cpk_crc_metadata,
+    cpk_crc_report_fields,
     decode_wesys_payload,
     cpk_entry_absolute_range,
     cpk_entry_offset_candidates,
@@ -19,6 +20,30 @@ class CriCrc32Tests(unittest.TestCase):
         self.assertEqual(cri_crc32(b""), 0xFFFFFFFE)
         self.assertEqual(cri_crc32(b"abc"), 0xFC9392D9)
         self.assertEqual(cri_crc32(b"Player database sample"), 0xA797AF9B)
+
+
+class CpkCrcReportFieldTests(unittest.TestCase):
+    def test_maps_nested_diagnostics_to_stable_report_fields(self):
+        diagnostics = {
+            "zlib_crc32_cpk_stored": "11223344",
+            "zlib_crc32_cpk_decoded": "22334455",
+            "cri_crc32_cpk_stored": "33445566",
+            "cri_crc32_cpk_decoded": "44556677",
+            "zlib_crc32_wesys_decoded": "55667788",
+            "cri_crc32_wesys_decoded": "66778899",
+        }
+        fields = cpk_crc_report_fields(diagnostics)
+        self.assertEqual(fields["stored_crc32"], "11223344")
+        self.assertEqual(fields["decoded_crc32"], "22334455")
+        self.assertEqual(fields["stored_cri_crc32"], "33445566")
+        self.assertEqual(fields["decoded_cri_crc32"], "44556677")
+        self.assertEqual(fields["wesys_decoded_crc32"], "55667788")
+        self.assertEqual(fields["wesys_decoded_cri_crc32"], "66778899")
+
+    def test_rejects_incomplete_crc_diagnostics(self):
+        with self.assertRaises(DatabaseExtractError):
+            cpk_crc_report_fields({"zlib_crc32_cpk_stored": "11223344"})
+
 
 
 class CpkCrcMetadataTests(unittest.TestCase):
