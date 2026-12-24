@@ -500,8 +500,8 @@ public final class GameShell {
     private boolean isLandNow() {
         if (measuredLand != null) return measuredLand;
         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        if (dm.widthPixels > 0 && dm.heightPixels > 0 && dm.widthPixels != dm.heightPixels) return dm.widthPixels > dm.heightPixels;
-        return a.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        boolean configuredLandscape = a.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+        return ViewportOrientationPolicy.isLandscape(dm.widthPixels, dm.heightPixels, configuredLandscape);
     }
 
     /** Pengaman: bila ukuran root ternyata tidak cocok dengan kerangka yang terpasang, bangun ulang sekali. */
