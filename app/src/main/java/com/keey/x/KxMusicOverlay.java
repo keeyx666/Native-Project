@@ -362,7 +362,8 @@ public final class KxMusicOverlay {
         disc.setTranslationX(0);
         disc.setTranslationY(0);
         disc.setLayoutParams(lp);
-        disc.setVisibility(discWanted() ? View.VISIBLE : View.GONE);
+        // Layout/inset callbacks also run while the panel is open; never resurrect its launcher disc above the scrim.
+        disc.setVisibility(!open && discWanted() ? View.VISIBLE : View.GONE);
         disc.bringToFront();
     }
 
