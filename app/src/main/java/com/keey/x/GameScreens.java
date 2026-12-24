@@ -213,7 +213,7 @@ public final class GameScreens implements GameShell.Renderer {
     private LinearLayout newPage() {
         LinearLayout p = ui.vbox();
         // Main content follows the reference 14dp inset; the shell reserves 88dp for the fixed dock.
-        p.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
+        p.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(16));
         return p;
     }
 
@@ -474,11 +474,11 @@ public final class GameScreens implements GameShell.Renderer {
     private LinearLayout idxCard(String title) {
         LinearLayout c = ui.vbox();
         // Match index .card and .card h2 rather than enlarging every dashboard card.
-        c.setBackground(ui.card(ui.PANEL, 14));
+        c.setBackground(ui.card(ui.PANEL, 10));
         c.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
         if (title != null) {
-            TextView h = ui.text(title.toUpperCase(Locale.ROOT), 14f, ui.MUTED, true);
-            h.setLetterSpacing(0.02f);
+            TextView h = ui.text(title.toUpperCase(Locale.ROOT), 12.5f, ui.MUTED, true);
+            h.setLetterSpacing(0.09f);
             c.addView(h, ui.margins(0, 0, 0, 10));
         }
         return c;
@@ -487,7 +487,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** .stat: kotak --bg2, label kecil abu, nilai tebal 17. */
     private View idxStat(String label, String value) {
         LinearLayout t = ui.vbox();
-        t.setBackground(ui.card(ui.BG2, 14));
+        t.setBackground(ui.card(ui.BG2, 9));
         t.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
         t.addView(ui.single(label, 11, ui.MUTED, false));
         TextView v = ui.single(value, 17, ui.TEXT, true);
@@ -513,10 +513,10 @@ public final class GameScreens implements GameShell.Renderer {
     private View qaTile(String icon, String title, String desc, View.OnClickListener l) {
         LinearLayout t = ui.hbox();
         t.setGravity(Gravity.CENTER_VERTICAL);
-        t.setBackground(ui.card(ui.PANEL, 14));
+        t.setBackground(ui.card(ui.PANEL, 10));
         t.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(12));
         FrameLayout box = new FrameLayout(a);
-        box.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 10, KxUi.alpha(ui.ACCENT, 0.45f)));
+        box.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 8, KxUi.alpha(ui.ACCENT, 0.32f)));
         KxIconView ic = new KxIconView(a, icon, ui.ACCENT);
         FrameLayout.LayoutParams il = new FrameLayout.LayoutParams(ui.dp(18), ui.dp(18));
         il.gravity = Gravity.CENTER;
@@ -524,7 +524,7 @@ public final class GameScreens implements GameShell.Renderer {
         t.addView(box, new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
         LinearLayout tx = ui.vbox();
         tx.setPadding(ui.dp(10), 0, 0, 0);
-        tx.addView(ui.single(title, 14f, ui.TEXT, true));
+        tx.addView(ui.single(title, 13.5f, ui.TEXT, true));
         TextView d = ui.text(desc, 11.5f, ui.MUTED, false);
         d.setMaxLines(2);
         tx.addView(d);
@@ -785,25 +785,25 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout summaryContent = ui.vbox();
         android.graphics.drawable.GradientDrawable base = new android.graphics.drawable.GradientDrawable();
         base.setColor(ui.PANEL);
-        base.setCornerRadius(ui.dp(14));
-        base.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.28f));
+        base.setCornerRadius(ui.dp(12));
+        base.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.22f));
 
         android.graphics.drawable.GradientDrawable glow = new android.graphics.drawable.GradientDrawable();
         glow.setGradientType(android.graphics.drawable.GradientDrawable.RADIAL_GRADIENT);
         glow.setGradientCenter(0.90f, 0.0f);
         glow.setGradientRadius(ui.dp(360));
-        glow.setColors(new int[]{KxUi.alpha(ui.ACCENT2, 0.55f), 0x00000000});
+        glow.setColors(new int[]{KxUi.alpha(ui.ACCENT2, 0.18f), 0x00000000});
         glow.setCornerRadius(ui.dp(14));
 
         FrameLayout summaryCard = new FrameLayout(a);
         summaryCard.setBackground(new android.graphics.drawable.LayerDrawable(
                 new android.graphics.drawable.Drawable[]{base, glow}));
-        summaryCard.setElevation(ui.dp(8));
-        summaryContent.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
+        summaryCard.setElevation(ui.dp(2));
+        summaryContent.setPadding(ui.dp(16), ui.dp(15), ui.dp(16), ui.dp(15));
         TextView league = ui.single(sd.myLeagueName(), 13, ui.ACCENT, true);
-        league.setLetterSpacing(0.22f);
-        league.setPadding(ui.dp(16), ui.dp(3), ui.dp(16), ui.dp(3));
-        league.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 99, ui.ACCENT));
+        league.setLetterSpacing(0.12f);
+        league.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
+        league.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.10f), 6, KxUi.alpha(ui.ACCENT, 0.30f)));
         summaryContent.addView(league, ui.margins(0, 0, 0, 14));
 
         int rounds = sd.rounds();
