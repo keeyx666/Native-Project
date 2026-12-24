@@ -32,6 +32,8 @@ public final class KxBodyV11AssetDownloader {
     private static volatile boolean running;
     private KxBodyV11AssetDownloader() { }
     public static boolean isRunning() { return running; }
+    /** The source archive is downloadable only while it is present in the current Release catalog. */
+    public static boolean isAvailable() { return ReleaseAssetManager.findByName(FILE_NAME) != null; }
 
     public static File getArchive(Context context) {
         return new File(new File(new File(context.getNoBackupFilesDir(), "body-packs"), PACK_ID), FILE_NAME);
@@ -45,6 +47,10 @@ public final class KxBodyV11AssetDownloader {
     }
 
     public static synchronized void download(Context context, Listener listener) {
+        if (!isAvailable()) {
+            postError(listener, "Arsip sumber Body Global Model v11 tidak tersedia pada Release aktif.");
+            return;
+        }
         if (running) {
             postError(listener, "Unduhan paket Body sedang berjalan.");
             return;

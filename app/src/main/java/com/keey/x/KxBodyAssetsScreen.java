@@ -20,6 +20,7 @@ public final class KxBodyAssetsScreen {
 
     public static View build(Activity activity, KxUi ui) {
         final int pad = dp(activity, 16);
+        final boolean sourceAvailable = KxBodyV11AssetDownloader.isAvailable();
         ScrollView scroll = new ScrollView(activity);
         scroll.setFillViewport(true);
         scroll.setBackgroundColor(ui.BG);
@@ -56,7 +57,7 @@ public final class KxBodyAssetsScreen {
 
         TextView filename = text(activity, KxBodyV11AssetDownloader.FILE_NAME, 12, ui.MUTED, false);
         card.addView(filename, margins(0, pad / 2, 0, 0));
-        TextView size = text(activity, "Ukuran paket: 59,6 MB", 12, ui.MUTED, false);
+        TextView size = text(activity, sourceAvailable ? "Ukuran paket: 59,6 MB" : "Arsip sumber tidak tercantum pada Release aktif.", 12, ui.MUTED, false);
         card.addView(size, margins(0, dp(activity, 5), 0, pad));
 
         ProgressBar progress = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
@@ -84,7 +85,9 @@ public final class KxBodyAssetsScreen {
                 11, ui.MUTED, false);
         page.addView(integrity, margins(dp(activity, 2), pad, dp(activity, 2), 0));
         TextView note = text(activity,
-                "Catatan: status Terverifikasi berarti arsip sumber sudah utuh. Belum berarti model sudah dirakit, dipasang ke game, atau lulus uji deformasi pemain.",
+                sourceAvailable
+                        ? "Catatan: status Terverifikasi berarti arsip sumber sudah utuh. Belum berarti model sudah dirakit, dipasang ke game, atau lulus uji deformasi pemain."
+                        : "Arsip sumber New.Body.Global.Model.v11.zip saat ini tidak ada di Release. Jangan mengunduh file dengan tautan lama; file CPK aktif tersedia melalui Pengaturan > Aset Release v11.",
                 11, ui.MUTED, false);
         note.setPadding(pad, pad, pad, pad);
         note.setBackground(panel(ui));
@@ -95,42 +98,48 @@ public final class KxBodyAssetsScreen {
             if (verified) {
                 File f = KxBodyV11AssetDownloader.getArchive(activity);
                 progress.setProgress(1000);
-                status.setText("Terverifikasi • " + readable(f.length()));
-                action.setText("Paket sudah tersedia");
+                status.setText(Lang.t("Terverifikasi • ") + readable(f.length()));
+                action.setText(Lang.t("Paket sudah tersedia"));
                 action.setEnabled(false);
                 action.setAlpha(0.65f);
+            } else if (!sourceAvailable) {
+                progress.setProgress(0);
+                status.setText(Lang.t("Arsip sumber tidak tersedia pada Release aktif."));
+                action.setText(Lang.t("Belum tersedia"));
+                action.setEnabled(false);
+                action.setAlpha(0.55f);
             } else {
                 progress.setProgress(0);
-                status.setText("Belum diunduh atau belum terverifikasi.");
-                action.setText("Unduh Body v11");
+                status.setText(Lang.t("Belum diunduh atau belum terverifikasi."));
+                action.setText(Lang.t("Unduh Body v11"));
                 action.setEnabled(true);
                 action.setAlpha(1f);
             }
         };
         action.setOnClickListener(v -> {
             action.setEnabled(false);
-            action.setText("Mengunduh…");
-            status.setText("Menghubungkan ke GitHub Release…");
+            action.setText(Lang.t("Mengunduh…"));
+            status.setText(Lang.t("Menghubungkan ke GitHub Release…"));
             progress.setProgress(0);
             KxBodyV11AssetDownloader.download(activity, new KxBodyV11AssetDownloader.Listener() {
                 @Override public void onProgress(long done, long total) {
                     if (activity.isFinishing() || activity.isDestroyed()) return;
                     int pct = (int) Math.min(1000, done * 1000L / Math.max(1L, total));
                     progress.setProgress(pct);
-                    status.setText(String.format(Locale.ROOT, "Mengunduh • %s / %s", readable(done), readable(total)));
+                    status.setText(String.format(Locale.ROOT, Lang.t("Mengunduh • %s / %s"), readable(done), readable(total)));
                 }
                 @Override public void onComplete(File archive) {
                     if (activity.isFinishing() || activity.isDestroyed()) return;
                     progress.setProgress(1000);
-                    status.setText("Terverifikasi • " + readable(archive.length()));
-                    action.setText("Paket sudah tersedia");
+                    status.setText(Lang.t("Terverifikasi • ") + readable(archive.length()));
+                    action.setText(Lang.t("Paket sudah tersedia"));
                     action.setEnabled(false);
                     action.setAlpha(0.65f);
                 }
                 @Override public void onError(String message) {
                     if (activity.isFinishing() || activity.isDestroyed()) return;
-                    status.setText("Unduhan gagal: " + message);
-                    action.setText("Coba lagi");
+                    status.setText(Lang.t("Unduhan gagal: ") + message);
+                    action.setText(Lang.t("Coba lagi"));
                     action.setEnabled(true);
                     action.setAlpha(1f);
                 }
@@ -142,7 +151,7 @@ public final class KxBodyAssetsScreen {
 
     private static TextView text(Activity a, String value, float size, int color, boolean bold) {
         TextView t = new TextView(a);
-        t.setText(value); t.setTextSize(size); t.setTextColor(color);
+        t.setText(Lang.t(value)); t.setTextSize(size); t.setTextColor(color);
         if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
         return t;
     }

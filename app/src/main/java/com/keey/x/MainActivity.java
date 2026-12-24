@@ -266,6 +266,7 @@ public final class MainActivity extends Activity {
                 applyTheme();
             }
             @Override public void reapplyTheme() { applyTheme(); }
+            @Override public void openModArchive(Uri uri) { if (screens != null) screens.onModZip(uri); }
             @Override public void pickModZip() {
                 Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT);
                 i.addCategory(Intent.CATEGORY_OPENABLE);
@@ -2625,7 +2626,7 @@ public final class MainActivity extends Activity {
 
         LinearLayout assetsBox = panel();
         assetsBox.addView(text("ASET RELEASE v11", 16, TEXT, true));
-        assetsBox.addView(text("22 aset resmi tersedia untuk diunduh satu per satu. Total seluruh paket sekitar 7,74 GB; unduhan tidak dimulai otomatis.", 12, MUTED, false), margin(0, 4, 0, 10));
+        assetsBox.addView(text("35 aset Release aktif tersedia sesuai kategori. Total 18.68 GB; unduhan hanya berjalan setelah dipilih.", 12, MUTED, false), margin(0, 4, 0, 10));
         Button openAssets = actionButton("Kelola Aset Release v11");
         openAssets.setOnClickListener(v -> showReleaseAssetsScreen());
         assetsBox.addView(openAssets, matchWrap());
@@ -2645,59 +2646,9 @@ public final class MainActivity extends Activity {
     }
 
 
-    /** Katalog aset Release v11; unduhan selalu dipilih pengguna dan dibatasi satu proses dari layar ini. */
+    /** Route legacy settings entry to the current native Release asset library. */
     private void showReleaseAssetsScreen() {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(16), dp(16), dp(16), dp(24));
-        scroll.addView(page);
-        page.addView(text("ASET RELEASE v11", 12, ACCENT, true));
-        Button back = actionButton("Kembali ke Pengaturan");
-        back.setOnClickListener(v -> showSettingsScreen());
-        page.addView(back, margin(0, 8, 0, 12));
-        page.addView(text("Ukuran seluruh 22 aset: 7.742.920.860 byte (sekitar 7,74 GB). Pilih hanya file yang diperlukan dan pastikan ruang kosong mencukupi. File disimpan di penyimpanan privat aplikasi, lalu SHA-256 diverifikasi. Arsip tidak diekstrak atau diterapkan otomatis karena kompatibilitas isinya belum disertifikasi.", 12, MUTED, false), margin(0, 0, 0, 14));
-
-        java.util.List<ReleaseAssetManager.Asset> assets = ReleaseAssetManager.assets();
-        java.util.ArrayList<Button> controls = new java.util.ArrayList<>();
-        java.util.ArrayList<TextView> states = new java.util.ArrayList<>();
-        final boolean[] busy = {false};
-        for (ReleaseAssetManager.Asset asset : assets) {
-            LinearLayout card = panel();
-            card.addView(text(asset.name, 13, TEXT, true));
-            card.addView(text(String.format(java.util.Locale.ROOT, "%.2f MB", asset.size / 1048576.0), 11, MUTED, false), margin(0, 3, 0, 4));
-            TextView status = text("Belum diperiksa", 11, MUTED, false);
-            card.addView(status, margin(0, 0, 0, 6));
-            Button download = actionButton("Unduh & verifikasi");
-            download.setOnClickListener(v -> {
-                if (busy[0]) return;
-                busy[0] = true;
-                for (Button b : controls) { b.setEnabled(false); b.setAlpha(0.55f); }
-                download.setEnabled(false);
-                status.setText("Menyiapkan unduhan…");
-                ReleaseAssetManager.download(MainActivity.this, asset, new ReleaseAssetManager.Listener() {
-                    @Override public void onProgress(ReleaseAssetManager.Asset a, long done, long total) {
-                        status.setText(String.format(java.util.Locale.ROOT, "Mengunduh %.1f%%", total <= 0 ? 0 : done * 100.0 / total));
-                    }
-                    @Override public void onComplete(ReleaseAssetManager.Asset a, File file) {
-                        status.setText("Terverifikasi • " + file.length() + " byte");
-                        busy[0] = false;
-                        for (Button b : controls) { b.setEnabled(true); b.setAlpha(1f); }
-                    }
-                    @Override public void onError(ReleaseAssetManager.Asset a, String message) {
-                        status.setText("Belum selesai: " + message);
-                        busy[0] = false;
-                        for (Button b : controls) { b.setEnabled(true); b.setAlpha(1f); }
-                    }
-                });
-            });
-            controls.add(download);
-            states.add(status);
-            card.addView(download, matchWrap());
-            page.addView(card, margin(0, 0, 0, 9));
-        }
-        setContentView(scroll);
+        if (shell != null) shell.open("settings", "Aset");
     }
 
     private void showLanguagePicker() {

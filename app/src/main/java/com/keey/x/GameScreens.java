@@ -69,6 +69,8 @@ public final class GameScreens implements GameShell.Renderer {
         /** Pemasang mod PES 2018: pilih folder tujuan / zip mod. */
         void pickModTree();
         void pickModZip();
+        /** Open a ZIP that has already been downloaded and SHA-256 verified by the Release catalog. */
+        default void openModArchive(android.net.Uri uri) { }
         /** Pemilih file .zip/.rar untuk Data Pack; hasil ke onDataPackFile. */
         void pickDataPack(DataPackManager.Pack pack);
         /** Warna klub terpilih untuk tema ("" = otomatis dari logo). */
@@ -205,7 +207,7 @@ public final class GameScreens implements GameShell.Renderer {
                 case "settings/Save": return saveManager();
                 case "settings/VIP": return vipScreen();
                 case "settings/Tampilan": return displaySettings();
-                case "settings/Aset": return KxBodyAssetsScreen.build(a, ui);
+                case "settings/Aset": return releaseAssets();
                 case "settings/Tema": return themeSettings();
                 case "settings/Musik": return musicScreen();
                 case "settings/Tombol volume": return volumeScreen();
@@ -6151,6 +6153,155 @@ public final class GameScreens implements GameShell.Renderer {
         right.addView(feats, ui.margins(0, 12, 0, 0));
         p.addView(ui.columns(land, new float[]{1f, 1f}, left, right));
         return wrap(p);
+    }
+
+    // ============================================================ Release asset library
+
+    /** Current Release inventory; supported ZIP mods and native .Xsave backups use existing app flows. */
+    private View releaseAssets() {
+        LinearLayout page = newPage();
+        java.util.List<ReleaseAssetManager.Asset> assets = ReleaseAssetManager.assets();
+        addPageIntro(page, "KEEYX ASSET LIBRARY", "Aset Release v11",
+                "Unduh aset resmi seperlunya. Setiap file diperiksa dengan ukuran dan SHA-256 GitHub sebelum dapat digunakan.",
+                assets.size() + " aset • " + ReleaseAssetManager.humanSize(ReleaseAssetManager.TOTAL_BYTES));
+
+        page.addView(ui.text("ZIP patch dapat dianalisis dan dipasang melalui pemasang Mod PES KeeyX. File CPK mentah, bagian RAR, soundtrack, dan format save eksternal hanya disimpan serta diverifikasi; tidak dipasang otomatis. APK hanya referensi dan tidak pernah dijalankan.", 12, ui.MUTED, false),
+                ui.margins(0, 0, 0, 12));
+        TextView localStatus = ui.text("Memeriksa file yang sudah tersimpan…", 11, ui.MUTED, false);
+        page.addView(localStatus, ui.margins(0, 0, 0, 10));
+
+        final java.util.ArrayList<ReleaseAssetManager.Asset> rowAssets = new java.util.ArrayList<>();
+        final java.util.ArrayList<TextView> rowStatuses = new java.util.ArrayList<>();
+        final java.util.ArrayList<android.widget.Button> rowButtons = new java.util.ArrayList<>();
+        final boolean[] verified = new boolean[assets.size()];
+        final boolean[] busy = {false};
+        final boolean[] checkingDone = {false};
+
+        for (ReleaseAssetManager.Category category : ReleaseAssetManager.Category.values()) {
+            java.util.List<ReleaseAssetManager.Asset> categorized = ReleaseAssetManager.assets(category);
+            if (categorized.isEmpty()) continue;
+            LinearLayout group = ui.section(category.title, category.usage);
+            for (ReleaseAssetManager.Asset asset : categorized) {
+                LinearLayout card = ui.section(asset.name,
+                        ReleaseAssetManager.humanSize(asset.size) + " • Release asset #" + asset.githubAssetId);
+                TextView status = ui.text("Belum diperiksa", 11, ui.MUTED, false);
+                card.addView(status, ui.margins(0, 0, 0, 7));
+                android.widget.Button action = ui.button("Memeriksa…", false);
+                card.addView(action, ui.match());
+                final int index = rowAssets.size();
+                rowAssets.add(asset);
+                rowStatuses.add(status);
+                rowButtons.add(action);
+                action.setOnClickListener(v -> {
+                    if (busy[0] || !checkingDone[0]) return;
+                    if (verified[index]) {
+                        openVerifiedReleaseAsset(asset, status);
+                        return;
+                    }
+                    busy[0] = true;
+                    for (android.widget.Button button : rowButtons) button.setEnabled(false);
+                    action.setEnabled(false);
+                    action.setText("Mengunduh…");
+                    status.setText("Menghubungkan ke GitHub Release…");
+                    ReleaseAssetManager.download(a, asset, new ReleaseAssetManager.Listener() {
+                        @Override public void onProgress(ReleaseAssetManager.Asset downloaded, long done, long total) {
+                            status.setText(String.format(java.util.Locale.ROOT, "Mengunduh %.1f%% • %s / %s",
+                                    total <= 0L ? 0.0 : done * 100.0 / total,
+                                    ReleaseAssetManager.humanSize(done), ReleaseAssetManager.humanSize(total)));
+                        }
+                        @Override public void onComplete(ReleaseAssetManager.Asset downloaded, java.io.File file) {
+                            verified[index] = true;
+                            status.setText("Terverifikasi • " + ReleaseAssetManager.humanSize(file.length()));
+                            action.setText(downloaded.verifiedActionLabel());
+                            busy[0] = false;
+                            for (int i = 0; i < rowButtons.size(); i++) {
+                                ReleaseAssetManager.Asset row = rowAssets.get(i);
+                                rowButtons.get(i).setEnabled(!verified[i] || row.canAnalyzeAsModZip() || row.canImportKeeyXSave());
+                            }
+                        }
+                        @Override public void onError(ReleaseAssetManager.Asset failed, String message) {
+                            status.setText("Unduhan gagal: " + message);
+                            action.setText("Coba lagi");
+                            busy[0] = false;
+                            for (int i = 0; i < rowButtons.size(); i++) {
+                                ReleaseAssetManager.Asset row = rowAssets.get(i);
+                                rowButtons.get(i).setEnabled(!verified[i] || row.canAnalyzeAsModZip() || row.canImportKeeyXSave());
+                            }
+                        }
+                    });
+                });
+                group.addView(card, ui.margins(0, 0, 0, 8));
+            }
+            page.addView(group, ui.margins(0, 0, 0, 12));
+        }
+
+        // SHA checks run sequentially off the UI thread: never hash multi-GB CPKs during screen rendering.
+        new Thread(() -> {
+            int checked = 0;
+            for (int i = 0; i < rowAssets.size(); i++) {
+                final int index = i;
+                final ReleaseAssetManager.Asset asset = rowAssets.get(i);
+                final boolean valid = ReleaseAssetManager.isVerified(a, asset);
+                checked += valid ? 1 : 0;
+                a.runOnUiThread(() -> {
+                    if (a.isFinishing() || a.isDestroyed()) return;
+                    verified[index] = valid;
+                    rowStatuses.get(index).setText(valid
+                            ? "Terverifikasi • " + ReleaseAssetManager.humanSize(asset.size)
+                            : "Belum diunduh atau belum terverifikasi");
+                    rowButtons.get(index).setText(valid ? asset.verifiedActionLabel() : "Unduh & verifikasi");
+                    rowButtons.get(index).setEnabled(!busy[0]
+                            && (!valid || asset.canAnalyzeAsModZip() || asset.canImportKeeyXSave()));
+                });
+            }
+            final int validCount = checked;
+            a.runOnUiThread(() -> {
+                if (a.isFinishing() || a.isDestroyed()) return;
+                checkingDone[0] = true;
+                localStatus.setText(validCount + " dari " + rowAssets.size() + " aset sudah tersimpan dan lolos verifikasi.");
+                for (int i = 0; i < rowButtons.size(); i++) {
+                    ReleaseAssetManager.Asset asset = rowAssets.get(i);
+                    rowButtons.get(i).setEnabled(!busy[0]
+                            && (!verified[i] || asset.canAnalyzeAsModZip() || asset.canImportKeeyXSave()));
+                }
+            });
+        }, "keeyx-release-verify-local").start();
+
+        return wrap(page);
+    }
+
+    private void openVerifiedReleaseAsset(ReleaseAssetManager.Asset asset, TextView status) {
+        java.io.File file = ReleaseAssetManager.installedFile(a, asset);
+        if (asset.canAnalyzeAsModZip()) {
+            host.openModArchive(android.net.Uri.fromFile(file));
+            return;
+        }
+        if (asset.canImportKeeyXSave()) {
+            new KxDialog(a)
+                    .setTitle("Impor cadangan KeeyX")
+                    .setMessage("File .Xsave sudah lolos SHA-256. Membuka file ini akan mengganti save aktif setelah pemeriksaan format dan pengamanan sesi.")
+                    .setPositiveButton("Buka save", (dialog, which) -> host.openSaveUri(android.net.Uri.fromFile(file)))
+                    .setNegativeButton("Batal", null)
+                    .show();
+            return;
+        }
+        if (asset.isReferenceOnly()) {
+            toast("APK ini hanya disimpan sebagai referensi. KeeyX tidak memasang atau menjalankannya.");
+            return;
+        }
+        if (asset.category == ReleaseAssetManager.Category.SPLIT_ARCHIVE) {
+            toast("Bagian arsip sudah diverifikasi. Unduh semua 7 bagian; penggabungan belum diaktifkan.");
+            return;
+        }
+        if (asset.category == ReleaseAssetManager.Category.SOUNDTRACK) {
+            toast("Paket soundtrack tersimpan dan terverifikasi. Aktivasi audio tidak dilakukan otomatis.");
+            return;
+        }
+        if (asset.category == ReleaseAssetManager.Category.GAME_DATA) {
+            toast("File data game tersimpan dan terverifikasi. Pemasangan CPK mentah belum diaktifkan.");
+            return;
+        }
+        toast("File tersimpan dan lolos verifikasi SHA-256.");
     }
 
     // ============================================================ data pack
