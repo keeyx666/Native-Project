@@ -268,8 +268,8 @@ public final class KxMusicOverlay {
         int bottom = hgt - in[3] - size - dp(84);
         int y = Math.round(top + (bottom - top) * Math.max(0f, Math.min(1f, frac)));
         // Lanskap: menu tab ada di kiri (92 dp), jadi piringan di kiri digeser ke luar menu.
-        int leftEdge = in[0] + (land ? dp(96) : 0) - dp(6) - hide;
-        int x = right ? w - in[2] - size + dp(6) + hide : leftEdge;
+        int leftEdge = in[0] + (land ? dp(96) : dp(12)) - hide;
+        int x = right ? w - in[2] - size - dp(12) + hide : leftEdge;
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) disc.getLayoutParams();
         int finalY = Math.max(top, Math.min(bottom, y));
         // Posisi bebas hasil geseran pengguna (bagian dari lebar / tinggi layar).

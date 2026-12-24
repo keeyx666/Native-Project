@@ -70,7 +70,7 @@ public final class KxMusicBubble {
 
     /** x piringan yang menempel di tepi kiri/kanan; sebagian menyelip keluar bila Bagian yang terlihat < 100%. */
     private int dockX(boolean right, int screenW) {
-        int inset = discHide > 0 ? 0 : dp(4);
+        int inset = dp(12);
         return right ? screenW - discSize + discHide - inset : -discHide + inset;
     }
 
