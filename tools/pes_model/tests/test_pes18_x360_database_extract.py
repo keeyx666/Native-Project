@@ -30,7 +30,8 @@ class CpkCrcReportFieldTests(unittest.TestCase):
         diagnostics = {
             "zlib_crc32_cpk_stored": "11223344",
             "zlib_crc32_cpk_decoded": "22334455",
-            "cri_crc32_cpk_stored": "33445566",
+            "cri_crc32_cpk_stored_seed0": "33445566",
+            "cri_cpk_file_crc32_seed_file_size": "33445567",
             "cri_crc32_cpk_decoded": "44556677",
             "zlib_crc32_wesys_decoded": "55667788",
             "cri_crc32_wesys_decoded": "66778899",
@@ -39,6 +40,7 @@ class CpkCrcReportFieldTests(unittest.TestCase):
         self.assertEqual(fields["stored_crc32"], "11223344")
         self.assertEqual(fields["decoded_crc32"], "22334455")
         self.assertEqual(fields["stored_cri_crc32"], "33445566")
+        self.assertEqual(fields["stored_cri_file_crc32"], "33445567")
         self.assertEqual(fields["decoded_cri_crc32"], "44556677")
         self.assertEqual(fields["wesys_decoded_crc32"], "55667788")
         self.assertEqual(fields["wesys_decoded_cri_crc32"], "66778899")
