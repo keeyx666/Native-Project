@@ -76,7 +76,7 @@ def validate_glb_container(path: Path) -> dict[str, Any]:
     bin_header = 20 + json_length
     bin_length, bin_type = struct.unpack_from("<I4s", data, bin_header)
     bin_start = bin_header + 8
-    if bin_type != b"BIN\\x00" or bin_start + bin_length != len(data):
+    if bin_type != b"BIN\x00" or bin_start + bin_length != len(data):
         raise ExportError("GLB BIN chunk header/length is invalid")
     if document.get("asset", {}).get("version") != "2.0":
         raise ExportError("GLB JSON asset version is not 2.0")
