@@ -1014,11 +1014,12 @@ public final class GameShell {
             LinearLayout.LayoutParams appearanceLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
             appearanceLp.leftMargin = ui.dp(6);
             context.addView(appearance, appearanceLp);
-            View rotate = rotateButton();
-            LinearLayout.LayoutParams rotateLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
-            rotateLp.leftMargin = ui.dp(6);
-            context.addView(rotate, rotateLp);
         }
+        // Orientation remains reachable on phones as well as tablets and desktop-sized windows.
+        View rotate = rotateButton();
+        LinearLayout.LayoutParams rotateLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
+        rotateLp.leftMargin = ui.dp(6);
+        context.addView(rotate, rotateLp);
         bar.addView(context, new LinearLayout.LayoutParams(-1, -2));
         return bar;
     }
