@@ -1,3 +1,5 @@
+"""Regression coverage for conservative callname-to-X360 name candidates."""
+
 import unittest
 
 from tools.pes_model.pes18_callname_x360_name_crosscheck import (
