@@ -1145,7 +1145,18 @@ public final class CareerScreens {
                 try {
                     String nm = name.getText().toString().trim();
                     int ageV = num(age, "Umur");
-                    if (ageV < 16) throw new IllegalArgumentException("Umur minimal 16");
+                    if (ageV < GameData.AGE_MIN || ageV > GameData.AGE_MAX_OK)
+                        throw new IllegalArgumentException("Umur harus " + GameData.AGE_MIN + "–" + GameData.AGE_MAX_OK);
+                    String numRaw = number.getText().toString().trim();
+                    Integer requestedNumber = null;
+                    if (!numRaw.isEmpty()) {
+                        try { requestedNumber = Integer.valueOf(numRaw); }
+                        catch (NumberFormatException invalidNumber) {
+                            throw new IllegalArgumentException("Nomor punggung harus angka 1–99");
+                        }
+                        if (requestedNumber < 1 || requestedNumber > 99)
+                            throw new IllegalArgumentException("Nomor punggung harus 1–99");
+                    }
                     int h = num(height, "Tinggi"), w = num(weightIn, "Berat");
                     if (h < 100 || h > 230) throw new IllegalArgumentException("Tinggi harus 100–230");
                     if (w < 40 || w > 150) throw new IllegalArgumentException("Berat harus 40–150");
@@ -1197,14 +1208,11 @@ public final class CareerScreens {
                         if (rec != null && rec.has("name")) { rec.put("name", nm); r.commitMeta(r.worldKeyOf(card)); }
                         else p.put("name", nm);
                     }
-                    String numRaw = number.getText().toString().trim();
                     NativeCareerRepository rr = repo();
                     if (!p.toString().equals(originalJson)) rr.writePlayer(index, p);
                     String swapped = null;
-                    if (!numRaw.isEmpty()) {
-                        int n = Integer.parseInt(numRaw);
-                        if (n != originalNumber) swapped = rr.setUniformNumber(index, n);
-                    }
+                    if (requestedNumber != null && requestedNumber != originalNumber)
+                        swapped = rr.setUniformNumber(index, requestedNumber);
                     rr.syncWorld(index);
                     toast(swapped == null ? Lang.t("Pemain disimpan")
                             : Lang.t("Pemain disimpan") + " · " + Lang.t("nomor ditukar dengan") + " " + swapped);
