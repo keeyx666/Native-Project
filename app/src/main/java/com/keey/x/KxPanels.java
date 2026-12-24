@@ -73,23 +73,31 @@ public final class KxPanels {
         ScrollView sv = new ScrollView(a);
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(card);
-        int sw = a.getResources().getDisplayMetrics().widthPixels;
-        int sh = a.getResources().getDisplayMetrics().heightPixels;
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.min(dp(a, 264), sw - dp(a, 24)), -2, Gravity.TOP | Gravity.END);
+        // Bound quick panels to the Activity window, not the full physical display.
+        // Split-screen/freeform windows may be substantially smaller than DisplayMetrics.
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        int sw = decor.getWidth() > 0 ? decor.getWidth() : dm.widthPixels;
+        int sh = decor.getHeight() > 0 ? decor.getHeight() : dm.heightPixels;
+        int edge = dp(a, 12);
+        int panelWidth = OverlayLayoutBoundsPolicy.fitDimensionPx(sw, edge * 2, dp(a, 264), 1);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth, -2, Gravity.TOP | Gravity.END);
         int[] loc = new int[2];
         int t0 = dp(a, 80);
         if (anchor != null) { anchor.getLocationInWindow(loc); t0 = loc[1] + anchor.getHeight() + dp(a, 8); }
-        int minTop = dp(a, 12);
+        int minTop = Math.min(edge, Math.max(0, sh - 1));
         int maxTop = Math.max(minTop, sh - dp(a, 120));
         final int top = Math.max(minTop, Math.min(t0, maxTop));
+        int bottomMargin = Math.min(edge, Math.max(0, sh - top - 1));
         lp.topMargin = top;
-        lp.rightMargin = dp(a, 12);
-        lp.bottomMargin = dp(a, 12);
+        lp.rightMargin = edge;
+        lp.bottomMargin = bottomMargin;
         scrim.addView(sv, lp);
         decor.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
-        // batasi tinggi agar tidak keluar layar
+        // Respect compact viewports even when they are smaller than the preferred minimum.
+        final int windowHeight = sh;
         sv.post(() -> {
-            int max = Math.max(dp(a, 96), sh - top - dp(a, 24));
+            int max = OverlayLayoutBoundsPolicy.fitDimensionPx(
+                    windowHeight, top + bottomMargin, windowHeight, dp(a, 96));
             if (sv.getHeight() > max) {
                 ViewGroup.LayoutParams l = sv.getLayoutParams();
                 l.height = max;
