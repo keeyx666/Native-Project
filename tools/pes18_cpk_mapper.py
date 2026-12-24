@@ -26,7 +26,7 @@ def utf_table(blob, expected=None, outer_offset=0):
         dtype=flags & 0x0f; storage=flags >> 4
         const=None
         if storage==3:
-            const,p=read_value(blob,p,dtype,strings,body[data_off-8:] if data_off>=8 else body[data_off:])
+            const,p=read_value(blob,p,dtype,strings,body[data_off:])
         cols.append((cstr(strings,name_idx),dtype,storage,const))
     rows_blob=body[rows_off:]
     data=body[data_off:]
