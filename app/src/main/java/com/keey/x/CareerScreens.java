@@ -363,6 +363,7 @@ public final class CareerScreens {
     public void showPlayers() {
         if (!requireSave()) return;
         editorClose = null;
+        editorOrientationRefresh = null;
         palette();
         try {
             NativeCareerRepository r = repo();
@@ -572,6 +573,7 @@ public final class CareerScreens {
     // =================================================================== EDITOR PEMAIN
 
     private Runnable editorClose;
+    private Runnable editorOrientationRefresh;
 
     /** Editor pemain yang kembali ke layar pemanggil (mis. tabel Pemain di kerangka baru). */
     public void showPlayerEditor(int index, Runnable onClose) {
@@ -580,8 +582,15 @@ public final class CareerScreens {
     }
 
     private void closeEditor() {
+        editorOrientationRefresh = null;
         Runnable r = editorClose;
         if (r != null) r.run(); else showPlayers();
+    }
+
+    /** Reflow the active player editor after MainActivity receives an orientation change. */
+    public void onConfigurationChanged() {
+        Runnable refresh = editorOrientationRefresh;
+        if (refresh != null) refresh.run();
     }
 
     private int editorTab;
@@ -797,11 +806,12 @@ public final class CareerScreens {
                 page.addView(panes[k], lp(0, 0, 0, 0));
             }
             if (editorTab < 0 || editorTab >= EDITOR_TABS.length) editorTab = 0;
+            final boolean[] editorLandscape = {isLandscape()};
             final Runnable[] paintTabs = new Runnable[1];
             paintTabs[0] = () -> {
                 tabs.removeAllViews();
                 // Landscape uses one full-width row; portrait keeps the readable 3×2 grid.
-                int columns = isLandscape() ? EDITOR_TABS.length : 3;
+                int columns = editorLandscape[0] ? EDITOR_TABS.length : 3;
                 int rowCount = (EDITOR_TABS.length + columns - 1) / columns;
                 for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
                     LinearLayout tabRow = new LinearLayout(a);
@@ -813,7 +823,7 @@ public final class CareerScreens {
                         TextView tab = (TextView) pill(EDITOR_TABS[idx], idx == editorTab,
                                 () -> { editorTab = idx; paintTabs[0].run(); });
                         tab.setSingleLine(true);
-                        tab.setTextSize(isLandscape() ? 12f : 11.5f);
+                        tab.setTextSize(editorLandscape[0] ? 12f : 11.5f);
                         tab.setPadding(dp(4), dp(10), dp(4), dp(10));
                         LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(0, -2, 1f);
                         if (col > 0) tabLp.leftMargin = dp(5);
@@ -854,10 +864,18 @@ public final class CareerScreens {
                     appearance[4], appearance[5], appearance[6], appearance[7]);
             // Model 3D stays in the editor header while the user switches between all six tabs.
             // Use a shorter viewport in landscape so the full-width editor keeps more working area.
-            appearancePreview.setPreviewHeightDp(isLandscape() ? 210 : 270);
+            appearancePreview.setPreviewHeightDp(editorLandscape[0] ? 210 : 270);
             page.addView(appearancePreview.takePreviewView(), 1, lp(0, 0, 0, 12));
             tAppearance.addView(appearancePreview, lp(0, 0, 0, 12));
             tAppearance.addView(text("Penyesuaian penampilan tersimpan di .Xsave. Preview 3D tetap terlihat saat berpindah tab.", 11, MUTED, false), lp(0, 0, 0, 8));
+            editorOrientationRefresh = () -> {
+                if (!page.isAttachedToWindow()) return;
+                boolean nowLandscape = isLandscape();
+                if (nowLandscape == editorLandscape[0]) return;
+                editorLandscape[0] = nowLandscape;
+                appearancePreview.setPreviewHeightDp(nowLandscape ? 210 : 270);
+                paintTabs[0].run();
+            };
 
             // ---------- Profil: identitas, data diri, kesehatan
             LinearLayout id = section(tProf, "IDENTITAS");
