@@ -37,6 +37,11 @@ public final class KxPlayerFigure extends View {
     private boolean goalkeeper;
     private boolean tattoos;
     private int tattooSeed;
+    private boolean longSleeves;
+    private String socksStyle = "middle";
+    private String accessoryStyle = "none";
+    private int bootColor = 0xFF111318;
+    private int sockColor = 0xFFF0F2F5;
     /** sudut putar dalam derajat, 0 = menghadap depan. */
     private float angle = -18f, breath;
     private float lastX;
@@ -69,6 +74,35 @@ public final class KxPlayerFigure extends View {
     public void setKit(int primary, int secondary) {
         kit1 = primary;
         kit2 = secondary;
+        invalidate();
+    }
+
+    /** Apply the saved cosmetic choices to this live 2.5D player figure. */
+    public void setAppearance(String kitId, String bootsId, String sleeveId,
+            String socksId, String accessoryId, boolean hasTattoos) {
+        String kit = kitId == null ? "home_red" : kitId.toLowerCase(java.util.Locale.ROOT);
+        if (kit.contains("white") || kit.contains("away")) {
+            kit1 = 0xFFF0F2F5; kit2 = 0xFF243044;
+        } else if (kit.contains("goalkeeper")) {
+            kit1 = 0xFF169A58; kit2 = 0xFF20242C;
+        } else if (kit.contains("red")) {
+            kit1 = 0xFFC9273B; kit2 = 0xFFF6F6F6;
+        } else if (kit.contains("black")) {
+            kit1 = 0xFF202630; kit2 = 0xFFF0F2F5;
+        } else {
+            kit1 = 0xFF1C3FB8; kit2 = 0xFFFFFFFF;
+        }
+        String boot = bootsId == null ? "classic_black" : bootsId.toLowerCase(java.util.Locale.ROOT);
+        bootColor = boot.contains("white") ? 0xFFF7F7F7
+                : boot.contains("red") ? 0xFFDA2639
+                : boot.contains("blue") ? 0xFF2358C8
+                : boot.contains("gold") ? 0xFFB58A2D : 0xFF171A20;
+        String sleeve = sleeveId == null ? "short" : sleeveId;
+        longSleeves = "long".equalsIgnoreCase(sleeve);
+        socksStyle = socksId == null ? "middle" : socksId.toLowerCase(java.util.Locale.ROOT);
+        sockColor = kit2;
+        accessoryStyle = accessoryId == null ? "none" : accessoryId.toLowerCase(java.util.Locale.ROOT);
+        setTattoos(hasTattoos);
         invalidate();
     }
 
@@ -205,13 +239,16 @@ public final class KxPlayerFigure extends View {
         // kaki: kaus kaki + sepatu
         for (int s = -1; s <= 1; s += 2) {
             float lx = cx + s * 6.5f * u * turn;
+            float sockTop = "long".equals(socksStyle) ? 65f
+                    : "short".equals(socksStyle) ? 77f
+                    : "noguard".equals(socksStyle) ? 83f : 71f;
             p.setColor(skin);
-            rf.set(lx - 3.4f * u, top + 62f * u, lx + 3.4f * u, top + 76f * u);
+            rf.set(lx - 3.4f * u, top + 62f * u, lx + 3.4f * u, top + (sockTop + 2f) * u);
             c.drawRoundRect(rf, 3f * u, 3f * u, p);
-            p.setColor(kit2);
-            rf.set(lx - 3.6f * u, top + 74f * u, lx + 3.6f * u, top + 93f * u);
+            p.setColor(sockColor);
+            rf.set(lx - 3.6f * u, top + sockTop * u, lx + 3.6f * u, top + 93f * u);
             c.drawRoundRect(rf, 3f * u, 3f * u, p);
-            p.setColor(0xFF111318);
+            p.setColor(bootColor);
             float toe = back ? -2.5f : 3.5f;
             rf.set(lx - 4.2f * u, top + 92f * u, lx + 4.2f * u + toe * u * Math.abs(cos) * 0.4f, top + 97.5f * u);
             c.drawRoundRect(rf, 2.5f * u, 2.5f * u, p);
@@ -241,7 +278,7 @@ public final class KxPlayerFigure extends View {
             p.setColor(KxUi.mix(skin, 0xFF000000, 0.12f));
             c.drawCircle(ax, top + 58.5f * u - br, 3.6f * u, p);
             p.setColor(s * shade > 0 ? light : dark);
-            rf.set(ax - 4.4f * u, top + 22f * u - br, ax + 4.4f * u, top + 37f * u - br);
+            rf.set(ax - 4.4f * u, top + 22f * u - br, ax + 4.4f * u, top + (longSleeves ? 56f : 37f) * u - br);
             c.drawRoundRect(rf, 4f * u, 4f * u, p);
         }
 
@@ -258,7 +295,7 @@ public final class KxPlayerFigure extends View {
         p.setShader(null);
         // Tato lengan bawah: pola tinta halus, hanya untuk pemain yang ditandai bertato di profil.
         // Digambar pada area kulit yang terlihat di bawah ujung lengan jersey.
-        if (tattoos && !back && Math.abs(cos) > 0.28f) {
+        if (tattoos && !longSleeves && !back && Math.abs(cos) > 0.28f) {
             int ink = 0xB51A1715;
             for (int side = -1; side <= 1; side += 2) {
                 float ax = cx + side * 15.5f * u * turn;
@@ -284,6 +321,22 @@ public final class KxPlayerFigure extends View {
                 c.drawPath(path, p);
                 p.setStyle(Paint.Style.FILL);
                 c.restore();
+            }
+        }
+        // Aksesori kosmetik; hanya mengubah figur, tidak menyentuh atribut pemain.
+        if (!"none".equals(accessoryStyle) && !back) {
+            for (int side = -1; side <= 1; side += 2) {
+                float ax = cx + side * 15.5f * u * turn;
+                if ("wristband".equals(accessoryStyle) || "captain_armband".equals(accessoryStyle)) {
+                    p.setColor("captain_armband".equals(accessoryStyle) ? 0xFFFFD23F : 0xFF20252D);
+                    float yy = longSleeves ? 51f : 55f;
+                    rf.set(ax - 4.1f * u, top + (yy - 1.4f) * u - br,
+                            ax + 4.1f * u, top + (yy + 1.4f) * u - br);
+                    c.drawRoundRect(rf, 1f * u, 1f * u, p);
+                } else if ("gloves".equals(accessoryStyle)) {
+                    p.setColor(0xFFF4F5F6);
+                    c.drawCircle(ax, top + 58.5f * u - br, 3.9f * u, p);
+                }
             }
         }
         // garis samping warna kedua
