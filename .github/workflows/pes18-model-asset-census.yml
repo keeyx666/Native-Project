@@ -47,15 +47,12 @@ jobs:
             tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker
 
       - name: Resolve and verify pinned Release asset metadata
-        env:
-          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
           mkdir -p work reports
           curl --fail --location --retry 3 \
             --header "Accept: application/vnd.github+json" \
-            --header "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \
             -o work/release.json
           python - <<'PY'
