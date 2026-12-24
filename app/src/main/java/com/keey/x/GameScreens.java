@@ -799,29 +799,49 @@ public final class GameScreens implements GameShell.Renderer {
         summaryCard.setBackground(new android.graphics.drawable.LayerDrawable(
                 new android.graphics.drawable.Drawable[]{base, glow}));
         summaryCard.setElevation(ui.dp(2));
-        summaryContent.setPadding(ui.dp(16), ui.dp(15), ui.dp(16), ui.dp(15));
-        TextView league = ui.single(sd.myLeagueName(), 13, ui.ACCENT, true);
-        league.setLetterSpacing(0.12f);
-        league.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
-        league.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.10f), 6, KxUi.alpha(ui.ACCENT, 0.30f)));
-        summaryContent.addView(league, ui.margins(0, 0, 0, 14));
+        summaryContent.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
 
-        int rounds = sd.rounds();
-        int currentRound = Math.min(rounds, Math.max(1, sd.currentRound(sd.myState())));
+        // Club identity and season line are the focal point; stats are limited to match-day essentials.
+        LinearLayout clubIntro = ui.hbox();
+        clubIntro.setGravity(Gravity.CENTER_VERTICAL);
+        View clubCrest = crest(me, 58);
+        clubIntro.addView(clubCrest, new LinearLayout.LayoutParams(ui.dp(58), ui.dp(58)));
+
+        LinearLayout clubIdentity = ui.vbox();
+        clubIdentity.setPadding(ui.dp(14), 0, 0, 0);
+        TextView eyebrow = ui.caps("CLUB REPORT", 9.5f, ui.ACCENT);
+        eyebrow.setLetterSpacing(0.16f);
+        clubIdentity.addView(eyebrow);
+        TextView clubTitle = ui.single(sd.clubName(me), 21, ui.TEXT, true);
+        clubTitle.setPadding(0, ui.dp(4), 0, 0);
+        clubIdentity.addView(clubTitle);
+        TextView leagueLine = ui.single(sd.myLeagueName() + "  ·  Musim " + sd.season(), 11.5f, ui.MUTED, false);
+        leagueLine.setPadding(0, ui.dp(3), 0, 0);
+        clubIdentity.addView(leagueLine);
+        clubIntro.addView(clubIdentity, new LinearLayout.LayoutParams(0, -2, 1f));
+        summaryContent.addView(clubIntro, ui.margins(0, 0, 0, 16));
+
+        View separator = new View(a);
+        separator.setBackgroundColor(KxUi.alpha(ui.LINE, 0.82f));
+        summaryContent.addView(separator, new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1))));
+
+        List<SeasonData.Row> seasonTable = sd.myState() == null
+                ? new ArrayList<>() : sd.standings(sd.myState(), sd.competition());
+        SeasonData.Row myRow = null;
+        for (SeasonData.Row row : seasonTable) {
+            if (row.id == me) { myRow = row; break; }
+        }
+        int played = myRow == null ? 0 : myRow.p;
+        int points = myRow == null ? summary.optInt("points", 0) : myRow.pts;
+        int goalDifference = myRow == null ? 0 : myRow.gf - myRow.ga;
+        String gdLabel = goalDifference > 0 ? "+" + goalDifference : String.valueOf(goalDifference);
         View[] stats = {
-                idxStat("Klub", sd.clubName(me)),
-                idxStat("Liga", sd.myLeagueName()),
-                idxStat("Musim", String.valueOf(sd.season())),
-                idxStat("Putaran", currentRound + " / " + rounds),
-                idxStat("Peringkat", sd.displayRank() > 0 ? String.valueOf(sd.displayRank()) : "-"),
-                idxStat("Poin", summary.optString("points", "0")),
-                idxStat("M / S / K", summary.optInt("won") + " / " + summary.optInt("drawn") + " / " + summary.optInt("lost")),
-                idxStat("Tanggal game", sd.date().isEmpty() ? "-" : sd.date()),
-                idxStat("Jumlah pemain", String.valueOf(repo.playerCount()))
+                idxStat("POSISI", sd.displayRank() > 0 ? sd.displayRank() + " / " + Math.max(1, seasonTable.size()) : "-"),
+                idxStat("POIN", String.valueOf(points)),
+                idxStat("DIMAINKAN", String.valueOf(played)),
+                idxStat("SELISIH GOL", gdLabel)
         };
-        int contentWidthDp = Math.max(1, Math.round(a.getResources().getDisplayMetrics().widthPixels / ui.density) - 28);
-        int summaryColumns = Math.max(1, Math.min(6, (contentWidthDp + 10) / 140));
-        summaryContent.addView(idxGrid(stats, summaryColumns));
+        summaryContent.addView(idxGrid(stats, 4), ui.margins(0, 12, 0, 0));
 
         // Watermark crest mengikuti klub aktif dan hanya tampil untuk VIP seperti clubLogoHTML.
         if (VipStatus.active(a)) {
