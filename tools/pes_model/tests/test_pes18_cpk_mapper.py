@@ -46,7 +46,7 @@ class CriUtfValueTests(unittest.TestCase):
         body.extend(b"data")
         rows_offset = len(body)
         header = struct.pack(
-            ">4sIIIIIHHI", b"@UTF", len(body), rows_offset,
+            ">4sIIIIIHHI", b"@UTF", len(body) + 24, rows_offset,
             strings_offset, data_offset, 0, 1, 0, 0
         )
         with self.assertRaisesRegex(ValueError, "outside data area"):
