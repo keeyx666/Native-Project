@@ -7,6 +7,8 @@ on:
     paths:
       - .github/workflows/pes2018-release-zip-metadata-audit.yml
       - tools/pes_model/pes18_release_zip_metadata_inventory.py
+      - tools/pes_model/pes18_release_nested_cpk_inventory.py
+      - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
       - tools/pes_model/tests/test_pes18_release_zip_metadata_inventory.py
 
 permissions:
@@ -15,7 +17,7 @@ permissions:
 jobs:
   metadata:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 60
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -26,7 +28,7 @@ jobs:
           python-version: "3.12"
 
       - name: Test bounded ZIP metadata reader
-        run: python -m unittest tools.pes_model.tests.test_pes18_release_zip_metadata_inventory -v
+        run: python -m unittest tools.pes_model.tests.test_pes18_release_zip_metadata_inventory tools.pes_model.tests.test_pes18_release_nested_cpk_inventory -v
 
       - name: Inventory release ZIP/APK central directories by HTTP range
         run: |
@@ -35,10 +37,15 @@ jobs:
           python tools/pes_model/pes18_release_zip_metadata_inventory.py \
             --output reports/pes18-release-zip-metadata-inventory.json
 
+      - name: Inventory nested CPK directories from release ZIP/APK assets
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_release_nested_cpk_inventory.py \\
+            --output reports/pes18-release-nested-cpk-inventory.json
+
       - name: Upload compact release metadata inventory
         uses: actions/upload-artifact@v4
         with:
           name: pes2018-release-zip-metadata-inventory
-          path: reports/pes18-release-zip-metadata-inventory.json
-          if-no-files-found: error
+          path: |\n            reports/pes18-release-zip-metadata-inventory.json\n            reports/pes18-release-nested-cpk-inventory.json\n          if-no-files-found: error
           retention-days: 14
