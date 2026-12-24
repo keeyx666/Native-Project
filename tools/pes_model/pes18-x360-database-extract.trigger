@@ -6,3 +6,4 @@ Retry after CRI CRC field alignment fix.
 # rerun verified PES18 WESYS decoder and capture checksum variants
 # retry authenticated GitHub API asset download and validate WESYS payloads
 PES18 X360 schema validation and CPK spec offset rescan.
+Retry with clean parser workflow command list.
