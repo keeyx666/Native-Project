@@ -377,6 +377,9 @@ public final class MainActivity extends Activity {
 
     @Override public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
+        // Quick panels are anchored to the previous Activity viewport; discard stale bounds
+        // before the shell and floating controls are relaid out for the new size/orientation.
+        KxPanels.close();
         if (shell != null) shell.onConfigurationChanged();
         if (career != null) career.onConfigurationChanged();
         if (floatingMusicPopup != null && floatingMusicPopup.isShowing()) floatingMusicPopup.dismiss();
