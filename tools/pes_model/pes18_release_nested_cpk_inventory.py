@@ -260,6 +260,9 @@ def _inspect_cpk_stream(stream, info: zipfile.ZipInfo, display_name: str) -> dic
                     }
                     for row in inner_reports
                 ]
+                if len(inner_reports) == 1:
+                    result["inner_cpk_name"] = str(cpk_files[0].get("name", ""))
+                    result["inner_cpk_size_bytes"] = int(cpk_files[0].get("size", 0))
                 result["limitations"] = [
                     "Each inner CPK in the verified STFS package is inventoried independently.",
                     "STFS block hashes are checked on every random-access data-block read.",
