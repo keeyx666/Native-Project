@@ -72,6 +72,22 @@ def classify_asset_path(path: str) -> list[str]:
     return [role]
 
 
+def is_cpk_directory_table(table: dict) -> bool:
+    """Return true only for a real CPK filename directory, not ETOC/ITOC/GTOC metadata."""
+    table_name = str(table.get("table_name", "")).casefold()
+    columns = set(table.get("columns", []))
+    rows = table.get("rows", [])
+    required = {"FileName", "FileOffset", "FileSize", "ExtractSize"}
+    if "toc" not in table_name or not required.issubset(columns):
+        return False
+    return isinstance(rows, list) and any(
+        isinstance(row, dict)
+        and isinstance(row.get("FileName"), str)
+        and bool(row["FileName"])
+        for row in rows
+    )
+
+
 def classify_prefix(prefix: bytes) -> str:
     if len(prefix) >= 8 and prefix[3:8] == b"WESYS":
         return "WESYS"
@@ -129,13 +145,22 @@ def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict
                 diagnostic["preview_error"] = str(read_exc)[:300]
             diagnostics.append(diagnostic)
             continue
-        if "toc" in str(table.get("table_name", "")).lower():
+        if is_cpk_directory_table(table):
             tables.append(table)
         else:
-            diagnostics.append({"kind": label, "offset": offset,
-                                "table_name": table.get("table_name"),
-                                "row_count": len(table.get("rows", [])),
-                                "note": "packet parsed but table name is not a TOC table"})
+            diagnostics.append({
+                "kind": label,
+                "offset": offset,
+                "table_name": table.get("table_name"),
+                "row_count": len(table.get("rows", [])),
+                "note": "packet parsed but does not contain a complete CPK file-directory schema",
+            })
+
+    if not tables:
+        raise ValueError(
+            "no valid CPK file-directory TOC found; ETOC/ITOC/GTOC metadata "
+            "tables are not a substitute for FileName/FileOffset/FileSize/ExtractSize rows"
+        )
 
     candidates = []
     seen = set()
