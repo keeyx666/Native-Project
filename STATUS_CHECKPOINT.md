@@ -1,14 +1,22 @@
 # KeeyX Native — Status Checkpoint 24 Desember 2026
 
-## Status terkini (Roster Alavés 0/30 fixed; music UI/sync update pending CI)
-- Repository: `keeyx666/Native-Project`; branch kerja: `KeeyX-Update`.
-- Latest previously CI-verified code checkpoint: `a85dcce07fab7125a9ccf486ad8e1d1ce07c11a1`. Music overlay UI/sync changes are newer and await CI validation.
-- `main` tetap di `bdd0a09a88b1a693df15076ee48631c45f6a3367`; tidak diubah. Branch kerja: 1348 ahead, 0 behind pada audit 24 Desember 2026.
-- Native unit tests #2260 / run `51486184591`: **SUCCESS** — JVM unit tests, compile Debug APK, strict cloud `.Xsave` validation, backend syntax, All Rank leaderboard contract.
-- Build KeeyX #758 / run `51486184600`: **SUCCESS** — unit tests, signed Release APK, APK signature verification, R8 mapping, and artifact upload.
-- Release diagnostics artifact: `17727209038` (62,828,230 bytes; ZIP digest `52274aa866746e6bcfa97b72dbd109ee0b14d16e880d3060f510f9f21d972b5a`). Native unit-test report artifact: `17726733233`.
-- APK `KeeyX-1.0.0.apk`: 73,864,532 bytes; SHA-256 `da2c0cf70765072ad0c946090d732dd9e6e5a2cfe5ee476ef7ce1278f084371a` (matches internal `SHA256SUMS.txt`; Release workflow signature verification passed).
-- **Music UI/sync update (CI pending):** panel native kini mengikuti urutan index (Now Playing → seekbar → kontrol → volume/mute → playlist), artwork besar dan bar navigasi atas tidak lagi memenuhi layar utama; fitur tambahan tetap dapat diakses melalui Pengaturan/playlist. Play/Pause mini memakai status MediaPlayer aktual dan listener service agar ikon/aksi sinkron; progress panel bubble diperbarui 250 ms saat panel terbuka. UI update dibuat null-safe jika tidak ada artwork view. Tes/build terbaru belum dinyatakan lulus; verifikasi perangkat fisik masih diperlukan.
+## Status terkini (24 Desember 2026 — native music overlay alignment + sync)
+- Repository: `keeyx666/Native-Project`; branch kerja satu-satunya: `KeeyX-Update`. Jangan pernah ubah `main`.
+- Latest code checkpoint: `78733aeb4bf531b2c712f0bcd3092ce252d1fcb8` — music overlay UI/index parity, seek synchronization, null-safe refresh, dan standalone panel lifecycle sync.
+- `main` tetap di `bdd0a09a88b1a693df15076ee48631c45f6a3367`; tidak diubah.
+- Music changes:
+  - `951d5534ef65ab9b30ddd5b1a3c01a9e471333f9` — susun panel native mengikuti `source-reference/index.html`: judul Now Playing, seekbar, kontrol, volume/mute, playlist; settings/favorites tetap tersedia.
+  - `6f4b81dbfe0cb965d9052e7f3b5af83fc8565494` — cegah null artwork view menghentikan seluruh refresh overlay.
+  - `0859ad9a3347bca7f6ad6d633b78049d7179c364` — pertahankan posisi seek yang diminta sampai callback `MediaPlayer.onSeekComplete`; progress tidak memantul ke posisi lama saat seek asynchronous berlangsung.
+  - `84f7e45ea2b7e39d9605aa1ff005839e52cecd60` + `acbc46bceeb083d0913c108d823caea1539a1cda` — pure seek position policy dan regression tests untuk posisi pending serta batas durasi.
+  - `78733aeb4bf531b2c712f0bcd3092ce252d1fcb8` — standalone floating panel tetap menerima refresh ketika piringan tidak attached; lifecycle polling panel dibatasi saat Activity visible.
+- Build KeeyX workflow run `51490889145`: **SUCCESS** — unit test step, signed Release APK build, APK signature verification, R8 mapping, dan artifact upload lulus.
+- Release diagnostics artifact `17729072811` (62,825,410 bytes; ZIP digest `sha256:290f3d6e518a5463db554ef26711bc24afeb4c4009af6ff8b78e43a54c019169`); expires 2027-03-24.
+- APK Release `KeeyX-1.0.0.apk`: 73,864,532 bytes; SHA-256 `d953d148e62dc2cc205e398a6b7af7c82758ccc02dec77e41ef5fa19c63ab334`; cocok dengan `SHA256SUMS.txt` internal, dan langkah apksigner workflow sukses. Local verified path: `/mnt/data/KeeyX_Release_MusicUI/KeeyX-1.0.0.apk`.
+- Native unit tests workflow run `51490889251`: JVM tests **SUCCESS**; pada checkpoint dokumen ini, compile Debug APK sedang berjalan dan cloud `.Xsave`/backend syntax/All Rank checks belum selesai. Jangan klaim workflow native lengkap SUCCESS sebelum run selesai.
+- Physical Android verification is still required: compare actual overlay/panel layout with index, test play/pause/seek/track changes with local and online audio, rotation, screen sizes, foreground/background transitions, audio routing, battery/thermal. Do not claim physical validation.
+- External app/video media synchronization remains separate and unimplemented; no Notification Listener permission was silently added.
+
 - **Roster error fixed:** career creation no longer rejects Barcelona (or another selected club) merely because an unrelated opponent such as Deportivo Alavés has 0/30 source players. Selected club must still have 30 official players; opponent squads use official source records when available and KeeyX fills only missing slots.
 - Mixed-roster provenance is explicit: `keeyx_generated=true` when synthetic squad players were needed, with `keeyx_mixed_rosters`, `keeyx_official_club_count`, and `keeyx_roster_policy`. Mixed saves are not accepted as fully official source catalogs later.
 - No-source flow: the new-career screen distinguishes a valid official `.Xsave` from a generated/empty catalog and offers “Buka save resmi” or “Mulai skuad KeeyX”. It no longer tries to treat an empty or generated catalog as official.
