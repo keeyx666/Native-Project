@@ -678,14 +678,32 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
 
     @Override protected void onSizeChanged(int w, int h, int oldW, int oldH) {
         super.onSizeChanged(w, h, oldW, oldH);
-        if (viewer != null && w > 0 && h > 0)
-            viewer.getCamera().setProjection(cameraRig.cameraFov(), Math.max(.1, (double) w / h), .1, 420.0, Camera.Fov.VERTICAL);
+        if (viewer != null && w > 0 && h > 0) {
+            if (editorPreview) configureEditorCamera();
+            else viewer.getCamera().setProjection(cameraRig.cameraFov(),
+                    Math.max(.1, (double) w / h), .1, 420.0, Camera.Fov.VERTICAL);
+        }
     }
 
     @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); startFrames(); }
 
     @Override protected void onDetachedFromWindow() {
-        stopFrames(); destroyed = true; ready = false; viewer = null;
+        stopFrames();
+        if (viewer != null) {
+            com.google.android.filament.Engine engine = viewer.getEngine();
+            for (int player = 0; player < PLAYERS; player++) {
+                for (int part = 0; part < appearanceCustomMaterials[player].length; part++) {
+                    MaterialInstance custom = appearanceCustomMaterials[player][part];
+                    if (custom != null) {
+                        try { engine.destroyMaterialInstance(custom); } catch (Exception ignored) { }
+                        appearanceCustomMaterials[player][part] = null;
+                    }
+                }
+            }
+        }
+        destroyed = true;
+        ready = false;
+        viewer = null;
         super.onDetachedFromWindow();
     }
 
@@ -710,6 +728,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         framePosted = false;
         if (destroyed || viewer == null || !isAttachedToWindow()) return;
         if (nextRenderNanos == 0L || frameTimeNanos >= nextRenderNanos) {
+            if (editorPreview) advanceEditorPreview(frameTimeNanos);
             viewer.render(frameTimeNanos);
             nextRenderNanos = frameTimeNanos + renderIntervalNanos;
         }
