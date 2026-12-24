@@ -73,23 +73,32 @@ public final class KxPanels {
         ScrollView sv = new ScrollView(a);
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(card);
-        int sw = a.getResources().getDisplayMetrics().widthPixels;
-        int sh = a.getResources().getDisplayMetrics().heightPixels;
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(Math.min(dp(a, 264), sw - dp(a, 24)), -2, Gravity.TOP | Gravity.END);
+        // Size against the Activity's actual window, not the full display: split-screen and
+        // freeform windows can be substantially narrower/shorter than display metrics.
+        int sw = decor.getWidth(), sh = decor.getHeight();
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        if (sw <= 0) sw = dm.widthPixels;
+        if (sh <= 0) sh = dm.heightPixels;
+        int edge = dp(a, 12);
+        int panelWidth = OverlayLayoutBoundsPolicy.fitDimensionPx(sw, edge * 2, dp(a, 264), 1);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(panelWidth, -2, Gravity.TOP | Gravity.END);
         int[] loc = new int[2];
         int t0 = dp(a, 80);
         if (anchor != null) { anchor.getLocationInWindow(loc); t0 = loc[1] + anchor.getHeight() + dp(a, 8); }
-        int minTop = dp(a, 12);
+        int minTop = Math.min(dp(a, 12), Math.max(0, sh - 1));
         int maxTop = Math.max(minTop, sh - dp(a, 120));
         final int top = Math.max(minTop, Math.min(t0, maxTop));
+        int bottomMargin = Math.min(edge, Math.max(0, sh - top - 1));
         lp.topMargin = top;
-        lp.rightMargin = dp(a, 12);
-        lp.bottomMargin = dp(a, 12);
+        lp.rightMargin = edge;
+        lp.bottomMargin = bottomMargin;
         scrim.addView(sv, lp);
         decor.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
         // batasi tinggi agar tidak keluar layar
+        final int windowHeight = sh;
         sv.post(() -> {
-            int max = Math.max(dp(a, 96), sh - top - dp(a, 24));
+            int max = OverlayLayoutBoundsPolicy.fitDimensionPx(windowHeight,
+                    top + bottomMargin, windowHeight, dp(a, 96));
             if (sv.getHeight() > max) {
                 ViewGroup.LayoutParams l = sv.getLayoutParams();
                 l.height = max;
