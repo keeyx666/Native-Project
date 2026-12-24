@@ -284,13 +284,25 @@ public final class KxUi {
     /** Tag siaran: pil berwarna klub berisi judul, keterangan abu di kanan. */
     public LinearLayout header(String title, String right) {
         LinearLayout h = hbox();
+
+        // KeeyX signature: a narrow club-colour rail anchors section titles across every native page.
+        GradientDrawable rail = new GradientDrawable();
+        rail.setColor(BRAND ? LG_RT : ACCENT);
+        rail.setCornerRadius(dp(2));
+        View mark = new View(a);
+        mark.setBackground(rail);
+        h.addView(mark, new LinearLayout.LayoutParams(dp(3), dp(13)));
+
         TextView t = caps(title, 12.5f, BRAND ? LG_RT : MUTED);
         t.setLetterSpacing(0.09f);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setMaxWidth(dp(280));
         t.setPadding(0, dp(2), 0, dp(2));
-        h.addView(t, new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-2, -2);
+        titleLp.leftMargin = dp(8);
+        h.addView(t, titleLp);
+
         TextView r = single(right == null ? "" : right, 11, MUTED, false);
         r.setGravity(Gravity.END);
         r.setPadding(dp(10), 0, 0, 0);
