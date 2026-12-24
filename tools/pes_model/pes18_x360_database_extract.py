@@ -58,6 +58,24 @@ def cri_crc32(data: bytes, seed: int = 0) -> int:
 
 
 
+def cpk_crc_metadata(header_values: dict[str, Any]) -> dict[str, Any]:
+    """Return JSON-safe CPK fields needed to diagnose file-CRC semantics."""
+    names = (
+        "ContentOffset", "ContentSize", "TocOffset", "TocSize",
+        "EnableTocCrc", "EnableFileCrc", "CrcMode", "CrcTable",
+    )
+    result = {name: header_values.get(name) for name in names}
+    table = result.get("CrcTable")
+    if isinstance(table, (bytes, bytearray, memoryview)):
+        raw = bytes(table)
+        result["CrcTable"] = {
+            "length": len(raw),
+            "sha256": hashlib.sha256(raw).hexdigest(),
+            "prefix_hex": raw[:64].hex(),
+        }
+    return result
+
+
 def safe_database_relative_path(value: str) -> PurePosixPath:
     normalized = value.replace("\\", "/")
     path = PurePosixPath(normalized)
@@ -260,9 +278,13 @@ def _extract_from_verified_package(
                             "status": "decode_rejected", "error": str(decode_error),
                         })
                         continue
+                    stored_crc = zlib.crc32(stored) & 0xFFFFFFFF
                     decoded_crc = zlib.crc32(decoded) & 0xFFFFFFFF
-                    cri_crc = cri_crc32(decoded)
-                    crc_match = cri_crc == int(toc_crc) if isinstance(toc_crc, int) else None
+                    # CRI CPK writers calculate the TOC CRC over the packed
+                    # payload stored in the archive, before any decompression.
+                    stored_cri_crc = cri_crc32(stored)
+                    decoded_cri_crc = cri_crc32(decoded)
+                    crc_match = stored_cri_crc == int(toc_crc) if isinstance(toc_crc, int) else None
                     checked_candidates.append({
                         "basis": basis,
                         "absolute_offset": absolute_offset,
@@ -271,9 +293,13 @@ def _extract_from_verified_package(
                         "extract_size": extract_size,
                         "stored_sha256": hashlib.sha256(stored).hexdigest(),
                         "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
+                        "stored_crc32": f"{stored_crc:08X}",
+                        "stored_cri_crc32": f"{stored_cri_crc:08X}",
                         "decoded_crc32": f"{decoded_crc:08X}",
-                        "cri_crc32": f"{cri_crc:08X}",
+                        "decoded_cri_crc32": f"{decoded_cri_crc:08X}",
+                        "cri_crc_input": "stored_packed_payload",
                         "toc_crc_match": crc_match,
+                        "stored_prefix_hex": stored[:32].hex(),
                         "_stored": stored,
                         "_decoded": decoded,
                     })
@@ -358,6 +384,7 @@ def _extract_from_verified_package(
             "inner_cpk_size": inner_size,
             "inner_cpk_integrity": inner_integrity,
             "cpk_content_base": content_base,
+            "cpk_crc_metadata": cpk_crc_metadata(header_values),
             "toc_directory_entry_count": cpk_report.get("directory_entry_count"),
             "database_candidate_count": len(entries),
             "missing_primary_names": sorted(PRIMARY_DATABASE_NAMES - extracted_names),
