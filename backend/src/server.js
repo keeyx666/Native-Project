@@ -346,7 +346,7 @@ async function createWalletTopup(req,res) {
   const payerName=typeof b.payer_name==='string'?b.payer_name.trim():'';
   const paymentReference=typeof b.payment_reference==='string'?b.payment_reference.trim():'';
   const note=typeof b.note==='string'?b.note.trim():'';
-  if(!Number.isSafeInteger(amount)||amount<10000||amount>5000000)return send(res,400,{error:'invalid_amount',min:10000,max:5000000,currency:'IDR'});
+  if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 5000000) return send(res,400,{error:'invalid_amount',min:10000,max:5000000,currency:'IDR'});
   if(payerName.length<2||payerName.length>80||/[\r\n]/.test(payerName))return send(res,400,{error:'invalid_payer_name'});
   if(paymentReference.length<3||paymentReference.length>100||/[\r\n]/.test(paymentReference))return send(res,400,{error:'invalid_payment_reference'});
   if(note.length>300||/[\r\n]/.test(note))return send(res,400,{error:'invalid_note'});
@@ -788,7 +788,8 @@ async function adminWalletTopups(req,res) {
   send(res,200,{topups:q.rows.map(x=>({...x,amount:Number(x.amount)}))});
 }
 async function reviewManualWalletTopup(req,res,topupId,action) {
-  const admin=await requireAdmin(req,res,'approver');if(!admin)return;
+  const admin = await requireAdmin(req, res, 'approver');
+  if (!admin) return;
   const b=await body(req),note=typeof b.note==='string'?b.note.trim():'';
   if(note.length>300||/[\r\n]/.test(note)||(action==='reject'&&note.length<3))
     return send(res,400,{error:'review_note_required'});
