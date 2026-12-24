@@ -800,16 +800,20 @@ public final class CareerScreens {
             final Runnable[] paintTabs = new Runnable[1];
             paintTabs[0] = () -> {
                 tabs.removeAllViews();
-                for (int rowIndex = 0; rowIndex < 2; rowIndex++) {
+                // Landscape uses one full-width row; portrait keeps the readable 3×2 grid.
+                int columns = isLandscape() ? EDITOR_TABS.length : 3;
+                int rowCount = (EDITOR_TABS.length + columns - 1) / columns;
+                for (int rowIndex = 0; rowIndex < rowCount; rowIndex++) {
                     LinearLayout tabRow = new LinearLayout(a);
                     tabRow.setOrientation(LinearLayout.HORIZONTAL);
                     tabs.addView(tabRow, lp(0, rowIndex == 0 ? 0 : 6, 0, 0));
-                    for (int col = 0; col < 3; col++) {
-                        final int idx = rowIndex * 3 + col;
+                    for (int col = 0; col < columns; col++) {
+                        final int idx = rowIndex * columns + col;
+                        if (idx >= EDITOR_TABS.length) break;
                         TextView tab = (TextView) pill(EDITOR_TABS[idx], idx == editorTab,
                                 () -> { editorTab = idx; paintTabs[0].run(); });
                         tab.setSingleLine(true);
-                        tab.setTextSize(11.5f);
+                        tab.setTextSize(isLandscape() ? 12f : 11.5f);
                         tab.setPadding(dp(4), dp(10), dp(4), dp(10));
                         LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(0, -2, 1f);
                         if (col > 0) tabLp.leftMargin = dp(5);
