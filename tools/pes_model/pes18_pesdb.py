@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
-"""Conservative PES 2018 Player/Team/Assignment record parser.
+"""Conservative PES 2018 Xbox 360 Player/Team/Assignment record parser.
 
-Only PES2018.exe-verified record strides and identity/name offsets are decoded.
-Unknown bytes and fields remain opaque. Duplicate identities are reported,
-not discarded: PES18 can legitimately carry multiple records for one ID.
+Record strides and identity/name offsets are kept explicit. Xbox/PS3 console
+database DWORDs are byte-swapped by the legacy MultiConverter when converted
+to PC data, so console payload IDs are read as big-endian. Unknown bytes,
+including the PlayerAssignment tail bitfield, remain opaque. Duplicate IDs
+are reported rather than discarded.
 """
 from __future__ import annotations
 
@@ -59,7 +61,8 @@ def parse_player_bin(data: bytes) -> dict:
     missing_names = 0
     utf8_replacements = 0
     for index, row in enumerate(rows):
-        player_id = struct.unpack_from("<I", row, 8)[0]
+        # Player_toPc swaps the third console DWORD (record offset 8).
+        player_id = struct.unpack_from(">I", row, 8)[0]
         if player_id == 0:
             raise Pes18DatabaseError(f"Player.bin record {index} has zero player ID")
         primary, bad_primary = _decode_name(row[144:192])
@@ -97,7 +100,8 @@ def parse_team_bin(data: bytes) -> dict:
     missing_names = 0
     utf8_replacements = 0
     for index, row in enumerate(rows):
-        team_id = struct.unpack_from("<I", row, 8)[0]
+        # Team_toPc swaps the third console DWORD (record offset 8).
+        team_id = struct.unpack_from(">I", row, 8)[0]
         if team_id == 0:
             raise Pes18DatabaseError(f"Team.bin record {index} has zero team ID")
         name, bad = _decode_name(row[24:94])
@@ -133,7 +137,9 @@ def parse_player_assignment_bin(data: bytes, player_ids: set[int], team_ids: set
     duplicate_pairs = 0
     duplicate_samples = []
     for index, row in enumerate(rows):
-        _entry_id, player_id, team_id, _flags = struct.unpack("<4I", row)
+        # PlayerAssignment_toPc swaps the first three DWORDs. The final
+        # four bytes contain a mixed bitfield and are deliberately not decoded.
+        _entry_id, player_id, team_id = struct.unpack_from(">III", row, 0)
         if player_id == 0 or team_id == 0:
             raise Pes18DatabaseError(
                 f"PlayerAssignment.bin record {index} has zero player/team ID"
