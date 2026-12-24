@@ -71,14 +71,20 @@ public final class MatchEngine {
         }
     }
 
+    /** One canonical CA guard shared by team strength and player attribution weights. */
+    private static double safeCa(double value) {
+        if (Double.isNaN(value) || Double.isInfinite(value)) return DEFAULT_STRENGTH;
+        return Math.max(40.0, Math.min(400.0, value));
+    }
+
     /** Kekuatan tim = rata-rata CA 11 terbaik (CA dibatasi 40–400 agar angka editan ekstrem tetap wajar). */
     public static double strength(List<Player> squad) {
         if (squad == null || squad.isEmpty()) return DEFAULT_STRENGTH;
         List<Double> cas = new ArrayList<>();
         for (Player p : squad) {
             if (p == null) continue;
-            double ca = Double.isNaN(p.ca) || Double.isInfinite(p.ca) ? DEFAULT_STRENGTH : p.ca;
-            cas.add(Math.max(40, Math.min(400, ca)));
+            double ca = safeCa(p.ca);
+            cas.add(ca);
         }
         if (cas.isEmpty()) return DEFAULT_STRENGTH;
         Collections.sort(cas, Collections.reverseOrder());
@@ -159,7 +165,7 @@ public final class MatchEngine {
     }
 
     static double playerWeight(Player player, boolean assist) {
-        double ca = Math.max(40, Math.min(400, player.ca));
+        double ca = safeCa(player.ca);
         int attackAwareness = player.profile.attribute(14, 65);
         int finishing = player.profile.attribute(20, 65);
         int lowPass = player.profile.attribute(21, 65);

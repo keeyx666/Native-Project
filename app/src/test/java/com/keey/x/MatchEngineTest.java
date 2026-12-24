@@ -21,6 +21,18 @@ public class MatchEngineTest {
         assertEquals(a.home + a.away, a.goals.size());
     }
 
+    @Test public void nonFiniteCaProducesFiniteGoalAndAssistWeights() {
+        MatchEngine.Player nan = new MatchEngine.Player("nan", "FW", Double.NaN);
+        MatchEngine.Player positiveInfinity = new MatchEngine.Player("inf", "MF", Double.POSITIVE_INFINITY);
+        MatchEngine.Player negativeInfinity = new MatchEngine.Player("ninf", "DF", Double.NEGATIVE_INFINITY);
+
+        assertTrue(Double.isFinite(MatchEngine.playerWeight(nan, false)));
+        assertTrue(Double.isFinite(MatchEngine.playerWeight(positiveInfinity, true)));
+        assertTrue(Double.isFinite(MatchEngine.playerWeight(negativeInfinity, false)));
+        assertEquals(MatchEngine.DEFAULT_STRENGTH,
+                MatchEngine.strength(java.util.Collections.singletonList(nan)), 0.0);
+    }
+
     @Test public void strongerTeamWinsMoreOften() {
         int w = 0, l = 0;
         for (int i = 0; i < 400; i++) {
