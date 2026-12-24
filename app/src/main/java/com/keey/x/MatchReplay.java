@@ -77,6 +77,7 @@ public final class MatchReplay {
     public static final class Recorder {
         private final String homeName, awayName;
         private final long seed;
+        private final boolean firstTeamIsHome;
         private final MatchWorldFrame working = new MatchWorldFrame();
         private final List<MatchWorldFrame> frames = new ArrayList<>();
         private final List<Event> events = new ArrayList<>();
@@ -85,9 +86,15 @@ public final class MatchReplay {
         private int lastGoalSequence = -1;
 
         public Recorder(String homeName, String awayName, long seed, PlayMatch initialState) {
+            this(homeName, awayName, seed, true, initialState);
+        }
+
+        public Recorder(String homeName, String awayName, long seed,
+                boolean firstTeamIsHome, PlayMatch initialState) {
             this.homeName = safeName(homeName, "Kandang");
             this.awayName = safeName(awayName, "Tandang");
             this.seed = seed;
+            this.firstTeamIsHome = firstTeamIsHome;
             capture(initialState);
         }
 
@@ -107,6 +114,9 @@ public final class MatchReplay {
             if (!simulation.finished && tick % SAMPLE_EVERY_TICKS != 0) return;
             if (frames.size() >= MAX_FRAMES) return;
             working.capture(simulation, 1f);
+            // Engine team zero is the user's club; away fixtures must reverse the display order.
+            working.homeGoals = firstTeamIsHome ? simulation.score[0] : simulation.score[1];
+            working.awayGoals = firstTeamIsHome ? simulation.score[1] : simulation.score[0];
             frames.add(new MatchWorldFrame().copyFrom(working));
             lastFrameTick = tick;
         }
