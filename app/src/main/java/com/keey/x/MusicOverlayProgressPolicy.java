@@ -4,6 +4,15 @@ package com.keey.x;
 final class MusicOverlayProgressPolicy {
     private MusicOverlayProgressPolicy() { }
 
+    static int clampSeekPositionMs(int requestedMs, int durationMs) {
+        int target = Math.max(0, requestedMs);
+        return durationMs > 0 ? Math.min(target, durationMs) : target;
+    }
+
+    static int displayedPositionMs(int actualMs, int pendingMs) {
+        return Math.max(0, pendingMs >= 0 ? pendingMs : actualMs);
+    }
+
     static boolean canSeek(int durationMs) {
         return durationMs > 0;
     }
