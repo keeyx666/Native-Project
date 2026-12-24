@@ -13,6 +13,7 @@ on:
       - tools/pes_model/pes18_x360_database_extract.py
       - tools/pes_model/crilayla.py
       - tools/pes_model/pes2018_model_structarray_probe.py
+      - tools/pes_model/pes18_playersuit_skin_glb_export.py
       - tools/pes_model/fmdl_mesh_inventory.py
       - tools/pes_model/pes2018_wesys_skl_parser.py
 
@@ -41,6 +42,7 @@ jobs:
             tools/pes_model/pes18_x360_database_extract.py \
             tools/pes_model/crilayla.py \
             tools/pes_model/pes2018_model_structarray_probe.py \
+            tools/pes_model/pes18_playersuit_skin_glb_export.py \
             tools/pes_model/fmdl_mesh_inventory.py \
             tools/pes_model/pes2018_wesys_skl_parser.py
           python -m unittest -v \
@@ -116,18 +118,27 @@ jobs:
               --output "reports/$base-model-asset-census.json" \
               --max-file-mb 128 \
               --max-total-mb 512
+            if [ "$asset" = "dt32_x36.cpk" ]; then
+              python tools/pes_model/pes18_playersuit_skin_glb_export.py \
+                "work/$asset" \
+                "reports/$asset.inventory.json" \
+                --output-glb reports/playersuit-rest-pose-diagnostic.glb \
+                --output-report reports/playersuit-rest-pose-diagnostic.json
+            fi
             rm -f "work/$asset"
           done
 
-      - name: Upload metadata-only model census reports
+      - name: Upload model census and rest-pose GLB diagnostic
         uses: actions/upload-artifact@v4
         with:
-          name: pes18-core-cpk-model-asset-census
+          name: pes18-core-cpk-census-and-playersuit-glb-diagnostic
           path: |
             reports/dt32_x36.cpk.inventory.json
             reports/dt32_x36-model-asset-census.json
             reports/dt34_x36.cpk.inventory.json
             reports/dt34_x36-model-asset-census.json
+            reports/playersuit-rest-pose-diagnostic.glb
+            reports/playersuit-rest-pose-diagnostic.json
           if-no-files-found: error
           retention-days: 14
 
