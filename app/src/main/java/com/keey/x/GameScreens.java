@@ -506,102 +506,42 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** Layar awal tanpa save, persis index.html: kotak "Buka file save", kartu menu, Cara pakai. */
     /** Three-world dashboard cards shared by Welcome and the saved-career Home. */
-    private View worldHub() {
-        LinearLayout panel = ui.vbox();
-        panel.setPadding(ui.dp(14), ui.dp(13), ui.dp(14), ui.dp(14));
+    private View worldHub(boolean showCareerActions) {
+        LinearLayout panel = ui.vbox(); panel.setPadding(ui.dp(14), ui.dp(13), ui.dp(14), ui.dp(14));
         panel.setBackground(ui.card(KxUi.mix(ui.PANEL, ui.ACCENT, 0.10f), 14));
-
-        LinearLayout identity = ui.hbox();
-        identity.setGravity(Gravity.CENTER_VERTICAL);
+        LinearLayout identity = ui.hbox(); identity.setGravity(Gravity.CENTER_VERTICAL);
         ImageView mark = new ImageView(a);
-        mark.setImageResource(VipStatus.active(a)
-                ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
-        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        identity.addView(mark, new LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)));
-
-        LinearLayout copy = ui.vbox();
-        copy.setPadding(ui.dp(10), 0, 0, 0);
+        mark.setImageResource(VipStatus.active(a) ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER); identity.addView(mark, new LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)));
+        LinearLayout copy = ui.vbox(); copy.setPadding(ui.dp(10), 0, 0, 0);
         copy.addView(ui.caps("X UNIVERSE", 9.5f, ui.ACCENT));
-        copy.addView(ui.single("Three Worlds, One Universe", 15, ui.TEXT, true),
-                ui.margins(0, 3, 0, 0));
-        copy.addView(ui.single("Your Football, Your Control.", 10.5f, ui.MUTED, false),
-                ui.margins(0, 2, 0, 0));
-        identity.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
-        panel.addView(identity, ui.margins(0, 0, 0, 12));
-
-        View legacy = qaTile("trophy", "X Legacy",
-                "Karier profesional · Offline", v -> shell.open("ml", "Menu"));
-        View league = qaTile("trophy", "X League",
-                "Kompetisi resmi · Online", v -> shell.open("league", "Beranda"));
-        View majesty = qaTile("starf", "X Majesty",
-                "Peringkat global · All Rank", v -> shell.open("majesty", "Beranda"));
+        copy.addView(ui.single("Three Worlds, One Universe", 15, ui.TEXT, true), ui.margins(0, 3, 0, 0));
+        copy.addView(ui.single("Your Football, Your Control.", 10.5f, ui.MUTED, false), ui.margins(0, 2, 0, 0));
+        identity.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f)); panel.addView(identity, ui.margins(0, 0, 0, 12));
+        View legacy = qaTile("trophy", "X Legacy", "Karier profesional · Offline", v -> shell.open("ml", "Menu"));
+        View league = qaTile("trophy", "X League", "Kompetisi resmi · Online", v -> shell.open("league", "Beranda"));
+        View majesty = qaTile("starf", "X Majesty", "Peringkat global · All Rank", v -> shell.open("majesty", "Beranda"));
         panel.addView(ui.columns(wide, new float[]{1f, 1f, 1f}, legacy, league, majesty));
+        if (showCareerActions) {
+            LinearLayout actions = ui.hbox();
+            android.widget.Button open = ui.button("Buka Save", true); open.setOnClickListener(v -> host.openSave());
+            android.widget.Button fresh = ui.button("Karier Baru", false); fresh.setOnClickListener(v -> newCareerWizard());
+            actions.addView(open, ui.weight(1f, 0)); actions.addView(fresh, ui.weight(1f, 8));
+            panel.addView(actions, ui.margins(0, 12, 0, 0));
+        }
         return panel;
     }
 
     private View welcome() {
-        LinearLayout p = newPage();
-        addBanners(p);
-        p.addView(worldHub(), ui.margins(0, 0, 0, 12));
-        LinearLayout dz = idxCard(null);
-        dz.setGravity(Gravity.CENTER_HORIZONTAL);
-        // A real app mark replaces the generic folder drop-zone; import/new-career actions stay unchanged.
-        dz.setBackground(ui.card(ui.PANEL, 12));
-        dz.setPadding(ui.dp(20), ui.dp(24), ui.dp(20), ui.dp(20));
-        TextView kicker = ui.caps("KEEYX NATIVE  /  OFFLINE", 9.5f, ui.ACCENT);
-        kicker.setLetterSpacing(0.16f);
-        dz.addView(kicker);
-        FrameLayout ico = new FrameLayout(a);
-        ico.setBackground(ui.rect(ui.BG2, 12, KxUi.alpha(ui.LINE, 0.9f)));
-        ImageView appIcon = new ImageView(a);
-        appIcon.setImageResource(R.drawable.keeyx_icon_regular);
-        appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        appIcon.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
-        ico.addView(appIcon, new FrameLayout.LayoutParams(-1, -1));
-        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(ui.dp(60), ui.dp(60));
-        iconLp.topMargin = ui.dp(14);
-        dz.addView(ico, iconLp);
-        TextView h = ui.text("Workspace karier", 21, ui.TEXT, true);
-        h.setGravity(Gravity.CENTER);
-        dz.addView(h, ui.margins(0, 12, 0, 0)); // .dz-ico margin-bottom 12
-        TextView hint = ui.text("Buka file .Xsave yang sudah ada atau mulai perjalanan klub baru di perangkat ini.", 12.5f, ui.MUTED, false);
-        hint.setGravity(Gravity.CENTER);
-        dz.addView(hint, ui.margins(0, 6, 0, 16)); // h2 margin-bottom 6, .hint margin-bottom 16
-        LinearLayout btns = ui.hbox();
-        btns.setGravity(Gravity.CENTER);
-        android.widget.Button pick = ui.button("Buka save", true);
-        pick.setMinWidth(ui.dp(132));
-        pick.setOnClickListener(v -> host.openSave());
-        android.widget.Button nc = ui.button("Karier baru", false);
-        nc.setOnClickListener(v -> newCareerWizard());
-        btns.addView(pick, new LinearLayout.LayoutParams(-2, ui.dp(42)));
-        LinearLayout.LayoutParams nl = new LinearLayout.LayoutParams(-2, ui.dp(42));
-        nl.leftMargin = ui.dp(8);
-        btns.addView(nc, nl);
-        dz.addView(btns);
-        TextView priv = ui.text("\uD83D\uDD12  " + Lang.t("Karier Offline dan file .Xsave tersimpan di perangkat. Online memakai akun KeeyX."), 11.5f, ui.MUTED, false);
-        priv.setBackground(ui.rect(KxUi.alpha(KxUi.GREEN, 0.12f), 99, KxUi.alpha(KxUi.GREEN, 0.3f))); // .dz-priv: pil penuh, --ok 12%/30%
-        priv.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
-        dz.addView(priv, ui.margins(0, 16, 0, 0));
-        p.addView(dz);
-        p.addView(saveFolderCard(), ui.margins(0, 12, 0, 0));
-
-        // Empat pintasan awal mengikuti .hfeat di index.html.
-        p.addView(qaGrid(new View[]{
-                qaTile("person", "Pemain", "CA/PA, skill, posisi, kontrak, umur", v -> needCareer()),
-                qaTile("euro", "Keuangan", "Dana klub dan saldo pelatih", v -> needCareer()),
-                qaTile("knight", "Pelatih", "Data dan taktik pelatih", v -> needCareer()),
-                qaTile("starf", "Sejarah", "Riwayat musim dan trofi", v -> needCareer())}), ui.margins(0, 12, 0, 0));
-
-        LinearLayout how = idxCard("Cara pakai");
-        String[] steps = {"Ketuk Karier baru untuk memulai tanpa file, atau Pilih file untuk membuka .Xsave.",
-                "Lihat dan atur klub: pemain, keuangan, pelatih, sejarah, laga.",
-                "Edit data lewat Editor; Match Online selalu memakai nilai asli pemain.",
-                "Ketuk Simpan. File .Xsave baru dibuat, file asli tidak diubah."};
-        for (int i = 0; i < steps.length; i++)
-            how.addView(ui.text((i + 1) + ". " + steps[i], 12.5f, ui.TEXT, false), ui.margins(0, i == 0 ? 0 : 6, 0, 0));
-        p.addView(how, ui.margins(0, 12, 0, 0));
-        return wrap(p);
+        LinearLayout page = newPage(); page.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12));
+        // One world selector and four compact shortcuts; folder tools stay in Save settings.
+        page.addView(worldHub(true), ui.margins(0, 0, 0, 12));
+        page.addView(qaGrid(new View[]{
+                qaTile("person", "Pemain", "Cari dan kelola pemain", v -> needCareer()),
+                qaTile("euro", "Keuangan", "Dana dan riwayat klub", v -> needCareer()),
+                qaTile("knight", "Pelatih", "Profil dan taktik pelatih", v -> needCareer()),
+                qaTile("starf", "Sejarah", "Musim dan penghargaan", v -> needCareer())}));
+        return wrap(page);
     }
 
     /** Banner rilis v1.0.0 + promo VIP di bawah header (index.html #promoBn). */
@@ -920,12 +860,6 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout p = newPage();
         JSONObject summary = repo.summary();
         long me = sd.myTeam();
-        addBanners(p);
-        addPageIntro(p, "BERANDA KEEYX / MATCH CENTER", "Pusat Pertandingan",
-                "Ringkasan klub, performa musim, jadwal, dan aktivitas karier dalam satu halaman.",
-                "Musim " + sd.season());
-        p.addView(homeRandomPlayerHero(), ui.margins(0, 0, 0, 12));
-        p.addView(worldHub(), ui.margins(0, 0, 0, 12));
         if (repo.readOnlyReason() != null) {
             LinearLayout warn = idxCard("Mode lihat saja");
             warn.addView(ui.text(repo.readOnlyReason(), 13, ui.TEXT, true));
@@ -998,17 +932,14 @@ public final class GameScreens implements GameShell.Renderer {
         String date = summary.optString("date", "—");
         if (date == null || date.trim().isEmpty()) date = "—";
         View[] stats = {
-                idxStat("KLUB", sd.clubName(me)),
-                idxStat("LIGA", sd.myLeagueName()),
-                idxStat("MUSIM", String.valueOf(sd.season())),
                 idxStat("PUTARAN", round > 0 && rounds > 0 ? round + " / " + rounds : "—"),
                 idxStat("PERINGKAT", rank > 0 ? rank + " / " + Math.max(1, seasonTable.size()) : "—"),
                 idxStat("POIN", String.valueOf(points)),
                 idxStat("M / S / K", won + " / " + drawn + " / " + lost),
-                idxStat("TANGGAL GAME", date),
-                idxStat("JUMLAH PEMAIN", String.valueOf(repo.playerCount()))
+                idxStat("SELISIH GOL", gdLabel),
+                idxStat("TANGGAL GAME", date)
         };
-        summaryContent.addView(idxGrid(stats, wide ? 4 : 2), ui.margins(0, 12, 0, 0));
+        summaryContent.addView(idxGrid(stats, wide ? 3 : 2), ui.margins(0, 12, 0, 0));
 
         // Watermark crest mengikuti klub aktif dan hanya tampil untuk VIP seperti clubLogoHTML.
         if (VipStatus.active(a)) {
@@ -1020,9 +951,6 @@ public final class GameScreens implements GameShell.Renderer {
         accent.setBackgroundColor(ui.ACCENT);
         summaryCard.addView(accent, new FrameLayout.LayoutParams(-1, ui.dp(3), Gravity.TOP));
         summaryCard.addView(summaryContent, new FrameLayout.LayoutParams(-1, -2));
-        p.addView(summaryCard);
-
-        View clubSwitch = clubSwitchCard();
         View quick = quickCard();
 
         // ---- Match: kartu laga berikutnya seperti Master League (logo, kekuatan, performa, peluang)
@@ -1037,51 +965,20 @@ public final class GameScreens implements GameShell.Renderer {
                 qaTile("trophy", "Online", "Realtime · Simulasi · Rank · Lokal", v -> shell.open("home", "Online")),
                 qaTile("star", "Karier baru", "Pilih liga & klub baru", v -> newCareerWizard()),
                 qaTile("person", "Susunan XI", "Atur starter dan cadangan", v -> shell.open("club", "Skuad"))}));
-        View notificationPanel = notifications();
-        View recentResults = recentResultsPanel(5);
-
-        // ---- menu lain (bagian karier yang tidak ada di menu bawah)
-        LinearLayout more = idxCard("Menu lainnya");
-        more.addView(qaGrid(new View[]{
-                qaTile("club", "Klub & Skuad", "Susunan, pemain, kontrak", v -> shell.open("club", null)),
-                qaTile("pitch", "Taktik", "Karier & Match Online", v -> shell.open("tactics", "Taktik")),
-                qaTile("season", "Musim", "Klasemen, jadwal, statistik", v -> shell.open("season", null)),
-                qaTile("transfer", "Transfer", "Pasar & kontrak", v -> shell.open("transfer", null)),
-                qaTile("dev", "Perkembangan", "Catatan, akademi, latihan", v -> shell.open("dev", null)),
-                qaTile("editor", "Editor", "Aksi cepat, formasi", v -> shell.open("editor", "Aksi cepat")),
-                qaTile("music", "Musik", "Pemutar & playlist", v -> shell.open("settings", "Musik")),
-                qaTile("settings", "Pengaturan", "Tema, VIP, musik, tombol volume", v -> shell.open("settings", null)),
-                qaTile("rotate", land ? "Potret" : "Lanskap", "Putar tampilan layar", v -> shell.toggleOrientation())}));
-        LinearLayout note = idxCard("Catatan");
-        note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file .Xsave baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.",
-                12.5f, ui.MUTED, false));
         if (wide) {
-            // Match Center uses two balanced work columns only when the landscape viewport has room.
-            LinearLayout overview = ui.vbox();
-            overview.addView(clubSwitch, ui.margins(0, 12, 0, 0));
-            overview.addView(quick, ui.margins(0, 12, 0, 0));
-            overview.addView(more, ui.margins(0, 12, 0, 0));
-
-            LinearLayout activity = ui.vbox();
-            activity.addView(match, ui.margins(0, 12, 0, 0));
-            activity.addView(notificationPanel, ui.margins(0, 12, 0, 0));
-            activity.addView(recentResults, ui.margins(0, 12, 0, 0));
-            activity.addView(note, ui.margins(0, 12, 0, 0));
-            p.addView(ui.columns(wide, new float[]{1f, 1f}, overview, activity),
-                    ui.margins(0, 0, 0, 0));
+            LinearLayout overview = ui.vbox(); overview.addView(summaryCard);
+            overview.addView(quick, ui.margins(0, 10, 0, 0));
+            LinearLayout activity = ui.vbox(); activity.addView(match);
+            p.addView(ui.columns(wide, new float[]{1f, 1f}, overview, activity));
         } else {
-            p.addView(clubSwitch, ui.margins(0, 12, 0, 0));
-            p.addView(quick, ui.margins(0, 12, 0, 0));
-            p.addView(match, ui.margins(0, 12, 0, 0));
-            p.addView(notificationPanel, ui.margins(0, 12, 0, 0));
-            p.addView(recentResults, ui.margins(0, 12, 0, 0));
-            p.addView(more, ui.margins(0, 12, 0, 0));
-            p.addView(note, ui.margins(0, 12, 0, 0));
+            p.addView(summaryCard);
+            p.addView(quick, ui.margins(0, 10, 0, 0));
+            p.addView(match, ui.margins(0, 10, 0, 0));
         }
         return wrap(p);
     }
 
-    private SeasonData.Match latestPlayedMatch() {
+        private SeasonData.Match latestPlayedMatch() {
         List<SeasonData.Match> matches = sd.teamMatches(sd.myState(), sd.myTeam());
         SeasonData.Match latest = null;
         for (SeasonData.Match match : matches) if (match.played()) latest = match;
@@ -1634,6 +1531,8 @@ public final class GameScreens implements GameShell.Renderer {
 
         LinearLayout middle = ui.vbox();
         middle.addView(tiles);
+        middle.addView(clubSwitchCard(), ui.margins(0, 10, 0, 0));
+        middle.addView(notifications(), ui.margins(0, 10, 0, 0));
         middle.addView(recentResultsPanel(5), ui.margins(0, 10, 0, 0));
         middle.addView(upcomingPanel(5), ui.margins(0, 10, 0, 0));
 
@@ -4424,7 +4323,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** Satu pintu pengaturan untuk kedua kontrol mengambang agar mudah ditemukan pengguna. */
     private View controlsSettings() {
         LinearLayout page = newPage();
-        addPageIntro(page, "PENGATURAN / KONTROL", "Kontrol mengambang", "Atur tombol Musik dan Volume dari satu tempat. Perubahan desain diterapkan pada kontrol aktif.", "KeeyX Native");
+        addPageIntro(page, "PENGATURAN / KONTROL", "Kontrol mengambang", "Atur tombol Musik dan Volume dari satu tempat. Perubahan desain diterapkan pada kontrol aktif.", "KeeyX");
 
         boolean vip = VipStatus.active(a);
         boolean overlayPermission = android.provider.Settings.canDrawOverlays(a);

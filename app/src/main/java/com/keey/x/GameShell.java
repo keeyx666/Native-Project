@@ -333,7 +333,7 @@ public final class GameShell {
         section = canonicalSectionKey(section);
         if ("mode-select".equals(section)) return 0;
         if ("ml".equals(section) || "league".equals(section) || "majesty".equals(section)) return 68;
-        return 88;
+        return 68;
     }
 
     /** First native screen to open from the primary navigation. */
@@ -759,7 +759,7 @@ public final class GameShell {
         accent.setBackgroundColor(ui.ACCENT);
         main.addView(accent, new LinearLayout.LayoutParams(-1, ui.dp(2)));
         main.addView(mlTopBar(g), new LinearLayout.LayoutParams(-1, -2));
-        main.addView(mlGroupStrip(g), new LinearLayout.LayoutParams(-1, ui.dp(54)));
+        main.addView(mlGroupStrip(g), new LinearLayout.LayoutParams(-1, ui.dp(42)));
         main.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
         if (landscape) return main;
 
@@ -858,23 +858,15 @@ public final class GameShell {
      * aksi utama dan tab. Seluruh tombol tetap memakai handler native yang sudah ada. */
     private View mlTopBar(int g) {
         String[] gtabs = mlTabsOf(g);
-        LinearLayout bar = ui.vbox();
-        bar.setPadding(0, ui.dp(4) + headerTopInset, 0, ui.dp(4));
-        insetHeader = bar;
-        insetHeaderBaseTop = ui.dp(4);
-        bar.setBackground(ui.card(ui.BG2, 10));
+        LinearLayout bar = ui.vbox(); bar.setPadding(0, ui.dp(2) + headerTopInset, 0, ui.dp(2));
+        insetHeader = bar; insetHeaderBaseTop = ui.dp(2); bar.setBackgroundColor(ui.BG2);
         bar.addView(mlIdentityRow(), new LinearLayout.LayoutParams(-1, -2));
-        bar.addView(mlQuickActions(), new LinearLayout.LayoutParams(-1, ui.dp(44)));
-
-        LinearLayout row = ui.hbox();
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
-        if ((gtabs.length > 1 || g == 0 || KxMasterLeague.topSubTabs(tab) != null)) {
-            row.addView(mlTabs(gtabs), new LinearLayout.LayoutParams(0, ui.dp(48), 1f));
-        } else {
-            TextView title = ui.single(g < 0 ? "Klub" : ML_GROUPS[g][1], 15, ui.TEXT, true);
-            title.setLetterSpacing(0.06f);
-            row.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout row = ui.hbox(); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(ui.dp(10), 0, ui.dp(10), 0);
+        if (gtabs.length > 1 || g == 0 || KxMasterLeague.topSubTabs(tab) != null)
+            row.addView(mlTabs(gtabs), new LinearLayout.LayoutParams(0, ui.dp(42), 1f));
+        else {
+            TextView title = ui.single(g < 0 ? "Klub" : ML_GROUPS[g][1], 13, ui.TEXT, true);
+            row.addView(title, new LinearLayout.LayoutParams(0, ui.dp(42), 1f));
         }
         try {
             SeasonData sd = SeasonData.of(NativeCareerRepository.of(host.save()));
@@ -882,130 +874,44 @@ public final class GameShell {
             if (sd.displayRank() > 0) row.addView(ui.chip("Peringkat " + sd.displayRank(), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
             row.addView(ui.chip(KxUi.money(r.budget()), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
         } catch (Exception ignored) { }
-        LinearLayout go = ui.vbox();
-        go.setGravity(Gravity.CENTER);
-        go.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
-        go.setBackground(ui.ripple(ui.rect(ui.ACCENT, 8, 0), 8));
-        go.addView(ui.single("Lanjut", 13, ui.ON_ACCENT, true));
+        LinearLayout go = ui.vbox(); go.setGravity(Gravity.CENTER); go.setPadding(ui.dp(9), ui.dp(3), ui.dp(9), ui.dp(3));
+        go.setBackground(ui.ripple(ui.rect(ui.ACCENT, 8, 0), 8)); go.addView(ui.single("Lanjut", 12, ui.ON_ACCENT, true));
         String cap = mlNextCaption();
-        if (cap != null) {
-            TextView sub = ui.single(cap, 9, KxUi.alpha(ui.ON_ACCENT, 0.8f), false);
-            sub.setMaxLines(1);
-            go.addView(sub);
-        }
+        if (cap != null) { TextView sub = ui.single(cap, 8, KxUi.alpha(ui.ON_ACCENT, 0.8f), false); sub.setMaxLines(1); go.addView(sub); }
         go.setOnClickListener(v -> { if (mlNext != null) mlNext.run(); });
-        LinearLayout.LayoutParams gl = headerLp(-2);
-        gl.leftMargin = ui.dp(6);
-        row.addView(go, gl);
+        LinearLayout.LayoutParams gl = headerLp(-2); gl.leftMargin = ui.dp(5); row.addView(go, gl);
         bar.addView(row, new LinearLayout.LayoutParams(-1, -2));
-        View line = new View(a);
-        line.setBackgroundColor(ui.LINE);
+        View line = new View(a); line.setBackgroundColor(ui.LINE);
         bar.addView(line, new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1))));
         return bar;
     }
 
     /** Crest klub aktif + logo KeeyX di kiri; Keluar, mode tampilan dan pengaturan di kanan. */
     private View mlIdentityRow() {
-        LinearLayout row = ui.hbox();
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
-
-        CrestView crest = new CrestView(a);
-        bindMyCrest(crest);
-        crest.setContentDescription(Lang.t("Logo klub aktif"));
-        crest.setOnClickListener(v -> open("ml", "Klub"));
-        row.addView(crest, new LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)));
-
-        LinearLayout identity = ui.vbox();
-        identity.setGravity(Gravity.CENTER_VERTICAL);
-        identity.addView(logoText(21), new LinearLayout.LayoutParams(-2, -2));
+        LinearLayout row = ui.hbox(); row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(ui.dp(12), ui.dp(5), ui.dp(10), ui.dp(5));
+        CrestView crest = new CrestView(a); bindMyCrest(crest);
+        crest.setContentDescription(Lang.t("Logo klub aktif")); crest.setOnClickListener(v -> open("ml", "Klub"));
+        row.addView(crest, new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
+        LinearLayout identity = ui.vbox(); identity.setGravity(Gravity.CENTER_VERTICAL);
+        identity.addView(logoText(18), new LinearLayout.LayoutParams(-2, -2));
         String[] info = clubIdentity();
-        TextView club = ui.single(info[0], 11.5f, ui.ACCENT, true);
-        club.setMaxLines(1);
-        club.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        TextView club = ui.single(info[0] + "  ·  " + info[1], 9.5f, ui.MUTED, false);
+        club.setSingleLine(true); club.setEllipsize(android.text.TextUtils.TruncateAt.END);
         identity.addView(club, new LinearLayout.LayoutParams(-1, -2));
-        TextView season = ui.single(info[1], 10, ui.MUTED, false);
-        season.setMaxLines(1);
-        season.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(season, new LinearLayout.LayoutParams(-1, -2));
-        TextView slogan = ui.single(KEEYX_SLOGAN, 8.5f, ui.MUTED, false);
-        slogan.setSingleLine(true);
-        slogan.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        identity.addView(slogan, new LinearLayout.LayoutParams(-1, -2));
-        LinearLayout.LayoutParams identityLp = new LinearLayout.LayoutParams(0, -2, 1f);
-        identityLp.leftMargin = ui.dp(12);
-        row.addView(identity, identityLp);
-
-        // The legacy header uses a compact right control column: exit, two 32dp icons, app version.
-        LinearLayout controls = ui.vbox();
-        controls.setGravity(Gravity.CENTER_HORIZONTAL);
-
-        TextView exit = ui.single("⏻  " + Lang.t("Keluar"), 10.5f, 0xFFFF9C9C, true);
-        exit.setGravity(Gravity.CENTER);
-        exit.setSingleLine(true);
-        exit.setPadding(ui.dp(5), 0, ui.dp(5), 0);
-        exit.setBackground(ui.ripple(
-                ui.rect(KxUi.alpha(0xFFFF5A5A, 0.12f), 10, KxUi.alpha(0xFFFF7A7A, 0.6f)), 10));
-        exit.setContentDescription(Lang.t("Keluar dari aplikasi KeeyX"));
-        exit.setOnClickListener(v -> confirmExit());
-        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(30)));
-
-        LinearLayout controlIcons = ui.hbox();
-        controlIcons.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams il = new LinearLayout.LayoutParams(0, -2, 1f); il.leftMargin = ui.dp(9);
+        row.addView(identity, il);
+        TextView language = ui.chip(Lang.current().toUpperCase(java.util.Locale.ROOT), ui.TEXT, ui.PANEL);
+        language.setTextSize(8.5f); language.setGravity(Gravity.CENTER); language.setPadding(ui.dp(5), 0, ui.dp(5), 0);
+        language.setOnClickListener(v -> host.languagePicker()); row.addView(language, new LinearLayout.LayoutParams(-2, ui.dp(28)));
+        View save = exportBlock(false);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); sl.leftMargin = ui.dp(4); row.addView(save, sl);
         View appearance = roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav()));
-        View settings = roundIcon("settings", "Pengaturan",
-                v -> KxPanels.showSettings(a, ui, v, panelNav()));
-        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)));
-        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
-        settingsLp.leftMargin = ui.dp(8);
-        controlIcons.addView(settings, settingsLp);
-        LinearLayout.LayoutParams iconsLp = new LinearLayout.LayoutParams(-2, ui.dp(30));
-        iconsLp.topMargin = ui.dp(6);
-        controls.addView(controlIcons, iconsLp);
-
-        TextView version = ui.single(KxVersion.label(), 10.5f, ui.MUTED, true);
-        version.setGravity(Gravity.CENTER);
-        version.setSingleLine(true);
-        LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(-1, -2);
-        versionLp.topMargin = ui.dp(5);
-        controls.addView(version, versionLp);
-
-        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(72), -2);
-        controlsLp.leftMargin = ui.dp(8);
-        row.addView(controls, controlsLp);
-        return row;
-    }
-
-    /** Empat tombol cepat seperti header referensi: ID, XI, Buka, Simpan. */
-    private View mlQuickActions() {
-        LinearLayout row = ui.hbox();
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(ui.dp(12), ui.dp(2), ui.dp(12), ui.dp(2));
-        android.widget.Button id = headerButton(Lang.current().toUpperCase(java.util.Locale.ROOT));
-        id.setOnClickListener(v -> host.languagePicker());
-        row.addView(id, new LinearLayout.LayoutParams(0, ui.dp(40), 1f));
-
-        android.widget.Button xi = headerButton("XI");
-        xi.setLetterSpacing(0.2f);
-        xi.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        xi.setEnabled(host.save() != null);
-        xi.setAlpha(host.save() != null ? 1f : 0.4f);
-        xi.setOnClickListener(v -> open("ml", "Skuad"));
-        LinearLayout.LayoutParams xlp = new LinearLayout.LayoutParams(0, ui.dp(40), 1f);
-        xlp.leftMargin = ui.dp(6);
-        row.addView(xi, xlp);
-
-        android.widget.Button open = headerButton(Lang.t("Buka"));
-        open.setOnClickListener(v -> host.openSave());
-        LinearLayout.LayoutParams olp = new LinearLayout.LayoutParams(0, ui.dp(40), 1f);
-        olp.leftMargin = ui.dp(6);
-        row.addView(open, olp);
-
-        android.widget.Button save = headerPrimaryButton(Lang.t("Simpan"));
-        save.setOnClickListener(v -> { if (host.save() == null) host.openSave(); else host.exportSave(); });
-        LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(0, ui.dp(40), 1f);
-        slp.leftMargin = ui.dp(6);
-        row.addView(save, slp);
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); ap.leftMargin = ui.dp(4); row.addView(appearance, ap);
+        View settings = roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav()));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); sp.leftMargin = ui.dp(4); row.addView(settings, sp);
+        View power = roundIcon("power", "Keluar dari aplikasi", v -> confirmExit());
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); pp.leftMargin = ui.dp(4); row.addView(power, pp);
         return row;
     }
 
@@ -1033,7 +939,7 @@ public final class GameShell {
             TextView tv = ui.single(subs != null ? KxMasterLeague.topSubLabel(t) : mlTabLabel(t), 13, on ? ui.TEXT : ui.MUTED, on);
             tv.setLetterSpacing(0.04f);
             tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(6));
-            tv.setMinHeight(ui.dp(46)); // Sel yang menerima klik 48dp; 2dp sisanya untuk garis aktif.
+            tv.setMinHeight(ui.dp(40)); // Sel yang menerima klik 48dp; 2dp sisanya untuk garis aktif.
             cell.addView(tv);
             View ul = new View(a);
             ul.setBackgroundColor(on ? ui.ACCENT : 0x00000000);
@@ -1052,152 +958,65 @@ public final class GameShell {
 
     /** Header mengikuti index.html: crest besar, identitas, lalu aksi dalam grid responsif. */
     private View headerBand() {
-        LinearLayout wrap = ui.vbox();
-        insetHeader = wrap;
-        insetHeaderBaseTop = 0;
-        wrap.setPadding(0, headerTopInset, 0, 0);
-        wrap.setClipChildren(false);
-        wrap.setClipToPadding(false);
-
-        LinearLayout identity = ui.hbox();
-        // The bottom inset is supplied by the action grid so the header matches the legacy row gap.
-        identity.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(4));
+        // Single compact app bar: identity left, primary actions right.
+        LinearLayout bar = ui.hbox();
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(ui.dp(12), ui.dp(6) + headerTopInset, ui.dp(8), ui.dp(6));
+        bar.setMinimumHeight(ui.dp(52));
+        bar.setClipChildren(false);
+        bar.setClipToPadding(false);
+        insetHeader = bar;
+        insetHeaderBaseTop = ui.dp(6);
+        LinearLayout identity = ui.vbox();
         identity.setGravity(Gravity.CENTER_VERTICAL);
-        identity.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-        identity.setClipChildren(false);
-        identity.setClipToPadding(false);
-
-        // Baseline keeps a 68dp logo visible: KeeyX brand without a save, club crest with a save.
-        FrameLayout appMark = new FrameLayout(a);
-        appMark.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.10f), 13,
-                KxUi.alpha(ui.ACCENT, 0.48f)));
-        ImageView brandMark = new ImageView(a);
-        brandMark.setImageResource(VipStatus.active(a)
-                ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
-        brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
-        brandMark.setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2));
-        appMark.addView(brandMark,
-                new FrameLayout.LayoutParams(ui.dp(54), ui.dp(54), Gravity.CENTER));
-        appMark.setContentDescription(VipStatus.active(a) ? Lang.t("Logo KeeyX VIP") : Lang.t("Logo KeeyX"));
-        appMark.setOnClickListener(vw -> open("mode-select", null));
-        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(56), ui.dp(56));
-        markLp.rightMargin = ui.dp(12);
-        markLp.gravity = Gravity.CENTER_VERTICAL;
-        identity.addView(appMark, markLp);
-        LinearLayout col = ui.vbox();
-        col.setGravity(Gravity.CENTER_VERTICAL);
-        // One clearly named portal opens the three independent game worlds.
-        LinearLayout brandLine = ui.hbox();
-        brandLine.setGravity(Gravity.CENTER_VERTICAL);
-        if (musicTab()) {
-            brandLine.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
-        } else {
-            // Unboxed wordmark lets the crest and club identity define the header.
-            brandLine.addView(logoText(21), new LinearLayout.LayoutParams(-2, -2));
-        }
-        TextView universe = ui.outlineChip("X Universe", ui.ACCENT);
-        universe.setTextSize(10);
-        universe.setPadding(ui.dp(9), ui.dp(6), ui.dp(9), ui.dp(6));
-        LinearLayout.LayoutParams universeLp = new LinearLayout.LayoutParams(-2, -2);
-        universeLp.leftMargin = ui.dp(8);
-        brandLine.addView(universe, universeLp);
-        universe.setContentDescription(Lang.t("X Universe — buka X Legacy, X League, dan X Majesty"));
-        universe.setOnClickListener(v -> open("mode-select", null));
+        LinearLayout brand = ui.hbox();
+        brand.setGravity(Gravity.CENTER_VERTICAL);
+        if (musicTab()) brand.addView(musikLogo(24), new LinearLayout.LayoutParams(-2, ui.dp(26)));
+        else brand.addView(logoText(20), new LinearLayout.LayoutParams(-2, -2));
         if (VipStatus.active(a)) {
             TextView vip = ui.chip("VIP", KxUi.INK, KxUi.GOLD);
-            vip.setTextSize(9);
-            vip.setPadding(ui.dp(7), ui.dp(4), ui.dp(7), ui.dp(4));
-            LinearLayout.LayoutParams vipLp = new LinearLayout.LayoutParams(-2, -2);
-            vipLp.leftMargin = ui.dp(6);
-            vipLp.gravity = Gravity.CENTER_VERTICAL;
-            brandLine.addView(vip, vipLp);
+            vip.setTextSize(8.5f); vip.setPadding(ui.dp(6), ui.dp(3), ui.dp(6), ui.dp(3));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.leftMargin = ui.dp(7);
+            brand.addView(vip, lp);
         }
-        col.addView(brandLine, new LinearLayout.LayoutParams(-1, -2));
-        String[] hi = headerInfo();
-        TextView clubName = ui.single(host.save() == null ? "Manajemen Sepak Bola" : hi[0],
-                12.5f, ui.TEXT, true);
-        clubName.setPadding(0, ui.dp(4), 0, 0);
-        clubName.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        col.addView(clubName);
-        TextView seasonMeta = ui.single(host.save() == null ? "EDISI NATIVE" : hi[1] + "  ·  KARIER KEEYX",
-                9.5f, ui.MUTED, true);
-        seasonMeta.setLetterSpacing(0.10f);
-        seasonMeta.setPadding(0, ui.dp(2), 0, 0);
-        col.addView(seasonMeta);
-        // Keep the canonical KeeyX slogan visible both before and after a save is opened.
+        identity.addView(brand, new LinearLayout.LayoutParams(-1, -2));
         TextView slogan = ui.single(KEEYX_SLOGAN, 8.5f, ui.MUTED, false);
-        slogan.setSingleLine(true);
-        slogan.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        slogan.setSingleLine(true); slogan.setEllipsize(android.text.TextUtils.TruncateAt.END);
         slogan.setPadding(0, ui.dp(2), 0, 0);
-        col.addView(slogan);
-        identity.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
-
-        // Kolom kontrol kanan mengikuti hdrTidy/hdrRight di index.html:
-        // Keluar di atas, dua kontrol bundar di bawah, lalu versi aplikasi.
-        LinearLayout controls = ui.vbox();
-        // Legacy hdrRight aligns the exit, icon pair, and version to the right edge.
-        controls.setGravity(Gravity.END);
-
-        LinearLayout exit = ui.hbox();
-        exit.setGravity(Gravity.CENTER);
-        GradientDrawable exitBg = new GradientDrawable();
-        exitBg.setColor(KxUi.alpha(0xFFFF5A5A, 0.12f));
-        exitBg.setCornerRadius(ui.dp(99));
-        exitBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(0xFFFF7A7A, 0.6f));
-        exit.setBackground(ui.ripple(exitBg, 10));
-        KxIconView power = new KxIconView(a, "power", 0xFFFF9C9C);
-        exit.addView(power, new LinearLayout.LayoutParams(ui.dp(13), ui.dp(13)));
-        TextView exitLabel = ui.single("Keluar", 11f, 0xFFFF9C9C, true);
-        LinearLayout.LayoutParams exitTextLp = new LinearLayout.LayoutParams(-2, -2);
-        exitTextLp.leftMargin = ui.dp(5);
-        exit.addView(exitLabel, exitTextLp);
-        exit.setContentDescription(Lang.t("Keluar dari aplikasi KeeyX"));
-        exit.setOnClickListener(v -> confirmExit());
-        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(30)));
-
-        LinearLayout controlIcons = ui.hbox();
-        controlIcons.setGravity(Gravity.END);
-        View appearance = roundIcon("drop", "Mode tampilan",
-                v -> KxPanels.showGlass(a, ui, v, panelNav()));
-        View settings = roundIcon("settings", "Pengaturan",
-                v -> KxPanels.showSettings(a, ui, v, panelNav()));
-        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)));
-        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
-        settingsLp.leftMargin = ui.dp(8);
-        controlIcons.addView(settings, settingsLp);
-        LinearLayout.LayoutParams iconsLp = new LinearLayout.LayoutParams(-2, ui.dp(30));
-        iconsLp.topMargin = ui.dp(6);
-        controls.addView(controlIcons, iconsLp);
-
-        TextView version = ui.single(KxVersion.label(), 10.5f, ui.MUTED, true);
-        version.setGravity(Gravity.CENTER);
-        version.setSingleLine(true);
-        // Keep the version at its intrinsic width, aligned to the action column's end.
-        LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(-2, -2);
-        versionLp.topMargin = ui.dp(5);
-        controls.addView(version, versionLp);
-
-        // Legacy hdr-act uses two 32dp controls with an 8dp gap; exit spans the same 72dp width.
-        LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(72), -2);
-        controlsLp.leftMargin = ui.dp(8);
-        identity.addView(controls, controlsLp);
-        wrap.addView(identity, new LinearLayout.LayoutParams(-1, -2));
-        wrap.addView(headerActions(), new LinearLayout.LayoutParams(-1, -2));
-
-        // Padanan header HTML: gradasi aksen -> BG2 dan sudut bawah 22px.
+        identity.addView(slogan, new LinearLayout.LayoutParams(-1, -2));
+        identity.setOnClickListener(v -> open("mode-select", null));
+        identity.setContentDescription(Lang.t("KeeyX — Three Worlds, One Universe"));
+        bar.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
+        LinearLayout actions = ui.hbox(); actions.setGravity(Gravity.CENTER_VERTICAL);
+        TextView language = ui.chip(Lang.current().toUpperCase(java.util.Locale.ROOT), ui.TEXT, ui.PANEL);
+        language.setTextSize(9); language.setGravity(Gravity.CENTER);
+        language.setPadding(ui.dp(6), 0, ui.dp(6), 0); language.setMinWidth(ui.dp(30));
+        language.setOnClickListener(v -> host.languagePicker());
+        language.setContentDescription(Lang.t("Pilih bahasa"));
+        actions.addView(language, new LinearLayout.LayoutParams(-2, ui.dp(30)));
+        View save = exportBlock(false);
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
+        saveLp.leftMargin = ui.dp(4); actions.addView(save, saveLp);
+        View appearance = roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav()));
+        LinearLayout.LayoutParams ap = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); ap.leftMargin = ui.dp(4);
+        actions.addView(appearance, ap);
+        View settings = roundIcon("settings", "Pengaturan", v -> KxPanels.showSettings(a, ui, v, panelNav()));
+        LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); sp.leftMargin = ui.dp(4);
+        actions.addView(settings, sp);
+        View power = roundIcon("power", "Keluar dari aplikasi", v -> confirmExit());
+        LinearLayout.LayoutParams pp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)); pp.leftMargin = ui.dp(4);
+        actions.addView(power, pp);
+        bar.addView(actions, new LinearLayout.LayoutParams(-2, ui.dp(34)));
         boolean glass = KxUi.glass(a);
-        int glassT = Math.max(0, Math.min(85,
-                a.getSharedPreferences(PREFS, 0).getInt("glass_t", 45)));
-        float headerOpacity = glass ? 1f - glassT / 100f : 1f;
-        int headerTop = KxUi.mix(ui.BG2, ui.ACCENT, 0.07f);
-        int headerBottom = ui.BG2;
+        int glassT = Math.max(0, Math.min(85, a.getSharedPreferences(PREFS, 0).getInt("glass_t", 45)));
+        float opacity = glass ? 1f - glassT / 100f : 1f;
+        int top = KxUi.mix(ui.BG2, ui.ACCENT, 0.055f);
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{KxUi.alpha(headerTop, headerOpacity), KxUi.alpha(headerBottom, headerOpacity)});
-        float radius = ui.dp(16);
-        bg.setCornerRadii(new float[]{0, 0, 0, 0, radius, radius, radius, radius});
-        bg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, glass ? 0.54f : 0.82f));
-        wrap.setBackground(bg);
-        return wrap;
+                new int[]{KxUi.alpha(top, opacity), KxUi.alpha(ui.BG2, opacity)});
+        bg.setCornerRadius(ui.dp(10));
+        bg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, glass ? 0.48f : 0.72f));
+        bar.setBackground(bg);
+        return bar;
     }
 
     /** Logo teks "Keey" + "X" berwarna aksen, persis header index.html (.ttl 22px, tebal 800, tanpa bingkai). */
@@ -1240,70 +1059,6 @@ public final class GameShell {
             @Override public void languagePicker() { host.languagePicker(); }
             @Override public void refreshBackground() { if (root != null) root.setBackground(ui.pageBackground()); }
         };
-    }
-
-    /** Aksi header disusun 4 kolom pada HP dan satu baris pada lanskap. */
-    private View headerActions() {
-        GridLayout grid = new GridLayout(a);
-        // Index HTML menempatkan empat aksi utama dalam satu baris: Bahasa, XI, Buka, Simpan.
-        // Jumlah kolom tetap empat pada potret maupun lanskap agar urutan dan posisi konsisten.
-        int columns = 4;
-        grid.setColumnCount(columns);
-        grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
-        grid.setUseDefaultMargins(false);
-        // Compact, balanced action rail with a deliberate gap from the identity row.
-        grid.setPadding(ui.dp(14), ui.dp(3), ui.dp(14), ui.dp(8));
-        int h = ui.dp(38);
-        java.util.ArrayList<View> actions = new java.util.ArrayList<>();
-
-        android.widget.Button lang = headerButton(Lang.current().toUpperCase(java.util.Locale.ROOT));
-        lang.setOnClickListener(v -> host.languagePicker());
-        actions.add(lang);
-        android.widget.Button xi = headerButton("XI");
-        xi.setLetterSpacing(0.2f);
-        xi.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
-        xi.setEnabled(host.save() != null);
-        xi.setAlpha(host.save() != null ? 1f : 0.4f);
-        boolean xiOn = "club".equals(section) && "Skuad".equals(tab);
-        xi.setBackground(ui.ripple(ui.rect(xiOn ? KxUi.alpha(ui.ACCENT, 0.3f) : ui.PANEL,
-                10, KxUi.alpha(0xFFEBF3FF, 0.55f)), 10));
-        xi.setContentDescription(Lang.t("Buka susunan pemain utama (XI)"));
-        xi.setOnClickListener(v -> { if (xiOn) open("home", null); else open("club", "Skuad"); });
-        actions.add(xi);
-
-        android.widget.Button open = headerButton(Lang.t("Buka"));
-        open.setOnClickListener(v -> host.openSave());
-        actions.add(open);
-
-        FrameLayout saveF = new FrameLayout(a);
-        android.widget.Button save = headerPrimaryButton(Lang.t("Simpan"));
-        save.setEnabled(host.save() != null);
-        save.setAlpha(host.save() != null ? 1f : 0.4f);
-        save.setOnClickListener(v -> { if (host.save() != null) host.exportSave(); });
-        saveF.addView(save, new FrameLayout.LayoutParams(-1, -1));
-        exportIcon = null;
-        exportTitle = save;
-        exportDot = new View(a);
-        exportDot.setBackground(new KxUi.Badge(KxUi.YELLOW, ui.BG, Math.max(1.5f, ui.dp(2))));
-        FrameLayout.LayoutParams dl = new FrameLayout.LayoutParams(ui.dp(12), ui.dp(12));
-        dl.gravity = Gravity.TOP | Gravity.END;
-        saveF.addView(exportDot, dl);
-        actions.add(saveF);
-
-        for (int i = 0; i < actions.size(); i++) {
-            GridLayout.LayoutParams lp = new GridLayout.LayoutParams(
-                    GridLayout.spec(i / columns), GridLayout.spec(i % columns, 1f));
-            lp.width = 0;
-            lp.height = h;
-            int column = i % columns;
-            int left = column == 0 ? 0 : 4;
-            int right = column == columns - 1 ? 0 : 4;
-            // The legacy CSS grid has 8dp between cells, with no extra outer margins.
-            lp.setMargins(ui.dp(left), ui.dp(4), ui.dp(right), ui.dp(4));
-            grid.addView(actions.get(i), lp);
-        }
-        refreshStatus();
-        return grid;
     }
 
     private android.widget.Button headerButton(String label) {
