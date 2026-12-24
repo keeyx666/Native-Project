@@ -228,10 +228,11 @@ public final class KxUi {
 
     /** Kartu solid navy: tanpa kaca/transparansi/gradasi dekoratif, dengan garis pemisah halus. */
     public Drawable card(int fill, float radiusDp) {
+        // Restrained surface geometry keeps the interface closer to a finished native product.
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
-        g.setCornerRadius(dp(Math.max(0f, radiusDp)));
-        g.setStroke(Math.max(1, dp(1)), LINE);
+        g.setCornerRadius(dp(Math.max(6f, Math.min(radiusDp, 12f))));
+        g.setStroke(Math.max(1, dp(1)), KxUi.mix(LINE, BG, 0.18f));
         return g;
     }
 
@@ -275,7 +276,7 @@ public final class KxUi {
 
     public LinearLayout panel() {
         LinearLayout p = vbox();
-        p.setBackground(card(PANEL, 14));
+        p.setBackground(card(PANEL, 10));
         p.setPadding(dp(14), dp(14), dp(14), dp(14));
         return p;
     }
@@ -283,8 +284,8 @@ public final class KxUi {
     /** Tag siaran: pil berwarna klub berisi judul, keterangan abu di kanan. */
     public LinearLayout header(String title, String right) {
         LinearLayout h = hbox();
-        TextView t = caps(title, 14f, BRAND ? LG_RT : MUTED); // html.brand .sech: teks merah-lembut
-        t.setLetterSpacing(0.02f); // index.html: .card h2 { letter-spacing:.02em }
+        TextView t = caps(title, 12.5f, BRAND ? LG_RT : MUTED);
+        t.setLetterSpacing(0.09f);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
         t.setMaxWidth(dp(280));
@@ -394,7 +395,7 @@ public final class KxUi {
     /** Kotak statistik: label kecil, angka besar. */
     public LinearLayout stat(String label, String value, int valueColor) {
         LinearLayout s = vbox();
-        s.setBackground(card(PANEL2, 12)); // index.html .stat: radius 12, padding 10/12
+        s.setBackground(card(PANEL2, 9));
         s.setPadding(dp(12), dp(10), dp(12), dp(10));
         s.addView(caps(label, 9.5f, MUTED));
         TextView v = num(value, 20, valueColor);
@@ -414,20 +415,21 @@ public final class KxUi {
         b.setTypeface(primary ? BOLD : Typeface.DEFAULT);
         b.setMinHeight(dp(44));
         b.setMinimumHeight(dp(44));
-        b.setPadding(dp(14), dp(10), dp(14), dp(10));
+        b.setPadding(dp(14), dp(9), dp(14), dp(9));
         b.setStateListAnimator(null);
         if (primary) {
-            // index.html button.pri: linear-gradient(135deg, --ac, --ac2), teks putih, tanpa garis
-            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable(
-                    android.graphics.drawable.GradientDrawable.Orientation.TL_BR, BRAND ? new int[]{LG_R, LG_B} : new int[]{ACCENT, ACCENT2});
-            g.setCornerRadius(dp(14));
+            // A steady club accent reads more like a polished native action than a loud gradient.
+            android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+            g.setColor(ACCENT);
+            g.setCornerRadius(dp(10));
+            g.setStroke(Math.max(1, dp(1)), KxUi.mix(ACCENT, 0xFF000000, 0.18f));
             b.setBackground(g);
             b.setTextColor(0xFFFFFFFF);
         } else {
-            b.setBackground(card(PANEL, 14));
+            b.setBackground(card(BG2, 10));
             b.setTextColor(TEXT);
         }
-        b.setBackground(ripple(b.getBackground(), 14));
+        b.setBackground(ripple(b.getBackground(), 10));
         return b;
     }
 
