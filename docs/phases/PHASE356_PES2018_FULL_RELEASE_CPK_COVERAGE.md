@@ -176,3 +176,28 @@ The independent [cpk-runtime UTF implementation](https://github.com/BogdanLask/c
 - CPK 03 remains a separate CPK-header UTF failure.
 - No player IDs, attributes, assignments, or statistics are inferred from these directory tables.
 - Keep the 5-byte UTF descriptor parser unchanged. The next investigation should compare raw schema and ITOC payload bytes from a bounded sample of one mode-3 unresolved CPK and one mode-5 CPK against a known-good mode-3 CPK, with any candidate transform evaluated on complete synthetic fixtures before it is considered for production parsing.
+
+## Mode-5 zero-flag descriptor marker — direct byte match to CriPakTools (2026-12-24)
+
+A further byte-level comparison isolates the old CriPakTools zero-flag rule in the 16 mode-5 TOCs. In the shared 44-byte descriptor region, the final column bytes are:
+
+```text
+offset 35..43: 00 00 00 00 54 00 00 00 53
+                ^  ^^^^^^^^^  ^  ^^^^^^^^^
+                |   skip 3    |  BE32 name offset 0x53
+                zero marker   replacement flag 0x54
+```
+
+The reference implementation's `UTF.ReadUTF` loop in [CriPakTools/CPK.cs](https://github.com/esperknight/CriPakTools/blob/master/CriPakTools/CPK.cs) reads one flag byte; when it is `0x00`, it seeks forward three bytes and reads the replacement flag before consuming the following 32-bit name offset. Applying that exact documented code path to the observed bytes gives replacement flag `0x54` and name offset `0x00000053`, which points to the `CRC` string in this mode-5 TOC string pool.
+
+This confirms the **presence of the three-byte skip signature at the final mode-5 column** in all 16 packages sharing this descriptor-region signature. It is no longer merely a synthetic-fixture hypothesis. The diagnostic probe now records this raw signature as `zero_flag_skip3_candidates`, while explicitly labelling it `diagnostic_candidate_only_not_applied`.
+
+The match does **not** resolve the full mode-5 TOC schema:
+
+- The first six 32-bit name-offset fields remain outside the string-pool bounds (for example `F405D004`, `302C750C`, and `2FEB9F24`).
+- The seventh column begins with flag `0x2A` (storage nibble `0x20`, type string); its following four bytes are `70000048`, also outside the string-pool bounds. Its semantics/value remain unresolved.
+- Only the final zero-marker/replacement-flag/name-offset tuple is aligned by the CriPakTools rule.
+
+Therefore no production skip-three interpretation has been enabled. A generic “if any flag is zero, skip three bytes” parser change would be unsafe without first understanding the preceding column layout and confirming behavior across every mode-5 table type (including `CpkExtendId`). The new regression uses the exact 44-byte signature, asserts the candidate offsets, and asserts that the current parser still rejects the unresolved table.
+
+The three mode-3 TOCs at indices 01, 13, and 24 remain a separate failure family: they do not contain this final zero-flag marker; their first three fixed five-byte descriptor name offsets are unresolved while the later five descriptors align normally.
