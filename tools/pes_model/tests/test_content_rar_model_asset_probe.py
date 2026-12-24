@@ -39,6 +39,46 @@ class ModelAssetPathTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "unsafe"):
             MODULE.safe_asset_path(r"common\\escape.model")
 
+    def test_directory_toc_requires_file_path_and_size_columns(self):
+        real_toc = {
+            "table_name": "CpkTocInfoEx",
+            "columns": ["DirName", "FileName", "FileOffset", "FileSize", "ExtractSize"],
+            "rows": [{
+                "DirName": "common/player",
+                "FileName": "Player.bin",
+                "FileOffset": 1024,
+                "FileSize": 128,
+                "ExtractSize": 128,
+            }],
+        }
+        self.assertTrue(MODULE.is_cpk_directory_table(real_toc))
+
+    def test_etoc_itoc_gtoc_metadata_are_not_filename_directories(self):
+        metadata_tables = [
+            {"table_name": "CpkEtocInfo", "columns": ["UpdateDateTime", "LocalDir"],
+             "rows": [{"UpdateDateTime": 1, "LocalDir": "common/player"}]},
+            {"table_name": "CpkExtendId", "columns": ["", ""], "rows": [{"": 1}]},
+            {"table_name": "CpkGtocInfo", "columns": ["Glink", "Flink", "Attr"],
+             "rows": [{"Glink": 1, "Flink": 1, "Attr": 1}]},
+        ]
+        for table in metadata_tables:
+            with self.subTest(table=table["table_name"]):
+                self.assertFalse(MODULE.is_cpk_directory_table(table))
+
+    def test_directory_toc_rejects_partial_file_schema_and_empty_rows(self):
+        partial = {
+            "table_name": "CpkTocInfo",
+            "columns": ["FileName", "FileOffset", "FileSize"],
+            "rows": [{"FileName": "Player.bin", "FileOffset": 0, "FileSize": 12}],
+        }
+        empty = {
+            "table_name": "CpkTocInfo",
+            "columns": ["FileName", "FileOffset", "FileSize", "ExtractSize"],
+            "rows": [],
+        }
+        self.assertFalse(MODULE.is_cpk_directory_table(partial))
+        self.assertFalse(MODULE.is_cpk_directory_table(empty))
+
     def test_classifies_known_payload_prefixes_without_guessing_unknowns(self):
         self.assertEqual(MODULE.classify_prefix(b"abcWESYS" + bytes(8)), "WESYS")
         self.assertEqual(MODULE.classify_prefix(b"MODEL" + bytes(8)), "MODEL")
