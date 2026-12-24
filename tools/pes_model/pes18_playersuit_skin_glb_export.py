@@ -567,8 +567,7 @@ def main() -> int:
     parser.add_argument("--output-glb", type=Path, required=True)
     parser.add_argument("--output-report", type=Path, required=True)
     args = parser.parse_args()
-    inventory = json.loads(args.inventory.read_text(encoding="utf-8"))
-    report = export_playersuit(args.cpk, inventory, args.output_glb, args.output_report)
+    report = export_playersuit(args.cpk, args.inventory, args.output_glb, args.output_report)
     print(json.dumps({
         "status": report["status"],
         "vertices": report["vertex_count"],
