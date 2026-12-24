@@ -1,3 +1,17 @@
+# ACTIVE CONTINUATION — 24 Desember 2026 (Asia/Jakarta)
+
+- **Repository:** `keeyx666/Native-Project`
+- **Branch kerja aktif:** `KeeyX-Claude`. Semua perubahan aktif dilakukan hanya pada branch ini.
+- **Batas mutlak:** jangan mengubah `main`; jangan pindahkan atau commit pekerjaan ke `KeeyX-Update` maupun branch lain tanpa instruksi baru.
+- **Patch layout musik:** commit kode `3756082b71e3cff42e73f3ec23cc8b5d4266aaef` menjaga piringan tidak muncul di atas panel saat layout/inset berubah, membatasi tinggi panel ke viewport, dan memulihkan posisi/ukuran playlist setelah keyboard ditutup.
+- **Regression tests:** commit `58fa05ec6b3d9d10fa2b7adfa24f3bcf55a13321` menambah kasus viewport keyboard, split-screen, dan rotasi.
+- **CI:** Native unit tests run `51606008942` **SUCCESS** pada commit `58fa05ec6b3d9d10fa2b7adfa24f3bcf55a13321`; Build KeeyX dan Native unit tests untuk branch head berikutnya sedang berjalan/antre pada saat checkpoint ini.
+- **Release workflow:** `.github/workflows/build-native.yml` kini juga memicu Build KeeyX untuk push ke `KeeyX-Claude`.
+- **Belum ada verifikasi perangkat fisik** untuk tampilan/rotasi/keyboard. CI membuktikan test dan kompilasi, bukan visual real-device.
+- Catatan lama di bawah yang menyebut `KeeyX-Update` adalah snapshot historis. Catatan itu bukan instruksi branch aktif.
+
+---
+
 # KeeyX Native — Checkpoint 24 Desember 2026: X Universe portal + portrait binding
 
 - Repository: `keeyx666/Native-Project`; branch kerja `KeeyX-Update`. **Jangan ubah `main`.**
