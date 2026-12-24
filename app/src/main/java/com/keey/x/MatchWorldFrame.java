@@ -39,7 +39,7 @@ public final class MatchWorldFrame {
     public int raisedAssistant = -1;
     public float ballX, ballY, ballZ, ballSpin;
     public boolean ballAirborne, ballInPlay, finished;
-    public int homeGoals, awayGoals, matchTick;
+    public int homeGoals, awayGoals, matchTick, simulationTick;
     public int celebrationSequence, celebrationPlayer = -1;
     public float celebrationSeconds;
     public int actionSequence, actionPlayer = -1, actionType = PlayMatch.ACTION_NONE;
@@ -74,7 +74,8 @@ public final class MatchWorldFrame {
         raisedAssistant = source.raisedAssistant;
         ballX = source.ballX; ballY = source.ballY; ballZ = source.ballZ; ballSpin = source.ballSpin;
         ballAirborne = source.ballAirborne; ballInPlay = source.ballInPlay; finished = source.finished;
-        homeGoals = source.homeGoals; awayGoals = source.awayGoals; matchTick = source.matchTick;
+        homeGoals = source.homeGoals; awayGoals = source.awayGoals;
+        matchTick = source.matchTick; simulationTick = source.simulationTick;
         celebrationSequence = source.celebrationSequence; celebrationPlayer = source.celebrationPlayer;
         celebrationSeconds = source.celebrationSeconds;
         actionSequence = source.actionSequence; actionPlayer = source.actionPlayer; actionType = source.actionType;
@@ -117,6 +118,7 @@ public final class MatchWorldFrame {
         destination.contactVictimSeconds = mix(from.contactVictimSeconds, to.contactVictimSeconds, t);
         destination.contactVictimDirection = mix(from.contactVictimDirection, to.contactVictimDirection, t);
         destination.matchTick = Math.round(mix(from.matchTick, to.matchTick, t));
+        destination.simulationTick = Math.round(mix(from.simulationTick, to.simulationTick, t));
         return destination;
     }
 
@@ -256,6 +258,7 @@ public final class MatchWorldFrame {
         ballAirborne = sim.ballHeight > MatchBallPhysics.BALL_RADIUS + 0.04f
                 || Math.abs(sim.ballVz) > 0.25f;
         matchTick = tick;
+        simulationTick = Math.max(0, Math.round(sim.idle / PlayMatch.DT));
         celebrationSequence = sim.celebrationSequence;
         celebrationPlayer = sim.celebrationPlayer;
         celebrationSeconds = Float.isFinite(sim.celebrationElapsed)
