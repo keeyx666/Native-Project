@@ -68,6 +68,21 @@ def read_value(buf,p,dtype,strings,data):
             raise ValueError("UTF data reference outside data area")
         return {"offset":off,"size":size},p+8
     raise ValueError(f"unsupported UTF datum type {dtype}")
+def read_uncompressed_toc_entry(src, offset, stored_size, extract_size, archive_size, label):
+    """Read a TOC payload only when its stored and expanded sizes prove it is raw."""
+    if stored_size <= 0 or extract_size <= 0 or offset < 0 or offset + stored_size > archive_size:
+        raise ValueError(
+            f"invalid bounds for {label}: offset={offset}, stored={stored_size}, expanded={extract_size}"
+        )
+    if stored_size != extract_size:
+        return None
+    src.seek(offset)
+    payload = src.read(stored_size)
+    if len(payload) != stored_size:
+        raise ValueError(f"short read extracting {label}")
+    return payload
+
+
 def decrypt_utf(data):
     # PES CPK wraps UTF in a 16-byte little-endian CPK/TOC header.
     if len(data)<16: raise ValueError("truncated outer CPK header")
@@ -132,15 +147,14 @@ def main():
                         off=toc_base+int(entry["FileOffset"])
                         length=int(entry.get("FileSize") or 0)
                         expanded=int(entry.get("ExtractSize") or 0)
-                        if length<=0 or expanded<=0 or off<0 or off+length>size:
-                            raise ValueError(f"invalid bounds for {target}: offset={off}, stored={length}, expanded={expanded}")
+                        payload=read_uncompressed_toc_entry(
+                            src, off, length, expanded, size, target
+                        )
                         info={"name":target,"offset":off,"stored_size":length,"extract_size":expanded}
-                        if length != expanded:
+                        if payload is None:
                             info["status"]="compressed_payload_not_decoded"
                             extracted.append(info)
                             continue
-                        src.seek(off); payload=src.read(length)
-                        if len(payload)!=length: raise ValueError(f"short read extracting {target}")
                         (out/target).write_bytes(payload)
                         info.update({"size":length,"first_32_bytes_hex":payload[:32].hex(" ")})
                         if target=="PlayerAppearance.bin":
