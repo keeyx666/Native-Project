@@ -110,35 +110,38 @@ public final class PlayerPhotoView extends android.view.View {
     }
 
     private void refreshPhoto() {
-        photo = card == null ? null : MEM.get(card);
+        photo = card == null ? null : MEM.get(loadKey(card, pesdbCard, gamePlayerSerial));
         if (photo == null && pesdbCard != null) photo = MEM.get(pesdbCard);
         invalidate();
-        if (photo == null && card != null && !FAILED.contains(loadKey(card, pesdbCard))) load(card);
+        if (photo == null && card != null
+                && !FAILED.contains(loadKey(card, pesdbCard, gamePlayerSerial))) load(card);
     }
 
     /** Reload after a new photo is written to app storage. */
     public void reload() {
         if (card == null) return;
-        MEM.remove(card);
-        FAILED.remove(loadKey(card, pesdbCard));
-        FAILED.remove(loadKey(card, null));
+        MEM.remove(loadKey(card, pesdbCard, gamePlayerSerial));
+        FAILED.remove(loadKey(card, pesdbCard, gamePlayerSerial));
+        FAILED.remove(loadKey(card, null, gamePlayerSerial));
         if (pesdbCard != null) MEM.remove(pesdbCard);
         photo = null;
         load(card);
     }
 
-    private static String loadKey(String gameCard, String providerCard) {
-        return gameCard + "|" + (providerCard == null ? "" : providerCard);
+    /** Cache/loading/failure identity includes the save row serial, not just its reusable card ID. */
+    private static String loadKey(String gameCard, String providerCard, long serial) {
+        return gameCard + "|" + serial + "|" + (providerCard == null ? "" : providerCard);
     }
 
     private void load(final String id) {
-        final String requestKey = loadKey(id, pesdbCard);
         final String providerAtRequest = pesdbCard;
         final long serialAtRequest = gamePlayerSerial;
+        final String requestKey = loadKey(id, providerAtRequest, serialAtRequest);
         if (!LOADING.add(requestKey)) {
             MAIN.postDelayed(() -> {
-                if (id.equals(card) && requestKey.equals(loadKey(card, pesdbCard)) && photo == null) {
-                    Bitmap b = MEM.get(id);
+                if (id.equals(card) && serialAtRequest == gamePlayerSerial
+                        && requestKey.equals(loadKey(card, pesdbCard, gamePlayerSerial)) && photo == null) {
+                    Bitmap b = MEM.get(requestKey);
                     if (b == null && providerAtRequest != null) b = MEM.get(providerAtRequest);
                     if (b != null) { photo = b; invalidate(); if (photoChanged != null) photoChanged.run(); }
                 }
@@ -170,9 +173,10 @@ public final class PlayerPhotoView extends android.view.View {
                     Bitmap nb = ok ? decodeFile(new File(dir, providerId + ".png")) : null;
                     if (nb == null) { FAILED.add(requestKey); return; }
                     MEM.put(providerId, nb);
+                    MEM.put(requestKey, nb);
                     MAIN.post(() -> {
                         if (id.equals(card) && serialAtRequest == gamePlayerSerial
-                                && requestKey.equals(loadKey(card, pesdbCard))) {
+                                && requestKey.equals(loadKey(card, pesdbCard, gamePlayerSerial))) {
                             photo = nb; invalidate(); if (photoChanged != null) photoChanged.run();
                         }
                     });
@@ -180,10 +184,11 @@ public final class PlayerPhotoView extends android.view.View {
                 return;
             }
             if (b == null) { FAILED.add(requestKey); return; }
-            MEM.put(id, b);
+            MEM.put(requestKey, b);
+            if (providerId != null) MEM.put(providerId, b);
             final Bitmap done = b;
             MAIN.post(() -> { if (id.equals(card) && serialAtRequest == gamePlayerSerial
-                    && requestKey.equals(loadKey(card, pesdbCard))) { photo = done; invalidate(); if (photoChanged != null) photoChanged.run(); } });
+                    && requestKey.equals(loadKey(card, pesdbCard, gamePlayerSerial))) { photo = done; invalidate(); if (photoChanged != null) photoChanged.run(); } });
         });
     }
 
