@@ -138,7 +138,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     @Override public View render(String section, String tab) {
         ui = shell.ui();
-        int viewportWidth = a.getResources().getDisplayMetrics().widthPixels;
+        int viewportWidth = shell.availableContentWidthPx();
         land = shell.isLandscape()
                 && UiLayoutPolicy.useColumns(viewportWidth, ui.density, 2);
         SaveFileCodec.SaveDocument d = host.save();
@@ -1250,7 +1250,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout wr = ui.hbox();
         wr.addView(quickBtn("+€1 M", () -> { if (VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) host.career().quickAction("wallet1"); }), ui.weight(1, 0));
         wal.addView(wr);
-        int contentWidthDp = Math.max(1, Math.round(a.getResources().getDisplayMetrics().widthPixels / ui.density) - 28);
+        int contentWidthDp = Math.max(1, Math.round(shell.availableContentWidthPx() / ui.density) - 28);
         int moneyColumns = Math.max(1, Math.min(3, (contentWidthDp + 10) / 210));
         c.addView(idxGrid(new View[]{money, wal}, moneyColumns));
         String[][] items = {{"heal", "Pulihkan semua pemain"}, {"boost", "Naikkan kemampuan semua…"}, {"capa", "Set CA/PA semua pemain…"},
