@@ -185,6 +185,29 @@ public final class KxMusicOverlay {
 
     public View button() { return disc; }
 
+    /** Keep the full player panel installed while the single system overlay owns the visible button. */
+    public void installPanelOnly() {
+        ViewGroup target = decor();
+        if (installedDecor == target && disc == null) return;
+        if (installedDecor != null) installedDecor.removeOnLayoutChangeListener(decorLayoutListener);
+        if (disc != null && disc.getParent() instanceof ViewGroup) {
+            ((ViewGroup) disc.getParent()).removeView(disc);
+        }
+        installedDecor = target;
+        disc = null;
+        target.addOnLayoutChangeListener(decorLayoutListener);
+        if (registeredPosPrefs == null) {
+            registeredPosPrefs = a.getSharedPreferences(POS, 0);
+            registeredPosPrefs.registerOnSharedPreferenceChangeListener(posListener);
+        }
+        installed = true;
+        h.removeCallbacks(tick);
+        if (active) {
+            MusicPlaybackService.addPlaybackStateListener(playbackStateListener);
+            h.post(tick);
+        }
+    }
+
     /** index.html ⚙: "Pemutar musik" (off = dicopot) dan "Piringan musik" (hidden = disembunyikan sampai musik diputar). */
     public static boolean installed(android.content.Context c) { return !c.getSharedPreferences(POS, 0).getBoolean("off", false); }
     public static boolean discShown(android.content.Context c) { return !c.getSharedPreferences(POS, 0).getBoolean("hidden", false); }
@@ -234,6 +257,7 @@ public final class KxMusicOverlay {
         disc.setContentDescription("KeeyX Musik");
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP | Gravity.START);
         target.addView(disc, lp);
+        disc.setOnClickListener(v -> showVolumePopup(v));
         disc.setOnTouchListener(new DragTouch());
         target.addOnLayoutChangeListener(decorLayoutListener);
         disc.post(this::place);
@@ -318,8 +342,14 @@ public final class KxMusicOverlay {
 
     private final class DragTouch implements View.OnTouchListener {
         float dx, dy, sx, sy;
-        boolean dragging;
+        boolean dragging, held;
         final int slop = ViewConfiguration.get(a).getScaledTouchSlop();
+        final Runnable longPress = () -> {
+            if (dragging) return;
+            held = true;
+            KxHaptics.tick(disc);
+            show();
+        };
 
         @Override public boolean onTouch(View v, MotionEvent e) {
             switch (e.getActionMasked()) {
@@ -327,10 +357,16 @@ public final class KxMusicOverlay {
                     sx = e.getRawX(); sy = e.getRawY();
                     dx = v.getX() - sx; dy = v.getY() - sy;
                     dragging = false;
+                    held = false;
+                    h.removeCallbacks(longPress);
+                    h.postDelayed(longPress, ViewConfiguration.getLongPressTimeout());
                     v.animate().scaleX(0.92f).scaleY(0.92f).setDuration(90).start();
                     return true;
                 case MotionEvent.ACTION_MOVE:
-                    if (!dragging && Math.hypot(e.getRawX() - sx, e.getRawY() - sy) > slop) dragging = true;
+                    if (!dragging && !held && Math.hypot(e.getRawX() - sx, e.getRawY() - sy) > slop) {
+                        dragging = true;
+                        h.removeCallbacks(longPress);
+                    }
                     if (dragging) {
                         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) v.getLayoutParams();
                         v.setTranslationX(e.getRawX() + dx - lp.leftMargin);
@@ -339,6 +375,7 @@ public final class KxMusicOverlay {
                     return true;
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
+                    h.removeCallbacks(longPress);
                     v.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
                     if (dragging) {
                         ViewGroup d = decor();
@@ -348,9 +385,8 @@ public final class KxMusicOverlay {
                                 .putFloat("fx", v.getX() / Math.max(1, d.getWidth()))
                                 .putFloat("fy", v.getY() / Math.max(1, d.getHeight())).apply();
                         place();
-                    } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
+                    } else if (!held && e.getActionMasked() == MotionEvent.ACTION_UP) {
                         v.performClick();
-                        toggle();
                     }
                     return true;
                 default:
@@ -661,9 +697,85 @@ public final class KxMusicOverlay {
 
     // ================================================================== panel
 
-    public void toggle() { if (open) close(); else openPanel(); }
+    public void toggle() { if (open) close(); else show(); }
+
+    /** Open the full music panel without toggling it closed when the request is repeated. */
+    public void show() {
+        dismissVolumePopup();
+        if (!open) openPanel();
+    }
+
+    private void dismissVolumePopup() {
+        if (volumePopup != null) {
+            try { if (volumePopup.isShowing()) volumePopup.dismiss(); } catch (RuntimeException ignored) { }
+            volumePopup = null;
+        }
+    }
+
+    /** Compact system-volume popup used when the global combined button is not enabled. */
+    private android.widget.PopupWindow volumePopup;
+
+    private void showVolumePopup(View anchor) {
+        if (volumePopup != null && volumePopup.isShowing()) {
+            dismissVolumePopup();
+            return;
+        }
+        AudioManager am = (AudioManager) a.getSystemService(Context.AUDIO_SERVICE);
+        if (am == null) return;
+
+        LinearLayout card = col();
+        card.setPadding(dp(14), dp(10), dp(14), dp(10));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(0xF20B1220);
+        bg.setCornerRadius(dp(14));
+        bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(artworkAccent, 0.85f));
+        card.setBackground(bg);
+
+        LinearLayout row = row();
+        TextView title = ui.text("Volume sistem", 12, ui.TEXT, true);
+        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        int max = Math.max(1, am.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        int current = Math.max(0, Math.min(max, am.getStreamVolume(AudioManager.STREAM_MUSIC)));
+        TextView value = ui.text(Math.round(current * 100f / max) + "%", 12, ui.TEXT, true);
+        row.addView(value, new LinearLayout.LayoutParams(-2, -2));
+        card.addView(row);
+
+        android.widget.SeekBar slider = new android.widget.SeekBar(a);
+        slider.setMax(max);
+        slider.setProgress(current);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            slider.setProgressTintList(android.content.res.ColorStateList.valueOf(artworkAccent));
+            slider.setThumbTintList(android.content.res.ColorStateList.valueOf(artworkAccent));
+        }
+        slider.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(android.widget.SeekBar bar, int progress, boolean fromUser) {
+                if (!fromUser) return;
+                try { am.setStreamVolume(AudioManager.STREAM_MUSIC, progress, 0); } catch (RuntimeException ignored) { }
+                value.setText(Math.round(progress * 100f / max) + "%");
+            }
+            @Override public void onStartTrackingTouch(android.widget.SeekBar bar) { }
+            @Override public void onStopTrackingTouch(android.widget.SeekBar bar) { }
+        });
+        card.addView(slider, new LinearLayout.LayoutParams(-1, dp(30)));
+
+        volumePopup = new android.widget.PopupWindow(card, dp(228), dp(76), true);
+        volumePopup.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(Color.TRANSPARENT));
+        volumePopup.setOutsideTouchable(true);
+        volumePopup.setElevation(dp(14));
+        volumePopup.setOnDismissListener(() -> volumePopup = null);
+
+        int[] loc = new int[2];
+        anchor.getLocationOnScreen(loc);
+        int screenW = a.getResources().getDisplayMetrics().widthPixels;
+        int x = Math.max(dp(8), Math.min(loc[0] + (anchor.getWidth() - dp(228)) / 2,
+                screenW - dp(236)));
+        int y = Math.max(dp(8), loc[1] - dp(84));
+        try { volumePopup.showAtLocation(decor(), Gravity.TOP | Gravity.START, x, y); }
+        catch (RuntimeException unavailable) { dismissVolumePopup(); }
+    }
 
     public void close() {
+        dismissVolumePopup();
         open = false;
         try { decor().getViewTreeObserver().removeOnGlobalLayoutListener(imeWatch); } catch (RuntimeException ignored) { }
         try {
@@ -695,6 +807,7 @@ public final class KxMusicOverlay {
     }
 
     void dispose() {
+        dismissVolumePopup();
         onClose = null;
         if (open) close();
         h.removeCallbacksAndMessages(null);
@@ -713,7 +826,11 @@ public final class KxMusicOverlay {
     }
 
     /** Tombol Kembali Android menutup panel dulu. */
-    public boolean handleBack() { if (!open) return false; close(); return true; }
+    public boolean handleBack() {
+        if (open) { close(); return true; }
+        if (volumePopup != null && volumePopup.isShowing()) { dismissVolumePopup(); return true; }
+        return false;
+    }
 
     private void openPanel() {
         ui = KxUi.current();
