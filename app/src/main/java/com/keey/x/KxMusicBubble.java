@@ -226,7 +226,8 @@ public final class KxMusicBubble {
             if (root == null) return;
             refresh();
             // hemat baterai: sering diperbarui hanya saat musik jalan atau panel terbuka
-            h.postDelayed(this, (panel != null || MusicPlaybackService.isPlaying()) ? 1000 : 4000);
+            long refreshMs = panel != null ? 250L : (MusicPlaybackService.isPlaying() ? 1000L : 4000L);
+            h.postDelayed(this, refreshMs);
         }
     };
 
