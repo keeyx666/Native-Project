@@ -115,6 +115,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/auth/email/otp/request') return await otpRequest(req, res);
     if (req.method === 'POST' && req.url === '/v1/auth/email/otp/verify') return await otpVerify(req, res);
     if (req.method === 'POST' && req.url === '/v1/auth/refresh') return await refresh(req, res);
+    if (req.method === 'POST' && req.url === '/v1/auth/logout-all') return await logoutAll(req, res);
     if (req.method === 'POST' && req.url === '/v1/auth/logout') return await logout(req, res);
     if (req.method === 'GET' && req.url === '/v1/me/entitlement') return await entitlement(req, res);
     if (req.method === 'POST' && req.url === '/v1/xsave/sign') return await signCareerXsave(req, res);
@@ -950,6 +951,15 @@ async function logout(req, res) {
   if (!tokens.length) return send(res, 400, { error: 'token_required' });
   await pool.query('UPDATE sessions SET revoked_at=now() WHERE access_hash=ANY($1::text[]) OR refresh_hash=ANY($1::text[])', [tokens.map(sha)]);
   send(res, 200, { revoked: true });
+}
+async function logoutAll(req, res) {
+  const account = await authenticatedAccount(req);
+  if (!account) return send(res, 401, { error: 'unauthorized' });
+  const result = await pool.query(
+    'UPDATE sessions SET revoked_at=now() WHERE account_id=$1 AND revoked_at IS NULL',
+    [account.id]
+  );
+  send(res, 200, { revoked: true, sessions_revoked: Number(result.rowCount || 0) });
 }
 
 async function onlineCanonicalRoster(client, masterRoster) {

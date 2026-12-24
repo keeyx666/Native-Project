@@ -718,3 +718,14 @@ test('manual Wallet top-up migration allows manual provider and unique reference
   assert.ok(sql.includes('wallet_topups_manual_reference_unique'));
   assert.ok(sql.includes('reviewed_by'));
 });
+
+test('logout-all requires an authenticated account and revokes only that account sessions', async () => {
+  const source = await readFile(new URL('src/server.js', root), 'utf8');
+  assert.ok(source.includes("req.url === '/v1/auth/logout-all'"));
+  const start = source.indexOf('async function logoutAll');
+  const end = source.indexOf('async function onlineCanonicalRoster', start);
+  const handler = source.slice(start, end);
+  assert.ok(handler.includes('authenticatedAccount(req)'));
+  assert.ok(handler.includes("UPDATE sessions SET revoked_at=now() WHERE account_id=$1 AND revoked_at IS NULL"));
+  assert.ok(!handler.includes('refresh_hash=ANY'));
+});

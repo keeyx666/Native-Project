@@ -143,3 +143,13 @@ per rolling 24 hours, and reviews are audited. Wallet balance is internal app cr
 or a withdrawable bank balance.
 
 Midtrans remains available for separate direct VIP checkout only.
+
+ 
+## Account session security
+
+Account settings offers two separate actions: local logout revokes the current session, while
+**logout from all devices** calls the authenticated `POST /v1/auth/logout-all` endpoint to revoke
+every active session belonging to the current account. The client refreshes a near-expiry access
+token before requesting revocation. This device then clears its encrypted local session and cached
+VIP state regardless of network outcome; the UI distinguishes confirmed server revocation from a
+local-only logout.

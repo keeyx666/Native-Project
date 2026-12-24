@@ -31,6 +31,8 @@ public final class KxAccount {
     // Dedicated refresh lifecycle for authenticated APIs such as Cloud Save, independent of VIP setup.
     private static NativeAccountTokenLifecycle cloudTokenLifecycle;
 
+    public interface LogoutCallback { void onComplete(boolean serverConfirmed); }
+
     private KxAccount() { }
 
     private static long nowSec() { return System.currentTimeMillis() / 1000L; }
@@ -47,7 +49,7 @@ public final class KxAccount {
             try {
                 NativeAccountSessionStore s = store(a);
                 cloudTokenLifecycle = new NativeAccountTokenLifecycle(s,
-                        new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint()),
+                        new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint(), cfg.logoutAllEndpoint()),
                         () -> { if (runtime != null) runtime.invalidateVip(); }, KxAccount::nowSec);
             } catch (RuntimeException ignored) { cloudTokenLifecycle = null; }
         }
@@ -55,7 +57,7 @@ public final class KxAccount {
         try {
             NativeAccountSessionStore s = store(a);
             runtime = new NativeAccountVipRuntime(s,
-                    new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint()),
+                    new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint(), cfg.logoutAllEndpoint()),
                     () -> { }, KxAccount::nowSec, KxAccount::nowSec,
                     cfg.vipEntitlementEndpoint(), cfg.vipPublicKeyBase64,
                     new NativeVipApiClient(cfg.vipEntitlementEndpoint()), BG);
@@ -96,7 +98,7 @@ public final class KxAccount {
                 if (cloudTokenLifecycle == null) {
                     try {
                         cloudTokenLifecycle = new NativeAccountTokenLifecycle(s,
-                                new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint()),
+                                new NativeAccountTokenApiClient(cfg.refreshEndpoint(), cfg.logoutEndpoint(), cfg.logoutAllEndpoint()),
                                 () -> { if (runtime != null) runtime.invalidateVip(); }, KxAccount::nowSec);
                     } catch (RuntimeException ignored) { return null; }
                 }
@@ -248,6 +250,27 @@ public final class KxAccount {
         } else {
             store(a).clear();
             if (done != null) done.run();
+        }
+    }
+
+    /** Revoke active sessions on every device and clear this device on every outcome. */
+    public static void logoutAll(final Activity a, final LogoutCallback done) {
+        if (runtime != null) {
+            runtime.logoutAll(revoked -> MAIN.post(() -> {
+                store(a).clear();
+                if (done != null) done.onComplete(revoked);
+            }));
+        } else if (cloudTokenLifecycle != null) {
+            BG.execute(() -> {
+                boolean revoked = cloudTokenLifecycle.logoutAllFromServer();
+                MAIN.post(() -> {
+                    store(a).clear();
+                    if (done != null) done.onComplete(revoked);
+                });
+            });
+        } else {
+            store(a).clear();
+            if (done != null) done.onComplete(false);
         }
     }
 

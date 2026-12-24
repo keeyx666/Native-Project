@@ -13,6 +13,7 @@ public final class NativeAccountTokenLifecycle {
     public interface Backend {
         TokenGrant refresh(String refreshToken) throws Exception;
         boolean revoke(String accessToken, String refreshToken) throws Exception;
+        default boolean revokeAll(String accessToken) throws Exception { return false; }
     }
     public interface VipInvalidator { void clear(); }
     public interface Clock { long nowEpochSeconds(); }
@@ -62,6 +63,23 @@ public final class NativeAccountTokenLifecycle {
             try { if(!blank(access)||!blank(refresh)) revoked=backend.revoke(access,refresh); }
             catch(Exception ignored) { revoked=false; }
             invalidate(); return revoked;
+        }
+    }
+
+    /** Revokes every active session for this account, then always clears this device locally. */
+    public boolean logoutAllFromServer() {
+        synchronized (SESSION_OPERATION_LOCK) {
+            boolean revoked = false;
+            try {
+                if (refreshIfNeeded(60L)) {
+                    String access = store.accessToken();
+                    if (!blank(access)) revoked = backend.revokeAll(access);
+                }
+            } catch (Exception ignored) {
+                revoked = false;
+            }
+            invalidate();
+            return revoked;
         }
     }
     private void invalidate(){ store.clear(); vip.clear(); }

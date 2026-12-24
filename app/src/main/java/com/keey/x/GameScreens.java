@@ -4684,9 +4684,31 @@ public final class GameScreens implements GameShell.Renderer {
             em.setOnClickListener(v -> KxAccount.emailLogin(a, after));
             acc.addView(em, ui.margins(0, 0, 0, 0));
         } else {
-            android.widget.Button out = ui.button("Keluar dari akun", false);
-            out.setOnClickListener(v -> KxAccount.logout(a, () -> { toast("Kamu sudah keluar dari akun."); shell.refresh(); }));
-            acc.addView(out, ui.margins(0, 12, 0, 0));
+            android.widget.Button out = ui.button("Keluar dari akun ini", false);
+            out.setOnClickListener(v -> new KxDialog(a)
+                    .setTitle("Keluar dari akun")
+                    .setMessage("Sesi di perangkat ini akan dihapus. Sesi di perangkat lain tetap aktif.")
+                    .setNegativeButton("Batal", null)
+                    .setPositiveButton("Keluar", (dialog, which) ->
+                            KxAccount.logout(a, () -> { toast("Kamu sudah keluar dari akun ini."); shell.refresh(); }))
+                    .show());
+            acc.addView(out, ui.margins(0, 12, 0, 8));
+            android.widget.Button outAll = ui.button("Keluar dari semua perangkat", false);
+            outAll.setOnClickListener(v -> new KxDialog(a)
+                    .setTitle("Keluar dari semua perangkat?")
+                    .setMessage("Semua sesi aktif akun KeeyX pada perangkat lain juga akan dicabut. Kamu harus login kembali.")
+                    .setNegativeButton("Batal", null)
+                    .setPositiveButton("Keluar dari semua", (dialog, which) -> {
+                        outAll.setEnabled(false);
+                        KxAccount.logoutAll(a, revoked -> {
+                            toast(revoked
+                                    ? "Semua sesi akun berhasil dicabut."
+                                    : "Sesi perangkat ini dihapus, tetapi server belum mengonfirmasi pencabutan sesi lain.");
+                            shell.refresh();
+                        });
+                    })
+                    .show());
+            acc.addView(outAll, ui.margins(0, 0, 0, 0));
         }
         LinearLayout vip = ui.section("KEEY X VIP", null);
         boolean vipActive = VipStatus.active(a);

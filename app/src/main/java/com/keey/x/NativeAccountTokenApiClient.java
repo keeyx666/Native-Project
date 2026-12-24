@@ -6,11 +6,17 @@ import java.io.ByteArrayOutputStream; import java.io.InputStream; import java.ne
 /** HTTPS-only refresh/revoke API. Expected endpoints: POST /v1/auth/refresh and /v1/auth/logout. */
 public final class NativeAccountTokenApiClient implements NativeAccountTokenLifecycle.Backend {
     public interface ConnectionFactory { HttpURLConnection open(URL url) throws Exception; }
-    private final String refreshUrl, logoutUrl; private final ConnectionFactory factory;
-    public NativeAccountTokenApiClient(String refreshUrl,String logoutUrl){this(refreshUrl,logoutUrl,u->(HttpURLConnection)u.openConnection());}
-    NativeAccountTokenApiClient(String refreshUrl,String logoutUrl,ConnectionFactory factory){
-        if(!https(refreshUrl)||!https(logoutUrl)||factory==null)throw new IllegalArgumentException("Endpoint token wajib HTTPS");
-        this.refreshUrl=refreshUrl;this.logoutUrl=logoutUrl;this.factory=factory;
+    private final String refreshUrl, logoutUrl, logoutAllUrl; private final ConnectionFactory factory;
+    public NativeAccountTokenApiClient(String refreshUrl,String logoutUrl){this(refreshUrl,logoutUrl,deriveLogoutAllUrl(logoutUrl),u->(HttpURLConnection)u.openConnection());}
+    public NativeAccountTokenApiClient(String refreshUrl,String logoutUrl,String logoutAllUrl){this(refreshUrl,logoutUrl,logoutAllUrl,u->(HttpURLConnection)u.openConnection());}
+    NativeAccountTokenApiClient(String refreshUrl,String logoutUrl,ConnectionFactory factory){this(refreshUrl,logoutUrl,deriveLogoutAllUrl(logoutUrl),factory);}
+    NativeAccountTokenApiClient(String refreshUrl,String logoutUrl,String logoutAllUrl,ConnectionFactory factory){
+        if(!https(refreshUrl)||!https(logoutUrl)||!https(logoutAllUrl)||factory==null)throw new IllegalArgumentException("Endpoint token wajib HTTPS");
+        this.refreshUrl=refreshUrl;this.logoutUrl=logoutUrl;this.logoutAllUrl=logoutAllUrl;this.factory=factory;
+    }
+    private static String deriveLogoutAllUrl(String logoutUrl){
+        if(logoutUrl==null||!logoutUrl.endsWith("/v1/auth/logout"))throw new IllegalArgumentException("Endpoint logout tidak valid");
+        return logoutUrl.substring(0,logoutUrl.length()-"/v1/auth/logout".length())+"/v1/auth/logout-all";
     }
     @Override public NativeAccountTokenLifecycle.TokenGrant refresh(String refreshToken) throws Exception {
         if(blank(refreshToken)||refreshToken.length()>8192)return null;
@@ -24,12 +30,19 @@ public final class NativeAccountTokenApiClient implements NativeAccountTokenLife
     }
     @Override public boolean revoke(String accessToken,String refreshToken) throws Exception {
         JSONObject req=new JSONObject(); if(!blank(accessToken))req.put("access_token",accessToken); if(!blank(refreshToken))req.put("refresh_token",refreshToken);
-        return post(logoutUrl,req)!=null;
+        return post(logoutUrl,req,null)!=null;
     }
-    private JSONObject post(String endpoint,JSONObject body)throws Exception{
+    @Override public boolean revokeAll(String accessToken) throws Exception {
+        if(blank(accessToken)||accessToken.length()>8192)return false;
+        JSONObject response=post(logoutAllUrl,new JSONObject(),"Bearer "+accessToken);
+        return response!=null&&response.optBoolean("revoked",false);
+    }
+    private JSONObject post(String endpoint,JSONObject body)throws Exception{return post(endpoint,body,null);}
+    private JSONObject post(String endpoint,JSONObject body,String authorization)throws Exception{
         HttpURLConnection c=null;try{c=factory.open(new URL(endpoint));c.setRequestMethod("POST");c.setConnectTimeout(10000);c.setReadTimeout(10000);
             c.setInstanceFollowRedirects(false);c.setUseCaches(false);c.setDoOutput(true);c.setRequestProperty("Accept","application/json");
             c.setRequestProperty("Content-Type","application/json; charset=utf-8");c.setRequestProperty("Cache-Control","no-store");
+            if(!blank(authorization))c.setRequestProperty("Authorization",authorization);
             byte[] bytes=body.toString().getBytes(StandardCharsets.UTF_8);c.setFixedLengthStreamingMode(bytes.length);
             try(java.io.OutputStream out=c.getOutputStream()){out.write(bytes);}
             int status=c.getResponseCode();

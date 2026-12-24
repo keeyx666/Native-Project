@@ -48,6 +48,26 @@ public class NativeAccountTokenLifecycleTest {
     @Test public void logoutAlwaysClearsEvenIfServerFails(){Store s=new Store();final boolean[] vip={false};
         NativeAccountTokenLifecycle l=new NativeAccountTokenLifecycle(s,new Backend(false),()->vip[0]=true,()->95);
         assertFalse(l.logoutFromServer());assertNull(s.refresh);assertTrue(vip[0]);}
+    @Test public void logoutAllRefreshesAccessTokenThenRevokesEveryDeviceSession(){
+        Store s=new Store();s.expiry=90;s.access=null;
+        final String[] revokedWith={null};final boolean[] vip={false};
+        NativeAccountTokenLifecycle.Backend backend=new Backend(true){
+            @Override public boolean revokeAll(String accessToken){revokedWith[0]=accessToken;return true;}
+        };
+        NativeAccountTokenLifecycle life=new NativeAccountTokenLifecycle(s,backend,()->vip[0]=true,()->95);
+        assertTrue(life.logoutAllFromServer());
+        assertEquals("new-access",revokedWith[0]);
+        assertNull(s.account);assertNull(s.access);assertNull(s.refresh);assertTrue(vip[0]);
+    }
+    @Test public void logoutAllClearsLocallyWhenServerCannotBeReached(){
+        Store s=new Store();final boolean[] vip={false};
+        NativeAccountTokenLifecycle.Backend backend=new Backend(true){
+            @Override public boolean revokeAll(String accessToken)throws Exception{throw new IOException("offline");}
+        };
+        NativeAccountTokenLifecycle life=new NativeAccountTokenLifecycle(s,backend,()->vip[0]=true,()->95);
+        assertFalse(life.logoutAllFromServer());
+        assertNull(s.account);assertNull(s.refresh);assertTrue(vip[0]);
+    }
     static class Backend implements NativeAccountTokenLifecycle.Backend { final boolean ok; Backend(boolean o){ok=o;}
         public NativeAccountTokenLifecycle.TokenGrant refresh(String r)throws Exception{return ok?new NativeAccountTokenLifecycle.TokenGrant("acct-1","new-access","new-refresh",500):new NativeAccountTokenLifecycle.TokenGrant("other","bad","bad",500);}
         public boolean revoke(String a,String r){return ok;}}

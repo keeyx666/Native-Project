@@ -27,6 +27,7 @@ public final class NativeBackendConfig {
     public String otpVerifyEndpoint() { return endpoint("/v1/auth/email/otp/verify"); }
     public String refreshEndpoint() { return endpoint("/v1/auth/refresh"); }
     public String logoutEndpoint() { return endpoint("/v1/auth/logout"); }
+    public String logoutAllEndpoint() { return endpoint("/v1/auth/logout-all"); }
     public String vipEntitlementEndpoint() { return endpoint("/v1/me/entitlement"); }
     public String cloudSavesEndpoint() { return endpoint("/v1/cloud/saves"); }
     public String cloudSaveEndpoint(String slotId) {

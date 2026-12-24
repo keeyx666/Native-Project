@@ -85,6 +85,15 @@ public final class NativeAccountVipRuntime {
         });
     }
 
+    /** Revokes the account's active sessions on every device, then clears local state. */
+    public void logoutAll(Callback<Boolean> callback) {
+        background.execute(() -> {
+            boolean revoked = tokenLifecycle.logoutAllFromServer();
+            vipCoordinator.clear();
+            if (callback != null) callback.onComplete(revoked);
+        });
+    }
+
     /** Invalidates cached VIP without changing the authenticated account session. */
     public void invalidateVip() { vipCoordinator.clear(); }
 }
