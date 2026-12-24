@@ -1,0 +1,241 @@
+#!/usr/bin/env python3
+"""Inspect CPK members nested in Release ZIP/APK assets by HTTP byte range.
+
+The ZIP central directory is read remotely. Nested CPK headers and referenced
+CRI UTF metadata are parsed through a bounded seek/read adapter; CPK payload
+entries are never extracted.
+"""
+from __future__ import annotations
+
+import argparse
+import json
+from pathlib import Path
+import zipfile
+
+from tools.pes_model.cpk_sparse_utf_inventory import (
+    CpkError,
+    has_usable_cpk_directory,
+    inventory_cpk_reader,
+)
+from tools.pes_model.pes18_release_zip_metadata_inventory import (
+    HttpRangeReader,
+    fetch_release_manifest,
+)
+
+
+MAX_SINGLE_CPK_BYTES = 64 * 1024 * 1024
+MAX_TOTAL_CPK_BUDGET_BYTES = 768 * 1024 * 1024
+ARCHIVE_SUFFIXES = (".zip", ".apk")
+
+
+def _inspect_cpk_stream(stream, info: zipfile.ZipInfo, display_name: str) -> dict:
+    file_size = info.file_size
+
+    def read_at(offset: int, length: int) -> bytes:
+        if offset < 0 or length < 0 or offset + length > file_size:
+            raise CpkError(
+                f"nested CPK read outside member bounds: offset={offset}, length={length}, size={file_size}"
+            )
+        stream.seek(offset)
+        payload = stream.read(length)
+        if len(payload) != length:
+            raise CpkError(
+                f"short nested CPK read at {offset}: {len(payload)}/{length}"
+            )
+        return payload
+
+    report = inventory_cpk_reader(read_at, file_size, display_name)
+    usable = has_usable_cpk_directory(report)
+    header = report.get("header_values") or {}
+    return {
+        "member": display_name,
+        "size_bytes": file_size,
+        "zip_compression_method": info.compress_type,
+        "zip_crc32": f"{info.CRC:08x}",
+        "status": "parsed" if usable else "partial",
+        "cpk_mode": header.get("CpkMode"),
+        "directory_entry_count": report.get("directory_entry_count", 0),
+        "toc_table_validation": report.get("directory_table_validation"),
+        "database_path_candidate_count": report.get("database_path_candidate_count", 0),
+        "database_path_candidates": report.get("database_path_candidates", []),
+        "packet_summary": report.get("packets", []),
+        "limitations": report.get("limitations", []),
+    }
+
+
+def inspect_zip_asset(
+    url: str,
+    asset_name: str,
+    asset_size: int,
+    *,
+    max_single_cpk_bytes: int = MAX_SINGLE_CPK_BYTES,
+    remaining_budget_bytes: int = MAX_TOTAL_CPK_BUDGET_BYTES,
+) -> tuple[dict, int]:
+    reader = HttpRangeReader(url, asset_size)
+    member_reports = []
+    scanned_bytes = 0
+    try:
+        with zipfile.ZipFile(reader) as archive:
+            cpk_infos = [
+                info for info in archive.infolist()
+                if not info.is_dir() and info.filename.lower().endswith(".cpk")
+            ]
+            for info in cpk_infos:
+                if info.flag_bits & 0x1:
+                    member_reports.append({
+                        "member": info.filename,
+                        "size_bytes": info.file_size,
+                        "status": "skipped_encrypted_zip_member",
+                    })
+                    continue
+                if info.file_size > max_single_cpk_bytes:
+                    member_reports.append({
+                        "member": info.filename,
+                        "size_bytes": info.file_size,
+                        "status": "skipped_single_cpk_size_limit",
+                    })
+                    continue
+                if scanned_bytes + info.file_size > remaining_budget_bytes:
+                    member_reports.append({
+                        "member": info.filename,
+                        "size_bytes": info.file_size,
+                        "status": "skipped_total_scan_budget",
+                    })
+                    continue
+                try:
+                    with archive.open(info, "r") as stream:
+                        result = _inspect_cpk_stream(
+                            stream, info, f"{asset_name}!/{info.filename}"
+                        )
+                    scanned_bytes += info.file_size
+                    member_reports.append(result)
+                except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as exc:
+                    member_reports.append({
+                        "member": info.filename,
+                        "size_bytes": info.file_size,
+                        "status": "failed",
+                        "error": str(exc),
+                    })
+                    scanned_bytes += info.file_size
+
+        failures = sum(row.get("status") == "failed" for row in member_reports)
+        skipped = sum(str(row.get("status", "")).startswith("skipped_") for row in member_reports)
+        parsed = sum(row.get("status") == "parsed" for row in member_reports)
+        partial = sum(row.get("status") == "partial" for row in member_reports)
+        candidates = [
+            candidate
+            for row in member_reports
+            for candidate in row.get("database_path_candidates", [])
+        ]
+        report = {
+            "asset": asset_name,
+            "asset_size_bytes": asset_size,
+            "zip_member_count": len(member_reports),
+            "cpk_scanned_count": parsed + partial + failures,
+            "cpk_parsed_count": parsed,
+            "cpk_partial_count": partial,
+            "cpk_failed_count": failures,
+            "cpk_skipped_count": skipped,
+            "cpk_uncompressed_bytes_budgeted": scanned_bytes,
+            "database_path_candidate_count": len(candidates),
+            "database_path_candidates": candidates,
+            "members": member_reports,
+            "http_range_requests": reader.request_count,
+            "http_metadata_bytes_fetched": reader.bytes_requested,
+        }
+        if failures or skipped:
+            report["status"] = "partial"
+        else:
+            report["status"] = "complete"
+        return report, scanned_bytes
+    finally:
+        reader.close()
+
+
+def build_inventory(manifest: dict) -> dict:
+    assets = manifest.get("assets")
+    if not isinstance(assets, list):
+        raise ValueError("release manifest has no assets list")
+    archive_assets = sorted(
+        (
+            asset for asset in assets
+            if isinstance(asset, dict)
+            and str(asset.get("name", "")).lower().endswith(ARCHIVE_SUFFIXES)
+        ),
+        key=lambda asset: str(asset.get("name", "")).lower(),
+    )
+    remaining_budget = MAX_TOTAL_CPK_BUDGET_BYTES
+    asset_reports = []
+    for asset in archive_assets:
+        report, used = inspect_zip_asset(
+            str(asset["browser_download_url"]),
+            str(asset["name"]),
+            int(asset["size"]),
+            remaining_budget_bytes=remaining_budget,
+        )
+        asset_reports.append(report)
+        remaining_budget -= used
+
+    all_candidates = [
+        candidate
+        for asset in asset_reports
+        for candidate in asset.get("database_path_candidates", [])
+    ]
+    total_cpk_count = sum(asset["zip_member_count"] for asset in asset_reports)
+    total_skipped = sum(asset["cpk_skipped_count"] for asset in asset_reports)
+    total_failed = sum(asset["cpk_failed_count"] for asset in asset_reports)
+    total_partial = sum(asset["cpk_partial_count"] for asset in asset_reports)
+    return {
+        "status": "complete" if total_skipped == 0 and total_failed == 0 else "partial",
+        "release_tag": manifest.get("tag_name"),
+        "archive_asset_count": len(asset_reports),
+        "nested_cpk_member_count": total_cpk_count,
+        "nested_cpk_parsed_count": sum(asset["cpk_parsed_count"] for asset in asset_reports),
+        "nested_cpk_partial_count": total_partial,
+        "nested_cpk_failed_count": total_failed,
+        "nested_cpk_skipped_count": total_skipped,
+        "nested_cpk_uncompressed_bytes_budgeted": sum(
+            asset["cpk_uncompressed_bytes_budgeted"] for asset in asset_reports
+        ),
+        "database_path_candidate_count": len(all_candidates),
+        "database_path_candidates": all_candidates,
+        "assets": asset_reports,
+        "limitations": [
+            "Only nested CPK members in top-level Release ZIP/APK assets were scanned.",
+            "CPK payload entries were not extracted or decompressed.",
+            "ZIP members above the per-CPK or total budget are explicitly skipped.",
+            "A parsed CPK TOC establishes directory names only, not database record schema or payload semantics.",
+            "DT10 CPKs published as standalone Release assets were already inventoried separately.",
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    try:
+        report = build_inventory(fetch_release_manifest())
+    except Exception as exc:
+        report = {"status": "rejected", "error": str(exc)}
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(json.dumps(report, indent=2) + "\\n", encoding="utf-8")
+        print(json.dumps(report))
+        return 2
+
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    print(json.dumps({
+        "status": report["status"],
+        "nested_cpk_members": report["nested_cpk_member_count"],
+        "parsed": report["nested_cpk_parsed_count"],
+        "partial": report["nested_cpk_partial_count"],
+        "failed": report["nested_cpk_failed_count"],
+        "skipped": report["nested_cpk_skipped_count"],
+        "database_candidates": report["database_path_candidate_count"],
+    }, ensure_ascii=False))
+    return 0 if report["status"] == "complete" else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
