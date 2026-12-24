@@ -93,6 +93,7 @@ public final class MainActivity extends Activity {
     private volatile long pendingCloudRestoreRevision = -1L;
     // Floating in-app music control: deliberately stays inside the app window (no overlay permission).
     private View floatingMusicButton;
+    private boolean pendingVolumeMusicPanel;
     private PopupWindow floatingMusicPopup;
     private TextView floatingMusicTitle, floatingMusicState, floatingMusicPlay, floatingMusicMode;
     private ImageView floatingMusicArtwork;
@@ -132,6 +133,8 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        pendingVolumeMusicPanel = getIntent() != null
+                && getIntent().getBooleanExtra(VolumeService.EXTRA_OPEN_MUSIC_PANEL, false);
         PlayerNames.init(this);
         applyTheme();
         GameShell.applySavedOrientation(this);
@@ -282,11 +285,13 @@ public final class MainActivity extends Activity {
                 KxLoginGate.show(this, () -> {
                     WhatsNew.showIfNew(this);
                     MusicPlaybackService.autoStartIfEnabled(this);
+                    openPendingVolumeMusicPanel();
                 });
                 return;
             }
             WhatsNew.showIfNew(this);
             MusicPlaybackService.autoStartIfEnabled(this);
+            openPendingVolumeMusicPanel();
             // Data Pack & Mod PES dihapus dari aplikasi (1.0.0): tidak ada lagi pop-up unduh komentator.
         };
         // Laporan crash sesi sebelumnya ditampilkan LEBIH DULU (sebelum intro), supaya tetap bisa dibaca
@@ -342,6 +347,27 @@ public final class MainActivity extends Activity {
             return;
         }
         super.setContentView(view);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        if (intent != null && intent.getBooleanExtra(VolumeService.EXTRA_OPEN_MUSIC_PANEL, false)) {
+            pendingVolumeMusicPanel = true;
+            getWindow().getDecorView().post(this::openPendingVolumeMusicPanel);
+        }
+    }
+
+    private void openPendingVolumeMusicPanel() {
+        if (!pendingVolumeMusicPanel || isFinishing() || shell == null || shell.root() == null) return;
+        pendingVolumeMusicPanel = false;
+        if (!VipStatus.active(this)) {
+            showMusicScreen();
+            return;
+        }
+        installFloatingMusicControl();
+        if (musicOverlay != null) musicOverlay.show();
+        else toggleFloatingMusicPopup();
     }
 
     @Override public void onConfigurationChanged(android.content.res.Configuration newConfig) {
@@ -827,7 +853,8 @@ public final class MainActivity extends Activity {
                 try { startActivityForResult(i, REQUEST_MUSIC_FILES); }
                 catch (RuntimeException e) { KxToast.make(this, "Pemilih file tidak tersedia di HP ini.", Toast.LENGTH_SHORT).show(); }
             });
-            musicOverlay.install();
+            if (VolumeService.wanted(this)) musicOverlay.installPanelOnly();
+            else musicOverlay.install();
             floatingMusicButton = musicOverlay.button();
             return;
         } catch (RuntimeException ignored) {
@@ -1030,7 +1057,7 @@ public final class MainActivity extends Activity {
     private android.content.SharedPreferences musicPrefs() { return getSharedPreferences("keeyx_native_music", MODE_PRIVATE); }
 
     private void syncFloatingMusicUi() {
-        if (floatingMusicButton == null) installFloatingMusicControl();
+        if (floatingMusicButton == null && musicOverlay == null) installFloatingMusicControl();
         android.content.SharedPreferences p = musicPrefs();
         String title = p.getString("ui_title", "Belum ada lagu");
         // Status animasi kaset ambil langsung dari MediaPlayer, bukan cache SharedPreferences
