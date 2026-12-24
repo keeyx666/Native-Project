@@ -59,7 +59,7 @@ Integrasi Data Pack tetap terpisah dari gap roster PES2018 X360:
 - Validator menguji pasangan `game_player_id + game_player_serial` terhadap roster aplikasi dan nama terhadap `player_names.tsv`; URL/bukti/status juga divalidasi.
 - Native unit workflow #2518 (`51570533951`) selesai **SUCCESS**, termasuk native JVM tests, PESDB Release Data Pack tooling tests, debug APK compilation, cloud `.Xsave` validation, syntax check, dan All Rank contract tests.
 
-30 mapping tersebut bukan pengganti database PES2018 Xbox 360 dan tidak boleh dipakai untuk mengarang cross-platform player-ID mapping. Penerbitan GitHub Release untuk versi 0.3.0 tidak dinyatakan terverifikasi oleh catatan scan ini.
+30 mapping tersebut bukan pengganti database PES2018 Xbox 360 dan tidak boleh dipakai untuk mengarang cross-platform player-ID mapping. GitHub Release `pesdb-data-v0.3.0` terverifikasi **published** pada 24 Desember 2026 pukul 06:02 UTC. Asset `KeeyX-PESDB-Release-Data-Pack.zip` (2,248 byte) dan sidecar SHA-256 sudah terunggah; digest ZIP `d54e6f2cfa9e3fa6e02c82592a9758fb03dcc4eceb4fe170a3cb4c1102b4ea9c`. [Buka release PESDB v0.3.0](https://github.com/keeyx666/Native-Project/releases/tag/pesdb-data-v0.3.0).
 
 ## Lanjutan yang aman
 
