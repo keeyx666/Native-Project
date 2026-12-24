@@ -128,3 +128,18 @@ Run `npm run backup:recovery-policy` from the backend directory to print a read-
 Failed backup, verification, recovery-drill, and recovery-scheduler status events are appended to a local alert queue (`BACKUP_ALERT_FILE`, defaulting to `<BACKUP_STATUS_FILE>.alerts.json`). The queue is durable on the configured filesystem and retains up to 500 recent alerts. Configure `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, optional `SMTP_USER`/`SMTP_PASS`, `SMTP_FROM`, and comma-separated `BACKUP_ALERT_EMAILS` to enable email delivery. Run `npm run backup:alerts:dispatch` from a trusted operator scheduler to send pending alerts; delivery retries are capped at five attempts per alert. Without SMTP configuration, alerts remain pending and the dispatcher reports `not_configured`. Protect the queue file with the same filesystem permissions and persistence policy as the backup status store. This is an operator-run dispatcher, not an automatically installed cron job.
 
 Alert queue records are separate from the operational status history. The dispatcher sends only failed-operation notices; it never includes connection strings, passphrases, tokens, or backup contents in email. Review the queue file and delivery result as part of routine operations.
+
+
+## Manual Wallet top-up
+
+New Wallet top-ups use **manual bank transfer and admin verification**, not Midtrans Snap.
+Configure \`TOPUP_BANK_NAME\`, \`TOPUP_BANK_ACCOUNT_NAME\`, and \`TOPUP_BANK_ACCOUNT_NUMBER\`
+on the backend. The app collects amount, sender name, and bank transaction reference; the API
+creates a pending request but never credits balance from user input or a reference alone.
+An admin with \`approver\` role and verified MFA must compare the request with the actual bank
+record, then approve or reject in \`/admin\`. Approval updates Wallet balance and ledger in one
+database transaction. References are unique, pending requests are capped at three per account
+per rolling 24 hours, and reviews are audited. Wallet balance is internal app credit, not cash
+or a withdrawable bank balance.
+
+Midtrans remains available for separate direct VIP checkout only.

@@ -121,12 +121,17 @@ test('wallet top-up API is account-scoped and enforces IDR amount bounds', async
   assert.ok(source.includes("authenticatedAccount(req)"));
 });
 
-test('wallet top-up uses Midtrans Snap and provider order id distinct from VIP orders', async () => {
+test('new Wallet top-ups use manual bank transfer and do not call Midtrans', async () => {
   const source = await readFile(new URL('src/server.js', root), 'utf8');
-  assert.ok(source.includes('`kxw-${local.id}`'));
-  assert.ok(source.includes("midtransRequest('/snap/v1/transactions'"));
-  assert.ok(source.includes('wallet_topups'));
-  assert.ok(source.includes('checkout_url: snap.redirect_url'));
+  const start = source.indexOf('async function createWalletTopup');
+  const end = source.indexOf('async function createWalletVipPurchase', start);
+  const handler = source.slice(start, end);
+  assert.ok(source.includes("req.url === '/v1/wallet/topup-instructions'"));
+  assert.ok(handler.includes('manualTopupConfigured()'));
+  assert.ok(handler.includes("VALUES($1,$2,'IDR','pending','manual'"));
+  assert.ok(handler.includes('manual_payment_reference'));
+  assert.ok(!handler.includes('midtransRequest'));
+  assert.ok(handler.includes('duplicate_payment_reference'));
 });
 
 test('wallet credit is applied only after provider settlement and is idempotent', async () => {
@@ -689,4 +694,27 @@ test('GM ledger is server-owned, idempotent, and keeps All Rank free of stakes',
 test('migration runner applies VIP schema before the separately numbered GM ledger schema', async () => {
   const source = await readFile(new URL('src/migrate.js', root), 'utf8');
   assert.ok(source.indexOf("'035_vip_tier_schema.sql'") < source.indexOf("'036_gm_accounts_ledger.sql'"));
+});
+
+
+test('manual Wallet top-up admin approval is approver protected, locked, audited, and credits once', async () => {
+  const source = await readFile(new URL('src/server.js', root), 'utf8');
+  assert.ok(source.includes("req.url.startsWith('/v1/admin/wallet/topups')"));
+  const start = source.indexOf('async function reviewManualWalletTopup');
+  const end = source.indexOf('async function adminAccounts', start);
+  const handler = source.slice(start, end);
+  assert.ok(handler.includes("requireAdmin(req, res, 'approver')"));
+  assert.ok(handler.includes('FOR UPDATE'));
+  assert.ok(handler.includes('UPDATE wallet_accounts SET balance=balance+$2'));
+  assert.ok(handler.includes("VALUES($1,$2,'credit',$3,'IDR','Top-up manual diverifikasi admin')"));
+  assert.ok(handler.includes('wallet.topup.approved'));
+  assert.ok(handler.includes('self_approval_not_allowed'));
+  assert.ok(handler.includes("SET status='failed'"));
+});
+test('manual Wallet top-up migration allows manual provider and unique references', async () => {
+  const sql = await readFile(new URL('migrations/045_manual_wallet_topups.sql', root), 'utf8');
+  assert.ok(sql.includes("provider IN ('midtrans','manual')"));
+  assert.ok(sql.includes('manual_payment_reference'));
+  assert.ok(sql.includes('wallet_topups_manual_reference_unique'));
+  assert.ok(sql.includes('reviewed_by'));
 });

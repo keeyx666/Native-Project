@@ -65,6 +65,9 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/admin/mfa/setup') return await adminMfaSetup(req, res);
   if (req.method === 'POST' && req.url === '/v1/admin/mfa/confirm') return await adminMfaConfirm(req, res);
   if (req.method === 'GET' && req.url === '/v1/admin/overview') return await adminOverview(req, res);
+  if (req.method === 'GET' && req.url.startsWith('/v1/admin/wallet/topups')) return await adminWalletTopups(req, res);
+  const manualWalletReviewMatch = req.method === 'POST' && req.url.match(/^\/v1\/admin\/wallet\/topups\/([0-9a-f-]{36})\/(approve|reject)$/i);
+  if (manualWalletReviewMatch) return await reviewManualWalletTopup(req,res,manualWalletReviewMatch[1],manualWalletReviewMatch[2].toLowerCase());
   if (req.method === 'GET' && req.url === '/v1/admin/backup/storage') return await adminBackupStorage(req, res);
   if (req.method === 'GET' && req.url === '/v1/admin/backup/status') return await adminBackupStatus(req, res);
   if (req.method === 'GET' && req.url === '/v1/admin/backup/alerts') return await adminBackupAlerts(req, res);
@@ -92,6 +95,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/payments/midtrans/webhook') return await midtransWebhook(req, res);
     if (req.method === 'GET' && req.url === '/v1/gm') return await getGmAccount(req, res);
     if (req.method === 'GET' && req.url === '/v1/gm/ledger') return await listGmLedger(req, res);
+    if (req.method === 'GET' && req.url === '/v1/wallet/topup-instructions') return await getManualTopupInstructions(req, res);
     if (req.method === 'POST' && req.url === '/v1/wallet/topups') return await createWalletTopup(req, res);
     if (req.method === 'GET' && req.url === '/v1/wallet') return await getWallet(req, res);
     if (req.method === 'GET' && req.url === '/v1/wallet/transactions') return await listWalletTransactions(req, res);
@@ -314,21 +318,54 @@ async function listGmLedger(req, res) {
   });
 }
 
-async function createWalletTopup(req, res) {
-  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
-  if (!midtransConfigured()) return send(res, 503, { error: 'midtrans_not_configured', checkout_available: false });
-  const b = await body(req); const amount = Number(b.amount);
-  if (!Number.isSafeInteger(amount) || amount < 10000 || amount > 5000000) return send(res, 400, { error: 'invalid_amount', min: 10000, max: 5000000, currency: 'IDR' });
-  const pending = await pool.query(`SELECT count(*)::int AS count FROM wallet_topups WHERE account_id=$1 AND status='pending' AND created_at > now() - interval '24 hours'`, [account.id]);
-  if (pending.rows[0].count >= 3) return send(res, 429, { error: 'too_many_pending_topups' });
-  const inserted = await pool.query(`INSERT INTO wallet_topups(account_id,amount,currency,status,provider) VALUES($1,$2,'IDR','pending','midtrans') RETURNING id,amount,currency,status,created_at`, [account.id, amount]);
-  const local = inserted.rows[0]; const providerOrderId = `kxw-${local.id}`;
+function manualTopupConfigured() {
+  return isString((env.TOPUP_BANK_NAME || '').trim(),80)
+    && isString((env.TOPUP_BANK_ACCOUNT_NAME || '').trim(),100)
+    && isString((env.TOPUP_BANK_ACCOUNT_NUMBER || '').trim(),40);
+}
+function manualTopupInstructions() {
+  if (!manualTopupConfigured()) return null;
+  return {method:'manual_bank_transfer',bank_name:env.TOPUP_BANK_NAME.trim(),
+    account_name:env.TOPUP_BANK_ACCOUNT_NAME.trim(),account_number:env.TOPUP_BANK_ACCOUNT_NUMBER.trim(),
+    instructions:isString((env.TOPUP_TRANSFER_INSTRUCTIONS || '').trim(),500)
+      ? env.TOPUP_TRANSFER_INSTRUCTIONS.trim()
+      : 'Transfer sesuai nominal. Saldo baru ditambahkan setelah admin memeriksa pembayaran.'};
+}
+async function getManualTopupInstructions(req,res) {
+  const account=await authenticatedAccount(req);
+  if(!account)return send(res,401,{error:'unauthorized'});
+  const instructions=manualTopupInstructions();
+  if(!instructions)return send(res,503,{error:'manual_topup_not_configured'});
+  send(res,200,{currency:'IDR',min_amount:10000,max_amount:5000000,instructions});
+}
+async function createWalletTopup(req,res) {
+  const account=await authenticatedAccount(req);
+  if(!account)return send(res,401,{error:'unauthorized'});
+  if(!manualTopupConfigured())return send(res,503,{error:'manual_topup_not_configured'});
+  const b=await body(req),amount=Number(b.amount);
+  const payerName=typeof b.payer_name==='string'?b.payer_name.trim():'';
+  const paymentReference=typeof b.payment_reference==='string'?b.payment_reference.trim():'';
+  const note=typeof b.note==='string'?b.note.trim():'';
+  if(!Number.isSafeInteger(amount)||amount<10000||amount>5000000)return send(res,400,{error:'invalid_amount',min:10000,max:5000000,currency:'IDR'});
+  if(payerName.length<2||payerName.length>80||/[\r\n]/.test(payerName))return send(res,400,{error:'invalid_payer_name'});
+  if(paymentReference.length<3||paymentReference.length>100||/[\r\n]/.test(paymentReference))return send(res,400,{error:'invalid_payment_reference'});
+  if(note.length>300||/[\r\n]/.test(note))return send(res,400,{error:'invalid_note'});
+  const pending=await pool.query(
+    \`SELECT count(*)::int AS count FROM wallet_topups WHERE account_id=$1 AND provider='manual'
+      AND status='pending' AND created_at>now()-interval '24 hours'\`,[account.id]);
+  if(pending.rows[0].count>=3)return send(res,429,{error:'too_many_pending_topups'});
   try {
-    const snap = await midtransRequest('/snap/v1/transactions', { method: 'POST', headers: { 'Idempotency-Key': `keeyx-wallet-${local.id}` }, body: JSON.stringify({ transaction_details: { order_id: providerOrderId, gross_amount: amount }, item_details: [{ id: 'wallet-topup', price: amount, quantity: 1, name: 'KeeyX Wallet Top-up' }], customer_details: { email: account.email } }) });
-    if (!isString(snap.token, 4096) || !validHttpsUrl(snap.redirect_url)) throw new Error('Midtrans did not return a valid Snap checkout');
-    await pool.query('UPDATE wallet_topups SET provider_order_id=$2 WHERE id=$1', [local.id, providerOrderId]);
-    send(res, 201, { topup: { ...local, id: local.id }, provider: 'midtrans', checkout_url: snap.redirect_url, snap_token: snap.token, checkout_available: true });
-  } catch (e) { await pool.query(`UPDATE wallet_topups SET status='failed' WHERE id=$1 AND status='pending'`, [local.id]); throw e; }
+    const inserted=await pool.query(
+      \`INSERT INTO wallet_topups(account_id,amount,currency,status,provider,manual_payer_name,manual_payment_reference,manual_note)
+       VALUES($1,$2,'IDR','pending','manual',$3,$4,$5)
+       RETURNING id,amount,currency,status,provider,manual_payment_reference,created_at\`,
+      [account.id,amount,payerName,paymentReference,note||null]);
+    return send(res,201,{topup:publicTopup(inserted.rows[0]),instructions:manualTopupInstructions(),
+      message:'Permintaan top-up dikirim dan menunggu verifikasi admin.'});
+  } catch(error) {
+    if(error?.code==='23505')return send(res,409,{error:'duplicate_payment_reference'});
+    throw error;
+  }
 }
 async function createWalletVipPurchase(req, res) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
@@ -381,12 +418,16 @@ async function listWalletTransactions(req, res) {
   const q = await pool.query(`SELECT id,topup_id,entry_type,amount,currency,description,created_at FROM wallet_ledger WHERE account_id=$1 ORDER BY created_at DESC LIMIT 100`, [account.id]);
   send(res, 200, { transactions: q.rows.map(x => ({ ...x, amount: Number(x.amount) })), currency: 'IDR' });
 }
-async function getWalletTopupStatus(req, res, id) {
-  const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
-  const q = await pool.query(`SELECT id,amount,currency,status,provider_order_id,created_at,paid_at FROM wallet_topups WHERE id=$1 AND account_id=$2`, [id, account.id]);
-  const topup = q.rows[0]; if (!topup) return send(res, 404, { error: 'topup_not_found' });
-  if (topup.status !== 'pending') return send(res, 200, { topup: publicTopup(topup) });
-  if (!midtransConfigured() || !topup.provider_order_id) return send(res, 503, { error: 'midtrans_not_configured' });
+async function getWalletTopupStatus(req,res,id) {
+  const account=await authenticatedAccount(req);
+  if(!account)return send(res,401,{error:'unauthorized'});
+  const q=await pool.query(
+    `SELECT id,amount,currency,status,provider,provider_order_id,manual_payment_reference,review_note,created_at,paid_at
+     FROM wallet_topups WHERE id=$1 AND account_id=$2`,[id,account.id]);
+  const topup=q.rows[0];
+  if(!topup)return send(res,404,{error:'topup_not_found'});
+  if(topup.status!=='pending'||topup.provider==='manual')return send(res,200,{topup:publicTopup(topup)});
+  if(!midtransConfigured()||!topup.provider_order_id)return send(res,503,{error:'midtrans_not_configured'});
   const status = await midtransRequest(`/v2/${encodeURIComponent(topup.provider_order_id)}/status`);
   if (status.status_code !== '200' || status.order_id !== topup.provider_order_id || Number(status.gross_amount) !== Number(topup.amount) || status.currency !== 'IDR') return send(res, 409, { error: 'order_mismatch' });
   const settled = status.transaction_status === 'settlement' || (status.transaction_status === 'capture' && status.fraud_status === 'accept');
@@ -421,7 +462,11 @@ async function applyWalletTopupSettlement({ topupId, providerStatus, settled }) 
     await c.query('COMMIT');
   } catch (e) { await c.query('ROLLBACK'); throw e; } finally { c.release(); }
 }
-function publicTopup(t) { return { id: t.id, amount: Number(t.amount), currency: t.currency, status: t.status, created_at: t.created_at, paid_at: t.paid_at || null }; }
+function publicTopup(t) {
+  return {id:t.id,amount:Number(t.amount),currency:t.currency,status:t.status,provider:t.provider||null,
+    payment_reference:t.manual_payment_reference||null,review_note:t.review_note||null,
+    created_at:t.created_at,paid_at:t.paid_at||null};
+}
 
 async function getPaymentOrderStatus(req, res, orderId) {
   const account = await authenticatedAccount(req); if (!account) return send(res, 401, { error: 'unauthorized' });
@@ -719,7 +764,7 @@ async function adminStaffUpdate(req,res) {
 
 async function adminOverview(req,res) {
   const admin=await requireAdmin(req,res,'viewer'); if(!admin)return;
-  const q=await pool.query(`SELECT (SELECT count(*) FROM accounts)::int AS accounts,(SELECT count(*) FROM accounts WHERE vip_active=true AND vip_expires_at>extract(epoch from now()))::int AS active_vip,(SELECT count(*) FROM payment_orders WHERE status='pending')::int AS pending_orders,(SELECT count(*) FROM payment_orders WHERE status='paid')::int AS paid_orders,(SELECT coalesce(sum(amount),0) FROM payment_orders WHERE status='paid')::bigint AS paid_idr,(SELECT count(*) FROM wallet_topups WHERE status='pending')::int AS pending_topups`);
+  const q=await pool.query(`SELECT (SELECT count(*) FROM accounts)::int AS accounts,(SELECT count(*) FROM accounts WHERE vip_active=true AND vip_expires_at>extract(epoch from now()))::int AS active_vip,(SELECT count(*) FROM payment_orders WHERE status='pending')::int AS pending_orders,(SELECT count(*) FROM payment_orders WHERE status='paid')::int AS paid_orders,(SELECT coalesce(sum(amount),0) FROM payment_orders WHERE status='paid')::bigint AS paid_idr,(SELECT count(*) FROM wallet_topups WHERE provider='manual' AND status='pending')::int AS pending_topups`);
   send(res,200,{overview:q.rows[0]});
 }
 async function adminOrders(req,res) {
@@ -728,6 +773,62 @@ async function adminOrders(req,res) {
   if(status && !['pending','paid','failed'].includes(status)) return send(res,400,{error:'invalid_status'});
   const q=await pool.query(`SELECT p.id,p.account_id,a.email,p.plan_id,p.amount,p.currency,p.status,p.provider,p.created_at,p.paid_at FROM payment_orders p JOIN accounts a ON a.id=p.account_id WHERE ($1::text IS NULL OR p.status=$1) ORDER BY p.created_at DESC LIMIT 200`,[status||null]);
   send(res,200,{orders:q.rows.map(x=>({...x,amount:Number(x.amount)}))});
+}
+async function adminWalletTopups(req,res) {
+  const admin=await requireAdmin(req,res,'viewer');if(!admin)return;
+  const url=new URL(req.url,'http://localhost'),status=url.searchParams.get('status');
+  if(status&&!['pending','paid','failed'].includes(status))return send(res,400,{error:'invalid_status'});
+  const q=await pool.query(
+    \`SELECT w.id,w.account_id,a.email,w.amount,w.currency,w.status,w.manual_payer_name,w.manual_payment_reference,
+      w.manual_note,w.created_at,w.reviewed_at,w.review_note
+     FROM wallet_topups w JOIN accounts a ON a.id=w.account_id
+     WHERE w.provider='manual' AND ($1::text IS NULL OR w.status=$1)
+     ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200\`,
+    [status||null]);
+  send(res,200,{topups:q.rows.map(x=>({...x,amount:Number(x.amount)}))});
+}
+async function reviewManualWalletTopup(req,res,topupId,action) {
+  const admin=await requireAdmin(req,res,'approver');if(!admin)return;
+  const b=await body(req),note=typeof b.note==='string'?b.note.trim():'';
+  if(note.length>300||/[\r\n]/.test(note)||(action==='reject'&&note.length<3))
+    return send(res,400,{error:'review_note_required'});
+  const c=await pool.connect();
+  try {
+    await c.query('BEGIN');
+    const selected=await c.query('SELECT * FROM wallet_topups WHERE id=$1 AND provider=$2 FOR UPDATE',[topupId,'manual']);
+    const topup=selected.rows[0];
+    if(!topup){await c.query('ROLLBACK');return send(res,404,{error:'manual_topup_not_found'});}
+    if(topup.account_id===admin.id){await c.query('ROLLBACK');return send(res,403,{error:'self_approval_not_allowed'});}
+    if(topup.status!=='pending'){await c.query('ROLLBACK');return send(res,409,{error:'topup_not_pending'});}
+    if(action==='approve'){
+      await c.query('INSERT INTO wallet_accounts(account_id,balance) VALUES($1,0) ON CONFLICT(account_id) DO NOTHING',[topup.account_id]);
+      const wallet=await c.query('SELECT balance FROM wallet_accounts WHERE account_id=$1 FOR UPDATE',[topup.account_id]);
+      if(!wallet.rowCount)throw new Error('Wallet account is missing');
+      const previous=await c.query('SELECT id FROM wallet_ledger WHERE topup_id=$1',[topup.id]);
+      if(previous.rowCount)throw new Error('Manual top-up already has a ledger credit');
+      await c.query('UPDATE wallet_accounts SET balance=balance+$2,updated_at=now() WHERE account_id=$1',[topup.account_id,topup.amount]);
+      await c.query(
+        \`INSERT INTO wallet_ledger(account_id,topup_id,entry_type,amount,currency,description)
+         VALUES($1,$2,'credit',$3,'IDR','Top-up manual diverifikasi admin')\`,
+        [topup.account_id,topup.id,topup.amount]);
+      await c.query(\`UPDATE wallet_topups SET status='paid',reviewed_by=$2,reviewed_at=now(),review_note=$3,paid_at=now() WHERE id=$1\`,
+        [topup.id,admin.id,note||null]);
+    } else if(action==='reject') {
+      await c.query(\`UPDATE wallet_topups SET status='failed',reviewed_by=$2,reviewed_at=now(),review_note=$3 WHERE id=$1\`,
+        [topup.id,admin.id,note]);
+    } else {
+      await c.query('ROLLBACK');return send(res,400,{error:'invalid_review_action'});
+    }
+    await c.query(
+      \`INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details)
+       VALUES($1,$2,'wallet_topup',$3,$4::jsonb)\`,
+      [admin.id,action==='approve'?'wallet.topup.approved':'wallet.topup.rejected',topup.id,
+       JSON.stringify({account_id:topup.account_id,amount:Number(topup.amount),currency:'IDR',note:note||null})]);
+    const current=await c.query('SELECT balance FROM wallet_accounts WHERE account_id=$1',[topup.account_id]);
+    await c.query('COMMIT');
+    send(res,200,{updated:true,id:topup.id,status:action==='approve'?'paid':'failed',balance:Number(current.rows[0]?.balance||0)});
+  } catch(error) {await c.query('ROLLBACK');throw error;}
+  finally {c.release();}
 }
 async function adminAccounts(req,res) {
   const admin=await requireAdmin(req,res,'viewer'); if(!admin)return;

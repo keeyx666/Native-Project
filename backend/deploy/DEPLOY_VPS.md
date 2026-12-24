@@ -18,9 +18,9 @@ Midtrans (QRIS, e-wallet, VA) ─webhook┘
 - **Match online**: kedua HP masuk antrean di server, server memasangkan lawan, laga dihitung
   sama persis di kedua HP lalu hasilnya dicocokkan server (beda = laga dibatalkan). Rank pemain disimpan
   di database. Kekuatan pemain memakai nilai asli (editan tidak berlaku).
-- **VIP otomatis**: pemain pilih paket di app, bayar di halaman Midtrans, Midtrans memberi tahu server
-  (webhook), server mengecek ulang statusnya ke Midtrans, lalu VIP akun itu aktif. Status VIP dikirim ke app
-  dengan tanda tangan RSA, jadi tidak bisa dipalsukan. Tidak perlu lagi kirim kode VIP satu per satu.
+- **VIP otomatis**: paket VIP dapat dibayar langsung melalui checkout Midtrans; server memverifikasi statusnya.
+- **Wallet top-up manual**: pengguna transfer ke rekening di `.env`, lalu mengirim nominal, nama pengirim,
+  dan referensi transaksi bank dari aplikasi. Admin memeriksa mutasi bank; saldo hanya masuk setelah disetujui.
 - **Uang masuk**: ke akun merchant Midtrans, lalu dicairkan (settlement) ke rekening bank yang kamu daftarkan
   di Midtrans. Jadwal pencairan dan potongan per transaksi diatur Midtrans (cek di dashboard Midtrans).
 
@@ -51,8 +51,12 @@ Kalau API belum menyala karena `.env` belum lengkap, buka `backend/.env`, isi:
 | `GOOGLE_WEB_CLIENT_ID` | Client ID Google (Web) |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` | akun email pengirim OTP |
 | `MIDTRANS_ENV` | `sandbox` (uji) / `production` |
-| `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY` | dari dashboard Midtrans |
-| `ADMIN_EMAILS`, `ADMIN_ROLE_MAP` | email kamu sebagai admin (`email:owner`) |
+| `MIDTRANS_SERVER_KEY`, `MIDTRANS_CLIENT_KEY` | dari dashboard Midtrans untuk checkout VIP langsung |
+| `TOPUP_BANK_NAME` | nama bank tujuan Wallet |
+| `TOPUP_BANK_ACCOUNT_NAME` | nama pemilik rekening |
+| `TOPUP_BANK_ACCOUNT_NUMBER` | nomor rekening |
+| `TOPUP_TRANSFER_INSTRUCTIONS` | petunjuk transfer dalam aplikasi |
+| `ADMIN_EMAILS`, `ADMIN_ROLE_MAP` | email admin dan perannya (`email:owner` untuk pemilik) |
 
 lalu: `docker compose up -d --build api`
 
@@ -66,7 +70,9 @@ lalu: `docker compose up -d --build api`
      + SHA-1 keystore rilis: `keytool -list -v -keystore release.p12`). Tanpa itu Google menolak login.
 2. Jalankan workflow **Build KeeyX 1.0.0**, pasang APK baru.
 3. Midtrans dashboard › Settings › Payment notification URL:
-   `https://api.domainmu.com/v1/payments/midtrans/webhook`
+   `https://api.domainmu.com/v1/payments/midtrans/webhook` (untuk checkout VIP langsung).
+4. Tab Top-up Manual di `/admin` aktif setelah tiga variabel rekening terisi; admin pemeriksa
+   wajib memiliki peran `approver` atau `owner` dan MFA aktif.
 
 ## Cek & rawat
 

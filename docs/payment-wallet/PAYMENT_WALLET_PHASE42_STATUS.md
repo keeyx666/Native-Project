@@ -1,3 +1,6 @@
-# Phase 42 status
+# Phase 42 status — updated by Phase 46
 
-Implemented native Android Wallet UI and API client against the wallet routes already present in backend Phase 41. Balance and ledger remain server-authoritative; top-up credit is not created locally. Top-up opens only a validated HTTPS checkout URL. No wallet debit, refund, cash withdrawal, or VIP purchase from wallet is implemented.
+The Android Wallet screen and API client use manual top-up requests. Users see the bank destination
+configured by the server, submit amount, payer name, and bank transaction reference, then see
+pending status until admin review. The app never credits balance locally. Wallet balance/history
+remain server-authoritative; VIP purchases continue through the existing Wallet API.

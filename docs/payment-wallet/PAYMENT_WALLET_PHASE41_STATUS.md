@@ -1,3 +1,5 @@
-# Phase 41 status
+# Phase 41 status — superseded
 
-Implemented the backend wallet top-up and immutable credit ledger foundation. The API is not hosted and no provider transaction was performed. The wallet is credit-only at this stage; no spend or withdrawal endpoint exists. Full release remains blocked on database migration deployment, Midtrans Sandbox end-to-end validation, Android UI integration, refunds/chargebacks and operational/legal review.
+The original provider top-up implementation was Midtrans Snap. It remains for historical records
+only. New Wallet top-ups use manual bank transfer and admin review as documented in
+`WALLET_MANUAL_TOPUP_PHASE46.md`. Direct VIP checkout remains a separate Midtrans flow.
