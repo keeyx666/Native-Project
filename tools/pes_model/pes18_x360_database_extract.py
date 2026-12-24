@@ -1,0 +1,271 @@
+#!/usr/bin/env python3
+"""Extract exact PES18 X360 player/team database entries from one STFS package.
+
+This is research tooling only. It validates the outer STFS package and inner CPK
+metadata, uses bounded random reads for CPK entries, and writes only exact known
+player/team database tables. It does not alter Android production assets.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+try:
+    from .stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsPackage
+    from .cpk_sparse_utf_inventory import (
+        has_usable_cpk_directory,
+        inventory_cpk_reader,
+        is_player_database_path,
+    )
+    from .crilayla import CrilaylaError, extract_cpk_payload
+except ImportError:
+    from stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsPackage
+    from cpk_sparse_utf_inventory import (
+        has_usable_cpk_directory,
+        inventory_cpk_reader,
+        is_player_database_path,
+    )
+    from crilayla import CrilaylaError, extract_cpk_payload
+
+PRIMARY_DATABASE_NAMES = frozenset({
+    "player.bin",
+    "playerassignment.bin",
+    "team.bin",
+    "coach.bin",
+    "competition.bin",
+    "competitionentry.bin",
+    "competitionregulation.bin",
+    "stadium.bin",
+    "tactics.bin",
+    "tacticsformation.bin",
+})
+DEFAULT_MAX_ENTRY_BYTES = 64 * 1024 * 1024
+
+
+class DatabaseExtractError(ValueError):
+    """Invalid source package, CPK directory, or database entry metadata."""
+
+
+def safe_database_relative_path(value: str) -> PurePosixPath:
+    normalized = value.replace("\\", "/")
+    path = PurePosixPath(normalized)
+    raw_parts = normalized.split("/")
+    if (
+        not normalized
+        or "\x00" in normalized
+        or path.is_absolute()
+        or any(part in ("", ".", "..") for part in raw_parts)
+    ):
+        raise DatabaseExtractError(f"unsafe database entry path: {value!r}")
+    return path
+
+
+def cpk_content_base(header_values: dict[str, Any], cpk_size: int) -> int:
+    content_offset = header_values.get("ContentOffset")
+    toc_offset = header_values.get("TocOffset")
+    if not isinstance(content_offset, int) or not isinstance(toc_offset, int):
+        raise DatabaseExtractError("CPK header is missing integer ContentOffset/TocOffset")
+    if not (0 <= content_offset < cpk_size and 0 <= toc_offset < cpk_size):
+        raise DatabaseExtractError("CPK ContentOffset/TocOffset is outside file bounds")
+    return min(content_offset, toc_offset)
+
+
+def select_primary_database_entries(directory_entries: list[dict[str, Any]]):
+    selected = []
+    for row in directory_entries:
+        path_text = str(row.get("path", ""))
+        if not is_player_database_path(path_text):
+            continue
+        safe_path = safe_database_relative_path(path_text)
+        if safe_path.name.casefold() in PRIMARY_DATABASE_NAMES:
+            selected.append((safe_path, row))
+    return selected
+
+
+def cpk_entry_absolute_range(
+    header_values: dict[str, Any], entry: dict[str, Any], cpk_size: int
+) -> tuple[int, int, int]:
+    base = cpk_content_base(header_values, cpk_size)
+    relative_offset = entry.get("file_offset")
+    stored_size = entry.get("file_size")
+    extract_size = entry.get("extract_size")
+    if not all(isinstance(value, int) for value in (relative_offset, stored_size, extract_size)):
+        raise DatabaseExtractError("CPK entry has missing/non-integer offset or size metadata")
+    if relative_offset < 0 or stored_size <= 0 or extract_size <= 0:
+        raise DatabaseExtractError("CPK entry has negative offset or non-positive size")
+    absolute_offset = base + relative_offset
+    if absolute_offset < base or absolute_offset + stored_size > cpk_size:
+        raise DatabaseExtractError("CPK entry stored range exceeds inner CPK bounds")
+    return absolute_offset, stored_size, extract_size
+
+
+def _extract_from_verified_package(
+    stfs_path: Path,
+    output_dir: Path,
+    *,
+    max_entry_bytes: int,
+) -> dict[str, Any]:
+    if max_entry_bytes <= 0:
+        raise DatabaseExtractError("max_entry_bytes must be positive")
+
+    with StfsPackage(stfs_path) as package:
+        if package.title_id != TITLE_ID:
+            raise DatabaseExtractError(f"wrong PES18 title ID: 0x{package.title_id:08X}")
+        if package.content_type != CONTENT_DLC or package.layout != "persistent":
+            raise DatabaseExtractError("source is not a validated PES18 persistent DLC STFS package")
+
+        inner_files = [entry for entry in package.entries if not bool(entry.get("directory"))]
+        if len(inner_files) != 1:
+            raise DatabaseExtractError(f"expected exactly one inner CPK, found {len(inner_files)}")
+        inner = inner_files[0]
+        inner_name = str(inner.get("name", ""))
+        inner_size = int(inner.get("size", 0))
+        if not inner_name.lower().endswith(".cpk") or inner_size < 16:
+            raise DatabaseExtractError("STFS inner file is not a valid-sized CPK candidate")
+        prefix = package.read_entry_range(inner, 0, min(5, inner_size))
+        if len(prefix) != 5 or prefix[:4] != b"CPK " or prefix[4] not in (0, 0xFF):
+            raise DatabaseExtractError(f"invalid inner CPK signature: {prefix.hex()}")
+
+        # Hash the entire inner CPK first so every STFS block is validated,
+        # not merely the blocks later touched by TOC/database reads.
+        inner_integrity = package.hash_entry(inner)
+        cpk_report = inventory_cpk_reader(
+            lambda offset, length: package.read_entry_range(inner, offset, length),
+            inner_size,
+            inner_name,
+        )
+        if not has_usable_cpk_directory(cpk_report):
+            raise DatabaseExtractError("inner CPK directory TOC is not schema-validated")
+
+        header_values = cpk_report.get("header_values")
+        if not isinstance(header_values, dict):
+            raise DatabaseExtractError("inner CPK report has no validated CpkHeader values")
+        content_base = cpk_content_base(header_values, inner_size)
+        entries = select_primary_database_entries(cpk_report.get("directory_entries", []))
+
+        path_counts: dict[str, int] = {}
+        for safe_path, _row in entries:
+            key = safe_path.as_posix().casefold()
+            path_counts[key] = path_counts.get(key, 0) + 1
+
+        output_dir.mkdir(parents=True, exist_ok=True)
+        results = []
+        for safe_path, row in entries:
+            path_text = safe_path.as_posix()
+            result: dict[str, Any] = {
+                "path": path_text,
+                "file_size": row.get("file_size"),
+                "extract_size": row.get("extract_size"),
+                "file_offset": row.get("file_offset"),
+            }
+            if path_counts[path_text.casefold()] != 1:
+                result.update({"status": "rejected_duplicate_path", "error": "duplicate exact path in TOC"})
+                results.append(result)
+                continue
+            try:
+                absolute_offset, stored_size, extract_size = cpk_entry_absolute_range(
+                    header_values, row, inner_size
+                )
+                if stored_size > max_entry_bytes or extract_size > max_entry_bytes:
+                    result.update({
+                        "status": "skipped_entry_size_limit",
+                        "absolute_offset": absolute_offset,
+                        "stored_size": stored_size,
+                        "extract_size": extract_size,
+                        "limit_bytes": max_entry_bytes,
+                    })
+                    results.append(result)
+                    continue
+                stored = package.read_entry_range(inner, absolute_offset, stored_size)
+                if len(stored) != stored_size:
+                    raise DatabaseExtractError("short read from inner CPK entry")
+                decoded, compression = extract_cpk_payload(
+                    stored,
+                    stored_size=stored_size,
+                    extract_size=extract_size,
+                    max_output_size=max_entry_bytes,
+                )
+                if len(decoded) != extract_size:
+                    raise DatabaseExtractError("decoded entry length does not match TOC ExtractSize")
+                destination = output_dir / safe_path
+                destination.parent.mkdir(parents=True, exist_ok=True)
+                destination.write_bytes(decoded)
+                result.update({
+                    "status": "extracted_validated",
+                    "compression": compression,
+                    "absolute_offset": absolute_offset,
+                    "stored_size": stored_size,
+                    "extract_size": extract_size,
+                    "stored_sha256": hashlib.sha256(stored).hexdigest(),
+                    "sha256": hashlib.sha256(decoded).hexdigest(),
+                    "output": str(destination),
+                })
+            except (DatabaseExtractError, CrilaylaError, OSError, ValueError) as exc:
+                result.update({"status": "rejected_entry", "error": str(exc)})
+            results.append(result)
+
+        extracted_names = {
+            PurePosixPath(row["path"]).name.casefold()
+            for row in results if row.get("status") == "extracted_validated"
+        }
+        stfs_sha256 = hashlib.sha256()
+        with stfs_path.open("rb") as source_stream:
+            for chunk in iter(lambda: source_stream.read(8 * 1024 * 1024), b""):
+                stfs_sha256.update(chunk)
+
+        return {
+            "status": "complete" if any(r.get("status") == "extracted_validated" for r in results) else "no_validated_database_payloads",
+            "stfs_title_id": f"0x{package.title_id:08X}",
+            "stfs_layout": package.layout,
+            "stfs_display_name": package.display_name,
+            "stfs_package_sha256": stfs_sha256.hexdigest(),
+            "inner_cpk_name": inner_name,
+            "inner_cpk_size": inner_size,
+            "inner_cpk_integrity": inner_integrity,
+            "cpk_content_base": content_base,
+            "toc_directory_entry_count": cpk_report.get("directory_entry_count"),
+            "database_candidate_count": len(entries),
+            "missing_primary_names": sorted(PRIMARY_DATABASE_NAMES - extracted_names),
+            "entries": results,
+            "limitations": [
+                "Only exact known player/team database table basenames are extracted.",
+                "Compressed entries are accepted only with an exact CRILAYLA signature and matching output size.",
+                "TOC CRC semantics are not assumed; identity and size checks remain the extraction gate.",
+                "The resulting files remain research evidence and are not copied into Android production assets.",
+            ],
+        }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--stfs-package", type=Path, required=True)
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--max-entry-mb", type=int, default=64)
+    args = parser.parse_args()
+    try:
+        report = _extract_from_verified_package(
+            args.stfs_package,
+            args.output,
+            max_entry_bytes=args.max_entry_mb * 1024 * 1024,
+        )
+    except (OSError, DatabaseExtractError, ValueError) as exc:
+        report = {"status": "rejected", "error": str(exc), "source": args.stfs_package.name}
+        args.output.mkdir(parents=True, exist_ok=True)
+    report_path = args.output / "pes18-x360-database-extraction.json"
+    report_path.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(json.dumps({
+        "status": report.get("status"),
+        "inner_cpk": report.get("inner_cpk_name"),
+        "database_candidates": report.get("database_candidate_count"),
+        "extracted": sum(row.get("status") == "extracted_validated" for row in report.get("entries", [])),
+        "missing_primary_names": report.get("missing_primary_names"),
+        "error": report.get("error"),
+    }, ensure_ascii=False))
+    return 0 if report.get("status") in ("complete", "no_validated_database_payloads") else 2
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
