@@ -14,6 +14,8 @@ on:
       - tools/pes_model/crilayla.py
       - tools/pes_model/pes2018_model_structarray_probe.py
       - tools/pes_model/pes18_playersuit_skin_glb_export.py
+      - tools/pes_model/pes18_basic_cnsr_material_convert.py
+      - tools/pes_model/tests/test_pes18_basic_cnsr_material_convert.py
       - tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py
       - tools/pes_model/fmdl_mesh_inventory.py
       - tools/pes_model/pes2018_wesys_skl_parser.py
@@ -44,6 +46,8 @@ jobs:
             tools/pes_model/crilayla.py \
             tools/pes_model/pes2018_model_structarray_probe.py \
             tools/pes_model/pes18_playersuit_skin_glb_export.py \
+            tools/pes_model/pes18_basic_cnsr_material_convert.py \
+            tools/pes_model/tests/test_pes18_basic_cnsr_material_convert.py \
             tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py \
             tools/pes_model/fmdl_mesh_inventory.py \
             tools/pes_model/pes2018_wesys_skl_parser.py
@@ -51,7 +55,8 @@ jobs:
             tools.pes_model.tests.test_cpk_model_asset_census \
             tools.pes_model.tests.test_cpk_extract_body_candidates \
             tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker \
-            tools.pes_model.tests.test_pes18_playersuit_skin_glb_export
+            tools.pes_model.tests.test_pes18_playersuit_skin_glb_export \
+            tools.pes_model.tests.test_pes18_basic_cnsr_material_convert
 
       - name: Pin verified Release asset metadata
         run: |
@@ -127,6 +132,10 @@ jobs:
                 "reports/$asset.inventory.json" \
                 --output-glb reports/playersuit-rest-pose-diagnostic.glb \
                 --output-report reports/playersuit-rest-pose-diagnostic.json
+              python tools/pes_model/pes18_basic_cnsr_material_convert.py \
+                "work/$asset" \
+                "reports/$asset.inventory.json" \
+                --output reports/playersuit-basic-cnsr-material
             fi
             rm -f "work/$asset"
           done
@@ -142,6 +151,7 @@ jobs:
             reports/dt34_x36-model-asset-census.json
             reports/playersuit-rest-pose-diagnostic.glb
             reports/playersuit-rest-pose-diagnostic.json
+            reports/playersuit-basic-cnsr-material/
           if-no-files-found: error
           retention-days: 14
 
