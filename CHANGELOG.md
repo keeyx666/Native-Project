@@ -5,7 +5,7 @@
 - Panel mandiri dari tombol floating kini ikut menerima perubahan playback walaupun disc tidak attached; polling dikendalikan oleh lifecycle Activity/panel.
 - Build KeeyX run `51490889145`: **SUCCESS** — signed Release APK, APK verification, R8 mapping, artifact upload. Artifact `17729072811`.
 - APK Release 73,864,532 bytes; SHA-256 `d953d148e62dc2cc205e398a6b7af7c82758ccc02dec77e41ef5fa19c63ab334` cocok dengan `SHA256SUMS.txt`.
-- Native unit tests run `51490889251`: JVM tests pass; compile Debug APK masih berlangsung saat catatan ini dibuat. Jangan anggap seluruh native workflow lulus sebelum hasil akhir dicek.
+- Native unit tests run `51490889251`: **SUCCESS** — JVM tests, compile Debug APK, cloud `.Xsave` validation, backend syntax, dan All Rank leaderboard contract tests lulus.
 - Verifikasi perangkat Android fisik masih diperlukan; sinkronisasi audio dari aplikasi/video eksternal tetap belum termasuk pada pekerjaan ini.
 
 ## 2026-12-24 — Penyelarasan UI overlay musik dan sinkronisasi playback
