@@ -825,8 +825,10 @@ public final class GameShell {
      * aksi utama dan tab. Seluruh tombol tetap memakai handler native yang sudah ada. */
     private View mlTopBar(int g) {
         String[] gtabs = mlTabsOf(g);
-        LinearLayout bar = ui.vbox(); bar.setPadding(0, ui.dp(2) + headerTopInset, 0, ui.dp(2));
-        insetHeader = bar; insetHeaderBaseTop = ui.dp(2); bar.setBackgroundColor(ui.BG2);
+        // headerBand() owns the safe-area inset; this wrapper only hosts context tabs.
+        LinearLayout bar = ui.vbox();
+        bar.setPadding(0, 0, 0, ui.dp(2));
+        bar.setBackgroundColor(ui.BG2);
         bar.addView(mlIdentityRow(), new LinearLayout.LayoutParams(-1, -2));
         LinearLayout row = ui.hbox(); row.setGravity(Gravity.CENTER_VERTICAL); row.setPadding(ui.dp(10), 0, ui.dp(10), 0);
         if (gtabs.length > 1 || g == 0 || KxMasterLeague.topSubTabs(tab) != null)
@@ -839,7 +841,6 @@ public final class GameShell {
             SeasonData sd = SeasonData.of(NativeCareerRepository.of(host.save()));
             NativeCareerRepository r = NativeCareerRepository.of(host.save());
             if (sd.displayRank() > 0) row.addView(ui.chip("Peringkat " + sd.displayRank(), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
-            row.addView(ui.chip(KxUi.money(r.budget()), ui.TEXT, KxUi.alpha(ui.PANEL, 0.7f)), headerLp(-2));
         } catch (Exception ignored) { }
         LinearLayout go = ui.vbox(); go.setGravity(Gravity.CENTER); go.setPadding(ui.dp(9), ui.dp(3), ui.dp(9), ui.dp(3));
         go.setBackground(ui.ripple(ui.rect(ui.ACCENT, 8, 0), 8)); go.addView(ui.single("Lanjut", 12, ui.ON_ACCENT, true));

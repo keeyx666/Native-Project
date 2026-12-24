@@ -424,7 +424,6 @@ public final class KxMasterLeague {
         SeasonData.Match next = sd.nextMatch();
         LinearLayout main = new LinearLayout(a);
         main.setOrientation(LinearLayout.VERTICAL);
-        main.addView(clubIdentityHeader(me), margins(0, 0, 0, 10));
         main.addView(next != null ? heroPanel(next, me) : emptyPanel("Musim liga selesai"));
         main.addView(statTiles(me), margins(0, 10, 0, 0));
         View fx = fixtureStrip(me);

@@ -460,8 +460,10 @@ public final class GameScreens implements GameShell.Renderer {
     /** Layar awal tanpa save, persis index.html: kotak "Buka file save", kartu menu, Cara pakai. */
     /** Three-world dashboard cards shared by Welcome and the saved-career Home. */
     private View worldHub(boolean showCareerActions) {
-        LinearLayout panel = ui.vbox(); panel.setPadding(ui.dp(14), ui.dp(13), ui.dp(14), ui.dp(14));
-        panel.setBackground(ui.card(KxUi.mix(ui.PANEL, ui.ACCENT, 0.10f), 14));
+        // World chooser is a page composition; only the three selectable worlds are tiles.
+        LinearLayout panel = ui.vbox();
+        panel.setPadding(0, 0, 0, 0);
+        panel.setBackgroundColor(0x00000000);
         LinearLayout identity = ui.hbox(); identity.setGravity(Gravity.CENTER_VERTICAL);
         ImageView mark = new ImageView(a);
         mark.setImageResource(VipStatus.active(a) ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);

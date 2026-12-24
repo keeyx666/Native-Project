@@ -86,8 +86,8 @@ public final class KxBodyAssetsScreen {
         TextView note = text(activity,
                 "Catatan: status Terverifikasi berarti arsip sumber sudah utuh. Belum berarti model sudah dirakit, dipasang ke game, atau lulus uji deformasi pemain.",
                 11, ui.MUTED, false);
-        note.setPadding(pad, pad, pad, pad);
-        note.setBackground(panel(ui));
+        note.setPadding(0, dp(activity, 8), 0, 0);
+        note.setBackgroundColor(0x00000000);
         page.addView(note, margins(0, pad, 0, 0));
 
         Runnable showCachedState = () -> {
