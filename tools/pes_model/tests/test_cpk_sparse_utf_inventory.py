@@ -91,27 +91,28 @@ class UtfNumericValueTests(unittest.TestCase):
             (8, struct.pack(">f", 1.25), 1.25),
             (9, struct.pack(">d", 3.141592653589793), 3.141592653589793),
         ]
-        self.assertEqual(set(SIZES), set(range(12)) - set())
+        self.assertEqual(set(SIZES), set(range(12)))
         for value_type, payload, expected in cases:
             with self.subTest(value_type=value_type):
                 actual = value_at(payload, 0, value_type, 0, 0, len(payload))
                 self.assertAlmostEqual(actual, expected)
 
     def test_decodes_string_and_data_references_with_bounds(self):
-        string_payload = struct.pack(">I", 1)
+        string_payload = struct.pack(">I", 1) + b"\x00Player\x00"
         self.assertEqual(
-            value_at(string_payload, 0, 10, 0, 0, len(b"\\x00Player\\x00")),
+            value_at(string_payload, 0, 10, 4, 0, len(string_payload)),
             "Player",
         )
-        data_payload = struct.pack(">II", 2, 3)
+        data_payload = bytearray(20)
+        struct.pack_into(">II", data_payload, 0, 2, 3)
         self.assertEqual(
-            value_at(data_payload, 0, 11, 0, 10, 20),
+            value_at(data_payload, 0, 11, 0, 10, len(data_payload)),
             {"data_offset": 12, "data_size": 3},
         )
 
     def test_rejects_truncated_numeric_and_out_of_range_references(self):
         with self.assertRaisesRegex(ValueError, "truncated UTF value"):
-            value_at(b"\\x01", 0, 5, 0, 0, 1)
+            value_at(b"\x01", 0, 5, 0, 0, 1)
         with self.assertRaisesRegex(ValueError, "outside the string area"):
             value_at(struct.pack(">I", 50), 0, 10, 0, 0, 8)
         with self.assertRaisesRegex(ValueError, "outside the data area"):
