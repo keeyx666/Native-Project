@@ -20,6 +20,16 @@ public class OverlayLayoutBoundsPolicyTest {
         assertEquals(100, OverlayLayoutBoundsPolicy.fitDimensionPx(100, 0, 180, 180));
     }
 
+    @Test public void keyboardAndCompactViewportAlwaysOverridePreferredPanelHeight() {
+        assertEquals(208, OverlayLayoutBoundsPolicy.fitDimensionPx(640, 432, 640, 1));
+        assertEquals(22, OverlayLayoutBoundsPolicy.fitDimensionPx(360, 338, 640, 1));
+        assertEquals(1, OverlayLayoutBoundsPolicy.fitDimensionPx(300, 400, 640, 1));
+    }
+
+    @Test public void rotatedViewportClampsAnPreviouslyLargerPanel() {
+        assertEquals(264, OverlayLayoutBoundsPolicy.fitDimensionPx(420, 156, 640, 1));
+    }
+
     @Test public void invalidAndOversizedInsetsFailSafely() {
         assertEquals(1, OverlayLayoutBoundsPolicy.fitDimensionPx(0, 0, 520, 200));
         assertEquals(1, OverlayLayoutBoundsPolicy.fitDimensionPx(100, 120, 520, 200));
