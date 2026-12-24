@@ -7,9 +7,30 @@ from tools.pes_model.cpk_model_asset_census import (
     CensusError,
     census_cpk,
     classify_asset_path,
+    core_rig_evidence,
+    CORE_RIG_BONES,
     select_model_entries,
 )
 
+
+class CoreRigEvidenceTests(unittest.TestCase):
+    def test_reports_full_body_rig_candidate_only_from_broad_active_core_weights(self):
+        names = set(CORE_RIG_BONES) | {"dsk_hip", "dsk_clavicle_l", "dsk_clavicle_r"}
+        result = core_rig_evidence(names, set(CORE_RIG_BONES), names, "character_unclassified")
+        self.assertTrue(result["full_body_rig_coverage_candidate"])
+        self.assertEqual(result["body_skl_exact_name_overlap_count"], len(names))
+        self.assertEqual(result["body_skl_missing_bone_names"], [])
+        self.assertEqual(result["body_core_rig_coverage"]["active_weighted_core_bones"], 18)
+
+    def test_face_path_is_not_promoted_even_with_shared_chest_and_neck_names(self):
+        names = set(CORE_RIG_BONES)
+        result = core_rig_evidence(names, names, names, "face")
+        self.assertFalse(result["full_body_rig_coverage_candidate"])
+
+    def test_limb_only_palette_does_not_become_full_body_candidate(self):
+        names = {"sk_upperarm_l", "sk_forearm_l", "sk_hand_l", "sk_upperarm_r", "sk_forearm_r", "sk_hand_r"}
+        result = core_rig_evidence(names, names, names, "body_or_limb")
+        self.assertFalse(result["full_body_rig_coverage_candidate"])
 
 class ModelEntrySelectionTests(unittest.TestCase):
     def test_selects_model_files_without_requiring_body_or_torso_names(self):
