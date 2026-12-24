@@ -207,7 +207,7 @@ jobs:
               "interpretation":"Missing database candidates in unresolved TOCs means unknown, not absent."
           }
           pathlib.Path("reports/pes18-cpk-toc-database-recovery.json").write_text(
-              json.dumps(output,indent=2,ensure_ascii=False)+"\\n",encoding="utf-8")
+              json.dumps(output,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
           with pathlib.Path("reports/pes18-cpk-toc-database-candidates.csv").open("w",newline="",encoding="utf-8") as f:
               fields=["cpk_index","cpk","table","path","file_size","extract_size","file_offset","id"]
               writer=csv.DictWriter(f,fieldnames=fields)
