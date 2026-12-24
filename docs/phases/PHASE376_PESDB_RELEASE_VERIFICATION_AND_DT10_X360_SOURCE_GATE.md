@@ -47,6 +47,19 @@ The 30-row PESDB dataset was curated and cross-checked against the eFootball V9-
 
 A legitimate source reference for PES18 Xbox 360 Europe states that the complete game input is the user's own disc dump (`default.xex` plus the 36 CPKs and `nxeart`), and that game data is not committed to that project: [PES2018 X360 source requirements](https://github.com/sharifhidayatulloh/pes2018-recomp/blob/pes2018/docs/PES2018.md).
 
+## Additional nested STFS PESDB extraction — validated, but not DT10 provenance
+
+A separate extraction audit completed after this phase's initial source inventory:
+
+- Workflow: [PES18 X360 Database Payload Extraction run 51604020952](https://github.com/keeyx666/Native-Project/actions/runs/51604020952) — SUCCESS.
+- Source chain: Release `leeyx-body-v11` → seven verified `content.rar` volumes → STFS package member `content/0000000000000000/4A3007D3/00000001/35-ELITTEE_SOOCCER.cpk`.
+- Inner CPK SHA-256: `b6b2d43597356c0a9d15bbaaa57b2a2364d859206f147db2bcdccd69cab4841b`.
+- The CPK inventory contained 136 PESDB `.bin` candidates: 44 non-empty entries passed bounded offset, WESYS size/decompression, and source-specific TOC CRC validation; 92 were zero-byte placeholders.
+- `Player.Bin`, `PlayerAssignment.bin`, and `Team.bin` passed independent schema and referential validation: 18,561 Player records, 15,262 assignment rows, and 567 Team records. All assignment references resolve. Console DWORD identity fields are read big-endian; duplicate Player IDs are reported and preserved.
+- The metadata-only evidence is documented in [PES18 X360 database extraction](../../pesdb/PES18_X360_DATABASE_EXTRACTION.md). No raw game binaries were added to the repository or production assets.
+
+**Source boundary:** this proves the contents of the nested `35-ELITTEE_SOOCCER.cpk` inside that STFS package. It does not prove that the package is the official PES 2018 Xbox 360 Europe disc dump or that this CPK is the standalone `dt10_x36.cpk`. Therefore this extraction does not satisfy the strict DT10 source gate above. Do not relabel these records as official DT10 data, infer missing DT10 tables from this package, or publish them as the canonical X360 database pack until a verified user-owned original source is obtained and hashed.
+
 ## Existing X360 work remains separate from DT10
 
 The following are validated EDIT-save exports, not a replacement for DT10:
@@ -75,4 +88,4 @@ Before decoding or publishing a PES18 X360 database pack:
 - PESDB → validation → Data Pack 0.3.0 → GitHub Release publication: **complete and CI-verified**.
 - Android Release discovery, ZIP validation, private installation path, and exact ID+serial lookup: **implemented and unit/tooling-tested**; physical-device end-to-end smoke test remains outstanding.
 - PES18 X360 EDIT identity/team/roster and EDIT player-detail parsing: **separate existing work; do not conflate with DT10**.
-- Verified `dt10_x36.cpk` source and DT10 payload extraction/schema validation: **blocked on obtaining the actual X360 source file**.
+- Nested STFS `35-ELITTEE_SOOCCER.cpk` extraction and three-core-table schema validation: **complete for that package only**. Verified standalone `dt10_x36.cpk` provenance and official DT10 payload extraction/schema validation: **still blocked on obtaining the actual X360 source file**.
