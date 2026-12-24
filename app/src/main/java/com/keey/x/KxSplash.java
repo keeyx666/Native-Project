@@ -173,7 +173,7 @@ public final class KxSplash extends View {
                 int cropHeight = Math.min(bitmap.getHeight(),
                         Math.max(1, Math.round(bitmap.getWidth() * 9f / 16f)));
                 int maxTop = Math.max(0, bitmap.getHeight() - cropHeight);
-                int top = Math.max(0, Math.min(maxTop, Math.round(maxTop * 0.72f)));
+                int top = Math.max(0, Math.min(maxTop, Math.round(maxTop * 0.82f)));
                 Bitmap wide = Bitmap.createBitmap(bitmap, 0, top, bitmap.getWidth(), cropHeight);
                 if (wide != bitmap) bitmap.recycle();
                 bitmap = wide;
@@ -248,7 +248,7 @@ public final class KxSplash extends View {
         brandGroupLeft = cx - groupWidth / 2f;
         textLeft = cx - brandTextWidth / 2f;
         brandTextCenter = textLeft + brandTextWidth / 2f;
-        splashProgressY = h * (landscapeLayout ? 0.825f : 0.79f);
+        splashProgressY = h * (landscapeLayout ? 0.825f : 0.84f);
         float top = cy - wordSize * 0.78f, bottom = cy + wordSize * 0.12f;
         silver = new LinearGradient(0, top, 0, bottom, new int[]{0xFFFFFFFF, 0xFFDCE2EC, 0xFF9AA4B5, 0xFFE9EDF3},
                 new float[]{0f, 0.45f, 0.55f, 1f}, Shader.TileMode.CLAMP);
