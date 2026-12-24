@@ -139,18 +139,18 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
 
     def test_cpktocinfoex_44_byte_schema_includes_constant_value_not_padding(self):
         strings = (
-            b"<NULL>\\x00CpkTocInfoEx\\x00DirName\\x00FileName\\x00FileSize\\x00"
-            b"ExtractSize\\x00FileOffset\\x00ID\\x00UserString\\x00CRC\\x00"
+            b"<NULL>\x00CpkTocInfoEx\x00DirName\x00FileName\x00FileSize\x00"
+            b"ExtractSize\x00FileOffset\x00ID\x00UserString\x00CRC\x00"
         )
         schema = b"".join([
-            b"\\x5a" + struct.pack(">I", 20),  # DirName: row string
-            b"\\x5a" + struct.pack(">I", 28),  # FileName: row string
-            b"\\x54" + struct.pack(">I", 37),  # FileSize: row u32
-            b"\\x54" + struct.pack(">I", 46),  # ExtractSize: row u32
-            b"\\x56" + struct.pack(">I", 58),  # FileOffset: row u64
-            b"\\x54" + struct.pack(">I", 69),  # ID: row u32
-            b"\\x3a" + struct.pack(">I", 72) + struct.pack(">I", 0),  # UserString: constant string
-            b"\\x54" + struct.pack(">I", 83),  # CRC: row u32
+            b"\x5a" + struct.pack(">I", 20),  # DirName: row string
+            b"\x5a" + struct.pack(">I", 28),  # FileName: row string
+            b"\x54" + struct.pack(">I", 37),  # FileSize: row u32
+            b"\x54" + struct.pack(">I", 46),  # ExtractSize: row u32
+            b"\x56" + struct.pack(">I", 58),  # FileOffset: row u64
+            b"\x54" + struct.pack(">I", 69),  # ID: row u32
+            b"\x3a" + struct.pack(">I", 72) + struct.pack(">I", 0),  # UserString: constant string
+            b"\x54" + struct.pack(">I", 83),  # CRC: row u32
         ])
         packet = utf_table_with_raw_schema(schema, bytes(32), strings, 8)
         parsed = parse_utf(packet, 0)
@@ -167,18 +167,18 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
 
     def test_unresolved_leading_names_do_not_shift_later_five_byte_descriptors(self):
         strings = (
-            b"<NULL>\\x00CpkTocInfoEx\\x00DirName\\x00FileName\\x00FileSize\\x00"
-            b"ExtractSize\\x00FileOffset\\x00ID\\x00UserString\\x00CRC\\x00"
+            b"<NULL>\x00CpkTocInfoEx\x00DirName\x00FileName\x00FileSize\x00"
+            b"ExtractSize\x00FileOffset\x00ID\x00UserString\x00CRC\x00"
         )
         schema = b"".join([
             bytes.fromhex("5a70000014"),  # unresolved name offset
             bytes.fromhex("5a7d00001c"),  # unresolved name offset
             bytes.fromhex("54814cc660"),  # unresolved name offset
-            b"\\x54" + struct.pack(">I", 46),
-            b"\\x56" + struct.pack(">I", 58),
-            b"\\x54" + struct.pack(">I", 69),
-            b"\\x3a" + struct.pack(">I", 72) + struct.pack(">I", 0),
-            b"\\x54" + struct.pack(">I", 83),
+            b"\x54" + struct.pack(">I", 46),
+            b"\x56" + struct.pack(">I", 58),
+            b"\x54" + struct.pack(">I", 69),
+            b"\x3a" + struct.pack(">I", 72) + struct.pack(">I", 0),
+            b"\x54" + struct.pack(">I", 83),
         ])
         packet = utf_table_with_raw_schema(schema, bytes(32), strings, 8)
         parsed = parse_utf(packet, 0)
