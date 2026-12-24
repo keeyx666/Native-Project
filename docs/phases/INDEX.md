@@ -116,3 +116,4 @@ Dibuat otomatis dari judul tiap catatan fase.
 
 | 321 | Phase 321 — DT CPK FACE WESYS length-field and segment-boundary audit | [PHASE321_DT_CPK_FACE_WESYS_LENGTH_FIELD_AUDIT.md](PHASE321_DT_CPK_FACE_WESYS_LENGTH_FIELD_AUDIT.md) |
 | 365 | Phase 365 — PESDB Release Pack roster cross-validation and asset URL hardening | [PHASE365_PESDB_RELEASE_PACK_ROSTER_VALIDATION.md](PHASE365_PESDB_RELEASE_PACK_ROSTER_VALIDATION.md) |
+| 366 | Phase 366 — PESDB Mapping Curation Batch 2 and Data Pack 0.2.0 | [PHASE366_PESDB_MAPPING_CURATION_BATCH_2.md](PHASE366_PESDB_MAPPING_CURATION_BATCH_2.md) |

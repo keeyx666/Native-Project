@@ -38,7 +38,7 @@ game_player_id,game_player_serial,pesdb_card_id,player_name,source_url,evidence,
 12345,7,123456,Example Player,https://pesdb.net/efootball/players/example-123456,"Nama dan klub cocok pada halaman pemain PESDB.",verified,2026-12-24
 ```
 
-**Status kurasi awal (24 Desember 2026):** CSV produksi berisi 10 mapping pertama yang diperiksa langsung terhadap halaman kanonis PESDB dan dicocokkan dengan pasangan ID + serial pada `squad_registry.json`. Kesepuluh halaman mengembalikan nama yang sama, dan ID di URL PESDB sama dengan ID roster. Terdapat 551 irisan ID pada `player_names.tsv` dan `squad_registry.json`; irisan itu hanya daftar kandidat, bukan otomatis 551 mapping terverifikasi. Kandidat lain tetap belum dipublikasikan sampai halaman PESDB dan identitasnya diperiksa satu per satu.
+**Status kurasi (24 Desember 2026):** CSV produksi sekarang berisi 20 mapping terverifikasi. Sepuluh mapping awal dan sepuluh mapping baru telah dicocokkan dengan pasangan ID + serial pada `squad_registry.json`, nama pada `player_names.tsv`, serta halaman pemain kanonis PESDB. Terdapat 551 irisan baris ID/nama antara `player_names.tsv` dan `squad_registry.json`; irisan itu tetap merupakan kandidat, bukan otomatis 551 mapping terverifikasi. Kandidat lain tidak dipublikasikan sebelum halaman PESDB dan identitasnya diperiksa satu per satu.
 
 ## Format release
 
@@ -69,10 +69,10 @@ Perintah lokal untuk memvalidasi generator:
 
 ```bash
 python3 -m unittest tools.pesdb_tests.test_pesdb_release_pack
-python3 tools/pesdb_release_pack.py --version 1.0.0
+python3 tools/pesdb_release_pack.py --version 0.2.0
 ```
 
-Perintah kedua akan gagal selama CSV masih hanya berisi header. Itu disengaja: release kosong tidak boleh diterbitkan.
+Perintah kedua membangun ZIP hanya jika mapping terverifikasi, pasangan ID + serial, dan nama roster lolos pemeriksaan silang. Dataset kosong atau identitas yang tidak cocok akan ditolak.
 
 ## Batasan dan jaminan
 
