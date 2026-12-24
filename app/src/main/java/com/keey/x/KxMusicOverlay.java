@@ -905,7 +905,7 @@ public final class KxMusicOverlay {
             ScrollView ls = new ScrollView(a);
             ls.setVerticalScrollBarEnabled(false);
             ls.addView(main);
-            row.addView(ls, new LinearLayout.LayoutParams(0, -1, 1.05f));
+            row.addView(ls, new LinearLayout.LayoutParams(0, -1, 1.55f));
             View div = new View(a);
             div.setBackgroundColor(ui.LINE);
             row.addView(div, new LinearLayout.LayoutParams(Math.max(1, dp(1)), -1));
@@ -2541,6 +2541,7 @@ public final class KxMusicOverlay {
         title.setText(has ? s.title : "Tidak ada musik diputar");
         title.setTextColor(has ? ui.TEXT : ui.MUTED);
         artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "KeeyX Online" : "Musik offline")) : "");
+        artist.setVisibility(has ? View.VISIBLE : View.GONE);
         updateOutput();
         setIcon(playBtn, playing ? "pause" : "play");
         int mode = MusicPlaybackService.getPlayMode(a);
