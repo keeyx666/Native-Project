@@ -41,13 +41,22 @@ public final class Lang {
     /** Terjemahkan satu teks. "id" -> apa adanya; selain itu cari di kamus Inggris (fallback apa adanya). */
     /** Exact dictionary lookup for labels that may contain user/player/save data around them.
      * Unlike t(), this never applies pattern replacements to dynamic text. */
+    /** Normalize obsolete user-facing brand labels while preserving internal class/API names. */
+    static String cleanLegacyBrandLabel(String s) {
+        if ("KEEYX NATIVE  /  OFFLINE".equals(s)) return "KEEYX  /  OFFLINE";
+        if ("EDISI NATIVE".equals(s)) return "EDISI KEEYX";
+        return s;
+    }
+
     public static String exact(String s) {
+        s = cleanLegacyBrandLabel(s);
         if (s == null || "id".equals(cur)) return s;
         String value = EN.get(s);
-        return value == null ? s : value;
+        return value == null ? s : cleanLegacyBrandLabel(value);
     }
 
     public static String t(String s) {
+        s = cleanLegacyBrandLabel(s);
         if (s == null || "id".equals(cur)) return s;
         String v = EN.get(s);
         if (v != null) return v;
@@ -56,7 +65,7 @@ public final class Lang {
             java.util.regex.Matcher m = PATTERNS[i].matcher(s);
             if (m.find()) s = m.replaceAll(REPLACEMENTS[i]);
         }
-        return s;
+        return cleanLegacyBrandLabel(s);
     }
 
     private static final java.util.regex.Pattern[] PATTERNS = {
@@ -1221,7 +1230,7 @@ public final class Lang {
         put("Pekan ", "Matchday ");
         put("Workspace karier", "Career workspace");
         put("Karier baru", "New career");
-        put("KEEYX NATIVE  /  OFFLINE", "KEEYX NATIVE  /  OFFLINE");
+        put("KEEYX  /  OFFLINE", "KEEYX  /  OFFLINE");
         put("KEEYX  /  MASTER LEAGUE", "KEEYX  /  MASTER LEAGUE");
         put("MASTER LEAGUE  ·  ", "MASTER LEAGUE  ·  ");
         put("PEMAIN PILIHAN  ·  ", "FEATURED PLAYER  ·  ");
@@ -1561,7 +1570,7 @@ public final class Lang {
         put("LAPORAN KLUB", "CLUB REPORT");
         put("PROFIL KLUB", "CLUB PROFILE");
         put("Manajemen Sepak Bola", "Football management");
-        put("EDISI NATIVE", "NATIVE EDITION");
+        put("EDISI KEEYX", "KEEYX EDITION");
         put("KARIER KEEYX", "KEEYX CAREER");
         put("X MAJESTY · PERINGKAT GLOBAL", "X MAJESTY · GLOBAL RANK");
         put("X LEAGUE · DUNIA ONLINE", "X LEAGUE · ONLINE WORLD");

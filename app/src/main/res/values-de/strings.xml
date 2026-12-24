@@ -22,7 +22,7 @@
  <string name="language_saved">Spracheinstellung gespeichert. Neustart…</string>
  <string name="music_channel_name">KeeyX Musik</string>
  <string name="music_channel_description">Steuerung des KeeyX-Musikplayers</string>
- <string name="music_notification_text">KeeyX • Nativer Musikplayer</string>
+ <string name="music_notification_text">KeeyX • Musikplayer</string>
  <string name="music_previous">Zurück</string>
  <string name="music_pause">Pause</string>
  <string name="music_play">Wiedergabe</string>

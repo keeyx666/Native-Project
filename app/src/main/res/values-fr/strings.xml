@@ -31,7 +31,7 @@
  <string name="ui_kelola_file_permainan">Gestionar archivos de juego</string>
  <string name="ui_buka_impor_save">Abrir / importar partida</string>
  <string name="ui_ekspor_save_xsave">Exportar partida (.Xsave)</string>
- <string name="ui_lihat_daftar_pemain_native">Ver lista nativa de jugadores</string>
+ <string name="ui_lihat_daftar_pemain_native">Voir la liste des joueurs</string>
  <string name="ui_klub_liga_jadwal_klasemen_native">Clubes, ligas, calendario y tabla</string>
  <string name="ui_kelola_skuad_formasi_native">Gestionar plantilla y formación</string>
  <string name="ui_keuangan_riwayat_native">Finanzas e historial</string>

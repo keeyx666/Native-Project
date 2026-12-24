@@ -31,7 +31,7 @@
  <string name="ui_kelola_file_permainan">ゲームファイルを管理</string>
  <string name="ui_buka_impor_save">セーブを開く / 読み込む</string>
  <string name="ui_ekspor_save_xsave">セーブを書き出す (.Xsave)</string>
- <string name="ui_lihat_daftar_pemain_native">ネイティブ選手一覧</string>
+ <string name="ui_lihat_daftar_pemain_native">قائمة اللاعبين</string>
  <string name="ui_klub_liga_jadwal_klasemen_native">クラブ・リーグ・日程・順位表</string>
  <string name="ui_kelola_skuad_formasi_native">スカッドとフォーメーションを管理</string>
  <string name="ui_keuangan_riwayat_native">財務と履歴</string>
