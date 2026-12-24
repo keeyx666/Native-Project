@@ -4112,6 +4112,9 @@ public final class GameScreens implements GameShell.Renderer {
         }
         if (sums.isEmpty()) ops.addView(ui.text("Belum ada transaksi musim ini.", 12, ui.MUTED, false));
         if (land) {
+            p.removeView(funds);
+            p.removeView(wages);
+            p.removeView(ops);
             LinearLayout financeLeft = ui.vbox();
             financeLeft.addView(funds);
             financeLeft.addView(wages, ui.margins(0, 12, 0, 0));
@@ -4502,6 +4505,9 @@ public final class GameScreens implements GameShell.Renderer {
         }
         if (hist.length() == 0) hl.addView(ui.text("Belum ada transfer.", 12, ui.MUTED, false));
         if (land) {
+            p.removeView(st);
+            p.removeView(find);
+            p.removeView(sell);
             LinearLayout marketLeft = ui.vbox();
             marketLeft.addView(st);
             marketLeft.addView(find, ui.margins(0, 12, 0, 0));
