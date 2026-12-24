@@ -79,6 +79,83 @@ class ModelAssetPathTests(unittest.TestCase):
         self.assertFalse(MODULE.is_cpk_directory_table(partial))
         self.assertFalse(MODULE.is_cpk_directory_table(empty))
 
+    def test_cpk_asset_probe_rejects_metadata_tables_without_real_directory(self):
+        import sys
+        import types
+        from unittest.mock import patch
+
+        header_values = {
+            "TocOffset": 100, "TocSize": 32,
+            "EtocOffset": 200, "EtocSize": 32,
+            "ItocOffset": 300, "ItocSize": 32,
+            "GtocOffset": 400, "GtocSize": 32,
+        }
+        packets = {
+            0: {"table_name": "CpkHeader", "columns": ["TocOffset"], "rows": [header_values]},
+            100: {"table_name": "CpkEtocInfo", "columns": ["LocalDir", "UpdateDateTime"],
+                  "rows": [{"LocalDir": "common/player", "UpdateDateTime": 1}]},
+            200: {"table_name": "CpkEtocInfo", "columns": ["LocalDir", "UpdateDateTime"],
+                  "rows": [{"LocalDir": "common/player", "UpdateDateTime": 1}]},
+            300: {"table_name": "CpkExtendId", "columns": ["", ""], "rows": [{"": 1}]},
+            400: {"table_name": "CpkGtocInfo", "columns": ["Glink", "Flink"], "rows": [{"Glink": 1, "Flink": 1}]},
+        }
+        fake = types.ModuleType("cpk_sparse_utf_inventory")
+        fake.PACKETS = (
+            ("TocOffset", b"TOC ", "TOC_HDR"),
+            ("EtocOffset", b"ETOC", "ETOC_HDR"),
+            ("ItocOffset", b"ITOC", "ITOC_HDR"),
+            ("GtocOffset", b"GTOC", "GTOC_HDR"),
+        )
+        fake.read_utf_packet = lambda read_at, offset, tag, size, declared_payload_size=None: (packets[offset], 16)
+        with patch.dict(sys.modules, {"cpk_sparse_utf_inventory": fake}):
+            with self.assertRaisesRegex(ValueError, "no valid CPK file-directory TOC"):
+                MODULE.build_cpk_asset_candidates(lambda offset, length: bytes(length), 1000)
+
+    def test_cpk_asset_probe_accepts_real_filename_directory_and_ignores_etoc(self):
+        import sys
+        import types
+        from unittest.mock import patch
+
+        header_values = {
+            "TocOffset": 100, "TocSize": 32,
+            "EtocOffset": 200, "EtocSize": 32,
+            "ItocOffset": 300, "ItocSize": 32,
+            "GtocOffset": 400, "GtocSize": 32,
+        }
+        packets = {
+            0: {"table_name": "CpkHeader", "columns": ["TocOffset"], "rows": [header_values]},
+            100: {
+                "table_name": "CpkTocInfoEx",
+                "columns": ["DirName", "FileName", "FileOffset", "FileSize", "ExtractSize", "ID"],
+                "rows": [{
+                    "DirName": "common/character1/model",
+                    "FileName": "player.model",
+                    "FileOffset": 512,
+                    "FileSize": 16,
+                    "ExtractSize": 16,
+                    "ID": 1,
+                }],
+            },
+            200: {"table_name": "CpkEtocInfo", "columns": ["LocalDir"], "rows": [{"LocalDir": "common/player"}]},
+            300: {"table_name": "CpkExtendId", "columns": ["", ""], "rows": [{"": 1}]},
+            400: {"table_name": "CpkGtocInfo", "columns": ["Glink", "Flink"], "rows": [{"Glink": 1, "Flink": 1}]},
+        }
+        fake = types.ModuleType("cpk_sparse_utf_inventory")
+        fake.PACKETS = (
+            ("TocOffset", b"TOC ", "TOC_HDR"),
+            ("EtocOffset", b"ETOC", "ETOC_HDR"),
+            ("ItocOffset", b"ITOC", "ITOC_HDR"),
+            ("GtocOffset", b"GTOC", "GTOC_HDR"),
+        )
+        fake.read_utf_packet = lambda read_at, offset, tag, size, declared_payload_size=None: (packets[offset], 16)
+        with patch.dict(sys.modules, {"cpk_sparse_utf_inventory": fake}):
+            _, candidates, diagnostics = MODULE.build_cpk_asset_candidates(
+                lambda offset, length: bytes(length), 1000
+            )
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0]["path"], "common/character1/model/player.model")
+        self.assertTrue(any(row.get("table_name") == "CpkEtocInfo" for row in diagnostics))
+
     def test_classifies_known_payload_prefixes_without_guessing_unknowns(self):
         self.assertEqual(MODULE.classify_prefix(b"abcWESYS" + bytes(8)), "WESYS")
         self.assertEqual(MODULE.classify_prefix(b"MODEL" + bytes(8)), "MODEL")
