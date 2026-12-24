@@ -1,0 +1,150 @@
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.pes_model.cpk_model_asset_census import (
+    CensusError,
+    census_cpk,
+    classify_asset_path,
+    select_model_entries,
+)
+
+
+class ModelEntrySelectionTests(unittest.TestCase):
+    def test_selects_model_files_without_requiring_body_or_torso_names(self):
+        rows = [
+            {"path": "common/character/player/0001/model/face_high.model"},
+            {"path": "common/character/player/0001/model/player_core.model"},
+            {"path": "common/character/body/arm.fmdl"},
+            {"path": "common/character/body/body.skl"},
+            {"path": "common/stadium/model/stadium.model"},
+            {"path": "common/character/body/body.mtl"},
+            {"path": "common/character/body/skin.dds"},
+        ]
+        selected = select_model_entries(rows)
+        self.assertEqual(
+            [path.as_posix() for path, _row in selected],
+            [
+                "common/character/body/arm.fmdl",
+                "common/character/body/body.skl",
+                "common/character/player/0001/model/face_high.model",
+                "common/character/player/0001/model/player_core.model",
+                "common/stadium/model/stadium.model",
+            ],
+        )
+
+    def test_rejects_unsafe_paths(self):
+        with self.assertRaises(CensusError):
+            select_model_entries([{"path": "../outside/torso.model"}])
+
+    def test_path_classification_does_not_promote_generic_character_to_body(self):
+        self.assertEqual(
+            classify_asset_path("common/character/player/0001/model/player_core.model"),
+            "character_unclassified",
+        )
+        self.assertEqual(
+            classify_asset_path("common/character/player/0001/model/face_high.model"),
+            "face",
+        )
+        self.assertEqual(
+            classify_asset_path("common/stadium/model/field.model"),
+            "environment",
+        )
+
+
+class BoundedModelCensusTests(unittest.TestCase):
+    def test_reads_exact_toc_offset_and_reports_non_model_signature(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cpk = root / "source.cpk"
+            data = bytearray(b"\x00" * 320)
+            data[136:144] = b"NOTMODEL"
+            cpk.write_bytes(data)
+            report = {
+                "size_bytes": len(data),
+                "header_values": {"ContentOffset": 128, "TocOffset": 240},
+                "directory_entries": [
+                    {
+                        "path": "common/character/player/1/model/player_core.model",
+                        "file_size": 8,
+                        "extract_size": 8,
+                        "file_offset": 8,
+                    }
+                ],
+            }
+            result = census_cpk(cpk, report)
+            row = result["entries"][0]
+            self.assertEqual(row["absolute_offset"], 136)
+            self.assertEqual(row["status"], "model_signature_not_found")
+            self.assertEqual(result["model_asset_candidate_count"], 1)
+            self.assertEqual(result["model_v19_structurally_validated_count"], 0)
+
+    def test_compressed_non_crilayla_payload_is_rejected_not_promoted(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cpk = root / "source.cpk"
+            data = bytearray(b"\x00" * 320)
+            data[136:144] = b"PACKED!!"
+            cpk.write_bytes(data)
+            report = {
+                "size_bytes": len(data),
+                "header_values": {"ContentOffset": 128, "TocOffset": 240},
+                "directory_entries": [
+                    {
+                        "path": "common/character/body/torso.model",
+                        "file_size": 8,
+                        "extract_size": 16,
+                        "file_offset": 8,
+                    }
+                ],
+            }
+            result = census_cpk(cpk, report)
+            self.assertEqual(result["entries"][0]["status"], "candidate_rejected")
+            self.assertIn("not CRILAYLA", result["entries"][0]["error"])
+
+    def test_total_read_budget_stops_before_next_candidate(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cpk = root / "source.cpk"
+            cpk.write_bytes(b"\x00" * 512)
+            report = {
+                "size_bytes": 512,
+                "header_values": {"ContentOffset": 128, "TocOffset": 480},
+                "directory_entries": [
+                    {
+                        "path": "common/character/body/arm.model",
+                        "file_size": 8,
+                        "extract_size": 8,
+                        "file_offset": 8,
+                    },
+                    {
+                        "path": "common/character/body/leg.model",
+                        "file_size": 8,
+                        "extract_size": 8,
+                        "file_offset": 24,
+                    },
+                ],
+            }
+            result = census_cpk(cpk, report, max_total_bytes=8)
+            statuses = [row["status"] for row in result["entries"]]
+            self.assertEqual(statuses[0], "model_signature_not_found")
+            self.assertEqual(statuses[1], "total_read_budget_reached")
+            self.assertEqual(result["candidates_read_bytes"], 8)
+
+    def test_rejects_invalid_cpk_boundaries(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            cpk = root / "source.cpk"
+            cpk.write_bytes(b"\x00" * 320)
+            report = {
+                "size_bytes": 320,
+                "header_values": {"ContentOffset": 240, "TocOffset": 128},
+                "directory_entries": [],
+            }
+            with self.assertRaises(CensusError):
+                census_cpk(cpk, report)
+
+
+if __name__ == "__main__":
+    unittest.main()
