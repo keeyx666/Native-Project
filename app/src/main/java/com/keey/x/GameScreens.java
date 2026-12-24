@@ -4401,6 +4401,24 @@ public final class GameScreens implements GameShell.Renderer {
         addPageIntro(p, "PENGATURAN / PEMUTAR MUSIK", "KeeyX Music Player",
                 "Kelola pustaka lagu, antrean, mode putar, timer, dan tombol player terpadu.",
                 "VIP · Audio");
+
+        // A dedicated entry opens the full player layout; the settings below remain
+        // available as a separate management surface and never compete for screen space.
+        LinearLayout fullPlayer = ui.section("MUSIC PLAYER", "FULL SCREEN");
+        fullPlayer.addView(ui.text(
+                "Buka tampilan pemutar lengkap. Layout akan menyesuaikan ruang layar: dua kolom pada landscape lebar, bertumpuk dan dapat discroll pada layar sempit.",
+                12, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+        android.widget.Button openPlayer = ui.accentButton("Buka Music Player");
+        openPlayer.setOnClickListener(v -> {
+            try {
+                a.startActivity(new android.content.Intent(a, KxMusicPanelActivity.class));
+            } catch (RuntimeException unavailable) {
+                KxToast.make(a, "Pemutar musik tidak dapat dibuka saat ini.", Toast.LENGTH_SHORT).show();
+            }
+        });
+        fullPlayer.addView(openPlayer, ui.match());
+        p.addView(fullPlayer, ui.margins(0, 0, 0, 12));
+
         LinearLayout box = ui.section(a.getString(R.string.music_player_title).toUpperCase(Locale.ROOT), null);
         box.addView(ui.text(a.getString(R.string.music_player_description), 12, ui.MUTED, false), ui.margins(0, 0, 0, 12));
         android.widget.Button choose = ui.accentButton(a.getString(R.string.music_choose_files));
