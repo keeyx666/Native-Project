@@ -356,12 +356,12 @@ public final class KxMusicOverlay {
         private int accent = 0xFF5AA2FF;
         private int artworkTone = 0xFF555555;
         private boolean playing;
-        private String model = "vinyl";
+        private String model = "cassette";
 
         Disc(Context c) { super(c); setClickable(true); }
 
         void setAccent(int c) { if (c != accent) { accent = c; invalidate(); } }
-        void setModel(String id) { if (id == null) id = "vinyl"; if (!model.equals(id)) { model = id; syncSpin(); invalidate(); } }
+        void setModel(String id) { if (id == null) id = "cassette"; if (!model.equals(id)) { model = id; syncSpin(); invalidate(); } }
 
         void setArt(Bitmap b) {
             if (b == art) return;
@@ -1498,7 +1498,7 @@ public final class KxMusicOverlay {
                 }
             }).show();
         });
-        String current = a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "vinyl");
+        String current = a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "cassette");
         int selected = 0;
         for (int i=0;i<KxMusicModelView.IDS.length;i++) if (KxMusicModelView.IDS[i].equals(current)) selected=i;
         playerModelButton.setText(KxMusicModelView.LABELS[selected] + "  ▾");
