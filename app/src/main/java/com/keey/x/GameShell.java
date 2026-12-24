@@ -623,7 +623,7 @@ public final class GameShell {
         bar.setPadding(0, ui.dp(4) + headerTopInset, 0, ui.dp(4));
         insetHeader = bar;
         insetHeaderBaseTop = ui.dp(4);
-        bar.setBackground(ui.card(KxUi.alpha(ui.BG2, 0.94f), 16));
+        bar.setBackground(ui.card(ui.BG2, 10));
         bar.addView(mlIdentityRow(), new LinearLayout.LayoutParams(-1, -2));
         bar.addView(mlQuickActions(), new LinearLayout.LayoutParams(-1, ui.dp(44)));
 
@@ -675,16 +675,11 @@ public final class GameShell {
         bindMyCrest(crest);
         crest.setContentDescription("Logo klub aktif");
         crest.setOnClickListener(v -> open("ml", "Klub"));
-        row.addView(crest, new LinearLayout.LayoutParams(ui.dp(68), ui.dp(68)));
+        row.addView(crest, new LinearLayout.LayoutParams(ui.dp(56), ui.dp(56)));
 
         LinearLayout identity = ui.vbox();
         identity.setGravity(Gravity.CENTER_VERTICAL);
-        LinearLayout brand = ui.hbox();
-        brand.setGravity(Gravity.CENTER_VERTICAL);
-        brand.setPadding(ui.dp(9), ui.dp(3), ui.dp(9), ui.dp(3));
-        brand.setBackground(ui.rect(KxUi.alpha(ui.BG2, 0.25f), 8, KxUi.alpha(ui.ACCENT, 0.8f)));
-        brand.addView(logoText(19));
-        identity.addView(brand, new LinearLayout.LayoutParams(-2, -2));
+        identity.addView(logoText(21), new LinearLayout.LayoutParams(-2, -2));
         String[] info = clubIdentity();
         TextView club = ui.single(info[0], 11.5f, ui.ACCENT, true);
         club.setMaxLines(1);
@@ -707,22 +702,22 @@ public final class GameShell {
         exit.setSingleLine(true);
         exit.setPadding(ui.dp(5), 0, ui.dp(5), 0);
         exit.setBackground(ui.ripple(
-                ui.rect(KxUi.alpha(0xFFFF5A5A, 0.12f), 99, KxUi.alpha(0xFFFF7A7A, 0.6f)), 99));
+                ui.rect(KxUi.alpha(0xFFFF5A5A, 0.12f), 10, KxUi.alpha(0xFFFF7A7A, 0.6f)), 10));
         exit.setContentDescription("Kembali ke pilihan dunia");
         exit.setOnClickListener(v -> open("mode-select", null));
-        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(32)));
+        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(30)));
 
         LinearLayout controlIcons = ui.hbox();
         controlIcons.setGravity(Gravity.CENTER);
         View appearance = roundIcon("drop", "Mode tampilan", v -> KxPanels.showGlass(a, ui, v, panelNav()));
         View settings = roundIcon("settings", "Pengaturan",
                 v -> KxPanels.showSettings(a, ui, v, panelNav()));
-        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)));
-        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32));
+        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)));
+        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
         settingsLp.leftMargin = ui.dp(8);
         controlIcons.addView(settings, settingsLp);
-        LinearLayout.LayoutParams iconsLp = new LinearLayout.LayoutParams(-2, ui.dp(32));
-        iconsLp.topMargin = ui.dp(8);
+        LinearLayout.LayoutParams iconsLp = new LinearLayout.LayoutParams(-2, ui.dp(30));
+        iconsLp.topMargin = ui.dp(6);
         controls.addView(controlIcons, iconsLp);
 
         TextView version = ui.single(KxVersion.label(), 10.5f, ui.MUTED, true);
