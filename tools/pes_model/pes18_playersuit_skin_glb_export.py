@@ -51,6 +51,56 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def sha256_file(path: Path) -> str:
+    digest = hashlib.sha256()
+    with path.open("rb") as source:
+        for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
+def validate_glb_container(path: Path) -> dict[str, Any]:
+    data = path.read_bytes()
+    if len(data) < 28:
+        raise ExportError("GLB output is shorter than its header and chunk headers")
+    magic, version, declared_length = struct.unpack_from("<4sII", data, 0)
+    if magic != b"glTF" or version != 2 or declared_length != len(data):
+        raise ExportError("GLB header magic/version/length validation failed")
+    json_length, json_type = struct.unpack_from("<I4s", data, 12)
+    if json_type != b"JSON" or 20 + json_length + 8 > len(data):
+        raise ExportError("GLB JSON chunk header/bounds are invalid")
+    try:
+        document = json.loads(data[20:20 + json_length].decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise ExportError(f"GLB JSON chunk is invalid: {exc}") from exc
+    bin_header = 20 + json_length
+    bin_length, bin_type = struct.unpack_from("<I4s", data, bin_header)
+    bin_start = bin_header + 8
+    if bin_type != b"BIN\\x00" or bin_start + bin_length != len(data):
+        raise ExportError("GLB BIN chunk header/length is invalid")
+    if document.get("asset", {}).get("version") != "2.0":
+        raise ExportError("GLB JSON asset version is not 2.0")
+    buffers = document.get("buffers", [])
+    if len(buffers) != 1 or buffers[0].get("byteLength") != bin_length:
+        raise ExportError("GLB JSON buffer byteLength disagrees with BIN chunk")
+    for view in document.get("bufferViews", []):
+        offset = int(view.get("byteOffset", 0))
+        length = int(view.get("byteLength", -1))
+        if offset < 0 or length < 0 or offset + length > bin_length:
+            raise ExportError("GLB bufferView exceeds BIN chunk bounds")
+    return {
+        "valid": True,
+        "version": version,
+        "declared_length": declared_length,
+        "json_chunk_bytes": json_length,
+        "binary_chunk_bytes": bin_length,
+        "buffer_view_count": len(document.get("bufferViews", [])),
+        "accessor_count": len(document.get("accessors", [])),
+        "mesh_count": len(document.get("meshes", [])),
+        "skin_count": len(document.get("skins", [])),
+    }
+
+
 def matrix4_from_3x4(values: list[float]) -> list[list[float]]:
     if len(values) != 12:
         raise ExportError("expected 12-float affine matrix")
@@ -209,6 +259,7 @@ def export_playersuit(
 ) -> dict[str, Any]:
     if not cpk_path.is_file() or not inventory_path.is_file():
         raise FileNotFoundError("CPK source and inventory JSON must exist")
+    source_cpk_sha256 = sha256_file(cpk_path)
     inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
     header = inventory.get("header_values") or {}
     entries = inventory.get("directory_entries") or []
@@ -500,7 +551,7 @@ def export_playersuit(
             "status": "diagnostic_only_not_production",
             "source_model": MODEL_PATH,
             "source_skeleton": SKL_PATH,
-            "source_cpk_sha256": inventory.get("source_sha256"),
+            "source_cpk_sha256": source_cpk_sha256,
             "coordinate_basis": "source model coordinates preserved; no axis/handedness conversion applied",
             "bind_matrix_hypothesis": "MODEL section-0 3x4 per-bone payload is used as candidate inverse bind; numeric inverse-SKL correspondence is reported separately",
             "animation_status": "no PES18 animation clip is included or validated",
@@ -508,6 +559,7 @@ def export_playersuit(
         },
     }
     write_glb(document, binary, output_glb)
+    glb_container = validate_glb_container(output_glb)
 
     inverse_crosswalk = compare_inverse_skl_payloads(model_matrix_rows, skeleton_records)
     report = {
@@ -543,6 +595,7 @@ def export_playersuit(
             },
         },
         "glb_output": output_glb.name,
+        "glb_container_validation": glb_container,
         "glb_size_bytes": output_glb.stat().st_size,
         "glb_sha256": sha256(output_glb.read_bytes()),
         "limitations": [
