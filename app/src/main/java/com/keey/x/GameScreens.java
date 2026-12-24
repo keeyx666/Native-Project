@@ -1556,6 +1556,15 @@ public final class GameScreens implements GameShell.Renderer {
         return providerId;
     }
 
+    /** Serial internal diperlukan agar mapping release tidak pernah cocok ke baris pemain yang salah. */
+    private long photoPlayerSerial(String card) {
+        if (repo == null || card == null || card.trim().isEmpty()) return -1L;
+        try {
+            int index = repo.indexOfCard(card);
+            return index >= 0 ? repo.serialAt(index) : -1L;
+        } catch (JSONException ignored) { return -1L; }
+    }
+
     /** Real portrait when a PESDB identity/photo exists; otherwise the branded kit silhouette remains explicit fallback. */
     private View avatar(String card, String name, String pos, int sizeDp) {
         PlayerPhotoView v = new PlayerPhotoView(a);
@@ -1564,6 +1573,7 @@ public final class GameScreens implements GameShell.Renderer {
         v.setKit(kit[0], kit[1]);
         // Set provider ID first so its auto-fetch path is ready when the internal card is assigned.
         v.setPesdbCard(photoProviderId(card));
+        v.setGamePlayerSerial(photoPlayerSerial(card));
         v.setCard(card);
         v.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(sizeDp), ui.dp(sizeDp)));
         return v;
@@ -5852,10 +5862,13 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(ui.chip(done ? "Terpasang" : "Belum terpasang", done ? KxUi.INK : ui.TEXT, done ? KxUi.GREEN : ui.PANEL2), cl);
         TextView status = ui.text(DataPackManager.isRunning(pack) ? "Proses berjalan…" : "", 12, ui.MUTED, false);
         // Unduh: link bawaan (atau link pengguna). Impor: arsip .zip/.rar yang sudah ada di HP.
-        boolean hasLink = !DataPackManager.url(a, pack).trim().isEmpty();
-        android.widget.Button install = ui.button(done ? "Pasang ulang" : "Unduh & pasang", hasLink);
+        boolean hasLink = pack == DataPackManager.Pack.PESDB || !DataPackManager.url(a, pack).trim().isEmpty();
+        String installLabel = done
+                ? (pack == DataPackManager.Pack.PESDB ? "Perbarui Data PESDB" : "Pasang ulang")
+                : (pack == DataPackManager.Pack.PESDB ? "Unduh Data PESDB" : "Unduh & pasang");
+        android.widget.Button install = ui.button(installLabel, hasLink);
         install.setOnClickListener(v -> startDataPack(pack, install, status));
-        android.widget.Button imp = ui.button("Impor file", !hasLink);
+        android.widget.Button imp = ui.button("Impor file", pack == DataPackManager.Pack.PESDB || !hasLink);
         imp.setOnClickListener(v -> {
             if (DataPackManager.isRunning()) { toast(Lang.t("Unduhan lain masih berjalan")); return; }
             host.pickDataPack(pack);
@@ -5866,23 +5879,61 @@ public final class GameScreens implements GameShell.Renderer {
         box.addView(row, ui.match());
         status.setVisibility(DataPackManager.isRunning(pack) ? View.VISIBLE : View.GONE);
         box.addView(status, ui.margins(0, 10, 0, 0));
-        TextView change = ui.text("Ubah link / password", 12.5f, ui.ACCENT, true);
-        change.setPadding(0, ui.dp(10), 0, 0);
-        change.setOnClickListener(v -> editDataPackLink(pack));
-        box.addView(change);
+        if (pack == DataPackManager.Pack.PESDB) {
+            box.addView(ui.text("Sumber otomatis: GitHub Releases · versi stabil pesdb-data-vX.Y.Z", 12, ui.MUTED, false),
+                    ui.margins(0, 10, 0, 0));
+        } else {
+            TextView change = ui.text("Ubah link / password", 12.5f, ui.ACCENT, true);
+            change.setPadding(0, ui.dp(10), 0, 0);
+            change.setOnClickListener(v -> editDataPackLink(pack));
+            box.addView(change);
+        }
         return box;
     }
 
     private void startDataPack(DataPackManager.Pack pack, android.widget.Button install, TextView status) {
+        if (pack == DataPackManager.Pack.PESDB) {
+            startLatestPesdbPack(install, status);
+            return;
+        }
         String link = DataPackManager.url(a, pack);
         if (link.isEmpty()) { editDataPackLink(pack); return; }
+        installDataPackAtUrl(pack, link, install, status);
+    }
+
+    private void startLatestPesdbPack(android.widget.Button install, TextView status) {
+        if (DataPackManager.isRunning()) { toast("Unduhan lain masih berjalan"); return; }
+        install.setEnabled(false);
+        status.setVisibility(View.VISIBLE);
+        status.setText("Memeriksa GitHub Releases…");
+        new Thread(() -> {
+            try {
+                PesdbReleaseCatalog.ReleaseInfo release = PesdbReleaseCatalog.fetchLatest();
+                a.runOnUiThread(() -> {
+                    status.setText("Mengunduh PESDB Data Pack v" + release.version + "…");
+                    installDataPackAtUrl(DataPackManager.Pack.PESDB, release.assetUrl, install, status);
+                });
+            } catch (Exception e) {
+                a.runOnUiThread(() -> {
+                    String message = "Gagal memeriksa PESDB Release: " + (e.getMessage() == null ? "jaringan tidak tersedia" : e.getMessage());
+                    status.setText(message);
+                    install.setEnabled(true);
+                    toast(message);
+                });
+            }
+        }, "keeyx-pesdb-release-check").start();
+    }
+
+    private void installDataPackAtUrl(DataPackManager.Pack pack, String link,
+                                      android.widget.Button install, TextView status) {
         if (DataPackManager.needsLegacyStoragePermission()
                 && a.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE) != android.content.pm.PackageManager.PERMISSION_GRANTED) {
             a.requestPermissions(new String[]{android.Manifest.permission.WRITE_EXTERNAL_STORAGE}, 4201);
             toast("Izinkan akses penyimpanan, lalu ketuk lagi");
+            install.setEnabled(true);
             return;
         }
-        if (DataPackManager.isRunning()) { toast("Unduhan lain masih berjalan"); return; }
+        if (DataPackManager.isRunning()) { toast("Unduhan lain masih berjalan"); install.setEnabled(true); return; }
         install.setEnabled(false);
         status.setVisibility(View.VISIBLE);
         status.setText(Lang.t("Menyiapkan…"));
@@ -5917,7 +5968,7 @@ public final class GameScreens implements GameShell.Renderer {
         pw.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         f.addView(pw, ui.match());
         new KxDialog(a)
-                .setTitle("Ubah link · " + (pack == DataPackManager.Pack.DATA ? "Data" : "Komentator"))
+                .setTitle("Ubah link · " + (pack == DataPackManager.Pack.DATA ? "Data" : pack == DataPackManager.Pack.PESDB ? "PESDB" : "Komentator"))
                 .setView(f)
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Unduh & pasang", (d, w) -> {
@@ -5948,7 +5999,8 @@ public final class GameScreens implements GameShell.Renderer {
             return;
         }
         final AlertDialog dlg = new KxDialog(a)
-                .setTitle(Lang.t("Impor") + " · " + (pack == DataPackManager.Pack.DATA ? "Data Pack" : Lang.t("Komentator")))
+                .setTitle(Lang.t("Impor") + " · " + (pack == DataPackManager.Pack.DATA ? "Data Pack"
+                        : pack == DataPackManager.Pack.PESDB ? "PESDB Release Data Pack" : Lang.t("Komentator")))
                 .setMessage(Lang.t("Menyiapkan…"))
                 .setCancelable(false)
                 .setPositiveButton(Lang.t("Tutup"), null)
@@ -5991,8 +6043,11 @@ public final class GameScreens implements GameShell.Renderer {
                 "folder data aplikasi", "https://… (link zip/rar data pack)");
         LinearLayout a2 = dataPackBox(DataPackManager.Pack.KOMENTATOR, "DATA PACK · KOMENTATOR",
                 "folder komentator aplikasi", "https://… (link zip/rar komentator)");
+        LinearLayout a3 = dataPackBox(DataPackManager.Pack.PESDB, "PESDB RELEASE DATA PACK",
+                "folder PESDB aplikasi", "mapping identitas & foto pemain terverifikasi");
         p.addView(a1);
         p.addView(a2, ui.margins(0, 14, 0, 0));
+        p.addView(a3, ui.margins(0, 14, 0, 0));
         return wrap(p);
     }
 

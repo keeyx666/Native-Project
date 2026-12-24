@@ -12,6 +12,7 @@
 | `i18n/` | Internasionalisasi (`INTERNATIONALIZATION_ALT.md` = versi lama dari docs/, isinya berbeda dari `INTERNATIONALIZATION.md`) |
 | `native-migration/` | Migrasi native, inventaris Java |
 | `payment-wallet/` | Pembayaran, wallet, ledger VIP |
+| `pesdb/` | PESDB Release Data Pack, mapping identity, validator, dan proses rilis |
 | `vip/` | Gate fitur, kode offline, backend VIP |
 | `release/` | Checklist, audit, signing, laporan validasi |
 | `legacy-workflows/` | Workflow lama (dinonaktifkan) |

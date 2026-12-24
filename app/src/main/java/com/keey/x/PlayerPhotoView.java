@@ -36,6 +36,7 @@ public final class PlayerPhotoView extends android.view.View {
     private Shader bgShader, shirtShader;
     private String card;
     private String pesdbCard;
+    private long gamePlayerSerial = -1L;
     private Bitmap photo;
     private Runnable photoChanged;
     private final Rect srcR = new Rect();
@@ -93,6 +94,21 @@ public final class PlayerPhotoView extends android.view.View {
         refreshPhoto();
     }
 
+    /** Serial identitas pemain internal; dipakai sebagai pasangan ketat pada Release Data Pack. */
+    public void setGamePlayerSerial(long serial) {
+        if (serial < -1L || gamePlayerSerial == serial) return;
+        gamePlayerSerial = serial;
+        refreshPhoto();
+    }
+
+    /** Clear stale portrait failures/caches after installing a new photo or identity pack. */
+    static void onDataPackInstalled() {
+        synchronized (MEM) { MEM.evictAll(); }
+        FAILED.clear();
+        PackPhotoIndex.invalidate();
+        PesdbReleasePackIndex.invalidate();
+    }
+
     private void refreshPhoto() {
         photo = card == null ? null : MEM.get(card);
         if (photo == null && pesdbCard != null) photo = MEM.get(pesdbCard);
@@ -118,6 +134,7 @@ public final class PlayerPhotoView extends android.view.View {
     private void load(final String id) {
         final String requestKey = loadKey(id, pesdbCard);
         final String providerAtRequest = pesdbCard;
+        final long serialAtRequest = gamePlayerSerial;
         if (!LOADING.add(requestKey)) {
             MAIN.postDelayed(() -> {
                 if (id.equals(card) && requestKey.equals(loadKey(card, pesdbCard)) && photo == null) {
@@ -132,24 +149,32 @@ public final class PlayerPhotoView extends android.view.View {
         final File dir = new File(app.getFilesDir(), "photos");
         POOL.execute(() -> {
             Bitmap b = null;
+            String resolvedProvider = providerAtRequest;
+            if ((resolvedProvider == null || resolvedProvider.isEmpty()) && serialAtRequest >= 0) {
+                resolvedProvider = PesdbReleasePackIndex.findProviderCard(app, id, serialAtRequest);
+            }
+            if (resolvedProvider != null && resolvedProvider.isEmpty()) resolvedProvider = null;
+            final String providerId = resolvedProvider;
             try {
                 b = decodeFile(new File(dir, id + ".png")); // foto yang dipasang pemain sendiri (Impor pesdb)
-                if (b == null && pesdbCard != null) b = decodeFile(new File(dir, providerAtRequest + ".png"));
+                if (b == null && providerId != null) b = decodeFile(new File(dir, providerId + ".png"));
                 if (b == null) { // lalu foto yang ikut di dalam Data Pack
                     File pf = PackPhotoIndex.find(app, id);
-                    if (pf == null && pesdbCard != null) pf = PackPhotoIndex.find(app, providerAtRequest);
+                    if (pf == null && providerId != null) pf = PackPhotoIndex.find(app, providerId);
                     if (pf != null) b = decodeFile(pf);
                 }
             } catch (Throwable ignored) { }
             LOADING.remove(requestKey);
-            if (b == null && providerAtRequest != null && KxFaces.auto(app)) {
-                final String providerId = providerAtRequest;
+            if (b == null && providerId != null && KxFaces.auto(app)) {
                 KxFaces.ensure(app, providerId, ok -> {
                     Bitmap nb = ok ? decodeFile(new File(dir, providerId + ".png")) : null;
                     if (nb == null) { FAILED.add(requestKey); return; }
                     MEM.put(providerId, nb);
                     MAIN.post(() -> {
-                        if (id.equals(card) && providerId.equals(pesdbCard)) { photo = nb; invalidate(); if (photoChanged != null) photoChanged.run(); }
+                        if (id.equals(card) && serialAtRequest == gamePlayerSerial
+                                && requestKey.equals(loadKey(card, pesdbCard))) {
+                            photo = nb; invalidate(); if (photoChanged != null) photoChanged.run();
+                        }
                     });
                 });
                 return;
@@ -157,7 +182,8 @@ public final class PlayerPhotoView extends android.view.View {
             if (b == null) { FAILED.add(requestKey); return; }
             MEM.put(id, b);
             final Bitmap done = b;
-            MAIN.post(() -> { if (id.equals(card) && requestKey.equals(loadKey(card, pesdbCard))) { photo = done; invalidate(); if (photoChanged != null) photoChanged.run(); } });
+            MAIN.post(() -> { if (id.equals(card) && serialAtRequest == gamePlayerSerial
+                    && requestKey.equals(loadKey(card, pesdbCard))) { photo = done; invalidate(); if (photoChanged != null) photoChanged.run(); } });
         });
     }
 

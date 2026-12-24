@@ -64,7 +64,9 @@ public final class DataPackManager {
          * Disimpan di folder privat aplikasi (subfolder komentator). Nama "narracao_origem" hanya dipakai untuk
          * mengenali folder induk di dalam arsip dan untuk migrasi dari lokasi lama Download/narracao_origem.
          */
-        KOMENTATOR("kx_dp_b", "kx_dp_b_done", "narracao_origem");
+        KOMENTATOR("kx_dp_b", "kx_dp_b_done", "narracao_origem"),
+        /** Mapping identitas pemain yang dipasang dari GitHub PESDB Release Data Pack. */
+        PESDB("kx_dp_pesdb", "kx_dp_pesdb_done", "pesdb");
 
         final String prefKey, doneKey, downloadFolder;
         Pack(String prefKey, String doneKey, String downloadFolder) {
@@ -127,11 +129,13 @@ public final class DataPackManager {
     }
 
     private static String builtInUrl(Pack p) {
+        if (p == Pack.PESDB) return "";
         return dec(p == Pack.DATA ? BuildConfig.KEEYX_DATA_URL_B64 : BuildConfig.KEEYX_KOMENTATOR_URL_B64);
     }
 
     /** Link cadangan bawaan (dicoba otomatis bila link utama gagal). */
     private static String builtInAltUrl(Pack p) {
+        if (p == Pack.PESDB) return "";
         return dec(p == Pack.DATA ? BuildConfig.KEEYX_DATA_URL_ALT_B64 : BuildConfig.KEEYX_KOMENTATOR_URL_ALT_B64);
     }
 
@@ -152,6 +156,7 @@ public final class DataPackManager {
     }
 
     private static String builtInPassword(Pack p) {
+        if (p == Pack.PESDB) return "";
         return deobf(p == Pack.DATA ? BuildConfig.KEEYX_DATA_PW_OBF : BuildConfig.KEEYX_KOMENTATOR_PW_OBF);
     }
 
@@ -197,12 +202,27 @@ public final class DataPackManager {
         return new File(privateBase(c), "komentator");
     }
 
+    /** Folder privat khusus mapping/foto dari PESDB Release Data Pack. */
+    public static File pesdbFolder(Context c) {
+        return new File(privateBase(c), "pesdb");
+    }
+
     private static File folderOf(Context c, Pack p) {
-        return p == Pack.DATA ? dataFolder(c) : commentaryFolder(c);
+        if (p == Pack.DATA) return dataFolder(c);
+        if (p == Pack.KOMENTATOR) return commentaryFolder(c);
+        return pesdbFolder(c);
     }
 
     private static String destinationLabel(Pack p) {
-        return p == Pack.DATA ? "folder data aplikasi" : "folder komentator aplikasi";
+        if (p == Pack.DATA) return "folder data aplikasi";
+        if (p == Pack.KOMENTATOR) return "folder komentator aplikasi";
+        return "folder PESDB aplikasi";
+    }
+
+    private static void notifyPackInstalled(Pack p) {
+        PackPhotoIndex.invalidate();
+        PesdbReleasePackIndex.invalidate();
+        PlayerPhotoView.onDataPackInstalled();
     }
 
     /**
@@ -232,7 +252,7 @@ public final class DataPackManager {
             return;
         }
         final AlertDialog dlg = new KxDialog(a)
-                .setTitle(p == Pack.DATA ? "Data pack" : "Data komentator")
+                .setTitle(p == Pack.DATA ? "Data pack" : p == Pack.PESDB ? "PESDB Release Data Pack" : "Data komentator")
                 .setMessage("Memulai…")
                 .setCancelable(false)
                 .setPositiveButton("Tutup", null)
@@ -306,6 +326,7 @@ public final class DataPackManager {
                         post(main, l, "Mengekstrak ke " + destinationLabel(p) + "…");
                         int n = extract(app, p, archive, pw);
                         prefs(app).edit().putBoolean(p.doneKey, true).apply();
+                        notifyPackInstalled(p);
                         forgetAllDownloads(app, p);
                         running = null;
                         final int fn = n;
@@ -370,6 +391,7 @@ public final class DataPackManager {
                 post(main, l, "Mengekstrak ke " + destinationLabel(p) + "…");
                 final int n = extract(app, p, archive, pw);
                 prefs(app).edit().putBoolean(p.doneKey, true).apply();
+                notifyPackInstalled(p);
                 forgetAllDownloads(app, p);
                 running = null;
                 main.post(() -> l.onDone(true, n + " file terpasang di " + destinationLabel(p)));
@@ -795,6 +817,9 @@ public final class DataPackManager {
     }
 
     private static int extract(Context ctx, Pack p, File archiveFile, char[] pw) throws IOException {
+        // Release Data Pack memakai kontrak ZIP tervalidasi, bukan arsip RAR umum.
+        if (p == Pack.PESDB && isRar(archiveFile)) throw new IOException("PESDB Release Data Pack harus berupa ZIP");
+        if (p == Pack.PESDB) PesdbReleasePackIndex.validateArchive(archiveFile);
         int count = isRar(archiveFile) ? extractRar(ctx, p, archiveFile, pw) : extractZip(ctx, p, archiveFile, pw);
         if (count == 0) throw new IOException("Arsip kosong");
         return count;

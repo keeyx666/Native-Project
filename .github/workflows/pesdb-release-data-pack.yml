@@ -1,0 +1,111 @@
+name: PESDB Release Data Pack
+
+on:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - 'data/pesdb/VERSION'
+      - 'data/pesdb/mappings.csv'
+      - 'data/pesdb/photos/**'
+      - '.github/workflows/pesdb-release-data-pack.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pesdb-release-data-pack-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-build-publish:
+    if: github.ref == 'refs/heads/KeeyX-Update'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: KeeyX-Update
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Test mapping pack validator
+        run: python -m unittest tools.pesdb_tests.test_pesdb_release_pack -v
+
+      - name: Check for verified mapping rows
+        id: dataset
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import csv
+          from pathlib import Path
+          with Path("data/pesdb/mappings.csv").open(encoding="utf-8-sig", newline="") as f:
+              count = sum(1 for row in csv.DictReader(f) if any((v or "").strip() for v in row.values()))
+          print(f"ready={'true' if count else 'false'}")
+          print(f"mapping_rows={count}")
+          PY
+          if ! grep -q '^ready=true$' "$GITHUB_OUTPUT"; then
+            echo "Dataset belum memiliki mapping. Rilis dilewati; tidak menerbitkan ZIP kosong."
+            echo "No verified mappings: release skipped." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Validate mappings and build release ZIP
+        if: steps.dataset.outputs.ready == 'true'
+        id: build
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '\r\n' < data/pesdb/VERSION)"
+          mkdir -p dist
+          python tools/pesdb_release_pack.py \
+            --csv data/pesdb/mappings.csv \
+            --photos-dir data/pesdb/photos \
+            --version "$VERSION" \
+            --output "dist/KeeyX-PESDB-Release-Data-Pack.zip"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=pesdb-data-v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Upload validated data pack artifact
+        if: steps.dataset.outputs.ready == 'true'
+        uses: actions/upload-artifact@v4
+        with:
+          name: KeeyX-PESDB-Data-Pack-${{ steps.build.outputs.version }}
+          path: |
+            dist/KeeyX-PESDB-Release-Data-Pack.zip
+            dist/KeeyX-PESDB-Release-Data-Pack.zip.sha256
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Reject reused release tag
+        if: steps.dataset.outputs.ready == 'true'
+        env:
+          TAG: ${{ steps.build.outputs.tag }}
+        run: |
+          set -euo pipefail
+          EXISTING="$(git ls-remote --tags origin "refs/tags/$TAG")"
+          if [ -n "$EXISTING" ]; then
+            echo "::error::Tag $TAG sudah ada. Naikkan data/pesdb/VERSION; tag release tidak boleh dipakai ulang."
+            exit 1
+          fi
+
+      - name: Create versioned GitHub Release and upload pack
+        if: steps.dataset.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.build.outputs.tag }}
+          VERSION: ${{ steps.build.outputs.version }}
+        run: |
+          set -euo pipefail
+          gh api --method POST "repos/$GITHUB_REPOSITORY/releases" \
+            -f tag_name="$TAG" \
+            -f target_commitish="$GITHUB_SHA" \
+            -f name="KeeyX PESDB Data Pack $VERSION" \
+            -f body="Curated PESDB identity mapping release. Schema 1. APK rebuild is not required for data updates." \
+            -F draft=false \
+            -F prerelease=false \
+            -f make_latest=false >/dev/null
+          gh release upload "$TAG" \
+            dist/KeeyX-PESDB-Release-Data-Pack.zip \
+            dist/KeeyX-PESDB-Release-Data-Pack.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY"
+          echo "Published $TAG" >> "$GITHUB_STEP_SUMMARY"
+          cat dist/KeeyX-PESDB-Release-Data-Pack.zip.sha256 >> "$GITHUB_STEP_SUMMARY"

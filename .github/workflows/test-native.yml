@@ -31,6 +31,8 @@ jobs:
           gradle-version: '8.9'
       - name: Run native JVM unit tests
         run: gradle --no-daemon :app:testDebugUnitTest --stacktrace
+      - name: Run PESDB Release Data Pack tooling tests
+        run: python3 -m unittest tools.pesdb_tests.test_pesdb_release_pack -v
       - name: Upload native unit test report
         if: always()
         uses: actions/upload-artifact@v4

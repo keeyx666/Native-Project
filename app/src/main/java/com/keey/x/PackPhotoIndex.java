@@ -70,17 +70,26 @@ final class PackPhotoIndex {
         if (cardId == null) return null;
         long now = System.currentTimeMillis();
         boolean stale = index != null && index.isEmpty() && now - builtAt > REBUILD_AFTER_MS;
-        if (index == null || stale) {
-            index = buildIndex(DataPackManager.dataFolder(c));
-            builtAt = now;
-        }
+        if (index == null || stale) rebuild(c, now);
         String key = cardId.replaceFirst("^0+(?=\\d)", "");
         File f = index.get(key);
-        if (f == null && now - builtAt > REBUILD_AFTER_MS) { // pack mungkin baru dipasang
-            index = buildIndex(DataPackManager.dataFolder(c));
-            builtAt = now;
+        if (f == null && now - builtAt > REBUILD_AFTER_MS) {
+            rebuild(c, now);
             f = index.get(key);
         }
         return f;
+    }
+
+    private static void rebuild(Context c, long now) {
+        Map<String, File> combined = buildIndex(DataPackManager.dataFolder(c));
+        Map<String, File> pesdb = buildIndex(DataPackManager.pesdbFolder(c));
+        for (Map.Entry<String, File> e : pesdb.entrySet()) combined.putIfAbsent(e.getKey(), e.getValue());
+        index = combined;
+        builtAt = now;
+    }
+
+    static synchronized void invalidate() {
+        index = null;
+        builtAt = 0;
     }
 }
