@@ -848,8 +848,12 @@ public final class CareerScreens {
                     });
             appearancePreview.setInitialAppearance(appearance[0], appearance[1], appearance[2], appearance[3],
                     appearance[4], appearance[5], appearance[6], appearance[7]);
+            // Model 3D stays in the editor header while the user switches between all six tabs.
+            // Use a shorter viewport in landscape so the full-width editor keeps more working area.
+            appearancePreview.setPreviewHeightDp(isLandscape() ? 210 : 270);
+            page.addView(appearancePreview.takePreviewView(), lp(0, 0, 0, 12));
             tAppearance.addView(appearancePreview, lp(0, 0, 0, 12));
-            tAppearance.addView(text("Preview figur pemain diperbarui langsung. Pilihan penampilan tersimpan di .Xsave; gaya gerak diterapkan pada animasi pertandingan 3D.", 11, MUTED, false), lp(0, 0, 0, 8));
+            tAppearance.addView(text("Penyesuaian penampilan tersimpan di .Xsave. Preview 3D tetap terlihat saat berpindah tab.", 11, MUTED, false), lp(0, 0, 0, 8));
 
             // ---------- Profil: identitas, data diri, kesehatan
             LinearLayout id = section(tProf, "IDENTITAS");
