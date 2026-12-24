@@ -1,13 +1,14 @@
 # KeeyX Native — Status Checkpoint 24 Desember 2026
 
-## Status terkini (screenshot roster Alavés 0/30; Release #758 SUCCESS)
+## Status terkini (Roster Alavés 0/30 fixed; music UI/sync update pending CI)
 - Repository: `keeyx666/Native-Project`; branch kerja: `KeeyX-Update`.
-- Latest verified code checkpoint: `a85dcce07fab7125a9ccf486ad8e1d1ce07c11a1`.
-- `main` tetap di `bdd0a09a88b1a693df15076ee48631c45f6a3367`; tidak diubah. Branch kerja: 1339 ahead, 0 behind.
+- Latest previously CI-verified code checkpoint: `a85dcce07fab7125a9ccf486ad8e1d1ce07c11a1`. Music overlay UI/sync changes are newer and await CI validation.
+- `main` tetap di `bdd0a09a88b1a693df15076ee48631c45f6a3367`; tidak diubah. Branch kerja: 1348 ahead, 0 behind pada audit 24 Desember 2026.
 - Native unit tests #2260 / run `51486184591`: **SUCCESS** — JVM unit tests, compile Debug APK, strict cloud `.Xsave` validation, backend syntax, All Rank leaderboard contract.
 - Build KeeyX #758 / run `51486184600`: **SUCCESS** — unit tests, signed Release APK, APK signature verification, R8 mapping, and artifact upload.
 - Release diagnostics artifact: `17727209038` (62,828,230 bytes; ZIP digest `52274aa866746e6bcfa97b72dbd109ee0b14d16e880d3060f510f9f21d972b5a`). Native unit-test report artifact: `17726733233`.
 - APK `KeeyX-1.0.0.apk`: 73,864,532 bytes; SHA-256 `da2c0cf70765072ad0c946090d732dd9e6e5a2cfe5ee476ef7ce1278f084371a` (matches internal `SHA256SUMS.txt`; Release workflow signature verification passed).
+- **Music UI/sync update (CI pending):** panel native kini mengikuti urutan index (Now Playing → seekbar → kontrol → volume/mute → playlist), artwork besar dan bar navigasi atas tidak lagi memenuhi layar utama; fitur tambahan tetap dapat diakses melalui Pengaturan/playlist. Play/Pause mini memakai status MediaPlayer aktual dan listener service agar ikon/aksi sinkron; progress panel bubble diperbarui 250 ms saat panel terbuka. UI update dibuat null-safe jika tidak ada artwork view. Tes/build terbaru belum dinyatakan lulus; verifikasi perangkat fisik masih diperlukan.
 - **Roster error fixed:** career creation no longer rejects Barcelona (or another selected club) merely because an unrelated opponent such as Deportivo Alavés has 0/30 source players. Selected club must still have 30 official players; opponent squads use official source records when available and KeeyX fills only missing slots.
 - Mixed-roster provenance is explicit: `keeyx_generated=true` when synthetic squad players were needed, with `keeyx_mixed_rosters`, `keeyx_official_club_count`, and `keeyx_roster_policy`. Mixed saves are not accepted as fully official source catalogs later.
 - No-source flow: the new-career screen distinguishes a valid official `.Xsave` from a generated/empty catalog and offers “Buka save resmi” or “Mulai skuad KeeyX”. It no longer tries to treat an empty or generated catalog as official.
