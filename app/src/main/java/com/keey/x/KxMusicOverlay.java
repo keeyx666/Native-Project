@@ -898,14 +898,28 @@ public final class KxMusicOverlay {
 
         LinearLayout pl = playlist(land);
         if (!compactPanel) pl.addView(navigationTabs(), 0, lp(-1, dp(42), 0, 0, 0, 8));
-        // The dedicated panel uses the safe screen area. Compact landscape phones stay stacked.
-        int maxH = Math.max(dp(180), hgt - in[1] - in[3] - dp(fullScreenPlayer ? 24 : 160));
-        int availableWidth = Math.max(dp(220), w - in[0] - in[2] - dp(24));
+        // Fit the card to the actual safe viewport. A hard minimum size can exceed a
+        // split-screen / compact window and push the player outside the screen.
+        int safeHeight = Math.max(1, hgt - in[1] - in[3]);
+        int requestedTopGap = dp(fullScreenPlayer ? 12 : 10);
+        int requestedBottomGap = dp(fullScreenPlayer ? 12 : 136);
+        int minimumPanelHeight = Math.min(dp(fullScreenPlayer ? 120 : 180), safeHeight);
+        int marginBudget = Math.max(0, safeHeight - minimumPanelHeight);
+        int panelTopGap = Math.min(requestedTopGap, marginBudget);
+        int panelBottomGap = Math.min(requestedBottomGap, Math.max(0, marginBudget - panelTopGap));
+        int preferredPanelHeight = Math.max(minimumPanelHeight,
+                safeHeight - dp(fullScreenPlayer ? 24 : 160));
+        int maxH = OverlayLayoutBoundsPolicy.fitDimensionPx(safeHeight,
+                panelTopGap + panelBottomGap, preferredPanelHeight, 1);
+
+        int safeWidth = Math.max(1, w - in[0] - in[2]);
+        int centeredSideGap = Math.min(dp(12), Math.max(0, (safeWidth - 1) / 2));
         int cw;
         if (land) {
             cw = fullScreenPlayer
-                    ? Math.min(dp(1180), availableWidth)
-                    : Math.min(dp(680), w - in[0] - in[2] - dp(120));
+                    ? OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2,
+                            dp(1180), 1)
+                    : OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, dp(120), dp(680), 1);
             LinearLayout row = new LinearLayout(a);
             row.setOrientation(LinearLayout.HORIZONTAL);
             ScrollView ls = new ScrollView(a);
@@ -921,9 +935,8 @@ public final class KxMusicOverlay {
             panelBody = row;
         } else {
             // Panel floating dibuat lebih ramping agar tidak menutupi seluruh layar.
-            cw = fullScreenPlayer
-                    ? Math.min(dp(520), availableWidth)
-                    : Math.min(dp(320), w - in[0] - in[2] - dp(24));
+            cw = OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2,
+                    dp(fullScreenPlayer ? 520 : 320), 1);
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -949,10 +962,10 @@ public final class KxMusicOverlay {
         if (fullScreenPlayer) {
             // Full-screen player: controls and playlist remain inside a bounded, scrollable card.
             cl = new FrameLayout.LayoutParams(cw, maxH, Gravity.CENTER);
-            cl.leftMargin = in[0] + dp(12);
-            cl.rightMargin = in[2] + dp(12);
-            cl.topMargin = in[1] + dp(12);
-            cl.bottomMargin = in[3] + dp(12);
+            cl.leftMargin = in[0] + centeredSideGap;
+            cl.rightMargin = in[2] + centeredSideGap;
+            cl.topMargin = in[1] + panelTopGap;
+            cl.bottomMargin = in[3] + panelBottomGap;
         } else {
             int panelGravity = land
                     ? ((right ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL)
@@ -966,8 +979,8 @@ public final class KxMusicOverlay {
                 cl.leftMargin = in[0] + dp(12);
                 cl.rightMargin = in[2] + dp(12);
             }
-            cl.topMargin = in[1] + dp(10);
-            cl.bottomMargin = in[3] + dp(136);
+            cl.topMargin = in[1] + panelTopGap;
+            cl.bottomMargin = in[3] + panelBottomGap;
         }
         scrim.addView(card, cl);
         if (!land && !fullScreenPlayer) card.post(() -> {
@@ -2330,18 +2343,20 @@ public final class KxMusicOverlay {
                 android.view.View decorView = dialog.getWindow().getDecorView();
                 int availableW = decorView.getWidth() > 0 ? decorView.getWidth() : dm.widthPixels;
                 int availableH = decorView.getHeight() > 0 ? decorView.getHeight() : dm.heightPixels;
-                int width = Math.max(dp(200), Math.min(dp(520), availableW - dp(28)));
-                int height = Math.max(dp(160), Math.min(dp(620), availableH - dp(24)));
+                int width = OverlayLayoutBoundsPolicy.fitDimensionPx(
+                        availableW, dp(28), dp(520), dp(200));
+                int height = OverlayLayoutBoundsPolicy.fitDimensionPx(
+                        availableH, dp(24), dp(620), dp(160));
                 if (width != appliedSize[0] || height != appliedSize[1]) {
                     appliedSize[0] = width;
                     appliedSize[1] = height;
                     dialog.getWindow().setLayout(width, height);
                 }
             };
-            window.setLayout(Math.max(dp(200), Math.min(dp(520),
-                    a.getResources().getDisplayMetrics().widthPixels - dp(28))),
-                    Math.max(dp(160), Math.min(dp(620),
-                            a.getResources().getDisplayMetrics().heightPixels - dp(24))));
+            android.util.DisplayMetrics screen = a.getResources().getDisplayMetrics();
+            window.setLayout(
+                    OverlayLayoutBoundsPolicy.fitDimensionPx(screen.widthPixels, dp(28), dp(520), dp(200)),
+                    OverlayLayoutBoundsPolicy.fitDimensionPx(screen.heightPixels, dp(24), dp(620), dp(160)));
             window.getDecorView().addOnLayoutChangeListener((v, left, top, right, bottom,
                     oldLeft, oldTop, oldRight, oldBottom) -> {
                 if (right - left != oldRight - oldLeft || bottom - top != oldBottom - oldTop)
