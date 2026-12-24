@@ -84,6 +84,10 @@ public final class KxMusicBubble {
                 h.post(this::applyLook);
                 return;
             }
+            if (KxMusicModelView.PREF_KEY.equals(key)) {
+                h.post(() -> refresh());
+                return;
+            }
             if ("mu_disc".equals(key) || "mu_eqr".equals(key) || "mu_eq".equals(key)) {
                 h.post(() -> { if (disc != null) disc.invalidate(); });
             }
