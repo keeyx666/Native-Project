@@ -199,8 +199,8 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
 
     def test_probe_records_mode5_zero_flag_three_byte_skip_candidate_without_applying(self):
         strings = (
-            b"<NULL>\\x00CpkTocInfoEx\\x00FileName\\x00DirName\\x00FileSize\\x00"
-            b"ExtractSize\\x00FileOffset\\x00ID\\x00UserString\\x00CRC\\x00"
+            b"<NULL>\x00CpkTocInfoEx\x00FileName\x00DirName\x00FileSize\x00"
+            b"ExtractSize\x00FileOffset\x00ID\x00UserString\x00CRC\x00"
         )
         schema = bytes.fromhex(
             "5af405d0045a302c750c542feb9f245468ffe72e560ecd372a"
