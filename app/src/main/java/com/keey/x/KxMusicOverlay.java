@@ -1761,12 +1761,12 @@ public final class KxMusicOverlay {
         content.addView(enabled, lp(-1, -2, 0, 0, 0, 2));
 
         TextView stateHint = ui.text(
-                MusicEqualizer.status(a) + " · Saat Mati, preset dan nilai pita tetap tersimpan.",
+                MusicEqualizer.status(a) + " · Profil awal datar 0 dB; Bass Boost 0% sampai Anda menaikkannya.",
                 11, ui.MUTED, false);
         content.addView(stateHint, lp(-1, -2, 0, 0, 0, 10));
         Runnable refreshEqStatus = () -> content.postDelayed(
                 () -> stateHint.setText(MusicEqualizer.status(a)
-                        + " · Saat Mati, preset dan nilai pita tetap tersimpan."), 250);
+                        + " · Profil awal datar 0 dB; Bass Boost 0% sampai Anda menaikkannya."), 250);
 
         final int[] gains = MusicEqualizer.gains(a);
         TextView presetTitle = ui.single("Preset", 12, ui.MUTED, true);
