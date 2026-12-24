@@ -3,6 +3,7 @@ package com.keey.x;
 import android.Manifest;
 import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
+import android.bluetooth.BluetoothClass;
 import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
@@ -58,8 +59,17 @@ public final class KxAudioOut {
                     CharSequence n = bt.getProductName();
                     in.name = n == null ? fallback : n.toString();
                 } catch (SecurityException denied) { in.name = fallback; }
+                int deviceClass = bluetoothDeviceClass(c, bt);
                 boolean tws = isTwsName(in.name);
-                boolean speaker = bleSpeaker || (!bleHeadset && isSpeakerName(in.name));
+                boolean classSpeaker = deviceClass == BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER
+                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO
+                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HIFI_AUDIO
+                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_PORTABLE_AUDIO
+                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_VIDEO_DISPLAY_AND_LOUDSPEAKER;
+                boolean classHeadset = deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES
+                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET
+                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE;
+                boolean speaker = bleSpeaker || classSpeaker || (!bleHeadset && !classHeadset && isSpeakerName(in.name));
                 in.type = tws ? "bt_tws" : speaker ? "bt_speaker" : "bt_headset";
                 in.battery = btBattery(c, bt);
             } else if (wired != null) {
@@ -98,6 +108,18 @@ public final class KxAudioOut {
                 || n.contains("airpods") || n.contains("buds") || n.contains("freebuds")
                 || n.contains("soundcore liberty") || n.contains("jabra elite")
                 || n.contains("wf 1000");
+    }
+
+    private static int bluetoothDeviceClass(Context c, AudioDeviceInfo d) {
+        try {
+            if (Build.VERSION.SDK_INT >= 31 && btPermissionMissing(c)) return -1;
+            String address = d.getAddress();
+            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+            if (adapter == null || address == null || address.isEmpty()) return -1;
+            BluetoothDevice device = adapter.getRemoteDevice(address);
+            BluetoothClass bluetoothClass = device.getBluetoothClass();
+            return bluetoothClass == null ? -1 : bluetoothClass.getDeviceClass();
+        } catch (Throwable ignored) { return -1; }
     }
 
     private static int btBattery(Context c, AudioDeviceInfo d) {
