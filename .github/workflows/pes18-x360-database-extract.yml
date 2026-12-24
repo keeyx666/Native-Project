@@ -186,6 +186,8 @@ jobs:
           python - <<'PY'
           import json,pathlib
           source=pathlib.Path("work/extracted-pesdb/pes18-x360-database-extraction.json")
+          # Preserve the parser decision trail even when the source CPK has no validated tables.
+          pathlib.Path("reports/pes18-x360-database-extraction-detail.json").write_bytes(source.read_bytes())
           report=json.loads(source.read_text(encoding="utf-8"))
           if report.get("status")!="complete":
               raise SystemExit(f"database extraction did not complete: {report.get('status')}")
