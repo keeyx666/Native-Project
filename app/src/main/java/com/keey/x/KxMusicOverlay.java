@@ -127,6 +127,7 @@ public final class KxMusicOverlay {
     private View topPart;
     private View panelBody;
     private boolean panelLandscape;
+    private int panelWindowWidthPx = -1, panelWindowHeightPx = -1;
     private int lastImeDecorHeight = -1, lastImeDecorWidth = -1;
     private boolean restorePanelAfterRotation;
     private String restorePanelQuery = "";
@@ -747,6 +748,7 @@ public final class KxMusicOverlay {
         panelBaseLayout = null; playlistBaseLayout = null; panelBaseScrollFillViewport = false;
         panelWallpaper = null; panelWallpaperShade = null; panelWallpaperArt = null; ringSeek = null;
         panelCassette = null; playerModelView = null; centerCassetteView = null; playerArtStage = null;
+        panelWindowWidthPx = panelWindowHeightPx = -1;
         if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
         scrim = null;
         art = null; list = null; search = null;
@@ -799,6 +801,8 @@ public final class KxMusicOverlay {
         if (ui == null) return;
         ViewGroup d = decor();
         int w = d.getWidth(), hgt = d.getHeight();
+        panelWindowWidthPx = w;
+        panelWindowHeightPx = hgt;
         boolean land = MusicPanelLayoutPolicy.useLandscapeColumns(w, hgt, den);
         boolean fullScreenPlayer = standalone || a instanceof KxMusicPanelActivity;
         int[] in = insets();
@@ -1073,21 +1077,15 @@ public final class KxMusicOverlay {
     private void checkIme() {
         if (!open || cardView == null) return;
         ViewGroup d = decor();
-        boolean land = MusicPanelLayoutPolicy.useLandscapeColumns(
-                d.getWidth(), d.getHeight(), den);
-        // The panel is composed differently in portrait and landscape. Rebuild only the
-        // view tree on rotation, preserving the query, scroll position and keyboard state.
-        if (land != panelLandscape) {
-            rebuildPanelForRotation();
-            return;
-        }
+        int decorH = d.getHeight(), decorW = d.getWidth();
+        boolean land = MusicPanelLayoutPolicy.useLandscapeColumns(decorW, decorH, den);
         android.graphics.Rect r = new android.graphics.Rect();
         d.getWindowVisibleDisplayFrame(r);
         int[] in = insets();
         int[] decorOnScreen = new int[2];
         d.getLocationOnScreen(decorOnScreen);
         int visibleBottom = r.bottom - decorOnScreen[1];
-        int visibleGap = Math.max(0, d.getHeight() - visibleBottom - in[3]);
+        int visibleGap = Math.max(0, decorH - visibleBottom - in[3]);
         int ime = visibleGap;
         boolean imeVisible = ime >= dp(80);
         if (android.os.Build.VERSION.SDK_INT >= 30) {
@@ -1104,7 +1102,15 @@ public final class KxMusicOverlay {
             } catch (RuntimeException ignored) { }
         }
         if (!imeVisible || ime < dp(1)) ime = 0;
-        int decorH = d.getHeight(), decorW = d.getWidth();
+        // A stable window resize can keep the same orientation and still invalidate the
+        // panel's max width. Rebuild for meaningful width/height changes, but ignore the
+        // temporary height reduction caused only by the on-screen keyboard.
+        boolean viewportChanged = ViewportResizePolicy.requiresLayoutReflow(
+                panelWindowWidthPx, panelWindowHeightPx, decorW, decorH, dp(48), imeVisible);
+        if (land != panelLandscape || viewportChanged) {
+            rebuildPanelForRotation();
+            return;
+        }
         if (ime == imeShown && decorH == lastImeDecorHeight && decorW == lastImeDecorWidth) return;
         imeShown = ime;
         lastImeDecorHeight = decorH;

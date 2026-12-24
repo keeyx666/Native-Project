@@ -177,8 +177,9 @@ public final class GameShell {
 
     /** Dipanggil dari onConfigurationChanged: bangun ulang kerangka, pertahankan isi bila perlu. */
     public void onConfigurationChanged() {
+        // Screen-size changes can keep the same orientation (split-screen/freeform).
+        // Rebuild the active page even when the landscape flag itself did not change.
         boolean nowLand = isLandNow();
-        if (nowLand == landscape && root != null) return;
         View keep = currentRebuildable ? null : currentContent;
         if (keep != null && keep.getParent() instanceof ViewGroup) ((ViewGroup) keep.getParent()).removeView(keep);
         buildChrome();
@@ -531,13 +532,39 @@ public final class GameShell {
     }
 
     /** Pengaman: bila ukuran root ternyata tidak cocok dengan kerangka yang terpasang, bangun ulang sekali. */
+    private int lastRootViewportWidthPx = -1;
+    private int lastRootViewportHeightPx = -1;
+
+    private boolean isImeVisible(View view) {
+        if (Build.VERSION.SDK_INT >= 30) {
+            try {
+                WindowInsets insets = view.getRootWindowInsets();
+                if (insets != null) return insets.isVisible(WindowInsets.Type.ime());
+            } catch (RuntimeException ignored) { }
+        }
+        android.graphics.Rect visible = new android.graphics.Rect();
+        int[] location = new int[2];
+        view.getWindowVisibleDisplayFrame(visible);
+        view.getLocationOnScreen(location);
+        int hiddenBottom = location[1] + view.getHeight() - visible.bottom;
+        return hiddenBottom >= (ui == null ? 80 : ui.dp(80));
+    }
+
     private void watchOrientation(final View r) {
+        lastRootViewportWidthPx = -1;
+        lastRootViewportHeightPx = -1;
         r.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
             @Override public void onLayoutChange(View v, int l, int t, int rr, int b, int ol, int ot, int orr, int ob) {
                 int w = rr - l, h = b - t;
-                if (w <= 0 || h <= 0 || w == h || r != root) return;
+                if (w <= 0 || h <= 0 || r != root) return;
                 boolean wide = w > h;
-                if (wide == landscape) return;
+                boolean ime = isImeVisible(r);
+                boolean resized = ViewportResizePolicy.requiresLayoutReflow(
+                        lastRootViewportWidthPx, lastRootViewportHeightPx, w, h,
+                        ui == null ? 48 : ui.dp(48), ime);
+                lastRootViewportWidthPx = w;
+                if (!ime) lastRootViewportHeightPx = h;
+                if (wide == landscape && !resized) return;
                 r.removeOnLayoutChangeListener(this);
                 r.post(() -> {
                     if (r != root || rendering) return;
