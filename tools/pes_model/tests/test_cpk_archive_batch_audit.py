@@ -176,6 +176,37 @@ class InventorySummaryTests(unittest.TestCase):
         self.assertEqual(summary["path_category_counts"], {"voice": 2})
         self.assertEqual(len(summary["directory_entries"]), 3)
 
+    def test_preserves_unresolved_toc_packet_and_utf_layout_diagnostics(self):
+        diagnostic = {
+            "kind": "TOC_HDR",
+            "offset": 2048,
+            "status": "unresolved",
+            "error": "invalid CRI UTF table in packet b'TOC '",
+            "utf_diagnostic": {
+                "column_count": 8,
+                "descriptor_region_hex": "5a700000145a7d00001c",
+            },
+        }
+        report = {
+            "header_values": {"TocOffset": 2048, "TocSize": 147960},
+            "tables": [{"name": "CpkHeader"}],
+            "packets": [diagnostic],
+            "directory_table_validation": {
+                "toc_table_count": 0,
+                "usable_table_count": 0,
+                "unresolved_toc_packets": [diagnostic],
+            },
+            "directory_entry_count": 0,
+            "directory_entries": [],
+        }
+        summary = MODULE.summarize_inventory(report, lambda path: [])
+
+        self.assertEqual(summary["packets"], [diagnostic])
+        self.assertEqual(
+            summary["directory_table_validation"]["unresolved_toc_packets"][0]["utf_diagnostic"],
+            diagnostic["utf_diagnostic"],
+        )
+
 
 if __name__ == "__main__":
     unittest.main()
