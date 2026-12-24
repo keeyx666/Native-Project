@@ -19,6 +19,8 @@ Parser membaca identitas, nama/print name, nationality-region ID, tinggi/berat, 
 
 Blok appearance mengekspor key pemain, flag edit face/hairstyle/physique/strip, boot/glove IDs, kit settings, 14 parameter physique, parameter face, skin/face types, warna rambut/alis/facial hair, hairstyle controls, serta byte mentah yang belum punya semantik.
 
+The player motion section also exports seven documented packed fields as encoded and one-based in-game values: free kick, arm movement (dribbling/running), corner kick, hunching (dribbling/running), and penalty kick. The adjacent undocumented motion bits remain raw.
+
 Semua bitfield dibaca MSB-first mengikuti offset/ukuran yang didokumentasikan. Parser mempertahankan raw field dan tidak menebak arti padding/unknown bytes.
 
 ## Validasi pada snapshot
