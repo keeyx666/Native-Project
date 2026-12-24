@@ -24,7 +24,7 @@ class Pes18X360IdCrosscheckTests(unittest.TestCase):
                 {"player_id_le_candidate": 16842752, "player_id_be_candidate": 257},
             ])
             write_csv(appearance, ["player_id"], [
-                {"player_id": 91}, {"player_id": 141}, {"player_id": 450}
+                {"player_id": 91}, {"player_id": 256}, {"player_id": 257}
             ])
             report = cross_check(roster, appearance, "a" * 64)
             self.assertEqual(report["status"], "cross_checked")
