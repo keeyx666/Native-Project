@@ -2,26 +2,9 @@ name: PES2018 Targeted Patch Asset Audit
 
 on:
   workflow_dispatch:
-  push:
-    branches: [KeeyX-Update]
-    paths:
-      - .github/workflows/pes2018-targeted-patch-assets-audit.yml
-      - tools/pes_model/cpk_utf_inventory.py
-      - tools/pes_model/cpk_audio_candidate_inventory.py
-      - tools/pes_model/cpk_extract_audio_candidates.py
-      - tools/pes_model/acb_cue_inventory.py
-      - tools/pes_model/tests/test_acb_cue_inventory.py
-      - tools/pes_model/pes18_edit_payload.py
-      - tools/pes_model/pes18_zip_edit_data_audit.py
-      - tools/pes_model/tests/test_pes18_edit_payload.py
-      - tools/pes_model/pes18_x360_edit_roster.py
-      - tools/pes_model/tests/test_pes18_x360_edit_roster.py
-      - tools/pes_model/pes18_x360_id_crosscheck.py
-      - tools/pes_model/tests/test_pes18_x360_id_crosscheck.py
-      - tools/pes_model/pes18_callname_x360_name_crosscheck.py
-      - tools/pes_model/tests/test_pes18_callname_x360_name_crosscheck.py
-      - tools/pes18_cpk_mapper.py
-      - tools/pes_model/tests/test_pes18_cpk_mapper.py
+  # Release asset extraction is a targeted/manual evidence job. Fast parser
+  # regression tests run on every relevant parser commit without redownloading
+  # dt36_x36.cpk and the auxiliary ZIP/CPK assets.
 
 permissions:
   contents: read
@@ -279,10 +262,13 @@ jobs:
               json.dumps({"status":"cpk_mapper_failed","id_endianness_selected":None},indent=2)+"\n",encoding="utf-8")
           PY
           elif [ -s reports/dt36-cpk-map/player-appearance-index.csv ]; then
+            appearance_cpk_sha256=$(python -c 'import json; print(json.load(open("reports/dt36-cpk-map/source-asset-verification.json"))["sha256"])')
             python tools/pes_model/pes18_x360_id_crosscheck.py \
               --roster-csv reports/pes18-x360-edit-roster/pes18-x360-player-identities.csv \
               --appearance-csv reports/dt36-cpk-map/player-appearance-index.csv \
-              --output reports/pes18-x360-id-endianness-crosscheck.json
+              --appearance-cpk-sha256 "$appearance_cpk_sha256" \
+              --output reports/pes18-x360-id-endianness-crosscheck.json \
+              --verified-roster-csv reports/pes18-x360-edit-roster/pes18-x360-player-identities-verified.csv
           else
             python - <<'PY'
           import json,pathlib
