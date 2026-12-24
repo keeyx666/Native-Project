@@ -5,6 +5,31 @@
 
 ## 1. Repository and working checkpoint
 
+# KeeyX Native — Checkpoint 24 Desember 2026: X Universe portal + portrait binding
+
+- Repository: `keeyx666/Native-Project`; branch kerja `KeeyX-Update`. **Jangan ubah `main`.**
+- Source checkpoint: `4b4f05dfdf628958f8379686488bebca1f70d4cc`.
+- Branch comparison: **1,426 ahead, 0 behind**; baseline `main` tetap `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+- **Build KeeyX #827 — SUCCESS**: run `51501782909`. Unit test, Release APK build, signature/R8 verification, dan artifact upload lulus.
+- **Native unit tests #2347 — SUCCESS**: run `51501782844`. JVM tests, Debug APK compile, cloud `.Xsave` validation, backend syntax, dan All Rank contract tests lulus.
+- Release diagnostics artifact: `17733054437` (`KeeyX-1.0.0-release-diagnostics`, 62,844,448 bytes; ZIP digest `6ae3794a327031a9a1a0efa59ec5df3fc5a158c1ae98fda0e281042e65cbd26e`).
+- APK `KeeyX-1.0.0.apk`: 73,880,916 bytes; SHA-256 `8068f571df40e82dec1b097f4dafc65e36bad308fe4efe2e7efbbfeb8e003608`. Hash cocok dengan `SHA256SUMS.txt` pada artifact. Local file: `/mnt/data/KeeyX_Build_827/KeeyX-1.0.0.apk`.
+
+## UI X Universe
+- Main shell now exposes **one clearly labelled X Universe entry button** beside the KeeyX wordmark. The wordmark itself no longer silently opens the world selector.
+- X Universe opens exactly three choices: **X Legacy**, **X League**, and **X Majesty**. The selector has a premium, orientation-adaptive portal layout and three distinct accent identities; there are no extra modes.
+- Main home no longer has a direct Master League quick tile. That shortcut is replaced with Susunan XI, keeping entry to the three worlds centralized through X Universe.
+- X League and X Majesty have independent headers and no main-shell header/dock. X Legacy continues to use its separate Master League chrome.
+- Main shell retains its offline navigation; League/Majesty each return to X Universe through Ganti Dunia/back navigation.
+
+## Pemain / asset boundary
+- `GameScreens.avatar()` now passes the verified mapped PESDB provider card ID from `NativeCareerRepository.pesdbCardId()` to `PlayerPhotoView` before loading the internal card ID. This activates the existing local/Data Pack/opt-in automatic photo resolution path where a provider mapping exists.
+- If no verified `_pesdb_card_id` or local photo exists, the current avatar remains the branded fallback silhouette. Do not claim every roster player has a real portrait yet.
+- Match 3D is still not production-real: `keeyx_native_match.glb` remains the procedural blockout; the player registry still leaves individual `model_id` unset and marks shared model references as pending position/identity validation. A valid real model requires verified PES mesh, rig hierarchy, inverse binds, weights and animation compatibility. Do not replace with an unverified GLB or call it PES-integrated.
+- No physical-device visual test has been performed for the X Universe portal or player portraits. CI verifies compilation/tests/package/signature, not screenshot fidelity or actual network photo availability.
+
+
+
 - Repository: https://github.com/keeyx666/Native-Project
 - Working branch: `KeeyX-Update`.
 - **Never work on or push to `main`.** Implementation, tests, and handoff updates stay on `KeeyX-Update`.
