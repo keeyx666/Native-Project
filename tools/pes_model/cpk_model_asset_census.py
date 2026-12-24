@@ -36,6 +36,16 @@ except ImportError:
     from tools.pes_model.fmdl_mesh_inventory import inspect as inspect_fmdl
 
 MODEL_EXTENSIONS = {".model", ".fmdl", ".skl"}
+CORE_RIG_BONES = {
+    "sk_belly", "sk_chest", "sk_neck", "sk_head",
+    "sk_shoulder_l", "sk_shoulder_r",
+    "sk_upperarm_l", "sk_upperarm_r",
+    "sk_forearm_l", "sk_forearm_r",
+    "sk_hand_l", "sk_hand_r",
+    "sk_thigh_l", "sk_thigh_r",
+    "sk_leg_l", "sk_leg_r",
+    "sk_foot_l", "sk_foot_r",
+}
 MAX_CANDIDATES = 5000
 DEFAULT_MAX_FILE_BYTES = 128 * 1024 * 1024
 DEFAULT_MAX_TOTAL_BYTES = 512 * 1024 * 1024
@@ -101,6 +111,11 @@ def _structural_summary(model: dict[str, Any]) -> dict[str, Any]:
             "vertex_count": row.get("vertex_count"),
             "triangle_count": row.get("triangle_count"),
             "skinning_present": row.get("skinning_present"),
+            "weight_sum_min": row.get("weight_sum_min"),
+            "weight_sum_max": row.get("weight_sum_max"),
+            "fields": row.get("fields", []),
+            "vector_stats": row.get("vector_stats", {}),
+            "uv_stats": row.get("uv_stats"),
             "active_bone_index_histograms": row.get("active_bone_index_histograms", []),
         })
     meshes = []
