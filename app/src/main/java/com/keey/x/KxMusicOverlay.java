@@ -138,6 +138,18 @@ public final class KxMusicOverlay {
         }
     };
     private SharedPreferences registeredPosPrefs;
+    private SharedPreferences registeredVolumePrefs;
+    private final SharedPreferences.OnSharedPreferenceChangeListener volumeModeListener = (sp, key) -> {
+        if (!"enabled".equals(key)) return;
+        if (VolumeService.wanted(a)) installPanelOnly();
+        else install();
+    };
+
+    private void observeVolumeMode() {
+        if (registeredVolumePrefs != null) return;
+        registeredVolumePrefs = a.getSharedPreferences(VolumeService.PREFS, 0);
+        registeredVolumePrefs.registerOnSharedPreferenceChangeListener(volumeModeListener);
+    }
     private boolean installed;
     private boolean active = true;
     private final android.view.ViewTreeObserver.OnGlobalLayoutListener imeWatch = this::checkIme;
@@ -202,6 +214,7 @@ public final class KxMusicOverlay {
             registeredPosPrefs = a.getSharedPreferences(POS, 0);
             registeredPosPrefs.registerOnSharedPreferenceChangeListener(posListener);
         }
+        observeVolumeMode();
         installed = true;
         h.removeCallbacks(tick);
         if (active) {
@@ -256,7 +269,7 @@ public final class KxMusicOverlay {
         installedDecor = target;
         disc = new Disc(a);
         disc.setElevation(dp(10));
-        disc.setContentDescription("KeeyX Musik");
+        disc.setContentDescription("Ketuk untuk volume sistem, tahan untuk pemutar musik KeeyX, geser untuk memindahkan");
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP | Gravity.START);
         target.addView(disc, lp);
         disc.setOnClickListener(v -> showVolumePopup(v));
@@ -267,6 +280,7 @@ public final class KxMusicOverlay {
             registeredPosPrefs = a.getSharedPreferences(POS, 0);
             registeredPosPrefs.registerOnSharedPreferenceChangeListener(posListener);
         }
+        observeVolumeMode();
         installed = true;
         h.removeCallbacks(tick);
         if (active) {
@@ -819,6 +833,10 @@ public final class KxMusicOverlay {
         if (registeredPosPrefs != null) {
             registeredPosPrefs.unregisterOnSharedPreferenceChangeListener(posListener);
             registeredPosPrefs = null;
+        }
+        if (registeredVolumePrefs != null) {
+            registeredVolumePrefs.unregisterOnSharedPreferenceChangeListener(volumeModeListener);
+            registeredVolumePrefs = null;
         }
         if (installedDecor != null) {
             installedDecor.removeOnLayoutChangeListener(decorLayoutListener);
