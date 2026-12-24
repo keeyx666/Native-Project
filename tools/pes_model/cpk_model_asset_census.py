@@ -128,6 +128,48 @@ def core_rig_evidence(
         "full_body_rig_coverage_candidate": candidate,
     }
 
+def compare_bone_payloads(
+    model_matrices: list[dict[str, Any]], skeleton_records: list[dict[str, Any]],
+    *, tolerance: float = 1e-5,
+) -> dict[str, Any]:
+    """Compare same-name 12-float payloads without assigning transform semantics."""
+    skeleton_by_name = {record.get("name"): record for record in skeleton_records}
+    compared = 0
+    exact = 0
+    near = 0
+    max_diff = 0.0
+    rows = []
+    for matrix in model_matrices:
+        name = matrix.get("bone_name")
+        record = skeleton_by_name.get(name)
+        values = matrix.get("values")
+        reference = record.get("raw_float_payload_12") if record else None
+        if not isinstance(values, list) or not isinstance(reference, list) or len(values) != 12 or len(reference) != 12:
+            continue
+        diffs = [abs(float(a) - float(b)) for a, b in zip(values, reference)]
+        delta = max(diffs, default=0.0)
+        compared += 1
+        exact_match = all(diff == 0.0 for diff in diffs)
+        near_match = delta <= tolerance
+        exact += int(exact_match)
+        near += int(near_match)
+        max_diff = max(max_diff, delta)
+        rows.append({
+            "bone_name": name,
+            "exact_numeric_match": exact_match,
+            "within_tolerance": near_match,
+            "max_absolute_difference": round(delta, 9),
+        })
+    return {
+        "compared_bone_count": compared,
+        "exact_numeric_match_count": exact,
+        "within_tolerance_match_count": near,
+        "max_absolute_difference": round(max_diff, 9),
+        "tolerance": tolerance,
+        "per_bone": rows,
+        "interpretation": "Raw numeric correspondence only; does not identify matrix layout, transform space, or inverse-bind semantics.",
+    }
+
 def _sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
@@ -160,6 +202,7 @@ def _structural_summary(model: dict[str, Any]) -> dict[str, Any]:
         "model_version": model.get("model_version"),
         "bone_name_count": model.get("bone_name_count"),
         "bone_matrix_count": model.get("bone_matrix_count"),
+        "bone_matrices_in_file_order": model.get("bone_matrices_in_file_order", []),
         "bone_names": model.get("bone_names", []),
         "geometry_count": model.get("geometry_count", 0),
         "mesh_count": model.get("mesh_count", 0),
@@ -304,6 +347,7 @@ def census_cpk(
                                         "index": record.get("index"),
                                         "name": record.get("name"),
                                         "parent_index": record.get("parent_index"),
+                                        "raw_float_payload_12": record.get("raw_float_payload_12"),
                                         "parent_name": (
                                             skl_names[record["parent_index"]]
                                             if isinstance(record.get("parent_index"), int)
@@ -358,8 +402,11 @@ def census_cpk(
         if row.get("status") == "skl_structurally_validated"
     ]
     body_skl_names = set()
+    body_skl_records = []
     for skeleton_row in body_skl_rows:
-        body_skl_names.update((skeleton_row.get("skeleton") or {}).get("bone_names", []))
+        skeleton = skeleton_row.get("skeleton") or {}
+        body_skl_names.update(skeleton.get("bone_names", []))
+        body_skl_records.extend(skeleton.get("hierarchy", []))
 
     torso_candidates = []
     body_core_rig_candidates = []
@@ -388,7 +435,11 @@ def census_cpk(
         if weighted or mesh_groups:
             torso_candidates.append(row["path"])
 
+        model_matrices = row.pop("bone_matrices_in_file_order", [])
         row["active_bone_names"] = sorted(active)
+        row["body_skl_raw_numeric_payload_comparison"] = compare_bone_payloads(
+            model_matrices, body_skl_records
+        ) if body_skl_records else {"compared_bone_count": 0, "interpretation": "No validated body SKL supplied."}
         row.update(core_rig_evidence(
             bone_names, active, body_skl_names, row.get("path_category")
         ))
