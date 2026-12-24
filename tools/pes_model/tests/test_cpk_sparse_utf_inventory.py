@@ -197,35 +197,33 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
         self.assertEqual(probe["descriptor_region_hex"], schema.hex())
         self.assertEqual(parsed["columns"][6]["flags"] & 0xF0, 0x30)
 
-    def test_probe_records_mode5_zero_flag_three_byte_skip_candidate_without_applying(self):
+    def test_constant_user_string_value_is_not_misread_as_a_zero_flag(self):
         strings = (
-            b"<NULL>\x00CpkTocInfoEx\x00FileName\x00DirName\x00FileSize\x00"
-            b"ExtractSize\x00FileOffset\x00ID\x00UserString\x00CRC\x00"
+            b"<NULL>\\x00CpkTocInfoEx\\x00DirName\\x00FileName\\x00FileSize\\x00"
+            b"ExtractSize\\x00FileOffset\\x00ID\\x00UserString\\x00CRC\\x00"
         )
-        schema = bytes.fromhex(
-            "5af405d0045a302c750c542feb9f245468ffe72e560ecd372a"
-            "54ec18d0452a70000048000000005400000053"
-        )
-        self.assertEqual(len(schema), 44)
+        schema = b"".join([
+            b"\\x5a" + struct.pack(">I", 20),
+            b"\\x5a" + struct.pack(">I", 28),
+            b"\\x54" + struct.pack(">I", 37),
+            b"\\x54" + struct.pack(">I", 46),
+            b"\\x56" + struct.pack(">I", 58),
+            b"\\x54" + struct.pack(">I", 69),
+            b"\\x3a" + struct.pack(">I", 72) + struct.pack(">I", 0),
+            b"\\x54" + struct.pack(">I", 83),
+        ])
         packet = utf_table_with_raw_schema(schema, bytes(32), strings, 8)
         parsed = parse_utf(packet, 0)
         probe = probe_utf_layout(packet, 0)
 
-        # The parser intentionally rejects this mode-5 table; the probe only
-        # reports the raw zero-flag / three-byte / replacement-flag signature.
-        self.assertIsNone(parsed)
-        self.assertEqual(probe["descriptor_region_hex"], schema.hex())
-        self.assertEqual(
-            probe["zero_flag_skip3_candidates"],
-            [{
-                "marker_offset": 67,
-                "marker_hex": "00000000",
-                "replacement_flag_offset": 71,
-                "replacement_flag_hex": "54",
-                "following_name_offset_hex": "00000053",
-                "interpretation": "diagnostic_candidate_only_not_applied",
-            }],
-        )
+        self.assertIsNotNone(parsed)
+        # The four zero bytes after UserString's descriptor are its 4-byte
+        # constant value. The CRC descriptor begins immediately after them.
+        self.assertEqual(parsed["column_descriptors"][6]["flags"], 0x3A)
+        self.assertEqual(parsed["column_descriptors"][7]["descriptor_offset"], 71)
+        self.assertEqual(parsed["column_descriptors"][7]["flags"], 0x54)
+        self.assertEqual(parsed["columns"][7]["name"], "CRC")
+        self.assertNotIn("zero_flag_skip3_candidates", probe)
 
     def test_invalid_utf_packet_carries_bounded_raw_descriptor_evidence(self):
         name_offset = len(b"CpkTocInfo") + 1
