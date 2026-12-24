@@ -163,7 +163,7 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
         )
         self.assertEqual(probe["descriptor_region_length"], 44)
         self.assertEqual(probe["descriptor_region_hex"], schema.hex())
-        self.assertEqual(parsed["columns"][6]["storage"], 0x30)
+        self.assertEqual(parsed["columns"][6]["flags"] & 0xF0, 0x30)
 
     def test_unresolved_leading_names_do_not_shift_later_five_byte_descriptors(self):
         strings = (
@@ -195,7 +195,7 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
         )
         self.assertEqual(probe["descriptor_region_length"], 44)
         self.assertEqual(probe["descriptor_region_hex"], schema.hex())
-        self.assertEqual(parsed["columns"][6]["storage"], 0x30)
+        self.assertEqual(parsed["columns"][6]["flags"] & 0xF0, 0x30)
 
     def test_invalid_utf_packet_carries_bounded_raw_descriptor_evidence(self):
         name_offset = len(b"CpkTocInfo") + 1
