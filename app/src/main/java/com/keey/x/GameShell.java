@@ -362,7 +362,7 @@ public final class GameShell {
         // Sub-layar (mis. editor pemain dari tabel) kembali ke tabnya; layar utama tab lanjut ke tab pertama/Beranda.
         if ("mode-select".equals(section)) return false;
         if ("league".equals(section) || "majesty".equals(section)) {
-            open("mode-select", null);
+            open("home", "Ikhtisar");
             return true;
         }
         if (!currentTabRoot) { open(section, tab); return true; }
@@ -372,7 +372,7 @@ public final class GameShell {
         }
         String[] tabs = tabs(section);
         if (tab != null && !tab.equals(tabs[0])) { open(section, tabs[0]); return true; }
-        if (!"home".equals(section)) { open("mode-select", null); return true; }
+        if (!"home".equals(section)) { open("home", "Ikhtisar"); return true; }
         return false;
     }
 
@@ -1311,8 +1311,8 @@ public final class GameShell {
             LinearLayout items = ui.vbox();
             items.setGravity(Gravity.CENTER_HORIZONTAL);
             for (String[] item : NAV) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(60));
-                lp.bottomMargin = ui.dp(4);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(42));
+                lp.bottomMargin = ui.dp(2);
                 items.addView(dockItem(item[0], item[1], item[2], false, true), lp);
             }
             ScrollView scroll = new ScrollView(a);
