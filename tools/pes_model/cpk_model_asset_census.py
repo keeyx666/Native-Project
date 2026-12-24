@@ -142,8 +142,12 @@ def census_cpk(
     toc_offset = header.get("TocOffset")
     if not isinstance(content_offset, int) or not isinstance(toc_offset, int):
         raise CensusError("CPK inventory has no validated integer ContentOffset/TocOffset")
-    if not (0 <= content_offset < toc_offset <= cpk_path.stat().st_size):
-        raise CensusError("CPK content/TOC boundaries are invalid")
+    if not (
+        0 <= content_offset < cpk_path.stat().st_size
+        and 0 <= toc_offset < cpk_path.stat().st_size
+    ):
+        raise CensusError("CPK ContentOffset/TocOffset is outside the source file")
+    content_base = min(content_offset, toc_offset)
 
     candidates = select_model_entries(inventory.get("directory_entries", []))
     results = []
@@ -296,6 +300,7 @@ def census_cpk(
         "source_size_bytes": cpk_path.stat().st_size,
         "source_sha256": source_hash.hexdigest(),
         "source_title_id": header.get("CpkId"),
+        "cpk_content_base": content_base,
         "directory_entry_count": len(inventory.get("directory_entries", [])),
         "model_asset_candidate_count": len(candidates),
         "candidates_read_bytes": total_read,
