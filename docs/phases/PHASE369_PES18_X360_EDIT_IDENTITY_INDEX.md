@@ -42,6 +42,18 @@ The verified `dt36_x36.cpk` `PlayerAppearance.bin` comparison was run against th
 - Little-endian EDIT candidates: zero overlap with the 13,290 appearance IDs.
 - The configured confirmation thresholds require at least 95% appearance coverage and 90% roster coverage, with a strong separation from the alternate candidate. Big-endian passes the separation signal but fails both coverage thresholds, so the result remains **inconclusive**. No byte order is selected in the Data Pack or parser output.
 
+
+
+### Cross-check distribution shape (computed from the exported CSVs)
+
+The non-matches are not evenly distributed across the roster:
+
+- The BE candidate sequence is strictly increasing across all 19,315 EDIT records; the PlayerAppearance index is also strictly increasing across its 13,290 records.
+- Of the 7,289 roster IDs absent from the current appearance index, two large contiguous record-index runs account for 4,671: EDIT records 574–3,939 (3,366 IDs, values 16,836–20,381) and records 16,894–18,198 (1,305 IDs, values 117,562–122,017). The remaining 2,618 misses occur in smaller runs, including parts of the high 0x40000000-range ID region.
+- Of the 1,264 appearance IDs absent from the roster, the largest contiguous appearance-index run is records 12,012–12,219 (208 IDs, values 369,441–376,971); the other misses are fragmented across 173 additional runs.
+
+These clusters are evidence that the two lists may represent different roster slices, different data snapshots, or different inclusion rules. They do not prove which explanation is correct, and they do not justify inferring player identities from ID proximity or record order.
+
 The limited overlap may reflect different database snapshots, an incomplete appearance index for this roster, or another ID-space distinction; this comparison alone cannot distinguish those causes. Do not force-match the remaining 7,289 EDIT candidates or claim all 19,315 IDs are appearance-resolved.
 
 ## Statistics and roster limits
