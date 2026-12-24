@@ -48,7 +48,7 @@ jobs:
 
       - name: Resolve and verify pinned Release asset metadata
         env:
-          GH_TOKEN: \${{ github.token }}
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
