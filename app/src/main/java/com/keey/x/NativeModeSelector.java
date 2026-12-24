@@ -95,10 +95,18 @@ public final class NativeModeSelector {
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-1, -2);
         titleLp.topMargin = dp(activity, 8);
         heroContent.addView(title, titleLp);
+        TextView universe = label(activity, "Three Worlds, One Universe", 12, accent, true);
+        LinearLayout.LayoutParams universeLp = new LinearLayout.LayoutParams(-1, -2);
+        universeLp.topMargin = dp(activity, 5);
+        heroContent.addView(universe, universeLp);
         TextView subtitle = label(activity, "Satu gerbang. Tiga cara menjalani sepak bola.", 13, muted, false);
         LinearLayout.LayoutParams subtitleLp = new LinearLayout.LayoutParams(-1, -2);
         subtitleLp.topMargin = dp(activity, 5);
         heroContent.addView(subtitle, subtitleLp);
+        TextView motto = label(activity, "Your Football, Your Control.", 10.5f, muted, false);
+        LinearLayout.LayoutParams mottoLp = new LinearLayout.LayoutParams(-1, -2);
+        mottoLp.topMargin = dp(activity, 5);
+        heroContent.addView(motto, mottoLp);
         hero.addView(heroContent, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL));
         LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(-1, -2);
         heroLp.topMargin = dp(activity, landscape ? 13 : 18);
