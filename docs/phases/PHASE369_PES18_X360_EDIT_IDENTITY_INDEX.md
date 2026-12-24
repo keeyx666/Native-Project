@@ -147,3 +147,18 @@ The public [the4chancup/4ccEditor `pes18.cpp`](https://github.com/the4chancup/4c
 - This implementation assembles its numeric player ID least-significant byte first. The repository README describes it as a general PES 2015–2021 EDIT editor but does not establish that this exact ID byte order applies to the Xbox 360 source profile used here.
 
 Accordingly, 4ccEditor is used to corroborate the `0xBC` stride and field placement, not to force little-endian interpretation on the X360 payload. The Xbox source must be resolved against same-platform references; the current dt36 comparison still gives BE 12,026 overlaps versus LE zero, but fails the pre-set coverage thresholds. Keep `id_endianness_selected=null`.
+
+
+## PES18 database-source separation for follow-up ID validation
+
+Historical PES18 editor documentation describes the game database as several distinct files rather than one monolithic player index:
+
+- Main player records: `Player.bin` (with split variants such as `Player1.bin` through `Player6.bin` in some PC file lists).
+- Player-to-team/roster links: `PlayerAssignment.bin` (also split into numbered variants in some PC file lists).
+- Team metadata: `Team.bin`.
+- Other related tables: `Coach.bin`, `Competition.bin`, `CompetitionEntry.bin`, `CompetitionRegulation.bin`, `Stadium.bin`, `Tactics.bin`, and `TacticsFormation.bin`.
+- Appearance data: `PlayerAppearance.bin`, documented at a separate character appearance path.
+
+The historical PES2018Editor notes say its data-file mode uses the PES18 DT10 database files and a separate DT36 PlayerAppearance source; the DINO Editor notes also describe PC/Xbox 360/PS3 conversion support. These references justify searching and validating the tables separately, but they do not prove that the old editor's PC field decoding or file split applies unchanged to the current X360 patch release.
+
+For the current X360 source, `Player.bin` is the next candidate for a roster-domain comparison, `PlayerAssignment.bin` for team membership, `Team.bin` for team identity, and `PlayerAppearance.bin` for appearance references. Do not promote any of these path names to a decoded database until the actual TOC entries, stored/extract sizes, raw payload bytes, record geometry, and source hashes have been independently verified.
