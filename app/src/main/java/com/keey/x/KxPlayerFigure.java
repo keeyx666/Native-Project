@@ -40,6 +40,7 @@ public final class KxPlayerFigure extends View {
     private boolean longSleeves;
     private String socksStyle = "middle";
     private String accessoryStyle = "none";
+    private String hairStyleId = "default";
     private int bootColor = 0xFF111318;
     private int sockColor = 0xFFF0F2F5;
     /** sudut putar dalam derajat, 0 = menghadap depan. */
@@ -78,7 +79,7 @@ public final class KxPlayerFigure extends View {
     }
 
     /** Apply the saved cosmetic choices to this live 2.5D player figure. */
-    public void setAppearance(String kitId, String bootsId, String sleeveId,
+    public void setAppearance(String kitId, String bootsId, String hairId, String sleeveId,
             String socksId, String accessoryId, boolean hasTattoos) {
         String kit = kitId == null ? "home_red" : kitId.toLowerCase(java.util.Locale.ROOT);
         if (kit.contains("white") || kit.contains("away")) {
@@ -99,6 +100,7 @@ public final class KxPlayerFigure extends View {
                 : boot.contains("gold") ? 0xFFB58A2D : 0xFF171A20;
         String sleeve = sleeveId == null ? "short" : sleeveId;
         longSleeves = "long".equalsIgnoreCase(sleeve);
+        hairStyleId = hairId == null ? "default" : hairId.toLowerCase(java.util.Locale.ROOT);
         socksStyle = socksId == null ? "middle" : socksId.toLowerCase(java.util.Locale.ROOT);
         sockColor = kit2;
         accessoryStyle = accessoryId == null ? "none" : accessoryId.toLowerCase(java.util.Locale.ROOT);
@@ -252,6 +254,11 @@ public final class KxPlayerFigure extends View {
             float toe = back ? -2.5f : 3.5f;
             rf.set(lx - 4.2f * u, top + 92f * u, lx + 4.2f * u + toe * u * Math.abs(cos) * 0.4f, top + 97.5f * u);
             c.drawRoundRect(rf, 2.5f * u, 2.5f * u, p);
+            if ("ankle_tape".equals(accessoryStyle)) {
+                p.setColor(0xFFE9E2CB);
+                rf.set(lx - 3.7f * u, top + 88.5f * u, lx + 3.7f * u, top + 90.4f * u);
+                c.drawRoundRect(rf, 0.8f * u, 0.8f * u, p);
+            }
         }
 
         // celana
@@ -385,6 +392,11 @@ public final class KxPlayerFigure extends View {
             c.drawCircle(hx, hy, hr, p);
             p.setColor(KxUi.mix(hair, 0xFFFFFFFF, 0.1f));
             c.drawCircle(hx - sin * 2f * u, hy - 2f * u, hr * 0.55f, p);
+            if ("curly".equals(hairStyleId)) {
+                p.setColor(hair);
+                for (int curl = -2; curl <= 2; curl++)
+                    c.drawCircle(hx + curl * 3.0f * u, hy - 7.0f * u, 2.2f * u, p);
+            }
         } else if (face != null && !face.isRecycled()) {
             int save = c.save();
             float fw = hr * (0.55f + 0.45f * Math.abs(cos));
@@ -412,11 +424,31 @@ public final class KxPlayerFigure extends View {
             p.setColor(skin);
             c.drawCircle(hx, hy, hr, p);
             p.setColor(hair);
-            rf.set(hx - hr, hy - hr * 1.05f, hx + hr, hy - hr * 0.1f);
+            float hairDepth = "short".equals(hairStyleId) ? 0.48f
+                    : "curly".equals(hairStyleId) ? 0.18f : 0.1f;
+            rf.set(hx - hr, hy - hr * 1.05f, hx + hr, hy - hr * hairDepth);
             c.drawArc(rf, 180, 180, true, p);
+            if ("curly".equals(hairStyleId)) {
+                for (int curl = -2; curl <= 2; curl++)
+                    c.drawCircle(hx + curl * 3.1f * u, hy - 6.2f * u, 2.4f * u, p);
+            }
             tx.setColor(0xCC000000);
             tx.setTextSize(5.2f * u);
             c.drawText(initials, hx, hy + 3.6f * u, tx);
+        }
+
+        if (!"none".equals(accessoryStyle)) {
+            if ("headband".equals(accessoryStyle)) {
+                p.setColor(0xFFE9E2CB);
+                rf.set(hx - hr * 0.88f, hy - hr * 0.36f, hx + hr * 0.88f, hy - hr * 0.08f);
+                c.drawRoundRect(rf, 1.5f * u, 1.5f * u, p);
+            } else if ("face_mask".equals(accessoryStyle) && !back) {
+                p.setColor(0xFFCBD4DE);
+                rf.set(hx - hr * 0.64f, hy + hr * 0.08f, hx + hr * 0.64f, hy + hr * 0.55f);
+                c.drawRoundRect(rf, 2.4f * u, 2.4f * u, p);
+                p.setColor(0xFF8B9AAA);
+                c.drawLine(rf.left, rf.centerY(), rf.right, rf.centerY(), p);
+            }
         }
     }
 }
