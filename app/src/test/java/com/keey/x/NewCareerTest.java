@@ -128,6 +128,50 @@ public class NewCareerTest {
                 NewCareer.clubId(o.league, o.club)).size());
     }
 
+    @Test public void selectedOfficialClubCanStartWhenOpponentRosterIsMissing() throws Exception {
+        NewCareer.Options o = opts(1, 0);
+        o.requireSelectedOfficialSquad = true;
+        JSONObject players = new JSONObject();
+        long selectedClub = NewCareer.clubId(o.league, o.club);
+        for (int slot = 0; slot < NewCareer.SQUAD_SIZE; slot++) {
+            String id = "selected-official-" + slot;
+            players.put(id, new JSONObject().put("id", id).put("card", id).put("club", selectedClub)
+                    .put("name", "Selected Official " + slot)
+                    .put("pos", GameData.POS[slot % GameData.POS.length])
+                    .put("ovr", 65 + (slot % 15)).put("age", 25).put("nat", "ESP").put("status", "active"));
+        }
+        o.sourceWorld = new JSONObject().put("players", players);
+        JSONObject root = NewCareer.build(o);
+        JSONObject world = new JSONObject(root.getJSONObject("meta").getString("iml_world_v1"));
+        assertTrue(world.optBoolean("keeyx_generated", false));
+        assertTrue(world.optBoolean("keeyx_mixed_rosters", false));
+        assertEquals(1, world.optInt("keeyx_official_club_count"));
+        assertEquals(NewCareer.SQUAD_SIZE, NewCareer.realSquad(world, selectedClub).size());
+        long opponent = NewCareer.clubId(o.league, (o.club + 1) % NewCareer.LEAGUES[o.league].clubs.length);
+        assertEquals(NewCareer.SQUAD_SIZE, NewCareer.realSquad(world, opponent).size());
+    }
+
+    @Test public void selectedOfficialClubRejectsIfItsOwnRosterIsIncomplete() throws Exception {
+        NewCareer.Options o = opts(1, 0);
+        o.requireSelectedOfficialSquad = true;
+        JSONObject players = new JSONObject();
+        for (int slot = 0; slot < NewCareer.SQUAD_SIZE - 1; slot++) {
+            String id = "partial-selected-" + slot;
+            players.put(id, new JSONObject().put("id", id).put("card", id)
+                    .put("club", NewCareer.clubId(o.league, o.club))
+                    .put("name", "Partial " + slot).put("pos", GameData.POS[slot % GameData.POS.length])
+                    .put("ovr", 65).put("age", 25).put("status", "active"));
+        }
+        o.sourceWorld = new JSONObject().put("players", players);
+        try {
+            NewCareer.build(o);
+            fail("selected club must still require 30 official source players");
+        } catch (IllegalStateException expected) {
+            assertTrue(expected.getMessage().contains(NewCareer.LEAGUES[o.league].clubs[o.club]));
+            assertTrue(expected.getMessage().contains("29/30"));
+        }
+    }
+
     @Test public void officialCareerRejectsMissingSourceRoster() throws Exception {
         NewCareer.Options o = opts(0, 0);
         o.requireOfficialSquads = true;

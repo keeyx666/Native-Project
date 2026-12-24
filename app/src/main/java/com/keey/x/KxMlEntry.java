@@ -271,7 +271,11 @@ final class KxMlEntry {
         segRow.setPadding(ui.dp(24), ui.dp(8), ui.dp(12), ui.dp(4));
         segRow.addView(seg);
         page.addView(segRow, ui.match());
-        TextView modeNote = ui.text("Karier Offline memakai roster resmi dari save sumber yang memenuhi syarat dan disimpan sebagai .Xsave. Model visual PES dipasang setelah aset lolos validasi; Liga Online memakai katalog resmi server KeeyX.", 11.5f, ui.MUTED, false);
+        boolean hasSourceSave = host.save() != null;
+        TextView modeNote = ui.text(hasSourceSave
+                ? "Klub pilihan memakai 30 pemain resmi dari save sumber. Klub lain memakai roster resmi bila tersedia dan dilengkapi skuad KeeyX jika data kurang. Simpan hasil karier sebagai .Xsave."
+                : "Belum ada save sumber. Kamu tetap bisa mulai dengan skuad fiktif KeeyX, atau buka .Xsave resmi untuk memakai pemain asli. Liga Online memakai katalog server KeeyX.",
+                11.5f, ui.MUTED, false);
         modeNote.setPadding(ui.dp(24), ui.dp(2), ui.dp(24), ui.dp(8));
         page.addView(modeNote, ui.match());
 

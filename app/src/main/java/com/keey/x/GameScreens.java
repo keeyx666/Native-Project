@@ -7365,7 +7365,7 @@ public final class GameScreens implements GameShell.Renderer {
             o.club = ci;
             o.coachName = coach;
             o.seed = System.currentTimeMillis() & 0x7fffffffL;
-            o.requireOfficialSquads = requireOfficial;
+            o.requireSelectedOfficialSquad = requireOfficial;
 
             int realClubs = 0;
             if (requireOfficial) {
@@ -7409,7 +7409,9 @@ public final class GameScreens implements GameShell.Renderer {
             host.loadDocument(doc);
             shell.open("home", "Ikhtisar");
             if (requireOfficial) {
-                toast("Karier baru dimulai dengan roster resmi (" + realClubs + " klub). Tekan Simpan untuk membuat file .Xsave.");
+                toast("Klub pilihan memakai 30 pemain resmi. " + realClubs + "/"
+                        + NewCareer.LEAGUES[li].clubs.length
+                        + " klub memiliki skuad resmi lengkap; klub lain dilengkapi KeeyX bila sumbernya kurang. Tekan Simpan untuk membuat .Xsave.");
             } else {
                 toast("Karier KeeyX dimulai dengan skuad fiktif. Pemain bukan roster resmi PES. Tekan Simpan untuk membuat file .Xsave.");
             }

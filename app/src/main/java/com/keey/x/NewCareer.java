@@ -128,8 +128,10 @@ public final class NewCareer {
         public JSONObject sourceWorld;
         /** card -> JSON gameplayer asli (skill, atribut, gaya main) dari save sumber. */
         public java.util.Map<String, JSONObject> sourceCards;
-        /** Jika true, karier hanya boleh dibuat bila semua klub liga punya 30 pemain sumber asli. */
+        /** Strict mode: every club in the league must have 30 official source players. */
         public boolean requireOfficialSquads;
+        /** Selected-club mode: selected club needs 30 official players; opponents may be completed by KeeyX. */
+        public boolean requireSelectedOfficialSquad;
     }
 
     /** Pemain asli klub cid dari save sumber, urut susunan 4-3-3 (11 starter terbaik per lini) lalu cadangan. */
@@ -294,15 +296,21 @@ public final class NewCareer {
         if (o.league < 0 || o.league >= LEAGUES.length) throw new IllegalArgumentException("Liga tidak valid");
         League lg = LEAGUES[o.league];
         if (o.club < 0 || o.club >= lg.clubs.length) throw new IllegalArgumentException("Klub tidak valid");
-        if (o.requireOfficialSquads) {
+        if (o.requireOfficialSquads || o.requireSelectedOfficialSquad) {
             List<String> incomplete = new ArrayList<>();
-            for (int c = 0; c < lg.clubs.length; c++) {
+            int from = o.requireOfficialSquads ? 0 : o.club;
+            int to = o.requireOfficialSquads ? lg.clubs.length : o.club + 1;
+            for (int c = from; c < to; c++) {
                 int available = realSquad(o.sourceWorld,
                         sourceClubId(o.sourceWorld, lg.clubs[c], clubId(o.league, c))).size();
                 if (available < SQUAD_SIZE)
                     incomplete.add(lg.clubs[c] + " " + available + "/" + SQUAD_SIZE);
             }
             if (!incomplete.isEmpty()) {
+                if (o.requireSelectedOfficialSquad && !o.requireOfficialSquads) {
+                    throw new IllegalStateException("Skuad resmi klub pilihan " + incomplete.get(0)
+                            + " belum lengkap. Dibutuhkan 30 pemain resmi di save sumber.");
+                }
                 StringBuilder detail = new StringBuilder();
                 int limit = Math.min(5, incomplete.size());
                 for (int i = 0; i < limit; i++) {
@@ -329,17 +337,20 @@ public final class NewCareer {
         long nextCard = CARD_BASE;
         double myPayroll = 0;
         int captainIdx = 0, captainScore = -1;
+        boolean generatedSquadPlayersUsed = false;
+        int completeOfficialClubCount = 0;
 
         for (int c = 0; c < lg.clubs.length; c++) {
             long cid = clubId(o.league, c);
             int power = lg.power[c];
             double payroll = 0;
             List<JSONObject> real = realSquad(o.sourceWorld, sourceClubId(o.sourceWorld, lg.clubs[c], cid));
-            boolean useReal = real.size() >= 16;
+            if (real.size() >= SQUAD_SIZE) completeOfficialClubCount++;
             int count = SQUAD_SIZE;
             for (int k = 0; k < count; k++) {
-                // Pakai seluruh data pemain asli yang tersedia; slot tanpa data sumber memakai template.
+                // Preserve official records where available; fill only missing slots with a KeeyX template.
                 JSONObject rec = k < real.size() ? real.get(k) : null;
+                if (rec == null) generatedSquadPlayersUsed = true;
                 int slotPos = SQUAD_POS[Math.min(k, SQUAD_POS.length - 1)];
                 int pos = rec != null ? recPos(rec, slotPos) : slotPos;
                 int ovr = rec != null ? recOvr(rec) : playerOvr(power, k, rnd);
@@ -440,7 +451,12 @@ public final class NewCareer {
                 .put("w2", new JSONObject().put("win", "S1-SUMMER").put("to", "2026-08-31")
                         .put("buys", new JSONObject()).put("sells", new JSONObject()))
                 .put("cal", new JSONObject().put("date", o.startDate))
-                .put("keeyx_generated", !o.requireOfficialSquads);
+                .put("keeyx_generated", generatedSquadPlayersUsed)
+                .put("keeyx_mixed_rosters", o.sourceWorld != null && generatedSquadPlayersUsed && completeOfficialClubCount > 0)
+                .put("keeyx_official_club_count", completeOfficialClubCount)
+                .put("keeyx_roster_policy", o.requireOfficialSquads ? "all-clubs-official"
+                        : o.requireSelectedOfficialSquad ? "selected-club-official-with-fallback"
+                        : o.sourceWorld != null ? "source-where-available-with-fallback" : "keeyx-generated");
 
         // Jadwal liga: round-robin dua putaran.
         List<Long> members = new ArrayList<>();
