@@ -2475,8 +2475,26 @@ public final class GameScreens implements GameShell.Renderer {
             return c != 0 ? c : (Integer) x[0] - (Integer) y[0];
         });
 
-        // ---- daftar kartu, dikelompokkan Starters / Substitutes / Reserves (hanya tanpa pencarian)
+        // Ringkasan skuad mengikuti hasil pencarian/filter aktif, bukan jumlah statis seluruh save.
         boolean grouped = sv != null && needle.isEmpty();
+        int starters = 0, substitutes = 0, reserves = 0;
+        for (Object[] row : rows) {
+            int group = (Integer) row[4];
+            if (group == 0) starters++;
+            else if (group == 1) substitutes++;
+            else reserves++;
+        }
+        View[] playerStats = grouped
+                ? new View[]{idxStat("TERFILTER", String.valueOf(rows.size())),
+                        idxStat("STARTER", String.valueOf(starters)),
+                        idxStat("CADANGAN", String.valueOf(substitutes)),
+                        idxStat("RESERVE", String.valueOf(reserves))}
+                : new View[]{idxStat("HASIL", String.valueOf(rows.size())),
+                        idxStat("TOTAL DATABASE", String.valueOf(repo.playerCount()))};
+        p.addView(idxGrid(playerStats, land ? playerStats.length : Math.min(2, playerStats.length)),
+                ui.margins(0, 0, 0, 12));
+
+        // ---- daftar kartu, dikelompokkan Starters / Substitutes / Reserves (hanya tanpa pencarian)
         String[] gname = {"Starters", "Substitutes", "Reserves"};
         for (int g = 0; g < (grouped ? 3 : 1); g++) {
             int n = 0;
@@ -2623,6 +2641,15 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout side = ui.vbox();
         side.setGravity(Gravity.CENTER);
         side.setPadding(ui.dp(4), 0, 0, 0);
+        int overall = pl.optInt("_overall", 0);
+        if (overall > 0) {
+            TextView rating = ui.num(String.valueOf(overall), 21, ui.ACCENT);
+            rating.setGravity(Gravity.CENTER);
+            rating.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.13f), 10,
+                    KxUi.alpha(ui.ACCENT, 0.42f)));
+            rating.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4));
+            side.addView(rating, new LinearLayout.LayoutParams(ui.dp(54), -2));
+        }
         if (num > 0) {
             TextView sn = ui.num(String.valueOf(num), 22, ui.TEXT);
             sn.setGravity(Gravity.CENTER);
