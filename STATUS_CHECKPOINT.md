@@ -1,21 +1,22 @@
 # KeeyX Native — Status Checkpoint 24 Desember 2026
 
-## Status terkini (code checkpoint `215e5f9`; Release #755 SUCCESS)
-- Repository: `keeyx666/Native-Project`; branch kerja satu-satunya `KeeyX-Update`.
-- Latest verified code checkpoint: `215e5f992fa4b1c59a04b0bb56ad475217c47712`.
-- `main` tetap di `bdd0a09a88b1a693df15076ee48631c45f6a3367`; tidak diubah. Branch kerja: 1335 ahead, 0 behind.
-- Native unit tests #2256 / run `51484126634`: **SUCCESS** — JVM unit tests, compile Debug APK, cloud `.Xsave` validation, backend syntax, and All Rank leaderboard contract.
-- Build KeeyX #755 / run `51484126271`: **SUCCESS** — unit tests, signed APK Release, APK signature verification, R8 mapping, and artifact upload.
-- Release diagnostics artifact: `17727010624` (62,825,992 bytes; ZIP digest `fd9e4b147bd6e055fed339a227623d1635da4589ee3db296f7602758460a9d11`). Native unit-test report artifact: `17725643944`.
-- APK `KeeyX-1.0.0.apk`: 73,864,532 bytes; SHA-256 `299c9c3a0928307d3b22bb197d83dc824f641dcd7b2e3fe4cc3113fd6049b179` (matches the internal `SHA256SUMS.txt`; Release workflow signature verification passed).
-- UI/native alignment: navigation IDs now match the five index tabs (`home`, `players`, `money`, `coach`, `hist`), with `money` mapped to native `finance`; legacy shortcuts route to native pages. Account status uses refresh-token identity; Online network paths refresh access tokens on worker threads; VIP status displays verified entitlement instead of a hard-coded label.
-- Splash: native splash reuses the same stadium WebP from `source-reference/index.html`, with slow camera push, floodlight beams, vignette, glass wordmark plate, metallic branding, and 4.5-second duration. Asset and duration regression tests pass.
-- Music overlay duplication: partial overlay is disposed before fallback creation, preventing a stale attached disc from remaining beside the fallback control.
-- Roster import: club membership can be resolved via club roster arrays and embedded club IDs; official roster provenance is preserved separately from generated KeeyX squads.
-- **Device verification still required:** verify splash rendering, all tab/header/module buttons, portrait/landscape spacing and cutouts, touch targets, replay performance, and device audio. CI success is not a substitute for physical-device testing.
-- **Important limits:** backend login/Online still depends on valid server/provider configuration; manual top-up remains postponed to the final phase; production PES18 mesh/rig integration is not complete (the Filament match player remains a procedural blockout); tattoo/accessory rendering and device-level audio routing remain open.
-- Telegram credit remains out of scope per the earlier clarification.
-- Historical checkpoints below are preserved for context; old “not yet built/tested” notes refer to the stage at which they were written, not the verified Release #755 status.
+## Status terkini (screenshot roster Alavés 0/30; Release #758 SUCCESS)
+- Repository: `keeyx666/Native-Project`; branch kerja: `KeeyX-Update`.
+- Latest verified code checkpoint: `a85dcce07fab7125a9ccf486ad8e1d1ce07c11a1`.
+- `main` tetap di `bdd0a09a88b1a693df15076ee48631c45f6a3367`; tidak diubah. Branch kerja: 1339 ahead, 0 behind.
+- Native unit tests #2260 / run `51486184591`: **SUCCESS** — JVM unit tests, compile Debug APK, strict cloud `.Xsave` validation, backend syntax, All Rank leaderboard contract.
+- Build KeeyX #758 / run `51486184600`: **SUCCESS** — unit tests, signed Release APK, APK signature verification, R8 mapping, and artifact upload.
+- Release diagnostics artifact: `17727209038` (62,828,230 bytes; ZIP digest `52274aa866746e6bcfa97b72dbd109ee0b14d16e880d3060f510f9f21d972b5a`). Native unit-test report artifact: `17726733233`.
+- APK `KeeyX-1.0.0.apk`: 73,864,532 bytes; SHA-256 `da2c0cf70765072ad0c946090d732dd9e6e5a2cfe5ee476ef7ce1278f084371a` (matches internal `SHA256SUMS.txt`; Release workflow signature verification passed).
+- **Roster error fixed:** career creation no longer rejects Barcelona (or another selected club) merely because an unrelated opponent such as Deportivo Alavés has 0/30 source players. Selected club must still have 30 official players; opponent squads use official source records when available and KeeyX fills only missing slots.
+- Mixed-roster provenance is explicit: `keeyx_generated=true` when synthetic squad players were needed, with `keeyx_mixed_rosters`, `keeyx_official_club_count`, and `keeyx_roster_policy`. Mixed saves are not accepted as fully official source catalogs later.
+- No-source flow: the new-career screen distinguishes a valid official `.Xsave` from a generated/empty catalog and offers “Buka save resmi” or “Mulai skuad KeeyX”. It no longer tries to treat an empty or generated catalog as official.
+- Regression coverage: selected official club succeeds with missing opponents; selected club with 29/30 is rejected with the selected club name; mixed provenance is marked; empty/generated sources are rejected.
+- Other UI work remains in the same branch: reference-aligned navigation, native shortcut routing, account refresh on Online API paths, verified VIP label, and the cinematic stadium splash.
+- **Device verification still required:** test the new source-choice flow on the Android device, inspect splash and navigation visually, and verify portrait/landscape layout and tap areas. CI success is not a substitute for physical-device testing.
+- **Important limits:** backend login/Online requires valid server/provider configuration; manual top-up remains deferred to the final phase; production PES18 mesh/rig integration is not complete; audio routing and device-level replay/performance checks remain open.
+- Telegram credit remains out of scope.
+- Historical checkpoints below are preserved; older notes about incomplete rosters or unverified builds refer to the stage when they were written, not to Release #758.
 
 
 ---

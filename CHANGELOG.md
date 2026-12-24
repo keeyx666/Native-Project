@@ -1,3 +1,12 @@
+## 2026-12-24 — Perbaikan validasi roster karier baru (Alavés 0/30)
+- Memperbaiki validasi yang sebelumnya mewajibkan setiap klub liga memiliki 30 pemain sumber, sehingga klub pilihan Barcelona ikut gagal hanya karena Deportivo Alavés tidak ditemukan pada save sumber.
+- Mode roster resmi kini mewajibkan 30 pemain resmi untuk klub pilihan; klub lain memakai pemain sumber bila tersedia dan slot yang hilang dilengkapi roster KeeyX.
+- Save dengan pemain sintetis ditandai sebagai mixed/generated; tidak dapat diklaim sebagai sumber roster PES resmi untuk karier berikutnya.
+- Sumber resmi harus memiliki katalog `iml_world_v1.players` yang tidak kosong dan tidak bertanda generated. UI membedakan buka `.Xsave` resmi dari mulai dengan skuad fiktif KeeyX.
+- Tes regresi mencakup lawan tanpa roster, klub pilihan kurang dari 30 pemain, provenance campuran, serta katalog sumber kosong/generated.
+- Native #2260 dan Build KeeyX #758: **SUCCESS** pada commit `a85dcce07fab7125a9ccf486ad8e1d1ce07c11a1`.
+- Release APK SHA-256: `da2c0cf70765072ad0c946090d732dd9e6e5a2cfe5ee476ef7ce1278f084371a`. Pemeriksaan perangkat fisik tetap diperlukan untuk memastikan alur pada UI Android.
+
 ## 2026-12-24 — Penyelarasan UI native, sesi akun Online, dan splash stadion sinematik
 - Menyelaraskan lima kunci dock native dengan `index.html`: `home`, `players`, `money`, `coach`, dan `hist`; alias `money` diarahkan ke layar native `finance`.
 - Mengarahkan shortcut modul lama ke halaman native yang sesuai dan menambahkan tes regresi alias navigasi.
