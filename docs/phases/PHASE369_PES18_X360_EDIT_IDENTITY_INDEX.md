@@ -162,3 +162,27 @@ Historical PES18 editor documentation describes the game database as several dis
 The historical PES2018Editor notes say its data-file mode uses the PES18 DT10 database files and a separate DT36 PlayerAppearance source. The 2018 [DinoTem Editor 18 release notes from its developer](https://lagun-2.blogspot.com/2018/04/pcxboxps3-dinotem-editor-18-by.html) explicitly advertise PC/XBOX/PS3 support and list `Player.bin`, `PlayerAssignment.bin`, `PlayerAppareance.bin`, and `Team.bin` as separate editable files. These references justify searching and validating the tables separately, but they do not provide a source decoder or prove that the historical tool's field decoding applies unchanged to the current X360 patch release.
 
 For the current X360 source, `Player.bin` is the next candidate for a roster-domain comparison, `PlayerAssignment.bin` for team membership, `Team.bin` for team identity, and `PlayerAppearance.bin` for appearance references. Do not promote any of these path names to a decoded database until the actual TOC entries, stored/extract sizes, raw payload bytes, record geometry, and source hashes have been independently verified.
+
+
+## 36-package content.rar audit — directory and DpFileList results
+
+The completed [PES2018 Extra Release Asset Audit run 51534460076](https://github.com/keeyx666/Native-Project/actions/runs/51534460076) verified all seven split-RAR volumes, reassembled the archive, and passed the archive integrity test. Its artifact is `pes2018-extra-release-assets-audit` (182,424,910 bytes; SHA-256 `c335aee2eb76157e38ac1c35dadec95241c45cdd9649410a61824bdd76ca16ec`).
+
+### DpFileList / outer STFS relationship
+
+- The DpFileList contains 64 fixed 48-byte slots, of which 36 are active and 28 are zero padding.
+- The 36 active entries are uniquely named `00-ELITTEE_SOOCCER.cpk` through `35-ELITTEE_SOOCCER.cpk`, with priorities descending from 36 to 1.
+- The exact filename join matched 36/36 DpFileList entries to exactly one STFS package. There are no duplicate DpFileList names, missing package names, or STFS packages not referenced by DpFileList.
+- All 36 outer STFS packages passed CRC/block verification and the PES18 title/content/layout checks.
+
+### Inner CPK directory coverage and database-path search
+
+The sequential CPK batch reader fully parsed 19/36 inner CPK TOCs; 16 were partial and one failed. Across the 19 fully parsed directory listings, the retained `database_path_candidate_count` was zero for the known filenames (`Player.bin`, `PlayerAssignment.bin`, `Team.bin`, `Coach.bin`, `PlayerAppearance.bin`, `RefereeAppearance.bin`, and the listed competition/tactics tables) and `/pesdb/` paths. The complete directory lists for the parsed packages instead show audio, stadium, uniform, and stadium-adjacent assets.
+
+A separate nested character-asset probe parsed 35/36 inner TOCs and found 3,967 model/rig/material/texture path candidates, of which 3,592 uncompressed raw files (113,694,966 bytes total) were extracted under its bounded per-file, per-package and archive budgets. This probe is character/model-path focused; it is not a substitute for a complete database TOC inventory. Its one unreadable CPK and the 16 partial listings from the batch reader remain unresolved.
+
+**Interpretation:** the 36-package RAR content set is not yet a proven source of the main player database tables. No known player/team database file was located in the 19 complete CPK TOCs, but the incomplete and failed TOCs prevent a repository-wide absence claim. The DpFileList match validates package membership and order, not the presence or completeness of a PES18 player database.
+
+### EDIT save from the same RAR
+
+The RAR's `EDIT00000000` STFS SAVE container and all 1,271 `data.bin` blocks passed integrity checks. Its `data.bin` is 5,203,344 bytes with SHA-256 `46c74d001c93d086c283e910b399b8eae3bf7e77deee14acb27f0d5c0373ab3b`, distinct from the same-sized callname ZIP member (`be219373d7bfbdb3f95a97a424ebac08662e59fb90bc2dc77ce8e3601184d078`). The earlier generic PC EDIT/PESX parser rejected the RAR payload (PC count interpretation 29,515; full PESX type rejected). A separate X360 identity-only fallback has now been added and is being tested against this RAR source; until its artifact is available, the RAR save's X360 player count and names remain unconfirmed.
