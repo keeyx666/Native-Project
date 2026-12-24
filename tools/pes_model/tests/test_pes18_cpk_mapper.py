@@ -35,7 +35,7 @@ class CriUtfValueTests(unittest.TestCase):
             read_value(struct.pack(">II", 5, 2), 0, 11, b"", b"abcdef")
 
     def test_constant_data_reference_uses_exact_data_section(self):
-        strings = b"Table\\0field\\0"
+        strings = b"Table" + bytes([0]) + b"field" + bytes([0])
         body = bytearray(24)
         body.extend(bytes([0x3B]))  # constant storage, data-reference type
         body.extend(struct.pack(">I", 6))
