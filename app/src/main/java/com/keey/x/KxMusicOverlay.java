@@ -1516,7 +1516,7 @@ public final class KxMusicOverlay {
         wrap.setGravity(Gravity.CENTER_VERTICAL);
         TextView label = ui.text("Model pemutar & tombol overlay", 11, ui.MUTED, true);
         wrap.addView(label, new LinearLayout.LayoutParams(0, -2, 1f));
-        playerModelButton = smallBtn("Vinyl  ▾");
+        playerModelButton = smallBtn("Kaset  ▾");
         playerModelButton.setTextColor(artworkAccent);
         playerModelButton.setOnClickListener(v -> {
             String[] labels = KxMusicModelView.LABELS;
@@ -2337,13 +2337,13 @@ public final class KxMusicOverlay {
         KxUi cur = KxUi.current();
         if (disc != null) {
             disc.setAccent(artworkAccent);
-            disc.setModel(sp.getString(KxMusicModelView.PREF_KEY, "vinyl"));
+            disc.setModel(sp.getString(KxMusicModelView.PREF_KEY, "cassette"));
             disc.setArt(has ? s.art : null);
             disc.setPlaying(playing);
         }
         if (panelDisc != null) {
             panelDisc.setAccent(artworkAccent);
-            panelDisc.setModel(sp.getString(KxMusicModelView.PREF_KEY, "vinyl"));
+            panelDisc.setModel(sp.getString(KxMusicModelView.PREF_KEY, "cassette"));
             panelDisc.setArt(has ? s.art : null);
             panelDisc.setPlaying(playing);
         }
@@ -2352,7 +2352,7 @@ public final class KxMusicOverlay {
             panelCassette.setInfo(has ? s.title : "Belum ada lagu", has ? s.artist : "");
             panelCassette.setPlaybackState(playing ? "Playing" : (has ? "Paused" : "Stopped"));
         }
-        String selectedPlayerModel = sp.getString(KxMusicModelView.PREF_KEY, "vinyl");
+        String selectedPlayerModel = sp.getString(KxMusicModelView.PREF_KEY, "cassette");
         if (playerModelView != null) {
             playerModelView.setArt(has ? s.art : null);
             playerModelView.setAccent(artworkAccent);
