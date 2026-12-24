@@ -351,14 +351,14 @@ async function createWalletTopup(req,res) {
   if(paymentReference.length<3||paymentReference.length>100||/[\r\n]/.test(paymentReference))return send(res,400,{error:'invalid_payment_reference'});
   if(note.length>300||/[\r\n]/.test(note))return send(res,400,{error:'invalid_note'});
   const pending=await pool.query(
-    \`SELECT count(*)::int AS count FROM wallet_topups WHERE account_id=$1 AND provider='manual'
-      AND status='pending' AND created_at>now()-interval '24 hours'\`,[account.id]);
+    `SELECT count(*)::int AS count FROM wallet_topups WHERE account_id=$1 AND provider='manual'
+      AND status='pending' AND created_at>now()-interval '24 hours'`,[account.id]);
   if(pending.rows[0].count>=3)return send(res,429,{error:'too_many_pending_topups'});
   try {
     const inserted=await pool.query(
-      \`INSERT INTO wallet_topups(account_id,amount,currency,status,provider,manual_payer_name,manual_payment_reference,manual_note)
+      `INSERT INTO wallet_topups(account_id,amount,currency,status,provider,manual_payer_name,manual_payment_reference,manual_note)
        VALUES($1,$2,'IDR','pending','manual',$3,$4,$5)
-       RETURNING id,amount,currency,status,provider,manual_payment_reference,created_at\`,
+       RETURNING id,amount,currency,status,provider,manual_payment_reference,created_at`,
       [account.id,amount,payerName,paymentReference,note||null]);
     return send(res,201,{topup:publicTopup(inserted.rows[0]),instructions:manualTopupInstructions(),
       message:'Permintaan top-up dikirim dan menunggu verifikasi admin.'});
@@ -779,11 +779,11 @@ async function adminWalletTopups(req,res) {
   const url=new URL(req.url,'http://localhost'),status=url.searchParams.get('status');
   if(status&&!['pending','paid','failed'].includes(status))return send(res,400,{error:'invalid_status'});
   const q=await pool.query(
-    \`SELECT w.id,w.account_id,a.email,w.amount,w.currency,w.status,w.manual_payer_name,w.manual_payment_reference,
+    `SELECT w.id,w.account_id,a.email,w.amount,w.currency,w.status,w.manual_payer_name,w.manual_payment_reference,
       w.manual_note,w.created_at,w.reviewed_at,w.review_note
      FROM wallet_topups w JOIN accounts a ON a.id=w.account_id
      WHERE w.provider='manual' AND ($1::text IS NULL OR w.status=$1)
-     ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200\`,
+     ORDER BY CASE WHEN w.status='pending' THEN 0 ELSE 1 END,w.created_at DESC LIMIT 200`,
     [status||null]);
   send(res,200,{topups:q.rows.map(x=>({...x,amount:Number(x.amount)}))});
 }
@@ -809,20 +809,20 @@ async function reviewManualWalletTopup(req,res,topupId,action) {
       if(previous.rowCount)throw new Error('Manual top-up already has a ledger credit');
       await c.query('UPDATE wallet_accounts SET balance=balance+$2,updated_at=now() WHERE account_id=$1',[topup.account_id,topup.amount]);
       await c.query(
-        \`INSERT INTO wallet_ledger(account_id,topup_id,entry_type,amount,currency,description)
-         VALUES($1,$2,'credit',$3,'IDR','Top-up manual diverifikasi admin')\`,
+        `INSERT INTO wallet_ledger(account_id,topup_id,entry_type,amount,currency,description)
+         VALUES($1,$2,'credit',$3,'IDR','Top-up manual diverifikasi admin')`,
         [topup.account_id,topup.id,topup.amount]);
-      await c.query(\`UPDATE wallet_topups SET status='paid',reviewed_by=$2,reviewed_at=now(),review_note=$3,paid_at=now() WHERE id=$1\`,
+      await c.query(`UPDATE wallet_topups SET status='paid',reviewed_by=$2,reviewed_at=now(),review_note=$3,paid_at=now() WHERE id=$1`,
         [topup.id,admin.id,note||null]);
     } else if(action==='reject') {
-      await c.query(\`UPDATE wallet_topups SET status='failed',reviewed_by=$2,reviewed_at=now(),review_note=$3 WHERE id=$1\`,
+      await c.query(`UPDATE wallet_topups SET status='failed',reviewed_by=$2,reviewed_at=now(),review_note=$3 WHERE id=$1`,
         [topup.id,admin.id,note]);
     } else {
       await c.query('ROLLBACK');return send(res,400,{error:'invalid_review_action'});
     }
     await c.query(
-      \`INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details)
-       VALUES($1,$2,'wallet_topup',$3,$4::jsonb)\`,
+      `INSERT INTO admin_audit_log(admin_account_id,action,target_type,target_id,details)
+       VALUES($1,$2,'wallet_topup',$3,$4::jsonb)`,
       [admin.id,action==='approve'?'wallet.topup.approved':'wallet.topup.rejected',topup.id,
        JSON.stringify({account_id:topup.account_id,amount:Number(topup.amount),currency:'IDR',note:note||null})]);
     const current=await c.query('SELECT balance FROM wallet_accounts WHERE account_id=$1',[topup.account_id]);
