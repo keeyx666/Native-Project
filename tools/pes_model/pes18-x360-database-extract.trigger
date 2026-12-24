@@ -8,3 +8,4 @@ Retry after CRI CRC field alignment fix.
 PES18 X360 schema validation and CPK spec offset rescan.
 Retry with clean parser workflow command list.
 # rerun after nested CRC report mapping and PESDB validation workflow fixes
+# KeeyX-PES-New validation run 2026-12-24: CRI FileSize-seeded CRC + invalid-offset isolation
