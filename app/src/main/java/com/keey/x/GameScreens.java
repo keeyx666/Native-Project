@@ -6310,9 +6310,7 @@ public final class GameScreens implements GameShell.Renderer {
                 "folder komentator aplikasi", "Paket audio komentator dikelola terpisah agar tidak menimpa data game.");
         LinearLayout a3 = dataPackBox(DataPackManager.Pack.PESDB, "PESDB RELEASE DATA PACK",
                 "folder PESDB aplikasi", "Mapping identitas dan foto pemain diambil dari GitHub Releases versi stabil.");
-        p.addView(a1);
-        p.addView(a2, ui.margins(0, 14, 0, 0));
-        p.addView(a3, ui.margins(0, 14, 0, 0));
+        p.addView(ui.columns(land, new float[]{1f, 1f, 1f}, a1, a2, a3));
         return wrap(p);
     }
 
@@ -6600,8 +6598,9 @@ public final class GameScreens implements GameShell.Renderer {
             page.addView(gate);
             return wrap(page);
         }
-        page.addView(allRankPanel(),ui.margins(0,0,0,12));
-        page.addView(allRankLeaderboardPanel(),ui.margins(0,0,0,12));
+        View rank = allRankPanel();
+        View leaderboard = allRankLeaderboardPanel();
+        page.addView(ui.columns(land, new float[]{1f, 1f}, rank, leaderboard));
         return wrap(page);
     }
 
@@ -8836,8 +8835,6 @@ public final class GameScreens implements GameShell.Renderer {
             host.pickModZip();
         });
         box.addView(add, ui.margins(0, 8, 0, 0));
-        p.addView(box, ui.margins(0, 0, 0, 12));
-
         LinearLayout list = ui.section("TERPASANG", "Subfolder di patch/");
         java.util.Map<String, String> inst = PesModInstaller.installed(a);
         if (inst.isEmpty()) list.addView(ui.text("Belum ada mod.", 12, ui.MUTED, false));
@@ -8855,7 +8852,7 @@ public final class GameScreens implements GameShell.Renderer {
             row.addView(del);
             list.addView(row, ui.margins(0, 6, 0, 6));
         }
-        p.addView(list);
+        p.addView(ui.columns(land, new float[]{1f, 1f}, box, list));
         return p;
     }
 
