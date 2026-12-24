@@ -911,12 +911,24 @@ public final class GameShell {
         identity.addView(appMark, markLp);
         LinearLayout col = ui.vbox();
         col.setGravity(Gravity.CENTER_VERTICAL);
+        // One clearly named portal opens the three independent game worlds.
+        LinearLayout brandLine = ui.hbox();
+        brandLine.setGravity(Gravity.CENTER_VERTICAL);
         if (musicTab()) {
-            col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
+            brandLine.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
         } else {
             // Unboxed wordmark lets the crest and club identity define the header.
-            col.addView(logoText(21), new LinearLayout.LayoutParams(-2, -2));
+            brandLine.addView(logoText(21), new LinearLayout.LayoutParams(-2, -2));
         }
+        TextView universe = ui.outlineChip("X Universe", ui.ACCENT);
+        universe.setTextSize(10);
+        universe.setPadding(ui.dp(9), ui.dp(6), ui.dp(9), ui.dp(6));
+        LinearLayout.LayoutParams universeLp = new LinearLayout.LayoutParams(-2, -2);
+        universeLp.leftMargin = ui.dp(10);
+        brandLine.addView(universe, universeLp);
+        universe.setContentDescription("X Universe — buka X Legacy, X League, dan X Majesty");
+        universe.setOnClickListener(v -> open("mode-select", null));
+        col.addView(brandLine, new LinearLayout.LayoutParams(-1, -2));
         String[] hi = headerInfo();
         TextView clubName = ui.single(host.save() == null ? "Football management" : hi[0],
                 12.5f, ui.TEXT, true);
@@ -1028,7 +1040,6 @@ public final class GameShell {
             l.addView(b, bl);
         }
         l.setContentDescription("KeeyX");
-        l.setOnClickListener(v -> open("mode-select", null));
         return l;
     }
 
