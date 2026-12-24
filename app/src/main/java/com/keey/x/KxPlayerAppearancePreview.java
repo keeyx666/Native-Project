@@ -21,6 +21,8 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
     private final Listener listener;
     private final int[] kitColors;
     private final LinearLayout options;
+    private final LinearLayout previewBlock;
+    private final FrameLayout playerPreview;
     private final LinearLayout[] rows = new LinearLayout[8];
     private final int[] selected = new int[8];
     private final String[][] ids = {
@@ -67,15 +69,14 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         TextView heading = ui.text("PENAMPILAN PEMAIN", 12, ui.MUTED, true);
         addView(heading, ui.margins(0, 0, 0, 6));
 
-        FrameLayout playerPreview = new FrameLayout(context);
+        playerPreview = new FrameLayout(context);
         playerPreview.setBackground(ui.rect(ui.PANEL2, 14, ui.LINE));
         fallbackFigure = new KxPlayerFigure(context);
         fallbackFigure.setPlayer(playerName, number, goalkeeper);
         fallbackFigure.setCard(cardId);
         playerPreview.addView(fallbackFigure, new FrameLayout.LayoutParams(-1, -1));
 
-        // The editor uses the exact articulated player mesh/materials from the match GLB.
-        // Keep the previous lightweight figure underneath for devices where Filament cannot load.
+        // The editor uses the articulated scene mesh; keep the Canvas figure as a device fallback.
         figure = new FilamentMatchSceneView(context, true, goalkeeper ? 0 : 1);
         if (figure.isReady()) fallbackFigure.setVisibility(View.GONE);
         else figure.setVisibility(View.GONE);
@@ -99,10 +100,12 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         };
         figure.setOnTouchListener(rotatePreview);
         playerPreview.setOnTouchListener(rotatePreview);
-        addView(playerPreview, new LayoutParams(-1, ui.dp(280)));
+        previewBlock = ui.vbox();
+        previewBlock.addView(playerPreview, new LayoutParams(-1, ui.dp(280)));
         TextView hint = ui.text("Model pemain 3D. Geser ke kiri atau kanan untuk memutar pemain.", 10, ui.MUTED, false);
         hint.setGravity(Gravity.CENTER);
-        addView(hint, ui.margins(0, 0, 0, 10));
+        previewBlock.addView(hint, ui.margins(0, 0, 0, 10));
+        addView(previewBlock, new LayoutParams(-1, -2));
 
         options = ui.vbox();
         addGroup(ui, "SERAGAM", 0);
@@ -115,6 +118,24 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         addGroup(ui, "GAYA GERAK", 7);
         addView(options, new LayoutParams(-1, -2));
         refreshFigure();
+    }
+
+    /**
+     * Move the live model block to the editor's persistent header so it stays visible
+     * while the user switches Profil, Posisi, Kemampuan, Skill, Penampilan, and PESDB.
+     */
+    public View takePreviewView() {
+        if (previewBlock.getParent() == this) removeView(previewBlock);
+        return previewBlock;
+    }
+
+    /** Keep the preview compact in short landscape layouts while using more room in portrait. */
+    public void setPreviewHeightDp(int heightDp) {
+        android.view.ViewGroup.LayoutParams params = playerPreview.getLayoutParams();
+        if (params != null) {
+            params.height = uiRef.dp(Math.max(160, heightDp));
+            playerPreview.setLayoutParams(params);
+        }
     }
 
     public void setInitialAppearance(String kit, String boots, String hair, String tattoo, String sleeve) {
