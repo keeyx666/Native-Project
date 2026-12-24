@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from pathlib import Path
 import re
 from urllib.error import HTTPError, URLError
@@ -186,10 +187,14 @@ def inspect_zip_file(fileobj) -> dict:
 
 
 def fetch_release_manifest() -> dict:
-    request = Request(
-        RELEASE_API,
-        headers={"Accept": "application/vnd.github+json", "User-Agent": "KeeyX-PES18-ZipMetadataAudit/1.0"},
-    )
+    headers = {
+        "Accept": "application/vnd.github+json",
+        "User-Agent": "KeeyX-PES18-ZipMetadataAudit/1.0",
+    }
+    token = os.environ.get("GITHUB_TOKEN") or os.environ.get("GH_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    request = Request(RELEASE_API, headers=headers)
     with urlopen(request, timeout=90) as response:
         return json.loads(response.read())
 
