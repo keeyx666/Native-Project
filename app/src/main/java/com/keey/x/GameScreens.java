@@ -4111,7 +4111,16 @@ public final class GameScreens implements GameShell.Renderer {
             ops.addView(r, ui.margins(0, 6, 0, 4));
         }
         if (sums.isEmpty()) ops.addView(ui.text("Belum ada transaksi musim ini.", 12, ui.MUTED, false));
-        p.addView(ui.columns(land, new float[]{1f, 1f, 1.1f}, funds, wages, ops));
+        if (land) {
+            LinearLayout financeLeft = ui.vbox();
+            financeLeft.addView(funds);
+            financeLeft.addView(wages, ui.margins(0, 12, 0, 0));
+            p.addView(ui.columns(true, new float[]{1f, 1.08f}, financeLeft, ops));
+        } else {
+            p.addView(funds);
+            p.addView(wages, ui.margins(0, 12, 0, 0));
+            p.addView(ops, ui.margins(0, 12, 0, 0));
+        }
         return wrap(p);
     }
 
@@ -4492,7 +4501,16 @@ public final class GameScreens implements GameShell.Renderer {
                     it.optString("fee", "0") + " · " + it.optString("date", it.optString("season", ""))));
         }
         if (hist.length() == 0) hl.addView(ui.text("Belum ada transfer.", 12, ui.MUTED, false));
-        p.addView(ui.columns(land, new float[]{1f, 1f, 1f}, st, find, sell));
+        if (land) {
+            LinearLayout marketLeft = ui.vbox();
+            marketLeft.addView(st);
+            marketLeft.addView(find, ui.margins(0, 12, 0, 0));
+            p.addView(ui.columns(true, new float[]{1.04f, 1f}, marketLeft, sell));
+        } else {
+            p.addView(st);
+            p.addView(find, ui.margins(0, 12, 0, 0));
+            p.addView(sell, ui.margins(0, 12, 0, 0));
+        }
         p.addView(ui.columns(land, new float[]{1f, 1f}, free, hl), ui.margins(0, 12, 0, 0));
         return wrap(p);
     }
