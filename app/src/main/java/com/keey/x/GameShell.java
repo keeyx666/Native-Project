@@ -1305,45 +1305,6 @@ public final class GameShell {
         return hs;
     }
 
-    private View statusChips() {
-        LinearLayout box = ui.hbox();
-        boolean vipActive = VipStatus.active(a);
-        TextView tier = vipActive
-                ? ui.chip("VIP", KxUi.INK, KxUi.GOLD)
-                : ui.chip("FREE", ui.TEXT, ui.PANEL2);
-        tier.setOnClickListener(v -> open("settings", "VIP"));
-        tier.setContentDescription(vipActive ? Lang.t("Status VIP aktif") : Lang.t("Status KeeyX Free, ketuk untuk melihat fitur VIP"));
-        LinearLayout.LayoutParams tierLp = new LinearLayout.LayoutParams(-2, -2);
-        tierLp.gravity = Gravity.CENTER_VERTICAL;
-        tierLp.rightMargin = ui.dp(8);
-        box.addView(tier, tierLp);
-        SaveFileCodec.SaveDocument d = host.save();
-        if (d == null) return box;
-        try {
-            NativeCareerRepository r = NativeCareerRepository.of(d);
-            JSONObject s = r.summary();
-            LinearLayout pill = ui.hbox();
-            pill.setBackground(ui.rect(KxUi.alpha(0xFFFFFFFF, 0.04f), 18, ui.LINE));
-            pill.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
-            pill.addView(ui.caps(shortLeague(SeasonData.of(r).myLeagueName()), 9.5f, ui.MUTED));
-            int myRank = SeasonData.of(r).displayRank();
-            TextView rk = ui.led("#" + (myRank > 0 ? String.valueOf(myRank) : "-"), 15, KxUi.LED);
-            rk.setPadding(ui.dp(8), 0, 0, 0);
-            pill.addView(rk);
-            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Math.max(1, ui.dp(1)), ui.dp(16));
-            sl.leftMargin = ui.dp(10);
-            sl.rightMargin = ui.dp(10);
-            pill.addView(vline(), sl);
-            pill.addView(new KxIconView(a, "coin", KxUi.GOLD), new LinearLayout.LayoutParams(ui.dp(16), ui.dp(16)));
-            TextView m = ui.num(KxUi.money(r.budget()), 15, KxUi.GOLD);
-            m.setPadding(ui.dp(6), 0, 0, 0);
-            pill.addView(m);
-            pill.setOnClickListener(v -> open("finance", null));
-            box.addView(pill);
-        } catch (Exception ignored) { }
-        return box;
-    }
-
     private static String shortLeague(String name) {
         if (name == null) return "";
         if (name.length() <= 14) return name;
