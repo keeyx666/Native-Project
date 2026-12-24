@@ -108,7 +108,7 @@ public final class MatchReplay {
             if (simulation == null) return;
             // PlayMatch.clock pauses during goals and half-time; idle advances on every fixed tick.
             // Use absolute simulation time for replay samples so celebrations are recorded too.
-            int tick = Math.max(0, Math.round(simulation.idle / PlayMatch.DT));
+            int tick = Math.max(0, simulation.simulationTick());
             boolean newGoal = simulation.goalSeq != lastGoalSequence;
             if ((simulation.event != null && !simulation.event.equals(lastEvent)) || newGoal) {
                 if (events.size() < MAX_EVENTS) {
