@@ -1,0 +1,139 @@
+name: PES18 Model Asset Census
+run-name: PES18 path-agnostic model census (dt34)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - .github/workflows/pes18-model-asset-census.yml
+      - tools/pes_model/cpk_model_asset_census.py
+      - tools/pes_model/tests/test_cpk_model_asset_census.py
+      - tools/pes_model/cpk_utf_inventory.py
+      - tools/pes_model/pes18_x360_database_extract.py
+      - tools/pes_model/crilayla.py
+      - tools/pes_model/pes2018_model_structarray_probe.py
+      - tools/pes_model/pes2018_wesys_skl_parser.py
+
+permissions:
+  contents: read
+
+jobs:
+  dt34-model-census:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile model census tools and run focused tests
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/cpk_model_asset_census.py \
+            tools/pes_model/cpk_utf_inventory.py \
+            tools/pes_model/pes18_x360_database_extract.py \
+            tools/pes_model/crilayla.py \
+            tools/pes_model/pes2018_model_structarray_probe.py \
+            tools/pes_model/pes2018_wesys_skl_parser.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_cpk_model_asset_census \
+            tools.pes_model.tests.test_cpk_extract_body_candidates \
+            tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker
+
+      - name: Resolve and verify pinned Release asset metadata
+        env:
+          GH_TOKEN: \${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work reports
+          curl --fail --location --retry 3 \
+            --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $GH_TOKEN" \
+            "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \
+            -o work/release.json
+          python - <<'PY'
+          import json,pathlib
+          data=json.loads(pathlib.Path("work/release.json").read_text(encoding="utf-8"))
+          matches=[x for x in data.get("assets",[]) if x.get("name")=="dt34_x36.cpk"]
+          if len(matches)!=1:
+              raise SystemExit(f"expected exactly one dt34_x36.cpk Release asset, found {len(matches)}")
+          asset=matches[0]
+          digest=str(asset.get("digest") or "")
+          if not digest.startswith("sha256:") or int(asset.get("size") or 0)<=0:
+              raise SystemExit("Release asset is missing a valid SHA-256 digest or size")
+          pathlib.Path("work/source-asset.json").write_text(
+              json.dumps({
+                  "release_tag":data.get("tag_name"),
+                  "asset_name":asset["name"],
+                  "size":asset["size"],
+                  "digest":digest.removeprefix("sha256:"),
+                  "url":asset["browser_download_url"],
+              },indent=2)+"\n",encoding="utf-8")
+          )
+          print("SOURCE_ASSET_METADATA_VERIFIED",asset["name"],asset["size"],digest)
+          PY
+
+      - name: Download dt34 and verify its full source digest
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,pathlib
+          x=json.loads(pathlib.Path("work/source-asset.json").read_text())
+          pathlib.Path("work/download-url.txt").write_text(x["url"],encoding="utf-8")
+          PY
+          url="$(cat work/download-url.txt)"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 1800 --connect-timeout 60 "$url" -o work/dt34_x36.cpk
+          python - <<'PY'
+          import hashlib,json,pathlib
+          meta=json.loads(pathlib.Path("work/source-asset.json").read_text())
+          p=pathlib.Path("work/dt34_x36.cpk")
+          h=hashlib.sha256()
+          with p.open("rb") as f:
+              for block in iter(lambda:f.read(8*1024*1024),b""):
+                  h.update(block)
+          actual=h.hexdigest()
+          if p.stat().st_size!=meta["size"] or actual!=meta["digest"]:
+              raise SystemExit("dt34 source size/SHA-256 differs from the pinned Release manifest")
+          print("DT34_SOURCE_SHA256_VERIFIED",p.stat().st_size,actual)
+          PY
+
+      - name: Inventory the CPK directory
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_utf_inventory.py \
+            work/dt34_x36.cpk \
+            --output reports/dt34_x36.cpk.inventory.json \
+            --scan-mb 64
+
+      - name: Census all model and skeleton extensions independent of folder names
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_model_asset_census.py \
+            work/dt34_x36.cpk \
+            reports/dt34_x36.cpk.inventory.json \
+            --output reports/dt34-model-asset-census.json \
+            --max-file-mb 128 \
+            --max-total-mb 512
+
+      - name: Upload metadata-only census reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-dt34-model-asset-census
+          path: |
+            reports/dt34_x36.cpk.inventory.json
+            reports/dt34-model-asset-census.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove source CPK
+        if: always()
+        run: rm -rf work
