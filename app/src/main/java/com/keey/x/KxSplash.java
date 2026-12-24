@@ -498,7 +498,7 @@ public final class KxSplash extends View {
         float pulse = lite ? 1f : 0.84f + 0.16f * (float) Math.sin(t * 2.4f);
 
         ballAura.setShader(new RadialGradient(bx, by, radius * 1.55f,
-                new int[]{KxUi.alpha(acc, 0x40), KxUi.alpha(acc2, 0x20), 0x00000000},
+                new int[]{KxUi.alpha(acc, 0.25f), KxUi.alpha(acc2, 0.10f), 0x00000000},
                 new float[]{0f, 0.58f, 1f}, Shader.TileMode.CLAMP));
         ballAura.setAlpha((int) (220 * pulse * fade));
         c.drawCircle(bx, by, radius * 1.55f, ballAura);
