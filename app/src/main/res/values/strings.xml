@@ -30,7 +30,7 @@
     <string name="ui_pengelola_save">Pengelola Save</string>
     <string name="ui_kelola_file_permainan">Kelola file permainan</string>
     <string name="ui_buka_impor_save">Open / Import Save</string>
-    <string name="ui_ekspor_save_xsave">Ekspor Save (.Xsave)</string>
+    <string name="ui_ekspor_save_xsave">Export Save (.Xsave)</string>
     <string name="ui_lihat_daftar_pemain_native">View Native Player List</string>
     <string name="ui_klub_liga_jadwal_klasemen_native">Native Clubs, Leagues, Fixtures &amp; Standings</string>
     <string name="ui_kelola_skuad_formasi_native">Manage Native Squad &amp; Formation</string>
@@ -48,7 +48,7 @@
     <string name="ui_kapten">Kapten</string>
     <string name="ui_edit_ofensif">Edit ofensif</string>
     <string name="ui_edit_defensif">Edit defensif</string>
-    <string name="ui_impor_save_terlebih_dahulu">Impor save terlebih dahulu.</string>
+    <string name="ui_impor_save_terlebih_dahulu">Import a save first.</string>
     <string name="ui_data_keuangan_tidak_dapat_dibaca">Financial data could not be read:</string>
     <string name="ui_pasar_transfer_tidak_dapat_dibaca">Transfer market could not be read:</string>
     <string name="ui_data_kontrak_tidak_dapat_dibaca">Contract data could not be read:</string>
