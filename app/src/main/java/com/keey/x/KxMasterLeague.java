@@ -695,6 +695,23 @@ public final class KxMasterLeague {
     private static GameShell shellRef;
     public static void bindShell(GameShell s) { shellRef = s; }
 
+    /** Use the shell's measured orientation when available; fall back to viewport dimensions. */
+    boolean isLandscapeLayout() {
+        GameShell bound = shellRef;
+        if (bound != null) return bound.isLandscape();
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        boolean configuredLandscape = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        return ViewportOrientationPolicy.isLandscape(dm.widthPixels, dm.heightPixels, configuredLandscape);
+    }
+
+    /** Excludes the navigation rail when a measured shell content width is available. */
+    int availableContentWidthPx() {
+        GameShell bound = shellRef;
+        if (bound != null) return bound.availableContentWidthPx();
+        return Math.max(1, a.getResources().getDisplayMetrics().widthPixels);
+    }
+
     View emptyPanel(String s) {
         LinearLayout b = new LinearLayout(a);
         b.setGravity(Gravity.CENTER);
@@ -1375,8 +1392,8 @@ public final class KxMasterLeague {
     /** Dua panel berdampingan hanya bila viewport benar-benar cukup lebar. */
     private boolean land() {
         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        return dm.widthPixels > dm.heightPixels
-                && UiLayoutPolicy.useColumns(dm.widthPixels, dm.density, 2);
+        return isLandscapeLayout()
+                && UiLayoutPolicy.useColumns(availableContentWidthPx(), dm.density, 2);
     }
 
     private View schedule() throws JSONException {
