@@ -1,7 +1,8 @@
+import io
 import struct
 import unittest
 
-from tools.pes18_cpk_mapper import read_value
+from tools.pes18_cpk_mapper import read_uncompressed_toc_entry, read_value
 
 
 class CriUtfValueTests(unittest.TestCase):
@@ -54,6 +55,32 @@ class CriUtfValueTests(unittest.TestCase):
             # Offsets are relative to byte 8, so the first 24 bytes of
             # this fixture body represent the remainder of the 32-byte header.
             utf_table(header + body[24:])
+
+    def test_compressed_toc_payload_is_never_returned_as_raw(self):
+        source = io.BytesIO(b"head@UTF-compressed-player-index")
+        self.assertIsNone(read_uncompressed_toc_entry(
+            source, 4, 8, 16, len(source.getvalue()), "PlayerAppearance.bin"
+        ))
+        # A compressed candidate must not even be read from the archive stream.
+        self.assertEqual(source.tell(), 0)
+
+    def test_equal_stored_and_extract_sizes_allow_bounded_raw_read(self):
+        source = io.BytesIO(b"headPlayer")
+        payload = read_uncompressed_toc_entry(
+            source, 4, 6, 6, len(source.getvalue()), "PlayerAppearance.bin"
+        )
+        self.assertEqual(payload, b"Player")
+
+    def test_raw_toc_payload_rejects_out_of_bounds_and_short_reads(self):
+        source = io.BytesIO(b"headPlayer")
+        with self.assertRaisesRegex(ValueError, "invalid bounds"):
+            read_uncompressed_toc_entry(
+                source, 8, 6, 6, len(source.getvalue()), "PlayerAppearance.bin"
+            )
+        with self.assertRaisesRegex(ValueError, "short read"):
+            read_uncompressed_toc_entry(
+                source, 4, 8, 8, 20, "PlayerAppearance.bin"
+            )
 
     def test_truncated_numeric_value_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "truncated"):
