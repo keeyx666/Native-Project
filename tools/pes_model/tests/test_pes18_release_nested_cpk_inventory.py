@@ -234,6 +234,110 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(used, len(stfs_bytes))
         inventory.assert_not_called()
 
+    def test_scans_stfs_package_with_one_cpk_and_companion_file(self):
+        cpk_bytes = b"CPK " + bytes(range(1, 80))
+        stfs_bytes = b"CON " + bytes(256)
+        archive_bytes = make_zip("nested/ONFIRE19.cpk", stfs_bytes)
+        observed = {}
+
+        class CompanionFileStfsPackage:
+            def __init__(self, path):
+                self.magic = "CON "
+                self.title_id = 0x4A3007D3
+                self.content_type = 1
+                self.layout = "persistent"
+                self.display_name = "PES 2018 DLC"
+                self.entries = [
+                    {"name": "metadata.bin", "directory": False, "size": 4},
+                    {"name": "ONFIRE19.cpk", "directory": False, "size": len(cpk_bytes)},
+                ]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def read_entry_range(self, entry, offset, length):
+                observed["selected_entry"] = entry["name"]
+                return cpk_bytes[offset:offset + length]
+
+        def fake_inventory(read_at, file_size, display_name):
+            observed["inner_magic"] = read_at(0, 4)
+            return {
+                "header_values": {"CpkMode": 3},
+                "directory_entry_count": 1,
+                "directory_table_validation": {"usable_table_count": 1},
+                "database_path_candidate_count": 0,
+                "database_path_candidates": [],
+                "packets": [{"kind": "TOC_HDR", "table_name": "CpkTocInfo"}],
+                "limitations": ["metadata only"],
+            }
+
+        with self._patch_range_source(archive_bytes), patch(
+            "tools.pes_model.pes18_release_nested_cpk_inventory.StfsPackage",
+            CompanionFileStfsPackage,
+        ), patch(
+            "tools.pes_model.pes18_release_nested_cpk_inventory.inventory_cpk_reader",
+            side_effect=fake_inventory,
+        ):
+            report, used = inspect_zip_asset(
+                "https://github.com/keeyx666/Native-Project/releases/download/tag/patch.zip",
+                "patch.zip",
+                len(archive_bytes),
+                max_single_cpk_bytes=1024,
+                remaining_budget_bytes=1024,
+            )
+
+        member = report["members"][0]
+        self.assertEqual(report["status"], "complete")
+        self.assertEqual(member["wrapper_type"], "stfs")
+        self.assertEqual(member["container"]["package_file_count"], 2)
+        self.assertEqual(member["container"]["non_cpk_files"], [{"name": "metadata.bin", "size_bytes": 4}])
+        self.assertEqual(observed["selected_entry"], "ONFIRE19.cpk")
+        self.assertEqual(observed["inner_magic"], b"CPK ")
+        self.assertEqual(used, len(stfs_bytes))
+
+    def test_rejects_stfs_package_with_multiple_inner_cpks(self):
+        stfs_bytes = b"CON " + bytes(256)
+        archive_bytes = make_zip("nested/AMBIGUOUS.cpk", stfs_bytes)
+
+        class AmbiguousStfsPackage:
+            def __init__(self, path):
+                self.magic = "CON "
+                self.title_id = 0x4A3007D3
+                self.content_type = 1
+                self.entries = [
+                    {"name": "one.cpk", "directory": False, "size": 16},
+                    {"name": "two.cpk", "directory": False, "size": 16},
+                ]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+        with self._patch_range_source(archive_bytes), patch(
+            "tools.pes_model.pes18_release_nested_cpk_inventory.StfsPackage",
+            AmbiguousStfsPackage,
+        ), patch(
+            "tools.pes_model.pes18_release_nested_cpk_inventory.inventory_cpk_reader"
+        ) as inventory:
+            report, used = inspect_zip_asset(
+                "https://github.com/keeyx666/Native-Project/releases/download/tag/patch.zip",
+                "patch.zip",
+                len(archive_bytes),
+                max_single_cpk_bytes=1024,
+                remaining_budget_bytes=1024,
+            )
+
+        self.assertEqual(report["status"], "partial")
+        self.assertEqual(report["cpk_failed_count"], 1)
+        self.assertIn("found 2 among 2 files", report["members"][0]["error"])
+        self.assertEqual(used, len(stfs_bytes))
+        inventory.assert_not_called()
+
 
 if __name__ == "__main__":
     unittest.main()
