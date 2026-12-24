@@ -701,6 +701,16 @@ public final class KxMasterLeague {
     private static GameShell shellRef;
     public static void bindShell(GameShell s) { shellRef = s; }
 
+    /** Use the shell's measured layout when available; fall back to the actual viewport otherwise. */
+    boolean isLandscapeLayout() {
+        GameShell bound = shellRef;
+        if (bound != null) return bound.isLandscape();
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        boolean configuredLandscape = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        return ViewportOrientationPolicy.isLandscape(dm.widthPixels, dm.heightPixels, configuredLandscape);
+    }
+
     View emptyPanel(String s) {
         LinearLayout b = new LinearLayout(a);
         b.setGravity(Gravity.CENTER);
