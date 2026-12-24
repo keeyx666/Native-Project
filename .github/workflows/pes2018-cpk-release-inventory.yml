@@ -83,7 +83,7 @@ jobs:
             assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk"
           fi
           base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
-          printf '%s\\n' $assets > reports/scanned-cpk-assets.txt
+          printf '%s\n' $assets > reports/scanned-cpk-assets.txt
           for asset in $assets; do
             echo "Downloading $asset"
             curl --fail --location --retry 3 --retry-delay 2 "$base/$asset" -o "/tmp/$asset"
@@ -117,9 +117,9 @@ jobs:
 
       - name: Inventory exact PES18 player/team database paths from CPK TOCs
         run: |
-          python tools/pes_model/cpk_database_path_inventory.py \\
-            --reports-dir reports \\
-            --assets-file reports/scanned-cpk-assets.txt \\
+          python tools/pes_model/cpk_database_path_inventory.py \
+            --reports-dir reports \
+            --assets-file reports/scanned-cpk-assets.txt \
             --output reports/pesdb-database-path-inventory.json
 
       - name: Build commentary audio candidate inventory
