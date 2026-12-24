@@ -7311,6 +7311,14 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void startNewCareer(int li, int ci, String coach) {
         SaveFileCodec.SaveDocument cur = host.save();
+        if (cur == null) {
+            new KxDialog(a)
+                    .setTitle("Save sumber belum dimuat")
+                    .setMessage("Karier ini memakai roster resmi. Tekan Buka di bagian atas, muat save sumber resmi yang lengkap, lalu mulai karier baru.")
+                    .setPositiveButton("Mengerti", null)
+                    .show();
+            return;
+        }
         Runnable go = () -> {
             try {
                 NewCareer.Options o = new NewCareer.Options();
