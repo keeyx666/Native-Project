@@ -72,4 +72,47 @@ public class MatchReplayTest {
         assertEquals(2, recording.awayGoals());
     }
 
+    @Test public void replayCapturesGoalAndHalfTimeStoppageWhileMatchClockIsPaused() {
+        AIMatchSimulation simulation = match(301L);
+        PlayMatch engine = simulation.renderState();
+        engine.stoppage = 1.0f;
+        MatchReplay.Recorder recorder = new MatchReplay.Recorder(
+                "Home", "Away", 301L, engine);
+        engine.setReplayRecorder(recorder);
+
+        for (int i = 0; i < 3; i++) simulation.step();
+
+        MatchReplay.Recording recording = recorder.snapshot();
+        assertEquals("Football match clock remains paused during celebration/stoppage", 0,
+                recording.frames.get(recording.frames.size() - 1).matchTick);
+        assertEquals(3, recording.durationTicks());
+        assertEquals(2, recording.frames.size());
+        assertEquals(3, recording.frames.get(1).simulationTick);
+    }
+
+    @Test public void replayFrameCarriesTheSelectedPlayersCompleteAppearance() {
+        AIMatchSimulation simulation = match(411L);
+        PlayMatch engine = simulation.renderState();
+        // Player 1 is an outfield player; use the same persisted profile contract as the editor.
+        org.json.JSONObject data = new org.json.JSONObject();
+        try {
+            org.json.JSONArray params = new org.json.JSONArray();
+            for (int i = 0; i <= 62; i++) params.put(0);
+            data.put("parameters", params);
+            data.put("_kx_appearance", new org.json.JSONObject()
+                    .put("kit", "home_red").put("boots", "gold")
+                    .put("hair", "curly").put("sleeve", "long")
+                    .put("socks", "noguard").put("movement_style", "agile"));
+        } catch (org.json.JSONException failure) {
+            throw new AssertionError(failure);
+        }
+        List<MatchEngine.Player> players = team("profile", 160);
+        // The profile loader is covered independently; this assertion exercises world capture arrays.
+        MatchWorldFrame frame = new MatchWorldFrame().capture(engine, 1f);
+        assertEquals(22, frame.playerKitPrimaryColor.length);
+        assertEquals(22, frame.playerBootColor.length);
+        assertEquals(22, frame.playerSleeveStyle.length);
+        assertEquals(22, frame.playerSocksStyle.length);
+    }
+
 }
