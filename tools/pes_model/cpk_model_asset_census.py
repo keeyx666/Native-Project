@@ -130,7 +130,7 @@ def core_rig_evidence(
 
 def compare_bone_payloads(
     model_matrices: list[dict[str, Any]], skeleton_records: list[dict[str, Any]],
-    *, tolerance: float = 1e-5,
+    *, tolerance: float = 1e-5, include_values: bool = False,
 ) -> dict[str, Any]:
     """Compare same-name 12-float payloads without assigning transform semantics."""
     skeleton_by_name = {record.get("name"): record for record in skeleton_records}
@@ -154,12 +154,16 @@ def compare_bone_payloads(
         exact += int(exact_match)
         near += int(near_match)
         max_diff = max(max_diff, delta)
-        rows.append({
+        bone_row = {
             "bone_name": name,
             "exact_numeric_match": exact_match,
             "within_tolerance": near_match,
             "max_absolute_difference": round(delta, 9),
-        })
+        }
+        if include_values:
+            bone_row["model_raw_float_payload_12"] = [float(x) for x in values]
+            bone_row["skeleton_raw_float_payload_12"] = [float(x) for x in reference]
+        rows.append(bone_row)
     return {
         "compared_bone_count": compared,
         "exact_numeric_match_count": exact,
@@ -437,12 +441,14 @@ def census_cpk(
 
         model_matrices = row.pop("bone_matrices_in_file_order", [])
         row["active_bone_names"] = sorted(active)
-        row["body_skl_raw_numeric_payload_comparison"] = compare_bone_payloads(
-            model_matrices, body_skl_records
-        ) if body_skl_records else {"compared_bone_count": 0, "interpretation": "No validated body SKL supplied."}
-        row.update(core_rig_evidence(
+        core_evidence = core_rig_evidence(
             bone_names, active, body_skl_names, row.get("path_category")
-        ))
+        )
+        row.update(core_evidence)
+        row["body_skl_raw_numeric_payload_comparison"] = compare_bone_payloads(
+            model_matrices, body_skl_records,
+            include_values=core_evidence["full_body_rig_coverage_candidate"],
+        ) if body_skl_records else {"compared_bone_count": 0, "interpretation": "No validated body SKL supplied."}
         if row["full_body_rig_coverage_candidate"]:
             body_core_rig_candidates.append(row["path"])
 
