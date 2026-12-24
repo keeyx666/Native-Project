@@ -168,6 +168,7 @@ public final class MatchReplay {
                 for (int i = 0; i < source.events.size() && i < MAX_EVENTS; i++) {
                     Event event = source.events.get(i);
                     out.writeInt(event.tick);
+                    out.writeInt(event.minute());
                     out.writeUTF(limit(event.text, 512));
                 }
             } catch (IOException failure) {
@@ -210,8 +211,9 @@ public final class MatchReplay {
                 int previousTick = -1;
                 for (int i = 0; i < count; i++) {
                     MatchWorldFrame frame = readFrame(in, version);
-                    if (frame.matchTick < previousTick) throw new IOException("Urutan waktu replay rusak.");
-                    previousTick = frame.matchTick;
+                    int orderedTick = version >= 2 ? frame.simulationTick : frame.matchTick;
+                    if (orderedTick < previousTick) throw new IOException("Urutan waktu replay rusak.");
+                    previousTick = orderedTick;
                     frames.add(frame);
                 }
                 int eventCount = in.readInt();
