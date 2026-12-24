@@ -473,29 +473,56 @@ public final class KxUi {
         return p;
     }
 
-    /** Kolom hanya berdampingan bila tiap panel mendapat lebar baca yang cukup. */
+    /** Grid adaptif: panel tidak dipaksa menjadi kolom sempit pada layar yang tidak cukup lebar. */
     public LinearLayout columns(boolean landscape, float[] weights, View... views) {
-        int visible = 0;
-        for (View view : views) if (view != null) visible++;
-        boolean sideBySide = landscape
-                && UiLayoutPolicy.useColumns(a.getResources().getDisplayMetrics().widthPixels,
-                        density, visible);
-        LinearLayout row = sideBySide ? hbox() : vbox();
-        if (sideBySide) row.setGravity(Gravity.TOP);
-        int added = 0;
+        java.util.ArrayList<View> items = new java.util.ArrayList<>();
+        java.util.ArrayList<Float> itemWeights = new java.util.ArrayList<>();
         for (int i = 0; i < views.length; i++) {
             if (views[i] == null) continue;
-            // Detach reused views before re-parenting during screen refresh.
-            if (views[i].getParent() instanceof ViewGroup) {
-                ((ViewGroup) views[i].getParent()).removeView(views[i]);
+            items.add(views[i]);
+            itemWeights.add(weights != null && i < weights.length ? weights[i] : 1f);
+        }
+        int count = items.size();
+        int widthPx = a.getResources().getDisplayMetrics().widthPixels;
+        int gridCols = UiLayoutPolicy.gridColumns(widthPx, density, landscape);
+        if (landscape && count > 2 && gridCols > 1) {
+            LinearLayout grid = vbox();
+            for (int start = 0; start < count; start += gridCols) {
+                LinearLayout row = hbox();
+                row.setGravity(Gravity.TOP);
+                for (int col = 0; col < gridCols; col++) {
+                    int index = start + col;
+                    View child;
+                    float w;
+                    if (index < count) {
+                        child = items.get(index);
+                        w = itemWeights.get(index);
+                        if (child.getParent() instanceof ViewGroup) {
+                            ((ViewGroup) child.getParent()).removeView(child);
+                        }
+                    } else {
+                        child = new View(a);
+                        child.setVisibility(View.INVISIBLE);
+                        w = 1f;
+                    }
+                    row.addView(child, weight(w, col == 0 ? 0 : 12));
+                }
+                grid.addView(row, margins(0, start == 0 ? 0 : 12, 0, 0));
             }
-            if (sideBySide) {
-                float w = weights != null && i < weights.length ? weights[i] : 1f;
-                row.addView(views[i], weight(w, added == 0 ? 0 : 12));
-            } else {
-                row.addView(views[i], margins(0, added == 0 ? 0 : 12, 0, 0));
+            return grid;
+        }
+
+        boolean sideBySide = landscape && count == 2
+                && UiLayoutPolicy.useColumns(widthPx, density, count);
+        LinearLayout row = sideBySide ? hbox() : vbox();
+        if (sideBySide) row.setGravity(Gravity.TOP);
+        for (int i = 0; i < count; i++) {
+            View child = items.get(i);
+            if (child.getParent() instanceof ViewGroup) {
+                ((ViewGroup) child.getParent()).removeView(child);
             }
-            added++;
+            if (sideBySide) row.addView(child, weight(itemWeights.get(i), i == 0 ? 0 : 12));
+            else row.addView(child, margins(0, i == 0 ? 0 : 12, 0, 0));
         }
         return row;
     }

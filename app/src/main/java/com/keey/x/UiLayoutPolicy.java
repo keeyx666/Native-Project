@@ -20,11 +20,17 @@ public final class UiLayoutPolicy {
         return widthPx / density >= ACTION_FOUR_COLUMN_WIDTH_DP ? 4 : 2;
     }
 
-    public static int dashboardGridColumns(int widthPx, float density, boolean landscape) {
-        if (!landscape || widthPx <= 0 || density <= 0f) return 2;
+    public static int gridColumns(int widthPx, float density, boolean landscape) {
+        if (!landscape || widthPx <= 0 || density <= 0f) return 1;
         float widthDp = widthPx / density;
         if (widthDp >= 1120f) return 4;
         if (widthDp >= 820f) return 3;
-        return 2;
+        if (widthDp >= 520f) return 2;
+        return 1;
+    }
+
+    public static int dashboardGridColumns(int widthPx, float density, boolean landscape) {
+        if (!landscape || widthPx <= 0 || density <= 0f) return 2;
+        return Math.max(2, gridColumns(widthPx, density, true));
     }
 }

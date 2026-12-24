@@ -25,4 +25,12 @@ public class UiLayoutPolicyTest {
         assertEquals(3, UiLayoutPolicy.dashboardGridColumns(900, 1f, true));
         assertEquals(4, UiLayoutPolicy.dashboardGridColumns(1200, 1f, true));
     }
+
+    @Test public void sharedPanelGridWrapsInsteadOfCompressing() {
+        assertEquals(1, UiLayoutPolicy.gridColumns(430, 1f, true));
+        assertEquals(2, UiLayoutPolicy.gridColumns(700, 1f, true));
+        assertEquals(3, UiLayoutPolicy.gridColumns(900, 1f, true));
+        assertEquals(4, UiLayoutPolicy.gridColumns(1200, 1f, true));
+        assertEquals(1, UiLayoutPolicy.gridColumns(1200, 1f, false));
+    }
 }
