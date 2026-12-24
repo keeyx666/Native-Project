@@ -13,7 +13,7 @@
 - Build KeeyX workflow run `51490889145`: **SUCCESS** — unit test step, signed Release APK build, APK signature verification, R8 mapping, dan artifact upload lulus.
 - Release diagnostics artifact `17729072811` (62,825,410 bytes; ZIP digest `sha256:290f3d6e518a5463db554ef26711bc24afeb4c4009af6ff8b78e43a54c019169`); expires 2027-03-24.
 - APK Release `KeeyX-1.0.0.apk`: 73,864,532 bytes; SHA-256 `d953d148e62dc2cc205e398a6b7af7c82758ccc02dec77e41ef5fa19c63ab334`; cocok dengan `SHA256SUMS.txt` internal, dan langkah apksigner workflow sukses. Local verified path: `/mnt/data/KeeyX_Release_MusicUI/KeeyX-1.0.0.apk`.
-- Native unit tests workflow run `51490889251`: JVM tests **SUCCESS**; pada checkpoint dokumen ini, compile Debug APK sedang berjalan dan cloud `.Xsave`/backend syntax/All Rank checks belum selesai. Jangan klaim workflow native lengkap SUCCESS sebelum run selesai.
+- Native unit tests run `51490889251`: **SUCCESS** — JVM tests, compile Debug APK, cloud `.Xsave` backend validation, backend server syntax, serta All Rank leaderboard contract tests semuanya lulus.
 - Physical Android verification is still required: compare actual overlay/panel layout with index, test play/pause/seek/track changes with local and online audio, rotation, screen sizes, foreground/background transitions, audio routing, battery/thermal. Do not claim physical validation.
 - External app/video media synchronization remains separate and unimplemented; no Notification Listener permission was silently added.
 
