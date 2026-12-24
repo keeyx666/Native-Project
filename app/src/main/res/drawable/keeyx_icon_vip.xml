@@ -3,5 +3,7 @@
     <item android:drawable="@drawable/keeyx_icon_regular" />
     <item
         android:drawable="@drawable/keeyx_vip_badge"
+        android:width="148dp"
+        android:height="98dp"
         android:gravity="bottom|right" />
 </layer-list>

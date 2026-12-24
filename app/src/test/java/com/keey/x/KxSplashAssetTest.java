@@ -39,6 +39,8 @@ public class KxSplashAssetTest {
                 StandardCharsets.UTF_8);
         assertTrue(icon.contains("@drawable/keeyx_icon_regular"));
         assertTrue(icon.contains("@drawable/keeyx_vip_badge"));
+        assertTrue(icon.contains("android:width"));
+        assertTrue(icon.contains("android:height"));
         assertTrue(badge.contains("android:strokeColor"));
     }
 
