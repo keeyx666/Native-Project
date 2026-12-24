@@ -242,11 +242,11 @@ public final class KxSplash extends View {
         keeyW = word.measureText("Keey");
         xW = word.measureText("X");
         brandTextWidth = keeyW + xW;
-        brandBadgeSize = wordSize * (landscapeLayout ? 1.16f : 1.34f);
+        brandBadgeSize = wordSize * 1.30f;
         brandBadgeGap = wordSize * 0.20f;
-        float groupWidth = landscapeLayout ? brandBadgeSize + brandBadgeGap + brandTextWidth : brandTextWidth;
+        float groupWidth = brandTextWidth;
         brandGroupLeft = cx - groupWidth / 2f;
-        textLeft = landscapeLayout ? brandGroupLeft + brandBadgeSize + brandBadgeGap : cx - brandTextWidth / 2f;
+        textLeft = cx - brandTextWidth / 2f;
         brandTextCenter = textLeft + brandTextWidth / 2f;
         splashProgressY = h * (landscapeLayout ? 0.825f : 0.79f);
         float top = cy - wordSize * 0.78f, bottom = cy + wordSize * 0.12f;
@@ -323,8 +323,8 @@ public final class KxSplash extends View {
         float textCenter = brandTextCenter;
         float plateProgress = ease(span(t, 0.42f, 1.02f));
         float platePad = wordSize * 0.30f;
-        float plateLeft = landscapeLayout ? brandGroupLeft : left;
-        float plateRight = landscapeLayout ? brandGroupLeft + brandBadgeSize + brandBadgeGap + total : left + total;
+        float plateLeft = left;
+        float plateRight = left + total;
         float plateTop = baseY - wordSize * 0.92f;
         float plateBottom = baseY + wordSize * 1.18f;
         brandRect.set(plateLeft - platePad, plateTop, plateRight + platePad, plateBottom);
@@ -343,8 +343,8 @@ public final class KxSplash extends View {
         // App mark from the exact KeeyX launcher artwork; side-by-side in landscape,
         // stacked above the wordmark in portrait. This keeps the visual identity clear
         // without clipping or shrinking the title on short/wide displays.
-        float badgeCx = landscapeLayout ? brandGroupLeft + brandBadgeSize / 2f : cx;
-        float badgeCy = landscapeLayout ? baseY - wordSize * 0.18f : plateTop - brandBadgeSize * 0.67f;
+        float badgeCx = cx;
+        float badgeCy = plateTop - brandBadgeSize * 0.67f;
         brandIconRect.set(badgeCx - brandBadgeSize / 2f, badgeCy - brandBadgeSize / 2f,
                 badgeCx + brandBadgeSize / 2f, badgeCy + brandBadgeSize / 2f);
         brandIconPlate.setColor(0xCC07111F);
@@ -491,7 +491,8 @@ public final class KxSplash extends View {
 
     /** Bola sepak bercahaya, digambar dengan Canvas agar tetap tajam di semua kepadatan layar. */
     private void drawSoccerBall(Canvas c, float t, int w, int h, float fade) {
-        float radius = Math.min(w, h) * (landscapeLayout ? 0.115f : 0.145f);
+        if (landscapeLayout) return;
+        float radius = Math.min(w, h) * 0.145f;
         float bob = lite ? 0f : (float) Math.sin(t * 2.0f) * radius * 0.025f;
         float bx = cx;
         float by = splashProgressY - radius * 2.18f + bob;
