@@ -192,6 +192,203 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         ready = true;
     }
 
+    private void configureEditorPreview() {
+        FilamentAsset asset = viewer.getAsset();
+        RenderableManager renderables = viewer.getEngine().getRenderableManager();
+        String selectedPrefix = "player_00";
+        for (int entity : asset.getRenderableEntities()) {
+            int instance = renderables.getInstance(entity);
+            if (instance == 0) continue;
+            String name = asset.getName(entity);
+            boolean selectedPlayer = name != null
+                    && (name.equals(selectedPrefix) || name.startsWith(selectedPrefix + "_"));
+            // Layer zero is the only layer visible in the preview camera. Every other
+            // player, ball, official, pitch and stadium renderable is hidden, not displaced.
+            renderables.setLayerMask(instance, 0xFF, selectedPlayer ? 0x01 : 0x00);
+        }
+        frame.playerX[0] = 52.5f;
+        frame.playerZ[0] = 34f;
+        frame.playerYawRadians[0] = 0f;
+        frame.playerState[0] = MatchWorldFrame.STATE_IDLE;
+        frame.playerVisualSeed[0] = 1;
+        frame.ballX = 52.5f;
+        frame.ballZ = 34f;
+        configureEditorCamera();
+    }
+
+    private void configureEditorCamera() {
+        if (viewer == null) return;
+        float aspect = Math.max(.1f, (float) getWidth() / Math.max(1, getHeight()));
+        viewer.getCamera().setProjection(36f, aspect, .05, 100.0, Camera.Fov.VERTICAL);
+        viewer.getCamera().lookAt(55.1, 2.25, 38.0,
+                52.5, .92, 34.0, 0.0, 1.0, 0.0);
+    }
+
+    /** Apply the selected editor options to the real articulated GLB player. */
+    public void setEditorAppearance(String kitId, String bootsId, String hairId,
+            String sleeveId, String socksId, String movementStyleId) {
+        if (!editorPreview || destroyed) return;
+        frame.playerHairStyle[0] = hairStyleIndex(hairId);
+        frame.playerSleeveStyle[0] = "long".equalsIgnoreCase(sleeveId) ? 1 : 0;
+        frame.playerSocksStyle[0] = socksStyleIndex(socksId);
+        frame.playerKitPrimaryColor[0] = kitPrimaryColor(kitId);
+        frame.playerKitSecondaryColor[0] = kitSecondaryColor(kitId);
+        frame.playerBootColor[0] = bootColor(bootsId);
+        frame.playerMovementStyle[0] = movementStyleIndex(movementStyleId);
+        frame.playerState[0] = MatchWorldFrame.STATE_IDLE;
+        frame.playerX[0] = 52.5f;
+        frame.playerZ[0] = 34f;
+        if (isReady()) {
+            applyPlayerAppearanceMaterials(0);
+            renderSnapshot(0f);
+        }
+    }
+
+    /** Horizontal drag rotates the preview model so the user can inspect front and back. */
+    public void rotateEditorPreview(float deltaRadians) {
+        if (!editorPreview || !Float.isFinite(deltaRadians)) return;
+        editorPreviewYaw += deltaRadians;
+        if (editorPreviewYaw > Math.PI * 2f || editorPreviewYaw < -Math.PI * 2f)
+            editorPreviewYaw = (float) (editorPreviewYaw % (Math.PI * 2.0));
+        if (isReady()) renderSnapshot(0f);
+    }
+
+    private void applyPlayerAppearanceMaterials(int player) {
+        int primary = frame.playerKitPrimaryColor[player];
+        int secondary = frame.playerKitSecondaryColor[player];
+        int boots = frame.playerBootColor[player];
+        applyAppearanceMaterial(player, 0, primary);
+        applyAppearanceMaterial(player, 1, secondary);
+        applyAppearanceMaterial(player, 2, primary);
+        applyAppearanceMaterial(player, 3, primary);
+        applyAppearanceMaterial(player, 4, primary);
+        applyAppearanceMaterial(player, 5, primary);
+        applyAppearanceMaterial(player, 6, primary);
+        applyAppearanceMaterial(player, 7, boots);
+        applyAppearanceMaterial(player, 8, boots);
+    }
+
+    private void applyAppearanceMaterial(int player, int part, int argb) {
+        if (appearanceMaterialColors[player][part] == argb) return;
+        int renderable = appearanceRenderableInstances[player][part];
+        MaterialInstance base = appearanceBaseMaterials[player][part];
+        if (renderable == 0 || base == null || viewer == null) return;
+        RenderableManager renderables = viewer.getEngine().getRenderableManager();
+        if (argb == 0) {
+            // Restore the original team material when the editor chooses the default.
+            renderables.setMaterialInstanceAt(renderable, 0, base);
+            appearanceMaterialColors[player][part] = 0;
+            return;
+        }
+        MaterialInstance custom = appearanceCustomMaterials[player][part];
+        if (custom == null) {
+            custom = MaterialInstance.duplicate(base,
+                    "kx_player_" + player + "_appearance_" + part);
+            appearanceCustomMaterials[player][part] = custom;
+        }
+        custom.setParameter("baseColorFactor",
+                android.graphics.Color.red(argb) / 255f,
+                android.graphics.Color.green(argb) / 255f,
+                android.graphics.Color.blue(argb) / 255f,
+                android.graphics.Color.alpha(argb) / 255f);
+        renderables.setMaterialInstanceAt(renderable, 0, custom);
+        appearanceMaterialColors[player][part] = argb;
+    }
+
+    private static int hairStyleIndex(String value) {
+        if (value == null) return 0;
+        switch (value.toLowerCase(java.util.Locale.ROOT)) {
+            case "short": return 1;
+            case "curly": return 2;
+            default: return 0;
+        }
+    }
+
+    private static int socksStyleIndex(String value) {
+        if (value == null) return 0;
+        switch (value.toLowerCase(java.util.Locale.ROOT)) {
+            case "long": return 1;
+            case "short": return 2;
+            case "noguard": return 3;
+            default: return 0;
+        }
+    }
+
+    private static int movementStyleIndex(String value) {
+        if (value == null) return 0;
+        switch (value.toLowerCase(java.util.Locale.ROOT)) {
+            case "power": return 1;
+            case "agile": return 2;
+            case "classic": return 3;
+            default: return 0;
+        }
+    }
+
+    private static int kitPrimaryColor(String value) {
+        if (value == null) return 0;
+        switch (value.toLowerCase(java.util.Locale.ROOT)) {
+            case "home_red": return 0xFFC9273B;
+            case "away_white": return 0xFFF0F2F5;
+            case "goalkeeper": return 0xFF169A58;
+            default: return 0;
+        }
+    }
+
+    private static int kitSecondaryColor(String value) {
+        if (value == null) return 0;
+        switch (value.toLowerCase(java.util.Locale.ROOT)) {
+            case "home_red": return 0xFFF6F6F6;
+            case "away_white": return 0xFF243044;
+            case "goalkeeper": return 0xFF20242C;
+            default: return 0;
+        }
+    }
+
+    private static int bootColor(String value) {
+        if (value == null) return 0;
+        switch (value.toLowerCase(java.util.Locale.ROOT)) {
+            case "classic_black": return 0xFF171A20;
+            case "white": return 0xFFF7F7F7;
+            case "red": return 0xFFDA2639;
+            case "blue": return 0xFF2358C8;
+            case "gold": return 0xFFB58A2D;
+            default: return 0;
+        }
+    }
+
+    private void advanceEditorPreview(long frameTimeNanos) {
+        if (!editorPreview || !isReady()) return;
+        if (editorPreviewLastNanos == 0L) {
+            editorPreviewLastNanos = frameTimeNanos;
+            return;
+        }
+        float delta = Math.max(0f, Math.min(.05f,
+                (frameTimeNanos - editorPreviewLastNanos) / 1_000_000_000f));
+        editorPreviewLastNanos = frameTimeNanos;
+        editorPreviewSeconds += delta;
+        float cycle = editorPreviewSeconds % 8f;
+        float speed;
+        if (cycle < 1.25f || cycle >= 7.1f) speed = 0f;
+        else if (cycle < 2.85f) speed = 1.65f;
+        else if (cycle < 5.45f) speed = 4.25f;
+        else speed = 6.65f;
+        frame.matchTick = Math.max(0, Math.round(editorPreviewSeconds / PlayMatch.DT));
+        frame.playerSpeedMetersPerSecond[0] = speed;
+        frame.playerState[0] = speed < .35f ? MatchWorldFrame.STATE_IDLE
+                : speed < 2f ? MatchWorldFrame.STATE_WALK
+                : speed < 5.5f ? MatchWorldFrame.STATE_RUN : MatchWorldFrame.STATE_SPRINT;
+        float movement = Math.max(0f, Math.min(1f, speed / 6.4f));
+        float strideLength = 1f + 1.67f * movement;
+        if (speed > .05f) frame.playerGaitPhase[0] += speed * delta / strideLength
+                * (float) (Math.PI * 2.0);
+        frame.playerAccelerationForward[0] = 0f;
+        frame.playerAccelerationLateral[0] = 0f;
+        frame.ballX = frame.playerX[0];
+        frame.ballY = MatchBallPhysics.BALL_RADIUS;
+        frame.ballZ = frame.playerZ[0];
+        renderSnapshot(0f);
+    }
+
     public boolean isReady() { return ready && !destroyed && viewer != null; }
 
     /** Update all 22 player roots and their procedural segments from the deterministic AI snapshot. */
