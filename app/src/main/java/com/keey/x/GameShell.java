@@ -330,6 +330,10 @@ public final class GameShell {
     public boolean handleBack() {
         // Sub-layar (mis. editor pemain dari tabel) kembali ke tabnya; layar utama tab lanjut ke tab pertama/Beranda.
         if ("mode-select".equals(section)) return false;
+        if ("league".equals(section) || "majesty".equals(section)) {
+            open("mode-select", null);
+            return true;
+        }
         if (!currentTabRoot) { open(section, tab); return true; }
         if ("ml".equals(section) && tab != null && !"Menu".equals(tab)) {
             open("ml", "Beranda".equals(tab) ? "Menu" : "Beranda");
@@ -357,6 +361,7 @@ public final class GameShell {
             case "players": return new String[]{"Pemain"};
             case "hist": return new String[]{"Riwayat", "Penghargaan"};
             case "ml": return KxMasterLeague.tabs();
+            case "league": case "majesty": return new String[]{"Beranda"};
             default: return new String[]{"Ikhtisar"};
         }
     }
@@ -386,8 +391,11 @@ public final class GameShell {
         content = new FrameLayout(a);
         // Seperti index.html: potret dan lanskap memakai kerangka yang sama (header, tab, menu bawah).
         // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
-        // Index reference reserves the fixed bottom navigation area.
-        content.setPadding(0, 0, 0, "ml".equals(section) ? 0 : ui.dp(88));
+        // Only the main offline shell reserves space for its fixed bottom dock.
+        // X Legacy, X League, X Majesty, and the world selector own their own chrome.
+        boolean independentWorld = "ml".equals(section) || "league".equals(section)
+                || "majesty".equals(section) || "mode-select".equals(section);
+        content.setPadding(0, 0, 0, independentWorld ? 0 : ui.dp(88));
         // Semua modul, termasuk Master League, memakai satu kerangka native yang sama
         // dengan index.html: header KeeyX, tab, konten, dan dock navigasi responsif.
         // Konten Master League tetap dirender oleh KxMasterLeague; hanya chrome duplikatnya
@@ -446,6 +454,8 @@ public final class GameShell {
      */
     private View buildPortrait() {
         if ("ml".equals(section)) return mlChromeActive() ? buildMl() : bareMl();
+        if ("mode-select".equals(section)) return bareWorldSelector();
+        if ("league".equals(section) || "majesty".equals(section)) return buildIndependentWorld();
         boolean multi = tabs(section).length > 1;
         LinearLayout inner = ui.vbox();
         if (multi) inner.addView(tabStrip(), new LinearLayout.LayoutParams(-1, ui.dp(48)));
@@ -475,6 +485,60 @@ public final class GameShell {
             frame.addView(dock(false), navLp);
         }
         return frame;
+    }
+
+    /** Mode selector berdiri sendiri; tidak memakai header, tabs, atau dock UI utama. */
+    private View bareWorldSelector() {
+        FrameLayout frame = new FrameLayout(a);
+        frame.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        return frame;
+    }
+
+    /** X League dan X Majesty memakai identitas navigasi sendiri, terpisah dari chrome karier Offline. */
+    private View buildIndependentWorld() {
+        LinearLayout column = ui.vbox();
+        column.addView(independentWorldHeader(), new LinearLayout.LayoutParams(-1, -2));
+        column.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
+
+        FrameLayout frame = new FrameLayout(a);
+        frame.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        return frame;
+    }
+
+    private View independentWorldHeader() {
+        boolean majesty = "majesty".equals(section);
+        int accent = majesty ? KxUi.GOLD : ui.ACCENT;
+
+        LinearLayout bar = ui.hbox();
+        bar.setGravity(Gravity.CENTER_VERTICAL);
+        bar.setPadding(ui.dp(16), ui.dp(9) + headerTopInset, ui.dp(16), ui.dp(9));
+        bar.setBackgroundColor(ui.BG2);
+        insetHeader = bar;
+        insetHeaderBaseTop = ui.dp(9);
+
+        LinearLayout identity = ui.vbox();
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        identity.addView(logoText(18), new LinearLayout.LayoutParams(-2, -2));
+        TextView world = ui.single(majesty ? "X MAJESTY  ·  GLOBAL RANK" : "X LEAGUE  ·  ONLINE WORLD",
+                9.5f, accent, true);
+        world.setLetterSpacing(0.08f);
+        world.setPadding(0, ui.dp(2), 0, 0);
+        identity.addView(world);
+        bar.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
+
+        TextView switchWorld = ui.outlineChip("GANTI DUNIA", accent);
+        switchWorld.setTextSize(9.5f);
+        switchWorld.setPadding(ui.dp(10), ui.dp(8), ui.dp(10), ui.dp(8));
+        switchWorld.setOnClickListener(v -> open("mode-select", null));
+        switchWorld.setContentDescription("Kembali ke pemilih dunia");
+        bar.addView(switchWorld, new LinearLayout.LayoutParams(-2, -2));
+
+        View divider = new View(a);
+        divider.setBackgroundColor(KxUi.alpha(ui.LINE, 0.9f));
+        LinearLayout shell = ui.vbox();
+        shell.addView(bar, new LinearLayout.LayoutParams(-1, -2));
+        shell.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1))));
+        return shell;
     }
 
     // ------------------------------------------------------------------ kerangka Master League
