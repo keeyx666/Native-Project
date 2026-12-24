@@ -27,6 +27,8 @@ The sequence is intentionally exported without competition/league/division group
 
 Manager IDs and Stadium IDs are unique in the snapshot; every decoded Manager and Stadium row has a readable UTF-8 name. Competition ID candidates are unique and all 45 display-name candidates decode as UTF-8. The Competition prefix remains raw because its full schema has not been independently proven.
 
+Manager nationality byte order is cross-checked against the nationality IDs of all 19,315 player records in the same EDIT snapshot. The 763 Manager rows contain 64 distinct big-endian nationality values; every one of the 763 rows matches the player nationality catalog under big-endian interpretation, while **0/763** match under little-endian interpretation. The export now retains the raw bytes and BE/LE candidates for Manager IDs, nationality IDs and manager-picture IDs, plus BE/LE candidates for Stadium IDs. The selected display fields remain candidates where no independent reference exists; the nationality result is the part supported by an exact in-snapshot cross-reference.
+
 ## Geometry
 
 - Manager: offset \`0x40A35C\`, stride \`0x58\`, 850 records.
