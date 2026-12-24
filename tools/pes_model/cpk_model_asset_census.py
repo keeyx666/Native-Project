@@ -240,7 +240,7 @@ def companion_asset_detail(
     path = safe_cpk_path(entry.get("path"))
     stored_size = entry.get("file_size")
     extract_size = entry.get("extract_size")
-    if not isinstance(stored_size, int) or not isinstance(extract_size, int):
+    if type(stored_size) is not int or type(extract_size) is not int:
         raise CensusError("companion entry has missing/non-integer sizes")
     if stored_size <= 0 or extract_size <= 0:
         return {"path": path.as_posix(), "status": "empty_placeholder"}
@@ -408,7 +408,7 @@ def census_cpk(
             try:
                 stored_size = row.get("file_size")
                 extract_size = row.get("extract_size")
-                if not isinstance(stored_size, int) or not isinstance(extract_size, int):
+                if type(stored_size) is not int or type(extract_size) is not int:
                     raise CensusError("missing or non-integer FileSize/ExtractSize")
                 if stored_size == 0 or extract_size == 0:
                     item["status"] = "empty_placeholder"
@@ -679,8 +679,8 @@ def census_cpk(
         "extension_counts": dict(sorted(extension_counts.items())),
         "model_asset_candidate_count": len(candidates),
         "candidates_read_bytes": total_read,
-        "decoded_output_bytes": total_decoded,
-        "decoded_output_budget_bytes": max_total_decoded_bytes,
+        "candidate_decoded_output_bytes": total_decoded,
+        "candidate_decoded_output_budget_bytes": max_total_decoded_bytes,
         "body_skl_selection": {key: value for key, value in body_skl_selection.items() if key != "skeleton"},
         "file_crc_evidence": {
             "enable_file_crc": header.get("EnableFileCrc"),
@@ -741,7 +741,7 @@ def main() -> int:
     print(json.dumps({
         "source_cpk": report["source_cpk"],
         "model_asset_candidate_count": report["model_asset_candidate_count"],
-        "decoded_output_bytes": report["decoded_output_bytes"],
+        "candidate_decoded_output_bytes": report["candidate_decoded_output_bytes"],
         "body_skl_selection": report["body_skl_selection"],
         "status_counts": report["status_counts"],
         "model_v19_structurally_validated_count": report["model_v19_structurally_validated_count"],
