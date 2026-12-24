@@ -18,6 +18,8 @@ File baru:
 - \`tools/pes_model/pes18_x360_gameplan.py\`
 - \`tools/pes_model/tests/test_pes18_x360_gameplan.py\`
 
+Parser memvalidasi kode advanced instruction sesuai batas Edit Mode; nilai Defensive Tight Marking `0x0D` ditolak karena tidak dapat disetel dari EDIT save. Nilai unknown dan padding tetap disimpan mentah.
+
 Parser membaca section:
 - Start: \`0x488B74\`
 - Record size: \`0x274\` (628 bytes)
