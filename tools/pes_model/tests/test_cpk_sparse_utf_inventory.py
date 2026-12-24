@@ -219,9 +219,9 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
         self.assertIsNotNone(parsed)
         # The four zero bytes after UserString's descriptor are its 4-byte
         # constant value. The CRC descriptor begins immediately after them.
-        self.assertEqual(parsed["column_descriptors"][6]["flags"], 0x3A)
+        self.assertEqual(parsed["column_descriptors"][6]["flag_fixed5"], 0x3A)
         self.assertEqual(parsed["column_descriptors"][7]["descriptor_offset"], 71)
-        self.assertEqual(parsed["column_descriptors"][7]["flags"], 0x54)
+        self.assertEqual(parsed["column_descriptors"][7]["flag_fixed5"], 0x54)
         self.assertEqual(parsed["columns"][7]["name"], "CRC")
         self.assertNotIn("zero_flag_skip3_candidates", probe)
 
