@@ -73,7 +73,7 @@ public final class NativeModeSelector {
                 ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
         brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
         brandRow.addView(brandMark, new LinearLayout.LayoutParams(dp(activity, 34), dp(activity, 34)));
-        TextView brand = label(activity, "KEEY X  /  FOOTBALL SYSTEM", 10, accent, true);
+        TextView brand = label(activity, "KEEYX  /  FOOTBALL SYSTEM", 10, accent, true);
         brand.setLetterSpacing(0.17f);
         LinearLayout.LayoutParams brandLp = new LinearLayout.LayoutParams(0, -2, 1f);
         brandLp.leftMargin = dp(activity, 9);

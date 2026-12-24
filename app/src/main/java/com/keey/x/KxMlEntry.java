@@ -143,9 +143,9 @@ final class KxMlEntry {
         ef.setPadding(ui.dp(8), 0, 0, 0);
         tag.addView(ef);
         left.addView(tag, ui.margins(0, 16, 0, 0));
-        TextView title = spaced("Master League",40, ui.TEXT, true, 0.06f);
+        TextView title = spaced("X Legacy",40, ui.TEXT, true, 0.06f);
         left.addView(title, ui.margins(0, 6, 0, 0));
-        left.addView(spaced("MASTER LEAGUE", 11, ui.MUTED, true, 0.45f), ui.margins(0, 8, 0, 0));
+        left.addView(spaced("MASTER LEAGUE · OFFLINE CAREER", 10, ui.MUTED, true, 0.30f), ui.margins(0, 8, 0, 0));
         left.addView(spaced("Three Worlds, One Universe", 11.5f, ui.ACCENT, true, 0.06f),
                 ui.margins(0, 7, 0, 0));
         left.addView(spaced("Your Football, Your Control.", 10.5f, ui.MUTED, false, 0.02f),

@@ -346,16 +346,25 @@ public final class CareerScreens {
     }
 
     private void deduplicatePlayerList() {
+        deduplicatePlayersFromShell(this::showPlayers);
+    }
+
+    /**
+     * Shared duplicate cleanup entry for both CareerScreens and GameScreens.
+     * A compressed .Xsave backup is created before any player/card relationship is changed.
+     */
+    public void deduplicatePlayersFromShell(Runnable onComplete) {
         if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
         new KxDialog(a).setTitle("Bersihkan kartu ganda")
-                .setMessage("Kartu dengan nama sama akan disatukan dengan mempertahankan overall tertinggi. Jika overall sama, kartu yang lebih dulu tersimpan dipertahankan. Semua referensi kartu yang dihapus dibersihkan.")
+                .setMessage("Kartu dengan nama sama akan disatukan dengan mempertahankan overall tertinggi. Jika overall sama, kartu yang lebih dulu tersimpan dipertahankan. Semua referensi kartu yang dihapus dibersihkan. Backup otomatis dibuat sebelum perubahan.")
                 .setNegativeButton("Batal", null)
                 .setPositiveButton("Bersihkan", (d, w) -> {
                     try {
                         backup("sebelum-deduplikasi-pemain");
                         int removed = repo().deduplicatePlayersByName();
                         toast(removed == 0 ? "Tidak ada kartu ganda." : removed + " kartu ganda dibersihkan.");
-                        showPlayers();
+                        if (onComplete != null) onComplete.run();
+                        else showPlayers();
                     } catch (Exception e) { toast("Gagal membersihkan kartu: " + msg(e)); }
                 }).show();
     }

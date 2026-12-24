@@ -201,7 +201,7 @@ public final class GameScreens implements GameShell.Renderer {
                 case "editor/Pemain": host.career().showPlayers(); return null;
                 case "editor/Aksi cepat": return quickActions();
                 case "editor/Formasi": return formationEditor();
-                case "editor/Bersihkan": host.career().showHistory(); return null;
+                case "editor/Bersihkan": return cleanupScreen();
                 case "settings/Umum": return generalSettings();
                 case "settings/Kontrol": return controlsSettings();
                 case "settings/Save": return saveManager();
@@ -220,18 +220,7 @@ public final class GameScreens implements GameShell.Renderer {
         }
     }
 
-    private View worldLanding(String world, String heading, String description, String boundary) {
-        LinearLayout page = newPage();
-        LinearLayout panel = ui.section(world, null);
-        panel.addView(ui.text(heading, 22, ui.TEXT, true));
-        panel.addView(ui.text(description, 14, ui.MUTED, false));
-        panel.addView(ui.text(boundary, 12, ui.MUTED, false));
-        panel.addView(ui.text("Layar ini adalah kerangka awal. Integrasi data dan fitur kompetisi belum diaktifkan pada tahap UI ini.", 12, ui.MUTED, false));
-        page.addView(panel);
-        return wrap(page);
-    }
-
-    // =================================================================== util
+    // =================================================================== util    // =================================================================== util
 
     private LinearLayout newPage() {
         LinearLayout p = ui.vbox();
@@ -2272,20 +2261,53 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private void deduplicateCareerPlayers() {
-        if (!host.offlineCareerActive() || host.save() == null
-                || !VipStatus.require(a, NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR)) return;
-        new KxDialog(a).setTitle("Bersihkan kartu ganda")
-                .setMessage("Untuk setiap nama yang sama, kartu dengan overall tertinggi dipertahankan. Jika nilainya sama, kartu yang lebih dulu tersimpan dipertahankan. Semua relasi kartu yang dihapus ikut dibersihkan.")
-                .setNegativeButton("Batal", null)
-                .setPositiveButton("Bersihkan", (d, w) -> {
-                    try {
-                        int removed = repo.deduplicatePlayersByName();
-                        repo = NativeCareerRepository.of(host.save());
-                        sd = SeasonData.of(repo);
-                        toast(removed == 0 ? "Tidak ada kartu ganda." : removed + " kartu ganda dibersihkan.");
-                        shell.refresh();
-                    } catch (Exception e) { toast(GameLabels.msg(e)); }
-                }).show();
+        if (!host.offlineCareerActive() || host.save() == null) return;
+        host.career().deduplicatePlayersFromShell(() -> {
+            try {
+                repo = NativeCareerRepository.of(host.save());
+                sd = SeasonData.of(repo);
+                shell.refresh();
+            } catch (Exception e) {
+                toast("Kartu ganda telah diproses, tetapi halaman tidak dapat diperbarui: " + GameLabels.msg(e));
+            }
+        });
+    }
+
+    /** Halaman pembersihan nyata; tidak menghapus data bila tidak ada duplikat. */
+    private View cleanupScreen() throws JSONException {
+        LinearLayout page = newPage();
+        addPageIntro(page, "EDITOR / PEMBERSIHAN", "Bersihkan data pemain",
+                "Periksa kartu dengan nama sama. Saat dibersihkan, overall tertinggi dipertahankan dan backup dibuat sebelum perubahan.",
+                null);
+        if (!host.offlineCareerActive()) {
+            page.addView(notice(ui.ACCENT, "Karier Offline diperlukan",
+                    "Pembersihan kartu hanya tersedia pada save X Legacy Offline.",
+                    "Buka X Legacy", v -> shell.open("ml", "Menu")));
+            return wrap(page);
+        }
+        if (!VipStatus.active(a))
+            return vipLocked(NativeVipAccessPolicy.Feature.ADVANCED_PLAYER_EDITOR);
+
+        java.util.Set<String> seen = new java.util.HashSet<>();
+        int duplicates = 0;
+        for (int i = 0; i < repo.playerCount(); i++) {
+            String name = NativeCareerRepository.normalizePlayerName(repo.resolvedName(i));
+            if (!name.isEmpty() && !seen.add(name)) duplicates++;
+        }
+        LinearLayout panel = ui.section("KARTU PEMAIN GANDA", duplicates == 0 ? "BERSIH" : duplicates + " DUPLIKAT");
+        panel.addView(ui.text("Pembersihan mempertahankan kartu dengan overall tertinggi. Jika overall sama, kartu yang lebih dulu tersimpan dipertahankan. Referensi skuad, kontrak, dan data terkait ikut diselaraskan.", 12.5f, ui.MUTED, false));
+        if (duplicates == 0) {
+            panel.addView(ui.text("Tidak ditemukan kartu dengan nama yang sama pada save ini.", 13, ui.TEXT, true),
+                    ui.margins(0, 12, 0, 0));
+        } else {
+            panel.addView(ui.stat("KARTU GANDA TERDETEKSI", String.valueOf(duplicates), KxUi.YELLOW),
+                    ui.margins(0, 12, 0, 0));
+            android.widget.Button clean = ui.accentButton("Buat backup dan bersihkan kartu ganda");
+            clean.setOnClickListener(v -> deduplicateCareerPlayers());
+            panel.addView(clean, ui.margins(0, 12, 0, 0));
+        }
+        page.addView(panel);
+        return wrap(page);
     }
 
     private View playersTable() throws JSONException {
