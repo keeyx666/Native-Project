@@ -18,6 +18,7 @@ public final class KxBodyV11AssetDownloader {
     public static final String PACK_ID = "body-global-model-v11";
     public static final String FILE_NAME = "New.Body.Global.Model.v11.zip";
     public static final long EXPECTED_BYTES = 62480376L;
+    public static final boolean SOURCE_ASSET_AVAILABLE = false;
     public static final String EXPECTED_SHA256 =
             "177d7350c27326b4b0f42c0d35ed165babb029cc16d6824985c3ed63fb6ca84a";
     public static final String DOWNLOAD_URL =
@@ -32,6 +33,7 @@ public final class KxBodyV11AssetDownloader {
     private static volatile boolean running;
     private KxBodyV11AssetDownloader() { }
     public static boolean isRunning() { return running; }
+    public static boolean isSourceAvailable() { return SOURCE_ASSET_AVAILABLE; }
 
     public static File getArchive(Context context) {
         return new File(new File(new File(context.getNoBackupFilesDir(), "body-packs"), PACK_ID), FILE_NAME);
@@ -53,6 +55,10 @@ public final class KxBodyV11AssetDownloader {
         final Handler main = new Handler(Looper.getMainLooper());
         if (isVerified(app)) {
             main.post(() -> listener.onComplete(getArchive(app)));
+            return;
+        }
+        if (!SOURCE_ASSET_AVAILABLE) {
+            postError(listener, "Arsip sumber New.Body.Global.Model.v11.zip sudah tidak tersedia di GitHub Release. Tidak ada pengganti terverifikasi; unduhan dibatalkan.");
             return;
         }
         running = true;

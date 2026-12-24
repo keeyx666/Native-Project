@@ -6,14 +6,17 @@
     "id": "body-global-model-v11",
     "name": "Body Global Model v11",
     "version": "11",
-    "status": "source_archive_downloadable_runtime_installation_not_validated",
+    "status": "source_archive_unavailable_runtime_installation_not_validated",
     "release_tag": "leeyx-body-v11",
     "release_url": "https://github.com/keeyx666/Native-Project/releases/tag/leeyx-body-v11",
     "archive": {
       "filename": "New.Body.Global.Model.v11.zip",
       "url": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/New.Body.Global.Model.v11.zip",
       "bytes": 62480376,
-      "sha256": "177d7350c27326b4b0f42c0d35ed165babb029cc16d6824985c3ed63fb6ca84a"
+      "sha256": "177d7350c27326b4b0f42c0d35ed165babb029cc16d6824985c3ed63fb6ca84a",
+      "available_in_live_release": false,
+      "download_enabled": false,
+      "availability_note": "The previously referenced asset is absent from all current repository releases. Do not substitute reference-only 0.zip."
     }
   },
   "validation": {

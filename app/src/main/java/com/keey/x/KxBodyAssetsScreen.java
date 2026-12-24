@@ -34,7 +34,7 @@ public final class KxBodyAssetsScreen {
         LinearLayout.LayoutParams headingLp = margins(pad / 3, 0, 0, pad / 3);
         page.addView(heading, headingLp);
         TextView intro = text(activity,
-                "Unduh paket Body Global Model v11. File disimpan di ruang privat KeeyX dan diperiksa sebelum dinyatakan valid.",
+                "Status sumber Body Global Model v11. Arsip unduhan lama sudah tidak tersedia pada GitHub Release; file referensi tidak dipakai sebagai pengganti.",
                 13, ui.MUTED, false);
         page.addView(intro, margins(0, 0, 0, pad));
 
@@ -56,7 +56,7 @@ public final class KxBodyAssetsScreen {
 
         TextView filename = text(activity, KxBodyV11AssetDownloader.FILE_NAME, 12, ui.MUTED, false);
         card.addView(filename, margins(0, pad / 2, 0, 0));
-        TextView size = text(activity, "Ukuran paket: 59,6 MB", 12, ui.MUTED, false);
+        TextView size = text(activity, "Ukuran arsip terakhir: 59,6 MB • sumber saat ini tidak tersedia", 12, ui.MUTED, false);
         card.addView(size, margins(0, dp(activity, 5), 0, pad));
 
         ProgressBar progress = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
@@ -99,6 +99,12 @@ public final class KxBodyAssetsScreen {
                 action.setText("Paket sudah tersedia");
                 action.setEnabled(false);
                 action.setAlpha(0.65f);
+            } else if (!KxBodyV11AssetDownloader.isSourceAvailable()) {
+                progress.setProgress(0);
+                status.setText("Sumber arsip tidak tersedia di GitHub Release. Menunggu arsip pengganti yang terverifikasi.");
+                action.setText("Sumber belum tersedia");
+                action.setEnabled(false);
+                action.setAlpha(0.55f);
             } else {
                 progress.setProgress(0);
                 status.setText("Belum diunduh atau belum terverifikasi.");
