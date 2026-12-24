@@ -241,3 +241,28 @@ The two raw `data.bin` payloads are not byte-identical (their SHA-256 values dif
 - raw appearance-reference bytes, both numeric candidates, and presence flag.
 
 This is strong cross-source corroboration of the **identity-table extraction** for these two save snapshots. It does not make the two underlying saves identical, settle the player-ID byte order, validate attributes or team assignments, or close the separate PlayerAppearance set-coverage gap. No new player mapping is inferred from this comparison.
+
+## Independent 12-CPK base-release path inventory — 2026-12-24
+
+A separate metadata-only scan checked the exact 12 CPK assets published in the leeyx-body-v11 Release. The scan completed with **12/12 TOC reports found, 12/12 directory schemas resolved**, and no unresolved package reports. It did not decompress or extract any CPK payload.
+
+Evidence:
+- Workflow run: [51560807281](https://github.com/keeyx666/Native-Project/actions/runs/51560807281) — SUCCESS.
+- Tested commit:  d23ca3dbae9ce06606053c70cfc838a2449ef62b.
+- Compact artifact: pes2018-pesdb-cpk-path-inventory, artifact ID 17757128781, 1,920 bytes; SHA-256 d6c2b4da63b1cbe1ba5ca4907c822dea4e660f94edb8095ba1173f96a3935850.
+- The source CPK identities and SHA-256 values in the report match the Release asset manifest.
+
+The exact filename/path scan found **two** database-path candidates, both in dt36_x36.cpk:
+
+| CPK | Exact TOC path | Stored / expanded size | Relative FileOffset |
+|---|---|---:|---:|
+| dt36_x36.cpk | common/character0/model/character/appearance/PlayerAppearance.bin | 797,400 / 797,400 bytes | 65,536 |
+| dt36_x36.cpk | common/character0/model/character/appearance/RefereeAppearance.bin | 2,100 / 2,100 bytes | 864,256 |
+
+The other ten CPKs have zero exact known database-path matches. Across all twelve resolved TOCs, the scan found **no** Player.bin, Team.bin, or PlayerAssignment.bin (nor the related coach/competition/tactics database filenames). The PlayerAppearance.bin row corroborates the already-used DT36 extraction path and the 13,290-record appearance index described above; it is a separate domain from Player Attributes and Team Assignment.
+
+The leeyx-body-v11 Release's top-level asset manifest includes CPKs dt32_x36, dt33_x36, dt34_x36, dt35_x36, dt36_x36, dt40_all, dt41_eng_all, dt42_x36, dt43_eng_x36, dt44_all, dt70_x36, and dt90_x36; it does **not** include a standalone dt10_x36.cpk. Other ZIP assets in that Release have not yet been exhaustively inspected for nested CPK/database payloads, so their contents remain unknown.
+
+Historical PES18 editor references independently identify the missing roster-domain source as DT10: PC lists commonly name dt10_x64.cpk, while Xbox 360 workflow notes explicitly refer to dt10_x36.cpk. Those references guide the next search only; they are not evidence that a DT10 file is present in this project's assets. See the [PES 2018 file list](https://implyingrigged.info/wiki/Pro_Evolution_Soccer_2018/File_List) and [PES 2018 database merger notes](https://www.ketubanjiwa.com/2017/09/pes-2018-ps3-pc-live-update-to-database-merger-1-0.html).
+
+**Next source gate:** locate and verify the matching Xbox 360 DT10 CPK (or the equivalent legal base-game data source), then run the same bounded TOC/path inventory before extracting any roster tables. Do not substitute the PC dt10_x64.cpk or merge PC IDs/attributes into the X360 dataset without an independently verified platform mapping.
