@@ -139,6 +139,15 @@ public final class KxMusicOverlay {
     private boolean installed;
     private boolean active = true;
     private final android.view.ViewTreeObserver.OnGlobalLayoutListener imeWatch = this::checkIme;
+    private final Runnable tick = new Runnable() {
+        @Override public void run() {
+            if (!active || !installed || a.isFinishing() || a.isDestroyed()) return;
+            try { update(); } catch (RuntimeException ignored) { }
+            long delay = open ? 400L : (MusicPlaybackService.isPlaying() ? 1200L : 4000L);
+            h.postDelayed(this, delay);
+        }
+    };
+
     private final Runnable playbackStateListener = this::refreshAfterPlaybackStateChanged;
 
     private void refreshAfterPlaybackStateChanged() {
@@ -160,14 +169,7 @@ public final class KxMusicOverlay {
         }
     }
 
-    private final Runnable tick = new Runnable() {
-        @Override public void run() {
-            if (!active || !installed || a.isFinishing() || a.isDestroyed()) return;
-            try { update(); } catch (RuntimeException ignored) { }
-            long delay = open ? 400L : (MusicPlaybackService.isPlaying() ? 1200L : 4000L);
-            h.postDelayed(this, delay);
-        }
-    };
+
 
     public KxMusicOverlay(Activity a, Host host) {
         this.a = a;
@@ -696,7 +698,7 @@ public final class KxMusicOverlay {
         int[] in = insets();
 
         scrim = new FrameLayout(a);
-        scrim.setBackgroundColor(KxUi.glass(a) ? 0x33000000 : 0x55000000);
+        scrim.setBackgroundColor(0x00000000);
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> close());
 
