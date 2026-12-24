@@ -7313,49 +7313,16 @@ public final class GameScreens implements GameShell.Renderer {
         SaveFileCodec.SaveDocument cur = host.save();
         if (cur == null) {
             new KxDialog(a)
-                    .setTitle("Save sumber belum dimuat")
-                    .setMessage("Karier ini memakai roster resmi. Tekan Buka di bagian atas, muat save sumber resmi yang lengkap, lalu mulai karier baru.")
-                    .setPositiveButton("Mengerti", null)
+                    .setTitle("Belum ada save sumber")
+                    .setMessage("Pilih cara memulai karier:\\n\\n• Save resmi: gunakan pemain asli dari file .Xsave yang lengkap.\\n• Skuad KeeyX: mulai langsung dengan pemain fiktif buatan KeeyX; ini bukan roster resmi PES.")
+                    .setNegativeButton("Buka save resmi", (d, w) -> host.openSave())
+                    .setPositiveButton("Mulai skuad KeeyX", (d, w) ->
+                            createNewCareer(li, ci, coach, null, false))
                     .show();
             return;
         }
-        Runnable go = () -> {
-            try {
-                NewCareer.Options o = new NewCareer.Options();
-                o.league = li;
-                o.club = ci;
-                o.coachName = coach;
-                o.seed = System.currentTimeMillis() & 0x7fffffffL;
-                o.requireOfficialSquads = true;
-                // Pemain asli: ambil dari save yang sedang terbuka (data dunia semua klub + data lengkap skuad).
-                int realClubs = 0;
-                if (cur != null) {
-                    try {
-                        NativeCareerRepository src = NativeCareerRepository.of(cur);
-                        JSONObject w = src.metaObject("iml_world_v1");
-                        if (w != null && w.optJSONObject("players") != null && !w.optBoolean("keeyx_generated", false)) {
-                            o.sourceWorld = w;
-                            o.sourceCards = new java.util.HashMap<>();
-                            for (int i = 0; i < src.playerCount(); i++) o.sourceCards.put(src.cardAt(i), src.player(i));
-                            for (int c = 0; c < NewCareer.LEAGUES[li].clubs.length; c++)
-                                if (NewCareer.realSquad(w, NewCareer.sourceClubId(w, NewCareer.LEAGUES[li].clubs[c], NewCareer.clubId(li, c))).size() >= NewCareer.SQUAD_SIZE) realClubs++;
-                        }
-                    } catch (Exception ignored) { o.sourceWorld = null; o.sourceCards = null; }
-                }
-                final int realN = realClubs;
-                JSONObject root = NewCareer.build(o);
-                SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(
-                        root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
-                doc.markDirty();
-                host.loadDocument(doc);
-                shell.open("home", "Ikhtisar");
-                toast(realN > 0 ? "Karier baru dimulai dengan pemain asli (" + realN + " klub). Tekan Simpan untuk membuat file .Xsave."
-                        : "Karier baru dimulai. Buka save asli dulu bila ingin pemain asli. Tekan Simpan untuk membuat file .Xsave.");
-            } catch (Exception e) {
-                toast("Gagal membuat karier: " + GameLabels.msg(e));
-            }
-        };
-        if (cur != null && cur.hasUnexportedChanges()) {
+        Runnable go = () -> createNewCareer(li, ci, coach, cur, true);
+        if (cur.hasUnexportedChanges()) {
             new KxDialog(a)
                     .setTitle("Ganti karier?")
                     .setMessage("Save aktif punya perubahan yang belum disimpan ke file. Simpan dulu, atau lanjut dan buang perubahan itu.")
@@ -7364,6 +7331,71 @@ public final class GameScreens implements GameShell.Renderer {
                     .setPositiveButton("Lanjut", (d, w) -> go.run())
                     .show();
         } else go.run();
+    }
+
+    /**
+     * Official mode is deliberately strict; generated mode is an explicit user choice and
+     * never pretends that fictional KeeyX players are PES roster data.
+     */
+    private void createNewCareer(int li, int ci, String coach,
+                                 SaveFileCodec.SaveDocument source, boolean requireOfficial) {
+        try {
+            NewCareer.Options o = new NewCareer.Options();
+            o.league = li;
+            o.club = ci;
+            o.coachName = coach;
+            o.seed = System.currentTimeMillis() & 0x7fffffffL;
+            o.requireOfficialSquads = requireOfficial;
+
+            int realClubs = 0;
+            if (requireOfficial) {
+                if (source == null)
+                    throw new IllegalStateException("Save sumber resmi belum dimuat. Buka file .Xsave resmi terlebih dahulu.");
+                final NativeCareerRepository src;
+                try {
+                    src = NativeCareerRepository.of(source);
+                } catch (Exception unreadable) {
+                    throw new IllegalStateException("Save sumber tidak dapat dibaca sebagai data karier resmi: "
+                            + GameLabels.msg(unreadable));
+                }
+                final JSONObject world;
+                try {
+                    world = src.metaObject("iml_world_v1");
+                } catch (Exception unreadable) {
+                    throw new IllegalStateException("Metadata roster resmi iml_world_v1 tidak dapat dibaca: "
+                            + GameLabels.msg(unreadable));
+                }
+                if (world == null || world.optJSONObject("players") == null) {
+                    throw new IllegalStateException("Save yang dibuka tidak memiliki katalog pemain resmi iml_world_v1. Buka save PES resmi yang lengkap.");
+                }
+                if (world.optBoolean("keeyx_generated", false)) {
+                    throw new IllegalStateException("Save yang dibuka berisi skuad fiktif KeeyX, bukan sumber roster resmi. Buka save PES resmi.");
+                }
+                o.sourceWorld = world;
+                o.sourceCards = new java.util.HashMap<>();
+                for (int i = 0; i < src.playerCount(); i++)
+                    o.sourceCards.put(src.cardAt(i), src.player(i));
+                for (int c = 0; c < NewCareer.LEAGUES[li].clubs.length; c++) {
+                    long cid = NewCareer.sourceClubId(world,
+                            NewCareer.LEAGUES[li].clubs[c], NewCareer.clubId(li, c));
+                    if (NewCareer.realSquad(world, cid).size() >= NewCareer.SQUAD_SIZE) realClubs++;
+                }
+            }
+
+            JSONObject root = NewCareer.build(o);
+            SaveFileCodec.SaveDocument doc = SaveFileCodec.read(new java.io.ByteArrayInputStream(
+                    root.toString().getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+            doc.markDirty();
+            host.loadDocument(doc);
+            shell.open("home", "Ikhtisar");
+            if (requireOfficial) {
+                toast("Karier baru dimulai dengan roster resmi (" + realClubs + " klub). Tekan Simpan untuk membuat file .Xsave.");
+            } else {
+                toast("Karier KeeyX dimulai dengan skuad fiktif. Pemain bukan roster resmi PES. Tekan Simpan untuk membuat file .Xsave.");
+            }
+        } catch (Exception e) {
+            toast("Gagal membuat karier: " + GameLabels.msg(e));
+        }
     }
 
     // ------------------------------------------------------------------ lewati laga
