@@ -1288,8 +1288,8 @@ public final class GameShell {
             GradientDrawable marker = new GradientDrawable();
             marker.setColor(ui.ACCENT);
             marker.setCornerRadius(ui.dp(3));
-            if (!ui.lite) marker.setShadowLayer(ui.dp(5), 0, 0, KxUi.alpha(ui.ACCENT, 0.82f));
             activeLine.setBackground(marker);
+            if (!ui.lite) activeLine.setElevation(ui.dp(2));
             LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(ui.dp(24), ui.dp(2));
             markerLp.gravity = Gravity.CENTER_HORIZONTAL;
             markerLp.topMargin = ui.dp(3);
