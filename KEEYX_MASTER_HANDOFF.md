@@ -1,31 +1,43 @@
 # KEEYX MASTER HANDOFF
 
 > Last audited: 2026-12-24 (Asia/Jakarta)  
-> Purpose: continue KeeyX Native from the current GitHub checkpoint without repeating completed work or importing stale branch logic.
+> Purpose: continue KeeyX Native from the current verified GitHub checkpoint without repeating completed work.
 
 ## 1. Repository and working checkpoint
 
 - Repository: https://github.com/keeyx666/Native-Project
-- Working branch: `KeeyX-Update`
-- **Do not work on or push to `main`.** All implementation, fixes, tests, and handoff updates belong on `KeeyX-Update`.
-- Latest code checkpoint: `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e` (`fix: ignore kickoff baseline in match replay events`).
-- Selective implementation commits after the previous handoff:
-  - `32f147c1ee6e6b3afa0eb5827351c3f9ded78709` — cassette spin-down state machine and club-crest safety integration.
-  - `b4ef2c261970d7a95cabdfb9ff6531ed3dea1dcc` — preserve final cassette angle after coast-down.
-  - `2e28e9f6778b5c4c7ff436b6c8004abb33698af3` — keep Free spectrum animation behavior intact.
-  - `4785787b2cbe4cb34d4f6bb15941c03699a33a76` — preserve final reel phase in the other VIP player models.
+- Working branch: `KeeyX-Update`.
+- **Never work on or push to `main`.** Implementation, tests, and handoff updates stay on `KeeyX-Update`.
+- Latest verified code checkpoint: `215e5f992fa4b1c59a04b0bb56ad475217c47712` — online rank filter now refreshes the account token on its worker thread.
+- Relevant implementation commits in this work cycle:
+  - `4603a75896ab1375643a2a6f8c08d7312f895a52` — roster lookup supports actual club roster membership and embedded source club IDs; account/wallet flows use refresh-token login identity and fresh credentials.
+  - `f17cb2c3ecc8d4c57c7d5982b76a92a7e952af81` — dispose partially attached music overlays before fallback controls to prevent duplicate discs.
+  - `ad42cfefd9c6122cd062c06eb377f0b220756573` — cinematic stadium splash and initial native navigation alignment with the index reference.
+  - `81268789c94323ab836dfbec3258ca84b71b2d4e` — normalize legacy `money` navigation ID and player section routing.
+  - `43b8fe3ab233179be518faa32c855dfa77bf8550` — online account presence uses refresh-token identity, VIP panel reflects verified entitlement, and Online API requests refresh access tokens off the UI thread.
+  - `215e5f992fa4b1c59a04b0bb56ad475217c47712` — refresh credentials for Online Rank season filter; fixes the compile regression found in Release #754.
 - `main` head: `bdd0a09a88b1a693df15076ee48631c45f6a3367` (unchanged).
-- Git comparison (2026-12-24): `KeeyX-Update` is 1321 commits ahead of `main`, 0 behind. `main` remains at `bdd0a09a88b1a693df15076ee48631c45f6a3367` and was not modified.
-- Latest verified CI (2026-12-24), both **SUCCESS** on code checkpoint `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e`:
-  - Native unit tests run #2242 — https://github.com/keeyx666/Native-Project/actions/runs/51476143371. JVM unit tests, native Debug APK compile, strict cloud `.Xsave` backend validation, backend syntax, and All Rank leaderboard contract tests all passed.
-  - Build KeeyX run #743 — https://github.com/keeyx666/Native-Project/actions/runs/51476143447. Signed Release APK build, APK signature verification, R8 mapping generation, and artifact upload all passed.
-  - Release diagnostics artifact ID `17723626179`, archive size 62,785,781 bytes, digest `sha256:f16dde5da4ba0f208ce2de17d84e60b0e038ff00f6b0b19e33c041ccc43b4764`, expires 2027-03-24. Native unit-test report artifact ID `17723620873`.
-- APK `KeeyX-1.0.0.apk` from run #743: 73,827,446 bytes; SHA-256 `1ded90ca8e5ecee19f2fb0cb49cb08fc5cd9e433d8fd3a9be1dd576a33bc8aae`. Checksum matches the artifact's `SHA256SUMS.txt`; the GitHub Release workflow's apksigner verification passed.
-- Replay follow-up commits after the older handoff:
-  - `044452ac884db5b5375c79288957ac8103fedaef` — restart playback from frame zero after a replay reaches its end; tested timeline bounds, pause/resume, speed, seek, and stop behavior.
-  - `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e` — make the first recorder snapshot a baseline, so kickoff text is not emitted as a match event; add tests for baseline suppression and single goal-event capture.
-- Replay is integrated into MatchDay Watch and Skip: both use the same deterministic AI simulation, persist the recording to app-private storage, and expose it through the saved replay library. This is a code/CI verified path, not yet a physical-device UX verification.
-- Latest standalone backend test run found in the earlier audit: run #146 SUCCESS at commit `50604c640d30c172d52f65cb7183203bb8e1f774`; do not describe it as a test of the current code checkpoint.
+- Latest branch comparison: `KeeyX-Update` is 1335 commits ahead of `main`, 0 behind. `main` remains unchanged.
+- Latest verified CI, both **SUCCESS** on code checkpoint `215e5f992fa4b1c59a04b0bb56ad475217c47712`:
+  - Native unit tests #2256 — https://github.com/keeyx666/Native-Project/actions/runs/51484126634. JVM tests, Debug APK compilation, strict cloud `.Xsave` validation, backend syntax, and All Rank leaderboard contract tests all passed.
+  - Build KeeyX #755 — https://github.com/keeyx666/Native-Project/actions/runs/51484126271. Unit tests, signed Release APK build, APK signature verification, R8 mapping, and artifact upload all passed.
+- Release diagnostics artifact ID `17727010624`, archive size 62,825,992 bytes, digest `sha256:fd9e4b147bd6e055fed339a227623d1635da4589ee3db296f7602758460a9d11`; unit-test report artifact ID `17725643944`. Both expire 2027-03-24.
+- APK `KeeyX-1.0.0.apk` from run #755: 73,864,532 bytes; SHA-256 `299c9c3a0928307d3b22bb197d83dc824f641dcd7b2e3fe4cc3113fd6049b179`. It matches the APK checksum in the downloaded release diagnostics artifact; the Release workflow's apksigner verification passed.
+- UI/reference alignment:
+  - `source-reference/index.html` remains the visual/behavioral reference. Native bottom navigation now uses the reference keys `home`, `players`, `money`, `coach`, and `hist`; `money` canonically maps to native `finance`.
+  - Header/module shortcuts route to their corresponding native pages rather than opening unrelated legacy fallback pages.
+  - Account state is based on the persisted refresh-token identity, not the expiring access token. VIP status text reflects verified device/server entitlement. Online API paths prepare refreshed access tokens on background workers.
+  - Native header, dock, and tabs have been code-audited; physical-device checks for touch targets, cutouts, orientation, and layout remain necessary.
+- Cinematic splash:
+  - Reuses the stadium WebP backdrop already embedded in `source-reference/index.html`, bundled at `app/src/main/assets/splash/keeyx_stadium.webp`.
+  - Native splash adds a slow camera push, paired floodlight beams, vignette, broadcast-style glass wordmark plate, metallic KeeyX logo, and a 4.5-second intro with tap-to-skip after the opening.
+  - Asset-format and splash-duration regression tests pass in Native #2256 and Release #755.
+- Important remaining validation:
+  - APK release is CI-verified, but a physical Android device has not yet been used to check the new splash, every tab/action, screen-reader labels, and layout in portrait/landscape.
+  - Backend-dependent Google/Email login and Online features still require a correctly configured HTTPS backend and provider credentials.
+  - Manual top-up remains deferred until the final phase, as previously requested.
+  - Keep the existing truthful boundary: the Filament match player is not yet a validated production PES18 mesh/rig. Do not claim the production 3D player asset is complete.
+  - Preserve earlier open work on player-appearance rendering, audio routing, and device-level replay/performance checks described in the architecture notes below.
 
 ## 2. Working rules
 

@@ -1,20 +1,22 @@
 # KeeyX Native — Status Checkpoint 24 Desember 2026
 
-## Status terkini (diperbarui setelah CI commit 9a58cc1)
+## Status terkini (code checkpoint `215e5f9`; Release #755 SUCCESS)
 - Repository: `keeyx666/Native-Project`; branch kerja satu-satunya `KeeyX-Update`.
-- Code HEAD: `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e`.
-- `main` tetap di `bdd0a09a88b1a693df15076ee48631c45f6a3367`; tidak diubah. Perbandingan branch: 1321 ahead, 0 behind.
-- Native unit tests #2242 / run `51476143371`: **SUCCESS** — JVM tests, compile Debug APK, cloud `.Xsave` validation, server syntax, All Rank leaderboard contract.
-- Build KeeyX #743 / run `51476143447`: **SUCCESS** — signed APK Release, APK signature verification, R8 mapping, dan upload artifact.
-- Release diagnostics artifact ID: `17723626179` (62,785,781 byte; ZIP digest `f16dde5da4ba0f208ce2de17d84e60b0e038ff00f6b0b19e33c041ccc43b4764`). Unit-test report artifact ID: `17723620873`.
-- APK `KeeyX-1.0.0.apk`: 73,827,446 byte; SHA-256 `1ded90ca8e5ecee19f2fb0cb49cb08fc5cd9e433d8fd3a9be1dd576a33bc8aae` (cocok dengan SHA256SUMS internal; apksigner workflow passed).
-- Replay fixes: playback restarts at frame zero after reaching the end; first recorder capture is a baseline and no longer creates a false “Sepak mula” event. Both changes have regression tests and the latest CI passed.
-- Replay integration: MatchDay Watch and Skip share the same deterministic AI simulation, save the replay to app-private storage, and expose it through Replay tersimpan.
-- Player appearance: kit/boots/hair/sleeves/socks/motion metadata follows the career `.Xsave` player into MatchPlayerProfile and replay snapshots. Tattoo/accessory metadata is stored but is not yet rendered on the Filament match player.
-- **Batas penting:** Filament match model remains a procedural blockout, not a production PES18 player mesh/rig. Physical Android verification of replay rendering/performance, editor visuals, and audio routing is still required. CI success is not a substitute for device testing.
-- Audio follow-ups still open: a dedicated 2× in-game SFX output path has not been identified; arbitrary external-app video/audio cassette sync would require explicit Notification Listener opt-in. Do not change music gain or silently add that permission.
-- Telegram credit remains out of scope per the user's earlier clarification.
-- Bagian di bawah ini memuat riwayat checkpoint lama; catatan historis yang menyebut CI belum berjalan tidak menggambarkan status terbaru di atas.
+- Latest verified code checkpoint: `215e5f992fa4b1c59a04b0bb56ad475217c47712`.
+- `main` tetap di `bdd0a09a88b1a693df15076ee48631c45f6a3367`; tidak diubah. Branch kerja: 1335 ahead, 0 behind.
+- Native unit tests #2256 / run `51484126634`: **SUCCESS** — JVM unit tests, compile Debug APK, cloud `.Xsave` validation, backend syntax, and All Rank leaderboard contract.
+- Build KeeyX #755 / run `51484126271`: **SUCCESS** — unit tests, signed APK Release, APK signature verification, R8 mapping, and artifact upload.
+- Release diagnostics artifact: `17727010624` (62,825,992 bytes; ZIP digest `fd9e4b147bd6e055fed339a227623d1635da4589ee3db296f7602758460a9d11`). Native unit-test report artifact: `17725643944`.
+- APK `KeeyX-1.0.0.apk`: 73,864,532 bytes; SHA-256 `299c9c3a0928307d3b22bb197d83dc824f641dcd7b2e3fe4cc3113fd6049b179` (matches the internal `SHA256SUMS.txt`; Release workflow signature verification passed).
+- UI/native alignment: navigation IDs now match the five index tabs (`home`, `players`, `money`, `coach`, `hist`), with `money` mapped to native `finance`; legacy shortcuts route to native pages. Account status uses refresh-token identity; Online network paths refresh access tokens on worker threads; VIP status displays verified entitlement instead of a hard-coded label.
+- Splash: native splash reuses the same stadium WebP from `source-reference/index.html`, with slow camera push, floodlight beams, vignette, glass wordmark plate, metallic branding, and 4.5-second duration. Asset and duration regression tests pass.
+- Music overlay duplication: partial overlay is disposed before fallback creation, preventing a stale attached disc from remaining beside the fallback control.
+- Roster import: club membership can be resolved via club roster arrays and embedded club IDs; official roster provenance is preserved separately from generated KeeyX squads.
+- **Device verification still required:** verify splash rendering, all tab/header/module buttons, portrait/landscape spacing and cutouts, touch targets, replay performance, and device audio. CI success is not a substitute for physical-device testing.
+- **Important limits:** backend login/Online still depends on valid server/provider configuration; manual top-up remains postponed to the final phase; production PES18 mesh/rig integration is not complete (the Filament match player remains a procedural blockout); tattoo/accessory rendering and device-level audio routing remain open.
+- Telegram credit remains out of scope per the earlier clarification.
+- Historical checkpoints below are preserved for context; old “not yet built/tested” notes refer to the stage at which they were written, not the verified Release #755 status.
+
 
 ---
 

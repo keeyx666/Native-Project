@@ -1,3 +1,12 @@
+## 2026-12-24 — Penyelarasan UI native, sesi akun Online, dan splash stadion sinematik
+- Menyelaraskan lima kunci dock native dengan `index.html`: `home`, `players`, `money`, `coach`, dan `hist`; alias `money` diarahkan ke layar native `finance`.
+- Mengarahkan shortcut modul lama ke halaman native yang sesuai dan menambahkan tes regresi alias navigasi.
+- Mengganti splash native dengan foto stadion WebP yang sama dari referensi, zoom kamera perlahan, sorot lampu stadion, vignette, panel kaca wordmark, dan durasi 4,5 detik.
+- Menampilkan status akun berdasarkan refresh token, menampilkan entitlement VIP yang benar-benar terverifikasi, dan memperbarui access token Online pada worker sebelum request.
+- Memperbaiki filter musim Rank agar mengambil token segar; menambahkan tes asset WebP dan durasi splash.
+- Native unit tests #2256 dan Build KeeyX #755: **SUCCESS** pada code checkpoint `215e5f992fa4b1c59a04b0bb56ad475217c47712`.
+- Release APK SHA-256: `299c9c3a0928307d3b22bb197d83dc824f641dcd7b2e3fe4cc3113fd6049b179`. Pemeriksaan perangkat fisik tetap diperlukan untuk layout dan perilaku interaksi.
+
 ## 2026-12-22 — Audit statistik arsip melalui .Xsave
 - Menambahkan tes integrasi ekspor dan impor ketat .Xsave untuk arsip musim yang berisi snapshot statistik pertandingan aktual.
 - Memastikan snapshot tetap dapat divalidasi dan diagregasi menjadi statistik klub setelah round-trip, termasuk identitas klub dan nama historis.
