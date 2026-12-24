@@ -140,27 +140,66 @@ public final class KxSplash extends View {
 
     /** Decode the bundled reference stadium once, at a device-appropriate sample size. */
     /** Decode the bundled portrait or widescreen stadium frame once, at a device-appropriate sample size. */
-    private static Bitmap decodeStadium(Context context, String assetName) {
+    private static Bitmap decodeStadium(Context context, boolean landscape) {
         try {
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
-            String assetPath = "splash/" + assetName;
+            final String assetPath = "splash/keeyx_stadium.webp";
             try (java.io.InputStream in = context.getAssets().open(assetPath)) {
                 BitmapFactory.decodeStream(in, null, bounds);
             }
             if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+
             int sample = 1;
             while (Math.max(bounds.outWidth / sample, bounds.outHeight / sample) > 1800) sample *= 2;
             BitmapFactory.Options options = new BitmapFactory.Options();
             options.inSampleSize = sample;
-            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            options.inPreferredConfig = Bitmap.Config.ARGB_8888;
             options.inDither = true;
+
+            Bitmap bitmap;
             try (java.io.InputStream in = context.getAssets().open(assetPath)) {
-                return BitmapFactory.decodeStream(in, null, options);
+                bitmap = BitmapFactory.decodeStream(in, null, options);
             }
+            if (bitmap == null) return null;
+
+            // Geser hanya hue ungu/magenta ke electric-blue/cyan. Detail stadion,
+            // rumput, cahaya putih, dan warna kulit tidak ikut diubah.
+            recolorPurpleAccentsToBlue(bitmap);
+
+            if (landscape) {
+                // Ambil pita 16:9 dari bagian stadion bawah, bukan memotong logo atau rumput
+                // dengan fit tengah dari gambar portrait.
+                int cropHeight = Math.min(bitmap.getHeight(),
+                        Math.max(1, Math.round(bitmap.getWidth() * 9f / 16f)));
+                int maxTop = Math.max(0, bitmap.getHeight() - cropHeight);
+                int top = Math.max(0, Math.min(maxTop, Math.round(maxTop * 0.72f)));
+                Bitmap wide = Bitmap.createBitmap(bitmap, 0, top, bitmap.getWidth(), cropHeight);
+                if (wide != bitmap) bitmap.recycle();
+                bitmap = wide;
+            }
+            return bitmap;
         } catch (Exception unavailable) {
             return null;
         }
+    }
+
+    private static void recolorPurpleAccentsToBlue(Bitmap bitmap) {
+        int width = bitmap.getWidth(), height = bitmap.getHeight();
+        int[] pixels = new int[width * height];
+        bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
+        float[] hsv = new float[3];
+        for (int i = 0; i < pixels.length; i++) {
+            int color = pixels[i];
+            android.graphics.Color.colorToHSV(color, hsv);
+            if (hsv[1] > 0.20f && hsv[2] > 0.10f && hsv[0] >= 258f && hsv[0] <= 335f) {
+                float violetPosition = (hsv[0] - 258f) / 77f;
+                hsv[0] = 190f + violetPosition * 27f;
+                hsv[1] = Math.min(1f, hsv[1] * 1.04f);
+                pixels[i] = android.graphics.Color.HSVToColor(android.graphics.Color.alpha(color), hsv);
+            }
+        }
+        bitmap.setPixels(pixels, 0, width, 0, 0, width, height);
     }
 
     /** Progress is advanced by the app after its actual startup work has completed. */
@@ -175,10 +214,10 @@ public final class KxSplash extends View {
         // Recompute the entire lockup when the device rotates. Portrait gets a vertical
         // crest/wordmark stack; landscape uses a compact horizontal lockup with safe margins.
         landscapeLayout = w > h;
-        String wantedAsset = landscapeLayout ? "keeyx_stadium_landscape.webp" : "keeyx_stadium.webp";
+        String wantedAsset = landscapeLayout ? "landscape" : "portrait";
         if (!wantedAsset.equals(stadiumAssetName) || stadiumBitmap == null || stadiumBitmap.isRecycled()) {
             if (stadiumBitmap != null && !stadiumBitmap.isRecycled()) stadiumBitmap.recycle();
-            stadiumBitmap = decodeStadium(getContext(), wantedAsset);
+            stadiumBitmap = decodeStadium(getContext(), landscapeLayout);
             stadiumAssetName = wantedAsset;
         }
         float density = getResources().getDisplayMetrics().density;
@@ -625,8 +664,8 @@ public final class KxSplash extends View {
         // Android may detach/re-attach the decor during a live orientation change.
         // Re-acquire the bundled stadium frame instead of leaving a blank backdrop.
         if (stadiumBitmap == null || stadiumBitmap.isRecycled()) {
-            stadiumAssetName = landscapeLayout ? "keeyx_stadium_landscape.webp" : "keeyx_stadium.webp";
-            stadiumBitmap = decodeStadium(getContext(), stadiumAssetName);
+            stadiumAssetName = landscapeLayout ? "landscape" : "portrait";
+            stadiumBitmap = decodeStadium(getContext(), landscapeLayout);
         }
     }
 
