@@ -4469,7 +4469,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View accountScreen() {
         LinearLayout p = newPage();
-        boolean signedIn = KxAccount.signedIn(a);
+        boolean signedIn = KxAccount.hasLogin(a);
         boolean server = NativeBackendConfig.fromBuildConfig().isAuthConfigured();
         LinearLayout acc = ui.section("STATUS AKUN", null);
         acc.addView(ui.text(signedIn ? "Sudah login" : "Belum login", 18, ui.TEXT, true), ui.margins(0, 0, 0, 4));
@@ -4490,8 +4490,25 @@ public final class GameScreens implements GameShell.Renderer {
             acc.addView(out, ui.margins(0, 12, 0, 0));
         }
         LinearLayout vip = ui.section("KEEY X VIP", null);
-        vip.addView(ui.text("Status: terkunci / belum diverifikasi server", 15, ui.TEXT, true), ui.margins(0, 0, 0, 4));
-        vip.addView(ui.text("Status VIP tidak bisa diaktifkan dari file save atau data lokal. Server KeeyX dan kunci verifikasi resmi harus tersedia.", 12, ui.MUTED, false));
+        boolean vipActive = VipStatus.active(a);
+        boolean deviceCode = NativeProCode.isActive(a);
+        long vipUntil = deviceCode ? NativeProCode.activeUntil(a) : 0L;
+        vip.addView(ui.text("Status: " + (vipActive ? "VIP aktif" : "KeeyX Free"), 15,
+                vipActive ? KxUi.GOLD : ui.TEXT, true), ui.margins(0, 0, 0, 4));
+        String vipDescription;
+        if (!vipActive) {
+            vipDescription = "Belum ada entitlement VIP yang valid. Aktifkan melalui kode VIP resmi atau pembelian akun yang telah diverifikasi server.";
+        } else if (!deviceCode) {
+            vipDescription = "VIP akun telah diverifikasi oleh server KeeyX.";
+        } else if (vipUntil == -1L) {
+            vipDescription = "Kode VIP permanen aktif pada perangkat ini.";
+        } else if (vipUntil > 0L) {
+            vipDescription = "Kode VIP berlaku sampai " + new java.text.SimpleDateFormat(
+                    "d MMM yyyy, HH:mm", Locale.forLanguageTag("id-ID")).format(new java.util.Date(vipUntil)) + ".";
+        } else {
+            vipDescription = "Entitlement VIP aktif dan telah diverifikasi.";
+        }
+        vip.addView(ui.text(vipDescription, 12, ui.MUTED, false));
         android.widget.Button pay = ui.accentButton("Paket VIP & pembayaran Indonesia");
         pay.setOnClickListener(v -> host.vipPayments());
         vip.addView(pay, ui.margins(0, 12, 0, 0));
@@ -6117,7 +6134,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** X MAJESTY: All Rank independen, memakai roster resmi dan poin bulanan server. */
     private View majestyWorld() {
         LinearLayout page=newPage();
-        if (!KxAccount.signedIn(a)) {
+        if (!KxAccount.hasLogin(a)) {
             LinearLayout gate=ui.section("X MAJESTY","Global Rank · poin kompetitif");
             gate.addView(ui.text("Login akun KeeyX untuk memilih klub resmi, memainkan All Rank, dan melihat peringkat global. Data ini terpisah dari .Xsave dan GM.",12,ui.MUTED,false));
             android.widget.Button login=ui.accentButton("Login akun KeeyX");
@@ -6134,7 +6151,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** X LEAGUE uses the existing server-owned league dashboard, without mixing All Rank controls. */
     private View onlineLeagueWorld() {
         LinearLayout page=newPage();
-        if (!KxAccount.signedIn(a)) {
+        if (!KxAccount.hasLogin(a)) {
             LinearLayout gate=ui.section("X LEAGUE","Liga resmi · data dikelola server");
             gate.addView(ui.text("Login akun KeeyX untuk registrasi klub, jadwal, klasemen, transfer, dan riwayat musim. Karier Offline tetap tersimpan terpisah di .Xsave.",12,ui.MUTED,false));
             android.widget.Button login=ui.accentButton("Login akun KeeyX");
@@ -6221,11 +6238,11 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void loadAllRankLeaderboard(TextView status,TextView rows,android.widget.Button refresh) {
         NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        String token=onlineToken(cfg);
-        if(token==null){status.setText("Login akun KeeyX untuk melihat peringkat global.");rows.setText("");refresh.setEnabled(false);return;}
+        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX untuk melihat peringkat global.");rows.setText("");refresh.setEnabled(false);return;}
         refresh.setEnabled(false);refresh.setText("Memuat…");
         leagueExecutor.execute(()->{
             try {
+                String token=prepareOnlineTokenOnWorker(cfg);
                 JSONObject result=new NativeOnlineApiClient(cfg.apiBaseUrl).allRankLeaderboard(token,"");
                 JSONArray leaderboard=result==null?null:result.optJSONArray("leaderboard");
                 JSONObject mine=result==null?null:result.optJSONObject("me");
@@ -6268,7 +6285,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** Tab Beranda › Online: semua mode main bersama. */
     private View onlineScreen() {
         LinearLayout page=newPage();
-        if (!KxAccount.signedIn(a)) {
+        if (!KxAccount.hasLogin(a)) {
             LinearLayout gate=ui.section("KeeyX Online","Mode Online menggunakan akun KeeyX, bukan file .Xsave.");
             gate.addView(ui.text("Login dengan Google atau Email / OTP untuk membuka liga, pertandingan, peringkat, dan progres Online. Karier Offline dan file .Xsave tetap terpisah.",12,ui.MUTED,false));
             android.widget.Button login=ui.accentButton("Login akun KeeyX");
@@ -6356,9 +6373,10 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void loadAllRankProfileStatus(TextView status) {
         NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        String token=onlineToken(cfg); if(token==null){status.setText("Login akun KeeyX untuk mengaktifkan All Rank.");return;}
+        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX untuk mengaktifkan All Rank.");return;}
         leagueExecutor.execute(()->{
             try {
+                String token=prepareOnlineTokenOnWorker(cfg);
                 JSONObject profile=new NativeOnlineApiClient(cfg.apiBaseUrl).allRankProfile(token);
                 String message=profile==null?"Belum ada klub All Rank. Pilih klub resmi terlebih dahulu.":
                     profile.optString("club_name","Klub resmi")+" · "+profile.optInt("player_count")+" pemain resmi tersimpan.";
@@ -6372,10 +6390,11 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void setupAllRankProfile(TextView status,android.widget.Button button) {
         NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        String token=onlineToken(cfg); if(token==null){status.setText("Login akun KeeyX terlebih dahulu untuk memilih klub All Rank.");toast("Login akun KeeyX terlebih dahulu.");return;}
+        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX terlebih dahulu untuk memilih klub All Rank.");toast("Login akun KeeyX terlebih dahulu.");return;}
         button.setEnabled(false);button.setText("Memuat klub…");
         leagueExecutor.execute(()->{
             try {
+                String token=prepareOnlineTokenOnWorker(cfg);
                 NativeOnlineApiClient api=new NativeOnlineApiClient(cfg.apiBaseUrl);
                 JSONArray clubs=api.onlineCatalogClubs(token);
                 ArrayList<JSONObject> choices=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
@@ -6414,10 +6433,11 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void startAllRank(TextView status,android.widget.Button button) {
         NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        String token=onlineToken(cfg);if(token==null){status.setText("Login akun KeeyX terlebih dahulu untuk bermain All Rank.");toast("Login akun KeeyX terlebih dahulu.");return;}
+        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX terlebih dahulu untuk bermain All Rank.");toast("Login akun KeeyX terlebih dahulu.");return;}
         button.setEnabled(false);button.setText("Memuat roster…");
         leagueExecutor.execute(()->{
             try {
+                String token=prepareOnlineTokenOnWorker(cfg);
                 JSONObject profile=new NativeOnlineApiClient(cfg.apiBaseUrl).allRankProfile(token);
                 JSONArray players=profile==null?null:profile.optJSONArray("players");
                 if(players==null||players.length()!=30)throw new IllegalStateException("Pilih klub resmi All Rank terlebih dahulu; roster server harus berisi 30 pemain.");
@@ -6507,13 +6527,13 @@ public final class GameScreens implements GameShell.Renderer {
     /** Pilih klub dan skuad dari katalog resmi server; tidak menyentuh save Offline. */
     private void selectOfficialOnlineClub(TextView status,android.widget.Button button,TextView totals,
             TextView league,TextView table,TextView fixtures,TextView awards,TextView performance,TextView seasonHistory) {
-        if(!KxAccount.signedIn(a)){status.setText("Login akun KeeyX terlebih dahulu.");return;}
-        final String token=KxAccount.store(a).currentAccessToken();
-        if(token==null||token.trim().isEmpty()){status.setText("Sesi akun belum siap. Login ulang.");return;}
+        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX terlebih dahulu.");return;}
+        final NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
         button.setEnabled(false);button.setText("Memuat klub resmi...");
         leagueExecutor.execute(()->{
             try {
-                NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
+                String token=prepareOnlineTokenOnWorker(cfg);
+                NativeOnlineApiClient api=new NativeOnlineApiClient(cfg.apiBaseUrl);
                 JSONArray clubs=api.onlineCatalogClubs(token);
                 ArrayList<JSONObject> available=new ArrayList<>();ArrayList<String> labels=new ArrayList<>();
                 for(int i=0;clubs!=null&&i<clubs.length();i++){
@@ -6666,13 +6686,13 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** UI native bursa transfer Liga Online; semua perubahan skuad tetap dilakukan server. */
     private void openOnlineTransferMarket(android.widget.Button trigger) {
-        if(!KxAccount.signedIn(a)){new KxDialog(a).setTitle("BURSA TRANSFER ONLINE").setMessage("Login akun KeeyX terlebih dahulu.").setPositiveButton("Tutup",null).show();return;}
-        final String token=KxAccount.store(a).currentAccessToken();
-        if(token==null||token.trim().isEmpty()){toast("Sesi akun belum siap. Login ulang untuk membuka bursa.");trigger.setEnabled(true);trigger.setText("Buka bursa transfer online");return;}
+        if(!KxAccount.hasLogin(a)){new KxDialog(a).setTitle("BURSA TRANSFER ONLINE").setMessage("Login akun KeeyX terlebih dahulu.").setPositiveButton("Tutup",null).show();return;}
+        final NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
         trigger.setEnabled(false);trigger.setText("Memuat bursa...");
         leagueExecutor.execute(()->{
             try {
-                NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
+                String token=prepareOnlineTokenOnWorker(cfg);
+                NativeOnlineApiClient api=new NativeOnlineApiClient(cfg.apiBaseUrl);
                 JSONObject mine=api.myLeagues(token);JSONArray leagues=mine.optJSONArray("leagues");
                 JSONObject chosen=leagues!=null&&leagues.length()>0?leagues.optJSONObject(0):null;
                 if(chosen==null)throw new IllegalStateException("Daftar Liga Online terlebih dahulu.");
@@ -6811,13 +6831,13 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void loadOnlineLeagueDashboard(TextView status,TextView totals,TextView league,
             TextView table,TextView fixtures,TextView awards,TextView performance,TextView seasonHistory) {
-        if(!KxAccount.signedIn(a)){status.setText("Login akun KeeyX diperlukan untuk membuka Liga Online.");return;}
-        final String token=KxAccount.store(a).currentAccessToken();
-        if(token==null||token.trim().isEmpty()){status.setText("Sesi akun belum siap. Login ulang.");return;}
+        if(!KxAccount.hasLogin(a)){status.setText("Login akun KeeyX diperlukan untuk membuka Liga Online.");return;}
+        final NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
         status.setText("Menghubungkan ke server KeeyX...");
         leagueExecutor.execute(()->{
             try {
-                NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
+                String token=prepareOnlineTokenOnWorker(cfg);
+                NativeOnlineApiClient api=new NativeOnlineApiClient(cfg.apiBaseUrl);
                 JSONObject mine=api.myLeagues(token),stats=api.leagueStats(token),t=stats.optJSONObject("totals");
                 String total=t==null?"Gelar 0 · Podium 0\nPromosi 0 · Degradasi 0\nPoin KeeyX 0":
                     "Gelar "+t.optInt("titles")+" · Podium "+t.optInt("podiums")+"\nPromosi "+t.optInt("promotions")+
@@ -7603,6 +7623,17 @@ public final class GameScreens implements GameShell.Renderer {
         return p;
     }
 
+    private String prepareOnlineTokenOnWorker(NativeBackendConfig cfg) {
+        if (cfg == null || !cfg.hasApiEndpoint())
+            throw new IllegalStateException("Server KeeyX belum dikonfigurasi.");
+        if (!KxAccount.hasLogin(a))
+            throw new IllegalStateException("Login akun KeeyX terlebih dahulu.");
+        String token = KxAccount.prepareCloudAccessToken(a);
+        if (token == null || token.trim().isEmpty())
+            throw new IllegalStateException("Sesi akun tidak dapat diperbarui. Login kembali.");
+        return token;
+    }
+
     private String onlineToken(NativeBackendConfig cfg) {
         if (!cfg.hasApiEndpoint()) { toast("Server KeeyX belum dikonfigurasi."); return null; }
         NativeAccountSessionStore st = KxAccount.store(a);
@@ -7620,10 +7651,10 @@ public final class GameScreens implements GameShell.Renderer {
     /** Online memakai roster resmi server; tidak membaca repo, activeSave, atau .Xsave Offline. */
     private void startOnline(final boolean live) {
         final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
-        final String token = onlineToken(cfg);
-        if (token == null) return;
+        if (!KxAccount.hasLogin(a)) { toast("Login akun KeeyX terlebih dahulu."); return; }
         new Thread(() -> {
             try {
+                final String token = prepareOnlineTokenOnWorker(cfg);
                 NativeOnlineApiClient api = new NativeOnlineApiClient(cfg.apiBaseUrl);
                 JSONObject mine = api.myLeagues(token);
                 JSONArray leagues = mine.optJSONArray("leagues");
@@ -7761,10 +7792,10 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void showOnlineRank(final String sort, final String query, final int division, final String seasonId) {
         final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
-        final String token = onlineToken(cfg);
-        if (token == null) return;
+        if (!KxAccount.hasLogin(a)) { toast("Login akun KeeyX terlebih dahulu."); return; }
         new Thread(() -> {
             try {
+                final String token = prepareOnlineTokenOnWorker(cfg);
                 final List<NativeOnlineApiClient.Row> rows = new NativeOnlineApiClient(cfg.apiBaseUrl).rank(token, sort, query, division, seasonId);
                 a.runOnUiThread(() -> renderRank(rows, sort, query, division, seasonId));
             } catch (Exception e) {
@@ -7776,8 +7807,6 @@ public final class GameScreens implements GameShell.Renderer {
     private void renderRank(List<NativeOnlineApiClient.Row> rows, String sort, String query) { renderRank(rows,sort,query,0,""); }
 
     private void renderRank(List<NativeOnlineApiClient.Row> rows, String sort, String query, int division, String seasonId) {
-        final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
-        final String token = onlineToken(cfg);
         LinearLayout box = ui.vbox();
         box.setPadding(ui.dp(16), ui.dp(2), ui.dp(16), ui.dp(8));
         box.addView(ui.text("Cari pemain atau klub, lalu pilih urutan statistik.", 11, ui.MUTED, false), ui.margins(0, 0, 0, 8));
@@ -7849,10 +7878,10 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void showOnlineSeasonReport(final String seasonId) {
         final NativeBackendConfig cfg=NativeBackendConfig.fromBuildConfig();
-        final String token=onlineToken(cfg);
-        if(token==null||seasonId==null||seasonId.isEmpty())return;
+        if(!KxAccount.hasLogin(a)||seasonId==null||seasonId.isEmpty())return;
         new Thread(()->{
             try{
+                final String token=prepareOnlineTokenOnWorker(cfg);
                 JSONObject response=new NativeOnlineApiClient(cfg.apiBaseUrl).leagueSeasonReport(token,seasonId);
                 JSONObject season=response.optJSONObject("season");
                 JSONObject report=response.optJSONObject("report");
@@ -7888,10 +7917,10 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void showOnlinePlayerProfile(final String playerKey) {
         final NativeBackendConfig cfg = NativeBackendConfig.fromBuildConfig();
-        final String token = onlineToken(cfg);
-        if (token == null || playerKey == null || playerKey.isEmpty()) return;
+        if (!KxAccount.hasLogin(a) || playerKey == null || playerKey.isEmpty()) return;
         new Thread(() -> {
             try {
+                final String token = prepareOnlineTokenOnWorker(cfg);
                 JSONObject p = new NativeOnlineApiClient(cfg.apiBaseUrl).playerProfile(token, playerKey);
                 if (p == null) throw new IllegalStateException("Profil pemain tidak ditemukan.");
                 final JSONObject data = p;
