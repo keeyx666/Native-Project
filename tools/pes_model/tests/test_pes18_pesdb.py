@@ -79,14 +79,14 @@ class Pes18DatabaseTests(unittest.TestCase):
 
     def test_rejects_missing_player_reference(self):
         with self.assertRaises(Pes18DatabaseError):
-            parse_player_assignment_bin(struct.pack("<4I", 1, 999, 200, 0), {101}, {200})
+            parse_player_assignment_bin(assignment(1, 999, 200), {101}, {200})
 
     def test_rejects_missing_team_reference(self):
         with self.assertRaises(Pes18DatabaseError):
-            parse_player_assignment_bin(struct.pack("<4I", 1, 101, 999, 0), {101}, {200})
+            parse_player_assignment_bin(assignment(1, 101, 999), {101}, {200})
 
     def test_reports_duplicate_player_team_link(self):
-        row = struct.pack("<4I", 1, 101, 200, 0)
+        row = assignment(1, 101, 200)
         result = parse_player_assignment_bin(
             row + assignment(2, 101, 200), {101}, {200}
         )
@@ -105,7 +105,7 @@ class Pes18DatabaseTests(unittest.TestCase):
             assignment_path = root / "PlayerAssignment.bin"
             team_path = root / "Team.bin"
             player_path.write_bytes(player(101, "Test Player"))
-            assignment_path.write_bytes(struct.pack("<4I", 1, 101, 200, 0))
+            assignment_path.write_bytes(assignment(1, 101, 200))
             team_path.write_bytes(team(200, "Test FC"))
             result = validate_database(player_path, assignment_path, team_path)
             self.assertEqual(result["status"], "schema_validated")
