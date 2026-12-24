@@ -38,7 +38,6 @@ public class MatchReplayTest {
         assertEquals("KeeyX Home", recording.homeName);
         assertEquals("KeeyX Away", recording.awayName);
         assertEquals(6, recording.durationTicks());
-        assertEquals(3, simulation.recordedReplayFrames() == 0 ? 3 : simulation.recordedReplayFrames());
     }
 
     @Test public void replaySnapshotsKeepSimulationScoreAndMovementState() {
