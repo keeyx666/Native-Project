@@ -27,7 +27,7 @@ public final class MatchReplay {
     private static final int MAGIC = 0x4B585250; // KXRP
     private static final int VERSION = 1;
     private static final int SAMPLE_EVERY_TICKS = 3; // 20 fps from the fixed 60 Hz simulation
-    private static final int MAX_FRAMES = 2005;
+    private static final int MAX_FRAMES = 6505;
     private static final int MAX_EVENTS = 512;
     private static final String DIRECTORY = "match-replays";
 
@@ -82,6 +82,7 @@ public final class MatchReplay {
         private final List<Event> events = new ArrayList<>();
         private int lastFrameTick = Integer.MIN_VALUE;
         private String lastEvent = "";
+        private int lastGoalSequence = -1;
 
         public Recorder(String homeName, String awayName, long seed, PlayMatch initialState) {
             this.homeName = safeName(homeName, "Kandang");
@@ -93,12 +94,14 @@ public final class MatchReplay {
         public synchronized void capture(PlayMatch simulation) {
             if (simulation == null) return;
             int tick = Math.max(0, Math.round(simulation.clock / PlayMatch.DT));
-            if (simulation.event != null && !simulation.event.equals(lastEvent)) {
+            boolean newGoal = simulation.goalSeq != lastGoalSequence;
+            if ((simulation.event != null && !simulation.event.equals(lastEvent)) || newGoal) {
                 if (events.size() < MAX_EVENTS) {
                     String text = simulation.minute() + "'  " + simulation.event;
                     events.add(new Event(tick, text));
                 }
-                lastEvent = simulation.event;
+                lastEvent = simulation.event == null ? "" : simulation.event;
+                lastGoalSequence = simulation.goalSeq;
             }
             if (tick == lastFrameTick) return;
             if (!simulation.finished && tick % SAMPLE_EVERY_TICKS != 0) return;
