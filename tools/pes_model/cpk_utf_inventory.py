@@ -5,7 +5,7 @@ import argparse, hashlib, json, struct
 from pathlib import Path
 
 MAGIC = b"@UTF"
-SIZES = {0:1, 1:1, 2:2, 3:2, 4:4, 5:4, 6:8, 7:8, 8:4, 10:4, 11:8}
+SIZES = {0:1, 1:1, 2:2, 3:2, 4:4, 5:4, 6:8, 7:8, 8:4, 9:8, 10:4, 11:8}
 
 def cstring(buf, pos, limit):
     if pos < 0 or pos >= min(limit, len(buf)): return ""
@@ -53,16 +53,40 @@ def probe_utf_layout(buf, start=0, max_descriptor_bytes=2048):
 
 
 def value_at(buf,p,typ,strings,data,end):
-    if typ in (0,1): return buf[p]
-    if typ in (2,3): return struct.unpack_from(">H",buf,p)[0]
-    if typ in (4,5): return struct.unpack_from(">I",buf,p)[0]
-    if typ in (6,7): return struct.unpack_from(">Q",buf,p)[0]
-    if typ==8: return struct.unpack_from(">f",buf,p)[0]
-    if typ==10: return cstring(buf,strings+struct.unpack_from(">I",buf,p)[0],end)
-    if typ==11:
-        rel,size=struct.unpack_from(">II",buf,p)
-        return {"data_offset":data+rel,"data_size":size}
-    raise ValueError("unknown UTF type")
+    """Decode one CRI UTF value using its signedness and full numeric width."""
+    if typ not in SIZES:
+        raise ValueError(f"unknown UTF type {typ}")
+    width = SIZES[typ]
+    if p < 0 or p + width > min(end, len(buf)):
+        raise ValueError(f"truncated UTF value type {typ} at offset {p}")
+
+    formats = {
+        0: ">B",
+        1: ">b",
+        2: ">H",
+        3: ">h",
+        4: ">I",
+        5: ">i",
+        6: ">Q",
+        7: ">q",
+        8: ">f",
+        9: ">d",
+    }
+    if typ in formats:
+        return struct.unpack_from(formats[typ], buf, p)[0]
+    if typ == 10:
+        relative = struct.unpack_from(">I", buf, p)[0]
+        absolute = strings + relative
+        if absolute < strings or absolute >= min(end, len(buf)):
+            raise ValueError("UTF string reference is outside the string area")
+        return cstring(buf, absolute, end)
+    if typ == 11:
+        relative, size = struct.unpack_from(">II", buf, p)
+        absolute = data + relative
+        if absolute < data or absolute + size > min(end, len(buf)):
+            raise ValueError("UTF data reference is outside the data area")
+        return {"data_offset": absolute, "data_size": size}
+    raise ValueError(f"unsupported UTF type {typ}")
 
 def parse_utf(buf,start):
     if buf[start:start+4]!=MAGIC or start+32>len(buf): return None
