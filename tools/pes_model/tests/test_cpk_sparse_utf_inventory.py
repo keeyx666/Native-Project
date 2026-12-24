@@ -5,7 +5,7 @@ from tools.pes_model.cpk_sparse_utf_inventory import (
     CpkError, MAX_PACKET, read_utf_packet,
     cpk_directory_table_diagnostic, has_usable_cpk_directory,
 )
-from tools.pes_model.cpk_utf_inventory import parse_utf, probe_utf_layout
+from tools.pes_model.cpk_utf_inventory import SIZES, parse_utf, probe_utf_layout, value_at
 
 
 def minimal_utf_table(table_name=b"CpkTocInfo"):
@@ -74,6 +74,48 @@ def utf_table_with_raw_schema(schema: bytes, row_bytes: bytes, strings: bytes, c
     packet[rows_offset:strings_offset] = row_bytes
     packet[strings_offset:data_offset] = strings
     return bytes(packet)
+
+
+
+class UtfNumericValueTests(unittest.TestCase):
+    def test_decodes_all_numeric_types_with_correct_signedness_and_width(self):
+        cases = [
+            (0, struct.pack(">B", 250), 250),
+            (1, struct.pack(">b", -12), -12),
+            (2, struct.pack(">H", 65000), 65000),
+            (3, struct.pack(">h", -1234), -1234),
+            (4, struct.pack(">I", 4000000000), 4000000000),
+            (5, struct.pack(">i", -1234567), -1234567),
+            (6, struct.pack(">Q", 2**63 + 9), 2**63 + 9),
+            (7, struct.pack(">q", -(2**40)), -(2**40)),
+            (8, struct.pack(">f", 1.25), 1.25),
+            (9, struct.pack(">d", 3.141592653589793), 3.141592653589793),
+        ]
+        self.assertEqual(set(SIZES), set(range(12)) - set())
+        for value_type, payload, expected in cases:
+            with self.subTest(value_type=value_type):
+                actual = value_at(payload, 0, value_type, 0, 0, len(payload))
+                self.assertAlmostEqual(actual, expected)
+
+    def test_decodes_string_and_data_references_with_bounds(self):
+        string_payload = struct.pack(">I", 1)
+        self.assertEqual(
+            value_at(string_payload, 0, 10, 0, 0, len(b"\\x00Player\\x00")),
+            "Player",
+        )
+        data_payload = struct.pack(">II", 2, 3)
+        self.assertEqual(
+            value_at(data_payload, 0, 11, 0, 10, 20),
+            {"data_offset": 12, "data_size": 3},
+        )
+
+    def test_rejects_truncated_numeric_and_out_of_range_references(self):
+        with self.assertRaisesRegex(ValueError, "truncated UTF value"):
+            value_at(b"\\x01", 0, 5, 0, 0, 1)
+        with self.assertRaisesRegex(ValueError, "outside the string area"):
+            value_at(struct.pack(">I", 50), 0, 10, 0, 0, 8)
+        with self.assertRaisesRegex(ValueError, "outside the data area"):
+            value_at(struct.pack(">II", 5, 4), 0, 11, 0, 10, 15)
 
 
 class DatabasePathCandidateTests(unittest.TestCase):
