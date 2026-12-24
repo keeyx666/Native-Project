@@ -888,7 +888,7 @@ public final class GameScreens implements GameShell.Renderer {
                         v -> { if (canPlay) confirmSkip(); else toast("Tidak ada pekan yang bisa dimainkan"); }),
                 qaTile("trophy", "Online", "Realtime · Simulasi · Rank · Lokal", v -> shell.open("home", "Online")),
                 qaTile("star", "Karier baru", "Pilih liga & klub baru", v -> newCareerWizard()),
-                qaTile("season", "Master League", "Mode karier & kompetisi", v -> shell.open("ml", null))}));
+                qaTile("person", "Susunan XI", "Atur starter dan cadangan", v -> shell.open("club", "Skuad"))}));
         p.addView(match, ui.margins(0, 12, 0, 0));
 
         p.addView(notifications(), ui.margins(0, 12, 0, 0));
