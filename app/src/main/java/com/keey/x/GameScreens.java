@@ -115,6 +115,8 @@ public final class GameScreens implements GameShell.Renderer {
     private boolean land;
     private NativeCareerRepository repo;
     private SeasonData sd;
+    private NativeCareerRepository photoRepo;
+    private final HashMap<String, String> playerPhotoIds = new HashMap<>();
     private String playerFilter = "Semua", playerSort = "Squad", contractSort = "Habis", playerQuery = "";
     private String gameSort = "Slot";
     private Boolean gameSortDesc = null;
@@ -1537,13 +1539,32 @@ public final class GameScreens implements GameShell.Renderer {
         return box;
     }
 
-    /** Avatar pemain orisinal (siluet warna jersey klub + inisial). */
+    /** Resolve provider photo identity separately from the internal career card ID. */
+    private String photoProviderId(String card) {
+        if (repo == null || card == null || card.trim().isEmpty()) return "";
+        if (photoRepo != repo) {
+            photoRepo = repo;
+            playerPhotoIds.clear();
+        }
+        if (playerPhotoIds.containsKey(card)) return playerPhotoIds.get(card);
+        String providerId = "";
+        try {
+            int index = repo.indexOfCard(card);
+            if (index >= 0) providerId = repo.pesdbCardId(index);
+        } catch (JSONException ignored) { }
+        playerPhotoIds.put(card, providerId);
+        return providerId;
+    }
+
+    /** Real portrait when a PESDB identity/photo exists; otherwise the branded kit silhouette remains explicit fallback. */
     private View avatar(String card, String name, String pos, int sizeDp) {
         PlayerPhotoView v = new PlayerPhotoView(a);
         v.setPlayer(name, pos);
-        v.setCard(card);
         int[] kit = kitColors();
         v.setKit(kit[0], kit[1]);
+        // Set provider ID first so its auto-fetch path is ready when the internal card is assigned.
+        v.setPesdbCard(photoProviderId(card));
+        v.setCard(card);
         v.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(sizeDp), ui.dp(sizeDp)));
         return v;
     }
