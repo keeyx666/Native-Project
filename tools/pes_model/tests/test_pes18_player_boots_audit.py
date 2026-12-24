@@ -1,0 +1,97 @@
+import struct
+import unittest
+
+from tools.pes_model.pes18_player_boots_audit import (
+    BootsAuditError,
+    find_boots_model_code,
+    parse_boots_list_payload,
+    parse_boots_mtl,
+    validate_dds_mip_chain,
+)
+
+
+def make_mtl(code=2011):
+    return f'''<materialset>
+    <material name="Boots_Game_mat" shader="Boots">
+      <sampler name="DiffuseMap" path="./k{code:04d}_c.dds" srgb="1"/>
+      <sampler name="NormalMap" path="./k{code:04d}_n.dds" srgb="0"/>
+      <sampler name="SpecularMap" path="./k{code:04d}_sr.dds" srgb="1"/>
+      <sampler name="Stain" path="model/character/boots/boots_stain_g.dds" srgb="1"/>
+    </material>
+    <material name="Boots_Game_Alpha_mat" shader="Boots">
+      <sampler name="DiffuseMap" path="./k{code:04d}_c.dds" srgb="1"/>
+      <sampler name="NormalMap" path="./k{code:04d}_n.dds" srgb="0"/>
+      <sampler name="SpecularMap" path="./k{code:04d}_sr.dds" srgb="1"/>
+      <sampler name="Stain" path="model/character/boots/boots_stain_g.dds" srgb="1"/>
+    </material></materialset>'''.encode()
+
+
+def make_dxt5_dds(width=4, height=4, mip_count=1):
+    sizes = []
+    w, h = width, height
+    for _ in range(mip_count):
+        sizes.append(max(1, (w + 3) // 4) * max(1, (h + 3) // 4) * 16)
+        w, h = max(1, w // 2), max(1, h // 2)
+    payload = bytes(sum(sizes))
+    header = bytearray(128)
+    header[:4] = b"DDS "
+    struct.pack_into("<7I", header, 4, 124, 0x0002100F, height, width, len(payload), 0, mip_count)
+    struct.pack_into("<I", header, 76, 32)
+    struct.pack_into("<I", header, 80, 4)
+    header[84:88] = b"DXT5"
+    return bytes(header) + payload
+
+
+class BootsListTests(unittest.TestCase):
+    def test_player_100117_maps_to_folder_code_2011(self):
+        payload = struct.pack(">IHH", 16, 61, 0) + struct.pack(">IHH", 100117, 2011, 0)
+        table = parse_boots_list_payload(payload)
+        self.assertEqual(table["record_count"], 2)
+        self.assertEqual(find_boots_model_code(table, 100117), {
+            "player_id": 100117, "boots_model_code": 2011, "reserved": 0
+        })
+
+    def test_unsorted_or_duplicate_player_ids_rejected(self):
+        payload = struct.pack(">IHH", 100117, 2011, 0) + struct.pack(">IHH", 16, 61, 0)
+        with self.assertRaises(BootsAuditError):
+            parse_boots_list_payload(payload)
+
+    def test_nonzero_reserved_field_rejected(self):
+        payload = struct.pack(">IHH", 100117, 2011, 1)
+        with self.assertRaises(BootsAuditError):
+            parse_boots_list_payload(payload)
+
+    def test_non_multiple_of_eight_rejected(self):
+        with self.assertRaises(BootsAuditError):
+            parse_boots_list_payload(b"1234567")
+
+
+class BootsMaterialTests(unittest.TestCase):
+    def test_game_material_variants_map_expected_samplers(self):
+        report = parse_boots_mtl(make_mtl(), 2011)
+        self.assertEqual(report["material_count"], 2)
+        self.assertTrue(report["game_materials_present"])
+        self.assertEqual(report["expected_local_texture_paths"]["DiffuseMap"], "./k2011_c.dds")
+        self.assertEqual(report["shared_stain_paths"], ["model/character/boots/boots_stain_g.dds"])
+
+    def test_wrong_model_texture_reference_rejected(self):
+        with self.assertRaises(BootsAuditError):
+            parse_boots_mtl(make_mtl(4011), 2011)
+
+
+class BootsDdsTests(unittest.TestCase):
+    def test_complete_dxt5_mips_valid(self):
+        report = validate_dds_mip_chain(make_dxt5_dds(512, 256, 10))
+        self.assertEqual(report["fourcc"], "DXT5")
+        self.assertEqual(report["width"], 512)
+        self.assertEqual(report["height"], 256)
+        self.assertEqual(report["mip_count"], 10)
+        self.assertTrue(report["mip_payload_exact"])
+
+    def test_truncated_mip_payload_rejected(self):
+        with self.assertRaises(BootsAuditError):
+            validate_dds_mip_chain(make_dxt5_dds()[:-1])
+
+
+if __name__ == "__main__":
+    unittest.main()
