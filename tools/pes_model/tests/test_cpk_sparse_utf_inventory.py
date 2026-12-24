@@ -197,6 +197,36 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
         self.assertEqual(probe["descriptor_region_hex"], schema.hex())
         self.assertEqual(parsed["columns"][6]["flags"] & 0xF0, 0x30)
 
+    def test_probe_records_mode5_zero_flag_three_byte_skip_candidate_without_applying(self):
+        strings = (
+            b"<NULL>\\x00CpkTocInfoEx\\x00FileName\\x00DirName\\x00FileSize\\x00"
+            b"ExtractSize\\x00FileOffset\\x00ID\\x00UserString\\x00CRC\\x00"
+        )
+        schema = bytes.fromhex(
+            "5af405d0045a302c750c542feb9f245468ffe72e560ecd372a"
+            "54ec18d0452a70000048000000005400000053"
+        )
+        self.assertEqual(len(schema), 44)
+        packet = utf_table_with_raw_schema(schema, bytes(32), strings, 8)
+        parsed = parse_utf(packet, 0)
+        probe = probe_utf_layout(packet, 0)
+
+        # The parser intentionally rejects this mode-5 table; the probe only
+        # reports the raw zero-flag / three-byte / replacement-flag signature.
+        self.assertIsNone(parsed)
+        self.assertEqual(probe["descriptor_region_hex"], schema.hex())
+        self.assertEqual(
+            probe["zero_flag_skip3_candidates"],
+            [{
+                "marker_offset": 67,
+                "marker_hex": "00000000",
+                "replacement_flag_offset": 71,
+                "replacement_flag_hex": "54",
+                "following_name_offset_hex": "00000053",
+                "interpretation": "diagnostic_candidate_only_not_applied",
+            }],
+        )
+
     def test_invalid_utf_packet_carries_bounded_raw_descriptor_evidence(self):
         name_offset = len(b"CpkTocInfo") + 1
         descriptor = b"\xF0" + struct.pack(">I", name_offset)
