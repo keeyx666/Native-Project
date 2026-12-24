@@ -12,15 +12,27 @@ import json
 from pathlib import Path
 import zipfile
 
-from tools.pes_model.cpk_sparse_utf_inventory import (
-    CpkError,
-    has_usable_cpk_directory,
-    inventory_cpk_reader,
-)
-from tools.pes_model.pes18_release_zip_metadata_inventory import (
-    HttpRangeReader,
-    fetch_release_manifest,
-)
+try:
+    from .cpk_sparse_utf_inventory import (
+        CpkError,
+        has_usable_cpk_directory,
+        inventory_cpk_reader,
+    )
+    from .pes18_release_zip_metadata_inventory import (
+        HttpRangeReader,
+        fetch_release_manifest,
+    )
+except ImportError:
+    # Script execution from tools/pes_model has no package context.
+    from cpk_sparse_utf_inventory import (
+        CpkError,
+        has_usable_cpk_directory,
+        inventory_cpk_reader,
+    )
+    from pes18_release_zip_metadata_inventory import (
+        HttpRangeReader,
+        fetch_release_manifest,
+    )
 
 
 MAX_SINGLE_CPK_BYTES = 64 * 1024 * 1024
