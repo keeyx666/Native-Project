@@ -114,7 +114,7 @@ jobs:
             base="$(basename "$asset" .cpk)"
             python tools/pes_model/cpk_utf_inventory.py \
               "work/$asset" \
-              "reports/$asset.inventory.json" \
+              --output "reports/$asset.inventory.json" \
               --scan-mb 64
             python tools/pes_model/cpk_model_asset_census.py \
               "work/$asset" \
