@@ -5,6 +5,7 @@ on:
     branches:
       - main
       - KeeyX-Update
+      - KeeyX-Claude
       - feature/online-music-keyboard-layout
       - fix/nonvip-soundtrack-resume
     paths:
@@ -125,7 +126,7 @@ jobs:
           case "$VARIAN_INPUT" in
             release) ;;
             *)
-              echo "::error::Build KeeyX-Update hanya menerima APK Release bertanda tangan."
+              echo "::error::Build KeeyX hanya menerima APK Release bertanda tangan."
               exit 1
               ;;
           esac
@@ -186,7 +187,7 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           if [ "$VARIAN_INPUT" != "release" ]; then
-            echo "::error::KeeyX-Update hanya menghasilkan APK Release."
+            echo "::error::Build KeeyX hanya menghasilkan APK Release."
             exit 1
           fi
           if [ "${{ steps.ks.outputs.have }}" != "true" ]; then
