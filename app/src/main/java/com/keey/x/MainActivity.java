@@ -790,6 +790,8 @@ public final class MainActivity extends Activity {
                 VolumeService.syncActiveClubLogo(this, club, ClubCrests.activeName);
             }
             VolumeService.start(this);
+            // Keep exactly one visible music/volume trigger as overlay permission and VIP state change.
+            installFloatingMusicControl();
         } catch (Exception ignored) { }
     }
 
