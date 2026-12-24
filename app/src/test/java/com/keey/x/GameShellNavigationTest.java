@@ -8,6 +8,16 @@ public class GameShellNavigationTest {
         assertEquals("finance", GameShell.canonicalSectionKey("money"));
     }
 
+    @Test public void competitiveWorldsExposeIndependentSinglePageNavigation() {
+        org.junit.Assert.assertArrayEquals(new String[]{"Beranda"}, GameShell.tabs("league"));
+        org.junit.Assert.assertArrayEquals(new String[]{"Beranda"}, GameShell.tabs("majesty"));
+    }
+
+    @Test public void legacyWorldKeepsItsOwnMasterLeagueNavigation() {
+        org.junit.Assert.assertTrue(GameShell.tabs("ml").length > 1);
+        org.junit.Assert.assertFalse(java.util.Arrays.asList(GameShell.tabs("ml")).contains("Ikhtisar"));
+    }
+
     @Test public void nativeSectionKeysRemainStable() {
         assertEquals("home", GameShell.canonicalSectionKey(null));
         assertEquals("players", GameShell.canonicalSectionKey("players"));
