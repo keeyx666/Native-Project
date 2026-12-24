@@ -231,6 +231,7 @@ jobs:
             --output reports/pes18-x360-database-schema-validation.json
           python - <<'PY'
           import json,pathlib
+          source=pathlib.Path("work/extracted-pesdb/pes18-x360-database-extraction.json")
           report=json.loads(source.read_text(encoding="utf-8"))
           schema_path=pathlib.Path("reports/pes18-x360-database-schema-validation.json")
           schema=json.loads(schema_path.read_text(encoding="utf-8"))
