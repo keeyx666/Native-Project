@@ -13,7 +13,11 @@ from tools.pes_model.pes18_x360_edit_metadata import (
 
 def fixture():
     data = bytearray(COMPETITION_ENTRY_OFFSET + 752 * 4)
+    data[0x60:0x62] = (2).to_bytes(2, "big")
     data[0x64:0x66] = (599).to_bytes(2, "big")
+    # Independent player-table nationality IDs used for Manager endian cross-check.
+    data[0x7C + 0x0A:0x7C + 0x0C] = (144).to_bytes(2, "big")
+    data[0x7C + 0xBC + 0x0A:0x7C + 0xBC + 0x0C] = (200).to_bytes(2, "big")
     for i in range(599):
         off = TEAM_TABLE_OFFSET + i * 0x1E0
         data[off:off + 4] = (i + 1).to_bytes(4, "big")
@@ -71,6 +75,11 @@ class Pes18X360EditMetadataTests(unittest.TestCase):
         self.assertEqual(report["summary"]["competition_entry_verified_team_references"], 478)
         self.assertEqual(report["summary"]["competition_entry_empty"], 28)
         self.assertEqual(report["summary"]["competition_entry_markers"], 246)
+        self.assertEqual(report["summary"]["manager_nationality_rows_matching_player_catalog_be"], 763)
+        self.assertEqual(report["summary"]["manager_nationality_rows_matching_player_catalog_le"], 0)
+        self.assertTrue(report["validation"]["all_manager_nationality_be_values_match_player_catalog"])
+        self.assertEqual(report["managers"][0]["nationality_id_be_candidate"], 144)
+        self.assertEqual(report["managers"][0]["nationality_id_le_candidate"], 36864)
         self.assertEqual(report["managers"][0]["manager_name"], "Manager 0")
         self.assertEqual(report["competitions"][0]["display_name_candidate"], "Competition 0")
         self.assertEqual(report["stadiums"][0]["stadium_name"], "Stadium 0")
