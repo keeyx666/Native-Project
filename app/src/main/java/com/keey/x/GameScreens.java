@@ -639,7 +639,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View qaGrid(View[] tiles) {
         int width = a.getResources().getDisplayMetrics().widthPixels;
-        int columns = UiLayoutPolicy.dashboardGridColumns(width, ui.density, land);
+        int columns = UiLayoutPolicy.dashboardGridColumns(width, ui.density, shell.isLandscape());
         return idxGrid(tiles, columns);
     }
 
@@ -965,7 +965,9 @@ public final class GameScreens implements GameShell.Renderer {
                 idxStat("TANGGAL GAME", date),
                 idxStat("JUMLAH PEMAIN", String.valueOf(repo.playerCount()))
         };
-        summaryContent.addView(idxGrid(stats, land ? 4 : 2), ui.margins(0, 12, 0, 0));
+        int statColumns = UiLayoutPolicy.dashboardGridColumns(
+                a.getResources().getDisplayMetrics().widthPixels, ui.density, shell.isLandscape());
+        summaryContent.addView(idxGrid(stats, statColumns), ui.margins(0, 12, 0, 0));
 
         // Watermark crest mengikuti klub aktif dan hanya tampil untuk VIP seperti clubLogoHTML.
         if (VipStatus.active(a)) {

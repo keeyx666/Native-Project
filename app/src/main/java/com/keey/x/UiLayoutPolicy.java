@@ -30,7 +30,7 @@ public final class UiLayoutPolicy {
     }
 
     public static int dashboardGridColumns(int widthPx, float density, boolean landscape) {
-        if (!landscape || widthPx <= 0 || density <= 0f) return 2;
-        return Math.max(2, gridColumns(widthPx, density, true));
+        if (!landscape) return 2;
+        return gridColumns(widthPx, density, true);
     }
 }

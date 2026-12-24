@@ -21,6 +21,7 @@ public class UiLayoutPolicyTest {
 
     @Test public void dashboardGridAdaptsToOrientationAndWidth() {
         assertEquals(2, UiLayoutPolicy.dashboardGridColumns(1200, 1f, false));
+        assertEquals(1, UiLayoutPolicy.dashboardGridColumns(400, 1f, true));
         assertEquals(2, UiLayoutPolicy.dashboardGridColumns(700, 1f, true));
         assertEquals(3, UiLayoutPolicy.dashboardGridColumns(900, 1f, true));
         assertEquals(4, UiLayoutPolicy.dashboardGridColumns(1200, 1f, true));
