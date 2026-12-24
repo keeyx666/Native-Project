@@ -68,3 +68,18 @@ Unit tests cover valid X360 table geometry, the appearance-reference raw-byte re
 ## Status
 
 Identity-field indexing is structurally validated, but numeric ID byte order remains inconclusive against the current dt36 appearance index. The complete 36-CPK batch audit is being extended to expose all database-path candidates; those tables must still be extracted and schema-validated before any statistics or team data can be imported. This is not yet a complete or production-ready PES18 database pack. Data Pack 0.3.0 remains the separate 30-row PESDB/eFootball mapping release.
+
+
+## CI verification and artifact evidence — 2026-12-24
+
+The latest targeted audit completed successfully on branch `KeeyX-Update`:
+
+- Workflow run: [51533296744](https://github.com/keeyx666/Native-Project/actions/runs/51533296744)
+- Tested code commit: `8d26c451aee359d9595ea96a1b1f413e290c9eb2`
+- Artifact: `pes2018-targeted-patch-assets-audit` (8,448,418 bytes; SHA-256 `c24c14837dcd0d92aab3c84d2d8e7d4a2ea1d6cdf80204a5ea7df3d5dfc87408`)
+- The workflow test step, source inventory, X360 identity index, dt36 CPK map, ID cross-check, and report upload all completed successfully.
+- `dt36_x36.cpk` source verification passed: 1,720,875,070 bytes; SHA-256 `182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347`.
+- The CPK TOC contains 1,674 entries. In this particular dt36 archive, all listed entries have equal `FileSize` and `ExtractSize`; therefore the compressed-payload guard is validated by its dedicated regression fixture, not by a compressed entry in dt36.
+- The exported CSVs independently reproduce 19,315 X360 roster records and 13,290 appearance records. The BE overlap remains 12,026 (90.4891% appearance coverage; 62.2625% roster coverage), and LE overlap remains zero. The report remains `inconclusive`; `id_endianness_selected` is null.
+
+The preceding CI failure at run `51532382375` was isolated to an incorrectly assembled CRI UTF unit-test fixture; the test was corrected to honor the byte-8-relative UTF body offsets. Three additional tests now cover the stored-size/expanded-size gate, the allowed bounded raw read, and bounds/short-read rejection. The next data-decoding phase remains blocked on resolving the identity/reference coverage gap; no attributes, team assignments, or transfers are validated by this run.
