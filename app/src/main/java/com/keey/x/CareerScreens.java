@@ -2472,11 +2472,9 @@ public final class CareerScreens {
     }
 
     private boolean isLandscape() {
-        int width = a.getResources().getDisplayMetrics().widthPixels;
-        float density = a.getResources().getDisplayMetrics().density;
-        return a.getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-                && UiLayoutPolicy.useColumns(width, density, 2);
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        return dm.widthPixels > dm.heightPixels
+                && UiLayoutPolicy.useColumns(dm.widthPixels, dm.density, 2);
     }
 
     private int dp(float v) { return (int) (v * a.getResources().getDisplayMetrics().density + 0.5f); }
