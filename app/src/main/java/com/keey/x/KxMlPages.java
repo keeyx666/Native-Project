@@ -74,8 +74,7 @@ final class KxMlPages {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(ui.dp(8), ui.dp(header ? 4 : 6), ui.dp(8), ui.dp(header ? 4 : 6));
-        boolean portrait = a.getResources().getConfiguration().orientation
-                != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        boolean portrait = !ml.isLandscapeLayout();
         if (portrait) r.setMinimumWidth(ui.dp(560));
         for (int i = 0; i < cols.length; i++) {
             View v = cells[i];
@@ -90,8 +89,7 @@ final class KxMlPages {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panelA(0.9f), 4, KxMasterLeague.LINE));
-        boolean portrait = a.getResources().getConfiguration().orientation
-                != android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        boolean portrait = !ml.isLandscapeLayout();
         List<Integer> visible = new ArrayList<>();
         for (int i = 0; i < cols.length; i++) if (!portrait || !cols[i].landOnly) visible.add(i);
         Col[] shownCols = new Col[visible.size()];
@@ -112,8 +110,7 @@ final class KxMlPages {
             }
             box.addView(r);
         }
-        if (a.getResources().getConfiguration().orientation
-                != android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
+        if (!ml.isLandscapeLayout()) {
             HorizontalScrollView horizontal = new HorizontalScrollView(a);
             horizontal.setHorizontalScrollBarEnabled(false);
             horizontal.setFillViewport(false);
@@ -1182,8 +1179,7 @@ final class KxMlPages {
 
     /** Lanskap: berdampingan; potret: bertumpuk. */
     private void columns(LinearLayout p, View... cards) {
-        boolean landscape = a.getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        boolean landscape = ml.isLandscapeLayout();
         if (!landscape) {
             // Portrait screens: stack cards at full width instead of compressing them.
             for (int i = 0; i < cards.length; i++) {
