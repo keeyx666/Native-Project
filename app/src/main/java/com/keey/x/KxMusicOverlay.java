@@ -270,10 +270,10 @@ public final class KxMusicOverlay {
         installedDecor = target;
         disc = new Disc(a);
         disc.setElevation(dp(10));
-        disc.setContentDescription("Ketuk untuk volume sistem, tahan untuk pemutar musik KeeyX, geser untuk memindahkan");
+        disc.setContentDescription("Ketuk untuk membuka pemutar musik KeeyX, tahan untuk membuka pemutar musik, geser untuk memindahkan");
         FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP | Gravity.START);
         target.addView(disc, lp);
-        disc.setOnClickListener(v -> showVolumePopup(v));
+        disc.setOnClickListener(v -> show());
         disc.setOnTouchListener(new DragTouch());
         target.addOnLayoutChangeListener(decorLayoutListener);
         disc.post(this::place);
@@ -860,7 +860,8 @@ public final class KxMusicOverlay {
         if (ui == null) return;
         ViewGroup d = decor();
         int w = d.getWidth(), hgt = d.getHeight();
-        boolean land = w > hgt;
+        boolean land = MusicPanelLayoutPolicy.useLandscapeColumns(w, hgt, den);
+        boolean fullScreenPlayer = standalone || a instanceof KxMusicPanelActivity;
         int[] in = insets();
 
         scrim = new FrameLayout(a);
@@ -945,10 +946,14 @@ public final class KxMusicOverlay {
 
         LinearLayout pl = playlist(land);
         if (!compactPanel) pl.addView(navigationTabs(), 0, lp(-1, dp(42), 0, 0, 0, 8));
-        int maxH = Math.max(dp(180), hgt - in[1] - in[3] - dp(160));
+        // The dedicated panel uses the safe screen area. Compact landscape phones stay stacked.
+        int maxH = Math.max(dp(180), hgt - in[1] - in[3] - dp(fullScreenPlayer ? 24 : 160));
+        int availableWidth = Math.max(dp(220), w - in[0] - in[2] - dp(24));
         int cw;
         if (land) {
-            cw = Math.min(dp(680), w - in[0] - in[2] - dp(120));
+            cw = fullScreenPlayer
+                    ? Math.min(dp(1180), availableWidth)
+                    : Math.min(dp(680), w - in[0] - in[2] - dp(120));
             LinearLayout row = new LinearLayout(a);
             row.setOrientation(LinearLayout.HORIZONTAL);
             ScrollView ls = new ScrollView(a);
@@ -964,7 +969,9 @@ public final class KxMusicOverlay {
             panelBody = row;
         } else {
             // Panel floating dibuat lebih ramping agar tidak menutupi seluruh layar.
-            cw = Math.min(dp(320), w - in[0] - in[2] - dp(24));
+            cw = fullScreenPlayer
+                    ? Math.min(dp(520), availableWidth)
+                    : Math.min(dp(320), w - in[0] - in[2] - dp(24));
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -980,28 +987,38 @@ public final class KxMusicOverlay {
             }
             ScrollView sv = new ScrollView(a);
             sv.setVerticalScrollBarEnabled(false);
-            sv.setFillViewport(false);
+            sv.setFillViewport(fullScreenPlayer);
             sv.addView(main);
-            card.addView(sv, new FrameLayout.LayoutParams(-1, -2));
+            card.addView(sv, new FrameLayout.LayoutParams(-1, fullScreenPlayer ? -1 : -2));
             panelBody = sv;
         }
         boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
-        int panelGravity = land
-                ? ((right ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL)
-                : (Gravity.START | Gravity.BOTTOM);
-        FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(cw, land ? maxH : -2, panelGravity);
-        int side = land ? dp(104) : dp(12);
-        if (land) {
-            if (right) cl.rightMargin = in[2] + dp(16);
-            else cl.leftMargin = in[0] + side;
-        } else {
+        FrameLayout.LayoutParams cl;
+        if (fullScreenPlayer) {
+            // Full-screen player: controls and playlist remain inside a bounded, scrollable card.
+            cl = new FrameLayout.LayoutParams(cw, maxH, Gravity.CENTER);
             cl.leftMargin = in[0] + dp(12);
             cl.rightMargin = in[2] + dp(12);
+            cl.topMargin = in[1] + dp(12);
+            cl.bottomMargin = in[3] + dp(12);
+        } else {
+            int panelGravity = land
+                    ? ((right ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL)
+                    : (Gravity.START | Gravity.BOTTOM);
+            cl = new FrameLayout.LayoutParams(cw, land ? maxH : -2, panelGravity);
+            int side = land ? dp(104) : dp(12);
+            if (land) {
+                if (right) cl.rightMargin = in[2] + dp(16);
+                else cl.leftMargin = in[0] + side;
+            } else {
+                cl.leftMargin = in[0] + dp(12);
+                cl.rightMargin = in[2] + dp(12);
+            }
+            cl.topMargin = in[1] + dp(10);
+            cl.bottomMargin = in[3] + dp(136);
         }
-        cl.topMargin = in[1] + dp(10);
-        cl.bottomMargin = in[3] + dp(136);
         scrim.addView(card, cl);
-        if (!land) card.post(() -> {
+        if (!land && !fullScreenPlayer) card.post(() -> {
             if (card.getHeight() > maxH) { cl.height = maxH; card.setLayoutParams(cl); }
         });
         d.addView(scrim, new FrameLayout.LayoutParams(-1, -1));
@@ -1083,8 +1100,8 @@ public final class KxMusicOverlay {
     private void checkIme() {
         if (!open || cardView == null) return;
         ViewGroup d = decor();
-        boolean land = a.getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        boolean land = MusicPanelLayoutPolicy.useLandscapeColumns(
+                d.getWidth(), d.getHeight(), den);
         // The panel is composed differently in portrait and landscape. Rebuild only the
         // view tree on rotation, preserving the query, scroll position and keyboard state.
         if (land != panelLandscape) {
@@ -2091,7 +2108,7 @@ public final class KxMusicOverlay {
         playlistScroll.setVerticalScrollBarEnabled(false);
         playlistScroll.addView(list);
         p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
-                : new LinearLayout.LayoutParams(-1, dp(standalone ? 168 : 200)));
+                : new LinearLayout.LayoutParams(-1, dp(standalone ? 220 : 200)));
         // Hanya panel yang benar-benar berada di dalam MainActivity boleh mengelola
         // playlist lokal. Floating activity / fallback di luar aplikasi adalah remote-only:
         // jangan tampilkan aksi Tambah Lagu maupun Kosongkan Playlist di sana.
