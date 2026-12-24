@@ -6167,15 +6167,15 @@ public final class GameScreens implements GameShell.Renderer {
 
         page.addView(ui.text("ZIP patch dapat dianalisis dan dipasang melalui pemasang Mod PES KeeyX. File CPK mentah, bagian RAR, soundtrack, dan format save eksternal hanya disimpan serta diverifikasi; tidak dipasang otomatis. APK hanya referensi dan tidak pernah dijalankan.", 12, ui.MUTED, false),
                 ui.margins(0, 0, 0, 12));
-        TextView localStatus = ui.text("Memeriksa file yang sudah tersimpan…", 11, ui.MUTED, false);
+        TextView localStatus = ui.text("Pemeriksaan SHA-256 dilakukan saat file dipilih agar aset besar tidak dibaca ulang setiap membuka layar.", 11, ui.MUTED, false);
         page.addView(localStatus, ui.margins(0, 0, 0, 10));
 
         final java.util.ArrayList<ReleaseAssetManager.Asset> rowAssets = new java.util.ArrayList<>();
         final java.util.ArrayList<TextView> rowStatuses = new java.util.ArrayList<>();
         final java.util.ArrayList<android.widget.Button> rowButtons = new java.util.ArrayList<>();
         final boolean[] verified = new boolean[assets.size()];
+        final boolean[] needsRedownload = new boolean[assets.size()];
         final boolean[] busy = {false};
-        final boolean[] checkingDone = {false};
 
         for (ReleaseAssetManager.Category category : ReleaseAssetManager.Category.values()) {
             java.util.List<ReleaseAssetManager.Asset> categorized = ReleaseAssetManager.assets(category);
@@ -6184,16 +6184,19 @@ public final class GameScreens implements GameShell.Renderer {
             for (ReleaseAssetManager.Asset asset : categorized) {
                 LinearLayout card = ui.section(asset.name,
                         ReleaseAssetManager.humanSize(asset.size) + " • Release asset #" + asset.githubAssetId);
-                TextView status = ui.text("Belum diperiksa", 11, ui.MUTED, false);
+                boolean stored = ReleaseAssetManager.hasExpectedSize(a, asset);
+                TextView status = ui.text(stored
+                        ? "File tersimpan • SHA-256 akan diperiksa saat dipilih"
+                        : "Belum diunduh atau ukuran file lokal tidak cocok", 11, ui.MUTED, false);
                 card.addView(status, ui.margins(0, 0, 0, 7));
-                android.widget.Button action = ui.button("Memeriksa…", false);
+                android.widget.Button action = ui.button(stored ? "Verifikasi & lanjut" : "Unduh & verifikasi", true);
                 card.addView(action, ui.match());
                 final int index = rowAssets.size();
                 rowAssets.add(asset);
                 rowStatuses.add(status);
                 rowButtons.add(action);
                 action.setOnClickListener(v -> {
-                    if (busy[0] || !checkingDone[0]) return;
+                    if (busy[0]) return;
                     if (verified[index]) {
                         openVerifiedReleaseAsset(asset, status);
                         return;
@@ -6201,6 +6204,38 @@ public final class GameScreens implements GameShell.Renderer {
                     busy[0] = true;
                     for (android.widget.Button button : rowButtons) button.setEnabled(false);
                     action.setEnabled(false);
+                    if (ReleaseAssetManager.hasExpectedSize(a, asset) && !needsRedownload[index]) {
+                        action.setText("Memverifikasi SHA-256…");
+                        status.setText("Memeriksa integritas file tersimpan…");
+                        ReleaseAssetManager.verifyStored(a, asset, new ReleaseAssetManager.Listener() {
+                            @Override public void onProgress(ReleaseAssetManager.Asset item, long done, long total) { }
+                            @Override public void onComplete(ReleaseAssetManager.Asset item, java.io.File file) {
+                                verified[index] = true;
+                                status.setText("Terverifikasi • " + ReleaseAssetManager.humanSize(file.length()));
+                                action.setText(item.verifiedActionLabel());
+                                busy[0] = false;
+                                for (int i = 0; i < rowButtons.size(); i++) {
+                                    ReleaseAssetManager.Asset row = rowAssets.get(i);
+                                    rowButtons.get(i).setEnabled(!verified[i] || row.canAnalyzeAsModZip()
+                                            || row.canImportKeeyXSave() || row.isReferenceOnly());
+                                }
+                                openVerifiedReleaseAsset(item, status);
+                            }
+                            @Override public void onError(ReleaseAssetManager.Asset item, String message) {
+                                needsRedownload[index] = true;
+                                status.setText("Verifikasi gagal • " + message);
+                                action.setText("Unduh ulang & verifikasi");
+                                busy[0] = false;
+                                for (int i = 0; i < rowButtons.size(); i++) {
+                                    ReleaseAssetManager.Asset row = rowAssets.get(i);
+                                    rowButtons.get(i).setEnabled(!verified[i] || row.canAnalyzeAsModZip()
+                                            || row.canImportKeeyXSave() || row.isReferenceOnly());
+                                }
+                            }
+                        });
+                        return;
+                    }
+
                     action.setText("Mengunduh…");
                     status.setText("Menghubungkan ke GitHub Release…");
                     ReleaseAssetManager.download(a, asset, new ReleaseAssetManager.Listener() {
@@ -6211,12 +6246,14 @@ public final class GameScreens implements GameShell.Renderer {
                         }
                         @Override public void onComplete(ReleaseAssetManager.Asset downloaded, java.io.File file) {
                             verified[index] = true;
+                            needsRedownload[index] = false;
                             status.setText("Terverifikasi • " + ReleaseAssetManager.humanSize(file.length()));
                             action.setText(downloaded.verifiedActionLabel());
                             busy[0] = false;
                             for (int i = 0; i < rowButtons.size(); i++) {
                                 ReleaseAssetManager.Asset row = rowAssets.get(i);
-                                rowButtons.get(i).setEnabled(!verified[i] || row.canAnalyzeAsModZip() || row.canImportKeeyXSave());
+                                rowButtons.get(i).setEnabled(!verified[i] || row.canAnalyzeAsModZip()
+                                        || row.canImportKeeyXSave() || row.isReferenceOnly());
                             }
                         }
                         @Override public void onError(ReleaseAssetManager.Asset failed, String message) {
@@ -6225,7 +6262,8 @@ public final class GameScreens implements GameShell.Renderer {
                             busy[0] = false;
                             for (int i = 0; i < rowButtons.size(); i++) {
                                 ReleaseAssetManager.Asset row = rowAssets.get(i);
-                                rowButtons.get(i).setEnabled(!verified[i] || row.canAnalyzeAsModZip() || row.canImportKeeyXSave());
+                                rowButtons.get(i).setEnabled(!verified[i] || row.canAnalyzeAsModZip()
+                                        || row.canImportKeeyXSave() || row.isReferenceOnly());
                             }
                         }
                     });
@@ -6234,39 +6272,6 @@ public final class GameScreens implements GameShell.Renderer {
             }
             page.addView(group, ui.margins(0, 0, 0, 12));
         }
-
-        // SHA checks run sequentially off the UI thread: never hash multi-GB CPKs during screen rendering.
-        new Thread(() -> {
-            int checked = 0;
-            for (int i = 0; i < rowAssets.size(); i++) {
-                final int index = i;
-                final ReleaseAssetManager.Asset asset = rowAssets.get(i);
-                final boolean valid = ReleaseAssetManager.isVerified(a, asset);
-                checked += valid ? 1 : 0;
-                a.runOnUiThread(() -> {
-                    if (a.isFinishing() || a.isDestroyed()) return;
-                    verified[index] = valid;
-                    rowStatuses.get(index).setText(valid
-                            ? "Terverifikasi • " + ReleaseAssetManager.humanSize(asset.size)
-                            : "Belum diunduh atau belum terverifikasi");
-                    rowButtons.get(index).setText(valid ? asset.verifiedActionLabel() : "Unduh & verifikasi");
-                    rowButtons.get(index).setEnabled(!busy[0]
-                            && (!valid || asset.canAnalyzeAsModZip() || asset.canImportKeeyXSave()));
-                });
-            }
-            final int validCount = checked;
-            a.runOnUiThread(() -> {
-                if (a.isFinishing() || a.isDestroyed()) return;
-                checkingDone[0] = true;
-                localStatus.setText(validCount + " dari " + rowAssets.size() + " aset sudah tersimpan dan lolos verifikasi.");
-                for (int i = 0; i < rowButtons.size(); i++) {
-                    ReleaseAssetManager.Asset asset = rowAssets.get(i);
-                    rowButtons.get(i).setEnabled(!busy[0]
-                            && (!verified[i] || asset.canAnalyzeAsModZip() || asset.canImportKeeyXSave()));
-                }
-            });
-        }, "keeyx-release-verify-local").start();
-
         return wrap(page);
     }
 

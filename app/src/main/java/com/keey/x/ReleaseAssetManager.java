@@ -137,12 +137,41 @@ public final class ReleaseAssetManager {
     public static File installedFile(Context context, Asset asset) {
         return new File(directory(context), asset.name);
     }
+    public static boolean hasExpectedSize(Context context, Asset asset) {
+        if (asset == null) return false;
+        File file = installedFile(context, asset);
+        return file.isFile() && file.length() == asset.size;
+    }
+
     public static boolean isVerified(Context context, Asset asset) {
         if (asset == null) return false;
         File file = installedFile(context, asset);
         if (!file.isFile() || file.length() != asset.size) return false;
         try { return asset.sha256.equalsIgnoreCase(hash(file)); }
         catch (Exception ignored) { return false; }
+    }
+
+    /** Verify an already stored file only when the user selects it; avoid rehashing multi-GB assets on screen entry. */
+    public static void verifyStored(Context context, Asset asset, Listener listener) {
+        if (asset == null) {
+            listener.onError(null, "Aset tidak dikenal.");
+            return;
+        }
+        final Context app = context.getApplicationContext();
+        final Handler main = new Handler(Looper.getMainLooper());
+        new Thread(() -> {
+            File file = installedFile(app, asset);
+            try {
+                if (!file.isFile() || file.length() != asset.size)
+                    throw new IOException("File tersimpan tidak ada atau ukurannya berubah.");
+                if (!asset.sha256.equalsIgnoreCase(hash(file)))
+                    throw new IOException("SHA-256 file tersimpan tidak cocok.");
+                main.post(() -> listener.onComplete(asset, file));
+            } catch (Exception error) {
+                String message = error.getMessage() == null ? "Verifikasi gagal." : error.getMessage();
+                main.post(() -> listener.onError(asset, message));
+            }
+        }, "keeyx-release-verify-" + asset.id).start();
     }
     public static String humanSize(long bytes) {
         if (bytes >= 1000000000L) return String.format(Locale.ROOT, "%.2f GB", bytes / 1000000000.0);
