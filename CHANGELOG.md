@@ -569,3 +569,16 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Tes Native, backend, dan Release build untuk checkpoint `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e` seluruhnya SUCCESS. Run #2242: https://github.com/keeyx666/Native-Project/actions/runs/51476143371 ; Build #743: https://github.com/keeyx666/Native-Project/actions/runs/51476143447 .
 - APK Release #743 berukuran 73,827,446 byte dengan SHA-256 `1ded90ca8e5ecee19f2fb0cb49cb08fc5cd9e433d8fd3a9be1dd576a33bc8aae`; checksum cocok dengan `SHA256SUMS.txt` di artifact.
 - Batas: belum ada validasi perangkat Android fisik; model match tetap procedural blockout, bukan rig PES18 produksi. Aksesori/tato masih metadata dan belum dirender di pemain pertandingan.
+
+
+## 2026-12-24 — Audit UI, kontrol musik/volume, dan splash adaptif
+- Area artwork dan player visual kini benar-benar dipasang pada hierarki panel Musik. Model Kaset menjadi default saat preferensi belum dipilih; model yang dipilih berlaku pada panel dalam aplikasi dan floating control luar aplikasi.
+- Pemilih model tersedia di Pengaturan → Kontrol → Tombol Musik dan langsung di panel pemutar. Fallback pada refresh disamakan ke `cassette` agar tidak kembali ke Vinyl.
+- Pengaturan tombol Musik dan Volume disatukan melalui Pengaturan → Kontrol. Perubahan model, ukuran, visibilitas, bentuk dan mode warna memperbarui tampilan/indikator pilihan.
+- Mode warna tombol Volume dipisahkan dengan benar: ikut tema KeeyX, ikut artwork lagu, atau warna pilihan. Polling artwork hanya berjalan saat mode artwork diperlukan.
+- Splash memakai ikon KeeyX dan geometri adaptif portrait/landscape; posisi progress/skip mengikuti orientasi, dan foto stadion dipulihkan setelah view dipasang kembali.
+- Layar Dana dan Pelatih memakai kartu dua kolom pada landscape; Transfer dan Keuangan memakai pengelompokan landscape yang lebih lega sambil mempertahankan susunan portrait.
+- Sinkronisasi audio eksternal menggunakan opt-in Notification Access dan Android MediaSession. Status playback eksternal memicu coast-down kaset; cakupan terbatas pada aplikasi yang menerbitkan MediaSession.
+- Build KeeyX #813 / run `51497525970`: **SUCCESS**; Native unit tests #2330 / run `51497525969`: **SUCCESS**. Release APK SHA-256: `2b8256ada92015ebf2b7b4e95b86ee95bf4601789d201643f7dc2e036472fad7`. APK signature v2 verified.
+- Belum diverifikasi visual pada perangkat Android fisik; CI tidak menggantikan uji orientasi, cutout, animasi, dan perilaku overlay pada perangkat nyata.
+- Perubahan dikerjakan di branch `KeeyX-Update`; `main` tidak disentuh.
