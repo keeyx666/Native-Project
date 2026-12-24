@@ -30,6 +30,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
 
     private ModelViewer viewer;
     private final boolean editorPreview;
+    private final int editorPreviewPlayer;
     private float editorPreviewSeconds;
     private long editorPreviewLastNanos;
     private float editorPreviewYaw;
@@ -61,13 +62,18 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private final float[] transform = new float[16];
 
     public FilamentMatchSceneView(Context context) {
-        this(context, false);
+        this(context, false, -1);
     }
 
-    /** Editor mode isolates one articulated player and uses the same match model/materials. */
     public FilamentMatchSceneView(Context context, boolean editorPreview) {
+        this(context, editorPreview, editorPreview ? 1 : -1);
+    }
+
+    /** Select a real outfield or goalkeeper scene model for the appearance editor. */
+    public FilamentMatchSceneView(Context context, boolean editorPreview, int previewPlayer) {
         super(context);
         this.editorPreview = editorPreview;
+        this.editorPreviewPlayer = editorPreview ? Math.max(0, Math.min(PLAYERS - 1, previewPlayer)) : -1;
         setFocusable(false);
         setFocusableInTouchMode(false);
         java.util.Arrays.fill(secondaryMotionTick, -1);
@@ -195,7 +201,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private void configureEditorPreview() {
         FilamentAsset asset = viewer.getAsset();
         RenderableManager renderables = viewer.getEngine().getRenderableManager();
-        String selectedPrefix = "player_00";
+        String selectedPrefix = String.format(java.util.Locale.US, "player_%02d", editorPreviewPlayer);
         for (int entity : asset.getRenderableEntities()) {
             int instance = renderables.getInstance(entity);
             if (instance == 0) continue;
@@ -206,11 +212,11 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             // player, ball, official, pitch and stadium renderable is hidden, not displaced.
             renderables.setLayerMask(instance, 0xFF, selectedPlayer ? 0x01 : 0x00);
         }
-        frame.playerX[0] = 52.5f;
-        frame.playerZ[0] = 34f;
-        frame.playerYawRadians[0] = 0f;
-        frame.playerState[0] = MatchWorldFrame.STATE_IDLE;
-        frame.playerVisualSeed[0] = 1;
+        frame.playerX[editorPreviewPlayer] = 52.5f;
+        frame.playerZ[editorPreviewPlayer] = 34f;
+        frame.playerYawRadians[editorPreviewPlayer] = 0f;
+        frame.playerState[editorPreviewPlayer] = MatchWorldFrame.STATE_IDLE;
+        frame.playerVisualSeed[editorPreviewPlayer] = 1;
         frame.ballX = 52.5f;
         frame.ballZ = 34f;
         configureEditorCamera();
@@ -228,18 +234,18 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     public void setEditorAppearance(String kitId, String bootsId, String hairId,
             String sleeveId, String socksId, String movementStyleId) {
         if (!editorPreview || destroyed) return;
-        frame.playerHairStyle[0] = hairStyleIndex(hairId);
-        frame.playerSleeveStyle[0] = "long".equalsIgnoreCase(sleeveId) ? 1 : 0;
-        frame.playerSocksStyle[0] = socksStyleIndex(socksId);
-        frame.playerKitPrimaryColor[0] = kitPrimaryColor(kitId);
-        frame.playerKitSecondaryColor[0] = kitSecondaryColor(kitId);
-        frame.playerBootColor[0] = bootColor(bootsId);
-        frame.playerMovementStyle[0] = movementStyleIndex(movementStyleId);
+        frame.playerHairStyle[editorPreviewPlayer] = hairStyleIndex(hairId);
+        frame.playerSleeveStyle[editorPreviewPlayer] = "long".equalsIgnoreCase(sleeveId) ? 1 : 0;
+        frame.playerSocksStyle[editorPreviewPlayer] = socksStyleIndex(socksId);
+        frame.playerKitPrimaryColor[editorPreviewPlayer] = kitPrimaryColor(kitId);
+        frame.playerKitSecondaryColor[editorPreviewPlayer] = kitSecondaryColor(kitId);
+        frame.playerBootColor[editorPreviewPlayer] = bootColor(bootsId);
+        frame.playerMovementStyle[editorPreviewPlayer] = movementStyleIndex(movementStyleId);
         frame.playerState[0] = MatchWorldFrame.STATE_IDLE;
         frame.playerX[0] = 52.5f;
         frame.playerZ[0] = 34f;
         if (isReady()) {
-            applyPlayerAppearanceMaterials(0);
+            applyPlayerAppearanceMaterials(editorPreviewPlayer);
             renderSnapshot(0f);
         }
     }
@@ -373,19 +379,19 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         else if (cycle < 5.45f) speed = 4.25f;
         else speed = 6.65f;
         frame.matchTick = Math.max(0, Math.round(editorPreviewSeconds / PlayMatch.DT));
-        frame.playerSpeedMetersPerSecond[0] = speed;
-        frame.playerState[0] = speed < .35f ? MatchWorldFrame.STATE_IDLE
+        frame.playerSpeedMetersPerSecond[editorPreviewPlayer] = speed;
+        frame.playerState[editorPreviewPlayer] = speed < .35f ? MatchWorldFrame.STATE_IDLE
                 : speed < 2f ? MatchWorldFrame.STATE_WALK
                 : speed < 5.5f ? MatchWorldFrame.STATE_RUN : MatchWorldFrame.STATE_SPRINT;
         float movement = Math.max(0f, Math.min(1f, speed / 6.4f));
         float strideLength = 1f + 1.67f * movement;
-        if (speed > .05f) frame.playerGaitPhase[0] += speed * delta / strideLength
+        if (speed > .05f) frame.playerGaitPhase[editorPreviewPlayer] += speed * delta / strideLength
                 * (float) (Math.PI * 2.0);
-        frame.playerAccelerationForward[0] = 0f;
-        frame.playerAccelerationLateral[0] = 0f;
-        frame.ballX = frame.playerX[0];
+        frame.playerAccelerationForward[editorPreviewPlayer] = 0f;
+        frame.playerAccelerationLateral[editorPreviewPlayer] = 0f;
+        frame.ballX = frame.playerX[editorPreviewPlayer];
         frame.ballY = MatchBallPhysics.BALL_RADIUS;
-        frame.ballZ = frame.playerZ[0];
+        frame.ballZ = frame.playerZ[editorPreviewPlayer];
         renderSnapshot(0f);
     }
 
@@ -411,7 +417,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         float simTime = frame.matchTick * PlayMatch.DT + blend * PlayMatch.DT;
 
         for (int i = 0; i < PLAYERS; i++) {
-            if (editorPreview && i != 0) continue;
+            if (editorPreview && i != editorPreviewPlayer) continue;
             applyPlayerAppearanceMaterials(i);
             float speed = finite(frame.playerSpeedMetersPerSecond[i], 0f);
             boolean keeper = frame.playerState[i] == MatchWorldFrame.STATE_GOALKEEPER;
@@ -489,7 +495,7 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
 
             setYRotation(tm, playerInstances[i], finite(frame.playerX[i], 52.5f),
                     pose.bob + pose.bodyDrop, finite(frame.playerZ[i], 34f) + pose.lateralShift,
-                    (float) (Math.PI * 0.5) - yaw + (editorPreview && i == 0 ? editorPreviewYaw : 0f));
+                    (float) (Math.PI * 0.5) - yaw + (editorPreview && i == editorPreviewPlayer ? editorPreviewYaw : 0f));
             setZRotationScale(tm, jointInstances[i][TORSO], 0f, .78f, 0f,
                     pose.torso + jerseyFlutter * 0.18f,
                     1f + pose.impactSquash * 0.22f,
