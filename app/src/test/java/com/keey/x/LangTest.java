@@ -111,6 +111,19 @@ public class LangTest {
         assertEquals(" • Payment is pending. Return here and check the status.", Lang.t(" • Menunggu pembayaran. Kembali ke sini lalu periksa status."));
     }
 
+    @Test public void walletMusicAccessibilityAndLeagueFeedbackAreTranslated() {
+        assertEquals("Manual transfer to KeeyX account", Lang.t("TRANSFER MANUAL KE REKENING KEEYX"));
+        assertEquals("Account number: ", Lang.t("No. rekening: "));
+        assertEquals("Account name: ", Lang.t("Atas nama: "));
+        assertEquals("Unmute music", Lang.t("Suarakan musik"));
+        assertEquals("Mute music", Lang.t("Bisukan musik"));
+        assertEquals("Offline music", Lang.t("Musik offline"));
+        assertEquals("Remove from favorites", Lang.t("Hapus dari favorit"));
+        assertEquals("This club catalog only has ", Lang.t("Katalog klub ini hanya menyediakan "));
+        assertEquals("Registration failed: ", Lang.t("Pendaftaran gagal: "));
+        assertEquals("KeeyX Manager", Lang.t("Pelatih KeeyX"));
+    }
+
     @Test public void indonesianScreenLabelsRemainIndonesian() throws Exception {
         use("id");
         assertEquals("Daftar Liga Online", Lang.t("Daftar Liga Online"));

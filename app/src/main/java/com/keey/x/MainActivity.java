@@ -558,22 +558,22 @@ public final class MainActivity extends Activity {
                                         String expiryLabel = new java.text.SimpleDateFormat("dd MMM yyyy, HH:mm", java.util.Locale.getDefault()).format(new java.util.Date(verifiedStatus.expiresAtEpochSeconds * 1000L));
                                         status.setText(Lang.t("Pembelian ") + result.id + Lang.t(" berhasil. Status VIP terverifikasi aktif sampai ") + expiryLabel + ".");
                                         walletNote.setText(Lang.t("Status VIP diverifikasi melalui tanda tangan server."));
-                                        KxToast.make(this, "Pembelian berhasil dan VIP terverifikasi aktif.", Toast.LENGTH_LONG).show();
+                                        KxToast.make(this, Lang.t("Pembelian berhasil dan VIP terverifikasi aktif."), Toast.LENGTH_LONG).show();
                                     } else if (verifiedStatus.state == NativeWalletVipStatusSync.State.INACTIVE) {
                                         status.setText(Lang.t("Pembelian ") + result.id + Lang.t(" berhasil, tetapi server melaporkan VIP belum aktif. Periksa kembali status akun."));
                                         walletNote.setText(Lang.t("Pembayaran tercatat; status VIP belum aktif menurut server."));
-                                        KxToast.make(this, "Pembelian tercatat. Status VIP belum aktif.", Toast.LENGTH_LONG).show();
+                                        KxToast.make(this, Lang.t("Pembelian tercatat. Status VIP belum aktif."), Toast.LENGTH_LONG).show();
                                     } else {
                                         status.setText(Lang.t("Pembelian ") + result.id + Lang.t(" berhasil. Status VIP belum dapat diverifikasi; periksa kembali saat koneksi tersedia."));
                                         walletNote.setText(Lang.t("Pembelian berhasil, tetapi sinkronisasi status VIP belum tersedia."));
-                                        KxToast.make(this, "Pembelian berhasil; status VIP menunggu verifikasi server.", Toast.LENGTH_LONG).show();
+                                        KxToast.make(this, Lang.t("Pembelian berhasil; status VIP menunggu verifikasi server."), Toast.LENGTH_LONG).show();
                                     }
                                     refresh.performClick();
                                 });
                             } catch (Exception failure) {
                                 runOnUiThread(() -> {
                                     purchase.setEnabled(true); purchase.setText(Lang.t("Coba Beli Lagi • ") + plan[0]);
-                                    status.setText(failure.getMessage() == null ? "Pembelian VIP belum berhasil." : failure.getMessage());
+                                    status.setText(failure.getMessage() == null ? Lang.t("Pembelian VIP belum berhasil.") : failure.getMessage());
                                 });
                             }
                         }, "keeyx-wallet-vip-purchase").start();
@@ -602,7 +602,7 @@ public final class MainActivity extends Activity {
                     check.setEnabled(true);check.setAlpha(1f);
                     status.setText(Lang.t("Permintaan ") + t.id + Lang.t(" terkirim. Menunggu verifikasi admin; saldo belum ditambahkan."));
                 });
-            }catch(Exception e){runOnUiThread(() -> {topup.setEnabled(true);topup.setText(Lang.t("Ajukan Top-up Manual"));status.setText(e.getMessage()==null?"Top-up gagal.":e.getMessage());});}
+            }catch(Exception e){runOnUiThread(() -> {topup.setEnabled(true);topup.setText(Lang.t("Ajukan Top-up Manual"));status.setText(e.getMessage()==null?Lang.t("Top-up gagal."):e.getMessage());});}
             },"keeyx-wallet-topup").start();
         });
         check.setOnClickListener(v -> {
@@ -618,7 +618,7 @@ public final class MainActivity extends Activity {
                 if("failed".equalsIgnoreCase(t.status)&&t.reviewNote!=null&&!t.reviewNote.isEmpty())label+=" • "+t.reviewNote;
                 final String labelResult=Lang.t(label);
                 runOnUiThread(() -> {status.setText(Lang.t("Top-up ")+t.id+" • "+labelResult);check.setEnabled(true);});
-            }catch(Exception e){runOnUiThread(() -> {status.setText(e.getMessage()==null?"Status belum tersedia.":e.getMessage());check.setEnabled(true);});}
+            }catch(Exception e){runOnUiThread(() -> {status.setText(e.getMessage()==null?Lang.t("Status belum tersedia."):e.getMessage());check.setEnabled(true);});}
             },"keeyx-wallet-status").start();
         });
         refresh.setOnClickListener(v -> {if(!KxAccount.hasLogin(this)){walletNote.setText(Lang.t("Login kembali untuk memuat wallet."));return;}refresh.setEnabled(false);refresh.setText(Lang.t("Memuat..."));new Thread(() -> {try{String token=KxAccount.prepareCloudAccessToken(MainActivity.this);if(token==null)throw new IllegalStateException("Sesi akun berakhir. Login kembali.");NativeWalletApiClient api=new NativeWalletApiClient(config.apiBaseUrl);NativeWalletApiClient.Wallet w=api.getWallet(token);NativeWalletApiClient.Transaction[] rows=api.getTransactions(token);StringBuilder out=new StringBuilder();if(rows.length==0)out.append(Lang.t("Belum ada transaksi wallet."));for(NativeWalletApiClient.Transaction x:rows){if(x==null)continue;out.append(x.type.equals("credit")?"+":"-").append("Rp").append(String.format(java.util.Locale.US,"%,d",x.amount)).append(" • ").append(x.description).append("\n");}String h=out.toString();runOnUiThread(() -> {balance.setText(Lang.t("Rp")+String.format(java.util.Locale.US,"%,d",w.balance));history.setText(h);walletNote.setText(Lang.t("Saldo berhasil diperbarui dari server."));refresh.setEnabled(true);refresh.setText(Lang.t("Muat Ulang Saldo & Riwayat"));});}catch(Exception e){runOnUiThread(() -> {walletNote.setText(e.getMessage()==null?"Gagal memuat wallet.":e.getMessage());refresh.setEnabled(true);refresh.setText(Lang.t("Coba Muat Lagi"));});}},"keeyx-wallet-load").start();});
@@ -629,16 +629,16 @@ public final class MainActivity extends Activity {
                     String token=KxAccount.prepareCloudAccessToken(MainActivity.this);
                     if(token==null)throw new IllegalStateException("Sesi akun berakhir. Login kembali.");
                     NativeWalletApiClient.TopupInstructions info=new NativeWalletApiClient(config.apiBaseUrl).getTopupInstructions(token);
-                    String details="TRANSFER MANUAL KE REKENING KEEYX\n"+info.bankName+"\nNo. rekening: "+info.accountNumber+
-                            "\nAtas nama: "+info.accountName+"\n\n"+info.instructions+
-                            "\n\nSetelah transfer, isi nama pengirim dan nomor referensi bank di bawah.";
+                    String details=Lang.t("TRANSFER MANUAL KE REKENING KEEYX")+"\n"+info.bankName+"\n"+Lang.t("No. rekening: ")+info.accountNumber+
+                            "\n"+Lang.t("Atas nama: ")+info.accountName+"\n\n"+info.instructions+
+                            "\n\n"+Lang.t("Setelah transfer, isi nama pengirim dan nomor referensi bank di bawah.");
                     runOnUiThread(() -> transferInstructions.setText(details));
                 } catch(Exception e) {
-                    runOnUiThread(() -> transferInstructions.setText(e.getMessage()==null?"Instruksi transfer belum tersedia.":e.getMessage()));
+                    runOnUiThread(() -> transferInstructions.setText(e.getMessage()==null?Lang.t("Instruksi transfer belum tersedia."):e.getMessage()));
                 }
             },"keeyx-wallet-instructions").start();
         } else {
-            transferInstructions.setText(!signedIn?"Login diperlukan untuk melihat rekening tujuan.":"Backend HTTPS belum dikonfigurasi.");
+            transferInstructions.setText(!signedIn?Lang.t("Login diperlukan untuk melihat rekening tujuan."):Lang.t("Backend HTTPS belum dikonfigurasi."));
         }
         return scroll;
     }
@@ -740,7 +740,7 @@ public final class MainActivity extends Activity {
                     String label = paymentStatusLabel(item.status);
                     runOnUiThread(() -> { paymentStatus.setText(Lang.t("Order ") + item.id + " • " + Lang.t(label)); checkStatus.setEnabled(true); checkStatus.setText(Lang.t("Periksa Ulang Status Pembayaran")); });
                 } catch (Exception failure) {
-                    runOnUiThread(() -> { paymentStatus.setText(failure.getMessage() == null ? "Status belum dapat diperiksa." : failure.getMessage()); checkStatus.setEnabled(true); checkStatus.setText(Lang.t("Coba Periksa Lagi")); });
+                    runOnUiThread(() -> { paymentStatus.setText(failure.getMessage() == null ? Lang.t("Status belum dapat diperiksa.") : failure.getMessage()); checkStatus.setEnabled(true); checkStatus.setText(Lang.t("Coba Periksa Lagi")); });
                 }
             }, "keeyx-payment-status").start();
         });
@@ -2678,7 +2678,7 @@ public final class MainActivity extends Activity {
                 status.setText(Lang.t("Menyiapkan unduhan…"));
                 ReleaseAssetManager.download(MainActivity.this, asset, new ReleaseAssetManager.Listener() {
                     @Override public void onProgress(ReleaseAssetManager.Asset a, long done, long total) {
-                        status.setText(String.format(java.util.Locale.ROOT, "Mengunduh %.1f%%", total <= 0 ? 0 : done * 100.0 / total));
+                        status.setText(String.format(java.util.Locale.ROOT, Lang.t("Mengunduh %.1f%%"), total <= 0 ? 0 : done * 100.0 / total));
                     }
                     @Override public void onComplete(ReleaseAssetManager.Asset a, File file) {
                         status.setText(Lang.t("Terverifikasi • ") + file.length() + " byte");

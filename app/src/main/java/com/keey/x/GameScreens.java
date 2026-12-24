@@ -6300,14 +6300,14 @@ public final class GameScreens implements GameShell.Renderer {
         EditText in = new EditText(a);
         ui.styleInput(in);
         in.setSingleLine(true);
-        in.setHint(DataPackManager.hasBuiltInUrl(pack) ? "Link bawaan sudah ada" : "https://…");
+        in.setHint(DataPackManager.hasBuiltInUrl(pack) ? Lang.t("Link bawaan sudah ada") : "https://…");
         in.setText(DataPackManager.userUrl(a, pack));
         in.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
         f.addView(in, ui.match());
         EditText pw = new EditText(a);
         ui.styleInput(pw);
         pw.setSingleLine(true);
-        pw.setHint(DataPackManager.hasBuiltInPassword(pack) ? "Password bawaan sudah ada" : "Password (kosongkan bila tidak ada)");
+        pw.setHint(DataPackManager.hasBuiltInPassword(pack) ? Lang.t("Password bawaan sudah ada") : Lang.t("Password (kosongkan bila tidak ada)"));
         pw.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
         f.addView(pw, ui.match());
         new KxDialog(a)
@@ -7089,17 +7089,17 @@ public final class GameScreens implements GameShell.Renderer {
                 leagueMain.post(()->{
                     button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));
                     if(keys.size()<30){
-                        status.setText("Katalog klub ini hanya menyediakan "+keys.size()+
-                            " pemain valid. Registrasi membutuhkan tepat 30 pemain resmi; pendaftaran belum dikirim.");
+                        status.setText(Lang.t("Katalog klub ini hanya menyediakan ") + keys.size() +
+                            Lang.t(" pemain valid. Registrasi membutuhkan tepat 30 pemain resmi; pendaftaran belum dikirim."));
                         return;
                     }
                     chooseOfficialLeagueSquad(status,button,totals,league,table,fixtures,awards,performance,
                         seasonHistory,token,clubId,clubName,keys,labels);
                 });
             }catch(Exception e){
-                String msg=e.getMessage()==null?"Gagal memuat roster resmi":e.getMessage();
+                String msg=e.getMessage()==null?Lang.t("Roster resmi gagal dimuat: "):e.getMessage();
                 leagueMain.post(()->{button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));
-                    status.setText("Roster resmi gagal dimuat: "+msg);});
+                    status.setText(msg.startsWith(Lang.t("Roster resmi gagal dimuat: ")) ? msg : Lang.t("Roster resmi gagal dimuat: ") + msg);});
             }
         });
     }
@@ -7175,14 +7175,14 @@ public final class GameScreens implements GameShell.Renderer {
             try {
                 NativeOnlineApiClient api=new NativeOnlineApiClient(NativeBackendConfig.fromBuildConfig().apiBaseUrl);
                 JSONObject result=api.registerLeague(token,clubId,clubName,squad,matchdayKeys);
-                String message=result.optBoolean("already_registered")?"Akun sudah terdaftar di liga aktif.":
-                    "Pendaftaran berhasil. Divisi "+result.optInt("division")+".";
+                String message=result.optBoolean("already_registered")?Lang.t("Akun sudah terdaftar di liga aktif."):
+                    Lang.t("Pendaftaran berhasil. Divisi ")+result.optInt("division")+".";
                 leagueMain.post(()->{button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));status.setText(message);
                     loadOnlineLeagueDashboard(status,totals,league,table,fixtures,awards,performance,seasonHistory);});
             }catch(Exception e){
-                String msg=e.getMessage()==null?"Pendaftaran gagal":e.getMessage();
+                String msg=e.getMessage()==null?Lang.t("Pendaftaran gagal: "):e.getMessage();
                 leagueMain.post(()->{button.setEnabled(true);button.setText(Lang.t("Daftar Liga Online"));
-                    status.setText("Pendaftaran gagal: "+msg);});
+                    status.setText(msg.startsWith(Lang.t("Pendaftaran gagal: ")) ? msg : Lang.t("Pendaftaran gagal: ") + msg);});
             }
         });
     }
@@ -7406,8 +7406,8 @@ public final class GameScreens implements GameShell.Renderer {
                 leagueMain.post(()->{status.setText(Lang.t("Terhubung · data diperbarui dari server."));totals.setText(x1);
                     league.setText(x2);table.setText(x3);fixtures.setText(x4);awards.setText(x5);performance.setText(x6);seasonHistory.setText(x7);
                     if(clubDirectory!=null&&clubDirectory.length()>0){
-                        table.setText(x3+"\n\nKetuk untuk melihat profil klub dan lawan.");
-                        fixtures.setText(x4+"\n\nKetuk untuk membuka direktori klub lawan.");
+                        table.setText(x3+"\n\n"+Lang.t("Ketuk untuk melihat profil klub dan lawan."));
+                        fixtures.setText(x4+"\n\n"+Lang.t("Ketuk untuk membuka direktori klub lawan."));
                         table.setOnClickListener(v->showOnlineClubDirectory(clubDirectory));
                         fixtures.setOnClickListener(v->showOnlineFixtureHistory(matchHistory));
                     }else{table.setOnClickListener(null);fixtures.setOnClickListener(null);}
@@ -7818,7 +7818,7 @@ public final class GameScreens implements GameShell.Renderer {
         ui.styleInput(in);
         in.setSingleLine(true);
         in.setHint(Lang.t("Nama pelatih"));
-        in.setText("Pelatih KeeyX");
+        in.setText(Lang.t("Pelatih KeeyX"));
         LinearLayout f = ui.vbox();
         f.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
         f.addView(in, ui.match());

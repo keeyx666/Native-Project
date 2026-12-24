@@ -102,7 +102,7 @@ public final class KxMusicOverlay {
         muteIcon.setIcon(m ? "volmute" : "vol");
         muteIcon.setColor(color);
         if (muteButton != null) {
-            muteButton.setContentDescription(m ? "Suarakan musik" : "Bisukan musik");
+            muteButton.setContentDescription(m ? Lang.t("Suarakan musik") : Lang.t("Bisukan musik"));
             if (ui != null) muteButton.setBackground(ui.rect(KxUi.alpha(color, 0.12f), 10,
                     KxUi.alpha(color, 0.38f)));
         }
@@ -1894,7 +1894,7 @@ public final class KxMusicOverlay {
         muteIcon = new KxIconView(a, MusicPlaybackService.isMuted(a) ? "volmute" : "vol",
                 MusicPlaybackService.isMuted(a) ? 0xFFFF8A8A : artworkAccent);
         muteButton = new FrameLayout(a);
-        muteButton.setContentDescription(MusicPlaybackService.isMuted(a) ? "Suarakan musik" : "Bisukan musik");
+        muteButton.setContentDescription(MusicPlaybackService.isMuted(a) ? Lang.t("Suarakan musik") : Lang.t("Bisukan musik"));
         muteButton.setOnClickListener(v -> {
             boolean on = !MusicPlaybackService.isMuted(a);
             MusicPlaybackService.setMuted(a, on);
@@ -2626,7 +2626,7 @@ public final class KxMusicOverlay {
         }
         title.setText(has ? s.title : Lang.t("Tidak ada musik diputar"));
         title.setTextColor(has ? ui.TEXT : ui.MUTED);
-        artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "KeeyX Online" : "Musik offline")) : "");
+        artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? Lang.t("KeeyX Online") : Lang.t("Musik offline"))) : "");
         artist.setVisibility(has ? View.VISIBLE : View.GONE);
         updateOutput();
         setIcon(playBtn, playing ? "pause" : "play");
@@ -2786,7 +2786,7 @@ public final class KxMusicOverlay {
         final String expectedUri = queueUriAt(i);
         TextView fav = smallBtn(isFavorite(expectedUri) ? "♥" : "♡");
         fav.setTextColor(isFavorite(expectedUri) ? ui.ACCENT : ui.MUTED);
-        fav.setContentDescription(isFavorite(expectedUri) ? "Hapus dari favorit" : "Tambah ke favorit");
+        fav.setContentDescription(isFavorite(expectedUri) ? Lang.t("Hapus dari favorit") : Lang.t("Tambah ke favorit"));
         fav.setOnClickListener(v -> toggleFavorite(expectedUri));
         r.addView(fav, new LinearLayout.LayoutParams(dp(34), dp(34)));
         TextView del = smallBtn("×");

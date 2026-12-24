@@ -751,7 +751,7 @@ public final class GameShell {
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
         item.addView(t, new LinearLayout.LayoutParams(-1, -2));
         item.setSelected(on);
-        item.setContentDescription(on ? gr[1] + ", dipilih" : gr[1]);
+        item.setContentDescription(on ? Lang.t(gr[1]) + Lang.t(", dipilih") : Lang.t(gr[1]));
         final String first = gr[3].split(",")[0];
         item.setOnClickListener(v -> { if (i != mlGroupOf(tab)) open("ml", first); });
         return item;
@@ -1025,7 +1025,7 @@ public final class GameShell {
         brandMark.setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2));
         appMark.addView(brandMark,
                 new FrameLayout.LayoutParams(ui.dp(54), ui.dp(54), Gravity.CENTER));
-        appMark.setContentDescription(VipStatus.active(a) ? "Logo KeeyX VIP" : "Logo KeeyX");
+        appMark.setContentDescription(VipStatus.active(a) ? Lang.t("Logo KeeyX VIP") : Lang.t("Logo KeeyX"));
         appMark.setOnClickListener(vw -> open("mode-select", null));
         LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(56), ui.dp(56));
         markLp.rightMargin = ui.dp(12);
@@ -1504,7 +1504,7 @@ public final class GameShell {
                 ? ui.chip("VIP", KxUi.INK, KxUi.GOLD)
                 : ui.chip("FREE", ui.TEXT, ui.PANEL2);
         tier.setOnClickListener(v -> open("settings", "VIP"));
-        tier.setContentDescription(vipActive ? "Status VIP aktif" : "Status KeeyX Free, ketuk untuk melihat fitur VIP");
+        tier.setContentDescription(vipActive ? Lang.t("Status VIP aktif") : Lang.t("Status KeeyX Free, ketuk untuk melihat fitur VIP"));
         LinearLayout.LayoutParams tierLp = new LinearLayout.LayoutParams(-2, -2);
         tierLp.gravity = Gravity.CENTER_VERTICAL;
         tierLp.rightMargin = ui.dp(8);
