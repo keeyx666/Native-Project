@@ -4122,7 +4122,6 @@ public final class GameScreens implements GameShell.Renderer {
 
         boolean vip = VipStatus.active(a);
         boolean overlayPermission = android.provider.Settings.canDrawOverlays(a);
-        android.content.SharedPreferences musicPrefs = a.getSharedPreferences(KxMusicOverlay.POS, android.content.Context.MODE_PRIVATE);
         android.content.SharedPreferences volumePrefs = a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE);
 
         LinearLayout music = ui.section("TOMBOL MUSIK", KxMusicOverlay.installed(a) ? "Pemutar aktif" : "Pemutar mati");
@@ -4235,6 +4234,7 @@ public final class GameScreens implements GameShell.Renderer {
                 new LinearLayout.LayoutParams(0, -2, 1f));
         android.widget.Button musicSet = ui.button("Atur", true);
         musicSet.setOnClickListener(v -> {
+            final android.app.AlertDialog[] settingsDialog = new android.app.AlertDialog[1];
             LinearLayout body = ui.vbox();
             body.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0);
             body.addView(ui.text("Model tombol musik", 12, ui.MUTED, false));
@@ -4247,7 +4247,8 @@ public final class GameScreens implements GameShell.Renderer {
                     if (KxMusicModelView.LABELS[mi].equals(it)) {
                         mp.edit().putString(KxMusicModelView.PREF_KEY, KxMusicModelView.IDS[mi]).apply();
                         KxMusicBubble.update(a);
-                        shell.refresh();
+                        if (settingsDialog[0] != null) settingsDialog[0].dismiss();
+                        musicSet.postDelayed(() -> musicSet.performClick(), 160);
                         break;
                     }
                 }
@@ -4264,7 +4265,7 @@ public final class GameScreens implements GameShell.Renderer {
             body.addView(visible, ui.margins(0, 8, 0, 0));
             body.addView(ui.text("Piringan dapat digeser ke posisi yang nyaman. Menyembunyikannya tidak menghentikan musik.",
                     11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
-            new KxDialog(a).setTitle("Tombol musik").setView(body)
+            settingsDialog[0] = new KxDialog(a).setTitle("Tombol musik").setView(body)
                     .setPositiveButton("Selesai", (d, w) -> KxDialog.close(d)).show();
         });
         musicSetRow.addView(musicSet);
@@ -6034,6 +6035,7 @@ public final class GameScreens implements GameShell.Renderer {
                 new LinearLayout.LayoutParams(0, -2, 1f));
         android.widget.Button setButton = ui.button("Atur", true);
         setButton.setOnClickListener(v -> {
+            final android.app.AlertDialog[] settingsDialog = new android.app.AlertDialog[1];
             LinearLayout body = ui.vbox();
             body.setPadding(ui.dp(4), ui.dp(8), ui.dp(4), 0);
             String colorMode = vp.getString("cmode", "app");
@@ -6043,7 +6045,11 @@ public final class GameScreens implements GameShell.Renderer {
             body.addView(chipRow(new String[]{"Ikut tema KeeyX", "Ikut warna artwork", "Warna pilihan"}, selectedColor,
                     it -> {
                         String mode = it.startsWith("Ikut warna") ? "album" : it.startsWith("Warna") ? "custom" : "app";
-                        vp.edit().putString("cmode", mode).apply();
+                        android.content.SharedPreferences.Editor editor = vp.edit().putString("cmode", mode);
+                        if ("app".equals(mode)) editor.putInt("c1", ui.ACCENT | 0xFF000000).putInt("c2", ui.ACCENT2 | 0xFF000000);
+                        editor.apply();
+                        if (settingsDialog[0] != null) settingsDialog[0].dismiss();
+                        setButton.postDelayed(() -> setButton.performClick(), 160);
                     }));
             if ("album".equals(colorMode)) {
                 body.addView(ui.text("Warna tombol mengikuti aksen artwork lagu yang sedang diputar. Pastikan Gambar album dipilih bila ingin sampul tampil di tombol.",
@@ -6103,7 +6109,7 @@ public final class GameScreens implements GameShell.Renderer {
             scroll.setFillViewport(false);
             scroll.setVerticalScrollBarEnabled(false);
             scroll.addView(body);
-            new KxDialog(a).setTitle("Tombol volume").setView(scroll)
+            settingsDialog[0] = new KxDialog(a).setTitle("Tombol volume").setView(scroll)
                     .setPositiveButton("Selesai", (d, w) -> { shell.refresh(); KxDialog.close(d); }).show();
         });
         setRow.addView(setButton);
