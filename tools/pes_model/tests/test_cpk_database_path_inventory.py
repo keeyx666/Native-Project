@@ -75,7 +75,7 @@ class CpkDatabasePathInventoryTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             assets = root / "assets.txt"
-            assets.write_text("dt35_x36.cpk\\n", encoding="utf-8")
+            assets.write_text("dt35_x36.cpk\n", encoding="utf-8")
             write_report(root, "dt35_x36.cpk", [])
             report = build_inventory(root, assets)
 
