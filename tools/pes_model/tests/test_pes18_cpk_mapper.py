@@ -21,11 +21,11 @@ class CriUtfValueTests(unittest.TestCase):
                 self.assertEqual(next_pos, len(payload))
 
     def test_string_reference_is_bounds_checked(self):
-        actual, next_pos = read_value(struct.pack(">I", 3), 0, 10, b"xx\0Player\0", b"")
+        actual, next_pos = read_value(struct.pack(">I", 3), 0, 10, b"xx" + bytes([0]) + b"Player" + bytes([0]), b"")
         self.assertEqual(actual, "Player")
         self.assertEqual(next_pos, 4)
         with self.assertRaisesRegex(ValueError, "offset out of range"):
-            read_value(struct.pack(">I", 99), 0, 10, b"Player\0", b"")
+            read_value(struct.pack(">I", 99), 0, 10, b"Player" + bytes([0]), b"")
 
     def test_data_reference_is_bounds_checked(self):
         actual, next_pos = read_value(struct.pack(">II", 2, 3), 0, 11, b"", b"abcdef")
@@ -55,7 +55,7 @@ class CriUtfValueTests(unittest.TestCase):
 
     def test_truncated_numeric_value_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "truncated"):
-            read_value(b"\x00", 0, 5, b"", b"")
+            read_value(bytes([0]), 0, 5, b"", b"")
 
 
 if __name__ == "__main__":
