@@ -20,18 +20,18 @@ This checkpoint records the selective PES asset work on `KeeyX-PES-New`. The `ma
 
 ## Database evidence
 
-The latest completed upstream extraction validation at the time of this checkpoint was `PES18 X360 Database Payload Extraction #12` on `KeeyX-Update` (commit `db4587ad28b5`). It verified the seven split RAR volumes, the reassembled archive, and the STFS package before extracting database entries.
+The branch-specific `PES18 X360 Database Payload Extraction #13` completed successfully on `KeeyX-PES-New` commit `0bf8df892a12fe25207d15238ebec26b5b59994b`. It verified all seven split RAR volumes, reassembled and integrity-tested the complete archive, validated STFS package 35, extracted the database entries, then ran both the strict CPK CRC gate and the independent three-table schema validator.
 
 Results:
-- 136 database BIN candidates were inventoried; 44 entries were extracted and validated, 92 were empty placeholders, and no candidate was rejected in that run.
-- `Player.Bin`: 18,561 records, 18,344 unique IDs, 217 duplicate records; SHA-256 `530937ddb63b3615c51103a8c2531cdbe5701f2ce4350619e41e21319fbfd2e4`.
-- `PlayerAssignment.bin`: 15,262 records; SHA-256 `9e067278c7c416bf15582a8933a3738b0216ddb86004e2a576ddc9c204cb248d`.
-- `Team.bin`: 567 records, 567 unique IDs; SHA-256 `b30a08fea25a00946a405dc126b15573447fe50eb9d37c348d110b6438aba809`.
-- All three core tables reported `toc_crc_match: true` and passed schema validation.
+- Reassembled `content.rar`: 11,761,530,964 bytes; SHA-256 `da6ed76cc5e195fd83ffea07f60d49c9255abe9b8f1a8e880bd129981788e6ad`.
+- 136 database BIN candidates were inventoried; 44 entries were extracted and validated, 92 were empty placeholders, and zero entries were rejected.
+- `Player.Bin`: 936,932 bytes; 18,561 records, 18,344 unique IDs, 217 duplicate records; SHA-256 `530937ddb63b3615c51103a8c2531cdbe5701f2ce4350619e41e21319fbfd2e4`.
+- `PlayerAssignment.bin`: 141,270 bytes; 15,262 records; SHA-256 `9e067278c7c416bf15582a8933a3738b0216ddb86004e2a576ddc9c204cb248d`.
+- `Team.bin`: 27,979 bytes; 567 records, 567 unique IDs; SHA-256 `b30a08fea25a00946a405dc126b15573447fe50eb9d37c348d110b6438aba809`.
+- All three core tables reported `toc_crc_match: true`; the independent parser returned `schema_validated`.
+- The workflow uploaded metadata-only artifact `pes18-x360-database-extraction-metadata` (artifact ID `17775565833`, SHA-256 `640f6951bebc58575e19d8f363aef16aa13636910269e5e49ae3779094d2f350`). Raw game binaries and source archives were removed from the runner after validation.
 
-This upstream run proves the current source archive can yield valid PES18 X360 database tables. It does not by itself prove the stricter branch-specific CRC gate; the fresh extraction run on `KeeyX-PES-New` must complete before this branch is treated as the validated extraction source.
-
-Do not conflate these X360 game IDs with PESDB/eFootball provider card IDs. Provider mappings require their own explicit identity evidence and must not be inferred from names, record order, or numeric proximity.
+This is the validated X360 database extraction baseline for `KeeyX-PES-New`. Duplicate player IDs are retained and explicitly reported; they are not silently discarded. Do not conflate these X360 game IDs with PESDB/eFootball provider card IDs. Provider mappings require their own explicit identity evidence and must not be inferred from names, record order, or numeric proximity.
 
 ## 3D player asset boundary
 
@@ -47,8 +47,9 @@ The related `feature/body-v11-native-integration`, `phase335`, `phase338`, `phas
 ## CI checkpoint on KeeyX-PES-New
 
 - PES18 Parser Regression #73: success on commit `043847a49065c6a038a540065edeec5b56acb82e`.
-- Native unit tests #2668: success on commit `043847a49065c6a038a540065edeec5b56acb82e`, including JVM tests, PESDB Data Pack tooling tests, debug APK compilation, backend tests, and All Rank contract tests.
-- Fresh X360 extraction run #13: started from this branch after the strict CRC, duplicate-ID, and null-terminated-name fixes; final result must be checked in its Actions run before calling the branch extraction gate complete.
+- Native unit tests #2668: success on commit `043847a49065c6a038a540065edeec5b56acb82e`.
+- Native unit tests #2670: success on commit `0bf8df892a12fe25207d15238ebec26b5b59994b`, including JVM tests, PESDB Data Pack tooling tests, debug APK compilation, backend tests, and All Rank contract tests.
+- PES18 X360 Database Payload Extraction #13: success on commit `0bf8df892a12fe25207d15238ebec26b5b59994b`; all extraction, CRC, and schema validation steps passed.
 
 ## Remaining production gates
 
