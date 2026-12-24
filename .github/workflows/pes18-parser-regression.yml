@@ -16,6 +16,8 @@ on:
       - tools/pes_model/tests/test_pes18_x360_gameplan.py
       - tools/pes_model/pes18_x360_player_data.py
       - tools/pes_model/tests/test_pes18_x360_player_data.py
+      - tools/pes_model/pes18_x360_edit_metadata.py
+      - tools/pes_model/tests/test_pes18_x360_edit_metadata.py
       - tools/pes_model/pes18_x360_id_crosscheck.py
       - tools/pes_model/tests/test_pes18_x360_id_crosscheck.py
       - tools/pes_model/pes18_save_dpfile_audit.py
@@ -47,6 +49,7 @@ jobs:
             tools/pes_model/pes18_x360_edit_roster.py \
             tools/pes_model/pes18_x360_gameplan.py \
             tools/pes_model/pes18_x360_player_data.py \
+            tools/pes_model/pes18_x360_edit_metadata.py \
             tools/pes_model/pes18_x360_id_crosscheck.py \
             tools/pes_model/pes18_save_dpfile_audit.py \
             tools/pes_model/cpk_utf_inventory.py \
@@ -60,6 +63,7 @@ jobs:
             tools.pes_model.tests.test_pes18_x360_edit_roster \
             tools.pes_model.tests.test_pes18_x360_gameplan \
             tools.pes_model.tests.test_pes18_x360_player_data \
+            tools.pes_model.tests.test_pes18_x360_edit_metadata \
             tools.pes_model.tests.test_pes18_x360_id_crosscheck \
             tools.pes_model.tests.test_pes18_save_dpfile_audit \
             tools.pes_model.tests.test_cpk_sparse_utf_inventory
