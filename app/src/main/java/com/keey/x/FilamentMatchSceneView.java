@@ -5,6 +5,8 @@ import android.view.Choreographer;
 import android.view.SurfaceView;
 
 import com.google.android.filament.Camera;
+import com.google.android.filament.MaterialInstance;
+import com.google.android.filament.RenderableManager;
 import com.google.android.filament.TransformManager;
 import com.google.android.filament.android.UiHelper;
 import com.google.android.filament.gltfio.FilamentAsset;
@@ -27,6 +29,14 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     };
 
     private ModelViewer viewer;
+    private final boolean editorPreview;
+    private float editorPreviewSeconds;
+    private long editorPreviewLastNanos;
+    private float editorPreviewYaw;
+    private final int[][] appearanceRenderableInstances = new int[PLAYERS][9];
+    private final MaterialInstance[][] appearanceBaseMaterials = new MaterialInstance[PLAYERS][9];
+    private final MaterialInstance[][] appearanceCustomMaterials = new MaterialInstance[PLAYERS][9];
+    private final int[][] appearanceMaterialColors = new int[PLAYERS][9];
     private final int[] playerInstances = new int[PLAYERS];
     private final int[][] jointInstances = new int[PLAYERS][JOINT_NAMES.length];
     private final int[][] hairStyleInstances = new int[PLAYERS][3];
@@ -51,23 +61,33 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
     private final float[] transform = new float[16];
 
     public FilamentMatchSceneView(Context context) {
+        this(context, false);
+    }
+
+    /** Editor mode isolates one articulated player and uses the same match model/materials. */
+    public FilamentMatchSceneView(Context context, boolean editorPreview) {
         super(context);
+        this.editorPreview = editorPreview;
         setFocusable(false);
         setFocusableInTouchMode(false);
         java.util.Arrays.fill(secondaryMotionTick, -1);
         java.util.Arrays.fill(secondaryMotionVisualSeed, Integer.MIN_VALUE);
         java.util.Arrays.fill(activeHairStyle, -1);
-        for (int i = 0; i < PLAYERS; i++) secondaryMotion[i] = new MatchSecondaryMotion();
+        for (int i = 0; i < PLAYERS; i++) {
+            secondaryMotion[i] = new MatchSecondaryMotion();
+            java.util.Arrays.fill(appearanceMaterialColors[i], Integer.MIN_VALUE);
+        }
         loadCameraSettings();
         try {
             viewer = new ModelViewer(this, com.google.android.filament.Engine.create(),
                     new UiHelper(UiHelper.ContextErrorPolicy.DONT_CHECK), null);
             viewer.loadModelGlb(ByteBuffer.wrap(readAsset()));
             resolveSceneEntities();
-            configureCamera();
+            if (editorPreview) configureEditorPreview();
+            else configureCamera();
         } catch (Exception ignored) {
             ready = false;
-            viewer = null; // PlayMatchView continues with its Canvas fallback.
+            viewer = null; // Caller can reveal the lightweight Canvas preview if Filament is unavailable.
         }
     }
 
@@ -85,6 +105,11 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         FilamentAsset asset = viewer.getAsset();
         if (asset == null) throw new IllegalStateException("Match GLB could not be created");
         TransformManager tm = viewer.getEngine().getTransformManager();
+        RenderableManager renderables = viewer.getEngine().getRenderableManager();
+        final String[] appearanceParts = {
+                "torso", "shorts", "sleeve_l", "sleeve_r", "jersey_hem",
+                "sock_l", "sock_r", "foot_l", "foot_r"
+        };
         for (int i = 0; i < PLAYERS; i++) {
             String prefix = String.format(java.util.Locale.US, "player_%02d", i);
             int entity = asset.getFirstEntityByName(prefix);
@@ -126,6 +151,17 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             sockInstances[i][1] = tm.getInstance(rightSock);
             if (sockInstances[i][0] == 0 || sockInstances[i][1] == 0)
                 throw new IllegalStateException("Kit sock transform missing for " + prefix);
+
+            // Capture the actual renderable/material bindings so saved cosmetic choices can
+            // be applied per player without mutating the shared home/away GLB material.
+            for (int part = 0; part < appearanceParts.length; part++) {
+                int entity = asset.getFirstEntityByName(prefix + "_" + appearanceParts[part]);
+                if (entity == 0) throw new IllegalStateException("Missing appearance mesh " + prefix + "_" + appearanceParts[part]);
+                int renderable = renderables.getInstance(entity);
+                if (renderable == 0) throw new IllegalStateException("Missing renderable " + prefix + "_" + appearanceParts[part]);
+                appearanceRenderableInstances[i][part] = renderable;
+                appearanceBaseMaterials[i][part] = renderables.getMaterialInstanceAt(renderable, 0);
+            }
         }
         for (int i = 0; i < MatchOfficials.COUNT; i++) {
             String prefix = String.format(java.util.Locale.US, "official_%02d", i);
