@@ -93,7 +93,7 @@ public final class CareerScreens {
         return true;
     }
 
-    public void clearBack() { back = null; }
+    public void clearBack() { back = null; editorOrientationRefresh = null; }
 
     private KxUi kx;
 
@@ -793,9 +793,8 @@ public final class CareerScreens {
             hero.addView(text(meta, 10.5f, MUTED, false), lp(0, 12, 0, 0));
             page.addView(hero, lp(0, 0, 0, 12));
 
-            // ---------- Tab: Profil · Posisi · Kemampuan · Skill · PESDB (semua kolom tetap hidup untuk Simpan)
-            // Tab editor memakai kisi 3×2 agar keenam bagian terlihat sekaligus di HP,
-            // tanpa strip horizontal yang membuat tab terakhir tersembunyi.
+            // ---------- Tab: Profil · Posisi · Kemampuan · Skill · Penampilan · PESDB
+            // Semua pane tetap hidup untuk Simpan; grid berubah dari 3×2 portrait menjadi satu baris landscape.
             LinearLayout tabs = new LinearLayout(a);
             tabs.setOrientation(LinearLayout.VERTICAL);
             page.addView(tabs, lp(0, 0, 0, 12));
