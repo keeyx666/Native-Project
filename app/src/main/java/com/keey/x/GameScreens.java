@@ -7455,15 +7455,24 @@ public final class GameScreens implements GameShell.Renderer {
                     final MatchEngine.Result actualResult = simulation.result();
                     final org.json.JSONObject actualStats = simulation.statisticsSnapshot();
                     final MatchDay.Report report = MatchDay.playNextRound(repo, actualResult, tactics, actualStats);
-                    String replayId = null;
-                    try {
-                        replayId = simulation.saveReplay(a);
-                    } catch (java.io.IOException replayError) {
-                        toast("Hasil laga tersimpan, tetapi replay gagal disimpan: " + GameLabels.msg(replayError));
-                    }
                     shell.refresh();
                     showSkipResult(report);
-                    if (replayId != null) offerMatchReplay(replayId, homeName, awayName);
+                    final android.content.Context replayContext = a.getApplicationContext();
+                    new Thread(() -> {
+                        try {
+                            final String replayId = simulation.saveReplay(replayContext);
+                            a.runOnUiThread(() -> {
+                                if (!a.isFinishing() && !a.isDestroyed())
+                                    offerMatchReplay(replayId, homeName, awayName);
+                            });
+                        } catch (java.io.IOException replayError) {
+                            final String message = GameLabels.msg(replayError);
+                            a.runOnUiThread(() -> {
+                                if (!a.isFinishing() && !a.isDestroyed())
+                                    toast("Hasil laga tersimpan, tetapi replay gagal disimpan: " + message);
+                            });
+                        }
+                    }, "KeeyX-MatchReplay-Writer").start();
                 } catch (Exception saveError) {
                     toast("Gagal menyimpan hasil laga AI: " + GameLabels.msg(saveError));
                 }
