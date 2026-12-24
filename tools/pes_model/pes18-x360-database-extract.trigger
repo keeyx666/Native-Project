@@ -7,3 +7,4 @@ Retry after CRI CRC field alignment fix.
 # retry authenticated GitHub API asset download and validate WESYS payloads
 PES18 X360 schema validation and CPK spec offset rescan.
 Retry with clean parser workflow command list.
+# rerun after nested CRC report mapping and PESDB validation workflow fixes
