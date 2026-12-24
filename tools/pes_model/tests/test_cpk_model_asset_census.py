@@ -11,6 +11,8 @@ from tools.pes_model.cpk_model_asset_census import (
     companion_asset_detail,
     core_rig_evidence,
     compare_bone_payloads,
+    compare_inverse_skl_payloads,
+    invert_affine_3x4,
     CORE_RIG_BONES,
     select_model_entries,
 )
@@ -34,6 +36,37 @@ class CoreRigEvidenceTests(unittest.TestCase):
         names = {"sk_upperarm_l", "sk_forearm_l", "sk_hand_l", "sk_upperarm_r", "sk_forearm_r", "sk_hand_r"}
         result = core_rig_evidence(names, names, names, "body_or_limb")
         self.assertFalse(result["full_body_rig_coverage_candidate"])
+
+class InverseSkeletonTransformTests(unittest.TestCase):
+    def test_inverts_nonidentity_row_major_affine_3x4(self):
+        source = [0.0, -1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 2.0, 0.0, 0.0, 1.0, 3.0]
+        expected = [0.0, 1.0, 0.0, -2.0, -1.0, 0.0, 0.0, 1.0, 0.0, 0.0, 1.0, -3.0]
+        actual = invert_affine_3x4(source)
+        for a, b in zip(actual, expected):
+            self.assertAlmostEqual(a, b, places=8)
+
+    def test_rejects_singular_affine_basis(self):
+        with self.assertRaisesRegex(ValueError, "singular"):
+            invert_affine_3x4([0.0] * 12)
+
+    def test_reports_inverse_skl_match_and_helper_outlier_separately(self):
+        source = [0.0, -1.0, 0.0, 1.0, 1.0, 0.0, 0.0, 2.0, 0.0, 0.0, 1.0, 3.0]
+        inverse = invert_affine_3x4(source)
+        report = compare_inverse_skl_payloads(
+            [
+                {"bone_name": "sk_chest", "values": inverse},
+                {"bone_name": "dsk_deltoid_l", "values": [v + 0.01 for v in inverse]},
+            ],
+            [
+                {"name": "sk_chest", "raw_float_payload_12": source},
+                {"name": "dsk_deltoid_l", "raw_float_payload_12": source},
+            ],
+        )
+        self.assertEqual(report["compared_bone_count"], 2)
+        self.assertEqual(report["tolerance_match_counts"]["1e-05"], 1)
+        self.assertEqual(report["tolerance_match_counts"]["1e-03"], 1)
+        self.assertAlmostEqual(report["per_bone"][1]["max_absolute_difference"], 0.01, places=7)
+        self.assertIn("does not prove GLB inverseBindMatrices", report["hypothesis"])
 
 class BonePayloadComparisonTests(unittest.TestCase):
     def test_detects_exact_and_tolerant_same_name_payload_correspondence(self):
