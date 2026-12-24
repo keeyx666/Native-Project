@@ -855,7 +855,7 @@ public final class CareerScreens {
             // Model 3D stays in the editor header while the user switches between all six tabs.
             // Use a shorter viewport in landscape so the full-width editor keeps more working area.
             appearancePreview.setPreviewHeightDp(isLandscape() ? 210 : 270);
-            page.addView(appearancePreview.takePreviewView(), lp(0, 0, 0, 12));
+            page.addView(appearancePreview.takePreviewView(), 1, lp(0, 0, 0, 12));
             tAppearance.addView(appearancePreview, lp(0, 0, 0, 12));
             tAppearance.addView(text("Penyesuaian penampilan tersimpan di .Xsave. Preview 3D tetap terlihat saat berpindah tab.", 11, MUTED, false), lp(0, 0, 0, 8));
 
