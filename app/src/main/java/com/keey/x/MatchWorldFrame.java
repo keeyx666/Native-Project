@@ -258,7 +258,7 @@ public final class MatchWorldFrame {
         ballAirborne = sim.ballHeight > MatchBallPhysics.BALL_RADIUS + 0.04f
                 || Math.abs(sim.ballVz) > 0.25f;
         matchTick = tick;
-        simulationTick = Math.max(0, Math.round(sim.idle / PlayMatch.DT));
+        simulationTick = Math.max(0, sim.simulationTick());
         celebrationSequence = sim.celebrationSequence;
         celebrationPlayer = sim.celebrationPlayer;
         celebrationSeconds = Float.isFinite(sim.celebrationElapsed)
