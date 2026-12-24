@@ -218,6 +218,14 @@ public final class GameScreens implements GameShell.Renderer {
         return p;
     }
 
+    /** Intro ringkas per halaman: identitas section, tujuan, dan konteks data tanpa mengubah aksi layar. */
+    private void addPageIntro(LinearLayout page, String section, String title, String subtitle, String meta) {
+        LinearLayout intro = ui.section(section, meta);
+        intro.addView(ui.text(title, land ? 23 : 21, ui.TEXT, true));
+        intro.addView(ui.text(subtitle, 12.5f, ui.MUTED, false), ui.margins(0, 4, 0, 0));
+        page.addView(intro, ui.margins(0, 0, 0, 12));
+    }
+
     private View wrap(LinearLayout page) { return ui.scroller(page); }
 
     /** LayoutParams ukuran tetap (px) dengan margin kiri/kanan dalam dp. */
@@ -2214,6 +2222,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View playersTable() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "CLUB / SQUAD", "Skuad utama", "Pantau pemain, posisi, performa, dan detail kontrak dalam satu daftar.", repo.playerCount() + " pemain");
         NativeCareerRepository.SquadView sv = null;
         try { sv = repo.squad(); } catch (JSONException ignored) { }
 
@@ -4031,6 +4040,7 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View financeOverview() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "FINANCE / CLUB", "Keuangan klub", "Ringkasan anggaran transfer, beban gaji, dan arus operasional musim berjalan.", "Musim " + sd.season());
         JSONObject f = repo.metaObject("iml_finance_v1");
         double budget = repo.budget();
         LinearLayout funds = ui.section("DANA TRANSFER", null);
@@ -4359,6 +4369,7 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout p = newPage();
         NativeTransferRepository tr = new NativeTransferRepository(host.save());
         JSONObject win = tr.getWindowStatus();
+        addPageIntro(p, "TRANSFER / MARKET", "Pasar pemain", "Temukan target rekrut, kelola penjualan, dan pantau pemain bebas kontrak.", "Musim " + win.optInt("world_season", 0));
         LinearLayout st = ui.section("JENDELA TRANSFER", "Musim " + win.optInt("world_season", 0));
         st.addView(kv("Jendela", win.optString("window_id", "Tidak tersedia")));
         st.addView(kv("Batas jendela", win.optString("to", "Tidak tersedia")));
