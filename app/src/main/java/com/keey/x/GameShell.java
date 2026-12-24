@@ -55,9 +55,9 @@ public final class GameShell {
             {"league", "X League", "trophy"},
             {"majesty", "X Majesty", "starf"},
             {"players", "Pemain", "person"},
-            {"database", "Database", "data"},
-            {"mods", "Mod & Aset", "shirt"},
-            {"tactics", "Taktik", "tactics"},
+            {"database", "Database", "open"},
+            {"mods", "Mod & Aset", "editor"},
+            {"tactics", "Taktik", "pitch"},
             {"settings", "Pengaturan", "settings"},
             {"club", "Klub", "club"},
             {"transfer", "Transfer", "transfer"},
@@ -65,7 +65,7 @@ public final class GameShell {
             {"finance", "Keuangan", "finance"},
             {"coach", "Pelatih", "coach"},
             {"season", "Musim", "season"},
-            {"editor", "Editor", "edit"},
+            {"editor", "Editor", "editor"},
             {"hist", "Sejarah", "starf"}};
     /** Navigasi primer menuju sembilan halaman mandiri. */
     private static final String[][] NAV = {
@@ -74,9 +74,9 @@ public final class GameShell {
             {"league", "X League", "trophy"},
             {"majesty", "X Majesty", "starf"},
             {"players", "Pemain", "person"},
-            {"database", "Database", "data"},
-            {"mods", "Mod & Aset", "shirt"},
-            {"tactics", "Taktik", "tactics"},
+            {"database", "Database", "open"},
+            {"mods", "Mod & Aset", "editor"},
+            {"tactics", "Taktik", "pitch"},
             {"settings", "Pengaturan", "settings"}};
     public static String[] primaryNavigationKeys() {
         String[] keys = new String[NAV.length];
