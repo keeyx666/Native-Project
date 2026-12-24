@@ -49,6 +49,14 @@ DEFAULT_MAX_ENTRY_BYTES = 64 * 1024 * 1024
 class DatabaseExtractError(ValueError):
     """Invalid source package, CPK directory, or database entry metadata."""
 
+def cri_crc32(data: bytes, seed: int = 0) -> int:
+    """CRI CPK file CRC (CriCrc32): multiply-add hash with CRI finalization."""
+    value = seed & 0xFFFFFFFF
+    for byte in data:
+        value = (value * 769 + byte) & 0xFFFFFFFF
+    return (~(value if value != 0 else 1)) & 0xFFFFFFFF
+
+
 
 def safe_database_relative_path(value: str) -> PurePosixPath:
     normalized = value.replace("\\", "/")
@@ -253,7 +261,8 @@ def _extract_from_verified_package(
                         })
                         continue
                     decoded_crc = zlib.crc32(decoded) & 0xFFFFFFFF
-                    crc_match = decoded_crc == int(toc_crc) if isinstance(toc_crc, int) else None
+                    cri_crc = cri_crc32(decoded)
+                    crc_match = cri_crc == int(toc_crc) if isinstance(toc_crc, int) else None
                     checked_candidates.append({
                         "basis": basis,
                         "absolute_offset": absolute_offset,
@@ -263,6 +272,7 @@ def _extract_from_verified_package(
                         "stored_sha256": hashlib.sha256(stored).hexdigest(),
                         "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
                         "decoded_crc32": f"{decoded_crc:08X}",
+                        "cri_crc32": f"{cri_crc:08X}",
                         "toc_crc_match": crc_match,
                         "_stored": stored,
                         "_decoded": decoded,
@@ -317,6 +327,7 @@ def _extract_from_verified_package(
                     "sha256": hashlib.sha256(decoded).hexdigest(),
                     "stored_crc32": f"{zlib.crc32(stored) & 0xFFFFFFFF:08X}",
                     "decoded_crc32": selected["decoded_crc32"],
+                    "cri_crc32": selected["cri_crc32"],
                     "toc_crc_match": selected.get("toc_crc_match"),
                     "candidate_checks": [
                         {key:value for key,value in candidate.items() if not key.startswith("_")}

@@ -231,6 +231,7 @@ jobs:
                   "toc_crc":row.get("toc_crc"),
                   "stored_crc32":row.get("stored_crc32"),
                   "decoded_crc32":row.get("decoded_crc32"),
+                  "cri_crc32":row.get("cri_crc32"),
                   "toc_crc_match":row.get("toc_crc_match"),
                   "error":row.get("error"),
               }

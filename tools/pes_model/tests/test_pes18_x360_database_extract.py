@@ -2,12 +2,20 @@ import unittest
 
 from tools.pes_model.pes18_x360_database_extract import (
     DatabaseExtractError,
+    cri_crc32,
     cpk_content_base,
     cpk_entry_absolute_range,
     cpk_entry_offset_candidates,
     safe_database_relative_path,
     select_pesdb_bin_entries,
 )
+
+
+class CriCrc32Tests(unittest.TestCase):
+    def test_matches_cri_cpk_crc_algorithm_and_empty_payload_sentinel(self):
+        self.assertEqual(cri_crc32(b""), 0xFFFFFFFE)
+        self.assertEqual(cri_crc32(b"abc"), 0xFC9392D9)
+        self.assertEqual(cri_crc32(b"Player database sample"), 0xA797AF9B)
 
 
 class SafeDatabasePathTests(unittest.TestCase):
