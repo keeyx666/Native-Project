@@ -2235,9 +2235,13 @@ public final class CareerScreens {
     }
 
     private LinearLayout section(LinearLayout page, String title) {
+        // Editorial heading + divider; nested data keeps its own compact stat/tile surfaces.
         LinearLayout box = card();
         box.addView(header(title));
-        page.addView(box, lp(0, 0, 0, 12));
+        View rule = new View(a);
+        rule.setBackgroundColor(LINE);
+        box.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        page.addView(box, lp(0, 0, 0, 9));
         return box;
     }
 
@@ -2249,14 +2253,13 @@ public final class CareerScreens {
     }
 
     private LinearLayout card() {
+        // Generic layout container, deliberately unboxed. A hero can still apply an explicit surface.
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(16), dp(16), dp(16), dp(16));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(PANEL);
-        bg.setStroke(dp(1), LINE);
-        bg.setCornerRadius(dp(14));
-        box.setBackground(bg);
+        box.setPadding(dp(14), dp(5), dp(14), dp(5));
+        box.setBackgroundColor(0x00000000);
+        box.setClipChildren(false);
+        box.setClipToPadding(false);
         return box;
     }
 

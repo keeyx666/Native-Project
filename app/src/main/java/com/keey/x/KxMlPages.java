@@ -1125,11 +1125,15 @@ final class KxMlPages {
     // ------------------------------------------------------------------ komponen
 
     private LinearLayout card(String name) {
+        // Master League sections share the page canvas instead of nesting bordered cards.
         LinearLayout c = new LinearLayout(a);
         c.setOrientation(LinearLayout.VERTICAL);
-        c.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(12));
-        c.setBackground(KxMasterLeague.rect(ui, KxMasterLeague.panelA(0.92f), 4, KxMasterLeague.LINE));
+        c.setPadding(0, ui.dp(7), 0, ui.dp(7));
+        c.setBackgroundColor(0x00000000);
         c.addView(head(name));
+        View rule = new View(a);
+        rule.setBackgroundColor(KxMasterLeague.LINE);
+        c.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1))));
         return c;
     }
 
