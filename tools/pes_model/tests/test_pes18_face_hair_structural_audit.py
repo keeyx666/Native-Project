@@ -1,0 +1,120 @@
+import unittest
+
+from tools.pes_model.pes18_face_hair_structural_audit import analyze_hierarchy
+
+
+def skeleton(records):
+    return {"records": records}
+
+
+class FaceHairHierarchyAuditTests(unittest.TestCase):
+    def test_exact_parent_ancestor_coverage(self):
+        model = {
+            "validated": True,
+            "model_version": 19,
+            "bone_names": ["root", "head", "eye"],
+            "bone_matrix_count": 3,
+            "geometry_count": 1,
+            "mesh_count": 1,
+            "bone_matrices_in_file_order": [],
+            "geometries": [{
+                "vertex_count": 10,
+                "triangle_count": 8,
+                "skinning_present": True,
+                "weight_sum_min": 1.0,
+                "weight_sum_max": 1.0,
+                "active_bone_index_histograms": [{
+                    "active_local_to_global_bone_counts": {
+                        "0:0:root": 10, "1:1:head": 5, "2:2:eye": 2
+                    }
+                }]
+            }],
+            "meshes": [{
+                "geometry_index": 0,
+                "bone_group_size": 3,
+                "bone_group_names": ["root", "head", "eye"],
+                "material_pointer_nonzero": True
+            }]
+        }
+        skl = skeleton([
+            {"index": 0, "name": "root", "parent_index": -1, "raw_float_payload_12": [1.0] * 12},
+            {"index": 1, "name": "head", "parent_index": 0, "raw_float_payload_12": [1.0] * 12},
+            {"index": 2, "name": "eye", "parent_index": 1, "raw_float_payload_12": [1.0] * 12},
+        ])
+        result = analyze_hierarchy(model, skl)
+        self.assertTrue(result["all_active_weight_bones_present_in_body_skl"])
+        self.assertTrue(result["all_model_palette_bones_present_in_body_skl"])
+        self.assertTrue(result["all_model_palette_parent_ancestors_present"])
+        self.assertEqual(result["model_palette_parent_chain_ancestors_missing"], [])
+        self.assertFalse(result["gates"]["render_parent_equivalence_verified"])
+
+    def test_reports_ancestor_outside_model_palette(self):
+        model = {
+            "validated": True,
+            "model_version": 19,
+            "bone_names": ["head", "eye"],
+            "bone_matrix_count": 2,
+            "geometry_count": 1,
+            "mesh_count": 1,
+            "bone_matrices_in_file_order": [],
+            "geometries": [{
+                "vertex_count": 10, "triangle_count": 8,
+                "skinning_present": True, "weight_sum_min": 1.0, "weight_sum_max": 1.0,
+                "active_bone_index_histograms": [{
+                    "active_local_to_global_bone_counts": {"0:1:head": 10, "1:2:eye": 2}
+                }]
+            }],
+            "meshes": []
+        }
+        skl = skeleton([
+            {"index": 0, "name": "root", "parent_index": -1, "raw_float_payload_12": [1.0] * 12},
+            {"index": 1, "name": "head", "parent_index": 0, "raw_float_payload_12": [1.0] * 12},
+            {"index": 2, "name": "eye", "parent_index": 1, "raw_float_payload_12": [1.0] * 12},
+        ])
+        result = analyze_hierarchy(model, skl)
+        self.assertFalse(result["all_model_palette_parent_ancestors_present"])
+        self.assertEqual(result["model_palette_parent_chain_ancestors_missing"], [
+            {"bone": "eye", "missing_palette_ancestors": ["root"]}
+        ])
+
+    def test_reports_active_bone_missing_from_body_skl(self):
+        model = {
+            "validated": True, "model_version": 19,
+            "bone_names": ["face_helper"], "bone_matrix_count": 1,
+            "geometry_count": 1, "mesh_count": 1,
+            "bone_matrices_in_file_order": [],
+            "geometries": [{
+                "vertex_count": 4, "triangle_count": 2,
+                "skinning_present": True, "weight_sum_min": 1.0, "weight_sum_max": 1.0,
+                "active_bone_index_histograms": [{
+                    "active_local_to_global_bone_counts": {"0:0:face_helper": 4}
+                }]
+            }],
+            "meshes": []
+        }
+        skl = skeleton([
+            {"index": 0, "name": "root", "parent_index": -1, "raw_float_payload_12": [1.0] * 12},
+        ])
+        result = analyze_hierarchy(model, skl)
+        self.assertEqual(result["model_palette_bones_missing_from_body_skl"], ["face_helper"])
+        self.assertEqual(result["active_weight_bones_missing_from_body_skl"], ["face_helper"])
+
+    def test_keeps_renderer_animation_and_production_gates_closed(self):
+        model = {
+            "validated": True, "model_version": 19,
+            "bone_names": ["root"], "bone_matrix_count": 1,
+            "geometry_count": 0, "mesh_count": 0,
+            "bone_matrices_in_file_order": [], "geometries": [], "meshes": []
+        }
+        skl = skeleton([
+            {"index": 0, "name": "root", "parent_index": -1, "raw_float_payload_12": [1.0] * 12},
+        ])
+        result = analyze_hierarchy(model, skl)
+        self.assertFalse(result["gates"]["render_parent_equivalence_verified"])
+        self.assertFalse(result["gates"]["helper_bone_semantics_verified"])
+        self.assertFalse(result["gates"]["animation_tracks_mapped"])
+        self.assertFalse(result["gates"]["production_asset_approved"])
+
+
+if __name__ == "__main__":
+    unittest.main()
