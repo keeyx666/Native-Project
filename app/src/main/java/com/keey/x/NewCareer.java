@@ -440,7 +440,7 @@ public final class NewCareer {
                 .put("w2", new JSONObject().put("win", "S1-SUMMER").put("to", "2026-08-31")
                         .put("buys", new JSONObject()).put("sells", new JSONObject()))
                 .put("cal", new JSONObject().put("date", o.startDate))
-                .put("keeyx_generated", true);
+                .put("keeyx_generated", !o.requireOfficialSquads);
 
         // Jadwal liga: round-robin dua putaran.
         List<Long> members = new ArrayList<>();

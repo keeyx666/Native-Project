@@ -98,6 +98,36 @@ public class NewCareerTest {
                 NewCareer.realSquad(new JSONObject().put("players", players), 99002L).size());
     }
 
+    @Test public void generatedCareerMarksItsRosterAsGenerated() throws Exception {
+        JSONObject root = NewCareer.build(opts(0, 0));
+        JSONObject world = new JSONObject(root.getJSONObject("meta").getString("iml_world_v1"));
+        assertTrue(world.optBoolean("keeyx_generated", false));
+    }
+
+    @Test public void completeOfficialCareerPreservesOfficialRosterProvenance() throws Exception {
+        NewCareer.Options o = opts(1, 0);
+        o.requireOfficialSquads = true;
+        JSONObject players = new JSONObject();
+        for (int club = 0; club < NewCareer.LEAGUES[o.league].clubs.length; club++) {
+            long clubId = NewCareer.clubId(o.league, club);
+            for (int slot = 0; slot < NewCareer.SQUAD_SIZE; slot++) {
+                String id = "official-" + club + "-" + slot;
+                players.put(id, new JSONObject()
+                        .put("id", id).put("card", id).put("club", clubId)
+                        .put("name", "Official " + club + " Player " + slot)
+                        .put("pos", GameData.POS[slot % GameData.POS.length])
+                        .put("ovr", 65 + (slot % 15)).put("age", 25).put("nat", "ESP")
+                        .put("status", "active"));
+            }
+        }
+        o.sourceWorld = new JSONObject().put("players", players);
+        JSONObject root = NewCareer.build(o);
+        JSONObject world = new JSONObject(root.getJSONObject("meta").getString("iml_world_v1"));
+        assertFalse(world.optBoolean("keeyx_generated", true));
+        assertEquals(NewCareer.SQUAD_SIZE, NewCareer.realSquad(world,
+                NewCareer.clubId(o.league, o.club)).size());
+    }
+
     @Test public void officialCareerRejectsMissingSourceRoster() throws Exception {
         NewCareer.Options o = opts(0, 0);
         o.requireOfficialSquads = true;
