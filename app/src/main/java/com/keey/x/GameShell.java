@@ -122,6 +122,16 @@ public final class GameShell {
 
     public boolean isLandscape() { return landscape; }
 
+    /** Measured width available to page content, excluding the landscape navigation rail. */
+    public int availableContentWidthPx() {
+        if (content != null && content.getWidth() > 0) return content.getWidth();
+        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
+        int fallback = Math.max(1, dm.widthPixels);
+        if (landscape && ui != null) fallback -= ui.dp(78);
+        if (root != null) fallback -= root.getPaddingLeft() + root.getPaddingRight();
+        return Math.max(1, fallback);
+    }
+
     public KxUi ui() { return ui; }
 
     public String section() { return section; }
