@@ -40,6 +40,33 @@ public class MatchReplayTest {
         assertEquals(6, recording.durationTicks());
     }
 
+    @Test public void kickoffBaselineIsNotRecordedAsAMatchEvent() {
+        PlayMatch engine = match(123L).renderState();
+        assertEquals("Sepak mula", engine.event);
+        assertEquals(0, engine.goalSeq);
+
+        MatchReplay.Recorder recorder = new MatchReplay.Recorder(
+                "Home", "Away", 123L, engine);
+
+        assertTrue("Kickoff is baseline context, not a replay event",
+                recorder.snapshot().events.isEmpty());
+    }
+
+    @Test public void recorderCapturesGoalEventsAfterTheInitialBaselineOnlyOnce() {
+        PlayMatch engine = match(124L).renderState();
+        MatchReplay.Recorder recorder = new MatchReplay.Recorder(
+                "Home", "Away", 124L, engine);
+
+        engine.goalSeq++;
+        engine.event = "Gol: Pemain Uji";
+        recorder.capture(engine);
+        recorder.capture(engine);
+
+        MatchReplay.Recording recording = recorder.snapshot();
+        assertEquals(1, recording.events.size());
+        assertTrue(recording.events.get(0).text.contains("Gol: Pemain Uji"));
+    }
+
     @Test public void replaySnapshotsKeepSimulationScoreAndMovementState() {
         AIMatchSimulation simulation = match(88L);
         PlayMatch engine = simulation.renderState();

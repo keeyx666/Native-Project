@@ -89,7 +89,8 @@ public final class MatchReplay {
         private final List<Event> events = new ArrayList<>();
         private int lastFrameTick = Integer.MIN_VALUE;
         private String lastEvent = "";
-        private int lastGoalSequence = -1;
+        private int lastGoalSequence;
+        private boolean eventBaselineCaptured;
 
         public Recorder(String homeName, String awayName, long seed, PlayMatch initialState) {
             this(homeName, awayName, seed, true, initialState);
@@ -109,13 +110,24 @@ public final class MatchReplay {
             // PlayMatch.clock pauses during goals and half-time; idle advances on every fixed tick.
             // Use absolute simulation time for replay samples so celebrations are recorded too.
             int tick = Math.max(0, simulation.simulationTick());
-            boolean newGoal = simulation.goalSeq != lastGoalSequence;
-            if ((simulation.event != null && !simulation.event.equals(lastEvent)) || newGoal) {
-                if (events.size() < MAX_EVENTS) {
-                    String text = simulation.minute() + "'  " + simulation.event;
-                    events.add(new Event(tick, simulation.minute(), text));
+            String currentEvent = simulation.event == null ? "" : simulation.event;
+            if (!eventBaselineCaptured) {
+                // The recorder's first snapshot is a baseline, not a new match event.
+                // In particular, goalSeq starts at zero and event starts as "Sepak mula".
+                lastEvent = currentEvent;
+                lastGoalSequence = simulation.goalSeq;
+                eventBaselineCaptured = true;
+            } else {
+                boolean newGoal = simulation.goalSeq != lastGoalSequence;
+                boolean newEvent = !currentEvent.isEmpty() && !currentEvent.equals(lastEvent);
+                if (newEvent || newGoal) {
+                    String caption = currentEvent.isEmpty() && newGoal ? "Gol!" : currentEvent;
+                    if (!caption.isEmpty() && events.size() < MAX_EVENTS) {
+                        String text = simulation.minute() + "'  " + caption;
+                        events.add(new Event(tick, simulation.minute(), text));
+                    }
                 }
-                lastEvent = simulation.event == null ? "" : simulation.event;
+                lastEvent = currentEvent;
                 lastGoalSequence = simulation.goalSeq;
             }
             if (tick == lastFrameTick) return;
