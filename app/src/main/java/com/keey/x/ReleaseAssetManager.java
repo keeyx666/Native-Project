@@ -11,7 +11,7 @@ import java.util.*;
 /** Verified on-demand downloader for the 19 curated assets currently present in Release leeyx-body-v11. */
 public final class ReleaseAssetManager {
  public static final String RELEASE_TAG="leeyx-body-v11";
- public static final long TOTAL_BYTES=7251086568L
+ public static final long TOTAL_BYTES=7251086568L;
  private static final List<Asset> ASSETS=Collections.unmodifiableList(Arrays.asList(
         new Asset(1, "COACH-MANAGER.MASTERLEAGUE.zip", 237506420L, "ac97cc961bef71db2f12835555c2e25b482d53a815e26ff9d82a2d3ae9e49398", 898474431L),
         new Asset(2, "dt32_x36.cpk", 267567962L, "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b", 897214392L),
