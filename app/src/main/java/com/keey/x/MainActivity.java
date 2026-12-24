@@ -728,9 +728,13 @@ public final class MainActivity extends Activity {
             }
             stopFloatingDiscAnimation();
             if (musicOverlay != null) {
-                musicOverlay.close();
-                musicOverlay.setActive(false);
-                View overlayButton = musicOverlay.button();
+                KxMusicOverlay oldOverlay = musicOverlay;
+                musicOverlay = null;
+                try {
+                    oldOverlay.setActive(false);
+                    oldOverlay.dispose();
+                } catch (RuntimeException ignored) { }
+                View overlayButton = oldOverlay.button();
                 if (overlayButton != null && overlayButton.getParent() instanceof android.view.ViewGroup) {
                     ((android.view.ViewGroup) overlayButton.getParent()).removeView(overlayButton);
                 }
@@ -750,6 +754,15 @@ public final class MainActivity extends Activity {
             floatingArtShown = null;
             return;
         }
+        // Remove a fallback control left by an earlier failed installation before trying again.
+        View previousButton = floatingMusicButton;
+        View currentOverlayButton = musicOverlay == null ? null : musicOverlay.button();
+        if (previousButton != null && previousButton != currentOverlayButton
+                && previousButton.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) previousButton.getParent()).removeView(previousButton);
+        }
+        floatingMusicButton = currentOverlayButton;
+
         // Overlay musik model index.html (piringan + panel lengkap dengan album & lirik).
         try {
             if (musicOverlay == null) musicOverlay = new KxMusicOverlay(this, () -> {
@@ -765,7 +778,28 @@ public final class MainActivity extends Activity {
             musicOverlay.install();
             floatingMusicButton = musicOverlay.button();
             return;
-        } catch (RuntimeException ignored) { }
+        } catch (RuntimeException ignored) {
+            // install() may fail after its Disc has already been attached to the decor.
+            // Dispose the partial instance before creating the fallback, otherwise two discs
+            // remain visible and the next layout pass may position the wrong one.
+            KxMusicOverlay failedOverlay = musicOverlay;
+            musicOverlay = null;
+            if (failedOverlay != null) {
+                try {
+                    failedOverlay.setActive(false);
+                    failedOverlay.dispose();
+                } catch (RuntimeException ignoredCleanup) { }
+                View orphan = failedOverlay.button();
+                if (orphan != null && orphan.getParent() instanceof android.view.ViewGroup) {
+                    ((android.view.ViewGroup) orphan.getParent()).removeView(orphan);
+                }
+            }
+            View partial = floatingMusicButton;
+            if (partial != null && partial.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) partial.getParent()).removeView(partial);
+            }
+            floatingMusicButton = null;
+        }
         try {
             android.view.ViewGroup decor = (android.view.ViewGroup) getWindow().getDecorView();
             if (floatingMusicButton != null && floatingMusicButton.getParent() != null) return;
