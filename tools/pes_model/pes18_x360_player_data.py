@@ -154,6 +154,21 @@ def _parse_player_entry(entry: bytes, index: int) -> tuple[dict, dict, list[str]
     weak_usage_raw = get_bits(player, 0x26, 7, 2)
     position = get_bits(player, 0x20, 6, 4)
     style = get_bits(player, 0x21, 3, 5)
+    motion_specs = {
+        "free_kick": (0x13, 4, 4),
+        "arm_movement_dribbling": (0x24, 7, 3),
+        "arm_movement_running": (0x25, 2, 3),
+        "corner_kick": (0x25, 5, 3),
+        "hunching_dribbling": (0x2A, 2, 2),
+        "hunching_running": (0x2A, 4, 2),
+        "penalty_kick": (0x2A, 6, 2),
+    }
+    motions = {}
+    for motion_name, (motion_byte, motion_bit, motion_width) in motion_specs.items():
+        encoded = get_bits(player, motion_byte, motion_bit, motion_width)
+        motions[motion_name + "_encoded"] = encoded
+        motions[motion_name + "_in_game"] = encoded + 1
+    motions["unknown_motion_0x1F_bit4_hex"] = f"0x{get_bits(player, 0x1F, 4, 3):X}"
     player_row = {
         "record_index": index,
         "record_offset": PLAYER_TABLE_OFFSET + index * PLAYER_RECORD_SIZE,
@@ -168,6 +183,7 @@ def _parse_player_entry(entry: bytes, index: int) -> tuple[dict, dict, list[str]
         "weight_kg": player[0x0D],
         "goal_celebration_1": player[0x0E],
         "goal_celebration_2": player[0x0F],
+        "motions": motions,
         "age": get_bits(player, 0x20, 0, 6),
         "registered_position": position,
         "registered_position_code": POSITION_CODES[position] if position < len(POSITION_CODES) else "UNKNOWN",
@@ -406,14 +422,14 @@ def write_outputs(report: dict, output_dir: Path) -> None:
         "edited_created_player", "basic_settings_changed", "registered_position_changed",
         "playing_style_changed", "com_playing_styles_changed", "player_skills_changed", "motions_changed",
         "base_copy_flag", "abilities_changed", "name", "print_name", "player_skills", "player_skills_mask_hex",
-        "com_play_styles", "com_play_styles_mask_hex", "playable_positions", "abilities", "raw_player_data_hex",
+        "com_play_styles", "com_play_styles_mask_hex", "playable_positions", "abilities", "motions", "raw_player_data_hex",
     ]
     with (output_dir / "pes18-x360-player-details.csv").open("w", newline="", encoding="utf-8-sig") as stream:
         writer = csv.DictWriter(stream, fieldnames=player_fields)
         writer.writeheader()
         for row in players:
             flat = dict(row)
-            for key in ("player_skills", "com_play_styles", "playable_positions", "abilities"):
+            for key in ("player_skills", "com_play_styles", "playable_positions", "abilities", "motions"):
                 flat[key] = json.dumps(flat[key], ensure_ascii=False, separators=(",", ":"))
             writer.writerow({key: flat.get(key) for key in player_fields})
     appearance_fields = [
