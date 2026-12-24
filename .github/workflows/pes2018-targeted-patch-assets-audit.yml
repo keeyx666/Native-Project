@@ -11,6 +11,9 @@ on:
       - tools/pes_model/cpk_extract_audio_candidates.py
       - tools/pes_model/acb_cue_inventory.py
       - tools/pes_model/tests/test_acb_cue_inventory.py
+      - tools/pes_model/pes18_edit_payload.py
+      - tools/pes_model/pes18_zip_edit_data_audit.py
+      - tools/pes_model/tests/test_pes18_edit_payload.py
 
 permissions:
   contents: read
@@ -27,6 +30,10 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+
+      - name: Test PES18 EDIT payload parser
+        run: |
+          python -m unittest tools.pes_model.tests.test_pes18_edit_payload -v
 
       - name: Download and inventory targeted release assets
         env:
@@ -202,6 +209,14 @@ jobs:
           print("SAVE_DATA_STRING_PROBE",json.dumps({k:report[k] for k in ("size_bytes","sha256","ascii_string_count","utf16_string_count")}))
           pathlib.Path("reports/nested-source-extraction-manifest.json").write_text(json.dumps(manifest,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
           PY
+
+      - name: Parse callname patch EDIT player table
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_zip_edit_data_audit.py \
+            --archive work/pes18_elitevippatch_upd2627_callname.1.zip \
+            --output reports/callname-patch-edit-data
 
       - name: Download and verify baseline PES18 English audio CPK
         shell: bash
