@@ -45,8 +45,10 @@ class BonePayloadComparisonTests(unittest.TestCase):
             {"name": "sk_neck", "raw_float_payload_12": [1.0] * 12},
             {"name": "sk_head", "raw_float_payload_12": [3.0] * 12},
         ]
-        report = compare_bone_payloads(model, skl)
+        report = compare_bone_payloads(model, skl, include_values=True)
         self.assertEqual(report["compared_bone_count"], 3)
+        self.assertEqual(report["per_bone"][0]["model_raw_float_payload_12"], [1.0] * 12)
+        self.assertEqual(report["per_bone"][0]["skeleton_raw_float_payload_12"], [1.0] * 12)
         self.assertEqual(report["exact_numeric_match_count"], 1)
         self.assertEqual(report["within_tolerance_match_count"], 2)
         self.assertAlmostEqual(report["max_absolute_difference"], 1.0)
