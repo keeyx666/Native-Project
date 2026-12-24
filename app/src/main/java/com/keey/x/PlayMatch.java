@@ -269,6 +269,12 @@ public final class PlayMatch {
 
     private int attackStyle(int player) { return profiles[player].attackStyle; }
     int motionStyle(int player) { return player < 0 || player >= N ? 0 : profiles[player].movementStyle; }
+    int hairStyle(int player) { return player < 0 || player >= N ? -1 : profiles[player].hairStyle; }
+    int sleeveStyle(int player) { return player < 0 || player >= N ? -1 : profiles[player].sleeveStyle; }
+    int socksStyle(int player) { return player < 0 || player >= N ? -1 : profiles[player].socksStyle; }
+    int kitPrimaryColor(int player) { return player < 0 || player >= N ? 0 : profiles[player].kitPrimaryColor; }
+    int kitSecondaryColor(int player) { return player < 0 || player >= N ? 0 : profiles[player].kitSecondaryColor; }
+    int bootColor(int player) { return player < 0 || player >= N ? 0 : profiles[player].bootColor; }
     private int defenceStyle(int player) { return profiles[player].defenceStyle; }
 
     float tackleQuality(int player) {
