@@ -6364,8 +6364,8 @@ public final class GameScreens implements GameShell.Renderer {
         boolean on = vp.getBoolean("enabled", false) && perm && vip;
 
         LinearLayout st = idxCard("Tombol volume melayang");
-        st.addView(ui.text("Tombol + dan − di tepi layar, tampil di atas semua aplikasi (termasuk saat main PES). "
-                + "Tetap hidup walau KeeyX ditutup, sampai dimatikan di sini.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+        st.addView(ui.text("Satu tombol gabungan di tepi layar, tampil di atas semua aplikasi (termasuk saat main PES). "
+                + "Ketuk membuka panel volume Android, tahan membuka pemutar musik KeeyX, dan geser untuk memindahkan tombol.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
         st.addView(ui.text(on ? "Aktif" : !vip ? "Fitur VIP" : !perm ? "Izin \"Tampil di atas aplikasi lain\" belum diberikan" : "Mati",
                 15, on ? KxUi.GREEN : ui.TEXT, true), ui.margins(0, 0, 0, 10));
         android.widget.Button tg = ui.button(on ? "Matikan" : "Nyalakan", !on);
@@ -6439,7 +6439,7 @@ public final class GameScreens implements GameShell.Renderer {
                 if (settingsDialog[0] != null) settingsDialog[0].dismiss();
                 setButton.postDelayed(() -> setButton.performClick(), 160);
             }));
-            body.addView(volSwitch(vp, "bubble", "Gelembung (bulatan saat ditutup)", false), ui.margins(0, 8, 0, 0));
+            body.addView(volSwitch(vp, "bubble", "Satu tombol gabungan (bulatan)", true), ui.margins(0, 8, 0, 0));
             body.addView(ui.divider(), ui.margins(0, 12, 0, 8));
             body.addView(ui.text("Gambar di tombol", 13, ui.TEXT, true));
             final String[] srcs = {"Logo klub", "Gambar album", "Gambar dari HP", "Tanpa gambar"};
