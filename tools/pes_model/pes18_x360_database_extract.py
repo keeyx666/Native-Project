@@ -58,6 +58,64 @@ def cri_crc32(data: bytes, seed: int = 0) -> int:
 
 
 
+def decode_wesys_payload(data: bytes, *, max_output_size: int = DEFAULT_MAX_ENTRY_BYTES):
+    """Decode the PES18 WESYS + zlib wrapper using its big-endian size fields.
+
+    The outer CPK FileSize/ExtractSize describes this wrapper. WESYS adds a
+    second 16-byte header and a zlib stream; its decoded size is independent
+    from the CPK ExtractSize field.
+    """
+    if len(data) < 8 or data[3:8] != b"WESYS":
+        return data, {"format": "raw", "is_wesys": False}
+    if len(data) < 16:
+        raise DatabaseExtractError("WESYS entry is shorter than its 16-byte header")
+
+    compressed_size = int.from_bytes(data[8:12], "big")
+    uncompressed_size = int.from_bytes(data[12:16], "big")
+    if compressed_size != len(data) - 16:
+        raise DatabaseExtractError(
+            f"WESYS compressed-size mismatch: header={compressed_size}, actual={len(data) - 16}"
+        )
+    if uncompressed_size > max_output_size:
+        raise DatabaseExtractError(
+            f"WESYS output exceeds configured limit: size={uncompressed_size}, cap={max_output_size}"
+        )
+    if compressed_size == 0 and uncompressed_size == 0:
+        return b"", {
+            "format": "wesys",
+            "is_wesys": True,
+            "flags_hex": data[:3].hex(),
+            "compressed_size": 0,
+            "uncompressed_size": 0,
+        }
+    if compressed_size == 0 or uncompressed_size == 0:
+        raise DatabaseExtractError("WESYS empty-size fields are inconsistent")
+
+    compressed = data[16:]
+    try:
+        decoder = zlib.decompressobj()
+        decoded = decoder.decompress(compressed, uncompressed_size + 1)
+        if decoder.unconsumed_tail or len(decoded) > uncompressed_size:
+            raise DatabaseExtractError("WESYS zlib output exceeds declared uncompressed size")
+        decoded += decoder.flush()
+    except zlib.error as exc:
+        raise DatabaseExtractError(f"WESYS zlib stream is invalid: {exc}") from exc
+    if not decoder.eof or decoder.unused_data:
+        raise DatabaseExtractError("WESYS zlib stream is truncated or has trailing data")
+    if len(decoded) != uncompressed_size:
+        raise DatabaseExtractError(
+            f"WESYS output-size mismatch: header={uncompressed_size}, actual={len(decoded)}"
+        )
+    return decoded, {
+        "format": "wesys_zlib",
+        "is_wesys": True,
+        "flags_hex": data[:3].hex(),
+        "compressed_size": compressed_size,
+        "uncompressed_size": uncompressed_size,
+        "zlib_header_hex": compressed[:2].hex(),
+    }
+
+
 def cpk_crc_metadata(header_values: dict[str, Any]) -> dict[str, Any]:
     """Return JSON-safe CPK fields needed to diagnose file-CRC semantics."""
     names = (
@@ -278,30 +336,51 @@ def _extract_from_verified_package(
                             "status": "decode_rejected", "error": str(decode_error),
                         })
                         continue
+                    wesys_decoded, wesys_metadata = decode_wesys_payload(
+                        decoded, max_output_size=max_entry_bytes
+                    )
                     stored_crc = zlib.crc32(stored) & 0xFFFFFFFF
-                    decoded_crc = zlib.crc32(decoded) & 0xFFFFFFFF
-                    # CRI CPK writers calculate the TOC CRC over the packed
-                    # payload stored in the archive, before any decompression.
                     stored_cri_crc = cri_crc32(stored)
-                    decoded_cri_crc = cri_crc32(decoded)
+                    cpk_decoded_crc = zlib.crc32(decoded) & 0xFFFFFFFF
+                    cpk_decoded_cri_crc = cri_crc32(decoded)
+                    wesys_decoded_crc = zlib.crc32(wesys_decoded) & 0xFFFFFFFF
+                    wesys_decoded_cri_crc = cri_crc32(wesys_decoded)
+                    wesys_stream = decoded[16:] if wesys_metadata.get("is_wesys") else b""
+                    wesys_stream_crc = zlib.crc32(wesys_stream) & 0xFFFFFFFF
+                    wesys_stream_cri_crc = cri_crc32(wesys_stream)
+                    # Keep the gate on the CPK-stored payload. Other variants
+                    # are diagnostic until the actual CPK CRC mode is proven.
                     crc_match = stored_cri_crc == int(toc_crc) if isinstance(toc_crc, int) else None
+                    crc_diagnostics = {
+                        "zlib_crc32_cpk_stored": f"{stored_crc:08X}",
+                        "cri_crc32_cpk_stored": f"{stored_cri_crc:08X}",
+                        "zlib_crc32_cpk_decoded": f"{cpk_decoded_crc:08X}",
+                        "cri_crc32_cpk_decoded": f"{cpk_decoded_cri_crc:08X}",
+                        "zlib_crc32_wesys_decoded": f"{wesys_decoded_crc:08X}",
+                        "cri_crc32_wesys_decoded": f"{wesys_decoded_cri_crc:08X}",
+                        "zlib_crc32_wesys_stream": f"{wesys_stream_crc:08X}",
+                        "cri_crc32_wesys_stream": f"{wesys_stream_cri_crc:08X}",
+                    }
+                    crc_diagnostics["toc_crc_matches"] = [
+                        name for name, value in crc_diagnostics.items()
+                        if name != "toc_crc_matches" and value == f"{int(toc_crc):08X}"
+                    ] if isinstance(toc_crc, int) else []
                     checked_candidates.append({
                         "basis": basis,
                         "absolute_offset": absolute_offset,
                         "compression": compression,
+                        "wesys": wesys_metadata,
                         "stored_size": stored_size,
                         "extract_size": extract_size,
                         "stored_sha256": hashlib.sha256(stored).hexdigest(),
-                        "decoded_sha256": hashlib.sha256(decoded).hexdigest(),
-                        "stored_crc32": f"{stored_crc:08X}",
-                        "stored_cri_crc32": f"{stored_cri_crc:08X}",
-                        "decoded_crc32": f"{decoded_crc:08X}",
-                        "decoded_cri_crc32": f"{decoded_cri_crc:08X}",
+                        "cpk_decoded_sha256": hashlib.sha256(decoded).hexdigest(),
+                        "wesys_decoded_sha256": hashlib.sha256(wesys_decoded).hexdigest(),
+                        "crc_diagnostics": crc_diagnostics,
                         "cri_crc_input": "stored_packed_payload",
                         "toc_crc_match": crc_match,
                         "stored_prefix_hex": stored[:32].hex(),
                         "_stored": stored,
-                        "_decoded": decoded,
+                        "_decoded": wesys_decoded,
                     })
 
                 if crc_enabled:
@@ -339,6 +418,7 @@ def _extract_from_verified_package(
                 decoded = selected["_decoded"]
                 absolute_offset = selected["absolute_offset"]
                 compression = selected["compression"]
+                wesys_metadata = selected.get("wesys", {"format": "raw", "is_wesys": False})
                 destination = output_dir / safe_path
                 destination.parent.mkdir(parents=True, exist_ok=True)
                 destination.write_bytes(decoded)
@@ -346,6 +426,7 @@ def _extract_from_verified_package(
                     "status": "extracted_validated",
                     "offset_basis": selected["basis"],
                     "compression": compression,
+                    "wesys": wesys_metadata,
                     "absolute_offset": absolute_offset,
                     "stored_size": stored_size,
                     "extract_size": extract_size,
