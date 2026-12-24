@@ -403,25 +403,32 @@ public final class GameScreens implements GameShell.Renderer {
         addBanners(p);
         LinearLayout dz = idxCard(null);
         dz.setGravity(Gravity.CENTER_HORIZONTAL);
-        // index.html .drop.dz: latar --card, sudut 20, padding 28/20/20 (bingkai gradasi di web diganti garis aksen)
-        dz.setBackground(ui.rect(ui.PANEL, 20, KxUi.alpha(ui.ACCENT, 0.55f)));
-        dz.setPadding(ui.dp(20), ui.dp(28), ui.dp(20), ui.dp(20));
+        // A real app mark replaces the generic folder drop-zone; import/new-career actions stay unchanged.
+        dz.setBackground(ui.card(ui.PANEL, 12));
+        dz.setPadding(ui.dp(20), ui.dp(24), ui.dp(20), ui.dp(20));
+        TextView kicker = ui.caps("KEEYX NATIVE  /  OFFLINE", 9.5f, ui.ACCENT);
+        kicker.setLetterSpacing(0.16f);
+        dz.addView(kicker);
         FrameLayout ico = new FrameLayout(a);
-        ico.setBackground(ui.rect(ui.BG2, 20, ui.ACCENT2)); // .dz-ico: latar --inp2, garis --ac2, sudut 20
-        TextView folder = ui.text("\uD83D\uDCC2", 30, ui.TEXT, false);
-        folder.setGravity(Gravity.CENTER);
-        ico.addView(folder, new FrameLayout.LayoutParams(-1, -1));
-        dz.addView(ico, new LinearLayout.LayoutParams(ui.dp(64), ui.dp(64)));
-        TextView h = ui.text("Buka file save", 20, ui.TEXT, true);
+        ico.setBackground(ui.rect(ui.BG2, 12, KxUi.alpha(ui.LINE, 0.9f)));
+        ImageView appIcon = new ImageView(a);
+        appIcon.setImageResource(R.drawable.keeyx_icon);
+        appIcon.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        appIcon.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
+        ico.addView(appIcon, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(ui.dp(60), ui.dp(60));
+        iconLp.topMargin = ui.dp(14);
+        dz.addView(ico, iconLp);
+        TextView h = ui.text("Workspace karier", 21, ui.TEXT, true);
         h.setGravity(Gravity.CENTER);
         dz.addView(h, ui.margins(0, 12, 0, 0)); // .dz-ico margin-bottom 12
-        TextView hint = ui.text("Mode Offline: buka atau buat karier lokal menggunakan .Xsave.", 12.5f, ui.MUTED, false);
+        TextView hint = ui.text("Buka file .Xsave yang sudah ada atau mulai perjalanan klub baru di perangkat ini.", 12.5f, ui.MUTED, false);
         hint.setGravity(Gravity.CENTER);
         dz.addView(hint, ui.margins(0, 6, 0, 16)); // h2 margin-bottom 6, .hint margin-bottom 16
         LinearLayout btns = ui.hbox();
         btns.setGravity(Gravity.CENTER);
-        android.widget.Button pick = ui.button("Pilih file", true);
-        pick.setMinWidth(ui.dp(150)); // button.pri min-width 150
+        android.widget.Button pick = ui.button("Buka save", true);
+        pick.setMinWidth(ui.dp(132));
         pick.setOnClickListener(v -> host.openSave());
         android.widget.Button nc = ui.button("Karier baru", false);
         nc.setOnClickListener(v -> newCareerWizard());
