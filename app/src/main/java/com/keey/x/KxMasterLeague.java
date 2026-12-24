@@ -1381,8 +1381,7 @@ public final class KxMasterLeague {
     /** Landscape bila lebar layar > tinggi (sama dengan GameShell.isLandNow). */
     private boolean land() {
         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        if (dm.widthPixels > 0 && dm.heightPixels > 0 && dm.widthPixels != dm.heightPixels) return dm.widthPixels > dm.heightPixels;
-        return a.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        return MusicPanelLayoutPolicy.useLandscapeColumns(dm.widthPixels, dm.heightPixels, dm.density);
     }
 
     private View schedule() throws JSONException {

@@ -144,7 +144,7 @@ public final class GameScreens implements GameShell.Renderer {
         SaveFileCodec.SaveDocument d = host.save();
         if ("mode-select".equals(section)) return NativeModeSelector.build(a,
                 new int[]{ui.BG, ui.PANEL, ui.TEXT, ui.MUTED, ui.ACCENT, ui.ACCENT2, ui.LINE},
-                land,
+                wide,
                 mode -> {
                     if ("legacy".equals(mode)) shell.open("ml", "Menu");
                     else if ("league".equals(mode)) shell.open("league", "Beranda");
@@ -497,9 +497,44 @@ public final class GameScreens implements GameShell.Renderer {
     // =================================================================== SELAMAT DATANG
 
     /** Layar awal tanpa save, persis index.html: kotak "Buka file save", kartu menu, Cara pakai. */
+    /** Three-world dashboard cards shared by Welcome and the saved-career Home. */
+    private View worldHub() {
+        LinearLayout panel = ui.vbox();
+        panel.setPadding(ui.dp(14), ui.dp(13), ui.dp(14), ui.dp(14));
+        panel.setBackground(ui.card(KxUi.mix(ui.PANEL, ui.ACCENT, 0.10f), 14));
+
+        LinearLayout identity = ui.hbox();
+        identity.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView mark = new ImageView(a);
+        mark.setImageResource(VipStatus.active(a)
+                ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        identity.addView(mark, new LinearLayout.LayoutParams(ui.dp(38), ui.dp(38)));
+
+        LinearLayout copy = ui.vbox();
+        copy.setPadding(ui.dp(10), 0, 0, 0);
+        copy.addView(ui.caps("X UNIVERSE", 9.5f, ui.ACCENT));
+        copy.addView(ui.single("Three Worlds, One Universe", 15, ui.TEXT, true),
+                ui.margins(0, 3, 0, 0));
+        copy.addView(ui.single("Your Football, Your Control.", 10.5f, ui.MUTED, false),
+                ui.margins(0, 2, 0, 0));
+        identity.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
+        panel.addView(identity, ui.margins(0, 0, 0, 12));
+
+        View legacy = qaTile("trophy", "X Legacy",
+                "Karier profesional · Offline", v -> shell.open("ml", "Menu"));
+        View league = qaTile("trophy", "X League",
+                "Kompetisi resmi · Online", v -> shell.open("league", "Beranda"));
+        View majesty = qaTile("starf", "X Majesty",
+                "Peringkat global · All Rank", v -> shell.open("majesty", "Beranda"));
+        panel.addView(ui.columns(wide, new float[]{1f, 1f, 1f}, legacy, league, majesty));
+        return panel;
+    }
+
     private View welcome() {
         LinearLayout p = newPage();
         addBanners(p);
+        p.addView(worldHub(), ui.margins(0, 0, 0, 12));
         LinearLayout dz = idxCard(null);
         dz.setGravity(Gravity.CENTER_HORIZONTAL);
         // A real app mark replaces the generic folder drop-zone; import/new-career actions stay unchanged.
@@ -881,6 +916,8 @@ public final class GameScreens implements GameShell.Renderer {
         addPageIntro(p, "BERANDA KEEYX / MATCH CENTER", "Pusat Pertandingan",
                 "Ringkasan klub, performa musim, jadwal, dan aktivitas karier dalam satu halaman.",
                 "Musim " + sd.season());
+        p.addView(homeRandomPlayerHero(), ui.margins(0, 0, 0, 12));
+        p.addView(worldHub(), ui.margins(0, 0, 0, 12));
         if (repo.readOnlyReason() != null) {
             LinearLayout warn = idxCard("Mode lihat saja");
             warn.addView(ui.text(repo.readOnlyReason(), 13, ui.TEXT, true));
