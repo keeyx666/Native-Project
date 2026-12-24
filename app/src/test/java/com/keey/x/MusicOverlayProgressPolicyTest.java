@@ -30,6 +30,14 @@ public class MusicOverlayProgressPolicyTest {
         assertEquals(500, MusicOverlayProgressPolicy.clampSeekPositionMs(500, -1));
     }
 
+    @Test public void staleSeekCompletionDoesNotClearNewerSeekTarget() {
+        assertFalse(MusicOverlayProgressPolicy.seekCompleted(12000, 98000));
+        assertTrue(MusicOverlayProgressPolicy.seekCompleted(98000, 98000));
+        assertTrue(MusicOverlayProgressPolicy.seekCompleted(99000, 98000));
+        assertFalse(MusicOverlayProgressPolicy.seekCompleted(-1, 98000));
+        assertFalse(MusicOverlayProgressPolicy.seekCompleted(98000, -1));
+    }
+
     @Test public void seekIsDisabledUntilDurationIsKnown() {
         assertFalse(MusicOverlayProgressPolicy.canSeek(0));
         assertFalse(MusicOverlayProgressPolicy.canSeek(-1));

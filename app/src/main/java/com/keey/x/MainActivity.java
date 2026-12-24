@@ -926,7 +926,7 @@ public final class MainActivity extends Activity {
 
         LinearLayout volumeRow = new LinearLayout(this); volumeRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView volumeLabel = text("VOL", 10, MUTED, true); volumeRow.addView(volumeLabel, new LinearLayout.LayoutParams(dp(32), dp(30)));
-        floatingMusicVolume = new SeekBar(this); floatingMusicVolume.setMax(100); floatingMusicVolume.setProgress(musicPrefs().getInt("volume", 80));
+        floatingMusicVolume = new SeekBar(this); floatingMusicVolume.setMax(100); floatingMusicVolume.setProgress(MusicPlaybackService.getVolumePercent(this));
         floatingMusicVolume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar b, int value, boolean user) { if (user) MusicPlaybackService.setVolume(MainActivity.this, value); }
             public void onStartTrackingTouch(SeekBar b) { }
@@ -997,7 +997,8 @@ public final class MainActivity extends Activity {
         if (floatingMusicPlay != null) floatingMusicPlay.setText("Playing".equals(state) ? "Ⅱ" : "▶");
         if (floatingMusicMode != null) floatingMusicMode.setText(MusicPlaybackService.playModeLabel(mode));
         updateFloatingDiscAnimation("Playing".equals(state));
-        if (floatingMusicVolume != null && !floatingMusicVolume.isPressed()) floatingMusicVolume.setProgress(p.getInt("volume",80));
+        if (floatingMusicVolume != null && !floatingMusicVolume.isPressed())
+            floatingMusicVolume.setProgress(MusicPlaybackService.getVolumePercent(this));
     }
 
     /** Sampul, judul/artis dan baris lirik popup, dari {@link MusicNow} (lagu offline maupun Audius). */

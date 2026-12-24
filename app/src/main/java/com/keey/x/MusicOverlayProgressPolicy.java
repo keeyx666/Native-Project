@@ -4,6 +4,15 @@ package com.keey.x;
 final class MusicOverlayProgressPolicy {
     private MusicOverlayProgressPolicy() { }
 
+    static final int SEEK_TOLERANCE_MS = 2000;
+    static final long PENDING_SEEK_TIMEOUT_MS = 1800L;
+
+    /** Ignore stale completion callbacks until the newest requested seek has landed. */
+    static boolean seekCompleted(int actualMs, int pendingMs) {
+        return pendingMs >= 0 && actualMs >= 0
+                && Math.abs((long) actualMs - pendingMs) <= SEEK_TOLERANCE_MS;
+    }
+
     static int clampSeekPositionMs(int requestedMs, int durationMs) {
         int target = Math.max(0, requestedMs);
         return durationMs > 0 ? Math.min(target, durationMs) : target;
