@@ -473,23 +473,29 @@ public final class KxUi {
         return p;
     }
 
-    /** Kolom berdampingan di lanskap, bertumpuk di potret. */
+    /** Kolom hanya berdampingan bila tiap panel mendapat lebar baca yang cukup. */
     public LinearLayout columns(boolean landscape, float[] weights, View... views) {
-        LinearLayout row = landscape ? hbox() : vbox();
-        if (landscape) row.setGravity(Gravity.TOP);
+        int visible = 0;
+        for (View view : views) if (view != null) visible++;
+        boolean sideBySide = landscape
+                && UiLayoutPolicy.useColumns(a.getResources().getDisplayMetrics().widthPixels,
+                        density, visible);
+        LinearLayout row = sideBySide ? hbox() : vbox();
+        if (sideBySide) row.setGravity(Gravity.TOP);
+        int added = 0;
         for (int i = 0; i < views.length; i++) {
             if (views[i] == null) continue;
-            // A View may be reused from another container during screen refresh.
-            // Detach it first so Android does not throw "child already has a parent".
+            // Detach reused views before re-parenting during screen refresh.
             if (views[i].getParent() instanceof ViewGroup) {
                 ((ViewGroup) views[i].getParent()).removeView(views[i]);
             }
-            if (landscape) {
+            if (sideBySide) {
                 float w = weights != null && i < weights.length ? weights[i] : 1f;
-                row.addView(views[i], weight(w, i == 0 ? 0 : 12));
+                row.addView(views[i], weight(w, added == 0 ? 0 : 12));
             } else {
-                row.addView(views[i], margins(0, i == 0 ? 0 : 12, 0, 0));
+                row.addView(views[i], margins(0, added == 0 ? 0 : 12, 0, 0));
             }
+            added++;
         }
         return row;
     }

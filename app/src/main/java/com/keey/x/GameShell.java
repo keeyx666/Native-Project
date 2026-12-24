@@ -1061,7 +1061,7 @@ public final class GameShell {
         clubName.setPadding(0, ui.dp(4), 0, 0);
         clubName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         col.addView(clubName);
-        TextView seasonMeta = ui.single(host.save() == null ? "NATIVE EDITION" : hi[1] + "  ·  KEEYX CAREER",
+        TextView seasonMeta = ui.single(host.save() == null ? "FOOTBALL MANAGEMENT" : hi[1] + "  ·  KEEYX CAREER",
                 9.5f, ui.MUTED, true);
         seasonMeta.setLetterSpacing(0.10f);
         seasonMeta.setPadding(0, ui.dp(2), 0, 0);
@@ -1187,15 +1187,15 @@ public final class GameShell {
     /** Aksi header disusun 4 kolom pada HP dan satu baris pada lanskap. */
     private View headerActions() {
         GridLayout grid = new GridLayout(a);
-        // Index HTML menempatkan empat aksi utama dalam satu baris: Bahasa, XI, Buka, Simpan.
-        // Jumlah kolom tetap empat pada potret maupun lanskap agar urutan dan posisi konsisten.
-        int columns = 4;
+        // Compact portrait keeps labels readable in a 2x2 grid; wide screens use one row.
+        int columns = UiLayoutPolicy.actionColumns(
+                a.getResources().getDisplayMetrics().widthPixels, ui.density);
         grid.setColumnCount(columns);
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
         // Compact, balanced action rail with a deliberate gap from the identity row.
         grid.setPadding(ui.dp(14), ui.dp(3), ui.dp(14), ui.dp(8));
-        int h = ui.dp(38);
+        int h = ui.dp(columns == 4 ? 38 : 40);
         java.util.ArrayList<View> actions = new java.util.ArrayList<>();
 
         android.widget.Button lang = headerButton(Lang.current().toUpperCase(java.util.Locale.ROOT));

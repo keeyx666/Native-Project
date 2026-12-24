@@ -635,7 +635,11 @@ public final class GameScreens implements GameShell.Renderer {
         return t;
     }
 
-    private View qaGrid(View[] tiles) { return idxGrid(tiles, 2); }
+    private View qaGrid(View[] tiles) {
+        int width = a.getResources().getDisplayMetrics().widthPixels;
+        int columns = UiLayoutPolicy.dashboardGridColumns(width, ui.density, land);
+        return idxGrid(tiles, columns);
+    }
 
     View menuItem(String no, String icon, String title, String sub, boolean primary, View.OnClickListener l) {
         FrameLayout frame = new FrameLayout(a);
@@ -4826,7 +4830,9 @@ public final class GameScreens implements GameShell.Renderer {
         String version = "?";
         try { version = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         about.addView(ui.text("KeeyX " + KxVersion.label(), 13, ui.TEXT, true));
-        about.addView(ui.text("© 2026 KeeyX.Corp", 12, ui.MUTED, false), ui.margins(0, 4, 0, 0));
+        about.addView(ui.text("© 2026 KeeyX", 12, ui.MUTED, false), ui.margins(0, 4, 0, 0));
+        about.addView(ui.text("Three Worlds, One Universe", 11, ui.MUTED, true), ui.margins(0, 8, 0, 0));
+        about.addView(ui.text("Your Football, Your Control.", 11, ui.ACCENT, true), ui.margins(0, 3, 0, 0));
         p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f, 1f}, lang, theme, soundtrack, haptics, about));
         return wrap(p);
     }
