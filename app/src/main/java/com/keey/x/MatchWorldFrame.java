@@ -25,6 +25,11 @@ public final class MatchWorldFrame {
     public final int[] playerHairStyle = new int[PLAYER_COUNT];
     public final int[] playerVisualSeed = new int[PLAYER_COUNT];
     public final int[] playerMovementStyle = new int[PLAYER_COUNT];
+    public final int[] playerSleeveStyle = new int[PLAYER_COUNT];
+    public final int[] playerSocksStyle = new int[PLAYER_COUNT];
+    public final int[] playerKitPrimaryColor = new int[PLAYER_COUNT];
+    public final int[] playerKitSecondaryColor = new int[PLAYER_COUNT];
+    public final int[] playerBootColor = new int[PLAYER_COUNT];
     public final int[] playerState = new int[PLAYER_COUNT];
     public final boolean[] playerHasBall = new boolean[PLAYER_COUNT];
     public final float[] officialX = new float[OFFICIAL_COUNT];
@@ -57,7 +62,11 @@ public final class MatchWorldFrame {
         copy(source.playerAccelerationLateral, playerAccelerationLateral);
         copy(source.playerGaitPhase, playerGaitPhase);
         copy(source.playerHairStyle, playerHairStyle); copy(source.playerVisualSeed, playerVisualSeed);
-        copy(source.playerMovementStyle, playerMovementStyle); copy(source.playerState, playerState);
+        copy(source.playerMovementStyle, playerMovementStyle);
+        copy(source.playerSleeveStyle, playerSleeveStyle); copy(source.playerSocksStyle, playerSocksStyle);
+        copy(source.playerKitPrimaryColor, playerKitPrimaryColor);
+        copy(source.playerKitSecondaryColor, playerKitSecondaryColor); copy(source.playerBootColor, playerBootColor);
+        copy(source.playerState, playerState);
         copy(source.playerHasBall, playerHasBall);
         copy(source.officialX, officialX); copy(source.officialZ, officialZ);
         copy(source.officialYawRadians, officialYawRadians);
@@ -214,8 +223,17 @@ public final class MatchWorldFrame {
 
             int visualSeed = identity == null ? i * 0x45d9f3b : identity.hashCode();
             playerVisualSeed[i] = visualSeed;
-            playerHairStyle[i] = Math.floorMod(visualSeed ^ (visualSeed >>> 16), 3);
+            int customHair = sim.hairStyle(i);
+            playerHairStyle[i] = customHair >= 0 ? customHair
+                    : Math.floorMod(visualSeed ^ (visualSeed >>> 16), 3);
             playerMovementStyle[i] = sim.motionStyle(i);
+            int sleeveStyle = sim.sleeveStyle(i);
+            int socksStyle = sim.socksStyle(i);
+            playerSleeveStyle[i] = sleeveStyle < 0 ? 0 : sleeveStyle;
+            playerSocksStyle[i] = socksStyle < 0 ? 0 : socksStyle;
+            playerKitPrimaryColor[i] = sim.kitPrimaryColor(i);
+            playerKitSecondaryColor[i] = sim.kitSecondaryColor(i);
+            playerBootColor[i] = sim.bootColor(i);
 
             playerHasBall[i] = i == sim.owner;
             playerState[i] = sim.keeper[i] ? STATE_GOALKEEPER
