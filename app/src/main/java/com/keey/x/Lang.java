@@ -61,6 +61,7 @@ public final class Lang {
 
     private static final java.util.regex.Pattern[] PATTERNS = {
             java.util.regex.Pattern.compile("^Peringkat (\\d+)"),
+            java.util.regex.Pattern.compile("^(.*?·\\s*)Pekan (\\d+) dari (\\d+)$"),
             java.util.regex.Pattern.compile("Pekan (\\d+) dari (\\d+)$"),
             java.util.regex.Pattern.compile("^(MUSIM|Musim) (?=\\d)"),
             java.util.regex.Pattern.compile("^(\\d+) kontrak habis musim ini$"),
@@ -100,7 +101,7 @@ public final class Lang {
             java.util.regex.Pattern.compile("^Ukuran tombol musik · (\\d+)%$"),
             java.util.regex.Pattern.compile("^Bagian yang terlihat · (\\d+)%$")};
     private static final String[] REPLACEMENTS = {
-            "Rank $1", "Matchday $1 of $2", "Season ", "$1 contract(s) expiring this season", "$1 injured player(s)",
+            "Rank $1", "$1Week $2 of $3", "Matchday $1 of $2", "Season ", "$1 contract(s) expiring this season", "$1 injured player(s)",
             "Follow system · display now $1 Hz", "Locked at $1 Hz", "Skip matchday $1?",
             "Waiting for opponent… your IP $1", "Opponent: $1. Simulating…", "Connecting to $1…", "$1 · Friendly",
             "GOAL! $1$2", "Ball won by $1", "Shot by $1", "Wide: $1", "Saved by $1", "Clean tackle by $1", "Pass cut out by $1", "Matchday $1", "$1 logos saved", "Substitution: $1 \u2192 $2", "Full · High quality$1", "Saver · Low quality$1", "Max · $1 Hz",
