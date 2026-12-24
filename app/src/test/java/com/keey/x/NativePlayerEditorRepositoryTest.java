@@ -218,4 +218,36 @@ public class NativePlayerEditorRepositoryTest {
         }
     }
 
+    @Test public void fullAppearanceProfilePersistsSleevesSocksAndMovementInXsave() throws Exception {
+        SaveFileCodec.SaveDocument source = fixture();
+        NativePlayerEditorRepository editor = new NativePlayerEditorRepository(source);
+        editor.setAppearance("card-test", "home_red", "white", "short", true,
+                "pattern_01", "long", "noguard", "agile");
+
+        ByteArrayOutputStream output = new ByteArrayOutputStream();
+        SaveFileCodec.write(source, output);
+        SaveFileCodec.SaveDocument reopened = SaveFileCodec.read(
+                new ByteArrayInputStream(output.toByteArray()));
+        JSONObject appearance = new NativePlayerEditorRepository(reopened).getAppearance("card-test");
+        assertEquals("long", appearance.getString("sleeve"));
+        assertEquals("noguard", appearance.getString("socks"));
+        assertEquals("noguard", appearance.getString("socks_id"));
+        assertEquals("agile", appearance.getString("movement_style"));
+        assertEquals(3, appearance.getInt("schema"));
+        assertEquals(50, new NativePlayerEditorRepository(reopened)
+                .getPlayer("card-test").getJSONArray("parameters").getInt(14));
+    }
+
+    @Test public void invalidCosmeticMotionPresetDoesNotWriteAppearance() throws Exception {
+        SaveFileCodec.SaveDocument doc = fixture();
+        NativePlayerEditorRepository editor = new NativePlayerEditorRepository(doc);
+        try {
+            editor.setAppearance("card-test", "home_red", "white", "short",
+                    false, "", "long", "middle", "teleport");
+            fail("Unknown movement preset must be rejected");
+        } catch (IllegalArgumentException expected) {
+            assertTrue(editor.getAppearance("card-test").length() == 0);
+        }
+    }
+
 }
