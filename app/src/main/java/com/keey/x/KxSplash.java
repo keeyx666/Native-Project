@@ -19,7 +19,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 /**
- * Intro KeeyX modern (digambar native, tanpa gambar/aset luar), dengan slogan resmi.
+ * Intro KeeyX sinematik: foto stadion dan ikon launcher lokal dipadukan dengan wordmark, pencahayaan, dan animasi native.
  *
  * 0,0–1,0 s  stadion muncul dengan dorongan kamera dan lampu sorot sinematik
  * 0,4–1,6 s  wordmark "KeeyX" tersapu muncul (perak metalik, X aksen) di atas panel kaca
