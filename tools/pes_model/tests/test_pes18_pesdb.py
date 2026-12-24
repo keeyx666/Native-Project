@@ -26,7 +26,7 @@ def team(tid: int, name: str) -> bytes:
     return bytes(row)
 
 
-def assignment(entry_id: int, pid: int, tid: int, tail: bytes = b"\\x00\\x00\\x00\\x00") -> bytes:
+def assignment(entry_id: int, pid: int, tid: int, tail: bytes = b"\x00\x00\x00\x00") -> bytes:
     if len(tail) != 4:
         raise ValueError("PlayerAssignment tail must be exactly four bytes")
     return struct.pack(">III", entry_id, pid, tid) + tail
@@ -64,7 +64,7 @@ class Pes18DatabaseTests(unittest.TestCase):
         self.assertEqual(team_result["id_min"], 0x00000100)
 
     def test_assignment_tail_is_opaque(self):
-        row = assignment(0x0000002A, 0x0001A100, 0x00000100, b"\\xA5\\x5A\\xC3\\x3C")
+        row = assignment(0x0000002A, 0x0001A100, 0x00000100, b"\xA5\x5A\xC3\x3C")
         result = parse_player_assignment_bin(
             row, {0x0001A100}, {0x00000100}
         )
