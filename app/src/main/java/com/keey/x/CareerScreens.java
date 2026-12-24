@@ -1323,6 +1323,20 @@ public final class CareerScreens {
         return in;
     }
 
+    /** Entry point untuk halaman database pemain pada kerangka utama KeeyX. */
+    public void showPesdbSyncDialog() {
+        if (!requireOfflineCareer()) return;
+        try {
+            if (!repo().freshCareer()) {
+                toast("Sinkron PESDB hanya tersedia sebelum karier dimainkan atau diedit.");
+                return;
+            }
+            pesdbSyncDialog();
+        } catch (Exception e) {
+            toast("Sinkron PESDB tidak dapat dibuka: " + msg(e));
+        }
+    }
+
     /** Sinkron skuad klubmu dengan pemain asli dari pesdb.net (hanya karier yang belum main / belum diedit). */
     private void pesdbSyncDialog() {
         LinearLayout box = new LinearLayout(a);

@@ -151,9 +151,9 @@ public final class GameScreens implements GameShell.Renderer {
             switch (section + "/" + tab) {
                 case "home/Ikhtisar": return home();
                 case "home/Online": return onlineScreen();
-                case "players/Pemain": host.career().showPlayers(); return null;
-                case "hist/Riwayat": host.career().showHistory(); return null;
-                case "hist/Penghargaan": return honors();
+                case "players/Pemain": return playersTable();
+                case "hist/Riwayat": return honors();
+                case "hist/Penghargaan": host.career().showHistory(); return null;
                 case "club/Ikhtisar": return clubOverview();
                 case "club/Skuad": return squad();
                 case "club/Taktik": return tacticsScreen();
@@ -854,11 +854,24 @@ public final class GameScreens implements GameShell.Renderer {
         int points = myRow == null ? summary.optInt("points", 0) : myRow.pts;
         int goalDifference = myRow == null ? 0 : myRow.gf - myRow.ga;
         String gdLabel = goalDifference > 0 ? "+" + goalDifference : String.valueOf(goalDifference);
+        int round = summary.optInt("round", 0);
+        int rounds = summary.optInt("rounds", sd.rounds());
+        int rank = summary.optInt("rank", sd.displayRank());
+        int won = myRow == null ? summary.optInt("won", 0) : myRow.w;
+        int drawn = myRow == null ? summary.optInt("drawn", 0) : myRow.d;
+        int lost = myRow == null ? summary.optInt("lost", 0) : myRow.l;
+        String date = summary.optString("date", "—");
+        if (date == null || date.trim().isEmpty()) date = "—";
         View[] stats = {
-                idxStat("POSISI", sd.displayRank() > 0 ? sd.displayRank() + " / " + Math.max(1, seasonTable.size()) : "-"),
+                idxStat("KLUB", sd.clubName(me)),
+                idxStat("LIGA", sd.myLeagueName()),
+                idxStat("MUSIM", String.valueOf(sd.season())),
+                idxStat("PUTARAN", round > 0 && rounds > 0 ? round + " / " + rounds : "—"),
+                idxStat("PERINGKAT", rank > 0 ? rank + " / " + Math.max(1, seasonTable.size()) : "—"),
                 idxStat("POIN", String.valueOf(points)),
-                idxStat("DIMAINKAN", String.valueOf(played)),
-                idxStat("SELISIH GOL", gdLabel)
+                idxStat("M / S / K", won + " / " + drawn + " / " + lost),
+                idxStat("TANGGAL GAME", date),
+                idxStat("JUMLAH PEMAIN", String.valueOf(repo.playerCount()))
         };
         summaryContent.addView(idxGrid(stats, land ? 4 : 2), ui.margins(0, 12, 0, 0));
 
@@ -1405,6 +1418,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View clubOverview() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "KLUB / IKHTISAR", "Profil klub",
+                "Identitas klub, posisi liga, performa, nilai skuad, dan pencetak gol.",
+                "Musim " + sd.season());
         long me = sd.myTeam();
         JSONObject s = repo.summary();
         JSONObject wc = myWorldClub();
@@ -1879,6 +1895,9 @@ public final class GameScreens implements GameShell.Renderer {
     private View formationEditor() throws JSONException {
         if (fmUndoSave != host.save()) { fmUndo.clear(); fmUndoSave = host.save(); }
         LinearLayout p = newPage();
+        addPageIntro(p, "EDITOR / FORMASI", "Editor formasi",
+                "Atur posisi starter di lapangan dan susunan pemain cadangan.",
+                "Formasi klub aktif");
         int presets = repo.formationPresetCount();
         if (presets == 0) { p.addView(ui.text("Formasi tidak tersedia di save ini.", 13, ui.MUTED, false)); return wrap(p); }
         if (fmPreset >= presets) fmPreset = 0;
@@ -2254,7 +2273,14 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View playersTable() throws JSONException {
         LinearLayout p = newPage();
-        addPageIntro(p, "CLUB / SQUAD", "Skuad utama", "Pantau pemain, posisi, performa, dan detail kontrak dalam satu daftar.", repo.playerCount() + " pemain");
+        addPageIntro(p, "PEMAIN / DATABASE", "Database pemain",
+                "Cari, filter, urutkan, dan buka detail pemain dari satu daftar. Data mengikuti file karier aktif.",
+                repo.playerCount() + " pemain");
+        if (host.offlineCareerActive() && repo.freshCareer()) {
+            android.widget.Button sync = ui.button("Sinkron pemain dari PESDB", false);
+            sync.setOnClickListener(v -> host.career().showPesdbSyncDialog());
+            p.addView(sync, ui.margins(0, 0, 0, 10));
+        }
         NativeCareerRepository.SquadView sv = null;
         try { sv = repo.squad(); } catch (JSONException ignored) { }
 
@@ -2317,8 +2343,21 @@ public final class GameScreens implements GameShell.Renderer {
             if (!"Semua".equals(playerFilter) && !GameLabels.group(pos).equals(playerFilter)) continue;
             String card = repo.cardAt(i);
             if (!needle.isEmpty()) {
-                String hay = (repo.displayName(i) + " " + pos + " " + GameData.nationName(pl.optInt("_nation_id", -1)) + " " + card).toLowerCase(Locale.ROOT);
-                if (!hay.contains(needle)) continue;
+                StringBuilder hay = new StringBuilder(repo.displayName(i)).append(' ')
+                        .append(pos).append(' ')
+                        .append(GameData.nationName(pl.optInt("_nation_id", -1))).append(' ')
+                        .append(card).append(' ')
+                        .append(repo.serialAt(i)).append(' ')
+                        .append(pl.optString("_pesdb_card_id", ""));
+                for (String skill : NativeCareerRepository.skills(pl))
+                    hay.append(' ').append(GameData.skillName(skill));
+                JSONArray styles = pl.optJSONArray("play_style");
+                if (styles != null) {
+                    int attack = styles.optInt(0, 0), defence = styles.optInt(1, 0);
+                    if (attack > 0) hay.append(' ').append(GameData.PLAY_STYLE_ATTACK.get(attack));
+                    if (defence > 0) hay.append(' ').append(GameData.PLAY_STYLE_DEFENCE.get(defence));
+                }
+                if (!hay.toString().toLowerCase(Locale.ROOT).contains(needle)) continue;
             }
             int num = -1, slot = 100000 + i;
             int grp = 2;
@@ -2556,6 +2595,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View contractsTable() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "KLUB / KONTRAK", "Kontrak pemain",
+                "Pantau masa kontrak, gaji, nilai pemain, dan ruang payroll klub.",
+                "Musim " + sd.season());
         int season = sd.season();
         int expiring = 0;
         int total = 0;
@@ -2694,6 +2736,22 @@ public final class GameScreens implements GameShell.Renderer {
     private View honors() throws JSONException {
         LinearLayout p = newPage();
         JSONArray h = repo.honors();
+        addPageIntro(p, "SEJARAH / TROFI", "Riwayat klub",
+                "Lihat perjalanan setiap musim, posisi liga, statistik akhir, dan koleksi trofi.",
+                h.length() + " musim tercatat");
+        List<NativeCareerRepository.ArchiveTarget> archive = repo.archiveReport();
+        int archiveCount = 0;
+        for (NativeCareerRepository.ArchiveTarget target : archive) archiveCount += target.count;
+        LinearLayout archiveBox = ui.section("PENGELOLAAN ARSIP",
+                archiveCount + " item riwayat terdeteksi");
+        archiveBox.addView(ui.text(archiveCount > 0
+                ? "Arsip lama dapat dirapikan dari pengelola riwayat. Trofi dan hasil musim yang tercatat tetap dipertahankan."
+                : "Tidak ada item arsip lama yang cocok untuk dibersihkan.",
+                12, ui.MUTED, false));
+        android.widget.Button manageArchive = ui.button("Kelola trofi & arsip", false);
+        manageArchive.setOnClickListener(v -> host.career().showHistory());
+        archiveBox.addView(manageArchive, ui.margins(0, 8, 0, 0));
+        p.addView(archiveBox, ui.margins(0, 0, 0, 12));
         int[] counts = new int[NativeCareerRepository.TROPHY_TYPES.length];
         for (int i = 0; i < h.length(); i++) {
             JSONObject x = h.optJSONObject(i);
@@ -2725,10 +2783,6 @@ public final class GameScreens implements GameShell.Renderer {
         View ledge = new View(a);
         ledge.setBackgroundColor(0xFF5A3A22);
         room.addView(ledge, new LinearLayout.LayoutParams(-1, ui.dp(5)));
-        android.widget.Button edit = ui.button("Edit trofi & bersihkan riwayat", false);
-        edit.setOnClickListener(v -> host.career().showHistory());
-        room.addView(edit, ui.margins(0, 12, 0, 0));
-
         LinearLayout trend = ui.section("TREN POSISI LIGA", "Karier");
         List<int[]> pts = new ArrayList<>();
         for (int i = 0; i < h.length(); i++) {
@@ -2867,6 +2921,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View standings() {
         LinearLayout p = newPage();
+        addPageIntro(p, "MUSIM / KLASEMEN", "Klasemen liga",
+                "Posisi seluruh klub, poin, selisih gol, dan performa musim berjalan.",
+                sd.myLeagueName() + " · Musim " + sd.season());
         JSONObject st = sd.myState();
         if (st == null) return noData(p, "Data liga musim ini belum ada di save.");
         LinearLayout box = ui.section("KLASEMEN " + sd.myLeagueName().toUpperCase(Locale.ROOT), "Musim " + sd.season());
@@ -2920,6 +2977,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View fixtures() {
         LinearLayout p = newPage();
+        addPageIntro(p, "MUSIM / JADWAL", "Jadwal pertandingan",
+                "Telusuri hasil dan pertandingan mendatang berdasarkan pekan liga.",
+                sd.myLeagueName() + " · Musim " + sd.season());
         JSONObject st = sd.myState();
         if (st == null) return noData(p, "Jadwal musim ini belum ada di save.");
         int total = sd.totalRounds(st);
@@ -3227,6 +3287,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View statBoards() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "MUSIM / STATISTIK", "Statistik liga",
+                "Papan pencetak gol, assist, kontribusi, dan performa yang tersimpan.",
+                sd.myLeagueName() + " · Musim " + sd.season());
         List<SeasonData.Scorer> goals = sd.scorers(false, 15);
         List<SeasonData.Scorer> assists = sd.scorers(true, 15);
         View g = board("TOP SKOR", goals, false, KxUi.GOLD);
@@ -4072,7 +4135,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View financeOverview() throws JSONException {
         LinearLayout p = newPage();
-        addPageIntro(p, "FINANCE / CLUB", "Keuangan klub", "Ringkasan anggaran transfer, beban gaji, dan arus operasional musim berjalan.", "Musim " + sd.season());
+        addPageIntro(p, "KEUANGAN / IKHTISAR", "Keuangan klub",
+                "Pantau dana transfer, beban gaji, batas payroll, dan arus operasional musim aktif.",
+                "Musim " + sd.season());
         JSONObject f = repo.metaObject("iml_finance_v1");
         double budget = repo.budget();
         LinearLayout funds = ui.section("DANA TRANSFER", null);
@@ -4444,6 +4509,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View transferMarket() throws Exception {
         LinearLayout p = newPage();
+        addPageIntro(p, "TRANSFER / PASAR", "Pasar transfer",
+                "Pantau bursa, kandidat, dan transaksi sesuai jendela transfer karier aktif.",
+                "Musim " + sd.season());
         NativeTransferRepository tr = new NativeTransferRepository(host.save());
         JSONObject win = tr.getWindowStatus();
         addPageIntro(p, "TRANSFER / MARKET", "Pasar pemain", "Temukan target rekrut, kelola penjualan, dan pantau pemain bebas kontrak.", "Musim " + win.optInt("world_season", 0));
@@ -4825,6 +4893,9 @@ public final class GameScreens implements GameShell.Renderer {
         JSONObject f = repo.metaObject("iml_finance_v1");
         JSONArray ledger = f == null ? null : f.optJSONArray("ledger");
         int n = ledger == null ? 0 : ledger.length();
+        addPageIntro(p, "KEUANGAN / RIWAYAT", "Riwayat transaksi",
+                "Telusuri pemasukan dan pengeluaran yang benar-benar tercatat di save.",
+                n + " transaksi");
         LinearLayout sum = ui.section("RINGKASAN", n + " transaksi");
         double in = 0, out = 0;
         for (int i = 0; i < n; i++) {
@@ -4882,6 +4953,9 @@ public final class GameScreens implements GameShell.Renderer {
             rows.add(new Object[]{i, pl, w, ct == null ? 0 : ct.optInt("until")});
         }
         Collections.sort(rows, (x, y) -> (Integer) y[2] - (Integer) x[2]);
+        addPageIntro(p, "KEUANGAN / GAJI", "Beban gaji skuad",
+                "Bandingkan gaji mingguan, batas klub, dan tanggal berakhirnya kontrak.",
+                rows.size() + " pemain");
         JSONObject wc = myWorldClub();
         LinearLayout sum = ui.section("TOTAL GAJI MINGGUAN", null);
         sum.addView(ui.num(KxUi.moneyK(total), land ? 40 : 32, KxUi.GOLD));
@@ -4928,6 +5002,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View coachProfile() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "PELATIH / PROFIL", "Profil pelatih",
+                "Ringkasan manajer, kemampuan, dan dompet pribadi dalam karier aktif.",
+                "Musim " + sd.season());
         JSONObject c = repo.coach();
         JSONObject attrs = c.optJSONObject("attributes");
         int sum = 0, n = 0;
@@ -5056,6 +5133,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View walletView() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "PELATIH / DOMPET", "Dompet pelatih",
+                "Saldo pribadi, gaji manajer, dan riwayat pembayaran yang tersimpan.",
+                "Karier aktif");
         JSONObject c = repo.coach();
         JSONObject w = c.optJSONObject("wallet");
         JSONObject emp = c.optJSONObject("employment");
@@ -5098,6 +5178,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View quickActions() {
         LinearLayout p = newPage();
+        addPageIntro(p, "EDITOR / AKSI CEPAT", "Tindakan karier",
+                "Operasi massal dibatasi sesuai izin, mode Offline, dan status save.",
+                "Karier aktif");
         boolean vip = VipStatus.active(a);
         LinearLayout box = ui.section("AKSI CEPAT SEMUA PEMAIN", vip ? "VIP aktif" : "Khusus VIP");
         String[][] items = {
