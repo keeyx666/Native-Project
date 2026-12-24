@@ -151,6 +151,45 @@ jobs:
                 "reports/$asset.inventory.json" \
                 --output reports/playersuit-basic-cnsr-material
             fi
+            if [ "$asset" = "dt33_x36.cpk" ]; then
+              python - <<'PY'
+          import hashlib,json,pathlib
+          from tools.pes_model.pes18_playersuit_skin_glb_export import read_entry_payload
+          cpk=pathlib.Path("work/dt33_x36.cpk")
+          inv=json.loads(pathlib.Path("reports/dt33_x36.cpk.inventory.json").read_text())
+          prefix="common/character0/model/character/boots/"
+          root=pathlib.Path("reports/dt33-boots-source")
+          entries=inv["directory_entries"]
+          rows=[]
+          for entry in entries:
+              path=str(entry.get("path",""))
+              if not path.startswith(prefix): continue
+              payload,source,details=read_entry_payload(
+                  cpk,inv["header_values"],entries,path)
+              target=root/path
+              target.parent.mkdir(parents=True,exist_ok=True)
+              target.write_bytes(payload)
+              rows.append({
+                "path":path,"source":source,"stored_bytes":entry.get("file_size"),
+                "decoded_bytes":len(payload),"sha256":hashlib.sha256(payload).hexdigest(),
+                "output":str(target)
+              })
+          if not any(row["path"].endswith("/BootsList.bin") for row in rows):
+              raise SystemExit("dt33 boots source did not contain BootsList.bin")
+          if not any(row["path"].endswith("/BootsHighCut.bin") for row in rows):
+              raise SystemExit("dt33 boots source did not contain BootsHighCut.bin")
+          report={
+            "format":"pes18-dt33-boots-source-extraction-v1",
+            "source_cpk_sha256":inv.get("sha256"),
+            "entry_count":len(rows),
+            "source_entries":rows,
+            "limitations":"Raw source evidence only. BootsList.bin semantics and EDIT boots_id to k#### mapping are not inferred."
+          }
+          (root/"dt33-boots-extraction-manifest.json").write_text(
+              json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print("PES18_DT33_BOOTS_ENTRIES_EXTRACTED",len(rows))
+          PY
+            fi
             rm -f "work/$asset"
           done
 
@@ -170,6 +209,7 @@ jobs:
             reports/playersuit-rest-pose-diagnostic.glb
             reports/playersuit-rest-pose-diagnostic.json
             reports/playersuit-basic-cnsr-material/
+            reports/dt33-boots-source/
           if-no-files-found: error
           retention-days: 14
 
