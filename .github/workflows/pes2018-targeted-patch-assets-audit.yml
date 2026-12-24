@@ -18,6 +18,8 @@ on:
       - tools/pes_model/tests/test_pes18_x360_edit_roster.py
       - tools/pes_model/pes18_x360_id_crosscheck.py
       - tools/pes_model/tests/test_pes18_x360_id_crosscheck.py
+      - tools/pes_model/pes18_callname_x360_name_crosscheck.py
+      - tools/pes_model/tests/test_pes18_callname_x360_name_crosscheck.py
       - tools/pes18_cpk_mapper.py
       - tools/pes_model/tests/test_pes18_cpk_mapper.py
 
@@ -43,6 +45,7 @@ jobs:
             tools.pes_model.tests.test_pes18_edit_payload \
             tools.pes_model.tests.test_pes18_x360_edit_roster \
             tools.pes_model.tests.test_pes18_x360_id_crosscheck \
+            tools.pes_model.tests.test_pes18_callname_x360_name_crosscheck \
             tools.pes_model.tests.test_pes18_cpk_mapper -v
 
       - name: Download and inventory targeted release assets
@@ -600,6 +603,15 @@ jobs:
           print("CALLNAME_CROSSWALK_EVIDENCE",json.dumps(output["source"]))
           PY
 
+      - name: Cross-check callname names against X360 EDIT identities
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_callname_x360_name_crosscheck.py \\
+            --callname-csv reports/callname-r-token-name-crosswalk-candidate.csv \\
+            --x360-roster-csv reports/pes18-x360-edit-roster/pes18-x360-player-identities.csv \\
+            --output-dir reports/callname-x360-crosscheck
+
       - name: Probe CRI UTF string tables in Indonesian CPK candidates
         shell: bash
         run: |
@@ -707,6 +719,7 @@ jobs:
             reports/pes18-x360-edit-roster/**
             reports/dt36-cpk-map/**
             reports/pes18-x360-id-endianness-crosscheck.json
+            reports/callname-x360-crosscheck/**
             reports/callname-Tutorial.txt
             work/base-audio/audio-extraction-manifest.json
             work/callname-audio/audio-extraction-manifest.json
