@@ -161,9 +161,9 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
             // Capture the actual renderable/material bindings so saved cosmetic choices can
             // be applied per player without mutating the shared home/away GLB material.
             for (int part = 0; part < appearanceParts.length; part++) {
-                int entity = asset.getFirstEntityByName(prefix + "_" + appearanceParts[part]);
-                if (entity == 0) throw new IllegalStateException("Missing appearance mesh " + prefix + "_" + appearanceParts[part]);
-                int renderable = renderables.getInstance(entity);
+                int partEntity = asset.getFirstEntityByName(prefix + "_" + appearanceParts[part]);
+                if (partEntity == 0) throw new IllegalStateException("Missing appearance mesh " + prefix + "_" + appearanceParts[part]);
+                int renderable = renderables.getInstance(partEntity);
                 if (renderable == 0) throw new IllegalStateException("Missing renderable " + prefix + "_" + appearanceParts[part]);
                 appearanceRenderableInstances[i][part] = renderable;
                 appearanceBaseMaterials[i][part] = renderables.getMaterialInstanceAt(renderable, 0);
