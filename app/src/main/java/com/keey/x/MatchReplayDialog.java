@@ -53,9 +53,11 @@ public final class MatchReplayDialog {
         buttons.setGravity(Gravity.CENTER_VERTICAL);
         Button play = button(activity, "Jeda");
         Button speed = button(activity, "1×");
+        Button camera = button(activity, "Kamera");
         Button close = button(activity, "Tutup");
         buttons.addView(play, new LinearLayout.LayoutParams(0, dp(activity, 44), 1f));
         buttons.addView(speed, new LinearLayout.LayoutParams(0, dp(activity, 44), 1f));
+        buttons.addView(camera, new LinearLayout.LayoutParams(0, dp(activity, 44), 1f));
         buttons.addView(close, new LinearLayout.LayoutParams(0, dp(activity, 44), 1f));
         controls.addView(buttons);
 
@@ -69,6 +71,13 @@ public final class MatchReplayDialog {
         final float[] speeds = new float[]{1f, 2f, 4f, 0.5f};
         final String[] speedLabels = new String[]{"1×", "2×", "4×", "0.5×"};
         final int[] speedIndex = {0};
+        final int[][] cameraPresets = new int[][]{
+                {MatchCameraRig.DEFAULT_ANGLE_DEGREES, MatchCameraRig.DEFAULT_DISTANCE, MatchCameraRig.DEFAULT_FOV_DEGREES},
+                {36, 132, 50},
+                {65, 70, 32}
+        };
+        final String[] cameraLabels = new String[]{"Kamera", "Wide", "Close"};
+        final int[] cameraIndex = {0};
         play.setOnClickListener(v -> {
             surface.togglePlayback();
             play.setText(surface.isPlaying() ? "Jeda" : "Putar");
@@ -77,6 +86,12 @@ public final class MatchReplayDialog {
             speedIndex[0] = (speedIndex[0] + 1) % speeds.length;
             surface.setSpeed(speeds[speedIndex[0]]);
             speed.setText(speedLabels[speedIndex[0]]);
+        });
+        camera.setOnClickListener(v -> {
+            cameraIndex[0] = (cameraIndex[0] + 1) % cameraPresets.length;
+            int[] preset = cameraPresets[cameraIndex[0]];
+            scene.applyCameraSettings(preset[0], preset[1], preset[2], true, cameraIndex[0] == 0);
+            camera.setText(cameraLabels[cameraIndex[0]]);
         });
         close.setOnClickListener(v -> dialog.dismiss());
         timeline.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
