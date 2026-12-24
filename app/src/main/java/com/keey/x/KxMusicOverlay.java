@@ -188,8 +188,14 @@ public final class KxMusicOverlay {
     /** index.html ⚙: "Pemutar musik" (off = dicopot) dan "Piringan musik" (hidden = disembunyikan sampai musik diputar). */
     public static boolean installed(android.content.Context c) { return !c.getSharedPreferences(POS, 0).getBoolean("off", false); }
     public static boolean discShown(android.content.Context c) { return !c.getSharedPreferences(POS, 0).getBoolean("hidden", false); }
-    public static void setInstalled(android.content.Context c, boolean on) { c.getSharedPreferences(POS, 0).edit().putBoolean("off", !on).apply(); }
-    public static void setDiscShown(android.content.Context c, boolean on) { c.getSharedPreferences(POS, 0).edit().putBoolean("hidden", !on).apply(); }
+    public static void setInstalled(android.content.Context c, boolean on) {
+        c.getSharedPreferences(POS, 0).edit().putBoolean("off", !on).apply();
+        KxMusicBubble.update(c);
+    }
+    public static void setDiscShown(android.content.Context c, boolean on) {
+        c.getSharedPreferences(POS, 0).edit().putBoolean("hidden", !on).apply();
+        KxMusicBubble.update(c);
+    }
 
     private boolean discWanted() {
         SharedPreferences p = a.getSharedPreferences(POS, 0);
@@ -205,6 +211,7 @@ public final class KxMusicOverlay {
     /** Ukuran / bagian terlihat diubah di Pengaturan › Musik: langsung diterapkan. */
     private final SharedPreferences.OnSharedPreferenceChangeListener posListener = (sp, key) -> {
         if ("size".equals(key) || "show".equals(key) || "hidden".equals(key) || "off".equals(key)) h.post(this::place);
+        if (KxMusicModelView.PREF_KEY.equals(key) || "hidden".equals(key) || "off".equals(key)) KxMusicBubble.update(a);
     };
 
     // ================================================================== piringan
@@ -1491,6 +1498,9 @@ public final class KxMusicOverlay {
             new KxDialog(a).setTitle("Pilih Model Pemutar dan Overlay").setItems(labels, (dlg, which) -> {
                 String id = KxMusicModelView.IDS[which];
                 a.getSharedPreferences(POS, 0).edit().putString(KxMusicModelView.PREF_KEY, id).apply();
+                applyCenterPlayerModel(id);
+                update();
+                KxMusicBubble.update(a);
                 if (playerModelView != null) playerModelView.setModel(id);
                 if (playerModelButton != null) {
                     playerModelButton.setText(labels[which] + "  ▾");
