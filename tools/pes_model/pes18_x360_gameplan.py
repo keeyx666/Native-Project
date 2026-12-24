@@ -10,7 +10,7 @@ PRESETS = {"main_offensive": 0x004, "defensive": 0x0A4, "custom": 0x144}
 UNUSED_TEAM_ID = 0x03FFFF
 POSITION_CODES = set(range(13))
 ATTACK_IDS = set(range(10))
-DEFENCE_IDS = {0, 10, 11, 12, 13, 14, 15}
+DEFENCE_IDS = {0, 10, 11, 12, 14, 15}  # 0x0D Tight Marking is not editable in EDIT mode
 
 class GamePlanFormatError(ValueError):
     pass
