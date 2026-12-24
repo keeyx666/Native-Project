@@ -100,7 +100,7 @@ public final class Lang {
             java.util.regex.Pattern.compile("^Ukuran tombol musik · (\\d+)%$"),
             java.util.regex.Pattern.compile("^Bagian yang terlihat · (\\d+)%$")};
     private static final String[] REPLACEMENTS = {
-            "Rank $1", "Week $1 of $2", "Season ", "$1 contract(s) expiring this season", "$1 injured player(s)",
+            "Rank $1", "Matchday $1 of $2", "Season ", "$1 contract(s) expiring this season", "$1 injured player(s)",
             "Follow system · display now $1 Hz", "Locked at $1 Hz", "Skip matchday $1?",
             "Waiting for opponent… your IP $1", "Opponent: $1. Simulating…", "Connecting to $1…", "$1 · Friendly",
             "GOAL! $1$2", "Ball won by $1", "Shot by $1", "Wide: $1", "Saved by $1", "Clean tackle by $1", "Pass cut out by $1", "Matchday $1", "$1 logos saved", "Substitution: $1 \u2192 $2", "Full · High quality$1", "Saver · Low quality$1", "Max · $1 Hz",
@@ -1373,7 +1373,7 @@ public final class Lang {
         put("Gagal memuat: ", "Failed to load: ");
         put("contoh 192.168.43.1", "e.g. 192.168.43.1");
         put("mis. Barca, Malam, Emas", "e.g. Barca, Night, Gold");
-        put("Katalog klub ini hanya menyediakan ", "This club catalog only provides ");
+        put("Katalog klub ini hanya menyediakan ", "This club catalog only has ");
         put("Memeriksa status paket…", "Checking package status…");
         put("Unduh paket Body Global Model v11. File disimpan di ruang privat KeeyX dan diperiksa sebelum dinyatakan valid.", "Download the Body Global Model v11 pack. The file is stored in KeeyX private storage and verified before it is marked as valid.");
         put("Ukuran paket: 59,6 MB", "Package size: 59.6 MB");
