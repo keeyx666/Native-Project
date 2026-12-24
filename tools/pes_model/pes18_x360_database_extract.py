@@ -353,7 +353,9 @@ def _extract_from_verified_package(
                     "sha256": hashlib.sha256(decoded).hexdigest(),
                     "stored_crc32": f"{zlib.crc32(stored) & 0xFFFFFFFF:08X}",
                     "decoded_crc32": selected["decoded_crc32"],
-                    "cri_crc32": selected["cri_crc32"],
+                    "stored_cri_crc32": selected["stored_cri_crc32"],
+                    "decoded_cri_crc32": selected["decoded_cri_crc32"],
+                    "cri_crc_input": "stored_packed_payload",
                     "toc_crc_match": selected.get("toc_crc_match"),
                     "candidate_checks": [
                         {key:value for key,value in candidate.items() if not key.startswith("_")}
@@ -389,10 +391,24 @@ def _extract_from_verified_package(
             "database_candidate_count": len(entries),
             "missing_primary_names": sorted(PRIMARY_DATABASE_NAMES - extracted_names),
             "entries": results,
+            "entry_status_counts": {
+                status: sum(1 for row in results if row.get("status") == status)
+                for status in sorted({row.get("status", "unknown") for row in results})
+            },
+            "rejection_samples": [
+                {
+                    "path": row.get("path"),
+                    "status": row.get("status"),
+                    "error": row.get("error"),
+                    "candidate_checks": row.get("candidate_checks"),
+                }
+                for row in results
+                if row.get("status") not in ("extracted_validated", "empty_placeholder")
+            ][:8],
             "limitations": [
                 "Only exact known player/team database table basenames are extracted.",
                 "Compressed entries are accepted only with an exact CRILAYLA signature and matching output size.",
-                "TOC CRC semantics are not assumed; identity and size checks remain the extraction gate.",
+                "TOC CRC is checked against the CRI CPK CRC of the stored packed payload.",
                 "The resulting files remain research evidence and are not copied into Android production assets.",
             ],
         }
@@ -421,6 +437,8 @@ def main() -> int:
         "database_candidates": report.get("database_candidate_count"),
         "extracted": sum(row.get("status") == "extracted_validated" for row in report.get("entries", [])),
         "missing_primary_names": report.get("missing_primary_names"),
+        "entry_status_counts": report.get("entry_status_counts"),
+        "rejection_samples": report.get("rejection_samples"),
         "error": report.get("error"),
     }, ensure_ascii=False))
     return 0 if report.get("status") in ("complete", "no_validated_database_payloads") else 2
