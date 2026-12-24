@@ -18,11 +18,11 @@ final class KxMusicModelView extends View {
     private Bitmap art;
     private int accent = 0xFF5AA2FF;
     private int artTone = 0xFF555555;
-    private String model = "vinyl";
+    private String model = "cassette";
     private boolean playing;
 
     KxMusicModelView(Context c) { super(c); setLayerType(View.LAYER_TYPE_HARDWARE, null); }
-    void setModel(String id) { if (id == null) id = "vinyl"; if (!model.equals(id)) { model = id; invalidate(); } }
+    void setModel(String id) { if (id == null) id = "cassette"; if (!model.equals(id)) { model = id; invalidate(); } }
     void setAccent(int color) { if (accent != color) { accent = color; invalidate(); } }
     void setArt(Bitmap bitmap) {
         if (art == bitmap) return;
