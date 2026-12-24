@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""Path-agnostic census of model/skeleton entries in a validated PES18 CPK.
+
+The tool inventories every .model/.fmdl/.skl entry, not only paths whose names
+contain 'body' or 'torso'. It performs bounded CPK/CRILAYLA/WESYS decoding and
+runs the existing MODEL v19 structural validator where applicable. It writes
+metadata only; original game assets are never modified or copied to production.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import tempfile
+from collections import Counter
+from pathlib import Path, PurePosixPath
+from typing import Any
+
+try:
+    from pes18_x360_database_extract import (
+        cpk_entry_absolute_range,
+        decode_wesys_payload,
+    )
+    from crilayla import CrilaylaError, extract_cpk_payload
+    from pes2018_model_structarray_probe import inspect as inspect_model
+    from pes2018_wesys_skl_parser import parse as parse_skl
+except ImportError:
+    from tools.pes_model.pes18_x360_database_extract import (
+        cpk_entry_absolute_range,
+        decode_wesys_payload,
+    )
+    from tools.pes_model.crilayla import CrilaylaError, extract_cpk_payload
+    from tools.pes_model.pes2018_model_structarray_probe import inspect as inspect_model
+    from tools.pes_model.pes2018_wesys_skl_parser import parse as parse_skl
+
+MODEL_EXTENSIONS = {".model", ".fmdl", ".skl"}
+MAX_CANDIDATES = 5000
+DEFAULT_MAX_FILE_BYTES = 128 * 1024 * 1024
+DEFAULT_MAX_TOTAL_BYTES = 512 * 1024 * 1024
+
+
+class CensusError(ValueError):
+    """Invalid or unsafe CPK census input."""
+
+
+def safe_cpk_path(value: Any) -> PurePosixPath:
+    text = str(value or "").replace("\\", "/")
+    path = PurePosixPath(text)
+    parts = text.split("/")
+    if (
+        not text
+        or "\x00" in text
+        or path.is_absolute()
+        or any(part in ("", ".", "..") for part in parts)
+    ):
+        raise CensusError(f"unsafe CPK path: {value!r}")
+    return path
+
+
+def select_model_entries(entries: list[dict[str, Any]]) -> list[tuple[PurePosixPath, dict[str, Any]]]:
+    """Select model files by extension only; path names do not determine eligibility."""
+    selected = []
+    for row in entries:
+        path = safe_cpk_path(row.get("path"))
+        if path.suffix.casefold() in MODEL_EXTENSIONS:
+            selected.append((path, row))
+    selected.sort(key=lambda item: item[0].as_posix().casefold())
+    if len(selected) > MAX_CANDIDATES:
+        raise CensusError(
+            f"model candidate count exceeds configured hard cap: {len(selected)}"
+        )
+    return selected
+
+
+def classify_asset_path(path: str) -> str:
+    low = path.casefold()
+    if any(token in low for token in ("/face/", "/facial", "face_high", "face_low")):
+        return "face"
+    if any(token in low for token in ("/body/", "/torso", "/chest", "/arm.", "/thigh")):
+        return "body_or_limb"
+    if any(token in low for token in ("uniform", "/kit/", "/boots/", "/glove")):
+        return "clothing_or_equipment"
+    if any(token in low for token in ("stadium", "pitch", "turf", "advert", "billboard", "crowd")):
+        return "environment"
+    if "/character/" in low or "/player/" in low:
+        return "character_unclassified"
+    return "unclassified"
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def _structural_summary(model: dict[str, Any]) -> dict[str, Any]:
+    """Keep the same evidence fields consumed by the torso rig evidence ranker."""
+    geometries = []
+    for row in model.get("geometries", []):
+        geometries.append({
+            "vertex_count": row.get("vertex_count"),
+            "triangle_count": row.get("triangle_count"),
+            "skinning_present": row.get("skinning_present"),
+            "active_bone_index_histograms": row.get("active_bone_index_histograms", []),
+        })
+    meshes = []
+    for row in model.get("meshes", []):
+        meshes.append({
+            "geometry_index": row.get("geometry_index"),
+            "bone_group_size": row.get("bone_group_size"),
+            "bone_group_names": row.get("bone_group_names", []),
+            "material_pointer_nonzero": row.get("material_pointer_nonzero"),
+        })
+    return {
+        "validated": bool(model.get("validated")),
+        "model_version": model.get("model_version"),
+        "bone_name_count": model.get("bone_name_count"),
+        "bone_names": model.get("bone_names", []),
+        "geometry_count": model.get("geometry_count", 0),
+        "mesh_count": model.get("mesh_count", 0),
+        "geometries": geometries,
+        "meshes": meshes,
+    }
+
+
+def census_cpk(
+    cpk_path: Path,
+    inventory: dict[str, Any],
+    *,
+    max_file_bytes: int = DEFAULT_MAX_FILE_BYTES,
+    max_total_bytes: int = DEFAULT_MAX_TOTAL_BYTES,
+) -> dict[str, Any]:
+    if not cpk_path.is_file():
+        raise FileNotFoundError(cpk_path)
+    if max_file_bytes <= 0 or max_total_bytes <= 0:
+        raise CensusError("file and total byte limits must be positive")
+    if inventory.get("size_bytes") not in (None, cpk_path.stat().st_size):
+        raise CensusError("CPK inventory/source size mismatch")
+
+    header = inventory.get("header_values") or {}
+    if not isinstance(header, dict):
+        raise CensusError("CPK inventory header_values is missing")
+    content_offset = header.get("ContentOffset")
+    toc_offset = header.get("TocOffset")
+    if not isinstance(content_offset, int) or not isinstance(toc_offset, int):
+        raise CensusError("CPK inventory has no validated integer ContentOffset/TocOffset")
+    if not (0 <= content_offset < toc_offset <= cpk_path.stat().st_size):
+        raise CensusError("CPK content/TOC boundaries are invalid")
+
+    candidates = select_model_entries(inventory.get("directory_entries", []))
+    results = []
+    total_read = 0
+    status_counts: Counter[str] = Counter()
+    category_counts: Counter[str] = Counter()
+    with cpk_path.open("rb") as source, tempfile.TemporaryDirectory(prefix="pes18-model-census-") as temp:
+        temp_root = Path(temp)
+        for path, row in candidates:
+            rel = path.as_posix()
+            category = classify_asset_path(rel)
+            item: dict[str, Any] = {
+                "path": rel,
+                "extension": path.suffix.casefold(),
+                "path_category": category,
+                "file_size": row.get("file_size"),
+                "extract_size": row.get("extract_size"),
+                "file_offset": row.get("file_offset"),
+                "status": "pending",
+            }
+            category_counts[category] += 1
+            try:
+                stored_size = row.get("file_size")
+                extract_size = row.get("extract_size")
+                if not isinstance(stored_size, int) or not isinstance(extract_size, int):
+                    raise CensusError("missing or non-integer FileSize/ExtractSize")
+                if stored_size == 0 or extract_size == 0:
+                    item["status"] = "empty_placeholder"
+                    results.append(item)
+                    status_counts[item["status"]] += 1
+                    continue
+                if extract_size > max_file_bytes:
+                    item["status"] = "over_file_size_limit"
+                    results.append(item)
+                    status_counts[item["status"]] += 1
+                    continue
+                if total_read + stored_size > max_total_bytes:
+                    item["status"] = "total_read_budget_reached"
+                    item["error"] = "stopped before reading this candidate to respect total byte budget"
+                    results.append(item)
+                    status_counts[item["status"]] += 1
+                    continue
+                absolute, checked_size, checked_extract_size = cpk_entry_absolute_range(
+                    header, row, cpk_path.stat().st_size
+                )
+                if checked_size != stored_size or checked_extract_size != extract_size:
+                    raise CensusError("CPK range validator disagrees with TOC sizes")
+                source.seek(absolute)
+                stored = source.read(stored_size)
+                if len(stored) != stored_size:
+                    raise CensusError(f"short read: {len(stored)}/{stored_size}")
+                total_read += stored_size
+                item["absolute_offset"] = absolute
+                item["stored_sha256"] = _sha256(stored)
+                cpk_decoded, cpk_codec = extract_cpk_payload(
+                    stored,
+                    stored_size=stored_size,
+                    extract_size=extract_size,
+                    max_output_size=max_file_bytes,
+                )
+                item["cpk_codec"] = cpk_codec
+                item["cpk_decoded_size"] = len(cpk_decoded)
+                item["cpk_decoded_sha256"] = _sha256(cpk_decoded)
+                wesys_decoded, wesys_meta = decode_wesys_payload(
+                    cpk_decoded, max_output_size=max_file_bytes
+                )
+                item["wesys"] = wesys_meta
+                item["decoded_size"] = len(wesys_decoded)
+                item["decoded_sha256"] = _sha256(wesys_decoded)
+                item["decoded_prefix_hex"] = wesys_decoded[:16].hex()
+
+                if path.suffix.casefold() == ".model":
+                    if not wesys_decoded.startswith(b"MODEL"):
+                        item["status"] = "model_signature_not_found"
+                    else:
+                        probe_path = temp_root / f"{len(results):05d}.model"
+                        probe_path.write_bytes(wesys_decoded)
+                        try:
+                            structural = inspect_model(probe_path)
+                            item.update(_structural_summary(structural))
+                            item["status"] = "model_v19_structurally_validated"
+                        except Exception as exc:
+                            item["status"] = "model_signature_present_but_structural_rejected"
+                            item["structural_error"] = str(exc)[:500]
+                elif path.suffix.casefold() == ".skl":
+                    if wesys_meta.get("is_wesys"):
+                        probe_path = temp_root / f"{len(results):05d}.skl"
+                        probe_path.write_bytes(cpk_decoded)
+                        try:
+                            skl = parse_skl(probe_path)
+                            item["skeleton"] = {
+                                "bone_count": skl.get("bone_count"),
+                                "record_size": skl.get("record_size"),
+                                "sha256": skl.get("decoded_sha256"),
+                                "names": [r.get("name") for r in skl.get("bones", [])],
+                            }
+                            item["status"] = "skl_structurally_validated"
+                        except Exception as exc:
+                            item["status"] = "skl_wrapper_present_but_structural_rejected"
+                            item["structural_error"] = str(exc)[:500]
+                    else:
+                        item["status"] = "skl_not_wesys_wrapped"
+                else:
+                    item["status"] = "fmdl_inventory_pending"
+            except (CensusError, CrilaylaError, OSError, ValueError) as exc:
+                item["status"] = "candidate_rejected"
+                item["error"] = str(exc)[:500]
+            results.append(item)
+            status_counts[item["status"]] += 1
+
+    model_rows = [
+        row for row in results
+        if row.get("status") == "model_v19_structurally_validated"
+    ]
+    torso_candidates = []
+    for row in model_rows:
+        bone_names = set(row.get("bone_names", []))
+        active = set()
+        for geometry in row.get("geometries", []):
+            for histogram in geometry.get("active_bone_index_histograms", []):
+                for key, count in histogram.get("active_local_to_global_bone_counts", {}).items():
+                    if count > 0:
+                        parts = key.split(":", 2)
+                        if len(parts) == 3:
+                            active.add(parts[2])
+        torso_names = {
+            "sk_belly", "sk_chest", "sk_spine", "sk_pelvis",
+            "sk_waist", "sk_abdomen", "sk_upperbody", "sk_lowerbody",
+        }
+        weighted = sorted(active & torso_names)
+        mesh_groups = [
+            index for index, mesh in enumerate(row.get("meshes", []))
+            if set(mesh.get("bone_group_names", [])) & torso_names
+        ]
+        row["torso_bones_with_active_vertex_weights"] = weighted
+        row["meshes_with_torso_bone_groups"] = mesh_groups
+        if weighted or mesh_groups:
+            torso_candidates.append(row["path"])
+
+    source_hash = hashlib.sha256()
+    with cpk_path.open("rb") as source:
+        for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
+            source_hash.update(block)
+
+    return {
+        "source_cpk": cpk_path.name,
+        "source_size_bytes": cpk_path.stat().st_size,
+        "source_sha256": source_hash.hexdigest(),
+        "source_title_id": header.get("CpkId"),
+        "directory_entry_count": len(inventory.get("directory_entries", [])),
+        "model_asset_candidate_count": len(candidates),
+        "candidates_read_bytes": total_read,
+        "status_counts": dict(sorted(status_counts.items())),
+        "path_category_counts": dict(sorted(category_counts.items())),
+        "model_v19_structurally_validated_count": len(model_rows),
+        "torso_candidate_count": len(torso_candidates),
+        "torso_candidates": torso_candidates,
+        "entries": results,
+        "limitations": [
+            "Path-agnostic by extension, but still limited to directory entries in this CPK.",
+            "MODEL v19 validation is structural evidence only, not proof of a complete player or production rig.",
+            "FMDL entries are inventoried and hashed but not promoted to player models.",
+            "No source bytes are modified and no production asset or player identity is assigned.",
+        ],
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("cpk", type=Path)
+    parser.add_argument("report", type=Path, help="validated cpk_utf_inventory.py JSON report")
+    parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--max-file-mb", type=int, default=128)
+    parser.add_argument("--max-total-mb", type=int, default=512)
+    args = parser.parse_args()
+    inventory = json.loads(args.report.read_text(encoding="utf-8"))
+    report = census_cpk(
+        args.cpk,
+        inventory,
+        max_file_bytes=args.max_file_mb * 1024 * 1024,
+        max_total_bytes=args.max_total_mb * 1024 * 1024,
+    )
+    args.output.parent.mkdir(parents=True, exist_ok=True)
+    args.output.write_text(
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n",
+        encoding="utf-8",
+    )
+    print(json.dumps({
+        "source_cpk": report["source_cpk"],
+        "model_asset_candidate_count": report["model_asset_candidate_count"],
+        "status_counts": report["status_counts"],
+        "model_v19_structurally_validated_count": report["model_v19_structurally_validated_count"],
+        "torso_candidate_count": report["torso_candidate_count"],
+    }, ensure_ascii=False))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
