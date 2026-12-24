@@ -34,9 +34,9 @@ def _records(data: bytes, stride: int, label: str) -> list[bytes]:
 
 
 def _decode_name(raw: bytes) -> tuple[str, bool]:
-    value = raw.split(b"\\x00", 1)[0]
+    value = raw.split(b"\x00", 1)[0]
     decoded = value.decode("utf-8", "replace").strip()
-    return decoded, "\\ufffd" in decoded
+    return decoded, "\ufffd" in decoded
 
 
 def _duplicate_summary(values: list[int]) -> dict:
@@ -208,7 +208,7 @@ def main() -> int:
     args = parser.parse_args()
     report = validate_database(args.player, args.assignment, args.team)
     args.output.parent.mkdir(parents=True, exist_ok=True)
-    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8")
+    args.output.write_text(json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({
         "status": report["status"],
         "tables": {
