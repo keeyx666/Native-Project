@@ -1500,9 +1500,10 @@ public final class KxMusicOverlay {
 
     /** Active route card: device battery and phone battery are never conflated. */
     private View outputStatusRow() {
+        // Output/battery state is inline information within the player, not a nested card.
         LinearLayout card = col();
-        card.setPadding(dp(10), dp(8), dp(10), dp(8));
-        card.setBackground(ui.rect(ui.PANEL2, 11, ui.LINE));
+        card.setPadding(0, dp(4), 0, dp(4));
+        card.setBackgroundColor(0x00000000);
 
         LinearLayout row = row();
         row.setGravity(Gravity.CENTER_VERTICAL);

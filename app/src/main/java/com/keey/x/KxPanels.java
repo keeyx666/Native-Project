@@ -149,11 +149,12 @@ public final class KxPanels {
 
     /** .setr: kotak bg2 bergaris, judul tebal 13.5 + keterangan 11.5, tombol 80 dp di kanan. */
     private static TextView row(Activity a, KxUi ui, LinearLayout card, String name, String state, View right) {
+        // Settings popover owns one surface; its options are flat rows, not cards inside that card.
         LinearLayout r = ui.hbox();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setMinimumHeight(dp(a, 40));
-        r.setPadding(dp(a, 8), dp(a, 5), dp(a, 8), dp(a, 5));
-        r.setBackground(ui.rect(ui.BG2, 10, ui.LINE));
+        r.setMinimumHeight(dp(a, 42));
+        r.setPadding(dp(a, 3), dp(a, 6), dp(a, 3), dp(a, 6));
+        r.setBackgroundColor(0x00000000);
         LinearLayout tx = ui.vbox();
         tx.addView(ui.text(Lang.t(name), 12.2f, ui.TEXT, true));
         TextView st = ui.text(Lang.t(state), 10.2f, ui.MUTED, false);
@@ -161,11 +162,17 @@ public final class KxPanels {
         r.addView(tx, new LinearLayout.LayoutParams(0, -2, 1f));
         if (right != null) {
             LinearLayout.LayoutParams rl = right instanceof KxSwitch
-                    ? new LinearLayout.LayoutParams(dp(a, 44), dp(a, 26)) : new LinearLayout.LayoutParams(dp(a, 68), dp(a, 31));
+                    ? new LinearLayout.LayoutParams(dp(a, 44), dp(a, 26))
+                    : new LinearLayout.LayoutParams(dp(a, 68), dp(a, 31));
             rl.leftMargin = dp(a, 8);
             r.addView(right, rl);
         }
-        card.addView(r, ui.margins(0, 6, 0, 0));
+        if (card.getChildCount() > 1) {
+            View divider = new View(a);
+            divider.setBackgroundColor(KxUi.alpha(ui.LINE, 0.85f));
+            card.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, dp(a, 1))));
+        }
+        card.addView(r, new LinearLayout.LayoutParams(-1, -2));
         return st;
     }
 
