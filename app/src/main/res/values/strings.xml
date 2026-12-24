@@ -3,7 +3,7 @@
     <string name="settings_title">SETTINGS</string>
     <string name="back_home">Back to Home</string>
     <string name="language_title">Language / Bahasa</string>
-    <string name="language_description">Choose a language and region from the Android locale catalog. Languages without a KeeyX translation use the fallback text.</string>
+    <string name="language_description">Choose Bahasa Indonesia or English for the KeeyX interface. Player names, club names, and save data keep their original language.</string>
     <string name="choose_language">Choose Language</string>
     <string name="theme_title">Club theme &amp; colors</string>
     <string name="theme_description">Choose the display colors. Automatically follows the club in your save.</string>
@@ -17,7 +17,7 @@
     <string name="about_title">About the app</string>
     <string name="app_version">KeeyX Native • version %1$s</string>
     <string name="about_migration_note">Some legacy features are still being migrated. Availability may vary by module.</string>
-    <string name="system_default">System default / Follow device</string>
+    <string name="system_default">System language (not currently supported)</string>
     <string name="search_language_hint">Search language, country, or code…</string>
     <string name="language_saved">Language preference saved. Restarting…</string>
     <string name="music_channel_name">KeeyX Music</string>

@@ -3,7 +3,7 @@
     <string name="settings_title">PENGATURAN</string>
     <string name="back_home">Kembali ke Beranda</string>
     <string name="language_title">Bahasa / Language</string>
-    <string name="language_description">Pilih bahasa dan wilayah dari katalog locale Android. Bahasa yang belum diterjemahkan KeeyX akan memakai teks fallback.</string>
+    <string name="language_description">Pilih Bahasa Indonesia atau English untuk antarmuka KeeyX. Nama pemain, nama klub, dan data save tetap memakai bahasa aslinya.</string>
     <string name="choose_language">Pilih Bahasa</string>
     <string name="theme_title">Tema &amp; warna klub</string>
     <string name="theme_description">Pilih warna tampilan. Otomatis mengikuti klub di save.</string>
@@ -17,7 +17,7 @@
     <string name="about_title">Tentang aplikasi</string>
     <string name="app_version">KeeyX Native • versi %1$s</string>
     <string name="about_migration_note">Beberapa fitur versi lama masih dalam proses migrasi. Ketersediaan dapat berbeda pada setiap modul.</string>
-    <string name="system_default">Ikuti pengaturan perangkat</string>
+    <string name="system_default">Bahasa sistem (belum didukung)</string>
     <string name="search_language_hint">Cari bahasa, negara, atau kode…</string>
     <string name="language_saved">Pilihan bahasa disimpan. Memulai ulang…</string>
     <string name="music_channel_name">Musik KeeyX</string>

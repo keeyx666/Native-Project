@@ -1,44 +1,35 @@
-# KeeyX Global Internationalization
+# KeeyX Native Internationalization
 
-## Locale model
-KeeyX stores app language preferences as BCP-47 tags (for example `id`, `en-US`, `pt-BR`, `zh-Hans`, or `ar`). An empty preference means **System default**. Locale selection uses the locale inventory exposed by the Android runtime on the device, and the selector is searchable by English name, native name, region, and tag.
+## Supported application languages
 
-## Important distinction: countries, locales, and translations
-- A country is not the same thing as a language. Many countries use multiple languages, and many languages are used across multiple countries.
-- Android's locale inventory varies by OS version and device. It is not a promise that every country's official language or every regional variant is present on every device.
-- Selecting a locale applies Android locale formatting and layout direction. It does **not** automatically translate hard-coded KeeyX text.
-- A locale is considered translated only after its app strings have a reviewed translation resource. Missing resources must use a clearly defined fallback; do not claim full translation coverage from locale selection alone.
+The native application currently offers **Bahasa Indonesia (id)** and **English (en)** in its in-app language selector. Indonesian is the default. The selector does not currently follow the Android system language automatically; choosing a language is an explicit app preference and the Activity is recreated to apply it.
 
-## Translation completion workflow
-1. Extract every user-visible string from native Java, XML, notifications, dialogs, and service UI into Android string resources.
-2. Establish Indonesian (`values`) and English (`values-en`) as the reviewed source/fallback pair.
-3. Add reviewed locale resource directories using Android's BCP-47 resource qualifier conventions (for example `values-pt-rBR`, `values-zh-rCN`, and `values-ar`).
-4. Validate placeholder parity, plural forms, text expansion, font glyph coverage, and RTL layouts.
-5. Test each locale on an emulator/device configured for that language and verify that no screen silently mixes languages.
-6. Publish a coverage report listing translated, partially translated, and fallback-only locales. Never label fallback-only locales as complete.
+KeeyXLocale accepts BCP-47 tags for compatibility, normalizes Indonesian legacy tag in to id, accepts English variants such as en-US, and safely falls back to Indonesian for unsupported tags. The repository contains additional historical Android resource bundles, but they are **not exposed as supported app languages** in the current selector and should not be advertised as complete translations.
 
-## Current implementation status
-- [x] Persist app locale tag.
-- [x] Follow system default when no app locale is selected.
-- [x] Enumerate runtime-provided locales and regional variants.
-- [x] Search locale list by English/native names and BCP-47 tag.
-- [x] Apply locale and RTL layout direction to the Activity context.
-- [ ] Move all native hard-coded strings into resources.
-- [ ] Complete reviewed translation bundles for every declared supported language.
-- [ ] Run locale-by-locale UI, formatting, accessibility, and RTL regression tests.
+## How UI language is applied
 
-This package is an internationalization foundation, not a claim of complete translations for every country or language.
+- Native screen text helpers (KxUi.text, single, caps, buttons, and the world selector) resolve fixed Indonesian UI labels through Lang.t.
+- KxDialog translates fixed dialog titles, messages, buttons, and item lists, including callers that provide direct Indonesian literals.
+- KxToast translates fixed string notifications while preserving dynamic data, such as player names, club names, track titles, file names, and exception details.
+- Canonical branding remains unchanged: **Three Worlds, One Universe** and **Your Football, Your Control.**
+- Unsupported or unreviewed text falls back to the supplied Indonesian source string. That fallback is intentional and must be reported as a coverage gap, not treated as a translated English string.
 
-## Phase 4 — core native screen labels
+## Audit and quality gates
 
-- Added fixed-label localization for the Dashboard/Save Manager entry points, player list, squad and formation controls, and related action buttons.
-- Added Indonesian, English, Spanish, French, German, Portuguese, Japanese, Arabic, and Simplified Chinese labels.
-- The helper only translates exact fixed UI labels. Player names, save contents, numeric values, and other dynamic user data are deliberately left unchanged.
-- This phase does not claim complete translation of every toast, dialog, repository message, or screen. Those still require extraction into Android string resources and review.
+1. Keep preference keys, JSON/schema keys, file-format markers, action IDs, player names, club names, song metadata, and save contents out of the translation map.
+2. Add exact dictionary entries for fixed UI phrases. Use narrow regex patterns only for stable, well-defined dynamic templates such as progress counters or slider values.
+3. Keep Indonesian untouched and verify English translations through LangTest.
+4. Keep string-resource placeholders identical between values and values-id.
+5. Build the Android app and run native unit tests after localization changes. Device-level portrait, landscape, and live language-switch checks remain necessary before claiming full translation coverage.
 
+## Current limits
 
-## Phase 5 — native interaction messages
+- The selector currently exposes two languages only: Indonesian and English.
+- Not every hard-coded string in the full native codebase has been extracted or reviewed.
+- Some repository-originated error details and user-provided data intentionally remain unchanged.
+- Additional bundled locale resource folders are legacy/partial bundles; their presence alone is not proof of supported language coverage.
+- Accessibility descriptions and every notification/service message still require a separate complete pass.
 
-The main native activity now routes common fixed interaction text through the existing locale lookup for Indonesian, English, Spanish, French, German, Portuguese, Japanese, Arabic, and Simplified Chinese. Covered messages include save import/export, audio selection/loading, player and squad actions, formation dialogs, and common module read/save errors. Dynamic exception details and user-provided/player/save data are intentionally left unchanged.
+## 24 December 2026 UI audit
 
-**Coverage remains partial.** Service notifications, every screen, accessibility descriptions, plurals, and all locale variants have not yet been fully translated or verified. A successful Android build and device regression pass are still required.
+See INTERNATIONALIZATION_PHASE17_UI_AUDIT.md for the current bilingual audit, the common dialog/toast fixes, tested screen labels, and outstanding coverage boundaries.

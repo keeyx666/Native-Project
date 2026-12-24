@@ -20,14 +20,15 @@ final class KxToast {
     private KxToast() { }
 
     static Toast make(Context c, CharSequence msg, int duration) {
-        Toast t = Toast.makeText(c, msg, duration);
+        CharSequence localized = msg instanceof String ? Lang.t(msg.toString()) : msg;
+        Toast t = Toast.makeText(c, localized, duration);
         KxUi ui = KxUi.current();
         if (ui == null) return t;
         try {
             float den = c.getResources().getDisplayMetrics().density;
             boolean err = isError(msg);
             TextView v = new TextView(c);
-            v.setText(msg);
+            v.setText(localized);
             v.setTextColor(ui.TEXT);
             v.setTextSize(14);
             v.setIncludeFontPadding(false);

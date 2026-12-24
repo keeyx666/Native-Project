@@ -1460,7 +1460,7 @@ public final class MainActivity extends Activity {
     private void offerStartupRecovery() {
         if (isFinishing() || isDestroyed() || activeSave != null) return;
         if (CloudRestoreJournal.isPresent(this)) {
-            new AlertDialog.Builder(this)
+            new KxDialog(this)
                     .setTitle("Lanjutkan pemulihan Cloud?")
                     .setMessage("Ada hasil download Cloud yang sudah diamankan secara terenkripsi, tetapi belum dikonfirmasi tersimpan sebagai autosave lokal. Pulihkan untuk melanjutkan proses.")
                     .setPositiveButton("Pulihkan Cloud", (dialog, which) -> restorePendingCloudRestore())

@@ -1358,14 +1358,14 @@ public final class KxMusicOverlay {
 
         size.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
-                if (fromUser) sizeLabel.setText("Ukuran tombol musik · " + (value + 60) + "%");
+                if (fromUser) sizeLabel.setText(Lang.t("Ukuran tombol musik · " + (value + 60) + "%"));
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
             @Override public void onStopTrackingTouch(SeekBar bar) { }
         });
         visible.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             @Override public void onProgressChanged(SeekBar bar, int value, boolean fromUser) {
-                if (fromUser) visibleLabel.setText("Bagian yang terlihat · " + (value + 30) + "%");
+                if (fromUser) visibleLabel.setText(Lang.t("Bagian yang terlihat · " + (value + 30) + "%"));
             }
             @Override public void onStartTrackingTouch(SeekBar bar) { }
             @Override public void onStopTrackingTouch(SeekBar bar) { }
@@ -1534,7 +1534,7 @@ public final class KxMusicOverlay {
 
         outIcon.setIcon(o.type);
         outIcon.setColor(artworkAccent);
-        outLabel.setText(o.name == null || o.name.trim().isEmpty() ? "Perangkat audio" : o.name);
+        outLabel.setText(o.name == null || o.name.trim().isEmpty() ? Lang.t("Perangkat audio") : o.name);
 
         boolean bluetooth = "bt_speaker".equals(o.type) || "bt_headset".equals(o.type) || "bt_tws".equals(o.type);
         String kind = "bt_tws".equals(o.type) ? "BLUETOOTH · TWS"
@@ -1934,7 +1934,7 @@ public final class KxMusicOverlay {
         android.widget.Switch enabled = new android.widget.Switch(a);
         enabled.setTextColor(ui.TEXT);
         enabled.setChecked(MusicEqualizer.enabled(a));
-        enabled.setText(enabled.isChecked() ? "Equalizer: Hidup" : "Equalizer: Mati");
+        enabled.setText(Lang.t(enabled.isChecked() ? "Equalizer: Hidup" : "Equalizer: Mati"));
         content.addView(enabled, lp(-1, -2, 0, 0, 0, 2));
 
         TextView stateHint = ui.text(
@@ -2048,7 +2048,7 @@ public final class KxMusicOverlay {
         content.addView(bass, lp(-1, dp(36), 0, 0, 0, 4));
 
         enabled.setOnCheckedChangeListener((button, checked) -> {
-            button.setText(checked ? "Equalizer: Hidup" : "Equalizer: Mati");
+            button.setText(Lang.t(checked ? "Equalizer: Hidup" : "Equalizer: Mati"));
             MusicEqualizer.setEnabled(a, checked);
             refreshEqStatus.run();
         });
@@ -2197,7 +2197,7 @@ public final class KxMusicOverlay {
         }
         if(uris.isEmpty()){TextView empty=ui.text("Playlist online kosong. Cari lagu lalu tekan + untuk menyimpan.",13,ui.MUTED,false);empty.setPadding(0,dp(12),0,dp(12));rows.addView(empty);}
         root.addView(scroll,new LinearLayout.LayoutParams(-1,dp(280)));
-        new android.app.AlertDialog.Builder(a).setTitle("Playlist Online").setView(root).setPositiveButton("Selesai",null).show();
+        new KxDialog(a).setTitle("Playlist Online").setView(root).setPositiveButton("Selesai",null).show();
     }
 
     private void showOnlineMusic() {
@@ -2209,7 +2209,7 @@ public final class KxMusicOverlay {
         ui.styleInput(query);
         query.setSingleLine(true);
         query.setTextSize(14);
-        query.setHint("Cari judul atau artis…");
+        query.setHint(Lang.t("Cari judul atau artis…"));
         query.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH
                 | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         searchRow.addView(query, new LinearLayout.LayoutParams(0, dp(44), 1f));
@@ -2227,7 +2227,7 @@ public final class KxMusicOverlay {
         scroll.addView(results);
         root.addView(scroll, new LinearLayout.LayoutParams(-1, 0, 1f));
 
-        final android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(a)
+        final android.app.AlertDialog dialog = new KxDialog(a)
                 .setTitle("Musik Online")
                 .setView(root)
                 .setNegativeButton("Tutup", null)
@@ -2624,7 +2624,7 @@ public final class KxMusicOverlay {
             if (has && s.art != null) art.setImageBitmap(s.art);
             else art.setImageResource(com.keey.x.R.drawable.keeyx_icon);
         }
-        title.setText(has ? s.title : "Tidak ada musik diputar");
+        title.setText(has ? s.title : Lang.t("Tidak ada musik diputar"));
         title.setTextColor(has ? ui.TEXT : ui.MUTED);
         artist.setText(has ? (s.artist.length() > 0 ? s.artist : (s.uri.startsWith("https") ? "KeeyX Online" : "Musik offline")) : "");
         artist.setVisibility(has ? View.VISIBLE : View.GONE);

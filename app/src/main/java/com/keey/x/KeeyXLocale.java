@@ -4,7 +4,7 @@ import android.content.Context;
 import android.content.res.Configuration;
 import java.util.Locale;
 
-/** App-locale foundation using BCP-47 language tags and the device's ICU/Android locale inventory. */
+/** KeeyX app-locale policy: Indonesian and English are supported; other tags fall back to Indonesian. */
 public final class KeeyXLocale {
     private static final String PREFS = "keeyx_prefs";
     private static final String KEY = "app_language_tag";
@@ -16,7 +16,7 @@ public final class KeeyXLocale {
         String language = Locale.forLanguageTag(tag.trim()).getLanguage();
         if ("en".equalsIgnoreCase(language)) return "en";
         if ("id".equalsIgnoreCase(language) || "in".equalsIgnoreCase(language)) return "id";
-        // Unsupported legacy selections safely fall back to the product's default language.
+        // Unsupported legacy selections safely fall back to Indonesian.
         return "id";
     }
 

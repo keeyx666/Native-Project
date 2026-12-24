@@ -1237,10 +1237,10 @@ public final class GameScreens implements GameShell.Renderer {
         }
         String[] labels = new String[options.size()];
         for (int i = 0; i < options.size(); i++) labels[i] = options.get(i).toString();
-        new AlertDialog.Builder(a).setTitle("Pilih klub tujuan").setItems(labels, (dialog, which) -> {
+        new KxDialog(a).setTitle("Pilih klub tujuan").setItems(labels, (dialog, which) -> {
             NativeClubSwitchService.ClubOption target = options.get(which);
             String[] budgetChoices = {"Bawa uangku (budget tetap)", "Pakai anggaran klub tujuan"};
-            new AlertDialog.Builder(a).setTitle("Anggaran setelah pindah")
+            new KxDialog(a).setTitle("Anggaran setelah pindah")
                     .setItems(budgetChoices, (d, budgetChoice) -> {
                         try {
                             NativeClubSwitchService.Result result = NativeClubSwitchService.switchClub(
@@ -4214,7 +4214,7 @@ public final class GameScreens implements GameShell.Renderer {
                     && !seasonKey.isEmpty() && !candidateId.isEmpty();
             recruit.setEnabled(eligible);
             if (eligible) {
-                recruit.setOnClickListener(v -> new AlertDialog.Builder(a)
+                recruit.setOnClickListener(v -> new KxDialog(a)
                         .setTitle("Rekrut " + candidateName + "?")
                         .setMessage("Pemain akan ditambahkan ke gameplayers, skuad, World, keuangan, dan riwayat akademi. Tindakan ini menyimpan perubahan pada karier Offline aktif.")
                         .setNegativeButton("Batal", null)
@@ -5605,21 +5605,21 @@ public final class GameScreens implements GameShell.Renderer {
 
     private void uploadCloudSave() {
         SaveFileCodec.SaveDocument document = host.save();
-        if (document == null) { Toast.makeText(a, "Belum ada save untuk dicadangkan.", Toast.LENGTH_SHORT).show(); return; }
+        if (document == null) { KxToast.make(a, "Belum ada save untuk dicadangkan.", Toast.LENGTH_SHORT).show(); return; }
         final int snapshotChange = document.changeCount();
         final String snapshotJson;
         try {
             snapshotJson = document.autosaveJsonSnapshot();
         } catch (Exception failure) {
-            Toast.makeText(a, "Snapshot save tidak dapat dibuat.", Toast.LENGTH_LONG).show();
+            KxToast.make(a, "Snapshot save tidak dapat dibuat.", Toast.LENGTH_LONG).show();
             return;
         }
         final String accountAtStart = host.cloudAccountId();
         if (accountAtStart == null || accountAtStart.trim().isEmpty()) {
-            Toast.makeText(a, "Login akun diperlukan untuk Cloud.", Toast.LENGTH_LONG).show();
+            KxToast.make(a, "Login akun diperlukan untuk Cloud.", Toast.LENGTH_LONG).show();
             return;
         }
-        Toast.makeText(a, "Memeriksa revisi Cloud…", Toast.LENGTH_SHORT).show();
+        KxToast.make(a, "Memeriksa revisi Cloud…", Toast.LENGTH_SHORT).show();
         leagueExecutor.execute(() -> {
             try {
                 String token = host.prepareCloudAccessToken();
@@ -5663,7 +5663,7 @@ public final class GameScreens implements GameShell.Renderer {
                             throw new IllegalStateException("Status pemulihan Cloud gagal disimpan di perangkat.");
                         knownRevision = cloudRevision;
                         final long recoveredRevision = cloudRevision;
-                        leagueMain.post(() -> Toast.makeText(a,
+                        leagueMain.post(() -> KxToast.make(a,
                                 "Upload sebelumnya ternyata sudah tersimpan · revisi " + recoveredRevision
                                         + ". Tekan Cadangkan ke Cloud lagi untuk mengirim perubahan lokal terbaru.",
                                 Toast.LENGTH_LONG).show());
@@ -5701,7 +5701,7 @@ public final class GameScreens implements GameShell.Renderer {
                     throw new IllegalStateException("Upload berhasil, tetapi jurnal belum dapat diselesaikan. Pemulihan otomatis akan memeriksa Cloud.");
                 leagueMain.post(() -> {
                     boolean localChanged = !host.isCurrentSave(document, snapshotChange);
-                    Toast.makeText(a, localChanged
+                    KxToast.make(a, localChanged
                             ? "Snapshot lama tersimpan di Cloud · revisi " + newRevision
                                 + ". Ada perubahan lokal baru yang belum dicadangkan."
                             : "Cloud save tersimpan · revisi " + newRevision, Toast.LENGTH_LONG).show();
@@ -5709,7 +5709,7 @@ public final class GameScreens implements GameShell.Renderer {
             } catch (CloudRevisionConflict conflict) {
                 leagueMain.post(() -> showCloudConflictReview(accountAtStart, conflict.getMessage()));
             } catch (LocalCloudSaveChanged changed) {
-                leagueMain.post(() -> Toast.makeText(a, changed.getMessage(), Toast.LENGTH_LONG).show());
+                leagueMain.post(() -> KxToast.make(a, changed.getMessage(), Toast.LENGTH_LONG).show());
             } catch (NativeCloudSaveApiClient.CloudSaveApiException conflict) {
                 if (conflict.httpStatus == 409) {
                     android.content.SharedPreferences prefs = a.getSharedPreferences("kx_cloud_sync", 0);
@@ -5721,12 +5721,12 @@ public final class GameScreens implements GameShell.Renderer {
                     leagueMain.post(() -> showCloudConflictReview(accountAtStart,
                             "Cloud berubah di perangkat lain. Save lokal tidak diubah."));
                 } else {
-                    leagueMain.post(() -> Toast.makeText(a, "Gagal mengunggah: " + conflict.errorCode
+                    leagueMain.post(() -> KxToast.make(a, "Gagal mengunggah: " + conflict.errorCode
                             + ". Status upload akan diperiksa otomatis pada percobaan berikutnya.",
                             Toast.LENGTH_LONG).show());
                 }
             } catch (Exception failure) {
-                leagueMain.post(() -> Toast.makeText(a, "Gagal mengunggah: " + failure.getMessage(), Toast.LENGTH_LONG).show());
+                leagueMain.post(() -> KxToast.make(a, "Gagal mengunggah: " + failure.getMessage(), Toast.LENGTH_LONG).show());
             }
         });
     }
@@ -5746,7 +5746,7 @@ public final class GameScreens implements GameShell.Renderer {
         final NativeCloudSaveCoordinator.SessionSnapshot session = host.captureCloudSession();
         if (session == null || accountId == null || !accountId.equals(session.accountId)
                 || !host.isCloudSessionCurrent(session)) {
-            Toast.makeText(a, "Konflik Cloud terdeteksi. Sesi berubah; save lokal tetap aman. Login ulang untuk meninjau versi Cloud.",
+            KxToast.make(a, "Konflik Cloud terdeteksi. Sesi berubah; save lokal tetap aman. Login ulang untuk meninjau versi Cloud.",
                     Toast.LENGTH_LONG).show();
             return;
         }
@@ -5766,12 +5766,12 @@ public final class GameScreens implements GameShell.Renderer {
                 final JSONObject latest = cloud;
                 leagueMain.post(() -> {
                     if (!host.isCloudSessionCurrent(session)) {
-                        Toast.makeText(a, "Sesi akun berubah. Save lokal tetap aman; ulangi peninjauan setelah login.",
+                        KxToast.make(a, "Sesi akun berubah. Save lokal tetap aman; ulangi peninjauan setelah login.",
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
                     if (latest == null) {
-                        Toast.makeText(a, reason + " Slot Cloud tidak ditemukan. Save lokal tetap dipertahankan.",
+                        KxToast.make(a, reason + " Slot Cloud tidak ditemukan. Save lokal tetap dipertahankan.",
                                 Toast.LENGTH_LONG).show();
                         return;
                     }
@@ -5789,17 +5789,17 @@ public final class GameScreens implements GameShell.Renderer {
                             + "\nDiperbarui: " + updated
                             + "\nUkuran: " + (bytes < 0 ? "tidak tersedia" : bytes + " byte")
                             + "\n\nPulihkan Cloud hanya jika Anda memang ingin mengganti save aktif dengan versi tersebut.";
-                    new AlertDialog.Builder(a).setTitle("Tinjau konflik Cloud")
+                    new KxDialog(a).setTitle("Tinjau konflik Cloud")
                             .setMessage(detail)
                             .setNegativeButton("Pertahankan lokal", (d, w) ->
-                                    Toast.makeText(a, "Save lokal dipertahankan. Tidak ada upload otomatis.",
+                                    KxToast.make(a, "Save lokal dipertahankan. Tidak ada upload otomatis.",
                                             Toast.LENGTH_LONG).show())
                             .setPositiveButton("Pulihkan Cloud", (d, w) -> restoreCloudSave())
                             .setOnCancelListener(d -> { })
                             .show();
                 });
             } catch (Exception failure) {
-                leagueMain.post(() -> Toast.makeText(a,
+                leagueMain.post(() -> KxToast.make(a,
                         "Konflik terdeteksi, tetapi metadata Cloud belum dapat dibaca: "
                                 + failure.getMessage() + ". Save lokal tetap aman.",
                         Toast.LENGTH_LONG).show());
@@ -5813,10 +5813,10 @@ public final class GameScreens implements GameShell.Renderer {
         final NativeCloudSaveCoordinator.SessionSnapshot session = host.captureCloudSession();
         if (accountId == null || accountId.trim().isEmpty() || session == null
                 || !accountId.equals(session.accountId) || !host.isCloudSessionCurrent(session)) {
-            Toast.makeText(a, "Login akun diperlukan untuk melihat penggunaan Cloud.", Toast.LENGTH_LONG).show();
+            KxToast.make(a, "Login akun diperlukan untuk melihat penggunaan Cloud.", Toast.LENGTH_LONG).show();
             return;
         }
-        Toast.makeText(a, "Memeriksa penggunaan penyimpanan Cloud…", Toast.LENGTH_SHORT).show();
+        KxToast.make(a, "Memeriksa penggunaan penyimpanan Cloud…", Toast.LENGTH_SHORT).show();
         leagueExecutor.execute(() -> {
             try {
                 NativeCloudSaveApiClient api = host.cloudSaveApi(session.credential);
@@ -5834,14 +5834,14 @@ public final class GameScreens implements GameShell.Renderer {
                         + "\n\nSemua revisi tetap disimpan. Tidak ada penghapusan otomatis.";
                 leagueMain.post(() -> {
                     if (!host.isCloudSessionCurrent(session)) {
-                        Toast.makeText(a, "Sesi akun berubah. Data penggunaan tidak ditampilkan.", Toast.LENGTH_LONG).show();
+                        KxToast.make(a, "Sesi akun berubah. Data penggunaan tidak ditampilkan.", Toast.LENGTH_LONG).show();
                         return;
                     }
-                    new AlertDialog.Builder(a).setTitle("Penggunaan penyimpanan Cloud")
+                    new KxDialog(a).setTitle("Penggunaan penyimpanan Cloud")
                             .setMessage(detail).setPositiveButton("Tutup", null).show();
                 });
             } catch (Exception failure) {
-                leagueMain.post(() -> Toast.makeText(a, "Penggunaan Cloud gagal dibaca: "
+                leagueMain.post(() -> KxToast.make(a, "Penggunaan Cloud gagal dibaca: "
                         + failure.getMessage(), Toast.LENGTH_LONG).show());
             }
         });
@@ -5856,10 +5856,10 @@ public final class GameScreens implements GameShell.Renderer {
         final NativeCloudSaveCoordinator.SessionSnapshot session = host.captureCloudSession();
         if (accountId == null || accountId.trim().isEmpty() || session == null
                 || !accountId.equals(session.accountId) || !host.isCloudSessionCurrent(session)) {
-            Toast.makeText(a, "Login akun diperlukan untuk melihat riwayat Cloud.", Toast.LENGTH_LONG).show();
+            KxToast.make(a, "Login akun diperlukan untuk melihat riwayat Cloud.", Toast.LENGTH_LONG).show();
             return;
         }
-        Toast.makeText(a, "Memuat riwayat versi Cloud…", Toast.LENGTH_SHORT).show();
+        KxToast.make(a, "Memuat riwayat versi Cloud…", Toast.LENGTH_SHORT).show();
         leagueExecutor.execute(() -> {
             try {
                 NativeCloudSaveApiClient api = host.cloudSaveApi(session.credential);
@@ -5889,23 +5889,23 @@ public final class GameScreens implements GameShell.Renderer {
                 }
                 leagueMain.post(() -> {
                     if (!host.isCloudSessionCurrent(session)) {
-                        Toast.makeText(a, "Sesi akun berubah. Riwayat tidak dibuka.", Toast.LENGTH_LONG).show();
+                        KxToast.make(a, "Sesi akun berubah. Riwayat tidak dibuka.", Toast.LENGTH_LONG).show();
                         return;
                     }
                     if (ids.isEmpty()) {
-                        new AlertDialog.Builder(a).setTitle("Riwayat Cloud")
+                        new KxDialog(a).setTitle("Riwayat Cloud")
                                 .setMessage((beforeRevision > 0 ? "Tidak ada versi yang lebih lama." : "Belum ada riwayat versi untuk slot karier ini."))
                                 .setPositiveButton("Tutup", null).show();
                         return;
                     }
-                    new AlertDialog.Builder(a).setTitle("Riwayat versi Cloud")
+                    new KxDialog(a).setTitle("Riwayat versi Cloud")
                             .setItems(labels.toArray(new String[0]), (dialog, which) -> {
                                 long selected = ids.get(which);
                                 if (selected == -1L) {
                                     showCloudRevisionHistory(nextBeforeRevision);
                                     return;
                                 }
-                                new AlertDialog.Builder(a).setTitle("Pulihkan revisi " + selected + "?")
+                                new KxDialog(a).setTitle("Pulihkan revisi " + selected + "?")
                                         .setMessage("Versi ini akan dipasang sebagai save lokal setelah pemeriksaan keamanan. Riwayat dan versi Cloud terbaru tidak diubah. Jika memilih versi lama, upload berikutnya akan mendeteksi konflik dengan versi Cloud terbaru; tidak ada penimpaan otomatis.")
                                         .setNegativeButton("Batal", null)
                                         .setPositiveButton("Lanjutkan", (d, w) -> restoreCloudSave(selected))
@@ -5913,7 +5913,7 @@ public final class GameScreens implements GameShell.Renderer {
                             }).setNegativeButton("Tutup", null).show();
                 });
             } catch (Exception failure) {
-                leagueMain.post(() -> Toast.makeText(a, "Riwayat Cloud gagal dimuat: "
+                leagueMain.post(() -> KxToast.make(a, "Riwayat Cloud gagal dimuat: "
                         + failure.getMessage(), Toast.LENGTH_LONG).show());
             }
         });
@@ -5928,10 +5928,10 @@ public final class GameScreens implements GameShell.Renderer {
         final int changeAtStart = documentAtStart == null ? -1 : documentAtStart.changeCount();
         final String accountAtStart = host.cloudAccountId();
         if (accountAtStart == null || accountAtStart.trim().isEmpty()) {
-            Toast.makeText(a, "Login akun diperlukan untuk Cloud.", Toast.LENGTH_LONG).show();
+            KxToast.make(a, "Login akun diperlukan untuk Cloud.", Toast.LENGTH_LONG).show();
             return;
         }
-        new AlertDialog.Builder(a).setTitle(selectedRevision > 0
+        new KxDialog(a).setTitle(selectedRevision > 0
                         ? "Pulihkan revisi Cloud " + selectedRevision : "Pulihkan save Cloud")
                 .setMessage("Save aktif hanya akan diganti jika tidak berubah selama proses unduhan dan akun masih sama. Versi lokal tidak akan ditimpa bila ada perubahan baru.")
                 .setNegativeButton("Batal", null)
@@ -5960,25 +5960,25 @@ public final class GameScreens implements GameShell.Renderer {
                             leagueMain.post(() -> {
                                 if (!host.isCloudSessionCurrent(session)) {
                                     host.clearCloudRestoreStage();
-                                    Toast.makeText(a, "Sesi akun berubah saat download. Save lokal tidak diubah.", Toast.LENGTH_LONG).show();
+                                    KxToast.make(a, "Sesi akun berubah saat download. Save lokal tidak diubah.", Toast.LENGTH_LONG).show();
                                     return;
                                 }
                                 if (host.save() != documentAtStart
                                         || (documentAtStart != null && documentAtStart.changeCount() != changeAtStart)) {
                                     host.clearCloudRestoreStage();
-                                    Toast.makeText(a, "Save lokal berubah selama download. Versi Cloud tidak dipasang agar perubahan terbaru aman.", Toast.LENGTH_LONG).show();
+                                    KxToast.make(a, "Save lokal berubah selama download. Versi Cloud tidak dipasang agar perubahan terbaru aman.", Toast.LENGTH_LONG).show();
                                     return;
                                 }
                                 host.loadDocument(restored);
                                 if (host.save() != restored) {
-                                    Toast.makeText(a, "Save Cloud gagal dipasang. Salinan pemulihan terenkripsi tetap tersedia untuk dicoba lagi.", Toast.LENGTH_LONG).show();
+                                    KxToast.make(a, "Save Cloud gagal dipasang. Salinan pemulihan terenkripsi tetap tersedia untuk dicoba lagi.", Toast.LENGTH_LONG).show();
                                     return;
                                 }
-                                Toast.makeText(a, "Save Cloud siap dipulihkan · revisi " + download.revision
+                                KxToast.make(a, "Save Cloud siap dipulihkan · revisi " + download.revision
                                         + ". Penyimpanan lokal akan dikonfirmasi setelah autosave selesai.", Toast.LENGTH_LONG).show();
                             });
                         } catch (Exception failure) {
-                            leagueMain.post(() -> Toast.makeText(a, "Pemulihan dibatalkan: " + failure.getMessage(), Toast.LENGTH_LONG).show());
+                            leagueMain.post(() -> KxToast.make(a, "Pemulihan dibatalkan: " + failure.getMessage(), Toast.LENGTH_LONG).show());
                         }
                     });
                 }).show();

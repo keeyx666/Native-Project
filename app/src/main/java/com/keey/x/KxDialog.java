@@ -19,6 +19,40 @@ public final class KxDialog extends AlertDialog.Builder {
 
     public KxDialog(Context c) { super(c); origin = c; }
 
+    // Keep fixed dialog copy bilingual even when a screen uses a direct string literal.
+    @Override public KxDialog setTitle(CharSequence title) {
+        super.setTitle(title == null ? null : Lang.t(title.toString()));
+        return this;
+    }
+
+    @Override public KxDialog setMessage(CharSequence message) {
+        super.setMessage(message == null ? null : Lang.t(message.toString()));
+        return this;
+    }
+
+    @Override public KxDialog setPositiveButton(CharSequence text, android.content.DialogInterface.OnClickListener listener) {
+        super.setPositiveButton(text == null ? null : Lang.t(text.toString()), listener);
+        return this;
+    }
+
+    @Override public KxDialog setNegativeButton(CharSequence text, android.content.DialogInterface.OnClickListener listener) {
+        super.setNegativeButton(text == null ? null : Lang.t(text.toString()), listener);
+        return this;
+    }
+
+    @Override public KxDialog setNeutralButton(CharSequence text, android.content.DialogInterface.OnClickListener listener) {
+        super.setNeutralButton(text == null ? null : Lang.t(text.toString()), listener);
+        return this;
+    }
+
+    @Override public KxDialog setItems(CharSequence[] items, android.content.DialogInterface.OnClickListener listener) {
+        CharSequence[] localized = items == null ? null : new CharSequence[items.length];
+        if (items != null) for (int i = 0; i < items.length; i++)
+            localized[i] = items[i] == null ? null : Lang.t(items[i].toString());
+        super.setItems(localized, listener);
+        return this;
+    }
+
     /** Activity pemilik masih hidup? (dialog dari kerja latar bisa datang setelah layar ditutup). */
     static boolean alive(Context c) {
         while (c instanceof android.content.ContextWrapper) {
