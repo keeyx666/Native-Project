@@ -24,6 +24,7 @@ try:
     from crilayla import CrilaylaError, extract_cpk_payload
     from pes2018_model_structarray_probe import inspect as inspect_model
     from pes2018_wesys_skl_parser import parse as parse_skl
+    from fmdl_mesh_inventory import inspect as inspect_fmdl
 except ImportError:
     from tools.pes_model.pes18_x360_database_extract import (
         cpk_entry_absolute_range,
@@ -32,6 +33,7 @@ except ImportError:
     from tools.pes_model.crilayla import CrilaylaError, extract_cpk_payload
     from tools.pes_model.pes2018_model_structarray_probe import inspect as inspect_model
     from tools.pes_model.pes2018_wesys_skl_parser import parse as parse_skl
+    from tools.pes_model.fmdl_mesh_inventory import inspect as inspect_fmdl
 
 MODEL_EXTENSIONS = {".model", ".fmdl", ".skl"}
 MAX_CANDIDATES = 5000
@@ -254,7 +256,27 @@ def census_cpk(
                     else:
                         item["status"] = "skl_not_wesys_wrapped"
                 else:
-                    item["status"] = "fmdl_inventory_pending"
+                    probe_path = temp_root / f"{len(results):05d}.fmdl"
+                    probe_path.write_bytes(wesys_decoded)
+                    try:
+                        fmdl = inspect_fmdl(probe_path, temp_root)
+                        mesh_rows = fmdl.get("meshes", [])
+                        item["fmdl"] = {
+                            "version_hex": fmdl.get("version_hex"),
+                            "section0_blocks": fmdl.get("section0_blocks", {}),
+                            "mesh_count": fmdl.get("mesh_count", 0),
+                            "vertex_count_sum": sum(
+                                int(mesh.get("vertex_count", 0)) for mesh in mesh_rows
+                            ),
+                            "vertex_format_ids": sorted({
+                                mesh.get("vertex_format_id") for mesh in mesh_rows
+                                if mesh.get("vertex_format_id") is not None
+                            }),
+                        }
+                        item["status"] = "fmdl_descriptor_inventory_passed"
+                    except Exception as exc:
+                        item["status"] = "fmdl_signature_or_descriptor_rejected"
+                        item["structural_error"] = str(exc)[:500]
             except (CensusError, CrilaylaError, OSError, ValueError) as exc:
                 item["status"] = "candidate_rejected"
                 item["error"] = str(exc)[:500]
@@ -307,6 +329,12 @@ def census_cpk(
         "status_counts": dict(sorted(status_counts.items())),
         "path_category_counts": dict(sorted(category_counts.items())),
         "model_v19_structurally_validated_count": len(model_rows),
+        "fmdl_descriptor_inventory_passed_count": sum(
+            row.get("status") == "fmdl_descriptor_inventory_passed" for row in results
+        ),
+        "skl_structurally_validated_count": sum(
+            row.get("status") == "skl_structurally_validated" for row in results
+        ),
         "torso_candidate_count": len(torso_candidates),
         "torso_candidates": torso_candidates,
         "entries": results,
@@ -344,6 +372,8 @@ def main() -> int:
         "model_asset_candidate_count": report["model_asset_candidate_count"],
         "status_counts": report["status_counts"],
         "model_v19_structurally_validated_count": report["model_v19_structurally_validated_count"],
+        "fmdl_descriptor_inventory_passed_count": report["fmdl_descriptor_inventory_passed_count"],
+        "skl_structurally_validated_count": report["skl_structurally_validated_count"],
         "torso_candidate_count": report["torso_candidate_count"],
     }, ensure_ascii=False))
     return 0
