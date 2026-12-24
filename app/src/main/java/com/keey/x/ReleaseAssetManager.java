@@ -8,10 +8,10 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.security.MessageDigest;
 import java.util.*;
-/** Verified on-demand downloader for the 19 curated assets currently present in Release leeyx-body-v11. */
+/** Verified on-demand downloader for the 22 assets in Release leeyx-body-v11. */
 public final class ReleaseAssetManager {
  public static final String RELEASE_TAG="leeyx-body-v11";
- public static final long TOTAL_BYTES=7251086568L;
+ public static final long TOTAL_BYTES=7742920860L;
  private static final List<Asset> ASSETS=Collections.unmodifiableList(Arrays.asList(
         new Asset(1, "COACH-MANAGER.MASTERLEAGUE.zip", 237506420L, "ac97cc961bef71db2f12835555c2e25b482d53a815e26ff9d82a2d3ae9e49398", 898474431L),
         new Asset(2, "dt32_x36.cpk", 267567962L, "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b", 897214392L),
@@ -20,13 +20,16 @@ public final class ReleaseAssetManager {
         new Asset(5, "dt35_x36.cpk", 101075947L, "39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51", 897213449L),
         new Asset(6, "dt36_x36.cpk", 1720875070L, "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347", 897201581L),
         new Asset(7, "dt40_all.cpk", 156810330L, "d47885e08f2f356f3397722fa2804fb5694d93975369afc936ba63b5fed61f7b", 897200603L),
+        new Asset(8, "dt41_bra_all.cpk", 429123742L, "50f8a1f40e4481bd6c873f4c7dbd0a377569ad01b90ca19394bbcf3a29e570c7", 897198317L),
         new Asset(9, "dt41_eng_all.cpk", 564536076L, "fb5acc5f17c96b8b23ce0215cbc1ecf62750c4ee7b0c95b1a4c74876aa7b44cb", 897195604L),
         new Asset(10, "dt42_x36.cpk", 68122L, "caf501f13f72f86cec5be8a56abb70ad5912a5c287b156e8d2cb80bec86a2807", 897195454L),
+        new Asset(11, "dt43_bra_x36.cpk", 230174L, "a69a372cd67a830bceb569f1b6c7e43ffc98fdec8846071c675ea06ad2e24121", 897198234L),
         new Asset(12, "dt43_eng_x36.cpk", 264302L, "bfdef6cb5b1bad2bfff78fe3fd348d92e0300daa839ba7da3495442078671629", 897195525L),
         new Asset(13, "dt44_all.cpk", 881862840L, "e4ef242f511dab103804ed4e2e62ff464840b8ba402a7e043e748568a6f5e87e", 897191478L),
         new Asset(14, "dt70_x36.cpk", 416431776L, "6bc70f45d0f3bad14b5b67c86eb5de917ccabbb7e95843944da0da4e62daa095", 897188404L),
         new Asset(15, "dt90_x36.cpk", 1819080L, "2900002264f39493102116593be050b882a8099c588d661dee216963ab39b786", 897191133L),
         new Asset(16, "MINI.PATCH.PES18.V1.zip", 2074976814L, "992fad397b15a97729b64dc69d4ae2413da05d164caa45aba91ff6e122644f2d", 895265278L),
+        new Asset(17, "New.Body.Global.Model.v11.zip", 62480376L, "177d7350c27326b4b0f42c0d35ed165babb029cc16d6824985c3ed63fb6ca84a", 893780623L),
         new Asset(18, "nxeart", 729088L, "964ace6be4f0ffb757a25f4a0c957fbb138027a8b19ae471f45831ad53c20b7f", 897191271L),
         new Asset(19, "PATCH.TURF_PITCH_RUMPUT.zip", 348932442L, "2f915196c03339f6304bf4308383c95e53e6cc9213ddd3456d6593e72097f720", 898467406L),
         new Asset(20, "ROOM.PRESS.CONFERENCE.MASTERLEAGUE.zip", 62552154L, "e0c3d27f6583246f2209e8bde257263d751b7a2fb05fa82d3df63c2852268ed7", 898479012L),
