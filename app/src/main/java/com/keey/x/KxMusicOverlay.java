@@ -1482,8 +1482,7 @@ public final class KxMusicOverlay {
         playerArtStage = stage;
         playerModelView = new KxMusicModelView(a);
         centerCassetteView = new KxCassetteView(a, artworkAccent);
-        FrameLayout.LayoutParams fill = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
-        stage.addView(playerModelView, fill);
+        stage.addView(playerModelView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         stage.addView(centerCassetteView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
         String selected = a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "cassette");
         applyCenterPlayerModel(selected);
