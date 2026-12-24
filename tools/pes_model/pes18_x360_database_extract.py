@@ -126,7 +126,8 @@ def cpk_crc_report_fields(diagnostics: dict[str, str]) -> dict[str, str]:
     mapping = {
         "stored_crc32": "zlib_crc32_cpk_stored",
         "decoded_crc32": "zlib_crc32_cpk_decoded",
-        "stored_cri_crc32": "cri_crc32_cpk_stored",
+        "stored_cri_crc32": "cri_crc32_cpk_stored_seed0",
+        "stored_cri_file_crc32": "cri_cpk_file_crc32_seed_file_size",
         "decoded_cri_crc32": "cri_crc32_cpk_decoded",
         "wesys_decoded_crc32": "zlib_crc32_wesys_decoded",
         "wesys_decoded_cri_crc32": "cri_crc32_wesys_decoded",
@@ -461,7 +462,7 @@ def _extract_from_verified_package(
                     "sha256": hashlib.sha256(decoded).hexdigest(),
                     **cpk_crc_report_fields(selected["crc_diagnostics"]),
                     "crc_diagnostics": selected["crc_diagnostics"],
-                    "cri_crc_input": "stored_packed_payload",
+                    "cri_crc_input": "stored_packed_payload_seeded_by_FileSize",
                     "toc_crc_match": selected.get("toc_crc_match"),
                     "offset_validation": "CPK_ContentOffset_plus_FileOffset",
                     "crc_validation": "CRI_CPK_file_crc_seeded_by_stored_FileSize",
