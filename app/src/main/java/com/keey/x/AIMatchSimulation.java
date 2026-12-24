@@ -65,7 +65,7 @@ public final class AIMatchSimulation {
     /** Begin recording before the first tick so Watch and Skip produce the same replay. */
     public void prepareReplay(String homeName, String awayName) {
         if (replayRecorder != null) return;
-        replayRecorder = new MatchReplay.Recorder(homeName, awayName, seed, engine);
+        replayRecorder = new MatchReplay.Recorder(homeName, awayName, seed, mineIsHome, engine);
         engine.setReplayRecorder(replayRecorder);
     }
 
