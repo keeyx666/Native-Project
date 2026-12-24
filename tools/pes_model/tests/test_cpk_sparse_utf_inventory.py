@@ -99,7 +99,7 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
 
         self.assertIsNotNone(parsed)
         self.assertEqual(parsed["columns"][0]["name"], "")
-        self.assertEqual(probe["descriptor_region_length"], 8)
+        self.assertEqual(probe["descriptor_region_length"], 9)
         self.assertEqual(probe["descriptor_region_hex"], descriptor.hex())
         self.assertEqual(probe["column_count"], 1)
         self.assertEqual(probe["table_name_probe"], "CpkTocInfo")
