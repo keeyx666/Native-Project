@@ -104,3 +104,75 @@ Earlier PHASE279 extension inventory covered only dt32–dt35 and explicitly did
 
 ## Status
 Coverage scope correction committed to the working branch: Brazil CPK intentionally excluded. The 12-CPK inventory run #101 completed successfully and its evidence is summarized above. The additional-archive integrity/container inventory completed successfully. Semantic inspection of the nested callname CPKs, language CPK, save data and APK remains separate work; `0.zip` remains reference-only. Runtime animation validation is still pending. This phase does not claim a working animated player or completed 3D match engine.
+
+## Strict CPK directory-schema re-audit — 2026-12-24
+
+The earlier batch counter treated a readable table named `CpkTocInfoEx` as a parsed directory, even when required file-directory column names had not resolved. The parser/report gate was tightened: a package is counted as `parsed` only when a TOC table contains the required `FileName`, `FileOffset`, `FileSize`, and `ExtractSize` columns and at least one non-empty filename row. A readable packet or table name alone is no longer sufficient.
+
+### Verified run and result
+
+- Audit run: [51555050090](https://github.com/keeyx666/Native-Project/actions/runs/51555050090)
+- Tested code commit: `32ea46ea4b70bcb402a032545f1c8489195f8cb2`
+- Artifact: `pes2018-extra-release-assets-audit`, artifact ID `17755853362`
+- Artifact size: 183,192,767 bytes
+- Artifact SHA-256: `a7389b8c9510a9323ef5b700d79ded9915e94751697102d0037d9b1ebf5ce1e5`
+- All 16 workflow steps completed successfully. Here SUCCESS means the archive-integrity gates and downstream audit steps passed; inner CPK coverage remains explicitly partial.
+
+| Metric | Result |
+|---|---:|
+| CPK members expected/listed | 36 / 36 |
+| Outer RAR-member extraction size + CRC verified | 36 / 36 |
+| STFS wrappers validated and inner CPK hashes verified | 36 / 36 |
+| Inner CPK directory schemas parsed | 16 |
+| Inner CPK directory schemas partial | 19 |
+| Inner CPK inventory failed | 1 |
+| Batch `audit_status` | `partial` |
+| DpFileList active entries matched one-to-one to the 36 packages | 36 / 36 |
+| Missing DpFileList names, extra packages, duplicate DpFileList names | 0 / 0 / 0 |
+
+The 16 usable directory inventories are CPK indices 00, 04, 10, 11, 12, 14, 15, 19, 20, 21, 25, 26, 27, 28, 32, and 34. Fifteen are `CpkMode=3`; index 04 is `CpkMode=1`.
+
+### Three mode-3 TOCs with unresolved leading column-name offsets
+
+CPK indices 01, 13, and 24 all expose a readable `CpkTocInfoEx` table and a readable string pool containing the expected names, but their first three 5-byte column descriptors do not resolve the name offsets:
+
+```text
+5a70000014
+5a7d00001c
+54814cc660
+```
+
+The remaining descriptors line up with the valid mode-3 `CpkTocInfoEx` schema. In particular, the descriptors for `ExtractSize`, `FileOffset`, `ID`, `UserString`, and `CRC` are readable. The table's descriptor region is 44 bytes because the `UserString` column carries a 4-byte schema/default value in addition to the eight 5-byte descriptors; this is not evidence of a 3-byte padding variant.
+
+The same three raw leading descriptors recur in all three packages. Do not assign the three unresolved fields by their apparent order alone and do not use the readable string pool as proof of the offsets.
+
+### Sixteen mode-5 TOCs form a separate unresolved family
+
+CPK indices 02, 05–09, 16–18, 22–23, 29–31, 33, and 35 have `CpkMode=5`. Their TOC packet tag bytes do not equal the literal `TOC ` tag, but the bounded payload at the declared TOC location begins with `@UTF` and names a `CpkTocInfoEx` table. The current reader can safely capture the UTF layout diagnostics using the CPK header's declared `TocSize`, but the TOC schema is not resolved.
+
+All 16 share this exact 44-byte descriptor-region value:
+
+```text
+5af405d0045a302c750c542feb9f245468ffe72e560ecd372a54ec18d0452a70000048000000005400000053
+```
+
+Their associated `CpkExtendId` ITOC tables have two 5-byte descriptors with raw bytes `5af405d004` and `5a302c750c`; both names remain unresolved under the standard UTF schema. Their `CpkEtocInfo` and `CpkGtocInfo` tables are independently readable. This is a consistent mode-5 family signature, not proof of the encryption/obfuscation algorithm or of the meaning of the unresolved columns.
+
+CPK index 03 is a separate failure: its STFS wrapper and inner CPK hash passed, but the CPK-header packet failed the current CRI UTF parser. It remains `failed`, not a confirmed corrupt or unusable game archive.
+
+### Format-reference cross-check and interpretation boundary
+
+The standard CRI UTF readers in [vgmstream's `cri_utf.c`](https://github.com/vgmstream/vgmstream/blob/master/src/util/cri_utf.c) and [CriPakTools](https://github.com/esperknight/CriPakTools/blob/master/CriPakTools/CPK.cs) read each column as one flag/type byte followed by a big-endian 32-bit string offset. This supports retaining the existing 5-byte descriptor baseline; it does not explain the PES18 unresolved name offsets.
+
+The [PyCriCodecs CPK notes](https://github-wiki-see.page/m/Youjose/CriCodecs/wiki/Docs-and-Thoughts) document observed CPK modes 0–3 and explicitly leave modes 4/5 as unconfirmed in that implementation. This is a limit of that reference's observations, not proof that mode 5 is invalid.
+
+The independent [cpk-runtime UTF implementation](https://github.com/BogdanLask/cpk-runtime) documents an optional LCG-XOR transformation applied to an entire UTF table when the initial `@UTF` magic is absent. The current mode-5 payload samples already begin with `@UTF`, so that exact whole-table fallback does not, by itself, explain the observed descriptor bytes. No alternate transform or field reinterpretation is enabled from this evidence.
+
+### Status and next action
+
+- Outer package integrity and the DpFileList-to-STFS package join are complete and verified.
+- Strict inner-directory coverage is 16/36; the batch is correctly labelled `partial`.
+- CPK 01/13/24 and the 16 mode-5 packages remain unresolved at the TOC schema/descriptor layer.
+- CPK 03 remains a separate CPK-header UTF failure.
+- No player IDs, attributes, assignments, or statistics are inferred from these directory tables.
+- Keep the 5-byte UTF descriptor parser unchanged. The next investigation should compare raw schema and ITOC payload bytes from a bounded sample of one mode-3 unresolved CPK and one mode-5 CPK against a known-good mode-3 CPK, with any candidate transform evaluated on complete synthetic fixtures before it is considered for production parsing.
