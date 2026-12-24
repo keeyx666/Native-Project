@@ -4373,6 +4373,9 @@ public final class GameScreens implements GameShell.Renderer {
         if (!VipStatus.active(a))
             return vipBenefitLocked("MUSIK VIP", "Playlist, tambah lagu, equalizer, kontrol volume, timer tidur, overlay musik, dan pemutaran background tersedia saat entitlement VIP aktif. Akses Free tetap dapat memainkan fitur inti KeeyX.");
         LinearLayout p = newPage();
+        addPageIntro(p, "PENGATURAN / PEMUTAR MUSIK", "KeeyX Music Player",
+                "Kelola pustaka lagu, antrean, mode putar, timer, dan tombol player terpadu.",
+                "VIP · Audio");
         LinearLayout box = ui.section(a.getString(R.string.music_player_title).toUpperCase(Locale.ROOT), null);
         box.addView(ui.text(a.getString(R.string.music_player_description), 12, ui.MUTED, false), ui.margins(0, 0, 0, 12));
         android.widget.Button choose = ui.accentButton(a.getString(R.string.music_choose_files));
@@ -4730,6 +4733,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View generalSettings() {
         LinearLayout p = newPage();
+        addPageIntro(p, "PENGATURAN / UMUM", "Preferensi KeeyX",
+                "Atur bahasa, tema dasar, musik otomatis, getaran, dan informasi aplikasi.",
+                KxVersion.label());
         LinearLayout lang = ui.section(a.getString(R.string.language_title).toUpperCase(Locale.ROOT), null);
         android.widget.Button pick = ui.accentButton(a.getString(R.string.choose_language) + " · "
                 + KeeyXLocale.displayName(KeeyXLocale.getTag(a)));
@@ -4785,6 +4791,9 @@ public final class GameScreens implements GameShell.Renderer {
     private View accountScreen() {
         LinearLayout p = newPage();
         boolean signedIn = KxAccount.hasLogin(a);
+        addPageIntro(p, "PENGATURAN / AKUN", "Akun KeeyX",
+                "Kelola sesi akun, autentikasi, dan status layanan yang terhubung ke server KeeyX.",
+                signedIn ? "Sudah login" : "Belum login");
         boolean server = NativeBackendConfig.fromBuildConfig().isAuthConfigured();
         LinearLayout acc = ui.section("STATUS AKUN", null);
         acc.addView(ui.text(signedIn ? "Sudah login" : "Belum login", 18, ui.TEXT, true), ui.margins(0, 0, 0, 4));
@@ -5416,6 +5425,9 @@ public final class GameScreens implements GameShell.Renderer {
     private View saveManager() {
         LinearLayout p = newPage();
         SaveFileCodec.SaveDocument d = host.save();
+        addPageIntro(p, "PENGATURAN / SAVE", "Save & Cadangan",
+                "Buka, impor, ekspor, dan pulihkan karier .Xsave. File asli tetap aman saat ekspor.",
+                d == null ? "Belum ada save" : d.hasUnexportedChanges() ? "Ada perubahan" : "Save siap");
         LinearLayout box = ui.section("SAVE MANAGER", null);
         if (d == null) {
             box.addView(ui.num("Belum ada save", 24, ui.TEXT));
@@ -5891,6 +5903,9 @@ public final class GameScreens implements GameShell.Renderer {
     /** Tab Tampilan: kontrol Biasa/Transparan, transparansi, dan tingkat gelap seperti index. */
     private View displaySettings() {
         LinearLayout p = newPage();
+        addPageIntro(p, "PENGATURAN / TAMPILAN", "Mode Tampilan",
+                "Sesuaikan permukaan visual aplikasi, transparansi, dan tingkat gelap latar.",
+                VipStatus.active(a) ? "Opsi VIP tersedia" : "Mode standar");
         p.addView(glassCard(), ui.margins(0, 0, 0, 12));
         return wrap(p);
     }
@@ -5898,6 +5913,9 @@ public final class GameScreens implements GameShell.Renderer {
     /** Tab Tema: palet klub, aksen bebas, dan preset VIP dipisah dari pengaturan permukaan. */
     private View themeSettings() {
         LinearLayout p = newPage();
+        addPageIntro(p, "PENGATURAN / TEMA", "Identitas Visual",
+                "Atur aksen, palet, dan preset agar seluruh halaman tetap konsisten dengan identitas KeeyX.",
+                VipStatus.active(a) ? "Kustomisasi VIP" : "Tema KeeyX");
         p.addView(themeCard(), ui.margins(0, 0, 0, 12));
         return wrap(p);
     }
@@ -5974,6 +5992,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View vipBenefitLocked(String heading, String description) {
         LinearLayout p = newPage();
+        addPageIntro(p, "PENGATURAN / AKSES VIP", heading,
+                "Fitur ini tersedia saat entitlement KeeyX VIP aktif.",
+                "Fitur VIP");
         LinearLayout box = ui.section(heading, "Benefit KeeyX VIP");
         box.addView(ui.text(description, 12.5f, ui.MUTED, false));
         android.widget.Button go = ui.accentButton("Lihat status dan benefit VIP");
@@ -5986,6 +6007,9 @@ public final class GameScreens implements GameShell.Renderer {
     private View vipScreen() {
         LinearLayout p = newPage();
         boolean on = VipStatus.active(a);
+        addPageIntro(p, "PENGATURAN / VIP", "KeeyX VIP",
+                "Periksa status entitlement, aktifkan kode resmi, dan lihat pembagian fitur Gratis dan VIP.",
+                on ? "VIP aktif" : "KeeyX Free");
         boolean localCodeActive = NativeProCode.isActive(a);
         long until = localCodeActive ? NativeProCode.activeUntil(a) : 0L;
         final String dev = NativeProCode.deviceId(a);
@@ -6331,6 +6355,9 @@ public final class GameScreens implements GameShell.Renderer {
         if (!VipStatus.active(a))
             return vipBenefitLocked("TOMBOL VOLUME VIP", "Tombol volume mengambang di atas aplikasi lain merupakan benefit VIP. Status VIP diverifikasi melalui entitlement KeeyX.");
         LinearLayout p = newPage();
+        addPageIntro(p, "PENGATURAN / KONTROL TERPADU", "Tombol Volume & Musik",
+                "Atur tampilan kontrol mengambang. Ketuk membuka volume, tahan membuka player, geser untuk memindahkan.",
+                "VIP · Overlay");
         final android.content.SharedPreferences vp = a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE);
         if (!"custom".equals(vp.getString("cmode", "app")) && !"album".equals(vp.getString("cmode", "app")))
             vp.edit().putInt("c1", ui.ACCENT | 0xFF000000).putInt("c2", ui.ACCENT2 | 0xFF000000).apply();
