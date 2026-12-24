@@ -703,8 +703,8 @@ public final class GameShell {
         exit.setPadding(ui.dp(5), 0, ui.dp(5), 0);
         exit.setBackground(ui.ripple(
                 ui.rect(KxUi.alpha(0xFFFF5A5A, 0.12f), 10, KxUi.alpha(0xFFFF7A7A, 0.6f)), 10));
-        exit.setContentDescription("Kembali ke pilihan dunia");
-        exit.setOnClickListener(v -> open("mode-select", null));
+        exit.setContentDescription("Keluar dari aplikasi KeeyX");
+        exit.setOnClickListener(v -> confirmExit());
         controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(30)));
 
         LinearLayout controlIcons = ui.hbox();
