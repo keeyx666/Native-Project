@@ -746,5 +746,6 @@ public final class Lang {
         put("PROGRES TERPISAH", "SEPARATE PROGRESS");
         put("X League memakai data kompetisi server. X Majesty memakai poin dan peringkat global. Keduanya tidak mengubah karier Offline atau file .Xsave.",
                 "X League uses server-owned competition data. X Majesty uses global points and rankings. Neither changes the Offline career or .Xsave files.");
+        put("Choose app language", "Choose app language");
     }
 }

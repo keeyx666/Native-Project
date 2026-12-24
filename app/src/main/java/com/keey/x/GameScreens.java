@@ -138,7 +138,15 @@ public final class GameScreens implements GameShell.Renderer {
         ui = shell.ui();
         land = shell.isLandscape();
         SaveFileCodec.SaveDocument d = host.save();
-        if ("mode-select".equals(section)) return NativeModeSelector.build(a, new int[]{ui.BG, ui.PANEL, ui.TEXT, ui.MUTED, ui.ACCENT, ui.ACCENT2, ui.LINE}, land, mode -> { if ("legacy".equals(mode)) shell.open("ml", "Menu"); else if ("league".equals(mode)) shell.open("league", "Beranda"); else if ("majesty".equals(mode)) shell.open("majesty", "Beranda"); });
+        if ("mode-select".equals(section)) return NativeModeSelector.build(a,
+                new int[]{ui.BG, ui.PANEL, ui.TEXT, ui.MUTED, ui.ACCENT, ui.ACCENT2, ui.LINE},
+                land,
+                mode -> {
+                    if ("legacy".equals(mode)) shell.open("ml", "Menu");
+                    else if ("league".equals(mode)) shell.open("league", "Beranda");
+                    else if ("majesty".equals(mode)) shell.open("majesty", "Beranda");
+                },
+                v -> host.languagePicker());
         if (d == null && !"settings".equals(section) && !"database".equals(section)
                 && !"mods".equals(section) && !"ml".equals(section)
                 && !"home/Online".equals(section + "/" + tab)

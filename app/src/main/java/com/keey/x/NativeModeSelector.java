@@ -39,7 +39,8 @@ public final class NativeModeSelector {
 
     private NativeModeSelector() { }
 
-    public static View build(Activity activity, int[] palette, boolean landscape, Listener listener) {
+    public static View build(Activity activity, int[] palette, boolean landscape,
+                             Listener listener, View.OnClickListener languagePicker) {
         final int bg = color(palette, 0, 0xFF080D16);
         final int panel = color(palette, 1, 0xFF121B29);
         final int text = color(palette, 2, 0xFFF3F5F8);
@@ -107,6 +108,21 @@ public final class NativeModeSelector {
         LinearLayout.LayoutParams mottoLp = new LinearLayout.LayoutParams(-1, -2);
         mottoLp.topMargin = dp(activity, 5);
         heroContent.addView(motto, mottoLp);
+
+        String languageLabel = "en".equals(KeeyXLocale.getTag(activity))
+                ? "EN  ·  English" : "ID  ·  Bahasa Indonesia";
+        TextView language = label(activity, languageLabel, 9.5f, accent, true);
+        language.setGravity(Gravity.CENTER);
+        language.setPadding(dp(activity, 11), dp(activity, 7), dp(activity, 11), dp(activity, 7));
+        language.setBackground(pill(activity, mix(panel, accent, 0.12f), mix(line, accent, 0.62f)));
+        language.setContentDescription(Lang.t("Choose app language"));
+        language.setFocusable(true);
+        language.setClickable(true);
+        language.setOnClickListener(languagePicker);
+        LinearLayout.LayoutParams languageLp = new LinearLayout.LayoutParams(-2, -2);
+        languageLp.topMargin = dp(activity, 12);
+        heroContent.addView(language, languageLp);
+
         hero.addView(heroContent, new FrameLayout.LayoutParams(-1, -2, Gravity.CENTER_VERTICAL));
         LinearLayout.LayoutParams heroLp = new LinearLayout.LayoutParams(-1, -2);
         heroLp.topMargin = dp(activity, landscape ? 13 : 18);
