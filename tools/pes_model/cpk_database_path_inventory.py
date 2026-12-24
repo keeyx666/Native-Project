@@ -93,6 +93,8 @@ def _inspect_report(report_path: Path, expected_name: str) -> tuple[dict, list[d
         status = "toc_unresolved"
     elif not usable_tables:
         status = "toc_schema_unresolved"
+    elif not entries:
+        status = "directory_entries_empty"
     else:
         status = "directory_schema_resolved"
 
