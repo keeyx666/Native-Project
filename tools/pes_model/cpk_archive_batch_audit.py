@@ -298,6 +298,9 @@ def summarize_inventory(report: dict[str, object], classify_path) -> dict[str, o
         "audio_path_candidates": report.get("audio_path_candidates") or candidates[:500],
         "database_path_candidate_count": int(report.get("database_path_candidate_count", len(report.get("database_path_candidates", [])))),
         "database_path_candidates": report.get("database_path_candidates", [])[:2000],
+        # Keep packet and schema diagnostics when compacting large CPK reports.
+        "packets": report.get("packets", []),
+        "directory_table_validation": report.get("directory_table_validation", {}),
         "directory_entries": compact_entries,
         "scan_prefix_bytes": report.get("scan_prefix_bytes"),
     }
