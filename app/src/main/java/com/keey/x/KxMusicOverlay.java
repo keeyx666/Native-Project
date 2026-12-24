@@ -944,7 +944,7 @@ public final class KxMusicOverlay {
         topPart = top;
 
         LinearLayout pl = playlist(land);
-        if (land && !compactPanel) pl.addView(navigationTabs(), 0, lp(-1, dp(42), 0, 0, 0, 8));
+        if (!compactPanel) pl.addView(navigationTabs(), 0, lp(-1, dp(42), 0, 0, 0, 8));
         int maxH = Math.max(dp(180), hgt - in[1] - in[3] - dp(160));
         int cw;
         if (land) {
