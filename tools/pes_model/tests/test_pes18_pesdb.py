@@ -14,16 +14,22 @@ from tools.pes_model.pes18_pesdb import (
 
 def player(pid: int, name: str) -> bytes:
     row = bytearray(192)
-    struct.pack_into("<I", row, 8, pid)
+    struct.pack_into(">I", row, 8, pid)
     row[144:144 + len(name)] = name.encode("utf-8")
     return bytes(row)
 
 
 def team(tid: int, name: str) -> bytes:
     row = bytearray(1400)
-    struct.pack_into("<I", row, 8, tid)
+    struct.pack_into(">I", row, 8, tid)
     row[24:24 + len(name)] = name.encode("utf-8")
     return bytes(row)
+
+
+def assignment(entry_id: int, pid: int, tid: int, tail: bytes = b"\\x00\\x00\\x00\\x00") -> bytes:
+    if len(tail) != 4:
+        raise ValueError("PlayerAssignment tail must be exactly four bytes")
+    return struct.pack(">III", entry_id, pid, tid) + tail
 
 
 class Pes18DatabaseTests(unittest.TestCase):
@@ -51,8 +57,23 @@ class Pes18DatabaseTests(unittest.TestCase):
         self.assertEqual(result["unique_id_count"], 1)
         self.assertEqual(result["duplicate_record_count"], 1)
 
+    def test_console_database_ids_are_big_endian(self):
+        player_result = parse_player_bin(player(0x0001A100, "Console Player"))
+        team_result = parse_team_bin(team(0x00000100, "Console FC"))
+        self.assertEqual(player_result["id_min"], 0x0001A100)
+        self.assertEqual(team_result["id_min"], 0x00000100)
+
+    def test_assignment_tail_is_opaque(self):
+        row = assignment(0x0000002A, 0x0001A100, 0x00000100, b"\\xA5\\x5A\\xC3\\x3C")
+        result = parse_player_assignment_bin(
+            row, {0x0001A100}, {0x00000100}
+        )
+        self.assertEqual(result["record_count"], 1)
+        self.assertEqual(result["unique_player_count"], 1)
+        self.assertEqual(result["unique_team_count"], 1)
+
     def test_assignment_cross_references(self):
-        result = parse_player_assignment_bin(struct.pack("<4I", 1, 101, 200, 0), {101}, {200})
+        result = parse_player_assignment_bin(assignment(1, 101, 200), {101}, {200})
         self.assertEqual(result["record_count"], 1)
         self.assertEqual(result["unique_player_team_links"], 1)
 
@@ -67,7 +88,7 @@ class Pes18DatabaseTests(unittest.TestCase):
     def test_reports_duplicate_player_team_link(self):
         row = struct.pack("<4I", 1, 101, 200, 0)
         result = parse_player_assignment_bin(
-            row + struct.pack("<4I", 2, 101, 200, 0), {101}, {200}
+            row + assignment(2, 101, 200), {101}, {200}
         )
         self.assertEqual(result["duplicate_player_team_link_count"], 1)
 
