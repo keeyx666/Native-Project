@@ -7360,9 +7360,60 @@ public final class GameScreens implements GameShell.Renderer {
 
     // ------------------------------------------------------------------ lewati laga
     private View skipButton() {
-        android.widget.Button b = ui.button("Lewati laga · dihitung KeeyX", true);
-        b.setOnClickListener(v -> confirmSkip());
-        return b;
+        LinearLayout row = new LinearLayout(a);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        android.widget.Button skip = ui.button("Lewati laga · dihitung KeeyX", true);
+        skip.setOnClickListener(v -> confirmSkip());
+        android.widget.Button replay = ui.button("Replay tersimpan", false);
+        replay.setOnClickListener(v -> showReplayLibrary());
+        LinearLayout.LayoutParams main = new LinearLayout.LayoutParams(0, -2, 1f);
+        LinearLayout.LayoutParams extra = new LinearLayout.LayoutParams(0, -2, 0.78f);
+        extra.leftMargin = dp(8);
+        row.addView(skip, main);
+        row.addView(replay, extra);
+        return row;
+    }
+
+    private int dp(float value) {
+        return Math.max(1, (int) (value * a.getResources().getDisplayMetrics().density + 0.5f));
+    }
+
+    private void showReplayLibrary() {
+        List<String> saved = MatchReplay.Store.listIds(a);
+        if (saved.isEmpty()) {
+            new KxDialog(a).setTitle("Replay tersimpan")
+                    .setMessage("Belum ada replay pertandingan. Putar atau simulasikan laga untuk membuat replay.")
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+        List<String> ids = new ArrayList<>();
+        List<String> labels = new ArrayList<>();
+        for (int i = 0; i < saved.size() && ids.size() < 12; i++) {
+            String id = saved.get(i);
+            try {
+                MatchReplay.Recording recording = MatchReplay.Store.load(a, id);
+                ids.add(id);
+                String date = DateTimeFormatter.ofPattern("dd MMM HH:mm", Locale.getDefault())
+                        .withZone(ZoneId.systemDefault()).format(Instant.ofEpochMilli(recording.createdAtMillis));
+                labels.add(recording.homeName + "  " + recording.homeGoals + " - "
+                        + recording.awayGoals + "  " + recording.awayName + "\n" + date);
+            } catch (Exception ignored) {
+                // One damaged file must not prevent other valid replays from appearing.
+            }
+        }
+        if (ids.isEmpty()) {
+            new KxDialog(a).setTitle("Replay tersimpan")
+                    .setMessage("File replay ditemukan, tetapi tidak ada yang bisa dibaca.")
+                    .setPositiveButton("OK", null).show();
+            return;
+        }
+        new KxDialog(a).setTitle("REPLAY PERTANDINGAN")
+                .setItems(labels.toArray(new String[0]), (d, which) -> {
+                    if (which >= 0 && which < ids.size()) MatchReplayDialog.show(a, ids.get(which));
+                })
+                .setNegativeButton("Tutup", null)
+                .show();
     }
 
     private void confirmSkip() {
