@@ -284,6 +284,99 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
         self.assertLessEqual(len(diagnostic["decrypted_payload_prefix_hex"]), 1024)
 
 
+
+class CpkTocSchemaRecoveryTests(unittest.TestCase):
+    @staticmethod
+    def _toc_packet(schema: bytes, *, table_name: bytes = b"CpkTocInfoEx", reverse_name_order: bool = False):
+        column_names = (
+            b"FileName\x00DirName\x00" if reverse_name_order
+            else b"DirName\x00FileName\x00"
+        )
+        strings = (
+            b"<NULL>\x00" + table_name + b"\x00"
+            + column_names + b"FileSize\x00ExtractSize\x00"
+            + b"FileOffset\x00ID\x00UserString\x00CRC\x00"
+            + b"common/etc/pesdb\x00Player.bin\x00"
+        )
+        dir_offset = strings.index(b"common/etc/pesdb\x00")
+        file_offset = strings.index(b"Player.bin\x00")
+        row = struct.pack(">IIIIQII", dir_offset, file_offset, 123, 123, 4096, 7, 0)
+        utf = utf_table_with_raw_schema(schema, row, strings, 8, table_name_offset=7)
+        return b"TOC " + bytes(4) + struct.pack("<Q", len(utf)) + utf
+
+    def test_recovers_obfuscated_cpktocinfoex_descriptors_and_keeps_real_row_values(self):
+        # Exact descriptor pattern observed in partial Release CPK TOCs (including
+        # the damaged UserString flag). Only schema bytes are reconstructed.
+        schema = bytes.fromhex(
+            "5af405d0045a302c750c542feb9f245468ffe72e"
+            "560ecd372a54ec18d0452a70000048000000005400000053"
+        )
+        blob = self._toc_packet(schema)
+        reader = lambda offset, length: blob[offset:offset + length]
+        parsed, packet_size = read_utf_packet(
+            reader, 0, b"TOC ", len(blob), expected_row_count=1
+        )
+
+        self.assertEqual(parsed["table_name"], "CpkTocInfoEx")
+        self.assertEqual(
+            [column["name"] for column in parsed["columns"]],
+            ["DirName", "FileName", "FileSize", "ExtractSize", "FileOffset", "ID", "UserString", "CRC"],
+        )
+        self.assertEqual(parsed["rows"][0]["DirName"], "common/etc/pesdb")
+        self.assertEqual(parsed["rows"][0]["FileName"], "Player.bin")
+        self.assertEqual(parsed["rows"][0]["FileSize"], 123)
+        self.assertEqual(parsed["rows"][0]["ExtractSize"], 123)
+        self.assertEqual(parsed["rows"][0]["FileOffset"], 4096)
+        self.assertEqual(parsed["rows"][0]["ID"], 7)
+        self.assertEqual(packet_size, len(blob) - 16)
+        self.assertEqual(
+            parsed["_schema_recovery"]["method"],
+            "canonical_cpktocinfoex_descriptor_rebuild_v1",
+        )
+        self.assertEqual(
+            parsed["_schema_recovery"]["preserved_user_string_constant_hex"],
+            "00000000",
+        )
+
+    def test_recovers_leading_descriptor_offsets_even_when_original_utf_parse_succeeds(self):
+        # Mirrors CPK 01/24: the original UTF parser can read the table but loses
+        # the first three column names, causing the directory inventory to miss it.
+        schema = bytes.fromhex(
+            "5a700000145a7d00001c54814cc660540000002e"
+            "560000003a54000000453a00000048000000005400000053"
+        )
+        blob = self._toc_packet(schema)
+        reader = lambda offset, length: blob[offset:offset + length]
+        parsed, _ = read_utf_packet(reader, 0, b"TOC ", len(blob), expected_row_count=1)
+
+        self.assertEqual(parsed["rows"][0]["FileName"], "Player.bin")
+        self.assertEqual(parsed["rows"][0]["DirName"], "common/etc/pesdb")
+        self.assertIn("schema_recovery", parsed)
+
+    def test_recovers_toc_when_string_table_stores_filename_before_dirname(self):
+        schema = bytes.fromhex(
+            "5af405d0045a302c750c542feb9f245468ffe72e"
+            "560ecd372a54ec18d0452a70000048000000005400000053"
+        )
+        blob = self._toc_packet(schema, reverse_name_order=True)
+        reader = lambda offset, length: blob[offset:offset + length]
+        parsed, _ = read_utf_packet(reader, 0, b"TOC ", len(blob), expected_row_count=1)
+
+        self.assertEqual(parsed["rows"][0]["DirName"], "common/etc/pesdb")
+        self.assertEqual(parsed["rows"][0]["FileName"], "Player.bin")
+        self.assertIn("schema_recovery", parsed)
+
+    def test_refuses_a_different_toc_table_layout(self):
+        schema = bytes.fromhex(
+            "5af405d0045a302c750c542feb9f245468ffe72e"
+            "560ecd372a54ec18d0452a70000048000000005400000053"
+        )
+        blob = self._toc_packet(schema, table_name=b"OtherTocTable")
+        reader = lambda offset, length: blob[offset:offset + length]
+        with self.assertRaisesRegex(CpkError, "invalid CRI UTF table"):
+            read_utf_packet(reader, 0, b"TOC ", len(blob), expected_row_count=1)
+
+
 class DirectorySchemaValidationTests(unittest.TestCase):
     def test_accepts_toc_with_required_file_directory_columns_and_rows(self):
         table = {

@@ -37,6 +37,134 @@ class CpkError(ValueError):
         super().__init__(message)
         self.diagnostic = diagnostic or {}
 
+CPK_TOC_INFO_EX_COLUMN_SCHEMA = (
+    ("DirName", 0x5A),
+    ("FileName", 0x5A),
+    ("FileSize", 0x54),
+    ("ExtractSize", 0x54),
+    ("FileOffset", 0x56),
+    ("ID", 0x54),
+    ("UserString", 0x3A),
+    ("CRC", 0x54),
+)
+
+
+def _recover_cpk_toc_info_ex(packet: bytes, expected_row_count: int | None = None):
+    """Recover the known CpkTocInfoEx descriptor layout when its descriptor bytes are obfuscated.
+
+    The recovery is deliberately narrow: it requires the exact UTF table name,
+    8 columns, 32-byte rows, the observed 44-byte descriptor region, contiguous
+    canonical column-name strings, and (when available) the CpkHeader Files
+    count. Original descriptor bytes and the preserved UserString constant are
+    retained in the report. No row values or file paths are fabricated.
+    """
+    probe = probe_utf_layout(packet, 0)
+    if not probe.get("valid_magic") or probe.get("table_name_probe") != "CpkTocInfoEx":
+        return None
+
+    try:
+        size, rows_relative, strings_relative, data_relative = struct.unpack_from(">IIII", packet, 4)
+        table_name_relative, column_count, row_length, row_count = struct.unpack_from(">IHHI", packet, 20)
+    except struct.error:
+        return None
+
+    table_end = 8 + size
+    rows_start = 8 + rows_relative
+    strings_start = 8 + strings_relative
+    data_start = 8 + data_relative
+    if (
+        table_end > len(packet)
+        or size < 24
+        or column_count != len(CPK_TOC_INFO_EX_COLUMN_SCHEMA)
+        or row_length != 32
+        or row_count <= 0
+        or (expected_row_count is not None and row_count != expected_row_count)
+        or rows_start != 76
+        or rows_start + row_count * row_length > strings_start
+        or strings_start >= data_start
+        or data_start > table_end
+        or rows_start - 32 != 44
+    ):
+        return None
+
+    table_name_start = strings_start + table_name_relative
+    if packet.find(b"CpkTocInfoEx\x00", table_name_start, table_end) != table_name_start:
+        return None
+
+    # CPK variants do not keep the column-name strings in descriptor order:
+    # observed tables include both DirName/FileName and FileName/DirName.
+    # Recover each exact, NUL-terminated canonical token independently and
+    # reject ambiguous duplicates instead of assuming string-table ordering.
+    name_offsets = {}
+    for column_name, _flags in CPK_TOC_INFO_EX_COLUMN_SCHEMA:
+        encoded = column_name.encode("ascii") + b"\x00"
+        matches = []
+        cursor = strings_start
+        while True:
+            found = packet.find(encoded, cursor, data_start)
+            if found < 0:
+                break
+            matches.append(found)
+            cursor = found + 1
+            if len(matches) > 1:
+                return None
+        if len(matches) != 1:
+            return None
+        name_offsets[column_name] = matches[0] - strings_start
+    if len(set(name_offsets.values())) != len(name_offsets):
+        return None
+
+    # UserString is a constant UTF string column. Keep its original 4-byte
+    # constant reference instead of assuming or inventing a value.
+    user_string_constant = packet[67:71]
+    if len(user_string_constant) != 4:
+        return None
+    constant_relative = struct.unpack(">I", user_string_constant)[0]
+    if strings_start + constant_relative >= data_start:
+        return None
+    if packet.find(b"\x00", strings_start + constant_relative, data_start) < 0:
+        return None
+
+    original_descriptors = packet[32:76]
+    rebuilt_descriptors = bytearray()
+    for column_name, flags in CPK_TOC_INFO_EX_COLUMN_SCHEMA[:6]:
+        rebuilt_descriptors.append(flags)
+        rebuilt_descriptors.extend(struct.pack(">I", name_offsets[column_name]))
+    rebuilt_descriptors.append(CPK_TOC_INFO_EX_COLUMN_SCHEMA[6][1])
+    rebuilt_descriptors.extend(struct.pack(">I", name_offsets["UserString"]))
+    rebuilt_descriptors.extend(user_string_constant)
+    rebuilt_descriptors.append(CPK_TOC_INFO_EX_COLUMN_SCHEMA[7][1])
+    rebuilt_descriptors.extend(struct.pack(">I", name_offsets["CRC"]))
+    if len(rebuilt_descriptors) != 44:
+        return None
+    if bytes(rebuilt_descriptors) == original_descriptors:
+        return None
+
+    repaired = bytearray(packet)
+    repaired[32:76] = rebuilt_descriptors
+    parsed = parse_utf(bytes(repaired), 0)
+    expected_names = [name for name, _flags in CPK_TOC_INFO_EX_COLUMN_SCHEMA]
+    actual_names = [column.get("name") for column in parsed.get("columns", [])] if parsed else []
+    actual_flags = [column.get("flags") for column in parsed.get("columns", [])] if parsed else []
+    if parsed is None or actual_names != expected_names:
+        return None
+    if actual_flags != [flags for _name, flags in CPK_TOC_INFO_EX_COLUMN_SCHEMA]:
+        return None
+    if len(parsed.get("rows", [])) != row_count:
+        return None
+
+    parsed["_schema_recovery"] = {
+        "method": "canonical_cpktocinfoex_descriptor_rebuild_v1",
+        "table_name": "CpkTocInfoEx",
+        "row_count": row_count,
+        "row_length": row_length,
+        "column_names": expected_names,
+        "original_descriptor_hex": original_descriptors.hex(),
+        "rebuilt_descriptor_hex": bytes(rebuilt_descriptors).hex(),
+        "preserved_user_string_constant_hex": user_string_constant.hex(),
+    }
+    return parsed
+
 
 def read_utf_packet(
     read_at,
@@ -44,6 +172,7 @@ def read_utf_packet(
     expected_tag: bytes,
     file_size: int,
     declared_payload_size: int | None = None,
+    expected_row_count: int | None = None,
 ):
     head = read_at(offset, 16)
     tag_verified = head[:4] == expected_tag
@@ -71,8 +200,13 @@ def read_utf_packet(
             f"(head={head.hex()}, payload={packet[:8].hex()})"
         )
     parsed = parse_utf(packet, 0)
+    layout_probe = probe_utf_layout(packet, 0)
+    if expected_tag == b"TOC " and layout_probe.get("table_name_probe") == "CpkTocInfoEx":
+        recovered = _recover_cpk_toc_info_ex(packet, expected_row_count)
+        if recovered is not None:
+            parsed = recovered
     if parsed is None:
-        diagnostic = probe_utf_layout(packet, 0)
+        diagnostic = layout_probe
         diagnostic["decrypted_payload_prefix_hex"] = packet[:min(512, len(packet))].hex()
         diagnostic["payload_length"] = len(packet)
         raise CpkError(
@@ -80,7 +214,7 @@ def read_utf_packet(
             diagnostic=diagnostic,
         )
     parsed["_packet_tag_verified"] = tag_verified
-    parsed["_utf_layout_probe"] = probe_utf_layout(packet, 0)
+    parsed["_utf_layout_probe"] = layout_probe
     return parsed, length
 
 
@@ -164,6 +298,7 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
             table, packet_size = read_utf_packet(
                 read_at, offset, tag, file_size,
                 declared_payload_size=declared_size if isinstance(declared_size, int) else None,
+                expected_row_count=values.get("Files") if label == "TOC_HDR" and isinstance(values.get("Files"), int) else None,
             )
         except CpkError as exc:
             packet_probe = read_at(offset, min(24, file_size - offset)).hex()
@@ -179,14 +314,17 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
             packets.append(packet_diagnostic)
             continue
         tables.append(table)
-        packets.append({
+        packet_summary = {
             "kind": label,
             "offset": offset,
             "packet_bytes": packet_size + 16,
             "table_name": table["table_name"],
             "row_count": len(table["rows"]),
             "packet_tag_verified": table.get("_packet_tag_verified", True),
-        })
+        }
+        if table.get("_schema_recovery"):
+            packet_summary["schema_recovery"] = table["_schema_recovery"]
+        packets.append(packet_summary)
 
     toc_tables = [
         table for table in tables
@@ -244,6 +382,7 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
                 "columns": [column["name"] for column in table["columns"]],
                 "column_descriptors": table.get("column_descriptors", []),
                 "utf_layout_probe": table.get("_utf_layout_probe", {}),
+                **({"schema_recovery": table["_schema_recovery"]} if table.get("_schema_recovery") else {}),
             }
             for table in tables
         ],

@@ -1,0 +1,240 @@
+name: PES18 CPK TOC Database Recovery
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - .github/workflows/pes18-cpk-toc-database-recovery.yml
+      - tools/pes_model/pes18-cpk-toc-database-recovery.trigger
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  recover-cpk-toc:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install archive tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+
+      - name: Run parser regression tests before downloading source data
+        run: |
+          python -m py_compile \
+            tools/pes_model/cpk_utf_inventory.py \
+            tools/pes_model/cpk_sparse_utf_inventory.py \
+            tools/pes_model/cpk_archive_batch_audit.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_cpk_sparse_utf_inventory \
+            tools.pes_model.tests.test_cpk_archive_batch_audit \
+            tools.pes_model.tests.test_stfs_cpk_audit
+
+      - name: Verify release metadata
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p reports work/rar-volumes
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry 3 \
+            "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \
+            -o work/release.json
+          curl --fail --location --retry 3 "$base/content.rar.split_metadata.json" \
+            -o work/content.rar.split_metadata.json
+          python - <<'PY'
+          import hashlib,json,pathlib
+          release=json.loads(pathlib.Path("work/release.json").read_text())
+          assets={a["name"]:a for a in release["assets"]}
+          metadata_path=pathlib.Path("work/content.rar.split_metadata.json")
+          digest=hashlib.sha256(metadata_path.read_bytes()).hexdigest()
+          expected=str(assets["content.rar.split_metadata.json"].get("digest","")).removeprefix("sha256:")
+          if not expected or digest!=expected:
+              raise SystemExit("split metadata checksum mismatch")
+          metadata=json.loads(metadata_path.read_text())
+          if metadata.get("originalFileName")!="content.rar" or len(metadata.get("parts",[]))!=7:
+              raise SystemExit("invalid content.rar split metadata")
+          names=[]
+          total=0
+          for i,part in enumerate(metadata["parts"],1):
+              name=f"content.rar.part{i}"
+              asset=assets.get(name)
+              if not asset or part.get("fileName")!=name or part.get("partNumber")!=i:
+                  raise SystemExit(f"invalid/missing split part {name}")
+              ph=str(part.get("hash","")).removeprefix("sha256:")
+              ah=str(asset.get("digest","")).removeprefix("sha256:")
+              if not ph or ph!=ah or part.get("size")!=asset["size"]:
+                  raise SystemExit(f"split metadata / release manifest mismatch: {name}")
+              total+=asset["size"]
+              names.append(name)
+          if total!=metadata.get("originalSize"):
+              raise SystemExit("part sizes do not match originalSize")
+          pathlib.Path("work/parts.json").write_text(json.dumps(names))
+          pathlib.Path("work/assets.json").write_text(json.dumps(assets))
+          pathlib.Path("work/metadata.json").write_text(json.dumps(metadata))
+          print("SPLIT_METADATA_VERIFIED",digest)
+          print("EXPECTED_RAR_BYTES",total)
+          print("EXPECTED_RAR_SHA256",metadata["originalHash"])
+          PY
+
+      - name: Download and verify seven source volumes
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          for i in 1 2 3 4 5 6 7; do
+            name="content.rar.part$i"
+            file="work/rar-volumes/$name"
+            curl --fail --location --retry-all-errors --retry 12 --retry-delay 5 \
+              --retry-max-time 3600 --continue-at - "$base/$name" -o "$file"
+            python - "$name" "$file" <<'PY'
+          import hashlib,json,pathlib,sys
+          name,path=sys.argv[1:]
+          expected=json.loads(pathlib.Path("work/assets.json").read_text())[name]
+          p=pathlib.Path(path)
+          h=hashlib.sha256()
+          with p.open("rb") as f:
+              for chunk in iter(lambda:f.read(8*1024*1024),b""):
+                  h.update(chunk)
+          digest=h.hexdigest()
+          target=str(expected.get("digest","")).removeprefix("sha256:")
+          if p.stat().st_size!=expected["size"] or not target or digest!=target:
+              raise SystemExit(f"{name}: size/hash mismatch")
+          print(f"VERIFIED {name} {p.stat().st_size} {digest}")
+          PY
+          done
+
+      - name: Reassemble and verify original RAR
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,pathlib,shutil
+          names=json.loads(pathlib.Path("work/parts.json").read_text())
+          metadata=json.loads(pathlib.Path("work/metadata.json").read_text())
+          target=pathlib.Path("work/content.rar")
+          with target.open("wb") as out:
+              for name in names:
+                  with (pathlib.Path("work/rar-volumes")/name).open("rb") as src:
+                      shutil.copyfileobj(src,out,length=8*1024*1024)
+          h=hashlib.sha256()
+          with target.open("rb") as f:
+              for chunk in iter(lambda:f.read(8*1024*1024),b""):
+                  h.update(chunk)
+          digest=h.hexdigest()
+          expected=str(metadata["originalHash"]).removeprefix("sha256:")
+          if target.stat().st_size!=metadata["originalSize"] or digest!=expected:
+              raise SystemExit("reassembled RAR size/hash mismatch")
+          print("RAR_SOURCE_VERIFIED",target.stat().st_size,digest)
+          PY
+          7z t -bb1 work/content.rar 2>&1 | tee reports/content-rar-integrity-test.txt
+
+      - name: Re-inventory all 36 nested CPKs with recovered TOC descriptors
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_archive_batch_audit.py \
+            --archive work/content.rar \
+            --output reports/content-cpk-audit \
+            --expected-count 36 \
+            --max-cpk-gb 2.5 \
+            --max-scan-mb 512
+
+      - name: Export exact database path candidates and schema evidence
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import csv,json,pathlib
+          source=pathlib.Path("reports/content-cpk-audit/content-cpk-batch-audit.json")
+          data=json.loads(source.read_text(encoding="utf-8"))
+          rows=data.get("cpks",[])
+          if len(rows)!=36:
+              raise SystemExit(f"expected 36 CPK audit rows, got {len(rows)}")
+          candidates=[]
+          packages=[]
+          for item in rows:
+              index=item.get("index")
+              stfs=item.get("stfs") or {}
+              cpk=stfs.get("inner_cpk_name")
+              inv=item.get("cpk_inventory") or {}
+              recoveries=[]
+              for table in inv.get("tables",[]):
+                  rec=table.get("schema_recovery")
+                  if rec:
+                      recoveries.append({
+                          "table":table.get("name"),
+                          "method":rec.get("method"),
+                          "columns":rec.get("column_names"),
+                          "row_count":rec.get("row_count"),
+                      })
+              for entry in inv.get("database_path_candidates",[]):
+                  candidates.append({"cpk_index":index,"cpk":cpk,**entry})
+              packages.append({
+                  "cpk_index":index,"cpk":cpk,
+                  "status":item.get("inventory_status"),
+                  "files_declared":(inv.get("header_values") or {}).get("Files"),
+                  "database_candidate_count":len(inv.get("database_path_candidates",[])),
+                  "toc_tables":[
+                      {"name":table.get("name"),"rows":table.get("row_count"),"columns":table.get("columns")}
+                      for table in inv.get("tables",[]) if "toc" in str(table.get("name","")).lower()
+                  ],
+                  "schema_recoveries":recoveries,
+                  "error":item.get("inventory_error"),
+              })
+          output={
+              "source_archive":data.get("source_archive"),
+              "expected_package_count":data.get("expected_package_count"),
+              "outer_crc_verified":data.get("extracted_and_crc_verified_count"),
+              "stfs_verified":data.get("stfs_packages_verified_count"),
+              "audit_status":data.get("audit_status"),
+              "parsed_count":sum(p["status"]=="parsed" for p in packages),
+              "partial_count":sum(p["status"]=="partial" for p in packages),
+              "failed_count":sum(p["status"]=="failed" for p in packages),
+              "schema_recovery_count":sum(len(p["schema_recoveries"]) for p in packages),
+              "database_candidate_count":len(candidates),
+              "database_candidates":candidates,
+              "packages":packages,
+              "interpretation":"Missing database candidates in unresolved TOCs means unknown, not absent."
+          }
+          pathlib.Path("reports/pes18-cpk-toc-database-recovery.json").write_text(
+              json.dumps(output,indent=2,ensure_ascii=False)+"\\n",encoding="utf-8")
+          with pathlib.Path("reports/pes18-cpk-toc-database-candidates.csv").open("w",newline="",encoding="utf-8") as f:
+              fields=["cpk_index","cpk","path","file_size","extract_size","file_offset","id"]
+              writer=csv.DictWriter(f,fieldnames=fields)
+              writer.writeheader()
+              writer.writerows(candidates)
+          print(json.dumps({
+              "audit_status":output["audit_status"],
+              "stfs_verified":output["stfs_verified"],
+              "parsed":output["parsed_count"],
+              "partial":output["partial_count"],
+              "failed":output["failed_count"],
+              "schema_recoveries":output["schema_recovery_count"],
+              "database_candidates":len(candidates),
+              "paths":[x["path"] for x in candidates],
+          },ensure_ascii=False))
+          PY
+
+      - name: Upload focused PES18 TOC recovery evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-cpk-toc-database-recovery
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Cleanup downloaded source archives
+        if: always()
+        run: rm -rf work
