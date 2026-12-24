@@ -48,39 +48,33 @@ jobs:
             tools.pes_model.tests.test_cpk_extract_body_candidates \
             tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker
 
-      - name: Resolve and verify pinned Release asset metadata
-        shell: bash
+      - name: Pin verified Release asset metadata
         run: |
           set -euo pipefail
           mkdir -p work reports
-          curl --fail --location --retry 3 \
-            --header "Accept: application/vnd.github+json" \
-            "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \
-            -o work/release.json
           python - <<'PY'
           import json,pathlib
-          data=json.loads(pathlib.Path("work/release.json").read_text(encoding="utf-8"))
-          wanted=("dt32_x36.cpk","dt34_x36.cpk")
-          found={x.get("name"):x for x in data.get("assets",[]) if x.get("name") in wanted}
-          missing=[name for name in wanted if name not in found]
-          if missing:
-              raise SystemExit(f"missing pinned model-source assets: {missing}")
-          output={}
-          for name in wanted:
-              asset=found[name]
-              digest=str(asset.get("digest") or "")
-              if not digest.startswith("sha256:") or int(asset.get("size") or 0)<=0:
-                  raise SystemExit(f"{name}: Release asset is missing a valid SHA-256 digest or size")
-              output[name]={
-                  "release_tag":data.get("tag_name"),
-                  "asset_name":name,
-                  "size":asset["size"],
-                  "digest":digest.removeprefix("sha256:"),
-                  "url":asset["browser_download_url"],
-              }
-              print("SOURCE_ASSET_METADATA_VERIFIED",name,asset["size"],digest)
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/"
+          assets={
+              "dt32_x36.cpk":{
+                  "release_tag":"leeyx-body-v11",
+                  "asset_name":"dt32_x36.cpk",
+                  "size":267567962,
+                  "digest":"4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
+                  "url":base+"dt32_x36.cpk",
+              },
+              "dt34_x36.cpk":{
+                  "release_tag":"leeyx-body-v11",
+                  "asset_name":"dt34_x36.cpk",
+                  "size":210993034,
+                  "digest":"bbddf961362c7984a7301b4baa58aa17eb80a719bfec3aeac057c974e58a80f4",
+                  "url":base+"dt34_x36.cpk",
+              },
+          }
           pathlib.Path("work/source-assets.json").write_text(
-              json.dumps(output,indent=2)+"\n",encoding="utf-8")
+              json.dumps(assets,indent=2)+"\n",encoding="utf-8")
+          for name,row in assets.items():
+              print("SOURCE_ASSET_SHA256_PINNED",name,row["size"],row["digest"])
           PY
 
       - name: Download, verify and census dt32 and dt34
