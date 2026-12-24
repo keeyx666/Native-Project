@@ -10,6 +10,8 @@ from __future__ import annotations
 import argparse
 import json
 from pathlib import Path
+import shutil
+import tempfile
 import zipfile
 
 try:
@@ -18,6 +20,7 @@ try:
         has_usable_cpk_directory,
         inventory_cpk_reader,
     )
+    from .stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsError, StfsPackage
     from .pes18_release_zip_metadata_inventory import (
         HttpRangeReader,
         fetch_release_manifest,
@@ -29,6 +32,7 @@ except ImportError:
         has_usable_cpk_directory,
         inventory_cpk_reader,
     )
+    from stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsError, StfsPackage
     from pes18_release_zip_metadata_inventory import (
         HttpRangeReader,
         fetch_release_manifest,
@@ -40,31 +44,23 @@ MAX_TOTAL_CPK_BUDGET_BYTES = 768 * 1024 * 1024
 ARCHIVE_SUFFIXES = (".zip", ".apk")
 
 
-def _inspect_cpk_stream(stream, info: zipfile.ZipInfo, display_name: str) -> dict:
-    file_size = info.file_size
-
-    def read_at(offset: int, length: int) -> bytes:
-        if offset < 0 or length < 0 or offset + length > file_size:
-            raise CpkError(
-                f"nested CPK read outside member bounds: offset={offset}, length={length}, size={file_size}"
-            )
-        stream.seek(offset)
-        payload = stream.read(length)
-        if len(payload) != length:
-            raise CpkError(
-                f"short nested CPK read at {offset}: {len(payload)}/{length}"
-            )
-        return payload
-
-    report = inventory_cpk_reader(read_at, file_size, display_name)
+def _summary_from_cpk_report(
+    report: dict,
+    info: zipfile.ZipInfo,
+    display_name: str,
+    *,
+    wrapper_type: str,
+    container_details: dict | None = None,
+) -> dict:
     usable = has_usable_cpk_directory(report)
     header = report.get("header_values") or {}
-    return {
+    result = {
         "member": display_name,
-        "size_bytes": file_size,
+        "size_bytes": info.file_size,
         "zip_compression_method": info.compress_type,
         "zip_crc32": f"{info.CRC:08x}",
         "status": "parsed" if usable else "partial",
+        "wrapper_type": wrapper_type,
         "cpk_mode": header.get("CpkMode"),
         "directory_entry_count": report.get("directory_entry_count", 0),
         "toc_table_validation": report.get("directory_table_validation"),
@@ -73,6 +69,128 @@ def _inspect_cpk_stream(stream, info: zipfile.ZipInfo, display_name: str) -> dic
         "packet_summary": report.get("packets", []),
         "limitations": report.get("limitations", []),
     }
+    if container_details:
+        result["container"] = container_details
+    return result
+
+
+def _inspect_cpk_stream(stream, info: zipfile.ZipInfo, display_name: str) -> dict:
+    """Inspect either a raw CPK member or a CPK carried inside an Xbox 360 STFS package."""
+    file_size = info.file_size
+    stream.seek(0)
+    signature = stream.read(4)
+    stream.seek(0)
+
+    if signature == b"CPK ":
+        def read_at(offset: int, length: int) -> bytes:
+            if offset < 0 or length < 0 or offset + length > file_size:
+                raise CpkError(
+                    f"nested CPK read outside member bounds: offset={offset}, length={length}, size={file_size}"
+                )
+            stream.seek(offset)
+            payload = stream.read(length)
+            if len(payload) != length:
+                raise CpkError(
+                    f"short nested CPK read at {offset}: {len(payload)}/{length}"
+                )
+            return payload
+
+        report = inventory_cpk_reader(read_at, file_size, display_name)
+        return _summary_from_cpk_report(
+            report, info, display_name, wrapper_type="raw_cpk"
+        )
+
+    if signature in {b"CON ", b"LIVE", b"PIRS"}:
+        # The .cpk ZIP member is an Xbox 360 STFS content package. Materialize only
+        # the bounded outer container in scratch space; inspect the inner CPK by
+        # STFS random-access reads so no inner game payload is extracted.
+        with tempfile.TemporaryDirectory(prefix="keeyx-stfs-cpk-") as scratch:
+            package_path = Path(scratch) / "nested-package.stfs"
+            with package_path.open("wb") as sink:
+                shutil.copyfileobj(stream, sink, length=1024 * 1024)
+            copied_size = package_path.stat().st_size
+            if copied_size != file_size:
+                raise CpkError(
+                    f"STFS ZIP member short copy: {copied_size}/{file_size}"
+                )
+
+            with StfsPackage(package_path) as package:
+                if package.title_id != TITLE_ID:
+                    raise StfsError(
+                        f"wrong PES18 title ID 0x{package.title_id:08X}"
+                    )
+                if package.content_type != CONTENT_DLC:
+                    raise StfsError(
+                        f"not PES18 DLC content type: 0x{package.content_type:X}"
+                    )
+
+                files = [
+                    entry for entry in package.entries
+                    if not bool(entry.get("directory"))
+                ]
+                if len(files) != 1:
+                    raise StfsError(
+                        f"expected one inner file in DLC STFS package, found {len(files)}"
+                    )
+                inner = files[0]
+                inner_name = str(inner.get("name", ""))
+                if not inner_name.lower().endswith(".cpk"):
+                    raise StfsError(
+                        f"expected inner CPK, found {inner_name!r}"
+                    )
+                inner_size = int(inner.get("size", 0))
+                if inner_size <= 0:
+                    raise StfsError("inner CPK is empty")
+                if inner_size > MAX_SINGLE_CPK_BYTES:
+                    return {
+                        "member": display_name,
+                        "size_bytes": file_size,
+                        "zip_compression_method": info.compress_type,
+                        "zip_crc32": f"{info.CRC:08x}",
+                        "status": "skipped_stfs_inner_cpk_size_limit",
+                        "wrapper_type": "stfs",
+                        "inner_cpk_name": inner_name,
+                        "inner_cpk_size_bytes": inner_size,
+                        "stfs_magic": package.magic,
+                        "stfs_title_id": f"0x{package.title_id:08X}",
+                        "limitations": [
+                            "The outer STFS header, file table and data-block hashes were checked.",
+                            "The inner CPK exceeds the configured metadata-scan size limit and was not parsed.",
+                        ],
+                    }
+
+                def read_inner_at(offset: int, length: int) -> bytes:
+                    return package.read_entry_range(inner, offset, length)
+
+                inner_display_name = f"{display_name}::{inner_name}"
+                report = inventory_cpk_reader(
+                    read_inner_at, inner_size, inner_display_name
+                )
+                details = {
+                    "stfs_magic": package.magic,
+                    "layout": package.layout,
+                    "content_type": package.content_type,
+                    "title_id": f"0x{package.title_id:08X}",
+                    "display_name": package.display_name,
+                    "inner_cpk_name": inner_name,
+                    "inner_cpk_size_bytes": inner_size,
+                    "inner_cpk_access": "STFS random-access; each read data block is SHA-1 checked",
+                }
+                result = _summary_from_cpk_report(
+                    report,
+                    info,
+                    display_name,
+                    wrapper_type="stfs",
+                    container_details=details,
+                )
+                result["inner_cpk_display_name"] = inner_display_name
+                result["inner_cpk_size_bytes"] = inner_size
+                return result
+
+    raise CpkError(
+        f"unsupported nested .cpk member signature {signature!r} "
+        f"(hex={signature.hex()}); expected CPK or Xbox 360 STFS CON/LIVE/PIRS"
+    )
 
 
 def inspect_zip_asset(
