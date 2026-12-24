@@ -87,8 +87,13 @@ jobs:
           payload,metadata,details=read_entry_payload(
               source,inv["header_values"],inv["directory_entries"],path)
           target=pathlib.Path("work/body.skl")
-          target.write_bytes(payload)
-          print("PES18_BODY_SKL_EXTRACTED",path,len(payload),metadata)
+          with source.open("rb") as stream:
+              stream.seek(metadata["absolute_offset"])
+              stored=stream.read(metadata["stored_size"])
+          if len(stored)!=metadata["stored_size"]:
+              raise SystemExit("body.skl stored CPK payload was truncated")
+          target.write_bytes(stored)
+          print("PES18_BODY_SKL_EXTRACTED",path,"stored",len(stored),"decoded",len(payload),metadata)
           PY
           python tools/pes_model/pes2018_wesys_skl_parser.py \
             work/body.skl --output reports/body-skl-source-audit.json
