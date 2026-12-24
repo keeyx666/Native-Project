@@ -30,7 +30,7 @@ def probe_utf_layout(buf, start=0, max_descriptor_bytes=2048):
     descriptor_bytes = buf[descriptor_start:descriptor_start + min(descriptor_length, max_descriptor_bytes)]
     zero_flag_skip3_candidates = []
     for relative in range(max(0, len(descriptor_bytes) - 4)):
-        if descriptor_bytes[relative] != 0 or descriptor_bytes[relative + 1:relative + 4] != b"\\x00\\x00\\x00":
+        if descriptor_bytes[relative] != 0 or descriptor_bytes[relative + 1:relative + 4] != b"\x00\x00\x00":
             continue
         replacement_flag = descriptor_bytes[relative + 4]
         storage = replacement_flag & 0xF0
