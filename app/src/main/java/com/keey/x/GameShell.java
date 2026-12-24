@@ -45,29 +45,44 @@ public final class GameShell {
     /** Pembuat isi tab. Mengembalikan View, atau null bila layar lama memasang dirinya sendiri. */
     public interface Renderer { View render(String section, String tab); }
 
-    private static final String KEEYX_SLOGAN = "Your Football Save, Your Control.";
+    private static final String KEEYX_SLOGAN = "Your Football, Your Control.";
     public static final String PREFS = "keeyx_prefs";
     public static final String PREF_ORIENTATION = "kx_orientation";
+    /** Sembilan halaman utama KeeyX; rute legacy tetap tersedia untuk modul internal. */
     public static final String[][] SECTIONS = {
-            {"home", "Beranda", "home"},
+            {"home", "Beranda KeeyX", "home"},
+            {"ml", "X Legacy", "trophy"},
+            {"league", "X League", "trophy"},
+            {"majesty", "X Majesty", "starf"},
+            {"players", "Pemain", "person"},
+            {"database", "Database", "data"},
+            {"mods", "Mod & Aset", "shirt"},
+            {"tactics", "Taktik", "tactics"},
+            {"settings", "Pengaturan", "settings"},
             {"club", "Klub", "club"},
             {"transfer", "Transfer", "transfer"},
             {"dev", "Perkembangan", "dev"},
             {"finance", "Keuangan", "finance"},
             {"coach", "Pelatih", "coach"},
             {"season", "Musim", "season"},
-            {"editor", "Editor", "editor"},
-            {"settings", "Pengaturan", "settings"},
-            {"players", "Pemain", "person"},
-            {"hist", "Sejarah", "starf"},
-            {"ml", "Master League", "trophy"}};
-    /** Menu bawah persis index.html (TABS): Ringkasan, Pemain, Keuangan, Pelatih, Sejarah. */
-    private static final String[][] NAV = {
-            {"home", "Ringkasan", "ring"},
-            {"players", "Pemain", "person"},
-            {"money", "Keuangan", "euro"},
-            {"coach", "Pelatih", "knight"},
+            {"editor", "Editor", "edit"},
             {"hist", "Sejarah", "starf"}};
+    /** Navigasi primer menuju sembilan halaman mandiri. */
+    private static final String[][] NAV = {
+            {"home", "Beranda", "home"},
+            {"ml", "X Legacy", "trophy"},
+            {"league", "X League", "trophy"},
+            {"majesty", "X Majesty", "starf"},
+            {"players", "Pemain", "person"},
+            {"database", "Database", "data"},
+            {"mods", "Mod & Aset", "shirt"},
+            {"tactics", "Taktik", "tactics"},
+            {"settings", "Pengaturan", "settings"}};
+    public static String[] primaryNavigationKeys() {
+        String[] keys = new String[NAV.length];
+        for (int i = 0; i < NAV.length; i++) keys[i] = NAV[i][0];
+        return keys;
+    }
 
     private final Host host;
     private final Activity a;
@@ -268,15 +283,30 @@ public final class GameShell {
 
     static String canonicalSectionKey(String key) {
         if (key == null || key.trim().isEmpty()) return "home";
-        // Keep the legacy index.html navigation contract without duplicating native pages.
-        if ("money".equals(key)) return "finance";
-        return key;
+        switch (key) {
+            case "money": return "finance";
+            case "x-legacy": case "legacy": return "ml";
+            case "x-league": return "league";
+            case "x-majesty": return "majesty";
+            case "mod-assets": case "assets": return "mods";
+            case "tactic": return "tactics";
+            default: return key;
+        }
+    }
+
+    /** First native screen to open from the primary navigation. */
+    static String defaultTab(String section) {
+        section = canonicalSectionKey(section);
+        if ("ml".equals(section)) return "Menu";
+        if ("league".equals(section) || "majesty".equals(section)) return "Beranda";
+        String[] screens = tabs(section);
+        return screens.length == 0 ? "Ikhtisar" : screens[0];
     }
 
     public void open(String sectionKey, String tabKey) {
         section = canonicalSectionKey(sectionKey);
         String[] tabs = tabs(section);
-        tab = tabKey != null ? tabKey : tabs[0];
+        tab = tabKey != null ? tabKey : defaultTab(section);
         enforceOrientation();
         buildChrome();
         renderCurrent();
@@ -357,6 +387,9 @@ public final class GameShell {
             case "season": return new String[]{"Klasemen", "Jadwal", "Statistik", "Liga", "Eropa"};
             case "editor": return new String[]{"Pemain", "Aksi cepat", "Formasi", "Bersihkan"};
             case "settings": return new String[]{"Umum", "Kontrol", "Save", "VIP", "Tampilan", "Tema", "Aset", "Musik", "Tombol volume", "Akun", "Wallet"};
+            case "database": return new String[]{"Data Pack"};
+            case "mods": return new String[]{"Mod PES", "Aset 3D"};
+            case "tactics": return new String[]{"Taktik"};
             case "home": return new String[]{"Ikhtisar", "Online"};
             case "mode-select": return new String[]{"Pilih Dunia"};
             case "players": return new String[]{"Pemain"};
@@ -394,15 +427,14 @@ public final class GameShell {
         // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
         // Only the main offline shell reserves space for its fixed bottom dock.
         // X Legacy, X League, X Majesty, and the world selector own their own chrome.
-        boolean independentWorld = "ml".equals(section) || "league".equals(section)
-                || "majesty".equals(section) || "mode-select".equals(section);
-        content.setPadding(0, 0, 0, independentWorld ? 0 : ui.dp(88));
+        boolean selector = "mode-select".equals(section);
+        content.setPadding(0, 0, 0, landscape || selector ? 0 : ui.dp(88));
         // Semua modul, termasuk Master League, memakai satu kerangka native yang sama
         // dengan index.html: header KeeyX, tab, konten, dan dock navigasi responsif.
         // Konten Master League tetap dirender oleh KxMasterLeague; hanya chrome duplikatnya
         // yang dilepas agar navigasi dan hierarki visual konsisten di seluruh aplikasi.
         if ("ml".equals(section)) KxMasterLeague.bindShell(this);
-        root = buildPortrait();
+        root = landscape ? buildLandscape() : buildPortrait();
         root.setBackground(ui.pageBackground());
         try {
             if (KxUi.glass(a)) {
@@ -477,16 +509,36 @@ public final class GameShell {
         col.addView(inner, mainLp);
         frame.addView(col, new FrameLayout.LayoutParams(-1, -1));
 
-        // Offline index tabs are hidden without a save and on separate game-world pages.
-        boolean showLegacyNav = host.save() != null
-                && !"mode-select".equals(section)
-                && !"league".equals(section)
-                && !"majesty".equals(section);
-        if (showLegacyNav) {
-            FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
-            frame.addView(dock(false), navLp);
-        }
+        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
+        frame.addView(dock(false), navLp);
         return frame;
+    }
+
+    /** Landscape: rail sembilan halaman di kiri, konten memakai seluruh lebar tersisa. */
+    private View buildLandscape() {
+        if ("mode-select".equals(section)) return bareWorldSelector();
+        LinearLayout page = ui.hbox();
+        page.setClipChildren(false);
+        page.setClipToPadding(false);
+        page.addView(dock(true), new LinearLayout.LayoutParams(ui.dp(78), -1));
+
+        View destination;
+        if ("ml".equals(section)) {
+            destination = mlChromeActive() ? buildMl() : bareMl();
+        } else if ("league".equals(section) || "majesty".equals(section)) {
+            destination = buildIndependentWorld();
+        } else {
+            LinearLayout column = ui.vbox();
+            column.addView(headerBand(), new LinearLayout.LayoutParams(-1, -2));
+            LinearLayout body = ui.vbox();
+            if (tabs(section).length > 1)
+                body.addView(tabStrip(), new LinearLayout.LayoutParams(-1, ui.dp(48)));
+            body.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
+            column.addView(body, new LinearLayout.LayoutParams(-1, 0, 1f));
+            destination = column;
+        }
+        page.addView(destination, new LinearLayout.LayoutParams(0, -1, 1f));
+        return page;
     }
 
     /** Mode selector berdiri sendiri; tidak memakai header, tabs, atau dock UI utama. */
@@ -504,6 +556,10 @@ public final class GameShell {
 
         FrameLayout frame = new FrameLayout(a);
         frame.addView(column, new FrameLayout.LayoutParams(-1, -1));
+        if (!landscape) {
+            FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
+            frame.addView(dock(false), navLp);
+        }
         return frame;
     }
 
@@ -595,6 +651,10 @@ public final class GameShell {
     private View bareMl() {
         FrameLayout f = new FrameLayout(a);
         f.addView(content, new FrameLayout.LayoutParams(-1, -1));
+        if (!landscape) {
+            FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
+            f.addView(dock(false), navLp);
+        }
         return f;
     }
 
@@ -605,21 +665,35 @@ public final class GameShell {
         accent.setBackgroundColor(ui.ACCENT);
         main.addView(accent, new LinearLayout.LayoutParams(-1, ui.dp(2)));
         main.addView(mlTopBar(g), new LinearLayout.LayoutParams(-1, -2));
+        main.addView(mlGroupStrip(g), new LinearLayout.LayoutParams(-1, ui.dp(54)));
         main.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
-        if (landscape) {
-            LinearLayout row = ui.hbox();
-            row.addView(mlRail(g), new LinearLayout.LayoutParams(ui.dp(82), -1));
-            row.addView(main, new LinearLayout.LayoutParams(0, -1, 1f));
-            return row;
-        }
+        if (landscape) return main;
+
         LinearLayout col = ui.vbox();
         col.addView(main, new LinearLayout.LayoutParams(-1, 0, 1f));
-        LinearLayout dock = ui.hbox();
-        dock.setBackgroundColor(KxUi.alpha(ui.BG2, 0.96f));
-        for (int i = 0; i < ML_GROUPS.length; i++)
-            dock.addView(mlNavItem(i, g, false), new LinearLayout.LayoutParams(0, ui.dp(60), 1f));
-        col.addView(dock, new LinearLayout.LayoutParams(-1, -2));
-        return col;
+        FrameLayout frame = new FrameLayout(a);
+        frame.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
+        frame.addView(dock(false), navLp);
+        return frame;
+    }
+
+    /** Enam kelompok Legacy menjadi submenu; navigasi primer tetap satu lapis di bawah/kiri. */
+    private View mlGroupStrip(int active) {
+        LinearLayout items = ui.hbox();
+        items.setGravity(Gravity.CENTER_VERTICAL);
+        items.setPadding(ui.dp(8), ui.dp(3), ui.dp(8), ui.dp(3));
+        for (int i = 0; i < ML_GROUPS.length; i++) {
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -1, 1f);
+            lp.setMargins(ui.dp(2), 0, ui.dp(2), 0);
+            items.addView(mlNavItem(i, active, false), lp);
+        }
+        HorizontalScrollView scroll = new HorizontalScrollView(a);
+        scroll.setHorizontalScrollBarEnabled(false);
+        scroll.setFillViewport(true);
+        scroll.setBackgroundColor(KxUi.alpha(ui.BG2, 0.88f));
+        scroll.addView(items, new HorizontalScrollView.LayoutParams(-1, -1));
+        return scroll;
     }
 
     private View mlNavItem(final int i, int active, boolean rail) {
@@ -1305,11 +1379,9 @@ public final class GameShell {
                 || ("editor".equals(section) && "players".equals(route) && "Pemain".equals(tab));
         LinearLayout item = ui.vbox();
         item.setGravity(Gravity.CENTER);
-        if (!vertical) {
-            item.setPadding(ui.dp(3), ui.dp(5), ui.dp(3), ui.dp(4));
-            item.setMinimumWidth(ui.dp(60));
-            if (on) item.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.10f), 9, 0));
-        }
+        item.setPadding(ui.dp(3), ui.dp(5), ui.dp(3), ui.dp(4));
+        item.setMinimumWidth(ui.dp(60));
+        if (on) item.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.13f), 9, 0));
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
         TextView t = ui.single(Lang.t(label), vertical ? 10.5f : 11.5f, on ? ui.ACCENT : ui.MUTED, on);
@@ -1331,7 +1403,7 @@ public final class GameShell {
         item.setContentDescription(Lang.t(label));
         item.setFocusable(true);
         item.setClickable(true);
-        item.setOnClickListener(v -> open(route, null));
+        item.setOnClickListener(v -> open(route, defaultTab(route)));
         return item;
     }
 
