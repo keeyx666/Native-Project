@@ -28,6 +28,7 @@ jobs:
             tools.pes_model.tests.test_pes18_edit_payload \
             tools.pes_model.tests.test_pes18_x360_edit_roster \
             tools.pes_model.tests.test_pes18_x360_gameplan \
+            tools.pes_model.tests.test_pes18_x360_player_data \
             tools.pes_model.tests.test_pes18_x360_id_crosscheck \
             tools.pes_model.tests.test_pes18_callname_x360_name_crosscheck \
             tools.pes_model.tests.test_pes18_cpk_mapper -v
@@ -222,6 +223,14 @@ jobs:
           python tools/pes_model/pes18_x360_edit_roster.py \
             --input work/save-data/EDIT00000000-data.bin \
             --output reports/pes18-x360-edit-roster
+
+      - name: Decode PES18 X360 player attributes and appearance
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_x360_player_data.py \
+            --input work/save-data/EDIT00000000-data.bin \
+            --output reports/pes18-x360-player-data
 
       - name: Decode PES18 X360 Team Game Plan records
         shell: bash
@@ -715,6 +724,7 @@ jobs:
             reports/callname-patch-edit-data/**
             reports/pes18-x360-edit-roster/**
             reports/pes18-x360-gameplan/**
+            reports/pes18-x360-player-data/**
             reports/dt36-cpk-map/**
             reports/pes18-x360-id-endianness-crosscheck.json
             reports/callname-x360-crosscheck/**
