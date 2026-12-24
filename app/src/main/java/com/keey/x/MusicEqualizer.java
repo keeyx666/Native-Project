@@ -25,8 +25,14 @@ public final class MusicEqualizer {
         return c.getApplicationContext().getSharedPreferences(PREF, Context.MODE_PRIVATE);
     }
     public static boolean enabled(Context c) { return prefs(c).getBoolean("on", true); }
-    public static int[] gains(Context c) { return EqPresets.decode(prefs(c).getString("gains", "3,2,0,1,2")); }
-    public static int bass(Context c) { return Math.max(0, Math.min(1000, prefs(c).getInt("bass", 250))); }
+    /** A missing profile starts neutral; previously saved user gains are never overwritten. */
+    public static int[] gains(Context c) {
+        SharedPreferences p = prefs(c);
+        String saved = p.getString("gains", null);
+        return saved == null ? EqPresets.preset(0) : EqPresets.decode(saved);
+    }
+    /** Bass enhancement is opt-in. A hidden default boost can trigger Bluetooth DSP limiting. */
+    public static int bass(Context c) { return Math.max(0, Math.min(1000, prefs(c).getInt("bass", 0))); }
     public static int presetIndex(Context c) { return EqPresets.match(gains(c)); }
     /** Runtime feedback from the active Android audio session; never infer hardware support from saved settings. */
     public static String status(Context c) {
