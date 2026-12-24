@@ -8,6 +8,14 @@ def skeleton(records):
 
 
 class FaceHairHierarchyAuditTests(unittest.TestCase):
+    def test_bone_index_lanes_follow_trailing_weight_slots(self):
+        from tools.pes_model.pes2018_model_structarray_probe import select_bone_index_lanes
+        self.assertEqual(select_bone_index_lanes(bytes([9, 1, 7, 3]), 2), (7, 3))
+        self.assertEqual(select_bone_index_lanes(bytes([9, 1, 7, 3]), 3), (1, 7, 3))
+        self.assertEqual(select_bone_index_lanes(bytes([9, 1, 7, 3]), 4), (9, 1, 7, 3))
+        with self.assertRaises(ValueError):
+            select_bone_index_lanes(bytes([0, 1, 2, 3]), 1)
+
     def test_exact_parent_ancestor_coverage(self):
         model = {
             "validated": True,
