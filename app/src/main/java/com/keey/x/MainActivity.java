@@ -347,6 +347,7 @@ public final class MainActivity extends Activity {
     @Override public void onConfigurationChanged(android.content.res.Configuration newConfig) {
         super.onConfigurationChanged(newConfig);
         if (shell != null) shell.onConfigurationChanged();
+        if (career != null) career.onConfigurationChanged();
         if (floatingMusicPopup != null && floatingMusicPopup.isShowing()) floatingMusicPopup.dismiss();
         if (floatingMusicButton != null) floatingMusicButton.post(this::positionFloatingMusic);
     }
