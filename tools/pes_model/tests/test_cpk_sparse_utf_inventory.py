@@ -328,6 +328,7 @@ class CpkTocSchemaRecoveryTests(unittest.TestCase):
         self.assertEqual(parsed["rows"][0]["ExtractSize"], 123)
         self.assertEqual(parsed["rows"][0]["FileOffset"], 4096)
         self.assertEqual(parsed["rows"][0]["ID"], 7)
+        self.assertEqual(parsed["rows"][0]["CRC"], 0)
         self.assertEqual(packet_size, len(blob) - 16)
         self.assertEqual(
             parsed["_schema_recovery"]["method"],

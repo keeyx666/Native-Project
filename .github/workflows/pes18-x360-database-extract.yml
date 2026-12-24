@@ -1,0 +1,270 @@
+name: PES18 X360 Database Payload Extraction
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Update]
+    paths:
+      - tools/pes_model/pes18-x360-database-extract.trigger
+
+permissions:
+  contents: read
+
+jobs:
+  extract-x360-database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install RAR inspection tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y p7zip-full
+
+      - name: Validate PES18 extraction tooling before source download
+        run: |
+          python -m py_compile \
+            tools/pes_model/cpk_utf_inventory.py \
+            tools/pes_model/cpk_sparse_utf_inventory.py \
+            tools/pes_model/stfs_cpk_audit.py \
+            tools/pes_model/crilayla.py \
+            tools/pes_model/pes18_x360_database_extract.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_cpk_sparse_utf_inventory \
+            tools.pes_model.tests.test_stfs_cpk_audit \
+            tools.pes_model.tests.test_crilayla \
+            tools.pes_model.tests.test_pes18_x360_database_extract
+
+      - name: Verify release metadata and split-volume manifest
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/rar-volumes reports
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry 3 \
+            "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \
+            -o work/release.json
+          curl --fail --location --retry 3 \
+            "$base/content.rar.split_metadata.json" \
+            -o work/content.rar.split_metadata.json
+          python - <<'PY'
+          import hashlib,json,pathlib
+          release=json.loads(pathlib.Path("work/release.json").read_text())
+          assets={a["name"]:a for a in release["assets"]}
+          metadata_path=pathlib.Path("work/content.rar.split_metadata.json")
+          digest=hashlib.sha256(metadata_path.read_bytes()).hexdigest()
+          expected=str(assets["content.rar.split_metadata.json"].get("digest","")).removeprefix("sha256:")
+          if not expected or digest != expected:
+              raise SystemExit("content.rar split metadata SHA-256 mismatch")
+          metadata=json.loads(metadata_path.read_text(encoding="utf-8"))
+          if metadata.get("originalFileName") != "content.rar":
+              raise SystemExit("unexpected split archive source name")
+          parts=metadata.get("parts")
+          if not isinstance(parts,list) or len(parts)!=7:
+              raise SystemExit("expected exactly seven content.rar volumes")
+          ordered=[]
+          total=0
+          for i,part in enumerate(parts,1):
+              name=f"content.rar.part{i}"
+              asset=assets.get(name)
+              if not asset or part.get("fileName")!=name or part.get("partNumber")!=i:
+                  raise SystemExit(f"invalid volume order or missing asset: {name}")
+              part_digest=str(part.get("hash","")).removeprefix("sha256:")
+              asset_digest=str(asset.get("digest","")).removeprefix("sha256:")
+              if not part_digest or part_digest!=asset_digest or part.get("size")!=asset["size"]:
+                  raise SystemExit(f"split manifest disagrees with GitHub asset metadata: {name}")
+              ordered.append(name)
+              total+=asset["size"]
+          if total!=metadata.get("originalSize"):
+              raise SystemExit("split volume sizes do not equal declared originalSize")
+          pathlib.Path("work/parts.json").write_text(json.dumps(ordered))
+          pathlib.Path("work/assets.json").write_text(json.dumps(assets))
+          pathlib.Path("work/rar-metadata.json").write_text(json.dumps(metadata))
+          print("SPLIT_METADATA_SHA256",digest)
+          print("RAR_DECLARED_BYTES",total)
+          print("RAR_DECLARED_SHA256",metadata["originalHash"])
+          PY
+
+      - name: Download and verify seven content.rar volumes
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          for i in 1 2 3 4 5 6 7; do
+            name="content.rar.part$i"
+            file="work/rar-volumes/$name"
+            curl --fail --location --retry-all-errors --retry 12 --retry-delay 5 \
+              --retry-max-time 3600 --connect-timeout 60 --continue-at - \
+              "$base/$name" -o "$file"
+            python - "$name" "$file" <<'PY'
+          import hashlib,json,pathlib,sys
+          name,path=sys.argv[1:]
+          assets=json.loads(pathlib.Path("work/assets.json").read_text())
+          asset=assets[name]
+          p=pathlib.Path(path)
+          h=hashlib.sha256()
+          with p.open("rb") as stream:
+              for chunk in iter(lambda:stream.read(8*1024*1024),b""):
+                  h.update(chunk)
+          digest=h.hexdigest()
+          expected=str(asset.get("digest","")).removeprefix("sha256:")
+          if p.stat().st_size!=asset["size"] or not expected or digest!=expected:
+              raise SystemExit(f"{name}: source size/SHA-256 mismatch")
+          print(f"VERIFIED {name} {p.stat().st_size} {digest}")
+          PY
+          done
+
+      - name: Reassemble and verify complete content.rar
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import hashlib,json,pathlib,shutil
+          parts=json.loads(pathlib.Path("work/parts.json").read_text())
+          metadata=json.loads(pathlib.Path("work/rar-metadata.json").read_text())
+          target=pathlib.Path("work/content.rar")
+          with target.open("wb") as output:
+              for name in parts:
+                  with (pathlib.Path("work/rar-volumes")/name).open("rb") as source:
+                      shutil.copyfileobj(source,output,length=8*1024*1024)
+          h=hashlib.sha256()
+          with target.open("rb") as stream:
+              for chunk in iter(lambda:stream.read(8*1024*1024),b""):
+                  h.update(chunk)
+          digest=h.hexdigest()
+          expected=str(metadata["originalHash"]).removeprefix("sha256:")
+          if target.stat().st_size!=metadata["originalSize"] or digest!=expected:
+              raise SystemExit("reassembled content.rar size/SHA-256 mismatch")
+          print("CONTENT_RAR_VERIFIED",target.stat().st_size,digest)
+          PY
+          7z t -bb1 work/content.rar 2>&1 | tee reports/content-rar-integrity-test.txt
+
+      - name: Extract only verified STFS package 35
+        shell: bash
+        run: |
+          set -euo pipefail
+          member="content/0000000000000000/4A3007D3/00000001/35-ELITTEE_SOOCCER.cpk"
+          7z x -so work/content.rar "$member" > work/35-ELITTEE_SOOCCER.stfs
+          python - <<'PY'
+          import hashlib,pathlib
+          path=pathlib.Path("work/35-ELITTEE_SOOCCER.stfs")
+          expected_size=45_817_856
+          expected_sha="d3ae3980ee1f6edca474029127aefec8d18df3488c02e513e9300b60fbe2cac9"
+          if path.stat().st_size!=expected_size:
+              raise SystemExit(f"STFS package size mismatch: {path.stat().st_size}")
+          digest=hashlib.sha256(path.read_bytes()).hexdigest()
+          if digest!=expected_sha:
+              raise SystemExit(f"STFS package SHA-256 mismatch: {digest}")
+          with path.open("rb") as source:
+              magic=source.read(4)
+          if magic!=b"CON ":
+              raise SystemExit(f"unexpected STFS magic: {magic!r}")
+          print("PACKAGE_35_STFS_VERIFIED",path.stat().st_size,digest,magic)
+          PY
+
+      - name: Extract all database BIN entries from common/etc/pesdb
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/extracted-pesdb
+          python tools/pes_model/pes18_x360_database_extract.py \
+            --stfs-package work/35-ELITTEE_SOOCCER.stfs \
+            --output work/extracted-pesdb \
+            --max-entry-mb 64
+
+      - name: Independently validate the three core database tables and publish metadata only
+        shell: bash
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,pathlib
+          source=pathlib.Path("work/extracted-pesdb/pes18-x360-database-extraction.json")
+          report=json.loads(source.read_text(encoding="utf-8"))
+          if report.get("status")!="complete":
+              raise SystemExit(f"database extraction did not complete: {report.get('status')}")
+          rows=report.get("entries",[])
+          extracted={row.get("path","").casefold():row for row in rows if row.get("status")=="extracted_validated"}
+          required=[
+              "common/etc/pesdb/player.bin",
+              "common/etc/pesdb/playerassignment.bin",
+              "common/etc/pesdb/team.bin",
+          ]
+          missing=[name for name in required if name not in extracted]
+          if missing:
+              raise SystemExit(f"core X360 database entries were not extracted: {missing}")
+          summary={
+              "status":"extracted_and_size_validated",
+              "source_release":"leeyx-body-v11",
+              "source_rar":"content.rar",
+              "stfs_member":"content/0000000000000000/4A3007D3/00000001/35-ELITTEE_SOOCCER.cpk",
+              "stfs_package_sha256":report.get("stfs_package_sha256"),
+              "inner_cpk_name":report.get("inner_cpk_name"),
+              "inner_cpk_size":report.get("inner_cpk_size"),
+              "inner_cpk_integrity":report.get("inner_cpk_integrity"),
+              "cpk_content_base":report.get("cpk_content_base"),
+              "database_candidate_count":report.get("database_candidate_count"),
+              "core_tables":[],
+              "all_pesdb_bin_entries":[],
+              "limitations":report.get("limitations",[]),
+              "schema_validation":"not yet performed; extraction only",
+          }
+          for row in rows:
+              item={
+                  "path":row.get("path"),
+                  "status":row.get("status"),
+                  "file_size":row.get("file_size"),
+                  "extract_size":row.get("extract_size"),
+                  "file_offset":row.get("file_offset"),
+                  "absolute_offset":row.get("absolute_offset"),
+                  "compression":row.get("compression"),
+                  "stored_sha256":row.get("stored_sha256"),
+                  "sha256":row.get("sha256"),
+                  "toc_crc":row.get("toc_crc"),
+                  "stored_crc32":row.get("stored_crc32"),
+                  "decoded_crc32":row.get("decoded_crc32"),
+                  "toc_crc_match":row.get("toc_crc_match"),
+                  "error":row.get("error"),
+              }
+              summary["all_pesdb_bin_entries"].append(item)
+              if row.get("path","").casefold() in required:
+                  summary["core_tables"].append(item)
+          for name in required:
+              row=extracted[name]
+              if row.get("file_size")!=row.get("extract_size"):
+                  raise SystemExit(f"core table size inconsistency: {name}")
+              if not row.get("sha256"):
+                  raise SystemExit(f"core table missing decoded SHA-256: {name}")
+          pathlib.Path("reports/pes18-x360-database-extraction.json").write_text(
+              json.dumps(summary,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print(json.dumps({
+              "status":summary["status"],
+              "core_tables":[
+                  {"path":r["path"],"size":r["extract_size"],"sha256":r["sha256"],
+                   "toc_crc_match":r["toc_crc_match"]}
+                  for r in summary["core_tables"]
+              ],
+              "database_bin_candidates":summary["database_candidate_count"],
+          },ensure_ascii=False))
+          PY
+          # Keep binary game data out of the workflow artifact; upload metadata only.
+          rm -rf work/extracted-pesdb
+
+      - name: Upload extraction validation report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-x360-database-extraction-metadata
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Cleanup source archives and extracted package
+        if: always()
+        run: rm -rf work

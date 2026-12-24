@@ -362,6 +362,7 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
                 "extract_size": row.get("ExtractSize"),
                 "file_offset": row.get("FileOffset"),
                 "id": row.get("ID"),
+                "crc": row.get("CRC"),
             }
             entries.append(entry)
             if categories:

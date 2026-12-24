@@ -10,6 +10,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import zlib
 from pathlib import Path, PurePosixPath
 from typing import Any
 
@@ -161,6 +162,7 @@ def _extract_from_verified_package(
                 "file_size": row.get("file_size"),
                 "extract_size": row.get("extract_size"),
                 "file_offset": row.get("file_offset"),
+                "toc_crc": row.get("crc"),
             }
             if path_counts[path_text.casefold()] != 1:
                 result.update({"status": "rejected_duplicate_path", "error": "duplicate exact path in TOC"})
@@ -208,6 +210,12 @@ def _extract_from_verified_package(
                     "extract_size": extract_size,
                     "stored_sha256": hashlib.sha256(stored).hexdigest(),
                     "sha256": hashlib.sha256(decoded).hexdigest(),
+                    "stored_crc32": f"{zlib.crc32(stored) & 0xFFFFFFFF:08X}",
+                    "decoded_crc32": f"{zlib.crc32(decoded) & 0xFFFFFFFF:08X}",
+                    "toc_crc_match": (
+                        (zlib.crc32(decoded) & 0xFFFFFFFF) == int(row["crc"])
+                        if isinstance(row.get("crc"), int) else None
+                    ),
                     "output": str(destination),
                 })
             except (DatabaseExtractError, CrilaylaError, OSError, ValueError) as exc:
