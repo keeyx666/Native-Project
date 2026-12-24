@@ -31,6 +31,8 @@ jobs:
         run: python -m unittest tools.pes_model.tests.test_pes18_release_zip_metadata_inventory tools.pes_model.tests.test_pes18_release_nested_cpk_inventory -v
 
       - name: Inventory release ZIP/APK central directories by HTTP range
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p reports
@@ -38,6 +40,8 @@ jobs:
             --output reports/pes18-release-zip-metadata-inventory.json
 
       - name: Inventory nested CPK directories from release ZIP/APK assets
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           python tools/pes_model/pes18_release_nested_cpk_inventory.py \
