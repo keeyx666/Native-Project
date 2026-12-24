@@ -34,6 +34,25 @@ class CriUtfValueTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "outside data area"):
             read_value(struct.pack(">II", 5, 2), 0, 11, b"", b"abcdef")
 
+    def test_constant_data_reference_uses_exact_data_section(self):
+        strings = b"Table\\0field\\0"
+        body = bytearray(24)
+        body.extend(bytes([0x3B]))  # constant storage, data-reference type
+        body.extend(struct.pack(">I", 6))
+        body.extend(struct.pack(">II", 8, 4))  # outside the 4-byte data section
+        strings_offset = len(body)
+        body.extend(strings)
+        data_offset = len(body)
+        body.extend(b"data")
+        rows_offset = len(body)
+        header = struct.pack(
+            ">4sIIIIIHHI", b"@UTF", len(body), rows_offset,
+            strings_offset, data_offset, 0, 1, 0, 0
+        )
+        with self.assertRaisesRegex(ValueError, "outside data area"):
+            from tools.pes18_cpk_mapper import utf_table
+            utf_table(header + body)
+
     def test_truncated_numeric_value_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "truncated"):
             read_value(b"\x00", 0, 5, b"", b"")
