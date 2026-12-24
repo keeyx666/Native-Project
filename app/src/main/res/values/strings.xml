@@ -90,7 +90,7 @@
     <string name="music_previous_track">Previous Track</string>
     <string name="music_stop_player">Stop Player</string>
     <string name="music_volume">Volume</string>
-    <string name="music_note">KeeyX player controls are available in the app and Android media notification. Adjust volume with the in-app KeeyX slider; the Android system volume pop-up is not the player's primary volume control.</string>
+    <string name="music_note">KeeyX player controls are available in the app and Android media notification. Adjust volume with the in-app KeeyX slider; the Android system volume pop-up is not the primary volume control for the player.</string>
     <string name="ui_dashboard_finance">FINANCE</string>
     <string name="ui_transfer_market">TRANSFER MARKET</string>
     <string name="ui_free_agent">FREE AGENT</string>
