@@ -72,6 +72,20 @@ def read_utf_packet(
     return parsed, length
 
 
+DATABASE_FILE_NAMES = {
+    "player.bin", "coach.bin", "playerassignment.bin", "team.bin",
+    "competition.bin", "competitionentry.bin", "competitionregulation.bin",
+    "stadium.bin", "tactics.bin", "tacticsformation.bin",
+    "playerappearance.bin", "refereeappearance.bin",
+}
+
+
+def is_player_database_path(path_text: str) -> bool:
+    lower = path_text.replace("\\", "/").lower().strip("/")
+    basename = PurePosixPath(lower).name
+    return basename in DATABASE_FILE_NAMES or "/pesdb/" in f"/{lower}/"
+
+
 def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str, object]:
     if file_size < 16:
         raise CpkError("CPK is shorter than its packet header")
@@ -123,6 +137,7 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
     ext_counts: dict[str, int] = {}
     category_counts: dict[str, int] = {}
     candidates = []
+    database_candidates = []
     for table in tables:
         if "toc" not in str(table["table_name"]).lower():
             continue
@@ -148,6 +163,8 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
             entries.append(entry)
             if categories:
                 candidates.append({**entry, "categories": categories})
+            if is_player_database_path(path_text):
+                database_candidates.append(entry)
 
     return {
         "file": display_name,
@@ -168,6 +185,9 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
         "path_category_counts": dict(sorted(category_counts.items())),
         "audio_path_candidate_count": len(candidates),
         "audio_path_candidates": candidates[:500],
+        "database_path_candidate_count": len(database_candidates),
+        "database_path_candidates": database_candidates[:2000],
+        "directory_entries": entries,
         "directory_entry_samples": entries[:500],
         "limitations": [
             "Reads CPK_HDR and referenced CRI UTF directory packets only.",

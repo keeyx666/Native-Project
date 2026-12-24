@@ -19,6 +19,19 @@ def minimal_utf_table(table_name=b"CpkTocInfo"):
     return bytes(packet)
 
 
+class DatabasePathCandidateTests(unittest.TestCase):
+    def test_recognizes_known_pes_database_files(self):
+        from tools.pes_model.cpk_sparse_utf_inventory import is_player_database_path
+        self.assertTrue(is_player_database_path("common/etc/pesdb/Player.bin"))
+        self.assertTrue(is_player_database_path("common/character0/model/character/appearance/PlayerAppearance.bin"))
+        self.assertTrue(is_player_database_path("common/etc/pesdb/PlayerAssignment.bin"))
+
+    def test_ignores_unrelated_audio_and_model_files(self):
+        from tools.pes_model.cpk_sparse_utf_inventory import is_player_database_path
+        self.assertFalse(is_player_database_path("sound/callname/player.acb"))
+        self.assertFalse(is_player_database_path("model/player/body.fmdl"))
+
+
 class SparseCpkPacketTests(unittest.TestCase):
     @staticmethod
     def packet_header(tag: bytes, payload_length: int) -> bytes:

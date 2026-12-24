@@ -253,7 +253,9 @@ def run_cpk_inventory(
 
 
 def summarize_inventory(report: dict[str, object], classify_path) -> dict[str, object]:
-    entries = report.get("directory_entries", [])
+    entries = report.get("directory_entries")
+    if not isinstance(entries, list):
+        entries = report.get("directory_entry_samples", [])
     extension_counts: dict[str, int] = {}
     category_counts: dict[str, int] = {}
     candidates: list[dict[str, object]] = []
@@ -289,11 +291,13 @@ def summarize_inventory(report: dict[str, object], classify_path) -> dict[str, o
     return {
         "header_values": report.get("header_values", {}),
         "tables": report.get("tables", []),
-        "directory_entry_count": len(compact_entries),
-        "extension_counts": dict(sorted(extension_counts.items())),
-        "path_category_counts": dict(sorted(category_counts.items())),
-        "audio_path_candidate_count": len(candidates),
-        "audio_path_candidates": candidates[:500],
+        "directory_entry_count": int(report.get("directory_entry_count", len(compact_entries))),
+        "extension_counts": report.get("extension_counts") or dict(sorted(extension_counts.items())),
+        "path_category_counts": report.get("path_category_counts") or dict(sorted(category_counts.items())),
+        "audio_path_candidate_count": int(report.get("audio_path_candidate_count", len(candidates))),
+        "audio_path_candidates": report.get("audio_path_candidates") or candidates[:500],
+        "database_path_candidate_count": int(report.get("database_path_candidate_count", len(report.get("database_path_candidates", [])))),
+        "database_path_candidates": report.get("database_path_candidates", [])[:2000],
         "directory_entries": compact_entries,
         "scan_prefix_bytes": report.get("scan_prefix_bytes"),
     }

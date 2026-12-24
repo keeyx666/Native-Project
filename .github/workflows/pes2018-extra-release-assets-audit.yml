@@ -10,11 +10,11 @@ on:
       - tools/pes_model/cpk_archive_batch_audit.py
       - tools/pes_model/stfs_cpk_audit.py
       - tools/pes_model/cpk_sparse_utf_inventory.py
+      - tools/pes_model/tests/test_cpk_sparse_utf_inventory.py
+      - tools/pes_model/tests/test_cpk_archive_batch_audit.py
       - tools/pes_model/cpk_utf_inventory.py
       - tools/pes_model/cpk_audio_candidate_inventory.py
-      - tools/pes_model/tests/test_cpk_archive_batch_audit.py
       - tools/pes_model/tests/test_stfs_cpk_audit.py
-      - tools/pes_model/tests/test_cpk_sparse_utf_inventory.py
       - tools/pes_model/pesx_decryptor.py
       - tools/pes_model/pes18_edit_data.py
       - tools/pes_model/pes18_edit_payload.py

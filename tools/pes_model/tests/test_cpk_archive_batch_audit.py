@@ -62,6 +62,30 @@ CRC = 12345678
             MODULE.safe_member_path(r"content\escape.cpk")
 
 
+class DatabasePathSummaryTests(unittest.TestCase):
+    def test_keeps_all_directory_rows_and_database_candidates(self):
+        report = {
+            "header_values": {"TocOffset": 128},
+            "tables": [{"name": "CpkHeader"}, {"name": "CpkTocInfo"}],
+            "directory_entry_count": 3,
+            "directory_entries": [
+                {"path": "common/etc/pesdb/Player.bin", "file_size": 100, "extract_size": 100, "file_offset": 1, "id": 1},
+                {"path": "common/etc/pesdb/Team.bin", "file_size": 200, "extract_size": 200, "file_offset": 2, "id": 2},
+                {"path": "sound/callname/player.acb", "file_size": 300, "extract_size": 300, "file_offset": 3, "id": 3},
+            ],
+            "database_path_candidate_count": 2,
+            "database_path_candidates": [
+                {"path": "common/etc/pesdb/Player.bin", "file_size": 100, "extract_size": 100, "file_offset": 1, "id": 1},
+                {"path": "common/etc/pesdb/Team.bin", "file_size": 200, "extract_size": 200, "file_offset": 2, "id": 2},
+            ],
+        }
+        summary = MODULE.summarize_inventory(report, lambda path: ["voice"] if "callname" in path else [])
+        self.assertEqual(summary["directory_entry_count"], 3)
+        self.assertEqual(summary["database_path_candidate_count"], 2)
+        self.assertEqual(len(summary["database_path_candidates"]), 2)
+        self.assertEqual(len(summary["directory_entries"]), 3)
+
+
 class AuditExitCodeTests(unittest.TestCase):
     def test_partial_inner_cpk_inventory_does_not_block_follow_on_audits(self):
         report = {
