@@ -256,8 +256,8 @@ public class VolumeService extends Service {
 
         ball = new View(this);
         ball.setClickable(true);
-        ball.setContentDescription("Ketuk untuk kontrol volume, tahan untuk pemutar musik, geser untuk memindahkan");
-        ball.setOnClickListener(v -> setOpen(true));
+        ball.setContentDescription("Ketuk untuk panel volume Android, tahan untuk pemutar musik KeeyX, geser untuk memindahkan");
+        ball.setOnClickListener(v -> showSystemVolumeUi());
         up = label("+");
         down = label("−");
         ball.setOnTouchListener(new CombinedTouch());
@@ -447,6 +447,17 @@ public class VolumeService extends Service {
         return v;
     }
 
+    /** Ketuk tombol gabungan meminta panel volume Android tanpa mengubah level audio. */
+    private void showSystemVolumeUi() {
+        if (audio == null) return;
+        try {
+            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                    AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI);
+        } catch (RuntimeException ignored) {
+            // Beberapa ROM menolak perintah panel sistem; tombol volume tetap aman dan tidak mengubah level.
+        }
+    }
+
     private void adjust(int dir) {
         // Floating +/- controls Android's shared media stream, just like hardware keys.
         if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0);
@@ -575,7 +586,7 @@ public class VolumeService extends Service {
             lastHeight = height;
         }
         int s = sizePx();
-        boolean bubble = prefs.getBoolean("bubble", false);
+        boolean bubble = prefs.getBoolean("bubble", true);
         int gap = dp(prefs.getInt("gap", 12));
         int hidden = Math.round(s * (1f - show()));
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
