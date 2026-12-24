@@ -26,7 +26,7 @@ public final class ReleaseAssetManager {
     public static final long TOTAL_BYTES = 20058098481L;
 
     public enum Category {
-  GAME_DATA("FILE DATA GAME", "CPK dan file data game. KeeyX menyimpan serta memverifikasi file; pemasangan langsung belum otomatis karena target dan kecocokan tiap file belum disertifikasi."),
+  GAME_DATA("FILE DATA GAME", "CPK dan file data game. Setelah SHA-256 cocok, file dapat dipasang ke folder patch yang dipilih melalui sistem pemasang mod KeeyX."),
   PATCH_ARCHIVE("PAKET PATCH ZIP", "ZIP dapat dibuka lewat pemasang Mod PES KeeyX. Isi diperiksa dulu dan setiap rencana pemasangan tetap memerlukan konfirmasi."),
   SPLIT_ARCHIVE("ARSIP CONTENT RAR TERPECAH", "Unduh semua bagian dengan nama part1 sampai part7. Satu bagian tidak dapat dipasang sendiri; penggabungan dan ekstraksi otomatis belum diaktifkan."),
   METADATA("METADATA ARSIP", "File pendamping untuk menjelaskan set arsip terpecah; tidak diterapkan sebagai data game."),
@@ -99,9 +99,11 @@ public final class ReleaseAssetManager {
                     + RELEASE_TAG + "/" + name;
         }
         public boolean canAnalyzeAsModZip() { return category == Category.PATCH_ARCHIVE; }
+        public boolean canInstallGameFile() { return category == Category.GAME_DATA && PesMods.isGameFile(name); }
         public boolean canImportKeeyXSave() { return name.toLowerCase(Locale.ROOT).endsWith(".xsave"); }
         public boolean isReferenceOnly() { return category == Category.REFERENCE_APK || category == Category.ARCHIVE_REFERENCE; }
         public String verifiedActionLabel() {
+            if (canInstallGameFile()) return "Pasang ke folder patch";
             if (canAnalyzeAsModZip()) return "Analisis & pasang";
             if (canImportKeeyXSave()) return "Impor save";
             return "Tersimpan terverifikasi";

@@ -40,6 +40,9 @@ public class ReleaseAssetManagerTest {
 
     @Test public void assetActionsAreLimitedToSupportedFormats() {
         assertTrue(ReleaseAssetManager.findByName("MINI.PATCH.PES18.V1.zip").canAnalyzeAsModZip());
+        assertTrue(ReleaseAssetManager.findByName("dt32_x36.cpk").canInstallGameFile());
+        assertTrue(ReleaseAssetManager.findByName("nxeart").canInstallGameFile());
+        assertFalse(ReleaseAssetManager.findByName("MINI.PATCH.PES18.V1.zip").canInstallGameFile());
         assertTrue(ReleaseAssetManager.findByName("KeeyX-save-updated-nopass.Xsave").canImportKeeyXSave());
         assertFalse(ReleaseAssetManager.findByName("73ML-S7-20261205-0145-v4-cadangan-sebelum-kompres-120235-cadangan-sebelum-kompres-133120.imlsave").canImportKeeyXSave());
         assertTrue(ReleaseAssetManager.findByName("PES_2018_P_com.pes2018.port_V_v1.0-22.12.1905.apk").isReferenceOnly());

@@ -393,7 +393,7 @@
   "categories": {
     "GAME_DATA": {
       "title": "FILE DATA GAME",
-      "usage": "CPK dan file data game. KeeyX menyimpan serta memverifikasi file; pemasangan langsung belum otomatis karena target dan kecocokan tiap file belum disertifikasi."
+      "usage": "CPK dan file data game. Setelah SHA-256 cocok, file dapat dipasang ke folder patch yang dipilih melalui sistem pemasang mod KeeyX."
     },
     "PATCH_ARCHIVE": {
       "title": "PAKET PATCH ZIP",

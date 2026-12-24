@@ -6165,7 +6165,7 @@ public final class GameScreens implements GameShell.Renderer {
                 "Unduh aset resmi seperlunya. Setiap file diperiksa dengan ukuran dan SHA-256 GitHub sebelum dapat digunakan.",
                 assets.size() + " aset • " + ReleaseAssetManager.humanSize(ReleaseAssetManager.TOTAL_BYTES));
 
-        page.addView(ui.text("ZIP patch dapat dianalisis dan dipasang melalui pemasang Mod PES KeeyX. File CPK mentah, bagian RAR, soundtrack, dan format save eksternal hanya disimpan serta diverifikasi; tidak dipasang otomatis. APK hanya referensi dan tidak pernah dijalankan.", 12, ui.MUTED, false),
+        page.addView(ui.text("ZIP patch dapat dianalisis dan dipasang melalui pemasang Mod PES KeeyX. Bagian RAR, soundtrack, dan format save eksternal hanya disimpan serta diverifikasi; CPK dipasang sebagai subfolder patch. APK hanya referensi dan tidak pernah dijalankan.", 12, ui.MUTED, false),
                 ui.margins(0, 0, 0, 12));
         TextView localStatus = ui.text("Pemeriksaan SHA-256 dilakukan saat file dipilih agar aset besar tidak dibaca ulang setiap membuka layar.", 11, ui.MUTED, false);
         page.addView(localStatus, ui.margins(0, 0, 0, 10));
@@ -6290,6 +6290,10 @@ public final class GameScreens implements GameShell.Renderer {
                     .show();
             return;
         }
+        if (asset.canInstallGameFile()) {
+            installVerifiedGameAsset(asset, file);
+            return;
+        }
         if (asset.isReferenceOnly()) {
             toast(asset.category == ReleaseAssetManager.Category.REFERENCE_APK
                     ? "APK ini hanya disimpan sebagai referensi. KeeyX tidak memasang atau menjalankannya."
@@ -6309,6 +6313,64 @@ public final class GameScreens implements GameShell.Renderer {
             return;
         }
         toast("File tersimpan dan lolos verifikasi SHA-256.");
+    }
+
+    private void installVerifiedGameAsset(ReleaseAssetManager.Asset asset, java.io.File file) {
+        android.net.Uri tree = PesModInstaller.tree(a);
+        if (tree == null || !PesModInstaller.isPortFolder(tree)) {
+            new KxDialog(a)
+                    .setTitle("Folder patch belum dipilih")
+                    .setMessage("Pilih folder files/patch milik PES 2018 Port atau Elmahwos. File " + asset.name
+                            + " akan dipasang sebagai satu subfolder patch dan dicatat di daftar mod KeeyX.")
+                    .setPositiveButton("Pilih folder", (dialog, which) -> host.pickModTree())
+                    .setNegativeButton("Batal", null)
+                    .show();
+            return;
+        }
+
+        String targetDescription = PesModInstaller.describeTree(tree);
+        new KxDialog(a)
+                .setTitle("Pasang file game?")
+                .setMessage(asset.name + " sudah lolos SHA-256. KeeyX akan menyalin file ini ke folder patch terpilih:\n"
+                        + targetDescription + "\n\nPemasangan ulang file yang sama akan mengganti subfolder Release sebelumnya.")
+                .setPositiveButton("Pasang", (dialog, which) -> runReleaseGameInstall(asset, file))
+                .setNegativeButton("Batal", null)
+                .show();
+    }
+
+    private void runReleaseGameInstall(ReleaseAssetManager.Asset asset, java.io.File file) {
+        final android.widget.ProgressBar bar = new android.widget.ProgressBar(a, null,
+                android.R.attr.progressBarStyleHorizontal);
+        bar.setMax(1000);
+        final TextView label = ui.text("Menyiapkan pemasangan…", 12, ui.MUTED, false);
+        LinearLayout content = ui.vbox();
+        content.setPadding(ui.dp(18), ui.dp(8), ui.dp(18), ui.dp(8));
+        content.addView(label);
+        content.addView(bar);
+        final AlertDialog dialog = new KxDialog(a).setTitle("Memasang " + asset.name)
+                .setView(content).setCancelable(false).show();
+        new Thread(() -> {
+            try {
+                PesModInstaller.installReleaseGameFile(a, asset, file, (done, total, name) ->
+                        a.runOnUiThread(() -> {
+                            bar.setProgress(total <= 0L ? 0 : (int) (done * 1000L / total));
+                            label.setText(name + " • " + ReleaseAssetManager.humanSize(done)
+                                    + " / " + ReleaseAssetManager.humanSize(total));
+                        }));
+                a.runOnUiThread(() -> {
+                    KxDialog.close(dialog);
+                    toast("Terpasang ke folder patch: " + asset.name);
+                    shell.refresh();
+                });
+            } catch (Exception error) {
+                String message = error.getMessage() == null ? "Pemasangan gagal." : error.getMessage();
+                a.runOnUiThread(() -> {
+                    KxDialog.close(dialog);
+                    toast("Pemasangan gagal: " + message);
+                    shell.refresh();
+                });
+            }
+        }, "keeyx-release-game-install").start();
     }
 
     // ============================================================ data pack

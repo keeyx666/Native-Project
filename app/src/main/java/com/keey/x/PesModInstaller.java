@@ -14,6 +14,7 @@ import net.lingala.zip4j.model.FileHeader;
 
 import java.io.File;
 import java.io.FileOutputStream;
+import java.io.FileInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
@@ -224,6 +225,55 @@ public final class PesModInstaller {
             }
         }
         prefs(c).edit().putString("mod:" + plan.folder, plan.complete ? plan.title : plan.title + " — " + opt.label).apply();
+    }
+
+    /**
+     * Install a verified Release CPK/game file as an isolated patch folder.
+     * Reuses the app's SAF target and installed-mod index used by ZIP-based mods.
+     */
+    public static void installReleaseGameFile(Context c, ReleaseAssetManager.Asset asset,
+                                              File source, Progress cb) throws Exception {
+        if (asset == null || !asset.canInstallGameFile())
+            throw new IOException("Aset ini bukan file game yang didukung pemasang.");
+        if (source == null || !source.isFile() || !source.getName().equals(asset.name)
+                || source.length() != asset.size)
+            throw new IOException("File game lokal tidak cocok dengan katalog Release.");
+        if (!ReleaseAssetManager.isVerified(c, asset))
+            throw new IOException("SHA-256 file game tidak cocok. Unduh ulang sebelum memasang.");
+
+        Uri tree = tree(c);
+        if (tree == null) throw new IllegalStateException("Pilih folder patch tujuan dulu.");
+        if (!isPortFolder(tree))
+            throw new IllegalStateException("Folder tujuan harus files/patch milik PES 2018 Port atau Elmahwos.");
+
+        ContentResolver cr = c.getContentResolver();
+        Uri root = DocumentsContract.buildDocumentUriUsingTree(tree, DocumentsContract.getTreeDocumentId(tree));
+        String title = PesMods.cleanTitle(asset.name);
+        String folder = "kx_release_" + PesMods.slug(title);
+        Uri previous = findChild(cr, tree, root, folder);
+        if (previous != null && !DocumentsContract.deleteDocument(cr, previous))
+            throw new IOException("Patch lama tidak dapat diganti.");
+
+        Uri destination = DocumentsContract.createDocument(cr, root,
+                DocumentsContract.Document.MIME_TYPE_DIR, folder);
+        if (destination == null) throw new IOException("Folder patch " + folder + " tidak dapat dibuat.");
+
+        try {
+            Uri outputFile = DocumentsContract.createDocument(cr, destination,
+                    "application/octet-stream", asset.name);
+            if (outputFile == null) throw new IOException("File " + asset.name + " tidak dapat dibuat di folder patch.");
+            byte[] buffer = new byte[256 * 1024];
+            try (InputStream input = new FileInputStream(source);
+                 OutputStream output = cr.openOutputStream(outputFile, "w")) {
+                if (output == null) throw new IOException("Aliran tulis ke folder patch tidak tersedia.");
+                copy(input, output, buffer, 0L, asset.size,
+                        (done, total) -> { if (cb != null) cb.update(done, total, asset.name); });
+            }
+            prefs(c).edit().putString("mod:" + folder, title).apply();
+        } catch (Exception error) {
+            try { DocumentsContract.deleteDocument(cr, destination); } catch (Exception ignored) { }
+            throw error;
+        }
     }
 
     /** Hapus subfolder mod dari tujuan. */
