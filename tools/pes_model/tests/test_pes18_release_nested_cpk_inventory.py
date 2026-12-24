@@ -48,7 +48,7 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
         )
 
     def test_scans_deflated_nested_cpk_toc_without_extracting_payload_entries(self):
-        cpk_bytes = b"0123456789abcdef"
+        cpk_bytes = b"CPK 0123456789abcdef"
         archive_bytes = make_zip("patch/ONFIRE01.cpk", cpk_bytes)
         observed = {}
 
@@ -91,7 +91,7 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(used, len(cpk_bytes))
         self.assertEqual(observed["size"], len(cpk_bytes))
         self.assertEqual(observed["display_name"], "patch.zip!/patch/ONFIRE01.cpk")
-        self.assertEqual(observed["probe"], b"2345")
+        self.assertEqual(observed["probe"], b"K 0")
         self.assertGreater(report["http_range_requests"], 0)
 
     def test_skips_nested_cpk_above_explicit_size_budget(self):
