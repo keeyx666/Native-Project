@@ -2473,7 +2473,9 @@ public final class CareerScreens {
 
     private boolean isLandscape() {
         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        return dm.widthPixels > dm.heightPixels
+        boolean configuredLandscape = a.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+        return ViewportOrientationPolicy.isLandscape(dm.widthPixels, dm.heightPixels, configuredLandscape)
                 && UiLayoutPolicy.useColumns(dm.widthPixels, dm.density, 2);
     }
 
