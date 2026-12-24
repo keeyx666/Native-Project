@@ -1,20 +1,35 @@
 # KeeyX Native — Status Checkpoint 24 Desember 2026
 
-## Status terkini (24 Desember 2026 — redesign UI utama native)
-- Repository: `keeyx666/Native-Project`; branch kerja satu-satunya: `KeeyX-Update`. Jangan pernah ubah `main`.
-- Current UI code HEAD: `bf7ea94e96cda1e569dc1e2a8628e164802c0710` — branded section-heading signature, following shared surface/header/navigation refinements and Home/Club/welcome redesign. Latest docs-only branch tip: `18d273cc4ddcc5568b1ac85f7b733cc97585bf70`.
-- Current redesign code commit `bf7ea94e96cda1e569dc1e2a8628e164802c0710`: Build KeeyX #785 **SUCCESS** and Native unit tests #2299 **SUCCESS**. The initial missing `ImageView` import was fixed before this passing commit.
-- Release APK checksum: `a48c96ea30af015e5ba3e81e69655a82d5252ef4d903da99ebfa3de8419caf8f`; apksigner verified APK Signature Scheme v2. Release diagnostics artifact: `17729719564`.
-- `main` remains at `bdd0a09a88b1a693df15076ee48631c45f6a3367`; it was not modified. Branch comparison: 1381 ahead, 0 behind.
-- **Implemented in this UI pass:**
-  - `KxUi.java`: restrained native surfaces, controlled corner radii, solid primary actions, quieter secondary controls, and a vertical club-colour signature on section headings shared by all pages.
-  - `GameShell.java`: tighter KeeyX identity header, smaller crest/app mark, compact action rail, underline tab states, solid bottom dock with clearer active item, and consistent Master League exit action that closes the app.
-  - `GameScreens.java`: Home focuses on club identity and four season essentials (position, points, played, goal difference), with 2-column portrait / 4-column landscape metrics; Club profile uses a horizontal crest-and-identity layout; empty-save welcome uses the real app icon and clearer open/new-career actions instead of a generic folder emoji.
-- Existing save, career, player, finance, match, VIP, language, music and navigation handlers were kept attached; this is a UI layer change, not a rewrite of those subsystems.
-- Physical-device verification remains required for portrait/landscape, narrow screens, cutouts, tap targets and actual visual balance. CI compilation is not a substitute for device inspection.
-- Previous verified music overlay, seek synchronization and roster-validation work remains in this branch history. Earlier APK SHA values refer to earlier releases, not to the redesigned HEAD.
-- Telegram credit remains out of scope.
+## Status terkini (24 Desember 2026 — UI, audio controls, dan splash audit)
 
+- Repository: `keeyx666/Native-Project`; branch kerja: `KeeyX-Update`. Jangan pernah ubah `main`.
+- Latest source-code checkpoint: `1f19948a0db71943d5f5e1ab3e6ba38cde58999e`. Branch comparison: **1.409 ahead, 0 behind**; `main` tetap tidak disentuh (baseline `bdd0a09a88b1a693df15076ee48631c45f6a3367`).
+- **Build KeeyX #813 — SUCCESS**: run `51497525970`. Release APK berhasil dibangun, verifikasi tanda tangan dan R8 mapping lulus, artefak terunggah.
+- **Native unit tests #2330 — SUCCESS**: run `51497525969`. JVM tests, Debug APK compile, cloud `.Xsave` validation, backend syntax, dan All Rank leaderboard contract semuanya lulus.
+- Release artifact ID `17732176927`; file APK `KeeyX-1.0.0.apk` (73.864.532 byte). SHA-256 APK `2b8256ada92015ebf2b7b4e95b86ee95bf4601789d201643f7dc2e036472fad7` cocok dengan `SHA256SUMS.txt` dalam artifact. APK Signature Scheme v2 **true**; signer certificate SHA-256 `9a185fcda54fb30c40ce40250a3b19ee0b72f9f9c5529bab811c07f2a7779d85`.
+- APK hasil unduh dan verifikasi lokal: `/mnt/data/KeeyX_Build_813/KeeyX-1.0.0.apk`.
+
+### Perubahan UI yang masuk
+
+- `KxMusicOverlay.java`: area artwork dan komponen visual kaset benar-benar dipasang ke hierarki panel musik; pemilih model ditampilkan di panel; pilihan yang sama berlaku untuk panel di dalam aplikasi dan floating control luar. Fallback model di semua jalur refresh disamakan ke `cassette`, sehingga tidak kembali ke Vinyl saat refresh.
+- `KxMusicBubble.java`: model floating control luar menerima perubahan preferensi secara langsung. Artwork dan status lagu dibaca dari snapshot musik yang sama.
+- `GameScreens.java`: halaman **Pengaturan → Kontrol** menjadi pintu untuk pengaturan tombol Musik dan Volume. Pilihan model Musik, bentuk/warna Volume, dan indikator pilihan diperbarui langsung. Mode warna Volume mengikuti tema KeeyX atau artwork hanya saat mode terkait dipilih.
+- `KxSplash.java`: lockup logo dan wordmark adaptif portrait/landscape; progress dan skip hint mengikuti orientasi; bitmap stadion dipulihkan bila view dilepas dan dipasang kembali saat rotasi.
+- `CareerScreens.java`: halaman Dana dan Pelatih memakai dua kolom di landscape, tetap bertumpuk di portrait.
+- `GameScreens.java`: halaman Transfer dan Keuangan memakai pembagian dua kolom yang lebih lega di landscape, mempertahankan urutan vertikal di portrait; reparenting section dilakukan secara eksplisit.
+
+### Sinkronisasi audio eksternal
+
+- `ExternalMediaSessionListener` sudah terdaftar sebagai Notification Listener Service. Setelah pengguna mengaktifkan **Notification Access** di pengaturan Android, layanan mengamati status playback MediaSession dari aplikasi lain (tidak membaca isi notifikasi) dan mengirim status eksternal ke `KxMusicAnimationClock`.
+- Saat sesi media eksternal aktif, animasi kaset KeeyX yang sedang bergerak melakukan coast-down; ketika sesi eksternal berhenti, animasi lokal dapat bergerak kembali. Tes `KxMusicAnimationClockTest.externalAudioPausesCassetteAndResumesLocalPlayback` mencakup transisi tersebut.
+- Batasan: hanya aplikasi yang menerbitkan Android MediaSession yang dapat dideteksi. Jangan mengklaim sinkronisasi universal untuk setiap aplikasi/audio source. Izin Notification Access bersifat opt-in dan penjelasan izin ditampilkan sebelum pengguna membuka pengaturan Android.
+
+### Verifikasi dan batasan
+
+- CI Release dan Native Tests sudah lulus pada source checkpoint di atas. APK sudah diverifikasi checksum dan signature.
+- **Belum diuji langsung pada perangkat Android fisik**: visual portrait/landscape, cutout, ukuran/posisi floating button, coast-down kaset, dan perpindahan antar-aplikasi. CI tidak menggantikan pemeriksaan visual perangkat.
+- Perubahan ini tidak mengubah format atau isi `.Xsave`, aturan ekonomi/karier, entitlement VIP, maupun kontrak Online League/All Rank.
+- Telegram credit tetap di luar scope.
 
 ---
 
