@@ -63,8 +63,8 @@ public final class KxMusicBubble {
     private void readLook() {
         SharedPreferences sp = c.getSharedPreferences(KxMusicOverlay.POS, 0);
         int sizePct = Math.max(60, Math.min(160, sp.getInt("size", 100)));
-        int showPct = Math.max(30, Math.min(100, sp.getInt("show", 88)));
-        discSize = Math.round(dp(58) * sizePct / 100f);
+        int showPct = Math.max(30, Math.min(100, sp.getInt("show", 100)));
+        discSize = Math.round(dp(44) * sizePct / 100f);
         discHide = Math.round(discSize * (1f - showPct / 100f));
     }
 

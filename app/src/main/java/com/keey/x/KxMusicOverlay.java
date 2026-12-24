@@ -139,13 +139,23 @@ public final class KxMusicOverlay {
     private boolean installed;
     private boolean active = true;
     private final android.view.ViewTreeObserver.OnGlobalLayoutListener imeWatch = this::checkIme;
+    private final Runnable playbackStateListener = () -> {
+        if (!active || !installed || a.isFinishing() || a.isDestroyed()) return;
+        h.removeCallbacks(tick);
+        h.post(tick);
+    };
 
     /** UI polling hanya berjalan saat Activity terlihat; saat pindah aplikasi, bubble/service mengambil alih. */
     public void setActive(boolean value) {
         if (active == value) return;
         active = value;
         h.removeCallbacks(tick);
-        if (active && installed) h.post(tick);
+        if (active && installed) {
+            MusicPlaybackService.addPlaybackStateListener(playbackStateListener);
+            h.post(tick);
+        } else {
+            MusicPlaybackService.removePlaybackStateListener(playbackStateListener);
+        }
     }
 
     private final Runnable tick = new Runnable() {
@@ -179,8 +189,8 @@ public final class KxMusicOverlay {
         SharedPreferences p = a.getSharedPreferences(POS, 0);
         if (p.getBoolean("off", false)) return false;
         if (p.getBoolean("hidden", false)) {
-            // muncul lagi saat musik diputar (index.html)
-            if ("Playing".equals(prefs().getString("ui_state", ""))) { p.edit().putBoolean("hidden", false).apply(); return true; }
+            // Sama dengan index.html: piringan dimunculkan kembali oleh pemutar yang benar-benar aktif.
+            if (MusicPlaybackService.isPlaying()) { p.edit().putBoolean("hidden", false).apply(); return true; }
             return false;
         }
         return true;
@@ -204,7 +214,7 @@ public final class KxMusicOverlay {
         disc = new Disc(a);
         disc.setElevation(dp(10));
         disc.setContentDescription("KeeyX Musik");
-        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(58), dp(58), Gravity.TOP | Gravity.START);
+        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(44), dp(44), Gravity.TOP | Gravity.START);
         target.addView(disc, lp);
         disc.setOnTouchListener(new DragTouch());
         target.addOnLayoutChangeListener(decorLayoutListener);
@@ -215,7 +225,10 @@ public final class KxMusicOverlay {
         }
         installed = true;
         h.removeCallbacks(tick);
-        if (active) h.post(tick);
+        if (active) {
+            MusicPlaybackService.addPlaybackStateListener(playbackStateListener);
+            h.post(tick);
+        }
     }
 
     private int[] insets() {
@@ -245,12 +258,12 @@ public final class KxMusicOverlay {
         int[] in = insets();
         SharedPreferences p = a.getSharedPreferences(POS, 0);
         boolean right = p.getBoolean("right", false);
-        float frac = p.getFloat("y", 0.72f);
+        float frac = p.getFloat("y", 1f);
         // index.html Pengaturan › Tombol musik: ukuran (60–160%) dan bagian yang terlihat (30–100%).
-        int size = Math.round(dp(58) * Math.max(60, Math.min(160, p.getInt("size", 100))) / 100f);
+        int size = Math.round(dp(44) * Math.max(60, Math.min(160, p.getInt("size", 100))) / 100f);
         int hide = Math.round(size * (1f - Math.max(30, Math.min(100, p.getInt("show", 100))) / 100f));
         int top = in[1] + dp(land ? 60 : 70);
-        int bottom = hgt - in[3] - size - dp(land ? 10 : 80);
+        int bottom = hgt - in[3] - size - dp(84);
         int y = Math.round(top + (bottom - top) * Math.max(0f, Math.min(1f, frac)));
         // Lanskap: menu tab ada di kiri (92 dp), jadi piringan di kiri digeser ke luar menu.
         int leftEdge = in[0] + (land ? dp(96) : 0) - dp(6) - hide;
@@ -655,6 +668,7 @@ public final class KxMusicOverlay {
         onClose = null;
         if (open) close();
         h.removeCallbacksAndMessages(null);
+        MusicPlaybackService.removePlaybackStateListener(playbackStateListener);
         if (registeredPosPrefs != null) {
             registeredPosPrefs.unregisterOnSharedPreferenceChangeListener(posListener);
             registeredPosPrefs = null;
@@ -758,7 +772,7 @@ public final class KxMusicOverlay {
 
         LinearLayout pl = playlist(land);
         if (land && !compactPanel) pl.addView(navigationTabs(), 0, lp(-1, dp(42), 0, 0, 0, 8));
-        int maxH = hgt - in[1] - in[3] - dp(land ? 20 : 40);
+        int maxH = Math.max(dp(180), hgt - in[1] - in[3] - dp(160));
         int cw;
         if (land) {
             cw = Math.min(dp(680), w - in[0] - in[2] - dp(120));
@@ -777,7 +791,7 @@ public final class KxMusicOverlay {
             panelBody = row;
         } else {
             // Panel floating dibuat lebih ramping agar tidak menutupi seluruh layar.
-            cw = Math.min(dp(420), w - in[0] - in[2] - dp(20));
+            cw = Math.min(dp(320), w - in[0] - in[2] - dp(24));
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -801,18 +815,18 @@ public final class KxMusicOverlay {
         boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
         int panelGravity = land
                 ? ((right ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL)
-                : (Gravity.CENTER_HORIZONTAL | Gravity.BOTTOM);
+                : (Gravity.START | Gravity.BOTTOM);
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(cw, land ? maxH : -2, panelGravity);
         int side = land ? dp(104) : dp(12);
         if (land) {
             if (right) cl.rightMargin = in[2] + dp(16);
             else cl.leftMargin = in[0] + side;
         } else {
-            cl.leftMargin = in[0] + dp(16);
-            cl.rightMargin = in[2] + dp(16);
+            cl.leftMargin = in[0] + dp(12);
+            cl.rightMargin = in[2] + dp(12);
         }
         cl.topMargin = in[1] + dp(10);
-        cl.bottomMargin = in[3] + dp(compactPanel ? 96 : 28);
+        cl.bottomMargin = in[3] + dp(136);
         scrim.addView(card, cl);
         if (!land) card.post(() -> {
             if (card.getHeight() > maxH) { cl.height = maxH; card.setLayoutParams(cl); }
@@ -1604,7 +1618,7 @@ public final class KxMusicOverlay {
                         else host.addSongs();
                         return;
                     }
-                    boolean playing = "Playing".equals(prefs().getString("ui_state", ""));
+                    boolean playing = MusicPlaybackService.isPlaying();
                     MusicPlaybackService.command(a, playing ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY);
                 });
             } else b.setOnClickListener(v -> MusicPlaybackService.command(a, ac));
@@ -2361,7 +2375,15 @@ public final class KxMusicOverlay {
 
         int pos = MusicPlaybackService.positionMs(), dur = MusicPlaybackService.durationMs();
         if (pos < 0) pos = has ? sp.getInt("position_ms", 0) : 0;
-        if (!seeking && ringSeek != null) ringSeek.setProgress(dur > 0 ? (float) pos / dur : 0f);
+        if (dur > 0) pos = Math.max(0, Math.min(pos, dur));
+        if (!seeking) {
+            if (ringSeek != null) ringSeek.setProgress(dur > 0 ? (float) pos / dur : 0f);
+            if (seek != null) seek.setProgress(dur > 0
+                    ? (int) (Math.max(0L, Math.min((long) pos, (long) dur)) * 1000L / dur) : 0);
+            if (tCur != null) tCur.setText(time(pos));
+        }
+        if (tDur != null) tDur.setText(time(Math.max(0, dur)));
+        if (seek != null) seek.setEnabled(dur > 0);
         if (!vol.isPressed()) vol.setProgress(MusicPlaybackService.getVolumePercent(a));
         syncMute();
 

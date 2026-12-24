@@ -1,0 +1,25 @@
+package com.keey.x;
+
+import org.junit.Test;
+import static org.junit.Assert.*;
+
+public class MusicOverlayProgressPolicyTest {
+    @Test public void mapsTimelineToSlider() {
+        assertEquals(0, MusicOverlayProgressPolicy.toPermille(0, 1000));
+        assertEquals(250, MusicOverlayProgressPolicy.toPermille(250, 1000));
+        assertEquals(1000, MusicOverlayProgressPolicy.toPermille(1000, 1000));
+    }
+
+    @Test public void clampsInvalidPositionsAndUnknownDurations() {
+        assertEquals(0, MusicOverlayProgressPolicy.toPermille(-20, 1000));
+        assertEquals(1000, MusicOverlayProgressPolicy.toPermille(1200, 1000));
+        assertEquals(0, MusicOverlayProgressPolicy.toPermille(250, 0));
+        assertEquals(0, MusicOverlayProgressPolicy.toPermille(250, -1));
+    }
+
+    @Test public void seekIsDisabledUntilDurationIsKnown() {
+        assertFalse(MusicOverlayProgressPolicy.canSeek(0));
+        assertFalse(MusicOverlayProgressPolicy.canSeek(-1));
+        assertTrue(MusicOverlayProgressPolicy.canSeek(1));
+    }
+}

@@ -27,6 +27,7 @@ import android.database.Cursor;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Random;
+import java.util.concurrent.CopyOnWriteArraySet;
 import org.json.JSONArray;
 import org.json.JSONException;
 
@@ -36,6 +37,21 @@ public final class MusicPlaybackService extends Service {
     private static final String ACTION_ADD_ONLINE="com.keey.x.music.ADD_ONLINE", EXTRA_ONLINE_URI="online_uri", EXTRA_PLAY_NOW="play_now";
     private static volatile boolean RUNNING;
     private static volatile MusicPlaybackService INSTANCE;
+    private static final CopyOnWriteArraySet<Runnable> PLAYBACK_STATE_LISTENERS = new CopyOnWriteArraySet<>();
+
+    static void addPlaybackStateListener(Runnable listener) {
+        if (listener != null) PLAYBACK_STATE_LISTENERS.add(listener);
+    }
+
+    static void removePlaybackStateListener(Runnable listener) {
+        if (listener != null) PLAYBACK_STATE_LISTENERS.remove(listener);
+    }
+
+    private static void dispatchPlaybackStateChanged() {
+        Handler main = new Handler(Looper.getMainLooper());
+        for (Runnable listener : PLAYBACK_STATE_LISTENERS) main.post(listener);
+    }
+
     /** Posisi putar saat ini (ms) atau -1 bila tak tersedia. */
     public static int positionMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getCurrentPosition();}catch(Exception ignored){}return -1;}
     public static boolean isRunning(){return RUNNING;}
@@ -803,7 +819,13 @@ public final class MusicPlaybackService extends Service {
             mediaSession.setPlaybackState(new PlaybackState.Builder().setActions(actions).setState(state,position,playing?1f:0f).build());
         }catch(RuntimeException ignored){}
     }
-    private void notifyState(){persistPlaybackState();((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(41,buildNotification());}
+    private void notifyState(){
+        persistPlaybackState();
+        ((NotificationManager)getSystemService(NOTIFICATION_SERVICE)).notify(41,buildNotification());
+        // Segarkan panel native pada perubahan Play/Pause/track/focus tanpa menunggu polling berikutnya.
+        dispatchPlaybackStateChanged();
+        KxMusicBubble.update(this);
+    }
     // ---- Pemeriksaan massal playlist (tanpa IPC per lagu) ----
     // Dulu tiap lagu memanggil getPersistedUriPermissions() + openFileDescriptor() + query nama di thread utama, dua kali
     // (onCreate lalu antrean pertama). Untuk ratusan lagu itu membuat aplikasi macet saat play pertama sampai ANR.
@@ -1091,6 +1113,9 @@ public final class MusicPlaybackService extends Service {
         // This also clears delayed-focus and ducking flags during service teardown.
         abandonFocus();
         focusRequest=null;
-        RUNNING=false;if(INSTANCE==this)INSTANCE=null;KxMusicBubble.update(this);super.onDestroy();
+        RUNNING=false;if(INSTANCE==this)INSTANCE=null;
+        dispatchPlaybackStateChanged();
+        KxMusicBubble.update(this);
+        super.onDestroy();
     }
 }
