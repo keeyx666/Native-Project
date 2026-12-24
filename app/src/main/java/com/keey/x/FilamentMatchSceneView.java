@@ -241,9 +241,9 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
         frame.playerKitSecondaryColor[editorPreviewPlayer] = kitSecondaryColor(kitId);
         frame.playerBootColor[editorPreviewPlayer] = bootColor(bootsId);
         frame.playerMovementStyle[editorPreviewPlayer] = movementStyleIndex(movementStyleId);
-        frame.playerState[0] = MatchWorldFrame.STATE_IDLE;
-        frame.playerX[0] = 52.5f;
-        frame.playerZ[0] = 34f;
+        frame.playerState[editorPreviewPlayer] = MatchWorldFrame.STATE_IDLE;
+        frame.playerX[editorPreviewPlayer] = 52.5f;
+        frame.playerZ[editorPreviewPlayer] = 34f;
         if (isReady()) {
             applyPlayerAppearanceMaterials(editorPreviewPlayer);
             renderSnapshot(0f);
@@ -701,6 +701,12 @@ public final class FilamentMatchSceneView extends SurfaceView implements Choreog
                 for (int part = 0; part < appearanceCustomMaterials[player].length; part++) {
                     MaterialInstance custom = appearanceCustomMaterials[player][part];
                     if (custom != null) {
+                        int renderable = appearanceRenderableInstances[player][part];
+                        MaterialInstance base = appearanceBaseMaterials[player][part];
+                        if (renderable != 0 && base != null) {
+                            try { engine.getRenderableManager().setMaterialInstanceAt(renderable, 0, base); }
+                            catch (Exception ignored) { }
+                        }
                         try { engine.destroyMaterialInstance(custom); } catch (Exception ignored) { }
                         appearanceCustomMaterials[player][part] = null;
                     }
