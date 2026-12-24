@@ -92,7 +92,7 @@ class UtfDescriptorDiagnosticTests(unittest.TestCase):
 
     def test_probe_captures_candidate_three_byte_padding_without_reinterpreting(self):
         name_offset = len(b"CpkTocInfo") + 1
-        descriptor = b"\\x00\\x00\\x00\\x00\\x50" + struct.pack(">I", name_offset)
+        descriptor = b"\x00\x00\x00\x00\x50" + struct.pack(">I", name_offset)
         packet = utf_table_with_raw_descriptor(descriptor, b"\x42")
         parsed = parse_utf(packet, 0)
         probe = probe_utf_layout(packet, 0)
