@@ -105,6 +105,7 @@ jobs:
           python tools/pes18_cpk_mapper.py work/cpk/dt36_x36.cpk --out reports/dt36-cpk-map
           test -s reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model
           test -s reports/dt36-cpk-map/sample-face-assets/100117/hair_high_x360.model
+          test -s reports/dt36-cpk-map/sample-face-assets/100117/hair_d_x360.model
           test -s reports/dt36-cpk-map/sample-face-assets/100117/face.xml
           test -s reports/dt36-cpk-map/sample-face-assets/100117/face.mtl
           test -s reports/dt36-cpk-map/sample-face-assets/100117/hair.mtl
@@ -116,6 +117,7 @@ jobs:
             --player-id 100117 \
             --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
             --hair-model reports/dt36-cpk-map/sample-face-assets/100117/hair_high_x360.model \
+            --hair-lod-model reports/dt36-cpk-map/sample-face-assets/100117/hair_d_x360.model \
             --body-skl work/body.skl \
             --output reports/dt36-cpk-map/player-100117-face-hair-body-skl-audit.json
 

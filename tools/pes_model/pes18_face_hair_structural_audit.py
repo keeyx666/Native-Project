@@ -110,6 +110,7 @@ def analyze_hierarchy(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[s
         "vertex_count": row.get("vertex_count"),
         "triangle_count": row.get("triangle_count"),
         "skinning_present": row.get("skinning_present"),
+        "skinning_descriptor_status": row.get("skinning_descriptor_status", "unknown"),
         "weight_sum_min": row.get("weight_sum_min"),
         "weight_sum_max": row.get("weight_sum_max"),
         "active_weight_bones": sorted({
@@ -119,6 +120,11 @@ def analyze_hierarchy(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[s
             if len(str(key).split(":", 2)) == 3
         }),
     } for index, row in enumerate(model.get("geometries", []))]
+    unresolved_skinning_geometries = [
+        {"geometry_index": index, "descriptor_status": row.get("skinning_descriptor_status")}
+        for index, row in enumerate(model.get("geometries", []))
+        if row.get("skinning_descriptor_status") not in ("complete", "not_present")
+    ]
     meshes = [{
         "mesh_index": index,
         "geometry_index": row.get("geometry_index"),
@@ -135,6 +141,8 @@ def analyze_hierarchy(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[s
         "geometry_count": model.get("geometry_count"),
         "mesh_count": model.get("mesh_count"),
         "geometries": geometries,
+        "unresolved_skinning_geometries": unresolved_skinning_geometries,
+        "all_skinning_descriptors_resolved": not unresolved_skinning_geometries,
         "meshes": meshes,
         "body_skl_bone_count": len(records),
         "model_palette_bones_matching_body_skl": len(matched),
@@ -150,6 +158,7 @@ def analyze_hierarchy(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[s
         "gates": {
             "exact_model_to_body_skl_name_correspondence": not missing,
             "active_weight_to_body_skl_correspondence": not active_missing,
+            "all_skinning_descriptors_resolved": not unresolved_skinning_geometries,
             "complete_parent_ancestor_palette": ancestor_complete,
             "render_parent_equivalence_verified": False,
             "helper_bone_semantics_verified": False,
@@ -173,7 +182,7 @@ def audit_model(label: str, source_path: Path, skeleton: dict[str, Any]) -> dict
     with tempfile.TemporaryDirectory(prefix="pes18-model-audit-") as directory:
         plain_path = Path(directory) / (source_path.name + ".decoded")
         plain_path.write_bytes(decoded)
-        model = inspect_model(plain_path)
+        model = inspect_model(plain_path, allow_incomplete_skinning=True)
     result = analyze_hierarchy(model, skeleton)
     return {
         "asset_role": label,
@@ -186,10 +195,11 @@ def audit_model(label: str, source_path: Path, skeleton: dict[str, Any]) -> dict
     }
 
 
-def build_report(player_id: str, face_model: Path, hair_model: Path, body_skl: Path) -> dict[str, Any]:
+def build_report(player_id: str, face_model: Path, hair_model: Path, body_skl: Path, hair_lod_model: Path | None = None) -> dict[str, Any]:
     skeleton = parse_skeleton(body_skl)
     face = audit_model("face_head_candidate", face_model, skeleton)
     hair = audit_model("hair_high_candidate", hair_model, skeleton)
+    hair_lod = audit_model("hair_lod_candidate", hair_lod_model, skeleton) if hair_lod_model else None
     return {
         "format": "keeyx-pes18-face-hair-body-skl-correspondence-v1",
         "status": "structural_and_name_correspondence_audit_completed",
@@ -205,15 +215,19 @@ def build_report(player_id: str, face_model: Path, hair_model: Path, body_skl: P
         },
         "face": face,
         "hair": hair,
+        "hair_lod": hair_lod,
         "combined_gates": {
             "face_model_structurally_validated": face["structural_model_validated"],
             "hair_model_structurally_validated": hair["structural_model_validated"],
             "all_face_active_weights_map_to_body_skl": face["all_active_weight_bones_present_in_body_skl"],
             "all_hair_active_weights_map_to_body_skl": hair["all_active_weight_bones_present_in_body_skl"],
+            "hair_lod_model_structurally_validated": hair_lod["structural_model_validated"] if hair_lod else False,
+            "all_hair_lod_active_weights_map_to_body_skl": hair_lod["all_active_weight_bones_present_in_body_skl"] if hair_lod else False,
             "face_and_hair_use_same_body_skl_source": True,
             "render_parent_equivalence_verified": False,
             "head_mesh_separately_identified": False,
             "hair_low_detail_lod_paired": False,
+            "hair_lod_source_audited": hair_lod is not None,
             "boots_paired": False,
             "animation_tracks_mapped": False,
             "production_glb_approved": False,
@@ -232,9 +246,10 @@ def main() -> None:
     parser.add_argument("--face-model", required=True, type=Path)
     parser.add_argument("--hair-model", required=True, type=Path)
     parser.add_argument("--body-skl", required=True, type=Path)
+    parser.add_argument("--hair-lod-model", type=Path, default=None)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
-    result = build_report(args.player_id, args.face_model, args.hair_model, args.body_skl)
+    result = build_report(args.player_id, args.face_model, args.hair_model, args.body_skl, args.hair_lod_model)
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(result, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print(json.dumps({
@@ -245,6 +260,7 @@ def main() -> None:
         "face_active_bones_match": result["face"]["all_active_weight_bones_present_in_body_skl"],
         "hair_bones": result["hair"]["bone_name_count"],
         "hair_meshes": result["hair"]["mesh_count"],
+        "hair_lod_meshes": result["hair_lod"]["mesh_count"] if result["hair_lod"] else None,
         "hair_active_bones_match": result["hair"]["all_active_weight_bones_present_in_body_skl"],
         "render_parent_verified": False,
         "production_glb_approved": False,

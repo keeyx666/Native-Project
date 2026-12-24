@@ -100,6 +100,32 @@ class FaceHairHierarchyAuditTests(unittest.TestCase):
         self.assertEqual(result["model_palette_bones_missing_from_body_skl"], ["face_helper"])
         self.assertEqual(result["active_weight_bones_missing_from_body_skl"], ["face_helper"])
 
+    def test_incomplete_weight_descriptor_is_explicitly_unresolved(self):
+        model = {
+            "validated": True, "model_version": 19,
+            "bone_names": ["sk_chest"], "bone_matrix_count": 1,
+            "geometry_count": 1, "mesh_count": 1,
+            "bone_matrices_in_file_order": [],
+            "geometries": [{
+                "vertex_count": 4, "triangle_count": 2,
+                "skinning_present": False,
+                "skinning_descriptor_status": "bone_indices_without_weights",
+                "weight_sum_min": None, "weight_sum_max": None,
+                "active_bone_index_histograms": []
+            }],
+            "meshes": []
+        }
+        skl = skeleton([
+            {"index": 0, "name": "root", "parent_index": -1, "raw_float_payload_12": [1.0] * 12},
+            {"index": 1, "name": "sk_chest", "parent_index": 0, "raw_float_payload_12": [1.0] * 12},
+        ])
+        result = analyze_hierarchy(model, skl)
+        self.assertFalse(result["all_skinning_descriptors_resolved"])
+        self.assertEqual(result["unresolved_skinning_geometries"], [
+            {"geometry_index": 0, "descriptor_status": "bone_indices_without_weights"}
+        ])
+        self.assertFalse(result["gates"]["all_skinning_descriptors_resolved"])
+
     def test_keeps_renderer_animation_and_production_gates_closed(self):
         model = {
             "validated": True, "model_version": 19,
