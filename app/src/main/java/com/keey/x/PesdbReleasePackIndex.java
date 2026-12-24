@@ -87,8 +87,6 @@ final class PesdbReleasePackIndex {
                 Set<String> extra=new HashSet<>(entries.keySet()); extra.removeAll(expected);
                 if(!extra.isEmpty()) throw new IOException("File tak dikenal dalam Data Pack PESDB: "+extra.iterator().next());
             }
-        } catch(JSONException e) {
-            throw new IOException("Metadata Data Pack PESDB tidak valid: "+e.getMessage(),e);
         }
     }
 
