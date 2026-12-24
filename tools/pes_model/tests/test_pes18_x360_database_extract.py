@@ -5,7 +5,7 @@ from tools.pes_model.pes18_x360_database_extract import (
     cpk_content_base,
     cpk_entry_absolute_range,
     safe_database_relative_path,
-    select_primary_database_entries,
+    select_pesdb_bin_entries,
 )
 
 
@@ -48,18 +48,19 @@ class CpkEntryBoundsTests(unittest.TestCase):
 
 
 class DatabasePathSelectionTests(unittest.TestCase):
-    def test_selects_player_assignment_and_team_but_not_appearance_or_assets(self):
+    def test_selects_all_pesdb_bin_variants_but_not_uniform_team_assets(self):
         rows = [
-            {"path": "common/etc/pesdb/Player.bin"},
+            {"path": "common/etc/pesdb/Player.Bin"},
             {"path": "common/etc/pesdb/PlayerAssignment.bin"},
             {"path": "common/etc/pesdb/Team.bin"},
-            {"path": "common/etc/pesdb/PlayerAppearance.bin"},
-            {"path": "common/character0/model/character/uniform/team/1026/1026_DEF.bin"},
+            {"path": "common/etc/pesdb/Player4.Bin"},
+            {"path": "common/etc/pesdb/Team4.bin"},
+            {"path": "common/character0/model/character/uniform/team/1026/Team.bin"},
         ]
-        selected = select_primary_database_entries(rows)
+        selected = select_pesdb_bin_entries(rows)
         self.assertEqual(
             [path.name for path, _row in selected],
-            ["Player.bin", "PlayerAssignment.bin", "Team.bin"],
+            ["Player.Bin", "PlayerAssignment.bin", "Team.bin", "Player4.Bin", "Team4.bin"],
         )
 
 

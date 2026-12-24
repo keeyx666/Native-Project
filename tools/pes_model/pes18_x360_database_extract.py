@@ -73,14 +73,15 @@ def cpk_content_base(header_values: dict[str, Any], cpk_size: int) -> int:
     return min(content_offset, toc_offset)
 
 
-def select_primary_database_entries(directory_entries: list[dict[str, Any]]):
+def select_pesdb_bin_entries(directory_entries: list[dict[str, Any]]):
     selected = []
     for row in directory_entries:
         path_text = str(row.get("path", ""))
         if not is_player_database_path(path_text):
             continue
         safe_path = safe_database_relative_path(path_text)
-        if safe_path.name.casefold() in PRIMARY_DATABASE_NAMES:
+        normalized = safe_path.as_posix().casefold()
+        if normalized.startswith("common/etc/pesdb/") and normalized.endswith(".bin"):
             selected.append((safe_path, row))
     return selected
 
@@ -144,7 +145,7 @@ def _extract_from_verified_package(
         if not isinstance(header_values, dict):
             raise DatabaseExtractError("inner CPK report has no validated CpkHeader values")
         content_base = cpk_content_base(header_values, inner_size)
-        entries = select_primary_database_entries(cpk_report.get("directory_entries", []))
+        entries = select_pesdb_bin_entries(cpk_report.get("directory_entries", []))
 
         path_counts: dict[str, int] = {}
         for safe_path, _row in entries:
@@ -166,6 +167,12 @@ def _extract_from_verified_package(
                 results.append(result)
                 continue
             try:
+                stored_size_value = row.get("file_size")
+                extract_size_value = row.get("extract_size")
+                if stored_size_value == 0 and extract_size_value == 0:
+                    result.update({"status": "empty_placeholder", "stored_size": 0, "extract_size": 0})
+                    results.append(result)
+                    continue
                 absolute_offset, stored_size, extract_size = cpk_entry_absolute_range(
                     header_values, row, inner_size
                 )
