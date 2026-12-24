@@ -50,11 +50,14 @@ jobs:
 
       - name: Resolve and verify pinned Release asset metadata
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           mkdir -p work reports
           curl --fail --location --retry 3 \
             --header "Accept: application/vnd.github+json" \
+            --header "Authorization: Bearer $GH_TOKEN" \
             "https://api.github.com/repos/keeyx666/Native-Project/releases/tags/leeyx-body-v11" \
             -o work/release.json
           python - <<'PY'
@@ -76,7 +79,7 @@ jobs:
                   "asset_name":name,
                   "size":asset["size"],
                   "digest":digest.removeprefix("sha256:"),
-                  "url":asset["browser_download_url"],
+                  "url":asset["url"],
               }
               print("SOURCE_ASSET_METADATA_VERIFIED",name,asset["size"],digest)
           pathlib.Path("work/source-assets.json").write_text(
@@ -85,6 +88,8 @@ jobs:
 
       - name: Download, verify and census dt32 and dt34
         shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           for asset in dt32_x36.cpk dt34_x36.cpk; do
@@ -96,7 +101,10 @@ jobs:
           PY
             url="$(cat work/download-url.txt)"
             curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
-              --retry-max-time 1800 --connect-timeout 60 "$url" -o "work/$asset"
+              --retry-max-time 1800 --connect-timeout 60 \
+              --header "Accept: application/octet-stream" \
+              --header "Authorization: Bearer $GH_TOKEN" \
+              "$url" -o "work/$asset"
             python - "$asset" <<'PY'
           import hashlib,json,pathlib,sys
           asset=sys.argv[1]
