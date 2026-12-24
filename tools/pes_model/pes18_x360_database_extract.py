@@ -116,6 +116,24 @@ def decode_wesys_payload(data: bytes, *, max_output_size: int = DEFAULT_MAX_ENTR
     }
 
 
+def cpk_crc_report_fields(diagnostics: dict[str, str]) -> dict[str, str]:
+    """Map nested CRC diagnostics to stable flat extraction-report fields."""
+    mapping = {
+        "stored_crc32": "zlib_crc32_cpk_stored",
+        "decoded_crc32": "zlib_crc32_cpk_decoded",
+        "stored_cri_crc32": "cri_crc32_cpk_stored",
+        "decoded_cri_crc32": "cri_crc32_cpk_decoded",
+        "wesys_decoded_crc32": "zlib_crc32_wesys_decoded",
+        "wesys_decoded_cri_crc32": "cri_crc32_wesys_decoded",
+    }
+    missing = [source for source in mapping.values() if source not in diagnostics]
+    if missing:
+        raise DatabaseExtractError(
+            "CRC diagnostics are incomplete: " + ", ".join(missing)
+        )
+    return {target: diagnostics[source] for target, source in mapping.items()}
+
+
 def cpk_crc_metadata(header_values: dict[str, Any]) -> dict[str, Any]:
     """Return JSON-safe CPK fields needed to diagnose file-CRC semantics."""
     names = (
@@ -174,7 +192,7 @@ def select_pesdb_bin_entries(directory_entries: list[dict[str, Any]]):
 def cpk_entry_offset_candidates(
     header_values: dict[str, Any], entry: dict[str, Any], cpk_size: int
 ) -> list[tuple[str, int, int, int]]:
-    """Return bounded CPK offset interpretations; CRC must select exactly one."""
+    """Return bounded offset interpretations; select the CPK-defined content-relative offset."""
     content_offset = header_values.get("ContentOffset")
     toc_offset = header_values.get("TocOffset")
     relative_offset = entry.get("file_offset")
@@ -424,10 +442,8 @@ def _extract_from_verified_package(
                     "extract_size": extract_size,
                     "stored_sha256": hashlib.sha256(stored).hexdigest(),
                     "sha256": hashlib.sha256(decoded).hexdigest(),
-                    "stored_crc32": f"{zlib.crc32(stored) & 0xFFFFFFFF:08X}",
-                    "decoded_crc32": selected["decoded_crc32"],
-                    "stored_cri_crc32": selected["stored_cri_crc32"],
-                    "decoded_cri_crc32": selected["decoded_cri_crc32"],
+                    **cpk_crc_report_fields(selected["crc_diagnostics"]),
+                    "crc_diagnostics": selected["crc_diagnostics"],
                     "cri_crc_input": "stored_packed_payload",
                     "toc_crc_match": selected.get("toc_crc_match"),
                     "offset_validation": "CPK_ContentOffset_plus_FileOffset",
@@ -483,7 +499,7 @@ def _extract_from_verified_package(
             "limitations": [
                 "Only exact known player/team database table basenames are extracted.",
                 "Compressed entries are accepted only with an exact CRILAYLA signature and matching output size.",
-                "TOC CRC is checked against the CRI CPK CRC of the stored packed payload.",
+                "TOC CRC variants are reported diagnostically; CrcMode=0 semantics are unresolved and no CRC variant is treated as validated.",
                 "The resulting files remain research evidence and are not copied into Android production assets.",
             ],
         }
