@@ -521,4 +521,5 @@ Added read-only structural observations for all seven supplied SKL files, includ
 - Recorder mengabaikan snapshot pertama sebagai baseline agar "Sepak mula" tidak tercatat sebagai event palsu; event gol sesudah baseline hanya tercatat sekali.
 - Watch dan Skip tetap memakai simulasi AI yang sama; replay disimpan di app-private storage dan dapat dibuka melalui Replay tersimpan.
 - Tes Native, backend, dan Release build untuk checkpoint `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e` seluruhnya SUCCESS. Run #2242: https://github.com/keeyx666/Native-Project/actions/runs/51476143371 ; Build #743: https://github.com/keeyx666/Native-Project/actions/runs/51476143447 .
+- APK Release #743 berukuran 73,827,446 byte dengan SHA-256 `1ded90ca8e5ecee19f2fb0cb49cb08fc5cd9e433d8fd3a9be1dd576a33bc8aae`; checksum cocok dengan `SHA256SUMS.txt` di artifact.
 - Batas: belum ada validasi perangkat Android fisik; model match tetap procedural blockout, bukan rig PES18 produksi. Aksesori/tato masih metadata dan belum dirender di pemain pertandingan.

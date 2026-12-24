@@ -20,6 +20,7 @@
   - Native unit tests run #2242 — https://github.com/keeyx666/Native-Project/actions/runs/51476143371. JVM unit tests, native Debug APK compile, strict cloud `.Xsave` backend validation, backend syntax, and All Rank leaderboard contract tests all passed.
   - Build KeeyX run #743 — https://github.com/keeyx666/Native-Project/actions/runs/51476143447. Signed Release APK build, APK signature verification, R8 mapping generation, and artifact upload all passed.
   - Release diagnostics artifact ID `17723626179`, archive size 62,785,781 bytes, digest `sha256:f16dde5da4ba0f208ce2de17d84e60b0e038ff00f6b0b19e33c041ccc43b4764`, expires 2027-03-24. Native unit-test report artifact ID `17723620873`.
+- APK `KeeyX-1.0.0.apk` from run #743: 73,827,446 bytes; SHA-256 `1ded90ca8e5ecee19f2fb0cb49cb08fc5cd9e433d8fd3a9be1dd576a33bc8aae`. Checksum matches the artifact's `SHA256SUMS.txt`; the GitHub Release workflow's apksigner verification passed.
 - Replay follow-up commits after the older handoff:
   - `044452ac884db5b5375c79288957ac8103fedaef` — restart playback from frame zero after a replay reaches its end; tested timeline bounds, pause/resume, speed, seek, and stop behavior.
   - `9a58cc18d4dd8a3cc20dbf253e0dc4f040826f8e` — make the first recorder snapshot a baseline, so kickoff text is not emitted as a match event; add tests for baseline suppression and single goal-event capture.

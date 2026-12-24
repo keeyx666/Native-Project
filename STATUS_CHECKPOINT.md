@@ -7,6 +7,7 @@
 - Native unit tests #2242 / run `51476143371`: **SUCCESS** — JVM tests, compile Debug APK, cloud `.Xsave` validation, server syntax, All Rank leaderboard contract.
 - Build KeeyX #743 / run `51476143447`: **SUCCESS** — signed APK Release, APK signature verification, R8 mapping, dan upload artifact.
 - Release diagnostics artifact ID: `17723626179` (62,785,781 byte; ZIP digest `f16dde5da4ba0f208ce2de17d84e60b0e038ff00f6b0b19e33c041ccc43b4764`). Unit-test report artifact ID: `17723620873`.
+- APK `KeeyX-1.0.0.apk`: 73,827,446 byte; SHA-256 `1ded90ca8e5ecee19f2fb0cb49cb08fc5cd9e433d8fd3a9be1dd576a33bc8aae` (cocok dengan SHA256SUMS internal; apksigner workflow passed).
 - Replay fixes: playback restarts at frame zero after reaching the end; first recorder capture is a baseline and no longer creates a false “Sepak mula” event. Both changes have regression tests and the latest CI passed.
 - Replay integration: MatchDay Watch and Skip share the same deterministic AI simulation, save the replay to app-private storage, and expose it through Replay tersimpan.
 - Player appearance: kit/boots/hair/sleeves/socks/motion metadata follows the career `.Xsave` player into MatchPlayerProfile and replay snapshots. Tattoo/accessory metadata is stored but is not yet rendered on the Filament match player.
