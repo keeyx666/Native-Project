@@ -135,3 +135,15 @@ The community reference [Pro Evolution Soccer 2018 — Edit file (Rigged Wiki)](
 This independently corroborates the current X360 parser's `PLAYER_RECORD_SIZE=0xBC`, `PLAYER_NAME_OFFSET=0x34`, `SHIRT_NAME_OFFSET=0x62`, and `APPEARANCE_ID_OFFSET=0x74`. It also explains the reserved 21,000-slot region exactly: `0x3C3E5C - 0x7C = 21,000 × 0xBC` bytes. The source labels its documentation as work-in-progress, so this is structural corroboration—not proof that all X360 attribute bitfields have the same semantics or that every release snapshot matches.
 
 The reference does not settle the numeric byte order. Its 4-byte ID fields and their semantics must still be checked against raw source data and independent IDs. The current dt36 set-overlap thresholds remain unmet, so endianness remains unresolved.
+
+
+## 4ccEditor source cross-check and platform byte-order boundary
+
+The public [the4chancup/4ccEditor `pes18.cpp`](https://github.com/the4chancup/4ccEditor/blob/master/pes18.cpp) provides a second source-level structural comparison:
+
+- `extract_player_entry18` advances by `0xBC` for an unchanged player record.
+- `fill_player_entry18` reads a 4-byte ID at its record start, skips the 6 bytes through the nationality field, decodes the fixed player data, then reads the 46-byte name and 18-byte print/shirt-name fields before the appearance entry.
+- The appearance-reference field is the first 4 bytes after the `0x74` player-data region, consistent with the X360 parser's offset `0x74`.
+- This implementation assembles its numeric player ID least-significant byte first. The repository README describes it as a general PES 2015–2021 EDIT editor but does not establish that this exact ID byte order applies to the Xbox 360 source profile used here.
+
+Accordingly, 4ccEditor is used to corroborate the `0xBC` stride and field placement, not to force little-endian interpretation on the X360 payload. The Xbox source must be resolved against same-platform references; the current dt36 comparison still gives BE 12,026 overlaps versus LE zero, but fails the pre-set coverage thresholds. Keep `id_endianness_selected=null`.
