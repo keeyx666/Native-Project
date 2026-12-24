@@ -4,6 +4,7 @@ from tools.pes_model.pes18_x360_database_extract import (
     DatabaseExtractError,
     cri_crc32,
     cpk_content_base,
+    cpk_crc_metadata,
     cpk_entry_absolute_range,
     cpk_entry_offset_candidates,
     safe_database_relative_path,
@@ -16,6 +17,29 @@ class CriCrc32Tests(unittest.TestCase):
         self.assertEqual(cri_crc32(b""), 0xFFFFFFFE)
         self.assertEqual(cri_crc32(b"abc"), 0xFC9392D9)
         self.assertEqual(cri_crc32(b"Player database sample"), 0xA797AF9B)
+
+
+class CpkCrcMetadataTests(unittest.TestCase):
+    def test_reports_crc_control_fields_and_hashes_binary_crc_table(self):
+        metadata = cpk_crc_metadata({
+            "ContentOffset": 0x800,
+            "ContentSize": 0x1000,
+            "TocOffset": 0x2000,
+            "TocSize": 0x400,
+            "EnableFileCrc": 1,
+            "CrcMode": 0,
+            "CrcTable": b"\x01\x02\x03",
+        })
+        self.assertEqual(metadata["EnableFileCrc"], 1)
+        self.assertEqual(metadata["CrcMode"], 0)
+        self.assertEqual(metadata["ContentOffset"], 0x800)
+        self.assertEqual(metadata["CrcTable"]["length"], 3)
+        self.assertEqual(metadata["CrcTable"]["prefix_hex"], "010203")
+        self.assertEqual(
+            metadata["CrcTable"]["sha256"],
+            "039058c6f2c0cb492c533b0a4d14ef77cc0f78abccced5287d84a1a2011cfb81",
+        )
+
 
 
 class SafeDatabasePathTests(unittest.TestCase):
