@@ -41,12 +41,13 @@ class MtlTests(unittest.TestCase):
         x=b'''<materialset><material name="playersuit" shader="Basic_CNSR">
         <sampler name="DiffuseMap" path="./playersuit_bsm.dds" srgb="1"/>
         <sampler name="NormalMap" path="./playersuit_nrm.dds" srgb="0"/>
-        <sampler name="RoughnessMap" path="./playersuit_rgm.dds" srgb="0"/>
+        <sampler name="RoughnessMap" path="./playersuit_rgm.dds" srgb="1"/>
         <sampler name="SpecularMap" path="./playersuit_spe.dds" srgb="0"/>
         </material></materialset>'''
         r=parse_mtl(x)
         self.assertEqual(r["shader"],"Basic_CNSR")
         self.assertEqual(len(r["samplers"]),4)
+        self.assertEqual(r["samplers"]["RoughnessMap"]["srgb"],"1")
     def test_roughness_srgb_omission_is_preserved_not_guessed(self):
         x=b'''<materialset><material name="playersuit" shader="Basic_CNSR">
         <sampler name="DiffuseMap" path="./playersuit_bsm.dds" srgb="1"/>
@@ -65,6 +66,15 @@ class MtlTests(unittest.TestCase):
         <sampler name="SpecularMap" path="playersuit_spe.dds" srgb="0"/>
         </material></materialset>'''
         with self.assertRaises(ConvertError): parse_mtl(x)
+    def test_declared_srgb_flag_must_be_zero_or_one(self):
+        x=b'''<materialset><material name="p" shader="Basic_CNSR">
+        <sampler name="DiffuseMap" path="playersuit_bsm.dds" srgb="1"/>
+        <sampler name="NormalMap" path="playersuit_nrm.dds" srgb="0"/>
+        <sampler name="RoughnessMap" path="playersuit_rgm.dds" srgb="2"/>
+        <sampler name="SpecularMap" path="playersuit_spe.dds" srgb="0"/>
+        </material></materialset>'''
+        with self.assertRaises(ConvertError): parse_mtl(x)
+
     def test_wrong_shader_rejected(self):
         x=b'''<materialset><material name="p" shader="PBR">
         <sampler name="DiffuseMap" path="playersuit_bsm.dds" srgb="1"/>

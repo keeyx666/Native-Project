@@ -14,15 +14,15 @@ Add a repeatable, read-only converter for the PES18 playersuit source material:
 - Samplers: \`DiffuseMap\`, \`NormalMap\`, \`RoughnessMap\`, and \`SpecularMap\`
 - Textures: \`playersuit_bsm.dds\`, \`playersuit_nrm.dds\`, \`playersuit_rgm.dds\`, and \`playersuit_spe.dds\`
 
-The converter uses the existing bounds-checked CPK/WESYS reader. It validates the MTL/XML, requires the exact four sampler roles and material-local paths, validates declared sRGB flags while preserving an omitted RoughnessMap flag, and checks each complete declared DDS mip payload, retains the decoded original DDS files, and decodes the top mip of DXT1/DXT5 into RGBA8 PNG previews. Source sampler attributes and material states are retained in a JSON report with hashes.
+The converter uses the existing bounds-checked CPK/WESYS reader. It validates the MTL/XML, requires the exact four sampler roles and material-local paths, validates every declared sRGB flag as a literal 0/1 value while preserving omissions, and checks each complete declared DDS mip payload, retains the decoded original DDS files, and decodes the top mip of DXT1/DXT5 into RGBA8 PNG previews. Source sampler attributes and material states are retained in a JSON report with hashes.
 
 ## Material semantics boundary
 
-This phase proves source conversion, not shader equivalence. The four source maps stay distinct. The MTL's diffuse sRGB flag and its declared non-sRGB flags are retained. The source omits the sRGB attribute for RoughnessMap, so the converter preserves that omission rather than supplying an assumed value. No guessed channel packing or mapping of SpecularMap/RoughnessMap to glTF metallic-roughness is performed. A Filament Basic_CNSR-equivalent material remains a later renderer task.
+This phase proves source conversion, not shader equivalence. The four source maps stay distinct. Every sampler's source sRGB value is preserved exactly, without deriving color space from the sampler name. The PES18 playersuit MTL explicitly sets RoughnessMap to sRGB=1; the converter retains that value rather than forcing the conventional linear assumption. Any omitted sRGB attribute remains omitted. No guessed channel packing or mapping of SpecularMap/RoughnessMap to glTF metallic-roughness is performed. A Filament Basic_CNSR-equivalent material remains a later renderer task.
 
 ## Tests and workflow
 
-Ten focused tests cover DXT1 opaque/transparent decoding, DXT5 alpha decoding, complete mip accounting, PNG CRC/scanline validation, invalid DDS rejection, exact Basic_CNSR sampler mapping, path traversal rejection, and wrong-shader rejection. The PES18 core CPK census workflow compiles and runs the converter tests, executes the converter on the pinned dt32 CPK, and uploads the MTL, decoded DDS files, PNG previews, and conversion report as an Actions artifact.
+Eleven focused tests cover DXT1 opaque/transparent decoding, DXT5 alpha decoding, complete mip accounting, PNG CRC/scanline validation, invalid DDS rejection, exact Basic_CNSR sampler mapping, path traversal rejection, and wrong-shader rejection. The PES18 core CPK census workflow compiles and runs the converter tests, executes the converter on the pinned dt32 CPK, and uploads the MTL, decoded DDS files, PNG previews, and conversion report as an Actions artifact.
 
 ## Production boundary
 
