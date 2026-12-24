@@ -714,7 +714,24 @@ public final class KxMasterLeague {
     int availableContentWidthPx() {
         GameShell bound = shellRef;
         if (bound != null) return bound.availableContentWidthPx();
-        return Math.max(1, a.getResources().getDisplayMetrics().widthPixels);
+        android.view.View decor = a.getWindow() == null ? null : a.getWindow().getDecorView();
+        int width = decor == null ? 0 : decor.getWidth();
+        return Math.max(1, width > 0 ? width : a.getResources().getDisplayMetrics().widthPixels);
+    }
+
+    int availableContentHeightPx() {
+        GameShell bound = shellRef;
+        if (bound != null) return bound.availableContentHeightPx();
+        android.view.View decor = a.getWindow() == null ? null : a.getWindow().getDecorView();
+        int height = decor == null ? 0 : decor.getHeight();
+        return Math.max(1, height > 0 ? height : a.getResources().getDisplayMetrics().heightPixels);
+    }
+
+    boolean useLandscapeColumns() {
+        if (!isLandscapeLayout()) return false;
+        return MusicPanelLayoutPolicy.useLandscapeColumns(
+                availableContentWidthPx(), availableContentHeightPx(),
+                a.getResources().getDisplayMetrics().density);
     }
 
     View emptyPanel(String s) {
@@ -1396,8 +1413,7 @@ public final class KxMasterLeague {
 
     /** Landscape bila lebar layar > tinggi (sama dengan GameShell.isLandNow). */
     private boolean land() {
-        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        return MusicPanelLayoutPolicy.useLandscapeColumns(availableContentWidthPx(), dm.heightPixels, dm.density);
+        return useLandscapeColumns();
     }
 
     private View schedule() throws JSONException {

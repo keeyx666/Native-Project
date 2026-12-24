@@ -140,7 +140,7 @@ public final class GameScreens implements GameShell.Renderer {
         land = shell.isLandscape();
         android.util.DisplayMetrics viewport = a.getResources().getDisplayMetrics();
         wide = land && MusicPanelLayoutPolicy.useLandscapeColumns(
-                shell.availableContentWidthPx(), viewport.heightPixels, viewport.density);
+                shell.availableContentWidthPx(), shell.availableContentHeightPx(), viewport.density);
         SaveFileCodec.SaveDocument d = host.save();
         if ("mode-select".equals(section)) return NativeModeSelector.build(a,
                 new int[]{ui.BG, ui.PANEL, ui.TEXT, ui.MUTED, ui.ACCENT, ui.ACCENT2, ui.LINE},
@@ -317,6 +317,14 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     private View wrap(LinearLayout page) { return ui.scroller(page); }
+
+    /** Fit pitch width into the currently visible content viewport; never force a minimum that clips. */
+    private int landscapePitchWidthPx(float aspect, int reservedHeightDp) {
+        int availableHeight = Math.max(ui.dp(1), shell.availableContentHeightPx() - ui.dp(reservedHeightDp));
+        int availableWidth = Math.max(ui.dp(1), Math.min(ui.dp(360), shell.availableContentWidthPx()));
+        int byHeight = Math.max(ui.dp(1), Math.round(availableHeight / Math.max(0.6f, aspect)));
+        return Math.min(availableWidth, byHeight);
+    }
 
     /** LayoutParams ukuran tetap (px) dengan margin kiri/kanan dalam dp. */
     private LinearLayout.LayoutParams sized(int wPx, int hPx, int leftDp, int rightDp) {
@@ -1835,8 +1843,7 @@ public final class GameScreens implements GameShell.Renderer {
         FrameLayout.LayoutParams pitchLp;
         if (land) {
             // Lanskap: tinggikan selebar mungkin tapi jangan melebihi tinggi layar, lalu tengahkan.
-            int availH = a.getResources().getConfiguration().screenHeightDp - 96;
-            int pitchW = Math.max(ui.dp(230), Math.min(ui.dp(availH / aspect), ui.dp(360)));
+            int pitchW = landscapePitchWidthPx(aspect, 140);
             pitchLp = new FrameLayout.LayoutParams(pitchW, -2);
             pitchLp.gravity = Gravity.CENTER_HORIZONTAL;
         } else {
@@ -2128,8 +2135,7 @@ public final class GameScreens implements GameShell.Renderer {
         FrameLayout pitchFrame = new FrameLayout(a);
         FrameLayout.LayoutParams pitchLp;
         if (land) {
-            int availH = a.getResources().getConfiguration().screenHeightDp - 96;
-            int pitchW = Math.max(ui.dp(230), Math.min(ui.dp(availH / aspect), ui.dp(360)));
+            int pitchW = landscapePitchWidthPx(aspect, 140);
             pitchLp = new FrameLayout.LayoutParams(pitchW, -2);
             pitchLp.gravity = Gravity.CENTER_HORIZONTAL;
         } else {
@@ -3195,15 +3201,40 @@ public final class GameScreens implements GameShell.Renderer {
         head.addView(nextB, new LinearLayout.LayoutParams(ui.dp(48), ui.dp(40)));
         box.addView(head, ui.margins(0, 0, 0, 10));
         for (SeasonData.Match m : sd.round(st, fixtureRound)) box.addView(matchLine(m, m.home == me || m.away == me));
-        if (land) {
+        if (wide) {
             LinearLayout row = ui.hbox();
             row.setGravity(Gravity.TOP);
             android.widget.ScrollView ws = new android.widget.ScrollView(a);
             ws.setVerticalScrollBarEnabled(false);
             ws.addView(weeks);
-            row.addView(ws, new LinearLayout.LayoutParams(ui.dp(190), ui.dp(Math.max(260, a.getResources().getConfiguration().screenHeightDp - 110))));
+            int weeksHeight = Math.max(ui.dp(120), shell.availableContentHeightPx() - ui.dp(110));
+            row.addView(ws, new LinearLayout.LayoutParams(ui.dp(190), weeksHeight));
             row.addView(box, ui.weight(1f, 12));
             p.addView(row);
+        } else if (land) {
+            // Compact landscape keeps week navigation in a horizontal strip instead of
+            // squeezing the match list into a second, very narrow column.
+            android.widget.HorizontalScrollView weekScroll = new android.widget.HorizontalScrollView(a);
+            weekScroll.setHorizontalScrollBarEnabled(false);
+            LinearLayout weekStrip = ui.hbox();
+            for (int r = total; r >= 1; r--) {
+                final int rr = r;
+                Character result = myRes.get(r);
+                TextView week = ui.text("Pekan " + r + (result == null ? "" : "  ·  " + result),
+                        11.5f, r == fixtureRound ? ui.TEXT : ui.MUTED, r == fixtureRound);
+                week.setGravity(Gravity.CENTER);
+                week.setSingleLine(true);
+                week.setPadding(ui.dp(11), ui.dp(9), ui.dp(11), ui.dp(9));
+                week.setBackground(ui.rect(r == fixtureRound ? KxUi.alpha(ui.ACCENT, 0.22f) : ui.PANEL,
+                        10, r == fixtureRound ? ui.ACCENT : ui.LINE));
+                week.setOnClickListener(v -> { fixtureRound = rr; shell.refresh(); });
+                LinearLayout.LayoutParams weekLp = new LinearLayout.LayoutParams(-2, ui.dp(38));
+                if (weekStrip.getChildCount() > 0) weekLp.leftMargin = ui.dp(6);
+                weekStrip.addView(week, weekLp);
+            }
+            weekScroll.addView(weekStrip, new android.widget.HorizontalScrollView.LayoutParams(-2, -2));
+            p.addView(weekScroll, ui.margins(0, 0, 0, 10));
+            p.addView(box);
         } else {
             p.addView(box);
         }

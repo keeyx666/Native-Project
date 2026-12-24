@@ -674,7 +674,7 @@ public final class CareerScreens {
                 choices.addView(row, rowLp);
             }
             scroll.addView(choices, new ScrollView.LayoutParams(-1, -2));
-            int maxHeight = (int) (a.getResources().getDisplayMetrics().heightPixels * 0.68f);
+            int maxHeight = Math.max(dp(1), Math.round(availableWindowHeightPx() * 0.68f));
             sheet.addView(scroll, new LinearLayout.LayoutParams(-1, Math.min(maxHeight, dp(Math.max(180, labels.length * 54)))));
             dialog.setContentView(sheet);
             Window window = dialog.getWindow();
@@ -1918,7 +1918,7 @@ public final class CareerScreens {
                 try { repo().setWalletBalance(Double.parseDouble(wNew.getText().toString().trim())); toast("Saldo pelatih diubah"); showMoney(); }
                 catch (Exception e) { toast("Gagal: " + msg(e)); }
             }), lp(0, 8, 0, 0));
-            if (isLandscape()) {
+            if (useLandscapeColumns()) {
                 LinearLayout columns = new LinearLayout(a);
                 columns.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -1994,7 +1994,7 @@ public final class CareerScreens {
                 w.addView(stat("Bekerja sejak", emp.optString("hired_on", "-")));
                 w.addView(stat("Dibayar sampai", emp.optString("paid_through", "-")));
             }
-            if (isLandscape()) {
+            if (useLandscapeColumns()) {
                 LinearLayout columns = new LinearLayout(a);
                 columns.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -2459,11 +2459,31 @@ public final class CareerScreens {
         return p;
     }
 
+    private int viewportWidthPx() {
+        android.view.View decor = a.getWindow() == null ? null : a.getWindow().getDecorView();
+        int width = decor == null ? 0 : decor.getWidth();
+        return width > 0 ? width : a.getResources().getDisplayMetrics().widthPixels;
+    }
+
+    private int viewportHeightPx() {
+        android.view.View decor = a.getWindow() == null ? null : a.getWindow().getDecorView();
+        int height = decor == null ? 0 : decor.getHeight();
+        return height > 0 ? height : a.getResources().getDisplayMetrics().heightPixels;
+    }
+
+    private int availableWindowHeightPx() { return Math.max(1, viewportHeightPx()); }
+
     private boolean isLandscape() {
-        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
         boolean configuredLandscape = a.getResources().getConfiguration().orientation
                 == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-        return ViewportOrientationPolicy.isLandscape(dm.widthPixels, dm.heightPixels, configuredLandscape);
+        return ViewportOrientationPolicy.isLandscape(viewportWidthPx(), viewportHeightPx(), configuredLandscape);
+    }
+
+    /** Two-column panels only when the current Activity window has at least 720dp usable width. */
+    private boolean useLandscapeColumns() {
+        if (!isLandscape()) return false;
+        return MusicPanelLayoutPolicy.useLandscapeColumns(
+                viewportWidthPx(), viewportHeightPx(), a.getResources().getDisplayMetrics().density);
     }
 
     private int dp(float v) { return (int) (v * a.getResources().getDisplayMetrics().density + 0.5f); }

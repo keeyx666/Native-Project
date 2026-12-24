@@ -125,11 +125,28 @@ public final class GameShell {
     /** Measured width available to page content, excluding the landscape navigation rail. */
     public int availableContentWidthPx() {
         if (content != null && content.getWidth() > 0) return content.getWidth();
-        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        int fallback = Math.max(1, dm.widthPixels);
+        int fallback = Math.max(1, viewportWidthPx());
         if (landscape && ui != null) fallback -= ui.dp(78);
         if (root != null) fallback -= root.getPaddingLeft() + root.getPaddingRight();
         return Math.max(1, fallback);
+    }
+
+    /** Measured vertical space available to the active page (not the full device display). */
+    public int availableContentHeightPx() {
+        if (content != null && content.getHeight() > 0) return content.getHeight();
+        return Math.max(1, viewportHeightPx());
+    }
+
+    private int viewportWidthPx() {
+        View decor = a.getWindow() == null ? null : a.getWindow().getDecorView();
+        int width = decor == null ? 0 : decor.getWidth();
+        return width > 0 ? width : a.getResources().getDisplayMetrics().widthPixels;
+    }
+
+    private int viewportHeightPx() {
+        View decor = a.getWindow() == null ? null : a.getWindow().getDecorView();
+        int height = decor == null ? 0 : decor.getHeight();
+        return height > 0 ? height : a.getResources().getDisplayMetrics().heightPixels;
     }
 
     public KxUi ui() { return ui; }
@@ -509,9 +526,8 @@ public final class GameShell {
 
     private boolean isLandNow() {
         if (measuredLand != null) return measuredLand;
-        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
         boolean configuredLandscape = a.getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
-        return ViewportOrientationPolicy.isLandscape(dm.widthPixels, dm.heightPixels, configuredLandscape);
+        return ViewportOrientationPolicy.isLandscape(viewportWidthPx(), viewportHeightPx(), configuredLandscape);
     }
 
     /** Pengaman: bila ukuran root ternyata tidak cocok dengan kerangka yang terpasang, bangun ulang sekali. */
@@ -551,7 +567,7 @@ public final class GameShell {
         col.addView(headerBand(), new LinearLayout.LayoutParams(-1, -2));
         LinearLayout.LayoutParams mainLp = new LinearLayout.LayoutParams(-1, 0, 1f);
         int maxW = ui.dp(860);
-        int screenW = a.getResources().getDisplayMetrics().widthPixels;
+        int screenW = viewportWidthPx();
         // Portrait uses a readable content measure; landscape deliberately fills the full width.
         if (!landscape && screenW > maxW) {
             mainLp.width = maxW;

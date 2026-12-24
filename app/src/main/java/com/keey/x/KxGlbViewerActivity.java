@@ -54,12 +54,23 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
         status.setTextColor(Color.WHITE);
         status.setTextSize(13);
         status.setGravity(Gravity.CENTER);
-        status.setPadding(24, 12, 24, 12);
+        status.setPadding(dp(24), dp(12), dp(24), dp(12));
         status.setBackgroundColor(0x99080C16);
+        status.setOnApplyWindowInsetsListener((view, insets) -> {
+            int safeTop = 0;
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                safeTop = insets.getInsets(android.view.WindowInsets.Type.displayCutout()).top;
+            } else if (android.os.Build.VERSION.SDK_INT >= 28 && insets.getDisplayCutout() != null) {
+                safeTop = insets.getDisplayCutout().getSafeInsetTop();
+            }
+            view.setPadding(dp(24), dp(12) + safeTop, dp(24), dp(12));
+            return insets;
+        });
         status.setText("Memuat model uji GLB…");
         FrameLayout.LayoutParams label = new FrameLayout.LayoutParams(-1, -2, Gravity.TOP);
         root.addView(status, label);
         setContentView(root);
+        root.post(root::requestApplyInsets);
 
         try {
             // Filament 1.56.0 exposes the four-argument Java constructor.
@@ -77,6 +88,10 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
             status.setText("Model GLB belum dapat dimuat");
             Toast.makeText(this, "Preview GLB gagal: " + error.getMessage(), Toast.LENGTH_LONG).show();
         }
+    }
+
+    private int dp(float value) {
+        return Math.round(value * getResources().getDisplayMetrics().density);
     }
 
     private byte[] readAsset(String path) throws IOException {

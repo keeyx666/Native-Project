@@ -10,6 +10,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
 
@@ -55,11 +56,17 @@ public final class MatchReplayDialog {
         Button speed = button(activity, "1×");
         Button camera = button(activity, "Kamera");
         Button close = button(activity, "Tutup");
-        buttons.addView(play, new LinearLayout.LayoutParams(0, dp(activity, 44), 1f));
-        buttons.addView(speed, new LinearLayout.LayoutParams(0, dp(activity, 44), 1f));
-        buttons.addView(camera, new LinearLayout.LayoutParams(0, dp(activity, 44), 1f));
-        buttons.addView(close, new LinearLayout.LayoutParams(0, dp(activity, 44), 1f));
-        controls.addView(buttons);
+        buttons.setGravity(Gravity.CENTER);
+        int buttonWidth = dp(activity, 80);
+        buttons.addView(play, new LinearLayout.LayoutParams(buttonWidth, dp(activity, 44)));
+        buttons.addView(speed, new LinearLayout.LayoutParams(buttonWidth, dp(activity, 44)));
+        buttons.addView(camera, new LinearLayout.LayoutParams(buttonWidth, dp(activity, 44)));
+        buttons.addView(close, new LinearLayout.LayoutParams(buttonWidth, dp(activity, 44)));
+        HorizontalScrollView buttonScroll = new HorizontalScrollView(activity);
+        buttonScroll.setHorizontalScrollBarEnabled(false);
+        buttonScroll.setFillViewport(true);
+        buttonScroll.addView(buttons, new HorizontalScrollView.LayoutParams(-2, -2));
+        controls.addView(buttonScroll, new LinearLayout.LayoutParams(-1, dp(activity, 44)));
 
         ReplaySurface surface = new ReplaySurface(activity, replay, scene, timeline,
                 () -> play.setText("Putar"));
