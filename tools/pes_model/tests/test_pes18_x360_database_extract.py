@@ -49,7 +49,7 @@ class WesysPayloadTests(unittest.TestCase):
         plain = b"PES18 WESYS database sample" * 40
         packed = zlib.compress(plain)
         container = (
-            b"\\x01\\x10\\x81WESYS"
+            b"\x01\x10\x81WESYS"
             + len(packed).to_bytes(4, "big")
             + len(plain).to_bytes(4, "big")
             + packed
@@ -72,20 +72,20 @@ class WesysPayloadTests(unittest.TestCase):
     def test_rejects_bad_size_and_oversized_wesys_payloads(self):
         plain = b"bounded"
         packed = zlib.compress(plain)
-        bad_size = b"\\x01\\x10\\x81WESYS" + (len(packed) + 1).to_bytes(4, "big") + len(plain).to_bytes(4, "big") + packed
+        bad_size = b"\x01\x10\x81WESYS" + (len(packed) + 1).to_bytes(4, "big") + len(plain).to_bytes(4, "big") + packed
         with self.assertRaises(DatabaseExtractError):
             decode_wesys_payload(bad_size)
-        good = b"\\x01\\x10\\x81WESYS" + len(packed).to_bytes(4, "big") + len(plain).to_bytes(4, "big") + packed
+        good = b"\x01\x10\x81WESYS" + len(packed).to_bytes(4, "big") + len(plain).to_bytes(4, "big") + packed
         with self.assertRaises(DatabaseExtractError):
             decode_wesys_payload(good, max_output_size=len(plain) - 1)
 
     def test_rejects_truncated_or_wrong_length_zlib_stream(self):
         plain = b"payload"
         packed = zlib.compress(plain)
-        truncated = b"\\x01\\x10\\x81WESYS" + (len(packed) - 1).to_bytes(4, "big") + len(plain).to_bytes(4, "big") + packed[:-1]
+        truncated = b"\x01\x10\x81WESYS" + (len(packed) - 1).to_bytes(4, "big") + len(plain).to_bytes(4, "big") + packed[:-1]
         with self.assertRaises(DatabaseExtractError):
             decode_wesys_payload(truncated)
-        wrong_size = b"\\x01\\x10\\x81WESYS" + len(packed).to_bytes(4, "big") + (len(plain) + 1).to_bytes(4, "big") + packed
+        wrong_size = b"\x01\x10\x81WESYS" + len(packed).to_bytes(4, "big") + (len(plain) + 1).to_bytes(4, "big") + packed
         with self.assertRaises(DatabaseExtractError):
             decode_wesys_payload(wrong_size)
 
