@@ -277,12 +277,12 @@ class BoundedModelCensusTests(unittest.TestCase):
             plain = b"decoded-wesys-payload"
             compressed = zlib.compress(plain)
             payload = (
-                b"\\x01\\x10\\x81WESYS"
+                b"\x01\x10\x81WESYS"
                 + len(compressed).to_bytes(4, "big")
                 + len(plain).to_bytes(4, "big")
                 + compressed
             )
-            data = bytearray(b"\\x00" * 512)
+            data = bytearray(b"\x00" * 512)
             data[136:136 + len(payload)] = payload
             cpk.write_bytes(data)
             report = {
@@ -307,7 +307,7 @@ class BoundedModelCensusTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
             cpk = root / "source.cpk"
-            cpk.write_bytes(b"\\x00" * 320)
+            cpk.write_bytes(b"\x00" * 320)
             report = {
                 "size_bytes": 320,
                 "header_values": {"ContentOffset": 128, "TocOffset": 240},
