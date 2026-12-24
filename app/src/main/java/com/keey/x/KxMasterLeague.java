@@ -1372,11 +1372,11 @@ public final class KxMasterLeague {
 
     // ------------------------------------------------------------------ Jadwal
 
-    /** Dua panel berdampingan hanya bila viewport benar-benar cukup lebar. */
+    /** Landscape bila lebar layar > tinggi (sama dengan GameShell.isLandNow). */
     private boolean land() {
         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        return dm.widthPixels > dm.heightPixels
-                && UiLayoutPolicy.useColumns(dm.widthPixels, dm.density, 2);
+        if (dm.widthPixels > 0 && dm.heightPixels > 0 && dm.widthPixels != dm.heightPixels) return dm.widthPixels > dm.heightPixels;
+        return a.getResources().getConfiguration().orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
     }
 
     private View schedule() throws JSONException {

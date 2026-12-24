@@ -136,13 +136,11 @@ public final class GameScreens implements GameShell.Renderer {
 
     @Override public View render(String section, String tab) {
         ui = shell.ui();
-        int viewportWidth = a.getResources().getDisplayMetrics().widthPixels;
-        land = shell.isLandscape()
-                && UiLayoutPolicy.useColumns(viewportWidth, ui.density, 2);
+        land = shell.isLandscape();
         SaveFileCodec.SaveDocument d = host.save();
         if ("mode-select".equals(section)) return NativeModeSelector.build(a,
                 new int[]{ui.BG, ui.PANEL, ui.TEXT, ui.MUTED, ui.ACCENT, ui.ACCENT2, ui.LINE},
-                shell.isLandscape(),
+                land,
                 mode -> {
                     if ("legacy".equals(mode)) shell.open("ml", "Menu");
                     else if ("league".equals(mode)) shell.open("league", "Beranda");
@@ -503,7 +501,7 @@ public final class GameScreens implements GameShell.Renderer {
         // A real app mark replaces the generic folder drop-zone; import/new-career actions stay unchanged.
         dz.setBackground(ui.card(ui.PANEL, 12));
         dz.setPadding(ui.dp(20), ui.dp(24), ui.dp(20), ui.dp(20));
-        TextView kicker = ui.caps("KEEYX  /  OFFLINE", 9.5f, ui.ACCENT);
+        TextView kicker = ui.caps("KEEYX NATIVE  /  OFFLINE", 9.5f, ui.ACCENT);
         kicker.setLetterSpacing(0.16f);
         dz.addView(kicker);
         FrameLayout ico = new FrameLayout(a);
@@ -637,11 +635,7 @@ public final class GameScreens implements GameShell.Renderer {
         return t;
     }
 
-    private View qaGrid(View[] tiles) {
-        int width = a.getResources().getDisplayMetrics().widthPixels;
-        int columns = UiLayoutPolicy.dashboardGridColumns(width, ui.density, shell.isLandscape());
-        return idxGrid(tiles, columns);
-    }
+    private View qaGrid(View[] tiles) { return idxGrid(tiles, 2); }
 
     View menuItem(String no, String icon, String title, String sub, boolean primary, View.OnClickListener l) {
         FrameLayout frame = new FrameLayout(a);
@@ -965,9 +959,7 @@ public final class GameScreens implements GameShell.Renderer {
                 idxStat("TANGGAL GAME", date),
                 idxStat("JUMLAH PEMAIN", String.valueOf(repo.playerCount()))
         };
-        int statColumns = UiLayoutPolicy.dashboardGridColumns(
-                a.getResources().getDisplayMetrics().widthPixels, ui.density, shell.isLandscape());
-        summaryContent.addView(idxGrid(stats, statColumns), ui.margins(0, 12, 0, 0));
+        summaryContent.addView(idxGrid(stats, land ? 4 : 2), ui.margins(0, 12, 0, 0));
 
         // Watermark crest mengikuti klub aktif dan hanya tampil untuk VIP seperti clubLogoHTML.
         if (VipStatus.active(a)) {
@@ -4360,7 +4352,7 @@ public final class GameScreens implements GameShell.Renderer {
     /** Satu pintu pengaturan untuk kedua kontrol mengambang agar mudah ditemukan pengguna. */
     private View controlsSettings() {
         LinearLayout page = newPage();
-        addPageIntro(page, "PENGATURAN / KONTROL", "Kontrol mengambang", "Atur tombol Musik dan Volume dari satu tempat. Perubahan desain diterapkan pada kontrol aktif.", "KeeyX");
+        addPageIntro(page, "PENGATURAN / KONTROL", "Kontrol mengambang", "Atur tombol Musik dan Volume dari satu tempat. Perubahan desain diterapkan pada kontrol aktif.", "KeeyX Native");
 
         boolean vip = VipStatus.active(a);
         boolean overlayPermission = android.provider.Settings.canDrawOverlays(a);
@@ -4834,9 +4826,7 @@ public final class GameScreens implements GameShell.Renderer {
         String version = "?";
         try { version = a.getPackageManager().getPackageInfo(a.getPackageName(), 0).versionName; } catch (Exception ignored) { }
         about.addView(ui.text("KeeyX " + KxVersion.label(), 13, ui.TEXT, true));
-        about.addView(ui.text("© 2026 KeeyX", 12, ui.MUTED, false), ui.margins(0, 4, 0, 0));
-        about.addView(ui.text("Three Worlds, One Universe", 11, ui.MUTED, true), ui.margins(0, 8, 0, 0));
-        about.addView(ui.text("Your Football, Your Control.", 11, ui.ACCENT, true), ui.margins(0, 3, 0, 0));
+        about.addView(ui.text("© 2026 KeeyX.Corp", 12, ui.MUTED, false), ui.margins(0, 4, 0, 0));
         p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f, 1f}, lang, theme, soundtrack, haptics, about));
         return wrap(p);
     }
