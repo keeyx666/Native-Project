@@ -40,12 +40,14 @@ jobs:
       - name: Inventory nested CPK directories from release ZIP/APK assets
         run: |
           set -euo pipefail
-          python tools/pes_model/pes18_release_nested_cpk_inventory.py \\
+          python tools/pes_model/pes18_release_nested_cpk_inventory.py \
             --output reports/pes18-release-nested-cpk-inventory.json
 
       - name: Upload compact release metadata inventory
         uses: actions/upload-artifact@v4
         with:
           name: pes2018-release-zip-metadata-inventory
-          path: |\n            reports/pes18-release-zip-metadata-inventory.json\n            reports/pes18-release-nested-cpk-inventory.json\n          if-no-files-found: error
+          path: |
+            reports/pes18-release-zip-metadata-inventory.json
+            reports/pes18-release-nested-cpk-inventory.json\n          if-no-files-found: error
           retention-days: 14
