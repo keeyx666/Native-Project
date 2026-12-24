@@ -25,22 +25,28 @@ import java.util.zip.GZIPOutputStream;
  */
 public final class MatchReplay {
     private static final int MAGIC = 0x4B585250; // KXRP
-    private static final int VERSION = 1;
+    private static final int VERSION = 2;
     private static final int SAMPLE_EVERY_TICKS = 3; // 20 fps from the fixed 60 Hz simulation
-    private static final int MAX_FRAMES = 6505;
+    private static final int MAX_FRAMES = 12005;
     private static final int MAX_EVENTS = 512;
     private static final String DIRECTORY = "match-replays";
 
     private MatchReplay() { }
 
     public static final class Event {
+        /** Absolute 60 Hz simulation tick, including goal celebrations and half-time stoppage. */
         public final int tick;
+        private final int matchMinute;
         public final String text;
-        Event(int tick, String text) {
+        Event(int tick, String text) { this(tick, -1, text); }
+        Event(int tick, int matchMinute, String text) {
             this.tick = Math.max(0, tick);
+            this.matchMinute = matchMinute;
             this.text = text == null ? "" : text;
         }
-        public int minute() { return Math.min(90, tick / 200 + 1); }
+        public int minute() {
+            return matchMinute >= 0 ? Math.min(90, matchMinute) : Math.min(90, tick / 200 + 1);
+        }
     }
 
     public static final class Recording {
@@ -61,7 +67,7 @@ public final class MatchReplay {
         }
 
         public int durationTicks() {
-            return frames.isEmpty() ? 0 : frames.get(frames.size() - 1).matchTick;
+            return frames.isEmpty() ? 0 : frames.get(frames.size() - 1).simulationTick;
         }
 
         public int homeGoals() {
@@ -100,12 +106,14 @@ public final class MatchReplay {
 
         public synchronized void capture(PlayMatch simulation) {
             if (simulation == null) return;
-            int tick = Math.max(0, Math.round(simulation.clock / PlayMatch.DT));
+            // PlayMatch.clock pauses during goals and half-time; idle advances on every fixed tick.
+            // Use absolute simulation time for replay samples so celebrations are recorded too.
+            int tick = Math.max(0, Math.round(simulation.idle / PlayMatch.DT));
             boolean newGoal = simulation.goalSeq != lastGoalSequence;
             if ((simulation.event != null && !simulation.event.equals(lastEvent)) || newGoal) {
                 if (events.size() < MAX_EVENTS) {
                     String text = simulation.minute() + "'  " + simulation.event;
-                    events.add(new Event(tick, text));
+                    events.add(new Event(tick, simulation.minute(), text));
                 }
                 lastEvent = simulation.event == null ? "" : simulation.event;
                 lastGoalSequence = simulation.goalSeq;
@@ -114,6 +122,7 @@ public final class MatchReplay {
             if (!simulation.finished && tick % SAMPLE_EVERY_TICKS != 0) return;
             if (frames.size() >= MAX_FRAMES) return;
             working.capture(simulation, 1f);
+            working.simulationTick = tick;
             // Engine team zero is the user's club; away fixtures must reverse the display order.
             working.homeGoals = firstTeamIsHome ? simulation.score[0] : simulation.score[1];
             working.awayGoals = firstTeamIsHome ? simulation.score[1] : simulation.score[0];
@@ -190,7 +199,8 @@ public final class MatchReplay {
                     new GZIPInputStream(new FileInputStream(file))))) {
                 if (in.readInt() != MAGIC) throw new IOException("Format replay tidak dikenali.");
                 int version = in.readInt();
-                if (version != VERSION) throw new IOException("Versi replay tidak didukung.");
+                if (version != 1 && version != VERSION)
+                    throw new IOException("Versi replay tidak didukung.");
                 long created = in.readLong(), seed = in.readLong();
                 String home = safeName(in.readUTF(), "Kandang");
                 String away = safeName(in.readUTF(), "Tandang");
@@ -199,7 +209,7 @@ public final class MatchReplay {
                 List<MatchWorldFrame> frames = new ArrayList<>(count);
                 int previousTick = -1;
                 for (int i = 0; i < count; i++) {
-                    MatchWorldFrame frame = readFrame(in);
+                    MatchWorldFrame frame = readFrame(in, version);
                     if (frame.matchTick < previousTick) throw new IOException("Urutan waktu replay rusak.");
                     previousTick = frame.matchTick;
                     frames.add(frame);
@@ -207,7 +217,11 @@ public final class MatchReplay {
                 int eventCount = in.readInt();
                 if (eventCount < 0 || eventCount > MAX_EVENTS) throw new IOException("Daftar kejadian replay tidak valid.");
                 List<Event> events = new ArrayList<>(eventCount);
-                for (int i = 0; i < eventCount; i++) events.add(new Event(in.readInt(), in.readUTF()));
+                for (int i = 0; i < eventCount; i++) {
+                    int tick = in.readInt();
+                    if (version >= 2) events.add(new Event(tick, in.readInt(), in.readUTF()));
+                    else events.add(new Event(tick, in.readUTF()));
+                }
                 return new Recording(id, home, away, created, seed, frames, events);
             } catch (java.io.EOFException failure) {
                 throw new IOException("File replay terpotong.", failure);
@@ -236,27 +250,38 @@ public final class MatchReplay {
         writeFloats(out, f.playerSpeedMetersPerSecond); writeFloats(out, f.playerAccelerationForward);
         writeFloats(out, f.playerAccelerationLateral); writeFloats(out, f.playerGaitPhase);
         writeInts(out, f.playerHairStyle); writeInts(out, f.playerVisualSeed);
-        writeInts(out, f.playerMovementStyle); writeInts(out, f.playerState);
+        writeInts(out, f.playerMovementStyle);
+        writeInts(out, f.playerSleeveStyle); writeInts(out, f.playerSocksStyle);
+        writeInts(out, f.playerKitPrimaryColor); writeInts(out, f.playerKitSecondaryColor);
+        writeInts(out, f.playerBootColor);
+        writeInts(out, f.playerState);
         for (boolean value : f.playerHasBall) out.writeBoolean(value);
         writeFloats(out, f.officialX); writeFloats(out, f.officialZ);
         writeFloats(out, f.officialYawRadians); writeFloats(out, f.officialSpeedMetersPerSecond);
         out.writeInt(f.raisedAssistant);
         out.writeFloat(f.ballX); out.writeFloat(f.ballY); out.writeFloat(f.ballZ); out.writeFloat(f.ballSpin);
         out.writeBoolean(f.ballAirborne); out.writeBoolean(f.ballInPlay); out.writeBoolean(f.finished);
-        out.writeInt(f.homeGoals); out.writeInt(f.awayGoals); out.writeInt(f.matchTick);
+        out.writeInt(f.homeGoals); out.writeInt(f.awayGoals);
+        out.writeInt(f.matchTick); out.writeInt(f.simulationTick);
         out.writeInt(f.celebrationSequence); out.writeInt(f.celebrationPlayer); out.writeFloat(f.celebrationSeconds);
         out.writeInt(f.actionSequence); out.writeInt(f.actionPlayer); out.writeInt(f.actionType);
         out.writeFloat(f.actionSeconds); out.writeFloat(f.actionDirection);
         out.writeInt(f.contactVictim); out.writeFloat(f.contactVictimSeconds); out.writeFloat(f.contactVictimDirection);
     }
 
-    private static MatchWorldFrame readFrame(DataInputStream in) throws IOException {
+    private static MatchWorldFrame readFrame(DataInputStream in, int version) throws IOException {
         MatchWorldFrame f = new MatchWorldFrame();
         readFloats(in, f.playerX); readFloats(in, f.playerZ); readFloats(in, f.playerYawRadians);
         readFloats(in, f.playerSpeedMetersPerSecond); readFloats(in, f.playerAccelerationForward);
         readFloats(in, f.playerAccelerationLateral); readFloats(in, f.playerGaitPhase);
         readInts(in, f.playerHairStyle); readInts(in, f.playerVisualSeed);
-        readInts(in, f.playerMovementStyle); readInts(in, f.playerState);
+        readInts(in, f.playerMovementStyle);
+        if (version >= 2) {
+            readInts(in, f.playerSleeveStyle); readInts(in, f.playerSocksStyle);
+            readInts(in, f.playerKitPrimaryColor); readInts(in, f.playerKitSecondaryColor);
+            readInts(in, f.playerBootColor);
+        }
+        readInts(in, f.playerState);
         for (int i = 0; i < f.playerHasBall.length; i++) f.playerHasBall[i] = in.readBoolean();
         readFloats(in, f.officialX); readFloats(in, f.officialZ);
         readFloats(in, f.officialYawRadians); readFloats(in, f.officialSpeedMetersPerSecond);
@@ -264,6 +289,7 @@ public final class MatchReplay {
         f.ballX = in.readFloat(); f.ballY = in.readFloat(); f.ballZ = in.readFloat(); f.ballSpin = in.readFloat();
         f.ballAirborne = in.readBoolean(); f.ballInPlay = in.readBoolean(); f.finished = in.readBoolean();
         f.homeGoals = in.readInt(); f.awayGoals = in.readInt(); f.matchTick = in.readInt();
+        f.simulationTick = version >= 2 ? in.readInt() : f.matchTick;
         f.celebrationSequence = in.readInt(); f.celebrationPlayer = in.readInt(); f.celebrationSeconds = in.readFloat();
         f.actionSequence = in.readInt(); f.actionPlayer = in.readInt(); f.actionType = in.readInt();
         f.actionSeconds = in.readFloat(); f.actionDirection = in.readFloat();
