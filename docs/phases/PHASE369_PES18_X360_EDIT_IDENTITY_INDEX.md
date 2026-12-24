@@ -122,3 +122,16 @@ The latest targeted audit completed successfully on branch `KeeyX-Update`:
 - The exported CSVs independently reproduce 19,315 X360 roster records and 13,290 appearance records. The BE overlap remains 12,026 (90.4891% appearance coverage; 62.2625% roster coverage), and LE overlap remains zero. The report remains `inconclusive`; `id_endianness_selected` is null.
 
 The preceding CI failure at run `51532382375` was isolated to an incorrectly assembled CRI UTF unit-test fixture; the test was corrected to honor the byte-8-relative UTF body offsets. Three additional tests now cover the stored-size/expanded-size gate, the allowed bounded raw read, and bounds/short-read rejection. The next data-decoding phase remains blocked on resolving the identity/reference coverage gap; no attributes, team assignments, or transfers are validated by this run.
+
+
+## Independent EDIT record-layout corroboration
+
+A legacy PES18 EDIT structure reference documents the two adjacent subrecords separately:
+
+- Player data entry: `0x74` bytes, beginning at `0x7C`; its documented ID is at relative offset `0x00`, player name at `0x34` for 46 bytes, and print name at `0x62` for 18 bytes.
+- Player appearance entry: `0x48` bytes, immediately following the player data entry; its first four bytes at relative offset `0x00` are a player reference.
+- Combined per-player stride: `0x74 + 0x48 = 0xBC` bytes.
+
+This independently corroborates the current X360 parser's `PLAYER_RECORD_SIZE=0xBC`, `PLAYER_NAME_OFFSET=0x34`, `SHIRT_NAME_OFFSET=0x62`, and `APPEARANCE_ID_OFFSET=0x74`. It also explains the reserved 21,000-slot region exactly: `0x3C3E5C - 0x7C = 21,000 × 0xBC` bytes. The source labels its documentation as work-in-progress, so this is structural corroboration—not proof that all X360 attribute bitfields have the same semantics or that every release snapshot matches.
+
+The reference does not settle the numeric byte order. Its 4-byte ID fields and their semantics must still be checked against raw source data and independent IDs. The current dt36 set-overlap thresholds remain unmet, so endianness remains unresolved.
