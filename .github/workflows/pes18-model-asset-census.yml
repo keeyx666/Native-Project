@@ -73,7 +73,6 @@ jobs:
                   "digest":digest.removeprefix("sha256:"),
                   "url":asset["browser_download_url"],
               },indent=2)+"\n",encoding="utf-8")
-          )
           print("SOURCE_ASSET_METADATA_VERIFIED",asset["name"],asset["size"],digest)
           PY
 
