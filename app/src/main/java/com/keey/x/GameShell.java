@@ -294,6 +294,18 @@ public final class GameShell {
         }
     }
 
+    /**
+     * Bottom inset reserved inside the scroll/content frame. The three world pages overlay
+     * their dock in portrait, so their content must stop above it. Landscape uses a left rail.
+     */
+    static int contentBottomInsetDp(boolean landscape, String section) {
+        if (landscape) return 0;
+        section = canonicalSectionKey(section);
+        if ("mode-select".equals(section)) return 0;
+        if ("ml".equals(section) || "league".equals(section) || "majesty".equals(section)) return 68;
+        return 88;
+    }
+
     /** First native screen to open from the primary navigation. */
     static String defaultTab(String section) {
         section = canonicalSectionKey(section);
@@ -427,9 +439,7 @@ public final class GameShell {
         // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
         // Only the main offline shell reserves space for its fixed bottom dock.
         // X Legacy, X League, X Majesty, and the world selector own their own chrome.
-        boolean fullHeightWorld = "mode-select".equals(section) || "ml".equals(section)
-                || "league".equals(section) || "majesty".equals(section);
-        content.setPadding(0, 0, 0, landscape || fullHeightWorld ? 0 : ui.dp(88));
+        content.setPadding(0, 0, 0, ui.dp(contentBottomInsetDp(landscape, section)));
         // Semua modul, termasuk Master League, memakai satu kerangka native yang sama
         // dengan index.html: header KeeyX, tab, konten, dan dock navigasi responsif.
         // Konten Master League tetap dirender oleh KxMasterLeague; hanya chrome duplikatnya
