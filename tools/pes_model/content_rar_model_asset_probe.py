@@ -75,10 +75,19 @@ def classify_asset_path(path: str) -> list[str]:
 def is_cpk_directory_table(table: dict) -> bool:
     """Return true only for a real CPK filename directory, not ETOC/ITOC/GTOC metadata."""
     table_name = str(table.get("table_name", "")).casefold()
-    columns = set(table.get("columns", []))
+    raw_columns = table.get("columns", [])
+    column_names: set[str] = set()
+    if isinstance(raw_columns, (list, tuple)):
+        for column in raw_columns:
+            if isinstance(column, str):
+                column_names.add(column)
+            elif isinstance(column, dict):
+                name = column.get("name")
+                if isinstance(name, str):
+                    column_names.add(name)
     rows = table.get("rows", [])
     required = {"FileName", "FileOffset", "FileSize", "ExtractSize"}
-    if "toc" not in table_name or not required.issubset(columns):
+    if "toc" not in table_name or not required.issubset(column_names):
         return False
     return isinstance(rows, list) and any(
         isinstance(row, dict)
