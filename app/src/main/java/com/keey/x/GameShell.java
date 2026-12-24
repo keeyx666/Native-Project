@@ -427,8 +427,9 @@ public final class GameShell {
         // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
         // Only the main offline shell reserves space for its fixed bottom dock.
         // X Legacy, X League, X Majesty, and the world selector own their own chrome.
-        boolean selector = "mode-select".equals(section);
-        content.setPadding(0, 0, 0, landscape || selector ? 0 : ui.dp(88));
+        boolean fullHeightWorld = "mode-select".equals(section) || "ml".equals(section)
+                || "league".equals(section) || "majesty".equals(section);
+        content.setPadding(0, 0, 0, landscape || fullHeightWorld ? 0 : ui.dp(88));
         // Semua modul, termasuk Master League, memakai satu kerangka native yang sama
         // dengan index.html: header KeeyX, tab, konten, dan dock navigasi responsif.
         // Konten Master League tetap dirender oleh KxMasterLeague; hanya chrome duplikatnya
@@ -1311,7 +1312,7 @@ public final class GameShell {
             LinearLayout items = ui.vbox();
             items.setGravity(Gravity.CENTER_HORIZONTAL);
             for (String[] item : NAV) {
-                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(42));
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(48));
                 lp.bottomMargin = ui.dp(2);
                 items.addView(dockItem(item[0], item[1], item[2], false, true), lp);
             }
