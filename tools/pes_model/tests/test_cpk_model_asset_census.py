@@ -139,7 +139,7 @@ class BoundedModelCensusTests(unittest.TestCase):
             cpk.write_bytes(b"\x00" * 320)
             report = {
                 "size_bytes": 320,
-                "header_values": {"ContentOffset": 240, "TocOffset": 128},
+                "header_values": {"ContentOffset": 512, "TocOffset": 128},
                 "directory_entries": [],
             }
             with self.assertRaises(CensusError):
