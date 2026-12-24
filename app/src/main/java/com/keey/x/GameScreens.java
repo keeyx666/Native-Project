@@ -7314,7 +7314,7 @@ public final class GameScreens implements GameShell.Renderer {
         if (cur == null) {
             new KxDialog(a)
                     .setTitle("Belum ada save sumber")
-                    .setMessage("Pilih cara memulai karier:\\n\\n• Save resmi: gunakan pemain asli dari file .Xsave yang lengkap.\\n• Skuad KeeyX: mulai langsung dengan pemain fiktif buatan KeeyX; ini bukan roster resmi PES.")
+                    .setMessage("Pilih cara memulai karier:\n\n• Save resmi: gunakan pemain asli dari file .Xsave yang lengkap.\n• Skuad KeeyX: mulai langsung dengan pemain fiktif buatan KeeyX; ini bukan roster resmi PES.")
                     .setNegativeButton("Buka save resmi", (d, w) -> host.openSave())
                     .setPositiveButton("Mulai skuad KeeyX", (d, w) ->
                             createNewCareer(li, ci, coach, null, false))

@@ -405,7 +405,7 @@ public final class MainActivity extends Activity {
         accountPanel.addView(text(signedIn ? "Akun terhubung" : "Belum login", 18, TEXT, true), margin(0, 8, 0, 4));
         NativeBackendConfig authConfig = NativeBackendConfig.fromBuildConfig();
         String accountInfo = signedIn
-                ? ("ID akun: " + accountId + (accessTokenReady ? "\\nSesi akses siap digunakan." : "\\nSesi akses akan diperbarui saat diperlukan."))
+                ? ("ID akun: " + accountId + (accessTokenReady ? "\nSesi akses siap digunakan." : "\nSesi akses akan diperbarui saat diperlukan."))
                 : (authConfig.isAuthConfigured()
                     ? "Masuk dengan Google atau email OTP. Akun baru dibuat otomatis saat pertama masuk."
                     : "Login belum aktif. Backend HTTPS KeeyX perlu dikonfigurasi terlebih dahulu.");
