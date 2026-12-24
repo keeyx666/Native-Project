@@ -137,10 +137,14 @@ public final class NewCareer {
         List<JSONObject> all = new ArrayList<>();
         JSONObject ps = world == null ? null : world.optJSONObject("players");
         if (ps == null) return all;
+        java.util.Set<String> rosterIds = new java.util.LinkedHashSet<>();
+        JSONObject sourceClub = sourceClubRecord(world, cid);
+        if (sourceClub != null) collectRosterPlayerIds(sourceClub, ps, rosterIds);
         java.util.Iterator<String> it = ps.keys();
         while (it.hasNext()) {
-            JSONObject r = ps.optJSONObject(it.next());
-            if (r == null || r.optLong("club", -1) != cid) continue;
+            String pid = it.next();
+            JSONObject r = ps.optJSONObject(pid);
+            if (r == null || (r.optLong("club", -1) != cid && !rosterIds.contains(pid))) continue;
             String st = r.optString("status", "active");
             if ("retired".equals(st) || "free".equals(st) || r.optString("name", "").trim().isEmpty()) continue;
             all.add(r);
@@ -160,6 +164,43 @@ public final class NewCareer {
         return out;
     }
 
+    private static JSONObject sourceClubRecord(JSONObject world, long cid) {
+        JSONObject clubs = world == null ? null : world.optJSONObject("clubs");
+        if (clubs == null) return null;
+        JSONObject direct = clubs.optJSONObject(String.valueOf(cid));
+        if (direct != null) return direct;
+        java.util.Iterator<String> keys = clubs.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            JSONObject club = clubs.optJSONObject(key);
+            if (club != null && sourceClubIdValue(key, club) == cid) return club;
+        }
+        return null;
+    }
+
+    private static void collectRosterPlayerIds(Object value, JSONObject players, java.util.Set<String> out) {
+        if (value instanceof JSONArray) {
+            JSONArray array = (JSONArray) value;
+            boolean playerIdList = array.length() > 0;
+            for (int i = 0; i < array.length(); i++) {
+                Object item = array.opt(i);
+                if (!(item instanceof String || item instanceof Number) || !players.has(String.valueOf(item))) {
+                    playerIdList = false;
+                    break;
+                }
+            }
+            if (playerIdList) {
+                for (int i = 0; i < array.length(); i++) out.add(String.valueOf(array.opt(i)));
+                return;
+            }
+            for (int i = 0; i < array.length(); i++) collectRosterPlayerIds(array.opt(i), players, out);
+        } else if (value instanceof JSONObject) {
+            JSONObject object = (JSONObject) value;
+            java.util.Iterator<String> keys = object.keys();
+            while (keys.hasNext()) collectRosterPlayerIds(object.opt(keys.next()), players, out);
+        }
+    }
+
     /** Resolve source-save club IDs by the source world's own club catalog before falling back to PES IDs. */
     static long sourceClubId(JSONObject world, String clubName, long fallbackId) {
         JSONObject clubs = world == null ? null : world.optJSONObject("clubs");
@@ -170,15 +211,52 @@ public final class NewCareer {
             String key = keys.next();
             JSONObject club = clubs.optJSONObject(key);
             if (club == null || !wanted.equals(normalizeClubName(club.optString("name", "")))) continue;
-            try { return Long.parseLong(key); } catch (NumberFormatException ignored) { }
+            long id = sourceClubIdValue(key, club);
+            if (id > 0L) return id;
+        }
+        String alias = canonicalClubName(wanted);
+        keys = clubs.keys();
+        while (keys.hasNext()) {
+            String key = keys.next();
+            JSONObject club = clubs.optJSONObject(key);
+            if (club == null || !alias.equals(canonicalClubName(normalizeClubName(club.optString("name", ""))))) continue;
+            long id = sourceClubIdValue(key, club);
+            if (id > 0L) return id;
         }
         return fallbackId;
+    }
+
+    private static long sourceClubIdValue(String key, JSONObject club) {
+        try { return Long.parseLong(key); } catch (NumberFormatException ignored) { }
+        Object raw = club.opt("id");
+        try { return raw instanceof Number ? ((Number) raw).longValue() : Long.parseLong(String.valueOf(raw)); }
+        catch (Exception ignored) { return -1L; }
     }
 
     private static String normalizeClubName(String value) {
         String normalized = java.text.Normalizer.normalize(value == null ? "" : value,
                 java.text.Normalizer.Form.NFD).replaceAll("\\p{M}+", "");
         return normalized.toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]", "");
+    }
+
+    private static String canonicalClubName(String name) {
+        switch (name) {
+            case "alaves": case "cdalaves": case "deportivoalaves": return "deportivoalaves";
+            case "barcelona": case "fcbarcelona": return "fcbarcelona";
+            case "betis": case "realbetis": return "realbetis";
+            case "athleticbilbao": case "athleticclub": return "athleticclub";
+            case "celta": case "celtadevigo": case "celtavigo": return "celtavigo";
+            case "espanyol": case "rcdespanyol": return "rcdespanyol";
+            case "getafe": case "getafecf": return "getafecf";
+            case "girona": case "gironafc": return "gironafc";
+            case "mallorca": case "rcdmallorca": return "rcdmallorca";
+            case "osasuna": case "caosasuna": return "caosasuna";
+            case "rayo": case "rayovallecano": return "rayovallecano";
+            case "sevilla": case "sevillafc": return "sevillafc";
+            case "valencia": case "valenciacf": return "valenciacf";
+            case "villarreal": case "villarrealcf": return "villarrealcf";
+            default: return name;
+        }
     }
 
     static int recOvr(JSONObject r) {
@@ -217,10 +295,24 @@ public final class NewCareer {
         League lg = LEAGUES[o.league];
         if (o.club < 0 || o.club >= lg.clubs.length) throw new IllegalArgumentException("Klub tidak valid");
         if (o.requireOfficialSquads) {
+            List<String> incomplete = new ArrayList<>();
             for (int c = 0; c < lg.clubs.length; c++) {
-                int available = realSquad(o.sourceWorld, sourceClubId(o.sourceWorld, lg.clubs[c], clubId(o.league, c))).size();
-                if (available < SQUAD_SIZE) throw new IllegalStateException(
-                        "Skuad resmi " + lg.clubs[c] + " belum lengkap (" + available + "/" + SQUAD_SIZE + "). Muat save sumber resmi yang lengkap dulu.");
+                int available = realSquad(o.sourceWorld,
+                        sourceClubId(o.sourceWorld, lg.clubs[c], clubId(o.league, c))).size();
+                if (available < SQUAD_SIZE)
+                    incomplete.add(lg.clubs[c] + " " + available + "/" + SQUAD_SIZE);
+            }
+            if (!incomplete.isEmpty()) {
+                StringBuilder detail = new StringBuilder();
+                int limit = Math.min(5, incomplete.size());
+                for (int i = 0; i < limit; i++) {
+                    if (i > 0) detail.append(", ");
+                    detail.append(incomplete.get(i));
+                }
+                if (incomplete.size() > limit) detail.append(", +").append(incomplete.size() - limit).append(" klub lain");
+                throw new IllegalStateException("Skuad resmi belum lengkap di " + incomplete.size()
+                        + "/" + lg.clubs.length + " klub: " + detail
+                        + ". Pastikan katalog klub dan daftar pemain pada save sumber resmi terbaca.");
             }
         }
         String coach = o.coachName == null || o.coachName.trim().isEmpty() ? "Pelatih KeeyX" : o.coachName.trim();

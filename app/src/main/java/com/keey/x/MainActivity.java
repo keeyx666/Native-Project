@@ -384,7 +384,8 @@ public final class MainActivity extends Activity {
     private void showAccountScreen() {
         NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
         NativeAccountSessionStore sessions = new NativeAccountSessionStore(this, clock);
-        boolean signedIn = sessions.hasValidSession();
+        boolean signedIn = KxAccount.hasLogin(this);
+        boolean accessTokenReady = sessions.hasValidSession();
         String accountId = signedIn ? sessions.currentAccountId() : null;
 
         ScrollView scroll = new ScrollView(this);
@@ -401,14 +402,21 @@ public final class MainActivity extends Activity {
 
         LinearLayout accountPanel = panel();
         accountPanel.addView(text("STATUS AKUN", 11, ACCENT, true));
-        accountPanel.addView(text(signedIn ? "Sesi lokal terdeteksi" : "Belum login", 18, TEXT, true), margin(0, 8, 0, 4));
-        accountPanel.addView(text(signedIn ? ("ID akun: " + accountId) : "Login Google dan email OTP belum aktif karena konfigurasi backend belum tersedia.", 12, MUTED, false));
+        accountPanel.addView(text(signedIn ? "Akun terhubung" : "Belum login", 18, TEXT, true), margin(0, 8, 0, 4));
+        NativeBackendConfig authConfig = NativeBackendConfig.fromBuildConfig();
+        String accountInfo = signedIn
+                ? ("ID akun: " + accountId + (accessTokenReady ? "\\nSesi akses siap digunakan." : "\\nSesi akses akan diperbarui saat diperlukan."))
+                : (authConfig.isAuthConfigured()
+                    ? "Masuk dengan Google atau email OTP. Akun baru dibuat otomatis saat pertama masuk."
+                    : "Login belum aktif. Backend HTTPS KeeyX perlu dikonfigurasi terlebih dahulu.");
+        accountPanel.addView(text(accountInfo, 12, MUTED, false));
         page.addView(accountPanel, margin(0, 0, 0, 12));
 
         LinearLayout vipPanel = panel();
         vipPanel.addView(text("KEEY X VIP", 11, ACCENT, true));
-        vipPanel.addView(text("Status: Terkunci / belum diverifikasi server", 16, TEXT, true), margin(0, 8, 0, 4));
-        vipPanel.addView(text("Status VIP tidak dapat diaktifkan dari file save atau data lokal. Server KeeyX dan kunci verifikasi resmi harus tersedia.", 12, MUTED, false));
+        boolean vipActive = VipStatus.active(this);
+        vipPanel.addView(text("Status: " + (vipActive ? "Aktif" : "Belum aktif / belum terverifikasi"), 16, TEXT, true), margin(0, 8, 0, 4));
+        vipPanel.addView(text("Status VIP hanya diterima dari Kode VIP sah atau entitlement server yang tanda tangannya valid. Data save tidak dapat mengaktifkannya.", 12, MUTED, false));
         page.addView(vipPanel, margin(0, 0, 0, 12));
 
         Button google = actionButton("Login dengan Google");
@@ -425,13 +433,20 @@ public final class MainActivity extends Activity {
         if (signedIn) {
             Button logout = actionButton("Keluar dari Akun");
             logout.setOnClickListener(v -> {
-                sessions.clear();
-                KxToast.make(this, "Sesi lokal dibersihkan. Status VIP tetap terkunci sampai diverifikasi server.", Toast.LENGTH_LONG).show();
-                showAccountScreen();
+                logout.setEnabled(false);
+                logout.setText("Keluar...");
+                KxAccount.logout(this, () -> {
+                    KxToast.make(this, "Berhasil keluar dari akun KeeyX.", Toast.LENGTH_LONG).show();
+                    showAccountScreen();
+                    if (shell != null) shell.refresh();
+                });
             });
             page.addView(logout, margin(0, 8, 0, 0));
         }
-        page.addView(text("Catatan: layar ini belum mengirim permintaan login. Aktivasi login memerlukan Google Identity SDK, endpoint backend HTTPS, dan layanan email OTP resmi.", 11, MUTED, false), margin(2, 14, 2, 0));
+        page.addView(text(authConfig.isAuthConfigured()
+                ? "Login terhubung ke layanan akun KeeyX. Sesi akses diperbarui secara aman saat diperlukan."
+                : "Untuk mengaktifkan login, konfigurasi backend HTTPS KeeyX dan layanan email OTP. Login Google juga memerlukan OAuth Web Client ID.",
+                11, MUTED, false), margin(2, 14, 2, 0));
         setContentView(scroll);
     }
 
@@ -443,7 +458,7 @@ public final class MainActivity extends Activity {
         NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
         NativeAccountSessionStore sessions = new NativeAccountSessionStore(this, clock);
         NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
-        boolean signedIn = sessions.hasValidSession();
+        boolean signedIn = KxAccount.hasLogin(this);
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
         LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(dp(18), dp(20), dp(18), dp(24)); scroll.addView(page);
         page.addView(text("KEEY X WALLET • INDONESIA", 12, ACCENT, true));
@@ -475,11 +490,12 @@ public final class MainActivity extends Activity {
                     .setMessage("Beli paket " + plan[0] + " seharga " + plan[2] + " menggunakan saldo KeeyX Wallet?\n\nSaldo akan dipotong hanya jika server mengonfirmasi transaksi berhasil.")
                     .setNegativeButton("Batal", (dialog, which) -> dialog.dismiss())
                     .setPositiveButton("Konfirmasi", (dialog, which) -> {
-                        String token = sessions.accessToken();
-                        if (token == null || token.trim().isEmpty()) { status.setText("Sesi akun berakhir. Login kembali."); return; }
+                        if (!KxAccount.hasLogin(this)) { status.setText("Login terlebih dahulu untuk membeli VIP."); return; }
                         purchase.setEnabled(false); purchase.setText("Memproses pembelian...");
                         new Thread(() -> {
                             try {
+                                String token = KxAccount.prepareCloudAccessToken(MainActivity.this);
+                                if (token == null) throw new IllegalStateException("Sesi akun berakhir. Login kembali.");
                                 NativeWalletApiClient.VipPurchase result = new NativeWalletApiClient(config.apiBaseUrl).purchaseVipWithWallet(token, plan[1]);
                                 NativeWalletVipStatusSync.Result vipStatus = NativeWalletVipStatusSync.Result.unavailable();
                                 if (config.isVipConfigured()) {
@@ -529,13 +545,18 @@ public final class MainActivity extends Activity {
         page.addView(vipPanel, margin(0, 0, 0, 12));
         page.addView(text("Top-up menggunakan Rupiah melalui Midtrans. Saldo hanya bertambah setelah server memverifikasi pembayaran. Saldo merupakan kredit internal aplikasi, bukan uang tunai dan tidak dapat ditarik ke rekening.", 11, MUTED, false), margin(2, 8, 2, 0));
         topup.setOnClickListener(v -> {
-            String token=sessions.accessToken(); if(token==null){status.setText("Login kembali untuk melanjutkan.");return;}
+            if (!KxAccount.hasLogin(this)) { status.setText("Login terlebih dahulu untuk melakukan top-up."); return; }
             String raw=amountInput.getText().toString().replace(",","").replace(".","").trim(); long amount; try{amount=Long.parseLong(raw);}catch(Exception e){status.setText("Masukkan nominal angka yang valid.");return;}
             topup.setEnabled(false); topup.setText("Membuat top-up...");
-            new Thread(() -> { try { NativeWalletApiClient.Topup t=new NativeWalletApiClient(config.apiBaseUrl).createTopup(token,amount); runOnUiThread(() -> {topup.setEnabled(true);topup.setText("Top-up melalui Midtrans");latestTopupId[0]=t.id;check.setEnabled(true);check.setAlpha(1f);status.setText("Top-up "+t.id+" • Menunggu pembayaran.");try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(t.checkoutUrl)));}catch(Exception ex){status.setText("Order dibuat, tetapi halaman pembayaran tidak dapat dibuka.");}}); } catch(Exception e){runOnUiThread(() -> {topup.setEnabled(true);topup.setText("Coba Top-up Lagi");status.setText(e.getMessage()==null?"Top-up gagal.":e.getMessage());});} },"keeyx-wallet-topup").start();
+            new Thread(() -> { try {
+                String token=KxAccount.prepareCloudAccessToken(MainActivity.this);
+                if(token==null) throw new IllegalStateException("Sesi akun berakhir. Login kembali.");
+                NativeWalletApiClient.Topup t=new NativeWalletApiClient(config.apiBaseUrl).createTopup(token,amount);
+                runOnUiThread(() -> {topup.setEnabled(true);topup.setText("Top-up melalui Midtrans");latestTopupId[0]=t.id;check.setEnabled(true);check.setAlpha(1f);status.setText("Top-up "+t.id+" • Menunggu pembayaran.");try{startActivity(new Intent(Intent.ACTION_VIEW,Uri.parse(t.checkoutUrl)));}catch(Exception ex){status.setText("Order dibuat, tetapi halaman pembayaran tidak dapat dibuka.");}});
+            } catch(Exception e){runOnUiThread(() -> {topup.setEnabled(true);topup.setText("Coba Top-up Lagi");status.setText(e.getMessage()==null?"Top-up gagal.":e.getMessage());});} },"keeyx-wallet-topup").start();
         });
-        check.setOnClickListener(v -> {String token=sessions.accessToken();String id=latestTopupId[0];if(token==null||id==null){status.setText("Login kembali atau buat top-up terlebih dahulu.");return;}check.setEnabled(false);new Thread(() -> {try{NativeWalletApiClient.Topup t=new NativeWalletApiClient(config.apiBaseUrl).getTopupStatus(token,id);String label="paid".equalsIgnoreCase(t.status)?"Berhasil":"failed".equalsIgnoreCase(t.status)?"Gagal/kedaluwarsa":"Menunggu pembayaran";runOnUiThread(() -> {status.setText("Top-up "+t.id+" • "+label);check.setEnabled(true);});}catch(Exception e){runOnUiThread(() -> {status.setText(e.getMessage()==null?"Status belum tersedia.":e.getMessage());check.setEnabled(true);});}},"keeyx-wallet-status").start();});
-        refresh.setOnClickListener(v -> {String token=sessions.accessToken();if(token==null){walletNote.setText("Sesi akun berakhir. Login kembali.");return;}refresh.setEnabled(false);refresh.setText("Memuat...");new Thread(() -> {try{NativeWalletApiClient api=new NativeWalletApiClient(config.apiBaseUrl);NativeWalletApiClient.Wallet w=api.getWallet(token);NativeWalletApiClient.Transaction[] rows=api.getTransactions(token);StringBuilder out=new StringBuilder();if(rows.length==0)out.append("Belum ada transaksi wallet.");for(NativeWalletApiClient.Transaction x:rows){if(x==null)continue;out.append(x.type.equals("credit")?"+":"-").append("Rp").append(String.format(java.util.Locale.US,"%,d",x.amount)).append(" • ").append(x.description).append("\n");}String h=out.toString();runOnUiThread(() -> {balance.setText("Rp"+String.format(java.util.Locale.US,"%,d",w.balance));history.setText(h);walletNote.setText("Saldo berhasil diperbarui dari server.");refresh.setEnabled(true);refresh.setText("Muat Ulang Saldo & Riwayat");});}catch(Exception e){runOnUiThread(() -> {walletNote.setText(e.getMessage()==null?"Gagal memuat wallet.":e.getMessage());refresh.setEnabled(true);refresh.setText("Coba Muat Lagi");});}},"keeyx-wallet-load").start();});
+        check.setOnClickListener(v -> {String id=latestTopupId[0];if(!KxAccount.hasLogin(this)||id==null){status.setText("Login kembali atau buat top-up terlebih dahulu.");return;}check.setEnabled(false);new Thread(() -> {try{String token=KxAccount.prepareCloudAccessToken(MainActivity.this);if(token==null)throw new IllegalStateException("Sesi akun berakhir. Login kembali.");NativeWalletApiClient.Topup t=new NativeWalletApiClient(config.apiBaseUrl).getTopupStatus(token,id);String label="paid".equalsIgnoreCase(t.status)?"Berhasil":"failed".equalsIgnoreCase(t.status)?"Gagal/kedaluwarsa":"Menunggu pembayaran";runOnUiThread(() -> {status.setText("Top-up "+t.id+" • "+label);check.setEnabled(true);});}catch(Exception e){runOnUiThread(() -> {status.setText(e.getMessage()==null?"Status belum tersedia.":e.getMessage());check.setEnabled(true);});}},"keeyx-wallet-status").start();});
+        refresh.setOnClickListener(v -> {if(!KxAccount.hasLogin(this)){walletNote.setText("Login kembali untuk memuat wallet.");return;}refresh.setEnabled(false);refresh.setText("Memuat...");new Thread(() -> {try{String token=KxAccount.prepareCloudAccessToken(MainActivity.this);if(token==null)throw new IllegalStateException("Sesi akun berakhir. Login kembali.");NativeWalletApiClient api=new NativeWalletApiClient(config.apiBaseUrl);NativeWalletApiClient.Wallet w=api.getWallet(token);NativeWalletApiClient.Transaction[] rows=api.getTransactions(token);StringBuilder out=new StringBuilder();if(rows.length==0)out.append("Belum ada transaksi wallet.");for(NativeWalletApiClient.Transaction x:rows){if(x==null)continue;out.append(x.type.equals("credit")?"+":"-").append("Rp").append(String.format(java.util.Locale.US,"%,d",x.amount)).append(" • ").append(x.description).append("\n");}String h=out.toString();runOnUiThread(() -> {balance.setText("Rp"+String.format(java.util.Locale.US,"%,d",w.balance));history.setText(h);walletNote.setText("Saldo berhasil diperbarui dari server.");refresh.setEnabled(true);refresh.setText("Muat Ulang Saldo & Riwayat");});}catch(Exception e){runOnUiThread(() -> {walletNote.setText(e.getMessage()==null?"Gagal memuat wallet.":e.getMessage());refresh.setEnabled(true);refresh.setText("Coba Muat Lagi");});}},"keeyx-wallet-load").start();});
         if(signedIn && config.hasApiEndpoint()) refresh.performClick();
         return scroll;
     }
@@ -556,7 +577,7 @@ public final class MainActivity extends Activity {
     private void showVipPaymentScreen() {
         NativeVipEntitlement.Clock clock = () -> System.currentTimeMillis() / 1000L;
         NativeAccountSessionStore sessions = new NativeAccountSessionStore(this, clock);
-        boolean signedIn = sessions.hasValidSession();
+        boolean signedIn = KxAccount.hasLogin(this);
         NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
 
         ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
@@ -589,11 +610,12 @@ public final class MainActivity extends Activity {
             buy.setEnabled(signedIn && config.hasApiEndpoint());
             buy.setAlpha(buy.isEnabled() ? 1f : 0.55f);
             buy.setOnClickListener(v -> {
-                String token = sessions.accessToken();
-                if (token == null || token.trim().isEmpty()) { KxToast.make(this, "Sesi akun tidak valid. Silakan login kembali.", Toast.LENGTH_LONG).show(); return; }
+                if (!KxAccount.hasLogin(this)) { KxToast.make(this, "Login terlebih dahulu untuk membeli VIP.", Toast.LENGTH_LONG).show(); return; }
                 buy.setEnabled(false); buy.setText("Membuat order...");
                 new Thread(() -> {
                     try {
+                        String token = KxAccount.prepareCloudAccessToken(MainActivity.this);
+                        if (token == null) throw new IllegalStateException("Sesi akun berakhir. Login kembali.");
                         NativeMidtransPaymentApiClient client = new NativeMidtransPaymentApiClient(config.apiBaseUrl);
                         NativeMidtransPaymentApiClient.Order order = client.createOrder(token, plan[1]);
                         runOnUiThread(() -> {
@@ -625,11 +647,13 @@ public final class MainActivity extends Activity {
         page.addView(checkStatus, margin(0, 0, 0, 10));
         page.addView(paymentStatus, margin(0, 0, 0, 8));
         checkStatus.setOnClickListener(v -> {
-            String token = sessions.accessToken(); String orderId = latestOrderId[0];
-            if (token == null || orderId == null) { paymentStatus.setText("Login kembali atau buat order terlebih dahulu."); return; }
+            String orderId = latestOrderId[0];
+            if (!KxAccount.hasLogin(this) || orderId == null) { paymentStatus.setText("Login kembali atau buat order terlebih dahulu."); return; }
             checkStatus.setEnabled(false); checkStatus.setText("Memeriksa...");
             new Thread(() -> {
                 try {
+                    String token = KxAccount.prepareCloudAccessToken(MainActivity.this);
+                    if (token == null) throw new IllegalStateException("Sesi akun berakhir. Login kembali.");
                     NativeMidtransPaymentApiClient.HistoryItem item = new NativeMidtransPaymentApiClient(config.apiBaseUrl).getOrderStatus(token, orderId);
                     String label = paymentStatusLabel(item.status);
                     runOnUiThread(() -> { paymentStatus.setText("Order " + item.id + " • " + label); checkStatus.setEnabled(true); checkStatus.setText("Periksa Ulang Status Pembayaran"); });
@@ -639,10 +663,12 @@ public final class MainActivity extends Activity {
             }, "keeyx-payment-status").start();
         });
         history.setOnClickListener(v -> {
-            String token=sessions.accessToken(); if(token==null){historyResult.setText("Sesi akun tidak valid. Login kembali.");return;}
+            if(!KxAccount.hasLogin(this)){historyResult.setText("Login terlebih dahulu untuk melihat riwayat pembayaran.");return;}
             history.setEnabled(false); history.setText("Memuat...");
             new Thread(() -> {
                 try {
+                    String token=KxAccount.prepareCloudAccessToken(MainActivity.this);
+                    if(token==null)throw new IllegalStateException("Sesi akun berakhir. Login kembali.");
                     NativeMidtransPaymentApiClient.HistoryItem[] rows = new NativeMidtransPaymentApiClient(config.apiBaseUrl).getHistory(token);
                     StringBuilder out = new StringBuilder();
                     if(rows.length>0 && rows[0]!=null) { latestOrderId[0]=rows[0].id; runOnUiThread(() -> { checkStatus.setEnabled(true); checkStatus.setAlpha(1f); paymentStatus.setText("Order terakhir: " + rows[0].id + " • " + paymentStatusLabel(rows[0].status)); }); }

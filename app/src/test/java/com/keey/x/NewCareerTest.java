@@ -57,6 +57,47 @@ public class NewCareerTest {
         assertEquals(4145L, NewCareer.sourceClubId(world, "Unknown Club", 4145L));
     }
 
+    @Test public void realSquadUsesClubRosterArraysWhenPlayerClubFieldIsMissing() throws Exception {
+        JSONObject players = new JSONObject();
+        JSONArray roster = new JSONArray();
+        for (int i = 0; i < NewCareer.SQUAD_SIZE; i++) {
+            String pid = "pes-player-" + i;
+            players.put(pid, new JSONObject().put("name", "Official Player " + i)
+                    .put("ovr", 60 + i).put("pos", GameData.POS[i % GameData.POS.length]));
+            roster.put(pid);
+        }
+        JSONObject world = new JSONObject().put("players", players)
+                .put("clubs", new JSONObject().put("99001",
+                        new JSONObject().put("name", "Deportivo Alavés")
+                                .put("squad", new JSONObject().put("player_ids", roster))));
+        assertEquals(NewCareer.SQUAD_SIZE, NewCareer.realSquad(world, 99001L).size());
+    }
+
+    @Test public void realSquadFindsSlugKeyedClubRecordByEmbeddedId() throws Exception {
+        JSONObject players = new JSONObject();
+        JSONArray roster = new JSONArray();
+        for (int i = 0; i < NewCareer.SQUAD_SIZE; i++) {
+            String pid = "slug-player-" + i;
+            players.put(pid, new JSONObject().put("name", "Slug Player " + i).put("ovr", 65));
+            roster.put(pid);
+        }
+        JSONObject world = new JSONObject().put("players", players)
+                .put("clubs", new JSONObject().put("deportivo-alaves",
+                        new JSONObject().put("id", 99003L).put("name", "Alavés").put("roster", roster)));
+        assertEquals(99003L, NewCareer.sourceClubId(world, "Deportivo Alavés", 4145L));
+        assertEquals(NewCareer.SQUAD_SIZE, NewCareer.realSquad(world, 99003L).size());
+    }
+
+    @Test public void realSquadStillSupportsDirectPlayerClubField() throws Exception {
+        JSONObject players = new JSONObject();
+        for (int i = 0; i < NewCareer.SQUAD_SIZE; i++) {
+            players.put("direct-" + i, new JSONObject().put("name", "Direct Player " + i)
+                    .put("club", 99002L).put("ovr", 60 + i));
+        }
+        assertEquals(NewCareer.SQUAD_SIZE,
+                NewCareer.realSquad(new JSONObject().put("players", players), 99002L).size());
+    }
+
     @Test public void officialCareerRejectsMissingSourceRoster() throws Exception {
         NewCareer.Options o = opts(0, 0);
         o.requireOfficialSquads = true;

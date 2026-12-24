@@ -238,8 +238,17 @@ public final class KxAccount {
     // ------------------------------------------------------------------ keluar
 
     public static void logout(final Activity a, final Runnable done) {
-        if (runtime != null) runtime.logout(revoked -> MAIN.post(() -> { store(a).clear(); if (done != null) done.run(); }));
-        else { store(a).clear(); if (done != null) done.run(); }
+        if (runtime != null) {
+            runtime.logout(revoked -> MAIN.post(() -> { store(a).clear(); if (done != null) done.run(); }));
+        } else if (cloudTokenLifecycle != null) {
+            BG.execute(() -> {
+                cloudTokenLifecycle.logoutFromServer();
+                MAIN.post(() -> { store(a).clear(); if (done != null) done.run(); });
+            });
+        } else {
+            store(a).clear();
+            if (done != null) done.run();
+        }
     }
 
     private static LinearLayout pad(Activity a, EditText in) {
