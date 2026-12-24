@@ -20,7 +20,6 @@ from typing import Any
 
 try:
     from cpk_model_asset_census import invert_affine_3x4, compare_inverse_skl_payloads
-    from cpk_utf_inventory import inventory_cpk
     from pes18_x360_database_extract import (
         cpk_entry_absolute_range,
         decode_wesys_payload,
@@ -30,7 +29,6 @@ try:
     from pes2018_wesys_skl_parser import parse as parse_skl
 except ImportError:
     from tools.pes_model.cpk_model_asset_census import invert_affine_3x4, compare_inverse_skl_payloads
-    from tools.pes_model.cpk_utf_inventory import inventory_cpk
     from tools.pes_model.pes18_x360_database_extract import (
         cpk_entry_absolute_range,
         decode_wesys_payload,
