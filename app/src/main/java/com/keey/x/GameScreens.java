@@ -136,11 +136,13 @@ public final class GameScreens implements GameShell.Renderer {
 
     @Override public View render(String section, String tab) {
         ui = shell.ui();
-        land = shell.isLandscape();
+        int viewportWidth = a.getResources().getDisplayMetrics().widthPixels;
+        land = shell.isLandscape()
+                && UiLayoutPolicy.useColumns(viewportWidth, ui.density, 2);
         SaveFileCodec.SaveDocument d = host.save();
         if ("mode-select".equals(section)) return NativeModeSelector.build(a,
                 new int[]{ui.BG, ui.PANEL, ui.TEXT, ui.MUTED, ui.ACCENT, ui.ACCENT2, ui.LINE},
-                land,
+                shell.isLandscape(),
                 mode -> {
                     if ("legacy".equals(mode)) shell.open("ml", "Menu");
                     else if ("league".equals(mode)) shell.open("league", "Beranda");
