@@ -10,6 +10,7 @@ from tools.pes_model.pes18_playersuit_skin_glb_export import (
     mat4_multiply,
     matrix4_from_3x4,
     transform_point,
+    validate_glb_container,
     write_glb,
 )
 
@@ -79,6 +80,10 @@ class GlbContainerTests(unittest.TestCase):
             self.assertEqual(bin_type, b"BIN\x00")
             self.assertEqual(data[bin_header + 8:bin_header + 8 + 4], b"\x01\x02\x03\x04")
             self.assertEqual(declared_length, bin_header + 8 + bin_length)
+            validation = validate_glb_container(output)
+            self.assertTrue(validation["valid"])
+            self.assertEqual(validation["mesh_count"], 0)
+            self.assertEqual(validation["accessor_count"], 0)
 
 
 if __name__ == "__main__":
