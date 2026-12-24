@@ -8,6 +8,7 @@ from tools.pes_model.cpk_model_asset_census import (
     census_cpk,
     classify_asset_path,
     core_rig_evidence,
+    compare_bone_payloads,
     CORE_RIG_BONES,
     select_model_entries,
 )
@@ -31,6 +32,32 @@ class CoreRigEvidenceTests(unittest.TestCase):
         names = {"sk_upperarm_l", "sk_forearm_l", "sk_hand_l", "sk_upperarm_r", "sk_forearm_r", "sk_hand_r"}
         result = core_rig_evidence(names, names, names, "body_or_limb")
         self.assertFalse(result["full_body_rig_coverage_candidate"])
+
+class BonePayloadComparisonTests(unittest.TestCase):
+    def test_detects_exact_and_tolerant_same_name_payload_correspondence(self):
+        model = [
+            {"bone_name": "sk_chest", "values": [1.0] * 12},
+            {"bone_name": "sk_neck", "values": [1.000001] * 12},
+            {"bone_name": "sk_head", "values": [2.0] * 12},
+        ]
+        skl = [
+            {"name": "sk_chest", "raw_float_payload_12": [1.0] * 12},
+            {"name": "sk_neck", "raw_float_payload_12": [1.0] * 12},
+            {"name": "sk_head", "raw_float_payload_12": [3.0] * 12},
+        ]
+        report = compare_bone_payloads(model, skl)
+        self.assertEqual(report["compared_bone_count"], 3)
+        self.assertEqual(report["exact_numeric_match_count"], 1)
+        self.assertEqual(report["within_tolerance_match_count"], 2)
+        self.assertAlmostEqual(report["max_absolute_difference"], 1.0)
+        self.assertIn("does not identify matrix layout", report["interpretation"])
+
+    def test_ignores_unmatched_names_and_malformed_float_payloads(self):
+        report = compare_bone_payloads(
+            [{"bone_name": "sk_chest", "values": [1.0] * 11}, {"bone_name": "unknown", "values": [1.0] * 12}],
+            [{"name": "sk_chest", "raw_float_payload_12": [1.0] * 12}],
+        )
+        self.assertEqual(report["compared_bone_count"], 0)
 
 class ModelEntrySelectionTests(unittest.TestCase):
     def test_selects_model_files_without_requiring_body_or_torso_names(self):
