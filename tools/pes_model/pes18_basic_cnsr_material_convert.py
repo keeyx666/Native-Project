@@ -17,7 +17,7 @@ class ConvertError(ValueError): pass
 def sha(data: bytes) -> str: return hashlib.sha256(data).hexdigest()
 
 def sampler_path(raw: str) -> str:
-    v = raw.replace("\\\\", "/")
+    v = raw.replace("\\", "/")
     if v.startswith("/") or ":" in v: raise ConvertError(f"unsafe MTL path: {raw!r}")
     parts = v.split("/")
     if parts[:1] == ["."]: parts = parts[1:]
@@ -78,11 +78,11 @@ def png_chunk(kind: bytes, data: bytes):
 
 def encode_png(w: int,h: int,rgba: bytes):
     if len(rgba)!=w*h*4: raise ConvertError("RGBA length mismatch")
-    stride=w*4; scan=b"".join(b"\\x00"+rgba[y*stride:(y+1)*stride] for y in range(h))
-    return b"\\x89PNG\\r\\n\\x1a\\n"+png_chunk(b"IHDR",struct.pack(">2I5B",w,h,8,6,0,0,0))+png_chunk(b"IDAT",zlib.compress(scan,9))+png_chunk(b"IEND",b"")
+    stride=w*4; scan=b"".join(b"\x00"+rgba[y*stride:(y+1)*stride] for y in range(h))
+    return b"\x89PNG\r\n\x1a\n"+png_chunk(b"IHDR",struct.pack(">2I5B",w,h,8,6,0,0,0))+png_chunk(b"IDAT",zlib.compress(scan,9))+png_chunk(b"IEND",b"")
 
 def verify_png(data: bytes):
-    if not data.startswith(b"\\x89PNG\\r\\n\\x1a\\n"): raise ConvertError("PNG signature missing")
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"): raise ConvertError("PNG signature missing")
     pos=8; dims=None; idat=bytearray(); ended=False
     while pos<len(data):
         if pos+12>len(data): raise ConvertError("truncated PNG")
@@ -160,7 +160,7 @@ def convert(cpk: Path, inventory_path: Path, out: Path):
         "limitations":["PNG files are top-mip previews; source DDS preserves all mips.",
           "SpecularMap/RoughnessMap are not reinterpreted as glTF metallic-roughness channels.",
           "No production player GLB, Android asset, player registry, or roster entry is created."]}
-    (out/"material-conversion-report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\\n",encoding="utf-8")
+    (out/"material-conversion-report.json").write_text(json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
     return report
 
 def main():
