@@ -1391,24 +1391,31 @@ public final class GameScreens implements GameShell.Renderer {
         JSONObject wc = myWorldClub();
 
         LinearLayout card = ui.panel();
-        card.setGravity(Gravity.CENTER_HORIZONTAL);
-        CrestView big = crest(me, 104);
-        card.addView(big);
-        TextView name = ui.text(sd.clubName(me), 22, ui.TEXT, true);
-        name.setGravity(Gravity.CENTER);
-        name.setLetterSpacing(0.04f);
-        card.addView(name, ui.margins(0, 10, 0, 0));
-        TextView sub = ui.text(sd.myLeagueName() + " · Musim " + sd.season(), 12, ui.MUTED, false);
-        sub.setGravity(Gravity.CENTER);
-        card.addView(sub, ui.margins(0, 4, 0, 10));
+        LinearLayout profile = ui.hbox();
+        profile.setGravity(Gravity.CENTER_VERTICAL);
+        profile.addView(crest(me, 76), new LinearLayout.LayoutParams(ui.dp(76), ui.dp(76)));
+
+        LinearLayout identity = ui.vbox();
+        identity.setPadding(ui.dp(14), 0, 0, 0);
+        TextView profileEyebrow = ui.caps("CLUB PROFILE", 9.5f, ui.ACCENT);
+        profileEyebrow.setLetterSpacing(0.14f);
+        identity.addView(profileEyebrow);
+        TextView name = ui.text(sd.clubName(me), 20, ui.TEXT, true);
+        name.setMaxLines(2);
+        identity.addView(name, ui.margins(0, 4, 0, 0));
+        TextView sub = ui.text(sd.myLeagueName() + " · Musim " + sd.season(), 11.5f, ui.MUTED, false);
+        identity.addView(sub, ui.margins(0, 3, 0, 0));
         String form = sd.form(me, 5);
         if (!form.isEmpty()) {
             LinearLayout fr = ui.hbox();
-            fr.setGravity(Gravity.CENTER);
-            fr.addView(formBoxes(form, 24));
-            card.addView(fr, ui.margins(0, 0, 0, 10));
+            fr.addView(formBoxes(form, 20));
+            identity.addView(fr, ui.margins(0, 8, 0, 0));
         }
-        JSONObject coach = repo.coach();
+        profile.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
+        card.addView(profile);
+        View divider = new View(a);
+        divider.setBackgroundColor(KxUi.alpha(ui.LINE, 0.82f));
+        card.addView(divider, ui.margins(0, 14, 0, 8));        JSONObject coach = repo.coach();
         card.addView(kv("Pelatih", coach.optString("name", "-")));
         card.addView(kv("Tanggal game", s.optString("date", "-")));
         card.addView(kv("Trofi karier", String.valueOf(careerTrophyCount())));
