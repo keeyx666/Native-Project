@@ -164,7 +164,8 @@ public final class NativeModeSelector {
 
         TextView description = label(a, DESCRIPTIONS[index], 12.5f, muted, false);
         description.setLineSpacing(dp(a, 2), 1f);
-        LinearLayout.LayoutParams descriptionLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        LinearLayout.LayoutParams descriptionLp = new LinearLayout.LayoutParams(
+                -1, horizontal ? 0 : -2, horizontal ? 1f : 0f);
         descriptionLp.topMargin = dp(a, 7);
         card.addView(description, descriptionLp);
 
