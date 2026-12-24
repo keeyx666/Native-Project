@@ -19,6 +19,8 @@ on:
       - tools/pes_model/cpk_extract_face_candidates.py
       - tools/pes_model/cpk_body_candidate_inventory.py
       - tools/pes_model/cpk_extract_body_candidates.py
+      - tools/pes_model/cpk_database_path_inventory.py
+      - tools/pes_model/tests/test_cpk_database_path_inventory.py
       - tools/pes_model/cpk_body_candidate_summary.py
       - tools/pes_model/pes2018_torso_rig_evidence_ranker.py
       - tools/pes_model/tests/test_pes2018_torso_rig_evidence_ranker.py
@@ -68,7 +70,7 @@ jobs:
           python-version: "3.12"
 
       - name: Test expanded body candidate matching
-        run: python -m unittest tools.pes_model.tests.test_cpk_body_candidate_inventory tools.pes_model.tests.test_cpk_extract_body_candidates tools.pes_model.tests.test_cpk_body_candidate_summary tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker -v
+        run: python -m unittest tools.pes_model.tests.test_cpk_body_candidate_inventory tools.pes_model.tests.test_cpk_extract_body_candidates tools.pes_model.tests.test_cpk_body_candidate_summary tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker tools.pes_model.tests.test_cpk_database_path_inventory -v
 
       - name: Scan release CPK assets one at a time
         shell: bash
@@ -81,6 +83,7 @@ jobs:
             assets="dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk"
           fi
           base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          printf '%s\\n' $assets > reports/scanned-cpk-assets.txt
           for asset in $assets; do
             echo "Downloading $asset"
             curl --fail --location --retry 3 --retry-delay 2 "$base/$asset" -o "/tmp/$asset"
@@ -111,6 +114,13 @@ jobs:
             fi
             rm -f "/tmp/$asset"
           done
+
+      - name: Inventory exact PES18 player/team database paths from CPK TOCs
+        run: |
+          python tools/pes_model/cpk_database_path_inventory.py \\
+            --reports-dir reports \\
+            --assets-file reports/scanned-cpk-assets.txt \\
+            --output reports/pesdb-database-path-inventory.json
 
       - name: Build commentary audio candidate inventory
         shell: bash
@@ -181,6 +191,16 @@ jobs:
             reports/model-string-offset-crosscheck.json
             reports/rig-correspondence-audit.json
             reports/facebonepoint-record-audit.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Upload compact PESDB CPK path inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes2018-pesdb-cpk-path-inventory
+          path: |
+            reports/pesdb-database-path-inventory.json
+            reports/scanned-cpk-assets.txt
           if-no-files-found: error
           retention-days: 14
 
