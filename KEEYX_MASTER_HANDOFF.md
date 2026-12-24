@@ -219,3 +219,19 @@ For a new ChatGPT session/account, continue from this repository and branch, ver
 - **Not production complete:** the match GLB is still a procedural blockout, not a validated PES18 player mesh/rig. Historical PES18 probes did not establish a production-ready torso, rig hierarchy/inverse binds, skin weights, and compatible animation. Do not label this as PES18 asset integration.
 - Real Android-device verification remains outstanding for actual 3D replay frame pacing, orientation/layout, battery/thermal load, and full editor visuals. CI proves compilation/tests only.
 - The separate 2× game SFX pipeline and cross-app media-session synchronization remain unresolved architectural items described in the audio audit above; do not silently add Notification Listener access or route SFX changes through the music gain policy.
+
+
+## 10. Latest checkpoint — music overlay UI and playback synchronization (2026-12-24)
+
+- Latest code commit before this documentation update: `78733aeb4bf531b2c712f0bcd3092ce252d1fcb8`; current working branch remains `KeeyX-Update`. `main` remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+- Work completed:
+  - Native music overlay layout aligned to `source-reference/index.html`: Now Playing row, full-width seek timeline, transport controls, volume/mute, then playlist. The oversized artwork hero and tab strip were removed from the primary panel flow; settings and favorites remain available from the header.
+  - Artwork thumbnail is optional. A null thumbnail view can no longer throw before title, play/pause, progress, lyrics, and playlist refresh.
+  - Seek synchronization is optimistic but bounded: the requested target remains the visible/persisted position until `MediaPlayer.onSeekComplete` confirms completion; release clears pending seek state. Pure policy tests cover pending display and duration bounds.
+  - The standalone panel opened from the floating disc now stays subscribed to playback updates even when its disc is not attached. Polling is gated by panel/Activity lifecycle.
+- Relevant commits: `951d5534ef65ab9b30ddd5b1a3c01a9e471333f9` (index parity); `6f4b81dbfe0cb965d9052e7f3b5af83fc8565494` (null-safe refresh); `0859ad9a3347bca7f6ad6d633b78049d7179c364` (async seek state); `84f7e45ea2b7e39d9605aa1ff005839e52cecd60` / `acbc46bceeb083d0913c108d823caea1539a1cda` (seek policy/tests); `78733aeb4bf531b2c712f0bcd3092ce252d1fcb8` (standalone panel lifecycle).
+- Build KeeyX run `51490889145`: **SUCCESS** — release APK build, signer verification, R8 mapping, and artifact upload.
+- Release diagnostics artifact `17729072811`; ZIP size 62,825,410 bytes; digest `sha256:290f3d6e518a5463db554ef26711bc24afeb4c4009af6ff8b78e43a54c019169`. Extracted APK is 73,864,532 bytes with SHA-256 `d953d148e62dc2cc205e398a6b7af7c82758ccc02dec77e41ef5fa19c63ab334`; internal manifest match verified. Current local APK: `/mnt/data/KeeyX_Release_MusicUI/KeeyX-1.0.0.apk`.
+- Native unit tests run `51490889251`: JVM test step **SUCCESS**; Debug APK compilation was in progress when this checkpoint was written, with cloud `.Xsave`, backend syntax and All Rank checks still pending. Refresh the run before claiming full workflow success.
+- Still required: install this APK on a physical Android device and compare actual layout against index; test play/pause, seeking, song changes, external audio route, screen rotation and lifecycle. External app/video media synchronization is still a separate unresolved feature and must not be claimed complete. Do not add Notification Listener permission silently.
+- Resume in a new chat with: **“Lanjutkan KeeyX Native dari checkpoint terbaru. Baca STATUS_CHECKPOINT.md bagian teratas dan KEEYX_MASTER_HANDOFF.md bagian 10. Cek status run 51490889251 sampai selesai, lalu review APK musik UI terbaru pada perangkat. Kerja hanya di KeeyX-Update; jangan sentuh main.”**
