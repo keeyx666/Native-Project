@@ -166,7 +166,8 @@ public final class MatchWorldFrame {
     private void captureEngine(PlayMatch sim, float alpha) {
         float blend = clamp(Float.isFinite(alpha) ? alpha : 0f, 0f, 1f);
         int tick = Math.max(0, Math.round(sim.clock / PlayMatch.DT));
-        int elapsedTicks = previousCaptureTick == Integer.MIN_VALUE ? 0 : tick - previousCaptureTick;
+        int absoluteTick = sim.simulationTick();
+        int elapsedTicks = previousCaptureTick == Integer.MIN_VALUE ? 0 : absoluteTick - previousCaptureTick;
         boolean newTick = previousCaptureTick == Integer.MIN_VALUE || elapsedTicks != 0;
         for (int i = 0; i < PLAYER_COUNT; i++) {
             float dx = sim.x[i] - sim.px[i];
@@ -243,7 +244,7 @@ public final class MatchWorldFrame {
                     : speed < 2.0f ? STATE_WALK
                     : speed < 5.5f ? STATE_RUN : STATE_SPRINT;
         }
-        if (newTick) previousCaptureTick = tick;
+        if (newTick) previousCaptureTick = absoluteTick;
         for (int i = 0; i < OFFICIAL_COUNT; i++) {
             officialX[i] = sim.officials.renderX(i, blend);
             officialZ[i] = sim.officials.renderY(i, blend);
