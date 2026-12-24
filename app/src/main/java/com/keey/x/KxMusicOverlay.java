@@ -6,6 +6,7 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Bitmap;
+import android.graphics.Color;
 import android.graphics.BitmapShader;
 import android.graphics.Canvas;
 import android.graphics.Matrix;
@@ -16,6 +17,7 @@ import android.graphics.RectF;
 import android.graphics.Path;
 import android.graphics.Shader;
 import android.graphics.drawable.GradientDrawable;
+import android.media.AudioManager;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.Editable;
@@ -716,6 +718,8 @@ public final class KxMusicOverlay {
     private android.widget.PopupWindow volumePopup;
 
     private void showVolumePopup(View anchor) {
+        if (ui == null) ui = KxUi.current();
+        if (ui == null) ui = new KxUi(a, KxUi.lastColors(a));
         if (volumePopup != null && volumePopup.isShowing()) {
             dismissVolumePopup();
             return;
