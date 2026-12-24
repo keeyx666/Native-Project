@@ -164,10 +164,14 @@ def parse_x360_gameplans(data, teams, team_assignments):
         raise GamePlanFormatError(f"expected one unused Game Plan slot, found {unused}")
     if seen != set(team_by_id):
         raise GamePlanFormatError(f"missing Game Plan rows for Team IDs {sorted(set(team_by_id)-seen)[:8]}")
+    trailing = bytes(data[end:])
+    trailing_all_zero = not any(trailing)
+    trailing_sha256 = hashlib.sha256(trailing).hexdigest()
     return {"status":"team_gameplans_decoded_and_cross_checked","format":"PES18_X360_EDIT_TEAM_GAME_PLAN",
         "source_size_bytes":len(data),"source_sha256":hashlib.sha256(data).hexdigest(),
         "section":{"offset":GAME_PLAN_OFFSET,"record_size":GAME_PLAN_RECORD_SIZE,"record_count":count,
-            "team_record_count":len(teams),"unused_record_count":unused,"end_offset_exclusive":end,"presets_per_team":3},
+            "team_record_count":len(teams),"unused_record_count":unused,"end_offset_exclusive":end,"presets_per_team":3,
+            "trailing_bytes_count":len(trailing),"trailing_all_zero":trailing_all_zero,"trailing_sha256":trailing_sha256},
         "validation":{"team_ids_unique_and_matched":True,"every_team_has_one_gameplan":True,
             "all_11_starters_resolve_to_roster_players":True,"all_populated_roster_slots_appear_in_lineup":True,
             "lineup_indexes_unique_per_team":True,"tactic_enums_and_sliders_in_documented_ranges":True,
