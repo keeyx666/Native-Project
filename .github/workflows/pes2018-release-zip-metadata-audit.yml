@@ -49,5 +49,6 @@ jobs:
           name: pes2018-release-zip-metadata-inventory
           path: |
             reports/pes18-release-zip-metadata-inventory.json
-            reports/pes18-release-nested-cpk-inventory.json\n          if-no-files-found: error
+            reports/pes18-release-nested-cpk-inventory.json
+          if-no-files-found: error
           retention-days: 14
