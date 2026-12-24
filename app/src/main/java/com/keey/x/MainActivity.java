@@ -133,6 +133,7 @@ public final class MainActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        Lang.refresh(this);
         pendingVolumeMusicPanel = getIntent() != null
                 && getIntent().getBooleanExtra(VolumeService.EXTRA_OPEN_MUSIC_PANEL, false);
         PlayerNames.init(this);
