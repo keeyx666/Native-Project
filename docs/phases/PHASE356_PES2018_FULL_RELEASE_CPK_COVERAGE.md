@@ -211,3 +211,11 @@ The same mode-5 sample's independently parsed metadata packets provide a useful 
 - `CpkExtendId` resolves as a two-column table with descriptor bytes `5af405d004` and `5a302c750c`. Both name offsets remain outside the string-pool bounds under the ordinary layout. Neither descriptor starts with the zero-flag / three-byte-skip marker.
 
 Thus, the final TOC sentinel is a local descriptor-level match, not a mode-wide decoding rule. Applying CriPakTools' skip-three branch to every descriptor in mode 5 would not explain the two unresolved `CpkExtendId` descriptors and could shift their schema incorrectly. Preserve the raw packet bytes and keep the parser's general five-byte path unchanged until the complete mode-5 schema is independently established.
+
+### Scope of the 36-package update archive — database candidate result
+
+The strict-schema report also helps separate this patch archive from a PES18 master-database source. Across the 16 CPKs with usable directory schemas, the filename/path classifier found **zero** candidates for the known player/team database set (`Player.bin`, `Team.bin`, `PlayerAssignment.bin`, `Coach.bin`, related PESDB tables, and `PlayerAppearance.bin`). This means only that none of those names appeared in the 16 directories that were actually resolved; the 19 partial packages remain unclassified internally and cannot be treated as proof of absence.
+
+The successfully inventoried directories are consistent with an update/resource pack rather than a roster database: audio ACB/AWB files, PNG icons, stadium/pitch material and texture assets, uniform textures, and broader model/material/texture/animation resources. For example, CPK index 19 exposes 1,073 entries (156 `.bin`, 915 `.dds`, one `.rar`); its `.bin` entries are team-uniform sidecars such as `*_realUni.bin`, not the PESDB player tables. CPK index 21 exposes 2,497 mostly visual/model assets, while index 32 exposes stadium/audi-area visual assets.
+
+**Consequence:** continue to use this archive for patch asset, callname, model, material, and texture investigations. Do not expect it to supply the missing player attributes or team assignment tables. The next database-source search must target verified base PES18 database CPKs / known PESDB paths separately, with exact CPK hash and TOC validation before extraction.
