@@ -59,7 +59,7 @@ class BoundedModelCensusTests(unittest.TestCase):
             root = Path(temp)
             cpk = root / "source.cpk"
             data = bytearray(b"\x00" * 320)
-            data[136:144] = b"NOTMODEL"
+            data[136:144] = b"PLAIN!!!"
             cpk.write_bytes(data)
             report = {
                 "size_bytes": len(data),
