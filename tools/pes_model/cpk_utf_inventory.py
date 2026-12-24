@@ -28,6 +28,24 @@ def probe_utf_layout(buf, start=0, max_descriptor_bytes=2048):
     descriptor_end = min(end, rows_off, len(buf))
     descriptor_length = max(0, descriptor_end - descriptor_start)
     descriptor_bytes = buf[descriptor_start:descriptor_start + min(descriptor_length, max_descriptor_bytes)]
+    zero_flag_skip3_candidates = []
+    for relative in range(max(0, len(descriptor_bytes) - 4)):
+        if descriptor_bytes[relative] != 0 or descriptor_bytes[relative + 1:relative + 4] != b"\\x00\\x00\\x00":
+            continue
+        replacement_flag = descriptor_bytes[relative + 4]
+        storage = replacement_flag & 0xF0
+        value_type = replacement_flag & 0x0F
+        if storage not in (0x10, 0x30, 0x50) or value_type not in SIZES:
+            continue
+        following = descriptor_bytes[relative + 5:relative + 9]
+        zero_flag_skip3_candidates.append({
+            "marker_offset": descriptor_start + relative - start,
+            "marker_hex": descriptor_bytes[relative:relative + 4].hex(),
+            "replacement_flag_offset": descriptor_start + relative + 4 - start,
+            "replacement_flag_hex": f"{replacement_flag:02x}",
+            "following_name_offset_hex": following.hex() if len(following) == 4 else None,
+            "interpretation": "diagnostic_candidate_only_not_applied",
+        })
     strings_prefix = b""
     if 0 <= strings_off < min(end, len(buf)):
         strings_prefix = buf[strings_off:min(end, strings_off + 128)]
@@ -47,6 +65,7 @@ def probe_utf_layout(buf, start=0, max_descriptor_bytes=2048):
         "descriptor_region_length": descriptor_length,
         "descriptor_region_truncated": descriptor_length > len(descriptor_bytes),
         "descriptor_region_hex": descriptor_bytes.hex(),
+        "zero_flag_skip3_candidates": zero_flag_skip3_candidates,
         "strings_prefix_hex": strings_prefix.hex(),
         "bounds_valid": size >= 24 and end <= len(buf) and descriptor_start <= descriptor_end,
     }
