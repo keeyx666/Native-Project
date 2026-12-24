@@ -214,17 +214,28 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          # Preserve extractor diagnostics even if PESDB schema validation fails.
+          python - <<'PY'
+          import pathlib
+          source=pathlib.Path("work/extracted-pesdb/pes18-x360-database-extraction.json")
+          if not source.is_file():
+              raise SystemExit(f"missing PES18 extraction report: {source}")
+          target=pathlib.Path("reports/pes18-x360-database-extraction-detail.json")
+          target.write_bytes(source.read_bytes())
+          print("PES18_EXTRACTION_DIAGNOSTICS_SAVED",target)
+          PY
           python tools/pes_model/pes18_pesdb.py \
             --player work/extracted-pesdb/common/etc/pesdb/Player.Bin \
             --assignment work/extracted-pesdb/common/etc/pesdb/PlayerAssignment.bin \
-            --team work/extracted-pesdb/common/etc/pesdb/Team.bin \\
+            --team work/extracted-pesdb/common/etc/pesdb/Team.bin \
             --output reports/pes18-x360-database-schema-validation.json
           python - <<'PY'
           import json,pathlib
-          source=pathlib.Path("work/extracted-pesdb/pes18-x360-database-extraction.json")
-          # Preserve the parser decision trail even when the source CPK has no validated tables.
-          pathlib.Path("reports/pes18-x360-database-extraction-detail.json").write_bytes(source.read_bytes())
           report=json.loads(source.read_text(encoding="utf-8"))
+          schema_path=pathlib.Path("reports/pes18-x360-database-schema-validation.json")
+          schema=json.loads(schema_path.read_text(encoding="utf-8"))
+          if schema.get("status")!="schema_validated":
+              raise SystemExit(f"PESDB schema validation did not complete: {schema.get('status')}")
           if report.get("status")!="complete":
               raise SystemExit(f"database extraction did not complete: {report.get('status')}")
           rows=report.get("entries",[])
@@ -238,7 +249,7 @@ jobs:
           if missing:
               raise SystemExit(f"core X360 database entries were not extracted: {missing}")
           summary={
-              "status":"extracted_and_size_validated",
+              "status":"extracted_and_schema_validated",
               "source_release":"leeyx-body-v11",
               "source_rar":"content.rar",
               "stfs_member":"content/0000000000000000/4A3007D3/00000001/35-ELITTEE_SOOCCER.cpk",
@@ -251,7 +262,7 @@ jobs:
               "core_tables":[],
               "all_pesdb_bin_entries":[],
               "limitations":report.get("limitations",[]),
-              "schema_validation":json.loads(pathlib.Path("reports/pes18-x360-database-schema-validation.json").read_text(encoding="utf-8")),
+              "schema_validation":schema,
           }
           for row in rows:
               item={
@@ -264,6 +275,12 @@ jobs:
                   "offset_basis":row.get("offset_basis"),
                   "candidate_checks":row.get("candidate_checks"),
                   "compression":row.get("compression"),
+                  "wesys":row.get("wesys"),
+                  "crc_diagnostics":row.get("crc_diagnostics"),
+                  "offset_validation":row.get("offset_validation"),
+                  "crc_validation":row.get("crc_validation"),
+                  "wesys_decoded_crc32":row.get("wesys_decoded_crc32"),
+                  "wesys_decoded_cri_crc32":row.get("wesys_decoded_cri_crc32"),
                   "stored_sha256":row.get("stored_sha256"),
                   "sha256":row.get("sha256"),
                   "toc_crc":row.get("toc_crc"),
