@@ -59,4 +59,17 @@ public class MatchReplayTest {
         assertTrue(Float.isFinite(last.ballZ));
         for (int style : last.playerMovementStyle) assertTrue(style >= 0 && style <= 3);
     }
+    @Test public void awayFixtureReplayKeepsHomeAwayScoreDisplayOrder() {
+        AIMatchSimulation simulation = match(94L);
+        PlayMatch engine = simulation.renderState();
+        engine.score[0] = 2; // user's club is away in this fixture
+        engine.score[1] = 1; // opponent is at home
+        MatchReplay.Recorder recorder = new MatchReplay.Recorder(
+                "Home Club", "Away Club", 94L, false, engine);
+
+        MatchReplay.Recording recording = recorder.snapshot();
+        assertEquals(1, recording.homeGoals());
+        assertEquals(2, recording.awayGoals());
+    }
+
 }
