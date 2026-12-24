@@ -102,7 +102,8 @@ class CpkDatabasePathInventoryTests(unittest.TestCase):
 
             self.assertEqual(report["status"], "partial")
             self.assertEqual(report["directory_schema_resolved_count"], 0)
-            self.assertEqual(report["database_candidate_count"], 1)
+            self.assertEqual(report["database_candidate_count"], 0)
+            self.assertEqual(report["database_candidates"], [])
 
 
 if __name__ == "__main__":
