@@ -12,11 +12,11 @@ from pathlib import Path, PurePosixPath
 import struct
 
 try:
-    from .cpk_utf_inventory import decrypt_utf, parse_utf
+    from .cpk_utf_inventory import decrypt_utf, parse_utf, probe_utf_layout
     from .cpk_audio_candidate_inventory import classify as classify_audio_path
 except ImportError:
     # Script execution from tools/pes_model has no package context.
-    from cpk_utf_inventory import decrypt_utf, parse_utf
+    from cpk_utf_inventory import decrypt_utf, parse_utf, probe_utf_layout
     from cpk_audio_candidate_inventory import classify as classify_audio_path
 
 
@@ -30,7 +30,9 @@ PACKETS = (
 
 
 class CpkError(ValueError):
-    pass
+    def __init__(self, message: str, diagnostic: dict | None = None):
+        super().__init__(message)
+        self.diagnostic = diagnostic or {}
 
 
 def read_utf_packet(
@@ -67,8 +69,15 @@ def read_utf_packet(
         )
     parsed = parse_utf(packet, 0)
     if parsed is None:
-        raise CpkError(f"invalid CRI UTF table in packet {expected_tag!r}")
+        diagnostic = probe_utf_layout(packet, 0)
+        diagnostic["decrypted_payload_prefix_hex"] = packet[:min(512, len(packet))].hex()
+        diagnostic["payload_length"] = len(packet)
+        raise CpkError(
+            f"invalid CRI UTF table in packet {expected_tag!r}",
+            diagnostic=diagnostic,
+        )
     parsed["_packet_tag_verified"] = tag_verified
+    parsed["_utf_layout_probe"] = probe_utf_layout(packet, 0)
     return parsed, length
 
 
@@ -118,10 +127,16 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
             )
         except CpkError as exc:
             packet_probe = read_at(offset, min(24, file_size - offset)).hex()
-            packets.append({
-                "kind": label, "offset": offset, "status": "unresolved",
-                "packet_probe_hex": packet_probe, "error": str(exc),
-            })
+            packet_diagnostic = {
+                "kind": label,
+                "offset": offset,
+                "status": "unresolved",
+                "packet_probe_hex": packet_probe,
+                "error": str(exc),
+            }
+            if exc.diagnostic:
+                packet_diagnostic["utf_diagnostic"] = exc.diagnostic
+            packets.append(packet_diagnostic)
             continue
         tables.append(table)
         packets.append({
@@ -177,6 +192,8 @@ def inventory_cpk_reader(read_at, file_size: int, display_name: str) -> dict[str
                 "offset": table["offset"],
                 "row_count": len(table["rows"]),
                 "columns": [column["name"] for column in table["columns"]],
+                "column_descriptors": table.get("column_descriptors", []),
+                "utf_layout_probe": table.get("_utf_layout_probe", {}),
             }
             for table in tables
         ],
