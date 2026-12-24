@@ -1841,7 +1841,8 @@ public final class CareerScreens {
             NativeCareerRepository r = repo();
             LinearLayout page = page("DANA", "Dana klub dan saldo pelatih");
             back = null;
-            LinearLayout b = section(page, "DANA KLUB");
+            LinearLayout b = card();
+            b.addView(header("DANA KLUB"));
             b.addView(stat("Budget saat ini", "€" + nf(r.budget())));
             EditText bNew = input(b, "Nilai baru (€)", plain(r.budget()), true);
             b.addView(wideButton("Terapkan", false, () -> {
@@ -1861,7 +1862,8 @@ public final class CareerScreens {
             }
             b.addView(quick);
 
-            LinearLayout w = section(page, "SALDO PELATIH");
+            LinearLayout w = card();
+            w.addView(header("SALDO PELATIH"));
             w.addView(stat("Saldo saat ini", "€" + nf(r.walletBalance())));
             EditText wNew = input(w, "Saldo (€)", plain(r.walletBalance()), true);
             w.addView(wideButton("Terapkan", false, () -> {
@@ -1869,6 +1871,19 @@ public final class CareerScreens {
                 try { repo().setWalletBalance(Double.parseDouble(wNew.getText().toString().trim())); toast("Saldo pelatih diubah"); showMoney(); }
                 catch (Exception e) { toast("Gagal: " + msg(e)); }
             }), lp(0, 8, 0, 0));
+            if (isLandscape()) {
+                LinearLayout columns = new LinearLayout(a);
+                columns.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -2, 1f);
+                LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(0, -2, 1f);
+                right.leftMargin = dp(12);
+                columns.addView(b, left);
+                columns.addView(w, right);
+                page.addView(columns, lp(0, 0, 0, 12));
+            } else {
+                page.addView(b, lp(0, 0, 0, 12));
+                page.addView(w, lp(0, 0, 0, 12));
+            }
             page.addView(wideButton("Keuangan & riwayat transaksi", true, () -> host.openModule("finance")), lp(0, 4, 0, 0));
         } catch (Exception e) {
             toast("Dana tidak bisa dibaca: " + msg(e));
@@ -1885,7 +1900,8 @@ public final class CareerScreens {
             JSONObject c = r.coach();
             LinearLayout page = page("PELATIH", c.optString("name", "Pelatih"));
             back = null;
-            LinearLayout box = section(page, "DATA PELATIH");
+            LinearLayout box = card();
+            box.addView(header("DATA PELATIH"));
             EditText name = input(box, "Nama", c.optString("name", ""), false);
             JSONObject attrs = c.optJSONObject("attributes");
             final List<String> keys = new ArrayList<>();
@@ -1922,13 +1938,27 @@ public final class CareerScreens {
                 if (!requireVipOffline(NativeVipAccessPolicy.Feature.ADVANCED_CLUB_EDITOR)) return;
                 try { repo().maxCoach(); toast("Semua atribut pelatih 90"); showCoach(); } catch (Exception e) { toast(msg(e)); }
             }), lp(0, 8, 0, 0));
-            LinearLayout w = section(page, "DOMPET");
+            LinearLayout w = card();
+            w.addView(header("DOMPET"));
             w.addView(stat("Saldo pelatih", "€" + nf(r.walletBalance())));
             JSONObject emp = c.optJSONObject("employment");
             if (emp != null) {
                 w.addView(stat("Gaji / minggu", "€" + nf(Math.round(emp.optDouble("weekly_wage_eur", 0)))));
                 w.addView(stat("Bekerja sejak", emp.optString("hired_on", "-")));
                 w.addView(stat("Dibayar sampai", emp.optString("paid_through", "-")));
+            }
+            if (isLandscape()) {
+                LinearLayout columns = new LinearLayout(a);
+                columns.setOrientation(LinearLayout.HORIZONTAL);
+                LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -2, 1f);
+                LinearLayout.LayoutParams right = new LinearLayout.LayoutParams(0, -2, 0.78f);
+                right.leftMargin = dp(12);
+                columns.addView(box, left);
+                columns.addView(w, right);
+                page.addView(columns, lp(0, 0, 0, 12));
+            } else {
+                page.addView(box, lp(0, 0, 0, 12));
+                page.addView(w, lp(0, 0, 0, 12));
             }
         } catch (Exception e) {
             toast("Data pelatih tidak bisa dibaca: " + msg(e));
