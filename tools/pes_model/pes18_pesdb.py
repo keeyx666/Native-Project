@@ -81,6 +81,7 @@ def parse_player_bin(data: bytes) -> dict:
     ][:20]
     return {
         "record_size": PLAYER_RECORD_SIZE,
+        "id_encoding": "big_endian_u32_at_offset_8",
         "record_count": len(rows),
         "unique_id_count": len(set(ids)),
         "id_min": min(ids),
@@ -117,6 +118,7 @@ def parse_team_bin(data: bytes) -> dict:
     ][:20]
     return {
         "record_size": TEAM_RECORD_SIZE,
+        "id_encoding": "big_endian_u32_at_offset_8",
         "record_count": len(rows),
         "unique_id_count": len(set(ids)),
         "id_min": min(ids),
@@ -168,6 +170,8 @@ def parse_player_assignment_bin(data: bytes, player_ids: set[int], team_ids: set
         )
     return {
         "record_size": ASSIGNMENT_RECORD_SIZE,
+        "identity_words_encoding": "big_endian_u32_at_offsets_0_4_8",
+        "tail_encoding": "opaque_mixed_bitfield_4_bytes",
         "record_count": len(rows),
         "unique_player_count": len({player for player, _team in pairs}),
         "unique_team_count": len({team for _player, team in pairs}),
