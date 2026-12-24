@@ -141,7 +141,8 @@ public final class KxMusicOverlay {
     private final android.view.ViewTreeObserver.OnGlobalLayoutListener imeWatch = this::checkIme;
     private final Runnable tick = new Runnable() {
         @Override public void run() {
-            if (!active || !installed || a.isFinishing() || a.isDestroyed()) return;
+            if (!MusicOverlayUpdatePolicy.shouldRun(active, installed, open,
+                    a.isFinishing() || a.isDestroyed())) return;
             try { update(); } catch (RuntimeException ignored) { }
             long delay = open ? 400L : (MusicPlaybackService.isPlaying() ? 1200L : 4000L);
             h.postDelayed(this, delay);
@@ -151,7 +152,8 @@ public final class KxMusicOverlay {
     private final Runnable playbackStateListener = this::refreshAfterPlaybackStateChanged;
 
     private void refreshAfterPlaybackStateChanged() {
-        if (!active || !installed || a.isFinishing() || a.isDestroyed()) return;
+        if (!MusicOverlayUpdatePolicy.shouldRun(active, installed, open,
+                    a.isFinishing() || a.isDestroyed())) return;
         h.removeCallbacks(tick);
         h.post(tick);
     }
@@ -161,7 +163,7 @@ public final class KxMusicOverlay {
         if (active == value) return;
         active = value;
         h.removeCallbacks(tick);
-        if (active && installed) {
+        if (active && (installed || open)) {
             MusicPlaybackService.addPlaybackStateListener(playbackStateListener);
             h.post(tick);
         } else {
@@ -770,7 +772,6 @@ public final class KxMusicOverlay {
         main.addView(headerRow());
         // Urutan panel mengikuti index.html: judul, seekbar, kontrol, volume, playlist.
         // Online, timer, lirik, EQ, dan model tetap tersedia melalui tombol dan Pengaturan.
-        main.addView(outputStatusRow(), lp(-1, dp(30), 0, 4, 0, 0));
         LinearLayout top = col();
         top.addView(nowRow(), lp(-1, -2, 0, 4, 0, 0));
         top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
@@ -852,6 +853,8 @@ public final class KxMusicOverlay {
         lastImeDecorHeight = lastImeDecorWidth = -1;
         d.getViewTreeObserver().addOnGlobalLayoutListener(imeWatch);
         open = true;
+        // Standalone panel (dari piringan di luar app) juga harus menerima perubahan playback.
+        if (active) MusicPlaybackService.addPlaybackStateListener(playbackStateListener);
         if (restorePanelAfterRotation && search != null) {
             search.setText(restorePanelQuery);
             search.setSelection(search.length());
@@ -1304,6 +1307,10 @@ public final class KxMusicOverlay {
         { KxBoltX bx = new KxBoltX(a, 19, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
         logo.addView(ui.single(" Musik", 19, ui.TEXT, true));
         r.addView(logo);
+        // Sejajar dengan indikator output di judul panel pada index.html.
+        LinearLayout.LayoutParams outputLp = new LinearLayout.LayoutParams(-2, dp(28));
+        outputLp.setMargins(dp(5), 0, dp(2), 0);
+        r.addView(outputStatusRow(), outputLp);
         View settings = iconBtn("settings", artworkAccent, ui.PANEL2, ui.LINE);
         settings.setContentDescription("Pengaturan musik");
         settings.setOnClickListener(v -> showMusicSettings());
@@ -1339,8 +1346,8 @@ public final class KxMusicOverlay {
     private View outputStatusRow() {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        r.setPadding(dp(8), 0, dp(8), 0);
-        r.setBackground(ui.rect(ui.PANEL2, 9, ui.LINE));
+        r.setPadding(dp(2), 0, dp(2), 0);
+        r.setBackgroundColor(0x00000000);
         outIcon = new KxIconView(a, "headset", ui.MUTED);
         r.addView(outIcon, new LinearLayout.LayoutParams(dp(20), dp(20)));
         outLabel = ui.text("", 11, ui.MUTED, true);

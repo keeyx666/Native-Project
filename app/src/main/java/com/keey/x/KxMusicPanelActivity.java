@@ -65,13 +65,15 @@ public final class KxMusicPanelActivity extends Activity {
         super.onResume();
         if (!VipStatus.active(this)) { finish(); return; }
         KxMusicBubble.setPanelVisible(this, true); // piringan luar disembunyikan selama panel terbuka
+        if (overlay != null) overlay.setActive(true);
         vipGuard.removeCallbacks(vipGuardCheck);
         vipGuard.post(vipGuardCheck);
     }
 
     @Override protected void onPause() {
         vipGuard.removeCallbacks(vipGuardCheck);
-        // Pemilih file/dialog sementara tidak boleh memunculkan bubble kedua.
+        // Hentikan polling UI saat panel tidak terlihat; service musik tetap berjalan.
+        if (overlay != null) overlay.setActive(false);
         super.onPause();
     }
 
