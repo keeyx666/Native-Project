@@ -186,3 +186,16 @@ A separate nested character-asset probe parsed 35/36 inner TOCs and found 3,967 
 ### EDIT save from the same RAR
 
 The RAR's `EDIT00000000` STFS SAVE container and all 1,271 `data.bin` blocks passed integrity checks. Its `data.bin` is 5,203,344 bytes with SHA-256 `46c74d001c93d086c283e910b399b8eae3bf7e77deee14acb27f0d5c0373ab3b`, distinct from the same-sized callname ZIP member (`be219373d7bfbdb3f95a97a424ebac08662e59fb90bc2dc77ce8e3601184d078`). The earlier generic PC EDIT/PESX parser rejected the RAR payload (PC count interpretation 29,515; full PESX type rejected). A separate X360 identity-only fallback has now been added and is being tested against this RAR source; until its artifact is available, the RAR save's X360 player count and names remain unconfirmed.
+
+
+## WESYS payload integrity cross-check from the 36-package artifact
+
+The `content-rar-model-assets/decoded/wesys_decode_manifest.json` contains 1,918 entries that the workflow's decoder marked as WESYS-decoded. I independently read the corresponding raw files from the same artifact and checked the 16-byte wrapper, declared compressed/uncompressed sizes, and zlib stream termination:
+
+- All 1,918 WESYS payloads decompress to a complete zlib stream (`eof=true`) with no unused/trailing bytes and no unconsumed tail.
+- 1,304 headers match the two 32-bit length fields at offsets `0x08` and `0x0C` in little-endian order.
+- 614 headers match those fields in big-endian order.
+- No file mismatches both byte-order interpretations; the decoded length equals the declared expanded length in every case.
+- The three observed 3-byte marker prefixes correlate with the size-word convention: `ff1001` = 1,304 LE entries; `011081` = 555 BE entries; `011001` = 59 BE entries.
+
+This is an independent post-run validation of the WESYS files in this artifact, not a global statement that every PES18 WESYS variant uses only these wrappers. The current workflow decoder checks the WESYS signature and zlib decompression but does not itself enforce the declared size fields or reject trailing data. Therefore the above header/EOF results were computed separately; future WESYS decoding should make this validation part of the parser and its regression tests.
