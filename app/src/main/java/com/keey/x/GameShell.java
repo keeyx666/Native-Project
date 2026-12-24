@@ -1376,7 +1376,10 @@ public final class GameShell {
     private View dockItem(String key, String label, String icon, boolean menu, boolean vertical) {
         String route = canonicalSectionKey(key);
         boolean on = route.equals(section)
-                || ("editor".equals(section) && "players".equals(route) && "Pemain".equals(tab));
+                || ("players".equals(route) && (
+                        ("editor".equals(section) && "Pemain".equals(tab))
+                                || ("club".equals(section) && "Pemain".equals(tab))))
+                || ("tactics".equals(route) && "club".equals(section) && "Taktik".equals(tab));
         LinearLayout item = ui.vbox();
         item.setGravity(Gravity.CENTER);
         item.setPadding(ui.dp(3), ui.dp(5), ui.dp(3), ui.dp(4));
