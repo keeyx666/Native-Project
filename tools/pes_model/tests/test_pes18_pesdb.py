@@ -33,10 +33,23 @@ class Pes18DatabaseTests(unittest.TestCase):
         self.assertEqual(result["unique_id_count"], 2)
         self.assertEqual(result["id_min"], 101)
 
+    def test_reports_duplicate_player_ids(self):
+        result = parse_player_bin(
+            player(101, "First Name") + player(101, "Second Name")
+        )
+        self.assertEqual(result["unique_id_count"], 1)
+        self.assertEqual(result["duplicate_record_count"], 1)
+        self.assertEqual(result["duplicate_record_samples"][0]["records"][1]["name"], "Second Name")
+
     def test_team_stride_and_identity(self):
         result = parse_team_bin(team(200, "Test FC"))
         self.assertEqual(result["record_count"], 1)
         self.assertEqual(result["id_min"], 200)
+
+    def test_reports_duplicate_team_ids(self):
+        result = parse_team_bin(team(200, "First FC") + team(200, "Second FC"))
+        self.assertEqual(result["unique_id_count"], 1)
+        self.assertEqual(result["duplicate_record_count"], 1)
 
     def test_assignment_cross_references(self):
         result = parse_player_assignment_bin(struct.pack("<4I", 1, 101, 200, 0), {101}, {200})
@@ -51,10 +64,12 @@ class Pes18DatabaseTests(unittest.TestCase):
         with self.assertRaises(Pes18DatabaseError):
             parse_player_assignment_bin(struct.pack("<4I", 1, 101, 999, 0), {101}, {200})
 
-    def test_rejects_duplicate_player_team_link(self):
+    def test_reports_duplicate_player_team_link(self):
         row = struct.pack("<4I", 1, 101, 200, 0)
-        with self.assertRaises(Pes18DatabaseError):
-            parse_player_assignment_bin(row + struct.pack("<4I", 2, 101, 200, 0), {101}, {200})
+        result = parse_player_assignment_bin(
+            row + struct.pack("<4I", 2, 101, 200, 0), {101}, {200}
+        )
+        self.assertEqual(result["duplicate_player_team_link_count"], 1)
 
     def test_rejects_misaligned_tables(self):
         with self.assertRaises(Pes18DatabaseError):
