@@ -191,4 +191,36 @@ public class MatchPlayerProfileTest {
         assertEquals("Skill cadangan (ID 14)", AdditionalSkillIds.displayName(14));
     }
 
+    @Test public void savedAppearanceOptionsAreCarriedIntoMatchProfileAndWire() throws Exception {
+        JSONObject appearance = new JSONObject()
+                .put("kit", "home_red")
+                .put("boots", "gold")
+                .put("hair", "curly")
+                .put("sleeve", "long")
+                .put("socks", "long")
+                .put("movement_style", "power");
+        JSONObject player = playerData(90, 88, 92, new String[]{"oneTouchPass"}, 1, 31)
+                .put("_kx_appearance", appearance);
+
+        MatchPlayerProfile profile = MatchPlayerProfile.fromPlayerData(player);
+        assertEquals(1, profile.movementStyle);
+        assertEquals(2, profile.hairStyle);
+        assertEquals(1, profile.sleeveStyle);
+        assertEquals(1, profile.socksStyle);
+        assertEquals(0xFFC9273B, profile.kitPrimaryColor);
+        assertEquals(0xFFF6F6F6, profile.kitSecondaryColor);
+        assertEquals(0xFFB58A2D, profile.bootColor);
+
+        JSONObject wire = profile.toWire();
+        assertTrue(MatchPlayerProfile.EMPTY.isValidWire(wire));
+        MatchPlayerProfile restored = MatchPlayerProfile.fromWire(wire);
+        assertEquals(profile.movementStyle, restored.movementStyle);
+        assertEquals(profile.hairStyle, restored.hairStyle);
+        assertEquals(profile.sleeveStyle, restored.sleeveStyle);
+        assertEquals(profile.socksStyle, restored.socksStyle);
+        assertEquals(profile.kitPrimaryColor, restored.kitPrimaryColor);
+        assertEquals(profile.kitSecondaryColor, restored.kitSecondaryColor);
+        assertEquals(profile.bootColor, restored.bootColor);
+    }
+
 }
