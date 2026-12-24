@@ -19,6 +19,7 @@ on:
       - tools/pes_model/pes18_x360_id_crosscheck.py
       - tools/pes_model/tests/test_pes18_x360_id_crosscheck.py
       - tools/pes18_cpk_mapper.py
+      - tools/pes_model/tests/test_pes18_cpk_mapper.py
 
 permissions:
   contents: read
@@ -41,7 +42,8 @@ jobs:
           python -m unittest \
             tools.pes_model.tests.test_pes18_edit_payload \
             tools.pes_model.tests.test_pes18_x360_edit_roster \
-            tools.pes_model.tests.test_pes18_x360_id_crosscheck -v
+            tools.pes_model.tests.test_pes18_x360_id_crosscheck \
+            tools.pes_model.tests.test_pes18_cpk_mapper -v
 
       - name: Download and inventory targeted release assets
         env:
