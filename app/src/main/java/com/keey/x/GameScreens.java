@@ -4119,11 +4119,7 @@ public final class GameScreens implements GameShell.Renderer {
             financeLeft.addView(funds);
             financeLeft.addView(wages, ui.margins(0, 12, 0, 0));
             p.addView(ui.columns(true, new float[]{1f, 1.08f}, financeLeft, ops));
-        } else {
-            p.addView(funds);
-            p.addView(wages, ui.margins(0, 12, 0, 0));
-            p.addView(ops, ui.margins(0, 12, 0, 0));
-        }
+        } // Portrait sections are already attached to the page by ui.section().
         return wrap(p);
     }
 
@@ -4512,11 +4508,7 @@ public final class GameScreens implements GameShell.Renderer {
             marketLeft.addView(st);
             marketLeft.addView(find, ui.margins(0, 12, 0, 0));
             p.addView(ui.columns(true, new float[]{1.04f, 1f}, marketLeft, sell));
-        } else {
-            p.addView(st);
-            p.addView(find, ui.margins(0, 12, 0, 0));
-            p.addView(sell, ui.margins(0, 12, 0, 0));
-        }
+        } // Portrait sections are already attached to the page by ui.section().
         p.addView(ui.columns(land, new float[]{1f, 1f}, free, hl), ui.margins(0, 12, 0, 0));
         return wrap(p);
     }
