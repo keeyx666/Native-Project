@@ -3,3 +3,4 @@ CRI CRC verification rescan; standard zlib CRC is retained only as a diagnostic.
 # diagnostic rerun after preserving extraction decision report
 # capture CPK CRC header metadata and stored-payload CRC rescan
 Retry after CRI CRC field alignment fix.
+# rerun verified PES18 WESYS decoder and capture checksum variants
