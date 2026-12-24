@@ -139,7 +139,10 @@ public final class GameScreens implements GameShell.Renderer {
         land = shell.isLandscape();
         SaveFileCodec.SaveDocument d = host.save();
         if ("mode-select".equals(section)) return NativeModeSelector.build(a, new int[]{ui.BG, ui.PANEL, ui.TEXT, ui.MUTED, ui.ACCENT, ui.ACCENT2, ui.LINE}, land, mode -> { if ("legacy".equals(mode)) shell.open("ml", "Menu"); else if ("league".equals(mode)) shell.open("league", "Beranda"); else if ("majesty".equals(mode)) shell.open("majesty", "Beranda"); });
-        if (d == null && !"settings".equals(section) && !"ml".equals(section) && !"home/Online".equals(section + "/" + tab) && !"league".equals(section) && !"majesty".equals(section)) return welcome();
+        if (d == null && !"settings".equals(section) && !"database".equals(section)
+                && !"mods".equals(section) && !"ml".equals(section)
+                && !"home/Online".equals(section + "/" + tab)
+                && !"league".equals(section) && !"majesty".equals(section)) return welcome();
         try {
             if (d != null) {
                 repo = NativeCareerRepository.of(d);
@@ -152,6 +155,10 @@ public final class GameScreens implements GameShell.Renderer {
                 case "home/Ikhtisar": return home();
                 case "home/Online": return onlineScreen();
                 case "players/Pemain": return playersTable();
+                case "database/Data Pack": return dataPack();
+                case "mods/Mod PES": return modPes();
+                case "mods/Aset 3D": return KxBodyAssetsScreen.build(a, ui);
+                case "tactics/Taktik": return tacticsScreen();
                 case "hist/Riwayat": return honors();
                 case "hist/Penghargaan": host.career().showHistory(); return null;
                 case "club/Ikhtisar": return clubOverview();
