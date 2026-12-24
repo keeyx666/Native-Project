@@ -98,6 +98,16 @@ public class NewCareerTest {
                 NewCareer.realSquad(new JSONObject().put("players", players), 99002L).size());
     }
 
+    @Test public void officialSourceGateRejectsMissingOrGeneratedWorlds() throws Exception {
+        assertFalse(NewCareer.isOfficialSourceWorld(null));
+        assertFalse(NewCareer.isOfficialSourceWorld(new JSONObject().put("players", new JSONObject())));
+        assertFalse(NewCareer.isOfficialSourceWorld(new JSONObject()
+                .put("players", new JSONObject()).put("keeyx_generated", true)));
+        assertTrue(NewCareer.isOfficialSourceWorld(new JSONObject()
+                .put("players", new JSONObject().put("p1", new JSONObject().put("name", "Official")))
+                .put("keeyx_generated", false)));
+    }
+
     @Test public void generatedCareerMarksItsRosterAsGenerated() throws Exception {
         JSONObject root = NewCareer.build(opts(0, 0));
         JSONObject world = new JSONObject(root.getJSONObject("meta").getString("iml_world_v1"));

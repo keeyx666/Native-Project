@@ -60,6 +60,17 @@ final class KxMlEntry {
 
     private boolean hasCareer() { return host.save() != null && repo != null && sd != null; }
 
+    private boolean hasOfficialRosterSource() {
+        SaveFileCodec.SaveDocument source = host.save();
+        if (source == null) return false;
+        try {
+            NativeCareerRepository repository = NativeCareerRepository.of(source);
+            return NewCareer.isOfficialSourceWorld(repository.metaObject("iml_world_v1"));
+        } catch (Exception ignored) {
+            return false;
+        }
+    }
+
     private CrestView crest(long id, String name, int dp) {
         CrestView v = new CrestView(a);
         v.setLayoutParams(new LinearLayout.LayoutParams(ui.dp(dp), ui.dp(dp)));
@@ -271,7 +282,7 @@ final class KxMlEntry {
         segRow.setPadding(ui.dp(24), ui.dp(8), ui.dp(12), ui.dp(4));
         segRow.addView(seg);
         page.addView(segRow, ui.match());
-        boolean hasSourceSave = host.save() != null;
+        boolean hasSourceSave = hasOfficialRosterSource();
         TextView modeNote = ui.text(hasSourceSave
                 ? "Klub pilihan memakai 30 pemain resmi dari save sumber. Klub lain memakai roster resmi bila tersedia dan dilengkapi skuad KeeyX jika data kurang. Simpan hasil karier sebagai .Xsave."
                 : "Belum ada save sumber. Kamu tetap bisa mulai dengan skuad fiktif KeeyX, atau buka .Xsave resmi untuk memakai pemain asli. Liga Online memakai katalog server KeeyX.",

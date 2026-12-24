@@ -7320,21 +7320,35 @@ public final class GameScreens implements GameShell.Renderer {
         f.setPadding(ui.dp(20), ui.dp(8), ui.dp(20), 0);
         f.addView(in, ui.match());
         String club = NewCareer.LEAGUES[li].clubs[ci];
+        boolean officialSource = hasOfficialRosterSource(host.save());
         new KxDialog(a)
                 .setTitle(club)
-                .setMessage("Musim 1 dimulai dari pekan 1. KeeyX memakai skuad resmi dari save sumber; karier baru tidak dibuat dengan pemain sintetis.")
+                .setMessage(officialSource
+                        ? "Klub pilihan memerlukan 30 pemain resmi dari save sumber. Klub lain memakai data resmi yang tersedia dan dilengkapi KeeyX bila ada data yang kurang."
+                        : "Belum ada katalog roster resmi. Setelah ini kamu bisa membuka .Xsave resmi atau mulai memakai skuad fiktif KeeyX.")
                 .setView(f)
                 .setNegativeButton("Kembali", (d, w) -> newCareerWizard())
                 .setPositiveButton("Mulai", (d, w) -> startNewCareer(li, ci, in.getText().toString()))
                 .show();
     }
 
+    private boolean hasOfficialRosterSource(SaveFileCodec.SaveDocument source) {
+        if (source == null) return false;
+        try {
+            NativeCareerRepository src = NativeCareerRepository.of(source);
+            return NewCareer.isOfficialSourceWorld(src.metaObject("iml_world_v1"));
+        } catch (Exception unreadable) {
+            return false;
+        }
+    }
+
     private void startNewCareer(int li, int ci, String coach) {
         SaveFileCodec.SaveDocument cur = host.save();
-        if (cur == null) {
+        if (!hasOfficialRosterSource(cur)) {
             new KxDialog(a)
-                    .setTitle("Belum ada save sumber")
-                    .setMessage("Pilih cara memulai karier:\n\n• Save resmi: gunakan pemain asli dari file .Xsave yang lengkap.\n• Skuad KeeyX: mulai langsung dengan pemain fiktif buatan KeeyX; ini bukan roster resmi PES.")
+                    .setTitle("Save roster resmi belum tersedia")
+                    .setMessage("Untuk memakai pemain asli, buka .Xsave yang memiliki katalog roster resmi.\n\nAtau mulai sekarang dengan skuad fiktif KeeyX. " +
+                            (cur == null ? "" : "Karier aktif saat ini tidak akan dipakai sebagai sumber roster; sesi akan diganti dengan karier baru."))
                     .setNegativeButton("Buka save resmi", (d, w) -> host.openSave())
                     .setPositiveButton("Mulai skuad KeeyX", (d, w) ->
                             createNewCareer(li, ci, coach, null, false))
@@ -7388,8 +7402,8 @@ public final class GameScreens implements GameShell.Renderer {
                 if (world == null || world.optJSONObject("players") == null) {
                     throw new IllegalStateException("Save yang dibuka tidak memiliki katalog pemain resmi iml_world_v1. Buka save PES resmi yang lengkap.");
                 }
-                if (world.optBoolean("keeyx_generated", false)) {
-                    throw new IllegalStateException("Save yang dibuka berisi skuad fiktif KeeyX, bukan sumber roster resmi. Buka save PES resmi.");
+                if (!NewCareer.isOfficialSourceWorld(world)) {
+                    throw new IllegalStateException("Save ini tidak memiliki roster resmi yang dapat dipakai sebagai sumber. Buka .Xsave resmi atau mulai dengan skuad KeeyX.");
                 }
                 o.sourceWorld = world;
                 o.sourceCards = new java.util.HashMap<>();

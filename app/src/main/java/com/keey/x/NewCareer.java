@@ -119,6 +119,11 @@ public final class NewCareer {
     // ------------------------------------------------------------------ API
 
     /** Opsi karier baru. */
+    static boolean isOfficialSourceWorld(JSONObject world) {
+        return world != null && world.optJSONObject("players") != null
+                && !world.optBoolean("keeyx_generated", false);
+    }
+
     public static final class Options {
         public int league, club;
         public String coachName = "Pelatih KeeyX";
