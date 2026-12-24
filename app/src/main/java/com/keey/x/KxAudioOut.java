@@ -20,8 +20,8 @@ public final class KxAudioOut {
         public String name = "";
         /** 0-100, atau -1 bila tidak diketahui. */
         public int battery = -1;
-        /** true bila angka baterai milik HP (bukan perangkat Bluetooth). */
-        public boolean phoneBattery;
+        /** Persentase baterai HP yang terpisah dari baterai perangkat audio. */
+        public int phoneBatteryLevel = -1;
     }
 
     private KxAudioOut() { }
@@ -49,14 +49,15 @@ public final class KxAudioOut {
                 int btType = bt.getType();
                 boolean btSpeaker = btType == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
                         || (Build.VERSION.SDK_INT >= 31 && btType == AudioDeviceInfo.TYPE_BLE_SPEAKER);
-                CharSequence n = bt.getProductName();
-                in.name = n == null ? (btSpeaker ? "Speaker Bluetooth" : "Headset Bluetooth") : n.toString();
+                // Classify from the active route even when the user has not granted
+                // BLUETOOTH_CONNECT yet. A denied name lookup must not hide Bluetooth.
+                String fallback = btSpeaker ? "Speaker Bluetooth" : "Headset Bluetooth";
+                try {
+                    CharSequence n = bt.getProductName();
+                    in.name = n == null ? fallback : n.toString();
+                } catch (SecurityException denied) { in.name = fallback; }
                 in.type = btSpeaker ? "bt_speaker" : isTwsName(in.name) ? "bt_tws" : "bt_headset";
-                // Speaker salon/aktif yang dikenali sebagai perangkat bertenaga listrik
-                // tidak menampilkan baterai; Android tidak menyediakan status charging
-                // universal untuk baterai perangkat Bluetooth pihak ketiga.
-                in.battery = btSpeaker && isMainsPoweredSpeakerName(in.name)
-                        ? -1 : btBattery(c, bt);
+                in.battery = btBattery(c, bt);
             } else if (wired != null) {
                 in.type = "headset";
                 CharSequence n = wired.getProductName();
@@ -65,21 +66,10 @@ public final class KxAudioOut {
                 in.name = Lang.t("Speaker HP");
             }
         } catch (Throwable ignored) { }
-        // Jangan pernah mengganti baterai perangkat audio dengan baterai HP.
-        // Speaker kabel/salon tidak punya indikator baterai; Bluetooth hanya tampil
-        // bila perangkat benar-benar menyediakan level baterai yang valid.
+        // Phone battery is independent; never present it as the Bluetooth device's level.
+        in.phoneBatteryLevel = phoneBattery(c);
         if (!"bt_speaker".equals(in.type) && !"bt_headset".equals(in.type) && !"bt_tws".equals(in.type)) in.battery = -1;
         return in;
-    }
-
-    /** Best-effort hint for fixed, mains-powered speaker products. */
-    private static boolean isMainsPoweredSpeakerName(String name) {
-        if (name == null) return false;
-        String n = name.toLowerCase(java.util.Locale.ROOT)
-                .replace('-', ' ').replace('_', ' ');
-        return n.contains("speaker salon") || n.contains("salon speaker")
-                || n.contains("speaker aktif") || n.contains("active speaker")
-                || n.contains("powered speaker") || n.contains("soundbar");
     }
 
     /** Best-effort name hint only: Android does not expose a universal TWS device category. */
