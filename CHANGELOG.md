@@ -1,3 +1,13 @@
+## 2026-12-24 — X Universe portal, world separation, and player portrait binding
+- Main KeeyX shell now has one visible **X Universe** button; opening it shows exactly X Legacy, X League and X Majesty.
+- Redesigned world selector with separate identity accents and adaptive portrait/landscape cards. X League and X Majesty use independent headers without the main app dock; X Legacy retains the Master League shell.
+- Removed direct Master League launch from the home quick-action grid; replaced it with Susunan XI so world entry is centralized.
+- Player avatar helper now passes mapped PESDB card identity into PlayerPhotoView; real portrait retrieval works when a verified provider mapping/photo exists. Missing mappings still use fallback silhouette.
+- Match 3D player is not yet production-real: active GLB remains procedural blockout; registry has no assigned individual model IDs. PES rig/weights/animation validation remains required.
+- Build KeeyX #827 / run `51501782909`: **SUCCESS**; Native unit tests #2347 / run `51501782844`: **SUCCESS**.
+- Release APK SHA-256: `8068f571df40e82dec1b097f4dafc65e36bad308fe4efe2e7efbbfeb8e003608`; diagnostics artifact `17733054437`.
+- Work remains on `KeeyX-Update`; `main` unchanged. Physical-device visual verification remains outstanding.
+
 ## 2026-12-24 — Redesign UI utama KeeyX Native
 - Menyatukan bahasa visual native dengan permukaan lebih tenang, kontrol utama solid, sudut komponen terukur, serta penanda vertikal warna klub pada heading panel.
 - Merapikan header identitas KeeyX/klub, action rail, strip tab, dock navigasi, dan chrome Master League agar proporsional di potret maupun lanskap.
