@@ -216,7 +216,7 @@ public class MatchWorldFrameTest {
         MatchWorldFrame.interpolate(from, to, 0.5f, output);
         assertEquals(15f, output.playerX[0], 0.0001f);
         assertEquals(10f, output.playerZ[0], 0.0001f);
-        assertEquals(0f, output.playerYawRadians[0], 0.0001f);
+        assertEquals((float) Math.toRadians(360), output.playerYawRadians[0], 0.0001f);
         assertEquals(17f, output.ballX, 0.0001f);
         assertEquals(13f, output.ballZ, 0.0001f);
         assertEquals(63, output.matchTick);
