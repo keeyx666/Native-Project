@@ -140,7 +140,7 @@ public final class GameScreens implements GameShell.Renderer {
         land = shell.isLandscape();
         android.util.DisplayMetrics viewport = a.getResources().getDisplayMetrics();
         wide = land && MusicPanelLayoutPolicy.useLandscapeColumns(
-                viewport.widthPixels, viewport.heightPixels, viewport.density);
+                shell.availableContentWidthPx(), viewport.heightPixels, viewport.density);
         SaveFileCodec.SaveDocument d = host.save();
         if ("mode-select".equals(section)) return NativeModeSelector.build(a,
                 new int[]{ui.BG, ui.PANEL, ui.TEXT, ui.MUTED, ui.ACCENT, ui.ACCENT2, ui.LINE},
