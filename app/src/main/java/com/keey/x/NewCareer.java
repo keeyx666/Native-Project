@@ -120,7 +120,8 @@ public final class NewCareer {
 
     /** Opsi karier baru. */
     static boolean isOfficialSourceWorld(JSONObject world) {
-        return world != null && world.optJSONObject("players") != null
+        JSONObject players = world == null ? null : world.optJSONObject("players");
+        return players != null && players.length() > 0
                 && !world.optBoolean("keeyx_generated", false);
     }
 
