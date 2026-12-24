@@ -81,5 +81,5 @@ jobs:
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_crilayla \
             tools.pes_model.tests.test_pes18_x360_database_extract \
-            tools.pes_model.tests.test_pes18_pesdb
+            tools.pes_model.tests.test_pes18_pesdb \
             tools.pes_model.tests.test_cpk_model_asset_census
