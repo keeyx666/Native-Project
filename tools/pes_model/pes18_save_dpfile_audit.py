@@ -23,11 +23,19 @@ try:
     from .stfs_cpk_audit import StfsPackage, StfsError, TITLE_ID, CONTENT_DLC
     from .pes18_edit_payload import parse_pes18_edit_payload, EditPayloadError
     from .pes18_edit_data import parse_pes18_edit_data, EditDataError, write_outputs
+    from .pes18_x360_edit_roster import (
+        parse_x360_edit_identity, RosterFormatError,
+        write_outputs as write_x360_identity_outputs,
+    )
 except ImportError:
     from cpk_archive_batch_audit import parse_slt_listing, safe_member_path, MIB
     from stfs_cpk_audit import StfsPackage, StfsError, TITLE_ID, CONTENT_DLC
     from pes18_edit_payload import parse_pes18_edit_payload, EditPayloadError
     from pes18_edit_data import parse_pes18_edit_data, EditDataError, write_outputs
+    from pes18_x360_edit_roster import (
+        parse_x360_edit_identity, RosterFormatError,
+        write_outputs as write_x360_identity_outputs,
+    )
 
 DP_MAGIC = 0x00000262
 DP_UNKNOWN0 = 100
@@ -421,6 +429,15 @@ def compare_dpfile_to_cpk_inventory(
         ],
     }
 
+def try_parse_x360_identity(data: bytes) -> dict[str, object]:
+    """Try the bounded X360 EDIT identity profile without selecting ID byte order."""
+    try:
+        report = parse_x360_edit_identity(data)
+    except (RosterFormatError, TypeError) as exc:
+        return {"status": "rejected", "error": str(exc)}
+    return {"status": "parsed", "report": report}
+
+
 def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | None = None) -> dict[str, object]:
     with StfsPackage(save_path) as package:
         if package.title_id != TITLE_ID:
@@ -466,8 +483,51 @@ def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | Non
     try:
         parsed_payload = parse_pes18_edit_payload(encrypted)
     except EditPayloadError as exc:
-        # A successful STFS extraction is not treated as a successful player-table
-        # parse. The diagnostic preserves both raw-block and full-PESX attempts.
+        # X360 SAVE data.bin uses a distinct EDIT table profile. Try its bounded
+        # identity-only parser after the generic PC/PESX paths reject the payload.
+        # This does not decode attributes or infer a numeric ID byte order.
+        x360_attempt = try_parse_x360_identity(encrypted)
+        source_metadata = {
+            "path": data_bin_path,
+            "size": int(data_bin["size"]),
+            "stfs_blocks_verified": read_report["blocks_read"],
+            "sha256": encrypted_sha,
+            "crc32": read_report["crc32"],
+        }
+        if x360_attempt["status"] == "parsed":
+            x360_report = x360_attempt["report"]
+            assert isinstance(x360_report, dict)
+            x360_summary = {
+                key: value for key, value in x360_report.items()
+                if key != "players"
+            }
+            x360_output_dir = output_dir / "x360-identity-index"
+            write_x360_identity_outputs(x360_report, x360_output_dir)
+            return {
+                "status": "identity_indexed_attributes_unvalidated",
+                "stfs_magic": "CON",
+                "title_id": f"0x{TITLE_ID:08X}",
+                "layout": "save",
+                "display_name": save_display_name,
+                "file_table": file_table,
+                "data_bin": source_metadata,
+                "generic_payload_diagnostic": exc.as_dict(),
+                "x360_identity_index": {
+                    "status": "identity_indexed_attributes_unvalidated",
+                    "report": x360_summary,
+                    "json": "x360-identity-index/pes18-x360-edit-identity-audit.json",
+                    "csv": "x360-identity-index/pes18-x360-player-identities.csv",
+                },
+                "limitations": [
+                    "The STFS SAVE container and data.bin block hashes were verified.",
+                    "The generic PC EDIT and full PESX interpretations rejected this payload.",
+                    "The separate X360 profile validated bounded identity fields only.",
+                    "Numeric player-ID byte order remains unresolved; both LE and BE candidates are retained.",
+                    "Player attributes, positions, skills, ratings, teams and transfers are not decoded.",
+                    "The raw encrypted or decrypted save payload is not included in the artifact.",
+                ],
+            }
+        # A failed X360 profile remains a diagnostic rejection, not an empty roster.
         return {
             "status": "payload_rejected",
             "stfs_magic": "CON",
@@ -475,18 +535,13 @@ def audit_edit_save(save_path: Path, output_dir: Path, crosswalk_csv: Path | Non
             "layout": "save",
             "display_name": save_display_name,
             "file_table": file_table,
-            "data_bin": {
-                "path": data_bin_path,
-                "size": int(data_bin["size"]),
-                "stfs_blocks_verified": read_report["blocks_read"],
-                "sha256": encrypted_sha,
-                "crc32": read_report["crc32"],
-            },
+            "data_bin": source_metadata,
             "payload_diagnostic": exc.as_dict(),
+            "x360_identity_diagnostic": x360_attempt,
             "limitations": [
                 "The STFS SAVE container and data.bin block hashes were verified.",
-                "Both direct EDIT-data parsing and full PESX-file parsing were attempted.",
-                "Player records were not exported because neither supported payload interpretation validated.",
+                "Generic PC/PESX and bounded X360 identity interpretations were attempted.",
+                "Player rows were not exported because no supported payload profile validated.",
                 "The raw encrypted or decrypted save payload is not included in the artifact.",
             ],
         }
