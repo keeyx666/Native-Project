@@ -114,7 +114,7 @@ def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict
     if header.get("table_name") != "CpkHeader" or not header.get("rows"):
         raise ValueError("inner CPK has no valid CpkHeader row")
     values = header["rows"][0]
-    tables = [header]
+    directory_tables = []
     diagnostics = []
 
     for offset_key, tag, label in PACKETS:
@@ -146,7 +146,7 @@ def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict
             diagnostics.append(diagnostic)
             continue
         if is_cpk_directory_table(table):
-            tables.append(table)
+            directory_tables.append(table)
         else:
             diagnostics.append({
                 "kind": label,
@@ -156,7 +156,7 @@ def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict
                 "note": "packet parsed but does not contain a complete CPK file-directory schema",
             })
 
-    if not tables:
+    if not directory_tables:
         raise ValueError(
             "no valid CPK file-directory TOC found; ETOC/ITOC/GTOC metadata "
             "tables are not a substitute for FileName/FileOffset/FileSize/ExtractSize rows"
@@ -164,7 +164,7 @@ def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict
 
     candidates = []
     seen = set()
-    for table in tables:
+    for table in directory_tables:
         if "toc" not in str(table.get("table_name", "")).lower():
             continue
         for row in table.get("rows", []):
