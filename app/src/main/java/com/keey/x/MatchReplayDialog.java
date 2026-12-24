@@ -204,8 +204,9 @@ public final class MatchReplayDialog {
             c.drawText(android.text.TextUtils.ellipsize(score, new android.text.TextPaint(paint),
                     w * 0.82f, android.text.TextUtils.TruncateAt.MIDDLE).toString(), w / 2f, h * 0.085f, paint);
             paint.setTextSize(Math.max(11f, Math.min(w, h) * 0.023f));
-            String time = String.format(java.util.Locale.ROOT, "%02d:%02d", Math.min(90, f.matchTick / 200),
-                    Math.max(0, (f.matchTick / 200) % 60));
+            int matchMinute = Math.min(90, f.matchTick / 200);
+            int matchSecond = Math.max(0, Math.min(59, (f.matchTick % 200) * 60 / 200));
+            String time = String.format(java.util.Locale.ROOT, "%02d:%02d", matchMinute, matchSecond);
             c.drawText(time + (playing ? "  •  REPLAY" : "  •  JEDA"), w / 2f, h * 0.122f, paint);
 
             MatchReplay.Event current = null;
