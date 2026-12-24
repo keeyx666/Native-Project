@@ -86,6 +86,8 @@ public final class PlayMatch {
     public boolean inSprint;
     private boolean passPressed, shootPressed, switchPressed;
     private float idle = 99f;        // detik tanpa input → pemain dikendalikan AI
+    /** Monotonic fixed-step match timeline; independent from user-input idle timeout. */
+    private int simulationTickCounter;
 
     public void pressPass() { passPressed = true; idle = 0; }
 
@@ -505,7 +507,7 @@ public final class PlayMatch {
     public int minute() { return Math.min(90, 1 + (int) (clock / REAL_SECONDS * 90f)); }
 
     /** Absolute fixed-step tick including stoppage time; match clock itself can pause. */
-    int simulationTick() { return Math.max(0, Math.round(idle / DT)); }
+    int simulationTick() { return simulationTickCounter; }
 
     /** Advance the deterministic AI simulation to full-time, including all stoppage periods. */
     public void finishNow() {
@@ -606,6 +608,7 @@ public final class PlayMatch {
 
     private void stepInternal() {
         if (finished) return;
+        simulationTickCounter++;
         System.arraycopy(x, 0, px, 0, N);
         System.arraycopy(y, 0, py, 0, N);
         pbx = bx;
