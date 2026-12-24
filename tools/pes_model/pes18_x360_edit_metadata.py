@@ -83,8 +83,20 @@ def parse_x360_edit_metadata(data: bytes) -> dict:
         raise EditMetadataFormatError("EDIT payload shorter than 0x7C-byte header")
 
     team_count = int.from_bytes(data[TEAM_COUNT_OFFSET:TEAM_COUNT_OFFSET + 2], "big")
+    player_count = int.from_bytes(data[0x60:0x62], "big")
+    if not 1 <= player_count <= 21000:
+        raise EditMetadataFormatError(f"invalid Player count {player_count}")
     if not 1 <= team_count <= 750:
         raise EditMetadataFormatError(f"invalid Team count {team_count}")
+    player_nationality_be = set()
+    player_nationality_le = set()
+    for player_index in range(player_count):
+        player_offset = 0x7C + player_index * 0xBC
+        if player_offset + 0x0C > len(data):
+            raise EditMetadataFormatError("player identity table exceeds source bytes")
+        raw_nationality = data[player_offset + 0x0A:player_offset + 0x0C]
+        player_nationality_be.add(int.from_bytes(raw_nationality, "big"))
+        player_nationality_le.add(int.from_bytes(raw_nationality, "little"))
     team_rows_count = team_count + 1
     team_end = TEAM_TABLE_OFFSET + team_rows_count * TEAM_RECORD_SIZE
     if team_end != MANAGER_OFFSET or team_end > len(data):
@@ -130,22 +142,40 @@ def parse_x360_edit_metadata(data: bytes) -> dict:
     for index in range(MANAGER_RECORD_COUNT):
         offset = MANAGER_OFFSET + index * MANAGER_RECORD_SIZE
         row = data[offset:offset + MANAGER_RECORD_SIZE]
-        manager_id = int.from_bytes(row[0:4], "big")
+        raw_manager_id = row[0:4]
+        manager_id = int.from_bytes(raw_manager_id, "big")
         if manager_id == 0xFFFFFFFF and not any(row[4:]):
             manager_unused += 1
             continue
         if manager_id in (0, 0xFFFFFFFF) or manager_id in manager_ids:
             raise EditMetadataFormatError(f"invalid or duplicate Manager ID at row {index}: 0x{manager_id:08X}")
         manager_ids.add(manager_id)
+        raw_nationality = row[4:6]
+        nationality_be = int.from_bytes(raw_nationality, "big")
+        nationality_le = int.from_bytes(raw_nationality, "little")
+        raw_picture_id = row[6:8]
+        manager_picture_be = int.from_bytes(raw_picture_id, "big")
+        manager_picture_le = int.from_bytes(raw_picture_id, "little")
         manager_name = _decode_name(row[MANAGER_NAME_OFFSET:MANAGER_NAME_OFFSET + MANAGER_NAME_SIZE], "Manager name", index)
         if not manager_name:
             raise EditMetadataFormatError(f"Manager {manager_id} has no name")
         managers.append({
             "record_index": index,
             "record_offset": offset,
+            "raw_manager_id_hex": raw_manager_id.hex(),
             "manager_id": manager_id,
-            "nationality_id": int.from_bytes(row[4:6], "big"),
-            "manager_picture_id": int.from_bytes(row[6:8], "big"),
+            "manager_id_be_candidate": manager_id,
+            "manager_id_le_candidate": int.from_bytes(raw_manager_id, "little"),
+            "raw_nationality_id_hex": raw_nationality.hex(),
+            "nationality_id": nationality_be,
+            "nationality_id_be_candidate": nationality_be,
+            "nationality_id_le_candidate": nationality_le,
+            "nationality_be_matches_player_catalog": nationality_be in player_nationality_be,
+            "nationality_le_matches_player_catalog": nationality_le in player_nationality_be,
+            "raw_manager_picture_id_hex": raw_picture_id.hex(),
+            "manager_picture_id": manager_picture_be,
+            "manager_picture_id_be_candidate": manager_picture_be,
+            "manager_picture_id_le_candidate": manager_picture_le,
             "unknown_byte_0x08": row[8],
             "manager_name": manager_name,
             "raw_record_hex": row.hex(),
@@ -206,10 +236,14 @@ def parse_x360_edit_metadata(data: bytes) -> dict:
         name = _decode_name(row[STADIUM_NAME_OFFSET:STADIUM_NAME_OFFSET + STADIUM_NAME_SIZE], "Stadium name", index)
         if not name:
             raise EditMetadataFormatError(f"Stadium {stadium_id} has no name")
+        raw_stadium_id = row[:4]
         stadiums.append({
             "record_index": index,
             "record_offset": offset,
+            "raw_stadium_id_hex": raw_stadium_id.hex(),
             "stadium_id": stadium_id,
+            "stadium_id_be_candidate": stadium_id,
+            "stadium_id_le_candidate": int.from_bytes(raw_stadium_id, "little"),
             "stadium_name": name,
             "raw_record_hex": row.hex(),
         })
@@ -268,6 +302,8 @@ def parse_x360_edit_metadata(data: bytes) -> dict:
         "source_size_bytes": len(data),
         "source_sha256": digest,
         "team_cross_reference": {
+            "player_count_header": player_count,
+            "player_nationality_distinct_be": len(player_nationality_be),
             "team_count_header": team_count,
             "team_table_real_ids": len(team_ids),
             "team_unused_marker": f"0x{TEAM_RESERVED_MARKER:08X}",
@@ -292,6 +328,8 @@ def parse_x360_edit_metadata(data: bytes) -> dict:
         "validation": {
             "manager_ids_unique": len(manager_ids) == len(managers),
             "all_decoded_managers_have_names": all(bool(row["manager_name"]) for row in managers),
+            "all_manager_nationality_be_values_match_player_catalog": all(row["nationality_be_matches_player_catalog"] for row in managers),
+            "manager_nationality_le_match_count": sum(row["nationality_le_matches_player_catalog"] for row in managers),
             "competition_ids_unique": len(competition_ids) == len(competitions),
             "all_competition_name_candidates_readable": len(competitions) == 45,
             "stadium_ids_unique": len(stadium_ids) == len(stadiums),
@@ -301,6 +339,9 @@ def parse_x360_edit_metadata(data: bytes) -> dict:
         },
         "summary": {
             "manager_count": len(managers),
+            "manager_nationality_distinct_be": len({row["nationality_id_be_candidate"] for row in managers}),
+            "manager_nationality_rows_matching_player_catalog_be": sum(row["nationality_be_matches_player_catalog"] for row in managers),
+            "manager_nationality_rows_matching_player_catalog_le": sum(row["nationality_le_matches_player_catalog"] for row in managers),
             "competition_count": len(competitions),
             "stadium_count": len(stadiums),
             "opaque_records": len(opaque_rows),
@@ -325,9 +366,9 @@ def parse_x360_edit_metadata(data: bytes) -> dict:
 def write_outputs(report: dict, output_dir: Path) -> None:
     output_dir.mkdir(parents=True, exist_ok=True)
     arrays = {
-        "managers": ("pes18-x360-managers.csv", ["record_index", "record_offset", "manager_id", "nationality_id", "manager_picture_id", "unknown_byte_0x08", "manager_name", "raw_record_hex"]),
+        "managers": ("pes18-x360-managers.csv", ["record_index", "record_offset", "raw_manager_id_hex", "manager_id", "manager_id_be_candidate", "manager_id_le_candidate", "raw_nationality_id_hex", "nationality_id", "nationality_id_be_candidate", "nationality_id_le_candidate", "nationality_be_matches_player_catalog", "nationality_le_matches_player_catalog", "raw_manager_picture_id_hex", "manager_picture_id", "manager_picture_id_be_candidate", "manager_picture_id_le_candidate", "unknown_byte_0x08", "manager_name", "raw_record_hex"]),
         "competitions": ("pes18-x360-competitions.csv", ["record_index", "record_offset", "raw_competition_id_hex", "competition_id_be_candidate", "display_name_candidate", "name_offset_is_candidate_only", "unknown_prefix_hex", "raw_record_hex"]),
-        "stadiums": ("pes18-x360-stadiums.csv", ["record_index", "record_offset", "stadium_id", "stadium_name", "raw_record_hex"]),
+        "stadiums": ("pes18-x360-stadiums.csv", ["record_index", "record_offset", "raw_stadium_id_hex", "stadium_id", "stadium_id_be_candidate", "stadium_id_le_candidate", "stadium_name", "raw_record_hex"]),
         "opaque_records": ("pes18-x360-opaque-section-index.csv", ["record_index", "record_offset", "first_16_bytes_hex", "record_sha256"]),
         "competition_entries": ("pes18-x360-competition-entry-sequence.csv", ["record_index", "record_offset", "raw_value_hex", "value_be_candidate", "status"]),
     }
