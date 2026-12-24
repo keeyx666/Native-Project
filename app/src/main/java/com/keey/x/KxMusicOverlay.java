@@ -262,22 +262,33 @@ public final class KxMusicOverlay {
         int[] in = insets();
         SharedPreferences p = a.getSharedPreferences(POS, 0);
         boolean right = p.getBoolean("right", false);
-        float frac = p.getFloat("y", 1f);
-        // index.html Pengaturan › Tombol musik: ukuran (60–160%) dan bagian yang terlihat (30–100%).
-        int size = Math.round(dp(44) * Math.max(60, Math.min(160, p.getInt("size", 100))) / 100f);
-        int hide = Math.round(size * (1f - Math.max(30, Math.min(100, p.getInt("show", 100))) / 100f));
-        int top = in[1] + dp(land ? 60 : 70);
-        int bottom = hgt - in[3] - size - dp(84);
-        int y = Math.round(top + (bottom - top) * Math.max(0f, Math.min(1f, frac)));
-        // Lanskap: menu tab ada di kiri (92 dp), jadi piringan di kiri digeser ke luar menu.
-        int leftEdge = in[0] + (land ? dp(96) : dp(12)) - hide;
-        int x = right ? w - in[2] - size - dp(12) + hide : leftEdge;
+        int sizePct = Math.max(60, Math.min(160, p.getInt("size", 100)));
+        int showPct = Math.max(30, Math.min(100, p.getInt("show", 88)));
+        int size = Math.round(dp(44) * sizePct / 100f);
+        int hide = MusicOverlayPositionPolicy.hiddenPixels(size, showPct);
+
+        // Sama dengan mdock() di index.html: dock ke sisi layar tanpa offset tambahan.
+        int x = MusicOverlayPositionPolicy.dockX(w, size, hide, right);
+        int finalY;
+        if (p.contains("y")) {
+            // Pertahankan posisi rasio yang tersimpan dari versi native sebelumnya.
+            int top = in[1] + dp(land ? 60 : 70);
+            int bottom = hgt - in[3] - size - dp(84);
+            float frac = Math.max(0f, Math.min(1f, p.getFloat("y", 0.72f)));
+            finalY = MusicOverlayPositionPolicy.clampTop(
+                    Math.round(top + (bottom - top) * frac), hgt, size);
+        } else {
+            // Posisi awal index.html: y = 79% tinggi viewport - setengah tombol.
+            finalY = MusicOverlayPositionPolicy.clampTop(
+                    MusicOverlayPositionPolicy.defaultTop(hgt, dp(22)), hgt, size);
+        }
+
         FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) disc.getLayoutParams();
-        int finalY = Math.max(top, Math.min(bottom, y));
-        // Posisi bebas hasil geseran pengguna (bagian dari lebar / tinggi layar).
+        // Posisi hasil geseran pengguna tetap menggunakan koordinat relatif viewport.
         if (p.contains("fx")) {
             x = Math.max(-hide, Math.min(w - size + hide, Math.round(w * p.getFloat("fx", 0f))));
-            finalY = Math.max(in[1], Math.min(hgt - in[3] - size, Math.round(hgt * p.getFloat("fy", 0.72f))));
+            finalY = MusicOverlayPositionPolicy.clampTop(
+                    Math.round(hgt * p.getFloat("fy", 0.72f)), hgt, size);
         }
         lp.width = size;
         lp.height = size;
@@ -2342,7 +2353,7 @@ public final class KxMusicOverlay {
             if (tCur != null) tCur.setText(time(pos));
         }
         if (tDur != null) tDur.setText(time(Math.max(0, dur)));
-        if (seek != null) seek.setEnabled(dur > 0);
+        if (seek != null) seek.setEnabled(MusicOverlayProgressPolicy.canSeek(dur));
         if (!vol.isPressed()) vol.setProgress(MusicPlaybackService.getVolumePercent(a));
         syncMute();
 

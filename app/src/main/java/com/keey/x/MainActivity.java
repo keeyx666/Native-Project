@@ -1519,7 +1519,34 @@ public final class MainActivity extends Activity {
         floatingMusicHandler.removeCallbacks(floatingMusicSync);
         super.onPause();
     }
-    @Override protected void onDestroy() { floatingMusicUiActive = false; MusicPlaybackService.removePlaybackStateListener(floatingMusicPlaybackListener); floatingMusicHandler.removeCallbacksAndMessages(null); if(floatingMusicPopup!=null){floatingMusicPopup.dismiss();floatingMusicPopup=null;} try { if(floatingMusicButton!=null && floatingMusicButton.getParent() instanceof android.view.ViewGroup) ((android.view.ViewGroup)floatingMusicButton.getParent()).removeView(floatingMusicButton); } catch(RuntimeException ignored){} super.onDestroy(); }
+    @Override protected void onDestroy() {
+        floatingMusicUiActive = false;
+        MusicPlaybackService.removePlaybackStateListener(floatingMusicPlaybackListener);
+        floatingMusicHandler.removeCallbacksAndMessages(null);
+        autosaveHandler.removeCallbacksAndMessages(null);
+        if (floatingMusicPopup != null) {
+            try { floatingMusicPopup.dismiss(); } catch (RuntimeException ignored) { }
+            floatingMusicPopup = null;
+        }
+        // Activity lama tidak boleh menerima event playback atau meninggalkan View overlay
+        // setelah rotasi / konfigurasi layar membuat Activity baru.
+        KxMusicOverlay oldOverlay = musicOverlay;
+        musicOverlay = null;
+        if (oldOverlay != null) {
+            try {
+                oldOverlay.setActive(false);
+                oldOverlay.dispose();
+            } catch (RuntimeException ignored) { }
+        }
+        try {
+            if (floatingMusicButton != null
+                    && floatingMusicButton.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) floatingMusicButton.getParent()).removeView(floatingMusicButton);
+            }
+        } catch (RuntimeException ignored) { }
+        floatingMusicButton = null;
+        super.onDestroy();
+    }
 
     private void showMusicScreen() {
         if (!VipStatus.active(this)) {

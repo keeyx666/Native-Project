@@ -108,7 +108,8 @@ public final class NowPlayingPanel extends LinearLayout {
         MusicNow.Snap s = MusicNow.poll(c, true);
         SharedPreferences sp = c.getSharedPreferences("keeyx_native_music", 0);
         String st = sp.getString("ui_state", "");
-        boolean playing = "Playing".equals(st);
+        // State berjalan mengikuti MediaPlayer aktif, bukan cache ui_state yang dapat tertinggal.
+        boolean playing = MusicPlaybackService.isPlaying();
         int size = sp.getInt("ui_queue_size", 0);
         int idx = sp.getInt("queue_index", 0);
         boolean has = size > 0 && s.uri.length() > 0;
