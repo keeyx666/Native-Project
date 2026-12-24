@@ -37,3 +37,21 @@ The automated tests cover direct raw EDIT data, a full PESX fallback fixture, re
 ## Status
 
 Implementation is complete only after the branch CI run confirms the new tests and produces actual source-audit reports. A `payload_rejected` result remains a valid diagnostic outcome, not a parsed roster. No full PES18 database or complete stats/transfer update is claimed by this phase.
+
+## Actual callname ZIP source result (2026-12-24)
+
+Targeted audit run [51525377238](https://github.com/keeyx666/Native-Project/actions/runs/51525377238) completed successfully, and all five format tests passed. The real source member was extracted and hashed, but its player table did **not** pass either currently supported interpretation:
+
+- Member: `pes18_elitevippatch_upd2627_callname/SAVE DATA/EDIT00000000/data.bin`
+- Size: `5,203,344` bytes
+- SHA-256: `be219373d7bfbdb3f95a97a424ebac08662e59fb90bc2dc77ce8e3601184d078`
+- Raw EDIT parser: rejected because the field at the documented player-count offset resolves to `29,515`, above the parser's `20,000` safety limit.
+- Full PESX parser: rejected because the supplied member does not identify itself as an EDIT PESX wrapper.
+
+This is a format mismatch, not proof that the patch contains no player data. Do not patch the offset, relax the count limit, or export guessed records. The next step is to inspect the exact data-block wrapper/schema and compare the ZIP member with the separate STFS-contained save data. The targeted workflow now retains the raw member and the parser's diagnostic report in its CI artifact for that investigation.
+
+## Additional CPK mapper cross-check
+
+The older `feature/pes18-cpk-toc-mapper` branch already contained a basic CPK header/TOC mapper. The current `KeeyX-Update` version is more advanced: it parses CRI UTF tables, extracts a bounded `PlayerAppearance.bin` index when available, and inspects selected nested face CPKs. Its appearance index provides 32-bit player references from fixed 60-byte records; it does not provide player names, ratings, positions, abilities, or transfer data by itself. The branch work was therefore reused as an ID/appearance evidence path, not treated as a complete roster source.
+
+The full RAR audit also needs to be read conservatively: 36/36 outer STFS CPK packages matched the active DpFileList filenames, while only 19 inner CPK directory inventories parsed, 16 were partial, and 1 failed. That is not a full semantic extraction of all player database files.

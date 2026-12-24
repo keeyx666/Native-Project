@@ -633,9 +633,12 @@ jobs:
             reports/*.json
             reports/*.csv
             reports/*-acb-analysis/**
+            reports/callname-patch-edit-data/**
             reports/callname-Tutorial.txt
             work/base-audio/audio-extraction-manifest.json
             work/callname-audio/audio-extraction-manifest.json
+            work/save-data/EDIT00000000-data.bin
+            work/save-data/EDIT00000000-data.inf
             work/extracted-members.json
           if-no-files-found: error
           retention-days: 14
