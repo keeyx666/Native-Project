@@ -47,16 +47,20 @@ public final class KxAudioOut {
             }
             if (bt != null) {
                 int btType = bt.getType();
-                boolean btSpeaker = btType == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP
-                        || (Build.VERSION.SDK_INT >= 31 && btType == AudioDeviceInfo.TYPE_BLE_SPEAKER);
-                // Classify from the active route even when the user has not granted
-                // BLUETOOTH_CONNECT yet. A denied name lookup must not hide Bluetooth.
-                String fallback = btSpeaker ? "Speaker Bluetooth" : "Headset Bluetooth";
+                boolean bleSpeaker = Build.VERSION.SDK_INT >= 31 && btType == AudioDeviceInfo.TYPE_BLE_SPEAKER;
+                boolean bleHeadset = Build.VERSION.SDK_INT >= 31 && btType == AudioDeviceInfo.TYPE_BLE_HEADSET;
+                // A2DP is used by both speakers and headphones, so never label every
+                // A2DP route as a speaker. Prefer the product name where the route API
+                // does not publish a distinct device class.
+                String fallback = bleSpeaker ? "Speaker Bluetooth"
+                        : bleHeadset ? "Headset Bluetooth" : "Audio Bluetooth";
                 try {
                     CharSequence n = bt.getProductName();
                     in.name = n == null ? fallback : n.toString();
                 } catch (SecurityException denied) { in.name = fallback; }
-                in.type = btSpeaker ? "bt_speaker" : isTwsName(in.name) ? "bt_tws" : "bt_headset";
+                boolean tws = isTwsName(in.name);
+                boolean speaker = bleSpeaker || (!bleHeadset && isSpeakerName(in.name));
+                in.type = tws ? "bt_tws" : speaker ? "bt_speaker" : "bt_headset";
                 in.battery = btBattery(c, bt);
             } else if (wired != null) {
                 in.type = "headset";
@@ -72,16 +76,28 @@ public final class KxAudioOut {
         return in;
     }
 
+    /** A2DP is generic; use conservative product-name hints instead of mislabelling headphones as speakers. */
+    private static boolean isSpeakerName(String name) {
+        if (name == null) return false;
+        String n = name.toLowerCase(java.util.Locale.ROOT)
+                .replace('-', ' ').replace('_', ' ');
+        return n.contains("speaker") || n.contains("soundbar") || n.contains("boombox")
+                || n.contains("partybox") || n.contains("sound tower")
+                || n.contains("jbl flip") || n.contains("jbl charge") || n.contains("jbl go")
+                || n.contains("sony srs") || n.contains("marshall emberton")
+                || n.contains("ue boom") || n.contains("ultimate ears")
+                || n.contains("soundcore motion") || n.contains("stormbox");
+    }
+
     /** Best-effort name hint only: Android does not expose a universal TWS device category. */
     private static boolean isTwsName(String name) {
         if (name == null) return false;
         String n = name.toLowerCase(java.util.Locale.ROOT)
                 .replace('-', ' ').replace('_', ' ');
-        return n.contains("tws") || n.contains("earbud") || n.contains("airpods")
-                || n.contains("galaxy buds") || n.contains("redmi buds")
-                || n.contains("pixel buds") || n.contains("freebuds")
-                || n.contains("earbuds") || n.contains("soundcore liberty")
-                || n.contains("jabra elite") || n.contains("wf 1000");
+        return n.contains("tws") || n.contains("earbud") || n.contains("earbuds")
+                || n.contains("airpods") || n.contains("buds") || n.contains("freebuds")
+                || n.contains("soundcore liberty") || n.contains("jabra elite")
+                || n.contains("wf 1000");
     }
 
     private static int btBattery(Context c, AudioDeviceInfo d) {
