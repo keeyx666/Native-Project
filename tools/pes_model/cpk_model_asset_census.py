@@ -307,7 +307,16 @@ def census_cpk(
         row for row in results
         if row.get("status") == "model_v19_structurally_validated"
     ]
+    body_skl_rows = [
+        row for row in results
+        if row.get("status") == "skl_structurally_validated"
+    ]
+    body_skl_names = set()
+    for skeleton_row in body_skl_rows:
+        body_skl_names.update((skeleton_row.get("skeleton") or {}).get("bone_names", []))
+
     torso_candidates = []
+    body_core_rig_candidates = []
     for row in model_rows:
         bone_names = set(row.get("bone_names", []))
         active = set()
@@ -318,6 +327,7 @@ def census_cpk(
                         parts = key.split(":", 2)
                         if len(parts) == 3:
                             active.add(parts[2])
+
         torso_names = {
             "sk_belly", "sk_chest", "sk_spine", "sk_pelvis",
             "sk_waist", "sk_abdomen", "sk_upperbody", "sk_lowerbody",
@@ -331,6 +341,52 @@ def census_cpk(
         row["meshes_with_torso_bone_groups"] = mesh_groups
         if weighted or mesh_groups:
             torso_candidates.append(row["path"])
+
+        core_present = sorted(bone_names & CORE_RIG_BONES)
+        active_core = sorted(active & CORE_RIG_BONES)
+        skl_overlap = sorted(bone_names & body_skl_names)
+        skl_missing = sorted(bone_names - body_skl_names) if body_skl_names else []
+        row["active_bone_names"] = sorted(active)
+        row["core_rig_bones_present"] = core_present
+        row["active_core_rig_bones"] = active_core
+        row["body_skl_exact_name_overlap_count"] = len(skl_overlap)
+        row["body_skl_missing_bone_names"] = skl_missing
+        row["body_core_rig_coverage"] = {
+            "bone_names_present": len(core_present),
+            "active_weighted_core_bones": len(active_core),
+            "expected_core_bone_count": len(CORE_RIG_BONES),
+        }
+
+        # Broad rig evidence only: this does not prove anatomical skin or a complete player.
+        is_core_candidate = (
+            len(core_present) >= 14
+            and len(active_core) >= 12
+            and "sk_belly" in active
+            and "sk_chest" in active
+            and row.get("path_category") != "face"
+        )
+        row["full_body_rig_coverage_candidate"] = is_core_candidate
+        if is_core_candidate:
+            body_core_rig_candidates.append(row["path"])
+
+        # Record companion MTL/XML/texture inventory without extracting or assigning it.
+        model_path = PurePosixPath(row["path"])
+        prefix = model_path.stem.casefold()
+        companions = []
+        for entry in directory_entries:
+            other = safe_cpk_path(entry.get("path"))
+            if other.parent != model_path.parent:
+                continue
+            if other.suffix.casefold() not in {".mtl", ".xml", ".dds", ".ftex"}:
+                continue
+            if other.stem.casefold() == prefix or other.stem.casefold().startswith(prefix + "_"):
+                companions.append({
+                    "path": other.as_posix(),
+                    "file_size": entry.get("file_size"),
+                    "extract_size": entry.get("extract_size"),
+                    "extension": other.suffix.casefold(),
+                })
+        row["material_companion_assets"] = sorted(companions, key=lambda x: x["path"].casefold())
 
     source_hash = hashlib.sha256()
     with cpk_path.open("rb") as source:
@@ -356,6 +412,9 @@ def census_cpk(
         "skl_structurally_validated_count": sum(
             row.get("status") == "skl_structurally_validated" for row in results
         ),
+        "body_skl_bone_count": len(body_skl_names),
+        "full_body_rig_coverage_candidate_count": len(body_core_rig_candidates),
+        "full_body_rig_coverage_candidates": body_core_rig_candidates,
         "torso_candidate_count": len(torso_candidates),
         "torso_candidates": torso_candidates,
         "entries": results,
