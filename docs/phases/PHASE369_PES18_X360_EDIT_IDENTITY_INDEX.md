@@ -206,3 +206,21 @@ This is an independent post-run validation of the WESYS files in this artifact, 
 The fallback run finished successfully. Its X360 profile accepted the RAR save after the generic PC/PESX interpretations rejected it. The resulting identity CSV has SHA-256 `f60eba26998ca22fb1179c234d87433d25272586d903c85e4b432f368385d35e` and matches the earlier callname-ZIP identity CSV byte for byte. The 19,315 row-by-row identity matches mean the different `data.bin` hashes do not create a different player identity snapshot in the fields currently indexed.
 
 The fallback intentionally remains identity-only: attributes are `not_decoded`, numeric player-ID byte order remains `selected=null`, and team assignments/transfers are not decoded. The equality of the raw four-byte player-ID and appearance-reference fields in 19,191 rows confirms byte-level field linkage within each record; it does not independently establish the numeric byte order or map all rows into the current DT36 appearance index.
+
+
+## Exact-name callname token candidates against the X360 identity index
+
+A conservative discovery helper was added:
+
+- `tools/pes_model/pes18_callname_x360_name_crosscheck.py`
+- `tools/pes_model/tests/test_pes18_callname_x360_name_crosscheck.py`
+
+Using the 4,653-row callname token candidate CSV and the verified 19,315-row X360 identity CSV, exact normalized full-name/shirt-name matching produced:
+
+- 1,553 tokens with exactly one X360 record candidate.
+- 534 tokens with multiple exact-name X360 candidates (typically short or shared surnames).
+- 2,566 tokens with no exact normalized name match.
+
+The counts partition all 4,653 tokens. This is only a text-equality candidate list: a unique shirt-name match does not establish that the sound resource belongs to that player, and a surname collision is not forced to one record. The CSV retains record index, raw player ID bytes, both LE/BE numeric candidates, and source cue metadata so future evidence can be attached without losing ambiguity. `id_semantics_status` remains `not_established` and `id_endianness_selected` remains blank.
+
+The parser regression workflow [run 51543487876](https://github.com/keeyx666/Native-Project/actions/runs/51543487876) passed: Python compilation succeeded and all 36 tests passed, including exact-name unique/ambiguous/unmatched cases, duplicate-token reporting, real CPK TOC schema recognition, and rejection of ETOC/ITOC/GTOC metadata as filename directories.
