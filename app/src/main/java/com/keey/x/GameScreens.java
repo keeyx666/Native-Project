@@ -6628,10 +6628,13 @@ public final class GameScreens implements GameShell.Renderer {
         hero.addView(refresh,ui.margins(0,12,0,0));
         hero.addView(register,ui.margins(0,8,0,0));
         page.addView(hero);
-        TextView totals=addLeaguePanel(page,"RINGKASAN MUSIM","Statistik akun dan pencapaian","Gelar 0 · Podium 0\nPromosi 0 · Degradasi 0\nPoin KeeyX 0");
-        TextView league=addLeaguePanel(page,"LIGA SAYA","Divisi · grup · peserta","Belum ada keanggotaan liga aktif.");
-        TextView table=addLeaguePanel(page,"KLASEMEN","Peringkat klub di musim berjalan","Klasemen akan tampil setelah terdaftar.");
-        TextView fixtures=addLeaguePanel(page,"JADWAL PERTANDINGAN","38 ronde · kandang dan tandang","Jadwal pertandingan akan tampil di sini.");
+        LinearLayout overviewLeft=ui.vbox(),overviewRight=ui.vbox();
+        TextView totals=addLeaguePanel(overviewLeft,"RINGKASAN MUSIM","Statistik akun dan pencapaian","Gelar 0 · Podium 0\nPromosi 0 · Degradasi 0\nPoin KeeyX 0");
+        TextView league=addLeaguePanel(overviewLeft,"LIGA SAYA","Divisi · grup · peserta","Belum ada keanggotaan liga aktif.");
+        TextView table=addLeaguePanel(overviewRight,"KLASEMEN","Peringkat klub di musim berjalan","Klasemen akan tampil setelah terdaftar.");
+        TextView fixtures=addLeaguePanel(overviewRight,"JADWAL PERTANDINGAN","38 ronde · kandang dan tandang","Jadwal pertandingan akan tampil di sini.");
+        page.addView(ui.columns(land,new float[]{1f,1f},overviewLeft,overviewRight),
+                ui.margins(0,0,0,10));
         android.widget.Button calendar=ui.button("Kalender musim & agenda ronde",false);
         page.addView(calendar,ui.margins(0,6,0,0));
         calendar.setOnClickListener(v->showOnlineSeasonCalendar());
