@@ -711,6 +711,12 @@ public final class KxMasterLeague {
         return ViewportOrientationPolicy.isLandscape(dm.widthPixels, dm.heightPixels, configuredLandscape);
     }
 
+    int availableContentWidthPx() {
+        GameShell bound = shellRef;
+        if (bound != null) return bound.availableContentWidthPx();
+        return Math.max(1, a.getResources().getDisplayMetrics().widthPixels);
+    }
+
     View emptyPanel(String s) {
         LinearLayout b = new LinearLayout(a);
         b.setGravity(Gravity.CENTER);
@@ -1391,7 +1397,7 @@ public final class KxMasterLeague {
     /** Landscape bila lebar layar > tinggi (sama dengan GameShell.isLandNow). */
     private boolean land() {
         android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        return MusicPanelLayoutPolicy.useLandscapeColumns(dm.widthPixels, dm.heightPixels, dm.density);
+        return MusicPanelLayoutPolicy.useLandscapeColumns(availableContentWidthPx(), dm.heightPixels, dm.density);
     }
 
     private View schedule() throws JSONException {
