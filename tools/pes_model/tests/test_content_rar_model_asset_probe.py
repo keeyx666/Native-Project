@@ -53,6 +53,26 @@ class ModelAssetPathTests(unittest.TestCase):
         }
         self.assertTrue(MODULE.is_cpk_directory_table(real_toc))
 
+    def test_directory_toc_accepts_utf_parser_column_objects(self):
+        real_toc = {
+            "table_name": "CpkTocInfoEx",
+            "columns": [
+                {"name": "DirName", "flags": 0x50, "constant": None},
+                {"name": "FileName", "flags": 0x50, "constant": None},
+                {"name": "FileOffset", "flags": 0x50, "constant": None},
+                {"name": "FileSize", "flags": 0x50, "constant": None},
+                {"name": "ExtractSize", "flags": 0x50, "constant": None},
+            ],
+            "rows": [{
+                "DirName": "common/player",
+                "FileName": "Player.bin",
+                "FileOffset": 1024,
+                "FileSize": 128,
+                "ExtractSize": 128,
+            }],
+        }
+        self.assertTrue(MODULE.is_cpk_directory_table(real_toc))
+
     def test_etoc_itoc_gtoc_metadata_are_not_filename_directories(self):
         metadata_tables = [
             {"table_name": "CpkEtocInfo", "columns": ["UpdateDateTime", "LocalDir"],
@@ -126,7 +146,14 @@ class ModelAssetPathTests(unittest.TestCase):
             0: {"table_name": "CpkHeader", "columns": ["TocOffset"], "rows": [header_values]},
             100: {
                 "table_name": "CpkTocInfoEx",
-                "columns": ["DirName", "FileName", "FileOffset", "FileSize", "ExtractSize", "ID"],
+                "columns": [
+                    {"name": "DirName", "flags": 0x50, "constant": None},
+                    {"name": "FileName", "flags": 0x50, "constant": None},
+                    {"name": "FileOffset", "flags": 0x50, "constant": None},
+                    {"name": "FileSize", "flags": 0x50, "constant": None},
+                    {"name": "ExtractSize", "flags": 0x50, "constant": None},
+                    {"name": "ID", "flags": 0x50, "constant": None},
+                ],
                 "rows": [{
                     "DirName": "common/character1/model",
                     "FileName": "player.model",
