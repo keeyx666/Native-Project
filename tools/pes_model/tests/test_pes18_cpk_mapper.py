@@ -46,12 +46,14 @@ class CriUtfValueTests(unittest.TestCase):
         body.extend(b"data")
         rows_offset = len(body)
         header = struct.pack(
-            ">4sIIIIIHHI", b"@UTF", len(body) + 24, rows_offset,
+            ">4sIIIIIHHI", b"@UTF", len(body), rows_offset,
             strings_offset, data_offset, 0, 1, 0, 0
         )
         with self.assertRaisesRegex(ValueError, "outside data area"):
             from tools.pes18_cpk_mapper import utf_table
-            utf_table(header + body)
+            # Offsets are relative to byte 8, so the first 24 bytes of
+            # this fixture body represent the remainder of the 32-byte header.
+            utf_table(header + body[24:])
 
     def test_truncated_numeric_value_is_rejected(self):
         with self.assertRaisesRegex(ValueError, "truncated"):
