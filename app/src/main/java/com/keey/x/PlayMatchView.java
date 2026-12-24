@@ -586,7 +586,7 @@ public final class PlayMatchView extends View {
         }
         exit.setOnClickListener(x -> askQuit.run());
         LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        blp.setMargins(8, 8, 0, 0);
+        blp.setMargins(dp(a, 8), dp(a, 8), 0, 0);
         bar.addView(pause, blp);
         if (spectator) {
             bar.addView(speed, blp);
@@ -621,6 +621,10 @@ public final class PlayMatchView extends View {
         return d;
     }
 
+
+    private static int dp(Context context, float value) {
+        return Math.round(value * context.getResources().getDisplayMetrics().density);
+    }
 
     /** Camera controls are available during the AI spectator match and persist between fixtures. */
     private static void showCameraSettings(Activity activity, FilamentMatchSceneView scene) {
