@@ -157,8 +157,32 @@ def summarize_member_names(names: list[str]) -> dict:
 
 def inspect_zip_file(fileobj) -> dict:
     with zipfile.ZipFile(fileobj) as archive:
-        names = [info.filename for info in archive.infolist()]
-    return summarize_member_names(names)
+        infos = archive.infolist()
+        names = [info.filename for info in infos]
+        summary = summarize_member_names(names)
+        cpk_metadata = [
+            {
+                "path": info.filename,
+                "file_size": info.file_size,
+                "compressed_size": info.compress_size,
+                "compression_method": info.compress_type,
+                "crc32": f"{info.CRC:08x}",
+                "header_offset": info.header_offset,
+                "encrypted": bool(info.flag_bits & 0x1),
+            }
+            for info in infos
+            if info.filename.lower().endswith(".cpk")
+        ]
+    summary["cpk_member_metadata"] = cpk_metadata
+    summary["cpk_stored_member_count"] = sum(
+        row["compression_method"] == zipfile.ZIP_STORED
+        for row in cpk_metadata
+    )
+    summary["cpk_deflated_member_count"] = sum(
+        row["compression_method"] == zipfile.ZIP_DEFLATED
+        for row in cpk_metadata
+    )
+    return summary
 
 
 def fetch_release_manifest() -> dict:
