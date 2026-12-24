@@ -86,6 +86,37 @@ class DatabasePathSummaryTests(unittest.TestCase):
         self.assertEqual(len(summary["directory_entries"]), 3)
 
 
+class InnerCpkInventoryClassificationTests(unittest.TestCase):
+    def test_requires_usable_directory_schema_not_only_toc_packet_name(self):
+        valid = {
+            "directory_entry_count": 4,
+            "directory_table_validation": {"usable_table_count": 1},
+            "packets": [{"kind": "TOC_HDR", "table_name": "CpkTocInfoEx"}],
+        }
+        self.assertEqual(MODULE.classify_inner_cpk_inventory(valid), "parsed")
+
+        unresolved_columns = {
+            "directory_entry_count": 0,
+            "directory_table_validation": {
+                "toc_table_count": 1,
+                "usable_table_count": 0,
+            },
+            "packets": [{"kind": "TOC_HDR", "table_name": "CpkTocInfoEx"}],
+        }
+        self.assertEqual(MODULE.classify_inner_cpk_inventory(unresolved_columns), "partial")
+
+    def test_unresolved_toc_packet_remains_partial(self):
+        report = {
+            "directory_entry_count": 0,
+            "directory_table_validation": {
+                "toc_table_count": 0,
+                "usable_table_count": 0,
+                "unresolved_toc_packets": [{"kind": "TOC_HDR", "status": "unresolved"}],
+            },
+        }
+        self.assertEqual(MODULE.classify_inner_cpk_inventory(report), "partial")
+
+
 class AuditExitCodeTests(unittest.TestCase):
     def test_partial_inner_cpk_inventory_does_not_block_follow_on_audits(self):
         report = {
