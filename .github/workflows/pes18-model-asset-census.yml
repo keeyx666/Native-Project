@@ -154,7 +154,8 @@ jobs:
             if [ "$asset" = "dt33_x36.cpk" ]; then
               python - <<'PY'
           import hashlib,json,pathlib
-          from tools.pes_model.pes18_playersuit_skin_glb_export import read_entry_payload
+          from tools.pes_model.pes18_x360_database_extract import cpk_entry_absolute_range
+          from tools.pes_model.crilayla import extract_cpk_payload
           cpk=pathlib.Path("work/dt33_x36.cpk")
           inv=json.loads(pathlib.Path("reports/dt33_x36.cpk.inventory.json").read_text())
           prefix="common/character0/model/character/boots/"
@@ -164,14 +165,25 @@ jobs:
           for entry in entries:
               path=str(entry.get("path",""))
               if not path.startswith(prefix): continue
-              payload,source,details=read_entry_payload(
-                  cpk,inv["header_values"],entries,path)
+              absolute,stored_size,extract_size=cpk_entry_absolute_range(
+                  inv["header_values"],entry,cpk.stat().st_size)
+              with cpk.open("rb") as stream:
+                  stream.seek(absolute)
+                  stored=stream.read(stored_size)
+              if len(stored)!=stored_size:
+                  raise SystemExit(f"{path}: short read from pinned CPK source")
+              payload,codec=extract_cpk_payload(
+                  stored,stored_size=stored_size,extract_size=extract_size,
+                  max_output_size=64*1024*1024)
               target=root/path
               target.parent.mkdir(parents=True,exist_ok=True)
               target.write_bytes(payload)
               rows.append({
-                "path":path,"source":source,"stored_bytes":entry.get("file_size"),
-                "decoded_bytes":len(payload),"sha256":hashlib.sha256(payload).hexdigest(),
+                "path":path,"source":"cpk_entry_payload","cpk_codec":codec,
+                "absolute_offset":absolute,"stored_bytes":stored_size,
+                "extract_bytes":extract_size,"decoded_bytes":len(payload),
+                "sha256":hashlib.sha256(payload).hexdigest(),
+                "wesys_wrapper_present":len(payload)>=8 and payload[3:8]==b"WESYS",
                 "output":str(target)
               })
           if not any(row["path"].endswith("/BootsList.bin") for row in rows):
