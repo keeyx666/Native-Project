@@ -224,3 +224,20 @@ Using the 4,653-row callname token candidate CSV and the verified 19,315-row X36
 The counts partition all 4,653 tokens. This is only a text-equality candidate list: a unique shirt-name match does not establish that the sound resource belongs to that player, and a surname collision is not forced to one record. The CSV retains record index, raw player ID bytes, both LE/BE numeric candidates, and source cue metadata so future evidence can be attached without losing ambiguity. `id_semantics_status` remains `not_established` and `id_endianness_selected` remains blank.
 
 The parser regression workflow [run 51543487876](https://github.com/keeyx666/Native-Project/actions/runs/51543487876) passed: Python compilation succeeded and all 36 tests passed, including exact-name unique/ambiguous/unmatched cases, duplicate-token reporting, real CPK TOC schema recognition, and rejection of ETOC/ITOC/GTOC metadata as filename directories.
+
+## Independent save-snapshot identity cross-check — 2026-12-24
+
+The X360 identity index was independently generated from two different release inputs:
+
+- Callname ZIP member `SAVE DATA/EDIT00000000/data.bin`: 5,203,344 bytes; SHA-256 `be219373d7bfbdb3f95a97a424ebac08662e59fb90bc2dc77ce8e3601184d078`.
+- `content.rar` STFS save member `EDIT00000000/data.bin`: 5,203,344 bytes; SHA-256 `46c74d001c93d086c283e910b399b8eae3bf7e77deee14acb27f0d5c0373ab3b`.
+
+The two raw `data.bin` payloads are not byte-identical (their SHA-256 values differ). However, the independently generated identity CSVs are byte-identical: SHA-256 `f60eba26998ca22fb1179c234d87433d25272586d903c85e4b432f368385d35e`. All 19,315 rows match across every exported identity field:
+
+- record index and record offset;
+- raw four-byte player-ID field;
+- LE and BE numeric candidates (both retained, neither selected);
+- player name and shirt name;
+- raw appearance-reference bytes, both numeric candidates, and presence flag.
+
+This is strong cross-source corroboration of the **identity-table extraction** for these two save snapshots. It does not make the two underlying saves identical, settle the player-ID byte order, validate attributes or team assignments, or close the separate PlayerAppearance set-coverage gap. No new player mapping is inferred from this comparison.
