@@ -234,11 +234,14 @@ def census_cpk(
                         probe_path.write_bytes(cpk_decoded)
                         try:
                             skl = parse_skl(probe_path)
+                            skl_header = skl.get("header", {})
+                            skl_records = skl.get("records", [])
                             item["skeleton"] = {
-                                "bone_count": skl.get("bone_count"),
-                                "record_size": skl.get("record_size"),
-                                "sha256": skl.get("decoded_sha256"),
-                                "names": [r.get("name") for r in skl.get("bones", [])],
+                                "bone_count": skl_header.get("bone_count"),
+                                "record_size_bytes": skl_header.get("record_size_bytes"),
+                                "decoded_sha256": skl.get("decoded_sha256"),
+                                "root_count": (skl.get("validation") or {}).get("root_count"),
+                                "bone_names": [r.get("name") for r in skl_records],
                             }
                             item["status"] = "skl_structurally_validated"
                         except Exception as exc:
