@@ -298,18 +298,25 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
         self.assertEqual(observed["inner_magic"], b"CPK ")
         self.assertEqual(used, len(stfs_bytes))
 
-    def test_rejects_stfs_package_with_multiple_inner_cpks(self):
+    def test_scans_each_cpk_in_multi_cpk_stfs_package(self):
+        cpk_payloads = {
+            "one.cpk": b"CPK " + bytes(range(1, 80)),
+            "two.cpk": b"CPK " + bytes(range(80, 160)),
+        }
         stfs_bytes = b"CON " + bytes(256)
-        archive_bytes = make_zip("nested/AMBIGUOUS.cpk", stfs_bytes)
+        archive_bytes = make_zip("nested/DUAL.cpk", stfs_bytes)
+        observed = {"entries": [], "display_names": []}
 
-        class AmbiguousStfsPackage:
+        class MultiCpkStfsPackage:
             def __init__(self, path):
                 self.magic = "CON "
                 self.title_id = 0x4A3007D3
                 self.content_type = 1
+                self.layout = "persistent"
+                self.display_name = "PES 2018 Dual CPK DLC"
                 self.entries = [
-                    {"name": "one.cpk", "directory": False, "size": 16},
-                    {"name": "two.cpk", "directory": False, "size": 16},
+                    {"name": name, "directory": False, "size": len(payload)}
+                    for name, payload in cpk_payloads.items()
                 ]
 
             def __enter__(self):
@@ -318,12 +325,40 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
             def __exit__(self, exc_type, exc, tb):
                 return False
 
+            def read_entry_range(self, entry, offset, length):
+                name = entry["name"]
+                observed["entries"].append(name)
+                return cpk_payloads[name][offset:offset + length]
+
+        def fake_inventory(read_at, file_size, display_name):
+            observed["display_names"].append(display_name)
+            magic = read_at(0, 4)
+            self.assertEqual(magic, b"CPK ")
+            has_player_table = display_name.endswith("::one.cpk")
+            candidates = ([{
+                "path": "common/etc/pesdb/Player.bin",
+                "file_size": 128,
+                "extract_size": 128,
+                "file_offset": 4096,
+                "id": 1,
+            }] if has_player_table else [])
+            return {
+                "header_values": {"CpkMode": 3},
+                "directory_entry_count": 1,
+                "directory_table_validation": {"usable_table_count": 1},
+                "database_path_candidate_count": len(candidates),
+                "database_path_candidates": candidates,
+                "packets": [{"kind": "TOC_HDR", "table_name": "CpkTocInfo"}],
+                "limitations": ["metadata only"],
+            }
+
         with self._patch_range_source(archive_bytes), patch(
             "tools.pes_model.pes18_release_nested_cpk_inventory.StfsPackage",
-            AmbiguousStfsPackage,
+            MultiCpkStfsPackage,
         ), patch(
-            "tools.pes_model.pes18_release_nested_cpk_inventory.inventory_cpk_reader"
-        ) as inventory:
+            "tools.pes_model.pes18_release_nested_cpk_inventory.inventory_cpk_reader",
+            side_effect=fake_inventory,
+        ):
             report, used = inspect_zip_asset(
                 "https://github.com/keeyx666/Native-Project/releases/download/tag/patch.zip",
                 "patch.zip",
@@ -332,11 +367,24 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
                 remaining_budget_bytes=1024,
             )
 
-        self.assertEqual(report["status"], "partial")
-        self.assertEqual(report["cpk_failed_count"], 1)
-        self.assertIn("found 2 among 2 files", report["members"][0]["error"])
+        member = report["members"][0]
+        self.assertEqual(report["status"], "complete")
+        self.assertEqual(report["cpk_parsed_count"], 1)
+        self.assertEqual(report["inner_cpk_count"], 2)
+        self.assertEqual(report["inner_cpk_parsed_count"], 2)
+        self.assertEqual(report["database_path_candidate_count"], 1)
+        self.assertEqual(member["wrapper_type"], "stfs")
+        self.assertEqual(member["container"]["inner_cpk_count"], 2)
+        self.assertEqual(
+            [row["member"] for row in member["inner_cpk_reports"]],
+            [
+                "patch.zip!/nested/DUAL.cpk::one.cpk",
+                "patch.zip!/nested/DUAL.cpk::two.cpk",
+            ],
+        )
+        self.assertEqual(observed["entries"], ["one.cpk", "one.cpk", "two.cpk", "two.cpk"])
+        self.assertEqual(len(observed["display_names"]), 2)
         self.assertEqual(used, len(stfs_bytes))
-        inventory.assert_not_called()
 
 
 if __name__ == "__main__":
