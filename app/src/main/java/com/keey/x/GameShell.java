@@ -823,7 +823,7 @@ public final class GameShell {
 
         LinearLayout identity = ui.hbox();
         // The bottom inset is supplied by the action grid so the header matches the legacy row gap.
-        identity.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), 0);
+        identity.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(4));
         identity.setGravity(Gravity.CENTER_VERTICAL);
         identity.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         identity.setClipChildren(false);
@@ -836,17 +836,17 @@ public final class GameShell {
             brandMark.setImageResource(R.drawable.keeyx_icon);
             brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
             appMark.addView(brandMark,
-                    new FrameLayout.LayoutParams(ui.dp(68), ui.dp(68), Gravity.CENTER));
+                    new FrameLayout.LayoutParams(ui.dp(56), ui.dp(56), Gravity.CENTER));
             appMark.setContentDescription("Logo KeeyX");
         } else {
             CrestView clubMark = new CrestView(a);
             bindMyCrest(clubMark);
             appMark.addView(clubMark,
-                    new FrameLayout.LayoutParams(ui.dp(68), ui.dp(68), Gravity.CENTER));
+                    new FrameLayout.LayoutParams(ui.dp(56), ui.dp(56), Gravity.CENTER));
             appMark.setContentDescription("Logo klub aktif");
             appMark.setOnClickListener(vw -> open("club", null));
         }
-        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(68), ui.dp(68));
+        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(56), ui.dp(56));
         markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
         identity.addView(appMark, markLp);
@@ -855,28 +855,20 @@ public final class GameShell {
         if (musicTab()) {
             col.addView(musikLogo(30), new LinearLayout.LayoutParams(-2, ui.dp(30)));
         } else {
-            // Match the legacy .ttl treatment: a thin accent outline around the KeeyX wordmark.
-            LinearLayout wordmark = ui.hbox();
-            wordmark.setGravity(Gravity.CENTER_VERTICAL);
-            wordmark.setClipChildren(false);
-            wordmark.setClipToPadding(false);
-            wordmark.setPadding(ui.dp(10), ui.dp(2), ui.dp(10), ui.dp(2));
-            android.graphics.drawable.GradientDrawable wordmarkBg = new android.graphics.drawable.GradientDrawable();
-            wordmarkBg.setColor(android.graphics.Color.TRANSPARENT);
-            wordmarkBg.setCornerRadius(ui.dp(8));
-            wordmarkBg.setStroke(Math.max(1, ui.dp(2)), ui.ACCENT);
-            wordmark.setBackground(wordmarkBg);
-            wordmark.addView(logoText(19), new LinearLayout.LayoutParams(-2, -2));
-            col.addView(wordmark, new LinearLayout.LayoutParams(-2, -2));
+            // Unboxed wordmark lets the crest and club identity define the header.
+            col.addView(logoText(21), new LinearLayout.LayoutParams(-2, -2));
         }
         String[] hi = headerInfo();
-        String sub = host.save() == null ? "Belum ada file" : hi[0] +
-                (hi[1] == null || hi[1].isEmpty() ? "" : " " + hi[1]);
-        TextView st = ui.single(sub, 12, ui.MUTED, false);
-        st.setPadding(ui.dp(2), ui.dp(3), 0, 0);
-        st.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        st.setSingleLine(true);
-        col.addView(st);
+        TextView clubName = ui.single(host.save() == null ? "Football management" : hi[0],
+                12.5f, ui.TEXT, true);
+        clubName.setPadding(0, ui.dp(4), 0, 0);
+        clubName.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        col.addView(clubName);
+        TextView seasonMeta = ui.single(host.save() == null ? "NATIVE EDITION" : hi[1] + "  ·  KEEYX CAREER",
+                9.5f, ui.MUTED, true);
+        seasonMeta.setLetterSpacing(0.10f);
+        seasonMeta.setPadding(0, ui.dp(2), 0, 0);
+        col.addView(seasonMeta);
         identity.addView(col, new LinearLayout.LayoutParams(0, -2, 1f));
 
         // Kolom kontrol kanan mengikuti hdrTidy/hdrRight di index.html:
@@ -891,7 +883,7 @@ public final class GameShell {
         exitBg.setColor(KxUi.alpha(0xFFFF5A5A, 0.12f));
         exitBg.setCornerRadius(ui.dp(99));
         exitBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(0xFFFF7A7A, 0.6f));
-        exit.setBackground(ui.ripple(exitBg, 99));
+        exit.setBackground(ui.ripple(exitBg, 10));
         KxIconView power = new KxIconView(a, "power", 0xFFFF9C9C);
         exit.addView(power, new LinearLayout.LayoutParams(ui.dp(13), ui.dp(13)));
         TextView exitLabel = ui.single("Keluar", 11f, 0xFFFF9C9C, true);
@@ -900,7 +892,7 @@ public final class GameShell {
         exit.addView(exitLabel, exitTextLp);
         exit.setContentDescription("Keluar dari aplikasi KeeyX");
         exit.setOnClickListener(v -> confirmExit());
-        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(32)));
+        controls.addView(exit, new LinearLayout.LayoutParams(ui.dp(72), ui.dp(30)));
 
         LinearLayout controlIcons = ui.hbox();
         controlIcons.setGravity(Gravity.END);
@@ -908,25 +900,25 @@ public final class GameShell {
                 v -> KxPanels.showGlass(a, ui, v, panelNav()));
         View settings = roundIcon("settings", "Pengaturan",
                 v -> KxPanels.showSettings(a, ui, v, panelNav()));
-        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32)));
-        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(32), ui.dp(32));
+        controlIcons.addView(appearance, new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30)));
+        LinearLayout.LayoutParams settingsLp = new LinearLayout.LayoutParams(ui.dp(30), ui.dp(30));
         settingsLp.leftMargin = ui.dp(8);
         controlIcons.addView(settings, settingsLp);
-        LinearLayout.LayoutParams iconsLp = new LinearLayout.LayoutParams(-2, ui.dp(32));
-        iconsLp.topMargin = ui.dp(8);
+        LinearLayout.LayoutParams iconsLp = new LinearLayout.LayoutParams(-2, ui.dp(30));
+        iconsLp.topMargin = ui.dp(6);
         controls.addView(controlIcons, iconsLp);
 
-        TextView version = ui.single(KxVersion.label(), 12f, ui.MUTED, true);
+        TextView version = ui.single(KxVersion.label(), 10.5f, ui.MUTED, true);
         version.setGravity(Gravity.CENTER);
         version.setSingleLine(true);
         // Keep the version at its intrinsic width, aligned to the action column's end.
         LinearLayout.LayoutParams versionLp = new LinearLayout.LayoutParams(-2, -2);
-        versionLp.topMargin = ui.dp(8);
+        versionLp.topMargin = ui.dp(5);
         controls.addView(version, versionLp);
 
         // Legacy hdr-act uses two 32dp controls with an 8dp gap; exit spans the same 72dp width.
         LinearLayout.LayoutParams controlsLp = new LinearLayout.LayoutParams(ui.dp(72), -2);
-        controlsLp.leftMargin = ui.dp(12);
+        controlsLp.leftMargin = ui.dp(8);
         identity.addView(controls, controlsLp);
         wrap.addView(identity, new LinearLayout.LayoutParams(-1, -2));
         wrap.addView(headerActions(), new LinearLayout.LayoutParams(-1, -2));
@@ -936,13 +928,13 @@ public final class GameShell {
         int glassT = Math.max(0, Math.min(85,
                 a.getSharedPreferences(PREFS, 0).getInt("glass_t", 45)));
         float headerOpacity = glass ? 1f - glassT / 100f : 1f;
-        int headerTop = ui.lite ? ui.BG2 : KxUi.mix(ui.ACCENT, ui.BG2, 0.16f);
-        int headerBottom = ui.lite ? ui.BG2 : KxUi.mix(ui.BG2, ui.BG, 0.06f);
+        int headerTop = KxUi.mix(ui.BG2, ui.ACCENT, 0.07f);
+        int headerBottom = ui.BG2;
         GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
                 new int[]{KxUi.alpha(headerTop, headerOpacity), KxUi.alpha(headerBottom, headerOpacity)});
-        float radius = ui.dp(22);
+        float radius = ui.dp(16);
         bg.setCornerRadii(new float[]{0, 0, 0, 0, radius, radius, radius, radius});
-        bg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, glass ? 0.18f : 0.28f));
+        bg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, glass ? 0.54f : 0.82f));
         wrap.setBackground(bg);
         return wrap;
     }
@@ -999,9 +991,9 @@ public final class GameShell {
         grid.setColumnCount(columns);
         grid.setAlignmentMode(GridLayout.ALIGN_BOUNDS);
         grid.setUseDefaultMargins(false);
-        // Match the legacy header grid: 8dp gap above the actions and 10dp bottom inset.
-        grid.setPadding(ui.dp(12), ui.dp(4), ui.dp(12), ui.dp(6));
-        int h = ui.dp(40);
+        // Compact, balanced action rail with a deliberate gap from the identity row.
+        grid.setPadding(ui.dp(14), ui.dp(3), ui.dp(14), ui.dp(8));
+        int h = ui.dp(38);
         java.util.ArrayList<View> actions = new java.util.ArrayList<>();
 
         android.widget.Button lang = headerButton(Lang.current().toUpperCase(java.util.Locale.ROOT));
