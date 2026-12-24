@@ -668,7 +668,8 @@ public final class KxMusicOverlay {
             }
         } catch (RuntimeException ignored) { }
         cardView = null; lyricsSurface = null; muteButton = null; topPart = null;
-        panelWallpaper = null; panelWallpaperShade = null; panelWallpaperArt = null; ringSeek = null; centerCassetteView = null; playerArtStage = null;
+        panelWallpaper = null; panelWallpaperShade = null; panelWallpaperArt = null; ringSeek = null;
+        panelCassette = null; playerModelView = null; centerCassetteView = null; playerArtStage = null;
         if (scrim != null && scrim.getParent() instanceof ViewGroup) ((ViewGroup) scrim.getParent()).removeView(scrim);
         scrim = null;
         art = null; list = null; search = null;
@@ -780,6 +781,11 @@ public final class KxMusicOverlay {
         // Urutan panel mengikuti index.html: judul, seekbar, kontrol, volume, playlist.
         // Online, timer, lirik, EQ, dan model tetap tersedia melalui tombol dan Pengaturan.
         LinearLayout top = col();
+        // A real artwork stage must exist in the panel hierarchy: the update loop already
+        // feeds it album art and playback state, but without these views the artwork was
+        // silently never rendered. Kaset is the first-run default; other selected models
+        // reuse the same stage and remain synchronized with the floating button.
+        top.addView(playerArtwork(), lp(-1, dp(132), 0, 2, 0, 6));
         top.addView(nowRow(), lp(-1, -2, 0, 4, 0, 0));
         top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
         top.addView(controls(), lp(-1, dp(44), 0, 2, 0, 0));
@@ -1468,6 +1474,21 @@ public final class KxMusicOverlay {
             centerCassetteView.setVisibility(cassette ? View.VISIBLE : View.GONE);
             centerCassetteView.invalidate();
         }
+    }
+
+    /** Shared album-art stage for the in-app panel; both visual models receive the same track snapshot. */
+    private View playerArtwork() {
+        FrameLayout stage = new FrameLayout(a);
+        playerArtStage = stage;
+        playerModelView = new KxMusicModelView(a);
+        centerCassetteView = new KxCassetteView(a, artworkAccent);
+        FrameLayout.LayoutParams fill = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
+        stage.addView(playerModelView, fill);
+        stage.addView(centerCassetteView, new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER));
+        String selected = a.getSharedPreferences(POS, 0).getString(KxMusicModelView.PREF_KEY, "cassette");
+        applyCenterPlayerModel(selected);
+        stage.setContentDescription("Artwork album dan animasi pemutar KeeyX Musik");
+        return stage;
     }
 
     /** Baris Now Playing satu baris seperti #muNow pada source-reference/index.html. */
