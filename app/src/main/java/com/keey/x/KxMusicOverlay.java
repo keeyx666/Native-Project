@@ -854,18 +854,37 @@ public final class KxMusicOverlay {
         // Urutan panel mengikuti index.html: judul, seekbar, kontrol, volume, playlist.
         // Online, timer, lirik, EQ, dan model tetap tersedia melalui tombol dan Pengaturan.
         LinearLayout top = col();
-        // A real artwork stage must exist in the panel hierarchy: the update loop already
-        // feeds it album art and playback state, but without these views the artwork was
-        // silently never rendered. Kaset is the first-run default; other selected models
-        // reuse the same stage and remain synchronized with the floating button.
-        top.addView(playerArtwork(), lp(-1, dp(164), 0, 2, 0, 6));
-        top.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 6));
-        top.addView(nowRow(), lp(-1, -2, 0, 4, 0, 0));
-        top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
-        top.addView(controls(), lp(-1, dp(44), 0, 2, 0, 0));
-        top.addView(volumeRow(), lp(-1, -2, 0, 4, 0, 0));
-        top.addView(outputStatusRow(), lp(-1, -2, 0, 8, 0, 2));
-        top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
+        // The artwork and transport controls sit side-by-side only when the viewport
+        // can give each a real minimum width. Compact screens keep the readable stack.
+        if (land) {
+            LinearLayout hero = row();
+            hero.setGravity(Gravity.CENTER_VERTICAL);
+            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(dp(196), dp(196)));
+
+            View separator = new View(a);
+            separator.setBackgroundColor(ui.LINE);
+            hero.addView(separator, lp(Math.max(1, dp(1)), dp(172), 10, 0, 10, 0));
+
+            LinearLayout playerControls = col();
+            playerControls.addView(nowRow(), lp(-1, -2, 0, 0, 0, 4));
+            playerControls.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 5));
+            playerControls.addView(seekRow(), lp(-1, -2, 0, 0, 0, 2));
+            playerControls.addView(controls(), lp(-1, dp(44), 0, 0, 0, 0));
+            playerControls.addView(volumeRow(), lp(-1, -2, 0, 3, 0, 0));
+            hero.addView(playerControls, new LinearLayout.LayoutParams(0, -2, 1f));
+            top.addView(hero, lp(-1, -2, 0, 2, 0, 6));
+            top.addView(outputStatusRow(), lp(-1, -2, 0, 6, 0, 2));
+            top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
+        } else {
+            top.addView(playerArtwork(), lp(-1, dp(164), 0, 2, 0, 6));
+            top.addView(playerModelPicker(), lp(-1, -2, 0, 0, 0, 6));
+            top.addView(nowRow(), lp(-1, -2, 0, 4, 0, 0));
+            top.addView(seekRow(), lp(-1, -2, 0, 2, 0, 0));
+            top.addView(controls(), lp(-1, dp(44), 0, 2, 0, 0));
+            top.addView(volumeRow(), lp(-1, -2, 0, 4, 0, 0));
+            top.addView(outputStatusRow(), lp(-1, -2, 0, 8, 0, 2));
+            top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
+        }
         main.addView(top);
         // The playback controls are the collapsible section in both orientations.
         // In landscape the playlist/search column remains visible while the keyboard is open.
