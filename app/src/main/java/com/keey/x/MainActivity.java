@@ -357,7 +357,7 @@ public final class MainActivity extends Activity {
     /** Membuka modul berdasarkan kunci (dipakai layar karier & tab kerangka game). */
     private void openModuleByKey(String key) {
         switch (key) {
-            case "players": if (shell != null) shell.open("editor", "Pemain"); else career().showPlayers(); break;
+            case "players": if (shell != null) shell.open("players", "Pemain"); else career().showPlayers(); break;
             case "pitch": if (shell != null) shell.open("club", "Skuad"); else career().showPitch(); break;
             case "squad": if (shell != null) shell.open("editor", "Formasi"); else showSquadScreen(); break;
             case "league": if (shell != null) shell.open("season", "Liga"); else showClubLeagueScreen(); break;

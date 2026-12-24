@@ -342,6 +342,7 @@ public final class GameShell {
     }
 
     public static String[] tabs(String section) {
+        section = canonicalSectionKey(section);
         switch (section) {
             case "club": return new String[]{"Ikhtisar", "Skuad", "Taktik", "Pemain", "Kontrak", "Penghargaan"};
             case "transfer": return new String[]{"Pasar", "Kontrak"};
@@ -361,12 +362,14 @@ public final class GameShell {
     }
 
     public static String sectionLabel(String key) {
-        for (String[] s : SECTIONS) if (s[0].equals(key)) return s[1];
-        return key;
+        String route = canonicalSectionKey(key);
+        for (String[] s : SECTIONS) if (s[0].equals(route)) return s[1];
+        return route;
     }
 
     private static String sectionIcon(String key) {
-        for (String[] s : SECTIONS) if (s[0].equals(key)) return s[2];
+        String route = canonicalSectionKey(key);
+        for (String[] s : SECTIONS) if (s[0].equals(route)) return s[2];
         return "home";
     }
 
@@ -1169,7 +1172,7 @@ public final class GameShell {
         // Legacy nav: five equal columns when possible, 68dp minimum when the viewport is narrow.
         // Width is finalized from the measured nav view so cutouts, gesture insets, and split-screen
         // are included instead of using the full DisplayMetrics width.
-        final int minItemWidth = ui.dp(68);
+        final int minItemWidth = ui.dp(60);
         LinearLayout items = ui.hbox();
         items.setGravity(Gravity.CENTER);
         for (String[] item : NAV) {
