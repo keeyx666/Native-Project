@@ -41,6 +41,8 @@ Validasi gagal-tertutup untuk Team ID yang tidak dikenal/duplikat, missing plan,
 - Tidak ada duplicate lineup index dalam Team.
 - Seluruh koordinat dan kode posisi diekspor sebagai nilai mentah yang terdokumentasi. Nama formasi tidak ditebak dari koordinat.
 
+Batas akhir section Game Plan terkonfirmasi pada `0x4E4B54`. Sisa file setelahnya adalah **72.252 byte nol** pada snapshot ini. Parser mencatat jumlah tail, status seluruh-nol, dan SHA-256; bila tail pada snapshot lain tidak nol, byte tersebut dilaporkan sebagai unclassified dan tidak ditafsirkan sebagai tabel baru.
+
 ## Artefak output
 
 Workflow targeted PES18 menghasilkan:
