@@ -2,6 +2,8 @@ package com.keey.x;
 
 import android.app.Activity;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Matrix;
@@ -18,14 +20,14 @@ import android.view.ViewGroup;
 /**
  * Intro KeeyX modern (digambar native, tanpa gambar/aset luar), dengan slogan resmi.
  *
- * 0,0–0,6 s  garis cahaya memanjang dari tengah
- * 0,3–1,3 s  wordmark "KeeyX" tersapu muncul (perak metalik, X emas) + kilau lewat
- * 1,1–1,7 s  ".Corp" + tagline INTERACTIVE ENTERTAINMENT
- * 1,0–3,0 s  bar loading + status
- * 3,0–3,4 s  memudar ke aplikasi.  Ketuk untuk melewati (setelah 0,6 s).
+ * 0,0–1,0 s  stadion muncul dengan dorongan kamera dan lampu sorot sinematik
+ * 0,4–1,6 s  wordmark "KeeyX" tersapu muncul (perak metalik, X aksen) di atas panel kaca
+ * 1,3–2,5 s  ".Corp" + tagline
+ * 1,3–3,9 s  bar loading + status
+ * 3,95–4,5 s memudar ke aplikasi. Ketuk untuk melewati (setelah 0,8 s).
  */
 public final class KxSplash extends View {
-    static final float TOTAL = 3.4f, FADE = 0.4f;
+    static final float TOTAL = 4.5f, FADE = 0.55f;
     static final int GOLD = 0xFFFFC94A, GOLD_DEEP = 0xFFFF8F00;
 
     private final boolean lite;
@@ -42,6 +44,17 @@ public final class KxSplash extends View {
     private LinearGradient silver, gold, shineGradient, barGradient, lineGradient;
     private final Matrix shineMatrix = new Matrix();
     private final Paint track = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint stadiumPhoto = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.FILTER_BITMAP_FLAG | Paint.DITHER_FLAG);
+    private final Paint stadiumShade = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint stadiumVignette = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint floodBeam = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint brandPlate = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint brandEdge = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF stadiumRect = new RectF();
+    private final RectF brandRect = new RectF();
+    private final Path beamLeft = new Path();
+    private final Path beamRight = new Path();
+    private Bitmap stadiumBitmap;
     private String footer;
     // dekorasi: warna aksen mengikuti tema, lapangan, pita miring, kilau X, partikel
     private final int acc, acc2;
@@ -60,7 +73,8 @@ public final class KxSplash extends View {
         this.lite = KxPerf.lite(c);
         this.version = KxVersion.label();
         this.footer = "© 2026 KeeyX.Corp  ·  v" + version;
-        this.status = new String[]{Lang.t("Menyiapkan mesin laga…"), Lang.t("Memuat data klub…"), Lang.t("Menyusun jadwal musim…"), Lang.t("Siap")};
+        this.stadiumBitmap = decodeStadium(c);
+        this.status = new String[]{Lang.t("Menghidupkan stadion…"), Lang.t("Memuat skuad…"), Lang.t("Menyiapkan mesin laga…"), Lang.t("Siap")};
         Typeface black = Typeface.create("sans-serif-black", Typeface.NORMAL);
         word.setTypeface(black);
         x.setTypeface(black);
@@ -96,6 +110,29 @@ public final class KxSplash extends View {
             dv[i] = 0.015f + rnd.nextFloat() * 0.03f; dp[i] = rnd.nextFloat() * 6.28f;
         }
         setClickable(true);
+    }
+
+    /** Decode the bundled reference stadium once, at a device-appropriate sample size. */
+    private static Bitmap decodeStadium(Context context) {
+        try {
+            BitmapFactory.Options bounds = new BitmapFactory.Options();
+            bounds.inJustDecodeBounds = true;
+            try (java.io.InputStream in = context.getAssets().open("splash/keeyx_stadium.webp")) {
+                BitmapFactory.decodeStream(in, null, bounds);
+            }
+            if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null;
+            int sample = 1;
+            while (Math.max(bounds.outWidth / sample, bounds.outHeight / sample) > 1800) sample *= 2;
+            BitmapFactory.Options options = new BitmapFactory.Options();
+            options.inSampleSize = sample;
+            options.inPreferredConfig = Bitmap.Config.RGB_565;
+            options.inDither = true;
+            try (java.io.InputStream in = context.getAssets().open("splash/keeyx_stadium.webp")) {
+                return BitmapFactory.decodeStream(in, null, options);
+            }
+        } catch (Exception unavailable) {
+            return null;
+        }
     }
 
     @Override protected void onSizeChanged(int w, int h, int ow, int oh) {
@@ -137,6 +174,30 @@ public final class KxSplash extends View {
             word.setShadowLayer(wordSize * 0.12f, 0, 0, 0x553C6EFF);
             x.setShadowLayer(wordSize * 0.18f, 0, 0, ((0x66 << 24) | (acc & 0x00FFFFFF)));
         }
+
+        // Cinematic stadium treatment: preserve the photo's detail, then shape it for a
+        // readable foreground rather than covering it with a flat gradient.
+        stadiumShade.setShader(new LinearGradient(0, 0, 0, h,
+                new int[]{0x85030B18, 0x39030B18, 0x57030B18, 0xD9000309},
+                new float[]{0f, 0.36f, 0.68f, 1f}, Shader.TileMode.CLAMP));
+        stadiumVignette.setShader(new RadialGradient(cx, cy, Math.max(w, h) * 0.78f,
+                new int[]{0x00000000, 0x66000612, 0xC8000309},
+                new float[]{0.34f, 0.72f, 1f}, Shader.TileMode.CLAMP));
+        floodBeam.setShader(new LinearGradient(0, 0, w * 0.5f, h * 0.72f,
+                new int[]{0x2BEAF4FF, 0x12DCEBFF, 0x00DCEBFF},
+                new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+        beamLeft.reset();
+        beamLeft.moveTo(w * 0.045f, h * 0.135f);
+        beamLeft.lineTo(w * 0.16f, h * 0.13f);
+        beamLeft.lineTo(w * 0.56f, h * 0.69f);
+        beamLeft.lineTo(w * 0.39f, h * 0.73f);
+        beamLeft.close();
+        beamRight.reset();
+        beamRight.moveTo(w * 0.955f, h * 0.135f);
+        beamRight.lineTo(w * 0.84f, h * 0.13f);
+        beamRight.lineTo(w * 0.44f, h * 0.69f);
+        beamRight.lineTo(w * 0.61f, h * 0.73f);
+        beamRight.close();
     }
 
     private float t() {
@@ -157,10 +218,27 @@ public final class KxSplash extends View {
         c.drawRect(0, 0, w, h, bg);
         drawBackdrop(c, t, w, h, fade);
 
-        // ---- wordmark: posisi total "KeeyX" + ".Corp" di tengah
+        // ---- wordmark plate: a restrained broadcast-style glass panel over the stadium.
         float total = keeyW + xW + corpW * 0.98f;
         float left = cx - total / 2f;
         float baseY = cy;
+        float plateProgress = ease(span(t, 0.42f, 1.02f));
+        float platePad = wordSize * 0.30f;
+        brandRect.set(left - platePad,
+                baseY - wordSize * 1.12f,
+                left + total + platePad,
+                baseY + wordSize * 1.25f);
+        brandPlate.setColor(0xA707111F);
+        brandPlate.setAlpha((int) (210 * plateProgress * fade));
+        if (!lite) brandPlate.setShadowLayer(wordSize * 0.20f, 0, wordSize * 0.08f, 0xAA000000);
+        c.drawRoundRect(brandRect, wordSize * 0.20f, wordSize * 0.20f, brandPlate);
+        brandPlate.clearShadowLayer();
+        brandEdge.setStyle(Paint.Style.STROKE);
+        brandEdge.setStrokeWidth(Math.max(1f, wordSize * 0.012f));
+        brandEdge.setColor(KxUi.mix(acc, 0xFFFFFFFF, 0.18f));
+        brandEdge.setAlpha((int) (145 * plateProgress * fade));
+        c.drawRoundRect(brandRect, wordSize * 0.20f, wordSize * 0.20f, brandEdge);
+        brandEdge.setStyle(Paint.Style.FILL);
 
         // garis cahaya di bawah wordmark
         float lw = ease(span(t, 0.0f, 0.6f)) * total * 0.62f;
@@ -273,6 +351,8 @@ public final class KxSplash extends View {
 
     /** Latar: pita miring bertema, lingkaran tengah + garis tengah lapangan tergambar, kilau X, debu cahaya. */
     private void drawBackdrop(Canvas c, float t, int w, int h, float fade) {
+        drawStadiumBackdrop(c, t, w, h, fade);
+
         // pita miring meluncur dari kanan (seperti Master League)
         float slide = 1f - ease(span(t, 0.0f, 1.1f));
         for (float[] b : BANDS) {
@@ -321,8 +401,53 @@ public final class KxSplash extends View {
         }
     }
 
+    /** Slow camera push over the stadium photograph; all motion is GPU-friendly bitmap scaling. */
+    private void drawStadiumBackdrop(Canvas c, float t, int w, int h, float fade) {
+        if (stadiumBitmap == null || stadiumBitmap.isRecycled()) return;
+        float fit = Math.max(w / (float) stadiumBitmap.getWidth(), h / (float) stadiumBitmap.getHeight());
+        float zoom = 1.035f + 0.045f * ease(span(t, 0f, TOTAL - FADE));
+        float scale = fit * zoom;
+        float driftX = (float) Math.sin(t * 0.17f) * w * 0.012f;
+        float driftY = (float) Math.cos(t * 0.13f) * h * 0.008f;
+        float dw = stadiumBitmap.getWidth() * scale;
+        float dh = stadiumBitmap.getHeight() * scale;
+        stadiumRect.set(cx - dw * 0.5f + driftX, cy - dh * 0.5f + driftY,
+                cx + dw * 0.5f + driftX, cy + dh * 0.5f + driftY);
+        stadiumPhoto.setAlpha((int) (255 * fade));
+        c.drawBitmap(stadiumBitmap, null, stadiumRect, stadiumPhoto);
+
+        stadiumShade.setAlpha((int) (255 * fade));
+        c.drawRect(0, 0, w, h, stadiumShade);
+        stadiumVignette.setAlpha((int) (245 * fade));
+        c.drawRect(0, 0, w, h, stadiumVignette);
+
+        if (!lite) {
+            float beamPulse = 0.70f + 0.30f * (float) Math.sin(t * 1.65f + 0.7f);
+            floodBeam.setAlpha((int) (135 * beamPulse * fade));
+            c.drawPath(beamLeft, floodBeam);
+            c.drawPath(beamRight, floodBeam);
+            // Small floodlight cores anchor the beams to the stadium roof.
+            dust.setShader(null);
+            dust.setColor(0xFFE8F4FF);
+            dust.setAlpha((int) (185 * beamPulse * fade));
+            dust.setShadowLayer(wordSize * 0.18f, 0, 0, 0x99DCEAFF);
+            float radius = Math.max(2f, wordSize * 0.035f);
+            c.drawCircle(w * 0.105f, h * 0.145f, radius, dust);
+            c.drawCircle(w * 0.895f, h * 0.145f, radius, dust);
+            dust.clearShadowLayer();
+        }
+    }
+
+    @Override protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (stadiumBitmap != null && !stadiumBitmap.isRecycled()) {
+            stadiumBitmap.recycle();
+            stadiumBitmap = null;
+        }
+    }
+
     @Override public boolean onTouchEvent(MotionEvent e) {
-        if (e.getAction() == MotionEvent.ACTION_DOWN && t() > 0.6f && t() < TOTAL - FADE) {
+        if (e.getAction() == MotionEvent.ACTION_DOWN && t() > 0.8f && t() < TOTAL - FADE) {
             // lompat ke fase memudar
             start = System.nanoTime() - (long) ((TOTAL - FADE) * 1e9);
             invalidate();

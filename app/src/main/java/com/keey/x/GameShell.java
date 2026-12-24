@@ -64,7 +64,7 @@ public final class GameShell {
     private static final String[][] NAV = {
             {"home", "Ringkasan", "ring"},
             {"players", "Pemain", "person"},
-            {"finance", "Keuangan", "euro"},
+            {"money", "Keuangan", "euro"},
             {"coach", "Pelatih", "knight"},
             {"hist", "Sejarah", "starf"}};
 
@@ -265,8 +265,15 @@ public final class GameShell {
 
     // ------------------------------------------------------------------ navigasi
 
+    static String canonicalSectionKey(String key) {
+        if (key == null || key.trim().isEmpty()) return "home";
+        // Keep the legacy index.html navigation contract without duplicating native pages.
+        if ("money".equals(key)) return "finance";
+        return key;
+    }
+
     public void open(String sectionKey, String tabKey) {
-        section = sectionKey == null ? "home" : sectionKey;
+        section = canonicalSectionKey(sectionKey);
         String[] tabs = tabs(section);
         tab = tabKey != null ? tabKey : tabs[0];
         enforceOrientation();
@@ -1005,6 +1012,7 @@ public final class GameShell {
         boolean xiOn = "club".equals(section) && "Skuad".equals(tab);
         xi.setBackground(ui.ripple(ui.rect(xiOn ? KxUi.alpha(ui.ACCENT, 0.3f) : ui.PANEL,
                 10, KxUi.alpha(0xFFEBF3FF, 0.55f)), 10));
+        xi.setContentDescription("Buka susunan pemain utama (XI)");
         xi.setOnClickListener(v -> { if (xiOn) open("home", null); else open("club", "Skuad"); });
         actions.add(xi);
 
@@ -1212,8 +1220,9 @@ public final class GameShell {
     }
 
     private View dockItem(String key, String label, String icon, boolean menu, boolean vertical) {
-        boolean on = key.equals(section)
-                || ("editor".equals(section) && "players".equals(key) && "Pemain".equals(tab));
+        String route = canonicalSectionKey(key);
+        boolean on = route.equals(section)
+                || ("editor".equals(section) && "players".equals(route) && "Pemain".equals(tab));
         LinearLayout item = ui.vbox();
         item.setGravity(vertical ? Gravity.CENTER : Gravity.TOP | Gravity.CENTER_HORIZONTAL);
         if (!vertical) {
@@ -1244,7 +1253,7 @@ public final class GameShell {
         item.setContentDescription(Lang.t(label));
         item.setFocusable(true);
         item.setClickable(true);
-        item.setOnClickListener(v -> open(key, null));
+        item.setOnClickListener(v -> open(route, null));
         return item;
     }
 

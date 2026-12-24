@@ -360,21 +360,21 @@ public final class MainActivity extends Activity {
             case "players": if (shell != null) shell.open("editor", "Pemain"); else career().showPlayers(); break;
             case "pitch": if (shell != null) shell.open("club", "Skuad"); else career().showPitch(); break;
             case "squad": if (shell != null) shell.open("editor", "Formasi"); else showSquadScreen(); break;
-            case "league": showClubLeagueScreen(); break;
-            case "money": career().showMoney(); break;
-            case "finance": if (shell != null) shell.open("finance", "Riwayat"); else showFinanceScreen(); break;
-            case "transfer": showTransferScreen(); break;
-            case "contract": showContractScreen(); break;
-            case "coach": career().showCoach(); break;
-            case "history": career().showHistory(); break;
+            case "league": if (shell != null) shell.open("season", "Liga"); else showClubLeagueScreen(); break;
+            case "money":
+            case "finance": if (shell != null) shell.open("finance", "Ikhtisar"); else showFinanceScreen(); break;
+            case "transfer": if (shell != null) shell.open("transfer", "Pasar"); else showTransferScreen(); break;
+            case "contract": if (shell != null) shell.open("club", "Kontrak"); else showContractScreen(); break;
+            case "coach": if (shell != null) shell.open("coach", "Profil"); else career().showCoach(); break;
+            case "history": if (shell != null) shell.open("hist", "Riwayat"); else career().showHistory(); break;
             case "music":
-                installFloatingMusicControl();
-                if (musicOverlay != null) musicOverlay.toggle();
+                if (shell != null) shell.open("settings", "Musik");
+                else { installFloatingMusicControl(); if (musicOverlay != null) musicOverlay.toggle(); }
                 break;
-            case "theme": showThemeScreen(); break;
-            case "settings": showSettingsScreen(); break;
-            case "account": showAccountScreen(); break;
-            case "wallet": showWalletScreen(); break;
+            case "theme": if (shell != null) shell.open("settings", "Tema"); else showThemeScreen(); break;
+            case "settings": if (shell != null) shell.open("settings", "Umum"); else showSettingsScreen(); break;
+            case "account": if (shell != null) shell.open("settings", "Akun"); else showAccountScreen(); break;
+            case "wallet": if (shell != null) shell.open("settings", "Wallet"); else showWalletScreen(); break;
             case "vip": if (shell != null) shell.open("settings", "VIP"); break;
             default: showHome(); break;
         }
