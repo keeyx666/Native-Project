@@ -783,7 +783,7 @@ public final class Lang {
         put("Pemain dipilih", "Selected player");
         put("Bersihkan · pertahankan overall terbaik", "Clean up · keep the highest overall");
         put("Cari pemain atau klub, lalu pilih urutan statistik.", "Search for a player or club, then choose a statistic order.");
-        put("Cari nama, posisi, negara, ID…", "Search name, position, country or ID…");
+        put("Cari nama, posisi, negara, ID…", "Search by name, position, country, or ID…");
         put("Nama atau posisi", "Name or position");
         put("Detail", "Details");
         put("Nomor punggung ·", "Shirt number ·");

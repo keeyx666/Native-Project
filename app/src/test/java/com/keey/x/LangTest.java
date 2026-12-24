@@ -80,7 +80,7 @@ public class LangTest {
     }
 
     @Test public void directInputAndOnlineCompetitionLabelsAreTranslated() {
-        assertEquals("Search name, position, country, ID…", Lang.t("Cari nama, posisi, negara, ID…"));
+        assertEquals("Search by name, position, country, or ID…", Lang.t("Cari nama, posisi, negara, ID…"));
         assertEquals("Enable music player", Lang.t("Aktifkan pemutar musik"));
         assertEquals("Show volume button", Lang.t("Tampilkan tombol volume"));
         assertEquals("Auto-play background music", Lang.t("Putar musik latar otomatis"));
