@@ -94,7 +94,7 @@ def read_entry_payload(
     header: dict[str, Any],
     entries: list[dict[str, Any]],
     wanted_path: str,
-) -> tuple[bytes, dict[str, Any]]:
+) -> tuple[bytes, dict[str, Any], bytes]:
     matches = [row for row in entries if str(row.get("path", "")).replace("\\", "/") == wanted_path]
     if len(matches) != 1:
         raise ExportError(f"expected exactly one CPK entry {wanted_path!r}, found {len(matches)}")
@@ -129,7 +129,7 @@ def read_entry_payload(
         "decoded_sha256": sha256(decoded),
         "cpk_codec": codec,
         "wesys": wesys,
-    }
+    }, cpk_decoded
 
 
 def append_buffer(
@@ -219,15 +219,16 @@ def export_playersuit(
     if not isinstance(header, dict):
         raise ExportError("CPK inventory header_values is missing")
 
-    model_payload, model_source = read_entry_payload(cpk_path, header, entries, MODEL_PATH)
-    skl_payload, skl_source = read_entry_payload(cpk_path, header, entries, SKL_PATH)
+    model_payload, model_source, _model_wrapper = read_entry_payload(cpk_path, header, entries, MODEL_PATH)
+    skl_payload, skl_source, skl_wrapper = read_entry_payload(cpk_path, header, entries, SKL_PATH)
 
     with tempfile.TemporaryDirectory(prefix="pes18-playersuit-glb-") as tmp:
         tmp_root = Path(tmp)
         model_file = tmp_root / "playersuit.model"
         skl_file = tmp_root / "body.skl"
         model_file.write_bytes(model_payload)
-        skl_file.write_bytes(skl_payload)
+        # The SKL parser validates and decodes the original WESYS wrapper itself.
+        skl_file.write_bytes(skl_wrapper)
 
         model = inspect_model(model_file, include_buffers=True)
         skeleton = parse_skl(skl_file)
