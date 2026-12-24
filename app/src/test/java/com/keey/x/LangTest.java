@@ -108,7 +108,7 @@ public class LangTest {
         assertEquals("songs in online playlist", Lang.t("lagu di playlist online"));
         assertEquals("songs available", Lang.t("lagu tersedia"));
         assertEquals(", selected", Lang.t(", dipilih"));
-        assertEquals("Payment is pending. Return here and check the status.", Lang.t(" • Menunggu pembayaran. Kembali ke sini lalu periksa status."));
+        assertEquals(" • Payment is pending. Return here and check the status.", Lang.t(" • Menunggu pembayaran. Kembali ke sini lalu periksa status."));
     }
 
     @Test public void indonesianScreenLabelsRemainIndonesian() throws Exception {

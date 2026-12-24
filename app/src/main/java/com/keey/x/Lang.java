@@ -1357,7 +1357,7 @@ public final class Lang {
         put("Login terlebih dahulu untuk melakukan top-up.", "Sign in before adding funds.");
         put("Masukkan nominal angka yang valid.", "Enter a valid numeric amount.");
         put("Mengirim permintaan...", "Sending request...");
-        put("Ajukan Top-up Manual", "Request Manual Top-up");
+        put("Ajukan Top-up Manual", "Request manual top-up");
         put("Gagal memuat wallet.", "Failed to load wallet.");
         put("Instruksi transfer belum tersedia.", "Transfer instructions are not available yet.");
         put("Login diperlukan untuk melihat rekening tujuan.", "Sign in to view the destination account.");
