@@ -17,7 +17,8 @@ from tools.pes_model.pes18_x360_edit_roster import (
     PLAYER_RECORD_SIZE,
     PLAYER_TABLE_OFFSET,
     SHIRT_NAME_OFFSET,
-    TEAM_TABLE_OFFSET,
+    TEAM_TABLE_OFFSET, TEAM_NAME_OFFSET, TEAM_SHORT_NAME_OFFSET,
+    TEAM_RECORD_SIZE, TEAM_ROSTER_OFFSET, TEAM_ROSTER_RECORD_SIZE,
 )
 
 
@@ -72,7 +73,7 @@ def build_tiny_stfs_with_file(path, filename, payload):
 
 
 def x360_identity_payload():
-    data = bytearray(TEAM_TABLE_OFFSET)
+    data = bytearray(TEAM_ROSTER_OFFSET + TEAM_ROSTER_RECORD_SIZE)
     data[0x60:0x62] = (1).to_bytes(2, "big")
     data[0x64:0x66] = (1).to_bytes(2, "big")
     offset = PLAYER_TABLE_OFFSET
@@ -83,7 +84,20 @@ def x360_identity_payload():
     data[offset + PLAYER_NAME_OFFSET:offset + PLAYER_NAME_OFFSET + len(name)] = name
     data[offset + SHIRT_NAME_OFFSET:offset + SHIRT_NAME_OFFSET + len(shirt)] = shirt
     data[offset + APPEARANCE_ID_OFFSET:offset + APPEARANCE_ID_OFFSET + 4] = raw_id
+
+    team = TEAM_TABLE_OFFSET
+    data[team:team + 4] = (1).to_bytes(4, "big")
+    team_name = b"Test Team"
+    data[team + TEAM_NAME_OFFSET:team + TEAM_NAME_OFFSET + len(team_name)] = team_name
+    short_name = b"TST"
+    data[team + TEAM_SHORT_NAME_OFFSET:team + TEAM_SHORT_NAME_OFFSET + len(short_name)] = short_name
+
+    roster = TEAM_ROSTER_OFFSET
+    data[roster:roster + 4] = (1).to_bytes(4, "big")
+    data[roster + 4:roster + 8] = raw_id
+    data[roster + 0x84] = 10
     assert PLAYER_RECORD_SIZE == 0xBC
+    assert TEAM_RECORD_SIZE == 0x1E0
     return bytes(data)
 
 
