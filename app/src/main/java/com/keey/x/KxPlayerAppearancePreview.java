@@ -76,7 +76,7 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
 
         // The editor uses the exact articulated player mesh/materials from the match GLB.
         // Keep the previous lightweight figure underneath for devices where Filament cannot load.
-        figure = new FilamentMatchSceneView(context, true);
+        figure = new FilamentMatchSceneView(context, true, goalkeeper ? 0 : 1);
         if (figure.isReady()) fallbackFigure.setVisibility(View.GONE);
         else figure.setVisibility(View.GONE);
         playerPreview.addView(figure, new FrameLayout.LayoutParams(-1, -1));
