@@ -126,7 +126,7 @@ def cpk_crc_report_fields(diagnostics: dict[str, str]) -> dict[str, str]:
     mapping = {
         "stored_crc32": "zlib_crc32_cpk_stored",
         "decoded_crc32": "zlib_crc32_cpk_decoded",
-        "stored_cri_crc32": "cri_crc32_cpk_stored",
+        "stored_cri_crc32": "cri_crc32_cpk_stored_seed0",
         "decoded_cri_crc32": "cri_crc32_cpk_decoded",
         "wesys_decoded_crc32": "zlib_crc32_wesys_decoded",
         "wesys_decoded_cri_crc32": "cri_crc32_wesys_decoded",
@@ -229,6 +229,38 @@ def cpk_entry_offset_candidates(
     if not output:
         raise DatabaseExtractError("no CPK entry offset interpretation fits the content region")
     return output
+
+
+def select_validated_cpk_candidate(
+    candidates: list[dict[str, Any]], *, crc_enabled: bool
+) -> dict[str, Any]:
+    """Select only the spec-offset payload that passed decoding and enabled CPK CRC checks."""
+    rejected_statuses = {"decode_rejected", "short_read", "wesys_decode_rejected"}
+    matches = [
+        candidate for candidate in candidates
+        if candidate.get("basis") == "content_offset_plus_file_offset"
+        and candidate.get("status") not in rejected_statuses
+    ]
+    if len(matches) != 1:
+        raise DatabaseExtractError(
+            "expected one decodable CPK spec-defined offset candidate, "
+            f"found {len(matches)}"
+        )
+
+    selected = matches[0]
+    if "_stored" not in selected or "_decoded" not in selected:
+        raise DatabaseExtractError("selected CPK candidate has no validated payload bytes")
+    if crc_enabled and selected.get("toc_crc_match") is not True:
+        diagnostics = selected.get("crc_diagnostics", {})
+        actual = selected.get("stored_cri_file_crc32")
+        expected = selected.get("toc_crc")
+        if expected is None:
+            expected = diagnostics.get("toc_crc")
+        raise DatabaseExtractError(
+            "CPK stored payload CRI FileSize-seeded CRC mismatch: "
+            f"TOC={expected!r}, computed={actual!r}"
+        )
+    return selected
 
 
 def cpk_entry_absolute_range(
@@ -418,29 +450,30 @@ def _extract_from_verified_package(
                         "_decoded": wesys_decoded,
                     })
 
-                # CPK FileOffset is relative to the content region. The spec-defined
-                # absolute range is ContentOffset + FileOffset (the parser's
-                # cpk_content_base is ContentOffset for this package). CRC is
-                # retained as a diagnostic because CrcMode=0 semantics are not
-                # yet independently established for this Xbox 360 build.
-                matches = [
-                    candidate for candidate in checked_candidates
-                    if candidate.get("basis") == "content_offset_plus_file_offset"
-                    and candidate.get("status") not in ("decode_rejected", "short_read")
-                ]
-                if len(matches) != 1:
+                # Only the CPK-defined ContentOffset + FileOffset range is eligible.
+                # When file CRC is enabled, its FileSize-seeded CRI checksum must match
+                # the TOC before bytes can be written or called validated.
+                try:
+                    selected = select_validated_cpk_candidate(
+                        checked_candidates, crc_enabled=crc_enabled
+                    )
+                except DatabaseExtractError as selection_error:
+                    message = str(selection_error)
                     result.update({
-                        "status": "rejected_cpk_spec_offset_unavailable",
+                        "status": (
+                            "rejected_cpk_crc_mismatch"
+                            if message.startswith("CPK stored payload CRI FileSize-seeded CRC mismatch")
+                            else "rejected_cpk_spec_offset_unavailable"
+                        ),
                         "candidate_checks": [
                             {key:value for key,value in candidate.items() if not key.startswith("_")}
                             for candidate in checked_candidates
                         ],
-                        "error": f"expected one spec-defined CPK content offset, found {len(matches)}",
+                        "error": message,
                     })
                     results.append(result)
                     continue
 
-                selected = matches[0]
                 stored = selected["_stored"]
                 decoded = selected["_decoded"]
                 absolute_offset = selected["absolute_offset"]
@@ -461,10 +494,14 @@ def _extract_from_verified_package(
                     "sha256": hashlib.sha256(decoded).hexdigest(),
                     **cpk_crc_report_fields(selected["crc_diagnostics"]),
                     "crc_diagnostics": selected["crc_diagnostics"],
-                    "cri_crc_input": "stored_packed_payload",
+                    "cri_crc_input": selected.get("cri_crc_input", "stored_packed_payload"),
+                    "stored_cri_file_crc32": selected.get("stored_cri_file_crc32"),
                     "toc_crc_match": selected.get("toc_crc_match"),
                     "offset_validation": "CPK_ContentOffset_plus_FileOffset",
-                    "crc_validation": "CRI_CPK_file_crc_seeded_by_stored_FileSize",
+                    "crc_validation": (
+                        "CRI_CPK_file_crc_seeded_by_stored_FileSize"
+                        if crc_enabled else "file_crc_disabled"
+                    ),
                     "candidate_checks": [
                         {key:value for key,value in candidate.items() if not key.startswith("_")}
                         for candidate in checked_candidates
