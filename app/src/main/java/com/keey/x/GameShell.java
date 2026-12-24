@@ -1178,17 +1178,16 @@ public final class GameShell {
         scroll.addView(items, new HorizontalScrollView.LayoutParams(-2, -1));
 
         FrameLayout nav = new FrameLayout(a);
-        // Index #tabs: bar biru-navy bergradasi dengan aksen lembut di sisi kanan.
-        GradientDrawable navBg = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{ui.BG2, KxUi.mix(ui.ACCENT2, ui.BG2, 0.24f)});
-        float navTopRadius = ui.dp(22);
+        // A solid dock gives content a stable base instead of another decorative card.
+        GradientDrawable navBg = new GradientDrawable();
+        navBg.setColor(ui.PANEL);
+        float navTopRadius = ui.dp(15);
         navBg.setCornerRadii(new float[]{
                 navTopRadius, navTopRadius, navTopRadius, navTopRadius, 0, 0, 0, 0
         });
-        navBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, 0.92f));
+        navBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, 0.88f));
         nav.setBackground(navBg);
-        nav.setElevation(ui.dp(8));
+        nav.setElevation(ui.dp(5));
         nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         nav.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             int available = right - left;
@@ -1219,31 +1218,29 @@ public final class GameShell {
         boolean on = route.equals(section)
                 || ("editor".equals(section) && "players".equals(route) && "Pemain".equals(tab));
         LinearLayout item = ui.vbox();
-        item.setGravity(vertical ? Gravity.CENTER : Gravity.TOP | Gravity.CENTER_HORIZONTAL);
+        item.setGravity(Gravity.CENTER);
         if (!vertical) {
-            // Legacy index nav: 11dp top inset, 18dp icon, 12sp label, 2dp gap.
-            item.setPadding(ui.dp(2), ui.dp(11), ui.dp(2), 0);
-            item.setMinimumWidth(ui.dp(68));
+            item.setPadding(ui.dp(3), ui.dp(5), ui.dp(3), ui.dp(4));
+            item.setMinimumWidth(ui.dp(60));
+            if (on) item.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.10f), 9, 0));
         }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
-        TextView t = ui.single(Lang.t(label), vertical ? 10.5f : 12f, on ? ui.ACCENT : ui.MUTED, false);
+        TextView t = ui.single(Lang.t(label), vertical ? 10.5f : 11.5f, on ? ui.ACCENT : ui.MUTED, on);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
-        t.setPadding(0, ui.dp(2), 0, 0);
+        t.setPadding(0, ui.dp(3), 0, 0);
         item.addView(t, new LinearLayout.LayoutParams(-1, -2));
         if (on && !vertical) {
             View activeLine = new View(a);
             GradientDrawable marker = new GradientDrawable();
             marker.setColor(ui.ACCENT);
-            marker.setCornerRadius(ui.dp(4));
+            marker.setCornerRadius(ui.dp(2));
             activeLine.setBackground(marker);
-            LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(ui.dp(26), ui.dp(3));
-            markerLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-            // Offset padding atas item agar indikator benar-benar menempel di tepi atas nav seperti #tabs.
-            markerLp.topMargin = -ui.dp(11);
-            markerLp.bottomMargin = -ui.dp(3);
-            item.addView(activeLine, 0, markerLp);
+            LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(ui.dp(22), ui.dp(2));
+            markerLp.gravity = Gravity.CENTER_HORIZONTAL;
+            markerLp.topMargin = ui.dp(3);
+            item.addView(activeLine, markerLp);
         }
         item.setContentDescription(Lang.t(label));
         item.setFocusable(true);
@@ -1255,23 +1252,30 @@ public final class GameShell {
     /** Tab berbentuk pil; tab aktif terisi warna klub transparan. */
     private View tabStrip() {
         LinearLayout tabsRow = ui.hbox();
-        tabsRow.setPadding(ui.dp(10), 0, ui.dp(10), 0);
+        tabsRow.setGravity(Gravity.CENTER_VERTICAL);
+        tabsRow.setPadding(ui.dp(12), 0, ui.dp(12), 0);
         for (String t : tabs(section)) {
             boolean on = t.equals(tab);
-            TextView tv = ui.single(Lang.t(t), 13, on ? ui.TEXT : ui.MUTED, on);
-            tv.setGravity(Gravity.CENTER);
-            tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8));
-            tv.setMinHeight(ui.dp(48)); // Target sentuh Android 48dp; strip induk setinggi 48dp.
-            if (on) tv.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.24f), 16, KxUi.alpha(ui.ACCENT, 0.6f)));
-            tv.setOnClickListener(v -> open(section, t));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2);
-            lp.rightMargin = ui.dp(4);
-            lp.gravity = Gravity.CENTER_VERTICAL;
-            tabsRow.addView(tv, lp);
+            LinearLayout cell = ui.vbox();
+            cell.setGravity(Gravity.CENTER);
+            TextView label = ui.single(Lang.t(t), 12.5f, on ? ui.TEXT : ui.MUTED, on);
+            label.setGravity(Gravity.CENTER);
+            label.setPadding(ui.dp(13), 0, ui.dp(13), 0);
+            cell.addView(label, new LinearLayout.LayoutParams(-2, 0, 1f));
+            View marker = new View(a);
+            marker.setBackgroundColor(on ? ui.ACCENT : 0x00000000);
+            LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(ui.dp(on ? 22 : 10), ui.dp(2));
+            markerLp.gravity = Gravity.CENTER_HORIZONTAL;
+            markerLp.bottomMargin = ui.dp(1);
+            cell.addView(marker, markerLp);
+            cell.setContentDescription(Lang.t(t));
+            cell.setOnClickListener(v -> open(section, t));
+            tabsRow.addView(cell, new LinearLayout.LayoutParams(-2, -1));
         }
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
         hs.setFillViewport(true);
+        hs.setBackgroundColor(ui.BG2);
         hs.addView(tabsRow, new HorizontalScrollView.LayoutParams(-2, -1));
         return hs;
     }
