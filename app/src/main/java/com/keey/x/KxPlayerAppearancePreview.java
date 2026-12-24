@@ -3,7 +3,9 @@ package com.keey.x;
 import android.content.Context;
 import android.graphics.Color;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
+import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
@@ -43,7 +45,9 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
     };
 
     private final KxUi uiRef;
-    private final KxPlayerFigure figure;
+    private final FilamentMatchSceneView figure;
+    private final KxPlayerFigure fallbackFigure;
+    private float lastPreviewTouchX;
     private String kitId = "home_red", bootsId = "classic_black", hairId = "default";
     private String tattooId = "none", sleeveId = "short", accessoriesId = "none";
     private String socksId = "middle", movementStyleId = "natural";
@@ -63,11 +67,40 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
         TextView heading = ui.text("PENAMPILAN PEMAIN", 12, ui.MUTED, true);
         addView(heading, ui.margins(0, 0, 0, 6));
 
-        figure = new KxPlayerFigure(context);
-        figure.setPlayer(playerName, number, goalkeeper);
-        figure.setCard(cardId);
-        addView(figure, new LayoutParams(-1, ui.dp(220)));
-        TextView hint = ui.text("Geser figur untuk melihat bagian depan dan belakang.", 10, ui.MUTED, false);
+        FrameLayout playerPreview = new FrameLayout(context);
+        playerPreview.setBackground(ui.rect(ui.PANEL2, 14, ui.LINE));
+        fallbackFigure = new KxPlayerFigure(context);
+        fallbackFigure.setPlayer(playerName, number, goalkeeper);
+        fallbackFigure.setCard(cardId);
+        playerPreview.addView(fallbackFigure, new FrameLayout.LayoutParams(-1, -1));
+
+        // The editor uses the exact articulated player mesh/materials from the match GLB.
+        // Keep the previous lightweight figure underneath for devices where Filament cannot load.
+        figure = new FilamentMatchSceneView(context, true);
+        if (figure.isReady()) fallbackFigure.setVisibility(View.GONE);
+        else figure.setVisibility(View.GONE);
+        playerPreview.addView(figure, new FrameLayout.LayoutParams(-1, -1));
+        View.OnTouchListener rotatePreview = (view, event) -> {
+            switch (event.getActionMasked()) {
+                case MotionEvent.ACTION_DOWN:
+                    lastPreviewTouchX = event.getX();
+                    return true;
+                case MotionEvent.ACTION_MOVE:
+                    float delta = event.getX() - lastPreviewTouchX;
+                    lastPreviewTouchX = event.getX();
+                    figure.rotateEditorPreview(-delta * 0.012f);
+                    return true;
+                case MotionEvent.ACTION_UP:
+                case MotionEvent.ACTION_CANCEL:
+                    return true;
+                default:
+                    return true;
+            }
+        };
+        figure.setOnTouchListener(rotatePreview);
+        playerPreview.setOnTouchListener(rotatePreview);
+        addView(playerPreview, new LayoutParams(-1, ui.dp(280)));
+        TextView hint = ui.text("Model pemain 3D. Geser ke kiri atau kanan untuk memutar pemain.", 10, ui.MUTED, false);
         hint.setGravity(Gravity.CENTER);
         addView(hint, ui.margins(0, 0, 0, 10));
 
@@ -160,8 +193,20 @@ public final class KxPlayerAppearancePreview extends LinearLayout {
     }
 
     private void refreshFigure() {
-        if (figure != null) figure.setAppearance(kitId, bootsId, hairId, sleeveId, socksId,
-                accessoriesId, !"none".equals(tattooId));
+        if (figure != null) {
+            if (figure.isReady()) {
+                figure.setVisibility(View.VISIBLE);
+                fallbackFigure.setVisibility(View.GONE);
+                figure.setEditorAppearance(kitId, bootsId, hairId, sleeveId, socksId, movementStyleId);
+            } else {
+                figure.setVisibility(View.GONE);
+                fallbackFigure.setVisibility(View.VISIBLE);
+            }
+        }
+        if (fallbackFigure != null) {
+            fallbackFigure.setAppearance(kitId, bootsId, hairId, sleeveId, socksId,
+                    accessoriesId, !"none".equals(tattooId));
+        }
     }
 
     private void notifyChanged() {
