@@ -965,8 +965,8 @@ public final class GameScreens implements GameShell.Renderer {
         summaryCard.addView(summaryContent, new FrameLayout.LayoutParams(-1, -2));
         p.addView(summaryCard);
 
-        p.addView(clubSwitchCard(), ui.margins(0, 12, 0, 0));
-        p.addView(quickCard(), ui.margins(0, 12, 0, 0));
+        View clubSwitch = clubSwitchCard();
+        View quick = quickCard();
 
         // ---- Match: kartu laga berikutnya seperti Master League (logo, kekuatan, performa, peluang)
         LinearLayout match = idxCard("Match");
@@ -980,10 +980,8 @@ public final class GameScreens implements GameShell.Renderer {
                 qaTile("trophy", "Online", "Realtime · Simulasi · Rank · Lokal", v -> shell.open("home", "Online")),
                 qaTile("star", "Karier baru", "Pilih liga & klub baru", v -> newCareerWizard()),
                 qaTile("person", "Susunan XI", "Atur starter dan cadangan", v -> shell.open("club", "Skuad"))}));
-        p.addView(match, ui.margins(0, 12, 0, 0));
-
-        p.addView(notifications(), ui.margins(0, 12, 0, 0));
-        p.addView(recentResultsPanel(5), ui.margins(0, 12, 0, 0));
+        View notificationPanel = notifications();
+        View recentResults = recentResultsPanel(5);
 
         // ---- menu lain (bagian karier yang tidak ada di menu bawah)
         LinearLayout more = idxCard("Menu lainnya");
@@ -997,13 +995,32 @@ public final class GameScreens implements GameShell.Renderer {
                 qaTile("music", "Musik", "Pemutar & playlist", v -> shell.open("settings", "Musik")),
                 qaTile("settings", "Pengaturan", "Tema, VIP, musik, tombol volume", v -> shell.open("settings", null)),
                 qaTile("rotate", land ? "Potret" : "Lanskap", "Putar tampilan layar", v -> shell.toggleOrientation())}));
-        p.addView(more, ui.margins(0, 12, 0, 0));
-
-
         LinearLayout note = idxCard("Catatan");
         note.addView(ui.text("Perubahan baru masuk ke file saat Anda menekan Simpan. Tombol itu membuat file .Xsave baru; file asli tidak diubah. Simpan cadangan sebelum menimpa save di game.",
                 12.5f, ui.MUTED, false));
-        p.addView(note, ui.margins(0, 12, 0, 0));
+        if (land) {
+            // Match Center uses the full landscape width in two balanced work columns.
+            LinearLayout overview = ui.vbox();
+            overview.addView(clubSwitch, ui.margins(0, 12, 0, 0));
+            overview.addView(quick, ui.margins(0, 12, 0, 0));
+            overview.addView(more, ui.margins(0, 12, 0, 0));
+
+            LinearLayout activity = ui.vbox();
+            activity.addView(match, ui.margins(0, 12, 0, 0));
+            activity.addView(notificationPanel, ui.margins(0, 12, 0, 0));
+            activity.addView(recentResults, ui.margins(0, 12, 0, 0));
+            activity.addView(note, ui.margins(0, 12, 0, 0));
+            p.addView(ui.columns(true, new float[]{1f, 1f}, overview, activity),
+                    ui.margins(0, 0, 0, 0));
+        } else {
+            p.addView(clubSwitch, ui.margins(0, 12, 0, 0));
+            p.addView(quick, ui.margins(0, 12, 0, 0));
+            p.addView(match, ui.margins(0, 12, 0, 0));
+            p.addView(notificationPanel, ui.margins(0, 12, 0, 0));
+            p.addView(recentResults, ui.margins(0, 12, 0, 0));
+            p.addView(more, ui.margins(0, 12, 0, 0));
+            p.addView(note, ui.margins(0, 12, 0, 0));
+        }
         return wrap(p);
     }
 
