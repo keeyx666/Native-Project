@@ -753,7 +753,6 @@ public final class KxMusicOverlay {
     }
 
     void dispose() {
-        dismissVolumePopup();
         onClose = null;
         if (open) close();
         h.removeCallbacksAndMessages(null);
@@ -778,7 +777,6 @@ public final class KxMusicOverlay {
     /** Tombol Kembali Android menutup panel dulu. */
     public boolean handleBack() {
         if (open) { close(); return true; }
-        if (volumePopup != null && volumePopup.isShowing()) { dismissVolumePopup(); return true; }
         return false;
     }
 
