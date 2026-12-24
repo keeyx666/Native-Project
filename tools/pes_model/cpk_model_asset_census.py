@@ -159,6 +159,7 @@ def _structural_summary(model: dict[str, Any]) -> dict[str, Any]:
         "validated": bool(model.get("validated")),
         "model_version": model.get("model_version"),
         "bone_name_count": model.get("bone_name_count"),
+        "bone_matrix_count": model.get("bone_matrix_count"),
         "bone_names": model.get("bone_names", []),
         "geometry_count": model.get("geometry_count", 0),
         "mesh_count": model.get("mesh_count", 0),
@@ -291,12 +292,28 @@ def census_cpk(
                             skl = parse_skl(probe_path)
                             skl_header = skl.get("header", {})
                             skl_records = skl.get("records", [])
+                            skl_names = [r.get("name") for r in skl_records]
                             item["skeleton"] = {
                                 "bone_count": skl_header.get("bone_count"),
                                 "record_size_bytes": skl_header.get("record_size_bytes"),
                                 "decoded_sha256": skl.get("decoded_sha256"),
                                 "root_count": (skl.get("validation") or {}).get("root_count"),
-                                "bone_names": [r.get("name") for r in skl_records],
+                                "bone_names": skl_names,
+                                "hierarchy": [
+                                    {
+                                        "index": record.get("index"),
+                                        "name": record.get("name"),
+                                        "parent_index": record.get("parent_index"),
+                                        "parent_name": (
+                                            skl_names[record["parent_index"]]
+                                            if isinstance(record.get("parent_index"), int)
+                                            and record["parent_index"] >= 0
+                                            and record["parent_index"] < len(skl_names)
+                                            else None
+                                        ),
+                                    }
+                                    for record in skl_records
+                                ],
                             }
                             item["status"] = "skl_structurally_validated"
                         except Exception as exc:
