@@ -3,7 +3,7 @@ name: PES18 X360 Database Payload Extraction
 on:
   workflow_dispatch:
   push:
-    branches: [KeeyX-Update]
+    branches: [KeeyX-Update, KeeyX-PES-New]
     paths:
       - tools/pes_model/pes18-x360-database-extract.trigger
 
