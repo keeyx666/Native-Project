@@ -59,6 +59,19 @@ public final class CareerScreens {
         default void refreshCurrent() { goHome(); }
         /** true bila layar ini tampil di dalam kerangka tab (tombol kembali tidak perlu). */
         default boolean embedded() { return false; }
+        /** Usable content viewport after shell navigation rails and reserved chrome. */
+        default int availableContentWidthPx() {
+            Activity activity = activity();
+            android.view.View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
+            int width = decor == null ? 0 : decor.getWidth();
+            return Math.max(1, width > 0 ? width : activity.getResources().getDisplayMetrics().widthPixels);
+        }
+        default int availableContentHeightPx() {
+            Activity activity = activity();
+            android.view.View decor = activity.getWindow() == null ? null : activity.getWindow().getDecorView();
+            int height = decor == null ? 0 : decor.getHeight();
+            return Math.max(1, height > 0 ? height : activity.getResources().getDisplayMetrics().heightPixels);
+        }
         /** False while the shell is displaying an Online League / Global Rank surface. */
         default boolean offlineCareerActive() { return save() != null; }
     }
@@ -2495,7 +2508,8 @@ public final class CareerScreens {
     private boolean useLandscapeColumns() {
         if (!isLandscape()) return false;
         return MusicPanelLayoutPolicy.useLandscapeColumns(
-                viewportWidthPx(), viewportHeightPx(), a.getResources().getDisplayMetrics().density);
+                host.availableContentWidthPx(), host.availableContentHeightPx(),
+                a.getResources().getDisplayMetrics().density);
     }
 
     private int dp(float v) { return (int) (v * a.getResources().getDisplayMetrics().density + 0.5f); }

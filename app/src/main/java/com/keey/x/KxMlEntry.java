@@ -61,8 +61,9 @@ final class KxMlEntry {
     private boolean hasCareer() { return host.save() != null && repo != null && sd != null; }
 
     private boolean wideLandscape() {
-        android.util.DisplayMetrics dm = a.getResources().getDisplayMetrics();
-        return MusicPanelLayoutPolicy.useLandscapeColumns(dm.widthPixels, dm.heightPixels, dm.density);
+        return shell.isLandscape() && MusicPanelLayoutPolicy.useLandscapeColumns(
+                shell.availableContentWidthPx(), shell.availableContentHeightPx(),
+                a.getResources().getDisplayMetrics().density);
     }
 
     private boolean hasOfficialRosterSource() {

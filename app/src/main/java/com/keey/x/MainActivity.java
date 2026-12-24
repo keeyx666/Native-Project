@@ -335,6 +335,14 @@ public final class MainActivity extends Activity {
                 @Override public void loadDocument(SaveFileCodec.SaveDocument document) { loadSaveDocument(document); }
                 @Override public void refreshCurrent() { if (shell != null) shell.refresh(); }
                 @Override public boolean embedded() { return shell != null; }
+                @Override public int availableContentWidthPx() {
+                    return shell != null ? shell.availableContentWidthPx()
+                            : getResources().getDisplayMetrics().widthPixels;
+                }
+                @Override public int availableContentHeightPx() {
+                    return shell != null ? shell.availableContentHeightPx()
+                            : getResources().getDisplayMetrics().heightPixels;
+                }
             });
         }
         return career;
