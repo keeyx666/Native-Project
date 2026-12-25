@@ -1,0 +1,76 @@
+name: PES18 DT10 PESDB Payload Audit
+run-name: PES18 DT10 database payload and record-alignment audit
+
+on:
+  push:
+    branches: [KeeyX-Claude]
+    paths:
+      - .github/workflows/pes18-dt10-pesdb-source-audit.yml
+      - tools/pes_model/pes18_dt10_database_extract.py
+      - tools/pes_model/tests/test_pes18_dt10_database_extract.py
+      - tools/pes_model/pes18-dt10-pesdb-audit.trigger
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pes18-dt10-pesdb-source-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Run strict CPK and database-parser regression tests
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/cpk_sparse_utf_inventory.py \
+            tools/pes_model/crilayla.py \
+            tools/pes_model/pes18_pesdb.py \
+            tools/pes_model/pes18_x360_database_extract.py \
+            tools/pes_model/pes18_dt10_database_extract.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_cpk_sparse_utf_inventory \
+            tools.pes_model.tests.test_crilayla \
+            tools.pes_model.tests.test_pes18_pesdb \
+            tools.pes_model.tests.test_pes18_dt10_database_extract
+
+      - name: Download only the direct DT10 Release asset
+        run: |
+          set -euo pipefail
+          mkdir -p work reports
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 900 \
+            "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt10_x36.cpk" \
+            -o work/dt10_x36.cpk
+          echo "c28ff1ca2f850205c36bb1655c94a687afeb5e96e5402ae122b0ce58cc6e965c  work/dt10_x36.cpk" \
+            | sha256sum --check -
+          test "$(stat -c %s work/dt10_x36.cpk)" = "1105920"
+
+      - name: Extract exact PESDB payload entries and audit record alignment
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_dt10_database_extract.py \
+            work/dt10_x36.cpk \
+            --output reports/dt10-pesdb-payload-audit.json
+
+      - name: Upload metadata report only
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-dt10-pesdb-payload-audit
+          path: reports/dt10-pesdb-payload-audit.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove downloaded source and extracted temporary data
+        if: always()
+        run: rm -rf work
