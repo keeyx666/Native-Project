@@ -4,6 +4,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.media.audiofx.BassBoost;
 import android.media.audiofx.Equalizer;
+import android.media.audiofx.LoudnessEnhancer;
 import android.util.Log;
 
 /** Native Android 5-band equalizer attached to the active MediaPlayer audio session. */
@@ -15,9 +16,12 @@ public final class MusicEqualizer {
     private static final int EFFECT_PRIORITY = 1000;
     private Equalizer equalizer;
     private BassBoost bassBoost;
+    private LoudnessEnhancer loudnessEnhancer;
     private int sessionId = 0;
     private boolean equalizerControl;
     private boolean bassControl;
+    private boolean loudnessControl;
+    private boolean bluetoothSpeakerOutput;
 
     private MusicEqualizer() { }
 
@@ -91,7 +95,16 @@ public final class MusicEqualizer {
             Log.w(TAG, "BassBoost unavailable for session " + sessionId, e);
             m.releaseBassBoost();
         }
-        // No fixed loudness gain: keep output level controlled only by the Android media volume.
+        try {
+            m.loudnessEnhancer = new LoudnessEnhancer(EFFECT_PRIORITY, sessionId);
+            m.loudnessControl = m.loudnessEnhancer.hasControl();
+            Log.i(TAG, "LoudnessEnhancer attached; control=" + m.loudnessControl);
+        } catch (RuntimeException e) {
+            Log.w(TAG, "LoudnessEnhancer unavailable for session " + sessionId, e);
+            m.releaseLoudnessEnhancer();
+        }
+        // The normal system media volume remains untouched. A small, route-specific
+        // compensation is applied only when EQ is enabled on a Bluetooth loudspeaker.
         m.apply(c);
         return m;
     }
@@ -146,6 +159,23 @@ public final class MusicEqualizer {
                 Log.e(TAG, "Failed applying BassBoost to session " + sessionId, e);
             }
         }
+        int outputBoostMb = AudioOutputDevicePolicy.bluetoothSpeakerGainMb(on, bluetoothSpeakerOutput);
+        if (loudnessEnhancer != null) {
+            try {
+                if (!loudnessEnhancer.hasControl()) {
+                    loudnessControl = false;
+                    Log.w(TAG, "LoudnessEnhancer lost control for session " + sessionId);
+                } else {
+                    loudnessControl = true;
+                    loudnessEnhancer.setTargetGain(outputBoostMb);
+                    loudnessEnhancer.setEnabled(outputBoostMb > 0);
+                }
+            } catch (RuntimeException e) {
+                loudnessControl = false;
+                Log.w(TAG, "Failed applying Bluetooth speaker gain to session " + sessionId, e);
+            }
+        }
+
         if (equalizer == null) {
             runtimeStatus = "Equalizer tidak didukung perangkat";
         } else if (!equalizerControl) {
@@ -157,7 +187,18 @@ public final class MusicEqualizer {
             else if (on && bass(c) > 0 && !bassControl)
                 runtimeStatus += " · Bass Boost tidak mendapat kontrol";
         }
+        if (outputBoostMb > 0) {
+            runtimeStatus += loudnessControl ? " · Boost speaker BT +3 dB"
+                    : " · Boost speaker BT tidak didukung";
+        }
         publishStatus(c, runtimeStatus);
+    }
+
+    /** Update the output profile when Android routes the active MediaPlayer to another device. */
+    public void setBluetoothSpeakerOutput(Context c, boolean active) {
+        if (bluetoothSpeakerOutput == active) return;
+        bluetoothSpeakerOutput = active;
+        apply(c);
     }
 
     private void releaseEqualizer() {
@@ -179,8 +220,18 @@ public final class MusicEqualizer {
         publishStatus(c, "Menunggu musik diputar");
     }
 
+    private void releaseLoudnessEnhancer() {
+        if (loudnessEnhancer != null) {
+            try { loudnessEnhancer.release(); } catch (RuntimeException ignored) { }
+            loudnessEnhancer = null;
+        }
+        loudnessControl = false;
+    }
+
     public void release() {
         releaseEqualizer();
         releaseBassBoost();
+        releaseLoudnessEnhancer();
+        bluetoothSpeakerOutput = false;
     }
 }
