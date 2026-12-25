@@ -16,6 +16,20 @@ EXPECTED_NAME = "dt13_x36.cpk"
 EXPECTED_SIZE = 25_397_832
 EXPECTED_SHA256 = "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766"
 EXPECTED_EXTENSION_COUNTS = {".gani": 306, ".ask": 9, ".frig": 4, ".mtar": 11}
+EXPECTED_FACE_RIG_PAYLOADS = {
+    "common/anime/FoxAnim/Face/CharacterAssets/face_anim_skel.ask": {
+        "size_bytes": 1827,
+        "sha256": "742d55c3c467bfc5c618e071b307e73745435c6277d00561a8027f419d4499ad",
+    },
+    "common/anime/FoxAnim/Face/CharacterAssets/face_render_skel.ask": {
+        "size_bytes": 1827,
+        "sha256": "81db41cc0197328492c9d79a25a44728240da631475158cb9536f5e1b02714c1",
+    },
+    "common/anime/FoxAnim/Face/CharacterAssets/face_skel.frig": {
+        "size_bytes": 2200,
+        "sha256": "d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a",
+    },
+}
 MAX_ENTRY_BYTES = 4 * 1024 * 1024
 MAX_TOTAL_PAYLOAD_BYTES = 32 * 1024 * 1024
 
@@ -62,6 +76,50 @@ def select_animation_entries(entries: list[dict[str, Any]]) -> list[dict[str, An
             f"DT13 selected path counts changed: expected={EXPECTED_EXTENSION_COUNTS}, actual={counts}"
         )
     return sorted(selected, key=lambda row: row["path"].casefold())
+
+def select_face_rig_entries(entries: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Select only the three pinned Face ASK/FRIG payload paths from the DT13 TOC."""
+    found: dict[str, dict[str, Any]] = {}
+    for row in entries:
+        path = safe_relative_path(row.get("path"))
+        if path not in EXPECTED_FACE_RIG_PAYLOADS:
+            continue
+        if path in found:
+            raise Dt13AnimationAuditError(f"duplicate pinned Face rig source path: {path}")
+        expected = EXPECTED_FACE_RIG_PAYLOADS[path]
+        if row.get("file_size") != expected["size_bytes"] or row.get("extract_size") != expected["size_bytes"]:
+            raise Dt13AnimationAuditError(
+                f"{path}: pinned CPK stored/expanded size mismatch"
+            )
+        found[path] = row
+    missing = sorted(set(EXPECTED_FACE_RIG_PAYLOADS) - set(found))
+    if missing:
+        raise Dt13AnimationAuditError(f"missing pinned Face rig source paths: {missing}")
+    return found
+
+
+def write_face_rig_payload(path: str, payload: bytes, output_dir: Path) -> dict[str, Any]:
+    """Write a pinned Face ASK/FRIG diagnostic payload only after size/hash validation."""
+    expected = EXPECTED_FACE_RIG_PAYLOADS.get(path)
+    if expected is None:
+        raise Dt13AnimationAuditError(f"refusing to export non-pinned Face rig path: {path}")
+    actual_hash = sha256_bytes(payload)
+    if len(payload) != expected["size_bytes"] or actual_hash != expected["sha256"]:
+        raise Dt13AnimationAuditError(f"{path}: decoded Face rig size/SHA-256 mismatch")
+    output_dir.mkdir(parents=True, exist_ok=True)
+    filename = PurePosixPath(path).name
+    target = output_dir / filename
+    target.write_bytes(payload)
+    if target.stat().st_size != expected["size_bytes"] or sha256_file(target) != expected["sha256"]:
+        raise Dt13AnimationAuditError(f"{path}: written diagnostic payload failed re-verification")
+    return {
+        "source_path": path,
+        "output_file": filename,
+        "size_bytes": len(payload),
+        "sha256": actual_hash,
+        "status": "pinned_payload_extracted_hash_reverified_semantics_not_decoded",
+    }
+
 
 def decode_wesys(data: bytes, *, max_output_size: int = MAX_ENTRY_BYTES):
     if len(data) < 8 or data[3:8] != b"WESYS":
@@ -126,7 +184,7 @@ def extract_entry(source, cpk_size: int, header: dict[str, Any], row: dict[str, 
         "cpk_codec": codec, "wesys": wesys,
     }
 
-def audit_dt13(cpk_path: Path) -> dict[str, Any]:
+def audit_dt13(cpk_path: Path, face_rig_output_dir: Path | None = None) -> dict[str, Any]:
     if not cpk_path.is_file() or cpk_path.name != EXPECTED_NAME:
         raise Dt13AnimationAuditError(f"expected a local {EXPECTED_NAME} direct Release asset")
     size = cpk_path.stat().st_size
@@ -142,7 +200,9 @@ def audit_dt13(cpk_path: Path) -> dict[str, Any]:
     if not isinstance(header, dict):
         raise Dt13AnimationAuditError("DT13 CPK header values are missing")
     selected = select_animation_entries(inventory.get("directory_entries", []))
+    selected_face_rig = select_face_rig_entries(inventory.get("directory_entries", []))
     total_bytes, report_entries = 0, []
+    extracted_face_rig_files = []
     gani_family_counts = {"face_player_clip": 0, "hand_animation": 0}
     extensions = {
         suffix: {"path_count": 0, "payload_hash_count": 0, "payload_bytes": 0}
@@ -153,6 +213,10 @@ def audit_dt13(cpk_path: Path) -> dict[str, Any]:
             path = row["path"]
             suffix = PurePosixPath(path).suffix.casefold()
             payload, evidence = extract_entry(source, size, header, row)
+            if face_rig_output_dir is not None and path in EXPECTED_FACE_RIG_PAYLOADS:
+                extracted_face_rig_files.append(
+                    write_face_rig_payload(path, payload, face_rig_output_dir)
+                )
             total_bytes += len(payload)
             if total_bytes > MAX_TOTAL_PAYLOAD_BYTES:
                 raise Dt13AnimationAuditError("total decoded payload exceeded 32 MiB bound")
@@ -180,6 +244,9 @@ def audit_dt13(cpk_path: Path) -> dict[str, Any]:
     expected_gani_families = {"face_player_clip": 181, "hand_animation": 125}
     all_gani_families_classified = gani_family_counts == expected_gani_families
     complete = all_hashes_complete and all_gani_families_classified
+    if face_rig_output_dir is not None:
+        if {row["source_path"] for row in extracted_face_rig_files} != set(EXPECTED_FACE_RIG_PAYLOADS):
+            raise Dt13AnimationAuditError("not all three pinned Face ASK/FRIG payloads were extracted")
     return {
         "format": FORMAT, "status": "complete" if complete else "partial",
         "source": {
@@ -192,6 +259,14 @@ def audit_dt13(cpk_path: Path) -> dict[str, Any]:
             "entry_address_base": min(header["ContentOffset"], header["TocOffset"]),
         },
         "selected_extension_summary": extensions,
+        "face_rig_payload_extraction": {
+            "requested": face_rig_output_dir is not None,
+            "expected_file_count": len(EXPECTED_FACE_RIG_PAYLOADS),
+            "extracted_file_count": len(extracted_face_rig_files),
+            "files": extracted_face_rig_files,
+            "semantic_decode_performed": False,
+            "production_import_performed": False,
+        },
         "total_payload_bytes_read_and_decoded": total_bytes,
         "gani_payload_inventory": {
             "expected_file_count": EXPECTED_EXTENSION_COUNTS[".gani"],
@@ -217,7 +292,8 @@ def audit_dt13(cpk_path: Path) -> dict[str, Any]:
             "Only the direct dt13_x36.cpk asset from Release leeyx-body-v11 is read.",
             "ASK, FRIG, and MTAR payloads are range-checked and hashed; their semantic layouts are not decoded.",
             "GANI payloads are hash-verified only in this workflow; Phase399 snapshot files carry the Face GANI/ASK/FRIG decode evidence and are tested separately.",
-            "No payload binary is copied to the JSON report, Android production assets, or an active save.",
+            "Only the three hash-pinned Face ASK/FRIG diagnostic payloads may be exported separately when --extract-face-rig-dir is supplied; this does not decode semantics or import production assets.",
+            "No payload binary is copied to Android production assets or an active save.",
             "No RAR, ZIP patch, STFS package, or content archive is read.",
         ],
     }
@@ -226,9 +302,10 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cpk", type=Path)
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--extract-face-rig-dir", type=Path, default=None, help="Export only the three hash-pinned Face ASK/FRIG diagnostic sources.")
     args = parser.parse_args()
     try:
-        report = audit_dt13(args.cpk)
+        report = audit_dt13(args.cpk, args.extract_face_rig_dir)
     except Exception as exc:
         report = {
             "format": FORMAT, "status": "rejected", "source": {"file": args.cpk.name},
@@ -242,7 +319,8 @@ def main() -> int:
     print(json.dumps({
         "status": report.get("status"), "source": report.get("source"),
         "selected_extension_summary": report.get("selected_extension_summary"),
-        "gani_structural_probe": report.get("gani_payload_inventory"), "error": report.get("error"),
+        "gani_structural_probe": report.get("gani_payload_inventory"),
+        "face_rig_payload_extraction": report.get("face_rig_payload_extraction"), "error": report.get("error"),
     }, ensure_ascii=False))
     return code
 
