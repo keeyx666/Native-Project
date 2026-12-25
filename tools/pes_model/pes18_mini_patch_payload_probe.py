@@ -41,7 +41,7 @@ MIB = 1024 * 1024
 MAX_OUTER_STFS_BYTES = 600 * MIB
 MAX_EXTRACTED_ENTRY_BYTES = 16 * MIB
 MAX_SINGLE_NESTED_CPK_BYTES = 64 * MIB
-MAX_TOTAL_NESTED_CPK_BYTES = 256 * MIB
+MAX_TOTAL_NESTED_CPK_BYTES = 384 * MIB
 
 TARGETS = [
     {
@@ -255,7 +255,7 @@ def summarize_cpk_report(report: dict) -> dict:
     }
 
 
-FACE_MODEL_SAMPLE_PLAYER_IDS = frozenset({"1080", "3214", "881"})
+FACE_MODEL_SAMPLE_PLAYER_IDS = None
 FACE_MODEL_SAMPLE_NAMES = frozenset({
     "face_high_x360.model",
     "hair_d_x360.model",
@@ -263,7 +263,7 @@ FACE_MODEL_SAMPLE_NAMES = frozenset({
     "oral_x360.model",
 })
 MAX_FACE_MODEL_SAMPLE_BYTES = 32 * MIB
-MAX_FACE_MODEL_SAMPLE_TOTAL_BYTES = 128 * MIB
+MAX_FACE_MODEL_SAMPLE_TOTAL_BYTES = 256 * MIB
 
 
 def _extract_face_model_samples(
@@ -274,8 +274,12 @@ def _extract_face_model_samples(
     output_dir: Path,
     remaining_budget_bytes: int,
 ) -> tuple[list[dict], int]:
-    player_id = PurePosixPath(child_path).stem
-    if player_id not in FACE_MODEL_SAMPLE_PLAYER_IDS:
+    child_rel = PurePosixPath(child_path)
+    player_id = child_rel.stem
+    if (
+        child_rel.parent.as_posix() != "common/character0/model/character/face/real"
+        or not player_id.isdigit()
+    ):
         return [], 0
     header = child_report.get("header_values")
     rows = child_report.get("directory_entries")
@@ -479,6 +483,7 @@ def inspect_nested_cpks(
     result = []
     budget_used = 0
     stored_bytes_read = 0
+    sample_bytes_used = 0
     for row in parent_rows:
         path = str(row.get("path", ""))
         if PurePosixPath(path).suffix.lower() != ".cpk":
@@ -517,7 +522,13 @@ def inspect_nested_cpks(
                 payload,
                 display_name=f"{display_name}!/{path}",
                 sample_output_dir=sample_output_dir,
+                sample_budget_bytes=max(0, MAX_FACE_MODEL_SAMPLE_TOTAL_BYTES - sample_bytes_used),
             )
+            child_sample_bytes = sum(
+                int(candidate.get("face_model_sample_bytes_charged", 0))
+                for candidate in embedded.get("candidates", [])
+            )
+            sample_bytes_used += child_sample_bytes
             if embedded["embedded_cpk_parsed_count"]:
                 status = "embedded_cpk_parsed"
             elif embedded["marker_count"]:
@@ -531,6 +542,7 @@ def inspect_nested_cpks(
                 "payload_sha256": sha256_bytes(payload),
                 "payload_prefix_hex": payload[:32].hex(),
                 **embedded,
+                "face_model_sample_bytes_charged": child_sample_bytes,
             })
         except (OSError, ValueError, RuntimeError, ProbeError) as exc:
             result.append({**base, "status": "failed", "error": str(exc)[:700]})
@@ -547,6 +559,24 @@ def inspect_nested_cpks(
         "embedded_cpk_rejected_total": sum(row.get("embedded_cpk_rejected_count", 0) for row in result),
         "stored_bytes_read": stored_bytes_read,
         "budget_bytes_charged": budget_used,
+        "face_model_sample_bytes_charged": sample_bytes_used,
+        "face_model_sample_count": sum(
+            len(candidate.get("face_model_samples", []))
+            for child in result
+            for candidate in child.get("candidates", [])
+        ),
+        "face_model_v19_validated_count": sum(
+            sample.get("status") == "model_v19_validated"
+            for child in result
+            for candidate in child.get("candidates", [])
+            for sample in candidate.get("face_model_samples", [])
+        ),
+        "face_model_unresolved_count": sum(
+            sample.get("status") != "model_v19_validated"
+            for child in result
+            for candidate in child.get("candidates", [])
+            for sample in candidate.get("face_model_samples", [])
+        ),
         "children": result,
     }
 
