@@ -329,7 +329,8 @@ def compare_inverse_skl_payloads(
         "exact_numeric_match_count": sum(row["matches_exactly"] for row in rows),
         "tolerance_match_counts": {
             format(threshold, ".0e").replace("+", ""): sum(
-                row["max_absolute_difference"] <= threshold for row in rows
+                row["within_" + format(threshold, ".0e").replace("+", "")]
+                for row in rows
             ) for threshold in thresholds
         },
         "max_absolute_difference": round(max((row["max_absolute_difference"] for row in rows), default=0.0), 12),
