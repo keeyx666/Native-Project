@@ -3,6 +3,7 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from tools.pes_model.cpk_model_asset_census import compare_inverse_skl_payloads
 from tools.pes_model.pes18_dt36_face_body_skl_crosswalk import (
     EXPECTED_DT36_SHA256,
     FaceBodySklCrosswalkError,
@@ -35,6 +36,36 @@ def structural_summary(bones, active, groups, matrix_records=None):
 
 
 class FaceBodySklCrosswalkTests(unittest.TestCase):
+    def test_inverse_matrix_comparison_prefers_raw_float32_and_reports_components(self):
+        rounded = [
+            1.0, 0.0, 0.0, 0.0,
+            0.0, 1.0, 0.0, 0.0,
+            0.0, 0.0, 1.0, 0.0,
+        ]
+        raw = list(rounded)
+        raw[0] = 1.0000001192092896
+        result = compare_inverse_skl_payloads(
+            [{
+                "bone_name": "sk_head",
+                "values": rounded,
+                "raw_float32_values": raw,
+            }],
+            [{
+                "name": "sk_head",
+                "raw_float_payload_12": rounded,
+            }],
+        )
+        row = result["per_bone"][0]
+        self.assertEqual(row["model_matrix_value_source"], "raw_float32_values")
+        self.assertEqual(row["max_absolute_difference_component_indices"], [0])
+        self.assertEqual(row["max_absolute_difference_component_labels"], ["row_1_col_1"])
+        self.assertAlmostEqual(
+            row["component_signed_differences"][0],
+            1.1920928955078125e-7,
+            places=15,
+        )
+        self.assertFalse(row["matches_exactly"])
+
     def _fixture(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
