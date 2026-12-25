@@ -1,7 +1,6 @@
 package com.keey.x;
 
 import android.app.Activity;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.view.Choreographer;
 import android.view.Gravity;
@@ -45,17 +44,17 @@ public final class KxGlbViewerActivity extends Activity implements Choreographer
                 | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
                 | android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY);
 
+        KxUi ui = new KxUi(this, KxUi.lastColors(this));
+        KxDesignSystem design = ui.design();
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.rgb(8, 12, 22));
+        root.setBackground(ui.pageBackground());
         surfaceView = new SurfaceView(this);
         root.addView(surfaceView, new FrameLayout.LayoutParams(-1, -1));
 
-        status = new TextView(this);
-        status.setTextColor(Color.WHITE);
-        status.setTextSize(13);
+        status = design.text("", 13, ui.TEXT, false);
         status.setGravity(Gravity.CENTER);
         status.setPadding(dp(24), dp(12), dp(24), dp(12));
-        status.setBackgroundColor(0x99080C16);
+        status.setBackground(design.surface(KxUi.alpha(ui.PANEL, 0.92f), 0, ui.LINE));
         status.setOnApplyWindowInsetsListener((view, insets) -> {
             int safeTop = 0;
             if (android.os.Build.VERSION.SDK_INT >= 30) {
