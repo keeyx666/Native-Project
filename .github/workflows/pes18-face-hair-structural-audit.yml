@@ -93,21 +93,29 @@ jobs:
             --output reports/dt32_x36.cpk.inventory.json \
             --scan-mb 64
           python - <<'PY'
-          import pathlib,json
-          from tools.pes_model.pes18_playersuit_skin_glb_export import read_entry_payload
+          import json,pathlib
+          from tools.pes_model.pes18_x360_database_extract import cpk_entry_absolute_range
+          from tools.pes_model.crilayla import extract_cpk_payload
           source=pathlib.Path("work/cpk/dt32_x36.cpk")
           inv=json.loads(pathlib.Path("reports/dt32_x36.cpk.inventory.json").read_text())
           path="common/character1/model/character/body/body.skl"
-          payload,metadata,details=read_entry_payload(
-              source,inv["header_values"],inv["directory_entries"],path)
+          matches=[row for row in inv["directory_entries"] if row.get("path")==path]
+          if len(matches)!=1:
+              raise SystemExit(f"expected one exact body.skl CPK entry, found {len(matches)}")
+          entry=matches[0]
+          absolute,stored_size,extract_size=cpk_entry_absolute_range(
+              inv["header_values"],entry,source.stat().st_size)
           with source.open("rb") as stream:
-              stream.seek(metadata["absolute_offset"])
-              stored=stream.read(metadata["stored_size"])
-          if len(stored)!=metadata["stored_size"]:
+              stream.seek(absolute)
+              stored=stream.read(stored_size)
+          if len(stored)!=stored_size:
               raise SystemExit("body.skl stored CPK payload was truncated")
+          payload,codec=extract_cpk_payload(
+              stored,stored_size=stored_size,extract_size=extract_size,
+              max_output_size=64*1024*1024)
           target=pathlib.Path("work/body.skl")
-          target.write_bytes(stored)
-          print("PES18_BODY_SKL_EXTRACTED",path,"stored",len(stored),"decoded",len(payload),metadata)
+          target.write_bytes(payload)
+          print("PES18_BODY_SKL_EXTRACTED",path,"codec",codec,"stored",len(stored),"decoded",len(payload))
           PY
           python tools/pes_model/pes2018_wesys_skl_parser.py \
             work/body.skl --output reports/body-skl-source-audit.json
