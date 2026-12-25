@@ -636,8 +636,8 @@ public class VolumeService extends Service {
             return false;
         });
         volumePanel = frame;
-        int width = dp(276);
-        int height = dp(104);
+        int width = Math.max(dp(220), Math.min(dp(276), screenWidth() - dp(16)));
+        int height = dp(112);
         volumePanelLp = new WindowManager.LayoutParams(width, height,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
@@ -763,8 +763,14 @@ public class VolumeService extends Service {
 
     // ---------- ukuran & posisi ----------
     private int sizePx() {
-        int preset = prefs.getInt("dock_size", 1);
-        int size = preset == 0 ? 40 : preset == 2 ? 56 : prefs.getInt("size", 48);
+        int size;
+        if (prefs.contains("dock_size")) {
+            int preset = Math.max(0, Math.min(2, prefs.getInt("dock_size", 1)));
+            size = preset == 0 ? 40 : preset == 2 ? 56 : 48;
+        } else {
+            // Migrate an older custom size only once; untouched installs start at M.
+            size = prefs.getInt("size", 48);
+        }
         return dp(Math.max(36, Math.min(64, size)));
     }
     /** Persentase dock yang tetap terlihat saat menempel di tepi layar. */
