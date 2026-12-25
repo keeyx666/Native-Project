@@ -54,17 +54,18 @@ public class GameShellNavigationTest {
         org.junit.Assert.assertFalse(java.util.Arrays.asList(GameShell.tabs("ml")).contains("Ikhtisar"));
     }
 
-    @Test public void primaryNavigationExposesAllNineIndependentPages() {
+    @Test public void primaryNavigationExposesAllTenIndependentPages() {
         org.junit.Assert.assertArrayEquals(
-                new String[]{"home", "ml", "league", "majesty", "players", "database", "mods", "tactics", "settings"},
+                new String[]{"home", "ml", "league", "majesty", "chat", "players", "database", "mods", "tactics", "settings"},
                 GameShell.primaryNavigationKeys());
     }
 
-    @Test public void allNinePrimaryPagesOpenTheirIntendedLandingTab() {
+    @Test public void allTenPrimaryPagesOpenTheirIntendedLandingTab() {
         assertEquals("Ikhtisar", GameShell.defaultTab("home"));
         assertEquals("Menu", GameShell.defaultTab("ml"));
         assertEquals("Beranda", GameShell.defaultTab("league"));
         assertEquals("Beranda", GameShell.defaultTab("majesty"));
+        assertEquals("Dunia", GameShell.defaultTab("chat"));
         assertEquals("Pemain", GameShell.defaultTab("players"));
         assertEquals("Data Pack", GameShell.defaultTab("database"));
         assertEquals("Mod PES", GameShell.defaultTab("mods"));
