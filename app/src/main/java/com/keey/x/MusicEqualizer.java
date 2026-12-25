@@ -103,8 +103,8 @@ public final class MusicEqualizer {
             Log.w(TAG, "LoudnessEnhancer unavailable for session " + sessionId, e);
             m.releaseLoudnessEnhancer();
         }
-        // The normal system media volume remains untouched. A small, route-specific
-        // compensation is applied only when EQ is enabled on a Bluetooth loudspeaker.
+        // Compensation is bounded and consistent across phone speakers, Bluetooth speakers,
+        // TWS, and wired/Bluetooth headsets. The route flag remains API compatibility only.
         m.apply(c);
         return m;
     }
@@ -119,8 +119,8 @@ public final class MusicEqualizer {
         boolean on = enabled(c);
         String runtimeStatus;
         int outputBoostMb = AudioOutputDevicePolicy.equalizerMakeupGainMb(on, gains(c), bluetoothSpeakerOutput);
-        // Apply Bluetooth loudness compensation before enabling the EQ curve so the output
-        // does not momentarily fall to the unassisted effect level.
+        // Apply route-uniform loudness compensation before enabling the EQ curve so the
+        // output does not momentarily fall to the unassisted effect level.
         if (loudnessEnhancer != null) {
             try {
                 if (!loudnessEnhancer.hasControl()) {
@@ -137,7 +137,7 @@ public final class MusicEqualizer {
                 }
             } catch (RuntimeException e) {
                 loudnessControl = false;
-                Log.w(TAG, "Failed applying Bluetooth speaker gain to session " + sessionId, e);
+                Log.w(TAG, "Failed applying EQ make-up gain to session " + sessionId, e);
             }
         }
         if (equalizer != null) {
