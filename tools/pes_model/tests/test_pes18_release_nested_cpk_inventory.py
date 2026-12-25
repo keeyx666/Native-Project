@@ -220,6 +220,7 @@ class NestedCpkReleaseInventoryTests(unittest.TestCase):
                 max_single_cpk_bytes=1024,
                 remaining_budget_bytes=1024,
                 selected_member_names={"PATCH/face"},
+                hash_inner_cpk=True,
             )
 
         member = report["members"][0]
