@@ -330,6 +330,7 @@ def inspect_nested_cpks(
     """Inspect bounded .cpk entries, including CPK headers embedded after a prefix."""
     result = []
     budget_used = 0
+    stored_bytes_read = 0
     for row in parent_rows:
         path = str(row.get("path", ""))
         if PurePosixPath(path).suffix.lower() != ".cpk":
@@ -349,11 +350,17 @@ def inspect_nested_cpks(
         if stored_size > MAX_SINGLE_NESTED_CPK_BYTES or extract_size > MAX_SINGLE_NESTED_CPK_BYTES:
             result.append({**base, "status": "skipped_single_nested_cpk_limit"})
             continue
-        if budget_used + stored_size > total_budget:
-            result.append({**base, "status": "skipped_nested_cpk_budget"})
+        budget_charge = max(stored_size, extract_size)
+        if budget_used + budget_charge > total_budget:
+            result.append({
+                **base,
+                "status": "skipped_nested_cpk_budget",
+                "budget_charge_bytes": budget_charge,
+            })
             continue
         stored = parent_read_at(offset, stored_size)
-        budget_used += stored_size
+        budget_used += budget_charge
+        stored_bytes_read += stored_size
         try:
             payload, codec = decode_cpk_entry(
                 stored, extract_size, max_output_bytes=MAX_SINGLE_NESTED_CPK_BYTES
@@ -388,7 +395,8 @@ def inspect_nested_cpks(
         "embedded_cpk_parsed_total": sum(row.get("embedded_cpk_parsed_count", 0) for row in result),
         "embedded_cpk_partial_total": sum(row.get("embedded_cpk_partial_count", 0) for row in result),
         "embedded_cpk_rejected_total": sum(row.get("embedded_cpk_rejected_count", 0) for row in result),
-        "stored_bytes_read": budget_used,
+        "stored_bytes_read": stored_bytes_read,
+        "budget_bytes_charged": budget_used,
         "children": result,
     }
 
