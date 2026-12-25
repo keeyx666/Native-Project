@@ -225,7 +225,12 @@ def plan_extractions(
         raise Phase400SourceError(f"pinned source counts differ: {counts}")
 
     if decoded_references is not None and set(decoded_references) != set(expected_by_path):
-        raise Phase400SourceError("decoded Phase399 hash references do not match pinned inventory paths")
+        missing = sorted(set(expected_by_path) - set(decoded_references))
+        extra = sorted(set(decoded_references) - set(expected_by_path))
+        raise Phase400SourceError(
+            "decoded Phase399 hash references do not match pinned inventory paths; "
+            f"missing={missing[:5]} extra={extra[:5]}"
+        )
 
     toc_by_path: dict[str, dict[str, Any]] = {}
     for entry in toc_entries:
