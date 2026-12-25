@@ -169,12 +169,16 @@ splash_ok = (
 volume_path = ROOT / "app/src/main/java/com/keey/x/VolumeService.java"
 volume_source = volume_path.read_text(errors="ignore") if volume_path.exists() else ""
 volume_ok = (
-    "ball.setOnClickListener" in volume_source
+    "ball.setOnClickListener(v -> showKeeyXVolumeBar());" in volume_source
+    and "private void showKeeyXVolumeBar() {\n        showBar();" in volume_source
     and "ball.setOnTouchListener" in volume_source
     and "up.setOnTouchListener" in volume_source
     and "down.setOnTouchListener" in volume_source
     and "v.performClick()" in volume_source
     and "adjustStreamVolume(AudioManager.STREAM_MUSIC" in volume_source
+    and "startActivity(new Intent(this, KxMusicPanelActivity.class)" in volume_source
+    and "private void launchMusicPanel()" not in volume_source
+    and "AudioManager.FLAG_SHOW_UI" not in volume_source
 )
 music_path = ROOT / "app/src/main/java/com/keey/x/KxMusicOverlay.java"
 music_source = music_path.read_text(errors="ignore") if music_path.exists() else ""
@@ -184,7 +188,7 @@ music_ok = (
     and "vol.setOnSeekBarChangeListener" in music_source
     and "MusicPlaybackService.setVolume(a, v)" in music_source
 )
-check("splash, floating volume and music controls are wired", splash_ok and volume_ok and music_ok)
+check("splash, KeeyX volume HUD, long-press music overlay and music controls are wired", splash_ok and volume_ok and music_ok)
 
 # Body v11 is not exposed while its current release asset is unavailable.
 body_paths = [

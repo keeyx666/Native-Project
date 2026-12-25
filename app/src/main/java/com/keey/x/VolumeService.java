@@ -47,7 +47,6 @@ import android.widget.TextView;
  */
 public class VolumeService extends Service {
     static final String PREFS = "keeyx_volume";
-    static final String EXTRA_OPEN_MUSIC_PANEL = "com.keey.x.extra.OPEN_MUSIC_PANEL";
     static final int DEF_C1 = 0xFF5AA2FF;     // --ac bawaan editor
     static final int DEF_C2 = 0xFF2F6FD6;     // --ac2 bawaan editor
     static final int DEF_CUSTOM = 0xFF1565C0;
@@ -256,7 +255,7 @@ public class VolumeService extends Service {
 
         ball = new View(this);
         ball.setClickable(true);
-        ball.setContentDescription("Ketuk untuk menampilkan bar volume KeeyX, tahan untuk pemutar musik KeeyX, geser untuk memindahkan");
+        ball.setContentDescription("Ketuk untuk menampilkan HUD volume KeeyX, tahan untuk membuka overlay musik, geser untuk memindahkan");
         ball.setOnClickListener(v -> showKeeyXVolumeBar());
         up = label("+");
         down = label("−");
@@ -643,16 +642,24 @@ public class VolumeService extends Service {
         if (open) h.postDelayed(collapse, 3000);
     }
 
-    /** Kontrol gabungan: ketuk membuka volume, tahan membuka player, geser memindahkan tombol. */
-    private void launchMusicPanel() {
+    /** Tekan-tahan membuka panel musik standalone, tanpa membawa pengguna ke beranda KeeyX. */
+    private void openMusicOverlay() {
         setOpen(false);
-        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        if (launch == null) return;
-        launch.putExtra(EXTRA_OPEN_MUSIC_PANEL, true);
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-        try { startActivity(launch); } catch (RuntimeException ignored) { }
+        try {
+            startActivity(new Intent(this, KxMusicPanelActivity.class)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+        } catch (RuntimeException ignored) {
+            android.widget.Toast.makeText(this,
+                    Lang.t("Panel musik tidak dapat dibuka. Periksa izin overlay lalu coba lagi."),
+                    android.widget.Toast.LENGTH_LONG).show();
+        }
+        h.postDelayed(() -> {
+            if (!KxMusicPanelActivity.shown && ready) {
+                android.widget.Toast.makeText(this,
+                        Lang.t("Android menahan pembukaan panel. Buka KeeyX sekali, lalu coba lagi dari tombol volume."),
+                        android.widget.Toast.LENGTH_LONG).show();
+            }
+        }, 1500L);
     }
 
     private final class CombinedTouch implements View.OnTouchListener {
@@ -664,7 +671,7 @@ public class VolumeService extends Service {
                 if (moved || held || !ready) return;
                 held = true;
                 KxHaptics.tick(ball);
-                launchMusicPanel();
+                openMusicOverlay();
             }
         };
 
