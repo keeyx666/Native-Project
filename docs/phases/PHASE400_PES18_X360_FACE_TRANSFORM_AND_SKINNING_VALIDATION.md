@@ -95,3 +95,55 @@ The report is emitted as `phase400-face-ask-layout.json` in the bounded source a
 ## Open vector-record marker observation
 
 Across the restored Face source, 1,672 dynamic 16-bit VECTOR3 payloads are 14 bytes long and have byte 7 equal to the clip frame-count low byte. This correlation is recorded as an **unresolved byte-pattern observation**, not identified as a timestamp, pad, or scalar sentinel. A conditional one-byte skip at that location worsens the aggregate candidate decode (more outliers and non-finite values), so the parser is not changed on that basis. No timing or vector semantics decision follows from this marker.
+
+
+## PHASE400 continuation — ASK/FRIG/FACE v19 and 2,258-vertex controlled-pose evidence (2026-12-26)
+
+This continuation used the pinned Phase400 source-restore artifact and pinned FACE v19 player-100013 sample. It did not rerun the 181-GANI audit, the ASK parser regressions, or the previous Phase399 tests.
+
+### Reproducible source and workflow
+
+- Working branch: `KeeyX-PES-New`; probe commit: `09a9f5f8092097baa1dbb9c1fc495894500e126b`.
+- GitHub Actions probe run `51843830289`: **SUCCESS**. Evidence artifact `17871491401`, SHA-256 `9d5b77c84e8b5b3352e442d3a41973b1e35d21fa57a2c2503fbbb5a351012b70`.
+- Source hashes checked again: animation ASK `742d55c3c467bfc5c618e071b307e73745435c6277d00561a8027f419d4499ad`; render ASK `81db41cc0197328492c9d79a25a44728240da631475158cb9536f5e1b02714c1`; FRIG `d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a`; decoded FACE model `e30a5f06f374115eb9fb6bd4b4c416a82a2b620ec6cace98b38b683da6b3ceb5`.
+- The persistent summary is `docs/phases/data/PHASE400_FACE_TRANSFORM_AND_CONTROLLED_POSE_PROBE_20261226.json`.
+
+### ASK 32×4 block and FRIG-unit hypothesis
+
+The existing PHASE399 FRIG map was rechecked: 32 units, 59 channel descriptors, unit-to-ASK index/name identities are consistent, and ChannelIndex remains distinct from bone index. The ASK block also contains exactly 32 rows. Its first two rows are zero in both files; the animation ASK's remaining 30 rows are identity `(1,0,0,0)`. The render ASK has 30 nonzero rows, but only 11 have Euclidean norm within `1e-4` of one (nonzero row-norm range: 0.307499–1.377381).
+
+The row sequence is consistent with the FRIG unit sequence as a candidate (root, head, then facial units), but row ordinal = FRIG unit ordinal is **not proven**. Because many render rows are not unit length, and because orientation comparisons do not fit a single convention, the four floats are not accepted as a conventional normalized quaternion table. No block semantics are promoted to runtime use.
+
+### FACE v19 matrix comparison
+
+The 40 MODEL v19 matrices were compared to both global and ASK-parent-local candidate transforms. The local candidate was computed by inverting the rigid 3×4 MODEL matrices and deriving each ASK bone's local transform from its ASK parent index. Across component permutations and both matrix orientations, the best render-block local quaternion hypothesis was:
+
+- 29 nonzero bone comparisons;
+- median angular error 13.340126°;
+- p90 140.124911°; maximum 144.182594°;
+- only 13/29 within 5° (11/29 within 1°).
+
+The seven priority bones remain unresolved under this candidate:
+- Eyelids: top-right 1.794145°, top-left 13.340126°, bottom-right 27.991515°, bottom-left 29.344362°.
+- Lower lip: left 136.610873°, right 140.124911°, centre 143.422162°.
+
+The earlier 23-close/7-unmatched interpretation was not independently reproduced by this stricter single-convention comparison. The mismatch may involve the different parent-space structures in the candidate render hierarchy (eyelids under eye helpers and lip bones under `skf_lip_volume`) versus the ASK hierarchy (eyelids under head and lower lip under jaw), but that is only a structural hypothesis. It is not a resolved retarget transform. The 3 lower-lip animation/render ASK XY discrepancies remain material: 0.161983 m (left/right) and 0.178907 m (centre).
+
+### Full-face weighted skinning: controlled synthetic tests
+
+A new evidence-only script, `tools/pes_model/pes18_face_multi_pose_diagnostic.py`, runs the original 4-lane weights and mesh palettes through the candidate v19 hierarchy. It checks every vertex in all four meshes for each pose: 1,374 + 134 + 40 + 710 = **2,258 vertices**. The maximum source weight-sum error was `2.0116568e-7`; all output positions were finite.
+
+| Controlled pose | Vertices moved above 1 µm | Maximum displacement | RMS displacement |
+|---|---:|---:|---:|
+| Neutral | 0 / 2,258 | 3.4128e-7 m | 1.1077e-7 m |
+| Blink (synthetic) | 149 / 2,258 | 0.002209 m | 0.000211 m |
+| Mouth (synthetic) | 367 / 2,258 | 0.004218 m | 0.000562 m |
+| Brow (synthetic) | 118 / 2,258 | 0.003599 m | 0.000205 m |
+| Jaw (synthetic) | 1,228 / 2,258 | 0.020092 m | 0.006899 m |
+
+This proves that the candidate hierarchy and original weighted vertex streams can produce finite, controlled deformation through the complete 2,258-vertex data set. The controls are synthetic local rotations; they are **not** decoded from the original GANI clips. Neutral rest identity is also algebraically coupled to the candidate inverse-bind construction, so it is a consistency check rather than independent proof of engine semantics. Mesh-boundary continuity has not been validated.
+
+### Gate decision
+
+PHASE400 remains **PARTIAL**. The 181-GANI structural audit, 31-bone ASK records, 32-unit FRIG map, 40 MODEL matrices, and complete synthetic 2,258-vertex skinning experiment are retained. However, the 32×4 block semantics, row-to-unit binding, the seven priority bone transforms, quaternion axis/sign and angle convention, vector units/timebase, real-GANI-driven deformation, and mesh-boundary continuity are still unproven. No production GLB/APK, roster, or XSave was changed; `main` was not touched. Do not promote this candidate to production.
+
