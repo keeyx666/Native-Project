@@ -1479,6 +1479,8 @@ public final class KxMusicOverlay {
         outLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
         identity.addView(outLabel);
         outMeta = ui.text("OUTPUT INTERNAL", 9, ui.MUTED, true);
+        outMeta.setSingleLine(true);
+        outMeta.setEllipsize(android.text.TextUtils.TruncateAt.END);
         identity.addView(outMeta, lp(-1, -2, 0, 1, 0, 0));
         row.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
 
