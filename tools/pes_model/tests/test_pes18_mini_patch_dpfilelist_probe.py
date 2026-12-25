@@ -33,9 +33,9 @@ class MiniPatchDpFileListProbeTests(unittest.TestCase):
 
     def test_reports_asset_path_string_candidates(self):
         payload = (
-            b"PATCH/dt80_100U_x36.cpk\\x00"
-            b"PATCH/face/PlayerFace.bin\\x00"
-            b"PATCH/kit/kitserver.dat\\x00"
+            b"PATCH/dt80_100U_x36.cpk\x00"
+            b"PATCH/face/PlayerFace.bin\x00"
+            b"PATCH/kit/kitserver.dat\x00"
         )
         metadata = {
             "member": "PATCH/DpFileList.bin",
