@@ -1,11 +1,12 @@
 import zlib
 import unittest
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 from tools.pes_model.pes18_mini_patch_payload_probe import (
     ProbeError,
     decode_cpk_entry,
     inspect_nested_cpks,
+    _inner_cpk_entry_reader,
     probe_payload_signature,
     summarize_cpk_report,
     summarize_evidence,
@@ -37,6 +38,28 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
     def test_rejects_non_zlib_compressed_entry(self):
         with self.assertRaises(ProbeError):
             decode_cpk_entry(b"not-zlib", 32, max_output_bytes=1024)
+
+    def test_inner_cpk_entry_reader_applies_validated_content_base(self):
+        package = Mock()
+        inner = {"name": "face.cpk"}
+        package.read_entry_range.return_value = b"sample-bytes"
+        read_entry, content_base = _inner_cpk_entry_reader(
+            package, inner, 8192, {"ContentOffset": 1024, "TocOffset": 2048}
+        )
+        result = read_entry(64, 12)
+        self.assertEqual(content_base, 1024)
+        self.assertEqual(result, b"sample-bytes")
+        package.read_entry_range.assert_called_once_with(inner, 1088, 12)
+
+    def test_inner_cpk_entry_reader_rejects_adjusted_range_outside_source(self):
+        package = Mock()
+        read_entry, _ = _inner_cpk_entry_reader(
+            package, {"name": "face.cpk"}, 8192,
+            {"ContentOffset": 1024, "TocOffset": 2048},
+        )
+        with self.assertRaises(ProbeError):
+            read_entry(7168, 1025)
+        package.read_entry_range.assert_not_called()
 
     def test_summarizes_nested_cpk_and_animation_paths(self):
         report = {
