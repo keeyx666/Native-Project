@@ -58,6 +58,36 @@ public final class MusicPlaybackService extends Service {
     /** Posisi lagu 0..1000 untuk panel piringan di luar aplikasi. */
     static int progressPermille(){return MusicOverlayProgressPolicy.toPermille(positionMs(),durationMs());}
     public static boolean isPlaying(){MusicPlaybackService s=INSTANCE;boolean playing=false;if(s!=null){try{playing=s.player!=null&&s.prepared&&s.player.isPlaying();}catch(Exception ignored){playing=false;}}KxMusicAnimationClock.setPlaying(playing);return playing;}
+    /** Called by the opt-in media-session observer when another app starts/stops playback. */
+    static void onExternalMediaPlaybackChanged(boolean active) {
+        MusicPlaybackService service=INSTANCE;
+        if(service==null)return;
+        service.stateHandler.post(() -> service.handleExternalMediaPlaybackChanged(active));
+    }
+    private void handleExternalMediaPlaybackChanged(boolean active) {
+        if(destroyed)return;
+        externalMediaActive=active;
+        if(active){
+            stateHandler.removeCallbacks(externalResumeRetry);
+            externalResumeAttempts=0;
+            // Preserve intent even when Android reports permanent focus loss and
+            // therefore does not promise a later AUDIOFOCUS_GAIN callback.
+            if(playbackRequested){
+                resumeOnFocusGain=true;
+                hasAudioFocus=false;
+                focusRequestPending=false;
+                if(player!=null&&prepared){
+                    try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}
+                }
+                persistPlaybackState();
+                notifyState();
+            }
+        }else if(playbackRequested&&resumeOnFocusGain){
+            externalResumeAttempts=0;
+            stateHandler.removeCallbacks(externalResumeRetry);
+            stateHandler.post(externalResumeRetry);
+        }
+    }
     /** Best available output selected by the prepared MediaPlayer (API 28+); may be null while paused. */
     public static AudioDeviceInfo routedOutputDevice() {
         MusicPlaybackService service = INSTANCE;
@@ -173,6 +203,30 @@ public final class MusicPlaybackService extends Service {
     private int restorePositionMs=0;
     // Keep a requested seek visible until MediaPlayer confirms the asynchronous operation.
     private volatile int pendingSeekPositionMs=-1;
+    private volatile boolean externalMediaActive=false;
+    private int externalResumeAttempts=0;
+    private final Runnable externalResumeRetry = new Runnable() {
+        @Override public void run() {
+            if (destroyed || externalMediaActive || !playbackRequested || !resumeOnFocusGain) {
+                externalResumeAttempts=0;
+                return;
+            }
+            if (player==null || !prepared) {
+                if (++externalResumeAttempts <= 20) stateHandler.postDelayed(this,500L);
+                return;
+            }
+            if (requestFocus()) {
+                if (hasAudioFocus) {
+                    resumeOnFocusGain=false;
+                    externalResumeAttempts=0;
+                    startIfReady();
+                }
+                return; // Delayed focus is resumed by AUDIOFOCUS_GAIN.
+            }
+            if (++externalResumeAttempts <= 20) stateHandler.postDelayed(this,500L);
+            else externalResumeAttempts=0;
+        }
+    };
     private final Handler stateHandler=new Handler(Looper.getMainLooper());
     private final Runnable pendingSeekTimeout = () -> {
         if (destroyed || pendingSeekPositionMs < 0) return;
@@ -802,6 +856,11 @@ public final class MusicPlaybackService extends Service {
             // Do not abandon here: we need the focus-gain callback to resume automatically.
             persistPlaybackState();
             notifyState();
+            if(resumeOnFocusGain&&!externalMediaActive){
+                externalResumeAttempts=0;
+                stateHandler.removeCallbacks(externalResumeRetry);
+                stateHandler.post(externalResumeRetry);
+            }
         }
     }
     /** Release focus only when playback has reached a terminal stopped state. */
