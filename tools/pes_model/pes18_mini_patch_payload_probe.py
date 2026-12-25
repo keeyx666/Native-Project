@@ -19,11 +19,13 @@ import zlib
 
 try:
     from .cpk_sparse_utf_inventory import has_usable_cpk_directory, inventory_cpk_reader
+    from .crilayla import CrilaylaError, extract_cpk_payload
     from .pes18_release_zip_metadata_inventory import HttpRangeReader, fetch_release_manifest
     from .stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsPackage
     from .pes18_x360_database_extract import cpk_content_base
 except ImportError:
     from cpk_sparse_utf_inventory import has_usable_cpk_directory, inventory_cpk_reader
+    from crilayla import CrilaylaError, extract_cpk_payload
     from pes18_release_zip_metadata_inventory import HttpRangeReader, fetch_release_manifest
     from stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsPackage
     from pes18_x360_database_extract import cpk_content_base
@@ -111,24 +113,18 @@ def sha256_bytes(data: bytes) -> str:
 
 
 def decode_cpk_entry(stored: bytes, expected_size: int, *, max_output_bytes: int) -> tuple[bytes, str]:
-    """Decode one CPK entry as raw or zlib, with a strict output cap."""
+    """Decode a CPK entry using the project's strict raw/CRILAYLA rules."""
     if expected_size < 0 or expected_size > max_output_bytes:
         raise ProbeError(f"declared extract size {expected_size} exceeds cap {max_output_bytes}")
-    if len(stored) == expected_size:
-        return stored, "raw"
-    if len(stored) < 2 or stored[0] != 0x78:
-        raise ProbeError("stored size differs from extract size and payload is not zlib")
-    decoder = zlib.decompressobj()
-    decoded = decoder.decompress(stored, max_output_bytes + 1)
-    if len(decoded) > max_output_bytes or decoder.unconsumed_tail:
-        raise ProbeError("zlib output exceeds configured cap")
-    if not decoder.eof:
-        raise ProbeError("zlib stream is incomplete or exceeds configured output cap")
-    tail = decoder.flush()
-    decoded += tail
-    if len(decoded) != expected_size:
-        raise ProbeError(f"decoded size {len(decoded)} differs from declared {expected_size}")
-    return decoded, "zlib"
+    try:
+        return extract_cpk_payload(
+            stored,
+            stored_size=len(stored),
+            extract_size=expected_size,
+            max_output_size=max_output_bytes,
+        )
+    except CrilaylaError as exc:
+        raise ProbeError(str(exc)) from exc
 
 
 def probe_payload_signature(payload: bytes) -> dict:
