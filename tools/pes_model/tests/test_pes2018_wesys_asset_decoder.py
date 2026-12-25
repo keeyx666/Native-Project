@@ -57,6 +57,26 @@ class WesysAssetDecoderTests(unittest.TestCase):
         self.assertIsNone(decoded)
         self.assertEqual(details["status"], "not_wesys")
 
+    def test_build_manifest_enforces_cumulative_decode_budget(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "raw"
+            output = root / "decoded"
+            source.mkdir()
+            (source / "01.gani").write_bytes(make_wesys(b"A" * 10))
+            (source / "02.gani").write_bytes(make_wesys(b"B" * 10))
+            report = build_manifest(
+                source, output, max_decoded_bytes=100,
+                max_total_decoded_bytes=15,
+            )
+            self.assertEqual(report["decoded"], 1)
+            self.assertEqual(report["total_decoded_bytes"], 10)
+            by_name = {Path(row["source"]).name: row for row in report["entries"]}
+            self.assertEqual(by_name["01.gani"]["status"], "decoded")
+            self.assertEqual(
+                by_name["02.gani"]["status"], "skipped_total_decoded_budget"
+            )
+
     def test_build_manifest_processes_animation_extensions_with_size_cap(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
