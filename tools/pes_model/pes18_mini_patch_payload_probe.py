@@ -15,7 +15,6 @@ from pathlib import Path, PurePosixPath
 import shutil
 import tempfile
 import zipfile
-import zlib
 
 try:
     from .cpk_sparse_utf_inventory import has_usable_cpk_directory, inventory_cpk_reader
@@ -23,12 +22,14 @@ try:
     from .pes18_release_zip_metadata_inventory import HttpRangeReader, fetch_release_manifest
     from .stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsPackage
     from .pes18_x360_database_extract import cpk_content_base
+    from .pes2018_wesys_asset_decoder import decode_wesys_payload
 except ImportError:
     from cpk_sparse_utf_inventory import has_usable_cpk_directory, inventory_cpk_reader
     from crilayla import CrilaylaError, extract_cpk_payload
     from pes18_release_zip_metadata_inventory import HttpRangeReader, fetch_release_manifest
     from stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsPackage
     from pes18_x360_database_extract import cpk_content_base
+    from pes2018_wesys_asset_decoder import decode_wesys_payload
 
 
 RELEASE_ASSET = "MINI.PATCH.PES18.V1.zip"
@@ -128,7 +129,7 @@ def decode_cpk_entry(stored: bytes, expected_size: int, *, max_output_bytes: int
 
 
 def probe_payload_signature(payload: bytes) -> dict:
-    """Identify the known WESYS wrapper without guessing other binary formats."""
+    """Use the shared strict WESYS decoder before classifying a decoded sample."""
     result = {
         "prefix_hex": payload[:16].hex(),
         "wesys_marker_at_offset_3": len(payload) >= 8 and payload[3:8] == b"WESYS",
@@ -136,20 +137,13 @@ def probe_payload_signature(payload: bytes) -> dict:
     if not result["wesys_marker_at_offset_3"]:
         result["classification"] = "unrecognized_header"
         return result
-    if len(payload) < 17:
-        result["classification"] = "truncated_wesys_wrapper"
+
+    decoded, details = decode_wesys_payload(payload, max_output_size=16 * MIB)
+    result["wesys_decode"] = details
+    if decoded is None:
+        result["classification"] = "wesys_decode_rejected"
         return result
-    try:
-        decoder = zlib.decompressobj()
-        decoded = decoder.decompress(payload[16:], 16 * MIB + 1)
-        if len(decoded) > 16 * MIB or decoder.unconsumed_tail or not decoder.eof:
-            result["classification"] = "wesys_decode_over_limit_or_incomplete"
-            return result
-        decoded += decoder.flush()
-    except zlib.error as exc:
-        result["classification"] = "wesys_decode_failed"
-        result["error"] = str(exc)
-        return result
+
     stripped = decoded.lstrip()
     if stripped.startswith(b"<materialset"):
         result["classification"] = "wesys_materialset_xml"
