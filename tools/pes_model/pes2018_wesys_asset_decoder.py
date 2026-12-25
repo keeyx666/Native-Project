@@ -82,12 +82,19 @@ def decode_wesys_payload(raw: bytes, *, max_output_size: int = DEFAULT_MAX_DECOD
     }
 
 
-def build_manifest(source: Path, output: Path, *, max_decoded_bytes: int = DEFAULT_MAX_DECODED_BYTES) -> dict[str, Any]:
+def build_manifest(
+    source: Path,
+    output: Path,
+    *,
+    max_decoded_bytes: int = DEFAULT_MAX_DECODED_BYTES,
+    max_total_decoded_bytes: int = 512 * 1024 * 1024,
+) -> dict[str, Any]:
     if not source.is_dir():
         raise FileNotFoundError(source)
-    if max_decoded_bytes <= 0:
-        raise ValueError("max_decoded_bytes must be positive")
+    if max_decoded_bytes <= 0 or max_total_decoded_bytes <= 0:
+        raise ValueError("decoded byte limits must be positive")
     manifest = []
+    total_decoded_bytes = 0
     output.mkdir(parents=True, exist_ok=True)
 
     for src in sorted(source.rglob("*")):
@@ -100,11 +107,22 @@ def build_manifest(source: Path, output: Path, *, max_decoded_bytes: int = DEFAU
             "stored_size": len(raw),
             "stored_sha256": sha(raw),
         }
+        if len(raw) >= 16 and raw[3:8] == b"WESYS":
+            declared_size = int.from_bytes(raw[12:16], "big")
+            if total_decoded_bytes + declared_size > max_total_decoded_bytes:
+                item["status"] = "skipped_total_decoded_budget"
+                item["wesys"] = {
+                    "status": "skipped_total_decoded_budget",
+                    "declared_uncompressed_size": declared_size,
+                }
+                manifest.append(item)
+                continue
         decoded, details = decode_wesys_payload(
             raw, max_output_size=max_decoded_bytes
         )
         item["wesys"] = details
         if decoded is not None:
+            total_decoded_bytes += len(decoded)
             relative = src.relative_to(source)
             destination = output / relative
             destination.parent.mkdir(parents=True, exist_ok=True)
@@ -137,6 +155,8 @@ def build_manifest(source: Path, output: Path, *, max_decoded_bytes: int = DEFAU
         "source_directory": str(source),
         "decoded_directory": str(output),
         "max_decoded_bytes_per_file": max_decoded_bytes,
+        "max_total_decoded_bytes": max_total_decoded_bytes,
+        "total_decoded_bytes": total_decoded_bytes,
         "files_seen": len(manifest),
         "decoded": sum(item.get("status") == "decoded" for item in manifest),
         "decode_failed_or_rejected": sum(
@@ -162,15 +182,18 @@ def main() -> int:
     parser.add_argument("source", type=Path)
     parser.add_argument("--output", type=Path, required=True)
     parser.add_argument("--max-decoded-mb", type=int, default=128)
+    parser.add_argument("--max-total-decoded-mb", type=int, default=512)
     args = parser.parse_args()
     report = build_manifest(
         args.source, args.output,
         max_decoded_bytes=args.max_decoded_mb * 1024 * 1024,
+        max_total_decoded_bytes=args.max_total_decoded_mb * 1024 * 1024,
     )
     print(json.dumps({
         "files_seen": report["files_seen"],
         "decoded": report["decoded"],
         "decode_failed_or_rejected": report["decode_failed_or_rejected"],
+        "total_decoded_bytes": report["total_decoded_bytes"],
         "output": str(args.output),
     }))
     return 0
