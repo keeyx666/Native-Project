@@ -71,6 +71,14 @@ class FaceGaniFullKeyTests(unittest.TestCase):
         with self.assertRaises(FaceGaniKeyDecodeError):
             validate_channel_join({**channel,"type":3},mapping,groups)
 
+    def test_pes_family_fraction_uses_power_of_two_denominator(self):
+        payload = pack_bits([(2048,12),(0,12),(0,12),(0,1),(0,1),(0,1)])
+        q = packed_quaternion_candidate(BitReader(payload), 12)["quaternion_candidate_xyzw"]
+        self.assertAlmostEqual(q[0], 0.0, places=7)
+        self.assertAlmostEqual(q[1], 0.0, places=7)
+        self.assertAlmostEqual(q[2], math.sqrt(0.5), places=7)
+        self.assertAlmostEqual(q[3], math.sqrt(0.5), places=7)
+
     def test_quaternion_angle_is_sign_invariant(self):
         q = [0.0,0.0,math.sqrt(0.5),math.sqrt(0.5)]
         self.assertAlmostEqual(quaternion_angle_degrees(q,[-v for v in q]),0.0,places=7)

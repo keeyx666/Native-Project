@@ -49,15 +49,17 @@ class BitReader:
         return value
 
 def packed_quaternion_candidate(reader: BitReader, bits: int):
-    maximum = (1 << bits) - 1
+    denominator = 1 << bits
     raw = {
         "theta_raw": reader.read(bits),
         "axis_y_raw": reader.read(bits),
         "axis_z_raw": reader.read(bits),
         "axis_sign_bits": [reader.read(1), reader.read(1), reader.read(1)],
     }
-    fractions = [raw["theta_raw"] / maximum, raw["axis_y_raw"] / maximum,
-                 raw["axis_z_raw"] / maximum]
+    # PES-family reference decoders use 2**bits, not (2**bits)-1.
+    # The field layout is independently pinned for X360; axis/sign semantics remain candidate-only.
+    fractions = [raw["theta_raw"] / denominator, raw["axis_y_raw"] / denominator,
+                 raw["axis_z_raw"] / denominator]
     z_share = 1.0 - fractions[1] - fractions[2]
     axis_length = math.sqrt(fractions[1]**2 + fractions[2]**2 + z_share**2)
     half_angle = fractions[0] * math.pi / 2.0
@@ -295,7 +297,7 @@ def main():
         "all_177_channels_joined": all(x["decode"]["channel_count"] == 59 for x in clips),
         "clips": clips,
         "limits": [
-            "X360 GANI raw field/key decoding follows Phase400 big-endian vector and LSB-first packed quaternion evidence.",
+            "X360 GANI raw field/key decoding follows Phase400 big-endian vector and LSB-first packed quaternion evidence; candidate fractions use the PES-family 2**bits denominator.",
             "The quaternion-to-xyzw mapping is only a PES-family candidate formula; no engine axis/sign convention is asserted.",
             "Render ASK bind comparison covers only the 27 table entries; lower-lip/eyelid helper semantics remain unresolved.",
             "Vector values are preserved as big-endian raw source units; coordinate basis and translation scale remain unresolved.",
