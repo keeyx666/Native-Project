@@ -1,6 +1,9 @@
 import io
+import tempfile
 import unittest
 import zipfile
+from pathlib import Path
+from unittest.mock import patch
 
 from tools.pes_model.pes18_mini_patch_dpfilelist_probe import (
     DpFileListProbeError,
@@ -25,6 +28,51 @@ class MiniPatchDpFileListProbeTests(unittest.TestCase):
         self.assertEqual(data, payload)
         self.assertTrue(metadata["zip_crc32_verified"])
         self.assertEqual(metadata["file_size"], len(payload))
+
+    def test_unwraps_stfs_container_and_reads_inner_dpfilelist_with_block_hashes(self):
+        inner_payload = b"dt80_100U_x36.cpk\\x00eface.cpk\\x00"
+        outer_stfs = b"CON " + bytes(256)
+        data = make_zip(outer_stfs)
+        observed = {}
+
+        class FakeStfsPackage:
+            def __init__(self, path):
+                observed["source_bytes"] = Path(path).read_bytes()
+                self.magic = "CON "
+                self.title_id = 0x4A3007D3
+                self.content_type = 1
+                self.layout = "persistent"
+                self.display_name = "PES18 DpFileList"
+                self.entries = [{
+                    "name": "DpFileList.bin",
+                    "directory": False,
+                    "size": len(inner_payload),
+                }]
+
+            def __enter__(self):
+                return self
+
+            def __exit__(self, exc_type, exc, tb):
+                return False
+
+            def read_entry_range(self, entry, offset, length):
+                self.assert_range = (offset, length)
+                return inner_payload[offset:offset + length]
+
+        with patch(
+            "tools.pes_model.stfs_cpk_audit.StfsPackage",
+            FakeStfsPackage,
+        ):
+            payload, metadata = extract_dpfilelist_bytes(
+                io.BytesIO(data)
+            )
+
+        self.assertEqual(payload, inner_payload)
+        self.assertEqual(metadata["outer_wrapper_type"], "xbox_360_stfs")
+        self.assertEqual(metadata["stfs_title_id"], "0x4A3007D3")
+        self.assertTrue(metadata["inner_stfs_block_hashes_verified"])
+        self.assertEqual(metadata["inner_member_sha256"], __import__("hashlib").sha256(inner_payload).hexdigest())
+        self.assertEqual(observed["source_bytes"], outer_stfs)
 
     def test_rejects_member_over_size_limit(self):
         payload = b"x" * 32
