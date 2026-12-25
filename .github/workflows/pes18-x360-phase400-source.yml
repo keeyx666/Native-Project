@@ -12,6 +12,8 @@ on:
       - tools/pes_model/tests/test_pes18_x360_phase400_vector_semantics.py
       - tools/pes_model/pes18_x360_phase400_ask_layout.py
       - tools/pes_model/pes18_x360_phase400_gani_pose_decode.py
+      - tools/pes_model/pes18_x360_phase400_frig_constraint_audit.py
+      - tools/pes_model/tests/test_pes18_x360_phase400_frig_constraint_audit.py
       - tools/pes_model/tests/test_pes18_x360_phase400_gani_pose_decode.py
       - tools/pes_model/tests/test_pes18_x360_phase400_ask_layout.py
       - tools/pes_model/pes18-x360-phase400-source.trigger
@@ -58,6 +60,11 @@ jobs:
           python -m py_compile tools/pes_model/pes18_x360_phase400_gani_pose_decode.py tools/pes_model/tests/test_pes18_x360_phase400_gani_pose_decode.py
           python -m unittest -v tools.pes_model.tests.test_pes18_x360_phase400_gani_pose_decode
 
+      - name: Compile and test bounded FRIG constraint-mask decoder
+        run: |
+          python -m py_compile tools/pes_model/pes18_x360_phase400_frig_constraint_audit.py tools/pes_model/tests/test_pes18_x360_phase400_frig_constraint_audit.py
+          python -m unittest -v tools.pes_model.tests.test_pes18_x360_phase400_frig_constraint_audit
+
       - name: Download the PHASE399-pinned DT13 CPK
         shell: bash
         run: |
@@ -86,6 +93,12 @@ jobs:
             reports/phase400-source/common/anime/FoxAnim/Face/Animations \
             --output reports/phase400-source/phase400-face-vector-semantics.json \
             --ticks-per-frame 96 --ticks-per-frame 128 --ticks-per-frame 160
+
+      - name: Decode bounded Face FRIG constraint masks
+        run: >-
+          python tools/pes_model/pes18_x360_phase400_frig_constraint_audit.py
+          reports/phase400-source/common/anime/FoxAnim/Face/CharacterAssets/face_skel.frig
+          --output reports/phase400-source/phase400-face-frig-constraint-masks.json
 
       - name: Audit paired Face ASK layouts
         run: >-

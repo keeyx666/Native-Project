@@ -192,3 +192,7 @@ A separate candidate reader consumes quaternion bits LSB-first within consecutiv
 The earlier large CPU displacement figures generated with LSB-per-byte decoding are withdrawn as invalid. The new decoder is evidence-only and leaves translations and playback disabled.
 
 The FRIG unit region is corrected to 32 records x 32 bytes [176,1200), followed by a separate 748-byte Face constraint block [1200,1948) and the 31-entry bone table [1948,2200). ASK point-field interpretation and its signed-axis correspondence to FACE v19 remain diagnostic candidates; the lower-lip trio and several eye/brow anchors do not yet meet the residual threshold. PHASE400 remains PARTIAL.
+
+## PHASE400 continuation — FRIG Face unit masks (2026-12-26)
+
+The separate 748-byte FRIG Face block has now been decoded as four 32-wide binary membership masks. `Eyelid` selects orbicularis units 9/10 and eyelid units 15–18. `Mouth` selects jaw unit 2, lower-lip units 11–13 and units 19–30. `MirrorL` and `MirrorR` carry explicit left/right unit lists. Each mask is stored as a 4-byte name hash, 12-byte name field and 32 BE float32 values, all exactly 0 or 1. The first table entry is `Eye` with trailing float4 fields (0,0,0,1); its runtime purpose remains unassigned. The block is therefore no longer entirely opaque, but its engine-side constraint/blend/mirror semantics remain unresolved and these masks are not applied to playback.
