@@ -13,6 +13,10 @@ on:
       - tools/pes_model/tests/test_pes18_dt36_nested_model_prefix_probe.py
       - tools/pes_model/pes18_dt36_nested_model_structural_census.py
       - tools/pes_model/tests/test_pes18_dt36_nested_model_structural_census.py
+      - tools/pes_model/pes18_dt36_face_body_skl_crosswalk.py
+      - tools/pes_model/tests/test_pes18_dt36_face_body_skl_crosswalk.py
+      - tools/pes_model/pes18_playersuit_skin_glb_export.py
+      - tools/pes_model/pes2018_wesys_skl_parser.py
       - tools/pes_model/pes2018_model_structarray_probe.py
       - tools/pes_model/cpk_sparse_utf_inventory.py
       - tools/pes_model/cpk_utf_inventory.py
@@ -46,6 +50,9 @@ jobs:
             tools/pes_model/pes18_nested_cpk_directory_inventory.py \
             tools/pes_model/pes18_dt36_nested_model_prefix_probe.py \
             tools/pes_model/pes18_dt36_nested_model_structural_census.py \
+            tools/pes_model/pes18_dt36_face_body_skl_crosswalk.py \
+            tools/pes_model/pes18_playersuit_skin_glb_export.py \
+            tools/pes_model/pes2018_wesys_skl_parser.py \
             tools/pes_model/pes2018_model_structarray_probe.py \
             tools/pes_model/cpk_sparse_utf_inventory.py \
             tools/pes_model/cpk_utf_inventory.py \
@@ -56,6 +63,7 @@ jobs:
             tools.pes_model.tests.test_pes18_nested_cpk_directory_inventory \
             tools.pes_model.tests.test_pes18_dt36_nested_model_prefix_probe \
             tools.pes_model.tests.test_pes18_dt36_nested_model_structural_census \
+            tools.pes_model.tests.test_pes18_dt36_face_body_skl_crosswalk \
             tools.pes_model.tests.test_cpk_sparse_utf_inventory \
             tools.pes_model.tests.test_crilayla
 
@@ -142,6 +150,88 @@ jobs:
             --max-total-stored-mb 768 \
             --max-total-decoded-mb 1536
 
+      - name: Download and verify pinned dt32 body skeleton source
+        shell: bash
+        run: |
+          set -euo pipefail
+          url="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt32_x36.cpk"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 3600 --connect-timeout 60 "$url" \
+            -o work/dt32_x36.cpk
+          python - <<'PY'
+          import hashlib, pathlib
+          path = pathlib.Path("work/dt32_x36.cpk")
+          expected_size = 267567962
+          expected_sha256 = "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b"
+          digest = hashlib.sha256()
+          with path.open("rb") as source:
+              for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
+                  digest.update(block)
+          actual = digest.hexdigest()
+          if path.stat().st_size != expected_size or actual != expected_sha256:
+              raise SystemExit("dt32_x36.cpk pinned size/SHA-256 mismatch")
+          print("DT32_BODY_SKL_SOURCE_VERIFIED", path.stat().st_size, actual)
+          PY
+
+      - name: Extract and strictly validate the exact PES18 body.skl
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_sparse_utf_inventory.py \
+            work/dt32_x36.cpk \
+            --output reports/dt32_x36.cpk.inventory.json
+          python - <<'PY'
+          import json, pathlib
+          from tools.pes_model.pes18_playersuit_skin_glb_export import read_entry_payload
+          from tools.pes_model.pes18_x360_database_extract import (
+              cpk_entry_absolute_range, cri_cpk_file_crc32
+          )
+          source = pathlib.Path("work/dt32_x36.cpk")
+          inventory = json.loads(pathlib.Path("reports/dt32_x36.cpk.inventory.json").read_text())
+          if inventory.get("status") != "parsed":
+              raise SystemExit("dt32 directory is not fully parsed")
+          wanted = "common/character1/model/character/body/body.skl"
+          matches = [row for row in inventory["directory_entries"] if row.get("path") == wanted]
+          if len(matches) != 1:
+              raise SystemExit(f"expected one exact PES18 body.skl TOC entry, found {len(matches)}")
+          row = matches[0]
+          if bool(inventory["header_values"].get("EnableFileCrc")):
+              absolute, stored_size, _ = cpk_entry_absolute_range(
+                  inventory["header_values"], row, source.stat().st_size
+              )
+              with source.open("rb") as stream:
+                  stream.seek(absolute)
+                  stored = stream.read(stored_size)
+              if len(stored) != stored_size or not isinstance(row.get("crc"), int):
+                  raise SystemExit("body.skl source lacks complete enabled CPK CRC metadata")
+              if cri_cpk_file_crc32(stored) != int(row["crc"]):
+                  raise SystemExit("body.skl CPK FileSize-seeded CRC mismatch")
+          decoded, details, wesys_wrapper = read_entry_payload(
+              source, inventory["header_values"], inventory["directory_entries"], wanted
+          )
+          if details.get("wesys", {}).get("is_wesys") is not True:
+              raise SystemExit("body.skl is not wrapped by the expected WESYS container")
+          target = pathlib.Path("work/body.skl.wesys")
+          target.write_bytes(wesys_wrapper)
+          print(
+              "PES18_BODY_SKL_EXTRACTED",
+              wanted,
+              "stored-wrapper-bytes", len(wesys_wrapper),
+              "decoded-bytes", len(decoded),
+              "decoded-sha256", details.get("decoded_sha256"),
+          )
+          PY
+          python tools/pes_model/pes2018_wesys_skl_parser.py \
+            work/body.skl.wesys \
+            --output reports/body-skl-source-audit.json
+
+      - name: Crosswalk all validated dt36 face palettes against body.skl
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_dt36_face_body_skl_crosswalk.py \
+            reports/dt36-nested-model-structural-census.json \
+            reports/body-skl-source-audit.json \
+            --output reports/dt36-face-body-skl-crosswalk.json
+
       - name: Upload nested CPK metadata report
         uses: actions/upload-artifact@v4
         with:
@@ -150,6 +240,9 @@ jobs:
             reports/dt36-nested-cpk-directory-inventory.json
             reports/dt36-nested-model-prefix-probe.json
             reports/dt36-nested-model-structural-census.json
+            reports/dt36-face-body-skl-crosswalk.json
+            reports/body-skl-source-audit.json
+            reports/dt32_x36.cpk.inventory.json
             reports/dt36_x36.cpk.inventory.json
           if-no-files-found: error
           retention-days: 14
