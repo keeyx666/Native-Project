@@ -1,0 +1,74 @@
+name: PES18 MINI Patch Face/Animation Source Triage
+run-name: PES18 MINI.PATCH release metadata and nested CPK audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - .github/workflows/pes18-mini-patch-source-triage.yml
+      - tools/pes_model/pes18_release_zip_metadata_inventory.py
+      - tools/pes_model/pes18_release_nested_cpk_inventory.py
+      - tools/pes_model/tests/test_pes18_release_zip_metadata_inventory.py
+      - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
+
+concurrency:
+  group: pes18-mini-patch-source-triage-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  targeted-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Test bounded release ZIP and CPK inventory
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/pes18_release_zip_metadata_inventory.py \
+            tools/pes_model/pes18_release_nested_cpk_inventory.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_release_zip_metadata_inventory \
+            tools.pes_model.tests.test_pes18_release_nested_cpk_inventory
+
+      - name: Inventory MINI patch central directory by HTTP range
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          mkdir -p reports
+          python tools/pes_model/pes18_release_zip_metadata_inventory.py \
+            --asset "MINI.PATCH.PES18.V1.zip" \
+            --output reports/mini-patch-central-directory.json
+
+      - name: Inventory nested CPK/STFS directories from MINI patch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_release_nested_cpk_inventory.py \
+            --asset "MINI.PATCH.PES18.V1.zip" \
+            --max-single-cpk-mb 768 \
+            --max-total-cpk-mb 2048 \
+            --output reports/mini-patch-nested-cpk-inventory.json
+
+      - name: Upload targeted source triage
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-mini-patch-source-triage
+          path: |
+            reports/mini-patch-central-directory.json
+            reports/mini-patch-nested-cpk-inventory.json
+          if-no-files-found: error
+          retention-days: 14
