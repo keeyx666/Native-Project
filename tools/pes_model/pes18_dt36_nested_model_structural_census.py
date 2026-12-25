@@ -386,14 +386,14 @@ def build_census(
 
     nested = json.loads(nested_inventory_path.read_text(encoding="utf-8"))
     prefix = json.loads(prefix_probe_path.read_text(encoding="utf-8"))
-    source = nested.get("source") or {}
+    source_meta = nested.get("source") or {}
     prefix_source = prefix.get("source") or {}
     outer_size = outer_cpk_path.stat().st_size
-    if source.get("size_bytes") != outer_size or prefix_source.get("size_bytes") != outer_size:
+    if source_meta.get("size_bytes") != outer_size or prefix_source.get("size_bytes") != outer_size:
         raise NestedModelCensusError("dt36 source size differs from the verified inventory reports")
-    if source.get("sha256_verification") != "verified_by_workflow_source_pin":
+    if source_meta.get("sha256_verification") != "verified_by_workflow_source_pin":
         raise NestedModelCensusError("nested inventory source SHA-256 is not workflow-verified")
-    if source.get("sha256") != EXPECTED_SOURCE_SHA256 or prefix_source.get("sha256") != EXPECTED_SOURCE_SHA256:
+    if source_meta.get("sha256") != EXPECTED_SOURCE_SHA256 or prefix_source.get("sha256") != EXPECTED_SOURCE_SHA256:
         raise NestedModelCensusError("nested/prefix report source SHA-256 differs from pinned dt36")
     prefix_summary = prefix.get("summary") or {}
     if prefix_summary.get("animation_semantics_validated") is not False:
@@ -429,7 +429,6 @@ def build_census(
     with outer_cpk_path.open("rb") as source_handle, tempfile.TemporaryDirectory(
         prefix="keeyx-dt36-model-census-"
     ) as temp:
-        source = source_handle
         temp_directory = Path(temp)
         for sequence, (parent, candidate) in enumerate(candidates):
             try:
@@ -446,7 +445,7 @@ def build_census(
                 continue
             prefix_row = prefix_rows.get(key)
             row, stored_used, cpk_payload_used = _decode_one_model(
-                source,
+                source_handle,
                 outer_size,
                 parent,
                 candidate,
@@ -482,9 +481,9 @@ def build_census(
         "source": {
             "file": outer_cpk_path.name,
             "size_bytes": outer_size,
-            "sha256": source.get("sha256"),
-            "sha256_verification": source.get("sha256_verification"),
-            "nested_cpk_count": source.get("nested_cpk_candidate_count"),
+            "sha256": source_meta.get("sha256"),
+            "sha256_verification": source_meta.get("sha256_verification"),
+            "nested_cpk_count": source_meta.get("nested_cpk_candidate_count"),
             "model_candidate_count": len(candidates),
         },
         "limits": {
