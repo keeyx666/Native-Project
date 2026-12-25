@@ -10,6 +10,8 @@ import argparse
 import hashlib
 import json
 import math
+import random
+import statistics
 import struct
 import zlib
 from pathlib import Path
@@ -29,6 +31,7 @@ PINNED_FACEBONEPOINT_WRAPPER_SHA256 = "bdc33fc3bc21acec9d5c16b631983805f8ce0390c
 PINNED_FACEBONEPOINT_DECODED_SHA256 = "f26ecf9d76dfe9d2aa6e505b3eb328ba17f3c24db36ce92417aa883dcce216da"
 PINNED_FACE_WRAPPER_SHA256 = "c33bfb9ba6da6796343df14ae53f6cc4b177b7ec06bcea1b10ddd37f322afa29"
 PINNED_FACE_DECODED_SHA256 = "a529184c1d0b1c6952424307c2476e8a752db57cc3261f8b84f5855a363917f7"
+PINNED_COMMON_FACEHI_WRAPPER_SHA256 = "65cb735f1e0bc86c893e960e028fadd252e81cdf1d87237f3919557470376f35"
 PINNED_FACEBONEPOINT_DECODED_BYTES = 19456
 MAX_WESYS_OUTPUT_BYTES = 64 * 1024
 POINT_COUNT_PROFILE = (1,) * 26 + (2,) * 4 + (1400,)
@@ -370,10 +373,118 @@ def crosscheck_named_points(
     }
 
 
+def crosscheck_head_stream_pairing(
+    source_indices: tuple[int, ...] | list[int],
+    target_indices: tuple[int, ...] | list[int],
+    source_positions: list[tuple[float, float, float]],
+    target_positions: list[tuple[float, float, float]],
+    seed: int = 2026,
+    iterations: int = 1000,
+) -> dict[str, Any]:
+    if not source_indices or len(source_indices) != len(target_indices):
+        raise FaceBonePointAuditError("head stream candidate index arrays must be equal and nonempty")
+    if iterations < 1:
+        raise FaceBonePointAuditError("permutation control requires at least one iteration")
+    if any(index < 0 or index >= len(source_positions) for index in source_indices):
+        raise FaceBonePointAuditError("stream-A candidate index exceeds common FACE mesh-0 range")
+    if any(index < 0 or index >= len(target_positions) for index in target_indices):
+        raise FaceBonePointAuditError("stream-C candidate index exceeds player FACE mesh-0 range")
+
+    paired_source = [source_positions[index] for index in source_indices]
+    paired_target = [target_positions[index] for index in target_indices]
+    paired_distances = [
+        math.dist(source, target)
+        for source, target in zip(paired_source, paired_target)
+    ]
+
+    def rms(left: list[tuple[float, float, float]],
+            right: list[tuple[float, float, float]]) -> float:
+        return math.sqrt(
+            sum((a[axis] - b[axis]) ** 2
+                for a, b in zip(left, right) for axis in range(3))
+            / (len(left) * 3)
+        )
+
+    paired_rms = rms(paired_source, paired_target)
+    rng = random.Random(seed)
+    random_rms = []
+    for _ in range(iterations):
+        shuffled_target = paired_target[:]
+        rng.shuffle(shuffled_target)
+        random_rms.append(rms(paired_source, shuffled_target))
+    ordered_random_rms = sorted(random_rms)
+
+    return {
+        "point_count": len(source_indices),
+        "candidate_stream_a_source_domain": {
+            "mesh": "common_faceHi_mesh0",
+            "vertex_count": len(source_positions),
+            "min_index": min(source_indices),
+            "max_index": max(source_indices),
+            "unique_index_count": len(set(source_indices)),
+            "all_indices_in_range": True,
+        },
+        "candidate_stream_c_target_domain": {
+            "mesh": "player100117_face_mesh0",
+            "vertex_count": len(target_positions),
+            "min_index": min(target_indices),
+            "max_index": max(target_indices),
+            "unique_index_count": len(set(target_indices)),
+            "all_indices_in_range": True,
+        },
+        "paired_position_distance_in_raw_model_space": {
+            "rms": paired_rms,
+            "median": statistics.median(paired_distances),
+            "p95": sorted(paired_distances)[max(0, int(len(paired_distances) * 0.95) - 1)],
+            "maximum": max(paired_distances),
+        },
+        "random_permutation_control": {
+            "seed": seed,
+            "iterations": iterations,
+            "median_rms": statistics.median(random_rms),
+            "p10_rms": ordered_random_rms[max(0, int(iterations * 0.10) - 1)],
+            "minimum_rms": ordered_random_rms[0],
+            "permutations_at_or_below_candidate_rms": sum(
+                value <= paired_rms for value in random_rms
+            ),
+        },
+        "candidate_pairing_beats_all_random_controls": all(
+            value > paired_rms for value in random_rms
+        ),
+        "semantics_verified": False,
+        "interpretation": (
+            "Stream A is tested only as a candidate index domain in common faceHi mesh-0, and "
+            "stream C only as a candidate index domain in player100117 FACE mesh-0. Their paired "
+            "raw model-space positions are compared with deterministic random target permutations. "
+            "This is candidate-domain and spatial-coherence evidence only; it does not prove the "
+            "stream roles, topology correspondence, morph semantics, runtime binding, or deformation."
+        ),
+    }
+
+
+def decode_common_facehi_wesys(raw: bytes) -> bytes:
+    if len(raw) < 16 or raw[3:8] != b"WESYS":
+        raise FaceBonePointAuditError("common faceHi source is not a 16-byte WESYS wrapper")
+    compressed_size = int.from_bytes(raw[8:12], "big")
+    expected_size = int.from_bytes(raw[12:16], "big")
+    if compressed_size != len(raw) - 16 or expected_size <= 0 or expected_size > 8 * 1024 * 1024:
+        raise FaceBonePointAuditError("common faceHi WESYS size fields are invalid")
+    decompressor = zlib.decompressobj()
+    payload = decompressor.decompress(raw[16:], expected_size + 1)
+    if len(payload) > expected_size or decompressor.unconsumed_tail:
+        raise FaceBonePointAuditError("common faceHi WESYS output exceeds declared size")
+    payload += decompressor.flush(expected_size + 1 - len(payload))
+    if (len(payload) != expected_size or not decompressor.eof
+            or decompressor.unused_data or decompressor.unconsumed_tail):
+        raise FaceBonePointAuditError("common faceHi WESYS stream is not strictly complete")
+    return payload
+
+
 def audit(
     facebonepoint_path: Path,
     manifest_path: Path,
     face_model_path: Path,
+    common_face_model_path: Path | None = None,
 ) -> dict[str, Any]:
     raw = facebonepoint_path.read_bytes()
     if sha256(raw) != PINNED_FACEBONEPOINT_WRAPPER_SHA256:
@@ -416,6 +527,30 @@ def audit(
         parsed["descriptors"], face_names, face_matrices, positions
     )
     head = next(row for row in parsed["descriptors"] if row["point_count"] == 1400)
+    common_face_info = None
+    head_pairing = None
+    if common_face_model_path is not None:
+        common_raw = common_face_model_path.read_bytes()
+        if sha256(common_raw) != PINNED_COMMON_FACEHI_WRAPPER_SHA256:
+            raise FaceBonePointAuditError("common faceHi MODEL wrapper hash mismatch")
+        common_payload = decode_common_facehi_wesys(common_raw)
+        common_names, common_matrices, common_positions = parse_face_mesh0_positions(common_payload)
+        if len(common_names) != 33 or len(common_matrices) != 33 or len(common_positions) != 1730:
+            raise FaceBonePointAuditError(
+                "common faceHi palette/matrix/mesh0 counts differ from pinned source profile"
+            )
+        head_pairing = crosscheck_head_stream_pairing(
+            head["stream_a_u32"], head["stream_c_u32"],
+            common_positions, positions,
+        )
+        common_face_info = {
+            "model": "common/character1/model/character/face/common/faceHi.model",
+            "wrapper_sha256": sha256(common_raw),
+            "decoded_bytes": len(common_payload),
+            "bone_name_count": len(common_names),
+            "matrix_count": len(common_matrices),
+            "mesh0_vertex_count": len(common_positions),
+        }
     head_stream_summary = {}
     for field in ("stream_a_u32", "stream_c_u32"):
         values = head[field]
@@ -440,6 +575,10 @@ def audit(
             "facebonepoint_decoded_sha256": sha256(payload),
             "player100117_face_wrapper_sha256": sha256(face_raw),
             "player100117_face_decoded_sha256": sha256(face_payload),
+            "common_faceHi_wrapper_sha256": (
+                sha256(common_face_model_path.read_bytes())
+                if common_face_model_path is not None else None
+            ),
         },
         "facebonepoint_structure": {
             "decoded_bytes": len(payload),
@@ -452,6 +591,8 @@ def audit(
             "matrix_palette_count": len(face_names),
         },
         "named_single_point_crosscheck": comparison,
+        "common_faceHi_reference_model": common_face_info,
+        "head_stream_candidate_pairing_diagnostic": head_pairing,
         "gates": {
             "pinned_facebonepoint_and_player100117_sources_verified": True,
             "31_descriptor_records_structurally_validated": parsed["descriptor_count"] == 31,
@@ -461,6 +602,15 @@ def audit(
             ),
             "stream_a_semantics_as_source_vertex_index_verified": False,
             "stream_c_semantics_as_target_vertex_index_verified": False,
+            "head_stream_indices_fit_candidate_common_and_player_mesh_domains": (
+                head_pairing is not None
+                and head_pairing["candidate_stream_a_source_domain"]["all_indices_in_range"]
+                and head_pairing["candidate_stream_c_target_domain"]["all_indices_in_range"]
+            ),
+            "head_stream_pairing_beats_1000_random_controls": (
+                head_pairing is not None
+                and head_pairing["candidate_pairing_beats_all_random_controls"]
+            ),
             "facebonepoint_to_player100117_runtime_binding_verified": False,
             "renderer_parent_equivalence_verified": False,
             "runtime_deformation_verified": False,
@@ -471,7 +621,7 @@ def audit(
             "All 26 one-point descriptor names must match the player100117 FACE palette exactly; no numeric-prefix or alias normalization is applied.",
             "One named point record (skf_cheek_l) does not match either candidate stream index within tolerance; skf_cheek_r is an outlier in stream A but matches stream C. These exceptions remain explicit.",
             "The four two-point eyelid records have no exact one-to-one palette name match and are not used to infer eyelid render parenting.",
-            "The 1,400-point _head descriptor's A/C arrays are reported as raw indices; no source/target topology or morph semantics are claimed.",
+            "The 1,400-point _head descriptor is compared against common faceHi and player100117 mesh-0 candidate index domains; range fit and a random-permutation comparison do not prove source/target or morph semantics.",
             "A point-to-matrix numeric match is a cross-source position correspondence only. It does not prove skinning weight binding, renderParent, animation or runtime behavior.",
         ],
         "production_decision": "NOT_APPROVED",
@@ -483,9 +633,10 @@ def main() -> int:
     parser.add_argument("--facebonepoint", type=Path, required=True)
     parser.add_argument("--manifest", type=Path, required=True)
     parser.add_argument("--face-model", type=Path, required=True)
+    parser.add_argument("--common-face-model", type=Path)
     parser.add_argument("--output-json", type=Path, required=True)
     args = parser.parse_args()
-    report = audit(args.facebonepoint, args.manifest, args.face_model)
+    report = audit(args.facebonepoint, args.manifest, args.face_model, args.common_face_model)
     args.output_json.parent.mkdir(parents=True, exist_ok=True)
     args.output_json.write_text(json.dumps(report, indent=2) + "\n", encoding="utf-8")
     comparison = report["named_single_point_crosscheck"]
@@ -494,6 +645,14 @@ def main() -> int:
         "descriptor_count": report["facebonepoint_structure"]["descriptor_count"],
         "point_count_profile": report["facebonepoint_structure"]["point_count_profile"],
         "face_mesh0_vertices": report["player100117_face_mesh0"]["vertex_count"],
+        "common_faceHi_mesh0_vertices": (
+            report["common_faceHi_reference_model"]["mesh0_vertex_count"]
+            if report["common_faceHi_reference_model"] else None
+        ),
+        "head_stream_candidate_pairing_beats_all_random_controls": (
+            report["head_stream_candidate_pairing_diagnostic"]["candidate_pairing_beats_all_random_controls"]
+            if report["head_stream_candidate_pairing_diagnostic"] else None
+        ),
         "matrix_name_match_count": comparison["matrix_name_match_count"],
         "exact_name_match_count": comparison["exact_name_match_count"],
         "stream_a_matches_within_5e_5": comparison["stream_a_matches_within_5e_5"],
