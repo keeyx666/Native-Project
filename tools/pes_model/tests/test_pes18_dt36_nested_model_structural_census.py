@@ -191,6 +191,44 @@ class NestedModelStructuralCensusTests(unittest.TestCase):
         self.assertEqual(result["models"][0]["status"], "strict_wesys_decode_failed")
         self.assertEqual(result["summary"]["strict_wesys_and_model_v19_validated_count"], 0)
 
+    def test_diagnostic_mode_classifies_incomplete_skinning_without_promoting_it(self):
+        source, nested, prefix, output = self._fixture()
+
+        def inspect_with_skinning_gate(path, allow_incomplete_skinning=False):
+            if not allow_incomplete_skinning:
+                raise ValueError("incomplete skinning descriptors")
+            report = fake_structural_report()
+            geometry = report["geometries"][0]
+            geometry["skinning_present"] = False
+            geometry["skinning_descriptor_status"] = "bone_indices_without_weights"
+            geometry["weight_sum_min"] = None
+            geometry["weight_sum_max"] = None
+            geometry["active_bone_index_histograms"] = []
+            return report
+
+        with patch(
+            "tools.pes_model.pes18_dt36_nested_model_structural_census.inspect_model",
+            side_effect=inspect_with_skinning_gate,
+        ):
+            result = build_census(source, nested, prefix, output)
+
+        row = result["models"][0]
+        self.assertEqual(
+            row["status"], "model_v19_geometry_validated_skinning_incomplete"
+        )
+        self.assertEqual(
+            row["structural_summary"]["geometries"][0]["skinning_descriptor_status"],
+            "bone_indices_without_weights",
+        )
+        self.assertEqual(
+            result["summary"]["model_v19_geometry_validated_skinning_incomplete_count"],
+            1,
+        )
+        self.assertEqual(result["summary"]["strict_wesys_and_model_v19_validated_count"], 0)
+        self.assertEqual(result["summary"]["failed_or_skipped_count"], 0)
+        self.assertEqual(result["summary"]["total_skin_unresolved_geometry_count"], 1)
+        self.assertFalse(result["summary"]["production_asset_approved"])
+
     def test_rejects_prefix_row_without_valid_zlib_evidence(self):
         source, nested, prefix, output = self._fixture()
         data = json.loads(prefix.read_text())
