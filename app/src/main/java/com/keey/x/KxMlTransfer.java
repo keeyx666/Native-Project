@@ -108,7 +108,7 @@ final class KxMlTransfer {
         LinearLayout r = new LinearLayout(a);
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
-        r.setBackground(ui.ripple(KxMasterLeague.rect(ui, on ? KxUi.alpha(KxMasterLeague.BLUE, 0.18f) : 0, 12, on ? KxMasterLeague.BLUE : 0), 12));
+        r.setBackground(ui.ripple(KxMasterLeague.rect(ui, on ? KxUi.alpha(KxMasterLeague.BLUE, 0.18f) : 0, 4, on ? KxMasterLeague.BLUE : 0), 4));
         String pos = o.optString("position", "");
         String name = o.optString("name", "Pemain");
         int ovr = o.optInt("overall");
@@ -165,7 +165,7 @@ final class KxMlTransfer {
         }
         TextView t = KxMasterLeague.label(a, pos, 11, c, true);
         t.setGravity(Gravity.CENTER);
-        t.setBackground(KxMasterLeague.rect(ui, KxUi.alpha(c, 0.18f), 10, 0));
+        t.setBackground(KxMasterLeague.rect(ui, KxUi.alpha(c, 0.18f), 4, 0));
         LinearLayout box = new LinearLayout(a);
         box.addView(t, new LinearLayout.LayoutParams(ui.dp(44), ui.dp(22)));
         return box;
