@@ -160,9 +160,12 @@ public final class GameShell {
     /** Terapkan orientasi tersimpan (default potret). Dipanggil sebelum setContentView. */
     public static void applySavedOrientation(Activity a) {
         String o = a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString(PREF_ORIENTATION, "portrait");
-        a.setRequestedOrientation("landscape".equals(o)
+        int wanted = "landscape".equals(o)
                 ? ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-                : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
+                : ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;
+        // Do not re-request the same orientation on every menu tap. On some Android skins
+        // that causes avoidable window/configuration churn while the page is being replaced.
+        if (a.getRequestedOrientation() != wanted) a.setRequestedOrientation(wanted);
     }
 
     /** Tombol putar: ganti potret ↔ lanskap tanpa perlu rotasi otomatis sistem. */
@@ -425,6 +428,8 @@ public final class GameShell {
         FrameLayout pageLayer = new FrameLayout(a);
         pageLayer.setClipChildren(false);
         pageLayer.setClipToPadding(false);
+        // A page is an opaque surface; a previous route can never bleed through it.
+        pageLayer.setBackgroundColor(ui == null ? android.graphics.Color.BLACK : ui.BG);
         pageLayer.addView(v, new FrameLayout.LayoutParams(-1, -1));
 
         // Logo klub ditampilkan pada slot header/kolom yang memang disediakan UI,
@@ -502,18 +507,35 @@ public final class GameShell {
         insetHeader = null;
         insetHeaderBaseTop = 0;
         headerTopInset = 0;
-        content = new FrameLayout(a);
-        // Seperti index.html: potret dan lanskap memakai kerangka yang sama (header, tab, menu bawah).
-        // Di lanskap isi dibatasi 860 dp di tengah (main{max-width:860px;margin:0 auto}).
-        // Only the main offline shell reserves space for its fixed bottom dock.
-        // X Legacy, X League, X Majesty, and the world selector own their own chrome.
+
+        // Keep one permanent Activity root. Navigation only swaps its chrome/content;
+        // repeatedly calling Activity.setContentView during page changes can leave stale
+        // translucent frames on vendor Android builds.
+        boolean firstInstall = root == null;
+        if (content == null) content = new FrameLayout(a);
+        if (content.getParent() instanceof ViewGroup) {
+            ((ViewGroup) content.getParent()).removeView(content);
+        }
+        content.removeAllViews();
+        content.setBackgroundColor(ui.BG);
         content.setPadding(0, 0, 0, ui.dp(contentBottomInsetDp(landscape, section)));
-        // Semua modul, termasuk Master League, memakai satu kerangka native yang sama
-        // dengan index.html: header KeeyX, tab, konten, dan dock navigasi responsif.
-        // Konten Master League tetap dirender oleh KxMasterLeague; hanya chrome duplikatnya
-        // yang dilepas agar navigasi dan hierarki visual konsisten di seluruh aplikasi.
+
+        // All routes render into this single content host. The three worlds own their
+        // chrome, while the ordinary game shell shares one responsive header and dock.
         if ("ml".equals(section)) KxMasterLeague.bindShell(this);
-        root = landscape ? buildLandscape() : buildPortrait();
+        View chrome = landscape ? buildLandscape() : buildPortrait();
+
+        if (firstInstall) {
+            FrameLayout stableRoot = new FrameLayout(a);
+            stableRoot.setClipChildren(false);
+            stableRoot.setClipToPadding(false);
+            root = stableRoot;
+            stableRoot.addView(chrome, new FrameLayout.LayoutParams(-1, -1));
+        } else {
+            FrameLayout stableRoot = (FrameLayout) root;
+            stableRoot.removeAllViews();
+            stableRoot.addView(chrome, new FrameLayout.LayoutParams(-1, -1));
+        }
         root.setBackground(ui.pageBackground());
         try {
             if (KxUi.glass(a)) {
@@ -524,7 +546,7 @@ public final class GameShell {
                 a.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(ui.BG));
             }
         } catch (RuntimeException ignored) { }
-        host.installRoot(root);
+        if (firstInstall) host.installRoot(root);
         applySystemBars();
         watchOrientation(root);
     }
@@ -560,10 +582,13 @@ public final class GameShell {
         return hiddenBottom >= (ui == null ? 80 : ui.dp(80));
     }
 
+    private View.OnLayoutChangeListener rootLayoutListener;
+
     private void watchOrientation(final View r) {
+        if (rootLayoutListener != null) r.removeOnLayoutChangeListener(rootLayoutListener);
         lastRootViewportWidthPx = -1;
         lastRootViewportHeightPx = -1;
-        r.addOnLayoutChangeListener(new View.OnLayoutChangeListener() {
+        rootLayoutListener = new View.OnLayoutChangeListener() {
             @Override public void onLayoutChange(View v, int l, int t, int rr, int b, int ol, int ot, int orr, int ob) {
                 int w = rr - l, h = b - t;
                 if (w <= 0 || h <= 0 || r != root) return;
@@ -582,7 +607,8 @@ public final class GameShell {
                     try { onConfigurationChanged(); } finally { measuredLand = null; }
                 });
             }
-        });
+        };
+        r.addOnLayoutChangeListener(rootLayoutListener);
     }
 
     /**
