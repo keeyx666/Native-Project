@@ -209,7 +209,13 @@ public final class GameScreens implements GameShell.Renderer {
                 case "editor/Formasi": return formationEditor();
                 case "editor/Bersihkan": host.career().showHistory(); return null;
                 case "settings/Umum": return generalSettings();
+                case "settings/Tampilan": return displaySettings();
                 case "settings/Kontrol": return controlsSettings();
+                case "settings/Audio": return audioSettings();
+                case "settings/Penyimpanan": return saveManager();
+                case "settings/Online": return accountScreen();
+                case "settings/Update": return updateScreen();
+                case "settings/Tentang": return aboutScreen();
                 case "settings/Save": return saveManager();
                 case "settings/VIP": return vipScreen();
                 case "settings/Tampilan": return displaySettings();
@@ -4364,6 +4370,27 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     /** Satu pintu pengaturan untuk kedua kontrol mengambang agar mudah ditemukan pengguna. */
+    /** Audio hub mirrors the settings reference while keeping the existing player and dock screens intact. */
+    private View audioSettings() {
+        LinearLayout page = newPage();
+        addPageIntro(page, "PENGATURAN / AUDIO", "Audio KeeyX",
+                "Kelola pemutar musik, volume sistem, vinyl, dan kontrol audio mengambang.",
+                "Audio & Musik");
+        LinearLayout music = ui.section("KEEYX MUSIC PLAYER", "Playlist · Equalizer · Timer");
+        music.addView(ui.text("Pilih lagu dari perangkat, atur antrean, mode putar, equalizer, timer tidur, dan pemutaran latar.", 12.5f, ui.MUTED, false));
+        android.widget.Button openMusic = ui.accentButton("Buka pengaturan musik");
+        openMusic.setOnClickListener(v -> shell.open("settings", "Musik"));
+        music.addView(openMusic, ui.margins(0, 10, 0, 0));
+
+        LinearLayout dock = ui.section("FLOATING VOLUME + MUSIK", "Volume · Vinyl · Musik");
+        dock.addView(ui.text("Dock ringkas dapat menampilkan tiga ikon sekaligus. Volume membuka slider dan mute; vinyl memutar/jeda; Musik membuka panel lengkap.", 12.5f, ui.MUTED, false));
+        android.widget.Button openDock = ui.accentButton("Atur Floating Dock");
+        openDock.setOnClickListener(v -> shell.open("settings", "Tombol volume"));
+        dock.addView(openDock, ui.margins(0, 10, 0, 0));
+        page.addView(ui.columns(land, new float[]{1f, 1f}, music, dock));
+        return wrap(page);
+    }
+
     private View controlsSettings() {
         LinearLayout page = newPage();
         addPageIntro(page, "PENGATURAN / KONTROL", "Kontrol mengambang", "Atur tombol Musik dan Volume dari satu tempat. Perubahan desain diterapkan pada kontrol aktif.", "KeeyX");
@@ -4845,6 +4872,71 @@ public final class GameScreens implements GameShell.Renderer {
         about.addView(ui.text("Your Football, Your Control.", 11, ui.ACCENT, true), ui.margins(0, 3, 0, 0));
         p.addView(ui.columns(land, new float[]{1f, 1f, 1f, 1f, 1f}, lang, theme, soundtrack, haptics, about));
         return wrap(p);
+    }
+
+    /** Update screen links to the canonical release source; this build does not silently sideload APKs. */
+    private View updateScreen() {
+        LinearLayout page = newPage();
+        String installedVersion = KxVersion.label();
+        try {
+            android.content.pm.PackageInfo info = a.getPackageManager().getPackageInfo(a.getPackageName(), 0);
+            if (info.versionName != null && !info.versionName.trim().isEmpty()) installedVersion = info.versionName;
+        } catch (Exception ignored) { }
+        addPageIntro(page, "PENGATURAN / UPDATE", "Pembaruan KeeyX",
+                "Periksa catatan versi dan unduh paket resmi dari halaman rilis KeeyX.",
+                "Versi terpasang " + installedVersion);
+        LinearLayout card = ui.section("SUMBER RESMI", "GitHub Releases");
+        card.addView(ui.text("Pembaruan tidak dipasang diam-diam oleh aplikasi. Buka halaman rilis untuk melihat versi, changelog, dan file APK yang diterbitkan.", 12.5f, ui.MUTED, false));
+        android.widget.Button releases = ui.accentButton("Buka halaman update resmi");
+        releases.setOnClickListener(v -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://github.com/keeyx666/Native-Project/releases"))); }
+            catch (RuntimeException error) { toast("Browser tidak tersedia untuk membuka halaman rilis."); }
+        });
+        card.addView(releases, ui.margins(0, 12, 0, 0));
+        android.widget.Button changelog = ui.button("Buka changelog", false);
+        changelog.setOnClickListener(v -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://github.com/keeyx666/Native-Project/blob/KeeyX-Duel/CHANGELOG.md"))); }
+            catch (RuntimeException error) { toast("Browser tidak tersedia untuk membuka changelog."); }
+        });
+        card.addView(changelog, ui.margins(0, 8, 0, 0));
+        page.addView(card);
+        return wrap(page);
+    }
+
+    private View aboutScreen() {
+        LinearLayout page = newPage();
+        String version = KxVersion.label();
+        String packageName = a.getPackageName();
+        try {
+            android.content.pm.PackageInfo info = a.getPackageManager().getPackageInfo(packageName, 0);
+            if (info.versionName != null && !info.versionName.trim().isEmpty()) version = info.versionName;
+        } catch (Exception ignored) { }
+        addPageIntro(page, "PENGATURAN / TENTANG", "Tentang KeeyX",
+                "Identitas aplikasi, versi terpasang, kanal komunitas, dan informasi proyek.",
+                version);
+        LinearLayout card = ui.section("KEEYX", "Three Worlds, One Universe");
+        card.addView(ui.text("Your Football, Your Control.", 16, ui.ACCENT, true));
+        card.addView(ui.text("Versi: " + version + "\\nPaket: " + packageName + "\\nMode: Legacy · League · Majesty",
+                12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        TextView telegram = ui.text("Telegram resmi: t.me/KeeyX", 13, ui.ACCENT, true);
+        telegram.setPadding(0, ui.dp(14), 0, ui.dp(8));
+        telegram.setOnClickListener(v -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://t.me/KeeyX"))); }
+            catch (RuntimeException error) { toast("Browser tidak tersedia untuk membuka Telegram."); }
+        });
+        card.addView(telegram);
+        android.widget.Button repository = ui.button("Lihat proyek KeeyX", false);
+        repository.setOnClickListener(v -> {
+            try { a.startActivity(new android.content.Intent(android.content.Intent.ACTION_VIEW,
+                    android.net.Uri.parse("https://github.com/keeyx666/Native-Project"))); }
+            catch (RuntimeException error) { toast("Browser tidak tersedia untuk membuka proyek."); }
+        });
+        card.addView(repository, ui.margins(0, 4, 0, 0));
+        page.addView(card);
+        return wrap(page);
     }
 
     private View accountScreen() {
