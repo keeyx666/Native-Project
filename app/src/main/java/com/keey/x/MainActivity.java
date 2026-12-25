@@ -2401,8 +2401,7 @@ public final class MainActivity extends Activity {
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_WORDS);
         input.setText(value == null ? "" : value);
-        input.setTextColor(TEXT);
-        input.setHintTextColor(MUTED);
+        design().styleInput(input);
         parent.addView(input, matchWrap());
         return input;
     }
@@ -2413,8 +2412,7 @@ public final class MainActivity extends Activity {
         input.setSingleLine(true);
         input.setInputType(InputType.TYPE_CLASS_NUMBER);
         input.setText(String.valueOf(value));
-        input.setTextColor(TEXT);
-        input.setHintTextColor(MUTED);
+        design().styleInput(input);
         parent.addView(input, matchWrap());
         return input;
     }
