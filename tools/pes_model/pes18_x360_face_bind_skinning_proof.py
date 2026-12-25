@@ -194,7 +194,10 @@ def read_body_audit(path):
 def audit(face_path, anim_path, render_path, body_path):
     payload = decode_wesys(face_path.read_bytes())
     # Reuse the checked MODEL v19 geometry/skin reader already in this repository.
-    from tools.pes_model.pes2018_model_structarray_probe import inspect as inspect_model
+    try:
+        from .pes2018_model_structarray_probe import inspect as inspect_model
+    except ImportError:
+        from pes2018_model_structarray_probe import inspect as inspect_model
     with tempfile.TemporaryDirectory() as td:
         model_path = Path(td) / "face_high_x360.model"
         model_path.write_bytes(payload)
