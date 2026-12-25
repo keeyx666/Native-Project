@@ -961,12 +961,11 @@ public class VolumeService extends Service {
     /** Kontrol gabungan: ketuk membuka volume, tahan membuka player, geser memindahkan tombol. */
     private void launchMusicPanel() {
         setOpen(false);
-        Intent launch = getPackageManager().getLaunchIntentForPackage(getPackageName());
-        if (launch == null) return;
-        launch.putExtra(EXTRA_OPEN_MUSIC_PANEL, true);
-        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        // Open the dedicated player Activity directly. Launching the package's launcher
+        // Intent first would bring MainActivity/game UI to the foreground before music.
+        Intent launch = new Intent().setClassName(this,
+                MusicDockLaunchPolicy.targetActivityClassName());
+        launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         try { startActivity(launch); } catch (RuntimeException ignored) { }
     }
 

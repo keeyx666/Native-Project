@@ -40,3 +40,21 @@ The uploaded PES 2018 Master League gameplay video is approximately 47 minutes l
 ## Validation
 
 The branch enables the existing native regression workflow. It runs JVM unit tests, PES parser/tool tests, and a native debug APK compile. Release signing remains governed by the repository's CI signing configuration and is not changed here.
+
+
+## Floating Dock Music launch regression — 26 December 2026
+
+A source-level review found that the Dock's Music button called
+`PackageManager.getLaunchIntentForPackage()`, then passed an extra to `MainActivity`.
+That necessarily foregrounded the KeeyX app before the player was shown, contrary to the
+direct-open requirement.
+
+The Music action now targets the existing `KxMusicPanelActivity` directly. This Activity is
+declared in `AndroidManifest.xml` as a non-exported, single-instance Activity and creates the
+standalone `KxMusicOverlay` player. Vinyl tap/play-pause behavior remains separate. A JVM
+regression test locks the Music route to `com.keey.x.KxMusicPanelActivity`, not
+`com.keey.x.MainActivity`.
+
+Validation still pending after this source change: branch CI and signed Release artifact
+verification. Device interaction must still be tested on the target Android phone; code/CI
+cannot prove the on-device launch transition.
