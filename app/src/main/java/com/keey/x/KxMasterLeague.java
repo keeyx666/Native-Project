@@ -44,35 +44,37 @@ import java.util.Set;
  */
 public final class KxMasterLeague {
     // ---- palet: tata letak referensi PC, warna mengikuti tema UI (logo klub / warna pilihan sendiri)
-    static int BG_TOP = 0xFF0B1040, BG_BOT = 0xFF04061A, BAND = 0xFF1B2C9C;
-    static int PANEL = 0xFF1C1F2E, PANEL2 = 0xFF272B3D, LINE = 0x2EFFFFFF;
-    static int YEL = 0xFFE4F20F, BLUE = 0xFF1E2BD4, BLUE_HI = 0xFF3D4CFF, BLUE_DK = 0xFF141C8E, RED = 0xFFE3182E;
-    static int TXT = 0xFFFFFFFF, MUT = 0xFF9AA3C4, GRN = 0xFF2EE58A, ON_BTN = 0xFFFFFFFF;
-    /** Teks gelap di atas kartu terang (item menu terpilih, tabel). */
-    static int INK = 0xFF0B0F2E, CARD_HI = 0xFFF6F7FF, SOFT = 0xFFDDE2FF;
+    // Visual language inspired by the uploaded PES 2018 Master League footage:
+    // night-stadium surfaces, cool cyan selection bands and crisp broadcast typography.
+    // KeeyX crest, data, navigation and actions remain native and fully functional.
+    static int BG_TOP = 0xFF0B1A22, BG_BOT = 0xFF03080D, BAND = 0xFF123943;
+    static int PANEL = 0xE6122028, PANEL2 = 0xE91B2D36, LINE = 0x3C9CC8D0;
+    static int YEL = 0xFF6FE3E8, BLUE = 0xFF155C6A, BLUE_HI = 0xFF25C6D2, BLUE_DK = 0xFF0B3D49, RED = 0xFFE84B5B;
+    static int TXT = 0xFFF1F7F8, MUT = 0xFFA2B8BF, GRN = 0xFF54D7A0, ON_BTN = 0xFF041216;
+    /** Teks gelap di atas seleksi cyan terang. */
+    static int INK = 0xFF061419, CARD_HI = 0xFF35D2DA, SOFT = 0xFFBDEFF1;
 
-    /** Ambil warna dari tema aktif (ThemeManager → KxUi): sama dengan tampilan index. */
+    /** Konsistenkan seluruh layar Legacy/Master League dengan skin stadium cyan dari video. */
     static void applyTheme(KxUi ui) {
         if (ui == null) return;
-        int acc = ui.BRAND ? ui.LG_R : ui.ACCENT, acc2 = ui.BRAND ? ui.LG_B : ui.ACCENT2;
-        // Match index.html tokens: --bg, --bg2, --card, --line, --tx, --mut, --ac, --ac2.
-        // Master League uses the same base surface hierarchy; only the active theme supplies accents.
-        BG_BOT = ui.BG;
-        BG_TOP = ui.BG2;
-        BAND = KxUi.alpha(acc, 0.10f);
-        PANEL = ui.PANEL;
-        PANEL2 = ui.PANEL2;
-        LINE = ui.LINE;
-        YEL = ui.BRAND ? ui.LG_RT : ui.ACCENT;
-        BLUE = acc2;
-        BLUE_HI = acc;
-        BLUE_DK = KxUi.mix(acc2, 0xFF000000, 0.35f);
-        TXT = ui.TEXT;
-        MUT = ui.MUTED;
-        ON_BTN = ThemeManager.onColor(KxUi.mix(acc, acc2, 0.5f));
-        INK = KxUi.mix(acc2, 0xFF000000, 0.75f);
-        CARD_HI = KxUi.mix(acc, 0xFFFFFFFF, 0.92f);
-        SOFT = KxUi.mix(acc, 0xFFFFFFFF, 0.80f);
+        BG_TOP = 0xFF0B1A22;
+        BG_BOT = 0xFF03080D;
+        BAND = 0xFF123943;
+        PANEL = 0xE6122028;
+        PANEL2 = 0xE91B2D36;
+        LINE = 0x3C9CC8D0;
+        YEL = 0xFF6FE3E8;
+        BLUE = 0xFF155C6A;
+        BLUE_HI = 0xFF25C6D2;
+        BLUE_DK = 0xFF0B3D49;
+        RED = 0xFFE84B5B;
+        TXT = 0xFFF1F7F8;
+        MUT = 0xFFA2B8BF;
+        GRN = 0xFF54D7A0;
+        ON_BTN = 0xFF041216;
+        INK = 0xFF061419;
+        CARD_HI = 0xFF35D2DA;
+        SOFT = 0xFFBDEFF1;
     }
 
     /** Warna panel dengan alfa (tetap gelap/terang mengikuti tema). */
@@ -163,16 +165,30 @@ public final class KxMasterLeague {
 
     /** Surface kartu mengikuti .card pada index.html: --card, --line, radius 14dp. */
     static GradientDrawable cardSurface(KxUi ui) {
-        return ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS,
-                KxUi.alpha(ui.ACCENT, 0.58f));
+        return rect(ui, panelA(0.97f), KxDesignSystem.CARD_RADIUS, LINE);
     }
 
     static TextView blueButton(Activity a, KxUi ui, String s, boolean strong) {
-        return ui.button(s, strong);
+        TextView button = label(a, s, 12.5f, strong ? ON_BTN : TXT, true);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8));
+        button.setMinHeight(ui.dp(38));
+        button.setBackground(ui.ripple(rect(ui, strong ? BLUE_HI : PANEL2, 4,
+                strong ? KxUi.alpha(BLUE_HI, 0.82f) : LINE), 4));
+        button.setFocusable(true);
+        button.setClickable(true);
+        return button;
     }
 
     static TextView whiteButton(Activity a, KxUi ui, String s) {
-        return ui.button(s, false);
+        TextView button = label(a, s, 12.5f, TXT, true);
+        button.setGravity(Gravity.CENTER);
+        button.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8));
+        button.setMinHeight(ui.dp(38));
+        button.setBackground(ui.ripple(rect(ui, PANEL2, 4, LINE), 4));
+        button.setFocusable(true);
+        button.setClickable(true);
+        return button;
     }
 
     static TextView label(Activity a, String s, float sp, int color, boolean bold) {
@@ -210,15 +226,46 @@ public final class KxMasterLeague {
             Rect b = getBounds();
             if (b.width() <= 0 || b.height() <= 0) return;
             float w = b.width(), h = b.height();
+            p.setStyle(Paint.Style.FILL);
             p.setShader(new LinearGradient(0, b.top, 0, b.bottom,
-                    new int[]{BG_TOP, BG_BOT, KxUi.mix(BG_BOT, 0xFF000000, 0.18f)},
-                    new float[]{0f, 0.68f, 1f}, Shader.TileMode.CLAMP));
+                    new int[]{BG_TOP, BG_BOT, KxUi.mix(BG_BOT, 0xFF000000, 0.22f)},
+                    new float[]{0f, 0.62f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(b, p);
-            p.setShader(new RadialGradient(b.left + w * 0.18f, b.top + h * 0.10f,
-                    Math.max(w, h) * 0.74f,
-                    new int[]{KxUi.alpha(BLUE_HI, 0.20f), KxUi.alpha(BLUE, 0.07f), 0x00000000},
+            p.setShader(new RadialGradient(b.left + w * 0.14f, b.top + h * 0.08f,
+                    Math.max(w, h) * 0.62f,
+                    new int[]{KxUi.alpha(BLUE_HI, 0.25f), KxUi.alpha(BLUE, 0.08f), 0x00000000},
                     new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(b, p);
+            p.setShader(new RadialGradient(b.left + w * 0.88f, b.top + h * 0.08f,
+                    Math.max(w, h) * 0.54f,
+                    new int[]{KxUi.alpha(BLUE_HI, 0.16f), 0x00000000},
+                    new float[]{0f, 1f}, Shader.TileMode.CLAMP));
+            c.drawRect(b, p);
+            p.setShader(null);
+
+            // Original abstract stadium bowl: roof arch, upper tier and low-contrast crowd bands.
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(Math.max(px, Math.min(w, h) * 0.0018f));
+            p.setColor(KxUi.alpha(BLUE_HI, 0.16f));
+            path.reset();
+            path.moveTo(b.left + w * 0.025f, b.top + h * 0.29f);
+            path.cubicTo(b.left + w * 0.20f, b.top - h * 0.02f,
+                    b.left + w * 0.80f, b.top - h * 0.02f,
+                    b.left + w * 0.975f, b.top + h * 0.29f);
+            c.drawPath(path, p);
+            p.setColor(KxUi.alpha(0xFFB7D0D5, 0.075f));
+            path.reset();
+            path.moveTo(b.left + w * 0.015f, b.top + h * 0.42f);
+            path.cubicTo(b.left + w * 0.24f, b.top + h * 0.22f,
+                    b.left + w * 0.76f, b.top + h * 0.22f,
+                    b.left + w * 0.985f, b.top + h * 0.42f);
+            c.drawPath(path, p);
+            for (int i = 0; i < 4; i++) {
+                float y = b.top + h * (0.48f + i * 0.055f);
+                p.setColor(KxUi.alpha(0xFF9CB5BC, 0.035f + i * 0.006f));
+                c.drawLine(b.left + w * 0.035f, y, b.right - w * 0.035f, y, p);
+            }
+            p.setStyle(Paint.Style.FILL);
             p.setShader(null);
             p.setColorFilter(null);
         }
