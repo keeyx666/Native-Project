@@ -210,9 +210,9 @@ public final class KxUi {
         return design().pageBackground();
     }
 
-    /** Status Glass disimpan bersama preferensi shell dan dibaca ulang saat kerangka dibangun. */
+    /** KeeyX surfaces stay opaque; VIP customization is provided through color/theme choices. */
     public static boolean glass(android.content.Context c) {
-        return VipStatus.active(c) && c.getSharedPreferences(GameShell.PREFS, 0).getBoolean("glass", false);
+        return false;
     }
 
     /** Scoreboard surface — deep black with a cool LED edge. */

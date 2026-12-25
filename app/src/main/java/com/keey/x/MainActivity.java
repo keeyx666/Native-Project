@@ -932,11 +932,8 @@ public final class MainActivity extends Activity {
         if (floatingMusicPopup != null && floatingMusicPopup.isShowing()) { floatingMusicPopup.dismiss(); return; }
         LinearLayout panel = new LinearLayout(this); panel.setOrientation(LinearLayout.VERTICAL);
         panel.setPadding(dp(16), dp(15), dp(16), dp(13));
-        boolean glassPopup = KxUi.glass(this);
-        int glassT = Math.max(0, Math.min(85, getSharedPreferences("keeyx_prefs", 0).getInt("glass_t", 45)));
-        float popupAlpha = glassPopup ? 1f - glassT / 100f : 1f;
-        panel.setBackground(design().surface(KxUi.alpha(PANEL, popupAlpha), 14,
-                KxUi.alpha(glassPopup ? 0x29FFFFFF : blendColor(ACCENT, Color.WHITE, 0.35f), popupAlpha)));
+        panel.setBackground(design().surface(PANEL, 14,
+                blendColor(ACCENT, Color.WHITE, 0.35f)));
 
         LinearLayout header = new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
         floatingMusicArtwork = new ImageView(this);

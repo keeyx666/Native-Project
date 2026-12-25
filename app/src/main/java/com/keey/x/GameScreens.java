@@ -5702,81 +5702,33 @@ public final class GameScreens implements GameShell.Renderer {
                 }).show();
     }
 
-    /** Tab Tampilan: kontrol Biasa/Transparan, transparansi, dan tingkat gelap seperti index. */
+    /** Tampilan solid KeeyX. Warna dan aksen VIP diatur terpisah pada Identitas Visual. */
     private View displaySettings() {
         LinearLayout p = newPage();
-        addPageIntro(p, "PENGATURAN / TAMPILAN", "Mode Tampilan",
-                "Sesuaikan permukaan visual aplikasi, transparansi, dan tingkat gelap latar.",
-                VipStatus.active(a) ? "Opsi VIP tersedia" : "Mode standar");
-        p.addView(glassCard(), ui.margins(0, 0, 0, 12));
+        addPageIntro(p, "PENGATURAN / TAMPILAN", "Tampilan KeeyX",
+                "Latar, kartu, dan panel memakai permukaan solid dengan kontras tinggi.",
+                "Solid · Neon");
+        LinearLayout surface = ui.section("PERMUKAAN APLIKASI", "OPAQUE");
+        surface.addView(ui.text(
+                "Floating Music, dialog, dan seluruh halaman menggunakan latar solid. "
+                        + "Mode transparan dan wallpaper tidak digunakan.",
+                12, ui.MUTED, false));
+        surface.addView(ui.text(
+                "Atur warna latar, panel, teks, dan aksen VIP melalui menu Identitas Visual.",
+                12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
+        p.addView(surface, ui.margins(0, 0, 0, 12));
         return wrap(p);
     }
 
-    /** Tab Tema: palet klub, aksen bebas, dan preset VIP dipisah dari pengaturan permukaan. */
+    /** Tab Tema: palet klub, warna bebas, dan preset VIP. */
     private View themeSettings() {
         LinearLayout p = newPage();
         addPageIntro(p, "PENGATURAN / TEMA", "Identitas Visual",
-                "Atur aksen, palet, dan preset agar seluruh halaman tetap konsisten dengan identitas KeeyX.",
+                "Atur aksen, latar, panel, teks, dan preset VIP tanpa mengubah struktur layout.",
                 VipStatus.active(a) ? "Kustomisasi VIP" : "Tema KeeyX");
         p.addView(themeCard(), ui.margins(0, 0, 0, 12));
         return wrap(p);
     }
-
-    private View glassCard() {
-        final android.content.SharedPreferences gp = a.getSharedPreferences(GameShell.PREFS, android.content.Context.MODE_PRIVATE);
-        boolean on = gp.getBoolean("glass", false);
-        LinearLayout c = ui.section("MODE TAMPILAN", null);
-        if (!VipStatus.active(a)) {
-            c.addView(ui.text("Mode transparan dan pengaturan wallpaper termasuk fitur VIP. Tema standar hitam-navy tetap aktif untuk KeeyX Free.", 12, ui.MUTED, false));
-            android.widget.Button locked = ui.button("Buka fitur VIP", false);
-            locked.setOnClickListener(v -> VipStatus.require(a, NativeVipAccessPolicy.Feature.THEME_CUSTOMIZATION));
-            c.addView(locked, ui.margins(0, 8, 0, 0));
-            return c;
-        }
-        c.addView(chipRow(new String[]{"Biasa", "Transparan"}, on ? "Transparan" : "Biasa", it -> {
-            gp.edit().putBoolean("glass", "Transparan".equals(it)).apply();
-            shell.refresh();
-        }));
-        c.addView(ui.text(on ? "Latar aplikasi tembus: wallpaper HP terlihat di belakang. Atur seberapa tembus dan gelapnya."
-                : "Latar gelap solid seperti biasa.", 12, ui.MUTED, false), ui.margins(0, 8, 0, 0));
-        if (on) {
-            c.addView(glassSlider(gp, "glass_t", "Transparansi", 0, 85, 45), ui.margins(0, 10, 0, 0));
-            c.addView(glassSlider(gp, "glass_d", "Gelap", 0, 90, 0));
-        }
-        return c;
-    }
-
-    private View glassSlider(final android.content.SharedPreferences gp, final String key, String label, final int min, final int max, int def) {
-        LinearLayout c = ui.vbox();
-        LinearLayout r = ui.hbox();
-        r.addView(ui.text(label, 12.5f, ui.TEXT, false), new LinearLayout.LayoutParams(0, -2, 1f));
-        final TextView val = ui.text(gp.getInt(key, def) + "%", 12.5f, ui.ACCENT, true);
-        r.addView(val);
-        c.addView(r);
-        android.widget.SeekBar sb = new android.widget.SeekBar(a);
-        // Semua slider mengikuti aksen tema klub/KeeyX, bukan biru bawaan Android.
-        android.content.res.ColorStateList sliderAccent = android.content.res.ColorStateList.valueOf(ui.ACCENT);
-        android.content.res.ColorStateList sliderTrack = android.content.res.ColorStateList.valueOf(ui.LINE);
-        sb.setProgressTintList(sliderAccent);
-        sb.setThumbTintList(sliderAccent);
-        sb.setProgressBackgroundTintList(sliderTrack);
-        sb.setMax(max - min);
-        sb.setProgress(gp.getInt(key, def) - min);
-        sb.setOnSeekBarChangeListener(new android.widget.SeekBar.OnSeekBarChangeListener() {
-            @Override public void onProgressChanged(android.widget.SeekBar s, int v, boolean user) {
-                if (!user) return;
-                val.setText((v + min) + "%");
-                gp.edit().putInt(key, v + min).apply();
-                View root = shell.root();
-                if (root != null) root.setBackground(ui.pageBackground());
-            }
-            @Override public void onStartTrackingTouch(android.widget.SeekBar s) { }
-            @Override public void onStopTrackingTouch(android.widget.SeekBar s) { }
-        });
-        c.addView(sb, new LinearLayout.LayoutParams(-1, ui.dp(34)));
-        return c;
-    }
-
 
     // ============================================================ VIP
 

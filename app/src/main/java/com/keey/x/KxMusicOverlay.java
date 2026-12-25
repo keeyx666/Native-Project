@@ -146,8 +146,6 @@ public final class KxMusicOverlay {
     private String lastRenderedQueueSource = "";
     private boolean seeking;
     private int artworkAccent = 0xFF5AA2FF;
-    private int overlaySurfaceAlpha = 255;
-    private boolean overlayGlass;
     // keyboard (cari lagu): panel naik ke atas keyboard, bagian atas dilipat supaya playlist tetap terlihat
     private FrameLayout cardView;
     private View lyricsSurface;
@@ -882,29 +880,19 @@ public final class KxMusicOverlay {
         card.setClickable(true);
         card.setOnClickListener(v -> { /* consume tap inside music panel */ });
         card.setFocusable(false);
-        // VIP glass uses the same saved transparency/darkness controls as the app theme.
-        // Non-VIP stays on the opaque KeeyX navy/electric-blue surface.
-        android.content.SharedPreferences glassPrefs =
-                a.getSharedPreferences(GameShell.PREFS, Context.MODE_PRIVATE);
-        overlayGlass = KxUi.glass(a);
-        int glassTransparency = glassPrefs.getInt("glass_t", 45);
-        int glassDarkness = Math.max(0, Math.min(90, glassPrefs.getInt("glass_d", 0)));
-        overlaySurfaceAlpha = MusicOverlayLayoutPolicy.panelOpacityAlpha(overlayGlass, glassTransparency);
-        int panelTone = overlayGlass
-                ? KxUi.mix(0xFF000000, ui.PANEL, glassDarkness / 100f)
-                : (ui.PANEL | 0xFF000000);
-        float panelOpacity = overlaySurfaceAlpha / 255f;
+        // The player card is fully opaque. Only the outside of this bounded card
+        // shows the game/app behind it; VIP changes its colors, not its opacity.
+        int panelTone = ui.PANEL | 0xFF000000;
         android.graphics.drawable.GradientDrawable panelBackground =
                 new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
                         new int[]{
-                                KxUi.alpha(KxUi.mix(ui.ACCENT, panelTone, 0.14f), panelOpacity),
-                                KxUi.alpha(panelTone, panelOpacity),
-                                KxUi.alpha(KxUi.mix(0xFF000000, panelTone, 0.18f), panelOpacity)
+                                KxUi.mix(ui.ACCENT, panelTone, 0.14f),
+                                panelTone,
+                                KxUi.mix(0xFF000000, panelTone, 0.18f)
                         });
         panelBackground.setCornerRadius(dp(15));
-        panelBackground.setStroke(Math.max(1, dp(1)),
-                KxUi.alpha(ui.ACCENT, overlayGlass ? 0.86f : 0.72f));
+        panelBackground.setStroke(Math.max(1, dp(1)), KxUi.alpha(ui.ACCENT, 0.82f));
         card.setBackground(panelBackground);
         cardView = card;
         // Artwork menjadi wallpaper lembut; lapisan warna mengikuti tema aktif (termasuk tema VIP).
@@ -912,13 +900,13 @@ public final class KxMusicOverlay {
         panelWallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
         // Artwork hanya menjadi tekstur atmosfer yang sangat halus; bukan lapisan transparan
         // yang membuat ikon/home screen di belakang panel terlihat mengganggu.
-        panelWallpaper.setAlpha(overlayGlass ? 0f : 0.12f);
+        panelWallpaper.setAlpha(0f);
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             panelWallpaper.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
                     dp(24), dp(24), android.graphics.Shader.TileMode.CLAMP));
         }
         card.addView(panelWallpaper, new FrameLayout.LayoutParams(-1, -1));
-        if (overlayGlass) panelWallpaper.setVisibility(View.GONE);
+        panelWallpaper.setVisibility(View.GONE);
         final int panelSolid = ui.PANEL | 0xFF000000;
         final int panelDeep = ui.BG | 0xFF000000;
         panelWallpaperShade = new View(a);
@@ -931,11 +919,11 @@ public final class KxMusicOverlay {
         wallpaperShade.setCornerRadius(dp(14));
         wallpaperShade.setGradientType(android.graphics.drawable.GradientDrawable.LINEAR_GRADIENT);
         wallpaperShade.setGradientRadius(dp(280));
-        wallpaperShade.setAlpha(198);
+        wallpaperShade.setAlpha(255);
         wallpaperShade.setTintList(null);
         panelWallpaperShade.setBackground(wallpaperShade);
         card.addView(panelWallpaperShade, new FrameLayout.LayoutParams(-1, -1));
-        if (overlayGlass) panelWallpaperShade.setVisibility(View.GONE);
+        panelWallpaperShade.setVisibility(View.VISIBLE);
         // Glow tepi artwork tetap tipis; isi panel kini memakai wallpaper blur.
         card.setForeground(new ArtworkCornerGlowDrawable(dp(15), 0x00000000, artworkAccent));
         // Paksa sinkronisasi awal: panel baru harus ikut warna artwork meski lagunya belum berganti.
@@ -1617,7 +1605,7 @@ public final class KxMusicOverlay {
     /** Glass-aware surface for the floating player; preserves the selected theme alpha. */
     private android.graphics.drawable.GradientDrawable musicSurface(int fill, float radiusDp, int stroke) {
         int fillAlpha = android.graphics.Color.alpha(fill);
-        float alpha = (fillAlpha / 255f) * (overlaySurfaceAlpha / 255f);
+        float alpha = fillAlpha / 255f;
         int solid = 0xFF000000 | (fill & 0x00FFFFFF);
         int upper = KxUi.mix(ui.ACCENT, solid, 0.10f);
         int lower = KxUi.mix(0xFF000000, solid, 0.14f);
@@ -1627,7 +1615,7 @@ public final class KxMusicOverlay {
                         new int[]{KxUi.alpha(upper, alpha), KxUi.alpha(solid, alpha), KxUi.alpha(lower, alpha)});
         shape.setCornerRadius(dp(Math.max(0f, radiusDp)));
         if (stroke != 0) {
-            float edgeAlpha = Math.max(0.18f, overlaySurfaceAlpha / 255f) * 0.82f;
+            float edgeAlpha = 0.82f;
             shape.setStroke(Math.max(1, dp(1)), KxUi.alpha(stroke, edgeAlpha));
         }
         shape.setDither(true);
@@ -2641,12 +2629,7 @@ public final class KxMusicOverlay {
             ((ArtworkCornerGlowDrawable) cardView.getForeground()).setColors(0x00000000, artworkAccent);
         }
         if (panelWallpaperShade != null && ui != null) {
-            if (overlayGlass) {
-                panelWallpaperShade.setVisibility(View.GONE);
-            } else {
-                panelWallpaperShade.setVisibility(View.VISIBLE);
-            }
-            if (!overlayGlass) {
+            panelWallpaperShade.setVisibility(View.VISIBLE);
             android.graphics.drawable.GradientDrawable shade =
                     new android.graphics.drawable.GradientDrawable(
                             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -2654,11 +2637,9 @@ public final class KxMusicOverlay {
                                     KxUi.mix(ui.PANEL, ui.BG, 0.34f),
                                     ui.BG});
             shade.setCornerRadius(dp(14));
-            // Jangan menutup wallpaper sepenuhnya: artwork harus tetap terbaca sebagai
-            // latar blur yang lembut, sementara panel gelap menjaga kontras teks.
-            shade.setAlpha(184);
+            // Solid surface: background application pixels never show through the card.
+            shade.setAlpha(255);
             panelWallpaperShade.setBackground(shade);
-            }
         }
         if (lyricsSurface != null) {
             // Index menampilkan lirik sebagai teks di atas panel, bukan kartu/tombol
@@ -2683,7 +2664,7 @@ public final class KxMusicOverlay {
                 panelWallpaperArt = wallpaperArt;
                 panelWallpaper.setImageBitmap(wallpaperArt);
             }
-            panelWallpaper.setVisibility(overlayGlass || wallpaperArt == null ? View.GONE : View.VISIBLE);
+            panelWallpaper.setVisibility(View.GONE);
         }
         syncArtworkPanelColors();
         tintMusicSeekBar(seek);
