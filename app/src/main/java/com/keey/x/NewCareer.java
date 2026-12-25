@@ -356,8 +356,26 @@ public final class NewCareer {
             List<JSONObject> real = realSquad(o.sourceWorld, sourceClubId(o.sourceWorld, lg.clubs[c], cid));
             if (real.size() >= SQUAD_SIZE) completeOfficialClubCount++;
             if (o.sourceWorld != null && !real.isEmpty()) {
+                // Arrange the source-only preview XI by the native 4-3-3 role groups
+                // before appending the remaining source reserves. Do not sort every
+                // position solely by OVR, or a high-rated forward could appear at GK/DF.
+                List<JSONObject> sourceDisplayOrder = new ArrayList<>();
+                List<JSONObject> sourceRemaining = new ArrayList<>(real);
+                for (int slot = 0; slot < 11 && !sourceRemaining.isEmpty(); slot++) {
+                    int requiredGroup = KxPesdbSync.group(SQUAD_POS[slot]);
+                    int selected = -1;
+                    for (int candidate = 0; candidate < sourceRemaining.size(); candidate++) {
+                        if (KxPesdbSync.group(recPos(sourceRemaining.get(candidate), -1)) == requiredGroup) {
+                            selected = candidate;
+                            break;
+                        }
+                    }
+                    if (selected < 0) selected = 0;
+                    sourceDisplayOrder.add(sourceRemaining.remove(selected));
+                }
+                sourceDisplayOrder.addAll(sourceRemaining);
                 JSONArray sourcePlayers = new JSONArray();
-                for (JSONObject sourcePlayer : real) {
+                for (JSONObject sourcePlayer : sourceDisplayOrder) {
                     if (sourcePlayer == null) continue;
                     int sourcePos = recPos(sourcePlayer, -1);
                     JSONObject entry = new JSONObject()
