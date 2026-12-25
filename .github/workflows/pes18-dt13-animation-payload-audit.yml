@@ -1,0 +1,76 @@
+name: PES18 DT13 Direct Animation Payload Audit
+run-name: PES18 direct DT13 GANI ASK FRIG MTAR payload audit
+
+on:
+  push:
+    branches: [KeeyX-Claude]
+    paths:
+      - .github/workflows/pes18-dt13-animation-payload-audit.yml
+      - tools/pes_model/pes18_x360_gani_probe.py
+      - tools/pes_model/pes18_dt13_animation_extract.py
+      - tools/pes_model/tests/test_pes18_x360_gani_probe.py
+      - tools/pes_model/tests/test_pes18_dt13_animation_extract.py
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pes18-dt13-animation-payload-audit-${ github.run_id }
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile tools and run bounded parser tests
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/cpk_sparse_utf_inventory.py \
+            tools/pes_model/crilayla.py \
+            tools/pes_model/pes18_x360_gani_probe.py \
+            tools/pes_model/pes18_dt13_animation_extract.py \
+            tools/pes_model/pes18_dt10_database_extract.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_x360_gani_probe \
+            tools.pes_model.tests.test_pes18_dt13_animation_extract \
+            tools.pes_model.tests.test_pes18_dt10_database_extract
+
+      - name: Download only the direct DT13 Release asset
+        run: |
+          set -euo pipefail
+          mkdir -p work reports
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 900 \
+            "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt13_x36.cpk" \
+            -o work/dt13_x36.cpk
+          echo "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766  work/dt13_x36.cpk" \
+            | sha256sum --check -
+          test "$(stat -c %s work/dt13_x36.cpk)" = "25397832"
+
+      - name: Extract bounded GANI ASK FRIG MTAR payloads and audit
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_dt13_animation_extract.py \
+            work/dt13_x36.cpk \
+            --output reports/dt13-animation-payload-audit.json
+
+      - name: Upload metadata report only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-dt13-animation-payload-audit
+          path: reports/dt13-animation-payload-audit.json
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Remove downloaded DT13 source
+        if: always()
+        run: rm -rf work
