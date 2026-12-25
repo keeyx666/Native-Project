@@ -1015,7 +1015,15 @@ public final class MainActivity extends Activity {
 
         LinearLayout volumeRow = new LinearLayout(this); volumeRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView volumeLabel = text("VOL", 10, MUTED, true); volumeRow.addView(volumeLabel, new LinearLayout.LayoutParams(dp(32), dp(30)));
-        floatingMusicVolume = new SeekBar(this); floatingMusicVolume.setMax(100); floatingMusicVolume.setProgress(MusicPlaybackService.getVolumePercent(this));
+        floatingMusicVolume = new SeekBar(this);
+        floatingMusicVolume.setMax(100);
+        floatingMusicVolume.setProgress(MusicPlaybackService.getVolumePercent(this));
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            floatingMusicVolume.setProgressTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            floatingMusicVolume.setThumbTintList(android.content.res.ColorStateList.valueOf(ACCENT));
+            floatingMusicVolume.setProgressBackgroundTintList(
+                    android.content.res.ColorStateList.valueOf(KxUi.alpha(LINE, 0.9f)));
+        }
         floatingMusicVolume.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
             public void onProgressChanged(SeekBar b, int value, boolean user) { if (user) MusicPlaybackService.setVolume(MainActivity.this, value); }
             public void onStartTrackingTouch(SeekBar b) { }
