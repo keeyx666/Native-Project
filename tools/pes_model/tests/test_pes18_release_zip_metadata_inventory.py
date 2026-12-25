@@ -74,6 +74,14 @@ class ReleaseZipMetadataInventoryTests(unittest.TestCase):
         )
         self.assertEqual(report["cpk_member_metadata"][0]["file_size"], len(b"CPK payload is not fetched"))
         self.assertEqual(report["cpk_member_metadata"][0]["compression_method"], zipfile.ZIP_DEFLATED)
+        self.assertEqual(
+            report["member_metadata"][0]["path"],
+            "nested/dt10_x36.cpk",
+        )
+        self.assertEqual(
+            report["member_metadata"][0]["crc32"],
+            f"{zipfile.crc32(b'CPK payload is not fetched'):08x}",
+        )
         self.assertEqual(report["cpk_deflated_member_count"], 1)
         self.assertEqual(report["cpk_stored_member_count"], 0)
 
