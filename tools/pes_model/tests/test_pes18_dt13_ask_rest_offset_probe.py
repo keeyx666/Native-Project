@@ -116,6 +116,28 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         self.assertTrue(all(row["anim_z"] == row["render_z"] for row in changed))
         self.assertTrue(all(row["parent_index"] == "1" for row in changed))
 
+        pointer_rows = [row for row in rows if row["bone_name"] != "skf_head"]
+        self.assertEqual(len(pointer_rows), 30)
+        identical_spans = [
+            row for row in pointer_rows
+            if row["anim_pointer_span_size_bytes"] == row["render_pointer_span_size_bytes"]
+            and row["anim_pointer_span_sha256"] == row["render_pointer_span_sha256"]
+        ]
+        self.assertEqual([row["bone_name"] for row in identical_spans], ["skf_lip_b_l"])
+        self.assertEqual(len(pointer_rows) - len(identical_spans), 29)
+        for row in pointer_rows:
+            self.assertGreater(int(row["anim_pointer_span_size_bytes"]), 0)
+            self.assertGreater(int(row["render_pointer_span_size_bytes"]), 0)
+            self.assertEqual(len(row["anim_pointer_span_sha256"]), 64)
+            self.assertEqual(len(row["render_pointer_span_sha256"]), 64)
+            self.assertTrue(row["anim_pointer_target_offset"].startswith("0x"))
+            self.assertTrue(row["render_pointer_target_offset"].startswith("0x"))
+
+        eyelid_t_l = next(row for row in rows if row["bone_name"] == "skf_eyelid_t_l")
+        self.assertEqual(eyelid_t_l["anim_record_parent_field"], "0")
+        self.assertEqual(eyelid_t_l["render_record_parent_field"], "0")
+        self.assertEqual(eyelid_t_l["anim_record_tail_u32_be"], "0x00000000;0x00760038")
+
         expected_lengths = {
             "skf_lip_b_l": 0.161983313,
             "skf_lip_b_r": 0.161983321,
@@ -131,6 +153,12 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         root_row = rows[0]
         self.assertEqual(root_row["bone_index"], "0")
         self.assertEqual(root_row["parent_index"], "-1")
+        self.assertEqual(root_row["anim_record_parent_field"], "0")
+        self.assertEqual(root_row["render_record_parent_field"], "0")
+        self.assertEqual(root_row["anim_record_tail_u32_be"], "0x3f800000;0x00000000")
+        self.assertEqual(root_row["render_record_tail_u32_be"], "0x3f800000;0x00000000")
+        self.assertEqual(root_row["anim_pointer_target_offset"], "")
+        self.assertEqual(root_row["render_pointer_target_offset"], "")
         self.assertEqual(root_row["anim_pointer_span_sha256"], "")
         self.assertEqual(root_row["render_pointer_span_sha256"], "")
 
