@@ -44,7 +44,7 @@ check("required project/build files", not missing, ", ".join(missing))
 source_files = files_under("app/src/main")
 source = "\n".join(p.read_text(errors="ignore") for p in source_files if p.suffix in {".java", ".xml"})
 forbidden = re.findall(
-    r"(?m)^\\s*import\\s+(?:android\\.webkit\\.WebView|com\\.getcapacitor(?:\\.[\\w.]+)?|org\\.apache\\.cordova(?:\\.[\\w.]+)?)\\b|new\\s+(?:android\\.webkit\\.)?WebView\\s*\\(|@JavascriptInterface\\b|\\bBridgeActivity\\b",
+    r"(?m)^\s*import\s+(?:android\.webkit\.WebView|com\.getcapacitor(?:\.[\w.]+)?|org\.apache\.cordova(?:\.[\w.]+)?)\b|new\s+(?:android\.webkit\.)?WebView\s*\(|@JavascriptInterface\b|\bBridgeActivity\b",
     source,
     flags=re.I,
 )
