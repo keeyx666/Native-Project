@@ -11,6 +11,8 @@ on:
       - tools/pes_model/pes18_x360_phase400_vector_semantics.py
       - tools/pes_model/tests/test_pes18_x360_phase400_vector_semantics.py
       - tools/pes_model/pes18_x360_phase400_ask_layout.py
+      - tools/pes_model/pes18_x360_phase400_gani_pose_decode.py
+      - tools/pes_model/tests/test_pes18_x360_phase400_gani_pose_decode.py
       - tools/pes_model/tests/test_pes18_x360_phase400_ask_layout.py
       - tools/pes_model/pes18-x360-phase400-source.trigger
       - .github/workflows/pes18-x360-phase400-source.yml
@@ -51,6 +53,11 @@ jobs:
           python -m py_compile tools/pes_model/pes18_x360_phase400_ask_layout.py tools/pes_model/tests/test_pes18_x360_phase400_ask_layout.py
           python -m unittest -v tools.pes_model.tests.test_pes18_x360_phase400_ask_layout
 
+      - name: Compile and test Word16-BE quaternion decoder
+        run: |
+          python -m py_compile tools/pes_model/pes18_x360_phase400_gani_pose_decode.py tools/pes_model/tests/test_pes18_x360_phase400_gani_pose_decode.py
+          python -m unittest -v tools.pes_model.tests.test_pes18_x360_phase400_gani_pose_decode
+
       - name: Download the PHASE399-pinned DT13 CPK
         shell: bash
         run: |
@@ -86,6 +93,12 @@ jobs:
           reports/phase400-source/common/anime/FoxAnim/Face/CharacterAssets/face_anim_skel.ask
           reports/phase400-source/common/anime/FoxAnim/Face/CharacterAssets/face_render_skel.ask
           --output reports/phase400-source/phase400-face-ask-layout.json
+
+      - name: Decode all Face quaternion channels with Word16-BE candidate
+        run: |
+          python tools/pes_model/pes18_x360_phase400_gani_pose_decode.py \\
+            reports/phase400-source/common/anime/FoxAnim/Face/Animations \\
+            --output reports/phase400-source/phase400-face-gani-word16be-quaternion-candidate.json
 
       - name: Upload bounded PHASE400 source bundle
         uses: actions/upload-artifact@v4
