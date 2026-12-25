@@ -1095,8 +1095,12 @@ public final class CareerScreens {
             JSONArray base = p.optJSONArray("_careerplan_base_parameters");
             final List<int[]> attrIdx = new ArrayList<>();
             final List<EditText> attrIn = new ArrayList<>();
-            // Grid atribut mengikuti .pgrid pada index: tiga kolom rapat,
-            // jarak 8dp, tetapi setiap nilai tetap punya area sentuh yang layak.
+            // Responsive attribute matrix: 2 columns on compact portrait phones,
+            // 3 on medium screens and 4 on wide layouts. The same EditText/SeekBar pair
+            // remains the source of truth for saving and PESDB integration.
+            int attrColumns = UiLayoutPolicy.attributeGridColumns(
+                    a.getResources().getDisplayMetrics().widthPixels,
+                    a.getResources().getDisplayMetrics().density);
             LinearLayout attrGrid = new LinearLayout(a);
             attrGrid.setOrientation(LinearLayout.VERTICAL);
             abBox.addView(attrGrid);
@@ -1115,7 +1119,7 @@ public final class CareerScreens {
                 attrIdx.add(new int[]{idx});
                 attrIn.add(attributeRow(attrRow, GameData.abilityName(idx)
                         + (GameData.isGoalkeeperAttribute(idx) ? " (GK)" : ""), val, mod));
-                attrColumn = (attrColumn + 1) % 3;
+                attrColumn = (attrColumn + 1) % attrColumns;
             }
             LinearLayout abActions = new LinearLayout(a);
             abActions.addView(wideButton("Semua 99", true, () -> { for (EditText e : attrIn) e.setText("99"); }), weight(0));
