@@ -173,6 +173,12 @@ def summarize_evidence(results: list[dict]) -> dict:
         for member in results
         for child in (member.get("nested_cpk_probe") or {}).get("children", [])
     ]
+    face_samples = [
+        sample
+        for child in nested_rows
+        for candidate in child.get("candidates", [])
+        for sample in candidate.get("face_model_samples", [])
+    ]
     payload_extracted = sum(row.get("status") == "extracted" for row in payload_rows)
     nested_parsed = sum(row.get("status") in {"parsed", "embedded_cpk_parsed"} for row in nested_rows)
     nested_opaque = sum(
@@ -193,8 +199,16 @@ def summarize_evidence(results: list[dict]) -> dict:
     )
     unresolved_payloads = len(payload_rows) - payload_extracted
     unresolved_members = sum(row.get("status") != "parsed" for row in results)
-    unresolved_children = nested_opaque + nested_partial + nested_failed + nested_skipped + nested_incomplete_scan
-    status = "complete" if not (unresolved_payloads or unresolved_members or unresolved_children) else "partial"
+    unresolved_face_samples = sum(
+        row.get("status") != "model_v19_validated" for row in face_samples
+    )
+    unresolved_children = (
+        nested_opaque + nested_partial + nested_failed + nested_skipped
+        + nested_incomplete_scan + unresolved_face_samples
+    )
+    status = "complete" if not (
+        unresolved_payloads or unresolved_members or unresolved_children
+    ) else "partial"
     return {
         "status": status,
         "selected_payload_count": len(payload_rows),
@@ -207,6 +221,11 @@ def summarize_evidence(results: list[dict]) -> dict:
         "nested_cpk_failed_count": nested_failed,
         "nested_cpk_skipped_count": nested_skipped,
         "nested_cpk_incomplete_scan_count": nested_incomplete_scan,
+        "face_model_sample_count": len(face_samples),
+        "face_model_v19_validated_count": sum(
+            row.get("status") == "model_v19_validated" for row in face_samples
+        ),
+        "face_model_unresolved_count": unresolved_face_samples,
         "unresolved_member_count": unresolved_members,
         "unresolved_nested_cpk_count": unresolved_children,
     }
@@ -255,7 +274,6 @@ def summarize_cpk_report(report: dict) -> dict:
     }
 
 
-FACE_MODEL_SAMPLE_PLAYER_IDS = None
 FACE_MODEL_SAMPLE_NAMES = frozenset({
     "face_high_x360.model",
     "hair_d_x360.model",
@@ -445,7 +463,9 @@ def _embedded_cpk_candidates(
             if (
                 summary["usable_directory"]
                 and sample_output_dir is not None
-                and PurePosixPath(child_path).stem in FACE_MODEL_SAMPLE_PLAYER_IDS
+                and PurePosixPath(child_path).parent.as_posix()
+                == "common/character0/model/character/face/real"
+                and PurePosixPath(child_path).stem.isdigit()
             ):
                 sample_rows, sample_bytes = _extract_face_model_samples(
                     candidate_payload,
