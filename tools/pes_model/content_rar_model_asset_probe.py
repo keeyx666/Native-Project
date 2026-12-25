@@ -23,6 +23,10 @@ ROLE_EXTENSIONS = {
     ".model": "mesh_model",
     ".fmdl": "fmdl_mesh",
     ".skl": "skeleton",
+    ".ask": "skeleton_asset",
+    ".frig": "skeleton_container",
+    ".gani": "animation_clip",
+    ".mtar": "animation_archive",
     ".mtl": "material",
     ".dds": "texture_dds",
     ".ftex": "texture_ftex",
@@ -70,6 +74,53 @@ def classify_asset_path(path: str) -> list[str]:
     ):
         return []
     return [role]
+
+
+def asset_candidate_priority(path: str) -> int:
+    """Prioritize source-authoritative face/body rig and clip assets before bulk meshes."""
+    normalized = path.replace("\\", "/").casefold()
+    suffix = PurePosixPath(normalized).suffix
+    if "/face/characterassets/" in normalized and suffix in {".ask", ".frig", ".skl"}:
+        return 0
+    if "/face/animations/" in normalized and suffix == ".gani":
+        return 1
+    if "/mbinfo/" in normalized and suffix in {".bin", ".xml", ".json"}:
+        return 2
+    if "/body/characterassets/" in normalized and suffix in {".ask", ".frig", ".skl"}:
+        return 3
+    if "/body/" in normalized and suffix == ".mtar":
+        return 4
+    if suffix in {".ask", ".frig", ".skl"}:
+        return 5
+    if suffix in {".gani", ".mtar", ".mot", ".anm", ".mtn", ".anim"}:
+        return 6
+    role_order = {
+        "mesh_model": 10, "fmdl_mesh": 11, "geometry_companion": 12,
+        "material": 20, "texture_dds": 21, "texture_ftex": 22,
+        "texture_image": 23, "binary_character_candidate": 30,
+        "model_metadata": 31, "model_or_animation_metadata": 32,
+        "character_auxiliary": 33, "animation_or_physics": 7,
+    }
+    roles = classify_asset_path(path)
+    return min((role_order.get(role, 99) for role in roles), default=99) + 100
+
+
+def verify_inner_cpk_file_crc(
+    stored_payload: bytes, toc_crc: Any, crc_enabled: bool
+) -> dict[str, Any]:
+    """Verify the CRI FileSize-seeded CRC for one stored inner-CPK entry."""
+    if not crc_enabled:
+        return {"enabled": False, "status": "disabled_not_required"}
+    if not isinstance(toc_crc, int):
+        return {"enabled": True, "status": "missing_toc_crc"}
+    from tools.pes_model.pes18_x360_database_extract import cri_cpk_file_crc32
+    actual_crc = cri_cpk_file_crc32(stored_payload)
+    return {
+        "enabled": True,
+        "status": "matched" if actual_crc == toc_crc else "mismatch",
+        "expected": f"{toc_crc:08X}",
+        "actual": f"{actual_crc:08X}",
+    }
 
 
 def is_cpk_directory_table(table: dict) -> bool:
@@ -205,15 +256,12 @@ def build_cpk_asset_candidates(read_at, file_size: int) -> tuple[dict, list[dict
                 "extract_size": unpacked,
                 "relative_offset": relative,
                 "id": entry_id,
+                "toc_crc": row.get("CRC"),
+                "scan_priority": asset_candidate_priority(path),
             })
-    role_order = {
-        "mesh_model": 0, "fmdl_mesh": 1, "geometry_companion": 2, "skeleton": 3,
-        "material": 4, "texture_dds": 5, "texture_ftex": 6, "texture_image": 7,
-        "animation": 8, "animation_or_physics": 9, "binary_character_candidate": 10,
-        "model_metadata": 11, "model_or_animation_metadata": 12, "character_auxiliary": 13,
-    }
-    candidates.sort(key=lambda row: (min(role_order.get(role, 99) for role in row["roles"]),
-                                     row["path"].lower(), row.get("id") or 0))
+    candidates.sort(key=lambda row: (
+        row["scan_priority"], row["path"].casefold(), row.get("id") or 0
+    ))
     return values, candidates, diagnostics
 
 
@@ -341,10 +389,6 @@ def inspect_package(
             row["prefix_hex"] = prefix.hex()
             row["prefix_class"] = classify_prefix(prefix)
 
-            if stored != unpacked:
-                row["status"] = "compressed_payload_not_decoded"
-                package_report["candidates"].append(row)
-                continue
             if stored > max_file_bytes:
                 row["status"] = "over_file_size_limit"
                 package_report["candidates"].append(row)
@@ -355,6 +399,15 @@ def inspect_package(
                 continue
             if total_budget["used"] + stored > total_budget["limit"]:
                 row["status"] = "over_archive_size_budget"
+                package_report["candidates"].append(row)
+                continue
+
+            cpk_crc_enabled = bool(header.get("EnableFileCrc"))
+            if stored != unpacked and not cpk_crc_enabled:
+                row["cpk_file_crc"] = {
+                    "enabled": False, "status": "disabled_not_required"
+                }
+                row["status"] = "compressed_payload_not_decoded"
                 package_report["candidates"].append(row)
                 continue
 
@@ -370,6 +423,21 @@ def inspect_package(
                 package_report["candidates"].append(row)
                 continue
 
+            package_used += stored
+            total_budget["used"] += stored
+            row["cpk_file_crc"] = verify_inner_cpk_file_crc(
+                payload, row.get("toc_crc"), cpk_crc_enabled
+            )
+            if cpk_crc_enabled and row["cpk_file_crc"].get("status") != "matched":
+                row["status"] = "cpk_file_crc_rejected"
+                package_report["candidates"].append(row)
+                continue
+            if stored != unpacked:
+                row["status"] = "compressed_payload_crc_verified_not_decoded"
+                row["stored_sha256"] = hashlib.sha256(payload).hexdigest()
+                package_report["candidates"].append(row)
+                continue
+
             destination = package_out / f"{candidate_index:05d}" / PurePosixPath(row["path"])
             destination.parent.mkdir(parents=True, exist_ok=True)
             destination.write_bytes(payload)
@@ -379,8 +447,6 @@ def inspect_package(
                 "sha256": digest,
                 "output": str(destination),
             })
-            package_used += stored
-            total_budget["used"] += stored
             package_report["raw_extracted_count"] += 1
             package_report["raw_extracted_bytes"] += stored
             package_report["candidates"].append(row)
