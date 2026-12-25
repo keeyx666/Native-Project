@@ -46,10 +46,39 @@
         "5": 24,
         "7": 2
       },
-      "extended_unit": 31,
-      "extended_unit_bone": "NMdriverB",
-      "extended_unit_extra_bytes": 1000,
-      "extra_bytes_semantics": "opaque; not decoded"
+      "unit_record_size_bytes": 32,
+      "unit_records_start_offset": 176,
+      "unit_records_end_offset_exclusive": 1200,
+      "face_constraint_block": {
+        "offset": 1200,
+        "size_bytes": 748,
+        "end_offset_exclusive": 1948,
+        "sha256": "62e1562c1c761251a139bfb9df55915e47a3d970aa755d5b6274bae577b42be9",
+        "record_table_relative_offset": 32,
+        "record_count": 5,
+        "record_width_bytes": 28,
+        "subblock_offsets_relative": [
+          172,
+          316,
+          460,
+          604
+        ],
+        "subblock_names": [
+          "Eyelid",
+          "Mouth",
+          "MirrorL",
+          "MirrorR"
+        ],
+        "root_group_name": "Eye",
+        "trailing_u32_hex": "1e7cbe3d",
+        "semantics": "separate Face constraint/group payload; numeric contents remain opaque"
+      },
+      "bone_table": {
+        "offset": 1948,
+        "count": 31,
+        "entry_stride_bytes": 8,
+        "end_offset_exclusive": 2200
+      }
     },
     "model_name_crosswalk": {
       "face_v19_sample": "100013",
@@ -62,6 +91,19 @@
         "skf_doublechin"
       ],
       "production_mapping_approved": false
+    },
+    "quaternion_decode_candidate": {
+      "asset": "phase400-face-gani-word16be-quaternion-candidate.json",
+      "bit_order": "LSB-first inside big-endian 16-bit words",
+      "clip_count": 181,
+      "dynamic_quaternion_channels": 4871,
+      "static_quaternion_channels": 921,
+      "total_quaternion_keys": 134437,
+      "dynamic_tracks_ending_exactly_at_frame_count": 4871,
+      "reference": "base_normal NMdriverB rotation is 120 degrees",
+      "status": "diagnostic_candidate_only",
+      "translation_tracks_applied": false,
+      "runtime_approved": false
     }
   },
   "clips": {
@@ -78,27 +120,9 @@
     "ask_3d_transform_semantics_validated": false,
     "player_mesh_bind_skinning_validated": false,
     "rotation_only_experiments": {
-      "candidate_mesh": "FACE v19 player 100013; 2258 weighted vertices",
-      "add_eyeblink_single_tick_258": {
-        "moved_vertices": 1294,
-        "max_displacement_m": 0.025362,
-        "rms_displacement_m": 0.005989,
-        "accepted_as_valid": false
-      },
-      "base_g_head_kutiake_tick_258": {
-        "moved_vertices": 2073,
-        "max_displacement_m": 0.195628,
-        "jaw_isolated_max_displacement_m": 0.195628,
-        "accepted_as_valid": false
-      },
-      "bitter_brwnit_talk_blink_tick_258": {
-        "moved_vertices": 2193,
-        "max_displacement_m": 0.357132,
-        "jaw_isolated_max_displacement_m": 0.357132,
-        "accepted_as_valid": false
-      },
-      "translations_applied": false,
-      "note": "Diagnostic rotations only. Large jaw excursions disprove the current transform candidate; these are not production animation results."
+      "status": "superseded_invalid_bit_order",
+      "reason": "Earlier real-GANI displacement metrics used LSB-per-byte quaternion bit order and are not valid evidence.",
+      "replacement": "Word16-BE candidate decodes 4871/4871 dynamic quaternion tracks to frameCount; CPU skinning remains unapproved."
     }
   },
   "app_integration": {

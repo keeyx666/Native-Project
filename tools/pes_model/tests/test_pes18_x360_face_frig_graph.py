@@ -97,8 +97,11 @@ class FaceFrigGraphTests(unittest.TestCase):
             self.assertEqual(row["channel_indices"], channels)
             self.assertEqual(int(row["unit_type_id"]), kind)
 
-        self.assertEqual(int(self.by_unit[31]["frig_unit_bytes"]), 1032)
-        self.assertEqual(int(self.by_unit[31]["frig_unit_bytes"]) - 32, 1000)
+        self.assertEqual([int(row["frig_unit_bytes"]) for row in self.units], [32] * 32)
+        for index, row in self.by_unit.items():
+            self.assertEqual(int(row["frig_byte_offset"], 0), 0xB0 + index * 0x20)
+        self.assertEqual(int(self.by_unit[31]["frig_byte_offset"], 0), 0x490)
+        self.assertEqual(0x490 + int(self.by_unit[31]["frig_unit_bytes"]), 0x4B0)
 
     def test_59_channel_map_rows_agree_with_explicit_frig_units(self):
         self.assertEqual(len(self.channels), 59)
@@ -127,6 +130,15 @@ class FaceFrigGraphTests(unittest.TestCase):
         self.assertEqual(graph["bone_assignments"], 31)
         self.assertEqual(graph["channel_assignments"], 59)
         self.assertEqual(graph["parent_unit_graph"], "acyclic")
+        self.assertEqual(graph["unit_record_size_bytes"], 32)
+        self.assertEqual(graph["unit_records_start_offset"], 176)
+        self.assertEqual(graph["unit_records_end_offset_exclusive"], 1200)
+        constraint = graph["face_constraint_block"]
+        self.assertEqual((constraint["offset"], constraint["size_bytes"], constraint["end_offset_exclusive"]), (1200, 748, 1948))
+        self.assertEqual(constraint["record_count"], 5)
+        self.assertEqual(constraint["record_width_bytes"], 28)
+        self.assertEqual(constraint["subblock_names"], ["Eyelid", "Mouth", "MirrorL", "MirrorR"])
+        self.assertEqual(graph["bone_table"], {"offset": 1948, "count": 31, "entry_stride_bytes": 8, "end_offset_exclusive": 2200})
         self.assertFalse(self.manifest["runtime_gate"]["playback_ready"])
         self.assertFalse(
             self.manifest["runtime_gate"]["actual_gani_driven_face_deformation_validated"]
