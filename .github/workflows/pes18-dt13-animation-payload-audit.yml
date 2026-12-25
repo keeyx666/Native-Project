@@ -67,7 +67,8 @@ jobs:
           set -euo pipefail
           python tools/pes_model/pes18_dt13_animation_extract.py \
             work/dt13_x36.cpk \
-            --output reports/dt13-animation-payload-audit.json
+            --output reports/dt13-animation-payload-audit.json \
+            --extract-face-rig-dir work/face-rig-source
 
       - name: Upload metadata report only
         if: always()
@@ -76,6 +77,15 @@ jobs:
           name: pes18-dt13-animation-payload-audit
           path: reports/dt13-animation-payload-audit.json
           if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload only the three hash-pinned Face ASK/FRIG diagnostic payloads
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-dt13-face-ask-frig-source-evidence
+          path: work/face-rig-source/*
+          if-no-files-found: error
           retention-days: 14
 
       - name: Remove downloaded DT13 source
