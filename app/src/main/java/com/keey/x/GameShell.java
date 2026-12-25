@@ -750,10 +750,10 @@ public final class GameShell {
         boolean on = i == active;
         LinearLayout item = ui.vbox();
         item.setGravity(Gravity.CENTER);
-        if (on) item.setBackground(rail ? ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 6, 0) : null);
-        item.addView(new KxIconView(a, gr[2], on ? ui.ACCENT : ui.MUTED), new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
+        if (on) item.setBackground(ui.rect(ui.ACCENT, 3, 0));
+        item.addView(new KxIconView(a, gr[2], on ? ui.ON_ACCENT : ui.MUTED), new LinearLayout.LayoutParams(ui.dp(22), ui.dp(22)));
         String label = !rail && "dev".equals(gr[0]) ? "Progres" : gr[1];
-        TextView t = ui.single(label, rail ? 10.5f : 10, on ? ui.ACCENT : ui.MUTED, on);
+        TextView t = ui.single(label, rail ? 10.5f : 10, on ? ui.ON_ACCENT : ui.MUTED, on);
         t.setGravity(Gravity.CENTER);
         t.setPadding(ui.dp(2), ui.dp(4), ui.dp(2), 0);
         t.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -985,14 +985,16 @@ public final class GameShell {
             boolean on = subs != null ? t.equals(subCur) : t.equals(tab);
             LinearLayout cell = ui.vbox();
             cell.setGravity(Gravity.CENTER);
-            TextView tv = ui.single(subs != null ? KxMasterLeague.topSubLabel(t) : mlTabLabel(t), 13, on ? ui.TEXT : ui.MUTED, on);
+            TextView tv = ui.single(subs != null ? KxMasterLeague.topSubLabel(t) : mlTabLabel(t), 13, on ? ui.ON_ACCENT : ui.MUTED, on);
             tv.setLetterSpacing(0.04f);
             tv.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(6));
-            tv.setMinHeight(ui.dp(46)); // Sel yang menerima klik 48dp; 2dp sisanya untuk garis aktif.
+            tv.setMinHeight(ui.dp(44));
+            cell.setPadding(ui.dp(3), 0, ui.dp(3), 0);
             cell.addView(tv);
             View ul = new View(a);
-            ul.setBackgroundColor(on ? ui.ACCENT : 0x00000000);
+            ul.setBackgroundColor(on ? ui.ON_ACCENT : 0x00000000);
             cell.addView(ul, new LinearLayout.LayoutParams(-1, ui.dp(2)));
+            if (on) cell.setBackground(ui.rect(ui.ACCENT, 3, 0));
             cell.setOnClickListener(v -> {
                 if (subs != null) { KxMasterLeague.topSubSet(tab, t); open("ml", tab); }
                 else open("ml", t);
@@ -1012,11 +1014,14 @@ public final class GameShell {
         insetHeaderBaseTop = 0;
         wrap.setPadding(0, headerTopInset, 0, 0);
         wrap.setClipChildren(false);
+        View keeyxRail = new View(a);
+        keeyxRail.setBackgroundColor(ui.ACCENT);
+        wrap.addView(keeyxRail, new LinearLayout.LayoutParams(-1, ui.dp(2)));
         wrap.setClipToPadding(false);
 
         LinearLayout identity = ui.hbox();
         // The bottom inset is supplied by the action grid so the header matches the legacy row gap.
-        identity.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(4));
+        identity.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(4));
         identity.setGravity(Gravity.CENTER_VERTICAL);
         identity.setBackgroundColor(android.graphics.Color.TRANSPARENT);
         identity.setClipChildren(false);
@@ -1029,17 +1034,17 @@ public final class GameShell {
             brandMark.setImageResource(R.drawable.keeyx_icon);
             brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
             appMark.addView(brandMark,
-                    new FrameLayout.LayoutParams(ui.dp(56), ui.dp(56), Gravity.CENTER));
+                    new FrameLayout.LayoutParams(ui.dp(48), ui.dp(48), Gravity.CENTER));
             appMark.setContentDescription("Logo KeeyX");
         } else {
             CrestView clubMark = new CrestView(a);
             bindMyCrest(clubMark);
             appMark.addView(clubMark,
-                    new FrameLayout.LayoutParams(ui.dp(56), ui.dp(56), Gravity.CENTER));
+                    new FrameLayout.LayoutParams(ui.dp(48), ui.dp(48), Gravity.CENTER));
             appMark.setContentDescription("Logo klub aktif");
             appMark.setOnClickListener(vw -> open("club", null));
         }
-        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(56), ui.dp(56));
+        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(ui.dp(48), ui.dp(48));
         markLp.rightMargin = ui.dp(12);
         markLp.gravity = Gravity.CENTER_VERTICAL;
         identity.addView(appMark, markLp);
@@ -1134,17 +1139,14 @@ public final class GameShell {
         wrap.addView(identity, new LinearLayout.LayoutParams(-1, -2));
         wrap.addView(headerActions(), new LinearLayout.LayoutParams(-1, -2));
 
-        // Padanan header HTML: gradasi aksen -> BG2 dan sudut bawah 22px.
+        // PES-style header panel: flat and compact; KeeyX remains the only source of accent color.
         boolean glass = KxUi.glass(a);
         int glassT = Math.max(0, Math.min(85,
                 a.getSharedPreferences(PREFS, 0).getInt("glass_t", 45)));
         float headerOpacity = glass ? 1f - glassT / 100f : 1f;
-        int headerTop = KxUi.mix(ui.BG2, ui.ACCENT, 0.07f);
-        int headerBottom = ui.BG2;
-        GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{KxUi.alpha(headerTop, headerOpacity), KxUi.alpha(headerBottom, headerOpacity)});
-        float radius = ui.dp(16);
-        bg.setCornerRadii(new float[]{0, 0, 0, 0, radius, radius, radius, radius});
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(KxUi.alpha(ui.BG2, headerOpacity));
+        bg.setCornerRadius(ui.dp(2));
         bg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, glass ? 0.54f : 0.82f));
         wrap.setBackground(bg);
         return wrap;
@@ -1391,13 +1393,13 @@ public final class GameShell {
         // A solid dock gives content a stable base instead of another decorative card.
         GradientDrawable navBg = new GradientDrawable();
         navBg.setColor(ui.PANEL);
-        float navTopRadius = ui.dp(15);
+        float navTopRadius = ui.dp(3);
         navBg.setCornerRadii(new float[]{
                 navTopRadius, navTopRadius, navTopRadius, navTopRadius, 0, 0, 0, 0
         });
         navBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, 0.88f));
         nav.setBackground(navBg);
-        nav.setElevation(ui.dp(5));
+        nav.setElevation(ui.dp(2));
         nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         nav.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             int available = right - left;
@@ -1434,20 +1436,17 @@ public final class GameShell {
         item.setGravity(Gravity.CENTER);
         item.setPadding(ui.dp(3), ui.dp(5), ui.dp(3), ui.dp(4));
         item.setMinimumWidth(ui.dp(60));
-        if (on) item.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.13f), 9, 0));
-        KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
+        if (on) item.setBackground(ui.rect(ui.ACCENT, 3, 0));
+        KxIconView ic = new KxIconView(a, icon, on ? ui.ON_ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(18), ui.dp(18)));
-        TextView t = ui.single(Lang.t(label), vertical ? 10.5f : 11.5f, on ? ui.ACCENT : ui.MUTED, on);
+        TextView t = ui.single(Lang.t(label), vertical ? 10.5f : 11.5f, on ? ui.ON_ACCENT : ui.MUTED, on);
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
         t.setPadding(0, ui.dp(3), 0, 0);
         item.addView(t, new LinearLayout.LayoutParams(-1, -2));
         if (on && !vertical) {
             View activeLine = new View(a);
-            GradientDrawable marker = new GradientDrawable();
-            marker.setColor(ui.ACCENT);
-            marker.setCornerRadius(ui.dp(2));
-            activeLine.setBackground(marker);
+            activeLine.setBackgroundColor(ui.ON_ACCENT);
             LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(ui.dp(22), ui.dp(2));
             markerLp.gravity = Gravity.CENTER_HORIZONTAL;
             markerLp.topMargin = ui.dp(3);
@@ -1465,25 +1464,29 @@ public final class GameShell {
     private View tabStrip() {
         LinearLayout tabsRow = ui.hbox();
         tabsRow.setGravity(Gravity.CENTER_VERTICAL);
-        tabsRow.setPadding(ui.dp(12), 0, ui.dp(12), 0);
+        tabsRow.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(4));
         for (String t : tabs(section)) {
             boolean on = t.equals(tab);
             LinearLayout cell = ui.vbox();
             cell.setGravity(Gravity.CENTER);
-            TextView label = ui.single(Lang.t(t), 12.5f, on ? ui.TEXT : ui.MUTED, on);
+            cell.setPadding(ui.dp(2), 0, ui.dp(2), 0);
+            TextView label = ui.single(Lang.t(t), 12.5f, on ? ui.ON_ACCENT : ui.MUTED, on);
             label.setGravity(Gravity.CENTER);
             label.setPadding(ui.dp(13), 0, ui.dp(13), 0);
             cell.addView(label, new LinearLayout.LayoutParams(-2, 0, 1f));
             View marker = new View(a);
-            marker.setBackgroundColor(on ? ui.ACCENT : 0x00000000);
-            LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(ui.dp(on ? 22 : 10), ui.dp(2));
+            marker.setBackgroundColor(on ? ui.ON_ACCENT : 0x00000000);
+            LinearLayout.LayoutParams markerLp = new LinearLayout.LayoutParams(-1, ui.dp(2));
             markerLp.gravity = Gravity.CENTER_HORIZONTAL;
             markerLp.bottomMargin = ui.dp(1);
             cell.addView(marker, markerLp);
+            if (on) cell.setBackground(ui.rect(ui.ACCENT, 3, 0));
             cell.setSelected(on);
             cell.setContentDescription(on ? Lang.t(t) + ", dipilih" : Lang.t(t));
             cell.setOnClickListener(v -> open(section, t));
-            tabsRow.addView(cell, new LinearLayout.LayoutParams(-2, -1));
+            LinearLayout.LayoutParams tabLp = new LinearLayout.LayoutParams(-2, -1);
+            tabLp.rightMargin = ui.dp(4);
+            tabsRow.addView(cell, tabLp);
         }
         HorizontalScrollView hs = new HorizontalScrollView(a);
         hs.setHorizontalScrollBarEnabled(false);
@@ -1492,7 +1495,6 @@ public final class GameShell {
         hs.addView(tabsRow, new HorizontalScrollView.LayoutParams(-2, -1));
         return hs;
     }
-
     private View statusChips() {
         LinearLayout box = ui.hbox();
         boolean vipActive = VipStatus.active(a);
