@@ -88,6 +88,7 @@ jobs:
             --member "PATCH/leyenda" \
             --member "PATCH/nicho_fix" \
             --member "PATCH/nicho_stadium" \
+            --hash-inner-cpk \
             --output reports/mini-patch-nested-cpk-inventory.json
 
       - name: Upload targeted source triage
