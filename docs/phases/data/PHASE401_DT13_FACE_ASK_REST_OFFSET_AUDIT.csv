@@ -1,4 +1,4 @@
-bone_index,bone_name,parent_index,anim_x,anim_y,anim_z,render_x,render_y,render_z,delta_x,delta_y,delta_z,delta_length_source_units,anim_auxiliary_data_size,render_auxiliary_data_size,anim_auxiliary_data_sha256,render_auxiliary_data_sha256
+bone_index,bone_name,parent_index,anim_x,anim_y,anim_z,render_x,render_y,render_z,delta_x,delta_y,delta_z,delta_length_source_units,anim_pointer_span_size_bytes,render_pointer_span_size_bytes,anim_pointer_span_sha256,render_pointer_span_sha256
 0,skf_head,-1,0,0,0,0,0,0,0,0,0,0,0,0,,
 1,skf_jaw,0,-0.00315,-0.0252199993,-1.94730117e-11,-0.00315,-0.0252199993,-1.94730117e-11,0,0,0,0,19,19,bee802103bd18549cbe0dd2be0ca8b35c9dbe847258f58978e6539ad0b129d29,450082d40bcaf7a38242647fda96c9f8480d03cd3ffabeab6f0ed4edbe6243f2
 2,skf_brow_o_l,0,0.074847348,-0.10291858,-0.0412913226,0.074847348,-0.10291858,-0.0412913226,0,0,0,0,20,20,1424c5766fcce7d6815c9a9fd525bc28603d3ae969dae97eded30726a9336922,35b07d827d3f043f25d7688ea5486b33932bcc21d45821b2d9c209fade5ce863
