@@ -1523,25 +1523,37 @@ public final class GameShell {
         if (d == null) return box;
         try {
             NativeCareerRepository r = NativeCareerRepository.of(d);
-            JSONObject s = r.summary();
             LinearLayout pill = ui.hbox();
+            pill.setGravity(Gravity.CENTER_VERTICAL);
+            pill.setClipChildren(true);
             pill.setBackground(ui.rect(KxUi.alpha(0xFFFFFFFF, 0.04f), 4, ui.LINE));
             pill.setPadding(ui.dp(9), ui.dp(4), ui.dp(9), ui.dp(4));
-            pill.addView(ui.caps(shortLeague(SeasonData.of(r).myLeagueName()), 9.5f, ui.MUTED));
+            int widthDp = Math.round(a.getResources().getDisplayMetrics().widthPixels / ui.density);
+            boolean compact = widthDp < 400;
+            if (!compact) {
+                TextView league = ui.caps(shortLeague(SeasonData.of(r).myLeagueName()), 9.5f, ui.MUTED);
+                league.setSingleLine(true);
+                league.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                pill.addView(league, new LinearLayout.LayoutParams(0, -2, 1f));
+            }
             int myRank = SeasonData.of(r).displayRank();
-            TextView rk = ui.led("#" + (myRank > 0 ? String.valueOf(myRank) : "-"), 15, KxUi.LED);
-            rk.setPadding(ui.dp(8), 0, 0, 0);
+            TextView rk = ui.led("#" + (myRank > 0 ? String.valueOf(myRank) : "-"), 14, KxUi.LED);
+            rk.setPadding(compact ? 0 : ui.dp(8), 0, ui.dp(4), 0);
             pill.addView(rk);
-            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Math.max(1, ui.dp(1)), ui.dp(16));
-            sl.leftMargin = ui.dp(10);
-            sl.rightMargin = ui.dp(10);
+            LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(Math.max(1, ui.dp(1)), ui.dp(14));
+            sl.leftMargin = ui.dp(5);
+            sl.rightMargin = ui.dp(5);
             pill.addView(vline(), sl);
-            pill.addView(new KxIconView(a, "coin", KxUi.GOLD), new LinearLayout.LayoutParams(ui.dp(16), ui.dp(16)));
-            TextView m = ui.num(KxUi.money(r.budget()), 15, KxUi.GOLD);
-            m.setPadding(ui.dp(6), 0, 0, 0);
+            pill.addView(new KxIconView(a, "coin", KxUi.GOLD),
+                    new LinearLayout.LayoutParams(ui.dp(14), ui.dp(14)));
+            TextView m = ui.num(KxUi.money(r.budget()), 13.5f, KxUi.GOLD);
+            m.setMaxWidth(ui.dp(compact ? 92 : 124));
+            m.setPadding(ui.dp(5), 0, 0, 0);
             pill.addView(m);
             pill.setOnClickListener(v -> open("finance", null));
-            box.addView(pill);
+            LinearLayout.LayoutParams pillLp = new LinearLayout.LayoutParams(0, -2, 1f);
+            pillLp.rightMargin = ui.dp(4);
+            box.addView(pill, pillLp);
         } catch (Exception ignored) { }
         return box;
     }
