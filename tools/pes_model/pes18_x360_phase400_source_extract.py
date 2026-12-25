@@ -55,6 +55,8 @@ def source_inventory_rows(csv_path: Path) -> list[dict[str, Any]]:
     selected = []
     for row in rows:
         path = safe_relative_path(row.get("path", ""))
+        if not path.as_posix().casefold().startswith("common/anime/foxanim/face/"):
+            continue
         suffix = path.suffix.casefold()
         if suffix not in EXPECTED_COUNTS:
             continue

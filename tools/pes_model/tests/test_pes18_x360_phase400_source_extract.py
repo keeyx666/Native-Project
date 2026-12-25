@@ -1,4 +1,6 @@
+import csv
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -7,6 +9,7 @@ from pes18_x360_phase400_source_extract import (
     Phase400SourceError,
     plan_extractions,
     safe_relative_path,
+    source_inventory_rows,
 )
 
 
@@ -46,6 +49,41 @@ class Phase400SourceExtractTests(unittest.TestCase):
             with self.subTest(value=value):
                 with self.assertRaises(Phase400SourceError):
                     safe_relative_path(value)
+
+    def test_inventory_filter_keeps_only_face_animation_sources(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "inventory.csv"
+            fields = ["path", "file_size", "extract_size", "file_offset", "absolute_offset", "sha256_stored"]
+            rows = []
+            for index in range(181):
+                rows.append({
+                    "path": f"common/anime/FoxAnim/Face/Animations/Base/{index}.gani",
+                    "file_size": 8, "extract_size": 8, "file_offset": index * 8,
+                    "absolute_offset": 2048 + index * 8, "sha256_stored": "a" * 64,
+                })
+            for name, suffix, offset in (("anim", "ask", 2000), ("render", "ask", 2008), ("rig", "frig", 2016)):
+                rows.append({
+                    "path": f"common/anime/FoxAnim/Face/CharacterAssets/{name}.{suffix}",
+                    "file_size": 8, "extract_size": 8, "file_offset": offset,
+                    "absolute_offset": 2048 + offset, "sha256_stored": "b" * 64,
+                })
+            rows.extend([
+                {"path": "common/anime/FoxAnim/Hand/hand.gani", "file_size": 8,
+                 "extract_size": 8, "file_offset": 1, "absolute_offset": 2049,
+                 "sha256_stored": "c" * 64},
+                {"path": "common/anime/FoxAnim/Body/body.ask", "file_size": 8,
+                 "extract_size": 8, "file_offset": 2, "absolute_offset": 2050,
+                 "sha256_stored": "d" * 64},
+            ])
+            with path.open("w", newline="", encoding="utf-8") as stream:
+                writer = csv.DictWriter(stream, fieldnames=fields)
+                writer.writeheader()
+                writer.writerows(rows)
+            selected = source_inventory_rows(path)
+            self.assertEqual(len(selected), 184)
+            self.assertEqual(sum(row["path_obj"].suffix == ".gani" for row in selected), 181)
+            self.assertEqual(sum(row["path_obj"].suffix == ".ask" for row in selected), 2)
+            self.assertEqual(sum(row["path_obj"].suffix == ".frig" for row in selected), 1)
 
     def test_plan_requires_exact_pinned_source_counts(self):
         rows = [row("a.ask"), row("b.frig")]
