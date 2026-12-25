@@ -2529,6 +2529,14 @@ public final class MainActivity extends Activity {
         ACCENT2 = p.ac2;
         LINE = p.line;
         KxUi.brandColors = team < 0 || !VipStatus.active(this) ? null : ThemeManager.brandFor(team);
+        // The outside-app floating dock follows the same resolved theme as the native screens.
+        // Preserve explicit user-selected and album-derived colours.
+        android.content.SharedPreferences dockPrefs =
+                getSharedPreferences(VolumeService.PREFS, MODE_PRIVATE);
+        String dockColorMode = dockPrefs.getString("cmode", "app");
+        if ("app".equals(dockColorMode)) {
+            dockPrefs.edit().putInt("c1", ACCENT).putInt("c2", ACCENT2).apply();
+        }
         // Simpan aksen aktif agar splash berikutnya memakai warna terakhir yang terlihat pengguna.
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
                 .putInt("kx_last_splash_accent", ACCENT)
