@@ -66,6 +66,9 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/admin/mfa/setup') return await adminMfaSetup(req, res);
   if (req.method === 'POST' && req.url === '/v1/admin/mfa/confirm') return await adminMfaConfirm(req, res);
   if (req.method === 'GET' && req.url === '/v1/admin/overview') return await adminOverview(req, res);
+  if (req.method === 'GET' && req.url.startsWith('/v1/admin/chat/reports')) return await adminChatReports(req,res);
+  const adminChatReviewMatch = req.method === 'POST' && req.url.match(/^\\/v1\\/admin\\/chat\\/reports\\/(\\d+)\\/review$/);
+  if (adminChatReviewMatch) return await reviewAdminChatReport(req,res,Number(adminChatReviewMatch[1]));
   if (req.method === 'GET' && req.url.startsWith('/v1/admin/wallet/topups')) return await adminWalletTopups(req, res);
   const manualWalletReviewMatch = req.method === 'POST' && req.url.match(/^\/v1\/admin\/wallet\/topups\/([0-9a-f-]{36})\/(approve|reject)$/i);
   if (manualWalletReviewMatch) return await reviewManualWalletTopup(req,res,manualWalletReviewMatch[1],manualWalletReviewMatch[2].toLowerCase());
@@ -134,7 +137,7 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/competitive/save/validate') return await validateCompetitiveSave(req, res);
     if (req.method === 'POST' && req.url === '/v1/notifications/push/register') return await registerPushDevice(req,res);
     if (req.method === 'DELETE' && req.url === '/v1/notifications/push/register') return await unregisterPushDevice(req,res);
-    if (req.method === 'GET' && req.url.startsWith('/v1/chat/messages')) return await chatMessages(req,res);
+    if (req.method === 'GET' && (req.url === '/v1/chat/messages' || req.url.startsWith('/v1/chat/messages?'))) return await chatMessages(req,res);
     if (req.method === 'POST' && req.url === '/v1/chat/messages') return await chatSend(req,res);
     if (req.method === 'POST' && req.url === '/v1/chat/reports') return await chatReport(req,res);
     if (req.method === 'POST' && req.url === '/v1/chat/blocks') return await chatBlock(req,res);
@@ -1968,6 +1971,52 @@ async function unregisterPushDevice(req,res) {
   if(!isString(token,4096)) return send(res,400,{error:'invalid_push_token'});
   await pool.query(`UPDATE push_device_tokens SET active=false,updated_at=now() WHERE account_id=$1 AND token_hash=$2`,[account.id,sha(token)]);
   return send(res,200,{unregistered:true});
+}
+
+async function adminChatReports(req,res) {
+  const admin=await requireAdmin(req,res,'auditor'); if(!admin) return;
+  const url=new URL(req.url,'http://localhost');
+  const status=url.searchParams.get('status') || 'open';
+  if(!['open','reviewing','resolved','dismissed','all'].includes(status))
+    return send(res,400,{error:'invalid_report_status'});
+  const q=await pool.query(`SELECT r.id,r.reason,r.details,r.status,r.created_at,m.id AS message_id,m.room_key,m.body,m.deleted_at,
+    'Player-'||upper(substr(replace(m.account_id::text,'-',''),1,6)) AS author_name,
+    'Player-'||upper(substr(replace(r.reporter_account_id::text,'-',''),1,6)) AS reporter_name
+    FROM global_chat_reports r JOIN global_chat_messages m ON m.id=r.message_id
+    WHERE ($1='all' OR r.status=$1) ORDER BY r.created_at ASC LIMIT 100`,[status]);
+  await auditAdmin(admin.id,'chat.reports.viewed','global_chat_reports',null,{count:q.rowCount,status});
+  return send(res,200,{reports:q.rows});
+}
+
+async function reviewAdminChatReport(req,res,reportId) {
+  const admin=await requireAdmin(req,res,'operator'); if(!admin) return;
+  if(!Number.isSafeInteger(reportId)||reportId<1) return send(res,400,{error:'invalid_report_id'});
+  const input=await body(req), action=input.action || 'resolve';
+  const muteMinutes=input.mute_minutes==null?0:Number(input.mute_minutes);
+  if(!['resolve','dismiss','remove'].includes(action)
+    || !Number.isInteger(muteMinutes)||muteMinutes<0||muteMinutes>10080)
+    return send(res,400,{error:'invalid_moderation_action'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    const report=await client.query(`SELECT r.id,m.account_id AS message_account_id
+      FROM global_chat_reports r JOIN global_chat_messages m ON m.id=r.message_id
+      WHERE r.id=$1 FOR UPDATE OF r,m`,[reportId]);
+    if(!report.rowCount) { await client.query('ROLLBACK'); return send(res,404,{error:'chat_report_not_found'}); }
+    const status=action==='dismiss'?'dismissed':'resolved';
+    await client.query('UPDATE global_chat_reports SET status=$2 WHERE id=$1',[reportId,status]);
+    if(action==='remove') await client.query('UPDATE global_chat_messages SET deleted_at=COALESCE(deleted_at,now()) WHERE id=(SELECT message_id FROM global_chat_reports WHERE id=$1)',[reportId]);
+    if(muteMinutes>0) await client.query(`INSERT INTO global_chat_mutes(account_id,muted_until,reason)
+      VALUES($1,now()+($2 * interval '1 minute'),'admin_moderation')
+      ON CONFLICT(account_id) DO UPDATE SET muted_until=GREATEST(global_chat_mutes.muted_until,EXCLUDED.muted_until),
+      reason='admin_moderation',created_at=now()`,[report.rows[0].message_account_id,muteMinutes]);
+    await client.query('COMMIT');
+    await auditAdmin(admin.id,'chat.report.reviewed','global_chat_reports',reportId,{action,mute_minutes:muteMinutes});
+    return send(res,200,{reviewed:true,status,removed:action==='remove',muted_minutes:muteMinutes});
+  } catch(error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
 }
 
 async function chatMessages(req,res) {

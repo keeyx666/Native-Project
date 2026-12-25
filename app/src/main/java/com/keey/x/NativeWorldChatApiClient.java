@@ -23,8 +23,9 @@ public final class NativeWorldChatApiClient {
     public JSONArray messages(String token, String room, long afterId) throws Exception {
         if (!validRoom(room) || afterId < 0L) throw new IllegalArgumentException("Room chat tidak valid");
         String path = "/v1/chat/messages?room=" + room + "&after_id=" + afterId;
-        return request("GET", path, token, null).optJSONArray("messages") != null
-                ? request("GET", path, token, null).optJSONArray("messages") : new JSONArray();
+        JSONObject response = request("GET", path, token, null);
+        JSONArray messages = response.optJSONArray("messages");
+        return messages != null ? messages : new JSONArray();
     }
 
     public JSONObject send(String token, String room, String message) throws Exception {

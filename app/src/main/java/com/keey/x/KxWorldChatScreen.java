@@ -355,14 +355,17 @@ public final class KxWorldChatScreen {
         }
 
         private void report(long messageId) {
-            io.execute(() -> {
-                try {
-                    String token = KxAccount.prepareCloudAccessToken(a);
-                    if (token == null) throw new IllegalStateException("Sesi akun berakhir.");
-                    api.report(token, messageId, "other");
-                    main.post(() -> toast("Laporan terkirim ke moderator KeeyX."));
-                } catch (Exception e) { main.post(() -> toast(safe(e.getMessage()))); }
-            });
+            final String[] labels = {"Spam", "Pelecehan", "Kebencian", "Konten tidak pantas", "Lainnya"};
+            final String[] reasons = {"spam", "harassment", "hate", "inappropriate", "other"};
+            new AlertDialog.Builder(a).setTitle("Laporkan pesan")
+                    .setItems(labels, (dialog, which) -> io.execute(() -> {
+                        try {
+                            String token = KxAccount.prepareCloudAccessToken(a);
+                            if (token == null) throw new IllegalStateException("Sesi akun berakhir.");
+                            api.report(token, messageId, reasons[which]);
+                            main.post(() -> toast("Laporan terkirim ke moderator KeeyX."));
+                        } catch (Exception e) { main.post(() -> toast(safe(e.getMessage()))); }
+                    })).show();
         }
 
         private void block(String accountId) {

@@ -13,3 +13,8 @@ this avoids introducing a second socket server into the existing API deployment.
 - `POST /v1/chat/blocks` — `{"blocked_account_id":"<account UUID>"}`.
 
 All routes require an existing KeeyX bearer session. The server returns a pseudonymous player handle and does not expose account email addresses. The server enforces a per-account message rate limit and respects moderation mutes. Block and report actions are stored server-side. Reports are queued in `global_chat_reports` for moderator review.
+
+
+## Moderation API
+
+The authenticated admin console can read the report queue with `GET /v1/admin/chat/reports?status=open` (auditor role with admin MFA). An operator with admin MFA can review a report using `POST /v1/admin/chat/reports/{id}/review` and JSON `{"action":"remove","mute_minutes":60}`. Supported actions are `resolve`, `dismiss`, and `remove`; optional mute duration is limited to seven days. Reports remain in the database for audit and review.
