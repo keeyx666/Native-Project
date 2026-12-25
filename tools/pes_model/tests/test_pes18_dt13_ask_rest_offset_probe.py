@@ -7,7 +7,7 @@ from tools.pes_model.pes18_dt13_ask_rest_offset_probe import (
     BONE_NAMES,
     DATA_END_OFFSET,
     EXPECTED_DATA_END,
-    EXPECTED_EXPECTED_NAME_START,
+    EXPECTED_NAME_START,
     PARENT_INDEX,
     RECORD_START,
     RECORD_STRIDE,
