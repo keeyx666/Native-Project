@@ -1,8 +1,26 @@
 import unittest
-from tools.pes_model.pes18_content_rar_nested_face_cpk_audit import classify_source_path
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+from tools.pes_model.cpk_sparse_utf_inventory import CpkError
+from tools.pes_model.pes18_content_rar_nested_face_cpk_audit import (
+    _local_file_range_reader,
+    classify_source_path,
+)
 
 
 class FaceCpkSourcePathTests(unittest.TestCase):
+    def test_local_file_range_reader_returns_exact_bounded_ranges(self):
+        with TemporaryDirectory() as scratch:
+            path = Path(scratch) / "parent.cpk"
+            path.write_bytes(b"0123456789")
+            read_at = _local_file_range_reader(path, path.stat().st_size)
+            self.assertEqual(read_at(2, 4), b"2345")
+            with self.assertRaises(CpkError):
+                read_at(8, 4)
+            with self.assertRaises(CpkError):
+                read_at(-1, 1)
+
     def test_face_skeleton_and_animation_paths_are_candidates(self):
         for path in (
             "face_skel.frig",

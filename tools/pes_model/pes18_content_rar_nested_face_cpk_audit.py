@@ -52,6 +52,23 @@ def classify_source_path(path: str) -> list[str]:
     return sorted(set(reasons))
 
 
+
+def _local_file_range_reader(path: Path, file_size: int):
+    """Read bounded random ranges from a parent CPK already stream-verified."""
+    def read_at(offset: int, length: int) -> bytes:
+        if offset < 0 or length < 0 or offset + length > file_size:
+            raise CpkError(
+                f"local CPK read out of bounds: offset={offset}, length={length}, size={file_size}"
+            )
+        with path.open("rb") as stream:
+            stream.seek(offset)
+            data = stream.read(length)
+        if len(data) != length:
+            raise CpkError(f"short local CPK read: {len(data)}/{length}")
+        return data
+    return read_at
+
+
 def build_audit(
     archive: Path,
     output: Path,
@@ -97,12 +114,25 @@ def build_audit(
             parent_size = int(parent.get("size") or 0)
             if parent_name != "16-ELITTEE_SOOCCER.cpk" or parent_size != EXPECTED_PARENT_CPK_SIZE:
                 raise StfsError(f"package 16 inner CPK identity/size mismatch: {parent_name} {parent_size}")
-            parent_hash = package.hash_entry(parent)
-            if parent_hash.get("sha256") != EXPECTED_PARENT_CPK_SHA256:
-                raise StfsError("package 16 inner CPK SHA-256 does not match the audited source pin")
+            # Sequentially stream the non-consecutive STFS entry once. This checks
+            # every STFS data-block SHA-1 and pins the complete parent CPK before TOC reads.
+            # Random STFS range reads repeatedly walk the block chain from its start;
+            # doing that for 983 child CPK offsets is unnecessarily quadratic.
+            parent_cpk_path = Path(scratch) / "16-ELITTEE_SOOCCER.cpk"
+            parent_materialized = package.stream_entry(parent, parent_cpk_path)
+            if (
+                parent_materialized.get("size") != parent_size
+                or parent_materialized.get("sha256") != EXPECTED_PARENT_CPK_SHA256
+            ):
+                raise StfsError("package 16 parent CPK SHA-256 does not match the audited source pin")
+            parent_read_at = _local_file_range_reader(parent_cpk_path, parent_size)
+
+            # The RAR is no longer needed once package 16 and its inner CPK have
+            # been verified and materialized. Keep only the bounded parent CPK.
+            archive.unlink(missing_ok=True)
 
             parent_report = inventory_cpk_reader(
-                lambda offset, length: package.read_entry_range(parent, offset, length),
+                parent_read_at,
                 parent_size, parent_name,
             )
             if not has_usable_cpk_directory(parent_report):
@@ -148,7 +178,7 @@ def build_audit(
                         if total_read[0] + length > max_total_toc_read_bytes:
                             raise CpkError("nested face CPK TOC scan byte budget exceeded")
                         total_read[0] += length
-                        return package.read_entry_range(parent, base + offset, length)
+                        return parent_read_at(base + offset, length)
 
                     if read_child_at(0, 4) != b"CPK ":
                         failed += 1
@@ -218,7 +248,7 @@ def build_audit(
                     "title_id": f"0x{package.title_id:08X}", "layout": package.layout,
                 },
                 "parent_cpk": {
-                    "name": parent_name, "size": parent_size, "sha256": parent_hash["sha256"],
+                    "name": parent_name, "size": parent_size, "sha256": parent_materialized["sha256"],
                     "cpk_mode": header.get("CpkMode"), "content_offset": header.get("ContentOffset"),
                     "enable_file_crc": bool(header.get("EnableFileCrc")),
                     "nested_face_cpk_count": len(candidates),
@@ -226,7 +256,8 @@ def build_audit(
                 "scan": {
                     "status": status, "child_parsed": parsed, "child_partial": partial,
                     "child_failed": failed, "child_skipped": skipped,
-                    "stfs_data_block_sha1_checked_on_every_range_read": True,
+                    "stfs_data_block_sha1_checked_on_parent_cpk_sequential_materialization": True,
+                    "parent_cpk_sha256_verified_before_random_toc_reads": True,
                     "nested_child_cpk_file_crc_checked": False,
                     "directory_payloads_extracted": False,
                     "range_bytes_read": total_read[0],
@@ -240,7 +271,7 @@ def build_audit(
                 "children": child_reports,
                 "limitations": [
                     "Only child CPK headers and their directory TOC metadata were read.",
-                    "Child CPK per-entry CRI File CRC was not recomputed; touched STFS data blocks were SHA-1 checked.",
+                    "Child CPK per-entry CRI File CRC was not recomputed; the complete parent CPK was sequentially materialized with STFS block SHA-1 checks and its pinned SHA-256 verified before local TOC reads.",
                     "No child CPK payload entry was extracted or semantically decoded.",
                     "The scan covers package 16's 983 per-player face CPKs, not the unresolved top-level CPK index 3.",
                 ],

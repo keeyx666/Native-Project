@@ -148,16 +148,48 @@ jobs:
           PY
           7z t -bb1 work/content.rar 2>&1 | tee reports/content-rar-integrity-test.txt
 
-      - name: Re-inventory all 36 nested CPKs with recovered TOC descriptors
+      - name: Restore previously verified root CPK TOC inventory
+        env:
+          GH_TOKEN: ${{ github.token }}
         shell: bash
         run: |
           set -euo pipefail
-          python tools/pes_model/cpk_archive_batch_audit.py \
-            --archive work/content.rar \
-            --output reports/content-cpk-audit \
-            --expected-count 36 \
-            --max-cpk-gb 2.5 \
-            --max-scan-mb 512
+          mkdir -p reports/content-cpk-audit
+          curl --fail --location --retry 3 \
+            -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/keeyx666/Native-Project/actions/artifacts/17831626412/zip" \
+            -o work/root-cpk-audit.zip
+          echo "e107b081c6c174e0c149d85533b4e48580d6b3be7428ec5573333f21653c5835  work/root-cpk-audit.zip" | sha256sum --check -
+          python - <<'PY'
+          import json, pathlib, zipfile
+          archive = pathlib.Path("work/root-cpk-audit.zip")
+          target = pathlib.Path("reports/content-cpk-audit/content-cpk-batch-audit.json")
+          target.parent.mkdir(parents=True, exist_ok=True)
+          with zipfile.ZipFile(archive) as zf:
+              member = "content-cpk-audit/content-cpk-batch-audit.json"
+              with zf.open(member) as src, target.open("wb") as dst:
+                  while True:
+                      chunk = src.read(8 * 1024 * 1024)
+                      if not chunk:
+                          break
+                      dst.write(chunk)
+          data = json.loads(target.read_text(encoding="utf-8"))
+          rows = data.get("cpks", [])
+          if len(rows) != 36 or data.get("extracted_and_crc_verified_count") != 36:
+              raise SystemExit("previous root artifact does not contain the verified 36-package scan")
+          if data.get("stfs_packages_verified_count") != 36:
+              raise SystemExit("previous root artifact does not contain 36 verified STFS packages")
+          face = next((row for row in rows if row.get("index") == 16), None)
+          if not face or face.get("inventory_status") != "parsed":
+              raise SystemExit("previous root artifact package index 16 is not a parsed CPK")
+          stfs = face.get("stfs") or {}
+          if stfs.get("inner_cpk_sha256") != "526136a125954f63d6e122ad506158cb0ba63e9fd936fb609ac54c781d797571":
+              raise SystemExit("previous root artifact package index 16 parent CPK SHA-256 mismatch")
+          print("RESTORED_ROOT_CPK_REPORT", len(rows), "packages")
+          print("ROOT_CPK_PARSED", data.get("inner_cpk_directories_parsed_count"))
+          print("FACE_PARENT_CPK_SHA256", stfs.get("inner_cpk_sha256"))
+          PY
 
       - name: Export exact database path candidates and schema evidence
         shell: bash
