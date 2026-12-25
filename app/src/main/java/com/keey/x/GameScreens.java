@@ -6707,12 +6707,29 @@ public final class GameScreens implements GameShell.Renderer {
         playerStats.addView(ui.text("Top skor, assist terbanyak, dan rating terbaik dari seluruh kompetisi online.",11,ui.MUTED,false));
         LinearLayout rankActions=ui.hbox();
         android.widget.Button topGoals=ui.button("Top skor",false),topAssists=ui.button("Assist",false),topRating=ui.button("Rating",false);
+        // Three compact rank actions must remain usable on 320dp portrait phones.
+        for (android.widget.Button action : new android.widget.Button[]{topGoals,topAssists,topRating}) {
+            action.setMinWidth(0);
+            action.setMinimumWidth(0);
+            action.setSingleLine(true);
+            action.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            action.setTextSize(11.5f);
+            action.setPadding(ui.dp(3), ui.dp(6), ui.dp(3), ui.dp(6));
+        }
         topGoals.setOnClickListener(v->showOnlineRank("goals"));
         topAssists.setOnClickListener(v->showOnlineRank("assists"));
         topRating.setOnClickListener(v->showOnlineRank("rating"));
         rankActions.addView(topGoals,ui.weight(1,0));rankActions.addView(topAssists,ui.weight(1,6));rankActions.addView(topRating,ui.weight(1,6));
         playerStats.addView(rankActions,ui.margins(0,10,0,0));
         android.widget.Button topAppear=ui.button("Penampilan",false),clean=ui.button("Clean sheet",false),saves=ui.button("Save kiper",false),cards=ui.button("Kartu",false),redCards=ui.button("Kartu merah",false);
+        for (android.widget.Button action : new android.widget.Button[]{topAppear,clean,saves}) {
+            action.setMinWidth(0);
+            action.setMinimumWidth(0);
+            action.setSingleLine(true);
+            action.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            action.setTextSize(11.5f);
+            action.setPadding(ui.dp(3), ui.dp(6), ui.dp(3), ui.dp(6));
+        }
         topAppear.setOnClickListener(v->showOnlineRank("appearances"));
         clean.setOnClickListener(v->showOnlineRank("clean_sheets"));
         saves.setOnClickListener(v->showOnlineRank("saves"));
