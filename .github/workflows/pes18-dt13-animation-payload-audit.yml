@@ -14,10 +14,12 @@ on:
       - tools/pes_model/tests/test_pes18_dt13_animation_extract.py
       - tools/pes_model/tests/test_pes18_x360_dt13_face_audit.py
       - docs/phases/PHASE399_PES18_X360_DT13_FACE_ANIMATION_AND_SKELETON_AUDIT.md
+      - docs/phases/PHASE401_PES18_DT13_FACE_ASK_REST_OFFSET_AUDIT.md
       - docs/phases/data/PHASE399_DT13_X36_CPK_INVENTORY.csv
       - docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv
       - docs/phases/data/PHASE399_DT13_X36_FACE_GANI_SUMMARY.csv
       - docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json
+      - docs/phases/data/PHASE401_DT13_FACE_ASK_REST_OFFSET_AUDIT.csv
   workflow_dispatch:
 
 permissions:
