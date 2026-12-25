@@ -246,6 +246,14 @@ music_panel_ok = (
 )
 check("standalone music panel, local import and lyrics toggle are wired", music_panel_ok)
 
+music_overlay_lifecycle_ok = (
+    "private boolean disposed;" in music_source
+    and "if (disposed || a.isFinishing() || a.isDestroyed()) return;" in music_source
+    and "if (disposed || a.isFinishing() || a.isDestroyed() || open) return;" in music_source
+    and "if (disposed) return;\n        disposed = true;" in music_source
+)
+check("standalone music overlay rejects stale callbacks after Activity teardown", music_overlay_lifecycle_ok)
+
 # Do not bundle signing stores or private-key PEM files.
 secret_suffixes = {".jks", ".keystore", ".p12", ".pfx"}
 secret_files = []
