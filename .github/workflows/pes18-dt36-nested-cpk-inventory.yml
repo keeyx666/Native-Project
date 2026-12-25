@@ -91,7 +91,7 @@ jobs:
           # Persist the exact pin that was verified immediately before this parse.
           report["verified_source_sha256"] = "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347"
           pathlib.Path("reports/dt36_x36.cpk.inventory.json").write_text(
-              json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+              json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
           )
           print("DT36_OUTER_DIRECTORY_VERIFIED", len(entries), "entries;", len(nested), "nested CPKs")
           PY
