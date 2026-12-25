@@ -72,6 +72,19 @@ public final class KxDesignSystem {
         return shape;
     }
 
+    /** Surface for bottom-anchored controls: rounded top corners and a flush lower edge. */
+    public GradientDrawable topSurface(int fill, float radiusDp, int stroke) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        float radius = ui.dp(Math.max(0f, radiusDp));
+        shape.setCornerRadii(new float[]{radius, radius, radius, radius, 0f, 0f, 0f, 0f});
+        if (stroke != 0) {
+            shape.setStroke(Math.max(1, ui.dp(1)), KxUi.mix(stroke, ui.ACCENT, 0.12f));
+        }
+        shape.setDither(true);
+        return shape;
+    }
+
     public LinearLayout card() {
         LinearLayout card = new LinearLayout(ui.a);
         card.setOrientation(LinearLayout.VERTICAL);
