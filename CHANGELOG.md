@@ -1,3 +1,9 @@
+## 2026-12-25 — Native regression verification for Phase401 integration
+
+- Native unit tests run 51790886617 on implementation commit `d589fdf11306eaf2aa586295941e139517d80bb7`: **SUCCESS**. JVM tests, PESDB tooling tests, Debug APK compile, cloud .Xsave backend validation, server syntax and All Rank contract tests passed.
+- The Phase400/401 source workflow run 51790886620: **SUCCESS**, 52 tests, 184/184 selected Face payload decoded hashes verified; Phase401 compared all 31 ASK XYZ records.
+- No Android production asset or GLB was modified; renderer/bind/deformation gates remain open.
+
 ## 2026-12-25 — Phase401 DT13 Face ASK XYZ rest-offset audit
 
 - Integrated the hash-pinned Face animation/render ASK v2 parser into `KeeyX-Update`; parser bounds file reads, checks the 31-bone order/parents/root sentinel, validates auxiliary pointer ranges, and hashes auxiliary blocks without treating them as quaternion or bind data.
