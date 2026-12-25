@@ -67,6 +67,21 @@ Artifact includes the bounded source manifest, the 184 selected source payloads,
 
 The CPK itself is not included in the artifact.
 
+## Phase401 v2 — raw record tails and pointer-span evidence
+
+The byte-level follow-up now retains the full X360 v2 record evidence without assigning unproven semantics:
+
+- The 0x30-byte header is read as 12 big-endian `u32` fields. Reserved fields are required to remain zero, the root-parent sentinel is checked, and the 28-byte record table is required to end at `0x394`.
+- Record order is explicitly **child bone indices 1–30, followed by the root record for bone index 0**. The two trailing `u32` values in every 28-byte record are preserved as raw big-endian values.
+- The 30 child pointer targets must be strictly descending and lie after the record table and before `0x55C`. Their bounded spans are hashed but remain opaque.
+- Both variants have the same pointer-span size histogram: 3 bytes × 2, 5 × 2, 13 × 6, 14 × 2, 15 × 5, 16 × 10, 19 × 2, and 20 × 1.
+- Only `skf_lip_b_l` has a byte-identical animation/render span (3 bytes); the other 29 spans differ. Equal XYZ positions do not imply equal auxiliary payloads.
+- The only non-zero child-record tail in the animation ASK is `skf_eyelid_t_l` (`0x00000000;0x00760038`). In the render ASK it is `skf_eyelid_t_r` (`0x00000000;0x0003c2f2`). These are retained as raw fields only.
+- A naive universal interpretation of each 16-byte span as four big-endian float32 quaternion components was tested and rejected: none of the 16-byte spans yields a unit-length quaternion in both source variants. This rejects only that simple interpretation; it does not identify an alternative encoding.
+
+The parser now explicitly validates the X360 big-endian v2 header and rejects the incompatible little-endian 44-byte PC-style layout. It also retains the bounded source read: file size is checked before reading, and no more than the pinned size plus one byte is read. The `animation`/`render` variant parameter is allow-listed.
+
+The new row-level CSV snapshot records both raw tail fields, pointer targets, span lengths and SHA-256 values alongside the XYZ comparison. All pointer-span semantics, rotation interpretation, bind matrices, coordinate basis, renderer parenting, posed skinning, and runtime animation gates remain open.
 ## Gate status
 
 | Gate | Status |
@@ -77,8 +92,8 @@ The CPK itself is not included in the artifact.
 | 31 full XYZ rest-offset vectors extracted per variant | PASS |
 | 28 animation/render XYZ vectors equal | PASS |
 | Three lower-lip differences isolated | PASS |
-| Auxiliary blocks range-checked and SHA-256 recorded | PASS — hashes only |
-| Auxiliary rotation/quaternion semantics | OPEN |
+| 30 pointer-delimited spans range-checked and SHA-256 recorded | PASS — opaque bytes only; 1 identical / 29 different |
+| Pointer-span rotation/quaternion/transform semantics | OPEN |
 | Full 3D rest orientation and coordinate basis | OPEN |
 | Animation ASK vs render ASK bind equivalence | OPEN |
 | Face MODEL palette to ASK bind-transform equivalence | OPEN |
