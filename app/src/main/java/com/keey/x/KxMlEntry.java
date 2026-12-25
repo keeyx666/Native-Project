@@ -92,14 +92,12 @@ final class KxMlEntry {
 
     /** Tombol kecil persegi bergaris (gaya referensi), aksen untuk yang utama. */
     private TextView smallButton(String label, boolean primary, boolean dim, View.OnClickListener l) {
-        TextView t = spaced(label, 12.5f, primary ? ui.ON_ACCENT : dim ? ui.MUTED : ui.TEXT, true, 0.1f);
-        t.setGravity(Gravity.CENTER);
-        t.setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9));
-        t.setBackground(ui.ripple(primary
-                ? ui.rect(ui.ACCENT, 14, KxUi.alpha(ui.ACCENT2, 0.75f))
-                : ui.card(KxUi.alpha(ui.PANEL2, 0.82f), 14), 14));
-        t.setOnClickListener(l);
-        return t;
+        TextView button = ui.design().textButton(label, primary);
+        if (dim) button.setTextColor(ui.MUTED);
+        button.setLetterSpacing(0.02f);
+        button.setPadding(ui.dp(14), ui.dp(9), ui.dp(14), ui.dp(9));
+        button.setOnClickListener(l);
+        return button;
     }
 
     private View statCell(String label, String value) {
@@ -119,9 +117,7 @@ final class KxMlEntry {
     private void goMenu() { shell.open("ml", "Menu"); }
 
     private GradientDrawable heroBg() {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{KxUi.mix(ui.ACCENT, ui.BG, 0.22f), ui.BG, ui.BG});
-        return g;
+        return ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS, ui.LINE);
     }
 
     // ================================================================== MENU
