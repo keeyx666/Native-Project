@@ -47,8 +47,9 @@ No external PES21 or Body Global skeleton is used in this crosswalk.
 
 The first complete batch run, GitHub Actions run 51707765704, completed SUCCESS on 25 December 2026. It verified both pinned source CPKs, regenerated the dt36 nested CPK/model census, extracted and parsed the dt32 body.skl, completed the batch crosswalk, uploaded the reports, and removed source CPK files from the runner.
 
-Artifact: pes18-dt36-nested-cpk-directory-inventory  
-Artifact ID: 17817848220
+Artifact from the first successful run: pes18-dt36-nested-cpk-directory-inventory, ID 17817848220.
+
+The output labels were subsequently tightened so name correspondence cannot be mistaken for rig equivalence. The final relabelled workflow run 51708172116 completed **SUCCESS** on commit 7b5d25b109e5c465f2b2ea6ba775e5da791c3277. Its final artifact is pes18-dt36-nested-cpk-directory-inventory, ID 17818535829 (SHA-256: a959743522c099a65d4ed38918c0807aee59c2b614fdce55820ef39380a41e2d). The exact counts and per-family results below were re-read from this final artifact.
 
 | Measure | Count |
 |---|---:|
@@ -58,6 +59,9 @@ Artifact ID: 17817848220
 | All palette + active weight + mesh group names found in body.skl | 2,306 |
 | Models with one or more names missing from body.skl | 2,703 |
 | Models whose every body.skl ancestor is also present in that model palette | 0 |
+| Models whose palette contains all body.skl parent ancestors for every matched bone | 0 |
+
+The final JSON uses the explicit status names all_model_bone_names_present_in_body_skl, missing_model_bone_names_in_body_skl, and no_validated_model_palette. The 2,306 count is an exact name-overlap gate only.
 
 The phrase "all names present in body.skl" means only that every bone name listed by the model palette, its active-weight histograms, and its mesh bone groups can be found in the 76-record body.skl name table. It does not mean that the model has a complete standalone rig, that the parent/child hierarchy is equivalent, or that matrices are compatible.
 
