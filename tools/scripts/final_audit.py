@@ -312,6 +312,28 @@ bluetooth_eq_ok = (
 )
 check("EQ attenuation-only make-up gain and output-route updates are wired", bluetooth_eq_ok)
 
+# Master League lineup comparison must consume only source-save roster records.
+lineup_path = ROOT / "app/src/main/java/com/keey/x/KxMlLineupCompare.java"
+lineup_source = lineup_path.read_text(errors="ignore") if lineup_path.exists() else ""
+career_path = ROOT / "app/src/main/java/com/keey/x/NewCareer.java"
+career_source = career_path.read_text(errors="ignore") if career_path.exists() else ""
+squad_mode_ok = (
+    'new String[]{"Skuad", "Kedalaman", "Lawan"}' in master_source
+    and 'new KxMlLineupCompare(this, a, ui, repo, sd).view()' in master_source
+)
+source_roster_ok = (
+    'put("iml_source_rosters_v1"' in career_source
+    and "List<JSONObject> real = realSquad(" in career_source
+    and "for (JSONObject sourcePlayer : real)" in career_source
+    and 'catalog = repo.metaObject("iml_source_rosters_v1")' in lineup_source
+    and "complete_30" in lineup_source
+    and "ROSTER SUMBER TIDAK TERSEDIA" in lineup_source
+    and "newCareerPreservesOnlyOfficialSourceRosterRecordsForLineupPreview" in
+        (ROOT / "app/src/test/java/com/keey/x/NewCareerTest.java").read_text(errors="ignore")
+)
+check("Master League lineup comparison is wired to source-save-only roster data",
+      squad_mode_ok and source_roster_ok)
+
 # Do not bundle signing stores or private-key PEM files.
 secret_suffixes = {".jks", ".keystore", ".p12", ".pfx"}
 secret_files = []
