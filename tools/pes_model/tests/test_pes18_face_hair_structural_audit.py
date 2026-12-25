@@ -24,7 +24,11 @@ class FaceHairHierarchyAuditTests(unittest.TestCase):
             "bone_matrix_count": 3,
             "geometry_count": 1,
             "mesh_count": 1,
-            "bone_matrices_in_file_order": [],
+            "bone_matrices_in_file_order": [
+                {"bone_name": "root", "values": [1.0] * 12},
+                {"bone_name": "head", "values": [1.0] * 12},
+                {"bone_name": "eye", "values": [1.0] * 12},
+            ],
             "geometries": [{
                 "vertex_count": 10,
                 "triangle_count": 8,
@@ -62,7 +66,11 @@ class FaceHairHierarchyAuditTests(unittest.TestCase):
             "bone_names": ["skf_jaw", "sk_head", "skf_brow_o_l"],
             "bone_matrix_count": 3,
             "geometry_count": 0, "mesh_count": 0,
-            "bone_matrices_in_file_order": [],
+            "bone_matrices_in_file_order": [
+                {"bone_name": "skf_jaw", "values": [1.0] * 12},
+                {"bone_name": "sk_head", "values": [1.0] * 12},
+                {"bone_name": "skf_brow_o_l", "values": [1.0] * 12},
+            ],
             "geometries": [], "meshes": []
         }
         skl = skeleton([
@@ -83,7 +91,10 @@ class FaceHairHierarchyAuditTests(unittest.TestCase):
             "bone_matrix_count": 2,
             "geometry_count": 1,
             "mesh_count": 1,
-            "bone_matrices_in_file_order": [],
+            "bone_matrices_in_file_order": [
+                {"bone_name": "head", "values": [1.0] * 12},
+                {"bone_name": "eye", "values": [1.0] * 12},
+            ],
             "geometries": [{
                 "vertex_count": 10, "triangle_count": 8,
                 "skinning_present": True, "weight_sum_min": 1.0, "weight_sum_max": 1.0,
@@ -110,7 +121,9 @@ class FaceHairHierarchyAuditTests(unittest.TestCase):
             "validated": True, "model_version": 19,
             "bone_names": ["face_helper"], "bone_matrix_count": 1,
             "geometry_count": 1, "mesh_count": 1,
-            "bone_matrices_in_file_order": [],
+            "bone_matrices_in_file_order": [
+                {"bone_name": "face_helper", "values": [1.0] * 12}
+            ],
             "geometries": [{
                 "vertex_count": 4, "triangle_count": 2,
                 "skinning_present": True, "weight_sum_min": 1.0, "weight_sum_max": 1.0,
@@ -132,7 +145,9 @@ class FaceHairHierarchyAuditTests(unittest.TestCase):
             "validated": True, "model_version": 19,
             "bone_names": ["sk_chest"], "bone_matrix_count": 1,
             "geometry_count": 1, "mesh_count": 1,
-            "bone_matrices_in_file_order": [],
+            "bone_matrices_in_file_order": [
+                {"bone_name": "sk_chest", "values": [1.0] * 12}
+            ],
             "geometries": [{
                 "vertex_count": 4, "triangle_count": 2,
                 "skinning_present": False,
@@ -158,7 +173,9 @@ class FaceHairHierarchyAuditTests(unittest.TestCase):
             "validated": True, "model_version": 19,
             "bone_names": ["root"], "bone_matrix_count": 1,
             "geometry_count": 0, "mesh_count": 0,
-            "bone_matrices_in_file_order": [], "geometries": [], "meshes": []
+            "bone_matrices_in_file_order": [
+                {"bone_name": "root", "values": [1.0] * 12}
+            ], "geometries": [], "meshes": []
         }
         skl = skeleton([
             {"index": 0, "name": "root", "parent_index": -1, "raw_float_payload_12": [1.0] * 12},
