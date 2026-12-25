@@ -242,7 +242,7 @@ def main() -> int:
     print(json.dumps({
         "status": report.get("status"), "source": report.get("source"),
         "selected_extension_summary": report.get("selected_extension_summary"),
-        "gani_structural_probe": report.get("gani_structural_probe"), "error": report.get("error"),
+        "gani_structural_probe": report.get("gani_payload_inventory"), "error": report.get("error"),
     }, ensure_ascii=False))
     return code
 
