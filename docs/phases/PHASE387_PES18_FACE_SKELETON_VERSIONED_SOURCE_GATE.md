@@ -69,6 +69,40 @@ Across the pinned dt32–dt36 base CPK inventory:
 
 This rules out a separately named face.skl inside the scanned dt32–dt36 base-release directory tables. It does not rule out a rig embedded in MODEL payload data, a skeleton/animation resource in an additional PES18 patch CPK, or another same-version archive.
 
+## Additional same-release CPK source audit
+
+To avoid downloading or re-running the old 12-archive inventory, the existing successful 12-CPK metadata artifact from run 50537200594 was re-used. The artifact was a compact 42 MB metadata archive and its TOC reports were read directly. The seven additional release CPKs were independently confirmed against their stored size and SHA-256 values:
+
+| CPK | Bytes | SHA-256 | TOC rows | Observed entry types |
+|---|---:|---|---:|---|
+| dt40_all.cpk | 156,810,330 | d47885e08f2f356f3397722fa2804fb5694d93975369afc936ba63b5fed61f7b | 39 | 4 ACB, 3 AWB, 30 BIN, 1 XML |
+| dt41_eng_all.cpk | 564,536,076 | fb5acc5f17c96b8b23ce0215cbc1ecf62750c4ee7b0c95b1a4c74876aa7b44cb | 10 | 5 ACB, 5 AWB |
+| dt42_x36.cpk | 68,122 | caf501f13f72f86cec5be8a56abb70ad5912a5c287b156e8d2cb80bec86a2807 | 6 | 6 BIN |
+| dt43_eng_x36.cpk | 264,302 | bfdef6cb5b1bad2bfff78fe3fd348d92e0300daa839ba7da3495442078671629 | 3 | 1 BIN, 2 XML |
+| dt44_all.cpk | 881,862,840 | e4ef242f511dab103804ed4e2e62ff464840b8ba402a7e043e748568a6f5e87e | 89 | 67 ACB, 18 AWB, 4 BIN |
+| dt70_x36.cpk | 416,431,776 | 6bc70f45d0f3bad14b5b67c86eb5de917ccabbb7e95843944da0da4e62daa095 | 16 | 16 USM |
+| dt90_x36.cpk | 1,819,080 | 2900002264f39493102116593be050b882a8099c588d661dee216963ab39b786 | 522 | 8 BIN, 1 DDS, 258 JSON, 253 LUA, 1 PNG, 1 TXT |
+
+No TOC entry in these seven additional CPKs uses .skl, .mot, .anim, .anm, .motion, .model, or .fmdl. The 30 dt40 BINs are localized EditPlayerName/EditTeamName resources. The six dt42 BINs are sound configuration files, dt43 contains rc_config.bin, and dt44 BINs are chant/team-direction lists. The eight dt90 BINs are debug controller/player-icon resources. Thus none of these named binary entries is a separately named PES18 face skeleton or animation clip.
+
+### Focused dt90 Anime debug-reference audit
+
+Rather than bulk-extract dt90, a separate bounded workflow verified its exact size/SHA-256, parsed all 522 TOC entries, and extracted only 48 Lua/JSON Anime debug and user-test files (2 MiB total limit). Run 51710255982 completed SUCCESS on 25 December 2026.
+
+Artifact: pes18-dt90-anime-debug-reference-audit  
+Artifact ID: 17817544802  
+Artifact SHA-256: 29eaa588dcd225d4c286d63e57b73464dfb5718850d862cce23cdc5a79e3a767
+
+The extracted debug/test content yielded:
+- 421 registry entries across the selected Lua debug menus (not all are animation controls).
+- 13 manual bone rotation controls in menuDataAddBoneRot.lua; they target hip/belly/chest, upper arms, forearms and hands. Their step is 0.5 degrees; the observed limits are ±45 degrees for torso/upper-arm channels and ±90 degrees for forearm/hand channels. The file also has edit/rotation toggles and reload controls.
+- 3 named Anime-mode debug members in menuDataAnime.lua: AnimeMoveMode, useAnimeTrans, and defenceAnimeCheck (plus the separate display-player toggle).
+- 88 frame-angle movement test records across animeAutoMove.json (24), animeAutoMoveDribble.json (4), animeAutoMoveGk.json (25), and animeAutoMoveStep.json (35). The records include frame, angle, target XYZ, speed type, move type and move mode.
+
+These are useful engine/debug interface and movement-test parameters. They are not a skeletal animation file format: no clip container, bone-index track table, keyframe transform stream, interpolation mode, or face-skeleton record set was decoded. The workflow records animation_clip_or_track_decoded=false and face_skeleton_source_found=false.
+
+The additional CPK TOCs and dt90 debug files therefore do not close the PES18 face-skeleton source gap. They do provide a concrete list of engine-facing debug controls and movement-test fields for a future runtime animation investigation.
+
 ## Next required evidence
 
 1. Search the remaining same-version PES18 base/patch CPKs and legal source packages for face.skl, face animation/render skeleton assets, or an equivalent face-rig container.
