@@ -15,6 +15,7 @@ on:
       - tools/pes_model/tests/test_pes18_dt36_nested_model_structural_census.py
       - tools/pes_model/pes18_dt36_face_body_skl_crosswalk.py
       - tools/pes_model/tests/test_pes18_dt36_face_body_skl_crosswalk.py
+      - tools/pes_model/cpk_model_asset_census.py
       - tools/pes_model/pes18_playersuit_skin_glb_export.py
       - tools/pes_model/pes2018_wesys_skl_parser.py
       - tools/pes_model/pes2018_model_structarray_probe.py
@@ -51,6 +52,7 @@ jobs:
             tools/pes_model/pes18_dt36_nested_model_prefix_probe.py \
             tools/pes_model/pes18_dt36_nested_model_structural_census.py \
             tools/pes_model/pes18_dt36_face_body_skl_crosswalk.py \
+            tools/pes_model/cpk_model_asset_census.py \
             tools/pes_model/pes18_playersuit_skin_glb_export.py \
             tools/pes_model/pes2018_wesys_skl_parser.py \
             tools/pes_model/pes2018_model_structarray_probe.py \
