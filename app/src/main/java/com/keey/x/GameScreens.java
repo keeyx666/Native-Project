@@ -1408,6 +1408,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View squad() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "X LEGACY / SKUAD", "Skuad utama",
+                "Atur susunan pemain, kapten, posisi, dan komposisi tim untuk pertandingan.",
+                repo.playerCount() + " pemain");
         NativeCareerRepository.SquadView sv = repo.squad();
         Map<String, Integer> idxOf = new HashMap<>();
         for (int i = 0; i < repo.playerCount(); i++) idxOf.put(repo.cardAt(i), i);
@@ -3651,6 +3654,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View otherLeagues() {
         LinearLayout p = newPage();
+        addPageIntro(p, "X LEGACY / KOMPETISI", "Liga lainnya",
+                "Pantau klasemen dan hasil kompetisi lain dalam semesta karier yang sama.",
+                "Data karier");
         List<Long> leagues = sd.availableLeagues();
         if (leagues.isEmpty()) return noData(p, "Data liga lain belum ada di save.");
         if (leagueSel < 0 || !leagues.contains(leagueSel)) leagueSel = leagues.contains(sd.competition()) ? sd.competition() : leagues.get(0);
@@ -3686,6 +3692,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View europe() {
         LinearLayout p = newPage();
+        addPageIntro(p, "X LEGACY / EROPA", "Kompetisi Eropa",
+                "Lihat fase liga, posisi klub, dan jalur menuju babak berikutnya.",
+                "Kompetisi");
         List<String> keys = sd.europeKeys();
         if (keys.isEmpty()) return noData(p, "Data kompetisi Eropa belum ada di save.");
         if (euroSel == null || !keys.contains(euroSel)) euroSel = keys.get(0);
@@ -3754,6 +3763,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View growthLog() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "X LEGACY / PEMBINAAN", "Perkembangan pemain",
+                "Riwayat perubahan atribut dan potensi pemain dari setiap pekan.",
+                "Akademi & latihan");
         JSONObject g = repo.metaObject("iml_growth_v1");
         JSONArray ev = g == null ? null : g.optJSONArray("events");
         LinearLayout box = ui.section("CATATAN PERKEMBANGAN", (ev == null ? 0 : ev.length()) + " item");
@@ -3806,6 +3818,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View academy() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "X LEGACY / PEMBINAAN", "Akademi pemuda",
+                "Kelola angkatan pemain muda dan pantau talenta yang berkembang.",
+                "Pemain muda");
         JSONObject y = repo.metaObject("iml_youth_v1");
         JSONObject seasons = y == null ? null : y.optJSONObject("seasons");
         if (seasons == null) return noData(p, "Data akademi belum ada di save.");
@@ -3944,6 +3959,9 @@ public final class GameScreens implements GameShell.Renderer {
 
     private View training() throws JSONException {
         LinearLayout p = newPage();
+        addPageIntro(p, "X LEGACY / PEMBINAAN", "Program latihan",
+                "Atur intensitas mingguan dan fokus latihan untuk kesiapan skuad.",
+                "Jadwal pekan");
         JSONObject t = repo.metaObject("iml_training_v1");
         JSONObject plan = t == null ? null : t.optJSONObject("plan");
         if (plan == null) return noData(p, "Rencana latihan belum ada di save.");
