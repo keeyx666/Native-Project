@@ -6,6 +6,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.view.View;
 import android.widget.FrameLayout;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
@@ -72,6 +73,12 @@ public final class NativeModeSelector {
 
         LinearLayout brandRow = new LinearLayout(activity);
         brandRow.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView brandMark = new ImageView(activity);
+        brandMark.setImageResource(R.drawable.keeyx_icon);
+        brandMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(dp(activity, 29), dp(activity, 29));
+        markLp.rightMargin = dp(activity, 8);
+        brandRow.addView(brandMark, markLp);
         TextView brand = label(activity, "KEEYX  /  FOOTBALL SYSTEM", 10, accent, true);
         brand.setLetterSpacing(0.17f);
         brandRow.addView(brand, new LinearLayout.LayoutParams(0, -2, 1f));
