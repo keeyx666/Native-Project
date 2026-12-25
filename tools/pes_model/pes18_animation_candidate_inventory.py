@@ -106,6 +106,42 @@ def probe_header(data: bytes) -> dict[str, Any]:
     }
 
 
+def probe_wesys_wrapper(data: bytes) -> dict[str, Any] | None:
+    """Capture WESYS fields even when its inner compression mode is unresolved."""
+    if len(data) < 8 or data[3:8] != b"WESYS":
+        return None
+    if len(data) < 16:
+        return {
+            "status": "truncated_header",
+            "wrapper_bytes": len(data),
+            "wrapper_prefix_hex": data.hex(),
+        }
+    compressed_size = int.from_bytes(data[8:12], "big")
+    uncompressed_size = int.from_bytes(data[12:16], "big")
+    payload = data[16:]
+    zlib_header = payload[:2]
+    zlib_header_valid = False
+    if len(zlib_header) == 2:
+        cmf, flg = zlib_header
+        zlib_header_valid = (
+            (cmf & 0x0F) == 8
+            and (cmf >> 4) <= 7
+            and ((cmf << 8) | flg) % 31 == 0
+        )
+    return {
+        "status": "header_observed",
+        "flags_hex": data[:3].hex(),
+        "declared_compressed_bytes": compressed_size,
+        "declared_uncompressed_bytes": uncompressed_size,
+        "actual_inner_payload_bytes": len(payload),
+        "compressed_length_matches_payload": compressed_size == len(payload),
+        "declared_sizes_equal": compressed_size == uncompressed_size,
+        "zlib_header_hex": zlib_header.hex(),
+        "zlib_header_looks_valid": zlib_header_valid,
+        "inner_payload_probe": probe_header(payload),
+    }
+
+
 def inspect_payload(
     stored: bytes, extract_size: int, max_entry_bytes: int, *,
     toc_crc: int | None = None, crc_enabled: bool = False,
@@ -151,6 +187,9 @@ def inspect_payload(
         })
         return row
 
+    wesys_probe = probe_wesys_wrapper(cpk_decoded)
+    if wesys_probe is not None:
+        row["wesys_wrapper_probe"] = wesys_probe
     try:
         decoded, wesys = decode_wesys_payload(
             cpk_decoded, max_output_size=max_entry_bytes
