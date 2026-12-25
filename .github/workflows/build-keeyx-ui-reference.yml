@@ -187,7 +187,10 @@ jobs:
           mkdir -p out
           cp "$APK" "out/KeeyX-${VERSION_FILE}-release.apk"
           cp "$MAP" "out/mapping-${VERSION_FILE}.txt"
-          sha256sum "out/KeeyX-${VERSION_FILE}-release.apk" "out/mapping-${VERSION_FILE}.txt" | tee out/SHA256SUMS.txt
+          (
+            cd out
+            sha256sum "KeeyX-${VERSION_FILE}-release.apk" "mapping-${VERSION_FILE}.txt" | tee SHA256SUMS.txt
+          )
           echo "APK Release resmi berhasil ditandatangani, diverifikasi, dan siap dipasang sebagai update KeeyX." | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Upload signed Release APK and R8 mapping
