@@ -104,6 +104,7 @@ public final class KxMusicOverlay {
     }
     private KxIconView outIcon, batIcon;
     private TextView outLabel, outMeta, batLabel;
+    private LinearLayout deviceBattery;
     private long outAt;
     private View playBtn, modeBtn; // tombol ikon putih (KxIconView di dalam)
     private ScrollView lyrPlainScroll;
@@ -1481,11 +1482,11 @@ public final class KxMusicOverlay {
         identity.addView(outMeta, lp(-1, -2, 0, 1, 0, 0));
         row.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
 
-        LinearLayout deviceBattery = row();
+        deviceBattery = row();
         deviceBattery.setGravity(Gravity.CENTER_VERTICAL);
         batIcon = new KxIconView(a, "battery", ui.MUTED);
         deviceBattery.addView(batIcon, lp(dp(15), dp(15), 0, 0, 3, 0));
-        batLabel = ui.text("BT —", 10, ui.MUTED, true);
+        batLabel = ui.text("", 10, ui.MUTED, true);
         deviceBattery.addView(batLabel);
         row.addView(deviceBattery, lp(-2, -2, 5, 0, 0, 0));
 
@@ -1539,6 +1540,7 @@ public final class KxMusicOverlay {
 
         // No battery badge at all when the audio peripheral doesn't publish its level.
         boolean hasBattery = bluetooth && AudioOutputDevicePolicy.hasBatteryLevel(o.battery);
+        deviceBattery.setVisibility(hasBattery ? View.VISIBLE : View.GONE);
         batIcon.setVisibility(hasBattery ? View.VISIBLE : View.GONE);
         batLabel.setVisibility(hasBattery ? View.VISIBLE : View.GONE);
         batLabel.setText(hasBattery ? "BT " + o.battery + "%" : "");
