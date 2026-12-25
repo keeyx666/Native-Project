@@ -26,7 +26,8 @@ export async function onRequest({ request, env }) {
     if (path === "/v1/chat/reports" && request.method === "POST") return await chatReport(request, sql);
     if (path === "/v1/chat/blocks" && request.method === "POST") return await chatBlock(request, sql);
     return json({ error: "not_found" }, 404);
-  } catch (error) {
+    const message = String(error?.message || "");
+    if (message === "invalid_json_body" || message === "request_body_too_large") return json({ error: message }, 400);
     console.error("world_chat_request_failed", { name: error?.name || "Error" });
     return json({ error: "server_error" }, 500);
   }
@@ -133,7 +134,7 @@ async function googleSession(request, env, sql) {
   if (claims.aud !== env.GOOGLE_WEB_CLIENT_ID
       || !["accounts.google.com", "https://accounts.google.com"].includes(claims.iss)
       || !claims.sub || typeof claims.sub !== "string" || claims.sub.length > 255
-      || !claims.email_verified || !safeEmail(claims.email)
+      || !(claims.email_verified === true || claims.email_verified === "true") || !safeEmail(claims.email)
       || !Number.isFinite(Number(claims.exp)) || Number(claims.exp) <= now) {
     return json({ error: "invalid_identity_token" }, 401);
   }
@@ -244,8 +245,6 @@ async function chatMessages(request, sql) {
   const afterId = Number(afterRaw);
   if (!Number.isSafeInteger(afterId)) return json({ error: "invalid_chat_cursor" }, 400);
   const limit = clampInt(url.searchParams.get("limit"), 50, 1, 100);
-  const fields = sql`m.id, m.account_id AS author_account_id, m.room_key, m.body, m.created_at,
-    'Player-' || upper(substr(replace(m.account_id::text, '-', ''), 1, 6)) AS author_name`;
   let rows;
   if (afterId > 0) {
     rows = await sql`SELECT m.id, m.account_id AS author_account_id, m.room_key, m.body, m.created_at,
