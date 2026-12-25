@@ -1,0 +1,119 @@
+import struct
+import zlib
+import unittest
+
+from tools.pes_model.pes18_facebonepoint_100117_anchor_audit import (
+    FaceBonePointAuditError,
+    crosscheck_named_points,
+    decode_facebonepoint_wesys,
+    parse_facebonepoint_payload,
+)
+
+
+def make_payload():
+    counts = [1] * 26 + [2] * 4 + [1400]
+    names = ["6 bone_0"] + [f"bone_{i}" for i in range(1, 26)]
+    names += [f"eyelid_{i}_2" for i in range(4)] + ["sk_head"]
+    payload = bytearray(19456)
+    struct.pack_into(">3I", payload, 0, 12, 31, 24)
+    strings_cursor = 12 + 31 * 24
+    name_offsets = []
+    for name in names:
+        encoded = name.encode("ascii") + b"\0"
+        name_offsets.append(strings_cursor)
+        payload[strings_cursor:strings_cursor + len(encoded)] = encoded
+        strings_cursor += len(encoded)
+
+    cursor = (strings_cursor + 15) & ~15
+    for row, (count, name_offset) in enumerate(zip(counts, name_offsets)):
+        stream_values = [list(range(count)), [1.0] * count, list(range(count))]
+        pointers = []
+        for field, values in enumerate(stream_values):
+            cursor = (cursor + 15) & ~15
+            pointers.append(cursor)
+            if field == 1:
+                struct.pack_into(">" + "f" * count, payload, cursor, *values)
+            else:
+                struct.pack_into(">" + "I" * count, payload, cursor, *values)
+            cursor += count * 4
+        struct.pack_into(
+            ">6I", payload, 12 + row * 24,
+            count, name_offset, pointers[0], pointers[1], 0, pointers[2],
+        )
+    if cursor > len(payload):
+        raise AssertionError("synthetic payload exceeds declared 19,456-byte length")
+    return bytes(payload)
+
+
+def wrap_wesys(payload):
+    compressed = zlib.compress(payload)
+    return (
+        b"\x01\x10\x01WESYS"
+        + len(compressed).to_bytes(4, "big")
+        + len(payload).to_bytes(4, "big")
+        + compressed
+    )
+
+
+class FaceBonePoint100117AnchorAuditTests(unittest.TestCase):
+    def test_decodes_strict_wesys_wrapper(self):
+        payload = make_payload()
+        self.assertEqual(decode_facebonepoint_wesys(wrap_wesys(payload)), payload)
+
+    def test_rejects_wesys_declared_length_mismatch(self):
+        raw = bytearray(wrap_wesys(make_payload()))
+        raw[12:16] = (123).to_bytes(4, "big")
+        with self.assertRaises(FaceBonePointAuditError):
+            decode_facebonepoint_wesys(bytes(raw))
+
+    def test_parses_exact_31_descriptor_point_count_profile(self):
+        report = parse_facebonepoint_payload(make_payload())
+        self.assertEqual(report["descriptor_count"], 31)
+        self.assertEqual(
+            report["point_count_profile"],
+            {
+                "one_point_descriptors": 26,
+                "two_point_descriptors": 4,
+                "head_1400_point_descriptors": 1,
+            },
+        )
+        self.assertTrue(report["stream_intervals_non_overlapping"])
+        self.assertTrue(report["all_stream_pointers_16_byte_aligned"])
+        self.assertTrue(report["all_stream_b_weights_finite_and_unit_interval"])
+        self.assertEqual(report["descriptors"][0]["raw_name"], "6 bone_0")
+
+    def test_rejects_overlapping_point_streams(self):
+        payload = bytearray(make_payload())
+        first = struct.unpack_from(">6I", payload, 12)
+        struct.pack_into(">I", payload, 12 + 12, first[2])
+        with self.assertRaisesRegex(FaceBonePointAuditError, "streams overlap"):
+            parse_facebonepoint_payload(bytes(payload))
+
+    def test_rejects_changed_descriptor_point_count(self):
+        payload = bytearray(make_payload())
+        struct.pack_into(">I", payload, 12, 2)
+        with self.assertRaisesRegex(FaceBonePointAuditError, "point count"):
+            parse_facebonepoint_payload(bytes(payload))
+
+    def test_named_point_streams_crosscheck_against_inverse_face_matrices(self):
+        parsed = parse_facebonepoint_payload(make_payload())
+        descriptors = parsed["descriptors"]
+        palette = [f"bone_{i}" for i in range(26)]
+        identity = (1.0, 0.0, 0.0, 0.0,
+                    0.0, 1.0, 0.0, 0.0,
+                    0.0, 0.0, 1.0, 0.0)
+        report = crosscheck_named_points(
+            descriptors,
+            palette,
+            {name: identity for name in palette},
+            [(0.0, 0.0, 0.0)] * 1400,
+        )
+        self.assertEqual(report["matrix_name_match_count"], 26)
+        self.assertEqual(report["leading_numeric_prefix_candidate_count"], 1)
+        self.assertEqual(report["either_stream_matches_within_5e_5"], 26)
+        self.assertEqual(report["stream_a_matches_within_5e_5"], 26)
+        self.assertEqual(report["stream_c_matches_within_5e_5"], 26)
+
+
+if __name__ == "__main__":
+    unittest.main()

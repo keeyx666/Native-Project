@@ -11,6 +11,8 @@ on:
       - tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py
       - tools/pes_model/pes18_common_face_model_source_extract.py
       - tools/pes_model/pes18_facebonepoint_source_extract.py
+      - tools/pes_model/pes18_facebonepoint_100117_anchor_audit.py
+      - tools/pes_model/tests/test_pes18_facebonepoint_100117_anchor_audit.py
       - tools/pes_model/tests/test_pes18_facebonepoint_source_extract.py
       - tools/pes_model/pes18_common_face_model_crosscheck.py
       - tools/pes_model/tests/test_pes18_common_face_model_source_extract.py
@@ -62,7 +64,9 @@ jobs:
             tools/pes_model/tests/test_pes18_face_100117_inverse_reference_audit.py \
             tools/pes_model/pes18_common_face_model_source_extract.py \
             tools/pes_model/pes18_facebonepoint_source_extract.py \
+            tools/pes_model/pes18_facebonepoint_100117_anchor_audit.py \
             tools/pes_model/pes18_common_face_model_crosscheck.py \
+            tools/pes_model/tests/test_pes18_facebonepoint_100117_anchor_audit.py \
             tools/pes_model/tests/test_pes18_facebonepoint_source_extract.py \
             tools/pes_model/tests/test_pes18_common_face_model_source_extract.py \
             tools/pes_model/tests/test_pes18_common_face_model_crosscheck.py \
@@ -81,6 +85,7 @@ jobs:
             tools.pes_model.tests.test_pes18_face_100117_inverse_reference_audit \
             tools.pes_model.tests.test_pes18_common_face_model_source_extract \
             tools.pes_model.tests.test_pes18_common_face_model_crosscheck \
+            tools.pes_model.tests.test_pes18_facebonepoint_100117_anchor_audit \
             tools.pes_model.tests.test_dt_cpk_face_v19_mesh_geometry_audit
 
       - name: Download and verify pinned PES18 CPK sources
@@ -221,6 +226,15 @@ jobs:
             --candidate-hierarchy-json assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json \
             --output-json reports/dt36-cpk-map/player-100117-common-face-model-crosscheck.json
 
+      - name: Cross-check pinned facebonepoint indices against player100117 inverse FACE matrix points
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_facebonepoint_100117_anchor_audit.py \
+            --facebonepoint work/facebonepoint.bin \
+            --manifest reports/dt32-common-face-models/facebonepoint-source.json \
+            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --output-json reports/dt36-cpk-map/player-100117-facebonepoint-crosscheck.json
+
       - name: Candidate-only CPU rest-pose skinning audit on original player 100117 Face MODEL
         run: |
           set -euo pipefail
@@ -244,6 +258,7 @@ jobs:
             reports/dt36-cpk-map/player-100117-face-candidate-cpu-rest-pose-audit.json
             reports/dt36-cpk-map/player-100117-inverse-reference-audit.json
             reports/dt36-cpk-map/player-100117-common-face-model-crosscheck.json
+            reports/dt36-cpk-map/player-100117-facebonepoint-crosscheck.json
             reports/dt32-common-face-models/source-verification.json
             reports/dt32-common-face-models/facebonepoint-source.json
             work/common-face-models/*.model
