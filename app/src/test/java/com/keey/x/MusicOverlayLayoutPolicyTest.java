@@ -28,8 +28,12 @@ public class MusicOverlayLayoutPolicyTest {
     }
 
     @Test public void panelNeverExceedsSafeViewport() {
-        assertEquals(120, MusicOverlayLayoutPolicy.panelWidthPx(120, true, 2f));
-        assertEquals(90, MusicOverlayLayoutPolicy.panelHeightPx(90, true, 2f));
+        int width = MusicOverlayLayoutPolicy.panelWidthPx(120, true, 2f);
+        int height = MusicOverlayLayoutPolicy.panelHeightPx(90, true, 2f);
+        assertTrue(width > 0 && width <= 120);
+        assertTrue(height > 0 && height <= 90);
+        assertEquals(Math.round(120 * .36f), width);
+        assertEquals(Math.round(90 * .88f), height);
     }
 
     @Test public void opacityHonorsVipGlassTransparency() {
