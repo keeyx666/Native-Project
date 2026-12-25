@@ -1,0 +1,344 @@
+{
+  "format": "keeyx-pes18-x360-phase403-word16be-local-delta-skinning-candidate-v1",
+  "phase": "PHASE403",
+  "status": "candidate_rotation_only_not_production_validated",
+  "repository": "keeyx666/Native-Project",
+  "branch": "KeeyX-PES-New",
+  "base_head": "c39a8c1f8dccc578cf8aa8e64907343010b22003",
+  "source": {
+    "restore_archive": {
+      "size_bytes": 1993562,
+      "sha256": "3b2e8e390dd6f122b5a7bbaae1b55ecda6189ac090a8a3c7b52812d168ad3e32"
+    },
+    "face_anim_skel_ask": {
+      "size_bytes": 1827,
+      "sha256": "742d55c3c467bfc5c618e071b307e73745435c6277d00561a8027f419d4499ad"
+    },
+    "face_render_skel_ask": {
+      "size_bytes": 1827,
+      "sha256": "81db41cc0197328492c9d79a25a44728240da631475158cb9536f5e1b02714c1"
+    },
+    "face_skel_frig": {
+      "size_bytes": 2200,
+      "sha256": "d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a"
+    },
+    "face_v19_player_100013_decoded_model": {
+      "size_bytes": 194928,
+      "sha256": "e30a5f06f374115eb9fb6bd4b4c416a82a2b620ec6cace98b38b683da6b3ceb5"
+    }
+  },
+  "word16be_quaternion_validation": {
+    "reader": "LSB-first within successive big-endian 16-bit words",
+    "clip_count": 181,
+    "quaternion_channel_count": 5792,
+    "dynamic_channel_count": 4871,
+    "static_channel_count": 921,
+    "quaternion_key_count": 134437,
+    "dynamic_tracks_ending_exactly_at_frame_count": 4871,
+    "decode_error_count": 0,
+    "max_unit_norm_error": 1.1102230246251565e-16,
+    "minimum_clip_frame_count": 1,
+    "maximum_clip_frame_count": 1065
+  },
+  "face_v19_sample": {
+    "player_id": "100013",
+    "model_bone_count": 40,
+    "mesh_vertex_counts": [
+      1374,
+      134,
+      40,
+      710
+    ],
+    "mesh_palette_sizes": [
+      33,
+      9,
+      9,
+      10
+    ],
+    "total_vertex_count": 2258,
+    "all_positions_and_weights_finite": true,
+    "max_weight_sum_abs_error": 2.0116567611694336e-7,
+    "min_weight_sum": 0.9999997988343239,
+    "max_weight_sum": 1.0000001192092896,
+    "max_inverse_bind_identity_error": 1.4784081869834154e-7,
+    "candidate_render_local_recomposition_error": 6.516539485801331e-8,
+    "candidate_render_hierarchy": "assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json",
+    "candidate_hierarchy_approved": false
+  },
+  "pose_candidate": {
+    "method": "Candidate FK in render hierarchy; pose_local = bind_local * decoded_quaternion_matrix; translation channels omitted",
+    "head_alias": "FRIG/ASK skf_head -> FACE v19 sk_head",
+    "ignored_helper": "NMdriverB has no matching FACE v19 section-5 bone and is excluded from skin matrices",
+    "model_only_bones_without_direct_GANI_track": [
+      "skf_lip_volume",
+      "skf_doublechin"
+    ],
+    "source_vector_tracks_applied": false,
+    "ask_32x4_block_applied": false,
+    "production_playback_approved": false,
+    "alternate_multiplication_order_test": {
+      "postmultiply_delta_max_mm": {
+        "base_normal": 5.402694,
+        "neut": 4.722282,
+        "add_eyeblink_single": 5.427356,
+        "base_g_head_kutiake": 26.696234,
+        "bitter_brwnit_talk_blink": 17.012131
+      },
+      "premultiply_delta_max_mm": {
+        "base_normal": 6,
+        "neut": 5.2,
+        "add_eyeblink_single": 6,
+        "base_g_head_kutiake": 27.1
+      },
+      "decision": "postmultiply is retained as the bone-local candidate, but pre/post order is not independently proven"
+    },
+    "rejected_absolute_rotation_replacement": {
+      "base_normal_max_displacement_mm": 389.7,
+      "add_eyeblink_single_max_displacement_mm": 388,
+      "interpretation": "Replacing every bind-local orientation with decoded quaternion produced gross displacement in this candidate hierarchy; this argues against absolute replacement but does not prove the correct multiplication order"
+    },
+    "blink_vector_caveat": {
+      "dynamic_vector_units": [
+        9,
+        10
+      ],
+      "bone_names": [
+        "skf_orbicularisoculi_b_r",
+        "skf_orbicularisoculi_b_l"
+      ],
+      "payload_bytes_per_channel": 14,
+      "applied": false,
+      "reason": "X360 Face VECTOR3 timing and scale are unresolved; eyelid quaternion-only motion is still a subset of the full blink clip"
+    }
+  },
+  "sample_clip_sweeps": {
+    "base_normal.gani": {
+      "frame_count_header": 1,
+      "evaluated_frames": 1,
+      "worst_frame": 0,
+      "max_displacement_mm": 5.402694040957868,
+      "rms_peak_mm": 1.3554659137438354,
+      "mesh_peak": [
+        {
+          "mesh": 0,
+          "vertex_count": 1374,
+          "max_mm": 5.402694040957868
+        },
+        {
+          "mesh": 1,
+          "vertex_count": 134,
+          "max_mm": 5.2967465640475355
+        },
+        {
+          "mesh": 2,
+          "vertex_count": 40,
+          "max_mm": 4.014514821160539
+        },
+        {
+          "mesh": 3,
+          "vertex_count": 710,
+          "max_mm": 5.3428552166635
+        }
+      ]
+    },
+    "neut.gani": {
+      "frame_count_header": 100,
+      "evaluated_frames": 101,
+      "worst_frame": 0,
+      "max_displacement_mm": 4.722282353907108,
+      "rms_peak_mm": 0.5638833481291037,
+      "mesh_peak": [
+        {
+          "mesh": 0,
+          "vertex_count": 1374,
+          "max_mm": 4.662159017431039
+        },
+        {
+          "mesh": 1,
+          "vertex_count": 134,
+          "max_mm": 4.722282353907108
+        },
+        {
+          "mesh": 2,
+          "vertex_count": 40,
+          "max_mm": 3.536323201561339
+        },
+        {
+          "mesh": 3,
+          "vertex_count": 710,
+          "max_mm": 0.0004490011862012097
+        }
+      ]
+    },
+    "add_eyeblink_single.gani": {
+      "frame_count_header": 8,
+      "evaluated_frames": 9,
+      "worst_frame": 0,
+      "max_displacement_mm": 5.427355719883966,
+      "rms_peak_mm": 0.7428891285282394,
+      "mesh_peak": [
+        {
+          "mesh": 0,
+          "vertex_count": 1374,
+          "max_mm": 5.427355719883966
+        },
+        {
+          "mesh": 1,
+          "vertex_count": 134,
+          "max_mm": 5.304507071699829
+        },
+        {
+          "mesh": 2,
+          "vertex_count": 40,
+          "max_mm": 4.024791076062498
+        },
+        {
+          "mesh": 3,
+          "vertex_count": 710,
+          "max_mm": 0.0004490011862012097
+        }
+      ]
+    },
+    "base_g_head_kutiake.gani": {
+      "frame_count_header": 48,
+      "evaluated_frames": 49,
+      "worst_frame": 29,
+      "max_displacement_mm": 26.696234059343354,
+      "rms_peak_mm": 6.132758789082763,
+      "mesh_peak": [
+        {
+          "mesh": 0,
+          "vertex_count": 1374,
+          "max_mm": 13.366352975335701
+        },
+        {
+          "mesh": 1,
+          "vertex_count": 134,
+          "max_mm": 7.181447313842283
+        },
+        {
+          "mesh": 2,
+          "vertex_count": 40,
+          "max_mm": 5.610445240870639
+        },
+        {
+          "mesh": 3,
+          "vertex_count": 710,
+          "max_mm": 26.696234059343354
+        }
+      ]
+    },
+    "bitter_brwnit_talk_blink.gani": {
+      "frame_count_header": 195,
+      "evaluated_frames": 196,
+      "worst_frame": 152,
+      "max_displacement_mm": 17.01213116078421,
+      "rms_peak_mm": 3.373653192522114,
+      "mesh_peak": [
+        {
+          "mesh": 0,
+          "vertex_count": 1374,
+          "max_mm": 17.01213116078421
+        },
+        {
+          "mesh": 1,
+          "vertex_count": 134,
+          "max_mm": 6.079243093531572
+        },
+        {
+          "mesh": 2,
+          "vertex_count": 40,
+          "max_mm": 4.591814669263001
+        },
+        {
+          "mesh": 3,
+          "vertex_count": 710,
+          "max_mm": 13.198160817461801
+        }
+      ]
+    }
+  },
+  "blink_curve_symmetry": {
+    "clip": "add_eyeblink_single.gani",
+    "upper_right_delta_degrees": [
+      0.000002,
+      1.142857,
+      20.967033,
+      25.230769,
+      14.549451,
+      9.274725,
+      4.923077,
+      1.934066,
+      0.131868
+    ],
+    "upper_left_delta_degrees": [
+      0.000002,
+      1.626374,
+      19.648352,
+      25.142857,
+      14.417582,
+      7.076923,
+      2.989011,
+      1.318681,
+      0.395604
+    ],
+    "max_upper_curve_difference_degrees": 2.197802197802228,
+    "lower_right_delta_degrees": [
+      0.000002,
+      1.67033,
+      4.395604,
+      5.802198,
+      2.505495,
+      0.791209
+    ],
+    "lower_left_delta_degrees": [
+      0.000002,
+      1.89011,
+      4.615385,
+      5.846154,
+      3.076923,
+      1.186813,
+      0.483516
+    ],
+    "max_lower_curve_difference_degrees": 0.5714285714283776,
+    "interpretation": "Near-symmetric curves are a plausibility check, not final mesh-space or vector parity"
+  },
+  "clip_hashes": {
+    "base_normal.gani": {
+      "path": "common/anime/FoxAnim/Face/Animations/Base/base_normal.gani",
+      "size": 1392,
+      "sha256": "e2b42222c5c7205b55bc289dafbda3a743df70a4be70397f143fda6ca52fe330"
+    },
+    "neut.gani": {
+      "path": "common/anime/FoxAnim/Face/Animations/Base/neut.gani",
+      "size": 2176,
+      "sha256": "e222637d49a694b97dd8522d297dd730c9c2ecd4203e60b9d1167e93172e71e7"
+    },
+    "add_eyeblink_single.gani": {
+      "path": "common/anime/FoxAnim/Face/Animations/Add/add_eyeblink_single.gani",
+      "size": 1584,
+      "sha256": "d44f8b6d8f69dbc1554aefc9ffcf0459a8b0acaac55254ddba72a78313d5c957"
+    },
+    "base_g_head_kutiake.gani": {
+      "path": "common/anime/FoxAnim/Face/Animations/Base/base_g_head_kutiake.gani",
+      "size": 5776,
+      "sha256": "20515e49d47c8df43e6110023f4ecdb463f5184c1e57d2fac6a8509aa1efaec6"
+    },
+    "bitter_brwnit_talk_blink.gani": {
+      "path": "common/anime/FoxAnim/Face/Animations/Base/bitter_brwnit_talk_blink.gani",
+      "size": 21312,
+      "sha256": "d9597fd23540b809bd8bf5e2b0bb08574a9efa63979390bd6fbe694bebc367c9"
+    }
+  },
+  "limitations": [
+    "Rotation-only candidate; translation/vector channels are omitted because X360 Face VECTOR3 timing and scale remain unresolved",
+    "Source GANI output is a candidate CPU skin, not a capture from PES2018 playback",
+    "Candidate render hierarchy and eye helper reference positions are not independently certified for this animation skeleton",
+    "The 32x4 ASK block remains opaque and unused",
+    "NMdriverB and model-only skf_lip_volume/skf_doublechin have no proven one-to-one animation mapping",
+    "Only FACE v19 player 100013 is evaluated; no across-player parity is claimed",
+    "Mesh-boundary continuity, visual comparison, interpolation timebase and engine blending behavior remain unverified",
+    "Rest identity check is algebraically coupled to inverse-bind-derived globals"
+  ],
+  "decision": "Keep app playback_ready false; retain as candidate research evidence only."
+}

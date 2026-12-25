@@ -49,6 +49,8 @@ jobs:
         run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_face_frig_graph -v
       - name: Run PES18 X360 Word16-BE quaternion tests
         run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_gani_pose_decode -v
+      - name: Run PES18 X360 PHASE403 rotation-delta evidence tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase403_rotation_delta_skinning_evidence -v
       - name: Upload native unit test report
         if: always()
         uses: actions/upload-artifact@v4
