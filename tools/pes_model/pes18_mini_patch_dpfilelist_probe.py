@@ -58,15 +58,87 @@ def extract_dpfilelist_bytes(reader, *, max_bytes: int = MAX_MEMBER_BYTES) -> tu
             raise DpFileListProbeError(
                 f"ZIP CRC mismatch: expected {info.CRC:08x}, got {crc:08x}"
             )
-        return payload, {
+        metadata: dict[str, Any] = {
             "member": info.filename,
-            "file_size": info.file_size,
-            "compressed_size": info.compress_size,
-            "compression_method": info.compress_type,
+            "zip_member_size": info.file_size,
+            "zip_member_compressed_size": info.compress_size,
+            "zip_compression_method": info.compress_type,
             "zip_crc32": f"{info.CRC:08x}",
             "zip_crc32_verified": True,
-            "header_offset": info.header_offset,
+            "zip_header_offset": info.header_offset,
+            "zip_member_stored_sha256": hashlib.sha256(payload).hexdigest(),
         }
+
+    if payload[:4] in {b"CON ", b"LIVE", b"PIRS"}:
+        import tempfile
+
+        try:
+            from tools.pes_model.stfs_cpk_audit import (
+                StfsPackage, TITLE_ID, CONTENT_DLC,
+            )
+        except ModuleNotFoundError as exc:
+            if exc.name not in ("tools", "tools.pes_model"):
+                raise
+            from stfs_cpk_audit import StfsPackage, TITLE_ID, CONTENT_DLC
+
+        with tempfile.TemporaryDirectory(prefix="keeyx-dpfilelist-stfs-") as scratch:
+            package_path = Path(scratch) / "dpfilelist-container.stfs"
+            package_path.write_bytes(payload)
+            with StfsPackage(package_path) as package:
+                if package.magic not in {"CON ", "LIVE", "PIRS"}:
+                    raise DpFileListProbeError("DpFileList wrapper has invalid STFS magic")
+                if package.title_id != TITLE_ID:
+                    raise DpFileListProbeError(
+                        f"DpFileList STFS title ID mismatch: 0x{package.title_id:08X}"
+                    )
+                if package.content_type != CONTENT_DLC:
+                    raise DpFileListProbeError(
+                        f"DpFileList STFS content type mismatch: 0x{package.content_type:X}"
+                    )
+                files = [
+                    row for row in package.entries
+                    if not bool(row.get("directory"))
+                ]
+                candidates = [
+                    row for row in files
+                    if str(row.get("name", "")).casefold() == "dpfilelist.bin"
+                ]
+                if len(candidates) != 1:
+                    raise DpFileListProbeError(
+                        "expected exactly one inner DpFileList.bin, "
+                        f"found {len(candidates)} in {len(files)} STFS files"
+                    )
+                inner = candidates[0]
+                inner_size = int(inner.get("size", 0))
+                if inner_size <= 0 or inner_size > max_bytes:
+                    raise DpFileListProbeError(
+                        f"inner DpFileList size outside 1..{max_bytes}: {inner_size}"
+                    )
+                inner_payload = package.read_entry_range(inner, 0, inner_size)
+                if len(inner_payload) != inner_size:
+                    raise DpFileListProbeError("short inner DpFileList read")
+                metadata.update({
+                    "outer_wrapper_type": "xbox_360_stfs",
+                    "stfs_magic": package.magic,
+                    "stfs_title_id": f"0x{package.title_id:08X}",
+                    "stfs_content_type": package.content_type,
+                    "stfs_layout": package.layout,
+                    "stfs_display_name": package.display_name,
+                    "stfs_file_count": len(files),
+                    "inner_member": str(inner.get("name", "")),
+                    "inner_member_size": inner_size,
+                    "inner_member_sha256": hashlib.sha256(inner_payload).hexdigest(),
+                    "inner_stfs_block_hashes_verified": True,
+                })
+                return inner_payload, metadata
+
+    metadata.update({
+        "outer_wrapper_type": "raw_dpfilelist_payload",
+        "inner_member": info.filename,
+        "inner_member_size": len(payload),
+        "inner_member_sha256": hashlib.sha256(payload).hexdigest(),
+    })
+    return payload, metadata
 
 
 def classify_payload_prefix(prefix: bytes) -> str:
