@@ -54,8 +54,8 @@ for (name, renderParent, directionVector) in [
                 name: by_name[name]["reference_position"]
                 for name in ("skf_eye_l", "skf_eye_r")
             },
-            "source_bone_rows": 20,
-            "source_face_rows": 20,
+            "bone_rows": 20,
+            "face_rows": 20,
         }
         body_by_name = {
             "sk_belly": {"name":"sk_belly","index":0,"parent_index":-1},
