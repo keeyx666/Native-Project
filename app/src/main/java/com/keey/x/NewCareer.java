@@ -335,6 +335,9 @@ public final class NewCareer {
 
         JSONObject clubs = new JSONObject();
         JSONObject worldPlayers = new JSONObject();
+        // Preserve only source-save roster records for presentation/analysis screens.
+        // Generated KeeyX fillers are never copied into this catalog.
+        JSONObject sourceRosters = new JSONObject();
         JSONArray rows = new JSONArray();
         JSONArray squadList = new JSONArray();
         JSONArray order = new JSONArray();
@@ -352,6 +355,33 @@ public final class NewCareer {
             double payroll = 0;
             List<JSONObject> real = realSquad(o.sourceWorld, sourceClubId(o.sourceWorld, lg.clubs[c], cid));
             if (real.size() >= SQUAD_SIZE) completeOfficialClubCount++;
+            if (o.sourceWorld != null && !real.isEmpty()) {
+                JSONArray sourcePlayers = new JSONArray();
+                for (JSONObject sourcePlayer : real) {
+                    if (sourcePlayer == null) continue;
+                    int sourcePos = recPos(sourcePlayer, -1);
+                    JSONObject entry = new JSONObject()
+                            .put("name", sourcePlayer.optString("name", "").trim())
+                            .put("position", sourcePos >= 0 && sourcePos < GameData.POS.length
+                                    ? GameData.POS[sourcePos] : "")
+                            .put("overall", recOvr(sourcePlayer))
+                            .put("age", sourcePlayer.optInt("age", 0));
+                    Object sourceId = sourcePlayer.opt("id");
+                    Object sourceCard = sourcePlayer.opt("card");
+                    if (sourceId != null && sourceId != JSONObject.NULL)
+                        entry.put("source_player_id", String.valueOf(sourceId));
+                    if (sourceCard != null && sourceCard != JSONObject.NULL)
+                        entry.put("source_card_id", String.valueOf(sourceCard));
+                    sourcePlayers.put(entry);
+                }
+                if (sourcePlayers.length() > 0) {
+                    sourceRosters.put(String.valueOf(cid), new JSONObject()
+                            .put("club_name", lg.clubs[c])
+                            .put("source_player_count", real.size())
+                            .put("complete_30", real.size() >= SQUAD_SIZE)
+                            .put("players", sourcePlayers));
+                }
+            }
             int count = SQUAD_SIZE;
             for (int k = 0; k < count; k++) {
                 // Preserve official records where available; fill only missing slots with a KeeyX template.
@@ -500,6 +530,10 @@ public final class NewCareer {
 
         JSONObject meta = new JSONObject()
                 .put("iml_world_v1", world.toString())
+                .put("iml_source_rosters_v1", new JSONObject()
+                        .put("schema_version", 1)
+                        .put("source_policy", "official-save-source-only")
+                        .put("clubs", sourceRosters).toString())
                 .put("my_league_state_v1", state.toString())
                 .put("iml_finance_v1", finance.toString())
                 .put("iml_coach_v1", coachObj.toString())
