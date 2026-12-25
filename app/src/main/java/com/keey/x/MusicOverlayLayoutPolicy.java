@@ -1,0 +1,35 @@
+package com.keey.x;
+
+/**
+ * Bounds and glass opacity for the compact floating Music Player.
+ * Dimensions are derived from the safe decor viewport, not the full display,
+ * so status/navigation bars and cutouts remain outside the panel.
+ */
+public final class MusicOverlayLayoutPolicy {
+    private MusicOverlayLayoutPolicy() { }
+
+    public static int panelWidthPx(int safeWidthPx, boolean landscape, float density) {
+        if (safeWidthPx <= 0 || density <= 0f || Float.isNaN(density) || Float.isInfinite(density)) return 1;
+        float ratio = landscape ? 0.36f : 0.72f;
+        float maxWidthDp = landscape ? 420f : 420f;
+        int preferred = Math.round(safeWidthPx * ratio);
+        int maximum = Math.max(1, Math.round(maxWidthDp * density));
+        return Math.max(1, Math.min(safeWidthPx, Math.min(preferred, maximum)));
+    }
+
+    public static int panelHeightPx(int safeHeightPx, boolean landscape, float density) {
+        if (safeHeightPx <= 0 || density <= 0f || Float.isNaN(density) || Float.isInfinite(density)) return 1;
+        float ratio = landscape ? 0.88f : 0.72f;
+        float maxHeightDp = landscape ? 680f : 720f;
+        int preferred = Math.round(safeHeightPx * ratio);
+        int maximum = Math.max(1, Math.round(maxHeightDp * density));
+        return Math.max(1, Math.min(safeHeightPx, Math.min(preferred, maximum)));
+    }
+
+    /** Alpha for the panel surface. Glass is VIP-only and uses the saved transparency slider. */
+    public static int panelOpacityAlpha(boolean glassEnabled, int transparencyPercent) {
+        if (!glassEnabled) return 255;
+        int transparency = Math.max(0, Math.min(85, transparencyPercent));
+        return Math.max(38, Math.min(255, Math.round(255f * (100 - transparency) / 100f)));
+    }
+}
