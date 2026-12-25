@@ -345,6 +345,17 @@ public final class GameShell {
         return screens.length == 0 ? "Ikhtisar" : screens[0];
     }
 
+    /** Keep navigation on a real tab even when a stale/deep-link key is supplied. */
+    static String normalizeTab(String section, String requestedTab) {
+        String[] allowed = tabs(section);
+        if (requestedTab != null) {
+            for (String candidate : allowed) {
+                if (candidate.equals(requestedTab)) return requestedTab;
+            }
+        }
+        return defaultTab(section);
+    }
+
     /** Accept only a known world route; a missing or stale value opens the selector. */
     static String startupSection(String savedWorld) {
         String route = canonicalSectionKey(savedWorld);
@@ -370,8 +381,7 @@ public final class GameShell {
 
     public void open(String sectionKey, String tabKey) {
         section = canonicalSectionKey(sectionKey);
-        String[] tabs = tabs(section);
-        tab = tabKey != null ? tabKey : defaultTab(section);
+        tab = normalizeTab(section, tabKey);
         if (isWorldSection(section)) {
             a.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
                     .putString(PREF_LAST_WORLD, section).apply();
