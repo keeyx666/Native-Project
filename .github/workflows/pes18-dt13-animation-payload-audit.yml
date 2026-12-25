@@ -10,13 +10,19 @@ on:
       - tools/pes_model/pes18_dt13_animation_extract.py
       - tools/pes_model/tests/test_pes18_x360_gani_probe.py
       - tools/pes_model/tests/test_pes18_dt13_animation_extract.py
+      - tools/pes_model/tests/test_pes18_x360_dt13_face_audit.py
+      - docs/phases/PHASE399_PES18_X360_DT13_FACE_ANIMATION_AND_SKELETON_AUDIT.md
+      - docs/phases/data/PHASE399_DT13_X36_CPK_INVENTORY.csv
+      - docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv
+      - docs/phases/data/PHASE399_DT13_X36_FACE_GANI_SUMMARY.csv
+      - docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: pes18-dt13-animation-payload-audit-${ github.run_id }
+  group: pes18-dt13-animation-payload-audit-${{ github.run_id }}
   cancel-in-progress: false
 
 jobs:
@@ -29,7 +35,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile tools and run bounded parser tests
+      - name: Compile tools and run bounded plus Phase399 evidence tests
         run: |
           set -euo pipefail
           python -m py_compile \
@@ -41,7 +47,8 @@ jobs:
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_x360_gani_probe \
             tools.pes_model.tests.test_pes18_dt13_animation_extract \
-            tools.pes_model.tests.test_pes18_dt10_database_extract
+            tools.pes_model.tests.test_pes18_dt10_database_extract \
+            tools.pes_model.tests.test_pes18_x360_dt13_face_audit
 
       - name: Download only the direct DT13 Release asset
         run: |
@@ -55,7 +62,7 @@ jobs:
             | sha256sum --check -
           test "$(stat -c %s work/dt13_x36.cpk)" = "25397832"
 
-      - name: Extract bounded GANI ASK FRIG MTAR payloads and audit
+      - name: Verify bounded GANI ASK FRIG MTAR payload hashes and audit
         run: |
           set -euo pipefail
           python tools/pes_model/pes18_dt13_animation_extract.py \
