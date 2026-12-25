@@ -137,6 +137,10 @@ def analyze_hierarchy(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[s
         "structural_model_validated": bool(model.get("validated")),
         "model_version": model.get("model_version"),
         "bone_name_count": len(model_names),
+        "model_palette_bones_in_file_order": [
+            {"model_palette_index": index, "name": name}
+            for index, name in enumerate(model_names)
+        ],
         "bone_matrix_count": model.get("bone_matrix_count"),
         "geometry_count": model.get("geometry_count"),
         "mesh_count": model.get("mesh_count"),
