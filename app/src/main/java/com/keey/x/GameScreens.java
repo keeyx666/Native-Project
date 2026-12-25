@@ -850,7 +850,7 @@ public final class GameScreens implements GameShell.Renderer {
         card.setPadding(ui.dp(16), ui.dp(16), ui.dp(16), ui.dp(16));
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
         bg.setColor(ui.PANEL);
-        bg.setCornerRadius(ui.dp(18));
+        bg.setCornerRadius(ui.dp(6));
         bg.setStroke(Math.max(1, ui.dp(1)), ui.LINE);
         card.setBackground(bg);
 
@@ -8789,7 +8789,7 @@ public final class GameScreens implements GameShell.Renderer {
                     13, 0xFF0B1220, true);
             pill.setPadding(ui.dp(8), ui.dp(2), ui.dp(8), ui.dp(2));
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setCornerRadius(ui.dp(10));
+            bg.setCornerRadius(ui.dp(4));
             bg.setColor(pillColor);
             pill.setBackground(bg);
             row.addView(pill);
@@ -9065,7 +9065,7 @@ public final class GameScreens implements GameShell.Renderer {
             View sw = new View(a);
             android.graphics.drawable.GradientDrawable d = new android.graphics.drawable.GradientDrawable();
             d.setColor(shown);
-            d.setCornerRadius(ui.dp(10));
+            d.setCornerRadius(ui.dp(4));
             d.setStroke(ui.dp(1), 0x55FFFFFF);
             sw.setBackground(d);
             row.addView(sw, new LinearLayout.LayoutParams(ui.dp(36), ui.dp(36)));
