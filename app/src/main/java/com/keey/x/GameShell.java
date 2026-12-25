@@ -1255,7 +1255,19 @@ public final class GameShell {
             grid.addView(actions.get(i), lp);
         }
         refreshStatus();
-        return grid;
+
+        // A compact, truthful status strip mirrors the console header: VIP/account plus
+        // the active career's real GM budget (never placeholder coin/diamond balances).
+        LinearLayout stack = ui.vbox();
+        LinearLayout statusLine = ui.hbox();
+        statusLine.setGravity(Gravity.CENTER_VERTICAL);
+        statusLine.setPadding(ui.dp(14), ui.dp(2), ui.dp(14), ui.dp(1));
+        statusLine.addView(statusChips(), new LinearLayout.LayoutParams(0, -2, 1f));
+        statusLine.addView(roundIcon("person", "Akun KeeyX",
+                v -> open("settings", "Akun")), new LinearLayout.LayoutParams(ui.dp(28), ui.dp(28)));
+        stack.addView(statusLine, new LinearLayout.LayoutParams(-1, -2));
+        stack.addView(grid, new LinearLayout.LayoutParams(-1, -2));
+        return stack;
     }
 
     private android.widget.Button headerButton(String label) {
@@ -1513,8 +1525,8 @@ public final class GameShell {
             NativeCareerRepository r = NativeCareerRepository.of(d);
             JSONObject s = r.summary();
             LinearLayout pill = ui.hbox();
-            pill.setBackground(ui.rect(KxUi.alpha(0xFFFFFFFF, 0.04f), 18, ui.LINE));
-            pill.setPadding(ui.dp(12), ui.dp(6), ui.dp(12), ui.dp(6));
+            pill.setBackground(ui.rect(KxUi.alpha(0xFFFFFFFF, 0.04f), 4, ui.LINE));
+            pill.setPadding(ui.dp(9), ui.dp(4), ui.dp(9), ui.dp(4));
             pill.addView(ui.caps(shortLeague(SeasonData.of(r).myLeagueName()), 9.5f, ui.MUTED));
             int myRank = SeasonData.of(r).displayRank();
             TextView rk = ui.led("#" + (myRank > 0 ? String.valueOf(myRank) : "-"), 15, KxUi.LED);
