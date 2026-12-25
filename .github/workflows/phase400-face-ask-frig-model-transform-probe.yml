@@ -86,7 +86,7 @@ jobs:
           python - <<'PY'
           import csv, hashlib, itertools, json, math, pathlib, struct
           from tools.pes_model.pes18_x360_phase400_ask_layout import parse_ask_bytes
-          from tools.pes_model.pes2018_face_model_body_skl_matrix_crosswalk import parse_model, _matrix3x4
+          from tools.pes_model.pes2018_face_model_body_skl_matrix_crosswalk import parse_model, _matrix3x4, inverse_orthonormal_affine
           from tools.pes_model.dt_cpk_face_v19_mesh_geometry_audit import decode_wesys
 
           root = pathlib.Path(".")
@@ -119,6 +119,45 @@ jobs:
           if len(model_names) != 40 or len(matrices) != 40:
               raise SystemExit("expected exactly 40 FACE v19 names and matrices")
           model_by_name = {name: _matrix3x4(values) for name, values in zip(model_names, matrices)}
+
+          def as4(matrix):
+              return [list(matrix[0]), list(matrix[1]), list(matrix[2]), [0.0, 0.0, 0.0, 1.0]]
+
+          def multiply4(a, b):
+              return [[sum(a[i][k] * b[k][j] for k in range(4)) for j in range(4)] for i in range(4)]
+
+          def inverse_rigid4(m):
+              out = [[1.0 if i == j else 0.0 for j in range(4)] for i in range(4)]
+              for i in range(3):
+                  for j in range(3):
+                      out[i][j] = m[j][i]
+                  out[i][3] = -sum(m[j][i] * m[j][3] for j in range(3))
+              return out
+
+          model_globals = {
+              name: as4(inverse_orthonormal_affine(matrix))
+              for name, matrix in model_by_name.items()
+          }
+          ask_global = {}
+          for bone in anim["bones"]:
+              target_name = "sk_head" if bone["name"] == "skf_head" else bone["name"]
+              if target_name in model_globals:
+                  ask_global[bone["name"]] = model_globals[target_name]
+          ask_local_matrices = {}
+          for bone in anim["bones"]:
+              name = bone["name"]
+              if name not in ask_global:
+                  continue
+              parent_index = bone["parent_index"]
+              if parent_index < 0:
+                  ask_local_matrices[name] = ask_global[name]
+              else:
+                  parent_name = anim["bones"][parent_index]["name"]
+                  if parent_name not in ask_global:
+                      continue
+                  ask_local_matrices[name] = multiply4(
+                      inverse_rigid4(ask_global[parent_name]), ask_global[name]
+                  )
 
           csv_path = root / "docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv"
           with csv_path.open("r", encoding="utf-8", newline="") as stream:
@@ -213,8 +252,44 @@ jobs:
                               "within_5deg": sum(e <= 5.0 for e in errors),
                           })
               conventions.sort(key=lambda x:(x["median_angle_degrees"],x["p90_angle_degrees"],x["max_angle_degrees"]))
-              return {"unit_rows":row_details,"quaternion_hypothesis_ranked":conventions[:8],
-                      "comparison_bones":[x[1] for x in comparisons]}
+              local_conventions = []
+              for perm in itertools.permutations(range(4)):
+                  for transpose in (False, True):
+                      errors = []
+                      for index, (unit, (bone_index, bone_name)) in enumerate(sorted(units.items())):
+                          if bone_index is None or bone_name not in ask_local_matrices:
+                              continue
+                          values = rows[index]["values_f32_be"]
+                          if math.sqrt(sum(value * value for value in values)) < 1e-12:
+                              continue
+                          local = ask_local_matrices[bone_name]
+                          target_matrix = [
+                              [local[c][r] if transpose else local[r][c] for c in range(3)]
+                              for r in range(3)
+                          ]
+                          error = angle_degrees(values[list(perm[i]) for i in range(4)], quat_from_matrix(target_matrix))
+                          if error is not None:
+                              errors.append(error)
+                      if errors:
+                          ordered = sorted(errors)
+                          local_conventions.append({
+                              "component_permutation_to_xyzw": list(perm),
+                              "matrix_transposed": transpose,
+                              "compared_bones": len(errors),
+                              "median_angle_degrees": ordered[len(ordered)//2],
+                              "p90_angle_degrees": ordered[min(len(ordered)-1, math.ceil(0.90*len(ordered))-1)],
+                              "max_angle_degrees": max(errors),
+                              "within_1deg": sum(error <= 1.0 for error in errors),
+                              "within_5deg": sum(error <= 5.0 for error in errors),
+                          })
+              local_conventions.sort(key=lambda x:(x["median_angle_degrees"],x["p90_angle_degrees"],x["max_angle_degrees"]))
+              return {
+                  "unit_rows":row_details,
+                  "quaternion_hypothesis_ranked":conventions[:8],
+                  "ask_local_quaternion_hypothesis_ranked":local_conventions[:8],
+                  "comparison_bones":[x[1] for x in comparisons],
+                  "ask_local_comparison_bone_count":len(ask_local_matrices),
+              }
 
           report = {
               "format":"keeyx-pes18-x360-phase400-ask-frig-model-transform-probe-v1",
