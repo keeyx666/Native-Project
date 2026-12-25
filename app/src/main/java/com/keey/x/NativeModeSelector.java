@@ -1,6 +1,9 @@
 package com.keey.x;
 
 import android.app.Activity;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.RectF;
 import android.graphics.Typeface;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -95,8 +98,11 @@ public final class NativeModeSelector {
         heroBg.setCornerRadius(dp(activity, 9));
         heroBg.setStroke(dp(activity, 1), mix(line, accent, 0.48f));
         hero.setBackground(heroBg);
+        hero.setClipToOutline(true);
         hero.setPadding(dp(activity, 18), dp(activity, wideLayout ? 15 : 18),
                 dp(activity, 18), dp(activity, wideLayout ? 15 : 18));
+        hero.addView(new StadiumBackdrop(activity, accent),
+                new FrameLayout.LayoutParams(-1, -1));
         LinearLayout heroContent = new LinearLayout(activity);
         heroContent.setOrientation(LinearLayout.VERTICAL);
         TextView eyebrow = label(activity, "ONE PLATFORM  ·  THREE DISTINCT WORLDS", 9.5f, accent, true);
@@ -227,7 +233,8 @@ public final class NativeModeSelector {
         description.setLineSpacing(dp(a, 1), 1f);
         description.setMaxLines(horizontal ? 3 : 2);
         description.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        LinearLayout.LayoutParams descriptionLp = new LinearLayout.LayoutParams(-1, 0, 1f);
+        LinearLayout.LayoutParams descriptionLp = new LinearLayout.LayoutParams(
+                -1, horizontal ? 0 : -2, horizontal ? 1f : 0f);
         card.addView(description, descriptionLp);
 
         LinearLayout bottom = new LinearLayout(a);
@@ -259,6 +266,49 @@ public final class NativeModeSelector {
             lp.bottomMargin = dp(a, 8);
         }
         parent.addView(card, lp);
+    }
+
+    /** Subtle stadium roof and floodlight lines, drawn in the active KeeyX accent. */
+    private static final class StadiumBackdrop extends View {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final int accent;
+
+        StadiumBackdrop(Activity a, int accent) {
+            super(a);
+            this.accent = accent;
+            setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        }
+
+        @Override protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            float w = getWidth(), h = getHeight();
+            if (w <= 0f || h <= 0f) return;
+            float d = getResources().getDisplayMetrics().density;
+
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeWidth(Math.max(1f, d));
+            paint.setColor(KxUi.alpha(accent, 0.20f));
+            RectF roof = new RectF(-w * 0.14f, h * 0.18f, w * 1.14f, h * 1.75f);
+            canvas.drawArc(roof, 205f, 130f, false, paint);
+            RectF inner = new RectF(w * 0.05f, h * 0.34f, w * 0.95f, h * 1.58f);
+            paint.setColor(KxUi.alpha(accent, 0.10f));
+            canvas.drawArc(inner, 205f, 130f, false, paint);
+
+            paint.setStrokeWidth(Math.max(1f, d * 1.2f));
+            paint.setColor(KxUi.alpha(accent, 0.16f));
+            canvas.drawLine(w * 0.04f, h * 0.18f, w * 0.27f, h * 0.75f, paint);
+            canvas.drawLine(w * 0.96f, h * 0.18f, w * 0.73f, h * 0.75f, paint);
+
+            paint.setStyle(Paint.Style.FILL);
+            paint.setColor(KxUi.alpha(accent, 0.15f));
+            canvas.drawCircle(w * 0.07f, h * 0.18f, 3.2f * d, paint);
+            canvas.drawCircle(w * 0.93f, h * 0.18f, 3.2f * d, paint);
+            paint.setTextAlign(Paint.Align.CENTER);
+            paint.setTypeface(Typeface.create("sans-serif-black", Typeface.BOLD));
+            paint.setTextSize(h * 0.86f);
+            paint.setColor(KxUi.alpha(accent, 0.055f));
+            canvas.drawText("X", w * 0.82f, h * 0.92f, paint);
+        }
     }
 
     private static GradientDrawable pill(Activity a, int fill, int stroke) {
