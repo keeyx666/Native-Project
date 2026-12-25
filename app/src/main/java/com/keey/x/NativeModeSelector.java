@@ -62,7 +62,7 @@ public final class NativeModeSelector {
         brandCopy.setPadding(shared.dp(10), 0, 0, 0);
         brandCopy.addView(ds.eyebrow("KEEYX FOOTBALL SYSTEM"));
         brandCopy.addView(ds.text("Three Worlds, One Universe", 12, shared.TEXT, true),
-                shared.design().page(false).getLayoutParams());
+                topMargin(shared, 3));
         LinearLayout.LayoutParams copyLp = new LinearLayout.LayoutParams(0, -2, 1f);
         brand.addView(brandCopy, copyLp);
 
