@@ -37,7 +37,9 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.animation.OvershootInterpolator;
+import android.widget.FrameLayout;
 import android.widget.LinearLayout;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 /**
@@ -58,9 +60,16 @@ public class VolumeService extends Service {
     private AudioManager audio;
     private SharedPreferences prefs;
     private LinearLayout root;
-    private View ball;
-    private TextView up, down;
+    private KxMusicOverlay.Disc ball;
+    private FrameLayout up, down;
     private WindowManager.LayoutParams lp;
+    private FrameLayout volumePanel;
+    private WindowManager.LayoutParams volumePanelLp;
+    private SeekBar volumeSeek;
+    private KxIconView muteIcon;
+    private TextView volumeValue;
+    private boolean mutedBeforePanel;
+    private final Runnable playbackDockSync = () -> { if (ready) updateMusicDock(); };
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable collapse = new Runnable() { public void run() { setOpen(false); } };
     private boolean open = false;
@@ -254,21 +263,28 @@ public class VolumeService extends Service {
         audio = (AudioManager) getSystemService(AUDIO_SERVICE);
         prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
 
-        ball = new View(this);
+        // One horizontal dock: volume / playable turntable / full music panel.
+        ball = new KxMusicOverlay.Disc(this);
+        ball.setLayerType(View.LAYER_TYPE_HARDWARE, null);
         ball.setClickable(true);
-        ball.setContentDescription("Ketuk untuk panel volume Android, tahan untuk pemutar musik KeeyX, geser untuk memindahkan");
-        ball.setOnClickListener(v -> showSystemVolumeUi());
-        up = label("+");
-        down = label("−");
+        ball.setContentDescription("KeeyX vinyl. Ketuk untuk putar atau jeda, tahan untuk membuka panel musik, geser untuk memindahkan dock");
+        ball.setOnClickListener(v -> toggleDockPlayback());
         ball.setOnTouchListener(new CombinedTouch());
-        up.setOnTouchListener(new Touch(true, new Runnable() {
-            public void run() { adjust(AudioManager.ADJUST_RAISE); } }));
-        down.setOnTouchListener(new Touch(true, new Runnable() {
-            public void run() { adjust(AudioManager.ADJUST_LOWER); } }));
+
+        up = dockButton("vol", "Buka kontrol volume", this::showVolumePanel);
+        down = dockButton("music", "Buka panel musik KeeyX", this::launchMusicPanel);
+
         root = new LinearLayout(this);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.addView(ball);
+        root.setOrientation(LinearLayout.HORIZONTAL);
+        root.setGravity(Gravity.CENTER);
+        root.setClipChildren(false);
+        root.setClipToPadding(false);
+        root.setPadding(dp(5), dp(5), dp(5), dp(5));
         root.addView(up);
+        LinearLayout.LayoutParams vinylLp = new LinearLayout.LayoutParams(-2, -2);
+        vinylLp.leftMargin = dp(dockGap());
+        vinylLp.rightMargin = dp(dockGap());
+        root.addView(ball, vinylLp);
         root.addView(down);
 
         lp = new WindowManager.LayoutParams(
@@ -289,8 +305,12 @@ public class VolumeService extends Service {
         lastHeight = screenHeight();
         wm.addView(root, lp);
         ready = true;
-        applyStyle();
         prefs.registerOnSharedPreferenceChangeListener(listener);
+        MusicPlaybackService.addPlaybackStateListener(playbackDockSync);
+        getSharedPreferences(KxMusicOverlay.POS, MODE_PRIVATE)
+                .registerOnSharedPreferenceChangeListener(musicModelListener);
+        updateMusicDock();
+        applyStyle();
         if ("album".equals(prefs.getString("logo_src", "club")) || "album".equals(prefs.getString("cmode", "app")))
             h.postDelayed(albumWatch, 1200);
     }
@@ -448,20 +468,236 @@ public class VolumeService extends Service {
     }
 
     /** Ketuk tombol gabungan meminta panel volume Android tanpa mengubah level audio. */
-    private void showSystemVolumeUi() {
-        if (audio == null) return;
+    private FrameLayout dockButton(String iconName, String description, Runnable action) {
+        FrameLayout button = new FrameLayout(this);
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{KxUi.mix(colorA(), 0xFF18243A, 0.48f), 0xFF0A101C});
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(colorA(), 0.82f));
+        button.setBackground(bg);
+        button.setElevation(dp(5));
+        KxIconView icon = new KxIconView(this, iconName, 0xFFF1F6FF);
+        button.addView(icon, new FrameLayout.LayoutParams(-1, -1));
+        button.setContentDescription(description);
+        button.setFocusable(true);
+        button.setClickable(true);
+        button.setOnClickListener(v -> { KxHaptics.tick(v); action.run(); });
+        return button;
+    }
+
+    private final SharedPreferences.OnSharedPreferenceChangeListener musicModelListener =
+            (shared, key) -> { if (KxMusicModelView.PREF_KEY.equals(key)) updateMusicDock(); };
+
+    private int dockGap() { return Math.max(2, Math.min(12, prefs == null ? 4 : prefs.getInt("dock_gap", 4))); }
+    private int dockWidth() { int s = sizePx(); return s * 3 + dp(dockGap() * 2) + dp(10); }
+
+    private void updateMusicDock() {
+        if (ball == null || !ready) return;
         try {
-            audio.adjustStreamVolume(AudioManager.STREAM_MUSIC,
-                    AudioManager.ADJUST_SAME, AudioManager.FLAG_SHOW_UI);
+            SharedPreferences modelPrefs = getSharedPreferences(KxMusicOverlay.POS, MODE_PRIVATE);
+            String model = modelPrefs.getString(KxMusicModelView.PREF_KEY, "vinyl");
+            ball.setModel(model == null || model.trim().isEmpty() ? "vinyl" : model);
+            ball.setAccent(colorA());
+            MusicNow.Snap snap = MusicNow.poll(this, false);
+            ball.setArt(snap == null ? null : snap.art);
+            ball.setPlaying(MusicPlaybackService.isPlaying());
         } catch (RuntimeException ignored) {
-            // Beberapa ROM menolak perintah panel sistem; tombol volume tetap aman dan tidak mengubah level.
+            ball.setPlaying(MusicPlaybackService.isPlaying());
         }
     }
 
+    private void toggleDockPlayback() {
+        boolean playing = MusicPlaybackService.isPlaying();
+        MusicPlaybackService.command(this,
+                playing ? MusicPlaybackService.ACTION_PAUSE : MusicPlaybackService.ACTION_PLAY);
+        h.postDelayed(playbackDockSync, 180);
+    }
+
     private void adjust(int dir) {
-        // Floating +/- controls Android's shared media stream, just like hardware keys.
-        if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0);
-        showBar();
+        if (audio == null) return;
+        audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0);
+        updateVolumePanel();
+    }
+
+    private boolean streamMuted() {
+        if (audio == null) return false;
+        if (Build.VERSION.SDK_INT >= 23) {
+            try { return audio.isStreamMute(AudioManager.STREAM_MUSIC); }
+            catch (RuntimeException ignored) { }
+        }
+        return audio.getStreamVolume(AudioManager.STREAM_MUSIC) <= 0;
+    }
+
+    private void toggleMute() {
+        if (audio == null) return;
+        int stream = AudioManager.STREAM_MUSIC;
+        int current = audio.getStreamVolume(stream);
+        if (!streamMuted()) {
+            if (current > 0) prefs.edit().putInt("last_unmuted_volume", current).apply();
+            if (Build.VERSION.SDK_INT >= 23) {
+                try { audio.adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, 0); }
+                catch (RuntimeException ignored) { audio.setStreamVolume(stream, 0, 0); }
+            } else audio.setStreamVolume(stream, 0, 0);
+        } else {
+            int restore = Math.max(1, Math.min(audio.getStreamMaxVolume(stream),
+                    prefs.getInt("last_unmuted_volume", Math.max(1, audio.getStreamMaxVolume(stream) * 2 / 3))));
+            if (Build.VERSION.SDK_INT >= 23) {
+                try { audio.adjustStreamVolume(stream, AudioManager.ADJUST_UNMUTE, 0); }
+                catch (RuntimeException ignored) { }
+            }
+            if (audio.getStreamVolume(stream) == 0) audio.setStreamVolume(stream, restore, 0);
+        }
+        updateVolumePanel();
+    }
+
+    private void showVolumePanel() {
+        if (!ready || wm == null) return;
+        if (volumePanel != null) { closeVolumePanel(); return; }
+        FrameLayout frame = new FrameLayout(this);
+        GradientDrawable surface = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{0xF51B2940, 0xF50A1220});
+        surface.setCornerRadius(dp(13));
+        surface.setStroke(Math.max(1, dp(1)), KxUi.alpha(colorA(), 0.88f));
+        frame.setBackground(surface);
+        frame.setElevation(dp(14));
+        frame.setPadding(dp(12), dp(10), dp(12), dp(10));
+
+        LinearLayout column = new LinearLayout(this);
+        column.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout heading = new LinearLayout(this);
+        heading.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = label("KeeyX  /  VOLUME");
+        title.setTextSize(12f);
+        title.setTextColor(0xFFF2F6FF);
+        heading.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView close = label("×");
+        close.setTextSize(22f);
+        close.setGravity(Gravity.CENTER);
+        close.setContentDescription("Tutup kontrol volume");
+        close.setOnClickListener(v -> closeVolumePanel());
+        heading.addView(close, new LinearLayout.LayoutParams(dp(30), dp(28)));
+        column.addView(heading);
+
+        LinearLayout controls = new LinearLayout(this);
+        controls.setGravity(Gravity.CENTER_VERTICAL);
+        controls.setPadding(0, dp(7), 0, 0);
+        TextView minus = label("−");
+        minus.setTextSize(21f);
+        minus.setGravity(Gravity.CENTER);
+        minus.setOnClickListener(v -> adjust(AudioManager.ADJUST_LOWER));
+        controls.addView(minus, new LinearLayout.LayoutParams(dp(30), dp(38)));
+        volumeSeek = new SeekBar(this);
+        volumeSeek.setMax(Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC)));
+        volumeSeek.setProgress(audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+        volumeSeek.setProgressTintList(android.content.res.ColorStateList.valueOf(colorA()));
+        volumeSeek.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(0x665B6A80));
+        volumeSeek.setThumbTintList(android.content.res.ColorStateList.valueOf(0xFFF3F7FF));
+        controls.addView(volumeSeek, new LinearLayout.LayoutParams(0, dp(38), 1f));
+        TextView plus = label("+");
+        plus.setTextSize(20f);
+        plus.setGravity(Gravity.CENTER);
+        plus.setOnClickListener(v -> adjust(AudioManager.ADJUST_RAISE));
+        controls.addView(plus, new LinearLayout.LayoutParams(dp(30), dp(38)));
+        muteIcon = new KxIconView(this, streamMuted() ? "volmute" : "vol", 0xFFF3F7FF);
+        FrameLayout mute = new FrameLayout(this);
+        mute.setBackground(dockButtonBackground());
+        mute.addView(muteIcon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
+        mute.setContentDescription("Mute atau nyalakan suara");
+        mute.setOnClickListener(v -> toggleMute());
+        LinearLayout.LayoutParams muteLp = new LinearLayout.LayoutParams(dp(38), dp(38));
+        muteLp.leftMargin = dp(5);
+        controls.addView(mute, muteLp);
+        column.addView(controls);
+
+        volumeValue = label("");
+        volumeValue.setTextSize(10f);
+        volumeValue.setTextColor(0xFFB9C7D9);
+        volumeValue.setGravity(Gravity.END);
+        column.addView(volumeValue);
+
+        volumeSeek.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+            @Override public void onProgressChanged(SeekBar seek, int value, boolean fromUser) {
+                if (fromUser && audio != null) {
+                    audio.setStreamVolume(AudioManager.STREAM_MUSIC, value, 0);
+                    refreshVolumeLabels();
+                }
+            }
+            @Override public void onStartTrackingTouch(SeekBar seek) { }
+            @Override public void onStopTrackingTouch(SeekBar seek) { }
+        });
+        frame.addView(column, new FrameLayout.LayoutParams(-1, -2));
+        frame.setOnTouchListener((v, event) -> {
+            if (event.getActionMasked() == MotionEvent.ACTION_OUTSIDE) {
+                closeVolumePanel();
+                return true;
+            }
+            return false;
+        });
+        volumePanel = frame;
+        int width = dp(276);
+        int height = dp(104);
+        volumePanelLp = new WindowManager.LayoutParams(width, height,
+                WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+                WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH,
+                PixelFormat.TRANSLUCENT);
+        volumePanelLp.gravity = Gravity.TOP | Gravity.START;
+        int maxX = Math.max(0, screenWidth() - width - dp(8));
+        volumePanelLp.x = Math.max(dp(8), Math.min(maxX, lp.x + dockWidth() / 2 - width / 2));
+        int above = lp.y - height - dp(10);
+        volumePanelLp.y = above > dp(8) ? above : Math.min(screenHeight() - height - dp(8), lp.y + sizePx() + dp(10));
+        try {
+            wm.addView(volumePanel, volumePanelLp);
+            open = true;
+            updateVolumePanel();
+        } catch (RuntimeException denied) {
+            volumePanel = null;
+            volumePanelLp = null;
+            open = false;
+        }
+    }
+
+    private GradientDrawable dockButtonBackground() {
+        GradientDrawable bg = new GradientDrawable();
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setColor(KxUi.alpha(colorA(), 0.18f));
+        bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(colorA(), 0.8f));
+        return bg;
+    }
+
+    private void updateVolumePanel() {
+        if (volumePanel == null || audio == null) return;
+        int max = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        int current = Math.max(0, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+        if (volumeSeek != null) {
+            volumeSeek.setMax(max);
+            volumeSeek.setProgress(current);
+        }
+        if (muteIcon != null) muteIcon.setIcon(streamMuted() ? "volmute" : "vol");
+        refreshVolumeLabels();
+    }
+
+    private void refreshVolumeLabels() {
+        if (volumeValue == null || audio == null) return;
+        int max = Math.max(1, audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC));
+        int current = Math.max(0, audio.getStreamVolume(AudioManager.STREAM_MUSIC));
+        volumeValue.setText(streamMuted() ? "Muted" : Math.round(current * 100f / max) + "%");
+    }
+
+    private void closeVolumePanel() {
+        if (volumePanel != null) {
+            try { if (volumePanel.getParent() != null) wm.removeView(volumePanel); }
+            catch (RuntimeException ignored) { }
+        }
+        volumePanel = null;
+        volumePanelLp = null;
+        volumeSeek = null;
+        muteIcon = null;
+        volumeValue = null;
+        open = false;
     }
 
     // ---------- bar volume sendiri (tidak bisa disentuh, jadi tidak menghalangi layar di bawahnya) ----------
@@ -526,8 +762,12 @@ public class VolumeService extends Service {
     }
 
     // ---------- ukuran & posisi ----------
-    private int sizePx() { return Math.max(dp(16), dp(Math.max(32, Math.min(96, prefs.getInt("size", 48))))); }
-    /** Persentase tombol yang tetap terlihat saat menempel di tepi layar. */
+    private int sizePx() {
+        int preset = prefs.getInt("dock_size", 1);
+        int size = preset == 0 ? 40 : preset == 2 ? 56 : prefs.getInt("size", 48);
+        return dp(Math.max(36, Math.min(64, size)));
+    }
+    /** Persentase dock yang tetap terlihat saat menempel di tepi layar. */
     private float show() { return Math.max(30, Math.min(100, prefs.getInt("show", 100))) / 100f; }
     private boolean rightSide() { return "right".equals(prefs.getString("side", "right")); }
 
@@ -550,19 +790,20 @@ public class VolumeService extends Service {
     }
 
     private int targetX() {
-        int s = sizePx();
         int w = screenWidth();
-        return rightSide() ? Math.max(0, w - s) : 0;
+        return rightSide() ? Math.max(0, w - dockWidth()) : 0;
     }
 
     private int stackHeight() {
-        return sizePx() * 3 + dp(prefs.getInt("gap", 12));
+        return sizePx() + dp(10);
     }
 
     private int initialY() {
+        if (!prefs.getBoolean("remember_position", true))
+            return Math.max(dp(8), Math.round(screenHeight() * 0.72f));
         float ratio = prefs.getFloat("y_ratio", -1f);
         if (ratio >= 0f) return yFromRatio(ratio);
-        return Math.max(0, prefs.getInt("y", screenHeight() / 3));
+        return Math.max(0, prefs.getInt("y", Math.round(screenHeight() * 0.72f)));
     }
 
     private int yFromRatio(float ratio) {
@@ -576,64 +817,65 @@ public class VolumeService extends Service {
     }
 
     private void applyStyle() {
-        if (!ready) return;
+        if (!ready || root == null) return;
         root.setVisibility(prefs.getBoolean("visible", true) ? View.VISIBLE : View.GONE);
         int width = screenWidth(), height = screenHeight();
         if (width != lastWidth || height != lastHeight) {
             lp.x = targetX();
-            lp.y = yFromRatio(prefs.getFloat("y_ratio", 0.5f));
+            lp.y = prefs.getBoolean("remember_position", true)
+                    ? yFromRatio(prefs.getFloat("y_ratio", 0.72f)) : initialY();
             lastWidth = width;
             lastHeight = height;
         }
         int s = sizePx();
-        boolean bubble = prefs.getBoolean("bubble", true);
-        int gap = dp(prefs.getInt("gap", 12));
-        int hidden = Math.round(s * (1f - show()));
-        root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
-        ball.setBackground(withLogo(skin(0), s, hidden, 0.95f));
-        up.setBackground(skin(1));   // + dan − tanpa gambar supaya tetap jelas terbaca
-        down.setBackground(skin(2));
-        int fg = textColor();
-        up.setTextColor(fg);
-        down.setTextColor(fg);
+        int gap = dp(dockGap());
+        int opacity = Math.max(20, Math.min(100, prefs.getInt("opacity", 80)));
+        int hidden = Math.round(dockWidth() * (1f - show()));
+        root.setAlpha(opacity / 100f);
+        root.setOrientation(LinearLayout.HORIZONTAL);
+        root.setPadding(dp(5), dp(5), dp(5), dp(5));
+        root.setBackgroundColor(0x00000000);
 
+        LinearLayout.LayoutParams iconLp = new LinearLayout.LayoutParams(s, s);
+        up.setLayoutParams(iconLp);
         ball.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-        up.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(s, s);
-        dl.topMargin = gap;
-        down.setLayoutParams(dl);
+        LinearLayout.LayoutParams musicLp = new LinearLayout.LayoutParams(s, s);
+        musicLp.leftMargin = gap;
+        musicLp.rightMargin = 0;
+        down.setLayoutParams(musicLp);
+        setDockButtonStyle(up);
+        setDockButtonStyle(down);
+        ball.setAccent(colorA());
+        ball.setModel(getSharedPreferences(KxMusicOverlay.POS, MODE_PRIVATE)
+                .getString(KxMusicModelView.PREF_KEY, "vinyl"));
+        updateMusicDock();
 
-        for (TextView t : new TextView[]{up, down}) {
-            t.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.5f);
-            t.setGravity(Gravity.CENTER);
-            t.setPadding(0, 0, 0, 0);
-        }
-
-        ball.setVisibility(bubble && !open ? View.VISIBLE : View.GONE);
-        boolean controlsVisible = !bubble || open;
-        up.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
-        down.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
         lp.x = rightSide() ? targetX() + hidden : targetX() - hidden;
         lp.y = Math.min(Math.max(0, lp.y), Math.max(0, screenHeight() - stackHeight()));
-        if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
+        if (root.isAttachedToWindow()) {
+            try { wm.updateViewLayout(root, lp); } catch (RuntimeException ignored) { }
+        }
+        if (volumePanel != null && volumePanelLp != null) {
+            closeVolumePanel();
+        }
+    }
+
+    private void setDockButtonStyle(FrameLayout button) {
+        int accent = colorA();
+        GradientDrawable bg = new GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                new int[]{KxUi.mix(accent, 0xFF14213A, 0.50f), 0xFF080E18});
+        bg.setShape(GradientDrawable.OVAL);
+        bg.setStroke(Math.max(1, dp(1)), KxUi.alpha(accent, 0.78f));
+        button.setBackground(bg);
+        button.setElevation(dp(5));
+        if (button.getChildAt(0) instanceof KxIconView)
+            ((KxIconView) button.getChildAt(0)).setColor(0xFFF1F6FF);
     }
 
     private void setOpen(boolean o) {
         open = o;
-        applyStyle();
-        if (o) {
-            TextView[] ts = {up, down};
-            for (int i = 0; i < ts.length; i++) {
-                TextView t = ts[i];
-                t.setAlpha(0f);
-                t.setScaleX(0.6f);
-                t.setScaleY(0.6f);
-                t.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                        .setStartDelay((long) (i * 50L * animScale())).setDuration(animMs(240))
-                        .setInterpolator(new OvershootInterpolator(1.5f)).start();
-            }
-        }
-        armCollapse();
+        if (!o) closeVolumePanel();
     }
 
     // Skala animasi sistem (Opsi pengembang): 0 = animasi mati, ikut juga di sini seperti popup musik
@@ -645,8 +887,8 @@ public class VolumeService extends Service {
     private long animMs(long ms) { return (long) (ms * animScale()); }
 
     private void armCollapse() {
+        // The expanded slider is deliberately persistent until the user closes it.
         h.removeCallbacks(collapse);
-        if (open) h.postDelayed(collapse, 3000);
     }
 
     /** Kontrol gabungan: ketuk membuka volume, tahan membuka player, geser memindahkan tombol. */
@@ -801,12 +1043,11 @@ public class VolumeService extends Service {
 
     private void snap() {
         int w = screenWidth();
-        String side = (lp.x + sizePx() / 2 < w / 2) ? "left" : "right";
-        prefs.edit().putString("side", side).putFloat("y_ratio", currentYRatio()).putInt("y", lp.y).apply();
-        // Pertahankan persentase tombol yang terlihat setelah drag.
-        // Sebelumnya snap() selalu menuju targetX() penuh sehingga tombol yang semula
-        // setengah tersembunyi di tepi layar kembali terlihat 100%.
-        int hidden = Math.round(sizePx() * (1f - show()));
+        String side = (lp.x + dockWidth() / 2 < w / 2) ? "left" : "right";
+        if (prefs.getBoolean("remember_position", true)) {
+            prefs.edit().putString("side", side).putFloat("y_ratio", currentYRatio()).putInt("y", lp.y).apply();
+        }
+        int hidden = Math.round(dockWidth() * (1f - show()));
         int from = lp.x;
         int to = "right".equals(side) ? targetX() + hidden : targetX() - hidden;
         lp.x = from;
@@ -840,9 +1081,13 @@ public class VolumeService extends Service {
         try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74); } catch (Throwable ignored) {}
         instance = null;
         removeBar();
+        closeVolumePanel();
         h.removeCallbacksAndMessages(null);
         if (ready) {
             prefs.unregisterOnSharedPreferenceChangeListener(listener);
+            getSharedPreferences(KxMusicOverlay.POS, MODE_PRIVATE)
+                    .unregisterOnSharedPreferenceChangeListener(musicModelListener);
+            MusicPlaybackService.removePlaybackStateListener(playbackDockSync);
             if (root.isAttachedToWindow()) wm.removeView(root);
             ready = false;
         }
