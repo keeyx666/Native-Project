@@ -6459,7 +6459,7 @@ public final class GameScreens implements GameShell.Renderer {
                         setButton.postDelayed(() -> setButton.performClick(), 160);
                     }));
             if ("album".equals(colorMode)) {
-                body.addView(ui.text("Warna tombol mengikuti aksen artwork lagu yang sedang diputar. Pastikan Gambar album dipilih bila ingin sampul tampil di tombol.",
+                body.addView(ui.text("Aksen mengikuti warna artwork lagu aktif; sampul album otomatis tampil pada label piringan saat tersedia.",
                         11, ui.MUTED, false), ui.margins(0, 8, 0, 0));
             }
             if (custom) {
