@@ -2,7 +2,7 @@ package com.keey.x;
 
 /** Pure output-device classification and safe Bluetooth speaker loudness compensation rules. */
 public final class AudioOutputDevicePolicy {
-    private static final int BLUETOOTH_SPEAKER_BOOST_MB = 300; // +3 dB; deliberately conservative.
+    private static final int BLUETOOTH_SPEAKER_BOOST_MB = 600; // +6 dB; capped compensation for BT speakers.
     private AudioOutputDevicePolicy() { }
 
     public static String classifyBluetooth(String name, boolean bleSpeaker, boolean bleHeadset,

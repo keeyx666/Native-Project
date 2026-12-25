@@ -30,7 +30,7 @@ public class AudioOutputDevicePolicyTest {
     }
 
     @Test public void bluetoothSpeakerGainIsLimitedAndRouteSpecific() {
-        assertEquals(300, AudioOutputDevicePolicy.bluetoothSpeakerGainMb(true, true));
+        assertEquals(600, AudioOutputDevicePolicy.bluetoothSpeakerGainMb(true, true));
         assertEquals(0, AudioOutputDevicePolicy.bluetoothSpeakerGainMb(false, true));
         assertEquals(0, AudioOutputDevicePolicy.bluetoothSpeakerGainMb(true, false));
         assertTrue(AudioOutputDevicePolicy.isBluetoothType("bt_salon"));

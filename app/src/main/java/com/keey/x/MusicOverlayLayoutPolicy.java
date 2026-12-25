@@ -1,7 +1,7 @@
 package com.keey.x;
 
 /**
- * Bounds and glass opacity for the compact floating Music Player.
+ * Bounds for the compact, opaque floating Music Player.
  * Dimensions are derived from the safe decor viewport, not the full display,
  * so status/navigation bars and cutouts remain outside the panel.
  */
@@ -28,10 +28,4 @@ public final class MusicOverlayLayoutPolicy {
         return Math.max(1, Math.min(safeHeightPx, Math.min(preferred, maximum)));
     }
 
-    /** Alpha for the panel surface. Glass is VIP-only and uses the saved transparency slider. */
-    public static int panelOpacityAlpha(boolean glassEnabled, int transparencyPercent) {
-        if (!glassEnabled) return 255;
-        int transparency = Math.max(0, Math.min(85, transparencyPercent));
-        return Math.max(38, Math.min(255, Math.round(255f * (100 - transparency) / 100f)));
-    }
 }

@@ -118,6 +118,28 @@ public final class MusicEqualizer {
     public void apply(Context c) {
         boolean on = enabled(c);
         String runtimeStatus;
+        int outputBoostMb = AudioOutputDevicePolicy.bluetoothSpeakerGainMb(on, bluetoothSpeakerOutput);
+        // Apply Bluetooth loudness compensation before enabling the EQ curve so the output
+        // does not momentarily fall to the unassisted effect level.
+        if (loudnessEnhancer != null) {
+            try {
+                if (!loudnessEnhancer.hasControl()) {
+                    loudnessControl = false;
+                    Log.w(TAG, "LoudnessEnhancer lost control for session " + sessionId);
+                } else {
+                    loudnessControl = true;
+                    loudnessEnhancer.setTargetGain(outputBoostMb);
+                    loudnessEnhancer.setEnabled(outputBoostMb > 0);
+                    if (Math.abs(loudnessEnhancer.getTargetGain() - outputBoostMb) > 1f) {
+                        loudnessControl = false;
+                        Log.w(TAG, "LoudnessEnhancer target was not retained");
+                    }
+                }
+            } catch (RuntimeException e) {
+                loudnessControl = false;
+                Log.w(TAG, "Failed applying Bluetooth speaker gain to session " + sessionId, e);
+            }
+        }
         if (equalizer != null) {
             try {
                 if (!equalizer.hasControl()) {
@@ -159,23 +181,6 @@ public final class MusicEqualizer {
                 Log.e(TAG, "Failed applying BassBoost to session " + sessionId, e);
             }
         }
-        int outputBoostMb = AudioOutputDevicePolicy.bluetoothSpeakerGainMb(on, bluetoothSpeakerOutput);
-        if (loudnessEnhancer != null) {
-            try {
-                if (!loudnessEnhancer.hasControl()) {
-                    loudnessControl = false;
-                    Log.w(TAG, "LoudnessEnhancer lost control for session " + sessionId);
-                } else {
-                    loudnessControl = true;
-                    loudnessEnhancer.setTargetGain(outputBoostMb);
-                    loudnessEnhancer.setEnabled(outputBoostMb > 0);
-                }
-            } catch (RuntimeException e) {
-                loudnessControl = false;
-                Log.w(TAG, "Failed applying Bluetooth speaker gain to session " + sessionId, e);
-            }
-        }
-
         if (equalizer == null) {
             runtimeStatus = "Equalizer tidak didukung perangkat";
         } else if (!equalizerControl) {
@@ -188,8 +193,8 @@ public final class MusicEqualizer {
                 runtimeStatus += " · Bass Boost tidak mendapat kontrol";
         }
         if (outputBoostMb > 0) {
-            runtimeStatus += loudnessControl ? " · Boost speaker BT +3 dB"
-                    : " · Boost speaker BT tidak didukung";
+            runtimeStatus += loudnessControl ? " · Boost speaker BT +6 dB"
+                    : " · Boost speaker BT: efek gain tidak didukung";
         }
         publishStatus(c, runtimeStatus);
     }

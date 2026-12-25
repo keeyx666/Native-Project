@@ -25,7 +25,7 @@ public class MusicOverlayLayoutPolicyTest {
     @Test public void largeWindowsRespectReadableMaximumBounds() {
         assertEquals(Math.round(420 * 2.0f),
                 MusicOverlayLayoutPolicy.panelWidthPx(3000, true, 2f));
-        assertEquals(Math.round(680 * 2.0f),
+        assertEquals(Math.round(660 * 2.0f),
                 MusicOverlayLayoutPolicy.panelHeightPx(3000, true, 2f));
     }
 
@@ -35,15 +35,7 @@ public class MusicOverlayLayoutPolicyTest {
         assertTrue(width > 0 && width <= 120);
         assertTrue(height > 0 && height <= 90);
         assertEquals(Math.round(120 * .31f), width);
-        assertEquals(Math.round(90 * .88f), height);
-    }
-
-    @Test public void opacityHonorsVipGlassTransparency() {
-        assertEquals(255, MusicOverlayLayoutPolicy.panelOpacityAlpha(false, 85));
-        assertEquals(255, MusicOverlayLayoutPolicy.panelOpacityAlpha(true, 0));
-        assertEquals(140, MusicOverlayLayoutPolicy.panelOpacityAlpha(true, 45));
-        assertEquals(38, MusicOverlayLayoutPolicy.panelOpacityAlpha(true, 85));
-        assertEquals(255, MusicOverlayLayoutPolicy.panelOpacityAlpha(true, -25));
+        assertEquals(Math.round(90 * .84f), height);
     }
 
     @Test public void invalidSizesFailClosed() {
