@@ -9,6 +9,7 @@ on:
       - .github/workflows/pes18-mini-patch-source-triage.yml
       - tools/pes_model/pes18_release_zip_metadata_inventory.py
       - tools/pes_model/pes18_release_nested_cpk_inventory.py
+      - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
       - tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
       - tools/pes_model/tests/test_pes18_mini_patch_dpfilelist_probe.py
       - tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
@@ -76,8 +77,17 @@ jobs:
           set -euo pipefail
           python tools/pes_model/pes18_release_nested_cpk_inventory.py \
             --asset "MINI.PATCH.PES18.V1.zip" \
-            --max-single-cpk-mb 768 \
-            --max-total-cpk-mb 2048 \
+            --max-single-cpk-mb 1024 \
+            --max-total-cpk-mb 2560 \
+            --member "PATCH/bobagu" \
+            --member "PATCH/dt80_100U_x36" \
+            --member "PATCH/emblema" \
+            --member "PATCH/etc" \
+            --member "PATCH/face" \
+            --member "PATCH/kit" \
+            --member "PATCH/leyenda" \
+            --member "PATCH/nicho_fix" \
+            --member "PATCH/nicho_stadium" \
             --output reports/mini-patch-nested-cpk-inventory.json
 
       - name: Upload targeted source triage
