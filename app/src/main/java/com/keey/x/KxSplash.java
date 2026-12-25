@@ -122,11 +122,19 @@ public final class KxSplash extends View {
         // Prioritas: palet yang baru dihitung saat startup, lalu warna aksen terakhir tersimpan.
         // Jangan bergantung pada WeakReference KxUi yang bisa belum dibuat saat splash dirender.
         // Splash always opens with the KeeyX signature palette, never a stale club hue.
-        // Splash brand keeps its cinematic violet identity; the in-app product UI remains
-        // electric blue/cyan. This matches the supplied splash reference without changing
-        // the user's saved theme or any club colors.
-        acc = 0xFFB52BFF;
-        acc2 = 0xFF5520C8;
+        // Cinematic splash uses violet by default, matching the supplied reference.
+        // A VIP user's explicit accent override still takes precedence.
+        int splashAccent = 0xFFB52BFF;
+        int splashAccent2 = 0xFF5520C8;
+        if (VipStatus.active(c)) {
+            int customAccent = KxTheme.get(c, "ac");
+            if (customAccent != 0) {
+                splashAccent = customAccent;
+                splashAccent2 = KxUi.mix(customAccent, 0xFF070B14, 0.42f);
+            }
+        }
+        acc = splashAccent;
+        acc2 = splashAccent2;
         try {
             boolean initialLandscape = c.getResources().getConfiguration().orientation
                     == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
