@@ -123,3 +123,8 @@ The previous raw/raw comparison label is explicitly withdrawn. The corrected com
 ## PHASE404 verified replay — run #38
 
 Face-Hair workflow #38 / `51804071438` completed **SUCCESS** on `4facbcdae26fcbba014705a4fc8aef39905b4f9f`; 40 tests passed. Artifact `17856166015` (SHA-256 `05422fcd9a4dd69b8bd8094ef7765e9571228acd405ec0bed1959c671c59afce`). The artifact includes the corrected inverse-matrix/centroid JSON and the BODY-SKL-candidate CPU report. It reports 7/7 shared matrices within 5e-5, 31 centroid comparisons, and the 24-vertex BODY-SKL-only subset. This remains a candidate cross-file reference, not renderer/runtime proof.
+
+
+## PHASE405 common-model cross-reference — run #42
+
+Workflow `51806164850` completed **SUCCESS** with 50 tests and zero rejected common models. The six pinned dt32 common FACE assets expose 46 unique bone names, including `skf_eye_l/r`, `skf_lip_volume`, and `skf_doublechin`. This strengthens format-family matrix evidence but not player100117 renderer parenting; the common-model report explicitly leaves player100117 renderParent and runtime gates false. See PHASE405 for exact per-model overlap and eye helper metrics.

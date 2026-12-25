@@ -116,3 +116,8 @@ There are no such vertices in meshes 0, 1 or 2. The other 606 mesh-3 vertices an
 ## Verified CI replay — PHASE403/404 run #38
 
 Workflow `51804071438` completed **SUCCESS** on `4facbcdae26fcbba014705a4fc8aef39905b4f9f`; its 40 parser/audit tests, pinned source extraction, 100117 crosswalk, inverse(BODY SKL) comparison, weighted centroid analysis, BODY-SKL-only vertex subset and candidate CPU probe all passed. Artifact `17856166015` (SHA-256 `05422fcd9a4dd69b8bd8094ef7765e9571228acd405ec0bed1959c671c59afce`) was downloaded and inspected. The JSON confirms 7/7 inverse matrix pairs, 31 weighted centroids, 24 source vertices in the BODY-SKL-only influence subset and maximum subset drift (1.0760946166976648\times10^{-5}).
+
+
+## PHASE405 format-family corroboration — run #42
+
+The six pinned dt32 common FACE models all parsed. Their `headHi` and `neckHi` records corroborate same-name player100117 matrices and the inverse BODY-SKL reference convention for shared names. Common `eye`/ `eye_new` models also contain `skf_eye_l/r` matrices whose inverse translations closely match external candidate reference positions. These assets are not player100117-owned, do not prove the models are attached to that player and do not provide player-specific renderer parents. Details and all gate dispositions are in PHASE405.

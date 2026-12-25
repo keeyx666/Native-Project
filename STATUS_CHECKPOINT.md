@@ -1,16 +1,20 @@
-# KeeyX Native — Latest checkpoint 25 December 2026: PHASE405 common FACE extraction and dynamic header correction
+# KeeyX Native — Latest checkpoint 25 December 2026: PHASE405 common FACE references verified
 
-- Repository `keeyx666/Native-Project`; work only `KeeyX-Update`. Never modify, merge or checkout `main`; main SHA remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
-- PHASE402 source run #22 `51799670408`: SUCCESS;181/181 GANI hashes/summaries,10,679 channels,204,080 keys;9,893 half-float nonfinite components preserved as null/raw provenance.
-- PHASE403/404 Face-Hair run #38 `51804071438`: SUCCESS;40 tests;artifact `17856166015`; seven shared FACE vs inverse BODY-SKL matrices within5e-5;31 weighted centroid comparisons;24 BODY-only influenced vertices with candidate max drift1.0760946166976648e-5 and RMS3.890801901453072e-6. This remains partial cross-file evidence, not full renderer/runtime proof.
-- PHASE405 common FACE workflow run #39 `51805140629`: extraction succeeded for six exact allowlisted common models from pinned dt32 CPK (SHA `4e073f19...`), total240,785 decoded bytes; artifact `17856505762`. The first matrix pass rejected all six because its inherited Section0 parser required five pointers. Byte-level inspection shows actual common Section0 pointer counts are2 or4, and each first matrix-record count equals Section5 name count (eye2, faceHi33, head4, mouth6, neck14). Parser has been generalized to allow2..5 pointer entries with all bounds/type/count checks retained; rerun pending.
-- PHASE405 models are common format references only. They do not supply player100117 renderer-parent relations; rejected parser variants are reported rather than fabricated.
-- Native CI #3472 / run `51805140608`: result pending verification after current Phase405 code commit.
-- Production gates remain closed: full engine bind space, player100117 Face-only renderParent, handedness/orientation, runtime animation deformation/timing and production approval are not verified.
+- Repository: `keeyx666/Native-Project`; work branch only `KeeyX-Update`. `main` remains untouched at `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+- Latest fully audited code HEAD before this documentation update: `2c770c95ff3ee85bae66fa97c0ae41600c2e3200`. This task changes PES18 audit tools/tests/workflows/docs only; no native application or player runtime asset is altered.
+- PHASE400/401/402 source workflow #22 / `51799670408`: **SUCCESS**; 181/181 GANI hashes and Phase399 rows reconcile, 10,679 streams and204,080 keys. 9,893 non-finite half-float components remain JSON null with raw/status/offset provenance.
+- PHASE403/404 Face-Hair #38 / `51804071438`: **SUCCESS**; seven same-name FACE vs inverse(BODY SKL) pairs within5e-5; 31 weighted centroid comparisons; 24 BODY-only influenced source vertices have max candidate drift1.0760946166976648e-5 and RMS3.890801901453072e-6. This is partial candidate evidence, not full runtime deformation.
+- PHASE405 Face-Hair #42 / `51806164850`: **SUCCESS** on `2c770c95...`; configured audit suite **50 tests, 0 failures**; six common v19 models parsed, zero rejected, 46 unique names. Artifact `17856162951`, ZIP SHA-256 `a279b978986de4a06513586c321283fe8c99865e1965a4f9d131744c6184d247`.
+- Common crosswalk: `headHi` 4/4 raw matrices exact to player100117; `neckHi` 7/8 exact; `faceHi` `sk_head/sk_neck` exact; `mouth` `sk_head` exact. All20 supported common/BODY-SKL inverse pairings across files pass5e-5.
+- Common helper matrices found: `skf_eye_l/r`, `skf_lip_volume`, `skf_doublechin`. No common matrix found in this six-file allowlist for `sk_belly`, `sk_shoulder_l/r`, `skf_head`, or `NMdriverB`.
+- Eye helper control: `eye` and `eye_new` each contain `skf_eye_l/r`; inverse translations are closer to external candidate reference positions (left4.896658515582292e-6, right3.691616758458995e-5) than raw fourth columns (~3.4052). Those reference positions come from candidate hierarchy/other player source material, not player100117 runtime.
+- Common assets provide no player-specific renderParent source. Gate `player100117_render_parent_edges_verified_from_common_models` remains false; full engine bind space/orientation, runtime deformation/timing and production approval remain NOT VERIFIED.
+- Native CI #3478 / `51806165079`: **SUCCESS** on `2c770c95...` — JVM/PESDB tests, Debug APK compile, cloud .Xsave, backend syntax and All Rank contract tests all passed.
+- Read PHASE402–405 docs before continuing.
 
-## Resume
+## Resume instructions
 
-Start from the latest `KeeyX-Update` HEAD. Verify the dynamic Section0 parser rerun, inspect the common matrix cross-check JSON/CSV, then continue independent player100117 FACE-only hierarchy/runtime evidence. Do not repeat PHASE396–404 or change main.
+Continue only on `KeeyX-Update`; never touch `main`. Do not repeat PHASE396–405. Next step is independent player100117-specific renderParent/helper source or retail runtime reference-pose evidence, especially the 31 Face-only `skf_*` parent links, `NMdriverB`, full transform space and live deformation. Common models must remain format-family references only. Keep production gates closed.
 
 
 
