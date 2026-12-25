@@ -1,32 +1,18 @@
 # ACTIVE CONTINUATION — 25 Desember 2026 (Asia/Jakarta)
 
-- **Repository:** `keeyx666/Native-Project`
-- **Branch kerja aktif:** `KeeyX-Claude`. Semua perubahan lanjutan hanya di branch ini.
-- **Batas mutlak:** jangan ubah `main`; jangan pindahkan pekerjaan ke branch lain tanpa instruksi.
-- **Code checkpoint:** `0ad54cf41815fd1c4fb5dcc92c4e0c895ef50712` (termasuk perbaikan power shutdown).
-- **Latest repository-audit checkpoint:** `29574bce406db247b46c0606e3eaa6f7dc1ca4d9` (audit script dan seluruh CI terverifikasi).
-- **Branch comparison:** `KeeyX-Claude` ahead **1,776**, behind **0** terhadap `main`. `main` tidak disentuh.
-- **Build KeeyX #1000 — SUCCESS:** [run 51710666500](https://github.com/keeyx666/Native-Project/actions/runs/51710666500). Unit test Release, APK Release, signature verification, R8 mapping, dan diagnostics artifact upload lulus.
-- **Native Unit Tests #2932 — SUCCESS:** [run 51710714657](https://github.com/keeyx666/Native-Project/actions/runs/51710714657). Audit repository 15/15, JVM unit tests, PESDB Release Data Pack tests, Debug APK compile, cloud `.Xsave` validation, backend syntax, dan All Rank contract tests lulus.
-- **Release diagnostics artifact:** ID `17818368467`, `KeeyX-1.0.0-release-diagnostics`, 62,925,942 bytes.
-- **Native test report:** ID `17819441174`, 152,590 bytes.
+- **Repository:** keeyx666/Native-Project
+- **Working branch:** KeeyX-Claude only. Do not edit main or move this work to another branch.
+- **Current HEAD:** d90809bb6de2f73b403866cd7167569c4b58c26b
+- **main:** bdd0a09a88b1a693df15076ee48631c45f6a3367 (untouched).
+- **Master League redesign:** KeeyX active palette is preserved; never use PES palette colors. Continue responsive portrait/landscape layouts.
+- **Release leeyx-body-v11:** 27 direct dt*.cpk assets; Android catalog contains 34 selected verified assets (8,951,693,503 bytes). All new DT files are checksum-pinned in ReleaseAssetManager and release-v11-manifest.json.
+- **DT-only rule:** do not download, inspect, extract, or add a workflow for content.rar or its split volumes. Avoid RAR-based assets entirely.
+- **Selective KeeyX-PES-New integration:** direct-DT audit/model/skeleton/face-hair/boots/material tools and tests were integrated at file level; no blind branch merge and no RAR workflow.
+- **DT13:** strict TOC parse shows 372 animation/skeleton candidates, including body .mtar, face .gani, .ask, .frig, and AnimeTable entries. Payload and rig/track semantics remain unvalidated.
+- **DT10:** strict TOC parse and bounded extraction verified all ten common/etc/pesdb/*.bin payloads. Player/Team/Assignment identity cross-check passed as X360 big-endian: 12,354 players, 476 teams, 12,869 assignment rows; no missing references or duplicate links. The other seven DT10 tables and detailed player-attribute semantics remain unvalidated. No records have been imported into an active save.
+- **Successful CI:** direct DT TOC audit 51778505521; Native tests/debug APK/backend/PESDB tooling 51778505449; DT10 payload audit 51779430506; parser regression 51778462904; model census 51778462916. Latest Native test for d90809b was pending at the time this checkpoint was written; adjacent commits passed Native tests.
+- **No device claim:** no physical-device UI, import, animation runtime, or playback smoke test has been performed.
 
-## Audit dan perbaikan yang sudah masuk
-
-- Dihapus tiga salinan kelas UI yang men-shadow kelas produksi di `app/src/test/java/com/keey/x/`: `KxMasterLeague.java`, `KxMlReport.java`, dan `KxMlTransfer.java`. Tes navigasi Master League kini menguji kelas produksi sesungguhnya.
-- Dihapus delapan file Python `.pyc` dari `tools/pes_model/__pycache__/`; `.gitignore` sekarang mengabaikan `__pycache__/` dan `*.py[cod]`.
-- `tools/scripts/final_audit.py` kini memeriksa kelas test yang men-shadow produksi, cache Python, XML Android, identitas paket, workflow release/test, bridge hybrid yang aktif, listener klik kosong, dan jalur shutdown power. Audit **15/15 lulus**.
-- `.github/workflows/test-native.yml` menjalankan audit statis tersebut sebelum unit tests.
-- README build diperbaiki: workflow `Build KeeyX` menghasilkan APK Release bertanda tangan; `Native unit tests` menjalankan tes dan kompilasi Debug.
-- Tombol power sekarang menghentikan `MusicPlaybackService` dan `VolumeService`, menutup task, lalu mengakhiri proses. Menghapus task dari Recent Apps tetap tidak otomatis mematikan tombol volume.
-- Pemeriksaan statis menemukan 317 listener klik pada 10 kelas UI utama; tidak ditemukan callback kosong. Tes navigasi shell dan Master League lulus setelah salinan kelas test dihapus.
-- Arsip `baseline/legacy-hybrid`, `source-reference`, dan ikon branding/resource yang memang dipakai tetap dipertahankan; tidak dihapus hanya karena nama/isi tampak mirip.
-
-## Batas verifikasi yang masih berlaku
-
-- CI membuktikan kompilasi, tes otomatis, kontrak navigasi, dan paket Release bertanda tangan.
-- **Belum ada uji fisik langsung pada perangkat Android.** Pemeriksaan sentuh, layout portrait/landscape, split-screen/freeform, cutout/system bars, playback/audio output, serta alur UI nyata tetap perlu regresi perangkat.
-- Jangan mengklaim uji fisik telah dilakukan. Lanjutkan dari checkpoint di atas tanpa mengulang pembersihan dan audit yang sudah lulus.
 ---
 
 # KEEYX MASTER HANDOFF
