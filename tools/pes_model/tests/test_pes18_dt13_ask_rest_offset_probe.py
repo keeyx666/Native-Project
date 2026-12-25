@@ -1,5 +1,7 @@
+import csv
 import struct
 import unittest
+from pathlib import Path
 
 from tools.pes_model.pes18_dt13_ask_rest_offset_probe import (
     BONE_NAMES,
@@ -78,6 +80,46 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         self.assertEqual(root["bone_name"], "skf_head")
         self.assertEqual(root["parent_index"], -1)
         self.assertIsNone(root["auxiliary_data_sha256"])
+
+    def test_phase401_committed_snapshot_has_all_31_xyz_rows_and_only_three_differences(self):
+        root = Path(__file__).resolve().parents[3]
+        snapshot = root / "docs" / "phases" / "data" / "PHASE401_DT13_FACE_ASK_REST_OFFSET_AUDIT.csv"
+        with snapshot.open("r", encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+
+        self.assertEqual(len(rows), 31)
+        self.assertEqual([row["bone_name"] for row in rows], list(BONE_NAMES))
+
+        changed = [row for row in rows if float(row["delta_length_source_units"]) > 1e-9]
+        self.assertEqual(
+            {row["bone_name"] for row in changed},
+            {"skf_lip_b_l", "skf_lip_b_r", "skf_lip_b_c"},
+        )
+        self.assertEqual(
+            sum(float(row["delta_length_source_units"]) == 0.0 for row in rows),
+            28,
+        )
+        self.assertTrue(all(row["delta_z"] == "0" for row in changed))
+        self.assertTrue(all(row["anim_z"] == row["render_z"] for row in changed))
+        self.assertTrue(all(row["parent_index"] == "1" for row in changed))
+
+        expected_lengths = {
+            "skf_lip_b_l": 0.161983313,
+            "skf_lip_b_r": 0.161983321,
+            "skf_lip_b_c": 0.178907327,
+        }
+        for row in changed:
+            self.assertAlmostEqual(
+                float(row["delta_length_source_units"]),
+                expected_lengths[row["bone_name"]],
+                places=9,
+            )
+
+        root_row = rows[0]
+        self.assertEqual(root_row["bone_index"], "0")
+        self.assertEqual(root_row["parent_index"], "-1")
+        self.assertEqual(root_row["anim_auxiliary_data_sha256"], "")
+        self.assertEqual(root_row["render_auxiliary_data_sha256"], "")
 
     def test_rejects_parent_index_that_disagrees_with_phase399_ask_map(self):
         data = make_ask_fixture()
