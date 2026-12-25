@@ -86,7 +86,7 @@ def _lua_registry_controls(text: str) -> list[dict[str, Any]]:
     for line_number, line in enumerate(text.splitlines(), 1):
         if "member" not in line or "registry" not in line:
             continue
-        member = re.search(r'member\\s*=\\s*"?([A-Za-z0-9_]+)"?', line)
+        member = re.search(r'member\s*=\s*"?([A-Za-z0-9_]+)"?', line)
         if not member:
             continue
         control: dict[str, Any] = {
@@ -94,14 +94,14 @@ def _lua_registry_controls(text: str) -> list[dict[str, Any]]:
             "member": member.group(1),
         }
         for field in ("add", "min", "max", "set"):
-            match = re.search(rf"\\b{field}\\s*=\\s*(-?\\d+(?:\\.\\d+)?)", line)
+            match = re.search(rf"\b{field}\s*=\s*(-?\d+(?:\.\d+)?)", line)
             if match:
                 value = float(match.group(1))
                 control[field] = int(value) if value.is_integer() else value
-        loop = re.search(r"\\bloop\\s*=\\s*(true|false)", line, re.I)
+        loop = re.search(r"\bloop\s*=\s*(true|false)", line, re.I)
         if loop:
             control["loop"] = loop.group(1).casefold() == "true"
-        title = re.search(r'title\\s*=\\s*"([^"]+)"', line)
+        title = re.search(r'title\s*=\s*"([^"]+)"', line)
         if title:
             control["title"] = title.group(1)
         controls.append(control)
@@ -116,7 +116,7 @@ def _movement_test_records(text: str) -> list[dict[str, Any]]:
         record: dict[str, Any] = {"line": line_number}
         for field in ("frame", "angle", "targetX", "targetY", "targetZ",
                       "speedType", "moveType", "moveMode"):
-            match = re.search(rf'"{field}"\\s*:\\s*(-?\\d+(?:\\.\\d+)?)', line)
+            match = re.search(rf'"{field}"\s*:\s*(-?\d+(?:\.\d+)?)', line)
             if not match:
                 continue
             value = float(match.group(1))
