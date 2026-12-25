@@ -124,10 +124,10 @@ Before parsing, record original file name/path, platform and version provenance,
 
 ## Workflows and artifact evidence
 
-- Release ZIP + nested CPK diagnostic run: [51759585271](https://github.com/keeyx666/Native-Project/actions/runs/51759585271) — SUCCESS; 0 face-rig/animation path candidates in 168 parsed CPK directories.
+- Release ZIP + nested CPK diagnostic run: [51759585271](https://github.com/keeyx666/Native-Project/actions/runs/51759585271) — SUCCESS; 0 face-rig/animation path candidates in 168 parsed CPK directories. The full combined rerun [51759993786](https://github.com/keeyx666/Native-Project/actions/runs/51759993786) also completed SUCCESS and repeated the `0.zip` checksum/member probe in the same run.
 - Targeted `0.zip` reference verification: [51760216465](https://github.com/keeyx666/Native-Project/actions/runs/51760216465) — SUCCESS; all 5 focused regression tests passed, source hash/CRC verified, 63/63 FMDL descriptor probes and 5 skeleton string probes completed.
 - Targeted artifact: `pes18-0zip-face-rig-reference-audit`, ID `17837898898`, SHA-256 `8a3e3f0fa9754f35781d5e4f5322487985cbcec433cfeb4d1663989a967adb86`.
-- Native unit-test run on the same workflow commit: [51760216366](https://github.com/keeyx666/Native-Project/actions/runs/51760216366) — status to be reconciled after its queued runner completes.
+- Native CI run [51760216366](https://github.com/keeyx666/Native-Project/actions/runs/51760216366) first encountered Maven Central HTTP 429 while resolving `bcprov-jdk18on:1.80`, before tests executed; the failed job was re-queued as attempt 2. A subsequent Native run on the documentation/index head is [51760424824](https://github.com/keeyx666/Native-Project/actions/runs/51760424824); both are tracked separately from the successful reference and Release audits.
 
 ## Change boundary
 
