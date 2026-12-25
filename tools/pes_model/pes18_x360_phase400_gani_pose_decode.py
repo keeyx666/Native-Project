@@ -3,7 +3,10 @@
 from __future__ import annotations
 import argparse, hashlib, json, math
 from pathlib import Path
-from pes18_x360_phase400_gani_audit import parse_gani_bytes
+try:
+    from .pes18_x360_phase400_gani_audit import parse_gani_bytes
+except ImportError:
+    from pes18_x360_phase400_gani_audit import parse_gani_bytes
 
 class PoseDecodeError(ValueError):
     pass
