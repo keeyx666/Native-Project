@@ -182,7 +182,7 @@ final class KxMlPages {
             TextView b = KxMasterLeague.label(a, t, 12, on ? KxMasterLeague.INK : KxMasterLeague.TXT, true);
             b.setGravity(Gravity.CENTER);
             b.setPadding(ui.dp(12), 0, ui.dp(12), 0);
-            b.setBackground(ui.ripple(KxMasterLeague.rect(ui, on ? KxMasterLeague.CARD_HI : KxMasterLeague.panelA(0.6f), 14, on ? 0 : KxMasterLeague.LINE), 14));
+            b.setBackground(ui.ripple(KxMasterLeague.rect(ui, on ? KxMasterLeague.CARD_HI : KxMasterLeague.panelA(0.6f), 4, on ? 0 : KxMasterLeague.LINE), 4));
             b.setOnClickListener(v -> pick.accept(t));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, ui.dp(30));
             lp.rightMargin = ui.dp(6);
@@ -1184,10 +1184,11 @@ final class KxMlPages {
 
     /** Lanskap: berdampingan; potret: bertumpuk. */
     private void columns(LinearLayout p, View... cards) {
-        boolean landscape = a.getResources().getConfiguration().orientation
-                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-        if (!landscape) {
-            // Portrait screens: stack cards at full width instead of compressing them.
+        int width = a.getResources().getDisplayMetrics().widthPixels;
+        float density = a.getResources().getDisplayMetrics().density;
+        boolean sideBySide = UiLayoutPolicy.useColumns(width, density, cards.length);
+        if (!sideBySide) {
+            // Stack on portrait and compact landscape phones; never squeeze finance/stat cards.
             for (int i = 0; i < cards.length; i++) {
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
                 if (i > 0) lp.topMargin = ui.dp(10);
