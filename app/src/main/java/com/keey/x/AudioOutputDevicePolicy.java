@@ -1,8 +1,14 @@
 package com.keey.x;
 
-/** Pure output-device classification and bounded EQ loudness compensation rules. */
+/**
+ * Output-device classification and EQ headroom compensation.
+ *
+ * Compensation follows the user's positive EQ peak and is capped at +6 dB.
+ * A flat curve receives no extra gain, avoiding a fixed loudness jump on every new track.
+ * The same rule is used for phone speakers, BT speakers, battery speakers, TWS and headsets.
+ */
 public final class AudioOutputDevicePolicy {
-    private static final int EQ_MAKEUP_GAIN_MB = 600; // +6 dB ceiling for every output route.
+    private static final int MAX_EQ_MAKEUP_GAIN_MB = 600;
     private AudioOutputDevicePolicy() { }
 
     public static String classifyBluetooth(String name, boolean bleSpeaker, boolean bleHeadset,
@@ -25,20 +31,22 @@ public final class AudioOutputDevicePolicy {
     }
 
     /**
-     * Bounded EQ loudness make-up applied consistently to every route: phone speaker,
-     * Bluetooth speakers, battery-powered speakers, TWS, and wired/Bluetooth headsets.
-     * The route argument remains for API compatibility; it no longer changes the ceiling.
+     * Compensate only the headroom consumed by positive EQ bands. The route argument is
+     * retained for compatibility; the same compensation applies to every output device.
+     * Flat/negative curves get no synthetic gain, preventing tracks from jumping louder.
      */
-    /** Fixed, route-independent +6 dB make-up gain while EQ is enabled. */
     public static int equalizerMakeupGainMb(boolean equalizerEnabled, int[] gainsDb,
                                             boolean bluetoothSpeakerRoute) {
         if (!equalizerEnabled || gainsDb == null || gainsDb.length == 0) return 0;
-        return EQ_MAKEUP_GAIN_MB;
+        int peakPositiveDb = 0;
+        for (int gain : gainsDb) peakPositiveDb = Math.max(peakPositiveDb, Math.max(0, gain));
+        return Math.min(MAX_EQ_MAKEUP_GAIN_MB, peakPositiveDb * 100);
     }
 
-    /** Backward-compatible route helper retained for existing policy callers/tests. */
+    /** Legacy route-only helper intentionally returns no fixed boost without an EQ curve. */
+    @Deprecated
     public static int bluetoothSpeakerGainMb(boolean equalizerEnabled, boolean bluetoothSpeakerRoute) {
-        return equalizerEnabled && bluetoothSpeakerRoute ? EQ_MAKEUP_GAIN_MB : 0;
+        return 0;
     }
 
     private static String normalized(String name) {
