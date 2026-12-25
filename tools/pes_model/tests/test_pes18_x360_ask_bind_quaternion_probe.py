@@ -5,6 +5,7 @@ import unittest
 from tools.pes_model.pes18_x360_ask_bind_quaternion_probe import (
     AskQuaternionProbeError, Q_TABLE_START, Q_TABLE_END, parse_quaternion_table,
     quat_from_rotation, quaternion_angle_degrees, rotation_quality,
+    compare_table_to_root, best_parent_rotation_candidates,
 )
 
 def fixture(quaternion=(0.0, 0.0, 0.0, 1.0)):
@@ -39,6 +40,24 @@ class AskBindQuaternionProbeTests(unittest.TestCase):
     def test_quaternion_comparison_is_sign_invariant(self):
         q = [0.0, 0.0, math.sqrt(0.5), math.sqrt(0.5)]
         self.assertAlmostEqual(quaternion_angle_degrees(q, [-x for x in q]), 0.0, places=8)
+
+
+    def test_root_relative_crosscheck_and_parent_search_are_explicit_candidates(self):
+        identity = [1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0,1.0,0.0,0.0,0.0]
+        globals_by_name = {"sk_head": identity, "skf_brow_o_l": identity}
+        ask = {"bones": [{"index": 2, "name": "skf_brow_o_l"}]}
+        table = {"rows": [{
+            "ask_bone_index_candidate": 2,
+            "ask_bone_name_candidate": "skf_brow_o_l",
+            "xyzw": [0.0,0.0,0.0,1.0],
+        }]}
+        report = compare_table_to_root(table, ask, globals_by_name, "sk_head")
+        self.assertEqual(report["matches"], 1)
+        self.assertEqual(report["reference_root"], "sk_head")
+        candidates = best_parent_rotation_candidates(table, globals_by_name)
+        self.assertEqual(candidates[0]["best_parent_candidate"], "sk_head")
+        self.assertAlmostEqual(candidates[0]["best_angular_error_degrees"], 0.0, places=8)
+        self.assertIn("does not establish runtime parent semantics", candidates[0]["interpretation"])
 
     def test_matrix_to_quaternion_xyzw_and_orthogonality(self):
         angle = math.pi / 2.0

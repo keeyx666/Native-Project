@@ -7,30 +7,32 @@ Tests: tools/pes_model/tests/test_pes18_x360_face_gani_key_candidate_crosswalk.p
 
 ## Result
 
-**PASS:** all 3,765 source GANI keys across 177 channels were decoded, and every channel's key count, maximum tick, and first/last raw values agreed with the independent Phase400 decoder. Every channel also passed the exact GANI group/channel → FRIG unit/channel → ASK bone crosswalk.
-
-**OPEN:** candidate quaternion keys do not match the render ASK bind quaternions at the first key. The evidence points to a separate animation-space or delta/retarget contract; it does not yet prove the engine's absolute/delta composition.
+**PASS — all 3,765 source GANI keys across 177 channels were decoded; every channel's key count, maximum tick and first/last raw fields agree with the independent Phase400 decoder. All 177 channels join through the exact FRIG unit/channel map to ASK records. OPEN — quaternion axis/sign/runtime convention, animation-to-render retarget, vector basis/scale, and animated mesh deformation.**
 
 ## Exact original DT13 sample clips
 
-All three clips were extracted from the source-pinned DT13 X360 CPK in the Phase403 workflow, with their individual size and SHA-256 verified:
+All three clips were extracted directly from the source-pinned DT13 X360 CPK and individually size/SHA-256 checked:
 
 | Clip | Bytes | SHA-256 | Frames |
 |---|---:|---|---:|
-| add_eyeblink_single.gani | 1,584 | d44f8b6d8f69dbc5dca9f | 8 |
+| add_eyeblink_single.gani | 1,584 | d44f8b6d8f69dbc1554aefc9ffcf0459a8b0acaac55254ddba72a78313d5c957 | 8 |
 | add_kuti.gani | 29,152 | 319f6193a0f3ba777e437e781818ff6b71707143932a5cec37afa25552702cc3 | 424 |
 | head_brwup_grit_eyc.gani | 5,792 | 4717e00b037e19e63b9121563d52f298909ad74cfbae82b6eaec99090c098b85 | 31 |
 
-The ASK and FRIG files were re-extracted during the same workflow from the same pinned DT13 source CPK.
+The two ASK variants and FRIG were re-extracted from the same original DT13 source CPK in the same workflow.
 
-## Full-key decoding and channel map
+## Full-key decoding and rig crosswalk
 
-The full-key layer uses the Phase400 big-endian X360 raw-field parser as its structural oracle. It decodes:
-- packed quaternion fields bit-by-bit using the pinned LSB-first field layout; the conversion to xyzw remains a PES-family candidate formula;
-- vector components as big-endian half- or single-precision values;
-- per-key frame/tick deltas and terminal markers.
+The full-key layer uses Phase400's big-endian X360 parser as its structural oracle. Before emitting results, it verifies for every channel:
+- exact GANI group and channel;
+- exact FRIG unit and observed channel type;
+- corresponding ASK bone and parent metadata;
+- full decoded key count and maximum accumulated tick;
+- first and last raw key fields against Phase400.
 
-Before writing any result, each channel must agree with Phase400 on its key count, maximum tick, and first/last raw endpoint fields. All 59 channel indices are checked against their exact FRIG unit index and observed channel type; FRIG channel IDs are never treated as ASK bone indices.
+GANI channel index is never treated as a bone index.
+
+The packed quaternion fields are converted to xyzw only as a PES-family candidate. The revised candidate formula uses field fractions divided by 2^bits (not 2^bits−1), derives the third axis component from 1−y−z, normalizes the axis and uses a half-angle of theta × π/2. This matches the formula documented by the community PES-family decoder at https://github.com/jhnzbdev/pes-gani/blob/master/pes_gani/pesmtar.py. That implementation documents PES2021; it is adjacent evidence for the formula, not proof of the PES2018 X360 renderer's axis/sign convention. The X360 bit layout and endian handling remain independently validated by Phase400 raw-field regression.
 
 | Clip | Total keys | Animated channels | Animated rotation / vector channels |
 |---|---:|---:|---:|
@@ -39,56 +41,54 @@ Before writing any result, each channel must agree with Phase400 on its key coun
 | Brow head_brwup_grit_eyc | 563 | 47 | 23 / 24 |
 | **Total** | **3,765** | — | — |
 
-The animated bone sets establish real source tracks for eyelids/orbicularis, jaw/lips/cheeks/nasolabial folds/nose wings, and brow/glabella groups. This is a real GANI-to-rig mapping result, not a synthetic animation fixture.
+The real channel sets include eyelid/orbicularis tracks for blink; jaw/lips/cheeks/nasolabial folds/nose wings for mouth; and brow/glabella plus other facial channels for brow-up. These are original source tracks, not synthetic fixtures.
 
-## Candidate key-to-bind comparison
+## Candidate quaternion versus bind evidence
 
-The first GANI rotation key was compared against:
-1. the 27-entry render ASK candidate table from Phase404; and
-2. an identity quaternion, which is the value stored for all 27 entries of the animation ASK fixed table.
+After changing the denominator to 2^bits, every candidate quaternion remains finite and normalized to floating-point precision (maximum norm error approximately 2.22 × 10⁻¹⁶). That verifies numerical normalization, not the renderer's axis/sign convention.
 
-| Clip | First keys matching render ASK bind within 0.01° | First keys matching identity within 0.01° |
+For each clip's first rotation key:
+| Clip | Matching render ASK bind within 0.01° | Matching identity within 0.01° |
 |---|---:|---:|
-| Eyeblink | 0 / 27 | 21 / 27 |
-| Mouth add_kuti | 0 / 27 | 20 / 27 |
-| Brow head_brwup_grit_eyc | 0 / 27 | 14 / 27 |
+| Eyeblink | 0/27 | 21/27 |
+| Mouth add_kuti | 0/27 | 20/27 |
+| Brow head_brwup_grit_eyc | 0/27 | 14/27 |
 
-The candidate quaternion outputs are finite and normalized to floating-point precision (maximum norm error approximately 2.3 × 10⁻¹⁶). That normalization check alone does not verify axis/sign semantics.
+The animation ASK's 27-entry table is identity for all entries, while the render ASK has non-identity rotations. The frequent identity matches and zero direct render-bind matches suggest that GANI may be authored in animation space or as offsets requiring retarget to the render rig. This is a hypothesis, not a proven absolute/delta composition.
 
-This result is important: GANI first keys are not simply the render ASK's 27 bind rotations. The frequent identity alignment with the animation ASK suggests that GANI is authored in animation space or as offsets that must be retargeted to the render rig. The correct order of matrix/quaternion composition is still unproven. The vector tracks are also not yet classified as absolute positions or local deltas; source values remain labelled in raw source units.
+## Important unresolved vector issue
+
+Vector channels are decoded as big-endian half/single-precision values and retained in source units. Some facial vector tracks contain large-magnitude raw half values; applying an assumed PES2021 translation scale (for example 0.01) would produce large movements with no independent X360 unit/basis proof. Those candidate CPU deformation results were rejected and are not treated as skinning evidence. No translation scale, coordinate basis, absolute-versus-delta interpretation, or X360 frame timebase is approved. The GANI header's raw rate bytes remain preserved rather than being silently converted to FPS.
 
 ## Workflow and CI
 
-The Phase405 workflow run 51803024244 completed **SUCCESS**. It downloaded the verified Phase402 FACE MODEL artifact, re-extracted both ASK files and FRIG from the pinned DT13 CPK, parsed the original GANI clips, ran all 177 channel joins, and uploaded the complete JSON/CSV evidence. It also removed the temporary CPK and extracted work directory.
+The corrected full-key Phase405 workflow run 51803827646 completed **SUCCESS** on commit cf94e32940ae6607f6bee3a5e1a83e89e5282914. It downloaded the verified Phase402 FACE MODEL artifact, re-extracted both ASK files and FRIG from the pinned DT13 CPK, verified and decoded all three selected GANI clips, performed all 177 FRIG/ASK channel joins, and uploaded the JSON/CSV/source evidence. Temporary CPK and extracted working files were removed.
 
-The Phase405 Native unit-test run 51803024241 completed **SUCCESS**.
+Native unit-test run 51803827604 also completed **SUCCESS**.
 
-Artifact: pes18-x360-face-gani-frig-ask-source-audit, ID 17854968083, ZIP SHA-256 819ff61b19d2f513da79daddca5bc33b781ca15872c302288a9de4b648655709.
+Artifact: pes18-x360-face-gani-frig-ask-source-audit, ID 17855543590, ZIP SHA-256 b057140dc34f7d392d0c989259baab36198455fcd61615858266e8564734af2e.
 
 ## Gates
 
 | Gate | Status |
 |---|---|
-| DT13 source archive identity | PASS |
-| Three individual Face GANI clip hashes | PASS |
+| DT13 source archive and three individual GANI hashes | PASS |
 | Both ASK and FRIG re-extracted from same DT13 CPK | PASS |
 | All 177 GANI channels joined via FRIG to ASK | PASS |
-| All 3,765 full keys decoded | PASS — structural/raw endpoint agreement |
-| Candidate quaternion values normalized | PASS — format candidate only |
+| All 3,765 keys decoded and checked against Phase400 raw endpoints | PASS |
+| Candidate quaternion normalized under PES-family formula | PASS — candidate only |
 | GANI quaternion axes/sign convention engine-verified | OPEN |
-| GANI vector basis and translation scale proven | OPEN |
-| GANI absolute/delta semantics proven | OPEN |
 | Animation ASK to render ASK retarget composition proven | OPEN |
-| Frame tick/rate and interpolation matched to runtime | OPEN |
+| GANI vector basis and translation scale proven | OPEN |
+| Frame tick/rate and runtime interpolation matched | OPEN |
 | Animation-driven 100117 weighted mesh deformation validated | NOT VALIDATED |
 | Production GLB/APK approval | NO |
 
 ## Next proof required
 
-1. Determine whether the GANI quaternion keys are animation-space absolute rotations or deltas, using the identity animation ASK table as the neutral reference.
-2. Find a source-supported composition from animation local transforms to the render ASK/model local bind transforms; test both multiplication order and coordinate basis without selecting a result merely because the mesh moves.
-3. Resolve the seven Phase404 render-quaternion exceptions and the skf_head/helper-parent cases.
-4. Establish vector units and frame timebase/interpolation independently.
-5. Only then run controlled CPU deformation of the original 2,178 weighted 100117 face vertices for blink, mouth and brow clips, with per-mesh influence validation and plausible motion checks.
+1. Resolve the four eyelid quaternion/helper frames and the three lower-lip rotation-versus-position reference discrepancy from source evidence.
+2. Determine the GANI-to-animation-rig absolute/delta semantics, then prove how that rig is retargeted to the render ASK and FACE MODEL.
+3. Establish vector basis/scale and X360 tick-rate/interpolation without importing PES2021 assumptions.
+4. Only after those gates pass, perform controlled CPU deformation on all 2,178 original weighted 100117 vertices for blink, mouth and brow clips. Verify expected deformation per region and preserve every original mesh palette/weight index.
 
-Until those gates pass, this phase remains diagnostic. No production GLB, APK, roster, player registry, or save data is generated or modified.
+No production GLB, APK, roster, player registry, or save data is generated or modified.

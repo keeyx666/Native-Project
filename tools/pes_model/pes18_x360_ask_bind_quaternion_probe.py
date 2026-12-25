@@ -180,6 +180,83 @@ def compare_table_to_model(table, ask, globals_by_name):
         "comparisons": comparisons,
     }
 
+
+def compare_table_to_root(table, ask, globals_by_name, root_name="sk_head"):
+    """Compare candidate ASK rotations in one shared FACE root frame; not a renderer-parent assertion."""
+    if root_name not in globals_by_name:
+        raise AskQuaternionProbeError(f"shared candidate root {root_name} is missing from FACE matrices")
+    root_inverse = inv_affine(globals_by_name[root_name])
+    by_index = {row["index"]: row for row in ask["bones"]}
+    comparisons = []
+    for qrow in table["rows"]:
+        bone_index = qrow["ask_bone_index_candidate"]
+        bone = by_index.get(bone_index)
+        if bone is None or bone["name"] != qrow["ask_bone_name_candidate"]:
+            raise AskQuaternionProbeError("root-frame table mapping differs from parsed ASK record")
+        name = bone["name"]
+        if name not in globals_by_name:
+            comparisons.append({"bone": name, "status": "face_matrix_missing"})
+            continue
+        local = mul(root_inverse, globals_by_name[name])
+        rotation = matrix3_from_affine(local)
+        ortho_error, determinant = rotation_quality(rotation)
+        model_q = quat_from_rotation(rotation)
+        angle = quaternion_angle_degrees(qrow["xyzw"], model_q)
+        comparisons.append({
+            "bone": name,
+            "ask_bone_index": bone_index,
+            "reference_root": root_name,
+            "angular_error_degrees": angle,
+            "matrix_orthogonality_max_error": ortho_error,
+            "matrix_rotation_determinant": determinant,
+            "status": "match_within_0.01_degree" if angle <= 0.01 else "unresolved_root_frame_rotation",
+        })
+    valid = [row for row in comparisons if "angular_error_degrees" in row]
+    matches = sum(row["angular_error_degrees"] <= 0.01 for row in valid)
+    return {
+        "reference_root": root_name,
+        "compared_bone_count": len(valid),
+        "match_threshold_degrees": 0.01,
+        "matches": matches,
+        "unresolved_count": len(valid) - matches,
+        "comparisons": comparisons,
+    }
+
+
+def best_parent_rotation_candidates(table, globals_by_name):
+    """Search source MODEL matrices for angular matches; returned parents are hypotheses only."""
+    rows = []
+    for qrow in table["rows"]:
+        child = qrow["ask_bone_name_candidate"]
+        if child not in globals_by_name:
+            rows.append({"bone": child, "best_parent_candidate": None,
+                         "best_angular_error_degrees": None})
+            continue
+        candidates = []
+        for parent, parent_global in globals_by_name.items():
+            if parent == child:
+                continue
+            try:
+                local = mul(inv_affine(parent_global), globals_by_name[child])
+                rotation = matrix3_from_affine(local)
+                quat = quat_from_rotation(rotation)
+                error = quaternion_angle_degrees(qrow["xyzw"], quat)
+            except (AskQuaternionProbeError, ZeroDivisionError):
+                continue
+            candidates.append((error, parent))
+        candidates.sort()
+        best = candidates[0] if candidates else (None, None)
+        nxt = candidates[1] if len(candidates) > 1 else (None, None)
+        rows.append({
+            "bone": child,
+            "best_parent_candidate": best[1],
+            "best_angular_error_degrees": best[0],
+            "next_parent_candidate": nxt[1],
+            "next_angular_error_degrees": nxt[0],
+            "interpretation": "matrix-search candidate only; does not establish runtime parent semantics",
+        })
+    return rows
+
 def audit(face_model_path: Path, anim_path: Path, render_path: Path):
     model_raw, payload, matrices = read_face_model_matrices(face_model_path)
     globals_by_name = {name: inv_affine(value) for name, value in matrices.items()}
@@ -208,8 +285,14 @@ def audit(face_model_path: Path, anim_path: Path, render_path: Path):
     render = ask_results[render_path.name]
     mismatch_names = [x["bone"] for x in render["matrix_local_crosscheck"]["comparisons"]
                       if x.get("status") == "unresolved_parent_or_bind_semantics"]
+    render_table = parse_quaternion_table(render_path.read_bytes())
+    render_parsed = parsed[render_path.name]
+    root_crosscheck = compare_table_to_root(render_table, render_parsed, globals_by_name, "sk_head")
+    parent_candidates = best_parent_rotation_candidates(render_table, globals_by_name)
     if render["matrix_local_crosscheck"]["matrix_local_quaternion_matches"] != 20:
-        raise AskQuaternionProbeError("render ASK quaternion-to-FACE matrix cross-check changed from pinned 20/27 result")
+        raise AskQuaternionProbeError("render ASK parent-local quaternion cross-check changed from pinned 20/27 result")
+    if root_crosscheck["matches"] != 23:
+        raise AskQuaternionProbeError("render ASK sk_head-relative quaternion cross-check changed from pinned 23/27 result")
     return {
         "format": "keeyx-pes18-x360-ask-bind-quaternion-table-probe-v1",
         "status": "27_ENTRY_BIG_ENDIAN_FLOAT4_XYZW_TABLE_CANDIDATE_WITH_PARTIAL_FACE_MATRIX_CROSSCHECK",
@@ -232,17 +315,20 @@ def audit(face_model_path: Path, anim_path: Path, render_path: Path):
             "compared": render["matrix_local_crosscheck"]["compared_bone_count"],
             "unresolved_bones": mismatch_names,
         },
+        "render_matrix_root_relative_crosscheck": root_crosscheck,
+        "best_parent_candidates": parent_candidates,
         "limits": [
             "The contiguous 27-entry table is a strong quaternion-format candidate, not a complete ASK transform definition.",
             "The 27-entry order candidate is retained only after validating each row against the corresponding parsed ASK record index/name.",
-            "Seven render entries do not match the local rotation reconstructed under the ASK parent graph; lower-lip and eyelid/helper parent semantics remain open.",
+            "Seven render entries do not match the local rotation reconstructed under the ASK parent graph. Under a shared sk_head reference frame, the three lower-lip rotations match, raising the rotation-only comparison to 23/27; their XYZ translations still fit the ASK jaw-parent interpretation better. Four eyelid/helper rotations remain open. Candidate parent-search results are not runtime hierarchy proof.",
             "This does not decode GANI packed quaternion axes/signs, vector units, tick timebase, or interpolation.",
             "No actual animation-driven mesh deformation or production GLB/APK approval is claimed.",
         ],
         "gates": {
             "ask_v2_source_hashes_verified": True,
             "27_entry_table_bounds_and_unit_lengths_valid": True,
-            "render_table_xyzw_candidate_matches_face_model_for_20_of_27": render["matrix_local_crosscheck"]["matrix_local_quaternion_matches"] == 20,
+            "render_table_xyzw_candidate_matches_face_model_parent_local_for_20_of_27": render["matrix_local_crosscheck"]["matrix_local_quaternion_matches"] == 20,
+            "render_table_xyzw_candidate_matches_face_model_sk_head_relative_for_23_of_27": root_crosscheck["matches"] == 23,
             "all_27_bone_bind_rotations_proven": False,
             "actual_animation_driven_skinning_validated": False,
             "production_asset_approved": False,

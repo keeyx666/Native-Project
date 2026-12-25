@@ -1,14 +1,15 @@
-# PHASE404 — PES18 X360 Face ASK 27-Entry Rest Quaternion Table
+# PHASE404 — PES18 X360 Face ASK Bind-Quaternion Table Cross-Check
 
 Date: 25 December 2026 (Asia/Jakarta)  
 Branch: KeeyX-Claude  
-Implementation: tools/pes_model/pes18_x360_ask_bind_quaternion_probe.py
+Implementation: tools/pes_model/pes18_x360_ask_bind_quaternion_probe.py  
+Tests: tools/pes_model/tests/test_pes18_x360_ask_bind_quaternion_probe.py
 
 ## Result
 
-**A 27-entry big-endian float32 quaternion-table candidate is bounded and normalized in both exact X360 ASK sources. The render ASK table matches 20 of 27 FACE MODEL local rotations at a 0.01-degree threshold when evaluated using the ASK parent graph. Seven entries remain unresolved.**
+**PASS — a 27-entry big-endian float32 quaternion-table candidate is bounded and normalized in both source-pinned X360 ASK files. The render ASK candidate matches 20/27 FACE MODEL rotations under the ASK-local parent graph and 23/27 when the same rotations are compared in a shared sk_head reference frame. OPEN — the remaining four eyelid rotations, translation-parent semantics, and the full 31-bone transform contract.**
 
-This table is distinct from the 30 variable-length pointer-delimited spans characterized in Phase401. It is a fixed-width region with an exact 27 × 16-byte layout.
+The two counts are intentionally kept separate. The 23/27 score is rotation-only; it does not mean the lower-lip translation parent should be changed from skf_jaw to sk_head.
 
 ## Pinned sources
 
@@ -25,56 +26,60 @@ This table is distinct from the 30 variable-length pointer-delimited spans chara
 | End (exclusive) | 0x550 |
 | Entry count | 27 |
 | Stride | 16 bytes |
-| Candidate scalar layout | 4 × big-endian float32 |
-| Candidate component order | xyzw |
-| Candidate ASK indices | 2 through 28 inclusive |
-| Prefix | 12 opaque bytes, 0x394–0x3A0 |
-| Suffix | 12 opaque bytes, 0x550–0x55C |
+| Scalar candidate | 4 × big-endian float32 |
+| Component-order candidate | xyzw |
+| ASK indices | 2 through 28 in source name/record order |
+| Prefix | 12 bytes at 0x394–0x3A0, retained opaque |
+| Suffix | 12 bytes at 0x550–0x55C, retained opaque |
 
-All 27 float4 entries in both ASK variants are finite and unit length within 1e-4. The 27 names and indices are checked against the independently parsed ASK name/record table.
+All 27 float4 entries in both ASK variants are finite and unit length within 1e-4. The animation ASK table contains 27 identity quaternions; the render ASK table contains non-identity values.
 
-The animation ASK table contains 27 identity quaternions. The render ASK table contains non-identity rotations.
+The candidate table occupies a fixed-width area of the ASK's bounded pointer-data region. The relationship between these 27 records and the 30 pointer-delimited spans from Phase401 has not been decoded. Do not claim that they are independent ASK sections or reinterpret the pointer spans wholesale as this table.
 
-## Cross-check to FACE MODEL matrices
+## Cross-check against FACE MODEL matrices
 
-For each candidate entry, the probe compares the table quaternion with the quaternion reconstructed from the matrix-derived local rotation:
+For each candidate entry, the tool converts the matrix-derived rotation to xyzw and compares it sign-invariantly to the ASK float4. The threshold is 0.01 degrees.
 
-local = inverse(global(parent)) × global(child)
+| Reference frame used for comparison | Entries compared | Matches |
+|---|---:|---:|
+| ASK-record parent-local: inverse(global(ASK parent)) × global(child) | 27 | 20/27 |
+| Shared FACE root frame: inverse(global(sk_head)) × global(child) | 27 | 23/27 |
 
-The root mapping skf_head to FACE MODEL sk_head is used only as an explicit candidate parent anchor. The local parent graph is read from the exact ASK record data.
+The three lower-lip bones — skf_lip_b_l, skf_lip_b_r and skf_lip_b_c — account for the increase from 20 to 23. Their render quaternion candidates align with the FACE MODEL rotation when measured in the shared sk_head frame. However, their ASK XYZ positions still cross-check more closely using skf_jaw as the parent. The evidence therefore does not justify replacing the translational parent with sk_head; rotation and position reference semantics remain incompletely resolved.
 
-| Variant | Entries | Compared against FACE local rotation | Matches within 0.01° |
-|---|---:|---:|---:|
-| Render ASK | 27 | 27 | 20 |
-| Animation ASK | 27 | 27 | 0 |
+The remaining four mismatches are:
+- skf_eyelid_t_r
+- skf_eyelid_t_l
+- skf_eyelid_b_r
+- skf_eyelid_b_l
 
-For the render ASK, the seven remaining mismatches are exactly:
-- Lower lip: skf_lip_b_l, skf_lip_b_r, skf_lip_b_c.
-- Eyelids: skf_eyelid_t_r, skf_eyelid_t_l, skf_eyelid_b_r, skf_eyelid_b_l.
+The tool also performs a matrix-parent search and emits the two best angular candidates per quaternion. These are ranked hypotheses only. For example, the lower eyelids have approximate sk_neck candidates in the rotation-only search, but their translation relationships do not establish sk_neck as the actual runtime parent. The upper lids do not match the standard xyzw candidate closely under the available matrix frames. An ad-hoc component swap can improve isolated rows but fails as a consistent table-wide convention and is not accepted.
 
-The lower-lip records are affected by the unresolved jaw/lip-volume parent choice. The eyelid records reference eye helper parents that are not represented as exact FACE palette matrix names. Their mismatches are not silently coerced.
+## What this does and does not prove
 
-A diagnostic comparison using the alternative editor/render-parent map does not improve the result: the ASK parent graph is the one that yields 20/27 exact local-rotation matches. This supports the ASK graph for this transform cross-check, but is not yet an engine-runtime hierarchy proof.
-
-## Interpretation and limits
-
-The fixed-width 27 × 16-byte area is a strong rest-quaternion-table candidate. The render variant is independently supported by 20 exact local-rotation comparisons to the 100117 FACE MODEL matrices. It does not establish every table entry's mapping, the quaternion convention used by GANI keys, or the complete transform contract for all 31 ASK bones.
-
-Do not reinterpret the 30 pointer spans as this table. The spans remain opaque and separately bounded. The ASK still has 31 named records, while this fixed table has only 27 entries; the remaining root/jaw/tail/driver cases are not filled by invention.
+The evidence supports a 27-entry render-ASK rest-rotation candidate and provides independent numerical matches for 23 entries in a common FACE root frame. It does not establish:
+- the correct per-bone parent/helper frame for all 27 entries;
+- the complete transform contract for ASK's 31 named bones;
+- whether the opaque pointer spans carry additional rotation, scale, or helper data;
+- the engine quaternion composition convention for GANI;
+- translation units, vector basis, timebase, or interpolation;
+- actual animation-driven skinning.
 
 ## Gates
 
 | Gate | Status |
 |---|---|
-| Exact ASK source hashes and v2 structure | PASS |
-| 27-entry table bounds / fixed stride | PASS |
-| 27 finite, unit-length entries in both variants | PASS |
-| Table order matched to ASK indices 2–28 | PASS — candidate mapping |
-| Render table local-rotation check | PASS — 20/27 |
-| All 27 rest rotations explained | OPEN — 7 helper/parent exceptions |
-| Full 31-bone ASK transform contract | OPEN |
-| GANI quaternion axis/sign and animation basis | OPEN |
-| Animation-driven 100117 mesh deformation | NOT VALIDATED |
+| Exact ASK source hashes and X360 v2 parser contract | PASS |
+| 27-entry table bounds, finite values and unit lengths | PASS |
+| Table order associated with ASK indices 2–28 | PASS — candidate mapping |
+| Render rotation cross-check using ASK parent-local frame | PASS — 20/27 |
+| Render rotation cross-check using shared sk_head frame | PASS — 23/27, rotation-only |
+| Three lower-lip translation-parent semantics resolved | OPEN |
+| Four eyelid/helper rotations resolved | OPEN |
+| Relationship to 30 opaque pointer spans decoded | OPEN |
+| Complete 31-bone ASK transform contract | OPEN |
+| GANI-to-render retarget composition proven | OPEN |
+| Animation-driven 100117 mesh deformation validated | NOT VALIDATED |
 | Production GLB/APK approval | NO |
 
 No production asset, GLB, APK, roster, registry, or save data is modified.
