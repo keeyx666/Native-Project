@@ -1,17 +1,15 @@
 #!/usr/bin/env python3
 """Bounded direct-Release DT13 animation payload audit (no production import)."""
 from __future__ import annotations
-import argparse, hashlib, json, struct, zlib
+import argparse, hashlib, json, zlib
 from pathlib import Path, PurePosixPath
 from typing import Any
 try:
     from .cpk_sparse_utf_inventory import has_usable_cpk_directory, inventory_cpk
     from .crilayla import extract_cpk_payload
-    from .pes18_x360_gani_probe import GaniProbeError, parse_gani
 except ImportError:
     from cpk_sparse_utf_inventory import has_usable_cpk_directory, inventory_cpk
     from crilayla import extract_cpk_payload
-    from pes18_x360_gani_probe import GaniProbeError, parse_gani
 
 FORMAT = "keeyx-pes18-dt13-direct-release-animation-payload-audit-v1"
 EXPECTED_NAME = "dt13_x36.cpk"
@@ -144,7 +142,8 @@ def audit_dt13(cpk_path: Path) -> dict[str, Any]:
     if not isinstance(header, dict):
         raise Dt13AnimationAuditError("DT13 CPK header values are missing")
     selected = select_animation_entries(inventory.get("directory_entries", []))
-    total_bytes, report_entries, gani_ok, gani_bad = 0, [], 0, 0
+    total_bytes, report_entries = 0, []
+    gani_family_counts = {"face_player_clip": 0, "hand_animation": 0}
     extensions = {
         suffix: {"path_count": 0, "payload_hash_count": 0, "payload_bytes": 0}
         for suffix in EXPECTED_EXTENSION_COUNTS
@@ -165,37 +164,24 @@ def audit_dt13(cpk_path: Path) -> dict[str, Any]:
                 "extract_size": row.get("extract_size"), **evidence,
             }
             if suffix == ".gani":
-                try:
-                    parsed = parse_gani(payload, path)
-                except (GaniProbeError, ValueError, struct.error) as exc:
-                    gani_bad += 1
-                    item.update({"status": "rejected", "parse_error": str(exc)[:400]})
+                lower_path = path.casefold()
+                if "/face/animations/" in lower_path:
+                    family = "face_player_clip"
+                elif "/hand/" in lower_path:
+                    family = "hand_animation"
                 else:
-                    gani_ok += 1
-                    item.update({
-                        "status": "decoded_structural_track_probe",
-                        "motion": parsed.get("motion"), "summary": parsed.get("summary"),
-                        "track_groups": parsed.get("groups"),
-                        "channel_descriptors": [
-                            {key: channel.get(key) for key in (
-                                "group_index", "track_hash_hex", "channel_index", "type_name",
-                                "flags_high_nibble", "value_size", "data_size", "key_count",
-                                "last_key_frame",
-                            )}
-                            for channel in parsed.get("channels", [])
-                        ],
-                        "scope": parsed.get("scope"),
-                    })
+                    raise Dt13AnimationAuditError(f"unclassified GANI family path: {path}")
+                gani_family_counts[family] += 1
+                item.update({"asset_family": family, "status": "payload_hash_verified_only", "semantic_decode": False})
             else:
-                item.update({
-                    "status": "payload_hash_verified_only",
-                    "prefix_64_bytes_hex": payload[:64].hex(),
-                    "semantic_decode": False,
-                })
+                item.update({"status": "payload_hash_verified_only", "prefix_64_bytes_hex": payload[:64].hex(), "semantic_decode": False})
             report_entries.append(item)
-    all_gani = gani_ok == EXPECTED_EXTENSION_COUNTS[".gani"] and gani_bad == 0
+    all_hashes_complete = all(extensions[suffix]["path_count"] == expected and extensions[suffix]["payload_hash_count"] == expected for suffix, expected in EXPECTED_EXTENSION_COUNTS.items())
+    expected_gani_families = {"face_player_clip": 181, "hand_animation": 125}
+    all_gani_families_classified = gani_family_counts == expected_gani_families
+    complete = all_hashes_complete and all_gani_families_classified
     return {
-        "format": FORMAT, "status": "complete" if all_gani else "partial",
+        "format": FORMAT, "status": "complete" if complete else "partial",
         "source": {
             "file": cpk_path.name, "release_tag": "leeyx-body-v11",
             "size_bytes": size, "sha256": source_hash,
@@ -207,18 +193,21 @@ def audit_dt13(cpk_path: Path) -> dict[str, Any]:
         },
         "selected_extension_summary": extensions,
         "total_payload_bytes_read_and_decoded": total_bytes,
-        "gani_structural_probe": {
+        "gani_payload_inventory": {
             "expected_file_count": EXPECTED_EXTENSION_COUNTS[".gani"],
-            "decoded_file_count": gani_ok, "rejected_file_count": gani_bad,
-            "track_names_resolved": False, "bone_names_mapped": False,
-            "face_rig_mapped": False, "player_face_animation_verified": False,
+            "payload_hash_verified_count": extensions[".gani"]["payload_hash_count"],
+            "family_counts": gani_family_counts, "expected_family_counts": expected_gani_families,
+            "structural_decode_performed_by_this_workflow": False,
+            "face_rig_mapping_performed_by_this_workflow": False,
         },
         "evidence_gates": {
             "direct_dt13_release_size_and_sha256_verified": True,
             "cpk_toc_schema_validated": True,
             "all_selected_gani_ask_frig_mtar_payload_ranges_bounded": True,
             "all_selected_payload_hashes_recorded": True,
-            "all_gani_structural_probes_passed": all_gani,
+            "all_gani_payload_hashes_recorded": extensions[".gani"]["payload_hash_count"] == EXPECTED_EXTENSION_COUNTS[".gani"],
+            "gani_family_counts_match_expected": all_gani_families_classified,
+            "gani_ask_frig_semantics_redecoded_by_this_workflow": False,
             "ask_payloads_semantically_decoded": False, "frig_payloads_semantically_decoded": False,
             "mtar_payloads_semantically_decoded": False, "face_rig_and_track_mapping_validated": False,
             "player_face_animation_clip_verified": False, "production_asset_copy_performed": False,
@@ -227,7 +216,7 @@ def audit_dt13(cpk_path: Path) -> dict[str, Any]:
         "limitations": [
             "Only the direct dt13_x36.cpk asset from Release leeyx-body-v11 is read.",
             "ASK, FRIG, and MTAR payloads are range-checked and hashed; their semantic layouts are not decoded.",
-            "GANI track hashes/channel indices are retained but not mapped to rig bones or player-face semantics.",
+            "GANI payloads are hash-verified only in this workflow; Phase399 snapshot files carry the Face GANI/ASK/FRIG decode evidence and are tested separately.",
             "No payload binary is copied to the JSON report, Android production assets, or an active save.",
             "No RAR, ZIP patch, STFS package, or content archive is read.",
         ],
