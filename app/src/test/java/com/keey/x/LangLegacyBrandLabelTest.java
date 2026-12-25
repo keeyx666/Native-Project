@@ -30,8 +30,8 @@ public class LangLegacyBrandLabelTest {
     }
 
     @Test public void preservesWhitespaceUsedByExactTranslationKeys() {
-        assertEquals("\\nYOUR CLUB POSITION\\n",
-                Lang.cleanLegacyBrandLabel("\\nYOUR CLUB POSITION\\n"));
+        assertEquals("\nYOUR CLUB POSITION\n",
+                Lang.cleanLegacyBrandLabel("\nYOUR CLUB POSITION\n"));
         assertEquals("Account number: ",
                 Lang.cleanLegacyBrandLabel("Account number: "));
     }
