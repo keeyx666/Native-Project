@@ -61,6 +61,8 @@ The comparison uses the full inline XYZ values from each source ASK, matched by 
 
 The values are decoded float32 source values; the table displays them rounded for readability. All three rows have `delta_z = 0`. The remaining 28 of 31 rest-offset vectors compare equal across X, Y, and Z.
 
+The same run also compared the 30 bounded pointer-delimited spans by size and SHA-256: **1 span is byte-identical and 29 differ** between animation and render ASK. This is a byte comparison only; it does not identify the spans as rotations, matrices, or per-bone bind transforms. The matching lower-lip XYZ positions therefore do not imply that their opaque pointer-delimited data is interchangeable.
+
 The source-unit scale and coordinate basis are not proven here. The numeric delta lengths must therefore remain labelled **source units**; they must not be treated as verified metres or converted into renderer/world distances.
 
 ## Committed evidence and workflow
@@ -70,18 +72,18 @@ The source-unit scale and coordinate basis are not proven here. The numeric delt
 - Direct DT13 workflow: `.github/workflows/pes18-dt13-animation-payload-audit.yml`
 - Row-level snapshot: `docs/phases/data/PHASE401_DT13_FACE_ASK_REST_OFFSET_AUDIT.csv`
 
-Final workflow run `51787939016` completed **SUCCESS** on `KeeyX-Claude` and ran **25 tests**, including the committed Phase401 CSV snapshot regression. It compiled the parser, ran bounded DT13 and Phase399 evidence tests, verified the direct CPK and three pinned rig payloads, generated the full XYZ JSON/CSV, uploaded artifacts, and removed the source CPK from the runner.
+Final corrected workflow run `51791319420` completed **SUCCESS** on `KeeyX-Claude` and ran **27 tests**, including X360 v2 header/layout checks, rejection of the incompatible little-endian 44-byte PC layout, pointer-bound checks, and the committed Phase401 CSV snapshot regression. It compiled the parser, verified the direct CPK and three pinned rig payloads, parsed both raw ASK variants, generated the XYZ/pointer-span JSON/CSV, uploaded artifacts, and removed the source CPK from the runner.
 
-Final run artifact: `pes18-dt13-animation-payload-audit`, ID `17849526722`, ZIP SHA-256 `c2cd7b6ccb18535f2e839d891659b4fcfa5874bb38f224773ed0bdeb02537ae9`.
+Final corrected run artifact: `pes18-dt13-animation-payload-audit`, ID `17850398185`, ZIP SHA-256 `334c4249fbe5f16314441df903d71613a430a58abecd527a59bc0d1d3642a412`.
 
 That artifact contains:
 - `dt13-animation-payload-audit.json` — all selected DT13 payload hashes and bounded-read evidence.
 - `dt13-face-ask-rest-offset-audit.json` — 31-bone XYZ comparison and explicit closed gates.
 - `dt13-face-ask-rest-offset-audit.csv` — one row per bone; 31 rows total.
 
-The committed CSV snapshot SHA-256 is `a185404ed88c0f4936062849006a75d4791ee28e66c54a1be73aaf41b5e25a6b`. The JSON audit from the final run has SHA-256 `8e9417bac050973df0db5897b00e1ff6df1da64a1b388d342ada52db1276729d`; the accompanying DT13 payload inventory JSON has SHA-256 `f306c411e3d637e08784d52f7e451c3c85624e589c005c68463642751aae4b2f`.
+The corrected committed CSV snapshot SHA-256 is `54308aad77f350125b352da0421ce951d5f80366d5cdf8fd362c0cbcc018f647`. The JSON audit from the corrected run has SHA-256 `8aa37512b5e740ecbfc05cce88fa53f78157cf444a80fa8e1304f4ebe1e2925e`; the accompanying DT13 payload inventory JSON has SHA-256 `f306c411e3d637e08784d52f7e451c3c85624e589c005c68463642751aae4b2f`.
 
-The separate raw rig source artifact from the final run is `pes18-dt13-face-ask-frig-source-evidence`, ID `17849048251`, ZIP SHA-256 `d12d450757bbf1aa7eb9ca67db8adfb6b4f1209cd29c3f6a6340ae5f0c2a878e`. It contains only the two ASK files and one FRIG file, not the CPK.
+The separate raw rig source artifact from the corrected run is `pes18-dt13-face-ask-frig-source-evidence`, ID `17851310370`, ZIP SHA-256 `c769ceb8815eff01da21789c0678b9e111dbf205e911ca72ab3021d51bef2437`. It contains only the two ASK files and one FRIG file, not the CPK.
 
 ## Gate status
 
@@ -93,7 +95,7 @@ The separate raw rig source artifact from the final run is `pes18-dt13-face-ask-
 | 31 full XYZ rest-offset vectors extracted | PASS |
 | 28 animation/render XYZ vectors equal | PASS |
 | Three lower-lip XYZ differences isolated | PASS |
-| 30 pointer-delimited spans range-checked and SHA-256 recorded | PASS — opaque bytes only |
+| 30 pointer-delimited spans range-checked and SHA-256 recorded | PASS — opaque bytes only; 1 equal / 29 different |
 | Pointer-span rotation/quaternion/transform semantics | OPEN |
 | Full 3D rest orientation and coordinate basis | OPEN |
 | Animation ASK to render ASK bind equivalence | OPEN |
