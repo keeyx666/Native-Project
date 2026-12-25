@@ -54,6 +54,8 @@ public final class NowPlayingPanel extends LinearLayout {
         outputIcon = new KxIconView(c, "speaker", ui.ACCENT);
         outputRow.addView(outputIcon, new LayoutParams(ui.dp(18), ui.dp(18)));
         outputName = ui.text("Speaker HP", 10.5f, ui.MUTED, false);
+        outputName.setSingleLine(true);
+        outputName.setEllipsize(android.text.TextUtils.TruncateAt.END);
         LayoutParams outputNameLp = new LayoutParams(0, -2, 1f);
         outputNameLp.leftMargin = ui.dp(7);
         outputRow.addView(outputName, outputNameLp);
@@ -216,11 +218,13 @@ public final class NowPlayingPanel extends LinearLayout {
         outputIcon.setIcon(icon);
         outputIcon.setColor(ui.ACCENT);
         outputName.setText(name);
-        // Keep the battery badge exclusively tied to the Bluetooth audio device.
-        peripheralBattery.setVisibility(bluetooth ? VISIBLE : GONE);
-        if (bluetooth) {
-            peripheralBatteryValue.setText(battery >= 0 && battery <= 100 ? battery + "%" : "—");
-            int batteryColor = battery >= 0 && battery <= 20 ? KxUi.RED : ui.MUTED;
+        // Show the battery badge only when Android actually reports a peripheral level.
+        // Unknown (-1) must remove both the icon and text; never render a dash placeholder.
+        boolean hasBattery = bluetooth && AudioOutputDevicePolicy.hasBatteryLevel(battery);
+        peripheralBattery.setVisibility(hasBattery ? VISIBLE : GONE);
+        if (hasBattery) {
+            peripheralBatteryValue.setText(battery + "%");
+            int batteryColor = battery <= 20 ? KxUi.RED : ui.MUTED;
             peripheralBatteryIcon.setColor(batteryColor);
             peripheralBatteryValue.setTextColor(batteryColor);
         }
