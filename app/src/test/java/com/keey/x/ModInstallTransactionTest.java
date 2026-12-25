@@ -33,7 +33,7 @@ public class ModInstallTransactionTest {
             ModInstallTransaction.promote(store, "stage-uri", "patch", ".backup");
             fail("Expected promotion failure");
         } catch (IOException expected) {
-            assertTrue(expected.getMessage().contains("new"));
+            assertTrue(expected.getMessage().contains("injected"));
         }
 
         assertEquals("old files", store.content("patch"));

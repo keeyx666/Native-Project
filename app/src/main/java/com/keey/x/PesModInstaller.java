@@ -235,7 +235,7 @@ public final class PesModInstaller {
                 String name = PesMods.base(f);
                 String normalizedName = name.toLowerCase(java.util.Locale.ROOT);
                 if (name.isEmpty() || ".".equals(name) || "..".equals(name)
-                        || name.indexOf('/') >= 0 || name.indexOf('\\\\') >= 0
+                        || name.indexOf('/') >= 0 || name.indexOf((char) 92) >= 0
                         || !outputNames.add(normalizedName)) {
                     throw new IOException("Nama file ZIP tidak aman atau duplikat: " + name);
                 }
