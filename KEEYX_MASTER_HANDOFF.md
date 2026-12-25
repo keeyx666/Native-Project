@@ -305,3 +305,13 @@ For a new ChatGPT session/account, continue from this repository and branch, ver
 - Production deformation remains blocked: DT13 has no face mesh/skin weights; full 3D ASK rest transforms, axis/bind basis, render-vs-animation ASK lip offsets, timing and real mesh vertex-skinning need proof. No GLB/APK asset is approved or copied.
 - DT10: Player/Team/PlayerAssignment big-endian identity link check passes; remaining seven tables are payload extracted and hash recorded, but record/field semantics are not yet mapped.
 - `main` remains at `bdd0a09a88b1a693df15076ee48631c45f6a3367`; all work stays on `KeeyX-Claude`.
+
+## 13. DT36 nested face model and body skeleton crosswalk — 2026-12-25
+
+- Integrated Phase384/385/386 and a direct DT36+DT32 CI workflow on `KeeyX-Claude`; commit `4be7868f6317df3a9382a8353e20f5efe207d62d` added nested directory scanner/tests/workflow and docs. Only direct Release DT36/DT32 CPK sources are used.
+- DT36 exact pin: 1,720,875,070 bytes / SHA-256 `182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347`; 1,670 nested CPKs, all parsed in Phase384 source run, 19,727 child directory rows, 5,019 MODEL files; no animation-named TOC entries were found.
+- DT32 exact pin: 267,567,962 bytes / SHA-256 `4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b`; exact `body.skl` source parses to 76 unique bones.
+- Phase385 source evidence: 3,339 strict-valid MODEL v19; 1,670 geometry-only diagnostic models with incomplete skinning; 10 rejected. 2,095 geometries remain `bone_indices_without_weights`; do not invent weights. No tolerance relaxation for 10 normal/tangent outliers.
+- Phase386 source evidence: 2,306 models match all model palette/active-weight/group bone names by name to body.skl; 2,703 have missing names, including 31 face-specific `skf_*` plus `dsk_hair`. This is name overlap only—not an equivalent hierarchy, bind matrix, face rig, animation, or player-ready asset.
+- `KeeyX-Claude` Actions must pass before treating source-branch results as freshly reproduced here. No RAR, split archives, MINI.PATCH, STFS, or third-party patch source included; no GLB/APK/player assignment/roster/career save changed.
+- Current branch head before this handoff-only update was `4be7868f6317df3a9382a8353e20f5efe207d62d`; `main` remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
