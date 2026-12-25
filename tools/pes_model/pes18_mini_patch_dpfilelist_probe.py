@@ -86,11 +86,11 @@ def classify_payload_prefix(prefix: bytes) -> str:
         return "directdraw_surface"
     if prefix.startswith(b"FTEX"):
         return "fox_engine_texture"
-    if prefix.startswith(b"PK\\x03\\x04"):
+    if prefix.startswith(bytes.fromhex("504b0304")):
         return "zip_archive"
     if prefix.startswith(b"Rar!"):
         return "rar_archive"
-    if prefix.startswith(b"7z\\xbc\\xaf\\x27\\x1c"):
+    if prefix.startswith(bytes.fromhex("377abcaf271c")):
         return "seven_zip_archive"
     return "unknown"
 
