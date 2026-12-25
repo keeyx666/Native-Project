@@ -296,7 +296,7 @@ def inspect_nested_cpks(
             child_summary = summarize_cpk_report(child_report)
             result.append({
                 **base,
-                "status": "parsed" if has_usable_cpk_directory(child_report) else "partial",
+                "status": "parsed" if child_summary["usable_directory"] else "partial",
                 "codec": codec,
                 "payload_sha256": sha256_bytes(payload),
                 "cpk_mode": (child_report.get("header_values") or {}).get("CpkMode"),
