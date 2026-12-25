@@ -64,7 +64,7 @@ public final class NowPlayingPanel extends LinearLayout {
         peripheralBattery.setGravity(Gravity.CENTER_VERTICAL);
         peripheralBatteryIcon = new KxIconView(c, "battery", ui.MUTED);
         peripheralBattery.addView(peripheralBatteryIcon, new LayoutParams(ui.dp(17), ui.dp(17)));
-        peripheralBatteryValue = ui.text("—", 10, ui.MUTED, true);
+        peripheralBatteryValue = ui.text("", 10, ui.MUTED, true);
         LayoutParams peripheralBatteryValueLp = new LayoutParams(-2, -2);
         peripheralBatteryValueLp.leftMargin = ui.dp(3);
         peripheralBattery.addView(peripheralBatteryValue, peripheralBatteryValueLp);
