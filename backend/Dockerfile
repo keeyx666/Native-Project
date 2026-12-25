@@ -9,4 +9,4 @@ COPY ops ./ops
 COPY admin ./admin
 USER node
 EXPOSE 8080
-CMD ["node", "src/server.js"]
+CMD ["sh", "-c", "node src/migrate.js && exec node src/server.js"]
