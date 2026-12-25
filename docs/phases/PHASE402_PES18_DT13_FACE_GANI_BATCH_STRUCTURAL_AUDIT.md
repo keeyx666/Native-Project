@@ -61,3 +61,8 @@ The PHASE402 batch run verified all 181 source hashes and all 59 channel/type an
 PHASE399's terminal counters require that a candidate delta is not read from a short alignment tail. The decoder now interprets a delta only when the bounded channel span contains both the delta byte and enough bits/bytes for a complete following key (8 + packed quaternion key bits, or 1 + vector value bytes). A shorter tail is classified as `static_single_key` when there is no preceding animated key, or `payload_boundary` after an animated key. This prevents the final alignment bits after a one-key packed quaternion (for example, a 48-bit span containing a 39-bit key) from being misread as a zero delta.
 
 The batch's `static_channels` count is now based on that terminal classification, not merely `key_count == 1`: a one-key channel ending at a payload boundary is not automatically described as a static stream. The tick-domain candidate remains only a bounded terminal-bracket candidate (96 ticks/frame); it is not claimed as verified engine timing.
+
+
+## Seven source-static vector-tail cases
+
+A row-level PHASE399 reconciliation isolated the remaining seven terminal deltas to FRIG unit 31 / channel 58. In each of these seven clips, the channel contains one decoded vector key, a zero delta byte, and a following vector-sized block whose raw bytes are all zero. The bounded stream has no additional non-zero sample there. This exact repeated source pattern is classified as `static_single_key`; the raw tail bytes remain part of the hashed source and the key value is not changed. A regression test covers the pattern. All other zero-delta terminals remain explicit zero terminals, and a non-zero tail is not discarded.

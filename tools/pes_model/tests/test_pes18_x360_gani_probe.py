@@ -83,6 +83,18 @@ class X360GaniProbeTests(unittest.TestCase):
         self.assertEqual(channel["key_count"], 1)
         self.assertEqual(channel["terminal_form"], "static_single_key")
 
+    def test_one_key_zero_delta_with_full_zero_vector_tail_is_static(self):
+        result = parse_gani(
+            synthetic_gani(3, 16, bytes.fromhex("003c003c003c00000000000000")),
+            "one-key-zero-vector-tail.gani",
+        )
+        channel = result["channels"][0]
+        self.assertEqual(channel["key_count"], 1)
+        self.assertEqual(channel["terminal_form"], "static_single_key")
+        key = channel["keys"][0]
+        self.assertEqual(key["value"], [1.0, 1.0, 1.0])
+        self.assertEqual(key["component_raw_hex"], ["003c", "003c", "003c"])
+
     def test_short_zero_tail_after_animated_vector_is_payload_boundary(self):
         result = parse_gani(
             synthetic_gani(3, 16, bytes.fromhex("003c003c003c0500400040004000")),

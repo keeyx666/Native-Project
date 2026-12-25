@@ -181,7 +181,16 @@ def _decode_channel(data: bytes, channel: dict[str, Any], frames: int,
         step = data[pos]
         pos += 1
         if step == 0:
-            terminal_form = "zero_delta_terminal"
+            # A one-key vector followed by a zero delta and one complete
+            # all-zero vector-sized tail is the source's static-tail pattern,
+            # not an additional animated key. Preserve the bytes in the source
+            # hash; only the terminal classification is static.
+            zero_tail_end = pos + value_bytes
+            if (len(keys) == 1 and zero_tail_end <= len(data)
+                    and data[pos:zero_tail_end] == bytes(value_bytes)):
+                terminal_form = "static_single_key"
+            else:
+                terminal_form = "zero_delta_terminal"
             break
         frame += step
         keys.append({"frame": frame, **read_value(pos)})
