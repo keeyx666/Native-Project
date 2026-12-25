@@ -59,7 +59,7 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         self.assertEqual(len(result["bones"]), 31)
         self.assertEqual(result["record_order"], "ASK bone indices 1..30 followed by root index 0")
 
-        jaw = result["bones"][1]
+        jaw = result["bones"][0]
         self.assertEqual(jaw["bone_index"], 1)
         self.assertEqual(jaw["bone_name"], "skf_jaw")
         self.assertEqual(jaw["parent_index"], 0)
