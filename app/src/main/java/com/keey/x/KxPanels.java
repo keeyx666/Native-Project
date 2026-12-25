@@ -59,14 +59,14 @@ public final class KxPanels {
         int glassT = Math.max(0, Math.min(85, a.getSharedPreferences("keeyx_prefs", 0).getInt("glass_t", 45)));
         float surfaceAlpha = glass ? 1f - glassT / 100f : 1f;
         base.setColor(KxUi.alpha(ui.PANEL, surfaceAlpha));
-        base.setCornerRadius(dp(a, 14));
+        base.setCornerRadius(dp(a, 6));
         base.setStroke(Math.max(1, dp(a, 1)), 0x29FFFFFF);
         GradientDrawable glow = new GradientDrawable();
         glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
         glow.setGradientRadius(dp(a, 260));
         glow.setGradientCenter(0.9f, 0f);
         glow.setColors(new int[]{KxUi.alpha(ui.ACCENT2, 0.35f), 0x00000000});
-        glow.setCornerRadius(dp(a, 14));
+        glow.setCornerRadius(dp(a, 6));
         card.setBackground(new LayerDrawable(new android.graphics.drawable.Drawable[]{base, glow}));
         addClubWatermark(a, card, ui, base, glow);
         card.setElevation(dp(a, 16));
@@ -127,7 +127,7 @@ public final class KxPanels {
                                                  GradientDrawable glow, android.graphics.Bitmap bitmap) {
         // index: logo lebar 58%, geser 9% kanan / 12% atas, opasitas .26, memudar ke kiri, dipotong sudut kartu
         LayerDrawable layers = new LayerDrawable(new android.graphics.drawable.Drawable[]{base, glow,
-                new KxCornerLogo(bitmap, 0.58f, 0.09f, 0.12f, 0.26f, dp(a, 14))});
+                new KxCornerLogo(bitmap, 0.58f, 0.09f, 0.12f, 0.26f, dp(a, 6))});
         return layers;
     }
 
@@ -144,7 +144,7 @@ public final class KxPanels {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setMinimumHeight(dp(a, 40));
         r.setPadding(dp(a, 8), dp(a, 5), dp(a, 8), dp(a, 5));
-        r.setBackground(ui.rect(ui.BG2, 10, ui.LINE));
+        r.setBackground(ui.rect(ui.BG2, 4, ui.LINE));
         LinearLayout tx = ui.vbox();
         tx.addView(ui.text(Lang.t(name), 12.2f, ui.TEXT, true));
         TextView st = ui.text(Lang.t(state), 10.2f, ui.MUTED, false);
@@ -163,7 +163,7 @@ public final class KxPanels {
     private static TextView btn(Activity a, KxUi ui, String t, boolean danger, View.OnClickListener l) {
         TextView b = ui.single(Lang.t(t), 11.5f, danger ? 0xFFFFB3BB : ui.TEXT, true);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(danger ? ui.rect(KxUi.mix(0xFFB0293A, ui.BG2, 0.22f), 10, 0xFF7A3340) : ui.rect(ui.PANEL, 10, ui.LINE));
+        b.setBackground(danger ? ui.rect(KxUi.mix(0xFFB0293A, ui.BG2, 0.22f), 4, 0xFF7A3340) : ui.rect(ui.PANEL, 4, ui.LINE));
         b.setOnClickListener(l);
         return b;
     }
@@ -243,7 +243,7 @@ public final class KxPanels {
             // .setmb "Tombol musik": ukuran & bagian terlihat
             LinearLayout mb = ui.vbox();
             mb.setPadding(dp(a, 9), dp(a, 7), dp(a, 9), dp(a, 8));
-            mb.setBackground(ui.rect(ui.BG2, 10, ui.LINE));
+            mb.setBackground(ui.rect(ui.BG2, 4, ui.LINE));
             mb.addView(ui.text(Lang.t("Tombol musik"), 12, ui.TEXT, true));
             SharedPreferences mp = a.getSharedPreferences(KxMusicOverlay.POS, 0);
             mb.addView(slider(a, ui, mp, "size", "Ukuran tombol musik", 60, 160, 100, "%", null));
