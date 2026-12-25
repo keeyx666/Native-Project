@@ -34,19 +34,20 @@ The Face ASK rest-offset probe reads only the two exact pinned ASK files. The FR
 
 ## ASK structure checked
 
+The two payloads use the pinned **PES2018 Xbox 360 big-endian ASK v2** layout. Do not substitute a generic PC PES19/21 `.ask` reader: the public PC-style readers use a little-endian header and 44-byte records, which do not match these exact X360 bytes.
+
 For both pinned ASK payloads, the parser verifies:
 
-- ASK version 2 and 31 bone-name records.
-- Header rest-data end offset `0x55C`, followed by the pinned string table at `0x570`.
-- The 31 source names match the committed Phase399 name order.
-- The record table begins at `0x30`, uses 28-byte records, and ends at `0x394`.
-- The record stream stores child bone indices 1–30 followed by root bone index 0.
-- All 30 child parent indices agree with the Phase399 ASK name/parent map.
-- The root parent sentinel is `0xFFFFFFFF` (−1).
-- Three inline big-endian float32 fields per record are retained as the source `rest_offset_xyz` vector.
-- Child auxiliary-data pointers are strictly descending, stay outside the record table, and define bounded byte ranges. Each range is SHA-256 hashed separately for both ASK variants.
+- A 0x30-byte header, read as big-endian u32 values: version 2, bone count 31, reserved fields zero, pointer-data end `0x55C`, and root-parent sentinel `0xFFFFFFFF`.
+- The 31-name NUL-terminated table begins at `pointer_data_end + 0x14 = 0x570` and ends exactly at the 1,827-byte file boundary.
+- The 31-record table begins at `0x30`, uses 28-byte records, and ends at `0x394`.
+- Records 0–29 correspond to child bone indices 1–30 in Phase399 name order; record 30 is the root record for bone index 0.
+- All 30 child parent fields agree with the Phase399 ASK name/parent map.
+- The root's parent is taken from the header sentinel. Its record's raw parent field is preserved separately and is not treated as the root's parent.
+- Three inline big-endian float32 fields at record offset +8 are retained as the local-position/rest-offset XYZ values. The two trailing u32 fields in each record are preserved as raw metadata, not interpreted.
+- The 30 nonzero record-pointer targets are strictly descending and lie after the record table but before `0x55C`. Their pointer-delimited spans are bounds-checked and SHA-256 hashed for both ASK variants.
 
-The auxiliary-data blocks are **not** decoded as quaternions, rotations, matrices, inverse-bind data, or renderer transforms. Their hashes and byte ranges are evidence of source identity only.
+**Important boundary:** the pointer-delimited spans are opaque byte ranges only. The parser does not claim they are standalone per-bone quaternions, rotations, matrices, inverse-bind data, or renderer transforms. The 28-byte record table and the pointer-span boundary rule are validated on the exact SHA-pinned X360 v2 files; the pointer targets' runtime meaning remains open.
 
 ## Animation vs render rest-offset comparison
 
@@ -88,12 +89,12 @@ The separate raw rig source artifact from the final run is `pes18-dt13-face-ask-
 |---|---|
 | Direct DT13 CPK size/SHA verification | PASS |
 | Two Face ASK payload size/SHA verification | PASS |
-| ASK v2 record/name/parent checks | PASS |
+| X360 big-endian v2 header, 28-byte records, names and parent checks | PASS |
 | 31 full XYZ rest-offset vectors extracted | PASS |
 | 28 animation/render XYZ vectors equal | PASS |
 | Three lower-lip XYZ differences isolated | PASS |
-| Auxiliary blocks range-checked and SHA-256 recorded | PASS — hashes only |
-| Auxiliary rotation/quaternion interpretation | OPEN |
+| 30 pointer-delimited spans range-checked and SHA-256 recorded | PASS — opaque bytes only |
+| Pointer-span rotation/quaternion/transform semantics | OPEN |
 | Full 3D rest orientation and coordinate basis | OPEN |
 | Animation ASK to render ASK bind equivalence | OPEN |
 | Face MODEL palette to ASK bind-transform equivalence | OPEN |
@@ -106,4 +107,4 @@ The separate raw rig source artifact from the final run is `pes18-dt13-face-ask-
 
 Keep the animation and render ASK variants separate. Do not copy either lower-lip offset set into the other variant, and do not resolve the difference by averaging or normalizing coordinates.
 
-The next safe investigation is a format-specific, fixture-backed decode of the per-bone auxiliary blocks and any transform records they reference. Only after their semantics are established can the source 3D orientation/bind transforms be compared with the X360 face MODEL palette. Actual 100117 face vertices and weights must then be used for posed deformation validation. Until those steps pass, all production gates remain closed.
+The next safe investigation is a format-specific, fixture-backed decode of the opaque pointer-delimited spans and the raw record-tail fields. Do not presume either is a quaternion or transform until each byte layout is accounted for. Only after their semantics are established can source orientation/bind transforms be compared with the X360 face MODEL palette. Actual 100117 face vertices and weights must then be used for posed deformation validation. Until those steps pass, all production gates remain closed.
