@@ -7,6 +7,16 @@ Release tag: leeyx-body-v11
 
 ## Purpose and provenance
 
+## Correction notice — first per-entry extraction is superseded
+
+The first MINI.PATCH payload probe (workflow run `51727284306`, source commit `f077edc0daeeb264778070dc4c2a039c46397d86`) used the CPK TOC `FileOffset` directly as an absolute byte offset into the inner CPK. That is incorrect for these CPKs: the entry offset is relative to the CPK content base. The correct bounded absolute offset is `cpk_content_base(header_values, cpk_size) + FileOffset`.
+
+Consequently, the first run's per-entry reads are **not valid payload evidence**. This invalidates the extracted sample bytes and hashes, the reported WESYS classifications, both `body.skl` byte/hash comparisons, and the first-run child-CPK result that labelled 109 face children `not_cpk_magic`. That 109-entry conclusion is withdrawn; those entries must be re-read before any classification. The first-run `status=complete` label must also not be treated as proof that all target payloads were resolved.
+
+The container-level evidence remains valid: release asset identity/digest, ZIP member CRC checks, STFS Title ID/layout and checked block reads, complete inner-CPK SHA-256 values, and parsed CPK TOC/path metadata. The four inner-CPK size/hash/row-count table above is retained as container/TOC evidence only.
+
+The probe was corrected in `_inner_cpk_entry_reader()` to add the content base with bounds checks. Both selected sample extraction and nested-child inspection now use that reader. Nested payload inspection also scans for a CPK header after a possible prefix and accepts only candidates whose directory TOC passes validation; unknown prefixes/codecs are not guessed. A corrected run is now in progress (workflow run `51730427714`, HEAD `d5739913f4195a263410b462becc67ef4d9c3bba` at the last status check); its results supersede the invalid per-entry findings above only after the job and artifact complete.
+
 This phase follows the discovery that the release's \`MINI.PATCH.PES18.V1.zip\` contains a PES18 X360 STFS patch with a dedicated \`face.cpk\`. The patch was used as a lead for locating face models and a possible face-specific skeleton/animation package.
 
 This is a **release overlay / community patch source**, not proof of the original retail base-game \`dt13_x36.cpk\`. Its files are not promoted to the base-game source set solely because the STFS Title ID matches PES18.
@@ -19,9 +29,9 @@ Release asset:
 - Selected packages use persistent STFS layout and content type 1.
 - The embedded DpFileList selects nine extensionless STFS members; four were selected for bounded payload inspection: \`PATCH/dt80_100U_x36\`, \`PATCH/etc\`, \`PATCH/face\`, and \`PATCH/kit\`.
 
-## Verified extraction
+## Verified container and TOC inventory
 
-The selected STFS members were streamed and ZIP CRC checked. Their inner CPK data was read through the STFS reader, with block SHA-1 checks, full inner CPK SHA-256 and CRC32 recorded, and CPK directory inventories parsed.
+The selected STFS members were streamed and ZIP CRC checked. Their inner CPK data was read through the STFS reader, with block SHA-1 checks, full inner CPK SHA-256 and CRC32 recorded, and CPK directory inventories parsed. This validates the container and TOC layers; the first run's individual entry payload reads are superseded by the correction notice above.
 
 | STFS member | Inner CPK | Size | SHA-256 | Directory rows |
 |---|---|---:|---|---:|
@@ -39,50 +49,22 @@ The selected \`face.cpk\` contains:
 - 55 \`.model\`, 76 \`.xml\`, 113 \`.mtl\`, 247 \`.dds\`, and 16 \`.ini\` entries
 - many per-player paths under \`common/character0/model/character/face/real/<player-id>/\`
 
-The bounded child inspection read 138,777,728 bytes across the 110 child entries:
-- 0 child CPKs reached a complete, usable CPK directory
-- 109 child entries did not begin with the CPK magic and are classified as **opaque non-CPK-magic entries**
-- 1 child (\`common/character0/model/character/face/real/1006.cpk\`) began sufficiently like a CPK to reach the parser, but its directory did not pass the usable-directory gate and remains partial
-
-The 109 opaque entries are **not** labelled encrypted: the available evidence only says that their stored bytes do not begin with a recognized CPK header. No encryption key, codec, or alternate container format is inferred.
+The first child scan reported 109 entries as `not_cpk_magic` and one as partial. That classification is withdrawn because it used the same incorrect direct `FileOffset` interpretation described in the correction notice. The valid evidence at this point is the TOC-level count of 110 child-`.cpk` paths; their payloads still require corrected reads and signature/TOC validation.
 
 ## Selected payload samples
 
-The probe attempted nine bounded sample payloads:
-- 8 extracted successfully
-- 1 face XML sample did not match raw-size or zlib-size decoding and remains unresolved
-
-Selected results:
-- \`face_high_x360.model\` for player ID 105029 has a WESYS marker at byte offset 3 and a strict zlib payload. The decoded 3,151-byte content begins with \`<materialset>\`; it is a material-definition XML payload, **not a decoded face mesh or skeleton**.
-- The sampled \`hair_d_x360.model\`, \`hair_high_x360.model\`, and \`oral_x360.model\` files do not have the known WESYS marker at the inspected wrapper position. They remain unclassified; they are not labelled encrypted.
-- The sampled \`face.xml\` is 1,416 stored bytes versus 2,438 declared extract bytes. Its stored content did not pass the currently supported raw/zlib decoder. The stored hash/prefix is retained in the machine report after the evidence-status correction; no unsupported decompressor is guessed.
-- The three \`.gani\` entries in \`dt80_100U_x36.cpk\` are under \`common/demo/anime/FoxAnim/FixDemo/Animations/\` and have demo scream filenames. They are demo animation files and are not treated as player facial animation clips.
+The first run attempted nine sample paths, but all individual sample bytes/hashes and decoder classifications from that run are superseded by the offset correction notice. The CPK TOC still confirms the requested paths and their stored/extract sizes; it does not validate the bytes read at those paths. Corrected extraction must produce fresh hashes before these files can be classified.
 
 ## Two body.skl candidates — not a replacement source
 
-Two files at the same CPK path were extracted from different patch packages:
-
-| Package | Bytes | SHA-256 |
-|---|---:|---|
-| \`etc.cpk\` body.skl | 3,246 | \`1a9dd3a3edc7454a98638413032354f7b0c8ebf0b0b58bfa3184a3ea53e79a44\` |
-| \`kit.cpk\` body.skl | 3,046 | \`da93a3d0977ff2b343fd778f55b80569fa351cb04c92036c7cd2a276fd31a4f5\` |
-
-Neither extracted file has the known \`WESYS\` marker at bytes 3–7. Neither is byte-identical to the strictly validated dt32 source wrapper from PHASE386:
-- dt32 source wrapper size: 3,246 bytes
-- dt32 source wrapper SHA-256: \`114e3d397e5c381047888627c0ec1fa643059c2f172753c37ae09215933b3e6e\`
-- dt32 decoded body.skl SHA-256: \`e9ed0332585e3f150ef7c3282bdb899d1227a89173de6888854374f7ab5cd81a\`
-
-Same path and a coincidentally matching size do not establish same content/version. The two patch copies are kept separate and are not passed to the strict WESYS SKL parser.
+The TOC identifies a `body.skl` entry in each package. The stored/extract sizes are directory metadata only (3,246 bytes in `etc.cpk`, 3,046 bytes in `kit.cpk`). The first run's extracted bytes, SHA-256 values, WESYS marker checks, and comparison against the dt32 wrapper are withdrawn because the read offsets were not content-base-adjusted. Do not pass these old samples to the SKL parser. Fresh corrected extraction and hash verification are required.
 
 ## Evidence gate
 
 Confirmed:
-- A PES18-title-ID MINI patch release overlay contains a dedicated face CPK with per-player face paths and model/material/texture entries.
-- The selected STFS and inner CPK container layers were verified and their directory inventories parsed.
-- The child \`.cpk\` entries were inspected within explicit byte budgets; their unresolved status is retained.
-- A sample WESYS wrapper decodes to materialset XML, not mesh geometry.
-- Both patch body.skl candidates differ from the exact dt32 source wrapper and lack the known WESYS marker.
-- The available \`.gani\` samples are demo clips, not player-face animation evidence.
+- A PES18-title-ID MINI patch release overlay contains a dedicated face CPK with per-player face paths and model/material/texture entries in its TOC.
+- The selected ZIP/STFS/inner-CPK container layers and directory inventories passed their recorded checks.
+- The face TOC contains 110 entries whose paths end in `.cpk`; their actual payload formats have not yet been re-established with the corrected content-base reader.
 
 Not established:
 - A matching original retail PES18 X360 \`dt13_x36.cpk\`.
