@@ -430,7 +430,7 @@ public final class GameShell {
             case "coach": return new String[]{"Profil", "Dompet"};
             case "season": return new String[]{"Klasemen", "Jadwal", "Statistik", "Liga", "Eropa"};
             case "editor": return new String[]{"Pemain", "Aksi cepat", "Formasi", "Bersihkan"};
-            case "settings": return new String[]{"Umum", "Kontrol", "Save", "VIP", "Tampilan", "Tema", "Aset", "Musik", "Tombol volume", "Akun", "Wallet"};
+            case "settings": return new String[]{"Umum", "Tampilan", "Kontrol", "Audio", "Penyimpanan", "Online", "Update", "Tentang", "VIP", "Tema", "Aset", "Musik", "Tombol volume", "Akun", "Wallet"};
             case "database": return new String[]{"Pemain", "Tim", "Liga", "Kompetisi", "Lainnya"};
             case "mods": return new String[]{"Mod PES", "Aset 3D"};
             case "tactics": return new String[]{"Taktik"};
