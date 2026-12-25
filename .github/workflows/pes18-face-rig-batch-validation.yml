@@ -1,0 +1,129 @@
+name: PES18 FACE Rig One-Batch Validation
+run-name: PES18 FACE v19 hierarchy, transform and controlled deformation validation
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - .github/workflows/pes18-face-rig-batch-validation.yml
+      - assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json
+      - tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py
+      - tools/pes_model/pes18_face_rig_batch_validation.py
+      - tools/pes_model/tests/test_pes18_face_rig_batch_validation.py
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: pes18-face-rig-batch-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate-face-rig:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download and verify 100013 FACE sample artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/sample work/reference reports/pes18-face-rig-batch
+          curl --fail --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/keeyx666/Native-Project/actions/artifacts/17834145373/zip" -o work/face-sample.zip
+          echo "81d5720f4361377711d365431dfeba693ebb9c4c2778b341a0485adf156a9993  work/face-sample.zip" | sha256sum --check -
+          python - <<'PY'
+          import pathlib, zipfile
+          source = pathlib.Path("work/face-sample.zip")
+          root = "pes18-content-rar-face-model-sample/100013/"
+          target = pathlib.Path("work/sample")
+          expected = {"01_face_high_x360.model.cpk-payload.bin", "01_face_high_x360.model.decoded.bin"}
+          found = set()
+          with zipfile.ZipFile(source) as zf:
+              for name in zf.namelist():
+                  base = pathlib.PurePosixPath(name).name
+                  if name.startswith(root) and base in expected:
+                      (target / base).write_bytes(zf.read(name))
+                      found.add(base)
+          if found != expected:
+              raise SystemExit(f"missing sample members: {sorted(expected-found)}")
+          PY
+          echo "e30a5f06f374115eb9fb6bd4b4c416a82a2b620ec6cace98b38b683da6b3ceb5  work/sample/01_face_high_x360.model.decoded.bin" | sha256sum --check -
+
+      - name: Download and verify exact dt32 body.skl audit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" "https://api.github.com/repos/keeyx666/Native-Project/actions/artifacts/17818535829/zip" -o work/body-audit.zip
+          echo "a959743522c099a65d4ed38918c0807aee59c2b614fdce55820ef39380a41e2d  work/body-audit.zip" | sha256sum --check -
+          python - <<'PY'
+          import pathlib, zipfile
+          with zipfile.ZipFile("work/body-audit.zip") as zf:
+              matches = [n for n in zf.namelist() if n.endswith("body-skl-source-audit.json")]
+              if len(matches) != 1:
+                  raise SystemExit(f"expected one body.skl audit JSON, got {matches}")
+              pathlib.Path("work/sample/body-skl-source-audit.json").write_bytes(zf.read(matches[0]))
+          PY
+
+      - name: Pin and verify PES2018 render-parent source
+        run: |
+          set -euo pipefail
+          curl --fail --location --retry 3 "https://raw.githubusercontent.com/the4chancup/pes-fmdl-blender/353ac378daf33de8247d02561b93004bd5a38fdd/pes-fmdl/PesSkeletonData.py" -o work/reference/PesSkeletonData.py
+          actual="$(git hash-object work/reference/PesSkeletonData.py)"
+          test "$actual" = "56da7eebf98716f022848481ac44a4d9ab9c7bfa"
+          echo "PES2018_REFERENCE_GIT_BLOB $actual"
+
+      - name: Compile tools and run unit tests
+        run: |
+          set -euo pipefail
+          python -m py_compile tools/pes_model/pes2018_face_model_body_skl_matrix_crosswalk.py tools/pes_model/dt_cpk_face_v19_mesh_geometry_audit.py tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py tools/pes_model/pes18_face_rig_batch_validation.py tools/pes_model/tests/test_pes18_face_rig_batch_validation.py
+          python -m unittest -v tools.pes_model.tests.test_pes2018_face_model_body_skl_matrix_crosswalk tools.pes_model.tests.test_pes18_face_rig_batch_validation tools.pes_model.tests.test_face_hybrid_render_hierarchy_candidate
+
+      - name: Run pinned FACE/body matrix and hierarchy crosswalk
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_face_rig_batch_validation.py --model work/sample/01_face_high_x360.model.decoded.bin --body-skl work/sample/body-skl-source-audit.json --candidate assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json --reference work/reference/PesSkeletonData.py --output reports/pes18-face-rig-batch/reference-crosswalk.json
+
+      - name: Run CPU rest-pose and synthetic jaw deformation audit
+        run: |
+          set -euo pipefail
+          mkdir -p work/cpu-model
+          cp work/sample/01_face_high_x360.model.cpk-payload.bin work/cpu-model/face_high_x360.model
+          python tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py work/cpu-model --candidate assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json --output reports/pes18-face-rig-batch/cpu-skinning.json
+          python - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("reports/pes18-face-rig-batch/cpu-skinning.json").read_text())
+          if report["strictly_audited_count"] != 1:
+              raise SystemExit("expected exactly one strictly audited 100013 FACE MODEL")
+          row = report["models"][0]
+          if not row["synthetic_non_neutral_pose"]["non_neutral_deformation_observed"]:
+              raise SystemExit("synthetic jaw pose did not deform weighted vertices")
+          if row["max_bind_pose_vertex_drift"] >= 1e-5:
+              raise SystemExit("candidate rest-pose algebraic drift exceeds 1e-5")
+          print("REST_POSE_MAX_DRIFT", row["max_bind_pose_vertex_drift"])
+          print("SYNTHETIC_POSE", json.dumps(row["synthetic_non_neutral_pose"], sort_keys=True))
+          PY
+
+      - name: Upload one-batch evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-face-rig-one-batch-validation
+          path: reports/pes18-face-rig-batch/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove temporary input files
+        if: always()
+        run: rm -rf work
