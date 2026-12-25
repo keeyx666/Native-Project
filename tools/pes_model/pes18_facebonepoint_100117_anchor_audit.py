@@ -416,16 +416,16 @@ def crosscheck_head_stream_pairing(
 
     return {
         "point_count": len(source_indices),
-        "candidate_stream_a_source_domain": {
-            "mesh": "common_faceHi_mesh0",
+        "stream_a_candidate_index_domain": {
+            "mesh_candidate": "common_faceHi_mesh0",
             "vertex_count": len(source_positions),
             "min_index": min(source_indices),
             "max_index": max(source_indices),
             "unique_index_count": len(set(source_indices)),
             "all_indices_in_range": True,
         },
-        "candidate_stream_c_target_domain": {
-            "mesh": "player100117_face_mesh0",
+        "stream_c_candidate_index_domain": {
+            "mesh_candidate": "player100117_face_mesh0",
             "vertex_count": len(target_positions),
             "min_index": min(target_indices),
             "max_index": max(target_indices),
@@ -448,16 +448,20 @@ def crosscheck_head_stream_pairing(
                 value <= paired_rms for value in random_rms
             ),
         },
+        "relative_rms_improvement_vs_random_median": (
+            statistics.median(random_rms) - paired_rms
+        ) / statistics.median(random_rms),
         "candidate_pairing_beats_all_random_controls": all(
             value > paired_rms for value in random_rms
         ),
         "semantics_verified": False,
         "interpretation": (
-            "Stream A is tested only as a candidate index domain in common faceHi mesh-0, and "
-            "stream C only as a candidate index domain in player100117 FACE mesh-0. Their paired "
-            "raw model-space positions are compared with deterministic random target permutations. "
-            "This is candidate-domain and spatial-coherence evidence only; it does not prove the "
-            "stream roles, topology correspondence, morph semantics, runtime binding, or deformation."
+            "Stream A range is tested against common faceHi mesh-0 and stream C range against "
+            "player100117 FACE mesh-0 as candidate domains only. Paired raw model-space positions "
+            "are compared with deterministic random target permutations; the relative RMS improvement "
+            "must be interpreted as an effect-size diagnostic, not proof of correspondence. The "
+            "candidate assignments do not prove stream roles, topology mapping, morph semantics, "
+            "runtime binding, or deformation."
         ),
     }
 
@@ -528,6 +532,7 @@ def audit(
     )
     head = next(row for row in parsed["descriptors"] if row["point_count"] == 1400)
     common_face_info = None
+    common_anchor_comparison = None
     head_pairing = None
     if common_face_model_path is not None:
         common_raw = common_face_model_path.read_bytes()
@@ -535,6 +540,9 @@ def audit(
             raise FaceBonePointAuditError("common faceHi MODEL wrapper hash mismatch")
         common_payload = decode_common_facehi_wesys(common_raw)
         common_names, common_matrices, common_positions = parse_face_mesh0_positions(common_payload)
+        common_anchor_comparison = crosscheck_named_points(
+            parsed["descriptors"], common_names, common_matrices, common_positions
+        )
         if len(common_names) != 33 or len(common_matrices) != 33 or len(common_positions) != 1730:
             raise FaceBonePointAuditError(
                 "common faceHi palette/matrix/mesh0 counts differ from pinned source profile"
@@ -592,6 +600,7 @@ def audit(
         },
         "named_single_point_crosscheck": comparison,
         "common_faceHi_reference_model": common_face_info,
+        "common_faceHi_named_single_point_crosscheck": common_anchor_comparison,
         "head_stream_candidate_pairing_diagnostic": head_pairing,
         "gates": {
             "pinned_facebonepoint_and_player100117_sources_verified": True,
@@ -604,12 +613,24 @@ def audit(
             "stream_c_semantics_as_target_vertex_index_verified": False,
             "head_stream_indices_fit_candidate_common_and_player_mesh_domains": (
                 head_pairing is not None
-                and head_pairing["candidate_stream_a_source_domain"]["all_indices_in_range"]
-                and head_pairing["candidate_stream_c_target_domain"]["all_indices_in_range"]
+                and head_pairing["stream_a_candidate_index_domain"]["all_indices_in_range"]
+                and head_pairing["stream_c_candidate_index_domain"]["all_indices_in_range"]
             ),
             "head_stream_pairing_beats_1000_random_controls": (
                 head_pairing is not None
                 and head_pairing["candidate_pairing_beats_all_random_controls"]
+            ),
+            "common_faceHi_named_single_point_crosscheck_complete": (
+                common_anchor_comparison is not None
+                and common_anchor_comparison["matrix_name_match_count"] == 26
+            ),
+            "common_faceHi_stream_a_matches_inverse_anchors_within_5e_5": (
+                common_anchor_comparison is not None
+                and common_anchor_comparison["stream_a_matches_within_5e_5"] == 26
+            ),
+            "common_faceHi_stream_c_matches_inverse_anchors_within_5e_5": (
+                common_anchor_comparison is not None
+                and common_anchor_comparison["stream_c_matches_within_5e_5"] == 26
             ),
             "facebonepoint_to_player100117_runtime_binding_verified": False,
             "renderer_parent_equivalence_verified": False,
@@ -621,7 +642,8 @@ def audit(
             "All 26 one-point descriptor names must match the player100117 FACE palette exactly; no numeric-prefix or alias normalization is applied.",
             "One named point record (skf_cheek_l) does not match either candidate stream index within tolerance; skf_cheek_r is an outlier in stream A but matches stream C. These exceptions remain explicit.",
             "The four two-point eyelid records have no exact one-to-one palette name match and are not used to infer eyelid render parenting.",
-            "The 1,400-point _head descriptor is compared against common faceHi and player100117 mesh-0 candidate index domains; range fit and a random-permutation comparison do not prove source/target or morph semantics.",
+            "Stream A and C are independently tested against both common faceHi and player100117 inverse same-name matrix anchors. This cross-model comparison is diagnostic only; lack of a common faceHi anchor match does not by itself identify the stream's actual domain.",
+            "The 1,400-point _head descriptor is compared against common faceHi and player100117 mesh-0 candidate index domains; range fit and a random-permutation comparison do not prove source/target or morph semantics. The paired-index RMS advantage over random controls is small and is not an acceptance gate.",
             "A point-to-matrix numeric match is a cross-source position correspondence only. It does not prove skinning weight binding, renderParent, animation or runtime behavior.",
         ],
         "production_decision": "NOT_APPROVED",
