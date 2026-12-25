@@ -124,16 +124,31 @@ public final class GameShell {
 
     /** Measured width available to page content, excluding the landscape navigation rail. */
     public int availableContentWidthPx() {
-        if (content != null && content.getWidth() > 0) return content.getWidth();
-        int fallback = Math.max(1, viewportWidthPx());
-        if (landscape && ui != null) fallback -= ui.dp(86);
-        if (root != null) fallback -= root.getPaddingLeft() + root.getPaddingRight();
-        return Math.max(1, fallback);
+        int measured = content == null ? 0 : content.getWidth();
+        int insets = root == null ? 0 : root.getPaddingLeft() + root.getPaddingRight();
+        if (landscape) {
+            // Immediately after rotation the detached content view can still report its
+            // previous portrait width until the next measure pass. Use the new window
+            // width for that transition so every page selects its landscape grid at once.
+            int expected = Math.max(1, viewportWidthPx() - (ui == null ? 0 : ui.dp(86)) - insets);
+            if (measured > 0 && Math.abs(measured - expected) <= (ui == null ? 48 : ui.dp(48)))
+                return measured;
+            return expected;
+        }
+        if (measured > 0) return measured;
+        return Math.max(1, viewportWidthPx() - insets);
     }
 
     /** Measured vertical space available to the active page (not the full device display). */
     public int availableContentHeightPx() {
-        if (content != null && content.getHeight() > 0) return content.getHeight();
+        int measured = content == null ? 0 : content.getHeight();
+        if (landscape) {
+            // Clamp stale portrait measurements to the newly active landscape viewport.
+            int safeViewport = Math.max(1, viewportHeightPx()
+                    - (root == null ? 0 : root.getPaddingTop() + root.getPaddingBottom()));
+            return measured > 0 ? Math.max(1, Math.min(measured, safeViewport)) : safeViewport;
+        }
+        if (measured > 0) return measured;
         return Math.max(1, viewportHeightPx());
     }
 
