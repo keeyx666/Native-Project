@@ -393,6 +393,23 @@ def inspect_nested_cpks(
     }
 
 
+def _inner_cpk_entry_reader(package, inner_entry: dict, inner_size: int, header_values: dict):
+    """Read a TOC FileOffset relative to the CPK content base, with file bounds."""
+    content_base = cpk_content_base(header_values, inner_size)
+
+    def read_at(offset: int, length: int) -> bytes:
+        if offset < 0 or length < 0:
+            raise ProbeError("inner CPK entry range has a negative offset or length")
+        absolute_offset = content_base + offset
+        if absolute_offset + length > inner_size:
+            raise ProbeError(
+                "content-base-adjusted inner CPK entry range is outside declared bounds"
+            )
+        return package.read_entry_range(inner_entry, absolute_offset, length)
+
+    return read_at, content_base
+
+
 def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, output_dir: Path) -> dict:
     if info.flag_bits & 0x1:
         raise ProbeError(f"encrypted ZIP member is not supported: {info.filename}")
@@ -452,17 +469,9 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
             parent_header = cpk_report.get("header_values")
             if not isinstance(parent_header, dict):
                 raise ProbeError("inner CPK report has no validated header values")
-            content_base = cpk_content_base(parent_header, inner_size)
-
-            def read_inner_entry_at(offset: int, length: int) -> bytes:
-                if offset < 0 or length < 0:
-                    raise ProbeError("inner CPK entry range has a negative offset or length")
-                absolute_offset = content_base + offset
-                if absolute_offset + length > inner_size:
-                    raise ProbeError(
-                        "content-base-adjusted inner CPK entry range is outside declared bounds"
-                    )
-                return package.read_entry_range(inner, absolute_offset, length)
+            read_inner_entry_at, content_base = _inner_cpk_entry_reader(
+                package, inner, inner_size, parent_header
+            )
             selected = [
                 target for target in TARGETS
                 if target["zip_member"] == info.filename
