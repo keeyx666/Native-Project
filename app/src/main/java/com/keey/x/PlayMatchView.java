@@ -205,6 +205,7 @@ public final class PlayMatchView extends View {
         }
 
         drawHud(c);
+        if (spectator) drawRadar(c);
         if (game.goalSeq != seenGoal) startGoalFx(now);
         if (fxStart != 0) {
             float t = (now - fxStart) / 1e9f / 3.0f;
@@ -344,7 +345,133 @@ public final class PlayMatchView extends View {
     private String shownRaw, shown;
     private String tacticLabel;
 
+    private static String teamCode(String name) {
+        if (name == null) return "—";
+        String normalized = name.trim().replaceAll("[^A-Za-z0-9 ]", " ");
+        String[] parts = normalized.split("\\s+");
+        StringBuilder code = new StringBuilder();
+        for (String part : parts) {
+            if (part.isEmpty()) continue;
+            code.append(Character.toUpperCase(part.charAt(0)));
+            if (code.length() == 3) break;
+        }
+        if (code.length() == 0) return "—";
+        while (code.length() < 3) code.append(' ');
+        return code.toString();
+    }
+
+    /** Broadcast scoreboard modeled on the uploaded match footage, colored by active KeeyX theme. */
+    private void drawSpectatorHud(Canvas c) {
+        int[] colors = KxUi.lastColors(getContext());
+        int panel = KxUi.alpha(colors[1], 0.96f);
+        int accent = colors[4];
+        int accent2 = colors[5];
+        int textColor = colors[2];
+        int muted = colors[3];
+        int onAccent = ThemeManager.onColor(accent);
+        int oldShade = shade.getColor();
+        float w = getWidth(), top = hudH * 0.08f, left = w * 0.025f;
+        float width = Math.min(w * 0.54f, dp(300));
+        float height = hudH * 0.82f;
+        r.set(left, top, left + width, top + height);
+        shade.setColor(panel);
+        c.drawRoundRect(r, height * 0.16f, height * 0.16f, shade);
+
+        // Slim KeeyX accent rail and separate match-clock segment.
+        shade.setColor(accent);
+        c.drawRoundRect(left, top, left + Math.max(dp(3), width * 0.012f),
+                top + height, dp(2), dp(2), shade);
+        float clockWidth = Math.max(dp(42), width * 0.16f);
+        r.set(left + width - clockWidth, top, left + width, top + height);
+        shade.setColor(KxUi.alpha(accent2, 0.22f));
+        c.drawRoundRect(r, height * 0.12f, height * 0.12f, shade);
+
+        float base = top + height * 0.66f;
+        hud.setTypeface(Typeface.DEFAULT_BOLD);
+        hud.setTextSize(Math.max(10f, height * 0.34f));
+        hud.setColor(textColor);
+        hud.setTextAlign(Paint.Align.LEFT);
+        c.drawText(teamCode(homeName), left + width * 0.055f, base, hud);
+
+        hud.setTextSize(Math.max(13f, height * 0.48f));
+        hud.setTextAlign(Paint.Align.CENTER);
+        hud.setColor(accent);
+        int homeGoals = mineIsHome ? game.score[0] : game.score[1];
+        int awayGoals = mineIsHome ? game.score[1] : game.score[0];
+        c.drawText(homeGoals + " : " + awayGoals, left + width * 0.49f, base, hud);
+
+        hud.setTextSize(Math.max(10f, height * 0.34f));
+        hud.setColor(textColor);
+        hud.setTextAlign(Paint.Align.LEFT);
+        c.drawText(teamCode(awayName), left + width * 0.68f, base, hud);
+
+        hud.setTextSize(Math.max(9f, height * 0.30f));
+        hud.setColor(onAccent);
+        hud.setTextAlign(Paint.Align.CENTER);
+        c.drawText(game.finished ? "FT" : game.minute() + "'",
+                left + width - clockWidth * 0.5f, base, hud);
+
+        hud.setTextSize(Math.max(8f, height * 0.22f));
+        hud.setColor(muted);
+        hud.setTextAlign(Paint.Align.LEFT);
+        c.drawText("KEEYX  •  MATCHDAY", left + width * 0.055f,
+                top + height * 0.27f, hud);
+        hud.setTextAlign(Paint.Align.CENTER);
+        hud.setTextSize(Math.max(8f, height * 0.22f));
+        c.drawText(game.tactics.formation, left + width * 0.49f,
+                top + height * 0.27f, hud);
+        hud.setTextSize(Math.max(11f, hudH * 0.38f));
+        hud.setTextAlign(Paint.Align.CENTER);
+        hud.setColor(Color.WHITE);
+        shade.setColor(oldShade);
+    }
+
+    /** Compact live radar: 22 AI positions and ball are projected from the same simulation frame. */
+    private void drawRadar(Canvas c) {
+        int[] colors = KxUi.lastColors(getContext());
+        float density = getResources().getDisplayMetrics().density;
+        float rw = Math.min(124f * density, getWidth() * 0.22f);
+        float rh = rw * 0.48f;
+        float left = (getWidth() - rw) * 0.5f;
+        float top = getHeight() - rh - 8f * density;
+        float pad = Math.max(5f, rw * 0.055f);
+        int oldDot = dot.getColor(), oldLine = line.getColor(), oldShade = shade.getColor();
+        r.set(left, top, left + rw, top + rh);
+        shade.setColor(KxUi.alpha(colors[1], 0.92f));
+        c.drawRoundRect(r, 5f * density, 5f * density, shade);
+        line.setStyle(Paint.Style.STROKE);
+        line.setStrokeWidth(Math.max(1f, density));
+        line.setColor(KxUi.alpha(colors[6], 0.9f));
+        c.drawRoundRect(r, 5f * density, 5f * density, line);
+        float l = left + pad, t = top + pad, rr = left + rw - pad, b = top + rh - pad;
+        c.drawRect(l, t, rr, b, line);
+        c.drawLine((l + rr) * 0.5f, t, (l + rr) * 0.5f, b, line);
+        c.drawCircle((l + rr) * 0.5f, (t + b) * 0.5f, Math.min(rw, rh) * 0.11f, line);
+        line.setStyle(Paint.Style.FILL);
+        for (int i = 0; i < PlayMatch.N; i++) {
+            float px = l + clamp(game.x[i] / PlayMatch.LEN, 0f, 1f) * (rr - l);
+            float py = t + clamp(game.y[i] / PlayMatch.WID, 0f, 1f) * (b - t);
+            dot.setColor(i < 11 ? colors[4] : colors[5]);
+            c.drawCircle(px, py, Math.max(1.8f * density, rw * 0.018f), dot);
+        }
+        float bx = l + clamp(game.bx / PlayMatch.LEN, 0f, 1f) * (rr - l);
+        float by = t + clamp(game.by / PlayMatch.WID, 0f, 1f) * (b - t);
+        dot.setColor(colors[2]);
+        c.drawCircle(bx, by, Math.max(2f * density, rw * 0.023f), dot);
+        dot.setColor(oldDot);
+        line.setColor(oldLine);
+        shade.setColor(oldShade);
+    }
+
+    private float dp(float value) {
+        return value * getResources().getDisplayMetrics().density;
+    }
+
     private void drawHud(Canvas c) {
+        if (spectator) {
+            drawSpectatorHud(c);
+            return;
+        }
         int w = getWidth();
         float pl = w < getHeight() ? w * 0.03f : w * 0.2f, pr = w - pl;
         r.set(pl, hudH * 0.1f, pr, hudH * 0.92f);
