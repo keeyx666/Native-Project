@@ -69,6 +69,36 @@ The source values are very close, but they are not byte-identical or numerically
 
 The seven-decimal field remains for compatibility. The parser now additionally emits `raw_float32_values`; the dt36 structural census retains it for the seven common body anchors; and the inverse-SKL comparison prefers raw binary32 values, explicitly labels rounded-value fallback, and records signed per-component differences and row/column labels.
 
+## Full 5,019-model raw-float batch result
+
+The corrected dt36 workflow completed successfully on commit `4d3d780b9aab5b84ee953aff7a08684e5ed25085` (run 51713015275). It re-downloaded and verified the pinned dt36 and dt32 source CPKs, decoded all MODEL candidates, extracted and parsed the exact body.skl, and regenerated the full face/body crosswalk with raw MODEL float32 values.
+
+| Measure | Result |
+|---|---:|
+| MODEL candidates | 5,019 |
+| Models with validated structure | 5,009 |
+| Models with body-anchor matrix comparisons | 5,009 |
+| Same-name body-anchor matrix comparisons | 23,391 |
+| Exact numeric equalities | 0 |
+| Comparisons within 1e-5 | 20,051 |
+| Comparisons within 1e-4 | 23,391 |
+| Comparisons within 1e-3 | 23,391 |
+
+All 23,391 rows report `model_matrix_value_source=raw_float32_values`; no rounded fallback was used in this fresh batch. The maximum absolute difference remains approximately `2.2637001e-5`.
+
+The raw per-component profile confirms that every one of the 3,340 `dsk_neckback` comparisons has the same full signed-difference vector. Exactly two components exceed 1e-5 in all 3,340 rows:
+
+| Row-major component | Maximum absolute difference | Rows over 1e-5 |
+|---|---:|---:|
+| row_2_col_1 | 0.000022637001 | 3,340 |
+| row_3_col_2 | 0.000022636998 | 3,340 |
+
+The remaining ten dsk_neckback components are all below 1e-5. Every other anchor component is also below 1e-5; the largest non-neckback component maximum is approximately `1.342674e-6` on `sk_head`.
+
+The batch output therefore confirms the focused sample result across the full set of available dsk_neckback matrix comparisons. It removes parser-output rounding as an explanation for this repeated pattern. It still does not decide whether the two assets contain a deliberate canonicalization difference, independently authored reference transforms, or a format-specific rule.
+
+Artifact: GitHub Actions artifact `pes18-dt36-nested-cpk-directory-inventory`, ID `17818969744`, from run `51713015275`.
+
 ## Validation and interpretation guardrails
 
 - The comparison continues using the existing `1e-5`, `1e-4`, and `1e-3` thresholds. No tolerance was widened.
@@ -81,6 +111,6 @@ The seven-decimal field remains for compatibility. The parser now additionally e
 
 ## Remaining gate
 
-The full dt36 workflow must regenerate the 5,019-model census and batch crosswalk with these raw-float fields before aggregate component profiles can be treated as a new complete-source result. The exact sample result above is a focused reproducible check, not a replacement for that batch run.
+The numeric correspondence audit is now complete at the full dt36 batch level. The next remaining tasks are to identify the exact PES18 X360 face skeleton and decode a genuine animation clip; PHASE390 records dt13 as the highest-priority package family to inspect after the exact X360 source is available.
 
 `animation_tracks_mapped`, `posed_deformation_validated`, `all_model_transform_spaces_verified`, and `production_asset_approved` remain false.
