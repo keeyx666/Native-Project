@@ -102,8 +102,8 @@ public final class KxMusicOverlay {
                     KxUi.alpha(color, 0.38f)));
         }
     }
-    private KxIconView outIcon, batIcon, phoneBatIcon;
-    private TextView outLabel, outMeta, batLabel, phoneBatLabel;
+    private KxIconView outIcon, batIcon;
+    private TextView outLabel, outMeta, batLabel;
     private long outAt;
     private View playBtn, modeBtn; // tombol ikon putih (KxIconView di dalam)
     private ScrollView lyrPlainScroll;
@@ -1460,7 +1460,7 @@ public final class KxMusicOverlay {
         return r;
     }
 
-    /** Active route card: device battery and phone battery are never conflated. */
+    /** Active route card: only the connected Bluetooth audio-device battery is shown. */
     private View outputStatusRow() {
         LinearLayout card = col();
         card.setPadding(dp(10), dp(8), dp(10), dp(8));
@@ -1486,14 +1486,6 @@ public final class KxMusicOverlay {
         batLabel = ui.text("BT —", 10, ui.MUTED, true);
         deviceBattery.addView(batLabel);
         row.addView(deviceBattery, lp(-2, -2, 5, 0, 0, 0));
-
-        LinearLayout phoneBattery = row();
-        phoneBattery.setGravity(Gravity.CENTER_VERTICAL);
-        phoneBatIcon = new KxIconView(a, "battery", ui.MUTED);
-        phoneBattery.addView(phoneBatIcon, lp(dp(14), dp(14), 0, 0, 2, 0));
-        phoneBatLabel = ui.text("HP —", 10, ui.MUTED, true);
-        phoneBattery.addView(phoneBatLabel);
-        row.addView(phoneBattery, lp(-2, -2, 9, 0, 0, 0));
 
         card.addView(row);
         TextView change = ui.text("GANTI OUTPUT  ›", 9, artworkAccent, true);
@@ -1524,15 +1516,23 @@ public final class KxMusicOverlay {
         KxAudioOut.Info o = KxAudioOut.current(a);
         if (o == null) return;
 
-        outIcon.setIcon(o.type);
+        String type = o.type == null ? "speaker" : o.type;
+        String icon = "bt_salon".equals(type) || "bt_speaker".equals(type) ? "bt_speaker"
+                : "bt_headset".equals(type) ? "bt_headset"
+                : "bt_tws".equals(type) ? "bt_tws"
+                : "bt".equals(type) ? "bt"
+                : "headset".equals(type) ? "headset" : "speaker";
+        outIcon.setIcon(icon);
         outIcon.setColor(artworkAccent);
         outLabel.setText(o.name == null || o.name.trim().isEmpty() ? "Perangkat audio" : o.name);
 
-        boolean bluetooth = "bt_speaker".equals(o.type) || "bt_headset".equals(o.type) || "bt_tws".equals(o.type);
-        String kind = "bt_tws".equals(o.type) ? "BLUETOOTH · TWS"
-                : "bt_headset".equals(o.type) ? "BLUETOOTH · HEADSET"
-                : "bt_speaker".equals(o.type) ? "BLUETOOTH · SPEAKER"
-                : "headset".equals(o.type) ? "KABEL / USB · HEADSET" : "OUTPUT INTERNAL";
+        boolean bluetooth = AudioOutputDevicePolicy.isBluetoothType(type);
+        String kind = "bt_tws".equals(type) ? "BLUETOOTH · TWS"
+                : "bt_headset".equals(type) ? "BLUETOOTH · HEADSET"
+                : "bt_salon".equals(type) ? "BLUETOOTH · SPEAKER SALON"
+                : "bt_speaker".equals(type) ? "BLUETOOTH · SPEAKER"
+                : "bt".equals(type) ? "BLUETOOTH · AUDIO"
+                : "headset".equals(type) ? "KABEL / USB · HEADSET" : "OUTPUT INTERNAL";
         if (outMeta != null) outMeta.setText(kind);
 
         // Show a stable BT field for Bluetooth routes. A dash means Android/device
@@ -1541,12 +1541,6 @@ public final class KxMusicOverlay {
         batLabel.setVisibility(bluetooth ? View.VISIBLE : View.GONE);
         batLabel.setText(bluetooth ? "BT " + (o.battery >= 0 ? o.battery + "%" : "—") : "");
         batLabel.setTextColor(o.battery >= 0 && o.battery <= 20 ? 0xFFFF6464 : ui.MUTED);
-
-        boolean phoneAvailable = o.phoneBatteryLevel >= 0;
-        phoneBatIcon.setVisibility(phoneAvailable ? View.VISIBLE : View.GONE);
-        phoneBatLabel.setVisibility(phoneAvailable ? View.VISIBLE : View.GONE);
-        phoneBatLabel.setText(phoneAvailable ? "HP " + o.phoneBatteryLevel + "%" : "");
-        phoneBatLabel.setTextColor(phoneAvailable && o.phoneBatteryLevel <= 20 ? 0xFFFF6464 : ui.MUTED);
 
         if (bluetooth && KxAudioOut.btPermissionMissing(a)
                 && !prefs().getBoolean("bt_asked", false) && android.os.Build.VERSION.SDK_INT >= 31) {
