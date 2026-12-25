@@ -84,11 +84,12 @@ jobs:
       - name: Run evidence-only ASK block, FRIG unit and FACE v19 matrix comparison
         run: |
           python - <<'PY'
-          import csv, hashlib, itertools, json, math, pathlib, struct
-          from tools.pes_model.pes18_x360_phase400_ask_layout import parse_ask_bytes
-          from tools.pes_model.pes2018_face_model_body_skl_matrix_crosswalk import parse_model, _matrix3x4, inverse_orthonormal_affine
-          from tools.pes_model.dt_cpk_face_v19_mesh_geometry_audit import decode_wesys
-          from tools.pes_model.dt_cpk_face_v19_hybrid_cpu_skinning_audit import decode_face, candidate_globals
+          import csv, hashlib, itertools, json, math, pathlib, struct, sys
+          sys.path.insert(0, str(pathlib.Path("tools/pes_model").resolve()))
+          from pes18_x360_phase400_ask_layout import parse_ask_bytes
+          from pes2018_face_model_body_skl_matrix_crosswalk import parse_model, _matrix3x4, inverse_orthonormal_affine
+          from dt_cpk_face_v19_mesh_geometry_audit import decode_wesys
+          from dt_cpk_face_v19_hybrid_cpu_skinning_audit import decode_face, candidate_globals
 
           root = pathlib.Path(".")
           anim_path = root / "work/ask/face_anim_skel.ask"
