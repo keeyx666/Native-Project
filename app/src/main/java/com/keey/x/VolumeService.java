@@ -447,7 +447,7 @@ public class VolumeService extends Service {
     /** part: 0 = bulatan, 1 = tombol +, 2 = tombol - */
     private GradientDrawable skin(int part) {
         int shape = model() / 5, style = model() % 5;
-        float s = sizePx(), r = s / 2f, q = s * 0.1f;
+        float s = controlSizePx(), r = s / 2f, q = s * 0.1f;
         float tl = r, tr = r, br = r, bl = r;
         switch (shape) {
             case 1: tl = tr = br = bl = s * 0.3f; break;                    // squircle
@@ -536,6 +536,18 @@ public class VolumeService extends Service {
 
     // ---------- ukuran & posisi ----------
     private int sizePx() { return Math.max(dp(16), dp(Math.max(32, Math.min(96, prefs.getInt("size", 48))))); }
+
+    /**
+     * Keep the expanded controls inside the actual display width. On narrow portrait
+     * devices the preferred button size yields gracefully to a readable slider track.
+     */
+    private int controlSizePx() {
+        int gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
+        int sliderMinimum = dp(88);
+        int maxButton = Math.max(dp(32), (screenWidth() - sliderMinimum - gap * 3) / 3);
+        return Math.min(sizePx(), maxButton);
+    }
+
     /** Persentase tombol yang tetap terlihat saat menempel di tepi layar. */
     private float show() { return Math.max(30, Math.min(100, prefs.getInt("show", 100))) / 100f; }
     private boolean rightSide() { return "right".equals(prefs.getString("side", "right")); }
@@ -559,7 +571,7 @@ public class VolumeService extends Service {
     }
 
     private int targetX() {
-        int s = sizePx();
+        int s = controlSizePx();
         int w = screenWidth();
         return rightSide() ? Math.max(0, w - s) : 0;
     }
@@ -567,13 +579,13 @@ public class VolumeService extends Service {
     private boolean portraitLayout() { return screenHeight() >= screenWidth(); }
 
     private int stackHeight() {
-        int s = sizePx(), gap = dp(prefs.getInt("gap", 12));
+        int s = controlSizePx(), gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
         return s * 2 + gap;
     }
 
     private int expandedWidth() {
-        int s = sizePx(), gap = dp(prefs.getInt("gap", 12));
-        return s * 3 + dp(112) + gap * 3;
+        int s = controlSizePx(), gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
+        return Math.min(screenWidth(), s * 3 + dp(88) + gap * 3);
     }
 
     private int initialY() {
@@ -602,9 +614,9 @@ public class VolumeService extends Service {
             lastWidth = width;
             lastHeight = height;
         }
-        int s = sizePx();
+        int s = controlSizePx();
         boolean bubble = prefs.getBoolean("bubble", true);
-        int gap = dp(prefs.getInt("gap", 12));
+        int gap = dp(Math.max(4, Math.min(24, prefs.getInt("gap", 12))));
         int hidden = Math.round(s * (1f - show()));
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
         ball.setBackground(withLogo(skin(0), s, hidden, 0.95f));
@@ -849,10 +861,10 @@ public class VolumeService extends Service {
 
     private void snap() {
         int w = screenWidth();
-        String side = (lp.x + (open ? expandedWidth() : sizePx()) / 2 < w / 2) ? "left" : "right";
+        String side = (lp.x + (open ? expandedWidth() : controlSizePx()) / 2 < w / 2) ? "left" : "right";
         prefs.edit().putString("side", side).putFloat("y_ratio", currentYRatio()).putInt("y", lp.y).apply();
         // Pertahankan persentase tombol yang terlihat setelah drag.
-        int hidden = Math.round(sizePx() * (1f - show()));
+        int hidden = Math.round(controlSizePx() * (1f - show()));
         int from = lp.x;
         int to = (open || !prefs.getBoolean("bubble", true))
                 ? ("right".equals(side) ? Math.max(0, w - expandedWidth()) : 0)

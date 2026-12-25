@@ -34,6 +34,9 @@ public class ResponsiveUiBatchTest {
         assertFalse(volume.contains("1/15"));
         assertFalse(volume.contains("PANEL MUSIK"));
         assertTrue(volume.contains("toggleMute()"));
+        assertTrue(volume.contains("controlSizePx()"));
+        assertTrue(volume.contains("sliderMinimum = dp(88)"));
+        assertTrue(volume.contains("Math.min(screenWidth(), s * 3 + dp(88) + gap * 3)"));
         assertTrue(volume.contains("setOpen(false)"));
     }
 
