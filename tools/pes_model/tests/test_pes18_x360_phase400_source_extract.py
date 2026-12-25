@@ -124,6 +124,8 @@ class Phase400SourceExtractTests(unittest.TestCase):
         rows = expected_rows()
         toc = toc_rows(rows)
         toc[1] = dict(toc[1], file_offset=toc[0]["file_offset"])
+        rows[1]["file_offset"] = rows[0]["file_offset"]
+        rows[1]["absolute_offset"] = rows[0]["absolute_offset"]
         with self.assertRaisesRegex(Phase400SourceError, "overlapping pinned"):
             plan_extractions(rows, toc, 10000, 100)
 
