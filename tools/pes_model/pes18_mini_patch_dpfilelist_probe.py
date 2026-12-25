@@ -69,6 +69,82 @@ def extract_dpfilelist_bytes(reader, *, max_bytes: int = MAX_MEMBER_BYTES) -> tu
         }
 
 
+def classify_payload_prefix(prefix: bytes) -> str:
+    if prefix.startswith((b"CON ", b"LIVE", b"PIRS")):
+        return "xbox_stfs_container"
+    if prefix.startswith(b"CPK "):
+        return "cri_cpk"
+    if len(prefix) >= 8 and prefix[3:8] == b"WESYS":
+        return "wesys_wrapper"
+    if prefix.startswith(b"CRILAYLA"):
+        return "crilayla_payload"
+    if prefix.startswith(b"MODEL"):
+        return "fox_engine_model"
+    if prefix.startswith(b"FMDL"):
+        return "fox_engine_fmdl"
+    if prefix.startswith(b"DDS "):
+        return "directdraw_surface"
+    if prefix.startswith(b"FTEX"):
+        return "fox_engine_texture"
+    if prefix.startswith(b"PK\\x03\\x04"):
+        return "zip_archive"
+    if prefix.startswith(b"Rar!"):
+        return "rar_archive"
+    if prefix.startswith(b"7z\\xbc\\xaf\\x27\\x1c"):
+        return "seven_zip_archive"
+    return "unknown"
+
+
+def probe_zip_member_prefixes(
+    reader,
+    *,
+    prefix_bytes: int = 256,
+    excluded_members: set[str] | None = None,
+) -> dict[str, Any]:
+    """Read bounded uncompressed prefixes from each ZIP member; do not claim CRC validation."""
+    if prefix_bytes <= 0 or prefix_bytes > 4096:
+        raise DpFileListProbeError("prefix sample must be in 1..4096 bytes")
+    excluded = excluded_members or set()
+    results = []
+    with zipfile.ZipFile(reader) as archive:
+        for info in archive.infolist():
+            if info.is_dir() or info.filename in excluded or info.file_size <= 0:
+                continue
+            try:
+                with archive.open(info, "r") as member:
+                    prefix = member.read(prefix_bytes)
+                results.append({
+                    "path": info.filename,
+                    "file_size": info.file_size,
+                    "compressed_size": info.compress_size,
+                    "compression_method": info.compress_type,
+                    "zip_crc32": f"{info.CRC:08x}",
+                    "sampled_bytes": len(prefix),
+                    "prefix_hex": prefix.hex(),
+                    "first_16_ascii": prefix[:16].decode("ascii", "backslashreplace"),
+                    "payload_signature_candidate": classify_payload_prefix(prefix),
+                    "full_member_crc_verified": False,
+                    "note": "Prefix-only format discovery; full member CRC has not been recomputed.",
+                })
+            except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as exc:
+                results.append({
+                    "path": info.filename,
+                    "file_size": info.file_size,
+                    "status": "prefix_read_failed",
+                    "error": str(exc)[:500],
+                    "full_member_crc_verified": False,
+                })
+    return {
+        "sample_bytes_per_member": prefix_bytes,
+        "member_count": len(results),
+        "members": results,
+        "limitations": [
+            "Only a bounded uncompressed prefix of each member was read.",
+            "A recognized signature is a candidate classification, not full format or CRC validation.",
+        ],
+    }
+
+
 def inspect_dpfilelist_bytes(payload: bytes, member_metadata: dict[str, Any]) -> dict[str, Any]:
     def strings_ascii(data: bytes) -> list[str]:
         values = []
@@ -150,9 +226,22 @@ def build_report(*, max_member_bytes: int = MAX_MEMBER_BYTES) -> dict[str, Any]:
         report["release_asset_sha256"] = asset.get("digest")
         report["http_range_requests"] = reader.request_count
         report["http_metadata_bytes_fetched"] = reader.bytes_requested
-        return report
     finally:
         reader.close()
+
+    prefix_reader = HttpRangeReader(str(asset["browser_download_url"]), size)
+    try:
+        prefix_report = probe_zip_member_prefixes(
+            prefix_reader,
+            prefix_bytes=256,
+            excluded_members={TARGET_MEMBER},
+        )
+        report["payload_prefix_inventory"] = prefix_report
+        report["payload_prefix_http_range_requests"] = prefix_reader.request_count
+        report["payload_prefix_http_bytes_fetched"] = prefix_reader.bytes_requested
+    finally:
+        prefix_reader.close()
+    return report
 
 
 def main() -> int:
