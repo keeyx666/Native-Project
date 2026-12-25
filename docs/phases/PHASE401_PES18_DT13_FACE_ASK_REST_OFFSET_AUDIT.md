@@ -46,8 +46,11 @@ For both pinned ASK payloads, the parser verifies:
 - The root's parent is taken from the header sentinel. Its record's raw parent field is preserved separately and is not treated as the root's parent.
 - Three inline big-endian float32 fields at record offset +8 are retained as the local-position/rest-offset XYZ values. The two trailing u32 fields in each record are preserved as raw metadata, not interpreted.
 - The 30 nonzero record-pointer targets are strictly descending and lie after the record table but before `0x55C`. Their pointer-delimited spans are bounds-checked and SHA-256 hashed for both ASK variants.
+- The two trailing big-endian `u32` record fields and the record's raw parent word are retained verbatim in the JSON/CSV evidence; they are not assigned meanings.
 
 **Important boundary:** the pointer-delimited spans are opaque byte ranges only. The parser does not claim they are standalone per-bone quaternions, rotations, matrices, inverse-bind data, or renderer transforms. The 28-byte record table and the pointer-span boundary rule are validated on the exact SHA-pinned X360 v2 files; the pointer targets' runtime meaning remains open.
+
+The preserved trailing fields have only three nonzero observations across the two files: root record tail word 0 is `0x3f800000` in both variants; animation `skf_eyelid_t_l` tail word 1 is `0x00760038`; render `skf_eyelid_t_r` tail word 1 is `0x0003c2f2`. All other trailing words are zero. These are raw values, not decoded flags or transform components.
 
 ## Animation vs render rest-offset comparison
 
@@ -61,7 +64,7 @@ The comparison uses the full inline XYZ values from each source ASK, matched by 
 
 The values are decoded float32 source values; the table displays them rounded for readability. All three rows have `delta_z = 0`. The remaining 28 of 31 rest-offset vectors compare equal across X, Y, and Z.
 
-The same run also compared the 30 bounded pointer-delimited spans by size and SHA-256: **1 span is byte-identical and 29 differ** between animation and render ASK. This is a byte comparison only; it does not identify the spans as rotations, matrices, or per-bone bind transforms. The matching lower-lip XYZ positions therefore do not imply that their opaque pointer-delimited data is interchangeable.
+The same run also compared the 30 bounded pointer-delimited spans by size and SHA-256: **1 span is byte-identical and 29 differ** between animation and render ASK. The only identical span belongs to `skf_lip_b_l` and is 3 bytes long. This is a byte comparison only; it does not identify the spans as rotations, matrices, or per-bone bind transforms. The matching lower-lip XYZ positions therefore do not imply that their opaque pointer-delimited data is interchangeable.
 
 The source-unit scale and coordinate basis are not proven here. The numeric delta lengths must therefore remain labelled **source units**; they must not be treated as verified metres or converted into renderer/world distances.
 
@@ -81,7 +84,7 @@ That artifact contains:
 - `dt13-face-ask-rest-offset-audit.json` — 31-bone XYZ comparison and explicit closed gates.
 - `dt13-face-ask-rest-offset-audit.csv` — one row per bone; 31 rows total.
 
-The corrected committed CSV snapshot SHA-256 is `54308aad77f350125b352da0421ce951d5f80366d5cdf8fd362c0cbcc018f647`. The JSON audit from the corrected run has SHA-256 `8aa37512b5e740ecbfc05cce88fa53f78157cf444a80fa8e1304f4ebe1e2925e`; the accompanying DT13 payload inventory JSON has SHA-256 `f306c411e3d637e08784d52f7e451c3c85624e589c005c68463642751aae4b2f`.
+The corrected committed CSV snapshot SHA-256 is `4a86206f0aa22e0a1197c2abc777818837470a5a229010d6555e3edbadf552b8`. The JSON audit from the corrected run has SHA-256 `8aa37512b5e740ecbfc05cce88fa53f78157cf444a80fa8e1304f4ebe1e2925e`; the accompanying DT13 payload inventory JSON has SHA-256 `f306c411e3d637e08784d52f7e451c3c85624e589c005c68463642751aae4b2f`.
 
 The separate raw rig source artifact from the corrected run is `pes18-dt13-face-ask-frig-source-evidence`, ID `17851310370`, ZIP SHA-256 `c769ceb8815eff01da21789c0678b9e111dbf205e911ca72ab3021d51bef2437`. It contains only the two ASK files and one FRIG file, not the CPK.
 
@@ -95,7 +98,8 @@ The separate raw rig source artifact from the corrected run is `pes18-dt13-face-
 | 31 full XYZ rest-offset vectors extracted | PASS |
 | 28 animation/render XYZ vectors equal | PASS |
 | Three lower-lip XYZ differences isolated | PASS |
-| 30 pointer-delimited spans range-checked and SHA-256 recorded | PASS — opaque bytes only; 1 equal / 29 different |
+| Raw parent field and both trailing record `u32` values retained | PASS — raw only |
+| 30 pointer-delimited spans range-checked and SHA-256 recorded | PASS — opaque bytes only; `skf_lip_b_l` equal, 29 different |
 | Pointer-span rotation/quaternion/transform semantics | OPEN |
 | Full 3D rest orientation and coordinate basis | OPEN |
 | Animation ASK to render ASK bind equivalence | OPEN |
