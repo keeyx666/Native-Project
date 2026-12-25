@@ -290,11 +290,37 @@ final class KxMlEntry {
         page.addView(segRow, ui.match());
         boolean hasSourceSave = hasOfficialRosterSource();
         TextView modeNote = ui.text(hasSourceSave
-                ? "Klub pilihan memakai 30 pemain resmi dari save sumber. Klub lain memakai roster resmi bila tersedia dan dilengkapi skuad KeeyX jika data kurang. Simpan hasil karier sebagai .Xsave."
-                : "Belum ada save sumber. Kamu tetap bisa mulai dengan skuad fiktif KeeyX, atau buka .Xsave resmi untuk memakai pemain asli. Liga Online memakai katalog server KeeyX.",
+                ? "Roster resmi aktif dari save sumber. KeeyX mempertahankan identitas pemain, atribut, klub, dan serial asal; klub yang datanya kurang dilengkapi terpisah dan tidak diklaim sebagai roster resmi."
+                : "Untuk roster asli, gunakan KeeyX-save-updated-nopass.Xsave dari GitHub Release tag leeyx-body-v11. Buka file itu sebagai save sumber; KeeyX akan memvalidasi katalog roster sebelum dipakai. Jangan gunakan data contoh sebagai pengganti roster resmi.",
                 11.5f, ui.MUTED, false);
         modeNote.setPadding(ui.dp(24), ui.dp(2), ui.dp(24), ui.dp(8));
         page.addView(modeNote, ui.match());
+
+        // Direct source from the KeeyX Release. The .Xsave is imported through the
+        // existing strict signature/roster validation path; it never overwrites an
+        // active career unless the user explicitly chooses to start a new one.
+        LinearLayout sourceActions = ui.hbox();
+        sourceActions.setPadding(ui.dp(24), 0, ui.dp(24), ui.dp(8));
+        TextView downloadSource = ui.design().textButton("Unduh Data Resmi KeeyX", false);
+        downloadSource.setTextSize(11.5f);
+        downloadSource.setOnClickListener(v -> {
+            try {
+                android.content.Intent intent = new android.content.Intent(
+                        android.content.Intent.ACTION_VIEW,
+                        android.net.Uri.parse("https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/KeeyX-save-updated-nopass.Xsave"));
+                a.startActivity(intent);
+            } catch (RuntimeException unavailable) {
+                toast("Tidak bisa membuka tautan Release KeeyX.");
+            }
+        });
+        TextView openSource = ui.design().textButton("Pilih .Xsave", false);
+        openSource.setTextSize(11.5f);
+        openSource.setOnClickListener(v -> host.openSave());
+        sourceActions.addView(downloadSource, new LinearLayout.LayoutParams(0, ui.dp(40), 1f));
+        LinearLayout.LayoutParams openLp = new LinearLayout.LayoutParams(0, ui.dp(40), 0.75f);
+        openLp.leftMargin = ui.dp(8);
+        sourceActions.addView(openSource, openLp);
+        page.addView(sourceActions, ui.match());
 
         // Daftar liga dan grid klub responsif: dua kolom di ponsel, empat di lanskap/tablet.
         final boolean landscape = wideLandscape();
