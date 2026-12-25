@@ -794,16 +794,9 @@ public class VolumeService extends Service {
 
     // ---------- ukuran & posisi ----------
     private int sizePx() {
-        int size;
-        if (prefs.contains("dock_size")) {
-            int preset = Math.max(0, Math.min(3, prefs.getInt("dock_size", 1)));
-            // Keep the existing S/M/L stored values stable; value 3 adds the new XS preset.
-            size = preset == 3 ? 36 : preset == 0 ? 40 : preset == 2 ? 56 : 48;
-        } else {
-            // Migrate an older custom size only once; untouched installs start at M.
-            size = prefs.getInt("size", 48);
-        }
-        return dp(Math.max(36, Math.min(64, size)));
+        // Fine-grained user setting in dp; retain existing saved sizes from earlier versions.
+        int size = prefs == null ? 48 : prefs.getInt("size", 48);
+        return dp(Math.max(32, Math.min(80, size)));
     }
     /** Persentase dock yang tetap terlihat saat menempel di tepi layar. */
     private float show() { return Math.max(30, Math.min(100, prefs.getInt("show", 100))) / 100f; }
