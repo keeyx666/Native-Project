@@ -950,7 +950,6 @@ public final class KxMusicOverlay {
             hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
             LinearLayout identity = (LinearLayout) nowRow();
             identity.setPadding(dp(10), dp(2), dp(2), dp(2));
-            identity.addView(new View(a), 0, new LinearLayout.LayoutParams(0, dp(1), 1f));
             hero.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
         } else {
             hero.setGravity(Gravity.CENTER_VERTICAL);
