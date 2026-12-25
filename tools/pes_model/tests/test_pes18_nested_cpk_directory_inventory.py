@@ -110,7 +110,7 @@ class NestedCpkDirectoryInventoryTests(unittest.TestCase):
         with self.assertRaises(NestedCpkInventoryError):
             safe_entry_path("C:/absolute/path.cpk")
         with self.assertRaises(NestedCpkInventoryError):
-            safe_entry_path("folder\\\\..\\\\child.cpk")
+            safe_entry_path("folder\\..\\child.cpk")
 
 
 if __name__ == "__main__":
