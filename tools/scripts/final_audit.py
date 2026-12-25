@@ -324,7 +324,7 @@ squad_mode_ok = (
 source_roster_ok = (
     'put("iml_source_rosters_v1"' in career_source
     and "List<JSONObject> real = realSquad(" in career_source
-    and "for (JSONObject sourcePlayer : real)" in career_source
+    and "for (JSONObject sourcePlayer : sourceDisplayOrder)" in career_source
     and 'catalog = repo.metaObject("iml_source_rosters_v1")' in lineup_source
     and "complete_30" in lineup_source
     and "ROSTER SUMBER TIDAK TERSEDIA" in lineup_source
