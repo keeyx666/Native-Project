@@ -1,34 +1,32 @@
-# ACTIVE CONTINUATION — 24 Desember 2026 (Asia/Jakarta)
+# ACTIVE CONTINUATION — 25 Desember 2026 (Asia/Jakarta)
 
 - **Repository:** `keeyx666/Native-Project`
-- **Branch kerja aktif:** `KeeyX-Claude`. Semua perubahan aktif harus dilakukan hanya pada branch ini.
-- **Batas mutlak:** jangan mengubah `main`; jangan memindahkan pekerjaan ke `KeeyX-Update` atau branch lain tanpa instruksi baru.
-- **Verified source checkpoint:** `4685ed6f56faae375e2f4747bc113a78efec6c3b`.
-- **Preceding responsive-layout batch:** `ef9fa057c2b485fa2a758fbec4964e61e78d8538`.
-- **Branch comparison at source checkpoint:** `KeeyX-Claude` ahead **1,712**, behind **0** terhadap `main`. `main` tidak disentuh.
-- **Build KeeyX #937 — SUCCESS:** [run 51611130589](https://github.com/keeyx666/Native-Project/actions/runs/51611130589). Unit test release, Release APK build, APK signature verification, R8 mapping, dan diagnostics artifact upload lulus.
-- **Native Unit Tests #2762 — SUCCESS:** [run 51611130590](https://github.com/keeyx666/Native-Project/actions/runs/51611130590). JVM unit tests, PESDB Release Data Pack tooling tests, Debug APK compile, cloud `.Xsave` backend validation, backend syntax, dan All Rank contract tests lulus.
-- **Release diagnostics artifact:** ID `17779205150`, `KeeyX-1.0.0-release-diagnostics`, 62,941,706 bytes; digest `sha256:c3c91e1af17caebeca09f74245aad970e4b2cd9d2775b44145aa469abf811e77`; tersedia sampai 24 Maret 2027.
-- **Native test report artifact:** ID `17777767861`, 149,436 bytes; digest `sha256:f085f5029f78d0cb9bdf980cbe4d8e59aed1d33fdf8b6d90ab20da5001efa2e6`; tersedia sampai 24 Maret 2027.
+- **Branch kerja aktif:** `KeeyX-Claude`. Semua perubahan lanjutan hanya di branch ini.
+- **Batas mutlak:** jangan ubah `main`; jangan pindahkan pekerjaan ke branch lain tanpa instruksi.
+- **Code checkpoint:** `0ad54cf41815fd1c4fb5dcc92c4e0c895ef50712` (termasuk perbaikan power shutdown).
+- **Latest repository-audit checkpoint:** `29574bce406db247b46c0606e3eaa6f7dc1ca4d9` (audit script dan seluruh CI terverifikasi).
+- **Branch comparison:** `KeeyX-Claude` ahead **1,776**, behind **0** terhadap `main`. `main` tidak disentuh.
+- **Build KeeyX #1000 — SUCCESS:** [run 51710666500](https://github.com/keeyx666/Native-Project/actions/runs/51710666500). Unit test Release, APK Release, signature verification, R8 mapping, dan diagnostics artifact upload lulus.
+- **Native Unit Tests #2932 — SUCCESS:** [run 51710714657](https://github.com/keeyx666/Native-Project/actions/runs/51710714657). Audit repository 15/15, JVM unit tests, PESDB Release Data Pack tests, Debug APK compile, cloud `.Xsave` validation, backend syntax, dan All Rank contract tests lulus.
+- **Release diagnostics artifact:** ID `17818368467`, `KeeyX-1.0.0-release-diagnostics`, 62,925,942 bytes.
+- **Native test report:** ID `17819441174`, 152,590 bytes.
 
-## Responsive UI/layout audit — pekerjaan yang sudah masuk
+## Audit dan perbaikan yang sudah masuk
 
-- **Viewport policy:** `ViewportOrientationPolicy` menangani `Configuration.orientation` yang tertinggal dari ukuran jendela. `GameShell`, `CareerScreens`, `KxMasterLeague`, dan `KxMlPages` memakai ukuran window/content yang sama.
-- **Same-orientation resize:** ditambahkan `ViewportResizePolicy`. Shell dan Music Overlay reflow pada perubahan lebar/tinggi jendela yang signifikan walau orientasi tidak berubah; penyusutan tinggi sementara karena keyboard tidak memicu rebuild. Tes mencakup resize lebar saat IME terlihat, resize tinggi setelah IME ditutup, ambang perubahan, dan ukuran invalid.
-- **Landscape compact:** grid aksi, keuangan/pelatih, kartu Master League, tabel pemain/kontrak, dan jadwal hanya menjadi dua kolom saat lebar kerja cukup (720dp). Landscape sempit tetap bertumpuk/scroll atau memakai strip pekan horizontal.
-- **Pitch dan formation:** lebar papan dihitung dari tinggi/lebar konten yang terukur; tidak lagi memaksa minimum yang bisa keluar dari viewport split-screen.
-- **Popup Settings:** `KxPanels` membatasi ukuran ke jendela Activity dan ditutup saat orientasi/ukuran berubah.
-- **Music Overlay:** piringan tidak muncul di atas panel; panel dibatasi ke viewport; state playlist/keyboard dipulihkan saat perubahan layout; panel membangun ulang saat lebar jendela berubah meski kategori orientasinya sama.
-- **Match HUD/replay:** margin kontrol memakai dp; Live Match dan Replay controls dapat discroll horizontal saat ruang sempit.
-- **GLB smoke viewer:** label memakai dp dan menghindari cutout/system safe inset.
+- Dihapus tiga salinan kelas UI yang men-shadow kelas produksi di `app/src/test/java/com/keey/x/`: `KxMasterLeague.java`, `KxMlReport.java`, dan `KxMlTransfer.java`. Tes navigasi Master League kini menguji kelas produksi sesungguhnya.
+- Dihapus delapan file Python `.pyc` dari `tools/pes_model/__pycache__/`; `.gitignore` sekarang mengabaikan `__pycache__/` dan `*.py[cod]`.
+- `tools/scripts/final_audit.py` kini memeriksa kelas test yang men-shadow produksi, cache Python, XML Android, identitas paket, workflow release/test, bridge hybrid yang aktif, listener klik kosong, dan jalur shutdown power. Audit **15/15 lulus**.
+- `.github/workflows/test-native.yml` menjalankan audit statis tersebut sebelum unit tests.
+- README build diperbaiki: workflow `Build KeeyX` menghasilkan APK Release bertanda tangan; `Native unit tests` menjalankan tes dan kompilasi Debug.
+- Tombol power sekarang menghentikan `MusicPlaybackService` dan `VolumeService`, menutup task, lalu mengakhiri proses. Menghapus task dari Recent Apps tetap tidak otomatis mematikan tombol volume.
+- Pemeriksaan statis menemukan 317 listener klik pada 10 kelas UI utama; tidak ditemukan callback kosong. Tes navigasi shell dan Master League lulus setelah salinan kelas test dihapus.
+- Arsip `baseline/legacy-hybrid`, `source-reference`, dan ikon branding/resource yang memang dipakai tetap dipertahankan; tidak dihapus hanya karena nama/isi tampak mirip.
 
-## Batas verifikasi
+## Batas verifikasi yang masih berlaku
 
-- CI Release, signature/R8, JVM tests, PESDB tooling, Debug compile, `.Xsave`, backend syntax, dan All Rank sudah lulus pada source checkpoint di atas.
-- **Belum ada verifikasi visual langsung pada perangkat Android fisik.** Uji manual yang masih diperlukan: portrait/landscape, cutout/system bars, split-screen/freeform resize, keyboard buka/tutup dengan Music Overlay, tabel/formation, dan HUD/replay.
-- Catatan lama di bawah yang menyebut `KeeyX-Update` adalah snapshot historis, bukan instruksi branch aktif.
-
-
+- CI membuktikan kompilasi, tes otomatis, kontrak navigasi, dan paket Release bertanda tangan.
+- **Belum ada uji fisik langsung pada perangkat Android.** Pemeriksaan sentuh, layout portrait/landscape, split-screen/freeform, cutout/system bars, playback/audio output, serta alur UI nyata tetap perlu regresi perangkat.
+- Jangan mengklaim uji fisik telah dilakukan. Lanjutkan dari checkpoint di atas tanpa mengulang pembersihan dan audit yang sudah lulus.
 ---
 
 # KeeyX Native — Checkpoint 24 Desember 2026: X Universe portal + portrait binding
