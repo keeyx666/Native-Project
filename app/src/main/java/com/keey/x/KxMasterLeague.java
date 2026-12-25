@@ -162,7 +162,7 @@ public final class KxMasterLeague {
 
     /** Surface kartu mengikuti .card pada index.html: --card, --line, radius 14dp. */
     static GradientDrawable cardSurface(KxUi ui) {
-        return rect(ui, PANEL, 14, LINE);
+        return rect(ui, PANEL, 6, LINE);
     }
 
     static TextView blueButton(Activity a, KxUi ui, String s, boolean strong) {
@@ -171,7 +171,7 @@ public final class KxMasterLeague {
         // Match index.html button.pri: solid --ac2, 10dp radius, clean rounded treatment.
         GradientDrawable g = new GradientDrawable();
         g.setColor(strong ? BLUE : PANEL);
-        g.setCornerRadius(ui.dp(10));
+        g.setCornerRadius(ui.dp(5));
         if (!strong) g.setStroke(Math.max(1, ui.dp(1)), LINE);
         b.setTextColor(strong ? ON_BTN : TXT);
         b.setBackground(ui.ripple(g, 10));
@@ -182,7 +182,7 @@ public final class KxMasterLeague {
         TextView b = label(a, s, 14, TXT, true);
         b.setGravity(Gravity.CENTER);
         // Secondary button follows index.html: --card surface, --line border, 10dp radius.
-        b.setBackground(ui.ripple(rect(ui, PANEL, 10, LINE), 10));
+        b.setBackground(ui.ripple(rect(ui, PANEL, 5, LINE), 5));
         return b;
     }
 
@@ -673,7 +673,7 @@ public final class KxMasterLeague {
             LinearLayout chip = new LinearLayout(a);
             chip.setGravity(Gravity.CENTER_VERTICAL);
             chip.setPadding(ui.dp(8), ui.dp(5), ui.dp(10), ui.dp(5));
-            chip.setBackground(rect(ui, PANEL2, 16, 0));
+            chip.setBackground(rect(ui, PANEL2, 4, 0));
             chip.addView(crestSmall(opp));
             TextView ha = label(a, m.home == me ? "K" : "T", 10.5f, TXT, true);
             ha.setPadding(ui.dp(6), 0, ui.dp(6), 0);
@@ -708,14 +708,14 @@ public final class KxMasterLeague {
     private View matchPanel(SeasonData.Match m, long me) {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(rect(ui, PANEL, 14, LINE));
+        box.setBackground(rect(ui, PANEL, 6, LINE));
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
         head.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(4));
         head.addView(label(a, "Pekan " + m.round, 14, TXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
         TextView ha = label(a, m.home == me ? "Kandang" : m.away == me ? "Tandang" : "Liga", 11, INK, true);
         ha.setPadding(ui.dp(10), ui.dp(4), ui.dp(10), ui.dp(4));
-        ha.setBackground(rect(ui, CARD_HI, 10, 0));
+        ha.setBackground(rect(ui, CARD_HI, 4, 0));
         head.addView(ha);
         box.addView(head);
         TextView when = label(a, monthLabel(m.round), 11.5f, MUT, false);
@@ -977,7 +977,7 @@ public final class KxMasterLeague {
         TextView t = label(a, s, 12, on ? INK : TXT, true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(ui.dp(12), 0, ui.dp(12), 0);
-        t.setBackground(ui.ripple(rect(ui, on ? YEL : panelA(0.7f), 14, on ? 0 : LINE), 14));
+        t.setBackground(ui.ripple(rect(ui, on ? YEL : panelA(0.7f), 4, on ? 0 : LINE), 4));
         if (on) t.setTextColor(ThemeManager.onColor(YEL));
         t.setOnClickListener(l);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, ui.dp(30));
@@ -1547,7 +1547,7 @@ public final class KxMasterLeague {
         LinearLayout box = new LinearLayout(a);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(ui.dp(12), ui.dp(10), ui.dp(12), ui.dp(10));
-        box.setBackground(rect(ui, panelA(0.96f), 12, LINE));
+        box.setBackground(rect(ui, panelA(0.96f), 5, LINE));
         TextView heading = label(a, "Agenda Musim", 13, TXT, true);
         box.addView(heading);
         LinearLayout stats = new LinearLayout(a);
