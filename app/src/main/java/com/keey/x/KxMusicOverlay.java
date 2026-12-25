@@ -1513,9 +1513,25 @@ public final class KxMusicOverlay {
         logo.setPadding(dp(compact ? 5 : 10), dp(2), dp(compact ? 5 : 10), dp(2));
         logo.setBackground(musicSurface(0x00000000, compact ? 7 : 9, ui.ACCENT));
         float brandSize = compact ? 12.5f : 19f;
+        ImageView mark = new ImageView(a);
+        mark.setImageResource(VipStatus.active(a)
+                ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
+        mark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        int markSide = dp(compact ? 20 : 28);
+        LinearLayout.LayoutParams markLp = new LinearLayout.LayoutParams(markSide, markSide);
+        markLp.rightMargin = dp(compact ? 4 : 7);
+        logo.addView(mark, markLp);
         logo.addView(ui.single("Keey", brandSize, ui.TEXT, true));
         { KxBoltX bx = new KxBoltX(a, brandSize, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
         logo.addView(ui.single(" Musik", brandSize, ui.TEXT, true));
+        if (VipStatus.active(a)) {
+            TextView vip = ui.chip("VIP", KxUi.INK, KxUi.GOLD);
+            vip.setTextSize(compact ? 6.5f : 8f);
+            vip.setPadding(dp(compact ? 4 : 6), dp(1), dp(compact ? 4 : 6), dp(1));
+            LinearLayout.LayoutParams vipLp = new LinearLayout.LayoutParams(-2, -2);
+            vipLp.leftMargin = dp(compact ? 4 : 7);
+            logo.addView(vip, vipLp);
+        }
         r.addView(logo);
         if (onClose != null) {
             // External floating panel: launch + power, matching the video reference.
