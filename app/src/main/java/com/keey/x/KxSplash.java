@@ -114,9 +114,10 @@ public final class KxSplash extends View {
         small.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         // Prioritas: palet yang baru dihitung saat startup, lalu warna aksen terakhir tersimpan.
         // Jangan bergantung pada WeakReference KxUi yang bisa belum dibuat saat splash dirender.
-        android.content.SharedPreferences splashPrefs = c.getSharedPreferences("keeyx_prefs", Context.MODE_PRIVATE);
-        int savedAccent = splashPrefs.getInt("kx_last_splash_accent", 0xFF16C8FF);
-        int savedAccent2 = splashPrefs.getInt("kx_last_splash_accent2", 0xFF075DEB);
+        // Splash always opens with the KeeyX signature palette, never a stale club hue.
+        ThemeManager.Palette signature = ThemeManager.defaultPalette();
+        int savedAccent = signature.ac;
+        int savedAccent2 = signature.ac2;
         if (VipStatus.active(c)) {
             int customAccent = KxTheme.get(c, "ac");
             if (customAccent != 0) {
@@ -426,8 +427,7 @@ public final class KxSplash extends View {
             c.drawText("Your Football, Your Control.", textCenter, baseY + wordSize * 0.91f + (1 - tg) * 6f, subTag);
         }
 
-        // Bola muncul selepas wordmark: lukisan native, bebas resolusi dan ikut orientasi layar.
-        drawSoccerBall(c, t, w, h, fade);
+        // Pertahankan fokus pada wordmark dan atmosfer stadion; tidak memakai ilustrasi bola generik besar.
 
         // Progress bermula pada tahap startup yang benar-benar selesai, lalu diselesaikan
         // setelah shell merender halaman pertama. Ini bukan persentase timer dekoratif.
