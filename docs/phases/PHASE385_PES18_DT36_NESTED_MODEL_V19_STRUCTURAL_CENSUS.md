@@ -63,6 +63,41 @@ The 10 hair_d outlier parent CPKs are:
 
 The default strict parser is not weakened to make these rows pass. A diagnostic-only follow-up has been added to invoke the parser's existing allow_incomplete_skinning=True mode only when the strict failure is specifically incomplete skinning descriptors. Any such result remains separately labelled model_v19_geometry_validated_skinning_incomplete, not strict-valid or production-ready. The normal/tangent outliers remain rejected unless independently understood and validated.
 
+## Follow-up diagnostic result — incomplete hair_high skinning
+
+GitHub Actions run 51707246750 completed **SUCCESS** with the parser's explicit incomplete-skinning diagnostic mode enabled only for the exact strict error "incomplete skinning descriptors".
+
+Artifact: pes18-dt36-nested-cpk-directory-inventory  
+Artifact ID: 17816673900
+
+The follow-up preserved three separate classes:
+
+| MODEL validation class | Count |
+|---|---:|
+| Strict MODEL v19 validated, complete descriptors | 3,339 |
+| Geometry/structure validated, skinning descriptors incomplete | 1,670 |
+| Structure rejected | 10 |
+| **Geometry/structure validated total** | **5,009** |
+
+All 1,670 hair_high models now pass geometry, section, vertex/index, mesh-pointer and bone-group structural validation in diagnostic mode. They are not strict skinning-valid. Their descriptor breakdown is:
+
+| Skinning descriptor state across the 1,670 hair_high models | Geometry count |
+|---|---:|
+| complete | 2,795 |
+| bone_indices_without_weights | 2,095 |
+
+The incomplete geometry rows carry bone-index groups but do not contain their matching weight descriptors. The other hair_high geometries remain fully skinned and pass the ordinary parser checks. The diagnostic parser does not fabricate weights or assign a default influence; these 2,095 geometries remain unresolved for runtime skinning.
+
+Updated aggregate evidence across all 5,009 geometry-validated models:
+- 13,239 geometries.
+- 8,174,383 vertices.
+- 11,402,718 triangles.
+- 11,144 geometries with complete skinning descriptors.
+- 2,095 geometries with incomplete skinning descriptors.
+- 39 unique bone names, including dsk_hair.
+
+The same 10 hair_d files still fail the normal/tangent field-3 unit-length check. No tolerance was relaxed. Thus all 5,019 model wrappers decode strictly, 5,009 model files have validated MODEL v19 geometry, 3,339 are strict-valid with complete skinning, 1,670 are diagnostic-only for incomplete skinning, and 10 remain structurally rejected.
+
 ## Evidence boundary
 
 This census establishes source-wrapper integrity and MODEL v19 structural evidence only. It does not decode PES18 animation tracks, resolve runtime render-parent/helper-bone semantics, prove a real posed deformation, validate all material/texture bindings, or create a complete player. It does not authorize GLB export, roster/identity assignment, or Android renderer integration. animation_tracks_decoded, posed_deformation_validated, and production_asset_approved remain false.
