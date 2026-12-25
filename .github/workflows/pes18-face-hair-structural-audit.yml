@@ -8,16 +8,20 @@ on:
       - .github/workflows/pes18-face-hair-structural-audit.yml
       - tools/pes_model/pes18_face_hair_structural_audit.py
       - tools/pes_model/pes18_face_ask_crosswalk.py
+      - tools/pes_model/pes18_x360_face_bind_skinning_proof.py
       - tools/pes_model/tests/test_pes18_face_hair_structural_audit.py
       - tools/pes_model/tests/test_pes18_face_ask_crosswalk.py
+      - tools/pes_model/tests/test_pes18_x360_face_bind_skinning_proof.py
       - docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv
       - docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json
       - docs/phases/data/PHASE400_PLAYER_100117_FACE_DT13_ASK_FRIG_CROSSWALK.csv
       - docs/phases/PHASE400_PES18_PLAYER_100117_FACE_DT13_ASK_FRIG_CROSSWALK.md
+      - docs/phases/PHASE402_PES18_X360_FACE_MODEL_BIND_SKINNING_PROOF.md
       - tools/pes_model/pes2018_model_structarray_probe.py
       - tools/pes_model/pes2018_wesys_skl_parser.py
       - tools/pes_model/cpk_model_asset_census.py
       - tools/pes18_cpk_mapper.py
+      - tools/pes_model/pes18_dt13_animation_extract.py
 
 permissions:
   contents: read
@@ -35,20 +39,24 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Compile and test face-hair hierarchy audit
+      - name: Compile and test face-hair bind and skinning proof
         run: |
           set -euo pipefail
           python -m py_compile \
             tools/pes_model/pes18_face_hair_structural_audit.py \
             tools/pes_model/pes18_face_ask_crosswalk.py \
+            tools/pes_model/pes18_x360_face_bind_skinning_proof.py \
             tools/pes_model/tests/test_pes18_face_hair_structural_audit.py \
             tools/pes_model/tests/test_pes18_face_ask_crosswalk.py \
+            tools/pes_model/tests/test_pes18_x360_face_bind_skinning_proof.py \
             tools/pes_model/pes2018_model_structarray_probe.py \
             tools/pes_model/pes2018_wesys_skl_parser.py \
-            tools/pes_model/cpk_model_asset_census.py
+            tools/pes_model/cpk_model_asset_census.py \
+            tools/pes_model/pes18_dt13_animation_extract.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_face_hair_structural_audit \
-            tools.pes_model.tests.test_pes18_face_ask_crosswalk
+            tools.pes_model.tests.test_pes18_face_ask_crosswalk \
+            tools.pes_model.tests.test_pes18_x360_face_bind_skinning_proof
 
       - name: Download and verify pinned PES18 CPK sources
         shell: bash
@@ -141,19 +149,49 @@ jobs:
             --output-json reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.json \
             --output-csv reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.csv
 
-      - name: Upload face-hair rig correspondence evidence
+      - name: Download pinned DT13 source and extract both original Face ASK variants
+        shell: bash
+        run: |
+          set -euo pipefail
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 1800 --connect-timeout 60 "$base/dt13_x36.cpk" \
+            -o work/cpk/dt13_x36.cpk
+          python tools/pes_model/pes18_dt13_animation_extract.py \
+            work/cpk/dt13_x36.cpk \
+            --output reports/dt13-direct-release-audit.json \
+            --extract-face-rig-dir work/face-rig-source
+          test -s work/face-rig-source/face_anim_skel.ask
+          test -s work/face-rig-source/face_render_skel.ask
+          test -s work/face-rig-source/face_skel.frig
+
+      - name: Run PHASE402 100117 matrix, both-ASK and weighted rest-pose proof
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_x360_face_bind_skinning_proof.py \
+            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --face-anim-ask work/face-rig-source/face_anim_skel.ask \
+            --face-render-ask work/face-rig-source/face_render_skel.ask \
+            --body-skl-audit reports/body-skl-source-audit.json \
+            --output reports/dt36-cpk-map/player-100117-face-bind-skinning-proof.json
+
+      - name: Upload face-hair rig correspondence and Phase402 proof
         uses: actions/upload-artifact@v4
         with:
           name: pes18-player-100117-face-hair-rig-correspondence
           path: |
             reports/body-skl-source-audit.json
             reports/dt32_x36.cpk.inventory.json
+            reports/dt13-direct-release-audit.json
             reports/dt36-cpk-map/player-100117-face-hair-body-skl-audit.json
             reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.json
             reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.csv
+            reports/dt36-cpk-map/player-100117-face-bind-skinning-proof.json
             reports/dt36-cpk-map/source-asset-verification.json
             reports/dt36-cpk-map/face-100117-toc.csv
             reports/dt36-cpk-map/sample-face-assets/100117/**
+            work/face-rig-source/*.ask
+            work/face-rig-source/*.frig
           if-no-files-found: error
           retention-days: 14
 
