@@ -36,15 +36,16 @@ The Phase400 source workflow stores the JSON and CSV Phase402 results beside the
 
 ## Follow-up — raw non-finite half-float marker preservation
 
-The first source-workflow execution confirmed that all 184 selected payload hashes restore correctly and that PHASE401 ASK comparison completes. PHASE402 then exposed a non-finite scalar while decoding `Animations/Add/add_ago_open.gani`. The decoder now treats the exact little-endian half-float bit pattern `0xFD36` (source bytes `36 fd`) as a narrowly allowlisted source marker:
+The first source-workflow execution confirmed that all 184 selected payload hashes restore correctly and that PHASE401 ASK comparison completes. PHASE402 then exposed a non-finite scalar while decoding `Animations/Add/add_ago_open.gani`. The decoder now preserves any IEEE-754 non-finite half-float marker only together with its exact little-endian raw bytes and absolute source offset. The first verified source marker is `0xFD36` (source bytes `36 fd`) in `add_ago_open.gani`; the next source clip exposed a distinct marker `0xFF0F` in `add_d_me_mihiraku.gani`.
 
 - JSON numeric value is `null`, never zero.
 - The component carries an explicit `non_finite_preserved` status.
 - Original raw bytes, raw bit pattern, and component byte offset are retained.
-- Every other non-finite half-float or float32 remains a hard parse error.
-- Batch validation independently checks that a null component has the exact `0xFD36` raw evidence and rejects a missing, altered, or unrecognized marker.
+- Other distinct half-float NaN/Inf encodings are preserved as their own markers, not coerced to a common value. Each component remains JSON `null`.
+- Batch validation independently re-decodes the raw bytes, checks the marker bits, requires the exact raw-byte/bit agreement, and ensures the source offset is inside that channel's bounded data span.
+- Non-finite float32, missing raw bytes, altered bytes, mismatched bit fields, invalid offsets, and unsupported component statuses remain hard errors.
 - GANI group channel-ID sets are compared against the corresponding FRIG unit sets; this does not assign track hashes to bone names.
 
-The re-audit also compares clip counts, frame bounds/rate, stream/key totals, type histograms, terminal classifications, overshoot metrics, quaternion candidate norm error, and available FRIG/ASK mapping counts against the PHASE399 JSON snapshot. A newly observed `0xFD36` component is emitted as an explained historical-snapshot delta; it is never silently rewritten into the prior PHASE399 count.
+The re-audit also compares clip counts, frame bounds/rate, stream/key totals, type histograms, terminal classifications, overshoot metrics, quaternion candidate norm error, and available FRIG/ASK mapping counts against the PHASE399 JSON snapshot. Newly observed half-float marker occurrences (including `0xFD36` and `0xFF0F`) are emitted as explained historical-snapshot deltas with per-pattern counts; the earlier PHASE399 non-finite count is never silently rewritten.
 
 Production gates remain closed: no bone-name inference, full 3D bind matrix proof, renderer-parent equivalence, real player 100117 vertex/weight deformation, runtime timing proof, or production approval is asserted by this parser.

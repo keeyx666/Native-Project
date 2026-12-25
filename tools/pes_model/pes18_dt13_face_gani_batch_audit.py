@@ -5,7 +5,7 @@ Diagnostic only: FRIG channel types are cross-checked by channel index, but
 track-group order, animation-to-bone transforms, and runtime pose are not inferred.
 """
 from __future__ import annotations
-import argparse, csv, hashlib, json, math
+import argparse, csv, hashlib, json, math, struct
 from collections import Counter
 from pathlib import Path, PurePosixPath
 from typing import Any
@@ -71,7 +71,7 @@ def load_frig_channel_types(path: Path) -> dict[int, int]:
 
 
 def _validate_key_components(key: dict[str, Any], channel: dict[str, Any],
-                             path: str) -> int:
+                             path: str) -> str | None:
     kind = int(channel["type"])
     if kind not in {1, 2, 3, 4, 6}:
         numeric = []
@@ -84,7 +84,7 @@ def _validate_key_components(key: dict[str, Any], channel: dict[str, Any],
             raise GaniBatchAuditError(
                 f"{path}: channel {channel['channel_index']} has invalid quaternion key data"
             )
-        return 0
+        return None
 
     component_count = {1: 1, 2: 2, 3: 3, 4: 4, 6: 3}[kind]
     width = int(channel.get("value_size", 0)) // 8
@@ -100,7 +100,12 @@ def _validate_key_components(key: dict[str, Any], channel: dict[str, Any],
             f"{path}: channel {channel['channel_index']} lacks complete component provenance"
         )
 
-    preserved = 0
+    preserved_marker = None
+    data_start, data_end = channel.get("data_start"), channel.get("data_end")
+    if type(data_start) is not int or type(data_end) is not int or data_end <= data_start:
+        raise GaniBatchAuditError(
+            f"{path}: channel {channel['channel_index']} lacks bounded source byte offsets"
+        )
     for index, (value, status, source_hex, source_bits, offset) in enumerate(
         zip(values, statuses, raw_hex, raw_bits_hex, offsets)
     ):
@@ -111,31 +116,36 @@ def _validate_key_components(key: dict[str, Any], channel: dict[str, Any],
             raise GaniBatchAuditError(
                 f"{path}: channel {channel['channel_index']} component {index} has invalid raw hex"
             ) from None
-        if (len(source_bytes) != width or type(offset) is not int or offset < 0
+        if (len(source_bytes) != width or type(offset) is not int
+                or offset < data_start or offset + width > data_end
+                or source_bytes.hex() != str(source_hex).casefold()
                 or int.from_bytes(source_bytes, "little") != expected_bits):
             raise GaniBatchAuditError(
                 f"{path}: channel {channel['channel_index']} component {index} raw provenance disagrees"
             )
+        raw_value = struct.unpack("<e" if width == 2 else "<f", source_bytes)[0]
         if status == "finite":
-            if type(value) not in (int, float) or not math.isfinite(value):
+            if (type(value) not in (int, float) or not math.isfinite(value)
+                    or not math.isfinite(raw_value) or float(value) != raw_value):
                 raise GaniBatchAuditError(
                     f"{path}: channel {channel['channel_index']} component {index} "
                     "is non-finite without an accepted raw marker"
                 )
         elif status == "non_finite_preserved":
-            if (value is not None or width != 2 or expected_bits != 0xFD36
-                    or source_bytes != bytes.fromhex("36fd") or source_hex.casefold() != "36fd"):
+            # Raw evidence is authoritative; NaN/Inf never enters numeric math
+            # and no non-finite component is silently replaced with zero.
+            if value is not None or width != 2 or math.isfinite(raw_value):
                 raise GaniBatchAuditError(
                     f"{path}: channel {channel['channel_index']} component {index} "
                     "has an unproven non-finite marker"
                 )
-            preserved += 1
+            preserved_marker = f"0x{expected_bits:04X}"
         else:
             raise GaniBatchAuditError(
                 f"{path}: channel {channel['channel_index']} component {index} "
                 f"has unknown status {status!r}"
             )
-    return preserved
+    return preserved_marker
 
 
 def validate_parsed_clip(parsed: dict[str, Any], summary: dict[str, str],
@@ -194,7 +204,7 @@ def validate_parsed_clip(parsed: dict[str, Any], summary: dict[str, str],
                 )
 
     terminal_counts = Counter()
-    preserved_nonfinite = 0
+    preserved_marker_counts: Counter[str] = Counter()
     max_key_tick = 0
     channels_after_clip_end = 0
     nonmonotonic_channels = 0
@@ -227,7 +237,9 @@ def validate_parsed_clip(parsed: dict[str, Any], summary: dict[str, str],
                 f"{summary.get('path')}: channel {index} has non-monotonic key frames"
             )
         for key in keys:
-            preserved_nonfinite += _validate_key_components(key, channel, summary.get("path", "?"))
+            marker = _validate_key_components(key, channel, summary.get("path", "?"))
+            if marker is not None:
+                preserved_marker_counts[marker] += 1
             quaternion = key.get("quaternion_candidate_xyzw")
             if isinstance(quaternion, list) and len(quaternion) == 4:
                 norm = math.sqrt(sum(float(value) ** 2 for value in quaternion))
@@ -263,7 +275,8 @@ def validate_parsed_clip(parsed: dict[str, Any], summary: dict[str, str],
         "channel_type_counts": dict(sorted((int(k), int(v)) for k, v in type_counts.items())),
         **computed,
         "terminal_classifications": dict(sorted(terminal_counts.items())),
-        "preserved_non_finite_component_count": preserved_nonfinite,
+        "preserved_non_finite_component_count": sum(preserved_marker_counts.values()),
+        "preserved_non_finite_raw_marker_counts": dict(sorted(preserved_marker_counts.items())),
         "channels_with_terminal_bracket_after_candidate_clip_end": channels_after_clip_end,
         "nonmonotonic_channel_times": nonmonotonic_channels,
         "quaternion_max_unit_norm_error": max_quaternion_norm_error,
@@ -353,8 +366,11 @@ def audit_face_gani_directory(face_root: Path, summary_csv: Path, frig_csv: Path
     for row in results:
         all_type_counts.update(row["channel_type_counts"])
         all_terminal_counts.update(row["terminal_classifications"])
-    preserved_marker_count = sum(row["preserved_non_finite_component_count"] for row in results)
-    marker_counts = {"0xFD36": preserved_marker_count} if preserved_marker_count else {}
+    marker_counter: Counter[str] = Counter()
+    for row in results:
+        marker_counter.update(row["preserved_non_finite_raw_marker_counts"])
+    marker_counts = dict(sorted(marker_counter.items()))
+    preserved_marker_count = sum(marker_counts.values())
     total_channels = sum(row["channel_count"] for row in results)
     total_keys = sum(row["decoded_key_count"] for row in results)
     observed_decode = {
@@ -402,7 +418,8 @@ def audit_face_gani_directory(face_root: Path, summary_csv: Path, frig_csv: Path
             exact = expected == observed
         accepted = bool(
             allow_marker_delta and expected == 0 and observed > 0
-            and preserved_marker_count == observed and set(marker_counts) == {"0xFD36"}
+            and preserved_marker_count == observed and bool(marker_counts)
+            and all(len(marker) == 6 and marker.startswith("0x") for marker in marker_counts)
         )
         reconciliation["checks"][name] = {
             "snapshot": expected, "reparsed": observed,
@@ -410,7 +427,7 @@ def audit_face_gani_directory(face_root: Path, summary_csv: Path, frig_csv: Path
         }
         if accepted:
             reconciliation["accepted_explained_deltas"].append({
-                "metric": name, "raw_marker": "0xFD36",
+                "metric": name, "raw_markers": marker_counts,
                 "component_count": observed,
                 "disposition": "preserved_as_null_with_explicit_status_and_source_bytes",
             })
@@ -441,7 +458,7 @@ def audit_face_gani_directory(face_root: Path, summary_csv: Path, frig_csv: Path
         for entry in reconciliation["checks"].values()
     ) and all(consistency_all)
     reconciliation["status"] = (
-        "reconciled_with_explicit_raw_0xFD36_delta"
+        "reconciled_with_explicit_raw_half_float_deltas"
         if all_reconciled and preserved_marker_count else
         "exact_phase399_snapshot_match"
         if all_reconciled else "unresolved_phase399_snapshot_metric_difference"
@@ -495,8 +512,8 @@ def audit_face_gani_directory(face_root: Path, summary_csv: Path, frig_csv: Path
         },
         "limitations": [
             "GANI group indexes are cross-checked only against FRIG unit channel-ID sets; track hashes are not converted into bone names.",
-            "A non-finite half-float is preserved only for exact source marker 0xFD36; its JSON value is null and its status, raw bits, raw bytes and source offset remain explicit.",
-            "All other non-finite half/float values are rejected rather than normalized or ignored.",
+            "Non-finite half-floats are preserved only with component JSON null, explicit non_finite_preserved status, exact little-endian raw bytes/bits, and an in-bounds source offset; the batch validator independently rechecks this evidence.",
+            "Non-finite float32 values and any component lacking complete or internally consistent raw provenance are rejected rather than normalized or ignored.",
             "The PHASE399 snapshot's zero non-finite count is retained as historical evidence; any accepted difference is separately enumerated as a verified raw-marker delta.",
             "Packed quaternion output remains a candidate; engine basis, handedness, interpolation and runtime rotation convention are not proven.",
             "No bone name, renderer parent, bind matrix, real face mesh vertex or skinning weight is inferred from GANI alone.",

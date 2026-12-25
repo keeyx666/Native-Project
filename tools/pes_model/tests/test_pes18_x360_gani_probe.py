@@ -51,9 +51,19 @@ class X360GaniProbeTests(unittest.TestCase):
         self.assertEqual(result["summary"]["preserved_non_finite_raw_marker_counts"],
                          {"0xFD36": 1})
 
-    def test_rejects_unrecognized_half_float_nonfinite_marker(self):
-        with self.assertRaisesRegex(GaniProbeError, "unrecognized non-finite half-float raw marker"):
-            parse_gani(synthetic_gani(3, 16, bytes.fromhex("003c007c003c")), "unknown-inf.gani")
+    def test_preserves_other_half_float_nan_with_exact_raw_provenance(self):
+        result = parse_gani(
+            synthetic_gani(3, 16, bytes.fromhex("003c007e003c")),
+            "another-half-nan.gani",
+        )
+        key = result["channels"][0]["keys"][0]
+        self.assertEqual(key["value"], [1.0, None, 1.0])
+        self.assertEqual(key["component_status"][1], "non_finite_preserved")
+        self.assertEqual(key["component_raw_hex"][1], "007e")
+        self.assertEqual(key["component_raw_bits_hex"][1], "0x7E00")
+        self.assertEqual(key["component_data_offsets"][1], 0xBA)
+        self.assertEqual(result["summary"]["preserved_non_finite_raw_marker_counts"],
+                         {"0x7E00": 1})
 
     def test_rejects_float32_nan_even_when_low_half_looks_like_fd36(self):
         payload = struct.pack("<f", float("nan"))

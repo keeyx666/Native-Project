@@ -27,6 +27,7 @@ def fixture_parsed(frig_types, frig_units):
             channels.append({
                 "group_index": unit_index, "channel_index": index, "type": kind,
                 "value_size": value_size, "key_count": 1, "last_key_frame": 0,
+                "data_start": 0, "data_end": 128,
                 "terminal_form": "static_single_key", "keys": [key],
             })
     channels.sort(key=lambda row: row["channel_index"])
@@ -116,7 +117,7 @@ class FaceGaniBatchAuditTests(unittest.TestCase):
         with self.assertRaisesRegex(GaniBatchAuditError, "non-finite without an accepted raw marker"):
             validate_parsed_clip(parsed, self.summary_row(), self.frig_types, self.frig_units)
 
-    def test_rejects_other_nonfinite_raw_marker(self):
+    def test_preserves_other_half_nan_only_with_its_own_raw_evidence(self):
         parsed = fixture_parsed(self.frig_types, self.frig_units)
         vector = next(row for row in parsed["channels"] if row["type"] == 3)
         key = vector["keys"][0]
@@ -124,7 +125,18 @@ class FaceGaniBatchAuditTests(unittest.TestCase):
         key["component_status"][0] = "non_finite_preserved"
         key["component_raw_hex"][0] = "007e"
         key["component_raw_bits_hex"][0] = "0x7E00"
-        with self.assertRaisesRegex(GaniBatchAuditError, "unproven non-finite marker"):
+        result = validate_parsed_clip(parsed, self.summary_row(), self.frig_types, self.frig_units)
+        self.assertEqual(result["preserved_non_finite_raw_marker_counts"], {"0x7E00": 1})
+
+    def test_rejects_marker_when_raw_bytes_do_not_support_declared_bits(self):
+        parsed = fixture_parsed(self.frig_types, self.frig_units)
+        vector = next(row for row in parsed["channels"] if row["type"] == 3)
+        key = vector["keys"][0]
+        key["value"][0] = None
+        key["component_status"][0] = "non_finite_preserved"
+        key["component_raw_hex"][0] = "36fd"
+        key["component_raw_bits_hex"][0] = "0x7E00"
+        with self.assertRaisesRegex(GaniBatchAuditError, "raw provenance disagrees"):
             validate_parsed_clip(parsed, self.summary_row(), self.frig_types, self.frig_units)
 
     def test_rejects_missing_component_provenance(self):

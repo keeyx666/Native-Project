@@ -92,17 +92,14 @@ def _read_half_or_float(data: bytes, offset: int, width: int) -> dict[str, Any]:
     if width == 2:
         value = struct.unpack("<e", raw)[0]
         if not math.isfinite(value):
-            # This one source marker is retained as an explicit null. No other
-            # NaN/Inf bit pattern is accepted or silently normalized.
-            if raw_bits != 0xFD36:
-                raise GaniProbeError(
-                    f"unrecognized non-finite half-float raw marker 0x{raw_bits:04X}"
-                )
+            # Preserve the exact non-finite IEEE-754 half-float source marker.
+            # The batch validator independently checks status, raw bytes,
+            # little-endian bits and source offset before accepting JSON null.
             return {
                 "value": None,
                 "status": "non_finite_preserved",
                 "raw_hex": raw.hex(),
-                "raw_bits_hex": "0xFD36",
+                "raw_bits_hex": f"0x{raw_bits:04X}",
             }
     else:
         value = struct.unpack("<f", raw)[0]
