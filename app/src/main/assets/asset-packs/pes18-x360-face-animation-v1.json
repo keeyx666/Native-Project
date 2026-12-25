@@ -31,7 +31,38 @@
     "units": 32,
     "channels": 59,
     "channel_index_is_bone_index": false,
-    "mapping_source": "FRIG per-unit bone_indices/channel_indices crosswalk joined to face_anim_skel.ask"
+    "mapping_source": "FRIG per-unit bone_indices/channel_indices crosswalk joined to face_anim_skel.ask",
+    "frig_unit_graph_asset": "asset-packs/pes18-x360-face-animation-frig-units.csv",
+    "frig_parent_graph": {
+      "units": 32,
+      "bone_assignments": 31,
+      "channel_assignments": 59,
+      "channel_indices": "0..58, unique and assigned once",
+      "parent_unit_graph": "acyclic",
+      "root_unit": 0,
+      "unit_type_id_counts": {
+        "1": 1,
+        "4": 5,
+        "5": 24,
+        "7": 2
+      },
+      "extended_unit": 31,
+      "extended_unit_bone": "NMdriverB",
+      "extended_unit_extra_bytes": 1000,
+      "extra_bytes_semantics": "opaque; not decoded"
+    },
+    "model_name_crosswalk": {
+      "face_v19_sample": "100013",
+      "model_skf_bone_count": 31,
+      "animation_ask_direct_skf_targets": 29,
+      "animation_ask_head_alias": "skf_head -> sk_head",
+      "unmatched_animation_ask_bone": "NMdriverB",
+      "model_skf_bones_without_direct_animation_track": [
+        "skf_lip_volume",
+        "skf_doublechin"
+      ],
+      "production_mapping_approved": false
+    }
   },
   "clips": {
     "total": 181,
@@ -45,7 +76,30 @@
     "playback_ready": false,
     "actual_gani_driven_face_deformation_validated": false,
     "ask_3d_transform_semantics_validated": false,
-    "player_mesh_bind_skinning_validated": false
+    "player_mesh_bind_skinning_validated": false,
+    "rotation_only_experiments": {
+      "candidate_mesh": "FACE v19 player 100013; 2258 weighted vertices",
+      "add_eyeblink_single_tick_258": {
+        "moved_vertices": 1294,
+        "max_displacement_m": 0.025362,
+        "rms_displacement_m": 0.005989,
+        "accepted_as_valid": false
+      },
+      "base_g_head_kutiake_tick_258": {
+        "moved_vertices": 2073,
+        "max_displacement_m": 0.195628,
+        "jaw_isolated_max_displacement_m": 0.195628,
+        "accepted_as_valid": false
+      },
+      "bitter_brwnit_talk_blink_tick_258": {
+        "moved_vertices": 2193,
+        "max_displacement_m": 0.357132,
+        "jaw_isolated_max_displacement_m": 0.357132,
+        "accepted_as_valid": false
+      },
+      "translations_applied": false,
+      "note": "Diagnostic rotations only. Large jaw excursions disprove the current transform candidate; these are not production animation results."
+    }
   },
   "app_integration": {
     "source_archive_downloadable": true,

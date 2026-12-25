@@ -20,6 +20,8 @@ public class KxPes18X360FaceAnimationSourceTest {
         assertEquals(31, KxPes18X360FaceAnimationSource.FACE_BONE_COUNT);
         assertEquals(32, KxPes18X360FaceAnimationSource.FRIG_UNIT_COUNT);
         assertEquals(59, KxPes18X360FaceAnimationSource.FRIG_CHANNEL_COUNT);
+        assertEquals("asset-packs/pes18-x360-face-animation-frig-units.csv",
+                KxPes18X360FaceAnimationSource.FRIG_UNIT_GRAPH_ASSET);
     }
 
     @Test public void playbackGateRemainsClosedUntilSourceDrivenSkinningPasses() {

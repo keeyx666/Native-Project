@@ -150,7 +150,7 @@ public final class KxBodyAssetsScreen {
         card.setBackground(panel(ui));
         card.addView(text(activity, "PES2018 X360 FACE ANIMATION", 13, ui.TEXT, true));
         card.addView(text(activity,
-                "181 klip wajah • 166 Base + 15 Add • rig 31 tulang • FRIG 32 unit / 59 channel",
+                "181 klip wajah • 166 Base + 15 Add • 31 tulang • FRIG 32 unit / 59 channel",
                 12, ui.MUTED, false), margins(0, dp(activity, 7), 0, 0));
         card.addView(text(activity, "dt13_x36.cpk • 24,2 MiB", 12, ui.MUTED, false),
                 margins(0, dp(activity, 5), 0, pad));
@@ -173,7 +173,7 @@ public final class KxBodyAssetsScreen {
         action.setPadding(pad, dp(activity, 11), pad, dp(activity, 11));
         card.addView(action, margins(0, pad, 0, 0));
         card.addView(text(activity,
-                "Source dapat diunduh dan diverifikasi. Playback belum aktif sampai transform ASK/FRIG dan skin binding ke model pemain lulus validasi.",
+                "Source dapat diunduh dan diverifikasi. Graph parentUnit FRIG sudah tersedia. Playback tetap terkunci karena transform rahang, track translasi, dan dua tulang FACE v19 belum memiliki crosswalk animasi yang tervalidasi.",
                 11, ui.MUTED, false), margins(0, dp(activity, 9), 0, 0));
 
         Runnable refresh = () -> {

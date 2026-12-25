@@ -14,6 +14,7 @@ public final class KxPes18X360FaceAnimationSource {
     public static final String MANIFEST_ASSET = "asset-packs/pes18-x360-face-animation-v1.json";
     public static final String CLIP_CATALOG_ASSET = "asset-packs/pes18-x360-face-animation-clips.csv";
     public static final String CHANNEL_MAP_ASSET = "asset-packs/pes18-x360-face-animation-channel-map.csv";
+    public static final String FRIG_UNIT_GRAPH_ASSET = "asset-packs/pes18-x360-face-animation-frig-units.csv";
 
     private KxPes18X360FaceAnimationSource() { }
 
@@ -44,6 +45,6 @@ public final class KxPes18X360FaceAnimationSource {
     public static boolean isPlaybackReady() { return false; }
 
     public static String playbackGateReason() {
-        return "ASK/FRIG transform semantics, GANI timebase/component semantics, and player mesh skin binding remain unvalidated.";
+        return "FRIG parent graph is recovered, but GANI jaw/rotation basis, vector timebase/scale, unmatched face drivers, and player mesh skin binding remain unvalidated.";
     }
 }
