@@ -6485,17 +6485,23 @@ public final class GameScreens implements GameShell.Renderer {
                             : "Nonaktif: semua tombol Volume, Vinyl, dan Musik selalu terlihat.",
                     11, ui.MUTED, false), ui.margins(0, 0, 0, 8));
             body.addView(ui.text("Ukuran dock", 12, ui.MUTED, false));
-            final String[] dockSizes = {"S", "M", "L"};
-            final int[] dockValues = {40, 48, 56};
-            int selectedSize = Math.max(0, Math.min(2, vp.getInt("dock_size", 1)));
+            final String[] dockSizes = {"XS · 36", "S · 40", "M · 48", "L · 56"};
+            // Preserve stored S/M/L values from earlier versions: 0/1/2; 3 is the new XS size.
+            final int[] dockValues = {3, 0, 1, 2};
+            int storedSize = Math.max(0, Math.min(3, vp.getInt("dock_size", 1)));
+            int selectedSize = 2;
+            for (int n = 0; n < dockValues.length; n++) if (dockValues[n] == storedSize) selectedSize = n;
             body.addView(chipRow(dockSizes, dockSizes[selectedSize], it -> {
                 for (int n = 0; n < dockSizes.length; n++) if (dockSizes[n].equals(it)) {
-                    vp.edit().putInt("dock_size", n).putInt("size", dockValues[n]).apply();
+                    int actualDp = n == 0 ? 36 : n == 1 ? 40 : n == 2 ? 48 : 56;
+                    vp.edit().putInt("dock_size", dockValues[n]).putInt("size", actualDp).apply();
                     break;
                 }
             }));
-            body.addView(volSlider(vp, "opacity", "Transparansi / opacity", 20, 100, 80, "%"));
-            body.addView(volSlider(vp, "show", "Bagian dock yang terlihat di tepi", 30, 100, 100, "%"));
+            body.addView(volSlider(vp, "opacity", "Transparansi dock", 20, 100, 80, "%"));
+            body.addView(volSlider(vp, "show", "Persentase dock yang terlihat saat menempel di tepi", 30, 100, 100, "%"));
+            body.addView(ui.text("30% = sebagian kecil dock tetap terlihat; 100% = seluruh dock terlihat. Pengaturan ini berlaku saat dock menempel di sisi kiri/kanan layar.",
+                    11, ui.MUTED, false), ui.margins(0, 2, 0, 6));
             body.addView(volSlider(vp, "dock_gap", "Jarak antar ikon", 2, 12, 4, " dp"));
             body.addView(volSwitch(vp, "remember_position", "Ingat posisi terakhir", true),
                     ui.margins(0, 8, 0, 0));
