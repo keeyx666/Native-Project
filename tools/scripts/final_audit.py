@@ -179,7 +179,7 @@ volume_ok = (
     and "down.setOnTouchListener" in volume_source
     and "up.setOnTouchListener" in volume_source
     and "muteButton.setOnClickListener(v -> toggleMute())" in volume_source
-    and "musicButton = label(\\"♫\\")" in volume_source
+    and 'musicButton = label("♫")' in volume_source
     and "musicButton.setOnClickListener(v -> openMusicOverlay())" in volume_source
     and "fraction >= 0.67f" in volume_source
     and "fraction <= 0.33f" in volume_source
@@ -187,7 +187,7 @@ volume_ok = (
     and "startActivity(new Intent(this, KxMusicPanelActivity.class)" in volume_source
     and "volumeLevel" not in volume_source
     and "PANEL MUSIK" not in volume_source
-    and "level + \\"/15\\"" not in volume_source
+    and 'level + "/15"' not in volume_source
 )
 music_path = ROOT / "app/src/main/java/com/keey/x/KxMusicOverlay.java"
 music_source = music_path.read_text(errors="ignore") if music_path.exists() else ""
