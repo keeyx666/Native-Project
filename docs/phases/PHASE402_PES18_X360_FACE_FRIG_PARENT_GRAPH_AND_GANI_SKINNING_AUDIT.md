@@ -25,7 +25,7 @@ Pinned FRIG source: `face_skel.frig`, 2,200 bytes, SHA-256 `d06de8db39fa6e7e7b26
 - Jaw unit 2 is parented to unit 1 and owns ASK bone 1 (`skf_jaw`), channel 4.
 - Lower lip units 11–13 are parented to jaw unit 2.
 - Eyelid units 15–18 are parented to head unit 1 and own channels 29–32.
-- Unit 31 owns ASK bone 30 (`NMdriverB`) and channels 57–58. Its FRIG record spans 1,032 bytes; the extra 1,000 bytes after the 32-byte common header remain opaque and are not decoded.
+- Unit 31 owns ASK bone 30 (NMdriverB) and channels 57–58. Its unit record is exactly 32 bytes at [0x490, 0x4B0), like the other 31 records. The earlier 1,032-byte span was a boundary error: the FRIG header's 0x4B0 points to a separate Face constraint/group block, not an extension of unit 31.
 
 The bundled `pes18-x360-face-animation-frig-units.csv` preserves the parent-unit index, parent ASK bone, assigned ASK bones, channel list, unit byte offset and unit byte length. CI now checks complete coverage, graph acyclicity, high-value jaw/lip/eyelid relationships and agreement with the 59-row channel crosswalk.
 
@@ -36,6 +36,9 @@ The FACE v19 sample player 100013 has 31 named `skf_*` model bones. The animatio
 This is why the rig cannot yet be considered a complete one-to-one match.
 
 ## Source-GANI-driven CPU skin experiment (rotation only)
+
+**Withdrawal notice:** the displacement figures in the historical experiment below were produced with the rejected LSB-per-byte quaternion reader. That reader did not reproduce exact dynamic frame-count spans; those CPU displacement numbers are invalid and must not be used as evidence of real face motion.
+
 
 Candidate mesh: FACE v19 player 100013; original four weighted mesh groups; 2,258 vertices. The experiment used raw GANI quaternion tracks joined through the explicit FRIG unit map and candidate FK on the FRIG `parentUnit` graph. Vector tracks were intentionally omitted because vector payload/time/scale semantics remain unresolved.
 
@@ -61,3 +64,11 @@ Vector payloads are not applied. The BE-half candidate has unresolved large outl
 Keep `playback_ready=false`. Do not wire the current candidate transforms into the live renderer. Remaining proofs are: resolve the jaw rotation basis/order against a matching source/model pair, resolve vector key marker/time/scale semantics, account for `NMdriverB` and the two model-only face bones, and pass full 2,258-vertex pose plus mesh-boundary tests for blink, jaw, lips and brows.
 
 No production GLB, APK renderer, roster, XSave or main branch is modified.
+
+## FRIG region correction and Word16-BE quaternion candidate (2026-12-26)
+
+The exact FRIG header values identify three separate regions: the 32 x 32-byte unit table [176,1200), the Face constraint/group block [1200,1948), and the 31-entry bone table [1948,2200). All 32 unit offsets advance by 32 bytes. Unit 31 is 32 bytes at [1168,1200); the prior 1,032-byte size accidentally included the following constraint block. The Face block has a 5-record, 28-byte header and the labels Eye, Eyelid, Mouth, MirrorL and MirrorR. Its numeric contents remain opaque.
+
+The Word16-BE quaternion candidate reads bits LSB-first within big-endian 16-bit words. Across 181 pinned Face clips it decodes 4,871 dynamic and 921 static quaternion channels (134,437 keys); all dynamic tracks terminate exactly at frameCount. Static base_normal values are not identity: jaw 1.495 degrees, upper lids 25.011 degrees, lower lids 5.011 degrees, and NMdriverB 120 degrees. The jaw-opening sample peaks at 7.473 degrees and the blink upper-right eyelid peaks at 25.011 degrees. These are strong stream-semantic observations, not engine-parity proof.
+
+The earlier 25.362/195.628/357.132 mm CPU displacement figures are superseded because their quaternion bit order was wrong. No vector payloads are applied, no translation scale or FPS is promoted, and production playback remains blocked.
