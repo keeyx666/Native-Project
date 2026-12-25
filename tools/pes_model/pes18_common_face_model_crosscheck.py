@@ -249,6 +249,21 @@ def compare_common_model(
     }
 
 
+def collect_external_eye_reference_comparisons(models: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Aggregate eye helper reference comparisons across common models without merging sources."""
+    output = []
+    for model in models:
+        for bone in model.get("per_bone", []):
+            comparison = bone.get("external_candidate_reference_position_crosscheck")
+            if bone.get("bone_name") in {"skf_eye_l", "skf_eye_r"} and comparison is not None:
+                output.append({
+                    "model_path": model.get("path"),
+                    "bone_name": bone["bone_name"],
+                    **comparison,
+                })
+    return output
+
+
 def audit(
     common_root: Path,
     extraction_manifest_path: Path,
@@ -304,6 +319,7 @@ def audit(
     all_helper_names = sorted({
         name for row in rows for name in row["helper_target_matrix_names"]
     })
+    aggregated_eye_position_rows = collect_external_eye_reference_comparisons(rows)
     all_common_names = sorted({
         item["bone_name"] for row in rows for item in row["per_bone"]
     })
@@ -323,6 +339,7 @@ def audit(
         "rejected_common_model_count": len(rejected),
         "common_helper_target_names_found": all_helper_names,
         "common_model_bone_name_union": all_common_names,
+        "external_candidate_eye_reference_position_comparisons": aggregated_eye_position_rows,
         "models": rows,
         "rejected": rejected,
         "gates": {
@@ -334,13 +351,14 @@ def audit(
                 {"skf_eye_l", "skf_eye_r"}.issubset(set(all_common_names))
             ),
             "both_external_candidate_eye_reference_positions_crosschecked": (
-                {row["bone_name"] for row in external_eye_position_rows}
+                {row["bone_name"] for row in aggregated_eye_position_rows}
                 == {"skf_eye_l", "skf_eye_r"}
+                and len(aggregated_eye_position_rows) >= 2
             ),
             "common_eye_inverse_translation_closer_than_direct_column": (
-                len(external_eye_position_rows) == 4
+                len(aggregated_eye_position_rows) == 4
                 and all(row.get("inverse_translation_closer_than_raw_fourth_column", False)
-                        for row in external_eye_position_rows)
+                        for row in aggregated_eye_position_rows)
             ),
             "common_model_render_parent_source_present": False,
             "player100117_render_parent_edges_verified_from_common_models": False,

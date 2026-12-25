@@ -9,7 +9,7 @@ sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from pes18_common_face_model_crosscheck import (
     compare_common_model, compare_external_candidate_reference_position,
-    decode_model_blob,
+    collect_external_eye_reference_comparisons, decode_model_blob,
 )
 
 
@@ -92,6 +92,33 @@ class CommonFaceModelCrosscheckTests(unittest.TestCase):
         )
         self.assertEqual(result["status"], "unsupported_non_orthonormal_common_matrix")
         self.assertFalse(result["matrix_basis"]["proper_orthonormal_basis"])
+
+    def test_aggregates_eye_reference_rows_across_duplicate_common_assets(self):
+        models = [
+            {"path": "eye.model", "per_bone": [
+                {"bone_name": "skf_eye_l",
+                 "external_candidate_reference_position_crosscheck": {
+                     "inverse_translation_closer_than_raw_fourth_column": True}},
+                {"bone_name": "skf_eye_r",
+                 "external_candidate_reference_position_crosscheck": {
+                     "inverse_translation_closer_than_raw_fourth_column": True}},
+            ]},
+            {"path": "eye_new.model", "per_bone": [
+                {"bone_name": "skf_eye_l",
+                 "external_candidate_reference_position_crosscheck": {
+                     "inverse_translation_closer_than_raw_fourth_column": True}},
+                {"bone_name": "skf_eye_r",
+                 "external_candidate_reference_position_crosscheck": {
+                     "inverse_translation_closer_than_raw_fourth_column": True}},
+            ]},
+        ]
+        rows = collect_external_eye_reference_comparisons(models)
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(
+            {row["model_path"] for row in rows}, {"eye.model", "eye_new.model"}
+        )
+        self.assertTrue(all(row["inverse_translation_closer_than_raw_fourth_column"]
+                            for row in rows))
 
     def test_common_helper_palette_is_reported_without_assigning_parent(self):
         payload = make_model(["sk_head", "skf_eye_l"])
