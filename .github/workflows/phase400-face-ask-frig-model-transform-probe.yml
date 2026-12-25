@@ -267,7 +267,7 @@ jobs:
                               [local[c][r] if transpose else local[r][c] for c in range(3)]
                               for r in range(3)
                           ]
-                          error = angle_degrees(values[list(perm[i]) for i in range(4)], quat_from_matrix(target_matrix))
+                          error = angle_degrees([values[perm[i]] for i in range(4)], quat_from_matrix(target_matrix))
                           if error is not None:
                               errors.append(error)
                       if errors:
