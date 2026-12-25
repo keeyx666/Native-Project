@@ -6,7 +6,9 @@ from tools.pes_model.pes18_mini_patch_payload_probe import (
     ProbeError,
     decode_cpk_entry,
     inspect_nested_cpks,
+    probe_payload_signature,
     summarize_cpk_report,
+    summarize_evidence,
 )
 
 
@@ -60,6 +62,74 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         self.assertEqual(summary["nested_cpk_candidates"][0]["path"], "common/face/face.cpk")
         self.assertEqual(summary["skeleton_clip_count"], 1)
         self.assertEqual(summary["skeleton_clip_candidates"][0]["path"], "common/anime/demo.gani")
+
+    def test_non_wesys_payload_is_not_assumed_to_be_encrypted(self):
+        result = probe_payload_signature(bytes.fromhex("05d39cb93466009d4be7ceec81032a48"))
+        self.assertEqual(result["classification"], "unrecognized_header")
+        self.assertFalse(result["wesys_marker_at_offset_3"])
+
+    def test_wesys_materialset_wrapper_is_identified_without_calling_it_geometry(self):
+        payload = b'<materialset name="sample"/>'
+        wrapped = b"\\x00\\x00\\x00WESYS" + bytes(8) + zlib.compress(payload)
+        result = probe_payload_signature(wrapped)
+        self.assertEqual(result["classification"], "wesys_materialset_xml")
+        self.assertEqual(result["decoded_size_bytes"], len(payload))
+
+    def test_nested_entry_without_cpk_magic_is_reported_as_opaque(self):
+        payload = b"\\x80\\xdb\\xbf\\xf5\\xf3\\x34\\xbf\\x70"
+        row = {
+            "path": "common/face/player.cpk",
+            "file_size": len(payload),
+            "extract_size": len(payload),
+            "file_offset": 512,
+        }
+        result = inspect_nested_cpks(
+            lambda offset, length: payload[offset - 512:offset - 512 + length],
+            [row],
+            display_name="face.cpk",
+            total_budget=1024,
+        )
+        self.assertEqual(result["nested_cpk_opaque_non_magic_count"], 1)
+        self.assertEqual(result["children"][0]["status"], "opaque_non_cpk_magic")
+        self.assertIn("not inferred", result["children"][0]["note"])
+
+    def test_evidence_summary_marks_unresolved_payload_and_nested_children_partial(self):
+        evidence = summarize_evidence([
+            {
+                "status": "parsed",
+                "selected_payloads": [
+                    {"status": "extracted"},
+                    {"status": "decode_failed"},
+                ],
+                "nested_cpk_probe": {
+                    "children": [
+                        {"status": "opaque_non_cpk_magic"},
+                        {"status": "partial"},
+                        {"status": "parsed"},
+                    ]
+                },
+            }
+        ])
+        self.assertEqual(evidence["status"], "partial")
+        self.assertEqual(evidence["selected_payload_count"], 2)
+        self.assertEqual(evidence["selected_payload_extracted_count"], 1)
+        self.assertEqual(evidence["selected_payload_unresolved_count"], 1)
+        self.assertEqual(evidence["nested_cpk_count"], 3)
+        self.assertEqual(evidence["nested_cpk_opaque_non_magic_count"], 1)
+        self.assertEqual(evidence["nested_cpk_partial_count"], 1)
+        self.assertEqual(evidence["nested_cpk_parsed_count"], 1)
+
+    def test_evidence_summary_is_complete_only_when_every_selected_payload_and_child_is_resolved(self):
+        evidence = summarize_evidence([
+            {
+                "status": "parsed",
+                "selected_payloads": [{"status": "extracted"}],
+                "nested_cpk_probe": {"children": [{"status": "parsed"}]},
+            }
+        ])
+        self.assertEqual(evidence["status"], "complete")
+        self.assertEqual(evidence["unresolved_member_count"], 0)
+        self.assertEqual(evidence["unresolved_nested_cpk_count"], 0)
 
     def test_inspects_a_bounded_nested_cpk_and_reports_child_clip(self):
         payload = b"CPK " + bytes(range(1, 80))
