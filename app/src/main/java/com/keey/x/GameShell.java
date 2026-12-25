@@ -790,14 +790,22 @@ public final class GameShell {
         accent.setBackgroundColor(KxMasterLeague.BLUE_HI);
         main.addView(accent, new LinearLayout.LayoutParams(-1, ui.dp(2)));
         main.addView(mlTopBar(g), new LinearLayout.LayoutParams(-1, -2));
-        main.addView(mlGroupStrip(g), new LinearLayout.LayoutParams(-1, ui.dp(42)));
+        if (!landscape)
+            main.addView(mlGroupStrip(g), new LinearLayout.LayoutParams(-1, ui.dp(42)));
         main.addView(content, new LinearLayout.LayoutParams(-1, 0, 1f));
-        if (landscape) return main;
 
-        LinearLayout col = ui.vbox();
-        col.addView(main, new LinearLayout.LayoutParams(-1, 0, 1f));
+        // Landscape follows the manager interface in the reference: a vertical
+        // management rail beside a wide workspace. Portrait retains the compact strip.
+        if (landscape) {
+            LinearLayout frame = ui.hbox();
+            frame.setBackground(new KxMasterLeague.Bg(ui.dp(1)));
+            frame.addView(mlRail(g), new LinearLayout.LayoutParams(ui.dp(88), -1));
+            frame.addView(main, new LinearLayout.LayoutParams(0, -1, 1f));
+            return frame;
+        }
+
         FrameLayout frame = new FrameLayout(a);
-        frame.addView(col, new FrameLayout.LayoutParams(-1, -1));
+        frame.addView(main, new FrameLayout.LayoutParams(-1, -1));
         FrameLayout.LayoutParams navLp = new FrameLayout.LayoutParams(-1, ui.dp(60), Gravity.BOTTOM);
         frame.addView(dock(false), navLp);
         return frame;
@@ -847,17 +855,17 @@ public final class GameShell {
     private View mlRail(int active) {
         LinearLayout items = ui.vbox();
         items.setGravity(Gravity.CENTER_HORIZONTAL);
-        items.setPadding(ui.dp(6), ui.dp(8), ui.dp(6), ui.dp(8));
+        items.setPadding(ui.dp(5), ui.dp(8), ui.dp(5), ui.dp(8));
         CrestView crest = new CrestView(a);
         bindMyCrest(crest);
         crest.setOnClickListener(v -> open("ml", "Klub"));
         crest.setContentDescription(Lang.t("Klub"));
-        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.dp(44), ui.dp(44));
+        LinearLayout.LayoutParams cl = new LinearLayout.LayoutParams(ui.dp(42), ui.dp(42));
         cl.bottomMargin = ui.dp(8);
         items.addView(crest, cl);
         for (int i = 0; i < ML_GROUPS.length; i++) {
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(54));
-            lp.bottomMargin = ui.dp(3);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, ui.dp(58));
+            lp.bottomMargin = ui.dp(4);
             items.addView(mlNavItem(i, active, true), lp);
         }
         LinearLayout st = ui.vbox();
