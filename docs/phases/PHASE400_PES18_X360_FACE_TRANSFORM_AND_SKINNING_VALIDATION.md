@@ -48,6 +48,22 @@ Results across all 181 clips:
 
 The full per-clip hash/count summary is emitted as \`phase400-face-gani-raw-audit.json\` in the PHASE400 source-restore CI artifact. Parser regression tests cover static/dynamic quaternion and vector records, delta accumulation, exact file-size validation, unsupported flags, next-entry-offset rejection, and header/descriptor channel-count mismatch.
 
+
+## Continued vector payload comparison — diagnostic only
+
+A bounded companion audit now compares all 181 restored Face clips using the existing X360 descriptor parser. It examines IEEE half and float byte orders, Fox AnimHalf, the tight key stream, and two explicit byte-padding alternatives. The output is retained as `phase400-face-vector-semantics.json` in the source-restore CI artifact.
+
+Results from the pinned source:
+
+- 181/181 clips parsed; 4,887 vector channels; the candidate 96-tick/frame tight decode yielded 143,195 vector keys (429,585 scalar components).
+- Big-endian IEEE half is currently the **least contradictory scalar candidate**, not an accepted runtime format: zero non-finite components, absolute p95 0.8027, p99 1.251, and 386 components above 100.
+- Little-endian IEEE half produced 10,115 non-finite components and 95,296 components above 100. Fox AnimHalf candidates were also substantially more extreme; AnimHalf's exponent rebasing is not a physical-unit conversion.
+- The 386 big-endian-half outliers are concentrated in component X and mainly the second decoded key (key-index counts: 374 at key 1, 10 at key 3, 2 at key 5), across 32 clips. Their interpretation remains open; they are not silently clipped or treated as a known sentinel.
+- Tight records decoded 143,195 keys with zero non-finite components. The two global padding alternatives decoded only 125,172 / 125,630 keys and produced 4,634 / 4,705 non-finite components and 43,234 / 43,654 components above 100. A global padding byte is therefore rejected by the cross-clip evidence.
+- Candidate terminal brackets in vector tracks occur in 138 channels across 60 clips at 96 ticks/frame (maximum 190 ticks), 10 channels across 8 clips at 128 (maximum 147), and none at 160. This is diagnostic only; zero overshoot at 160 does not prove that 160 is the engine timebase.
+
+No vector byte order, world-unit scale, translation meaning, interpolation policy, or ticks-per-frame value is promoted to runtime semantics. In particular, no speculative `1/128000` metre scale is applied. The vector tracks are not yet fed into CPU skinning. The animation-driven 2,258-vertex gate remains blocked, and the seven render/model transform mismatches remain unresolved.
+
 ## Gate and next proof required
 
 **Do not export or update production GLB/APK, roster, or XSave from this work.**

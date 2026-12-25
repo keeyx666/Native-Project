@@ -41,6 +41,8 @@ jobs:
         run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_source_extract -v
       - name: Run PES18 X360 PHASE400 raw Face GANI audit parser tests
         run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_gani_audit -v
+      - name: Run PES18 X360 PHASE400 vector semantics diagnostic tests
+        run: python3 -m unittest tools.pes_model.tests.test_pes18_x360_phase400_vector_semantics -v
       - name: Upload native unit test report
         if: always()
         uses: actions/upload-artifact@v4
