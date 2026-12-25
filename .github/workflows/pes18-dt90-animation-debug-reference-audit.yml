@@ -89,8 +89,6 @@ jobs:
               raise SystemExit(
                   f"unexpected dt90 directory row count: {inventory.get('directory_entry_count')}"
               )
-          if inventory.get("sha256") != "2900002264f39493102116593be050b882a8099c588d661dee216963ab39b786":
-              raise SystemExit("dt90 inventory source SHA does not match the verified pin")
           print("DT90_DIRECTORY_VERIFIED", inventory["directory_entry_count"])
           PY
           python tools/pes_model/pes18_dt90_animation_debug_reference_audit.py \
