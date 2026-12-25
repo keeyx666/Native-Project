@@ -93,6 +93,53 @@ def compare_matrix_values(a: list[float] | tuple[float, ...],
     }
 
 
+def compare_external_candidate_reference_position(
+    matrix_values: list[float] | tuple[float, ...],
+    candidate_node: dict[str, Any],
+) -> dict[str, Any] | None:
+    reference = candidate_node.get("reference_position")
+    if reference is None:
+        return None
+    if (not isinstance(reference, list) or len(reference) != 3
+            or not all(type(value) in (int, float) and math.isfinite(value)
+                       for value in reference)):
+        return {
+            "status": "invalid_external_candidate_reference_position",
+            "source_status": candidate_node.get("transform_status"),
+        }
+    metrics = basis_metrics(matrix_values)
+    if not metrics["proper_orthonormal_basis"]:
+        return {
+            "status": "unsupported_non_orthonormal_common_matrix",
+            "matrix_basis": metrics,
+            "external_candidate_reference_position": reference,
+            "source_status": candidate_node.get("transform_status"),
+        }
+    inverse = inverse_orthonormal_3x4(matrix_values)
+    inverse_translation = [inverse[3], inverse[7], inverse[11]]
+    direct_translation = [
+        float(matrix_values[3]), float(matrix_values[7]), float(matrix_values[11])
+    ]
+    inverse_distance = math.dist(inverse_translation, reference)
+    direct_distance = math.dist(direct_translation, reference)
+    return {
+        "status": "candidate_reference_position_compared",
+        "external_candidate_reference_position": [float(value) for value in reference],
+        "source_status": candidate_node.get("transform_status"),
+        "inverse_matrix_translation": inverse_translation,
+        "raw_fourth_column_translation": direct_translation,
+        "inverse_translation_distance": inverse_distance,
+        "raw_fourth_column_distance": direct_distance,
+        "inverse_translation_closer_than_raw_fourth_column": inverse_distance < direct_distance,
+        "interpretation": (
+            "The common model inverse translation is compared with a reference_position "
+            "from the existing external candidate hierarchy. This is cross-reference "
+            "corroboration only; the reference position is not sourced from player100117 "
+            "runtime and does not establish a player-specific eye helper or render parent."
+        ),
+    }
+
+
 def compare_common_model(
     model_path: Path,
     manifest_row: dict[str, Any],
@@ -119,6 +166,10 @@ def compare_common_model(
     for name in names:
         values = [float(value) for value in matrices[name]]
         basis = basis_metrics(values)
+        candidate_node = candidate_nodes.get(name, {})
+        external_reference_comparison = compare_external_candidate_reference_position(
+            values, candidate_node
+        )
         row: dict[str, Any] = {
             "bone_name": name,
             "common_palette_index": names.index(name),
@@ -126,9 +177,11 @@ def compare_common_model(
             "has_player100117_name_match": name in player_name_set,
             "has_body_skl_name_match": name in body_records,
             "external_candidate_render_parent_for_name": (
-                candidate_nodes.get(name, {}).get("render_parent")
+                candidate_node.get("render_parent")
             ),
         }
+        if external_reference_comparison is not None:
+            row["external_candidate_reference_position_crosscheck"] = external_reference_comparison
         if name in player_matrices:
             row["common_vs_player100117_raw_matrix"] = compare_matrix_values(
                 values, player_matrices[name]
@@ -154,6 +207,15 @@ def compare_common_model(
         common_bones.append(row)
 
     helper_rows = [row for row in common_bones if row.get("helper_target")]
+    external_eye_position_rows = [
+        {
+            "bone_name": row["bone_name"],
+            **row["external_candidate_reference_position_crosscheck"],
+        }
+        for row in common_bones
+        if row["bone_name"] in {"skf_eye_l", "skf_eye_r"}
+        and "external_candidate_reference_position_crosscheck" in row
+    ]
     shared_inverse_rows = [
         row for row in common_bones if "common_vs_inverse_body_skl" in row
     ]
@@ -177,6 +239,7 @@ def compare_common_model(
         "helper_target_matrix_names": [row["bone_name"] for row in helper_rows],
         "common_to_inverse_body_pairs": len(shared_inverse_rows),
         "common_to_inverse_body_pairs_within_5e_5": shared_inverse_matches,
+        "external_candidate_eye_reference_position_crosscheck": external_eye_position_rows,
         "per_bone": common_bones,
         "interpretation": (
             "Common model matrices are compared as separate format-family evidence. A same-name "
@@ -267,6 +330,18 @@ def audit(
             "player100117_and_body_skl_hashes_verified": True,
             "at_least_one_common_model_parsed": bool(rows),
             "helper_matrix_candidates_found": bool(all_helper_names),
+            "both_common_eye_helper_matrices_present": (
+                {"skf_eye_l", "skf_eye_r"}.issubset(set(all_common_names))
+            ),
+            "both_external_candidate_eye_reference_positions_crosschecked": (
+                {row["bone_name"] for row in external_eye_position_rows}
+                == {"skf_eye_l", "skf_eye_r"}
+            ),
+            "common_eye_inverse_translation_closer_than_direct_column": (
+                len(external_eye_position_rows) == 4
+                and all(row.get("inverse_translation_closer_than_raw_fourth_column", False)
+                        for row in external_eye_position_rows)
+            ),
             "common_model_render_parent_source_present": False,
             "player100117_render_parent_edges_verified_from_common_models": False,
             "player100117_bind_transform_space_verified": False,
@@ -277,6 +352,7 @@ def audit(
             "The assets are common FACE models, not player100117-owned assets.",
             "Common asset palette/matrix evidence can corroborate transform conventions and locate helper-bone matrix candidates, but cannot establish player100117 renderer attachment or parent links.",
             "No renderParent or sklParent relation is inferred from a common mesh palette.",
+            "The common eye inverse-translation comparison uses reference_position values from the external candidate hierarchy, not player100117 runtime. It is not proof that either common eye model is attached to player100117.",
         ],
         "production_decision": "NOT_APPROVED",
     }

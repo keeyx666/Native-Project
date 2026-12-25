@@ -8,7 +8,8 @@ import unittest
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1]))
 
 from pes18_common_face_model_crosscheck import (
-    compare_common_model, decode_model_blob,
+    compare_common_model, compare_external_candidate_reference_position,
+    decode_model_blob,
 )
 
 
@@ -59,6 +60,38 @@ class CommonFaceModelCrosscheckTests(unittest.TestCase):
     def test_decodes_raw_model_blob_without_wesys_wrapper(self):
         payload = make_model(["sk_head"])
         self.assertEqual(decode_model_blob(payload), payload)
+
+    def test_common_eye_inverse_translation_supports_external_candidate_point(self):
+        values = [
+            1.0, 0.0, 0.0, -1.0,
+            0.0, 1.0, 0.0, -2.0,
+            0.0, 0.0, 1.0, -3.0,
+        ]
+        result = compare_external_candidate_reference_position(
+            values,
+            {
+                "reference_position": [1.0, 2.0, 3.0],
+                "transform_status": "external candidate only; translation reference",
+            },
+        )
+        self.assertIsNotNone(result)
+        self.assertEqual(result["status"], "candidate_reference_position_compared")
+        self.assertEqual(result["inverse_matrix_translation"], [1.0, 2.0, 3.0])
+        self.assertEqual(result["inverse_translation_distance"], 0.0)
+        self.assertGreater(result["raw_fourth_column_distance"], 1.0)
+        self.assertTrue(result["inverse_translation_closer_than_raw_fourth_column"])
+
+    def test_eye_reference_crosscheck_rejects_nonorthonormal_matrix(self):
+        values = [
+            2.0, 0.0, 0.0, -1.0,
+            0.0, 1.0, 0.0, -2.0,
+            0.0, 0.0, 1.0, -3.0,
+        ]
+        result = compare_external_candidate_reference_position(
+            values, {"reference_position": [1.0, 2.0, 3.0]}
+        )
+        self.assertEqual(result["status"], "unsupported_non_orthonormal_common_matrix")
+        self.assertFalse(result["matrix_basis"]["proper_orthonormal_basis"])
 
     def test_common_helper_palette_is_reported_without_assigning_parent(self):
         payload = make_model(["sk_head", "skf_eye_l"])
