@@ -27,9 +27,9 @@ FACE_GANI_PINS = {
         "size_bytes": 29152,
         "sha256": "319f6193a0f3ba777e437e781818ff6b71707143932a5cec37afa25552702cc3",
     },
-    "common/anime/FoxAnim/Face/Animations/Add/add_mayu_up.gani": {
-        "size_bytes": 1392,
-        "sha256": "ed6cc70c379906d26129a557f4fffa261e73164609a08434818d536602f73e83",
+    "common/anime/FoxAnim/Face/Animations/Base/head_brwup_grit_eyc.gani": {
+        "size_bytes": 5792,
+        "sha256": "4717e00b037e19e63b9121563d52f298909ad74cfbae82b6eaec99090c098b85",
     },
 }
 

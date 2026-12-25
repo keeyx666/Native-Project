@@ -46,7 +46,7 @@ jobs:
           python tools/pes_model/pes18_dt13_face_gani_extract.py             work/cpk/dt13_x36.cpk             --output-dir work/face-gani-source             --output-report reports/face-gani-source-extraction.json
           test -s work/face-gani-source/add_eyeblink_single.gani
           test -s work/face-gani-source/add_kuti.gani
-          test -s work/face-gani-source/add_mayu_up.gani
+          test -s work/face-gani-source/head_brwup_grit_eyc.gani
       - name: Extract original ASK and FRIG payloads from the same pinned DT13 source
         run: |
           set -euo pipefail
@@ -61,7 +61,7 @@ jobs:
       - name: Join every GANI channel through FRIG units to ASK bone records
         run: |
           set -euo pipefail
-          python tools/pes_model/pes18_x360_face_gani_frig_crosswalk.py             work/face-gani-source/add_eyeblink_single.gani             work/face-gani-source/add_kuti.gani             work/face-gani-source/add_mayu_up.gani             --frig-map docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv             --output-json reports/face-gani-frig-ask-crosswalk.json             --output-csv reports/face-gani-frig-ask-crosswalk.csv
+          python tools/pes_model/pes18_x360_face_gani_frig_crosswalk.py             work/face-gani-source/add_eyeblink_single.gani             work/face-gani-source/add_kuti.gani             work/face-gani-source/head_brwup_grit_eyc.gani             --frig-map docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv             --output-json reports/face-gani-frig-ask-crosswalk.json             --output-csv reports/face-gani-frig-ask-crosswalk.csv
       - name: Upload source-pinned Face GANI and FRIG/ASK evidence
         uses: actions/upload-artifact@v4
         with:
