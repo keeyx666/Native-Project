@@ -23,6 +23,8 @@ try:
     from .stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsPackage
     from .pes18_x360_database_extract import cpk_content_base
     from .pes2018_wesys_asset_decoder import decode_wesys_payload
+    from .pes2018_model_structarray_probe import inspect as inspect_model
+    from .pes18_x360_database_extract import cpk_entry_absolute_range
 except ImportError:
     from cpk_sparse_utf_inventory import has_usable_cpk_directory, inventory_cpk_reader
     from crilayla import CrilaylaError, extract_cpk_payload
@@ -30,6 +32,8 @@ except ImportError:
     from stfs_cpk_audit import CONTENT_DLC, TITLE_ID, StfsPackage
     from pes18_x360_database_extract import cpk_content_base
     from pes2018_wesys_asset_decoder import decode_wesys_payload
+    from pes2018_model_structarray_probe import inspect as inspect_model
+    from pes18_x360_database_extract import cpk_entry_absolute_range
 
 
 RELEASE_ASSET = "MINI.PATCH.PES18.V1.zip"
@@ -215,6 +219,7 @@ def summarize_cpk_report(report: dict) -> dict:
     extensions: dict[str, int] = {}
     nested_cpks: list[dict] = []
     skeleton_clips: list[dict] = []
+    model_assets: list[dict] = []
     for row in rows:
         path = str(row.get("path", ""))
         suffix = PurePosixPath(path).suffix.lower()
@@ -228,6 +233,8 @@ def summarize_cpk_report(report: dict) -> dict:
         }
         if suffix == ".cpk":
             nested_cpks.append(compact)
+        if suffix in {".model", ".fmdl", ".skl", ".ask", ".frig"}:
+            model_assets.append(compact)
         if suffix in SKELETON_OR_CLIP_SUFFIXES:
             skeleton_clips.append(compact)
     return {
@@ -235,6 +242,8 @@ def summarize_cpk_report(report: dict) -> dict:
         "extension_counts": dict(sorted(extensions.items())),
         "nested_cpk_count": len(nested_cpks),
         "nested_cpk_candidates": nested_cpks,
+        "model_asset_count": len(model_assets),
+        "model_asset_candidates": model_assets,
         "skeleton_clip_count": len(skeleton_clips),
         "skeleton_clip_candidates": skeleton_clips,
         "header_values": report.get("header_values", {}),
@@ -246,10 +255,140 @@ def summarize_cpk_report(report: dict) -> dict:
     }
 
 
+FACE_MODEL_SAMPLE_PLAYER_IDS = frozenset({"1080", "3214", "881"})
+FACE_MODEL_SAMPLE_NAMES = frozenset({
+    "face_high_x360.model",
+    "hair_d_x360.model",
+    "hair_high_x360.model",
+    "oral_x360.model",
+})
+MAX_FACE_MODEL_SAMPLE_BYTES = 32 * MIB
+MAX_FACE_MODEL_SAMPLE_TOTAL_BYTES = 128 * MIB
+
+
+def _extract_face_model_samples(
+    candidate_payload: bytes,
+    child_report: dict,
+    *,
+    child_path: str,
+    output_dir: Path,
+    remaining_budget_bytes: int,
+) -> tuple[list[dict], int]:
+    player_id = PurePosixPath(child_path).stem
+    if player_id not in FACE_MODEL_SAMPLE_PLAYER_IDS:
+        return [], 0
+    header = child_report.get("header_values")
+    rows = child_report.get("directory_entries")
+    if not isinstance(header, dict) or not isinstance(rows, list):
+        return [{"status": "rejected", "reason": "missing validated CPK header or directory rows"}], 0
+    output_dir.mkdir(parents=True, exist_ok=True)
+    results = []
+    consumed = 0
+    for row in rows:
+        rel = str(row.get("path", ""))
+        name = PurePosixPath(rel).name
+        if name not in FACE_MODEL_SAMPLE_NAMES:
+            continue
+        stored_size = row.get("file_size")
+        extract_size = row.get("extract_size")
+        if not isinstance(stored_size, int) or not isinstance(extract_size, int):
+            results.append({"path": rel, "status": "invalid_size_metadata"})
+            continue
+        if stored_size <= 0 or extract_size <= 0:
+            results.append({"path": rel, "status": "empty_placeholder"})
+            continue
+        if stored_size > MAX_FACE_MODEL_SAMPLE_BYTES or extract_size > MAX_FACE_MODEL_SAMPLE_BYTES:
+            results.append({"path": rel, "status": "skipped_single_file_limit"})
+            continue
+        charge = max(stored_size, extract_size)
+        if consumed + charge > remaining_budget_bytes:
+            results.append({"path": rel, "status": "skipped_sample_budget"})
+            continue
+        try:
+            absolute, checked_stored, checked_extract = cpk_entry_absolute_range(
+                header, row, len(candidate_payload)
+            )
+            if checked_stored != stored_size or checked_extract != extract_size:
+                raise ProbeError("child CPK range validator disagrees with TOC sizes")
+            stored = candidate_payload[absolute:absolute + stored_size]
+            if len(stored) != stored_size:
+                raise ProbeError("short read for face model entry")
+            cpk_decoded, cpk_codec = decode_cpk_entry(
+                stored, extract_size, max_output_bytes=MAX_FACE_MODEL_SAMPLE_BYTES
+            )
+            wesys_decoded, wesys_details = decode_wesys_payload(
+                cpk_decoded, max_output_size=MAX_FACE_MODEL_SAMPLE_BYTES
+            )
+            row_result = {
+                "path": rel,
+                "status": "extracted",
+                "player_id": player_id,
+                "file_size": stored_size,
+                "extract_size": extract_size,
+                "absolute_offset": absolute,
+                "cpk_codec": cpk_codec,
+                "stored_sha256": sha256_bytes(stored),
+                "cpk_decoded_sha256": sha256_bytes(cpk_decoded),
+                "wesys": wesys_details,
+            }
+            if wesys_decoded is None:
+                row_result["status"] = "wesys_decode_rejected"
+                row_result["error"] = wesys_details.get("error")
+                results.append(row_result)
+                consumed += charge
+                continue
+            sample_path = output_dir / f"{player_id}-{name}"
+            sample_path.write_bytes(wesys_decoded)
+            row_result["decoded_sha256"] = sha256_bytes(wesys_decoded)
+            row_result["decoded_size"] = len(wesys_decoded)
+            row_result["output_file"] = sample_path.name
+            try:
+                model = inspect_model(
+                    sample_path,
+                    include_buffers=False,
+                    allow_incomplete_skinning=True,
+                )
+                row_result["model_validation"] = {
+                    "validated": model.get("validated"),
+                    "model_version": model.get("model_version"),
+                    "bone_name_count": model.get("bone_name_count"),
+                    "bone_names": model.get("bone_names", []),
+                    "geometry_count": model.get("geometry_count"),
+                    "mesh_count": model.get("mesh_count"),
+                    "geometries": [
+                        {
+                            "vertex_count": item.get("vertex_count"),
+                            "triangle_count": item.get("triangle_count"),
+                            "skinning_present": item.get("skinning_present"),
+                            "skinning_descriptor_status": item.get("skinning_descriptor_status"),
+                            "weight_sum_min": item.get("weight_sum_min"),
+                            "weight_sum_max": item.get("weight_sum_max"),
+                        }
+                        for item in model.get("geometries", [])
+                    ],
+                }
+                row_result["status"] = "model_v19_validated"
+            except (OSError, ValueError, struct.error) as exc:
+                row_result["status"] = "wesys_decoded_model_rejected"
+                row_result["model_error"] = str(exc)[:700]
+            results.append(row_result)
+            consumed += charge
+        except (OSError, ValueError, RuntimeError, ProbeError) as exc:
+            results.append({"path": rel, "status": "failed", "error": str(exc)[:700]})
+            consumed += charge
+    return results, consumed
+
+
 MAX_CPK_MARKERS_PER_CHILD = 256
 
 
-def _embedded_cpk_candidates(payload: bytes, *, display_name: str) -> dict:
+def _embedded_cpk_candidates(
+    payload: bytes,
+    *,
+    display_name: str,
+    sample_output_dir: Path | None = None,
+    sample_budget_bytes: int = MAX_FACE_MODEL_SAMPLE_TOTAL_BYTES,
+) -> dict:
     """Find CPK signatures inside one exact child-entry boundary and validate each TOC."""
     offsets = []
     cursor = 0
@@ -290,11 +429,29 @@ def _embedded_cpk_candidates(payload: bytes, *, display_name: str) -> dict:
                 "directory_entry_count": summary["directory_entry_count"],
                 "extension_counts": summary["extension_counts"],
                 "nested_cpk_count": summary["nested_cpk_count"],
+                "model_asset_count": summary["model_asset_count"],
+                "model_asset_candidates": summary["model_asset_candidates"],
                 "skeleton_clip_count": summary["skeleton_clip_count"],
+                "skeleton_clip_candidates": summary["skeleton_clip_candidates"],
                 "directory_table_validation": summary.get("directory_table_validation"),
                 "packets": summary.get("packets"),
                 "limitations": summary.get("limitations"),
             })
+            child_path = display_name.rsplit("!/", 1)[-1]
+            if (
+                summary["usable_directory"]
+                and sample_output_dir is not None
+                and PurePosixPath(child_path).stem in FACE_MODEL_SAMPLE_PLAYER_IDS
+            ):
+                sample_rows, sample_bytes = _extract_face_model_samples(
+                    candidate_payload,
+                    report,
+                    child_path=child_path,
+                    output_dir=sample_output_dir,
+                    remaining_budget_bytes=sample_budget_bytes,
+                )
+                item["face_model_samples"] = sample_rows
+                item["face_model_sample_bytes_charged"] = sample_bytes
         except (OSError, ValueError, RuntimeError, ProbeError) as exc:
             item.update({"status": "rejected", "error": str(exc)[:700]})
         candidates.append(item)
@@ -316,6 +473,7 @@ def inspect_nested_cpks(
     *,
     display_name: str,
     total_budget: int = MAX_TOTAL_NESTED_CPK_BYTES,
+    sample_output_dir: Path | None = None,
 ) -> dict:
     """Inspect bounded .cpk entries, including CPK headers embedded after a prefix."""
     result = []
@@ -356,7 +514,9 @@ def inspect_nested_cpks(
                 stored, extract_size, max_output_bytes=MAX_SINGLE_NESTED_CPK_BYTES
             )
             embedded = _embedded_cpk_candidates(
-                payload, display_name=f"{display_name}!/{path}"
+                payload,
+                display_name=f"{display_name}!/{path}",
+                sample_output_dir=sample_output_dir,
             )
             if embedded["embedded_cpk_parsed_count"]:
                 status = "embedded_cpk_parsed"
@@ -538,6 +698,7 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                 read_inner_entry_at,
                 cpk_report["directory_entries"],
                 display_name=f"{info.filename}::{inner_name}",
+                sample_output_dir=output_dir / "face-model-samples",
             )
             return {
                 "status": "parsed",
