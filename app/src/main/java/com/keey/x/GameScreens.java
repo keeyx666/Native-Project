@@ -241,22 +241,17 @@ public final class GameScreens implements GameShell.Renderer {
     /** Hero halaman: identitas, konteks, metadata, dan aksen klub yang konsisten di portrait/landscape. */
     private void addPageIntro(LinearLayout page, String section, String title, String subtitle, String meta) {
         FrameLayout intro = new FrameLayout(a);
-        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable(
-                android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
-                new int[]{
-                        KxUi.mix(ui.PANEL, ui.ACCENT, 0.13f),
-                        ui.PANEL,
-                        KxUi.mix(ui.BG, ui.ACCENT2, 0.12f)
-                });
-        background.setCornerRadius(ui.dp(15));
-        background.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.34f));
+        android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(ui.BG2);
+        background.setCornerRadius(ui.dp(3));
+        background.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.LINE, 0.92f));
         intro.setBackground(background);
         intro.setClipToOutline(true);
-        intro.setElevation(ui.dp(2));
+        intro.setElevation(0);
 
         LinearLayout body = ui.hbox();
         body.setGravity(Gravity.CENTER_VERTICAL);
-        body.setPadding(ui.dp(14), ui.dp(14), ui.dp(12), ui.dp(14));
+        body.setPadding(ui.dp(12), ui.dp(10), ui.dp(10), ui.dp(10));
         LinearLayout copy = ui.vbox();
 
         LinearLayout eyebrowRow = ui.hbox();
@@ -274,7 +269,7 @@ public final class GameScreens implements GameShell.Renderer {
         }
         copy.addView(eyebrowRow);
 
-        TextView heading = ui.text(title, land ? 23 : 21, ui.TEXT, true);
+        TextView heading = ui.text(title, land ? 21 : 19, ui.TEXT, true);
         heading.setMaxLines(2);
         heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
         copy.addView(heading, ui.margins(0, 5, 0, 0));
@@ -287,7 +282,7 @@ public final class GameScreens implements GameShell.Renderer {
         body.addView(copy, new LinearLayout.LayoutParams(0, -2, 1f));
 
         FrameLayout emblem = new FrameLayout(a);
-        emblem.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 14,
+        emblem.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.12f), 3,
                 KxUi.alpha(ui.ACCENT, 0.36f)));
         String source = section == null ? "" : section.toUpperCase(Locale.ROOT);
         String icon = source.contains("PEMAIN") ? "person"
@@ -303,7 +298,7 @@ public final class GameScreens implements GameShell.Renderer {
                 : source.contains("KLUB") || source.contains("LEGACY") ? "club" : "home";
         KxIconView mark = new KxIconView(a, icon, ui.ACCENT);
         emblem.addView(mark, new FrameLayout.LayoutParams(ui.dp(30), ui.dp(30), Gravity.CENTER));
-        LinearLayout.LayoutParams emblemLp = new LinearLayout.LayoutParams(ui.dp(54), ui.dp(54));
+        LinearLayout.LayoutParams emblemLp = new LinearLayout.LayoutParams(ui.dp(42), ui.dp(42));
         emblemLp.leftMargin = ui.dp(12);
         body.addView(emblem, emblemLp);
 
@@ -311,7 +306,7 @@ public final class GameScreens implements GameShell.Renderer {
         rail.setBackgroundColor(ui.ACCENT);
         intro.addView(rail, new FrameLayout.LayoutParams(ui.dp(3), -1, Gravity.START));
         intro.addView(body, new FrameLayout.LayoutParams(-1, -2));
-        page.addView(intro, ui.margins(0, 0, 0, 12));
+        page.addView(intro, ui.margins(0, 0, 0, 9));
     }
 
     private View wrap(LinearLayout page) { return ui.scroller(page); }
@@ -368,6 +363,7 @@ public final class GameScreens implements GameShell.Renderer {
     private final class Table {
         final List<Object[]> cols = new ArrayList<>(); // {label, weight(Float), dp(Integer), gravity, landOnly}
         final LinearLayout box = ui.vbox();
+        int rowIndex = 0;
 
         Table col(String label, float weight, int gravity) { cols.add(new Object[]{label, weight, 0, gravity, false}); return this; }
         Table fixed(String label, int dp, int gravity) { cols.add(new Object[]{label, 0f, dp, gravity, false}); return this; }
@@ -377,10 +373,11 @@ public final class GameScreens implements GameShell.Renderer {
 
         Table header() {
             LinearLayout h = ui.hbox();
-            h.setPadding(ui.dp(8), ui.dp(4), ui.dp(8), ui.dp(8));
+            h.setBackgroundColor(ui.BG2);
+            h.setPadding(ui.dp(8), ui.dp(7), ui.dp(8), ui.dp(7));
             for (int i = 0; i < cols.size(); i++) {
                 if (!visible(i)) continue;
-                TextView t = ui.caps((String) cols.get(i)[0], 10, ui.MUTED);
+                TextView t = ui.caps((String) cols.get(i)[0], 10, ui.ACCENT);
                 t.setSingleLine(true);
                 t.setGravity((Integer) cols.get(i)[3]);
                 h.addView(t, params(i));
@@ -401,8 +398,8 @@ public final class GameScreens implements GameShell.Renderer {
         LinearLayout row(boolean highlight, int barColor, View... cells) {
             FrameLayout frame = new FrameLayout(a);
             LinearLayout r = ui.hbox();
-            r.setPadding(ui.dp(8), ui.dp(8), ui.dp(8), ui.dp(8));
-            r.setMinimumHeight(ui.dp(52));
+            r.setPadding(ui.dp(8), ui.dp(6), ui.dp(8), ui.dp(6));
+            r.setMinimumHeight(ui.dp(44));
             for (int i = 0; i < cols.size() && i < cells.length; i++) {
                 if (!visible(i) || cells[i] == null) { if (!visible(i)) continue; r.addView(new View(a), params(i)); continue; }
                 View c = cells[i];
@@ -418,7 +415,8 @@ public final class GameScreens implements GameShell.Renderer {
                     r.addView(c, p);
                 }
             }
-            if (highlight) r.setBackgroundColor(KxUi.alpha(ui.ACCENT, 0.16f));
+            int stripe = (rowIndex++ & 1) == 0 ? ui.PANEL : ui.BG2;
+            r.setBackgroundColor(highlight ? KxUi.alpha(ui.ACCENT, 0.22f) : stripe);
             frame.addView(r, new FrameLayout.LayoutParams(-1, -2));
             if (barColor != 0) {
                 View bar = new View(a);
@@ -578,10 +576,10 @@ public final class GameScreens implements GameShell.Renderer {
     private LinearLayout idxCard(String title) {
         LinearLayout c = ui.vbox();
         // Match index .card and .card h2 rather than enlarging every dashboard card.
-        c.setBackground(ui.card(ui.PANEL, 10));
-        c.setPadding(ui.dp(14), ui.dp(14), ui.dp(14), ui.dp(14));
+        c.setBackground(ui.card(ui.PANEL, 4));
+        c.setPadding(ui.dp(12), ui.dp(11), ui.dp(12), ui.dp(11));
         if (title != null) {
-            TextView h = ui.text(title.toUpperCase(Locale.ROOT), 12.5f, ui.MUTED, true);
+            TextView h = ui.text(title.toUpperCase(Locale.ROOT), 11.5f, ui.ACCENT, true);
             h.setLetterSpacing(0.09f);
             c.addView(h, ui.margins(0, 0, 0, 10));
         }
