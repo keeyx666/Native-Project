@@ -1,6 +1,20 @@
+## 0. PHASE400 dual-branch hardening — 25 December 2026
+
+- Integration branch: `KeeyX-Update`; do not work on `main`. Baseline `main` remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+- Selectively integrated the current PES18 Face-Hair/Phase400 work from `KeeyX-Claude` and `KeeyX-PES-New`; no wholesale branch merge or cherry-pick of divergent histories.
+- Restored the four Phase399 source evidence files needed by Phase400: complete 376-entry DT13 inventory, 181-clip decoded GANI hash summary, FRIG→ASK map, and Face validation summary.
+- Mapper now includes `hair_d_x360.model` for the LOD audit; Phase400 Face-Hair CI runs on this branch.
+- Hardened the DT13 source extractor: exact DT13 archive size/SHA-256, exact pinned TOC metadata and offsets, no overlapping payload ranges, strict safe-path/name allowlist, per-entry 2 MiB cap, aggregate 4 MiB cap, and independent decoded payload hash/size comparison for all 184 selected files.
+- Source restore CI run **51790015524 — SUCCESS**. Verified 181 GANI + 2 ASK + 1 FRIG; 184/184 decoded payload hashes matched Phase399 evidence; total decoded bytes 2,464,014. Artifact ID `17849873153`, SHA-256 `171e54a3c46d4da7d52deba752c95ec9d47515a140920f8397eff3fbac60acf8`.
+- Face-Hair hierarchy audit now rejects duplicate palette names, malformed/duplicate body.skl indices, invalid parents, cycles in any skeleton chain, and active-weight names outside the MODEL palette. WESYS decode is output-bounded and does not call an unbounded flush.
+- Phase400 crosswalk now validates all 59 unique channel IDs, 32 unit IDs, one-to-one unit↔ASK mapping, expected explicit unit order, type-ID/type/component consistency, parent-name/index consistency, ASK acyclicity, player 100117 Face source identity, and Phase399 CPK/ASK/FRIG hash pins.
+- Exact-name crosswalk remains evidence only: 29/31 ASK names; 2 ASK-only names; 2 Face-only weighted bones; 7 body anchors; RIG_ROOT is separate. Bind transforms, renderer parent equivalence, actual mesh deformation, animation timing, and production asset approval remain blocked.
+- Latest implementation commit at time of this note: `816d0e342d861292e648dcb2503d3ca53d0b7e41`. Recheck live branch head and current CI before continuing. Physical-device/model-render verification is not claimed.
+
+## 1. Repository and working checkpoint
 # KEEYX MASTER HANDOFF
 
-> Last audited: 2026-12-24 (Asia/Jakarta)  
+> Last audited: 2026-12-25 (Asia/Jakarta)  
 > Purpose: continue KeeyX Native from the current verified GitHub checkpoint without repeating completed work.
 
 ## 1. Repository and working checkpoint
