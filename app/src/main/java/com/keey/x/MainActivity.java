@@ -902,10 +902,11 @@ public final class MainActivity extends Activity {
             TextView bubble = new TextView(this);
             bubble.setText(Lang.t("♫")); bubble.setTextColor(Color.WHITE); bubble.setTextSize(24f);
             bubble.setGravity(Gravity.CENTER);
-            GradientDrawable bg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{0xFFE45B78, 0xFF8D2345});
-            bg.setShape(GradientDrawable.OVAL); bg.setStroke(dp(2), 0x99FFFFFF);
-            bubble.setBackground(bg); bubble.setElevation(dp(9)); bubble.setContentDescription(Lang.t("Kontrol musik mengambang KeeyX"));
+            KxUi theme = uiTheme();
+            bubble.setBackground(theme.ripple(theme.rect(theme.ACCENT, 99,
+                    KxUi.alpha(theme.ON_ACCENT, 0.62f)), 99));
+            bubble.setElevation(dp(9));
+            bubble.setContentDescription(Lang.t("Kontrol musik mengambang KeeyX"));
             final FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(dp(54), dp(54), Gravity.BOTTOM | Gravity.END);
             decor.addView(bubble, lp);
             // Posisi dihitung ulang setiap kali inset/orientasi berubah: di lanskap bilah navigasi sistem ada di
@@ -960,19 +961,16 @@ public final class MainActivity extends Activity {
         boolean glassPopup = KxUi.glass(this);
         int glassT = Math.max(0, Math.min(85, getSharedPreferences("keeyx_prefs", 0).getInt("glass_t", 45)));
         float popupAlpha = glassPopup ? 1f - glassT / 100f : 1f;
-        GradientDrawable panelBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{KxUi.alpha(PANEL, popupAlpha), KxUi.alpha(blendColor(PANEL, ACCENT, 0.16f), popupAlpha)});
-        panelBg.setCornerRadius(dp(14)); panelBg.setStroke(dp(1), glassPopup ? 0x29FFFFFF : blendColor(ACCENT, Color.WHITE, 0.35f));
-        panel.setBackground(panelBg);
+        panel.setBackground(design().surface(KxUi.alpha(PANEL, popupAlpha), 14,
+                KxUi.alpha(glassPopup ? 0x29FFFFFF : blendColor(ACCENT, Color.WHITE, 0.35f), popupAlpha)));
 
         LinearLayout header = new LinearLayout(this); header.setGravity(Gravity.CENTER_VERTICAL);
         floatingMusicArtwork = new ImageView(this);
         floatingMusicArtwork.setScaleType(ImageView.ScaleType.CENTER_CROP);
         floatingMusicArtwork.setImageResource(com.keey.x.R.drawable.keeyx_icon);
-        GradientDrawable artworkFrame = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{0xFF3A1024, 0xFFB52F58});
-        artworkFrame.setCornerRadius(dp(12)); artworkFrame.setStroke(dp(2), 0x99FFFFFF);
-        floatingMusicArtwork.setBackground(artworkFrame); floatingMusicArtwork.setClipToOutline(true);
+        floatingMusicArtwork.setBackground(design().surface(
+                blendColor(PANEL, ACCENT, 0.18f), 12, KxUi.alpha(ACCENT, 0.72f)));
+        floatingMusicArtwork.setClipToOutline(true);
         floatingMusicArtwork.setElevation(dp(4));
         LinearLayout.LayoutParams discLp = new LinearLayout.LayoutParams(dp(54), dp(54));
         discLp.setMargins(0, 0, dp(12), 0); header.addView(floatingMusicArtwork, discLp);
@@ -3182,6 +3180,12 @@ public final class MainActivity extends Activity {
 
             default: return Lang.exact(value);
         }
+    }
+
+    private KxUi uiTheme() {
+        KxUi current = KxUi.current();
+        return current != null && current.a == this ? current
+                : new KxUi(this, new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE});
     }
 
     private KxDesignSystem design() {
