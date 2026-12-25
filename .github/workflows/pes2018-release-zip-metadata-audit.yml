@@ -4,7 +4,7 @@ run-name: PES18 release ZIP + nested CPK scan
 on:
   workflow_dispatch:
   push:
-    branches: [KeeyX-Update]
+    branches: [KeeyX-Update, KeeyX-PES-New]
     paths:
       - .github/workflows/pes2018-release-zip-metadata-audit.yml
       - tools/pes_model/pes18_release_zip_metadata_inventory.py
