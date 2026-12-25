@@ -94,4 +94,19 @@ public class GameShellNavigationTest {
         assertEquals(GameShell.sectionLabel("finance"), GameShell.sectionLabel("money"));
         org.junit.Assert.assertArrayEquals(GameShell.tabs("finance"), GameShell.tabs("money"));
     }
+
+    @Test public void everySectionNormalizesStaleTabKeysToAValidLandingTab() {
+        for (String[] section : GameShell.SECTIONS) {
+            String key = section[0];
+            String[] tabs = GameShell.tabs(key);
+            assertEquals(GameShell.defaultTab(key), GameShell.normalizeTab(key, null));
+            assertEquals(GameShell.defaultTab(key), GameShell.normalizeTab(key, "stale-tab"));
+            assertEquals(GameShell.defaultTab(key), GameShell.normalizeTab(key, GameShell.defaultTab(key)));
+            for (String tab : tabs) {
+                assertEquals(tab, GameShell.normalizeTab(key, tab));
+            }
+        }
+        assertEquals("Menu", GameShell.normalizeTab("x-legacy", "stale-tab"));
+        assertEquals("Ikhtisar", GameShell.normalizeTab("money", "stale-tab"));
+    }
 }
