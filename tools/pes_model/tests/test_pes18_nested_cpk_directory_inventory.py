@@ -22,6 +22,7 @@ class NestedCpkDirectoryInventoryTests(unittest.TestCase):
         outer_inventory = {
             "size_bytes": len(payload),
             "sha256": "outer-test-sha",
+            "verified_source_sha256": "outer-verified-sha",
             "header_values": {
                 # The file offset is relative to min(ContentOffset, TocOffset).
                 "ContentOffset": 128,
@@ -54,9 +55,15 @@ class NestedCpkDirectoryInventoryTests(unittest.TestCase):
             },
             "extension_counts": {".model": 2, ".mtl": 1, ".dds": 3, ".bin": 1},
             "directory_entries": [
-                {"path": "face_high_x360.model"},
-                {"path": "motion_candidate.bin"},
-                {"path": "textures/face.dds"},
+                {
+                    "path": "face_high_x360.model", "file_size": 256,
+                    "extract_size": 256, "file_offset": 8192, "id": 9, "crc": 0xAABBCCDD,
+                },
+                {
+                    "path": "motion_candidate.bin", "file_size": 48,
+                    "extract_size": 48, "file_offset": 8448, "id": 10, "crc": 0x11223344,
+                },
+                {"path": "textures/face.dds", "file_size": 1024},
             ],
             "packets": [{"kind": "TOC_HDR", "table_name": "CpkTocInfo", "row_count": 3}],
             "limitations": ["directory metadata only"],
@@ -73,6 +80,13 @@ class NestedCpkDirectoryInventoryTests(unittest.TestCase):
         row = report["entries"][0]
         self.assertEqual(row["status"], "parsed")
         self.assertEqual(row["outer_absolute_offset"], 64)
+        self.assertEqual(row["asset_candidates"][0]["path"], "face_high_x360.model")
+        self.assertEqual(row["asset_candidates"][0]["file_offset_relative"], 8192)
+        self.assertEqual(row["asset_candidates"][0]["toc_crc"], 0xAABBCCDD)
+        self.assertEqual(report["source"]["sha256"], "outer-verified-sha")
+        self.assertEqual(
+            report["source"]["sha256_verification"], "verified_by_workflow_source_pin"
+        )
         self.assertEqual(row["candidate_counts"]["model"], 2)
         self.assertEqual(row["candidate_counts"]["animation_named"], 0)
         self.assertEqual(row["path_candidates"]["model"], ["face_high_x360.model"])
