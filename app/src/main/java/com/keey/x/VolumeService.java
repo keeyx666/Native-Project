@@ -519,7 +519,8 @@ public class VolumeService extends Service {
     private int dockGap() { return Math.max(2, Math.min(12, prefs == null ? 4 : prefs.getInt("dock_gap", 4))); }
     private int dockWidth() {
         int s = sizePx();
-        return expanded ? s * 3 + dp(dockGap() * 2) + dp(10) : s + dp(10);
+        // Expanded layout has exactly one configured gap between the three buttons.
+        return expanded ? s * 3 + dp(dockGap()) + dp(10) : s + dp(10);
     }
 
     private void updateMusicDock() {
