@@ -115,7 +115,7 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         self.assertEqual(evidence["selected_payload_extracted_count"], 1)
         self.assertEqual(evidence["selected_payload_unresolved_count"], 1)
         self.assertEqual(evidence["nested_cpk_count"], 3)
-        self.assertEqual(evidence["nested_cpk_opaque_non_magic_count"], 1)
+        self.assertEqual(evidence["nested_cpk_opaque_no_marker_count"], 1)
         self.assertEqual(evidence["nested_cpk_partial_count"], 1)
         self.assertEqual(evidence["nested_cpk_parsed_count"], 1)
 
