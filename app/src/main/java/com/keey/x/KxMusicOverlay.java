@@ -923,11 +923,42 @@ public final class KxMusicOverlay {
         // orientation-specific layout. Landscape uses two equal-priority work areas.
         LinearLayout top = col();
         LinearLayout hero = row();
-        hero.setGravity(Gravity.CENTER_VERTICAL);
-        int artworkSize = dp(Math.max(36f, Math.min(52f, safeWidthDp * 0.10f)));
-        hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
-        hero.addView(nowRow(), new LinearLayout.LayoutParams(0, -2, 1f));
-        top.addView(hero, lp(-1, -2, 0, 1, 0, 3));
+        int artworkSize;
+        if (fullScreenPlayer && !land) {
+            // Full-screen portrait is a vertical player: large deck/vinyl first,
+            // track identity directly below it. Never squeeze the artwork into a tiny icon.
+            hero.setOrientation(LinearLayout.VERTICAL);
+            hero.setGravity(Gravity.CENTER_HORIZONTAL);
+            artworkSize = dp(Math.max(176f, Math.min(264f, safeWidthDp * 0.62f)));
+            LinearLayout.LayoutParams artworkLp = new LinearLayout.LayoutParams(artworkSize, artworkSize);
+            artworkLp.gravity = Gravity.CENTER_HORIZONTAL;
+            hero.addView(playerArtwork(), artworkLp);
+            LinearLayout identity = (LinearLayout) nowRow();
+            identity.setGravity(Gravity.CENTER_HORIZONTAL);
+            identity.setPadding(dp(8), dp(8), dp(8), dp(2));
+            TextView trackTitle = title;
+            TextView trackArtist = artist;
+            trackTitle.setGravity(Gravity.CENTER);
+            trackTitle.setTextSize(16);
+            trackArtist.setGravity(Gravity.CENTER);
+            trackArtist.setTextSize(12);
+            hero.addView(identity, new LinearLayout.LayoutParams(-1, -2));
+        } else if (fullScreenPlayer) {
+            // Landscape keeps the model large but reserves room beside it for track identity.
+            hero.setGravity(Gravity.CENTER_VERTICAL);
+            artworkSize = dp(Math.max(132f, Math.min(194f, safeWidthDp * 0.25f)));
+            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
+            LinearLayout identity = (LinearLayout) nowRow();
+            identity.setPadding(dp(10), dp(2), dp(2), dp(2));
+            identity.addView(new View(a), 0, new LinearLayout.LayoutParams(0, dp(1), 1f));
+            hero.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
+        } else {
+            hero.setGravity(Gravity.CENTER_VERTICAL);
+            artworkSize = dp(Math.max(36f, Math.min(52f, safeWidthDp * 0.10f)));
+            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
+            hero.addView(nowRow(), new LinearLayout.LayoutParams(0, -2, 1f));
+        }
+        top.addView(hero, lp(-1, -2, 0, fullScreenPlayer ? 7 : 1, 0, 4));
         top.addView(seekRow(), lp(-1, dp(compactPanel ? 26 : 34), 0, 0, 0, 1));
         top.addView(controls(), lp(-1, dp(compactPanel ? 30 : 42), 0, 0, 0, 1));
         top.addView(volumeRow(), lp(-1, dp(compactPanel ? 24 : 34), 0, 0, 0, 1));
