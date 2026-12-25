@@ -2483,18 +2483,12 @@ public final class MainActivity extends Activity {
     /** Hitung palet untuk klub aktif lalu pasang ke warna aplikasi dan bar sistem. */
     private void applyTheme() {
         long team = currentTeamId();
-        // KeeyX uses one consistent brand shell: obsidian navy + electric blue.
-        // Club identity remains available for kits and club-specific content, but it
-        // must not recolor every page (e.g. a red club turning the whole app maroon).
-        ThemeManager.Palette clubPalette = team < 0 || !VipStatus.active(this) ? null
-                : ThemeManager.forClub(team, pickedColor(team));
-        ThemeManager.Palette p = ThemeManager.defaultPalette();
-        if (clubPalette != null) {
-            p.kit1 = clubPalette.kit1;
-            p.kit2 = clubPalette.kit2;
-            p.kitt = clubPalette.kitt;
-            p.themed = true;
-        }
+        // Standard accounts always keep the KeeyX signature palette. VIP accounts may
+        // use the selected club/theme palette, with KxTheme custom colors applied on top.
+        boolean vip = VipStatus.active(this);
+        ThemeManager.Palette p = vip && team >= 0
+                ? ThemeManager.forClub(team, pickedColor(team))
+                : ThemeManager.defaultPalette();
         BG = p.bg;
         PANEL = p.card;
         TEXT = p.tx;
@@ -2502,8 +2496,7 @@ public final class MainActivity extends Activity {
         ACCENT = p.ac;
         ACCENT2 = p.ac2;
         LINE = p.line;
-        // Club hues stay in club assets; the KeeyX wordmark always keeps its blue identity.
-        KxUi.brandColors = null;
+        KxUi.brandColors = vip && team >= 0 ? ThemeManager.brandFor(team) : null;
         // Build every native screen from the same KeeyX brand palette.
         designSystem = new KxUi(this, new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE}).design();
         getSharedPreferences(PREFS, MODE_PRIVATE).edit()
