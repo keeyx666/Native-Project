@@ -647,11 +647,7 @@ public final class CareerScreens {
             LinearLayout sheet = new LinearLayout(a);
             sheet.setOrientation(LinearLayout.VERTICAL);
             sheet.setPadding(dp(18), dp(10), dp(18), dp(14));
-            GradientDrawable surface = new GradientDrawable();
-            surface.setColor(PANEL);
-            surface.setCornerRadii(new float[]{dp(24), dp(24), dp(24), dp(24), 0, 0, 0, 0});
-            surface.setStroke(Math.max(1, dp(1)), LINE);
-            sheet.setBackground(surface);
+            sheet.setBackground(kx.design().topSurface(PANEL, 24, LINE));
 
             View handle = new View(a);
             handle.setBackground(kx.rect(KxUi.alpha(MUTED, 0.55f), 3, 0));
