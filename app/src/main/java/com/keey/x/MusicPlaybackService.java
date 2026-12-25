@@ -58,6 +58,53 @@ public final class MusicPlaybackService extends Service {
     /** Posisi lagu 0..1000 untuk panel piringan di luar aplikasi. */
     static int progressPermille(){return MusicOverlayProgressPolicy.toPermille(positionMs(),durationMs());}
     public static boolean isPlaying(){MusicPlaybackService s=INSTANCE;boolean playing=false;if(s!=null){try{playing=s.player!=null&&s.prepared&&s.player.isPlaying();}catch(Exception ignored){playing=false;}}KxMusicAnimationClock.setPlaying(playing);return playing;}
+    /** Called only from the opt-in Android media-session observer. */
+    static void onExternalMediaPlaybackChanged(boolean active) {
+        MusicPlaybackService service = INSTANCE;
+        if (service == null) return;
+        service.stateHandler.post(() -> service.handleExternalMediaPlaybackChanged(active));
+    }
+
+    /** A disconnected observer is not proof that external playback has stopped. */
+    static void onExternalMediaObserverUnavailable() {
+        MusicPlaybackService service = INSTANCE;
+        if (service == null) return;
+        service.stateHandler.post(() -> {
+            if (service.destroyed) return;
+            service.externalMediaActive = false;
+            service.externalResumeAttempts = 0;
+            service.stateHandler.removeCallbacks(service.externalResumeRetry);
+            // Do not request focus while observer state is unavailable. Android's
+            // AUDIOFOCUS_GAIN callback remains the safe fallback.
+        });
+    }
+
+    private void handleExternalMediaPlaybackChanged(boolean active) {
+        if (destroyed) return;
+        externalMediaActive = active;
+        if (active) {
+            stateHandler.removeCallbacks(externalResumeRetry);
+            externalResumeAttempts = 0;
+            if (playbackRequested) {
+                resumeOnFocusGain = true;
+                hasAudioFocus = false;
+                focusRequestPending = false;
+                stateHandler.removeCallbacks(completionNext);
+                completionPending = false;
+                if (player != null && prepared) {
+                    try { if (player.isPlaying()) player.pause(); }
+                    catch (IllegalStateException ignored) { }
+                }
+                persistPlaybackState();
+                notifyState();
+            }
+        } else if (playbackRequested && resumeOnFocusGain
+                && ExternalMediaSessionListener.isAccessEnabled(this)) {
+            externalResumeAttempts = 0;
+            stateHandler.removeCallbacks(externalResumeRetry);
+            stateHandler.postDelayed(externalResumeRetry, 250L);
+        }
+    }
     /** Durasi lagu sekarang (ms), -1 bila belum siap. */
     public static int durationMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getDuration();}catch(Exception ignored){}return -1;}
     /** Lompat ke posisi (ms) pada lagu sekarang (bilah waktu di overlay musik). */
@@ -164,6 +211,35 @@ public final class MusicPlaybackService extends Service {
     private int restorePositionMs=0;
     // Keep a requested seek visible until MediaPlayer confirms the asynchronous operation.
     private volatile int pendingSeekPositionMs=-1;
+    private volatile boolean externalMediaActive=false;
+    private int externalResumeAttempts=0;
+    private final Runnable externalResumeRetry = new Runnable() {
+        @Override public void run() {
+            if (destroyed || externalMediaActive || !playbackRequested || !resumeOnFocusGain
+                    || !ExternalMediaSessionListener.isAccessEnabled(MusicPlaybackService.this)) {
+                externalResumeAttempts=0;
+                return;
+            }
+            // A delayed request is already registered. Wait for Android's gain callback.
+            if (focusRequestPending) return;
+            if (player == null || !prepared) {
+                if (++externalResumeAttempts <= 20) stateHandler.postDelayed(this, 500L);
+                else externalResumeAttempts=0;
+                return;
+            }
+            if (requestFocus()) {
+                if (hasAudioFocus) {
+                    resumeOnFocusGain=false;
+                    externalResumeAttempts=0;
+                    startIfReady();
+                }
+                return;
+            }
+            if (focusRequestPending) return;
+            if (++externalResumeAttempts <= 20) stateHandler.postDelayed(this, 500L);
+            else externalResumeAttempts=0;
+        }
+    };
     private final Handler stateHandler=new Handler(Looper.getMainLooper());
     private final Runnable pendingSeekTimeout = () -> {
         if (destroyed || pendingSeekPositionMs < 0) return;
@@ -287,9 +363,21 @@ public final class MusicPlaybackService extends Service {
         try{unregisterReceiver(noisyReceiver);}catch(IllegalArgumentException ignored){}
         noisyReceiver=null;
     }
+    private void applyEqualizerOutputRoute(MediaPlayer target, AudioDeviceInfo route) {
+        if (destroyed || target == null || target != player || musicEqualizer == null) return;
+        boolean bluetoothSpeaker = KxAudioOut.isBluetoothSpeakerOutput(this, route);
+        musicEqualizer.setBluetoothSpeakerOutput(this, bluetoothSpeaker);
+    }
+
     private void refreshOutputAfterRouteChange(){
         if(destroyed||player==null||!prepared)return;
-        try{applyPlayerVolume();notifyState();}catch(IllegalStateException ignored){}
+        try{
+            AudioDeviceInfo route = Build.VERSION.SDK_INT >= 28 && player.isPlaying()
+                    ? player.getRoutedDevice() : null;
+            applyEqualizerOutputRoute(player, route);
+            applyPlayerVolume();
+            notifyState();
+        }catch(IllegalStateException ignored){}
     }
     @Override public int onStartCommand(Intent in,int flags,int id){
         if(destroyed)return START_NOT_STICKY;
@@ -456,6 +544,11 @@ public final class MusicPlaybackService extends Service {
                         android.util.Log.e("KeeyXMusic","Unable to attach Equalizer to active session "+session,e);
                     }
                 }else musicEqualizer.apply(this);
+                // Recreated Android effects must inherit the currently active route.
+                try {
+                    if (Build.VERSION.SDK_INT >= 28 && player.isPlaying())
+                        applyEqualizerOutputRoute(player, player.getRoutedDevice());
+                } catch (RuntimeException ignored) { }
             }
         }
         return START_NOT_STICKY;}
@@ -477,6 +570,16 @@ public final class MusicPlaybackService extends Service {
             // Tanpa izin WAKE_LOCK, MediaPlayer.start() melempar SecurityException: pasang hanya bila diizinkan.
             if (checkSelfPermission(android.Manifest.permission.WAKE_LOCK) == android.content.pm.PackageManager.PERMISSION_GRANTED)
                 candidate.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
+            if (Build.VERSION.SDK_INT >= 23) {
+                candidate.addOnRoutingChangedListener(router -> {
+                    AudioDeviceInfo routedDevice = null;
+                    if (Build.VERSION.SDK_INT >= 28) {
+                        try { routedDevice = router.getRoutedDevice(); }
+                        catch (RuntimeException ignored) { }
+                    }
+                    applyEqualizerOutputRoute(candidate, routedDevice);
+                }, stateHandler);
+            }
             Uri src=queue.get(index);if("https".equalsIgnoreCase(src.getScheme()))src=src.buildUpon().fragment(null).build();
             candidate.setDataSource(this,src);
             candidate.setOnPreparedListener(mp->{
@@ -547,6 +650,11 @@ public final class MusicPlaybackService extends Service {
                 // mute, dan ducking Audio Focus. Tidak ada fade per track.
                 applyPlayerVolume();
                 player.start();
+                // Route may already be connected before this service was created.
+                if (Build.VERSION.SDK_INT >= 28) {
+                    try { applyEqualizerOutputRoute(player, player.getRoutedDevice()); }
+                    catch (RuntimeException ignored) { }
+                }
             }
             stateHandler.removeCallbacks(checkpointRunnable);
             stateHandler.postDelayed(checkpointRunnable,5000);
@@ -729,38 +837,57 @@ public final class MusicPlaybackService extends Service {
         if(destroyed)return;
         if(change==AudioManager.AUDIOFOCUS_GAIN){
             focusRequestPending=false;
-            // A delayed gain can arrive after the user has paused or stopped.
-            // Do not retain focus for an idle player and never restart it implicitly.
             if(!playbackRequested){abandonFocus();notifyState();return;}
+            // An external media session can outlive a late Android focus callback.
+            if(externalMediaActive){
+                hasAudioFocus=false;
+                resumeOnFocusGain=true;
+                notifyState();
+                return;
+            }
             hasAudioFocus=true;
             audioDucked=false;
-            // Gain may arrive before MediaPlayer finishes preparing; onPrepared
-            // will observe playbackRequested and start with the granted focus.
             resumeOnFocusGain=false;
-            if(player!=null&&prepared){
-                // startIfReady menerapkan gain slider/mute/ducking sebelum player dimulai.
-                startIfReady();
-            }else notifyState();
+            if(player!=null&&prepared)startIfReady();
+            else notifyState();
             return;
         }
-        if(change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT){audioDucked=false;applyPlayerVolume();hasAudioFocus=false;resumeOnFocusGain=playbackRequested;if(player!=null&&prepared&&player.isPlaying()){try{player.pause();}catch(IllegalStateException ignored){}notifyState();}return;}
-        if(change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK){audioDucked=true;applyPlayerVolume();return;}
-        if(change==AudioManager.AUDIOFOCUS_LOSS){
-            // A foreground video in another app can take permanent focus and later
-            // abandon it. Preserve the user's playback intent so AUDIOFOCUS_GAIN
-            // can resume the track. Explicit Pause/Stop still clears playbackRequested.
-            audioDucked=false;
+        // Ducking is not a pause: keep playback and apply Android's transient attenuation.
+        if(change==AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK){
+            audioDucked=true;
             applyPlayerVolume();
+            return;
+        }
+        if(MusicAudioFocusPolicy.shouldPauseForInterruption(change)){
+            boolean shouldResume=playbackRequested;
+            resumeOnFocusGain=shouldResume;
             hasAudioFocus=false;
-            resumeOnFocusGain=playbackRequested;
-            if(player!=null&&prepared&&player.isPlaying()){
-                try{player.pause();}catch(IllegalStateException ignored){}
-                notifyState();
+            focusRequestPending=false;
+            audioDucked=false;
+            completionPending=false;
+            stateHandler.removeCallbacks(completionNext);
+            stateHandler.removeCallbacks(checkpointRunnable);
+            if(player!=null&&prepared){
+                try{if(player.isPlaying())player.pause();}catch(IllegalStateException ignored){}
+            }
+            // Keep the intent and focus listener: Android may send AUDIOFOCUS_GAIN
+            // when a short video/app releases focus, including after permanent LOSS.
+            persistPlaybackState();
+            notifyState();
+            if(resumeOnFocusGain&&!externalMediaActive
+                    &&ExternalMediaSessionListener.isAccessEnabled(this)){
+                externalResumeAttempts=0;
+                stateHandler.removeCallbacks(externalResumeRetry);
+                // Let the observer publish the external session before requesting focus.
+                stateHandler.postDelayed(externalResumeRetry,1200L);
             }
         }
     }
-    /** Release focus only when playback has reached a terminal stopped state. */
+
+    /** Release focus only at a terminal stop; cancel every pending external retry. */
     private void abandonFocus(){
+        stateHandler.removeCallbacks(externalResumeRetry);
+        externalResumeAttempts=0;
         if(audio!=null){
             try{
                 if(Build.VERSION.SDK_INT>=26&&focusRequest!=null)audio.abandonAudioFocusRequest(focusRequest);
