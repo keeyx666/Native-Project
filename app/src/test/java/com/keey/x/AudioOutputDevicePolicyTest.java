@@ -27,7 +27,7 @@ public class AudioOutputDevicePolicyTest {
         assertFalse(AudioOutputDevicePolicy.isBluetoothSpeakerType("bt_tws"));
     }
 
-    @Test public void eqMakeupGainTracksPositiveEqHeadroomAndCapsAtSixDb() {
+    @Test public void eqMakeupGainTracksPositiveEqHeadroomAndCapsAtThreeDb() {
         int[] flat = {0,0,0,0,0};
         int[] cut = {-12,-2,-1,-6,-3};
         int[] bass = {6,4,0,-1,-2};
@@ -35,9 +35,9 @@ public class AudioOutputDevicePolicyTest {
         int[] boost = {12,12,12,12,12};
         assertEquals(0, AudioOutputDevicePolicy.equalizerMakeupGainMb(true, flat, false));
         assertEquals(0, AudioOutputDevicePolicy.equalizerMakeupGainMb(true, cut, true));
-        assertEquals(600, AudioOutputDevicePolicy.equalizerMakeupGainMb(true, bass, false));
-        assertEquals(400, AudioOutputDevicePolicy.equalizerMakeupGainMb(true, voice, true));
-        assertEquals(600, AudioOutputDevicePolicy.equalizerMakeupGainMb(true, boost, false));
+        assertEquals(300, AudioOutputDevicePolicy.equalizerMakeupGainMb(true, bass, false));
+        assertEquals(200, AudioOutputDevicePolicy.equalizerMakeupGainMb(true, voice, true));
+        assertEquals(300, AudioOutputDevicePolicy.equalizerMakeupGainMb(true, boost, false));
         assertEquals(0, AudioOutputDevicePolicy.equalizerMakeupGainMb(false, bass, true));
         assertEquals(0, AudioOutputDevicePolicy.equalizerMakeupGainMb(true, null, true));
         assertEquals(0, AudioOutputDevicePolicy.equalizerMakeupGainMb(true, new int[0], false));
