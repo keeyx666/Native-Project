@@ -116,6 +116,13 @@ public final class CareerScreens {
         BG = kx.BG; PANEL = kx.PANEL; TEXT = kx.TEXT; MUTED = kx.MUTED; ACCENT = kx.ACCENT; ACCENT2 = kx.ACCENT2; LINE = kx.LINE;
     }
 
+
+    private KxDesignSystem design() {
+        if (kx == null) palette();
+        return kx.design();
+    }
+
+
     private NativeCareerRepository repo() throws JSONException {
         SaveFileCodec.SaveDocument d = host.save();
         if (d == null) throw new IllegalStateException("Impor save terlebih dahulu.");
@@ -2229,27 +2236,23 @@ public final class CareerScreens {
     // =================================================================== UI util
 
     private LinearLayout page(String eyebrow, String title) {
-        ScrollView scroll = new ScrollView(a);
-        scroll.setBackgroundColor(BG);
-        scroll.setFillViewport(true);
+        boolean embedded = host.embedded();
+        LinearLayout page = design().page(embedded);
+        page.setPadding(page.getPaddingLeft(), page.getPaddingTop(), page.getPaddingRight(),
+                dp(embedded ? 24 : 110));
+        ScrollView scroll = design().scroll(page, true);
+        scroll.setBackground(design().pageBackground());
         scroll.setTag(TAG);
-        LinearLayout page = new LinearLayout(a);
-        page.setOrientation(LinearLayout.VERTICAL);
-        boolean emb = host.embedded();
-        page.setPadding(dp(emb ? 14 : 18), dp(emb ? 14 : 20), dp(emb ? 14 : 18), dp(emb ? 28 : 110));
-        scroll.addView(page);
+
         LinearLayout top = new LinearLayout(a);
         top.setGravity(Gravity.CENTER_VERTICAL);
-        TextView backBtn = text("‹", 30, ACCENT, true);
+        TextView backBtn = design().text("‹", 30, ACCENT, true);
         backBtn.setPadding(0, 0, dp(14), 0);
         backBtn.setOnClickListener(v -> { if (!handleBack()) host.goHome(); });
-        if (!host.embedded()) top.addView(backBtn);
-        LinearLayout titles = new LinearLayout(a);
-        titles.setOrientation(LinearLayout.VERTICAL);
-        TextView eb = text(eyebrow == null ? "" : Lang.t(eyebrow).toUpperCase(Locale.ROOT), 11, MUTED, true);
-        eb.setLetterSpacing(0.12f);
-        titles.addView(eb);
-        titles.addView(text(title, 20, TEXT, true), lp(0, 2, 0, 0));
+        if (!embedded) top.addView(backBtn);
+        LinearLayout titles = design().group();
+        titles.addView(design().eyebrow(eyebrow == null ? "" : eyebrow));
+        titles.addView(design().title(title), lp(0, 3, 0, 0));
         top.addView(titles, new LinearLayout.LayoutParams(0, -2, 1f));
         page.addView(top, lp(0, 0, 0, 14));
         a.setContentView(scroll);
@@ -2257,47 +2260,24 @@ public final class CareerScreens {
     }
 
     private LinearLayout section(LinearLayout page, String title) {
-        // Editorial heading + divider; nested data keeps its own compact stat/tile surfaces.
-        LinearLayout box = card();
-        box.addView(header(title));
-        View rule = new View(a);
-        rule.setBackgroundColor(LINE);
+        LinearLayout box = design().card();
+        box.addView(design().header(title, null));
+        View rule = design().divider();
         box.addView(rule, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
         page.addView(box, lp(0, 0, 0, 9));
         return box;
     }
 
     private TextView header(String t) {
-        TextView h = text(t == null ? "" : Lang.t(t).toUpperCase(Locale.ROOT), 13, MUTED, true);
-        h.setLetterSpacing(0.12f);
-        h.setPadding(0, dp(2), 0, dp(12));
-        return h;
+        return design().eyebrow(t == null ? "" : t);
     }
 
     private LinearLayout card() {
-        // Generic layout container, deliberately unboxed. A hero can still apply an explicit surface.
-        LinearLayout box = new LinearLayout(a);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(14), dp(5), dp(14), dp(5));
-        box.setBackgroundColor(0x00000000);
-        box.setClipChildren(false);
-        box.setClipToPadding(false);
-        return box;
+        return design().group();
     }
 
     private View stat(String label, String value) {
-        LinearLayout s = new LinearLayout(a);
-        s.setOrientation(LinearLayout.VERTICAL);
-        s.setPadding(dp(12), dp(10), dp(12), dp(10));
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(mix(BG, PANEL, 0.5f));
-        bg.setCornerRadius(dp(12));
-        s.setBackground(bg);
-        TextView lb = text(Lang.t(label).toUpperCase(Locale.ROOT), 9.5f, MUTED, true);
-        lb.setLetterSpacing(0.1f);
-        s.addView(lb);
-        s.addView(text(value, 17, TEXT, true), lp(0, 4, 0, 0));
-        return s;
+        return design().stat(label, value, TEXT);
     }
 
     private View moneyStat(String label, String value, String[] buttons, Runnable[] actions) {
@@ -2328,12 +2308,7 @@ public final class CareerScreens {
     }
 
     private TextView text(String value, float sp, int color, boolean bold) {
-        TextView t = new TextView(a);
-        t.setText(value == null ? "" : Lang.t(value));
-        t.setTextSize(Math.max(sp, (int) KxUi.MIN_SP));
-        t.setTextColor(color);
-        if (bold) t.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        return t;
+        return design().text(value, sp, color, bold);
     }
 
     private TextView fieldLabel(String label) {
