@@ -289,6 +289,8 @@ def _extract_face_model_samples(
     child_report: dict,
     *,
     child_path: str,
+    source_package: str,
+    marker_offset: int,
     output_dir: Path,
     remaining_budget_bytes: int,
 ) -> tuple[list[dict], int]:
@@ -345,6 +347,8 @@ def _extract_face_model_samples(
                 "path": rel,
                 "status": "extracted",
                 "player_id": player_id,
+                "source_package": source_package,
+                "embedded_cpk_marker_offset": marker_offset,
                 "file_size": stored_size,
                 "extract_size": extract_size,
                 "absolute_offset": absolute,
@@ -359,7 +363,7 @@ def _extract_face_model_samples(
                 results.append(row_result)
                 consumed += charge
                 continue
-            sample_path = output_dir / f"{player_id}-{name}"
+            sample_path = output_dir / f"{source_package}-{player_id}-{marker_offset:x}-{name}"
             sample_path.write_bytes(wesys_decoded)
             row_result["decoded_sha256"] = sha256_bytes(wesys_decoded)
             row_result["decoded_size"] = len(wesys_decoded)
@@ -471,6 +475,8 @@ def _embedded_cpk_candidates(
                     candidate_payload,
                     report,
                     child_path=child_path,
+                    source_package=display_name.split("::", 1)[0].rsplit("/", 1)[-1],
+                    marker_offset=marker_offset,
                     output_dir=sample_output_dir,
                     remaining_budget_bytes=sample_budget_bytes,
                 )
