@@ -11,6 +11,8 @@ on:
       - tools/pes_model/pes18_release_nested_cpk_inventory.py
       - tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
       - tools/pes_model/tests/test_pes18_mini_patch_dpfilelist_probe.py
+      - tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
+      - tools/pes_model/tests/test_pes18_mini_patch_dpfilelist_probe.py
       - tools/pes_model/tests/test_pes18_release_zip_metadata_inventory.py
       - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
 
@@ -40,10 +42,12 @@ jobs:
           python -m py_compile \
             tools/pes_model/pes18_release_zip_metadata_inventory.py \
             tools/pes_model/pes18_release_nested_cpk_inventory.py \
+            tools/pes_model/pes18_mini_patch_dpfilelist_probe.py \
             tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_release_zip_metadata_inventory \
             tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
+            tools.pes_model.tests.test_pes18_mini_patch_dpfilelist_probe \
             tools.pes_model.tests.test_pes18_mini_patch_dpfilelist_probe
 
       - name: Inventory MINI patch central directory by HTTP range
