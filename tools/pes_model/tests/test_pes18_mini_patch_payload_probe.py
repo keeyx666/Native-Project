@@ -1,3 +1,4 @@
+import struct
 import zlib
 import unittest
 from unittest.mock import Mock, patch
@@ -13,6 +14,29 @@ from tools.pes_model.pes18_mini_patch_payload_probe import (
 )
 
 
+def make_crilayla_literal_payload(body: bytes) -> bytes:
+    original_header = bytes([0xA5]) * 0x100
+    bits = []
+    for value in reversed(body):
+        bits.append(0)
+        bits.extend((value >> bit) & 1 for bit in range(7, -1, -1))
+    chunks = []
+    for start in range(0, len(bits), 8):
+        part = bits[start:start + 8]
+        value = 0
+        for bit in part:
+            value = (value << 1) | bit
+        value <<= 8 - len(part)
+        chunks.append(value)
+    stream = bytes(reversed(chunks))
+    return (
+        b"CRILAYLA"
+        + struct.pack("<II", len(body), len(stream))
+        + stream
+        + original_header
+    )
+
+
 class MiniPatchPayloadProbeTests(unittest.TestCase):
     def test_raw_payload_is_returned_without_codec_change(self):
         payload = b"body-skeleton"
@@ -22,20 +46,29 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         self.assertEqual(decoded, payload)
         self.assertEqual(codec, "raw")
 
-    def test_zlib_payload_is_decoded_to_exact_declared_size(self):
-        payload = b"face-mesh-payload" * 100
-        stored = zlib.compress(payload)
+    def test_crilayla_payload_is_decoded_to_exact_declared_size(self):
+        payload = b"face-mesh-payload" * 10
+        stored = make_crilayla_literal_payload(payload)
         decoded, codec = decode_cpk_entry(
-            stored, len(payload), max_output_bytes=4096
+            stored, len(payload) + 0x100, max_output_bytes=4096
         )
-        self.assertEqual(decoded, payload)
-        self.assertEqual(codec, "zlib")
+        self.assertEqual(decoded[:0x100], bytes([0xA5]) * 0x100)
+        self.assertEqual(decoded[0x100:], payload)
+        self.assertEqual(codec, "crilayla")
+
+    def test_zlib_is_not_assumed_to_be_cpk_entry_compression(self):
+        payload = b"not a CPK compression stream"
+        stored = zlib.compress(payload)
+        with self.assertRaisesRegex(ProbeError, "not CRILAYLA"):
+            decode_cpk_entry(
+                stored, len(payload), max_output_bytes=4096
+            )
 
     def test_rejects_declared_output_over_configured_cap(self):
         with self.assertRaises(ProbeError):
             decode_cpk_entry(b"x", 4097, max_output_bytes=4096)
 
-    def test_rejects_non_zlib_compressed_entry(self):
+    def test_rejects_unknown_compressed_entry(self):
         with self.assertRaises(ProbeError):
             decode_cpk_entry(b"not-zlib", 32, max_output_bytes=1024)
 
