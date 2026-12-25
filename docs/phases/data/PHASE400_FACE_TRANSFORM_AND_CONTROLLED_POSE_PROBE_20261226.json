@@ -3,13 +3,46 @@
   "date": "2026-12-26",
   "repository": "keeyx666/Native-Project",
   "branch": "KeeyX-PES-New",
-  "probe_commit": "09a9f5f8092097baa1dbb9c1fc495894500e126b",
+  "probe_commit": "15350ed5191549a3a8510bee5b6ef18a0b220357",
   "workflow": {
     "name": "PHASE400 paired ASK block crosswalk against FRIG units and FACE v19 matrices",
     "run_id": 51843830289,
     "conclusion": "success",
     "artifact_id": 17871491401,
-    "artifact_sha256": "9d5b77c84e8b5b3352e442d3a41973b1e35d21fa57a2c2503fbbb5a351012b70"
+    "artifact_sha256": "9d5b77c84e8b5b3352e442d3a41973b1e35d21fa57a2c2503fbbb5a351012b70",
+    "latest_hierarchy_basis_probe": {
+      "run_id": 51844542725,
+      "conclusion": "success",
+      "artifact_id": 17870104698,
+      "artifact_sha256": "2186aa1d61e78cb17729c256c4f9030598b84b48b092044c48c46058a08376f1",
+      "candidate_render_parent_map": "assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json",
+      "result": {
+        "render_ask_vs_model_local_using_ask_parent": {
+          "median_angle_degrees": 13.340126,
+          "p90_angle_degrees": 140.124911,
+          "max_angle_degrees": 144.182594,
+          "within_5_degrees": 13,
+          "compared_bones": 29
+        },
+        "render_ask_vs_model_local_using_candidate_render_parent": {
+          "best_signed_axis_basis": {
+            "median_angle_degrees": 108.741366,
+            "p90_angle_degrees": 134.828873,
+            "max_angle_degrees": 146.44269,
+            "within_5_degrees": 1,
+            "compared_bones": 29
+          }
+        },
+        "render_ask_vs_model_global_signed_axis_best": {
+          "median_angle_degrees": 117.511123,
+          "p90_angle_degrees": 123.628586,
+          "max_angle_degrees": 134.828873,
+          "within_5_degrees": 0,
+          "compared_bones": 29
+        },
+        "interpretation": "Neither the candidate renderer parent hierarchy nor signed axis permutations reconciles the 32x4 ASK block with all FACE v19 local/global rotation matrices. No basis semantics or row-to-unit binding accepted."
+      }
+    }
   },
   "pinned_sources": {
     "face_anim_skel_ask_sha256": "742d55c3c467bfc5c618e071b307e73745435c6277d00561a8027f419d4499ad",
@@ -142,6 +175,8 @@
     "mesh_boundary_continuity_validated": false,
     "production_glb_apk_roster_xsave_modified": false,
     "main_modified": false,
-    "phase400_complete": false
+    "phase400_complete": false,
+    "render_parent_hierarchy_hypothesis_resolves_ask_block": false,
+    "signed_axis_basis_resolves_ask_block": false
   }
 }
