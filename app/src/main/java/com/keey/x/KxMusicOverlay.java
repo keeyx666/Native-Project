@@ -107,7 +107,7 @@ public final class KxMusicOverlay {
         muteIcon.setColor(color);
         if (muteButton != null) {
             muteButton.setContentDescription(m ? Lang.t("Suarakan musik") : Lang.t("Bisukan musik"));
-            if (ui != null) muteButton.setBackground(ui.rect(KxUi.alpha(color, 0.12f), 10,
+            if (ui != null) muteButton.setBackground(musicSurface(KxUi.alpha(color, 0.12f), 10,
                     KxUi.alpha(color, 0.38f)));
         }
     }
@@ -1293,7 +1293,7 @@ public final class KxMusicOverlay {
             LinearLayout tile = col();
             tile.setGravity(Gravity.CENTER);
             tile.setPadding(dp(3), dp(4), dp(3), dp(4));
-            tile.setBackground(ui.rect(id.equals(activeTab) ? KxUi.alpha(artworkAccent, .16f) : ui.PANEL2,
+            tile.setBackground(musicSurface(id.equals(activeTab) ? KxUi.alpha(artworkAccent, .16f) : ui.PANEL2,
                     9, id.equals(activeTab) ? artworkAccent : ui.LINE));
             TextView tab = ui.single(labels[i], 10, id.equals(activeTab) ? artworkAccent : ui.TEXT, true);
             tab.setGravity(Gravity.CENTER);
@@ -1307,7 +1307,7 @@ public final class KxMusicOverlay {
                     TextView label = (TextView) child.getChildAt(0);
                     boolean selected = ids[k].equals(activeTab);
                     label.setTextColor(selected ? artworkAccent : ui.TEXT);
-                    child.setBackground(ui.rect(selected ? KxUi.alpha(artworkAccent, .16f) : ui.PANEL2,
+                    child.setBackground(musicSurface(selected ? KxUi.alpha(artworkAccent, .16f) : ui.PANEL2,
                             9, selected ? artworkAccent : ui.LINE));
                 }
                 if ("playlist".equals(id)) {
@@ -1542,33 +1542,23 @@ public final class KxMusicOverlay {
         } catch (Exception ignored) { }
     }
 
-    private View headerRow() {
+    private View headerRow() { return headerRow(false); }
+
+    private View headerRow(boolean compact) {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
         LinearLayout logo = row();
         logo.setGravity(Gravity.CENTER_VERTICAL);
-        logo.setPadding(dp(10), dp(3), dp(10), dp(4));
-        logo.setBackground(ui.rect(0x00000000, 9, ui.ACCENT));
-        logo.addView(ui.single("Keey", 19, ui.TEXT, true));
-        { KxBoltX bx = new KxBoltX(a, 19, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
-        logo.addView(ui.single(" Musik", 19, ui.TEXT, true));
+        logo.setPadding(dp(compact ? 5 : 10), dp(2), dp(compact ? 5 : 10), dp(2));
+        logo.setBackground(musicSurface(0x00000000, compact ? 7 : 9, ui.ACCENT));
+        float brandSize = compact ? 12.5f : 19f;
+        logo.addView(ui.single("Keey", brandSize, ui.TEXT, true));
+        { KxBoltX bx = new KxBoltX(a, brandSize, ui.ACCENT, true); logo.addView(bx, bx.tight(logo)); }
+        logo.addView(ui.single(" Musik", brandSize, ui.TEXT, true));
         r.addView(logo);
-        // Output route lives in a full-width status card below the playback controls.
-        View settings = iconBtn("settings", artworkAccent, ui.PANEL2, ui.LINE);
-        settings.setContentDescription(Lang.t("Pengaturan musik"));
-        settings.setOnClickListener(v -> showMusicSettings());
-        r.addView(settings, lp(dp(34), dp(34), 6, 0, 4, 0));
-        View favorites = iconBtn("heart", artworkAccent, ui.PANEL2, ui.LINE);
-        favorites.setContentDescription(Lang.t("Favorit / Playlist"));
-        favorites.setOnClickListener(v -> {
-            activeTab = "favorites".equals(activeTab) ? "playlist" : "favorites";
-            listKey = "";
-            if (search != null) search.setText(Lang.t(""));
-            update();
-        });
-        r.addView(favorites, lp(dp(34), dp(34), 4, 0, 4, 0));
-        r.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
-        if (onClose != null) { // panel di luar aplikasi: sama seperti index (buka app + power di pojok atas)
+        if (onClose != null) {
+            // External floating panel: launch + power, matching the video reference.
+            r.addView(new View(a), new LinearLayout.LayoutParams(0, 1, 1f));
             View open = iconBtn("launch", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
             open.setOnClickListener(v -> {
                 try {
@@ -1577,54 +1567,70 @@ public final class KxMusicOverlay {
                 } catch (RuntimeException ignored) { }
                 close();
             });
-            r.addView(open, lp(dp(36), dp(36), 0, 0, 8, 0));
-            View pw = iconBtn("power", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
-            pw.setOnClickListener(v -> confirmShutdown());
-            r.addView(pw, lp(dp(36), dp(36), 0, 0, 8, 0));
+            int button = dp(compact ? 25 : 36);
+            r.addView(open, lp(button, button, 2, 0, 4, 0));
+            View power = iconBtn("power", 0xFFFFFFFF, ui.PANEL2, ui.LINE);
+            power.setOnClickListener(v -> confirmShutdown());
+            r.addView(power, lp(button, button, 2, 0, 0, 0));
+        } else {
+            View settings = iconBtn("settings", artworkAccent, ui.PANEL2, ui.LINE);
+            settings.setContentDescription(Lang.t("Pengaturan musik"));
+            settings.setOnClickListener(v -> showMusicSettings());
+            int button = dp(compact ? 25 : 34);
+            r.addView(settings, lp(button, button, 3, 0, 2, 0));
+            View favorites = iconBtn("heart", artworkAccent, ui.PANEL2, ui.LINE);
+            favorites.setContentDescription(Lang.t("Favorit / Playlist"));
+            favorites.setOnClickListener(v -> {
+                activeTab = "favorites".equals(activeTab) ? "playlist" : "favorites";
+                listKey = "";
+                if (search != null) search.setText(Lang.t(""));
+                update();
+            });
+            r.addView(favorites, lp(button, button, 2, 0, 0, 0));
         }
         return r;
     }
 
     /** Active route card: device battery and phone battery are never conflated. */
-    private View outputStatusRow() {
-        // Output/battery state is inline information within the player, not a nested card.
-        LinearLayout card = col();
-        card.setPadding(0, dp(4), 0, dp(4));
-        card.setBackgroundColor(0x00000000);
+    private View outputStatusRow() { return outputStatusRow(false); }
 
+    private View outputStatusRow(boolean compact) {
+        LinearLayout card = col();
+        card.setPadding(0, dp(compact ? 1 : 4), 0, dp(compact ? 1 : 4));
+        card.setBackgroundColor(0x00000000);
         LinearLayout row = row();
         row.setGravity(Gravity.CENTER_VERTICAL);
         outIcon = new KxIconView(a, "speaker", artworkAccent);
-        row.addView(outIcon, lp(dp(24), dp(24), 0, 0, 9, 0));
-
+        int iconSize = dp(compact ? 16 : 24);
+        row.addView(outIcon, lp(iconSize, iconSize, 0, 0, compact ? 4 : 9, 0));
         LinearLayout identity = col();
         identity.setGravity(Gravity.CENTER_VERTICAL);
-        outLabel = ui.text("Speaker HP", 11.5f, ui.TEXT, true);
+        outLabel = ui.text("Speaker HP", compact ? 9.5f : 11.5f, ui.TEXT, true);
+        outLabel.setSingleLine(true);
+        outLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
         identity.addView(outLabel);
-        outMeta = ui.text("OUTPUT INTERNAL", 9, ui.MUTED, true);
-        identity.addView(outMeta, lp(-1, -2, 0, 1, 0, 0));
+        outMeta = ui.text("OUTPUT INTERNAL", compact ? 7.5f : 9, ui.MUTED, true);
+        outMeta.setSingleLine(true);
+        identity.addView(outMeta, lp(-1, -2, 0, 0, 0, 0));
         row.addView(identity, new LinearLayout.LayoutParams(0, -2, 1f));
-
         LinearLayout deviceBattery = row();
         deviceBattery.setGravity(Gravity.CENTER_VERTICAL);
         batIcon = new KxIconView(a, "battery", ui.MUTED);
-        deviceBattery.addView(batIcon, lp(dp(15), dp(15), 0, 0, 3, 0));
-        batLabel = ui.text("BT —", 10, ui.MUTED, true);
+        deviceBattery.addView(batIcon, lp(dp(compact ? 11 : 15), dp(compact ? 11 : 15), 0, 0, 2, 0));
+        batLabel = ui.text("BT —", compact ? 8 : 10, ui.MUTED, true);
         deviceBattery.addView(batLabel);
-        row.addView(deviceBattery, lp(-2, -2, 5, 0, 0, 0));
-
+        row.addView(deviceBattery, lp(-2, -2, compact ? 2 : 5, 0, 0, 0));
         LinearLayout phoneBattery = row();
         phoneBattery.setGravity(Gravity.CENTER_VERTICAL);
         phoneBatIcon = new KxIconView(a, "battery", ui.MUTED);
-        phoneBattery.addView(phoneBatIcon, lp(dp(14), dp(14), 0, 0, 2, 0));
-        phoneBatLabel = ui.text("HP —", 10, ui.MUTED, true);
+        phoneBattery.addView(phoneBatIcon, lp(dp(compact ? 10 : 14), dp(compact ? 10 : 14), 0, 0, 2, 0));
+        phoneBatLabel = ui.text("HP —", compact ? 8 : 10, ui.MUTED, true);
         phoneBattery.addView(phoneBatLabel);
-        row.addView(phoneBattery, lp(-2, -2, 9, 0, 0, 0));
-
+        if (!compact) row.addView(phoneBattery, lp(-2, -2, 6, 0, 0, 0));
         card.addView(row);
-        TextView change = ui.text("GANTI OUTPUT  ›", 9, artworkAccent, true);
+        TextView change = ui.text(compact ? "OUTPUT ›" : "GANTI OUTPUT  ›", compact ? 7.5f : 9, artworkAccent, true);
         change.setGravity(Gravity.RIGHT | Gravity.CENTER_VERTICAL);
-        change.setPadding(0, dp(7), 0, 0);
+        change.setPadding(0, dp(compact ? 2 : 7), 0, 0);
         card.addView(change, lp(-1, -2, 0, 0, 0, 0));
         card.setContentDescription(Lang.t("Output audio aktif. Ketuk untuk membuka pengaturan Bluetooth."));
         card.setOnClickListener(v -> openAudioOutputSettings());
@@ -1685,9 +1691,29 @@ public final class KxMusicOverlay {
         }
     }
 
+    /** Glass-aware surface for the floating player; preserves the selected theme alpha. */
+    private android.graphics.drawable.GradientDrawable musicSurface(int fill, float radiusDp, int stroke) {
+        int fillAlpha = android.graphics.Color.alpha(fill);
+        float alpha = (fillAlpha / 255f) * (overlaySurfaceAlpha / 255f);
+        int solid = 0xFF000000 | (fill & 0x00FFFFFF);
+        int upper = KxUi.mix(ui.ACCENT, solid, 0.10f);
+        int lower = KxUi.mix(0xFF000000, solid, 0.14f);
+        android.graphics.drawable.GradientDrawable shape =
+                new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TL_BR,
+                        new int[]{KxUi.alpha(upper, alpha), KxUi.alpha(solid, alpha), KxUi.alpha(lower, alpha)});
+        shape.setCornerRadius(dp(Math.max(0f, radiusDp)));
+        if (stroke != 0) {
+            float edgeAlpha = Math.max(0.18f, overlaySurfaceAlpha / 255f) * 0.82f;
+            shape.setStroke(Math.max(1, dp(1)), KxUi.alpha(stroke, edgeAlpha));
+        }
+        shape.setDither(true);
+        return shape;
+    }
+
     private View iconBtn(String icon, int color, int bg, int line) {
         FrameLayout b = new FrameLayout(a);
-        b.setBackground(ui.rect(bg, 18, line));
+        b.setBackground(musicSurface(bg, 18, line));
         b.addView(new KxIconView(a, icon, color), new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
         return b;
     }
@@ -1794,16 +1820,17 @@ public final class KxMusicOverlay {
     }
 
     /** Five selectable player models, shown as visual cards instead of a cramped dropdown. */
-    private View playerModelPicker() {
-        LinearLayout wrap = col();
-        wrap.setPadding(dp(2), dp(4), dp(2), dp(2));
+    private View playerModelPicker() { return playerModelPicker(false); }
 
+    private View playerModelPicker(boolean compact) {
+        LinearLayout wrap = col();
+        wrap.setPadding(dp(compact ? 0 : 2), dp(compact ? 1 : 4), dp(compact ? 0 : 2), dp(1));
         LinearLayout heading = row();
         heading.setGravity(Gravity.CENTER_VERTICAL);
-        heading.addView(ui.text("Pilih Model Pemutar", 11, ui.MUTED, true),
-                new LinearLayout.LayoutParams(0, -2, 1f));
-        heading.addView(ui.single("5 MODEL", 9, ui.MUTED, true));
-        wrap.addView(heading, lp(-1, -2, 0, 0, 0, 5));
+        heading.addView(ui.text(compact ? "Model" : "Pilih Model Pemutar",
+                compact ? 8.5f : 11, ui.MUTED, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        heading.addView(ui.single("5 MODEL", compact ? 7 : 9, ui.MUTED, true));
+        wrap.addView(heading, lp(-1, -2, 0, 0, 0, compact ? 2 : 5));
 
         HorizontalScrollView scroller = new HorizontalScrollView(a);
         scroller.setHorizontalScrollBarEnabled(false);
@@ -1834,9 +1861,10 @@ public final class KxMusicOverlay {
             preview.setModel(id);
             preview.setAccent(artworkAccent);
             preview.setPlaying(MusicPlaybackService.isPlaying());
-            card.addView(preview, new LinearLayout.LayoutParams(dp(58), dp(40)));
+            card.addView(preview, new LinearLayout.LayoutParams(
+                    dp(compact ? 34 : 58), dp(compact ? 22 : 40)));
 
-            TextView label = ui.single(labelText, 10, ui.TEXT, true);
+            TextView label = ui.single(labelText, compact ? 7.5f : 10, ui.TEXT, true);
             label.setGravity(Gravity.CENTER);
             label.setSingleLine(true);
             label.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1849,13 +1877,14 @@ public final class KxMusicOverlay {
             card.setContentDescription(Lang.t("Pilih model pemutar ") + labelText);
             card.setOnClickListener(v -> selectPlayerModel(id));
 
-            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(dp(72), dp(68));
-            cardLp.rightMargin = dp(6);
+            LinearLayout.LayoutParams cardLp = new LinearLayout.LayoutParams(
+                    dp(compact ? 46 : 72), dp(compact ? 38 : 68));
+            cardLp.rightMargin = dp(compact ? 3 : 6);
             choices.addView(card, cardLp);
         }
 
         scroller.addView(choices, new ViewGroup.LayoutParams(-2, -1));
-        wrap.addView(scroller, lp(-1, dp(72), 0, 0, 0, 0));
+        wrap.addView(scroller, lp(-1, dp(compact ? 40 : 72), 0, 0, 0, 0));
         refreshPlayerModelPicker(selected);
         return wrap;
     }
@@ -1882,7 +1911,7 @@ public final class KxMusicOverlay {
         String selected = KxMusicModelView.normalizeModelId(selectedId);
         for (int i = 0; i < modelCards.size(); i++) {
             boolean activeModel = KxMusicModelView.IDS[i].equals(selected);
-            modelCards.get(i).setBackground(ui.rect(
+            modelCards.get(i).setBackground(musicSurface(
                     activeModel ? KxUi.alpha(artworkAccent, 0.18f) : ui.PANEL2,
                     10, activeModel ? artworkAccent : ui.LINE));
             modelLabels.get(i).setTextColor(activeModel ? artworkAccent : ui.TEXT);
@@ -1998,7 +2027,7 @@ public final class KxMusicOverlay {
     /** Tombol kontrol dengan ikon vektor putih (tidak jadi emoji berwarna / kotak kosong di HP tertentu). */
     private View ctl(String icon, boolean primary) {
         FrameLayout b = new FrameLayout(a);
-        b.setBackground(ui.rect(primary ? ui.ACCENT : ui.PANEL2, 10, primary ? ui.ACCENT : ui.LINE));
+        b.setBackground(musicSurface(primary ? ui.ACCENT : ui.PANEL2, 10, primary ? ui.ACCENT : ui.LINE));
         KxIconView v = new KxIconView(a, icon, 0xFFFFFFFF);
         b.addView(v, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
         b.setTag(v);
@@ -2226,26 +2255,32 @@ public final class KxMusicOverlay {
     private SeekBar[] bandBars;
     private TextView[] bandValues;
 
-    private LinearLayout playlist(boolean land) {
+    private LinearLayout playlist(boolean land) { return playlist(land, false); }
+
+    private LinearLayout playlist(boolean land, boolean compact) {
         LinearLayout p = col();
         LinearLayout hdr = row();
         hdr.setGravity(Gravity.CENTER_VERTICAL);
-        hdr.addView(ui.single("Playlist", 14, ui.TEXT, true), new LinearLayout.LayoutParams(0, -2, 1f));
-        TextView onlineList = smallBtn("Daftar Online");
-        onlineList.setOnClickListener(v -> showOnlineQueue());
-        hdr.addView(onlineList, wrapLp(dp(76), 5));
-        TextView online = smallBtn("Cari Online");
+        hdr.addView(ui.single("Playlist", compact ? 11 : 14, ui.TEXT, true),
+                new LinearLayout.LayoutParams(0, -2, 1f));
+        count = ui.single("0 lokal · 0 online", compact ? 7.5f : 10.5f, ui.MUTED, false);
+        hdr.addView(count, wrapLp(-2, compact ? 3 : 8));
+        if (!compact) {
+            TextView onlineList = smallBtn("Daftar Online");
+            onlineList.setOnClickListener(v -> showOnlineQueue());
+            hdr.addView(onlineList, wrapLp(dp(76), 5));
+        }
+        TextView online = smallBtn(compact ? "Online" : "Cari Online");
         online.setOnClickListener(v -> showOnlineMusic());
-        hdr.addView(online, wrapLp(dp(72), 5));
-        count = ui.single("0 lokal · 0 online", 10.5f, ui.MUTED, false);
-        hdr.addView(count, wrapLp(-2, 8));
+        hdr.addView(online, wrapLp(dp(compact ? 40 : 72), compact ? 2 : 5));
         p.addView(hdr);
         LinearLayout sr = row();
         search = new EditText(a);
         ui.styleInput(search);
+        search.setBackground(musicSurface(ui.PANEL2, compact ? 8 : 12, ui.LINE));
         search.setSingleLine(true);
         search.setHint(Lang.t("Cari lagu…"));
-        search.setTextSize(13);
+        search.setTextSize(compact ? 9.5f : 13);
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         search.setOnEditorActionListener((v, act, ev) -> {
             android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -2258,16 +2293,18 @@ public final class KxMusicOverlay {
             @Override public void onTextChanged(CharSequence s, int st, int b, int c) { listKey = ""; }
             @Override public void afterTextChanged(Editable e) { }
         });
-        sr.addView(search, new LinearLayout.LayoutParams(0, dp(40), 1f));
-        timerBtn = smallBtn("⏱ Timer");
+        sr.addView(search, new LinearLayout.LayoutParams(0, dp(compact ? 28 : 40), 1f));
+        timerBtn = smallBtn(compact ? "◷" : "⏱ Timer");
         timerBtn.setOnClickListener(v -> timer());
-        sr.addView(timerBtn, wrapLp(dp(40), 6));
-        p.addView(sr, lp(-1, -2, 0, 8, 0, 8));
+        sr.addView(timerBtn, wrapLp(dp(compact ? 28 : 40), compact ? 2 : 6));
+        p.addView(sr, lp(-1, -2, 0, compact ? 4 : 8, 0, compact ? 4 : 8));
         list = col();
         playlistScroll = new ScrollView(a);
         playlistScroll.setVerticalScrollBarEnabled(false);
         playlistScroll.addView(list);
-        p.addView(playlistScroll, land ? new LinearLayout.LayoutParams(-1, 0, 1f)
+        p.addView(playlistScroll, compact
+                ? new LinearLayout.LayoutParams(-1, dp(land ? 96 : 132))
+                : land ? new LinearLayout.LayoutParams(-1, 0, 1f)
                 : new LinearLayout.LayoutParams(-1, dp(standalone ? 220 : 200)));
         // Hanya panel yang benar-benar berada di dalam MainActivity boleh mengelola
         // playlist lokal. Floating activity / fallback di luar aplikasi adalah remote-only:
@@ -2275,7 +2312,11 @@ public final class KxMusicOverlay {
         // Aksi tambah/kosongkan hanya muncul di dalam aplikasi; panel floating luar aplikasi remote-only.
         boolean canManageLocalQueue = !(a instanceof KxMusicPanelActivity)
                 && !standalone && onClose == null;
-        if (canManageLocalQueue) {
+        if (canManageLocalQueue && compact) {
+            TextView add = smallBtn("＋ Tambah lagu");
+            add.setOnClickListener(v -> host.addSongs());
+            p.addView(add, lp(-1, dp(28), 0, 4, 0, 0));
+        } else if (canManageLocalQueue) {
             LinearLayout br = row();
             TextView add = smallBtn("＋ Tambah lagu dari HP");
             add.setOnClickListener(v -> host.addSongs());
@@ -2496,7 +2537,8 @@ public final class KxMusicOverlay {
     private TextView smallBtn(String s) {
         TextView button = ui.design().textButton(s, false);
         button.setTextSize(12);
-        button.setPadding(dp(10), 0, dp(10), 0);
+        button.setPadding(dp(8), 0, dp(8), 0);
+        button.setBackground(musicSurface(ui.PANEL2, 10, ui.LINE));
         return button;
     }
 
@@ -2780,7 +2822,7 @@ public final class KxMusicOverlay {
         setIcon(playBtn, playing ? "pause" : "play");
         int mode = MusicPlaybackService.getPlayMode(a);
         setIcon(modeBtn, mode == MusicPlaybackService.MODE_SHUFFLE ? "shuffle" : mode == MusicPlaybackService.MODE_REPEAT ? "repeat" : "seq");
-        modeBtn.setBackground(ui.rect(mode == 0 ? ui.PANEL2 : KxUi.alpha(artworkAccent, 0.18f), 10, mode == 0 ? ui.LINE : artworkAccent));
+        modeBtn.setBackground(musicSurface(mode == 0 ? ui.PANEL2 : KxUi.alpha(artworkAccent, 0.18f), 10, mode == 0 ? ui.LINE : artworkAccent));
         timerBtn.setTextColor(MusicPlaybackService.sleepAt(a) > 0 ? artworkAccent : ui.TEXT);
 
         int pos = MusicPlaybackService.positionMs(), dur = MusicPlaybackService.durationMs();
@@ -2882,7 +2924,7 @@ public final class KxMusicOverlay {
         View v = i < 0 ? null : rowByIndex.get(i);
         if (!(v instanceof LinearLayout)) return;
         LinearLayout r = (LinearLayout) v;
-        r.setBackground(current ? ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 9, KxUi.alpha(ui.ACCENT, 0.5f)) : null);
+        r.setBackground(current ? musicSurface(KxUi.alpha(ui.ACCENT, 0.16f), 9, KxUi.alpha(ui.ACCENT, 0.5f)) : null);
         if (r.getChildCount() >= 1 && r.getChildAt(0) instanceof TextView) {
             TextView t = (TextView) r.getChildAt(0);
             Object nm = t.getTag();
@@ -2924,7 +2966,7 @@ public final class KxMusicOverlay {
         r.setGravity(Gravity.CENTER_VERTICAL);
         r.setPadding(dp(10), dp(4), dp(4), dp(4));
         r.setMinimumHeight(dp(38));
-        if (current) r.setBackground(ui.rect(KxUi.alpha(ui.ACCENT, 0.16f), 9, KxUi.alpha(ui.ACCENT, 0.5f)));
+        if (current) r.setBackground(musicSurface(KxUi.alpha(ui.ACCENT, 0.16f), 9, KxUi.alpha(ui.ACCENT, 0.5f)));
         // Seperti index: tanpa nomor; lagu yang diputar diberi "♪ " di depan judul dan diwarnai aksen.
         TextView t = ui.single(current ? "♪ " + name : name, 13, current ? ui.ACCENT : ui.TEXT, current);
         t.setTag(name);
