@@ -5,7 +5,8 @@ on:
   push:
     branches: [KeeyX-PES-New]
     paths:
-      - .github/workflows/phase400-face-ask-frig-model-transform-probe.yml\n      - tools/pes_model/pes18_face_multi_pose_diagnostic.py
+      - .github/workflows/phase400-face-ask-frig-model-transform-probe.yml
+      - tools/pes_model/pes18_face_multi_pose_diagnostic.py
   workflow_dispatch:
 
 permissions:
