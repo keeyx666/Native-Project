@@ -50,6 +50,7 @@ class FaceGaniBatchAuditTests(unittest.TestCase):
                "channel_type_counts":'{"0":31,"3":26,"5":1,"6":1}'}
         parsed = fixture_parsed(self.frig_types)
         parsed["channels"][0]["type"] = 3
+        row["channel_type_counts"] = '{"0":30,"3":27,"5":1,"6":1}'
         with self.assertRaisesRegex(GaniBatchAuditError, "does not match FRIG"):
             validate_parsed_clip(parsed, row, self.frig_types)
 
