@@ -1,0 +1,63 @@
+name: PES18 X360 PHASE400 DT13 source restore
+
+on:
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - tools/pes_model/pes18_x360_phase400_source_extract.py
+      - tools/pes_model/tests/test_pes18_x360_phase400_source_extract.py
+      - tools/pes_model/pes18-x360-phase400-source.trigger
+      - .github/workflows/pes18-x360-phase400-source.yml
+
+permissions:
+  actions: write
+  contents: read
+
+concurrency:
+  group: pes18-x360-phase400-source-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  restore-pinned-face-source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile and test bounded source extractor
+        run: |
+          python -m py_compile \
+            tools/pes_model/pes18_x360_phase400_source_extract.py \
+            tools/pes_model/tests/test_pes18_x360_phase400_source_extract.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_x360_phase400_source_extract \
+            tools.pes_model.tests.test_cpk_sparse_utf_inventory \
+            tools.pes_model.tests.test_crilayla
+
+      - name: Download the PHASE399-pinned DT13 CPK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work reports/phase400-source
+          curl --fail --location --retry 5 --retry-all-errors \
+            "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt13_x36.cpk" \
+            -o work/dt13_x36.cpk
+
+      - name: Restore only PHASE399-pinned ASK FRIG and GANI payloads
+        run: |
+          python tools/pes_model/pes18_x360_phase400_source_extract.py \
+            work/dt13_x36.cpk \
+            --inventory-csv docs/phases/data/PHASE399_DT13_X36_CPK_INVENTORY.csv \
+            --output-dir reports/phase400-source
+
+      - name: Upload bounded PHASE400 source bundle
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-x360-phase400-face-source
+          path: reports/phase400-source/
+          if-no-files-found: error
+          retention-days: 7
