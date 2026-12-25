@@ -508,13 +508,17 @@ public class VolumeService extends Service {
         return rightSide() ? Math.max(0, w - s) : 0;
     }
 
+    private boolean portraitLayout() { return screenHeight() >= screenWidth(); }
+
     private int stackHeight() {
-        return sizePx() * 2 + dp(prefs.getInt("gap", 12));
+        int s = sizePx(), gap = dp(prefs.getInt("gap", 12));
+        // Portrait: three circular controls stacked vertically, then the music button.
+        return portraitLayout() ? s * 4 + gap * 3 : s * 2 + gap;
     }
 
     private int expandedWidth() {
         int s = sizePx(), gap = dp(prefs.getInt("gap", 12));
-        return s * 3 + gap * 2;
+        return portraitLayout() ? s : s * 3 + gap * 2;
     }
 
     private int initialY() {
@@ -563,13 +567,17 @@ public class VolumeService extends Service {
 
         ball.setLayoutParams(new LinearLayout.LayoutParams(s, s));
         LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(s, s);
-        controlRow.setLayoutParams(new LinearLayout.LayoutParams(expandedWidth(), s));
+        boolean portrait = portraitLayout();
+        controlRow.setOrientation(portrait ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
+        controlRow.setGravity(portrait ? Gravity.CENTER_HORIZONTAL : Gravity.CENTER_VERTICAL);
+        controlRow.setLayoutParams(new LinearLayout.LayoutParams(
+                expandedWidth(), portrait ? (s * 3 + gap * 2) : s));
         down.setLayoutParams(new LinearLayout.LayoutParams(s, s));
         LinearLayout.LayoutParams levelLp = new LinearLayout.LayoutParams(s, s);
-        levelLp.leftMargin = gap;
+        if (portrait) levelLp.topMargin = gap; else levelLp.leftMargin = gap;
         volumeLevel.setLayoutParams(levelLp);
         LinearLayout.LayoutParams upLp = new LinearLayout.LayoutParams(s, s);
-        upLp.leftMargin = gap;
+        if (portrait) upLp.topMargin = gap; else upLp.leftMargin = gap;
         up.setLayoutParams(upLp);
         LinearLayout.LayoutParams musicLp = new LinearLayout.LayoutParams(expandedWidth(), s);
         musicLp.topMargin = gap;
