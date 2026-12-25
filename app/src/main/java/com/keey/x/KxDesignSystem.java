@@ -1,0 +1,243 @@
+package com.keey.x;
+
+import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
+import android.text.TextUtils;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+/**
+ * Single KeeyX visual system. All screen families use the same typography,
+ * surfaces, controls, spacing rules, and responsive sizing through this class.
+ * It contains presentation only; repositories, entitlement checks and actions
+ * remain owned by their existing feature controllers.
+ */
+public final class KxDesignSystem {
+    public static final int PAGE_GUTTER = 16;
+    public static final int PAGE_GUTTER_WIDE = 24;
+    public static final int CARD_GAP = 12;
+    public static final int CONTROL_HEIGHT = 46;
+    public static final int INPUT_HEIGHT = 48;
+    public static final int CARD_RADIUS = 16;
+    public static final int CONTROL_RADIUS = 11;
+
+    private final KxUi ui;
+
+    public KxDesignSystem(KxUi ui) {
+        if (ui == null) throw new IllegalArgumentException("KxUi is required");
+        this.ui = ui;
+    }
+
+    public TextView text(String value, float sp, int color, boolean bold) {
+        TextView view = new TextView(ui.a);
+        view.setText(value == null ? "" : Lang.t(value));
+        view.setTextSize(Math.max(KxUi.MIN_SP, sp));
+        view.setTextColor(color);
+        view.setIncludeFontPadding(false);
+        if (bold) view.setTypeface(ui.BOLD);
+        return view;
+    }
+
+    public TextView eyebrow(String value) {
+        TextView view = text(value == null ? "" : value.toUpperCase(java.util.Locale.ROOT),
+                10, ui.MUTED, true);
+        view.setLetterSpacing(0.10f);
+        return view;
+    }
+
+    public TextView title(String value) {
+        TextView view = text(value, 21, ui.TEXT, true);
+        view.setMaxLines(2);
+        view.setEllipsize(TextUtils.TruncateAt.END);
+        return view;
+    }
+
+    /** Flat, theme-aware surface: one fill, one restrained border, no decorative glow. */
+    public GradientDrawable surface(int fill, float radiusDp, int stroke) {
+        GradientDrawable shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadius(ui.dp(Math.max(8f, Math.min(22f, radiusDp))));
+        if (stroke != 0) {
+            shape.setStroke(Math.max(1, ui.dp(1)), KxUi.mix(stroke, ui.ACCENT, 0.12f));
+        }
+        shape.setDither(true);
+        return shape;
+    }
+
+    public LinearLayout card() {
+        LinearLayout card = new LinearLayout(ui.a);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(14));
+        card.setBackground(surface(ui.PANEL, CARD_RADIUS, ui.LINE));
+        card.setClipChildren(false);
+        card.setClipToPadding(false);
+        return card;
+    }
+
+    /** Transparent grouping container, for layouts whose children already own surfaces. */
+    public LinearLayout group() {
+        LinearLayout group = new LinearLayout(ui.a);
+        group.setOrientation(LinearLayout.VERTICAL);
+        group.setClipChildren(false);
+        group.setClipToPadding(false);
+        return group;
+    }
+
+    public LinearLayout header(String heading, String trailing) {
+        LinearLayout row = new LinearLayout(ui.a);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        TextView title = eyebrow(heading);
+        row.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
+        if (trailing != null && !trailing.trim().isEmpty()) {
+            TextView value = text(trailing, 11, ui.MUTED, false);
+            value.setGravity(Gravity.END | Gravity.CENTER_VERTICAL);
+            value.setMaxLines(1);
+            value.setEllipsize(TextUtils.TruncateAt.END);
+            row.addView(value);
+        }
+        return row;
+    }
+
+    public LinearLayout section(String heading, String trailing) {
+        LinearLayout section = group();
+        section.addView(header(heading, trailing));
+        View rule = new View(ui.a);
+        rule.setBackgroundColor(KxUi.alpha(ui.LINE, 0.88f));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1)));
+        lp.topMargin = ui.dp(9);
+        section.addView(rule, lp);
+        return section;
+    }
+
+    public View divider() {
+        View rule = new View(ui.a);
+        rule.setBackgroundColor(ui.LINE);
+        return rule;
+    }
+
+    public TextView chip(String label, int foreground, int background) {
+        TextView chip = text(label, 10.5f, foreground, true);
+        chip.setGravity(Gravity.CENTER);
+        chip.setPadding(ui.dp(10), ui.dp(6), ui.dp(10), ui.dp(6));
+        chip.setBackground(surface(background, 99, KxUi.alpha(ui.ACCENT, 0.18f)));
+        chip.setSingleLine(true);
+        chip.setEllipsize(TextUtils.TruncateAt.END);
+        return chip;
+    }
+
+    public Button button(String label, boolean primary) {
+        Button button = new Button(ui.a);
+        button.setText(Lang.t(label));
+        button.setAllCaps(false);
+        button.setTextSize(14);
+        button.setTypeface(primary ? ui.BOLD : android.graphics.Typeface.create(
+                "sans-serif-medium", android.graphics.Typeface.NORMAL));
+        button.setMinHeight(ui.dp(CONTROL_HEIGHT));
+        button.setMinimumHeight(ui.dp(CONTROL_HEIGHT));
+        button.setMinWidth(0);
+        button.setMinimumWidth(0);
+        button.setPadding(ui.dp(14), ui.dp(8), ui.dp(14), ui.dp(8));
+        button.setStateListAnimator(null);
+        int fill = primary ? ui.ACCENT : ui.PANEL2;
+        int border = primary ? KxUi.alpha(ui.ACCENT, 0.16f) : ui.LINE;
+        button.setBackground(ui.ripple(surface(fill, CONTROL_RADIUS, border), CONTROL_RADIUS));
+        button.setTextColor(primary ? ui.ON_ACCENT : ui.TEXT);
+        return button;
+    }
+
+    public void styleInput(EditText input) {
+        input.setTextColor(ui.TEXT);
+        input.setHintTextColor(ui.MUTED);
+        input.setTextSize(15);
+        input.setMinHeight(ui.dp(INPUT_HEIGHT));
+        input.setMinimumHeight(ui.dp(INPUT_HEIGHT));
+        input.setHighlightColor(KxUi.alpha(ui.ACCENT, 0.28f));
+        GradientDrawable idle = surface(KxUi.mix(ui.BG, ui.PANEL, 0.52f),
+                CONTROL_RADIUS, ui.LINE);
+        GradientDrawable focus = surface(KxUi.mix(ui.BG, ui.PANEL, 0.68f),
+                CONTROL_RADIUS, ui.ACCENT);
+        android.graphics.drawable.StateListDrawable states = new android.graphics.drawable.StateListDrawable();
+        states.addState(new int[]{android.R.attr.state_focused}, focus);
+        states.addState(new int[]{}, idle);
+        input.setBackground(states);
+        input.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
+    }
+
+    public LinearLayout page(boolean embedded) {
+        LinearLayout page = group();
+        int horizontal = embedded ? PAGE_GUTTER : PAGE_GUTTER_WIDE;
+        page.setPadding(ui.dp(horizontal), ui.dp(embedded ? 14 : 20),
+                ui.dp(horizontal), ui.dp(embedded ? 24 : 32));
+        return page;
+    }
+
+    public ScrollView scroll(View content, boolean fillViewport) {
+        ScrollView scroll = new ScrollView(ui.a);
+        scroll.setFillViewport(fillViewport);
+        scroll.setVerticalScrollBarEnabled(false);
+        scroll.setClipToPadding(false);
+        if (content.getParent() instanceof android.view.ViewGroup) {
+            ((android.view.ViewGroup) content.getParent()).removeView(content);
+        }
+        scroll.addView(content, new ScrollView.LayoutParams(-1, -2));
+        return scroll;
+    }
+
+    public LinearLayout columns(boolean landscape, float[] weights, View... children) {
+        LinearLayout row = new LinearLayout(ui.a);
+        row.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        row.setGravity(landscape ? Gravity.TOP : Gravity.CENTER_VERTICAL);
+        for (int i = 0; i < children.length; i++) {
+            View child = children[i];
+            if (child == null) continue;
+            if (child.getParent() instanceof android.view.ViewGroup) {
+                ((android.view.ViewGroup) child.getParent()).removeView(child);
+            }
+            if (landscape) {
+                float weight = weights != null && i < weights.length ? weights[i] : 1f;
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, weight);
+                lp.leftMargin = i == 0 ? 0 : ui.dp(CARD_GAP);
+                row.addView(child, lp);
+            } else {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2);
+                lp.topMargin = i == 0 ? 0 : ui.dp(CARD_GAP);
+                row.addView(child, lp);
+            }
+        }
+        return row;
+    }
+
+    public Drawable pageBackground() {
+        android.content.SharedPreferences prefs = ui.a.getSharedPreferences(GameShell.PREFS, 0);
+        if (VipStatus.active(ui.a) && prefs.getBoolean("glass", false)) {
+            int transparency = Math.max(0, Math.min(85, prefs.getInt("glass_t", 45)));
+            int darkness = Math.max(0, Math.min(90, prefs.getInt("glass_d", 0)));
+            int base = KxUi.mix(0xFF000000, ui.BG, darkness / 100f);
+            return new ColorDrawable(KxUi.alpha(base, 1f - transparency / 100f));
+        }
+        return new ColorDrawable(ui.BG);
+    }
+
+    /** Width is dp after system insets and navigation rails have been removed. */
+    public static int gridColumns(int availableWidthDp, int minimumCardWidthDp, int maximumColumns) {
+        if (minimumCardWidthDp <= 0 || maximumColumns <= 0) return 1;
+        int columns = Math.max(1, availableWidthDp / minimumCardWidthDp);
+        return Math.min(maximumColumns, columns);
+    }
+
+    public static int pageHorizontalPaddingDp(boolean landscape, int availableWidthDp) {
+        if (availableWidthDp <= 0) return PAGE_GUTTER;
+        if (landscape) return availableWidthDp >= 900 ? PAGE_GUTTER_WIDE : PAGE_GUTTER;
+        return availableWidthDp >= 600 ? PAGE_GUTTER_WIDE : PAGE_GUTTER;
+    }
+
+    public static int usableContentWidthDp(int viewportWidthDp, int leftRailDp, int rightInsetDp) {
+        return Math.max(1, viewportWidthDp - Math.max(0, leftRailDp) - Math.max(0, rightInsetDp));
+    }
+}
