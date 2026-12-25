@@ -74,7 +74,7 @@ jobs:
             --output reports/dt13-animation-payload-audit.json \
             --extract-face-rig-dir work/face-rig-source
 
-      - name: Audit full XYZ rest offsets across Face animation and render ASK
+      - name: PHASE401 audit full XYZ rest offsets across Face animation and render ASK
         run: |
           set -euo pipefail
           python tools/pes_model/pes18_dt13_ask_rest_offset_probe.py \
