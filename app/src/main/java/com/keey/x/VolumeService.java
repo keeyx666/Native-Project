@@ -636,7 +636,7 @@ public class VolumeService extends Service {
             return false;
         });
         volumePanel = frame;
-        int width = Math.max(dp(220), Math.min(dp(276), screenWidth() - dp(16)));
+        int width = Math.max(dp(160), Math.min(dp(276), screenWidth() - dp(16)));
         int height = dp(112);
         volumePanelLp = new WindowManager.LayoutParams(width, height,
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -646,7 +646,7 @@ public class VolumeService extends Service {
                 PixelFormat.TRANSLUCENT);
         volumePanelLp.gravity = Gravity.TOP | Gravity.START;
         int maxX = Math.max(0, screenWidth() - width - dp(8));
-        volumePanelLp.x = Math.max(dp(8), Math.min(maxX, lp.x + dockWidth() / 2 - width / 2));
+        volumePanelLp.x = Math.min(maxX, Math.max(0, lp.x + dockWidth() / 2 - width / 2));
         int above = lp.y - height - dp(10);
         volumePanelLp.y = above > dp(8) ? above : Math.min(screenHeight() - height - dp(8), lp.y + sizePx() + dp(10));
         try {
