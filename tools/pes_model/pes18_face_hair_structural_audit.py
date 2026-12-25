@@ -15,11 +15,11 @@ from pathlib import Path
 from typing import Any
 
 try:
-    from .cpk_model_asset_census import compare_inverse_skl_payloads
+    from .cpk_model_asset_census import compare_bone_payloads
     from .pes2018_model_structarray_probe import inspect as inspect_model
     from .pes2018_wesys_skl_parser import parse as parse_skeleton
 except ImportError:
-    from cpk_model_asset_census import compare_inverse_skl_payloads
+    from cpk_model_asset_census import compare_bone_payloads
     from pes2018_model_structarray_probe import inspect as inspect_model
     from pes2018_wesys_skl_parser import parse as parse_skeleton
 
@@ -142,7 +142,7 @@ def analyze_hierarchy(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[s
     matrices = model.get("bone_matrices_in_file_order", [])
     if len(matrices) != len(model_names):
         raise ValueError("MODEL bone-matrix rows do not match palette order/count")
-    matrix_crosswalk = compare_inverse_skl_payloads(matrices, records) if matrices else {
+    matrix_crosswalk = compare_bone_payloads(matrices, records) if matrices else {
         "compared_bone_count": 0, "skipped_bone_count": 0,
         "tolerance_match_counts": {}, "max_absolute_difference": None,
         "per_bone": [], "hypothesis": "No MODEL matrix rows were available."
@@ -216,7 +216,7 @@ def analyze_hierarchy(model: dict[str, Any], skeleton: dict[str, Any]) -> dict[s
         },
         "limits": (
             "MODEL v19 geometry/skin data and body.skl hierarchy records are compared by exact bone names. "
-            "The inverse-matrix crosswalk compares MODEL matrices with inverse numeric body.skl payloads only. "
+            "The numeric comparison pairs same-name MODEL matrix payloads with raw body.skl numeric payloads only. "
             "This does not establish PES renderer parent semantics, helper-bone behavior, transform spaces, "
             "animation-track mapping, animated deformation, or production GLB compatibility."
         ),
