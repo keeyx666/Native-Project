@@ -3117,10 +3117,7 @@ public final class MainActivity extends Activity {
         return new KxDialog(this).setTitle(uiLabel(message)).setView(bar).setCancelable(false).show();
     }
 
-    private void refreshSaveSummary() {
-        if (shell != null) shell.refreshStatus();
-    }
-
+    
     private String safeMessage(Exception error) {
         String message = error.getMessage();
         if (message == null || message.trim().isEmpty()) return getString(R.string.error_invalid_data);
