@@ -66,6 +66,11 @@ def extract_dpfilelist_bytes(reader, *, max_bytes: int = MAX_MEMBER_BYTES) -> tu
             "zip_crc32": f"{info.CRC:08x}",
             "zip_crc32_verified": True,
             "zip_header_offset": info.header_offset,
+            # Compatibility aliases for existing consumers of the older metadata shape.
+            "file_size": info.file_size,
+            "compressed_size": info.compress_size,
+            "compression_method": info.compress_type,
+            "header_offset": info.header_offset,
             "zip_member_stored_sha256": hashlib.sha256(payload).hexdigest(),
         }
 
