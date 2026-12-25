@@ -283,7 +283,7 @@ public class VolumeService extends Service {
         root.addView(up);
         LinearLayout.LayoutParams vinylLp = new LinearLayout.LayoutParams(-2, -2);
         vinylLp.leftMargin = dp(dockGap());
-        vinylLp.rightMargin = dp(dockGap());
+        vinylLp.rightMargin = 0;
         root.addView(ball, vinylLp);
         root.addView(down);
 
