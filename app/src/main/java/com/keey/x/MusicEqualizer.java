@@ -103,8 +103,8 @@ public final class MusicEqualizer {
             Log.w(TAG, "LoudnessEnhancer unavailable for session " + sessionId, e);
             m.releaseLoudnessEnhancer();
         }
-        // Compensation is bounded and consistent across phone speakers, Bluetooth speakers,
-        // TWS, and wired/Bluetooth headsets. The route flag remains API compatibility only.
+        // Modest headroom compensation follows positive EQ peaks (max +3 dB); flat EQ adds
+        // no gain. This keeps the same output policy across phone, BT speakers, TWS and headsets.
         m.apply(c);
         return m;
     }
@@ -193,7 +193,7 @@ public final class MusicEqualizer {
                 runtimeStatus += " · Bass Boost tidak mendapat kontrol";
         }
         if (outputBoostMb > 0) {
-            runtimeStatus += loudnessControl ? " · EQ loudness +" + (outputBoostMb / 100f) + " dB"
+            runtimeStatus += loudnessControl ? " · EQ headroom +" + (outputBoostMb / 100f) + " dB"
                     : " · EQ loudness: efek gain tidak didukung";
         }
         publishStatus(c, runtimeStatus);
