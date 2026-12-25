@@ -1,0 +1,108 @@
+name: PES18 Player 100117 Boots Mapping and Rig Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Claude]
+    paths:
+      - .github/workflows/pes18-player-boots-audit.yml
+      - tools/pes_model/pes18_player_boots_audit.py
+      - tools/pes_model/tests/test_pes18_player_boots_audit.py
+      - tools/pes_model/pes2018_model_structarray_probe.py
+      - tools/pes_model/pes18_face_hair_structural_audit.py
+      - tools/pes_model/pes18_playersuit_skin_glb_export.py
+      - tools/pes_model/pes2018_wesys_skl_parser.py
+      - tools/pes_model/cpk_utf_inventory.py
+
+permissions:
+  contents: read
+
+jobs:
+  player-boots-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile and test boot evidence parsers
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/pes18_player_boots_audit.py \
+            tools/pes_model/tests/test_pes18_player_boots_audit.py \
+            tools/pes_model/pes2018_model_structarray_probe.py \
+            tools/pes_model/pes18_face_hair_structural_audit.py \
+            tools/pes_model/pes2018_wesys_skl_parser.py
+          python -m unittest -v tools.pes_model.tests.test_pes18_player_boots_audit
+          python -m unittest -v tools.pes_model.tests.test_pes18_face_hair_structural_audit
+
+      - name: Download and verify exact dt32 and dt33 PES18 CPK sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/cpk reports
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 1800 --connect-timeout 60 "$base/dt32_x36.cpk" \
+            -o work/cpk/dt32_x36.cpk
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 1800 --connect-timeout 60 "$base/dt33_x36.cpk" \
+            -o work/cpk/dt33_x36.cpk
+          python - <<'PY'
+          import hashlib,pathlib
+          pins={
+            "dt32_x36.cpk":(267567962,"4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b"),
+            "dt33_x36.cpk":(43335503,"9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032"),
+          }
+          for name,(size,expected) in pins.items():
+              path=pathlib.Path("work/cpk")/name
+              h=hashlib.sha256()
+              with path.open("rb") as stream:
+                  for block in iter(lambda:stream.read(8*1024*1024),b""):
+                      h.update(block)
+              actual=h.hexdigest()
+              if path.stat().st_size!=size or actual!=expected:
+                  raise SystemExit(f"{name}: pinned source size/SHA-256 mismatch")
+              print("PES18_SOURCE_VERIFIED",name,size,actual)
+          PY
+
+      - name: Build bounded CPK inventories
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_utf_inventory.py \
+            work/cpk/dt32_x36.cpk --output reports/dt32_x36.cpk.inventory.json --scan-mb 64
+          python tools/pes_model/cpk_utf_inventory.py \
+            work/cpk/dt33_x36.cpk --output reports/dt33_x36.cpk.inventory.json --scan-mb 64
+
+      - name: Resolve player 100117 boot model from the original BootsList table
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_player_boots_audit.py \
+            --dt32-cpk work/cpk/dt32_x36.cpk \
+            --dt32-inventory reports/dt32_x36.cpk.inventory.json \
+            --dt33-cpk work/cpk/dt33_x36.cpk \
+            --dt33-inventory reports/dt33_x36.cpk.inventory.json \
+            --player-id 100117 \
+            --edit-boots-id 4015 \
+            --output reports/player-100117-boots
+
+      - name: Upload player boots source and rig evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-player-100117-boots-mapping-rig-audit
+          path: |
+            reports/dt32_x36.cpk.inventory.json
+            reports/dt33_x36.cpk.inventory.json
+            reports/player-100117-boots/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove downloaded source CPKs
+        if: always()
+        run: rm -rf work

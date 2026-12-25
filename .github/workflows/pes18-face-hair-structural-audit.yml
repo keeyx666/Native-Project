@@ -1,0 +1,140 @@
+name: PES18 Face-Hair Rig Correspondence Audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Claude]
+    paths:
+      - .github/workflows/pes18-face-hair-structural-audit.yml
+      - tools/pes_model/pes18_face_hair_structural_audit.py
+      - tools/pes_model/tests/test_pes18_face_hair_structural_audit.py
+      - tools/pes_model/pes2018_model_structarray_probe.py
+      - tools/pes_model/pes2018_wesys_skl_parser.py
+      - tools/pes_model/cpk_model_asset_census.py
+      - tools/pes18_cpk_mapper.py
+
+permissions:
+  contents: read
+
+jobs:
+  face-hair-rig-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile and test face-hair hierarchy audit
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/pes18_face_hair_structural_audit.py \
+            tools/pes_model/tests/test_pes18_face_hair_structural_audit.py \
+            tools/pes_model/pes2018_model_structarray_probe.py \
+            tools/pes_model/pes2018_wesys_skl_parser.py \
+            tools/pes_model/cpk_model_asset_census.py
+          python -m unittest -v tools.pes_model.tests.test_pes18_face_hair_structural_audit
+
+      - name: Download and verify pinned PES18 CPK sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/cpk reports/dt36-cpk-map
+          base="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11"
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 1800 --connect-timeout 60 "$base/dt32_x36.cpk" \
+            -o work/cpk/dt32_x36.cpk
+          curl --fail --location --retry-all-errors --retry 8 --retry-delay 3 \
+            --retry-max-time 3600 --connect-timeout 60 "$base/dt36_x36.cpk" \
+            -o work/cpk/dt36_x36.cpk
+          python - <<'PY'
+          import hashlib,pathlib
+          pins={
+            "dt32_x36.cpk":(267567962,"4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b"),
+            "dt36_x36.cpk":(1720875070,"182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347"),
+          }
+          for name,(size,expected) in pins.items():
+              path=pathlib.Path("work/cpk")/name
+              h=hashlib.sha256()
+              with path.open("rb") as stream:
+                  for block in iter(lambda:stream.read(8*1024*1024),b""):
+                      h.update(block)
+              actual=h.hexdigest()
+              if path.stat().st_size!=size or actual!=expected:
+                  raise SystemExit(f"{name}: pinned size/SHA-256 mismatch")
+              print("PES18_SOURCE_VERIFIED",name,size,actual)
+          PY
+
+      - name: Inventory dt32 and extract the original body.skl
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_utf_inventory.py \
+            work/cpk/dt32_x36.cpk \
+            --output reports/dt32_x36.cpk.inventory.json \
+            --scan-mb 64
+          python - <<'PY'
+          import json,pathlib
+          from tools.pes_model.pes18_playersuit_skin_glb_export import read_entry_payload
+          source=pathlib.Path("work/cpk/dt32_x36.cpk")
+          inv=json.loads(pathlib.Path("reports/dt32_x36.cpk.inventory.json").read_text())
+          path="common/character1/model/character/body/body.skl"
+          payload,metadata,details=read_entry_payload(
+              source,inv["header_values"],inv["directory_entries"],path)
+          target=pathlib.Path("work/body.skl")
+          with source.open("rb") as stream:
+              stream.seek(metadata["absolute_offset"])
+              stored=stream.read(metadata["stored_size"])
+          if len(stored)!=metadata["stored_size"]:
+              raise SystemExit("body.skl stored CPK payload was truncated")
+          target.write_bytes(stored)
+          print("PES18_BODY_SKL_EXTRACTED",path,"stored",len(stored),"decoded",len(payload),metadata)
+          PY
+          python tools/pes_model/pes2018_wesys_skl_parser.py \
+            work/body.skl --output reports/body-skl-source-audit.json
+
+      - name: Extract exact face and hair candidates from dt36
+        shell: bash
+        run: |
+          set -euo pipefail
+          python tools/pes18_cpk_mapper.py work/cpk/dt36_x36.cpk --out reports/dt36-cpk-map
+          test -s reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model
+          test -s reports/dt36-cpk-map/sample-face-assets/100117/hair_high_x360.model
+          test -s reports/dt36-cpk-map/sample-face-assets/100117/hair_d_x360.model
+          test -s reports/dt36-cpk-map/sample-face-assets/100117/face.xml
+          test -s reports/dt36-cpk-map/sample-face-assets/100117/face.mtl
+          test -s reports/dt36-cpk-map/sample-face-assets/100117/hair.mtl
+
+      - name: Audit face and hair skin palettes against PES18 body.skl
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_face_hair_structural_audit.py \
+            --player-id 100117 \
+            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --hair-model reports/dt36-cpk-map/sample-face-assets/100117/hair_high_x360.model \
+            --hair-lod-model reports/dt36-cpk-map/sample-face-assets/100117/hair_d_x360.model \
+            --body-skl work/body.skl \
+            --output reports/dt36-cpk-map/player-100117-face-hair-body-skl-audit.json
+
+      - name: Upload face-hair rig correspondence evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-player-100117-face-hair-rig-correspondence
+          path: |
+            reports/body-skl-source-audit.json
+            reports/dt32_x36.cpk.inventory.json
+            reports/dt36-cpk-map/player-100117-face-hair-body-skl-audit.json
+            reports/dt36-cpk-map/source-asset-verification.json
+            reports/dt36-cpk-map/face-100117-toc.csv
+            reports/dt36-cpk-map/sample-face-assets/100117/**
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove downloaded CPK sources
+        if: always()
+        run: rm -rf work

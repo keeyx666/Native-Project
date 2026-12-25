@@ -1,0 +1,133 @@
+name: PES18 Binary Payload and Animation-Candidate Inventory
+run-name: PES18 .bin payload evidence inventory (dt32-dt36)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-Claude]
+    paths:
+      - .github/workflows/pes18-animation-candidate-inventory.yml
+      - tools/pes_model/pes18_animation_candidate_inventory.py
+      - tools/pes_model/tests/test_pes18_animation_candidate_inventory.py
+      - tools/pes_model/cpk_sparse_utf_inventory.py
+      - tools/pes_model/crilayla.py
+      - tools/pes_model/pes18_x360_database_extract.py
+
+concurrency:
+  group: pes18-animation-candidate-inventory-${{ github.run_id }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  binary-payload-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile inventory tools and run focused tests
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/pes18_animation_candidate_inventory.py \
+            tools/pes_model/cpk_sparse_utf_inventory.py \
+            tools/pes_model/crilayla.py \
+            tools/pes_model/pes18_x360_database_extract.py \
+            tools/pes_model/tests/test_pes18_animation_candidate_inventory.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_animation_candidate_inventory \
+            tools.pes_model.tests.test_crilayla
+
+      - name: Pin exact release CPK source assets
+        run: |
+          set -euo pipefail
+          mkdir -p work/cpk reports
+          python - <<'PY'
+          import json, pathlib
+          base = "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/"
+          assets = {
+              "dt32_x36.cpk": {
+                  "size": 267567962,
+                  "sha256": "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
+              },
+              "dt33_x36.cpk": {
+                  "size": 43335503,
+                  "sha256": "9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032",
+              },
+              "dt34_x36.cpk": {
+                  "size": 210993034,
+                  "sha256": "bbddf961362c7984a7301b4baa58aa17eb80a719bfec3aeac057c974e58a80f4",
+              },
+              "dt35_x36.cpk": {
+                  "size": 101075947,
+                  "sha256": "39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51",
+              },
+              "dt36_x36.cpk": {
+                  "size": 1720875070,
+                  "sha256": "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347",
+              },
+          }
+          for name, row in assets.items():
+              row["url"] = base + name
+          pathlib.Path("work/source-pins.json").write_text(
+              json.dumps(assets, indent=2) + "\n", encoding="utf-8"
+          )
+          print("PINNED_CPK_SOURCE_COUNT", len(assets))
+          PY
+
+      - name: Download, verify, and inventory all dt32-dt36 BIN entries
+        shell: bash
+        run: |
+          set -euo pipefail
+          for asset in dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk dt36_x36.cpk; do
+            python - "$asset" <<'PY'
+          import json, pathlib, sys
+          asset = sys.argv[1]
+          row = json.loads(pathlib.Path("work/source-pins.json").read_text())[asset]
+          pathlib.Path("work/current-url.txt").write_text(row["url"], encoding="utf-8")
+          PY
+            url="$(cat work/current-url.txt)"
+            path="work/cpk/$asset"
+            curl --fail --location --retry-all-errors --retry 10 --retry-delay 5 \
+              --retry-max-time 7200 --connect-timeout 60 "$url" -o "$path"
+            python - "$asset" "$path" <<'PY'
+          import hashlib, json, pathlib, sys
+          asset, name = sys.argv[1:]
+          pin = json.loads(pathlib.Path("work/source-pins.json").read_text())[asset]
+          path = pathlib.Path(name)
+          digest = hashlib.sha256()
+          with path.open("rb") as stream:
+              for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+                  digest.update(block)
+          actual = digest.hexdigest()
+          if path.stat().st_size != pin["size"] or actual != pin["sha256"]:
+              raise SystemExit(f"{asset}: source size/SHA-256 mismatch")
+          print("PES18_CPK_SOURCE_VERIFIED", asset, path.stat().st_size, actual)
+          PY
+            python tools/pes_model/pes18_animation_candidate_inventory.py \
+              "$path" \
+              --output "reports/$asset.binary-payload-inventory.json" \
+              --max-entry-mb 64 \
+              --max-total-mb 2048
+            rm -f "$path"
+          done
+
+      - name: Upload metadata-only binary payload inventory
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-dt32-dt36-binary-payload-inventory
+          path: reports/*.binary-payload-inventory.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove downloaded source CPKs
+        if: always()
+        run: rm -rf work
