@@ -13,10 +13,12 @@ import android.media.AudioManager;
 import android.os.BatteryManager;
 import android.os.Build;
 
+import java.util.concurrent.ConcurrentHashMap;
+
 /** Perangkat keluaran suara saat ini (speaker HP, headset kabel, speaker/headset Bluetooth) beserta baterainya. */
 public final class KxAudioOut {
     public static final class Info {
-        /** "speaker", "headset", "bt_speaker", "bt_headset", atau "bt_tws". */
+        /** "speaker", "headset", "bt", "bt_speaker", "bt_salon", "bt_headset", atau "bt_tws". */
         public String type = "speaker";
         public String name = "";
         /** 0-100, atau -1 bila tidak diketahui. */
@@ -25,89 +27,92 @@ public final class KxAudioOut {
         public int phoneBatteryLevel = -1;
     }
 
+    private static final ConcurrentHashMap<String, Integer> BATTERY_CACHE = new ConcurrentHashMap<>();
+
     private KxAudioOut() { }
 
     public static boolean btPermissionMissing(Context c) {
         return Build.VERSION.SDK_INT >= 31 && c.checkSelfPermission(Manifest.permission.BLUETOOTH_CONNECT) != PackageManager.PERMISSION_GRANTED;
     }
 
+    /** Current audio route, preferring the MediaPlayer's actual routed output while it is playing. */
     public static Info current(Context c) {
         Info in = new Info();
         try {
             AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
             AudioDeviceInfo bt = null, wired = null;
-            if (am != null) {
+            AudioDeviceInfo routed = MusicPlaybackService.routedOutputDevice();
+            if (routed != null) {
+                int t = routed.getType();
+                if (isBluetoothDeviceType(t)) bt = routed;
+                else if (isWiredDeviceType(t)) wired = routed;
+                else in.name = Lang.t("Speaker HP");
+            } else if (am != null) {
+                // Paused/no MediaPlayer route: fall back to connected outputs, without
+                // pretending the first device is an active route while playback is running.
                 for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
                     int t = d.getType();
-                    if (t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
-                            || (Build.VERSION.SDK_INT >= 31 && t == AudioDeviceInfo.TYPE_BLE_HEADSET)
-                            || (Build.VERSION.SDK_INT >= 31 && t == AudioDeviceInfo.TYPE_BLE_SPEAKER)) { if (bt == null) bt = d; }
-                    else if (t == AudioDeviceInfo.TYPE_WIRED_HEADSET || t == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
-                            || t == AudioDeviceInfo.TYPE_USB_HEADSET || t == AudioDeviceInfo.TYPE_USB_DEVICE) { if (wired == null) wired = d; }
+                    if (bt == null && isBluetoothDeviceType(t)) bt = d;
+                    else if (wired == null && isWiredDeviceType(t)) wired = d;
                 }
             }
             if (bt != null) {
-                int btType = bt.getType();
-                boolean bleSpeaker = Build.VERSION.SDK_INT >= 31 && btType == AudioDeviceInfo.TYPE_BLE_SPEAKER;
-                boolean bleHeadset = Build.VERSION.SDK_INT >= 31 && btType == AudioDeviceInfo.TYPE_BLE_HEADSET;
-                // A2DP is used by both speakers and headphones, so never label every
-                // A2DP route as a speaker. Prefer the product name where the route API
-                // does not publish a distinct device class.
-                String fallback = bleSpeaker ? "Speaker Bluetooth"
-                        : bleHeadset ? "Headset Bluetooth" : "Audio Bluetooth";
-                try {
-                    CharSequence n = bt.getProductName();
-                    in.name = n == null ? fallback : n.toString();
-                } catch (SecurityException denied) { in.name = fallback; }
-                int deviceClass = bluetoothDeviceClass(c, bt);
-                boolean tws = isTwsName(in.name);
-                boolean classSpeaker = deviceClass == BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER
-                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO
-                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HIFI_AUDIO
-                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_PORTABLE_AUDIO
-                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_VIDEO_DISPLAY_AND_LOUDSPEAKER;
-                boolean classHeadset = deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES
-                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET
-                        || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE;
-                boolean speaker = bleSpeaker || classSpeaker || (!bleHeadset && !classHeadset && isSpeakerName(in.name));
-                in.type = tws ? "bt_tws" : speaker ? "bt_speaker" : "bt_headset";
+                in.name = deviceName(bt);
+                in.type = classifyBluetooth(c, bt, in.name);
                 in.battery = btBattery(c, bt);
             } else if (wired != null) {
                 in.type = "headset";
-                CharSequence n = wired.getProductName();
-                in.name = n == null ? "Headset" : n.toString();
-            } else {
+                in.name = deviceName(wired);
+                if (in.name.isEmpty()) in.name = "Headset";
+            } else if (in.name == null || in.name.isEmpty()) {
                 in.name = Lang.t("Speaker HP");
             }
         } catch (Throwable ignored) { }
         // Phone battery is independent; never present it as the Bluetooth device's level.
         in.phoneBatteryLevel = phoneBattery(c);
-        if (!"bt_speaker".equals(in.type) && !"bt_headset".equals(in.type) && !"bt_tws".equals(in.type)) in.battery = -1;
+        if (!AudioOutputDevicePolicy.isBluetoothType(in.type)) in.battery = -1;
         return in;
     }
 
-    /** A2DP is generic; use conservative product-name hints instead of mislabelling headphones as speakers. */
-    private static boolean isSpeakerName(String name) {
-        if (name == null) return false;
-        String n = name.toLowerCase(java.util.Locale.ROOT)
-                .replace('-', ' ').replace('_', ' ');
-        return n.contains("speaker") || n.contains("soundbar") || n.contains("boombox")
-                || n.contains("partybox") || n.contains("sound tower")
-                || n.contains("jbl flip") || n.contains("jbl charge") || n.contains("jbl go")
-                || n.contains("sony srs") || n.contains("marshall emberton")
-                || n.contains("ue boom") || n.contains("ultimate ears")
-                || n.contains("soundcore motion") || n.contains("stormbox");
+    static boolean isBluetoothSpeakerOutput(Context c, AudioDeviceInfo device) {
+        if (device == null || !isBluetoothDeviceType(device.getType())) return false;
+        return AudioOutputDevicePolicy.isBluetoothSpeakerType(
+                classifyBluetooth(c, device, deviceName(device)));
     }
 
-    /** Best-effort name hint only: Android does not expose a universal TWS device category. */
-    private static boolean isTwsName(String name) {
-        if (name == null) return false;
-        String n = name.toLowerCase(java.util.Locale.ROOT)
-                .replace('-', ' ').replace('_', ' ');
-        return n.contains("tws") || n.contains("earbud") || n.contains("earbuds")
-                || n.contains("airpods") || n.contains("buds") || n.contains("freebuds")
-                || n.contains("soundcore liberty") || n.contains("jabra elite")
-                || n.contains("wf 1000");
+    private static String classifyBluetooth(Context c, AudioDeviceInfo device, String name) {
+        int type = device.getType();
+        boolean bleSpeaker = Build.VERSION.SDK_INT >= 31 && type == AudioDeviceInfo.TYPE_BLE_SPEAKER;
+        boolean bleHeadset = Build.VERSION.SDK_INT >= 31 && type == AudioDeviceInfo.TYPE_BLE_HEADSET;
+        int deviceClass = bluetoothDeviceClass(c, device);
+        boolean classSpeaker = deviceClass == BluetoothClass.Device.AUDIO_VIDEO_LOUDSPEAKER
+                || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_CAR_AUDIO
+                || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HIFI_AUDIO
+                || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_PORTABLE_AUDIO
+                || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_VIDEO_DISPLAY_AND_LOUDSPEAKER;
+        boolean classHeadset = deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HEADPHONES
+                || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_WEARABLE_HEADSET
+                || deviceClass == BluetoothClass.Device.AUDIO_VIDEO_HANDSFREE;
+        return AudioOutputDevicePolicy.classifyBluetooth(name, bleSpeaker, bleHeadset,
+                classSpeaker, classHeadset, type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO);
+    }
+
+    private static boolean isBluetoothDeviceType(int type) {
+        return type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP || type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO
+                || (Build.VERSION.SDK_INT >= 31 && (type == AudioDeviceInfo.TYPE_BLE_HEADSET
+                || type == AudioDeviceInfo.TYPE_BLE_SPEAKER));
+    }
+
+    private static boolean isWiredDeviceType(int type) {
+        return type == AudioDeviceInfo.TYPE_WIRED_HEADSET || type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES
+                || type == AudioDeviceInfo.TYPE_USB_HEADSET || type == AudioDeviceInfo.TYPE_USB_DEVICE;
+    }
+
+    private static String deviceName(AudioDeviceInfo device) {
+        try {
+            CharSequence name = device.getProductName();
+            return name == null ? "" : name.toString().trim();
+        } catch (RuntimeException denied) { return ""; }
     }
 
     private static int bluetoothDeviceClass(Context c, AudioDeviceInfo d) {
@@ -123,16 +128,36 @@ public final class KxAudioOut {
     }
 
     private static int btBattery(Context c, AudioDeviceInfo d) {
+        String address = "";
         try {
-            if (Build.VERSION.SDK_INT < 28 || btPermissionMissing(c)) return -1;
-            String addr = d.getAddress();
-            BluetoothAdapter ad = BluetoothAdapter.getDefaultAdapter();
-            if (ad == null || addr == null || addr.length() == 0) return -1;
-            BluetoothDevice dev = ad.getRemoteDevice(addr);
-            Object v = BluetoothDevice.class.getMethod("getBatteryLevel").invoke(dev);
-            int lv = v instanceof Integer ? (Integer) v : -1;
-            return lv >= 0 && lv <= 100 ? lv : -1;
-        } catch (Throwable e) { return -1; }
+            if (Build.VERSION.SDK_INT >= 31 && btPermissionMissing(c)) return -1;
+            address = d.getAddress();
+            BluetoothAdapter adapter = BluetoothAdapter.getDefaultAdapter();
+            if (adapter != null && address != null && !address.isEmpty() && Build.VERSION.SDK_INT >= 28) {
+                BluetoothDevice device = adapter.getRemoteDevice(address);
+                // Android keeps this system API hidden from the public SDK; use it only
+                // when the device build exposes it, then fall back to system battery broadcasts.
+                Object value = BluetoothDevice.class.getMethod("getBatteryLevel").invoke(device);
+                int level = value instanceof Integer ? (Integer) value : -1;
+                if (level >= 0 && level <= 100) {
+                    BATTERY_CACHE.put(address, level);
+                    return level;
+                }
+            }
+        } catch (Throwable ignored) { }
+        Integer cached = address.isEmpty() ? null : BATTERY_CACHE.get(address);
+        return cached == null ? -1 : cached;
+    }
+
+    /** Receives Android's device-reported battery value; no percentage is synthesized. */
+    static void rememberBattery(BluetoothDevice device, int level) {
+        if (device == null) return;
+        try {
+            String address = device.getAddress();
+            if (address == null || address.isEmpty()) return;
+            if (level >= 0 && level <= 100) BATTERY_CACHE.put(address, level);
+            else BATTERY_CACHE.remove(address);
+        } catch (SecurityException ignored) { }
     }
 
     private static int phoneBattery(Context c) {
