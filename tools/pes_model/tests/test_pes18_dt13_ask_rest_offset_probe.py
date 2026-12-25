@@ -60,6 +60,14 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         self.assertEqual(result["record_table"]["end"], 0x394)
         self.assertEqual(len(result["bones"]), 31)
         self.assertEqual(result["record_order"], "ASK bone indices 1..30 followed by root index 0")
+        self.assertEqual(result["format_variant"], "PES2018_X360_big_endian_v2")
+        self.assertEqual(result["header_byte_order"], "big_endian")
+        self.assertEqual(result["record_table"], {
+            "offset": 0x30, "stride": 28, "count": 31, "end": 0x394
+        })
+        self.assertEqual(result["pointer_data_end_offset"], 0x55C)
+        self.assertEqual(result["bone_names_offset"], 0x570)
+        self.assertEqual(result["pointer_target_count"], 30)
 
         jaw = result["bones"][0]
         self.assertEqual(jaw["bone_index"], 1)
@@ -67,8 +75,8 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         self.assertEqual(jaw["parent_index"], 0)
         self.assertEqual(jaw["parent_name"], "skf_head")
         self.assertEqual(jaw["rest_offset_xyz"], [0.0, 0.0, 0.0])
-        self.assertGreater(jaw["auxiliary_data_size"], 0)
-        self.assertEqual(len(jaw["auxiliary_data_sha256"]), 64)
+        self.assertGreater(jaw["pointer_span_size_bytes"], 0)
+        self.assertEqual(len(jaw["pointer_span_sha256"]), 64)
 
         lower_lip = next(row for row in result["bones"] if row["bone_name"] == "skf_lip_b_l")
         self.assertEqual(lower_lip["parent_index"], 1)
@@ -79,7 +87,8 @@ class Dt13AskRestOffsetProbeTests(unittest.TestCase):
         self.assertEqual(root["bone_index"], 0)
         self.assertEqual(root["bone_name"], "skf_head")
         self.assertEqual(root["parent_index"], -1)
-        self.assertIsNone(root["auxiliary_data_sha256"])
+        self.assertIsNone(root["pointer_span_sha256"])
+        self.assertEqual(root["record_parent_field"], 0)
 
     def test_phase401_committed_snapshot_has_all_31_xyz_rows_and_only_three_differences(self):
         root = Path(__file__).resolve().parents[3]
