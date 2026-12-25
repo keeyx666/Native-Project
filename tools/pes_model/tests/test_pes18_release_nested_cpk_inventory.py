@@ -3,7 +3,10 @@ import unittest
 import zipfile
 from unittest.mock import patch
 
-from tools.pes_model.pes18_release_nested_cpk_inventory import inspect_zip_asset
+from tools.pes_model.pes18_release_nested_cpk_inventory import (
+    build_inventory,
+    inspect_zip_asset,
+)
 
 
 class FakeResponse:
@@ -33,6 +36,51 @@ def make_zip(member_name: str, payload: bytes) -> bytes:
 
 
 class NestedCpkReleaseInventoryTests(unittest.TestCase):
+    def test_build_inventory_can_select_one_large_patch_asset(self):
+        manifest = {
+            "tag_name": "leeyx-body-v11",
+            "assets": [
+                {
+                    "name": "MINI.PATCH.PES18.V1.zip",
+                    "size": 2_074_976_814,
+                    "browser_download_url": "https://github.com/keeyx666/Native-Project/releases/download/tag/MINI.PATCH.PES18.V1.zip",
+                },
+                {
+                    "name": "bahasa_indo.zip",
+                    "size": 442_197,
+                    "browser_download_url": "https://github.com/keeyx666/Native-Project/releases/download/tag/bahasa_indo.zip",
+                },
+            ],
+        }
+        with patch(
+            "tools.pes_model.pes18_release_nested_cpk_inventory.inspect_zip_asset",
+            return_value=({
+                "asset": "MINI.PATCH.PES18.V1.zip",
+                "status": "complete",
+                "cpk_scanned_count": 1,
+                "cpk_parsed_count": 1,
+                "cpk_partial_count": 0,
+                "cpk_failed_count": 0,
+                "cpk_skipped_count": 0,
+                "database_path_candidate_count": 0,
+                "database_path_candidates": [],
+            }, 1024),
+        ) as inspect:
+            report = build_inventory(
+                manifest,
+                {"MINI.PATCH.PES18.V1.zip"},
+                max_single_cpk_bytes=512 * 1024 * 1024,
+                max_total_cpk_budget_bytes=1024 * 1024 * 1024,
+            )
+
+        self.assertEqual(report["archive_asset_count"], 1)
+        self.assertEqual(report["assets"][0]["asset"], "MINI.PATCH.PES18.V1.zip")
+        self.assertEqual(report["status"], "complete")
+        self.assertEqual(
+            inspect.call_args.kwargs["max_single_cpk_bytes"],
+            512 * 1024 * 1024,
+        )
+
     def _patch_range_source(self, archive_bytes):
         def fake_urlopen(request, timeout):
             value = request.get_header("Range")
