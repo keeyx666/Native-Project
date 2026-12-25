@@ -1,0 +1,115 @@
+name: PES18 DT90 Anime Debug Reference Audit
+run-name: PES18 dt90 anime debug reference metadata audit
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - .github/workflows/pes18-dt90-animation-debug-reference-audit.yml
+      - tools/pes_model/pes18_dt90_animation_debug_reference_audit.py
+      - tools/pes_model/tests/test_pes18_dt90_animation_debug_reference_audit.py
+      - tools/pes_model/cpk_sparse_utf_inventory.py
+      - tools/pes_model/cpk_utf_inventory.py
+      - tools/pes_model/crilayla.py
+      - tools/pes_model/pes18_x360_database_extract.py
+
+concurrency:
+  group: pes18-dt90-animation-debug-reference-audit-\${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  dt90-anime-debug-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile audit and run focused tests
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/pes18_dt90_animation_debug_reference_audit.py \
+            tools/pes_model/cpk_sparse_utf_inventory.py \
+            tools/pes_model/cpk_utf_inventory.py \
+            tools/pes_model/crilayla.py \
+            tools/pes_model/pes18_x360_database_extract.py \
+            tools/pes_model/tests/test_pes18_dt90_animation_debug_reference_audit.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_dt90_animation_debug_reference_audit \
+            tools.pes_model.tests.test_cpk_sparse_utf_inventory \
+            tools.pes_model.tests.test_crilayla
+
+      - name: Download and verify pinned dt90 CPK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work reports
+          url="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt90_x36.cpk"
+          curl --fail --location --retry-all-errors --retry 5 --retry-delay 2 \
+            --retry-max-time 900 --connect-timeout 30 "$url" \
+            -o work/dt90_x36.cpk
+          python - <<'PY'
+          import hashlib, pathlib
+          path = pathlib.Path("work/dt90_x36.cpk")
+          expected_size = 1819080
+          expected_sha256 = "2900002264f39493102116593be050b882a8099c588d661dee216963ab39b786"
+          digest = hashlib.sha256()
+          with path.open("rb") as source:
+              for block in iter(lambda: source.read(1024 * 1024), b""):
+                  digest.update(block)
+          actual = digest.hexdigest()
+          if path.stat().st_size != expected_size or actual != expected_sha256:
+              raise SystemExit("dt90_x36.cpk pinned size/SHA-256 mismatch")
+          print("DT90_SOURCE_VERIFIED", path.stat().st_size, actual)
+          PY
+
+      - name: Parse dt90 directory and audit only Anime debug/test entries
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_sparse_utf_inventory.py \
+            work/dt90_x36.cpk \
+            --output reports/dt90_x36.cpk.inventory.json
+          python - <<'PY'
+          import json, pathlib
+          path = pathlib.Path("reports/dt90_x36.cpk.inventory.json")
+          inventory = json.loads(path.read_text(encoding="utf-8"))
+          if inventory.get("status") != "parsed":
+              raise SystemExit(f"dt90 CPK directory parse is not complete: {inventory.get('status')}")
+          if inventory.get("directory_entry_count") != 522:
+              raise SystemExit(
+                  f"unexpected dt90 directory row count: {inventory.get('directory_entry_count')}"
+              )
+          if inventory.get("sha256") != "2900002264f39493102116593be050b882a8099c588d661dee216963ab39b786":
+              raise SystemExit("dt90 inventory source SHA does not match the verified pin")
+          print("DT90_DIRECTORY_VERIFIED", inventory["directory_entry_count"])
+          PY
+          python tools/pes_model/pes18_dt90_animation_debug_reference_audit.py \
+            work/dt90_x36.cpk \
+            reports/dt90_x36.cpk.inventory.json \
+            --output reports/dt90-anime-debug-reference-audit.json \
+            --max-total-kb 2048 \
+            --max-single-kb 32
+
+      - name: Upload dt90 debug-reference report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-dt90-anime-debug-reference-audit
+          path: |
+            reports/dt90-anime-debug-reference-audit.json
+            reports/dt90_x36.cpk.inventory.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove source CPK
+        if: always()
+        run: rm -rf work
