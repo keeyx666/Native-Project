@@ -54,3 +54,10 @@ Production gates remain closed: no bone-name inference, full 3D bind matrix proo
 ## Tick-domain decoding correction
 
 The PHASE402 batch run verified all 181 source hashes and all 59 channel/type and 32 group/channel-set cross-checks, but initially decoded only 24,723 keys. The difference was traced to an incorrect parser loop bound: GANI delta values are ticks, while the header's declared frame count is a different unit. The decoder now follows the bounded channel stream until an explicit zero-delta terminal or the bounded payload boundary; it does not stop by comparing accumulated ticks to frame count. This preserves terminal samples, including those beyond the candidate clip end. The candidate 96 ticks/frame is used only for summary reconciliation, not as an unproven parser stop rule.
+
+
+## Terminal-key boundary correction
+
+PHASE399's terminal counters require that a candidate delta is not read from a short alignment tail. The decoder now interprets a delta only when the bounded channel span contains both the delta byte and enough bits/bytes for a complete following key (8 + packed quaternion key bits, or 1 + vector value bytes). A shorter tail is classified as `static_single_key` when there is no preceding animated key, or `payload_boundary` after an animated key. This prevents the final alignment bits after a one-key packed quaternion (for example, a 48-bit span containing a 39-bit key) from being misread as a zero delta.
+
+The batch's `static_channels` count is now based on that terminal classification, not merely `key_count == 1`: a one-key channel ending at a payload boundary is not automatically described as a static stream. The tick-domain candidate remains only a bounded terminal-bracket candidate (96 ticks/frame); it is not claimed as verified engine timing.

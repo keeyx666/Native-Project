@@ -253,7 +253,7 @@ def validate_parsed_clip(parsed: dict[str, Any], summary: dict[str, str],
     computed = {
         "decoded_key_count": parsed_keys,
         "animated_channels": sum(int(row["key_count"]) > 1 for row in channels),
-        "static_channels": sum(int(row["key_count"]) == 1 for row in channels),
+        "static_channels": sum(row.get("terminal_form") == "static_single_key" for row in channels),
         "terminal_zero_channels": terminal_counts["zero_delta_terminal"],
         "payload_boundary_channels": terminal_counts["payload_boundary"],
         "max_key_tick": max_key_tick,

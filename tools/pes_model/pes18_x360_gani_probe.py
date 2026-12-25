@@ -130,19 +130,21 @@ def _decode_channel(data: bytes, channel: dict[str, Any], frames: int,
         keys = []
         frame = 0
         keys.append({"frame": frame, **_read_packed_quaternion(reader, size)})
-        terminal_form = "payload_boundary"
-        while frame < frames * CANDIDATE_TICKS_PER_FRAME and reader.remaining >= 8:
+        terminal_form = "static_single_key"
+        while frame < frames * CANDIDATE_TICKS_PER_FRAME:
+            # A delta byte is meaningful only when a complete following packed
+            # quaternion could fit. Otherwise these are trailing alignment/
+            # padding bits, not an observed zero-delta terminator.
+            if reader.remaining < 8 + key_bits:
+                terminal_form = "static_single_key" if len(keys) == 1 else "payload_boundary"
+                break
             step = reader.read(8)
             if step == 0:
                 terminal_form = "zero_delta_terminal"
                 break
-            if reader.remaining < key_bits:
-                terminal_form = "payload_boundary"
-                break
             frame += step
             keys.append({"frame": frame, **_read_packed_quaternion(reader, size)})
-        if len(keys) == 1 and reader.remaining < 8 and terminal_form == "payload_boundary":
-            terminal_form = "static_single_key"
+            terminal_form = "payload_boundary"
         return {"key_count": len(keys), "keys": keys, "terminal_form": terminal_form}
 
     components = VECTOR_COMPONENTS.get(kind)
@@ -168,15 +170,18 @@ def _decode_channel(data: bytes, channel: dict[str, Any], frames: int,
     keys = [{"frame": 0, **read_value(0)}]
     pos = value_bytes
     frame = 0
-    terminal_form = "static_single_key" if pos >= len(data) else "payload_boundary"
-    while frame < frames * CANDIDATE_TICKS_PER_FRAME and pos < len(data):
+    terminal_form = "static_single_key"
+    while frame < frames * CANDIDATE_TICKS_PER_FRAME:
+        # Require the delta byte plus one complete following value before
+        # interpreting the byte as a key delta. A short trailing zero byte is
+        # indistinguishable from padding and remains a bounded payload tail.
+        if len(data) - pos < 1 + value_bytes:
+            terminal_form = "static_single_key" if len(keys) == 1 else "payload_boundary"
+            break
         step = data[pos]
         pos += 1
         if step == 0:
             terminal_form = "zero_delta_terminal"
-            break
-        if pos + value_bytes > len(data):
-            terminal_form = "payload_boundary"
             break
         frame += step
         keys.append({"frame": frame, **read_value(pos)})

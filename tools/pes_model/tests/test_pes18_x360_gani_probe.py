@@ -65,6 +65,33 @@ class X360GaniProbeTests(unittest.TestCase):
         self.assertEqual(result["summary"]["preserved_non_finite_raw_marker_counts"],
                          {"0x7E00": 1})
 
+    def test_one_packed_quaternion_does_not_treat_alignment_bits_as_zero_delta(self):
+        result = parse_gani(
+            synthetic_gani(0, 12, bytes(6)),
+            "single-packed-quaternion.gani",
+        )
+        channel = result["channels"][0]
+        self.assertEqual(channel["key_count"], 1)
+        self.assertEqual(channel["terminal_form"], "static_single_key")
+
+    def test_short_zero_tail_after_vector_key_is_padding_not_delta(self):
+        result = parse_gani(
+            synthetic_gani(3, 16, bytes.fromhex("003c003c003c00")),
+            "short-zero-tail.gani",
+        )
+        channel = result["channels"][0]
+        self.assertEqual(channel["key_count"], 1)
+        self.assertEqual(channel["terminal_form"], "static_single_key")
+
+    def test_short_zero_tail_after_animated_vector_is_payload_boundary(self):
+        result = parse_gani(
+            synthetic_gani(3, 16, bytes.fromhex("003c003c003c0500400040004000")),
+            "animated-short-zero-tail.gani",
+        )
+        channel = result["channels"][0]
+        self.assertEqual(channel["key_count"], 2)
+        self.assertEqual(channel["terminal_form"], "payload_boundary")
+
     def test_decodes_tick_deltas_and_stops_after_terminal_bracket(self):
         payload = bytes.fromhex(
             "003c003c003c5a0040004000400a00420042004205004400440044"
