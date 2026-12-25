@@ -856,7 +856,7 @@ public final class KxMusicOverlay {
         card.setForeground(new ArtworkCornerGlowDrawable(dp(14), 0x00000000, artworkAccent));
         // Paksa sinkronisasi awal: panel baru harus ikut warna artwork meski lagunya belum berganti.
         lastPanelArtworkAccent = ~artworkAccent;
-        card.setElevation(dp(12));
+        card.setElevation(dp(5));
         card.setClipToOutline(true);
 
         // Panel mandiri dari tombol luar juga memakai layout penuh seperti referensi mobile.
@@ -1944,14 +1944,9 @@ public final class KxMusicOverlay {
             @Override public void onStopTrackingTouch(SeekBar s) { }
         });
         r.addView(vol, new LinearLayout.LayoutParams(0, dp(32), 1f));
-        TextView eqButton = ui.single("EQ", 12, ui.TEXT, true);
-        eqButton.setGravity(Gravity.CENTER);
+        TextView eqButton = ui.design().textButton("EQ", false);
+        eqButton.setTextSize(12);
         eqButton.setPadding(dp(9), dp(5), dp(9), dp(5));
-        GradientDrawable eqBg = new GradientDrawable();
-        eqBg.setColor(ui.PANEL);
-        eqBg.setStroke(dp(1), ui.ACCENT);
-        eqBg.setCornerRadius(dp(8));
-        eqButton.setBackground(eqBg);
         eqButton.setOnClickListener(v -> showEqualizerDialog());
         r.addView(eqButton, new LinearLayout.LayoutParams(dp(44), dp(32)));
         return r;
@@ -2106,11 +2101,10 @@ public final class KxMusicOverlay {
     }
 
     private void styleEqualizerPresetChip(TextView chip, boolean selected) {
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(selected ? KxUi.alpha(ui.ACCENT, 0.14f) : ui.PANEL);
-        bg.setStroke(Math.max(1, dp(selected ? 2 : 1)), selected ? ui.ACCENT : ui.LINE);
-        bg.setCornerRadius(dp(9));
-        chip.setBackground(bg);
+        chip.setBackground(ui.design().surface(
+                selected ? KxUi.alpha(ui.ACCENT, 0.12f) : ui.PANEL2,
+                KxDesignSystem.CONTROL_RADIUS,
+                selected ? ui.ACCENT : ui.LINE));
         chip.setTextColor(selected ? ui.ACCENT : ui.TEXT);
     }
 
@@ -2385,11 +2379,10 @@ public final class KxMusicOverlay {
     }
 
     private TextView smallBtn(String s) {
-        TextView b = ui.single(s, 12.5f, ui.TEXT, false);
-        b.setGravity(Gravity.CENTER);
-        b.setPadding(dp(10), 0, dp(10), 0);
-        b.setBackground(ui.rect(ui.PANEL2, 10, ui.LINE));
-        return b;
+        TextView button = ui.design().textButton(s, false);
+        button.setTextSize(12);
+        button.setPadding(dp(10), 0, dp(10), 0);
+        return button;
     }
 
     private void timer() {
