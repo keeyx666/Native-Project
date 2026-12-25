@@ -865,7 +865,7 @@ public final class KxMusicOverlay {
         boolean fullScreenPlayer = standalone || a instanceof KxMusicPanelActivity
                 || land || (restorePanelAfterRotation && fullScreenPanel);
         fullScreenPanel = fullScreenPlayer;
-        compactPanel = !fullScreenPlayer || land;
+        compactPanel = !fullScreenPlayer;
         int[] in = insets();
         int safeWidth = Math.max(1, w - in[0] - in[2]);
         int safeHeight = Math.max(1, hgt - in[1] - in[3]);
@@ -984,7 +984,7 @@ public final class KxMusicOverlay {
             playerColumn.setPadding(dp(5), 0, dp(7), dp(4));
             playerColumn.addView(top, new LinearLayout.LayoutParams(-1, -2));
             playerColumn.addView(outputStatusRow(true), lp(-1, -2, 0, 6, 0, 2));
-            playerColumn.addView(playerModelPicker(true), lp(-1, -2, 0, 4, 0, 2));
+            playerColumn.addView(playerModelPicker(false), lp(-1, -2, 0, 4, 0, 2));
             playerScroll.addView(playerColumn);
 
             body.addView(playerScroll, new LinearLayout.LayoutParams(0, -1, 0.46f));

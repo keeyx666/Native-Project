@@ -982,7 +982,15 @@ public final class GameShell {
 
         LinearLayout brand = ui.vbox();
         brand.setGravity(Gravity.CENTER_VERTICAL);
-        brand.addView(logoText(20));
+        LinearLayout lockup = ui.hbox();
+        lockup.setGravity(Gravity.CENTER_VERTICAL);
+        ImageView appMark = new ImageView(a);
+        appMark.setImageResource(VipStatus.active(a)
+                ? R.drawable.keeyx_icon_vip : R.drawable.keeyx_icon_regular);
+        appMark.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        lockup.addView(appMark, new LinearLayout.LayoutParams(ui.dp(27), ui.dp(27)));
+        lockup.addView(logoText(20), new LinearLayout.LayoutParams(-2, -2));
+        brand.addView(lockup, new LinearLayout.LayoutParams(-2, -2));
         TextView tagline = ui.single("Your Football, Your Control.", 8.5f, ui.MUTED, false);
         tagline.setLetterSpacing(0.06f);
         brand.addView(tagline, new LinearLayout.LayoutParams(-2, -2));
