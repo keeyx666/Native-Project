@@ -3,7 +3,7 @@ package com.keey.x;
 /**
  * Output-device classification and EQ headroom compensation.
  *
- * Compensation follows the user's positive EQ peak and is capped at +6 dB.
+ * Compensation follows the user's positive EQ peak and is capped at +3 dB.
  * A flat curve receives no extra gain, avoiding a fixed loudness jump on every new track.
  * The same rule is used for phone speakers, BT speakers, battery speakers, TWS and headsets.
  */
