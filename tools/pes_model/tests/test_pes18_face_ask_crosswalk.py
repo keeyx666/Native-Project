@@ -1,3 +1,4 @@
+import csv
 import json
 import unittest
 from pathlib import Path
@@ -120,6 +121,43 @@ class FaceAskCrosswalkTests(unittest.TestCase):
                 if row["name"] == "skf_jaw"
             ),
         )
+
+    def test_phase400_committed_snapshot_has_exact_indices_and_unmatched_rows(self):
+        snapshot = DATA / "PHASE400_PLAYER_100117_FACE_DT13_ASK_FRIG_CROSSWALK.csv"
+        with snapshot.open("r", encoding="utf-8", newline="") as stream:
+            rows = list(csv.DictReader(stream))
+
+        exact = [row for row in rows if row["mapping_class"] == "exact_name_match"]
+        ask_only = [row for row in rows if row["mapping_class"] == "ask_only_no_exact_face_palette_name"]
+        face_only = [row for row in rows if row["mapping_class"] == "face_model_only_no_ask_track"]
+        anchors = [row for row in rows if row["mapping_class"] == "body_skeleton_anchor"]
+        root = [row for row in rows if row["mapping_class"] == "root_motion_not_skin_bone"]
+
+        self.assertEqual(len(rows), 41)
+        self.assertEqual(len(exact), 29)
+        self.assertEqual(len(ask_only), 2)
+        self.assertEqual(len(face_only), 2)
+        self.assertEqual(len(anchors), 7)
+        self.assertEqual(len(root), 1)
+
+        by_ask = {row["ask_bone_name"]: row for row in exact}
+        self.assertEqual(by_ask["skf_jaw"]["ask_bone_index"], "1")
+        self.assertEqual(by_ask["skf_jaw"]["model_palette_index"], "7")
+        self.assertEqual(by_ask["skf_lip_b_l"]["model_palette_index"], "34")
+        self.assertEqual(by_ask["skf_lip_b_c"]["model_palette_index"], "37")
+        self.assertEqual(by_ask["skf_eyelid_t_r"]["channel_indices"], "29")
+        self.assertEqual(by_ask["skf_lip_s_r"]["channel_indices"], "55;56")
+
+        self.assertEqual(
+            {row["ask_bone_name"] for row in ask_only},
+            {"skf_head", "NMdriverB"},
+        )
+        self.assertEqual(
+            {row["model_palette_name"] for row in face_only},
+            {"skf_lip_volume", "skf_doublechin"},
+        )
+        self.assertEqual(root[0]["channel_indices"], "0;1")
+        self.assertEqual(root[0]["mapping_class"], "root_motion_not_skin_bone")
 
     def test_rejects_incomplete_frig_channel_coverage(self):
         with self.assertRaises(FaceAskCrosswalkError):
