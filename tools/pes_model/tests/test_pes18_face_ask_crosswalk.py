@@ -197,6 +197,23 @@ class FaceAskCrosswalkTests(unittest.TestCase):
         with self.assertRaisesRegex(FaceAskCrosswalkError, "not a subset"):
             build_crosswalk(bad, self.frig_rows, self.summary, self.frig_bytes)
 
+    def test_rejects_duplicate_frig_channel_and_ask_parent_cycle(self):
+        duplicate_channel = [dict(row) for row in self.frig_rows]
+        duplicate_channel[-1]["channel_index"] = duplicate_channel[-2]["channel_index"]
+        with self.assertRaisesRegex(FaceAskCrosswalkError, "channel indices"):
+            build_crosswalk(self.face_audit, duplicate_channel, self.summary, self.frig_bytes)
+
+        cyclic = [dict(row) for row in self.frig_rows]
+        for row in cyclic:
+            if row["ask_bone_index"] == "0":
+                row["ask_parent_index"] = "1"
+                row["ask_parent_name"] = "skf_jaw"
+            elif row["ask_bone_index"] == "1":
+                row["ask_parent_index"] = "0"
+                row["ask_parent_name"] = "skf_head"
+        with self.assertRaisesRegex(FaceAskCrosswalkError, "parent cycle"):
+            build_crosswalk(self.face_audit, cyclic, self.summary, self.frig_bytes)
+
 
 if __name__ == "__main__":
     unittest.main()
