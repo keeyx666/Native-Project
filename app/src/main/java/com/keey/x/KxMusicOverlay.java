@@ -1474,6 +1474,8 @@ public final class KxMusicOverlay {
         LinearLayout identity = col();
         identity.setGravity(Gravity.CENTER_VERTICAL);
         outLabel = ui.text("Speaker HP", 11.5f, ui.TEXT, true);
+        outLabel.setSingleLine(true);
+        outLabel.setEllipsize(android.text.TextUtils.TruncateAt.END);
         identity.addView(outLabel);
         outMeta = ui.text("OUTPUT INTERNAL", 9, ui.MUTED, true);
         identity.addView(outMeta, lp(-1, -2, 0, 1, 0, 0));
@@ -1535,12 +1537,12 @@ public final class KxMusicOverlay {
                 : "headset".equals(type) ? "KABEL / USB · HEADSET" : "OUTPUT INTERNAL";
         if (outMeta != null) outMeta.setText(kind);
 
-        // Show a stable BT field for Bluetooth routes. A dash means Android/device
-        // doesn't publish a battery percentage; never substitute the phone battery.
-        batIcon.setVisibility(bluetooth ? View.VISIBLE : View.GONE);
-        batLabel.setVisibility(bluetooth ? View.VISIBLE : View.GONE);
-        batLabel.setText(bluetooth ? "BT " + (o.battery >= 0 ? o.battery + "%" : "—") : "");
-        batLabel.setTextColor(o.battery >= 0 && o.battery <= 20 ? 0xFFFF6464 : ui.MUTED);
+        // No battery badge at all when the audio peripheral doesn't publish its level.
+        boolean hasBattery = bluetooth && AudioOutputDevicePolicy.hasBatteryLevel(o.battery);
+        batIcon.setVisibility(hasBattery ? View.VISIBLE : View.GONE);
+        batLabel.setVisibility(hasBattery ? View.VISIBLE : View.GONE);
+        batLabel.setText(hasBattery ? "BT " + o.battery + "%" : "");
+        batLabel.setTextColor(hasBattery && o.battery <= 20 ? 0xFFFF6464 : ui.MUTED);
 
         if (bluetooth && KxAudioOut.btPermissionMissing(a)
                 && !prefs().getBoolean("bt_asked", false) && android.os.Build.VERSION.SDK_INT >= 31) {
