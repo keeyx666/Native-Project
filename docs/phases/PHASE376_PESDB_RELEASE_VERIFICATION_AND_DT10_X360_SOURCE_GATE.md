@@ -76,3 +76,40 @@ Before decoding or publishing a PES18 X360 database pack:
 - Android Release discovery, ZIP validation, private installation path, and exact ID+serial lookup: **implemented and unit/tooling-tested**; physical-device end-to-end smoke test remains outstanding.
 - PES18 X360 EDIT identity/team/roster and EDIT player-detail parsing: **separate existing work; do not conflate with DT10**.
 - Verified `dt10_x36.cpk` source and DT10 payload extraction/schema validation: **blocked on obtaining the actual X360 source file**.
+
+## Superseding source update — 25 December 2026 (KeeyX-Claude)
+
+The source-search result above is historical as of 24 December. The live Release was updated on 25 December and now includes direct dt00_x36.cpk, dt10_x36.cpk, dt11_x36.cpk, dt12_x36.cpk, dt13_x36.cpk, dt15_x36.cpk, dt16_x36.cpk, dt17_x36.cpk, dt18_x36.cpk, dt19_x36.cpk, dt20_bra_x36.cpk, dt20_use_x36.cpk, and dt30_x36.cpk assets. These are additional to the previously catalogued direct DT CPKs. The live Release now has **27 direct dt*.cpk assets**. This addendum supersedes the earlier statement that the DT10 source was unavailable.
+
+### Direct DT Release TOC inventory
+
+- Workflow: [PES18 direct DT CPK inventory (new), run 51778505521](https://github.com/keeyx666/Native-Project/actions/runs/51778505521) — **SUCCESS**.
+- All 13 newly uploaded direct DT CPK files matched the live Release size and SHA-256 metadata.
+- All 13 CPK directory TOCs passed the strict schema gate: 13 parsed, 0 partial, 0 rejected.
+- The 13-file inventory found ten exact common/etc/pesdb/*.bin paths in DT10, and 5,248 path candidates across the selected new sources for animation/skeleton discovery. Candidate file names are discovery evidence, not payload validation.
+- DT13's parsed TOC includes 372 animation/skeleton path candidates, including AnimeTable, body .mtar, face .gani, .ask, and .frig entries. No animation clip or rig has been semantically or runtime validated by the TOC scan alone.
+- The direct-DT inventory workflow never downloads or scans content.rar, ZIP patch archives, STFS containers, or game APKs.
+
+### DT10 direct database payload audit
+
+- Workflow: [PES18 DT10 database payload and record-alignment audit, run 51779430506](https://github.com/keeyx666/Native-Project/actions/runs/51779430506) — **SUCCESS**.
+- Source: dt10_x36.cpk, 1,105,920 bytes, SHA-256 c28ff1ca2f850205c36bb1655c94a687afeb5e96e5402ae122b0ce58cc6e965c.
+- The CPK directory has a validated CpkTocInfo schema with 136 entries. Ten exact database entries under common/etc/pesdb/ were read using bounded CPK ranges and decoded through the WESYS wrapper. Stored and decoded SHA-256 values are recorded in CI artifact pes18-dt10-pesdb-payload-audit (artifact ID 17846456601). The artifact contains metadata only; extracted game-data binaries are not uploaded.
+- The ten extracted paths are Coach.bin, Competition.bin, CompetitionEntry.bin, CompetitionRegulation.bin, Player.bin, PlayerAssignment.bin, Stadium.bin, Tactics.bin, TacticsFormation.bin, and Team.bin.
+- The core identity records are consistent as X360 big-endian at prefix offset zero:
+  - Player.bin: 12,354 records x 192 bytes; 12,354 unique IDs, ID range 745–378,578; no duplicate IDs, missing names, or UTF-8 replacement records.
+  - Team.bin: 476 records x 1,400 bytes; 476 unique IDs, ID range 1–5,189; no duplicate IDs, missing names, or UTF-8 replacement records.
+  - PlayerAssignment.bin: 12,869 records x 16 bytes; 12,218 unique players, 474 unique teams, 12,869 unique player/team links, zero duplicate links, zero zero-valued identity words, and zero missing player/team references.
+- The first three 32-bit assignment words are checked as big-endian entry/player/team identity fields. The fourth word remains opaque and is not interpreted. This audit validates the identity links and the tested record boundaries; it does not validate every player attribute field, coach/competition/tactics table schema, or complete game semantics.
+- No prefix bytes were stripped, no record rows were edited, no player attributes were promoted, and no DT10 data was imported into an active career save.
+
+### Selective integration from KeeyX-PES-New
+
+The branch is substantially diverged from KeeyX-Claude, so no blind full-branch merge was performed. The following direct-DT research tools, focused tests, and direct-source workflow were selectively integrated into KeeyX-Claude: model census/struct-array probes, player-suit/face-hair/boots diagnostics, animation-skeleton inventory, material diagnostics, DT36 crosswalk/prefix/structural probes, and DT90 animation debug reference audit. The model-census workflow was adapted to trigger on KeeyX-Claude. No content.rar workflow or seven-part RAR source path was integrated.
+
+### Remaining source gates
+
+1. Schema-validate the remaining seven DT10 tables (Coach, Competition, CompetitionEntry, CompetitionRegulation, Stadium, Tactics, and TacticsFormation) independently before using them.
+2. Validate player attribute offsets/semantics against a trusted X360 schema or independently corroborated source; do not infer attributes from numeric proximity or the eFootball PESDB crosswalk.
+3. Decode bounded DT13 animation/skeleton payloads and validate their structure, track mapping, and matching rig before claiming animation support.
+4. Keep the source-only identity audit separate from KeeyX career import until a versioned, tested conversion contract exists.
