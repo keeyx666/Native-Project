@@ -240,7 +240,11 @@ public final class KxWorldChatScreen {
                     JSONArray rows = api.messages(token, selectedRoom, cursor);
                     main.post(() -> {
                         loading = false;
-                        if (detached || !room.equals(selectedRoom)) return;
+                        if (detached) return;
+                        if (!room.equals(selectedRoom)) {
+                            loadMessages();
+                            return;
+                        }
                         appendMessages(rows);
                         status.setText("● Terhubung  •  Pesan tersimpan di server");
                         sendButton.setEnabled(true);
@@ -260,6 +264,10 @@ public final class KxWorldChatScreen {
 
         private void appendMessages(JSONArray rows) {
             if (rows == null) return;
+            if (rows.length() > 0) {
+                View emptyState = messageList.findViewWithTag("kx-world-chat-empty");
+                if (emptyState != null) messageList.removeView(emptyState);
+            }
             boolean nearBottom = scroll.getChildCount() == 0
                     || scroll.getScrollY() + scroll.getHeight() >= scroll.getChildAt(0).getHeight() - ui.dp(80);
             for (int i = 0; i < rows.length(); i++) {
@@ -272,6 +280,7 @@ public final class KxWorldChatScreen {
             }
             if (messageList.getChildCount() == 0) {
                 TextView empty = label("Belum ada pesan. Jadilah yang pertama menyapa!", 14, ui.MUTED, false);
+                empty.setTag("kx-world-chat-empty");
                 empty.setGravity(Gravity.CENTER);
                 empty.setPadding(ui.dp(12), ui.dp(36), ui.dp(12), ui.dp(36));
                 messageList.addView(empty);
