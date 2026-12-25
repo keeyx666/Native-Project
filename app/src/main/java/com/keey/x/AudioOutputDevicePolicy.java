@@ -1,8 +1,8 @@
 package com.keey.x;
 
-/** Pure output-device classification and safe Bluetooth speaker loudness compensation rules. */
+/** Pure output-device classification and bounded EQ loudness compensation rules. */
 public final class AudioOutputDevicePolicy {
-    private static final int BLUETOOTH_SPEAKER_BOOST_MB = 600; // +6 dB; capped compensation for BT speakers.
+    private static final int EQ_MAKEUP_GAIN_MB = 600; // +6 dB ceiling for every output route.
     private AudioOutputDevicePolicy() { }
 
     public static String classifyBluetooth(String name, boolean bleSpeaker, boolean bleHeadset,
@@ -25,9 +25,9 @@ public final class AudioOutputDevicePolicy {
     }
 
     /**
-     * Bounded loudness make-up when EQ bands are adjusted. Applies to every output route, including
-     * battery-powered BT speakers, TWS and wired/Bluetooth headsets. A speaker route
-     * may use the full 6 dB ceiling; personal listening devices are capped at 3 dB.
+     * Bounded EQ loudness make-up applied consistently to every route: phone speaker,
+     * Bluetooth speakers, battery-powered speakers, TWS, and wired/Bluetooth headsets.
+     * The route argument remains for API compatibility; it no longer changes the ceiling.
      */
     public static int equalizerMakeupGainMb(boolean equalizerEnabled, int[] gainsDb,
                                             boolean bluetoothSpeakerRoute) {
@@ -35,13 +35,12 @@ public final class AudioOutputDevicePolicy {
         int magnitudeSum = 0;
         for (int gain : gainsDb) magnitudeSum += Math.abs(Math.max(-12, Math.min(12, gain)));
         int averageAdjustmentDb = Math.round(magnitudeSum / (float) gainsDb.length);
-        int ceiling = bluetoothSpeakerRoute ? BLUETOOTH_SPEAKER_BOOST_MB : 300;
-        return Math.max(0, Math.min(ceiling, averageAdjustmentDb * 100));
+        return Math.max(0, Math.min(EQ_MAKEUP_GAIN_MB, averageAdjustmentDb * 100));
     }
 
     /** Backward-compatible route helper retained for existing policy callers/tests. */
     public static int bluetoothSpeakerGainMb(boolean equalizerEnabled, boolean bluetoothSpeakerRoute) {
-        return equalizerEnabled && bluetoothSpeakerRoute ? BLUETOOTH_SPEAKER_BOOST_MB : 0;
+        return equalizerEnabled && bluetoothSpeakerRoute ? EQ_MAKEUP_GAIN_MB : 0;
     }
 
     private static String normalized(String name) {
