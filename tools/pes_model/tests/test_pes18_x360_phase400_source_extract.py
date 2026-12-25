@@ -63,7 +63,7 @@ class Phase400SourceExtractTests(unittest.TestCase):
                     "file_size": 8, "extract_size": 8, "file_offset": index * 8,
                     "absolute_offset": 2048 + index * 8, "sha256_stored": "a" * 64,
                 })
-            for name, suffix, offset in (("anim", "ask", 2000), ("render", "ask", 2008), ("rig", "frig", 2016)):
+            for name, suffix, offset in (("face_anim_skel", "ask", 2000), ("face_render_skel", "ask", 2008), ("face_skel", "frig", 2016)):
                 rows.append({
                     "path": f"common/anime/FoxAnim/Face/CharacterAssets/{name}.{suffix}",
                     "file_size": 8, "extract_size": 8, "file_offset": offset,
