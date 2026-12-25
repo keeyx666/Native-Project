@@ -132,12 +132,20 @@ public final class KxDesignSystem {
     }
 
     public LinearLayout section(String heading, String trailing) {
+        // Every menu/tab uses the same raised stadium panel instead of loose headings
+        // floating over the page. This makes independent screen builders share one visual grid.
         LinearLayout section = group();
+        section.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14));
+        section.setBackground(surface(ui.PANEL, CARD_RADIUS, ui.LINE));
+        if (!ui.lite) section.setElevation(ui.dp(2));
         section.addView(header(heading, trailing));
         View rule = new View(ui.a);
-        rule.setBackgroundColor(KxUi.alpha(ui.LINE, 0.88f));
+        rule.setBackground(new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
+                new int[]{KxUi.alpha(ui.ACCENT, 0.62f),
+                        KxUi.alpha(ui.LINE, 0.54f), KxUi.alpha(ui.LINE, 0.16f)}));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, Math.max(1, ui.dp(1)));
         lp.topMargin = ui.dp(9);
+        lp.bottomMargin = ui.dp(10);
         section.addView(rule, lp);
         return section;
     }
