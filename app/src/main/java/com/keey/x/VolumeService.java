@@ -69,11 +69,12 @@ public class VolumeService extends Service {
     private KxIconView muteIcon;
     private TextView volumeValue;
     private boolean mutedBeforePanel;
+    // Declare state before callbacks that read it to avoid Java's illegal forward-reference rule.
+    private boolean open = false;
+    private boolean ready = false;
     private final Runnable playbackDockSync = () -> { if (ready) updateMusicDock(); };
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable collapse = new Runnable() { public void run() { setOpen(false); } };
-    private boolean open = false;
-    private boolean ready = false;
     private int lastWidth = 0, lastHeight = 0;
     private final SharedPreferences.OnSharedPreferenceChangeListener listener =
             new SharedPreferences.OnSharedPreferenceChangeListener() {
