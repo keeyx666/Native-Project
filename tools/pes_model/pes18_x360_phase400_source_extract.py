@@ -163,8 +163,8 @@ def extract_phase400_sources(
     toc_offset = header.get("TocOffset")
     if not isinstance(content_offset, int) or not isinstance(toc_offset, int):
         raise Phase400SourceError("DT13 CPK header lacks integer content/TOC offsets")
-    if not (0 <= content_offset < toc_offset <= archive_size):
-        raise Phase400SourceError("DT13 content/TOC boundaries are invalid")
+    if not (0 <= content_offset < archive_size and 0 <= toc_offset < archive_size):
+        raise Phase400SourceError("DT13 ContentOffset/TocOffset is outside CPK bounds")
     content_base = min(content_offset, toc_offset)
 
     expected_rows = source_inventory_rows(inventory_csv)
