@@ -169,7 +169,6 @@ public final class GameScreens implements GameShell.Renderer {
                 case "players/Pemain": return playersTable();
                 case "database/Data Pack": return dataPack();
                 case "mods/Mod PES": return modPes();
-                case "mods/Aset 3D": return KxBodyAssetsScreen.build(a, ui);
                 case "tactics/Taktik": return tacticsScreen();
                 case "hist/Riwayat": return honors();
                 case "hist/Penghargaan": host.career().showHistory(); return null;
@@ -207,7 +206,6 @@ public final class GameScreens implements GameShell.Renderer {
                 case "settings/Save": return saveManager();
                 case "settings/VIP": return vipScreen();
                 case "settings/Tampilan": return displaySettings();
-                case "settings/Aset": return KxBodyAssetsScreen.build(a, ui);
                 case "settings/Tema": return themeSettings();
                 case "settings/Musik": return musicScreen();
                 case "settings/Tombol volume": return volumeScreen();

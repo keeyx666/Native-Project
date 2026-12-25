@@ -186,21 +186,30 @@ music_ok = (
 )
 check("splash, floating volume and music controls are wired", splash_ok and volume_ok and music_ok)
 
-# Secondary native surfaces: asset download, 3D preview, appearance editor and music panel.
-body_screen_path = ROOT / "app/src/main/java/com/keey/x/KxBodyAssetsScreen.java"
-body_screen = body_screen_path.read_text(errors="ignore") if body_screen_path.exists() else ""
-body_downloader_path = ROOT / "app/src/main/java/com/keey/x/KxBodyV11AssetDownloader.java"
-body_downloader = body_downloader_path.read_text(errors="ignore") if body_downloader_path.exists() else ""
-body_assets_ok = (
-    "KxBodyV11AssetDownloader.download(activity" in body_screen
-    and "KxBodyV11AssetDownloader.isVerified(activity)" in body_screen
-    and "action.setText(Lang.t(\"Coba lagi\"))" in body_screen
-    and "action.setEnabled(true)" in body_screen
-    and "EXPECTED_SHA256.equals(sha256(partial))" in body_downloader
-    and "done != EXPECTED_BYTES" in body_downloader
-    and "partial.renameTo(target)" in body_downloader
+# Body v11 is not exposed while its current release asset is unavailable.
+body_paths = [
+    "app/src/main/java/com/keey/x/KxBodyAssetsScreen.java",
+    "app/src/main/java/com/keey/x/KxBodyV11AssetDownloader.java",
+    "app/src/main/java/com/keey/x/BodyMaterialAsset.java",
+    "app/src/main/java/com/keey/x/BodyMaterialCatalog.java",
+    "app/src/main/assets/asset-packs/body-global-model-v11.json",
+    "app/src/test/java/com/keey/x/BodyMaterialAssetTest.java",
+    "app/src/test/resources/body-v11/material-fixture.json",
+]
+game_shell_path = ROOT / "app/src/main/java/com/keey/x/GameShell.java"
+game_shell_source = game_shell_path.read_text(errors="ignore") if game_shell_path.exists() else ""
+game_screens_path = ROOT / "app/src/main/java/com/keey/x/GameScreens.java"
+game_screens_source = game_screens_path.read_text(errors="ignore") if game_screens_path.exists() else ""
+settings_tabs = re.search(r'case "settings": return new String\\[\\]\\{([^}]*)\\};', game_shell_source)
+mods_tabs = re.search(r'case "mods": return new String\\[\\]\\{([^}]*)\\};', game_shell_source)
+body_removed = (
+    all(not (ROOT / path).exists() for path in body_paths)
+    and settings_tabs is not None and '"Aset"' not in settings_tabs.group(1)
+    and mods_tabs is not None and '"Aset 3D"' not in mods_tabs.group(1)
+    and 'case "mods/Aset 3D"' not in game_screens_source
+    and 'case "settings/Aset"' not in game_screens_source
 )
-check("Body v11 download action retries and verifies archive integrity", body_assets_ok)
+check("Body v11 download feature removed from app and navigation", body_removed)
 
 glb_path = ROOT / "app/src/main/java/com/keey/x/KxGlbViewerActivity.java"
 glb_source = glb_path.read_text(errors="ignore") if glb_path.exists() else ""
