@@ -2,8 +2,11 @@ import struct
 import unittest
 from tools.pes_model.pes18_x360_gani_probe import GaniProbeError, MAGIC, parse_gani
 
-def synthetic_gani() -> bytes:
-    data = bytearray(0xBC)
+
+def synthetic_gani(channel_type=1, value_size=32, payload=None) -> bytes:
+    if payload is None:
+        payload = struct.pack("<f", 0.25)
+    data = bytearray(0xB8 + len(payload))
     struct.pack_into(">III", data, 0, MAGIC, 0x20, len(data))
     data[0x50:0x56] = b"MOTION"
     struct.pack_into(">I", data, 0x90, 1)
@@ -12,9 +15,10 @@ def synthetic_gani() -> bytes:
     struct.pack_into(">I", data, 0xA4, 24)
     struct.pack_into(">I", data, 0xA8, 0x11223344)
     data[0xAC] = 1
-    struct.pack_into(">IhBB", data, 0xB0, 8, 0, 1, 32)
-    struct.pack_into("<f", data, 0xB8, 0.25)
+    struct.pack_into(">IhBB", data, 0xB0, 8, 0, channel_type, value_size)
+    data[0xB8:] = payload
     return bytes(data)
+
 
 class X360GaniProbeTests(unittest.TestCase):
     def test_parses_bounded_track_and_float_channel(self):
@@ -23,8 +27,38 @@ class X360GaniProbeTests(unittest.TestCase):
         self.assertEqual(result["motion"]["channel_count"], 1)
         self.assertEqual(result["summary"]["channel_type_counts"], {"FLOAT": 1})
         self.assertEqual(result["channels"][0]["key_count"], 1)
+        self.assertEqual(result["channels"][0]["terminal_form"], "static_single_key")
+        self.assertEqual(result["channels"][0]["keys"][0]["value"], [0.25])
+        self.assertEqual(result["channels"][0]["keys"][0]["component_status"], ["finite"])
+        self.assertEqual(result["channels"][0]["keys"][0]["component_raw_hex"], ["0000803e"])
         self.assertEqual(result["scope"]["asset_family"], "unclassified_gani_payload")
         self.assertFalse(result["summary"]["face_rig_mapped"])
+
+    def test_preserves_exact_fd36_half_float_marker_as_null_with_raw_provenance(self):
+        result = parse_gani(
+            synthetic_gani(3, 16, bytes.fromhex("003c36fd003c")),
+            "Animations/Add/add_ago_open.gani",
+        )
+        channel = result["channels"][0]
+        key = channel["keys"][0]
+        self.assertEqual(key["value"], [1.0, None, 1.0])
+        self.assertEqual(key["component_status"],
+                         ["finite", "non_finite_preserved", "finite"])
+        self.assertEqual(key["component_raw_hex"], ["003c", "36fd", "003c"])
+        self.assertEqual(key["component_raw_bits_hex"], ["0x3C00", "0xFD36", "0x3C00"])
+        self.assertEqual(key["component_data_offsets"], [0xB8, 0xBA, 0xBC])
+        self.assertEqual(result["summary"]["preserved_non_finite_component_count"], 1)
+        self.assertEqual(result["summary"]["preserved_non_finite_raw_marker_counts"],
+                         {"0xFD36": 1})
+
+    def test_rejects_unrecognized_half_float_nonfinite_marker(self):
+        with self.assertRaisesRegex(GaniProbeError, "unrecognized non-finite half-float raw marker"):
+            parse_gani(synthetic_gani(3, 16, bytes.fromhex("003c007c003c")), "unknown-inf.gani")
+
+    def test_rejects_float32_nan_even_when_low_half_looks_like_fd36(self):
+        payload = struct.pack("<f", float("nan"))
+        with self.assertRaisesRegex(GaniProbeError, "non-finite float32 scalar"):
+            parse_gani(synthetic_gani(1, 32, payload), "float32-nan.gani")
 
     def test_rejects_declared_size_mismatch(self):
         data = bytearray(synthetic_gani())
@@ -37,6 +71,7 @@ class X360GaniProbeTests(unittest.TestCase):
         data[0x50:0x56] = b"XXXXXX"
         with self.assertRaises(GaniProbeError):
             parse_gani(bytes(data), "bad.gani")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -82,19 +82,43 @@ def _read_packed_quaternion(reader: BitReader, bit_size: int) -> dict[str, Any]:
     }
 
 
-def _read_half_or_float(data: bytes, offset: int, width: int) -> float:
-    if width == 2:
-        value = struct.unpack_from("<e", data, offset)[0]
-    elif width == 4:
-        value = struct.unpack_from("<f", data, offset)[0]
-    else:
+def _read_half_or_float(data: bytes, offset: int, width: int) -> dict[str, Any]:
+    if width not in (2, 4):
         raise GaniProbeError(f"unsupported vector scalar width: {width}")
-    if not math.isfinite(value):
-        raise GaniProbeError("non-finite scalar in animation channel")
-    return float(value)
+    raw = data[offset:offset + width]
+    if len(raw) != width:
+        raise GaniProbeError("scalar read exceeds its bounded channel payload")
+    raw_bits = int.from_bytes(raw, "little", signed=False)
+    if width == 2:
+        value = struct.unpack("<e", raw)[0]
+        if not math.isfinite(value):
+            # This one source marker is retained as an explicit null. No other
+            # NaN/Inf bit pattern is accepted or silently normalized.
+            if raw_bits != 0xFD36:
+                raise GaniProbeError(
+                    f"unrecognized non-finite half-float raw marker 0x{raw_bits:04X}"
+                )
+            return {
+                "value": None,
+                "status": "non_finite_preserved",
+                "raw_hex": raw.hex(),
+                "raw_bits_hex": "0xFD36",
+            }
+    else:
+        value = struct.unpack("<f", raw)[0]
+        if not math.isfinite(value):
+            raise GaniProbeError(
+                f"non-finite float32 scalar with raw bits 0x{raw_bits:08X}"
+            )
+    return {
+        "value": float(value),
+        "status": "finite",
+        "raw_hex": raw.hex(),
+        "raw_bits_hex": f"0x{raw_bits:0{width * 2}X}",
+    }
 
 
-def _decode_channel(data: bytes, channel: dict[str, Any], frames: int) -> dict[str, Any]:
+def _decode_channel(data: bytes, channel: dict[str, Any], frames: int,\n                    source_offset: int = 0) -> dict[str, Any]:
     kind = channel["type"]
     size = channel["value_size"]
     if kind in (0, 5):
@@ -107,15 +131,20 @@ def _decode_channel(data: bytes, channel: dict[str, Any], frames: int) -> dict[s
         keys = []
         frame = 0
         keys.append({"frame": frame, **_read_packed_quaternion(reader, size)})
+        terminal_form = "payload_boundary"
         while frame < frames and reader.remaining >= 8:
             step = reader.read(8)
             if step == 0:
+                terminal_form = "zero_delta_terminal"
                 break
             if reader.remaining < key_bits:
+                terminal_form = "payload_boundary"
                 break
             frame += step
             keys.append({"frame": frame, **_read_packed_quaternion(reader, size)})
-        return {"key_count": len(keys), "keys": keys}
+        if len(keys) == 1 and reader.remaining < 8 and terminal_form == "payload_boundary":
+            terminal_form = "static_single_key"
+        return {"key_count": len(keys), "keys": keys, "terminal_form": terminal_form}
 
     components = VECTOR_COMPONENTS.get(kind)
     if components is None:
@@ -127,21 +156,34 @@ def _decode_channel(data: bytes, channel: dict[str, Any], frames: int) -> dict[s
     if len(data) < value_bytes:
         raise GaniProbeError("channel does not contain one complete vector/scalar key")
 
-    def read_value(pos: int) -> list[float]:
-        return [_read_half_or_float(data, pos + i * width, width) for i in range(components)]
+    def read_value(pos: int) -> dict[str, Any]:
+        decoded = [_read_half_or_float(data, pos + i * width, width) for i in range(components)]
+        return {
+            "value": [item["value"] for item in decoded],
+            "component_status": [item["status"] for item in decoded],
+            "component_raw_hex": [item["raw_hex"] for item in decoded],
+            "component_raw_bits_hex": [item["raw_bits_hex"] for item in decoded],
+            "component_data_offsets": [source_offset + pos + i * width for i in range(components)],
+        }
 
-    keys = [{"frame": 0, "value": read_value(0)}]
+    keys = [{"frame": 0, **read_value(0)}]
     pos = value_bytes
     frame = 0
+    terminal_form = "static_single_key" if pos >= len(data) else "payload_boundary"
     while frame < frames and pos < len(data):
         step = data[pos]
         pos += 1
-        if step == 0 or pos + value_bytes > len(data):
+        if step == 0:
+            terminal_form = "zero_delta_terminal"
+            break
+        if pos + value_bytes > len(data):
+            terminal_form = "payload_boundary"
             break
         frame += step
-        keys.append({"frame": frame, "value": read_value(pos)})
+        keys.append({"frame": frame, **read_value(pos)})
         pos += value_bytes
-    return {"key_count": len(keys), "keys": keys}
+        terminal_form = "payload_boundary"
+    return {"key_count": len(keys), "keys": keys, "terminal_form": terminal_form}
 
 
 def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
@@ -238,9 +280,10 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
     key_counts = []
     for row in channels:
         payload = data[row["data_start"]:row["data_end"]]
-        decoded = _decode_channel(payload, row, frame_count)
+        decoded = _decode_channel(payload, row, frame_count, source_offset=row["data_start"])
         row["key_count"] = decoded["key_count"]
         row["keys"] = decoded["keys"]
+        row["terminal_form"] = decoded["terminal_form"]
         row["data_sha256"] = sha256(payload)
         row["last_key_frame"] = decoded["keys"][-1]["frame"] if decoded["keys"] else None
         row["last_key_exceeds_declared_frames"] = bool(
@@ -250,6 +293,15 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
 
     channels.sort(key=lambda row: row["channel_index"])
     type_counts = Counter(row["type_name"] for row in channels)
+    preserved_non_finite_counts = Counter(
+        raw_bits
+        for row in channels
+        for key in row["keys"]
+        for status, raw_bits in zip(
+            key.get("component_status", []), key.get("component_raw_bits_hex", [])
+        )
+        if status == "non_finite_preserved"
+    )
     fps = 300.0 / ticks_per_frame
     return {
         "format": "keeyx-pes18-x360-gani-probe-v1",
@@ -280,6 +332,9 @@ def parse_gani(data: bytes, source_name: str = "<memory>") -> dict[str, Any]:
             "channels_last_key_beyond_declared_frames": sum(
                 row["last_key_exceeds_declared_frames"] for row in channels
             ),
+            "terminal_form_counts": dict(sorted(Counter(row["terminal_form"] for row in channels).items())),
+            "preserved_non_finite_component_count": sum(preserved_non_finite_counts.values()),
+            "preserved_non_finite_raw_marker_counts": dict(sorted(preserved_non_finite_counts.items())),
             "track_names_resolved": False,
             "bone_names_mapped": False,
             "face_rig_mapped": False,

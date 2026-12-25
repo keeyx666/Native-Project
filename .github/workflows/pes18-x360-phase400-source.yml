@@ -49,7 +49,9 @@ jobs:
             tools/pes_model/pes18_dt13_ask_rest_offset_probe.py \
             tools/pes_model/pes18_x360_gani_probe.py \
             tools/pes_model/pes18_dt13_face_gani_batch_audit.py \
-            tools/pes_model/tests/test_pes18_dt13_ask_rest_offset_probe.py
+            tools/pes_model/tests/test_pes18_dt13_ask_rest_offset_probe.py \
+            tools/pes_model/tests/test_pes18_x360_gani_probe.py \
+            tools/pes_model/tests/test_pes18_dt13_face_gani_batch_audit.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_x360_phase400_source_extract \
             tools.pes_model.tests.test_pes18_dt13_ask_rest_offset_probe \
@@ -94,6 +96,7 @@ jobs:
             --face-root reports/phase400-source/common/anime/FoxAnim/Face \
             --gani-summary-csv docs/phases/data/PHASE399_DT13_X36_FACE_GANI_SUMMARY.csv \
             --frig-channel-map-csv docs/phases/data/PHASE399_DT13_X36_FACE_FRIG_CHANNEL_MAP.csv \
+            --face-summary-json docs/phases/data/PHASE399_DT13_X36_FACE_VALIDATION_SUMMARY.json \
             --output-json reports/phase400-source/PHASE402_FACE_GANI_BATCH_AUDIT.json \
             --output-csv reports/phase400-source/PHASE402_FACE_GANI_BATCH_AUDIT.csv
 
