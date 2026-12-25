@@ -20,6 +20,7 @@ try:
     from .pes18_x360_database_extract import (
         DatabaseExtractError,
         cpk_entry_absolute_range,
+        cri_cpk_file_crc32,
         decode_wesys_payload,
     )
 except ImportError:
@@ -104,7 +105,10 @@ def probe_header(data: bytes) -> dict[str, Any]:
     }
 
 
-def inspect_payload(stored: bytes, extract_size: int, max_entry_bytes: int) -> dict[str, Any]:
+def inspect_payload(
+    stored: bytes, extract_size: int, max_entry_bytes: int, *,
+    toc_crc: int | None = None, crc_enabled: bool = False,
+) -> dict[str, Any]:
     """Decode only supported outer wrappers; keep failures visible per entry."""
     row: dict[str, Any] = {
         "classification": "unclassified_bin_payload",
@@ -112,6 +116,23 @@ def inspect_payload(stored: bytes, extract_size: int, max_entry_bytes: int) -> d
         "stored_sha256": sha256_bytes(stored),
         "stored_prefix_hex": stored[:HEADER_SAMPLE_BYTES].hex(),
     }
+    row["cpk_crc"] = {"enabled": crc_enabled}
+    if crc_enabled:
+        if not isinstance(toc_crc, int):
+            row["cpk_crc"].update({"status": "missing_toc_crc"})
+            row["status"] = "cpk_crc_rejected"
+            return row
+        computed_crc = cri_cpk_file_crc32(stored)
+        row["cpk_crc"].update({
+            "status": "matched" if computed_crc == toc_crc else "mismatch",
+            "toc_crc": f"{toc_crc:08X}",
+            "computed_file_size_seeded_crc": f"{computed_crc:08X}",
+        })
+        if computed_crc != toc_crc:
+            row["status"] = "cpk_crc_rejected"
+            return row
+    else:
+        row["cpk_crc"]["status"] = "disabled_not_required"
     try:
         cpk_decoded, cpk_codec = extract_cpk_payload(
             stored,
@@ -267,7 +288,11 @@ def build_inventory(
                         )
                     stored = read_at(absolute, stored_size)
                     result["cpk_absolute_offset"] = absolute
-                    result.update(inspect_payload(stored, extract_size, max_entry_bytes))
+                    result.update(inspect_payload(
+                        stored, extract_size, max_entry_bytes,
+                        toc_crc=entry.get("crc"),
+                        crc_enabled=bool(header.get("EnableFileCrc")),
+                    ))
                     processed_stored_bytes += stored_size
                     processed_count += 1
                 except Exception as exc:
