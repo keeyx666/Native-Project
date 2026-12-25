@@ -56,6 +56,24 @@ Workflow artifact: pes18-dt36-nested-cpk-directory-inventory.
 
 The workflow must complete all three stages—focused tests, pinned source verification, and nested-directory inventory—before the artifact is treated as a completed scan. A failed or partial child CPK does not establish that its contents are absent.
 
+The first full nested-directory run completed successfully:
+
+- GitHub Actions run: 51705680123 (SUCCESS).
+- Artifact: pes18-dt36-nested-cpk-directory-inventory, ID 17817366455.
+- Exact pinned dt36 source size and SHA-256 passed verification before parsing.
+- Outer dt36: 1,674 directory entries, including 1,670 child CPK archives.
+- Child CPKs parsed: 1,670/1,670; partial/failed/skipped: 0.
+- Nested directory entries parsed: 19,727.
+- Metadata bytes read from child CPK headers and directory packets: 2,330,888 bytes.
+- Child extension totals: 5,019 .model, 9,698 .dds, 3,340 .mtl, and 1,670 .xml.
+- No child directory contained .bin or .skl entries, and no .mot/.anim/.anm/.motion filename candidates were found.
+- Every child CPK is under common/character0/model/character/face/real/. The outer set contains 1,634 numeric CPK names, 35 referee CPKs, and polo_shirt001.cpk.
+- Model names are overwhelmingly face_high_x360.model, hair_d_x360.model, and hair_d_x360.model (1,670 each); oral_x360.model appears in 9 child CPKs.
+
+This confirms that the 1,670 dt36 children are face/appearance asset packages, not an obvious animation-clip collection. It does not prove that no animation bytes are embedded inside MODEL/other payloads; no child model payload has been decoded by this directory-only scan.
+
+The first report did not carry the already-verified outer source digest into its source metadata field. The workflow/scanner follow-up now writes the verified release pin into that field and retains exact TOC metadata (stored size, extract size, file offset, entry ID, CRC) for model/skeleton/binary/animation-named candidates. That enrichment is intended to make the next targeted payload probe reproducible without rescanning or guessing paths.
+
 ## Evidence boundary
 
 No nested child CPK is called an animation archive based only on its filename, CPK signature, .bin extension, string token, or directory structure. A plausible animation candidate still requires payload extraction under verified bounds, a format-specific container/track parser, mapping of every track to the exact PES18 body.skl bone namespace, interpolation and transform convention checks, and at least one independently validated non-bind-pose skinning result.
