@@ -40,6 +40,18 @@ public class ResponsiveUiBatchTest {
         assertTrue(music.contains("playlistColumn.addView(pl"));
     }
 
+    @Test public void KeeyXOnlineUiUsesKeeyXBrandingWithoutProviderNameInUserCopy() throws Exception {
+        String screens = source("src/main/java/com/keey/x/GameScreens.java");
+        assertTrue(screens.contains("KeeyX Online · katalog musik online"));
+        assertTrue(screens.contains("KeeyX Online tidak dapat terhubung."));
+        assertTrue(screens.contains("modul musik online milik KeeyX"));
+        assertFalse(screens.contains("katalog streaming publik Audius"));
+        assertFalse(screens.contains("disediakan oleh Audius"));
+        assertFalse(screens.contains("Gagal terhubung ke Audius"));
+        assertTrue(screens.contains("Ketentuan Layanan"));
+        assertTrue(screens.contains("Kebijakan Privasi"));
+    }
+
     @Test public void playerEditorFieldsReflowFromPortraitStackToLandscapeColumns() throws Exception {
         String career = source("src/main/java/com/keey/x/CareerScreens.java");
         assertTrue(career.contains("host.availableContentWidthPx() > host.availableContentHeightPx()"));
