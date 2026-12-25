@@ -112,7 +112,7 @@ jobs:
 
           anim = parse_ask_bytes(anim_path.read_bytes(), anim_path.name)
           render = parse_ask_bytes(render_path.read_bytes(), render_path.name)
-          model = parse_model(model_path)
+          model = parse_model(decoded_path)
           model_names = model["bone_names"]
           matrices = model["bone_matrices_12f"]
           if len(model_names) != 40 or len(matrices) != 40:
