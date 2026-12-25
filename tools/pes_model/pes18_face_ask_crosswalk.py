@@ -220,10 +220,10 @@ def build_crosswalk(
         digest = face.get(field, "")
         if not isinstance(digest, str) or len(digest) != 64 or any(c not in "0123456789abcdef" for c in digest.casefold()):
             raise FaceAskCrosswalkError(f"Face MODEL audit has no valid {field}")
-    if len(palette) != 38 or len(active_weight_names) != 36:
-        raise FaceAskCrosswalkError("player 100117 Face MODEL palette/active-weight counts differ from pinned Phase400 evidence")
     if not active_weight_names.issubset(set(palette_names)):
         raise FaceAskCrosswalkError("active Face weight names are not a subset of the MODEL palette")
+    if len(palette) != 38 or len(active_weight_names) != 36:
+        raise FaceAskCrosswalkError("player 100117 Face MODEL palette/active-weight counts differ from pinned Phase400 evidence")
 
     rig_summary = dt13_summary.get("face_rig", {})
     clip_summary = dt13_summary.get("face_clips", {})
