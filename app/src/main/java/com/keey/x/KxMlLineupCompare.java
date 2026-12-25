@@ -84,7 +84,7 @@ final class KxMlLineupCompare {
                         source.complete ? "SUMBER RESMI · 30/30" : "SUMBER PARSIAL · " + source.count + "/30",
                         "Diambil dari roster save sumber; pemain buatan tidak dicampurkan",
                         false, source.count);
-        pair.addView(away, panelParams(wide, 1f, wide));
+        pair.addView(away, panelParams(wide, 1f, true));
         root.addView(pair, new LinearLayout.LayoutParams(-1, -2));
         root.addView(KxMasterLeague.label(a,
                 "Pratinjau lawan hanya menampilkan pemain yang tersimpan pada katalog roster sumber. Jika klub tidak memiliki data sumber, KeeyX tidak membuat nama atau rating pengganti.",
@@ -278,18 +278,27 @@ final class KxMlLineupCompare {
         FrameLayout.LayoutParams pitchLp = new FrameLayout.LayoutParams(-1, -1, Gravity.CENTER);
         holder.addView(pitch, pitchLp);
         for (Player p : players) {
-            TextView badge = KxMasterLeague.label(a,
-                    p.available ? shortPlayer(p.name) + "\n" + p.overall : "—",
-                    8.5f, p.available ? KxMasterLeague.TXT : KxMasterLeague.MUT, true);
+            LinearLayout badge = new LinearLayout(a);
+            badge.setOrientation(LinearLayout.VERTICAL);
             badge.setGravity(Gravity.CENTER);
-            badge.setMaxLines(2);
             badge.setPadding(ui.dp(2), ui.dp(2), ui.dp(2), ui.dp(2));
             badge.setBackground(KxMasterLeague.rect(ui,
                     KxUi.alpha(KxMasterLeague.PANEL, 0.96f), 6,
                     KxUi.alpha(KxMasterLeague.BLUE_HI, 0.66f)));
+            TextView playerName = KxMasterLeague.label(a,
+                    p.available ? shortPlayer(p.name) : "—", 7.5f,
+                    p.available ? KxMasterLeague.TXT : KxMasterLeague.MUT, true);
+            playerName.setGravity(Gravity.CENTER);
+            badge.addView(playerName, new LinearLayout.LayoutParams(-1, -2));
+            if (p.available && p.overall > 0) {
+                TextView rating = KxMasterLeague.label(a, String.valueOf(p.overall),
+                        8, KxMasterLeague.YEL, true);
+                rating.setGravity(Gravity.CENTER);
+                badge.addView(rating, new LinearLayout.LayoutParams(-1, -2));
+            }
             badge.setContentDescription(p.position + " " + p.name + " " + p.overall);
             pitch.add(badge, p.left, p.bottom,
-                    ui.dp(widthDp > 0 ? 38 : 44), ui.dp(31));
+                    ui.dp(widthDp > 0 ? 40 : 46), ui.dp(34));
         }
         return holder;
     }
