@@ -218,7 +218,7 @@ preview_ok = (
     "surfaceView.setOnTouchListener(modelViewer)" in glb_source
     and "Choreographer.getInstance().postFrameCallback(this)" in glb_source
     and "Choreographer.getInstance().removeFrameCallback(this)" in glb_source
-    and "surfaceView.setOnTouchListener(rotatePreview)" in appearance_source
+    and "figure.setOnTouchListener(rotatePreview)" in appearance_source
     and "button.setOnClickListener" in appearance_source
     and "syncValues();" in appearance_source
     and "refreshFigure();" in appearance_source
