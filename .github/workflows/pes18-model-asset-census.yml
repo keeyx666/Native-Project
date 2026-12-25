@@ -14,6 +14,8 @@ on:
       - tools/pes_model/crilayla.py
       - tools/pes_model/pes2018_model_structarray_probe.py
       - tools/pes_model/pes18_playersuit_skin_glb_export.py
+      - tools/pes_model/pes18_basic_cnsr_material_convert.py
+      - tools/pes_model/tests/test_pes18_basic_cnsr_material_convert.py
       - tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py
       - tools/pes_model/fmdl_mesh_inventory.py
       - tools/pes_model/pes2018_wesys_skl_parser.py
@@ -44,6 +46,8 @@ jobs:
             tools/pes_model/crilayla.py \
             tools/pes_model/pes2018_model_structarray_probe.py \
             tools/pes_model/pes18_playersuit_skin_glb_export.py \
+            tools/pes_model/pes18_basic_cnsr_material_convert.py \
+            tools/pes_model/tests/test_pes18_basic_cnsr_material_convert.py \
             tools/pes_model/tests/test_pes18_playersuit_skin_glb_export.py \
             tools/pes_model/fmdl_mesh_inventory.py \
             tools/pes_model/pes2018_wesys_skl_parser.py
@@ -51,7 +55,8 @@ jobs:
             tools.pes_model.tests.test_cpk_model_asset_census \
             tools.pes_model.tests.test_cpk_extract_body_candidates \
             tools.pes_model.tests.test_pes2018_torso_rig_evidence_ranker \
-            tools.pes_model.tests.test_pes18_playersuit_skin_glb_export
+            tools.pes_model.tests.test_pes18_playersuit_skin_glb_export \
+            tools.pes_model.tests.test_pes18_basic_cnsr_material_convert
 
       - name: Pin verified Release asset metadata
         run: |
@@ -67,6 +72,20 @@ jobs:
                   "size":267567962,
                   "digest":"4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
                   "url":base+"dt32_x36.cpk",
+              },
+              "dt33_x36.cpk":{
+                  "release_tag":"leeyx-body-v11",
+                  "asset_name":"dt33_x36.cpk",
+                  "size":43335503,
+                  "digest":"9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032",
+                  "url":base+"dt33_x36.cpk",
+              },
+              "dt35_x36.cpk":{
+                  "release_tag":"leeyx-body-v11",
+                  "asset_name":"dt35_x36.cpk",
+                  "size":101075947,
+                  "digest":"39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51",
+                  "url":base+"dt35_x36.cpk",
               },
               "dt34_x36.cpk":{
                   "release_tag":"leeyx-body-v11",
@@ -86,7 +105,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          for asset in dt32_x36.cpk dt34_x36.cpk; do
+          for asset in dt32_x36.cpk dt33_x36.cpk dt34_x36.cpk dt35_x36.cpk; do
             python - "$asset" <<'PY'
           import json,pathlib,sys
           asset=sys.argv[1]
@@ -127,6 +146,61 @@ jobs:
                 "reports/$asset.inventory.json" \
                 --output-glb reports/playersuit-rest-pose-diagnostic.glb \
                 --output-report reports/playersuit-rest-pose-diagnostic.json
+              python tools/pes_model/pes18_basic_cnsr_material_convert.py \
+                "work/$asset" \
+                "reports/$asset.inventory.json" \
+                --output reports/playersuit-basic-cnsr-material
+            fi
+            if [ "$asset" = "dt33_x36.cpk" ]; then
+              python - <<'PY'
+          import hashlib,json,pathlib
+          from tools.pes_model.pes18_x360_database_extract import cpk_entry_absolute_range
+          from tools.pes_model.crilayla import extract_cpk_payload
+          cpk=pathlib.Path("work/dt33_x36.cpk")
+          inv=json.loads(pathlib.Path("reports/dt33_x36.cpk.inventory.json").read_text())
+          prefix="common/character0/model/character/boots/"
+          root=pathlib.Path("reports/dt33-boots-source")
+          entries=inv["directory_entries"]
+          rows=[]
+          for entry in entries:
+              path=str(entry.get("path",""))
+              if not path.startswith(prefix): continue
+              absolute,stored_size,extract_size=cpk_entry_absolute_range(
+                  inv["header_values"],entry,cpk.stat().st_size)
+              with cpk.open("rb") as stream:
+                  stream.seek(absolute)
+                  stored=stream.read(stored_size)
+              if len(stored)!=stored_size:
+                  raise SystemExit(f"{path}: short read from pinned CPK source")
+              payload,codec=extract_cpk_payload(
+                  stored,stored_size=stored_size,extract_size=extract_size,
+                  max_output_size=64*1024*1024)
+              target=root/path
+              target.parent.mkdir(parents=True,exist_ok=True)
+              target.write_bytes(payload)
+              rows.append({
+                "path":path,"source":"cpk_entry_payload","cpk_codec":codec,
+                "absolute_offset":absolute,"stored_bytes":stored_size,
+                "extract_bytes":extract_size,"decoded_bytes":len(payload),
+                "sha256":hashlib.sha256(payload).hexdigest(),
+                "wesys_wrapper_present":len(payload)>=8 and payload[3:8]==b"WESYS",
+                "output":str(target)
+              })
+          if not any(row["path"].endswith("/BootsList.bin") for row in rows):
+              raise SystemExit("dt33 boots source did not contain BootsList.bin")
+          if not any(row["path"].endswith("/BootsHighCut.bin") for row in rows):
+              raise SystemExit("dt33 boots source did not contain BootsHighCut.bin")
+          report={
+            "format":"pes18-dt33-boots-source-extraction-v1",
+            "source_cpk_sha256":inv.get("sha256"),
+            "entry_count":len(rows),
+            "source_entries":rows,
+            "limitations":"Raw source evidence only. BootsList.bin semantics and EDIT boots_id to k#### mapping are not inferred."
+          }
+          (root/"dt33-boots-extraction-manifest.json").write_text(
+              json.dumps(report,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+          print("PES18_DT33_BOOTS_ENTRIES_EXTRACTED",len(rows))
+          PY
             fi
             rm -f "work/$asset"
           done
@@ -138,10 +212,16 @@ jobs:
           path: |
             reports/dt32_x36.cpk.inventory.json
             reports/dt32_x36-model-asset-census.json
+            reports/dt33_x36.cpk.inventory.json
+            reports/dt33_x36-model-asset-census.json
             reports/dt34_x36.cpk.inventory.json
             reports/dt34_x36-model-asset-census.json
+            reports/dt35_x36.cpk.inventory.json
+            reports/dt35_x36-model-asset-census.json
             reports/playersuit-rest-pose-diagnostic.glb
             reports/playersuit-rest-pose-diagnostic.json
+            reports/playersuit-basic-cnsr-material/
+            reports/dt33-boots-source/
           if-no-files-found: error
           retention-days: 14
 

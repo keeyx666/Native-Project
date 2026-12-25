@@ -284,7 +284,11 @@ def compare_inverse_skl_payloads(
     for matrix in model_matrices:
         name = matrix.get("bone_name")
         record = skeleton_by_name.get(name)
-        values = matrix.get("values")
+        values = matrix.get("raw_float32_values")
+        value_source = "raw_float32_values"
+        if not isinstance(values, list) or len(values) != 12:
+            values = matrix.get("values")
+            value_source = "rounded_values_fallback"
         reference = record.get("raw_float_payload_12") if record else None
         if not isinstance(values, list) or not isinstance(reference, list) or len(values) != 12 or len(reference) != 12:
             continue
@@ -293,11 +297,27 @@ def compare_inverse_skl_payloads(
         except (TypeError, ValueError, OverflowError) as exc:
             skipped.append({"bone_name": name, "reason": str(exc)[:240]})
             continue
-        differences = [abs(float(actual) - predicted) for actual, predicted in zip(values, expected)]
+        signed_differences = [
+            float(actual) - predicted for actual, predicted in zip(values, expected)
+        ]
+        differences = [abs(value) for value in signed_differences]
         maximum = max(differences, default=0.0)
+        maximum_indices = [
+            index for index, difference in enumerate(differences)
+            if difference == maximum
+        ]
         row = {
             "bone_name": name,
-            "max_absolute_difference": round(maximum, 9),
+            "model_matrix_value_source": value_source,
+            "max_absolute_difference": round(maximum, 12),
+            "max_absolute_difference_component_indices": maximum_indices,
+            "max_absolute_difference_component_labels": [
+                f"row_{index // 4 + 1}_col_{index % 4 + 1}"
+                for index in maximum_indices
+            ],
+            "component_signed_differences": [
+                round(value, 12) for value in signed_differences
+            ],
             "matches_exactly": all(value == 0.0 for value in differences),
         }
         for threshold in thresholds:
@@ -309,13 +329,14 @@ def compare_inverse_skl_payloads(
         "exact_numeric_match_count": sum(row["matches_exactly"] for row in rows),
         "tolerance_match_counts": {
             format(threshold, ".0e").replace("+", ""): sum(
-                row["max_absolute_difference"] <= threshold for row in rows
+                row["within_" + format(threshold, ".0e").replace("+", "")]
+                for row in rows
             ) for threshold in thresholds
         },
-        "max_absolute_difference": round(max((row["max_absolute_difference"] for row in rows), default=0.0), 9),
+        "max_absolute_difference": round(max((row["max_absolute_difference"] for row in rows), default=0.0), 12),
         "per_bone": rows,
         "skipped": skipped,
-        "hypothesis": "MODEL 3x4 payload is compared numerically with inverse(row-major SKL 3x4 payload). This supports a reference-transform crosswalk only; it does not prove GLB inverseBindMatrices, parent-space, handedness, or animation semantics.",
+        "hypothesis": "Full-precision MODEL binary32 3x4 payload (when retained) is compared with the inverse of the same-name body.skl 3x4 payload. This supports a numeric reference-transform crosswalk only; it does not prove GLB inverseBindMatrices, parent-space, handedness, or animation semantics.",
     }
     return result
 

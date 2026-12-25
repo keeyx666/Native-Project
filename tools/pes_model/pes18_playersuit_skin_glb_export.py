@@ -565,7 +565,7 @@ def export_playersuit(
     report = {
         "status": "diagnostic_glb_exported_and_rest_pose_checked",
         "source_cpk": cpk_path.name,
-        "source_cpk_sha256": inventory.get("source_sha256"),
+        "source_cpk_sha256": source_cpk_sha256,
         "model_source": model_source,
         "skeleton_source": skl_source,
         "model": MODEL_PATH,

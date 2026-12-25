@@ -26,7 +26,16 @@ def cstr(d,o,limit):
     if e<0: raise ValueError(f"unterminated string at {o}")
     return d[o:e].decode("ascii")
 
-def inspect(p, *, include_buffers=False):
+
+def select_bone_index_lanes(index_bytes, weight_slot_count):
+    """MODEL v19 stores influence indices in the trailing lanes of a 4-byte record."""
+    if len(index_bytes) != 4:
+        raise ValueError(f"expected four bone-index lanes, got {len(index_bytes)}")
+    if weight_slot_count not in (2, 3, 4):
+        raise ValueError(f"unsupported influence slot count: {weight_slot_count}")
+    return tuple(index_bytes[4-weight_slot_count:])
+
+def inspect(p, *, include_buffers=False, allow_incomplete_skinning=False):
     d=p.read_bytes()
     if len(d)<36 or d[:8]!=b"MODEL\0\0\0": raise ValueError("invalid MODEL header")
     toc=u32(d,8); unknown,version,unknown2,flags=struct.unpack_from(">HHII",d,12)
@@ -52,8 +61,11 @@ def inspect(p, *, include_buffers=False):
                 if count!=1 or cb+er+48>sec[1]: raise ValueError("invalid bone matrix range")
                 vals=struct.unpack_from(">12f",d,cb+er)
                 if not all(math.isfinite(x) for x in vals): raise ValueError("non-finite bone matrix")
-                matrix_records.append({"bone_name":names[matrices] if matrices<len(names) else None,
-                    "values":[round(x,7) for x in vals]})
+                matrix_records.append({
+                    "bone_name": names[matrices] if matrices < len(names) else None,
+                    "values": [round(x, 7) for x in vals],
+                    "raw_float32_values": [float(x) for x in vals],
+                })
                 matrices+=1
             elif typ==1:
                 raw=d[cb+er:cb+er+count*2]
@@ -101,8 +113,8 @@ def inspect(p, *, include_buffers=False):
                 uvs=[list(vals[k:k+2]) for k in range(0,len(vals),2)]
                 uv_stats={"min":round(min(vals),6),"max":round(max(vals),6)}
             if typ==17:
-                if fmt not in (4,6): raise ValueError(f"unsupported bone-weight format {fmt}")
-                slots={4:2,6:4}[fmt]
+                if fmt not in (4,5,6): raise ValueError(f"unsupported bone-weight format {fmt}")
+                slots={4:2,5:3,6:4}[fmt]
                 vals=struct.unpack(">"+("f"*(count*slots)),d[start:end])
                 if not all(math.isfinite(x) and x>=0 for x in vals): raise ValueError("invalid bone weights")
                 weights=[vals[k:k+slots] for k in range(0,len(vals),slots)]
@@ -119,15 +131,26 @@ def inspect(p, *, include_buffers=False):
         inds=struct.unpack_from(">"+("H"*fc),d,start) if fc else ()
         if inds and max(inds)>=vc: raise ValueError("face index outside vertex table")
         face_indices=list(inds) if include_buffers else None
-        if (weights is None)!=(boneids is None): raise ValueError("incomplete skinning descriptors")
-        sums=[sum(x) for x in weights] if weights is not None else []
+        incomplete_skinning = (weights is None) != (boneids is None)
+        if incomplete_skinning and not allow_incomplete_skinning:
+            raise ValueError("incomplete skinning descriptors")
+        descriptor_status = (
+            "complete" if weights is not None and boneids is not None else
+            "bone_indices_without_weights" if boneids is not None else
+            "weights_without_bone_indices" if weights is not None else
+            "not_present"
+        )
+        sums=[sum(x) for x in weights] if weights is not None and boneids is not None else []
         if sums and (min(sums)<0.98 or max(sums)>1.02): raise ValueError("bone weight sums outside 0.98..1.02")
-        if weights is not None and boneids is not None and len(weights[0])==2:
-            # Hair's two-weight encoding uses local bone indices in byte lanes 2 and 3.
-            boneids=[ids[2:4] for ids in boneids]
+        if weights is not None and boneids is not None:
+            # Weight formats 4/5/6 contain 2/3/4 floats; the matching IDs are
+            # right-aligned in the 4-byte bone-index record (e.g. hair uses [2:4]).
+            slots=len(weights[0])
+            boneids=[select_bone_index_lanes(ids,slots) for ids in boneids]
         geoms.append({"vertex_count":vc,"face_vertex_count":fc,"triangle_count":fc//3,
           "max_face_index":max(inds) if inds else None,"fields":fields,
-          "skinning_present":weights is not None,
+          "skinning_present":descriptor_status=="complete",
+          "skinning_descriptor_status":descriptor_status,
           "weight_sum_min":round(min(sums),6) if sums else None,
           "weight_sum_max":round(max(sums),6) if sums else None,
           "vector_stats":vector_stats,"uv_stats":uv_stats,
