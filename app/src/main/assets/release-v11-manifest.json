@@ -1,7 +1,7 @@
 {
   "release": "leeyx-body-v11",
-  "totalAssets": 22,
-  "totalBytes": 7742920860,
+  "totalAssets": 34,
+  "totalBytes": 8951693503,
   "assets": [
     {
       "name": "COACH-MANAGER.MASTERLEAGUE.zip",
@@ -11,101 +11,192 @@
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/COACH-MANAGER.MASTERLEAGUE.zip"
     },
     {
+      "name": "dt00_x36.cpk",
+      "size": 11581824,
+      "sha256": "67bdef571a72bf8b958a494855b1475aa42d8ead6a5b213633388adba204aacd",
+      "githubAssetId": 939762377,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt00_x36.cpk"
+    },
+    {
+      "name": "dt10_x36.cpk",
+      "size": 1105920,
+      "sha256": "c28ff1ca2f850205c36bb1655c94a687afeb5e96e5402ae122b0ce58cc6e965c",
+      "githubAssetId": 939762961,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt10_x36.cpk"
+    },
+    {
+      "name": "dt11_x36.cpk",
+      "size": 179945660,
+      "sha256": "a8ea0c28d44407d3ae44d8230ff856e8b43885a1f0773d628de412e112b8b331",
+      "githubAssetId": 939763065,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt11_x36.cpk"
+    },
+    {
+      "name": "dt12_x36.cpk",
+      "size": 591418168,
+      "sha256": "5e376d93b4c6c64156508b79709e93990e9a9cb27e202ac0e3b653ba46b7bfc3",
+      "githubAssetId": 939764390,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt12_x36.cpk"
+    },
+    {
+      "name": "dt13_x36.cpk",
+      "size": 25397832,
+      "sha256": "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766",
+      "githubAssetId": 939769838,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt13_x36.cpk"
+    },
+    {
+      "name": "dt15_x36.cpk",
+      "size": 148499140,
+      "sha256": "642aef76920722452ca1c8e139f5349c688b71ff4d614dc54bfb1983cf5faf54",
+      "githubAssetId": 939771456,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt15_x36.cpk"
+    },
+    {
+      "name": "dt16_x36.cpk",
+      "size": 5007580,
+      "sha256": "8fc413f5578d2eb3f1e403d3014317643801cc96962ab9a89fef79f3e1238a31",
+      "githubAssetId": 939773641,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt16_x36.cpk"
+    },
+    {
+      "name": "dt17_x36.cpk",
+      "size": 124013,
+      "sha256": "8992a38e99eca016d108b9ec0b4d351cc0179d7f28a43220e3c2dabd816f0a28",
+      "githubAssetId": 939773873,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt17_x36.cpk"
+    },
+    {
+      "name": "dt18_x36.cpk",
+      "size": 13800088,
+      "sha256": "6bf5a4c33b66853558c44468964e1ad7bc4f5d3cd2e1f1aa609dd13e0c7467fa",
+      "githubAssetId": 939773998,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt18_x36.cpk"
+    },
+    {
+      "name": "dt19_x36.cpk",
+      "size": 1258570,
+      "sha256": "967c5c39531ded4b74e5265687f8ffbf845a5c28bc4fba1e5415f533609021c5",
+      "githubAssetId": 939774214,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt19_x36.cpk"
+    },
+    {
+      "name": "dt20_bra_x36.cpk",
+      "size": 443143,
+      "sha256": "6c7046150dba25ca22be77c3e8aa2c32d54088c7c86b4eebe966645670928e84",
+      "githubAssetId": 939774487,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt20_bra_x36.cpk"
+    },
+    {
+      "name": "dt20_use_x36.cpk",
+      "size": 439047,
+      "sha256": "b7b8312108cb3e79c56f30ac9f110c3129a1d2240c48152c378410ef6c455975",
+      "githubAssetId": 939774673,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt20_use_x36.cpk"
+    },
+    {
+      "name": "dt30_x36.cpk",
+      "size": 292232034,
+      "sha256": "6e2099f7322df8931ea14697804902e5c06a1401df020f139ac1dd586aa52f46",
+      "githubAssetId": 939774783,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt30_x36.cpk"
+    },
+    {
       "name": "dt32_x36.cpk",
       "size": 267567962,
       "sha256": "4e073f19b0e4faaa34cb87f1dfe5f135b89ba122fb926b5f63383ba7c2f3897b",
-      "githubAssetId": 897214392,
+      "githubAssetId": 939779253,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt32_x36.cpk"
     },
     {
       "name": "dt33_x36.cpk",
       "size": 43335503,
-      "sha256": "9d84d3424795a5326be1c34e275a1bef730aafec3803d6f3ae155a1c58e18032",
-      "githubAssetId": 897214041,
+      "sha256": "9d84d3424795a5326be1c34e275a1bef730aafec3800d3f6ae155a1c58e18032",
+      "githubAssetId": 939781501,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt33_x36.cpk"
     },
     {
       "name": "dt34_x36.cpk",
       "size": 210993034,
       "sha256": "bbddf961362c7984a7301b4baa58aa17eb80a719bfec3aeac057c974e58a80f4",
-      "githubAssetId": 897212015,
+      "githubAssetId": 939781858,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt34_x36.cpk"
     },
     {
       "name": "dt35_x36.cpk",
       "size": 101075947,
       "sha256": "39facce84f3c92eb4e59d317291b47cc5843d0253d0829079bf8f9dd2304fd51",
-      "githubAssetId": 897213449,
+      "githubAssetId": 939783462,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt35_x36.cpk"
     },
     {
       "name": "dt36_x36.cpk",
       "size": 1720875070,
       "sha256": "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347",
-      "githubAssetId": 897201581,
+      "githubAssetId": 939784351,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt36_x36.cpk"
     },
     {
       "name": "dt40_all.cpk",
       "size": 156810330,
       "sha256": "d47885e08f2f356f3397722fa2804fb5694d93975369afc936ba63b5fed61f7b",
-      "githubAssetId": 897200603,
+      "githubAssetId": 939795443,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt40_all.cpk"
     },
     {
       "name": "dt41_bra_all.cpk",
       "size": 429123742,
       "sha256": "50f8a1f40e4481bd6c873f4c7dbd0a377569ad01b90ca19394bbcf3a29e570c7",
-      "githubAssetId": 897198317,
+      "githubAssetId": 939797302,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt41_bra_all.cpk"
     },
     {
       "name": "dt41_eng_all.cpk",
       "size": 564536076,
       "sha256": "fb5acc5f17c96b8b23ce0215cbc1ecf62750c4ee7b0c95b1a4c74876aa7b44cb",
-      "githubAssetId": 897195604,
+      "githubAssetId": 939799521,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt41_eng_all.cpk"
     },
     {
       "name": "dt42_x36.cpk",
       "size": 68122,
       "sha256": "caf501f13f72f86cec5be8a56abb70ad5912a5c287b156e8d2cb80bec86a2807",
-      "githubAssetId": 897195454,
+      "githubAssetId": 939803911,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt42_x36.cpk"
     },
     {
       "name": "dt43_bra_x36.cpk",
       "size": 230174,
       "sha256": "a69a372cd67a830bceb569f1b6c7e43ffc98fdec8846071c675ea06ad2e24121",
-      "githubAssetId": 897198234,
+      "githubAssetId": 939804053,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt43_bra_x36.cpk"
     },
     {
       "name": "dt43_eng_x36.cpk",
       "size": 264302,
       "sha256": "bfdef6cb5b1bad2bfff78fe3fd348d92e0300daa839ba7da3495442078671629",
-      "githubAssetId": 897195525,
+      "githubAssetId": 939804176,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt43_eng_x36.cpk"
     },
     {
       "name": "dt44_all.cpk",
       "size": 881862840,
       "sha256": "e4ef242f511dab103804ed4e2e62ff464840b8ba402a7e043e748568a6f5e87e",
-      "githubAssetId": 897191478,
+      "githubAssetId": 939804321,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt44_all.cpk"
     },
     {
       "name": "dt70_x36.cpk",
       "size": 416431776,
       "sha256": "6bc70f45d0f3bad14b5b67c86eb5de917ccabbb7e95843944da0da4e62daa095",
-      "githubAssetId": 897188404,
+      "githubAssetId": 939814039,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt70_x36.cpk"
     },
     {
       "name": "dt90_x36.cpk",
       "size": 1819080,
       "sha256": "2900002264f39493102116593be050b882a8099c588d661dee216963ab39b786",
-      "githubAssetId": 897191133,
+      "githubAssetId": 939818863,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt90_x36.cpk"
     },
     {
@@ -116,17 +207,10 @@
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/MINI.PATCH.PES18.V1.zip"
     },
     {
-      "name": "New.Body.Global.Model.v11.zip",
-      "size": 62480376,
-      "sha256": "177d7350c27326b4b0f42c0d35ed165babb029cc16d6824985c3ed63fb6ca84a",
-      "githubAssetId": 893780623,
-      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/New.Body.Global.Model.v11.zip"
-    },
-    {
       "name": "nxeart",
       "size": 729088,
       "sha256": "964ace6be4f0ffb757a25f4a0c957fbb138027a8b19ae471f45831ad53c20b7f",
-      "githubAssetId": 897191271,
+      "githubAssetId": 939819319,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/nxeart"
     },
     {
