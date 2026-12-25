@@ -15,7 +15,7 @@ on:
       - tools/pes_model/pes18_x360_database_extract.py
 
 concurrency:
-  group: pes18-dt90-animation-debug-reference-audit-\${{ github.ref }}
+  group: pes18-dt90-animation-debug-reference-audit-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
