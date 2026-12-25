@@ -420,7 +420,8 @@ async function readJson(request) {
   const raw = await request.text();
   if (raw.length > MAX_BODY_BYTES) throw new Error("request_body_too_large");
   if (!raw) return {};
-  const value = JSON.parse(raw);
+  let value;
+  try { value = JSON.parse(raw); } catch { throw new Error("invalid_json_body"); }
   if (!value || typeof value !== "object" || Array.isArray(value)) throw new Error("invalid_json_body");
   return value;
 }
