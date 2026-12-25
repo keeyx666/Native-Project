@@ -310,8 +310,15 @@ public final class PesModInstaller {
 
     private static void deleteDocumentTree(ContentResolver cr, Uri tree, Uri document) throws IOException {
         String type;
-        try { type = DocumentsContract.getDocumentType(cr, document); }
-        catch (RuntimeException failure) { throw new IOException("Tidak bisa membaca tipe dokumen.", failure); }
+        try (Cursor cur = cr.query(document,
+                new String[]{DocumentsContract.Document.COLUMN_MIME_TYPE}, null, null, null)) {
+            if (cur == null || !cur.moveToFirst()) {
+                throw new IOException("Tidak bisa membaca tipe dokumen sementara/cadangan.");
+            }
+            type = cur.getString(0);
+        } catch (RuntimeException failure) {
+            throw new IOException("Tidak bisa membaca tipe dokumen sementara/cadangan.", failure);
+        }
         if (DocumentsContract.Document.MIME_TYPE_DIR.equals(type)) {
             Uri children = DocumentsContract.buildChildDocumentsUriUsingTree(
                     tree, DocumentsContract.getDocumentId(document));
