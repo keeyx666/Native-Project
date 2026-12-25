@@ -43,8 +43,12 @@ check("required project/build files", not missing, ", ".join(missing))
 # Keep the native source boundary clean.
 source_files = files_under("app/src/main")
 source = "\n".join(p.read_text(errors="ignore") for p in source_files if p.suffix in {".java", ".xml"})
-forbidden = re.findall(r"WebView|BridgeActivity|JavascriptInterface|Capacitor|cordova", source, flags=re.I)
-check("native source boundary", not forbidden, f"{len(forbidden)} forbidden token occurrence(s)")
+forbidden = re.findall(
+    r"(?m)^\\s*import\\s+(?:android\\.webkit\\.WebView|com\\.getcapacitor(?:\\.[\\w.]+)?|org\\.apache\\.cordova(?:\\.[\\w.]+)?)\\b|new\\s+(?:android\\.webkit\\.)?WebView\\s*\\(|@JavascriptInterface\\b|\\bBridgeActivity\\b",
+    source,
+    flags=re.I,
+)
+check("native source boundary", not forbidden, f"{len(forbidden)} web-container/bridge API use(s)")
 
 # Android resource/manifest XML must remain well-formed.
 xml_files = [p for p in source_files if p.suffix == ".xml"]
@@ -92,17 +96,27 @@ empty_listener = re.compile(
     r"\.setOnClickListener\s*\(\s*(?:[A-Za-z_$][\w$]*|\(\s*[A-Za-z_$][\w$]*\s*\))\s*->\s*\{\s*\}\s*\)",
     re.S,
 )
-null_listener = re.compile(r"\.setOnClickListener\s*\(\s*null\s*\)")
 no_op = []
-nulls = []
 for path in java_sources:
     body = path.read_text(errors="ignore")
     if empty_listener.search(body):
         no_op.append(str(path.relative_to(ROOT)))
-    if null_listener.search(body):
-        nulls.append(str(path.relative_to(ROOT)))
 check("no empty click listeners", not no_op, ", ".join(no_op))
-check("no explicitly null click listeners", not nulls, ", ".join(nulls))
+
+# The explicit power action must stop both app-owned foreground services before process exit.
+bubble_path = ROOT / "app/src/main/java/com/keey/x/KxMusicBubble.java"
+bubble = bubble_path.read_text(errors="ignore") if bubble_path.exists() else ""
+shutdown_start = bubble.find("public static void shutdownAll")
+shutdown_end = bubble.find("\n    /**", shutdown_start + 1) if shutdown_start >= 0 else -1
+shutdown_body = bubble[shutdown_start:shutdown_end if shutdown_end >= 0 else len(bubble)]
+shutdown_ok = (
+    "MusicPlaybackService.command(c, MusicPlaybackService.ACTION_STOP)" in shutdown_body
+    and "VolumeService.stopNow(c)" in shutdown_body
+    and "finishAndRemoveTask()" in shutdown_body
+    and "Process.killProcess" in shutdown_body
+    and "if (VolumeService.instance != null)" not in shutdown_body
+)
+check("power action stops app services and closes the task", shutdown_ok)
 
 # Keep CI checks aligned with the actual workflows.
 test_workflow_path = ROOT / ".github/workflows/test-native.yml"

@@ -133,19 +133,19 @@ public final class KxMusicBubble {
         return Settings.canDrawOverlays(c);
     }
 
-    /** Tombol power: matikan musik, hapus notifikasi, tutup layar, lalu hentikan proses (kecuali tombol volume aktif). */
+    /** Tombol power: hentikan layanan milik KeeyX, tutup seluruh task, lalu akhiri proses aplikasi. */
     public static void shutdownAll(Context ctx) {
         final Context c = ctx.getApplicationContext();
         shutting = true;
         try { MusicPlaybackService.command(c, MusicPlaybackService.ACTION_STOP); } catch (Throwable ignored) { }
+        try { VolumeService.stopNow(c); } catch (Throwable ignored) { }
         try { if (inst != null) inst.hide(); } catch (Throwable ignored) { }
         if (ctx instanceof android.app.Activity) {
             try { ((android.app.Activity) ctx).finishAndRemoveTask(); } catch (Throwable ignored) { }
         }
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             // Jangan pernah cancelAll(): itu dapat menghapus notifikasi aplikasi lain.
-            // MusicPlaybackService.ACTION_STOP sudah menghapus notifikasi media milik KeeyX.
-            if (VolumeService.instance != null) { shutting = false; return; } // tombol volume masih hidup: proses jangan dibunuh
+            // Kedua service milik KeeyX sudah diminta berhenti secara eksplisit.
             android.os.Process.killProcess(android.os.Process.myPid());
             System.exit(0);
         }, 900);

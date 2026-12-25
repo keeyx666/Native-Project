@@ -123,7 +123,7 @@ public class VolumeService extends Service {
                 && Settings.canDrawOverlays(c) && VipStatus.active(c);
     }
 
-    /** Matikan layanan tombol. TIDAK dipanggil otomatis saat aplikasi berhenti/ditutup: tombol tetap hidup sampai dimatikan dari Pengaturan. */
+    /** Matikan layanan tombol saat pengguna memilih keluar penuh. Penutupan Activity/task biasa tidak memanggil fungsi ini. */
     static void stopNow(Context c) {
         // Stop only the floating-volume service. Never touch MusicPlaybackService or its
         // MediaSession notification (ID 41 / channel keeyx_music_hidden).
