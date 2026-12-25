@@ -394,7 +394,7 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python tools/pes_model/pes18_content_rar_nested_face_cpk_audit.py \\
+          python tools/pes_model/pes18_content_rar_nested_face_cpk_audit.py \
             --archive work/content.rar \\
             --output reports/pes18-content-rar-nested-face-cpk-audit.json \\
             --package-index 16 \\
