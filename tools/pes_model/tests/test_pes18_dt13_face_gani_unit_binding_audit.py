@@ -22,7 +22,7 @@ def fixtures():
     units = {}
     groups = []
     for i, channels in enumerate(CHANNELS):
-        types = {c:(5 if c == 0 else 6 if c == 1 else 0 if len(channels)==1 else 3) for c in channels}
+        types = {c:(5 if c == 0 else 6 if c == 1 else (0 if c == min(channels) else 3)) for c in channels}
         units[i] = {
             "unit_type":1 if i==0 else 5,
             "bone_index":None if i==0 else i-1,
