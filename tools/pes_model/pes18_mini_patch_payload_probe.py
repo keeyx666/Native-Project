@@ -129,6 +129,80 @@ def decode_cpk_entry(stored: bytes, expected_size: int, *, max_output_bytes: int
     return decoded, "zlib"
 
 
+def probe_payload_signature(payload: bytes) -> dict:
+    """Identify the known WESYS wrapper without guessing other binary formats."""
+    result = {
+        "prefix_hex": payload[:16].hex(),
+        "wesys_marker_at_offset_3": len(payload) >= 8 and payload[3:8] == b"WESYS",
+    }
+    if not result["wesys_marker_at_offset_3"]:
+        result["classification"] = "unrecognized_header"
+        return result
+    if len(payload) < 17:
+        result["classification"] = "truncated_wesys_wrapper"
+        return result
+    try:
+        decoder = zlib.decompressobj()
+        decoded = decoder.decompress(payload[16:], 16 * MIB + 1)
+        if len(decoded) > 16 * MIB or decoder.unconsumed_tail or not decoder.eof:
+            result["classification"] = "wesys_decode_over_limit_or_incomplete"
+            return result
+        decoded += decoder.flush()
+    except zlib.error as exc:
+        result["classification"] = "wesys_decode_failed"
+        result["error"] = str(exc)
+        return result
+    stripped = decoded.lstrip()
+    if stripped.startswith(b"<materialset"):
+        result["classification"] = "wesys_materialset_xml"
+    elif stripped.startswith((b"<?xml", b"<")):
+        result["classification"] = "wesys_xml_payload"
+    else:
+        result["classification"] = "wesys_binary_payload"
+    result["decoded_size_bytes"] = len(decoded)
+    result["decoded_sha256"] = sha256_bytes(decoded)
+    result["decoded_prefix_hex"] = decoded[:32].hex()
+    return result
+
+
+def summarize_evidence(results: list[dict]) -> dict:
+    """Keep execution success separate from whether every selected payload is usable."""
+    payload_rows = [
+        payload
+        for member in results
+        for payload in member.get("selected_payloads", [])
+    ]
+    nested_rows = [
+        child
+        for member in results
+        for child in (member.get("nested_cpk_probe") or {}).get("children", [])
+    ]
+    payload_extracted = sum(row.get("status") == "extracted" for row in payload_rows)
+    opaque = sum(row.get("status") == "opaque_non_cpk_magic" for row in nested_rows)
+    nested_parsed = sum(row.get("status") == "parsed" for row in nested_rows)
+    nested_partial = sum(row.get("status") == "partial" for row in nested_rows)
+    nested_failed = sum(row.get("status") in {"failed", "invalid_size"} for row in nested_rows)
+    nested_skipped = sum(str(row.get("status", "")).startswith("skipped_") for row in nested_rows)
+    unresolved_payloads = len(payload_rows) - payload_extracted
+    unresolved_members = sum(row.get("status") != "parsed" for row in results)
+    unresolved_children = opaque + nested_partial + nested_failed + nested_skipped
+    status = "complete" if not (unresolved_payloads or unresolved_members or unresolved_children) else "partial"
+    return {
+        "status": status,
+        "selected_payload_count": len(payload_rows),
+        "selected_payload_extracted_count": payload_extracted,
+        "selected_payload_unresolved_count": unresolved_payloads,
+        "nested_cpk_count": len(nested_rows),
+        "nested_cpk_parsed_count": nested_parsed,
+        "nested_cpk_opaque_non_magic_count": opaque,
+        "nested_cpk_partial_count": nested_partial,
+        "nested_cpk_failed_count": nested_failed,
+        "nested_cpk_skipped_count": nested_skipped,
+        "unresolved_member_count": unresolved_members,
+        "unresolved_nested_cpk_count": unresolved_children,
+    }
+
+
 def summarize_cpk_report(report: dict) -> dict:
     rows = report.get("directory_entries")
     if not isinstance(rows, list):
@@ -202,9 +276,10 @@ def inspect_nested_cpks(
             if payload[:4] != b"CPK ":
                 result.append({
                     **base,
-                    "status": "not_cpk_magic",
+                    "status": "opaque_non_cpk_magic",
                     "codec": codec,
                     "prefix_hex": payload[:8].hex(),
+                    "note": "The entry has a .cpk filename but does not begin with a CPK header; its encoding is not inferred.",
                 })
                 continue
             child_report = inventory_cpk_reader(
@@ -229,6 +304,7 @@ def inspect_nested_cpks(
         "nested_cpk_partial_count": sum(row["status"] == "partial" for row in result),
         "nested_cpk_failed_count": sum(row["status"] == "failed" for row in result),
         "nested_cpk_skipped_count": sum(str(row["status"]).startswith("skipped_") for row in result),
+        "nested_cpk_opaque_non_magic_count": sum(row["status"] == "opaque_non_cpk_magic" for row in result),
         "stored_bytes_read": budget_used,
         "children": result,
     }
@@ -328,6 +404,9 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                         "status": "decode_failed",
                         "stored_size": stored_size,
                         "extract_size": extract_size,
+                        "stored_sha256": sha256_bytes(stored),
+                        "stored_prefix_hex": stored[:32].hex(),
+                        "stored_suffix_hex": stored[-16:].hex(),
                         "error": str(exc),
                     })
                     continue
@@ -345,6 +424,7 @@ def probe_one_stfs_member(archive: zipfile.ZipFile, info: zipfile.ZipInfo, outpu
                     "codec": codec,
                     "stored_sha256": sha256_bytes(stored),
                     "payload_sha256": sha256_bytes(payload),
+                    "format_probe": probe_payload_signature(payload),
                     "output_file": output_name,
                 })
 
@@ -412,13 +492,17 @@ def build_probe(output_dir: Path, output_report: Path) -> dict:
                         "status": "failed",
                         "error": str(exc),
                     })
+        evidence = summarize_evidence(results)
         report = {
             "format": "keeyx-pes18-mini-patch-payload-probe-v1",
-            "status": "complete" if all(row.get("status") for row in results) and all(row.get("status") not in {"failed", "missing", "duplicate_member"} for row in results) else "partial",
+            "status": evidence["status"],
+            "execution_status": "complete",
+            "evidence_summary": evidence,
             "source_asset": RELEASE_ASSET,
             "release_tag": manifest.get("tag_name"),
             "release_asset_size": asset_size,
             "release_asset_digest": asset_digest,
+            "release_asset_provenance": "User-provided GitHub release overlay; not proven to be the original retail base-game dt13_x36 or base CPK set.",
             "http_range_requests": reader.request_count,
             "http_metadata_bytes_fetched": reader.bytes_requested,
             "selected_stfs_members": results,
@@ -427,6 +511,8 @@ def build_probe(output_dir: Path, output_report: Path) -> dict:
                 "STFS data-block SHA-1 is checked by the independent STFS reader for every requested range.",
                 "Inner CPK SHA-256/CRC32 is recomputed before selected entries are read.",
                 "Only the built-in bounded payload list and bounded nested .cpk children are extracted/inspected.",
+                "Entries named .cpk without a CPK header are reported as opaque; encryption or codec is not inferred.",
+                "Known WESYS wrappers are signature-checked; other payload headers are not decoded or classified as encrypted.",
                 "Demo GANI files remain classified as demo clips and are not treated as player-face animation.",
                 "No payload from this probe is installed into Android production assets.",
             ],
@@ -450,6 +536,7 @@ def main() -> int:
         report = {
             "format": "keeyx-pes18-mini-patch-payload-probe-v1",
             "status": "rejected",
+            "execution_status": "rejected",
             "error": str(exc),
         }
         args.output_report.parent.mkdir(parents=True, exist_ok=True)
@@ -471,13 +558,15 @@ def main() -> int:
         })
     print(json.dumps({
         "status": report["status"],
+        "execution_status": report.get("execution_status"),
+        "evidence_summary": report.get("evidence_summary"),
         "release_tag": report.get("release_tag"),
         "selected_member_count": len(report.get("selected_stfs_members", [])),
         "selected_members": summary,
         "output_report": str(args.output_report),
         "output_dir": str(args.output_dir),
     }, ensure_ascii=False))
-    return 0 if report["status"] == "complete" else 2
+    return 0 if report.get("execution_status") == "complete" else 2
 
 
 if __name__ == "__main__":
