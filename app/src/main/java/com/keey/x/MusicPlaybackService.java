@@ -58,6 +58,16 @@ public final class MusicPlaybackService extends Service {
     /** Posisi lagu 0..1000 untuk panel piringan di luar aplikasi. */
     static int progressPermille(){return MusicOverlayProgressPolicy.toPermille(positionMs(),durationMs());}
     public static boolean isPlaying(){MusicPlaybackService s=INSTANCE;boolean playing=false;if(s!=null){try{playing=s.player!=null&&s.prepared&&s.player.isPlaying();}catch(Exception ignored){playing=false;}}KxMusicAnimationClock.setPlaying(playing);return playing;}
+    /** Actual output selected by the active MediaPlayer (API 28+); null when not playing. */
+    public static AudioDeviceInfo routedOutputDevice() {
+        MusicPlaybackService service = INSTANCE;
+        if (service == null || Build.VERSION.SDK_INT < 28) return null;
+        try {
+            MediaPlayer active = service.player;
+            return active != null && service.prepared && active.isPlaying()
+                    ? active.getRoutedDevice() : null;
+        } catch (RuntimeException ignored) { return null; }
+    }
     /** Durasi lagu sekarang (ms), -1 bila belum siap. */
     public static int durationMs(){MusicPlaybackService s=INSTANCE;if(s==null)return -1;try{if(s.player!=null&&s.prepared)return s.player.getDuration();}catch(Exception ignored){}return -1;}
     /** Lompat ke posisi (ms) pada lagu sekarang (bilah waktu di overlay musik). */
@@ -287,9 +297,20 @@ public final class MusicPlaybackService extends Service {
         try{unregisterReceiver(noisyReceiver);}catch(IllegalArgumentException ignored){}
         noisyReceiver=null;
     }
+    private void applyEqualizerOutputRoute(MediaPlayer target, AudioDeviceInfo route) {
+        if (destroyed || target == null || target != player || musicEqualizer == null) return;
+        boolean bluetoothSpeaker = KxAudioOut.isBluetoothSpeakerOutput(this, route);
+        musicEqualizer.setBluetoothSpeakerOutput(this, bluetoothSpeaker);
+    }
     private void refreshOutputAfterRouteChange(){
         if(destroyed||player==null||!prepared)return;
-        try{applyPlayerVolume();notifyState();}catch(IllegalStateException ignored){}
+        try{
+            AudioDeviceInfo route = Build.VERSION.SDK_INT >= 28 && player.isPlaying()
+                    ? player.getRoutedDevice() : null;
+            applyEqualizerOutputRoute(player, route);
+            applyPlayerVolume();
+            notifyState();
+        }catch(IllegalStateException ignored){}
     }
     @Override public int onStartCommand(Intent in,int flags,int id){
         if(destroyed)return START_NOT_STICKY;
@@ -477,6 +498,10 @@ public final class MusicPlaybackService extends Service {
             // Tanpa izin WAKE_LOCK, MediaPlayer.start() melempar SecurityException: pasang hanya bila diizinkan.
             if (checkSelfPermission(android.Manifest.permission.WAKE_LOCK) == android.content.pm.PackageManager.PERMISSION_GRANTED)
                 candidate.setWakeMode(this, android.os.PowerManager.PARTIAL_WAKE_LOCK);
+            if (Build.VERSION.SDK_INT >= 23) {
+                candidate.setOnRoutingChangedListener((router, routedDevice) ->
+                        applyEqualizerOutputRoute(candidate, routedDevice), stateHandler);
+            }
             Uri src=queue.get(index);if("https".equalsIgnoreCase(src.getScheme()))src=src.buildUpon().fragment(null).build();
             candidate.setDataSource(this,src);
             candidate.setOnPreparedListener(mp->{
