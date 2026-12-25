@@ -73,13 +73,13 @@ public final class KxWorldChatScreen {
             api = client;
 
             root = new ChatRoot(a);
-            root.setOrientation(VERTICAL);
+            root.setOrientation(LinearLayout.VERTICAL);
             root.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(12));
             root.setBackgroundColor(ui.BG);
             root.onDetach = this::close;
 
             LinearLayout heading = new LinearLayout(a);
-            heading.setOrientation(VERTICAL);
+            heading.setOrientation(LinearLayout.VERTICAL);
             TextView title = label("KEEYX WORLD CHAT", 21, ui.TEXT, true);
             heading.addView(title);
             TextView subtitle = label("Ngobrol dengan pemain KeeyX dari seluruh dunia.", 12, ui.MUTED, false);
@@ -89,7 +89,7 @@ public final class KxWorldChatScreen {
             root.addView(heading, new LinearLayout.LayoutParams(-1, -2));
 
             LinearLayout tabs = new LinearLayout(a);
-            tabs.setOrientation(HORIZONTAL);
+            tabs.setOrientation(LinearLayout.HORIZONTAL);
             tabs.setPadding(0, ui.dp(12), 0, ui.dp(10));
             globalTab = tab("🌐  Global");
             indonesiaTab = tab("🇮🇩  Indonesia");
@@ -111,7 +111,7 @@ public final class KxWorldChatScreen {
             scroll.setClipToPadding(false);
             scroll.setVerticalScrollBarEnabled(false);
             messageList = new LinearLayout(a);
-            messageList.setOrientation(VERTICAL);
+            messageList.setOrientation(LinearLayout.VERTICAL);
             messageList.setPadding(0, ui.dp(4), 0, ui.dp(8));
             scroll.addView(messageList, new ScrollView.LayoutParams(-1, -2));
             LinearLayout.LayoutParams scrollLp = new LinearLayout.LayoutParams(-1, 0, 1f);
@@ -119,7 +119,7 @@ public final class KxWorldChatScreen {
 
             LinearLayout compose = new LinearLayout(a);
             compose.setGravity(Gravity.CENTER_VERTICAL);
-            compose.setOrientation(HORIZONTAL);
+            compose.setOrientation(LinearLayout.HORIZONTAL);
             compose.setPadding(0, ui.dp(10), 0, 0);
             composer = new EditText(a);
             composer.setSingleLine(false);
@@ -285,7 +285,7 @@ public final class KxWorldChatScreen {
             final String me = KxAccount.accountId(a);
             final boolean own = me != null && me.equals(authorId);
             LinearLayout card = new LinearLayout(a);
-            card.setOrientation(VERTICAL);
+            card.setOrientation(LinearLayout.VERTICAL);
             card.setPadding(ui.dp(12), ui.dp(9), ui.dp(12), ui.dp(9));
             card.setBackground(round(own ? KxUi.mix(ui.PANEL, ui.ACCENT, 0.18f) : ui.PANEL,
                     ui.LINE, 12));
