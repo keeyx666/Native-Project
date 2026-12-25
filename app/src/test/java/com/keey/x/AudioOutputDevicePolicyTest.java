@@ -16,6 +16,8 @@ public class AudioOutputDevicePolicyTest {
                 "Portable PA System", false, false, false, false, false));
         assertEquals("bt_speaker", AudioOutputDevicePolicy.classifyBluetooth(
                 "Unknown audio", false, false, true, false, false));
+        assertEquals("bt_speaker", AudioOutputDevicePolicy.classifyBluetooth(
+                "Battery Speaker", false, false, false, false, false));
     }
 
     @Test public void headsetAndTwsAreNotClassifiedAsSpeakers() {
@@ -51,6 +53,8 @@ public class AudioOutputDevicePolicyTest {
 
     @Test public void bluetoothClassificationsRemainConsistent() {
         assertTrue(AudioOutputDevicePolicy.isBluetoothType("bt_salon"));
+        assertTrue(AudioOutputDevicePolicy.isBluetoothType("bt_speaker"));
+        assertTrue(AudioOutputDevicePolicy.isBluetoothType("bt_headset"));
         assertTrue(AudioOutputDevicePolicy.isBluetoothType("bt_tws"));
         assertTrue(AudioOutputDevicePolicy.isBluetoothSpeakerType("bt_salon"));
         assertTrue(AudioOutputDevicePolicy.isBluetoothSpeakerType("bt_speaker"));
