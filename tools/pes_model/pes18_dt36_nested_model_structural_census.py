@@ -334,8 +334,17 @@ def _decode_one_model(
 
     temp_path = temp_directory / f"{sequence:05d}.model"
     temp_path.write_bytes(decoded)
+    skinning_incomplete = False
     try:
-        structural = inspect_model(temp_path)
+        try:
+            structural = inspect_model(temp_path)
+        except Exception as strict_error:
+            # Preserve the strict failure, but inspect geometry in the parser's
+            # explicit diagnostic mode when the only blocker is incomplete skinning.
+            if "incomplete skinning descriptors" not in str(strict_error):
+                raise
+            structural = inspect_model(temp_path, allow_incomplete_skinning=True)
+            skinning_incomplete = True
     except Exception as exc:
         row.update({
             "status": "model_v19_structure_rejected",
@@ -354,10 +363,17 @@ def _decode_one_model(
         })
         return row, len(stored), len(cpk_payload)
 
-    row.update({
-        "status": "model_v19_structurally_validated",
-        "structural_summary": summary,
-    })
+    if skinning_incomplete or summary.get("skin_unresolved_geometry_count", 0) > 0:
+        row.update({
+            "status": "model_v19_geometry_validated_skinning_incomplete",
+            "strict_validation_blocker": "incomplete skinning descriptors",
+            "structural_summary": summary,
+        })
+    else:
+        row.update({
+            "status": "model_v19_structurally_validated",
+            "structural_summary": summary,
+        })
     return row, len(stored), len(cpk_payload)
 
 
@@ -425,6 +441,8 @@ def build_census(
     total_vertices = 0
     total_skin_complete_geometries = 0
     total_skin_unresolved_geometries = 0
+    skinning_descriptor_status_counts: Counter[str] = Counter()
+    total_geometry_count = 0
 
     with outer_cpk_path.open("rb") as source_handle, tempfile.TemporaryDirectory(
         prefix="keeyx-dt36-model-census-"
@@ -462,20 +480,34 @@ def build_census(
             if isinstance(row.get("decoded_model_bytes"), int):
                 total_wesys_decoded_bytes += row["decoded_model_bytes"]
             structural = row.get("structural_summary")
-            if row.get("status") == "model_v19_structurally_validated" and isinstance(structural, dict):
+            if row.get("status") in (
+                "model_v19_structurally_validated",
+                "model_v19_geometry_validated_skinning_incomplete",
+            ) and isinstance(structural, dict):
                 model_versions[str(structural.get("model_version"))] += 1
                 unique_bone_names.update(str(name) for name in structural.get("bone_names", []))
                 for geometry in structural.get("geometries", []):
+                    total_geometry_count += 1
                     total_vertices += int(geometry.get("vertex_count") or 0)
                     total_triangles += int(geometry.get("triangle_count") or 0)
-                    if geometry.get("skinning_descriptor_status") == "complete":
+                    descriptor_status = str(geometry.get("skinning_descriptor_status") or "unknown")
+                    skinning_descriptor_status_counts[descriptor_status] += 1
+                    if descriptor_status == "complete":
                         total_skin_complete_geometries += 1
-                    elif geometry.get("skinning_descriptor_status") not in ("not_present", None):
+                    elif descriptor_status not in ("not_present", "unknown"):
                         total_skin_unresolved_geometries += 1
             results.append(row)
             status_counts[str(row.get("status", "unknown"))] += 1
 
-    validated_rows = [row for row in results if row.get("status") == "model_v19_structurally_validated"]
+    validated_rows = [
+        row for row in results
+        if row.get("status") == "model_v19_structurally_validated"
+    ]
+    incomplete_skinning_rows = [
+        row for row in results
+        if row.get("status") == "model_v19_geometry_validated_skinning_incomplete"
+    ]
+    geometry_validated_count = len(validated_rows) + len(incomplete_skinning_rows)
     report = {
         "format": FORMAT,
         "source": {
@@ -496,7 +528,9 @@ def build_census(
             "model_candidate_count": len(candidates),
             "prefix_evidence_model_count": len(prefix_rows),
             "strict_wesys_and_model_v19_validated_count": len(validated_rows),
-            "failed_or_skipped_count": len(results) - len(validated_rows),
+            "model_v19_geometry_validated_skinning_incomplete_count": len(incomplete_skinning_rows),
+            "model_v19_geometry_validated_total_count": geometry_validated_count,
+            "failed_or_skipped_count": len(results) - geometry_validated_count,
             "status_counts": dict(status_counts),
             "model_version_counts": dict(model_versions),
             "unique_bone_name_count": len(unique_bone_names),
@@ -504,8 +538,10 @@ def build_census(
             "total_source_stored_bytes_read": total_stored_read,
             "total_cpk_payload_bytes": total_cpk_payload_bytes,
             "total_wesys_decoded_bytes": total_wesys_decoded_bytes,
+            "total_geometry_count": total_geometry_count,
             "total_vertex_count": total_vertices,
             "total_triangle_count": total_triangles,
+            "skinning_descriptor_status_counts": dict(skinning_descriptor_status_counts),
             "total_skin_complete_geometry_count": total_skin_complete_geometries,
             "total_skin_unresolved_geometry_count": total_skin_unresolved_geometries,
             "animation_tracks_decoded": False,
