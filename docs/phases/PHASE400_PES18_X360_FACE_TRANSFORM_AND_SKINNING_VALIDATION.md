@@ -14,7 +14,7 @@ No production GLB, APK, roster, or XSave was modified. The CPU skinning runs are
 
 ## ASK and FACE v19 transform crosswalk
 
-The two X360 Face ASK files decode to 31 named bones with parent indices, local XYZ translations, and XYZW quaternion records. The animation ASK stores identity rest quaternions; the render ASK carries non-identity render-orientation quaternions. Both files share the same 31-bone names, parent indices, and local positions.
+The bounded X360 layout parser confirms 31 named bone records and stable parent indices in both Face ASK files. Each file also contains a separate 32-row, four-float block after the bone records. The block is retained as opaque data: although the animation rows are identity-shaped, many render rows are not unit length, so this block is not accepted as a conventional normalized quaternion table. No values from it are used for pose or skinning.
 
 The FACE v19 sample used for the experiment is model 100013. Its section-5 name table and section-0 transform records contain 40 named bones and 40 affine 3x4 matrices. The working hierarchy uses the explicit face-root alias \`skf_head\` to \`sk_head\`, with the facial head local transform computed relative to \`sk_neck\`. This root-relative composition is verified; the earlier suspected double-application of the neck transform was not present in the active skinning code.
 
@@ -76,3 +76,22 @@ PHASE400 remains partial until all of the following are independently validated:
 5. Re-run CPU skinning across the original 2,258 weighted vertices using the accepted transform and time semantics; check representative neutral, blink, mouth, brow, and jaw clips for plausible deformation and mesh-boundary continuity.
 
 The current CI checks source restoration and parser regressions; they do not claim that animation-driven deformation is valid.
+
+
+## Paired Face ASK layout diagnostic — evidence only
+
+A new bounded parser now checks both pinned X360 Face ASK files independently. It confirms 31 named records, stable name order and parent indices, then records a separate 32-row block of four big-endian float32 values immediately after the 31 records. The block has 32 rows, matching the 32 units reported by the Phase399 Face FRIG; that count match is evidence for further investigation, **not proof that row N binds to FRIG unit N**.
+
+Comparison results:
+
+- The animation and render ASK have the same 31 names and parent indices.
+- Three lower-lip XY tail values differ: `skf_lip_b_l` (0.161983 m), `skf_lip_b_r` (0.161983 m), and `skf_lip_b_c` (0.178907 m).
+- All 30 nonzero rows in the animation block are exactly `(1,0,0,0)`. The render block differs in all 30 of those rows; only 11 of its 30 nonzero rows have a four-value Euclidean norm within 1e-4 of one.
+- Because many render rows are not unit length, the block is **not accepted as a conventional normalized quaternion table**. Its semantics remain opaque; it may be a per-unit transform/basis representation, but no interpretation is promoted.
+- The trailing four bytes after the block are `3f800000` in both files. They are retained as an uninterpreted float32 diagnostic.
+
+The report is emitted as `phase400-face-ask-layout.json` in the bounded source artifact. Five parser regressions validate relative name offsets, parent cycles, opaque row retention, pair comparison, and truncated input handling. No table value is used for animation decode or skinning.
+
+## Open vector-record marker observation
+
+Across the restored Face source, 1,672 dynamic 16-bit VECTOR3 payloads are 14 bytes long and have byte 7 equal to the clip frame-count low byte. This correlation is recorded as an **unresolved byte-pattern observation**, not identified as a timestamp, pad, or scalar sentinel. A conditional one-byte skip at that location worsens the aggregate candidate decode (more outliers and non-finite values), so the parser is not changed on that basis. No timing or vector semantics decision follows from this marker.
