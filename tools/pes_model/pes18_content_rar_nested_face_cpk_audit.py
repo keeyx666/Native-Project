@@ -292,6 +292,7 @@ def build_audit(
                         continue
 
                     parsed += 1
+                    child_header = child.get("header_values") or {}
                     child_exts: Counter[str] = Counter()
                     child_matches = []
                     child_nested = []
