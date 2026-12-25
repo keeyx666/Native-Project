@@ -4,6 +4,7 @@ import android.app.Activity;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
+import android.graphics.RadialGradient;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.PixelFormat;
@@ -162,7 +163,8 @@ public final class KxMasterLeague {
 
     /** Surface kartu mengikuti .card pada index.html: --card, --line, radius 14dp. */
     static GradientDrawable cardSurface(KxUi ui) {
-        return ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS, ui.LINE);
+        return ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS,
+                KxUi.alpha(ui.ACCENT, 0.58f));
     }
 
     static TextView blueButton(Activity a, KxUi ui, String s, boolean strong) {
@@ -206,10 +208,19 @@ public final class KxMasterLeague {
         Bg(float px) { this.px = px; }
         @Override public void draw(Canvas c) {
             Rect b = getBounds();
-            p.setColor(BG_BOT);
+            if (b.width() <= 0 || b.height() <= 0) return;
+            float w = b.width(), h = b.height();
+            p.setShader(new LinearGradient(0, b.top, 0, b.bottom,
+                    new int[]{BG_TOP, BG_BOT, KxUi.mix(BG_BOT, 0xFF000000, 0.18f)},
+                    new float[]{0f, 0.68f, 1f}, Shader.TileMode.CLAMP));
             c.drawRect(b, p);
-            p.setColorFilter(null);
+            p.setShader(new RadialGradient(b.left + w * 0.18f, b.top + h * 0.10f,
+                    Math.max(w, h) * 0.74f,
+                    new int[]{KxUi.alpha(BLUE_HI, 0.20f), KxUi.alpha(BLUE, 0.07f), 0x00000000},
+                    new float[]{0f, 0.48f, 1f}, Shader.TileMode.CLAMP));
+            c.drawRect(b, p);
             p.setShader(null);
+            p.setColorFilter(null);
         }
         @Override public void setAlpha(int alpha) { }
         @Override public void setColorFilter(ColorFilter cf) { }
