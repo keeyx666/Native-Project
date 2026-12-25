@@ -8,6 +8,11 @@ from collections import Counter
 from pathlib import Path, PurePosixPath
 from typing import Any
 
+try:
+    from .cpk_model_asset_census import compare_inverse_skl_payloads
+except ImportError:
+    from cpk_model_asset_census import compare_inverse_skl_payloads
+
 FORMAT = "keeyx-pes18-dt36-face-body-skl-crosswalk-v1"
 EXPECTED_DT36_SHA256 = "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347"
 
@@ -91,6 +96,11 @@ def build_crosswalk(
     missing_active_frequency: Counter[str] = Counter()
     missing_group_frequency: Counter[str] = Counter()
     missing_ancestor_frequency: Counter[str] = Counter()
+    matrix_compared_bone_frequency: Counter[str] = Counter()
+    matrix_tolerance_match_totals: Counter[str] = Counter()
+    matrix_exact_match_total = 0
+    matrix_comparison_model_count = 0
+    matrix_maximum_difference = 0.0
 
     for row in models:
         path = str(row.get("path", ""))
@@ -135,6 +145,28 @@ def build_crosswalk(
                 })
                 missing_ancestor_frequency.update(missing)
 
+        matrix_records = structural.get("body_anchor_matrix_records", [])
+        if not isinstance(matrix_records, list):
+            raise FaceBodySklCrosswalkError(
+                f"matrix anchor records are malformed for {row.get('path')}"
+            )
+        matrix_comparison = compare_inverse_skl_payloads(matrix_records, body_rows)
+        matrix_compared_names = [
+            str(item.get("bone_name")) for item in matrix_comparison.get("per_bone", [])
+        ]
+        if matrix_comparison.get("compared_bone_count", 0) > 0:
+            matrix_comparison_model_count += 1
+            matrix_exact_match_total += int(matrix_comparison.get("exact_numeric_match_count", 0))
+            matrix_tolerance_match_totals.update(
+                matrix_comparison.get("tolerance_match_counts", {})
+            )
+            for item in matrix_comparison.get("per_bone", []):
+                matrix_compared_bone_frequency[str(item.get("bone_name"))] += 1
+                matrix_maximum_difference = max(
+                    matrix_maximum_difference,
+                    float(item.get("max_absolute_difference", 0.0)),
+                )
+
         palette_frequency.update(palette)
         active_frequency.update(active)
         group_frequency.update(group_names)
@@ -161,6 +193,8 @@ def build_crosswalk(
             "all_active_weight_bones_present_in_body_skl": active_ok,
             "all_mesh_bone_group_names_present_in_body_skl": groups_ok,
             "all_palette_parent_ancestors_in_model_palette": ancestors_ok,
+            "body_anchor_matrix_names_in_model": matrix_compared_names,
+            "body_anchor_matrix_comparison": matrix_comparison,
             "skinning_complete_geometry_count": structural.get("skin_complete_geometry_count"),
             "skinning_unresolved_geometry_count": structural.get("skin_unresolved_geometry_count"),
         })
@@ -238,6 +272,15 @@ def build_crosswalk(
             "active_weight_bones_missing_from_body_skl": dict(missing_active_frequency),
             "mesh_group_bones_missing_from_body_skl": dict(missing_group_frequency),
             "body_skl_ancestors_not_in_model_palette": dict(missing_ancestor_frequency),
+            "models_with_body_anchor_matrix_comparisons": matrix_comparison_model_count,
+            "body_anchor_matrix_comparison_bone_frequency": dict(matrix_compared_bone_frequency),
+            "body_anchor_matrix_exact_numeric_match_count": matrix_exact_match_total,
+            "body_anchor_matrix_tolerance_match_totals": dict(matrix_tolerance_match_totals),
+            "body_anchor_matrix_max_absolute_difference": round(matrix_maximum_difference, 9),
+            "body_anchor_matrix_hypothesis": (
+                "MODEL 3x4 payload compared with inverse same-name body.skl 3x4 payload; "
+                "numeric correspondence only, not transform-space/runtime/animation proof"
+            ),
             "all_runtime_render_parent_semantics_verified": False,
             "all_model_transform_spaces_verified": False,
             "animation_tracks_mapped": False,
