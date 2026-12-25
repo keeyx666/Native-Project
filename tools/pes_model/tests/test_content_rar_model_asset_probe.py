@@ -9,6 +9,74 @@ SPEC.loader.exec_module(MODULE)
 
 
 class ModelAssetPathTests(unittest.TestCase):
+    def test_recognizes_face_and_body_animation_skeleton_asset_extensions(self):
+        self.assertEqual(
+            MODULE.classify_asset_path(
+                "common/anime/FoxAnim/Face/CharacterAssets/face_anim_skel.ask"
+            ),
+            ["skeleton_asset"],
+        )
+        self.assertEqual(
+            MODULE.classify_asset_path(
+                "common/anime/FoxAnim/Face/CharacterAssets/face_skel.frig"
+            ),
+            ["skeleton_container"],
+        )
+        self.assertEqual(
+            MODULE.classify_asset_path(
+                "common/anime/FoxAnim/Face/Animations/Add/face_eye.gani"
+            ),
+            ["animation_clip"],
+        )
+        self.assertEqual(
+            MODULE.classify_asset_path(
+                "common/anime/FoxAnim/Body/CharacterAssets/body_skel.frig"
+            ),
+            ["skeleton_container"],
+        )
+        self.assertEqual(
+            MODULE.classify_asset_path(
+                "common/anime/FoxAnim/Body/Animations/body_anime_file0.mtar"
+            ),
+            ["animation_archive"],
+        )
+
+    def test_prioritizes_face_rig_then_face_clips_then_body_rig_and_clips(self):
+        paths = [
+            "common/character1/model/player.model",
+            "common/anime/FoxAnim/Body/Animations/body_anime_file0.mtar",
+            "common/anime/FoxAnim/Body/CharacterAssets/body_skel.frig",
+            "common/anime/FoxAnim/Face/Animations/Add/face_eye.gani",
+            "common/anime/FoxAnim/Face/CharacterAssets/face_skel.frig",
+            "common/anime/Mbinfo/bin/Animation.bin",
+        ]
+        priorities = [MODULE.asset_candidate_priority(path) for path in paths]
+        self.assertEqual(
+            priorities,
+            [112, 4, 3, 1, 0, 2],
+        )
+
+    def test_inner_cpk_crc_is_fail_closed_when_enabled(self):
+        from tools.pes_model.pes18_x360_database_extract import cri_cpk_file_crc32
+        payload = b"face animation source bytes"
+        expected = cri_cpk_file_crc32(payload)
+        self.assertEqual(
+            MODULE.verify_inner_cpk_file_crc(payload, expected, True)["status"],
+            "matched",
+        )
+        self.assertEqual(
+            MODULE.verify_inner_cpk_file_crc(payload, expected ^ 1, True)["status"],
+            "mismatch",
+        )
+        self.assertEqual(
+            MODULE.verify_inner_cpk_file_crc(payload, None, True)["status"],
+            "missing_toc_crc",
+        )
+        self.assertEqual(
+            MODULE.verify_inner_cpk_file_crc(payload, None, False)["status"],
+            "disabled_not_required",
+        )
+
     def test_recognizes_model_skeleton_material_texture_and_animation_assets(self):
         self.assertEqual(MODULE.classify_asset_path("common/character1/model/player_1.model"), ["mesh_model"])
         self.assertEqual(MODULE.classify_asset_path("common/character1/model/body/body.skl"), ["skeleton"])
