@@ -1,7 +1,7 @@
 {
   "release": "leeyx-body-v11",
-  "totalAssets": 22,
-  "totalBytes": 7742920860,
+  "totalAssets": 23,
+  "totalBytes": 7768318692,
   "assets": [
     {
       "name": "COACH-MANAGER.MASTERLEAGUE.zip",
@@ -156,6 +156,13 @@
       "sha256": "bf678be98ecddee752748927c59d0d86f72d920ff48efc88b2e5eaf8d9d7c8dd",
       "githubAssetId": 897191341,
       "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/su2008d200_00000000"
+    },
+    {
+      "name": "dt13_x36.cpk",
+      "size": 25397832,
+      "sha256": "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766",
+      "githubAssetId": 939769838,
+      "downloadUrl": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt13_x36.cpk"
     }
   ]
 }

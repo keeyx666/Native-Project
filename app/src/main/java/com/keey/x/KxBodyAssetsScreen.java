@@ -89,6 +89,7 @@ public final class KxBodyAssetsScreen {
         note.setPadding(pad, pad, pad, pad);
         note.setBackground(panel(ui));
         page.addView(note, margins(0, pad, 0, 0));
+        page.addView(buildFaceAnimationSourceCard(activity, ui), margins(0, pad, 0, 0));
 
         Runnable showCachedState = () -> {
             boolean verified = KxBodyV11AssetDownloader.isVerified(activity);
@@ -138,6 +139,91 @@ public final class KxBodyAssetsScreen {
         });
         showCachedState.run();
         return scroll;
+    }
+
+
+    private static View buildFaceAnimationSourceCard(Activity activity, KxUi ui) {
+        final int pad = dp(activity, 16);
+        LinearLayout card = new LinearLayout(activity);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setPadding(pad, pad, pad, pad);
+        card.setBackground(panel(ui));
+        card.addView(text(activity, "PES2018 X360 FACE ANIMATION", 13, ui.TEXT, true));
+        card.addView(text(activity,
+                "181 klip wajah • 166 Base + 15 Add • rig 31 tulang • FRIG 32 unit / 59 channel",
+                12, ui.MUTED, false), margins(0, dp(activity, 7), 0, 0));
+        card.addView(text(activity, "dt13_x36.cpk • 24,2 MiB", 12, ui.MUTED, false),
+                margins(0, dp(activity, 5), 0, pad));
+
+        ProgressBar progress = new ProgressBar(activity, null, android.R.attr.progressBarStyleHorizontal);
+        progress.setMax(1000);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            progress.setProgressTintList(android.content.res.ColorStateList.valueOf(ui.ACCENT));
+            progress.setProgressBackgroundTintList(android.content.res.ColorStateList.valueOf(ui.LINE));
+        }
+        card.addView(progress, new LinearLayout.LayoutParams(-1, dp(activity, 7)));
+        TextView status = text(activity, "Memeriksa source DT13…", 12, ui.MUTED, false);
+        card.addView(status, margins(0, dp(activity, 10), 0, 0));
+        Button action = new Button(activity);
+        action.setAllCaps(false);
+        action.setTextSize(14);
+        action.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
+        action.setTextColor(ui.TEXT);
+        action.setBackground(buttonBg(ui));
+        action.setPadding(pad, dp(activity, 11), pad, dp(activity, 11));
+        card.addView(action, margins(0, pad, 0, 0));
+        card.addView(text(activity,
+                "Source dapat diunduh dan diverifikasi. Playback belum aktif sampai transform ASK/FRIG dan skin binding ke model pemain lulus validasi.",
+                11, ui.MUTED, false), margins(0, dp(activity, 9), 0, 0));
+
+        Runnable refresh = () -> {
+            if (KxPes18X360FaceAnimationSource.isSourceVerified(activity)) {
+                File file = KxPes18X360FaceAnimationSource.sourceArchive(activity);
+                progress.setProgress(1000);
+                status.setText("Source terverifikasi • " + readable(file.length()));
+                action.setText("Source sudah tersedia");
+                action.setEnabled(false);
+                action.setAlpha(0.65f);
+            } else {
+                progress.setProgress(0);
+                status.setText("Belum diunduh atau SHA-256 belum terverifikasi.");
+                action.setText("Unduh source DT13");
+                action.setEnabled(true);
+                action.setAlpha(1f);
+            }
+        };
+        action.setOnClickListener(v -> {
+            action.setEnabled(false);
+            action.setText("Mengunduh…");
+            status.setText("Menghubungkan ke GitHub Release…");
+            progress.setProgress(0);
+            KxPes18X360FaceAnimationSource.download(activity, new ReleaseAssetManager.Listener() {
+                @Override public void onProgress(ReleaseAssetManager.Asset asset, long done, long total) {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    int pct = (int) Math.min(1000, done * 1000L / Math.max(1L, total));
+                    progress.setProgress(pct);
+                    status.setText(String.format(Locale.ROOT, "Mengunduh • %s / %s",
+                            readable(done), readable(total)));
+                }
+                @Override public void onComplete(ReleaseAssetManager.Asset asset, File file) {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    progress.setProgress(1000);
+                    status.setText("Source terverifikasi • " + readable(file.length()));
+                    action.setText("Source sudah tersedia");
+                    action.setEnabled(false);
+                    action.setAlpha(0.65f);
+                }
+                @Override public void onError(ReleaseAssetManager.Asset asset, String message) {
+                    if (activity.isFinishing() || activity.isDestroyed()) return;
+                    status.setText("Unduhan gagal: " + message);
+                    action.setText("Coba lagi");
+                    action.setEnabled(true);
+                    action.setAlpha(1f);
+                }
+            });
+        });
+        refresh.run();
+        return card;
     }
 
     private static TextView text(Activity a, String value, float size, int color, boolean bold) {

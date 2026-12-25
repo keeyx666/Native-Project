@@ -1,0 +1,56 @@
+{
+  "format": "keeyx-pes18-x360-face-animation-pack-v1",
+  "pack_id": "pes18-x360-face-animation-v1",
+  "status": "source_verified_playback_blocked",
+  "platform": "Xbox 360",
+  "game": "PES 2018",
+  "source_archive": {
+    "release_tag": "leeyx-body-v11",
+    "release_asset": "dt13_x36.cpk",
+    "github_asset_id": 939769838,
+    "bytes": 25397832,
+    "sha256": "83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766",
+    "download_url": "https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt13_x36.cpk",
+    "cpk_toc_entries": 376,
+    "payload_bounds_valid": 376,
+    "stored_size_matches_extract_size": 376
+  },
+  "verified_extraction": {
+    "workflow_run_id": 51827103051,
+    "workflow_artifact_id": 17864623377,
+    "selected_files": 184,
+    "gani_clips": 181,
+    "ask_files": 2,
+    "frig_files": 1
+  },
+  "face_rig": {
+    "animation_ask_sha256": "742d55c3c467bfc5c618e071b307e73745435c6277d00561a8027f419d4499ad",
+    "render_ask_sha256": "81db41cc0197328492c9d79a25a44728240da631475158cb9536f5e1b02714c1",
+    "frig_sha256": "d06de8db39fa6e7e7b2692341edb5bfada7d060dcd7e32acd0f560c6f22a214a",
+    "bones": 31,
+    "units": 32,
+    "channels": 59,
+    "channel_index_is_bone_index": false,
+    "mapping_source": "FRIG per-unit bone_indices/channel_indices crosswalk joined to face_anim_skel.ask"
+  },
+  "clips": {
+    "total": 181,
+    "base": 166,
+    "add": 15,
+    "catalog_asset": "asset-packs/pes18-x360-face-animation-clips.csv",
+    "binary_clips_bundled": false
+  },
+  "channel_map_asset": "asset-packs/pes18-x360-face-animation-channel-map.csv",
+  "runtime_gate": {
+    "playback_ready": false,
+    "actual_gani_driven_face_deformation_validated": false,
+    "ask_3d_transform_semantics_validated": false,
+    "player_mesh_bind_skinning_validated": false
+  },
+  "app_integration": {
+    "source_archive_downloadable": true,
+    "sha256_verified_before_acceptance": true,
+    "clip_catalog_bundled": true,
+    "channel_crosswalk_bundled": true
+  }
+}
