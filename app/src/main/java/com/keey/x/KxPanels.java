@@ -53,23 +53,19 @@ public final class KxPanels {
         card.setClickable(true);
         int p = dp(a, 9);
         card.setPadding(p, p, p, dp(a, 9));
-        // index: gradasi aksen samar di pojok kanan atas di atas warna kartu, garis putih 16 %, sudut 14
-        GradientDrawable base = new GradientDrawable();
+        // Popover shares the app-wide surface tokens; no second glow/gradient theme.
         boolean glass = KxUi.glass(a);
         int glassT = Math.max(0, Math.min(85, a.getSharedPreferences("keeyx_prefs", 0).getInt("glass_t", 45)));
         float surfaceAlpha = glass ? 1f - glassT / 100f : 1f;
-        base.setColor(KxUi.alpha(ui.PANEL, surfaceAlpha));
-        base.setCornerRadius(dp(a, 14));
-        base.setStroke(Math.max(1, dp(a, 1)), 0x29FFFFFF);
+        GradientDrawable base = ui.design().surface(
+                KxUi.alpha(ui.PANEL, surfaceAlpha), KxDesignSystem.CARD_RADIUS,
+                KxUi.alpha(ui.LINE, surfaceAlpha));
         GradientDrawable glow = new GradientDrawable();
-        glow.setGradientType(GradientDrawable.RADIAL_GRADIENT);
-        glow.setGradientRadius(dp(a, 260));
-        glow.setGradientCenter(0.9f, 0f);
-        glow.setColors(new int[]{KxUi.alpha(ui.ACCENT2, 0.35f), 0x00000000});
-        glow.setCornerRadius(dp(a, 14));
-        card.setBackground(new LayerDrawable(new android.graphics.drawable.Drawable[]{base, glow}));
+        glow.setColor(0x00000000);
+        glow.setCornerRadius(dp(a, KxDesignSystem.CARD_RADIUS));
+        card.setBackground(base);
         addClubWatermark(a, card, ui, base, glow);
-        card.setElevation(dp(a, 16));
+        card.setElevation(dp(a, 4));
         ScrollView sv = new ScrollView(a);
         sv.setVerticalScrollBarEnabled(false);
         sv.addView(card);
@@ -141,9 +137,8 @@ public final class KxPanels {
     }
 
     private static TextView title(Activity a, KxUi ui, LinearLayout card, String t) {
-        TextView h = ui.text(Lang.t(t).toUpperCase(java.util.Locale.ROOT), 12.5f, ui.MUTED, true);
-        h.setLetterSpacing(0.02f);
-        card.addView(h, ui.margins(0, 0, 0, 1));
+        TextView h = ui.design().eyebrow(t);
+        card.addView(h, ui.margins(0, 0, 0, 4));
         return h;
     }
 
@@ -177,9 +172,12 @@ public final class KxPanels {
     }
 
     private static TextView btn(Activity a, KxUi ui, String t, boolean danger, View.OnClickListener l) {
-        TextView b = ui.single(Lang.t(t), 11.5f, danger ? 0xFFFFB3BB : ui.TEXT, true);
-        b.setGravity(Gravity.CENTER);
-        b.setBackground(danger ? ui.rect(KxUi.mix(0xFFB0293A, ui.BG2, 0.22f), 10, 0xFF7A3340) : ui.rect(ui.PANEL, 10, ui.LINE));
+        TextView b = ui.design().textButton(t, false);
+        if (danger) {
+            b.setTextColor(0xFFFFB3BB);
+            b.setBackground(ui.ripple(ui.design().surface(
+                    KxUi.mix(0xFFB0293A, ui.PANEL2, 0.22f), 10, 0xFF7A3340), 10));
+        }
         b.setOnClickListener(l);
         return b;
     }
