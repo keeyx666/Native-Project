@@ -62,7 +62,9 @@ public final class KxDesignSystem {
     public GradientDrawable surface(int fill, float radiusDp, int stroke) {
         GradientDrawable shape = new GradientDrawable();
         shape.setColor(fill);
-        shape.setCornerRadius(ui.dp(Math.max(8f, Math.min(22f, radiusDp))));
+        // Preserve authored radii: chips are pills (99dp) while charts/progress rails
+        // can be nearly square. The design system normalizes colors, not component geometry.
+        shape.setCornerRadius(ui.dp(Math.max(0f, radiusDp)));
         if (stroke != 0) {
             shape.setStroke(Math.max(1, ui.dp(1)), KxUi.mix(stroke, ui.ACCENT, 0.12f));
         }
