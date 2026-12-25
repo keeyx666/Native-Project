@@ -214,7 +214,9 @@ def build_crosswalk(
     active_weight_names = set(face.get("active_weight_bones", []))
     ask_bones, channels_by_bone, root_channels = parse_frig_map(frig_rows)
     player_id = str(face_audit.get("player_id") or "")
-    if player_id != "100117" or face.get("source_path") != "100117/face_high_x360.model":
+    source_path = str(face.get("source_path") or "").replace("\\", "/")
+    source_parts = [part for part in source_path.split("/") if part]
+    if player_id != "100117" or source_parts[-2:] != ["100117", "face_high_x360.model"]:
         raise FaceAskCrosswalkError("Phase400 crosswalk is pinned to player 100117 face_high_x360.model")
     for field in ("source_wrapper_sha256", "decoded_model_sha256"):
         digest = face.get(field, "")
