@@ -82,8 +82,8 @@ class FaceBonePoint100117AnchorAuditTests(unittest.TestCase):
         )
         self.assertTrue(report["stream_a_candidate_index_domain"]["all_indices_in_range"])
         self.assertTrue(report["stream_c_candidate_index_domain"]["all_indices_in_range"])
-        self.assertEqual(report["candidate_stream_a_source_domain"]["unique_index_count"], 20)
-        self.assertEqual(report["candidate_stream_c_target_domain"]["unique_index_count"], 20)
+        self.assertEqual(report["stream_a_candidate_index_domain"]["unique_index_count"], 20)
+        self.assertEqual(report["stream_c_candidate_index_domain"]["unique_index_count"], 20)
         self.assertLess(
             report["paired_position_distance_in_raw_model_space"]["rms"],
             report["random_permutation_control"]["median_rms"],
