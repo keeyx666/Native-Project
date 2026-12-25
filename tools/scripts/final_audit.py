@@ -210,7 +210,7 @@ game_shell_path = ROOT / "app/src/main/java/com/keey/x/GameShell.java"
 game_shell_source = game_shell_path.read_text(errors="ignore") if game_shell_path.exists() else ""
 game_screens_path = ROOT / "app/src/main/java/com/keey/x/GameScreens.java"
 game_screens_source = game_screens_path.read_text(errors="ignore") if game_screens_path.exists() else ""
-settings_tabs_clean = 'case "settings": return new String[]{"Umum", "Kontrol", "Save", "VIP", "Tampilan", "Tema", "Musik", "Tombol volume", "Akun", "Wallet"};' in game_shell_source
+settings_tabs_clean = 'case "settings": return new String[]{"Umum", "Kontrol", "Save", "VIP", "Tampilan", "Tema", "Musik", "KeeyX Online", "Tombol volume", "Akun", "Wallet"};' in game_shell_source
 mods_tabs_clean = 'case "mods": return new String[]{"Mod PES"};' in game_shell_source
 body_removed = (
     all(not (ROOT / path).exists() for path in body_paths)
@@ -219,6 +219,16 @@ body_removed = (
     and 'case "settings/Aset"' not in game_screens_source
 )
 check("Body v11 download feature removed from app and navigation", body_removed)
+
+keeyx_online_ok = (
+    'case "settings/KeeyX Online": return keeyxOnlineScreen();' in game_screens_source
+    and "private View keeyxOnlineScreen()" in game_screens_source
+    and "AudiusApi.trendingUrl()" in game_screens_source
+    and "AudiusApi.searchUrl(audiusQuery)" in game_screens_source
+    and "MusicPlaybackService.addOnlineTrack(a, AudiusApi.queueUri(t), false)" in game_screens_source
+    and "KeeyX Online" in game_shell_source
+)
+check("KeeyX Online has a native settings route, public catalog and KeeyX queue integration", keeyx_online_ok)
 
 glb_path = ROOT / "app/src/main/java/com/keey/x/KxGlbViewerActivity.java"
 glb_source = glb_path.read_text(errors="ignore") if glb_path.exists() else ""

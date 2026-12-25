@@ -74,6 +74,11 @@ public class GameShellNavigationTest {
         assertEquals("Beranda", GameShell.defaultTab("x-majesty"));
     }
 
+    @Test public void keeyxOnlineIsRegisteredAsASettingsDestination() {
+        org.junit.Assert.assertTrue(
+                java.util.Arrays.asList(GameShell.tabs("settings")).contains("KeeyX Online"));
+    }
+
     @Test public void primaryPagesHaveOwnSubmenusAndLegacyAliasesRemainStable() {
         org.junit.Assert.assertArrayEquals(new String[]{"Data Pack"}, GameShell.tabs("database"));
         org.junit.Assert.assertArrayEquals(new String[]{"Mod PES"}, GameShell.tabs("mods"));
