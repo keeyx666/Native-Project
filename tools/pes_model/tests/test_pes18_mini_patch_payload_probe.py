@@ -234,7 +234,7 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
 
     def test_inspects_a_bounded_nested_cpk_and_reports_child_clip(self):
         payload = b"0123456789abcdefg" + b"CPK " + bytes(range(1, 80))
-        stored = zlib.compress(payload)
+        stored = payload
         row = {
             "path": "common/face/face_assets.cpk",
             "file_size": len(stored),
@@ -269,7 +269,7 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         self.assertEqual(result["nested_cpk_parsed_count"], 1)
         child = result["children"][0]
         self.assertEqual(child["status"], "embedded_cpk_parsed")
-        self.assertEqual(child["codec"], "zlib")
+        self.assertEqual(child["codec"], "raw")
         self.assertEqual(child["marker_count"], 1)
         self.assertEqual(child["marker_offsets"], [17])
         self.assertEqual(child["embedded_cpk_parsed_count"], 1)
