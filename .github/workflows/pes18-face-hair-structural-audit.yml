@@ -9,6 +9,8 @@ on:
       - tools/pes_model/pes18_face_hair_structural_audit.py
       - tools/pes_model/pes18_face_ask_crosswalk.py
       - tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py
+      - tools/pes_model/pes18_face_100117_inverse_reference_audit.py
+      - tools/pes_model/tests/test_pes18_face_100117_inverse_reference_audit.py
       - tools/pes_model/dt_cpk_face_v19_mesh_geometry_audit.py
       - tools/pes_model/tests/test_pes18_face_100117_candidate_cpu_skinning.py
       - assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json
@@ -50,6 +52,8 @@ jobs:
             tools/pes_model/pes18_face_hair_structural_audit.py \
             tools/pes_model/pes18_face_ask_crosswalk.py \
             tools/pes_model/dt_cpk_face_v19_hybrid_cpu_skinning_audit.py \
+            tools/pes_model/pes18_face_100117_inverse_reference_audit.py \
+            tools/pes_model/tests/test_pes18_face_100117_inverse_reference_audit.py \
             tools/pes_model/dt_cpk_face_v19_mesh_geometry_audit.py \
             tools/pes_model/tests/test_pes18_face_100117_candidate_cpu_skinning.py \
             tools/pes_model/tests/test_dt_cpk_face_v19_mesh_geometry_audit.py \
@@ -62,6 +66,7 @@ jobs:
             tools.pes_model.tests.test_pes18_face_hair_structural_audit \
             tools.pes_model.tests.test_pes18_face_ask_crosswalk \
             tools.pes_model.tests.test_pes18_face_100117_candidate_cpu_skinning \
+            tools.pes_model.tests.test_pes18_face_100117_inverse_reference_audit \
             tools.pes_model.tests.test_dt_cpk_face_v19_mesh_geometry_audit
 
       - name: Download and verify pinned PES18 CPK sources
@@ -163,6 +168,15 @@ jobs:
             --output-json reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.json \
             --output-csv reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.csv
 
+      - name: Cross-check player 100117 FACE matrices against pinned body.skl inverse transforms and weighted centroids
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_face_100117_inverse_reference_audit.py \
+            --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --body-skl-json reports/body-skl-source-audit.json \
+            --candidate-hierarchy-json assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json \
+            --output-json reports/dt36-cpk-map/player-100117-inverse-reference-audit.json
+
       - name: Candidate-only CPU rest-pose skinning audit on original player 100117 Face MODEL
         run: |
           set -euo pipefail
@@ -170,6 +184,7 @@ jobs:
             reports/dt36-cpk-map/sample-face-assets/100117 \
             --candidate assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json \
             --output reports/dt36-cpk-map/player-100117-face-candidate-cpu-rest-pose-audit.json \
+            --body-skl-json reports/body-skl-source-audit.json \
             --min-model-count 1
 
       - name: Upload face-hair rig correspondence evidence
@@ -183,6 +198,7 @@ jobs:
             reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.json
             reports/dt36-cpk-map/player-100117-face-dt13-ask-frig-crosswalk.csv
             reports/dt36-cpk-map/player-100117-face-candidate-cpu-rest-pose-audit.json
+            reports/dt36-cpk-map/player-100117-inverse-reference-audit.json
             reports/dt36-cpk-map/source-asset-verification.json
             reports/dt36-cpk-map/face-100117-toc.csv
             reports/dt36-cpk-map/sample-face-assets/100117/**

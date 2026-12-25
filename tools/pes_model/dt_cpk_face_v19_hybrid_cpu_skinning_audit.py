@@ -146,12 +146,20 @@ def select_candidate_subgraph(candidate, inverse_binds):
     return {**candidate, "nodes": selected}
 
 
-def candidate_globals(candidate, inverse_binds):
+def candidate_globals(candidate, inverse_binds, body_skl_records=None):
     candidate = select_candidate_subgraph(candidate, inverse_binds)
     nodes={n["name"]:n for n in candidate["nodes"]}
+    body_skl_records = body_skl_records or {}
     globals_={}
     for name,node in nodes.items():
-        if name in inverse_binds:
+        body_record = body_skl_records.get(name)
+        body_values = body_record.get("raw_float_payload_12") if body_record else None
+        if isinstance(body_values, list) and len(body_values) == 12:
+            # This is an independently pinned body.skl source transform, used
+            # for named shared bones only. It is not assumed to be renderParent.
+            globals_[name]=mat4(body_values)
+        elif name in inverse_binds:
+            # FACE-only bones remain candidate transforms until a separate source is found.
             globals_[name]=inverse_affine(inverse_binds[name])
         elif node.get("body_global_reference_transform_3x4"):
             globals_[name]=mat4(node["body_global_reference_transform_3x4"])
@@ -188,15 +196,25 @@ def candidate_globals(candidate, inverse_binds):
         build(name)
     return nodes,globals_,locals_
 
-def audit_model(path,candidate):
+def audit_model(path,candidate,body_skl_records=None):
     raw=path.read_bytes()
     payload=decode_wesys(raw)
     names,inverse_binds,mesh_base=decode_face(payload)
     geometry=inspect_payload(payload,str(path))
-    nodes,globals_,locals_=candidate_globals(candidate,inverse_binds)
+    body_skl_records = body_skl_records or {}
+    nodes,globals_,locals_=candidate_globals(candidate,inverse_binds,body_skl_records)
     skin_matrices={name:multiply(globals_[name],inverse_binds[name]) for name in names}
     max_skin_delta=max(max_matrix_delta(m,identity()) for m in skin_matrices.values())
+    shared_body_bones = sorted(set(names) & set(body_skl_records))
+    shared_body_skin_residuals = {
+        name: max_matrix_delta(skin_matrices[name], identity())
+        for name in shared_body_bones
+    }
     max_vertex_drift=0.0
+    body_skl_only_vertex_count=0
+    body_skl_only_vertex_max_drift=0.0
+    body_skl_only_vertex_squared_error=0.0
+    body_skl_only_vertex_axis_count=0
     vertex_total=0
     mesh_rows=[]
     root_base=int.from_bytes(payload[8:12],"big")+8
@@ -230,6 +248,8 @@ def audit_model(path,candidate):
         vcount=mesh["vertex_count"]
         positions=[struct.unpack_from(">3f",payload,pos_field["start"]+v*12) for v in range(vcount)]
         max_mesh_drift=0.0
+        mesh_body_skl_only_vertex_count=0
+        mesh_body_skl_only_vertex_max_drift=0.0
         weight_sums=[]
         slot_activity=[0,0,0,0]
         max_influences_per_vertex=0
@@ -245,6 +265,7 @@ def audit_model(path,candidate):
                 raise ValueError(f"mesh {mi} vertex {v} weights do not sum to one")
             accum=[0.0,0.0,0.0]
             active_influences=0
+            active_vertex_bones=set()
             for slot,(local_index,weight) in enumerate(zip(indices,weights)):
                 if weight<=0:
                     continue
@@ -254,6 +275,7 @@ def audit_model(path,candidate):
                     raise ValueError(f"mesh {mi} vertex {v} local bone index out of range")
                 bone=group_names[local_index]
                 active_bones.add(bone)
+                active_vertex_bones.add(bone)
                 if bone not in skin_matrices:
                     raise ValueError(f"mesh {mi} influence bone {bone} has no FACE inverse bind")
                 sm=skin_matrices[bone]
@@ -265,6 +287,13 @@ def audit_model(path,candidate):
             max_influences_per_vertex=max(max_influences_per_vertex,active_influences)
             drift=max(abs(accum[k]-p[k]) for k in range(3))
             max_mesh_drift=max(max_mesh_drift,drift)
+            if active_vertex_bones and active_vertex_bones.issubset(set(body_skl_records)):
+                body_skl_only_vertex_count += 1
+                mesh_body_skl_only_vertex_count += 1
+                body_skl_only_vertex_max_drift = max(body_skl_only_vertex_max_drift, drift)
+                mesh_body_skl_only_vertex_max_drift = max(mesh_body_skl_only_vertex_max_drift, drift)
+                body_skl_only_vertex_squared_error += sum((accum[k] - p[k]) ** 2 for k in range(3))
+                body_skl_only_vertex_axis_count += 3
         max_vertex_drift=max(max_vertex_drift,max_mesh_drift)
         vertex_total+=vcount
         mesh_rows.append({
@@ -275,6 +304,8 @@ def audit_model(path,candidate):
             "max_influences_per_vertex":max_influences_per_vertex,
             "weight_sum_min":min(weight_sums),"weight_sum_max":max(weight_sums),
             "max_bind_pose_vertex_drift":max_mesh_drift,
+            "body_skl_only_influence_vertex_count":mesh_body_skl_only_vertex_count,
+            "body_skl_only_influence_vertex_max_drift":mesh_body_skl_only_vertex_max_drift,
         })
     hierarchy_error=max(
         (max_matrix_delta(multiply(globals_[nodes[n]["render_parent"]],locals_[n]),globals_[n])
@@ -287,6 +318,16 @@ def audit_model(path,candidate):
             "decoded_model_bytes":len(payload),
             "payload_sha256":geometry["payload_sha256"],
             "face_bones":len(names),"hierarchy_nodes":len(nodes),
+            "body_skl_shared_model_bones":shared_body_bones,
+            "body_skl_shared_model_bone_count":len(shared_body_bones),
+            "body_skl_shared_skin_matrix_residuals":shared_body_skin_residuals,
+            "body_skl_shared_skin_matrix_max_residual":max(shared_body_skin_residuals.values(), default=None),
+            "body_skl_only_influence_vertex_count":body_skl_only_vertex_count,
+            "body_skl_only_influence_vertex_max_drift":body_skl_only_vertex_max_drift,
+            "body_skl_only_influence_vertex_rms_drift":(
+                math.sqrt(body_skl_only_vertex_squared_error / body_skl_only_vertex_axis_count)
+                if body_skl_only_vertex_axis_count else None
+            ),
             "candidate_helper_nodes":[name for name in nodes if name not in inverse_binds],
             "candidate_hierarchy_source_scope":candidate.get("sources"),
             "hierarchy_parent_references_resolved":True,"hierarchy_acyclic":True,
@@ -301,13 +342,15 @@ def audit_model(path,candidate):
                 "all_positive_weight_local_indices_resolve":True,
                 "candidate_hierarchy_acyclic_and_composable":hierarchy_error<=1e-4,
                 "candidate_algebraic_rest_pose_identity":max_vertex_drift<=1e-4,
+                "body_skl_raw_matrix_candidate_used_for_shared_bones":bool(shared_body_bones),
+                "body_skl_only_influence_vertices_cross_file_candidate_evaluated":body_skl_only_vertex_count>0,
                 "renderer_parent_equivalence_verified":False,
                 "full_bind_transform_space_verified":False,
                 "engine_basis_orientation_verified":False,
                 "runtime_animation_deformation_verified":False,
                 "production_skinning_approved":False,
             },
-            "interpretation":"Actual 100117 source vertices, weights, palette indices and FACE matrices are evaluated against an external candidate hierarchy. The bind-pose identity is algebraic because global transforms are constructed by inverting the same FACE matrices; it is not independent renderer-parent, source-pose, animation or runtime parity evidence."}
+            "interpretation":"Actual 100117 source vertices, weights, palette indices and FACE matrices are evaluated. Same-name raw body.skl 3x4 records are supplied as independent cross-file transform candidates for shared names; their engine/global semantics are not assumed proven. FACE-only facial bones still use an inverse-MODEL candidate. The body.skl-only influence vertex subset is a partial numerical cross-file candidate check, not full renderer-parent, source-pose, animation or runtime parity proof."}
 
 def main():
     ap=argparse.ArgumentParser()
@@ -315,23 +358,49 @@ def main():
     ap.add_argument("--candidate",type=Path,required=True)
     ap.add_argument("--output",type=Path,required=True)
     ap.add_argument("--min-model-count",type=int,default=2)
+    ap.add_argument("--body-skl-json",type=Path)
     a=ap.parse_args()
     if a.min_model_count < 1:
         raise SystemExit("--min-model-count must be at least 1")
     candidate=json.loads(a.candidate.read_text(encoding="utf-8"))
+    body_skl_records={}
+    body_skl_source_hashes={}
+    if a.body_skl_json:
+        body_doc=json.loads(a.body_skl_json.read_text(encoding="utf-8"))
+        if (body_doc.get("source_sha256") != "114e3d397e5c381047888627c0ec1fa643059c2f172753c37ae09215933b3e6e"
+                or body_doc.get("decoded_sha256") != "e9ed0332585e3f150ef7c3282bdb899d1227a89173de6888854374f7ab5cd81a"):
+            raise SystemExit("body.skl audit JSON does not match the pinned source hashes")
+        rows=body_doc.get("records")
+        if not isinstance(rows,list) or len(rows) != 76:
+            raise SystemExit("body.skl audit JSON must contain the pinned 76 records")
+        body_skl_records={row["name"]:row for row in rows}
+        body_skl_source_hashes={
+            "source_sha256":body_doc["source_sha256"],
+            "decoded_sha256":body_doc["decoded_sha256"],
+            "bone_count":len(rows),
+        }
+        if len(body_skl_records)!=len(rows):
+            raise SystemExit("body.skl audit JSON has duplicate names")
     paths=sorted(a.model_root.rglob("face_high_x360.model"))
     rows=[]; rejected=[]
     for path in paths:
-        try: rows.append(audit_model(path,candidate))
+        try: rows.append(audit_model(path,candidate,body_skl_records))
         except Exception as exc: rejected.append({"source":str(path),"reason":str(exc)})
     result={"tool":"dt-cpk-face-v19-hybrid-cpu-skinning-audit-v2",
             "strictly_audited_count":len(rows),"rejected_count":len(rejected),
+            "body_skl_source":body_skl_source_hashes,
             "models":rows,"rejected":rejected,
             "gates":{
                 "at_least_minimum_model_count_audited":len(rows)>=a.min_model_count,
                 "actual_source_geometry_and_weights_parsed":bool(rows),
                 "candidate_rest_pose_algebraic_probe_passed":bool(rows) and all(
                     model["gates"]["candidate_algebraic_rest_pose_identity"] for model in rows
+                ),
+                "body_skl_shared_reference_inputs_used":bool(rows) and all(
+                    model["gates"]["body_skl_raw_matrix_candidate_used_for_shared_bones"] for model in rows
+                ),
+                "body_skl_only_influence_vertex_subset_evaluated":bool(rows) and any(
+                    model["gates"]["body_skl_only_influence_vertices_cross_file_candidate_evaluated"] for model in rows
                 ),
                 "renderer_parent_equivalence_verified":False,
                 "full_bind_transform_space_verified":False,

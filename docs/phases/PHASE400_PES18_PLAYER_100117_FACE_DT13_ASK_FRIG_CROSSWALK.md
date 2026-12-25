@@ -122,7 +122,8 @@ The crosswalk output is a derived report from the fresh DT36 Face audit plus the
 | MODEL palette file order and zero-based indices | PASS |
 | 29 exact ASK-name to Face-palette-name joins | PASS |
 | Explicit FRIG channel IDs retained separately from ASK bone indices | PASS |
-| `skf_head` to `sk_head` transform equivalence | OPEN — candidate only |
+| `sk_head` MODEL matrix vs inverse same-name body.skl transform | PASS — candidate correspondence for shared BODY anchor; see PHASE404 |
+| `skf_head` ASK track semantic/bind relation to `sk_head` | OPEN — names differ; no direct Face MODEL palette match |
 | `NMdriverB` runtime role/binding | OPEN |
 | `skf_lip_volume` and `skf_doublechin` animation coverage | OPEN |
 | Animation ASK vs render ASK 3D-rest equivalence | OPEN |
@@ -136,4 +137,4 @@ The two ASK variants have identical bone-name/parent relationships. PHASE401 rep
 
 ## Decision
 
-The name-and-channel mapping is now preserved and reproducible. It is not a production rig bind. Next, inspect the exact 3D rest/bind transform representation for both ASK variants and establish the `skf_head`/Face `sk_head` anchor from numerical source evidence. Then resolve the two Face-only weighted bones and `NMdriverB`, followed by real source-mesh deformation. Keep production gates closed until those checks pass.
+The name-and-channel mapping is now preserved and reproducible. PHASE404 adds a separate numerical inverse-reference candidate for seven MODEL/body.skl shared names; this is not an ASK track-to-bone bind or a production rig bind. Next, inspect the exact 3D rest/bind transform representation for both ASK variants and establish the `skf_head`/Face `sk_head` anchor from numerical source evidence. Then resolve the two Face-only weighted bones and `NMdriverB`, followed by real source-mesh deformation. Keep production gates closed until those checks pass.

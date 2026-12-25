@@ -1,6 +1,8 @@
 import unittest
 
-from tools.pes_model.pes18_face_hair_structural_audit import analyze_hierarchy
+from tools.pes_model.pes18_face_hair_structural_audit import (
+    analyze_hierarchy, compare_model_to_inverse_body_skl,
+)
 
 
 def skeleton(records):
@@ -59,6 +61,87 @@ class FaceHairHierarchyAuditTests(unittest.TestCase):
         self.assertTrue(result["all_model_palette_parent_ancestors_present"])
         self.assertEqual(result["model_palette_parent_chain_ancestors_missing"], [])
         self.assertFalse(result["gates"]["render_parent_equivalence_verified"])
+
+    def test_face_matrix_matches_inverse_body_skl_transform(self):
+        # Body transform is a proper 90-degree Z rotation plus translation.
+        body = [
+            0.0, -1.0, 0.0, 1.0,
+            1.0, 0.0, 0.0, 2.0,
+            0.0, 0.0, 1.0, 3.0,
+        ]
+        face_inverse = [
+            0.0, 1.0, 0.0, -2.0,
+            -1.0, 0.0, 0.0, 1.0,
+            0.0, 0.0, 1.0, -3.0,
+        ]
+        result = compare_model_to_inverse_body_skl(
+            [{"bone_name": "sk_head", "values": face_inverse}],
+            [{"index": 0, "name": "sk_head", "parent_index": -1,
+              "raw_float_payload_12": body}],
+        )
+        self.assertEqual(result["compared_bone_count"], 1)
+        self.assertEqual(result["inverse_candidate_match_count"], 1)
+        self.assertTrue(result["all_compared_bones_within_tolerance"])
+        row = result["per_bone"][0]
+        self.assertEqual(row["body_skl_parent"], None)
+        self.assertEqual(row["max_absolute_difference_face_vs_inverse_body_skl"], 0.0)
+        self.assertEqual(row["face_times_body_identity_residual"], 0.0)
+        self.assertEqual(row["body_times_face_identity_residual"], 0.0)
+
+    def test_analyze_hierarchy_separates_raw_and_inverse_matrix_crosswalks(self):
+        body = [
+            0.0, -1.0, 0.0, 1.0,
+            1.0, 0.0, 0.0, 2.0,
+            0.0, 0.0, 1.0, 3.0,
+        ]
+        face_inverse = [
+            0.0, 1.0, 0.0, -2.0,
+            -1.0, 0.0, 0.0, 1.0,
+            0.0, 0.0, 1.0, -3.0,
+        ]
+        model = {
+            "validated": True, "model_version": 19,
+            "bone_names": ["sk_head"], "bone_matrix_count": 1,
+            "bone_matrices_in_file_order": [
+                {"bone_name": "sk_head", "values": face_inverse}
+            ],
+            "geometry_count": 0, "mesh_count": 0,
+            "geometries": [], "meshes": [],
+        }
+        body_skl = skeleton([
+            {"index": 0, "name": "sk_head", "parent_index": -1,
+             "raw_float_payload_12": body},
+        ])
+        result = analyze_hierarchy(model, body_skl)
+        self.assertIn("model_vs_body_skl_raw_matrix_crosswalk", result)
+        self.assertIn("model_vs_inverse_body_skl_matrix_crosswalk", result)
+        self.assertEqual(
+            result["model_vs_body_skl_raw_matrix_crosswalk"]["exact_numeric_match_count"],
+            0,
+        )
+        self.assertEqual(
+            result["model_vs_inverse_body_skl_matrix_crosswalk"]["inverse_candidate_match_count"],
+            1,
+        )
+        self.assertTrue(
+            result["gates"]["inverse_body_skl_reference_transform_correspondence_candidate_verified"]
+        )
+
+    def test_inverse_body_skl_comparison_rejects_non_orthonormal_basis(self):
+        body = [
+            2.0, 0.0, 0.0, 1.0,
+            0.0, 1.0, 0.0, 2.0,
+            0.0, 0.0, 1.0, 3.0,
+        ]
+        result = compare_model_to_inverse_body_skl(
+            [{"bone_name": "sk_head", "values": body}],
+            [{"index": 0, "name": "sk_head", "parent_index": -1,
+              "raw_float_payload_12": body}],
+        )
+        self.assertEqual(result["compared_bone_count"], 0)
+        self.assertEqual(result["unsupported_bone_count"], 1)
+        self.assertFalse(result["all_compared_bones_within_tolerance"])
+        self.assertIn("proper orthonormal", result["per_bone"][0]["reason"])
 
     def test_model_palette_file_order_and_indices_are_preserved(self):
         model = {

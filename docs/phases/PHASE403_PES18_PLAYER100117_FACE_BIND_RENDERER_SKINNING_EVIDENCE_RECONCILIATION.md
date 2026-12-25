@@ -65,9 +65,15 @@ The PHASE400 crosswalk verifies 31 DT13 Face animation ASK bones, 32 FRIG units 
 
 Exact name joins retain each FRIG channel index separately from ASK bone index. They are not bind-transform joins. The two Face-only palette entries remain without a proven ASK animation track; `skf_head`/`sk_head` is still only a possible semantic relation and is not counted as an exact name match. `NMdriverB` remains unresolved as a runtime role/binding.
 
-The 76-bone body.skl hierarchy does not contain the entire 38-bone Face palette. Only seven names overlap. In the existing raw numeric comparison of the MODEL matrix payloads with inverse body.skl matrix payloads, zero of seven are exact matches and zero are within (10^{-5}); the largest absolute difference is 3.24069805. The comparison does not prove either payload's matrix layout or transform space, so it is evidence of an unresolved correspondence—not a basis for adjusting or normalizing the matrices.
+**Correction to the earlier matrix comparison:** the field previously labelled `model_vs_inverse_body_skl_matrix_crosswalk` was produced by a helper that compared the two 12-float arrays directly. It did not invert the BODY matrix. The earlier statement “zero of seven match” and the reported maximum difference 3.24069805 are therefore raw-to-raw comparison results, not a valid test of FACE versus inverse(BODY), and must not be used as evidence against the inverse-reference hypothesis.
 
-The body.skl parent table also identifies `sk_belly` as the missing ancestor for `sk_chest`, `sk_neck` and `sk_head` in the Face-palette-only view. This is why the five helper ancestors used by the candidate audit cannot be mistaken for verified 100117 renderer parenting.
+A corrected, hash-pinned comparison is now recorded in PHASE404. For each shared name, the BODY 3x3 basis is first checked as a proper orthonormal basis; the BODY 3x4 transform is inverted as `[Rᵀ | -Rᵀt]`; then all 12 values are compared with the same-name FACE type-7 matrix. Both multiplication orders are also checked. **All seven of seven shared pairs fall within a declared maximum-absolute tolerance of 5e-5.** Aggregate element RMS is 3.541786873846409e-6; maximum absolute element difference is 2.2636999347014353e-5; maximum residual across the two identity products is 3.5965740607935004e-5. This strongly supports an inverse-reference-transform correspondence for the seven shared bones. It does not prove that BODY float records are the renderer's evaluated global transforms or establish the full FACE rig bind space.
+
+The BODY SKL record hierarchy explicitly yields `sk_chest → sk_belly`, `sk_neck → sk_chest`, and `sk_head → sk_neck` as `sklParent` edges. The same seven-name comparison shows `dsk_clavicle_l`, `dsk_clavicle_r`, `dsk_neckback`, and `dsk_scm` have no BODY SKL parent (`parent_index=-1`). The candidate PES reference provides separate `renderParent` values for those helpers. **Do not conflate `sklParent` with `renderParent`.** The Face palette still does not include `sk_belly`; its separately pinned BODY SKL record can be used as a parent/transform candidate, but the retail renderer's use of that helper is not independently established.
+
+A second PHASE404 diagnostic computes weighted centroids for all 31 `skf_*` bones in player100117 mesh 0 using the actual vertex positions and skin weights. The inverse FACE matrix translation has same-name centroid RMS 0.01031505611565221, versus 1.5630304321455806 for the raw fourth column. The correct-name pairing is better than all 1,000 deterministic random-name permutations (random minimum RMS 0.030670576880361743). A weighted centroid is only supporting evidence; it is not guaranteed to be the actual joint pivot or animation origin.
+
+A partial cross-file vertex check uses the raw BODY SKL matrices as candidate inputs for shared names, while retaining inverse-FACE candidates for Face-only bones. Exactly 24 vertices in mesh 3 have positive influences exclusively from the seven BODY-SKL-shared bones; their maximum drift is 1.0760946166976648e-5 and RMS drift is 3.890801901453072e-6. Meshes 0–2 and the remaining mesh-3 vertices have at least one Face-only influence, so this small subset is not full-mesh or runtime validation.
 
 ## 5. Relationship to PHASE401 and PHASE402
 
@@ -86,15 +92,18 @@ PHASE402's verified run #21 (`51797260442`) checked all 181 Face GANI files and 
 | Candidate graph acyclic/composable | PASS — candidate only |
 | Candidate algebraic rest-pose consistency | PASS — candidate only |
 | ASK-to-MODEL exact-name crosswalk | PASS — 29 joins only |
-| Full MODEL-to-body.skl bind matrix correspondence | OPEN — raw comparison not matching |
-| Missing `sk_belly` ancestor source for the actual player | OPEN |
+| Same-name FACE vs inverse(body.skl) matrix correspondence | PASS — candidate 7/7 within 5e-5; see PHASE404 |
+| Full engine bind-transform space/global interpretation | OPEN — numeric inverse correspondence is not full bind proof |
+| `sk_belly` BODY-SKL `sklParent` and raw matrix source | PASS — separate BODY record; absent from FACE palette |
+| `sk_belly` retail renderer parenting / helper evaluation | OPEN |
 | `skf_head` to `sk_head` semantic/bind relation | OPEN |
 | `NMdriverB` role and binding | OPEN |
 | Two Face-only palette bones' animation coverage | OPEN |
 | ASK XYZ variants reconciled in 3D | OPEN — three lip X/Y differences retained |
 | Renderer parenting independently verified for 100117 | OPEN |
 | Full 3D bind transform space, handedness, basis and orientation | OPEN |
-| Actual animated vertex deformation against a retail/runtime reference | NOT VALIDATED |
+| 24 BODY-SKL-only influenced source vertices, cross-file candidate pose | PASS — partial subset only |
+| Full actual animated vertex deformation against a retail/runtime reference | NOT VALIDATED |
 | Runtime interpolation/timing and renderer parity | NOT VALIDATED |
 | Production GLB/APK face rig approval | **NO** |
 
@@ -104,3 +113,8 @@ The next valid evidence target is an independent 100117 render-parent / helper-b
 ## Latest-HEAD replay
 
 The same player100117 candidate audit was rerun as workflow #35 / `51799670678` on `a864c275f8b9aad5b0a09c41b984330770909a0e`: **SUCCESS**. Artifact `17853854008` (SHA-256 `4a6bc37f7e0c657395704ae0d59ea9ee5c4493c7157f71f1d2bb1cf3cfb083f8`). The CPU report repeats one audited model, zero rejects, 38 palette matrices, 43 candidate hierarchy nodes, 2,178 vertices and maximum actual weighted rest-pose drift (2.036350689849087 \times 10^{-6}). Production renderer/bind/orientation/runtime gates remain false.
+
+
+## PHASE404 correction and additional source-level checks
+
+The previous raw/raw comparison label is explicitly withdrawn. The corrected comparison, weighted-centroid diagnostic, BODY-SKL-only vertex subset, and separate `sklParent` / `renderParent` accounting are documented in `PHASE404_PES18_PLAYER100117_BODY_SKL_INVERSE_REFERENCE_AND_CENTROID_CROSSCHECK.md`. The current evidence supports a numerical inverse-reference relationship for seven shared names and a small cross-file vertex subset only. It does not validate the full 38-bone rig, the 31 Face-only parent edges, renderer hierarchy, or runtime deformation.

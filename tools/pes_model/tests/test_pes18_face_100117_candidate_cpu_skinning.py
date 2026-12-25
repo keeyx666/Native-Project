@@ -6,7 +6,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from dt_cpk_face_v19_hybrid_cpu_skinning_audit import (
     decode_face, select_candidate_subgraph, inverse_affine, mat4,
-    multiply, identity, max_matrix_delta,
+    multiply, identity, max_matrix_delta, candidate_globals,
 )
 
 
@@ -70,6 +70,31 @@ class Player100117CandidateCpuSkinningTests(unittest.TestCase):
         self.assertEqual(len(inverse_binds), 2)
         self.assertEqual(inverse_binds["sk_chest"][0], [1.0, 0.0, 0.0, 0.0])
         self.assertEqual(mesh_base, 0x70)
+
+    def test_shared_body_skl_raw_matrix_is_used_as_cross_file_candidate_input(self):
+        body = (
+            0.0, -1.0, 0.0, 1.0,
+            1.0, 0.0, 0.0, 2.0,
+            0.0, 0.0, 1.0, 3.0,
+        )
+        face_inverse = (
+            0.0, 1.0, 0.0, -2.0,
+            -1.0, 0.0, 0.0, 1.0,
+            0.0, 0.0, 1.0, -3.0,
+        )
+        candidate = {"nodes": [
+            {"name": "sk_head", "render_parent": None,
+             "render_parent_source": "test-only-explicit-root"}
+        ]}
+        nodes, globals_, locals_ = candidate_globals(
+            candidate,
+            {"sk_head": mat4(face_inverse)},
+            {"sk_head": {"raw_float_payload_12": list(body), "parent_index": -1}},
+        )
+        self.assertEqual(globals_["sk_head"], mat4(body))
+        skin = multiply(globals_["sk_head"], mat4(face_inverse))
+        self.assertLess(max_matrix_delta(skin, identity()), 1e-12)
+        self.assertEqual(nodes["sk_head"]["render_parent"], None)
 
     def test_candidate_subgraph_retains_only_palette_and_ancestor_helpers(self):
         candidate = {
