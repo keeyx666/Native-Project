@@ -81,6 +81,51 @@ def is_anime_debug_reference(path: PurePosixPath) -> bool:
     return False
 
 
+def _lua_registry_controls(text: str) -> list[dict[str, Any]]:
+    controls = []
+    for line_number, line in enumerate(text.splitlines(), 1):
+        if "member" not in line or "registry" not in line:
+            continue
+        member = re.search(r'member\\s*=\\s*"?([A-Za-z0-9_]+)"?', line)
+        if not member:
+            continue
+        control: dict[str, Any] = {
+            "line": line_number,
+            "member": member.group(1),
+        }
+        for field in ("add", "min", "max", "set"):
+            match = re.search(rf"\\b{field}\\s*=\\s*(-?\\d+(?:\\.\\d+)?)", line)
+            if match:
+                value = float(match.group(1))
+                control[field] = int(value) if value.is_integer() else value
+        loop = re.search(r"\\bloop\\s*=\\s*(true|false)", line, re.I)
+        if loop:
+            control["loop"] = loop.group(1).casefold() == "true"
+        title = re.search(r'title\\s*=\\s*"([^"]+)"', line)
+        if title:
+            control["title"] = title.group(1)
+        controls.append(control)
+    return controls
+
+
+def _movement_test_records(text: str) -> list[dict[str, Any]]:
+    records = []
+    for line_number, line in enumerate(text.splitlines(), 1):
+        if '"frame"' not in line or '"angle"' not in line:
+            continue
+        record: dict[str, Any] = {"line": line_number}
+        for field in ("frame", "angle", "targetX", "targetY", "targetZ",
+                      "speedType", "moveType", "moveMode"):
+            match = re.search(rf'"{field}"\\s*:\\s*(-?\\d+(?:\\.\\d+)?)', line)
+            if not match:
+                continue
+            value = float(match.group(1))
+            record[field] = int(value) if value.is_integer() else value
+        if "frame" in record and "angle" in record:
+            records.append(record)
+    return records
+
+
 def _text_evidence(decoded: bytes, path: str) -> dict[str, Any]:
     try:
         text = decoded.decode("utf-8-sig", "strict")
@@ -117,6 +162,14 @@ def _text_evidence(decoded: bytes, path: str) -> dict[str, Any]:
         except json.JSONDecodeError as exc:
             result["json_parse_status"] = "invalid"
             result["json_parse_error"] = str(exc)[:300]
+    if PurePosixPath(path).suffix.casefold() == ".lua":
+        controls = _lua_registry_controls(text)
+        if controls:
+            result["animation_debug_registry_controls"] = controls
+    if PurePosixPath(path).name.casefold().startswith("animeautomove"):
+        records = _movement_test_records(text)
+        result["frame_angle_movement_test_record_count"] = len(records)
+        result["frame_angle_movement_test_records"] = records[:100]
     return result
 
 
@@ -263,6 +316,14 @@ def build_audit(
             "status_counts": status_counts,
             "files_containing_animation_related_tokens": sum(
                 bool((row.get("content_evidence") or {}).get("keyword_line_hits"))
+                for row in results
+            ),
+            "lua_animation_debug_registry_control_count": sum(
+                len((row.get("content_evidence") or {}).get("animation_debug_registry_controls", []))
+                for row in results
+            ),
+            "frame_angle_movement_test_record_count": sum(
+                int((row.get("content_evidence") or {}).get("frame_angle_movement_test_record_count", 0))
                 for row in results
             ),
             "animation_clip_or_track_decoded": False,
