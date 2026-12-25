@@ -73,6 +73,7 @@ public final class KxUi {
         // Papan skor memakai monospace sistem (bukan font bundel) agar angka rata.
         MONO = Typeface.create(Typeface.MONOSPACE, Typeface.BOLD);
         KxTheme.apply(this, a);
+        designSystem = new KxDesignSystem(this);
         current = new java.lang.ref.WeakReference<>(this);
         StringBuilder saved = new StringBuilder();
         for (int color : colors) saved.append(color).append(',');
@@ -80,6 +81,7 @@ public final class KxUi {
     }
 
     private static java.lang.ref.WeakReference<KxUi> current;
+    private KxDesignSystem designSystem;
 
     /** Warna tema terakhir, untuk jendela yang dibuka tanpa MainActivity. {bg, card, tx, mut, ac, ac2, line} */
     static int[] lastColors(android.content.Context c) {
@@ -95,6 +97,11 @@ public final class KxUi {
     /** Palet UI terakhir yang dibuat (warna index.html + tema pilihan). Null bila belum ada. */
     public static KxUi current() { return current == null ? null : current.get(); }
 
+    public KxDesignSystem design() {
+        if (designSystem == null) designSystem = new KxDesignSystem(this);
+        return designSystem;
+    }
+
     public int dp(float v) { return (int) (v * density + 0.5f); }
 
     /** Ukuran teks, jarak, dan radius harus mempertahankan nilai desain index.html.
@@ -108,13 +115,7 @@ public final class KxUi {
     // ------------------------------------------------------------------ teks
 
     public TextView text(String s, float sp, int color, boolean bold) {
-        TextView t = new TextView(a);
-        t.setText(s == null ? "" : Lang.t(s));
-        t.setTextSize(snapSp(Math.max(sp, MIN_SP)));
-        t.setTextColor(color);
-        t.setIncludeFontPadding(false);
-        if (bold) t.setTypeface(BOLD);
-        return t;
+        return design().text(s, sp, color, bold);
     }
 
     /** Label kecil huruf besar berjarak. */
@@ -153,29 +154,7 @@ public final class KxUi {
 
     /** Kolom isian mengikuti --inp dari index.html: warna dihitung dari hue/tema klub aktif. */
     public void styleInput(android.widget.EditText in) {
-        in.setTextColor(TEXT);
-        in.setHintTextColor(MUTED);
-        in.setTextSize(15);
-        in.setMinHeight(dp(48));
-        in.setMinimumHeight(dp(48));
-        in.setHighlightColor(mix(ACCENT, BG, 0.35f));
-        // Jangan gunakan biru statis: index.html membentuk --inp dari hue tema aktif.
-        // Campuran BG/PANEL menghasilkan bidang marun untuk tema Barcelona dan tetap adaptif
-        // ketika pengguna mengganti klub/tema.
-        final int fill = mix(BG, PANEL, 0.28f);
-        GradientDrawable idle = new GradientDrawable();
-        idle.setColor(fill);
-        idle.setStroke(dp(1), LINE);
-        idle.setCornerRadius(dp(snapRadius(9)));
-        GradientDrawable focus = new GradientDrawable();
-        focus.setColor(mix(ACCENT, fill, 0.06f));
-        focus.setStroke(dp(2), ACCENT);
-        focus.setCornerRadius(dp(snapRadius(9)));
-        android.graphics.drawable.StateListDrawable sl = new android.graphics.drawable.StateListDrawable();
-        sl.addState(new int[]{android.R.attr.state_focused}, focus);
-        sl.addState(new int[]{}, idle);
-        in.setBackground(sl);
-        in.setPadding(dp(10), dp(8), dp(10), dp(8));
+        design().styleInput(in);
     }
 
     /** Tombol kecil di atas lapangan/papan skor: latar gelap transparan, satu baris, tidak menutupi permainan. */
@@ -209,17 +188,7 @@ public final class KxUi {
     // ------------------------------------------------------------------ permukaan
 
     public GradientDrawable rect(int fill, float radiusDp, int stroke) {
-        GradientDrawable g = new GradientDrawable();
-        if (fill == 0x00000000) {
-            g.setColor(fill);
-        } else {
-            g.setOrientation(GradientDrawable.Orientation.TL_BR);
-            g.setColors(new int[]{mix(fill, ACCENT, 0.07f), fill, mix(fill, BG, 0.10f)});
-        }
-        g.setCornerRadius(dp(Math.max(7f, Math.min(radiusDp, 22f))));
-        if (stroke != 0) g.setStroke(Math.max(1, dp(1)), mix(stroke, ACCENT, 0.16f));
-        g.setDither(true);
-        return g;
+        return design().surface(fill, radiusDp, stroke);
     }
 
     /** Beri efek riak sentuh pada latar yang sudah ada (tanpa efek di mode ringan). */
@@ -233,25 +202,12 @@ public final class KxUi {
 
     /** Premium KeeyX surface: layered navy, precise electric-blue outline. */
     public Drawable card(int fill, float radiusDp) {
-        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{mix(fill, ACCENT, 0.075f), fill, mix(fill, 0xFF020611, 0.20f)});
-        g.setCornerRadius(dp(Math.max(10f, Math.min(radiusDp, 20f))));
-        g.setStroke(Math.max(1, dp(1)), mix(LINE, ACCENT, 0.30f));
-        g.setDither(true);
-        return g;
+        return design().surface(fill, radiusDp, LINE);
     }
 
     /** Near-black stadium canvas with a restrained blue light field. */
     public Drawable pageBackground() {
-        android.content.SharedPreferences p = a.getSharedPreferences(GameShell.PREFS, 0);
-        if (VipStatus.active(a) && p.getBoolean("glass", false)) {
-            int transparency = Math.max(0, Math.min(85, p.getInt("glass_t", 45)));
-            int darkness = Math.max(0, Math.min(90, p.getInt("glass_d", 0)));
-            int base = mix(0xFF000000, BG, darkness / 100f);
-            return new ColorDrawable(alpha(base, 1f - transparency / 100f));
-        }
-        return new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{mix(BG, ACCENT2, 0.07f), BG, 0xFF02050C});
+        return design().pageBackground();
     }
 
     /** Status Glass disimpan bersama preferensi shell dan dibaca ulang saat kerangka dibangun. */
@@ -283,58 +239,22 @@ public final class KxUi {
     }
 
     public LinearLayout panel() {
-        LinearLayout p = vbox();
-        p.setBackground(card(PANEL, 16));
-        p.setPadding(dp(16), dp(16), dp(16), dp(16));
-        p.setElevation(lite ? 0 : dp(2));
-        return p;
+        return design().card();
     }
 
     /** Section heading: neon-blue marker, strong title, quiet supporting value. */
     public LinearLayout header(String title, String right) {
-        LinearLayout h = hbox();
-        GradientDrawable rail = new GradientDrawable(
-                GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{BRAND ? LG_RT : ACCENT, mix(BRAND ? LG_RT : ACCENT, ACCENT2, 0.35f)});
-        rail.setCornerRadius(dp(3));
-        View mark = new View(a);
-        mark.setBackground(rail);
-        h.addView(mark, new LinearLayout.LayoutParams(dp(3), dp(18)));
-
-        TextView t = caps(title, 12.5f, BRAND ? LG_RT : ACCENT);
-        t.setLetterSpacing(0.10f);
-        t.setSingleLine(true);
-        t.setEllipsize(TextUtils.TruncateAt.END);
-        t.setMaxWidth(dp(300));
-        LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(-2, -2);
-        titleLp.leftMargin = dp(9);
-        h.addView(t, titleLp);
-
-        TextView r = single(right == null ? "" : right, 10.5f, MUTED, false);
-        r.setGravity(Gravity.END);
-        r.setPadding(dp(10), 0, 0, 0);
-        h.addView(r, new LinearLayout.LayoutParams(0, -2, 1f));
-        h.setPadding(0, 0, 0, dp(10));
-        return h;
+        return design().header(title, right);
     }
 
     public LinearLayout section(String title, String right) {
-        LinearLayout section = vbox();
-        section.setPadding(0, dp(8), 0, 0);
-        section.addView(header(title, right));
-        View divider = new View(a);
-        GradientDrawable line = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT,
-                new int[]{alpha(ACCENT, 0.68f), alpha(LINE, 0.46f), 0x001B416D});
-        divider.setBackground(line);
-        section.addView(divider, new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
-        return section;
+        return design().section(title, right);
     }
 
     public View divider() {
-        View v = new View(a);
-        v.setBackgroundColor(LINE);
-        v.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
-        return v;
+        View rule = design().divider();
+        rule.setLayoutParams(new LinearLayout.LayoutParams(-1, Math.max(1, dp(1))));
+        return rule;
     }
 
     public View space(float dp) {
@@ -402,59 +322,19 @@ public final class KxUi {
     }
 
     public TextView chip(String s, int fg, int bg) {
-        TextView t = text(s, 10.5f, fg, true);
-        t.setGravity(Gravity.CENTER);
-        t.setBackground(rect(bg, 99, alpha(ACCENT, 0.42f)));
-        t.setPadding(dp(11), dp(5), dp(11), dp(5));
-        return oneLine(t);
+        return design().chip(s, fg, bg);
     }
 
     public TextView outlineChip(String s, int color) {
-        TextView t = text(s, 10.5f, color, true);
-        t.setGravity(Gravity.CENTER);
-        t.setBackground(rect(0x00000000, 99, alpha(color, 0.72f)));
-        t.setPadding(dp(11), dp(5), dp(11), dp(5));
-        return oneLine(t);
+        return design().outlineChip(s, color);
     }
 
     public LinearLayout stat(String label, String value, int valueColor) {
-        LinearLayout s = vbox();
-        s.setBackground(card(PANEL2, 13));
-        s.setPadding(dp(14), dp(12), dp(14), dp(12));
-        s.addView(caps(label, 9.5f, MUTED));
-        TextView v = num(value, 21, valueColor);
-        v.setPadding(0, dp(7), 0, 0);
-        v.setSingleLine(true);
-        v.setEllipsize(TextUtils.TruncateAt.END);
-        s.addView(v);
-        return s;
+        return design().stat(label, value, valueColor);
     }
 
     public Button button(String label, boolean primary) {
-        Button b = new Button(a);
-        b.setText(Lang.t(label));
-        b.setAllCaps(false);
-        b.setTextSize(14);
-        b.setTypeface(primary ? BOLD : Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        b.setMinHeight(dp(48));
-        b.setMinimumHeight(dp(48));
-        b.setPadding(dp(16), dp(10), dp(16), dp(10));
-        b.setStateListAnimator(null);
-        if (primary) {
-            GradientDrawable g = new GradientDrawable(
-                    GradientDrawable.Orientation.TL_BR,
-                    new int[]{mix(ACCENT, 0xFF7CEBFF, 0.10f), ACCENT, ACCENT2});
-            g.setCornerRadius(dp(13));
-            g.setStroke(Math.max(1, dp(1)), alpha(0xFFBEEBFF, 0.42f));
-            b.setBackground(g);
-            b.setTextColor(0xFFFFFFFF);
-            if (!lite) b.setElevation(dp(3));
-        } else {
-            b.setBackground(card(BG2, 13));
-            b.setTextColor(TEXT);
-        }
-        b.setBackground(ripple(b.getBackground(), 13));
-        return b;
+        return design().button(label, primary);
     }
 
     public Button accentButton(String label) {
@@ -487,23 +367,7 @@ public final class KxUi {
 
     /** Kolom berdampingan di lanskap, bertumpuk di potret. */
     public LinearLayout columns(boolean landscape, float[] weights, View... views) {
-        LinearLayout row = landscape ? hbox() : vbox();
-        if (landscape) row.setGravity(Gravity.TOP);
-        for (int i = 0; i < views.length; i++) {
-            if (views[i] == null) continue;
-            // A View may be reused from another container during screen refresh.
-            // Detach it first so Android does not throw "child already has a parent".
-            if (views[i].getParent() instanceof ViewGroup) {
-                ((ViewGroup) views[i].getParent()).removeView(views[i]);
-            }
-            if (landscape) {
-                float w = weights != null && i < weights.length ? weights[i] : 1f;
-                row.addView(views[i], weight(w, i == 0 ? 0 : 12));
-            } else {
-                row.addView(views[i], margins(0, i == 0 ? 0 : 12, 0, 0));
-            }
-        }
-        return row;
+        return design().columns(landscape, weights, views);
     }
 
     // ------------------------------------------------------------------ format
