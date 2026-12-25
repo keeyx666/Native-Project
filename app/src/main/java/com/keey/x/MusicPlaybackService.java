@@ -431,7 +431,7 @@ public final class MusicPlaybackService extends Service {
             }
             if(queue.isEmpty()){
                 playbackRequested=false;
-                android.widget.Toast.makeText(this,"Playlist Native kosong atau izin file lagu sudah tidak tersedia. Pilih ulang file melalui Choose Music Files.",android.widget.Toast.LENGTH_LONG).show();
+                android.widget.Toast.makeText(this,"Playlist kosong atau izin file lagu sudah tidak tersedia. Pilih ulang file musik dari perangkat.",android.widget.Toast.LENGTH_LONG).show();
                 persistPlaybackState();
                 notifyState();
                 return START_NOT_STICKY;
