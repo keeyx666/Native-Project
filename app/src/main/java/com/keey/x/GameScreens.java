@@ -6405,7 +6405,7 @@ public final class GameScreens implements GameShell.Renderer {
             return vipBenefitLocked("TOMBOL VOLUME VIP", "Tombol volume mengambang di atas aplikasi lain merupakan benefit VIP. Status VIP diverifikasi melalui entitlement KeeyX.");
         LinearLayout p = newPage();
         addPageIntro(p, "PENGATURAN / KONTROL TERPADU", "Floating Volume + Musik KeeyX",
-                "Dock ringkas tiga tombol: speaker membuka slider volume, vinyl memutar atau menjeda musik, dan ikon musik membuka panel pemutar. Geser piringan untuk memindahkan dock.",
+                "Gelembung vinyl ringkas. Ketuk untuk menampilkan kontrol Volume, Vinyl, dan Musik sekaligus; ketuk area luar untuk merapikan kembali.",
                 "VIP · Floating Dock");
         final android.content.SharedPreferences vp = a.getSharedPreferences(VolumeService.PREFS, android.content.Context.MODE_PRIVATE);
         if (!"custom".equals(vp.getString("cmode", "app")) && !"album".equals(vp.getString("cmode", "app")))
@@ -6415,7 +6415,7 @@ public final class GameScreens implements GameShell.Renderer {
         boolean on = vp.getBoolean("enabled", false) && perm && vip;
 
         LinearLayout st = idxCard("DOCK KEEYX · VOLUME / VINYL / MUSIK");
-        st.addView(ui.text("Panel compact dapat diperluas saat diperlukan. Kontrol volume mengubah STREAM_MUSIC Android yang sama dengan tombol fisik; vinyl menjadi indikator playback dan tetap diam saat jeda. Ikon musik selalu membuka pemutar KeeyX lengkap.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
+        st.addView(ui.text("Ketuk gelembung vinyl untuk membuka tiga tombol sekaligus. Kontrol volume mengubah STREAM_MUSIC Android yang sama dengan tombol fisik; vinyl memutar atau menjeda musik; ikon musik membuka pemutar KeeyX lengkap. Ketuk area kosong di luar dock untuk menutup tampilan kontrol.", 12.5f, ui.MUTED, false), ui.margins(0, 0, 0, 10));
         st.addView(ui.text(on ? "Aktif" : !vip ? "Fitur VIP" : !perm ? "Izin \"Tampil di atas aplikasi lain\" belum diberikan" : "Mati",
                 15, on ? KxUi.GREEN : ui.TEXT, true), ui.margins(0, 0, 0, 10));
         android.widget.Button tg = ui.button(on ? "Matikan" : "Nyalakan", !on);
@@ -6477,6 +6477,13 @@ public final class GameScreens implements GameShell.Renderer {
                     }
                 }), ui.margins(0, 8, 0, 0));
             }
+            body.addView(volSwitch(vp, "tap_to_expand",
+                    "Ketuk gelembung untuk tampilkan semua kontrol", true),
+                    ui.margins(0, 0, 0, 8));
+            body.addView(ui.text(vp.getBoolean("tap_to_expand", true)
+                            ? "Aktif: dock tampil sebagai satu gelembung vinyl. Ketuk untuk membuka Volume, Vinyl, dan Musik; ketuk area luar untuk menutup."
+                            : "Nonaktif: semua tombol Volume, Vinyl, dan Musik selalu terlihat.",
+                    11, ui.MUTED, false), ui.margins(0, 0, 0, 8));
             body.addView(ui.text("Ukuran dock", 12, ui.MUTED, false));
             final String[] dockSizes = {"S", "M", "L"};
             final int[] dockValues = {40, 48, 56};
