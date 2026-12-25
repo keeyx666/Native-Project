@@ -128,7 +128,7 @@ The crosswalk output is a derived report from the fresh DT36 Face audit plus the
 | Runtime animation timing/interpolation | OPEN |
 | Production GLB/APK approval | NO |
 
-The two ASK variants have identical bone-name/parent relationships, but Phase399 reports materially different XY rest offsets for the three lower-lip bones: 0.161983 m for `skf_lip_b_l/r` and 0.178907 m for `skf_lip_b_c`. Neither variant can be silently substituted. Current Phase399 pose probes use synthetic vertices and XY rest evidence with Z=0, not original 100117 face vertices.
+The two ASK variants have identical bone-name/parent relationships. PHASE401 reparsed the exact pinned ASK v2 payloads and extracted all 31 inline XYZ rest-offset vectors. Exactly three lower-lip vectors differ in X/Y, while Z is identical: `skf_lip_b_l` delta length 0.161983313, `skf_lip_b_r` 0.161983321, and `skf_lip_b_c` 0.178907327 source units. The remaining 28 vectors match in XYZ. Do not silently substitute or normalize either variant. The auxiliary per-bone blocks remain bounded and hash-verified only; they are not yet interpreted as rotations or bind matrices. This still does not provide original 100117 face vertices/weights or validate posed mesh skinning. See `PHASE401_PES18_DT13_FACE_ASK_REST_OFFSET_AUDIT.md`.
 
 ## Decision
 
