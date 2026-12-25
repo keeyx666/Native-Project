@@ -59,6 +59,14 @@ class ReleaseZipMetadataInventoryTests(unittest.TestCase):
         report = inspect_zip_file(source)
 
         self.assertEqual(report["member_count"], 3)
+        self.assertEqual(
+            report["member_paths"],
+            ["common/etc/pesdb/Player.bin", "nested/dt10_x36.cpk", "readme.txt"],
+        )
+        self.assertEqual(
+            report["member_extension_counts"],
+            {".bin": 1, ".cpk": 1, ".txt": 1},
+        )
         self.assertEqual(report["cpk_members"], ["nested/dt10_x36.cpk"])
         self.assertEqual(
             report["database_path_candidates"],
