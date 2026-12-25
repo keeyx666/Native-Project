@@ -1,3 +1,14 @@
+# KeeyX Native — Checkpoint 25 December 2026: Phase400 Face-Hair integration hardening
+
+- Repository: `keeyx666/Native-Project`; working branch `KeeyX-Update`. **Do not touch `main`.**
+- `main` remains at `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+- Phase399 evidence from PES-New and Phase400 Face crosswalk from Claude have been selectively ported to Update. No divergent branch was merged wholesale.
+- Source restore CI run 51790015524: **SUCCESS**. DT13 CPK size/SHA pinned; 184 selected files (181 GANI, 2 ASK, 1 FRIG), 2,464,014 decoded bytes; 184/184 decoded hashes matched independent Phase399 summaries. Artifact ID 17849873153; ZIP SHA-256 `171e54a3c46d4da7d52deba752c95ec9d47515a140920f8397eff3fbac60acf8`.
+- Mapper now exports `hair_d_x360.model`. Face-Hair audit tests and crosswalk CI were added to Update; check latest Actions status before advancing this checkpoint.
+- Phase400 name/palette crosswalk remains 29/31 exact matches. No aliases inferred; `skf_head`→`sk_head` remains candidate-only; `NMdriverB`, `skf_lip_volume`, and `skf_doublechin` remain explicitly unresolved as appropriate.
+- Transform binding, render-parent equivalence, actual face mesh skinning/deformation, runtime timing/interpolation, and production asset approval remain **NOT VERIFIED**. No GLB/APK production asset was changed.
+- Latest implementation commit when this note was drafted: `816d0e342d861292e648dcb2503d3ca53d0b7e41`; update this pointer after subsequent documentation commits.
+
 # KeeyX Native — Checkpoint 24 Desember 2026: X Universe portal + portrait binding
 
 - Repository: `keeyx666/Native-Project`; branch kerja `KeeyX-Update`. **Jangan ubah `main`.**
