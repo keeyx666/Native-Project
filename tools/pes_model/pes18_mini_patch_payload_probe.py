@@ -166,7 +166,7 @@ def probe_payload_signature(payload: bytes) -> dict:
 
 
 def summarize_evidence(results: list[dict]) -> dict:
-    """Keep execution success separate from whether every selected payload is usable."""
+    """Keep successful extraction execution separate from unresolved source evidence."""
     payload_rows = [
         payload
         for member in results
@@ -178,14 +178,26 @@ def summarize_evidence(results: list[dict]) -> dict:
         for child in (member.get("nested_cpk_probe") or {}).get("children", [])
     ]
     payload_extracted = sum(row.get("status") == "extracted" for row in payload_rows)
-    opaque = sum(row.get("status") == "opaque_non_cpk_magic" for row in nested_rows)
-    nested_parsed = sum(row.get("status") == "parsed" for row in nested_rows)
+    nested_parsed = sum(row.get("status") in {"parsed", "embedded_cpk_parsed"} for row in nested_rows)
+    nested_opaque = sum(
+        row.get("status") in {"opaque_no_cpk_marker", "opaque_non_cpk_magic"}
+        for row in nested_rows
+    )
     nested_partial = sum(row.get("status") == "partial" for row in nested_rows)
     nested_failed = sum(row.get("status") in {"failed", "invalid_size"} for row in nested_rows)
     nested_skipped = sum(str(row.get("status", "")).startswith("skipped_") for row in nested_rows)
+    nested_incomplete_scan = sum(
+        bool(row.get("marker_scan_truncated"))
+        or int(row.get("embedded_cpk_partial_count", 0)) > 0
+        or (
+            int(row.get("marker_count", 0)) > 0
+            and int(row.get("embedded_cpk_parsed_count", 0)) == 0
+        )
+        for row in nested_rows
+    )
     unresolved_payloads = len(payload_rows) - payload_extracted
     unresolved_members = sum(row.get("status") != "parsed" for row in results)
-    unresolved_children = opaque + nested_partial + nested_failed + nested_skipped
+    unresolved_children = nested_opaque + nested_partial + nested_failed + nested_skipped + nested_incomplete_scan
     status = "complete" if not (unresolved_payloads or unresolved_members or unresolved_children) else "partial"
     return {
         "status": status,
@@ -194,10 +206,11 @@ def summarize_evidence(results: list[dict]) -> dict:
         "selected_payload_unresolved_count": unresolved_payloads,
         "nested_cpk_count": len(nested_rows),
         "nested_cpk_parsed_count": nested_parsed,
-        "nested_cpk_opaque_non_magic_count": opaque,
+        "nested_cpk_opaque_no_marker_count": nested_opaque,
         "nested_cpk_partial_count": nested_partial,
         "nested_cpk_failed_count": nested_failed,
         "nested_cpk_skipped_count": nested_skipped,
+        "nested_cpk_incomplete_scan_count": nested_incomplete_scan,
         "unresolved_member_count": unresolved_members,
         "unresolved_nested_cpk_count": unresolved_children,
     }
