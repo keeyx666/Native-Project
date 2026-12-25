@@ -61,7 +61,7 @@ def sha256_file(path: Path) -> str:
 
 def _printable_ascii(data: bytes) -> list[str]:
     values, seen = [], set()
-    for match in re.finditer(rb"[\\x20-\\x7e]{4,}", data[:STRING_SCAN_BYTES]):
+    for match in re.finditer(rb"[\x20-\x7e]{4,}", data[:STRING_SCAN_BYTES]):
         value = match.group(0).decode("ascii", "replace").strip()
         if value and value not in seen:
             seen.add(value)
@@ -78,7 +78,7 @@ def _printable_utf16le(data: bytes) -> list[str]:
         usable = sample[start:]
         usable = usable[:len(usable) - (len(usable) % 2)]
         text = usable.decode("utf-16le", "ignore")
-        for match in re.finditer(r"[\\x20-\\x7e]{4,}", text):
+        for match in re.finditer(r"[\x20-\x7e]{4,}", text):
             value = match.group(0).strip()
             if value and value not in seen:
                 seen.add(value)
@@ -169,7 +169,7 @@ def _range_reader(path: Path):
 
 
 def _normalized_path(value: Any) -> str:
-    return str(value or "").replace("\\\\", "/")
+    return str(value or "").replace("\\", "/")
 
 
 def _sample_skipped_entry(
@@ -330,7 +330,7 @@ def build_inventory(
     }
     output_path.parent.mkdir(parents=True, exist_ok=True)
     output_path.write_text(
-        json.dumps(report, indent=2, ensure_ascii=False) + "\\n", encoding="utf-8"
+        json.dumps(report, indent=2, ensure_ascii=False) + "\n", encoding="utf-8"
     )
     return report
 
