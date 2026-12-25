@@ -15,7 +15,7 @@ class NestedModelPrefixProbeTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         outer = Path(temp.name) / "dt36_x36.cpk"
-        outer_bytes = bytearray(outer and 64 + 64 + model_size + 32)
+        outer_bytes = bytearray(64 + 64 + model_size + 32)
         outer_offset = 64
         nested_size = model_size + 64
         child_base = 16
