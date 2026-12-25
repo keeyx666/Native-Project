@@ -549,7 +549,10 @@ public final class GameShell {
 
         // All routes render into this single content host. The three worlds own their
         // chrome, while the ordinary game shell shares one responsive header and dock.
-        if ("ml".equals(section)) KxMasterLeague.bindShell(this);
+        if ("ml".equals(section)) {
+            KxMasterLeague.applyTheme(ui);
+            KxMasterLeague.bindShell(this);
+        }
         View chrome = landscape ? buildLandscape() : buildPortrait();
 
         if (firstInstall) {
