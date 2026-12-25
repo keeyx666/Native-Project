@@ -440,12 +440,8 @@ public final class MainActivity extends Activity {
         boolean accessTokenReady = sessions.hasValidSession();
         String accountId = signedIn ? sessions.currentAccountId() : null;
 
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(20), dp(18), dp(24));
-        scroll.addView(page);
+        LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
 
         page.addView(text("AKUN KEEYX", 12, ACCENT, true));
         Button back = actionButton("Kembali ke Beranda");
@@ -511,8 +507,8 @@ public final class MainActivity extends Activity {
         NativeAccountSessionStore sessions = new NativeAccountSessionStore(this, clock);
         NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
         boolean signedIn = KxAccount.hasLogin(this);
-        ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
-        LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(dp(18), dp(20), dp(18), dp(24)); scroll.addView(page);
+        LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
         page.addView(text("KEEY X WALLET • INDONESIA", 12, ACCENT, true));
         if (!embedded) { Button back = actionButton("Kembali ke Beranda"); back.setOnClickListener(v -> { showHome(); }); page.addView(back, margin(0, 10, 0, 14)); }
         LinearLayout balancePanel = panel(); balancePanel.addView(text("SALDO KEEYX", 11, ACCENT, true));
@@ -678,9 +674,8 @@ public final class MainActivity extends Activity {
         boolean signedIn = KxAccount.hasLogin(this);
         NativeBackendConfig config = NativeBackendConfig.fromBuildConfig();
 
-        ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
-        LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(20), dp(18), dp(24)); scroll.addView(page);
+        LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
         page.addView(text("PAKET VIP KEEYX • INDONESIA", 12, ACCENT, true));
         Button back = actionButton("Kembali ke Akun"); back.setOnClickListener(v -> showAccountScreen());
         page.addView(back, margin(0, 10, 0, 14));
@@ -1654,8 +1649,8 @@ public final class MainActivity extends Activity {
                     .setNegativeButton("Tutup", null).show();
             return;
         }
-        ScrollView scroll = new ScrollView(this); scroll.setBackgroundColor(BG);
-        LinearLayout page = new LinearLayout(this); page.setOrientation(LinearLayout.VERTICAL); page.setPadding(dp(18),dp(20),dp(18),dp(24)); scroll.addView(page);
+        LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
         page.addView(text(getString(R.string.music_screen_title),12,ACCENT,true));
         Button back=actionButton(getString(R.string.music_back_home)); back.setOnClickListener(v->{showHome();}); page.addView(back,margin(0,10,0,14));
         LinearLayout box=panel(); box.addView(text(getString(R.string.music_player_title),17,TEXT,true));
@@ -1699,12 +1694,8 @@ public final class MainActivity extends Activity {
         try {
             NativeFinanceRepository repo = new NativeFinanceRepository(activeSave);
             JSONObject overview = repo.getOverview();
-            ScrollView scroll = new ScrollView(this);
-            scroll.setBackgroundColor(BG);
-            LinearLayout page = new LinearLayout(this);
-            page.setOrientation(LinearLayout.VERTICAL);
-            page.setPadding(dp(18), dp(20), dp(18), dp(24));
-            scroll.addView(page);
+            LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
             page.addView(text("KEUANGAN", 12, ACCENT, true));
             Button back = actionButton(getString(R.string.back_home));
             back.setOnClickListener(v -> { showHome(); });
@@ -1740,12 +1731,8 @@ public final class MainActivity extends Activity {
         try {
             NativeTransferRepository repo = new NativeTransferRepository(activeSave);
             JSONObject window = repo.getWindowStatus();
-            ScrollView scroll = new ScrollView(this);
-            scroll.setBackgroundColor(BG);
-            LinearLayout page = new LinearLayout(this);
-            page.setOrientation(LinearLayout.VERTICAL);
-            page.setPadding(dp(18), dp(20), dp(18), dp(24));
-            scroll.addView(page);
+            LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
             page.addView(text("PASAR TRANSFER", 12, ACCENT, true));
             Button back = actionButton(getString(R.string.back_home));
             back.setOnClickListener(v -> { showHome(); });
@@ -1916,12 +1903,8 @@ public final class MainActivity extends Activity {
         try {
             NativeContractRepository repo = new NativeContractRepository(activeSave);
             JSONArray contracts = repo.listSquadContracts();
-            ScrollView scroll = new ScrollView(this);
-            scroll.setBackgroundColor(BG);
-            LinearLayout page = new LinearLayout(this);
-            page.setOrientation(LinearLayout.VERTICAL);
-            page.setPadding(dp(18), dp(20), dp(18), dp(24));
-            scroll.addView(page);
+            LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
             page.addView(text("KONTRAK PEMAIN", 12, ACCENT, true));
             Button back = actionButton(getString(R.string.back_home));
             back.setOnClickListener(v -> { showHome(); });
@@ -2021,12 +2004,8 @@ public final class MainActivity extends Activity {
         }
         try {
             NativeClubLeagueRepository repo = new NativeClubLeagueRepository(activeSave);
-            ScrollView scroll = new ScrollView(this);
-            scroll.setBackgroundColor(BG);
-            LinearLayout page = new LinearLayout(this);
-            page.setOrientation(LinearLayout.VERTICAL);
-            page.setPadding(dp(18), dp(20), dp(18), dp(24));
-            scroll.addView(page);
+            LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
             page.addView(text("KLUB & LIGA", 12, ACCENT, true));
             Button back = actionButton(getString(R.string.back_home));
             back.setOnClickListener(v -> { showHome(); });
@@ -2123,12 +2102,8 @@ public final class MainActivity extends Activity {
         }
         try {
             NativeSaveRepository repository = new NativeSaveRepository(activeSave);
-            ScrollView scroll = new ScrollView(this);
-            scroll.setBackgroundColor(BG);
-            LinearLayout page = new LinearLayout(this);
-            page.setOrientation(LinearLayout.VERTICAL);
-            page.setPadding(dp(18), dp(20), dp(18), dp(24));
-            scroll.addView(page);
+            LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
             page.addView(text("DAFTAR PEMAIN", 12, ACCENT, true));
             page.addView(text(repository.getPlayerCount() + " pemain ditemukan", 18, TEXT, true), margin(0, 8, 0, 12));
             Button back = actionButton(getString(R.string.back_home));
@@ -2169,12 +2144,8 @@ public final class MainActivity extends Activity {
         try {
             NativeSquadRepository squad = new NativeSquadRepository(activeSave);
             NativeSaveRepository playersRepository = new NativeSaveRepository(activeSave);
-            ScrollView scroll = new ScrollView(this);
-            scroll.setBackgroundColor(BG);
-            LinearLayout page = new LinearLayout(this);
-            page.setOrientation(LinearLayout.VERTICAL);
-            page.setPadding(dp(18), dp(20), dp(18), dp(24));
-            scroll.addView(page);
+            LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
             page.addView(text("SKUAD & FORMASI", 12, ACCENT, true));
             page.addView(text(squad.getSquadName().isEmpty() ? "Skuad utama" : squad.getSquadName(),
                     19, TEXT, true), margin(0, 7, 0, 4));
@@ -2557,12 +2528,8 @@ public final class MainActivity extends Activity {
 
     /** Pengaturan native awal: tema, reset tampilan, info aplikasi. Bahasa, audio, dan PRO belum dipindahkan. */
     private void showSettingsScreen() {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(20), dp(18), dp(24));
-        scroll.addView(page);
+        LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
         page.addView(text(getString(R.string.settings_title), 12, ACCENT, true));
         Button back = actionButton(getString(R.string.back_home));
         back.setOnClickListener(v -> { showHome(); });
@@ -2663,12 +2630,8 @@ public final class MainActivity extends Activity {
 
     /** Katalog aset Release v11; unduhan selalu dipilih pengguna dan dibatasi satu proses dari layar ini. */
     private void showReleaseAssetsScreen() {
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(16), dp(16), dp(16), dp(24));
-        scroll.addView(page);
+        LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
         page.addView(text("ASET RELEASE v11", 12, ACCENT, true));
         Button back = actionButton("Kembali ke Pengaturan");
         back.setOnClickListener(v -> showSettingsScreen());
@@ -2745,12 +2708,8 @@ public final class MainActivity extends Activity {
     /** Pemilih warna tema (Pengaturan > Warna tema di baseline): Otomatis, warna klub, warna lain. */
     private void showThemeScreen() {
         final long team = currentTeamId();
-        ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(BG);
-        LinearLayout page = new LinearLayout(this);
-        page.setOrientation(LinearLayout.VERTICAL);
-        page.setPadding(dp(18), dp(20), dp(18), dp(24));
-        scroll.addView(page);
+        LinearLayout page = design().page(true);
+        ScrollView scroll = pageScroll(page);
         page.addView(text("TEMA", 12, ACCENT, true));
         Button back = actionButton(getString(R.string.back_home));
         back.setOnClickListener(v -> { showHome(); });
@@ -3223,6 +3182,20 @@ public final class MainActivity extends Activity {
 
             default: return Lang.exact(value);
         }
+    }
+
+    private KxDesignSystem design() {
+        if (designSystem == null) {
+            designSystem = new KxUi(this, new int[]{BG, PANEL, TEXT, MUTED, ACCENT, ACCENT2, LINE}).design();
+        }
+        return designSystem;
+    }
+
+    /** Shared responsive scroll-page wrapper for legacy feature entry points. */
+    private ScrollView pageScroll(LinearLayout page) {
+        ScrollView scroll = design().scroll(page, true);
+        scroll.setBackground(design().pageBackground());
+        return scroll;
     }
 
     private Button actionButton(String label) {
