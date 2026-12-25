@@ -5,12 +5,9 @@ import android.bluetooth.BluetoothAdapter;
 import android.bluetooth.BluetoothDevice;
 import android.bluetooth.BluetoothClass;
 import android.content.Context;
-import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
-import android.os.BatteryManager;
 import android.os.Build;
 
 import java.util.concurrent.ConcurrentHashMap;
@@ -23,8 +20,6 @@ public final class KxAudioOut {
         public String name = "";
         /** 0-100, atau -1 bila tidak diketahui. */
         public int battery = -1;
-        /** Persentase baterai HP yang terpisah dari baterai perangkat audio. */
-        public int phoneBatteryLevel = -1;
     }
 
     private static final ConcurrentHashMap<String, Integer> BATTERY_CACHE = new ConcurrentHashMap<>();
@@ -47,13 +42,17 @@ public final class KxAudioOut {
                 if (isBluetoothDeviceType(t)) bt = routed;
                 else if (isWiredDeviceType(t)) wired = routed;
                 else in.name = Lang.t("Speaker HP");
-            } else if (am != null) {
-                // Paused/no MediaPlayer route: fall back to connected outputs, without
-                // pretending the first device is an active route while playback is running.
+            } else if (Build.VERSION.SDK_INT < 28 && am != null) {
+                // Before MediaPlayer.getRoutedDevice(), use Android's active-route flags.
+                // Never mistake a merely-connected BT device for the output in use.
+                boolean a2dp = am.isBluetoothA2dpOn();
+                boolean sco = am.isBluetoothScoOn();
+                boolean cable = am.isWiredHeadsetOn();
                 for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
                     int t = d.getType();
-                    if (bt == null && isBluetoothDeviceType(t)) bt = d;
-                    else if (wired == null && isWiredDeviceType(t)) wired = d;
+                    if (bt == null && ((a2dp && t == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP)
+                            || (sco && t == AudioDeviceInfo.TYPE_BLUETOOTH_SCO))) bt = d;
+                    else if (wired == null && cable && isWiredDeviceType(t)) wired = d;
                 }
             }
             if (bt != null) {
@@ -68,8 +67,7 @@ public final class KxAudioOut {
                 in.name = Lang.t("Speaker HP");
             }
         } catch (Throwable ignored) { }
-        // Phone battery is independent; never present it as the Bluetooth device's level.
-        in.phoneBatteryLevel = phoneBattery(c);
+        // Only peripheral-reported Bluetooth battery is exposed. Phone battery is never mixed in.
         if (!AudioOutputDevicePolicy.isBluetoothType(in.type)) in.battery = -1;
         return in;
     }
@@ -160,12 +158,4 @@ public final class KxAudioOut {
         } catch (SecurityException ignored) { }
     }
 
-    private static int phoneBattery(Context c) {
-        try {
-            Intent i = c.registerReceiver(null, new IntentFilter(Intent.ACTION_BATTERY_CHANGED));
-            if (i == null) return -1;
-            int l = i.getIntExtra(BatteryManager.EXTRA_LEVEL, -1), s = i.getIntExtra(BatteryManager.EXTRA_SCALE, 100);
-            return l < 0 ? -1 : Math.round(l * 100f / Math.max(1, s));
-        } catch (Throwable e) { return -1; }
-    }
 }
