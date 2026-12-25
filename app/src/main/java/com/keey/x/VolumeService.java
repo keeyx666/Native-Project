@@ -59,7 +59,7 @@ public class VolumeService extends Service {
     private SharedPreferences prefs;
     private LinearLayout root, panel, headerRow, controlRow, actionRow;
     private View ball;
-    private TextView up, down, musicButton, closeButton, muteButton;
+    private TextView up, down, musicButton, closeButton, muteButton, panelTitle, eqIndicator;
     private SeekBar volumeSlider;
     private WindowManager.LayoutParams lp;
     private final Handler h = new Handler(Looper.getMainLooper());
