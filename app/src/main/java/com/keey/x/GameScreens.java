@@ -222,16 +222,25 @@ public final class GameScreens implements GameShell.Renderer {
 
     private LinearLayout newPage() {
         LinearLayout p = ui.vbox();
-        // Main content follows the reference 14dp inset; the shell reserves 88dp for the fixed dock.
-        p.setPadding(ui.dp(16), ui.dp(14), ui.dp(16), ui.dp(16));
+        // Keep the same readable grid in portrait; use a wider frame only when the
+        // landscape viewport can actually support the extra column spacing.
+        int gutter = wide ? KxDesignSystem.PAGE_GUTTER_WIDE : KxDesignSystem.PAGE_GUTTER;
+        p.setPadding(ui.dp(gutter), ui.dp(16), ui.dp(gutter), ui.dp(24));
+        p.setClipChildren(false);
+        p.setClipToPadding(false);
         return p;
     }
 
     /** Hero halaman: identitas, konteks, metadata, dan aksen klub yang konsisten di portrait/landscape. */
     private void addPageIntro(LinearLayout page, String section, String title, String subtitle, String meta) {
-        // Page headings are typography, not another boxed hero above boxed sections.
+        // One predictable page-identity card across the native app: context first,
+        // clear title second, supporting copy last. No stacked/duplicate hero layers.
         LinearLayout intro = ui.vbox();
+        intro.setPadding(ui.dp(wide ? 18 : 14), ui.dp(13), ui.dp(wide ? 18 : 14), ui.dp(13));
+        intro.setBackground(ui.design().surface(ui.PANEL, 15, ui.LINE));
+        if (!ui.lite) intro.setElevation(ui.dp(2));
         LinearLayout eyebrowRow = ui.hbox();
+        eyebrowRow.setGravity(Gravity.CENTER_VERTICAL);
         TextView eyebrow = ui.caps(section, 9.5f, ui.ACCENT);
         eyebrow.setLetterSpacing(0.12f);
         eyebrow.setMaxLines(1);
@@ -245,15 +254,15 @@ public final class GameScreens implements GameShell.Renderer {
             eyebrowRow.addView(badge, new LinearLayout.LayoutParams(-2, -2));
         }
         intro.addView(eyebrowRow);
-        TextView heading = ui.text(title, wide ? 22 : 20, ui.TEXT, true);
+        TextView heading = ui.text(title, wide ? 24 : 21, ui.TEXT, true);
         heading.setMaxLines(2);
         heading.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        intro.addView(heading, ui.margins(0, 3, 0, 0));
-        TextView detail = ui.text(subtitle, 11.5f, ui.MUTED, false);
-        detail.setMaxLines(2);
+        intro.addView(heading, ui.margins(0, 5, 0, 0));
+        TextView detail = ui.text(subtitle, 12, ui.MUTED, false);
+        detail.setMaxLines(3);
         detail.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        intro.addView(detail, ui.margins(0, 3, 0, 0));
-        page.addView(intro, ui.margins(0, 0, 0, 10));
+        intro.addView(detail, ui.margins(0, 4, 0, 0));
+        page.addView(intro, ui.margins(0, 0, 0, 12));
     }
 
     private View wrap(LinearLayout page) { return ui.scroller(page); }
@@ -489,10 +498,18 @@ public final class GameScreens implements GameShell.Renderer {
 
     /** .card: latar --card, garis --line, sudut 14, padding 14, judul huruf kapital abu (h2). */
     private LinearLayout idxCard(String title) {
-        // Section headings stay flat; independent tiles are the only card surfaces.
+        // Shared content section: one restrained navy surface, one blue edge,
+        // and consistent internal spacing for the entire screen family.
         LinearLayout c = ui.vbox();
-        c.setPadding(0, ui.dp(4), 0, ui.dp(2));
-        if (title != null) c.addView(ui.header(title, null));
+        c.setPadding(ui.dp(14), ui.dp(12), ui.dp(14), ui.dp(14));
+        c.setBackground(ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS, ui.LINE));
+        if (!ui.lite) c.setElevation(ui.dp(1));
+        if (title != null) {
+            c.addView(ui.header(title, null));
+            c.addView(new View(a), new LinearLayout.LayoutParams(-1, ui.dp(8)));
+        }
+        c.setClipChildren(false);
+        c.setClipToPadding(false);
         return c;
     }
 
