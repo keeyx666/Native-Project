@@ -1,0 +1,118 @@
+name: PES18 DT36 Nested CPK Directory Inventory
+run-name: PES18 nested face/player CPK metadata census (dt36)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [KeeyX-PES-New]
+    paths:
+      - .github/workflows/pes18-dt36-nested-cpk-inventory.yml
+      - tools/pes_model/pes18_nested_cpk_directory_inventory.py
+      - tools/pes_model/tests/test_pes18_nested_cpk_directory_inventory.py
+      - tools/pes_model/cpk_sparse_utf_inventory.py
+      - tools/pes_model/cpk_utf_inventory.py
+      - tools/pes_model/crilayla.py
+      - tools/pes_model/pes18_x360_database_extract.py
+
+concurrency:
+  group: pes18-dt36-nested-cpk-inventory-\${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  nested-cpk-inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Compile scanner and run focused tests
+        run: |
+          set -euo pipefail
+          python -m py_compile \
+            tools/pes_model/pes18_nested_cpk_directory_inventory.py \
+            tools/pes_model/cpk_sparse_utf_inventory.py \
+            tools/pes_model/cpk_utf_inventory.py \
+            tools/pes_model/crilayla.py \
+            tools/pes_model/pes18_x360_database_extract.py \
+            tools/pes_model/tests/test_pes18_nested_cpk_directory_inventory.py
+          python -m unittest -v \
+            tools.pes_model.tests.test_pes18_nested_cpk_directory_inventory \
+            tools.pes_model.tests.test_cpk_sparse_utf_inventory \
+            tools.pes_model.tests.test_crilayla
+
+      - name: Download and verify pinned dt36 CPK
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work reports
+          url="https://github.com/keeyx666/Native-Project/releases/download/leeyx-body-v11/dt36_x36.cpk"
+          curl --fail --location --retry-all-errors --retry 10 --retry-delay 5 \
+            --retry-max-time 7200 --connect-timeout 60 "$url" \
+            -o work/dt36_x36.cpk
+          python - <<'PY'
+          import hashlib, pathlib
+          path = pathlib.Path("work/dt36_x36.cpk")
+          expected_size = 1720875070
+          expected_sha256 = "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347"
+          digest = hashlib.sha256()
+          with path.open("rb") as source:
+              for block in iter(lambda: source.read(8 * 1024 * 1024), b""):
+                  digest.update(block)
+          actual = digest.hexdigest()
+          if path.stat().st_size != expected_size or actual != expected_sha256:
+              raise SystemExit("dt36_x36.cpk pinned size/SHA-256 mismatch")
+          print("DT36_SOURCE_VERIFIED", path.stat().st_size, actual)
+          PY
+
+      - name: Parse outer dt36 directory metadata
+        run: |
+          set -euo pipefail
+          python tools/pes_model/cpk_sparse_utf_inventory.py \
+            work/dt36_x36.cpk \
+            --output reports/dt36_x36.cpk.inventory.json
+          python - <<'PY'
+          import json, pathlib
+          report = json.loads(pathlib.Path("reports/dt36_x36.cpk.inventory.json").read_text())
+          if report.get("status") != "parsed":
+              raise SystemExit(f"outer dt36 directory is not fully parsed: {report.get('status')}")
+          entries = report.get("directory_entries", [])
+          nested = [row for row in entries if str(row.get("path", "")).lower().endswith(".cpk")]
+          if len(nested) != 1670:
+              raise SystemExit(f"unexpected dt36 nested CPK count: {len(nested)}")
+          print("DT36_OUTER_DIRECTORY_VERIFIED", len(entries), "entries;", len(nested), "nested CPKs")
+          PY
+
+      - name: Inventory nested CPK headers and directory tables
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_nested_cpk_directory_inventory.py \
+            work/dt36_x36.cpk \
+            reports/dt36_x36.cpk.inventory.json \
+            --output reports/dt36-nested-cpk-directory-inventory.json \
+            --max-single-cpk-mb 128 \
+            --max-packet-mb 16 \
+            --max-total-directory-read-mb 768 \
+            --max-cpk-count 5000
+
+      - name: Upload nested CPK metadata report
+        uses: actions/upload-artifact@v4
+        with:
+          name: pes18-dt36-nested-cpk-directory-inventory
+          path: |
+            reports/dt36-nested-cpk-directory-inventory.json
+            reports/dt36_x36.cpk.inventory.json
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Remove source CPK
+        if: always()
+        run: rm -rf work
