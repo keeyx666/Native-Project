@@ -81,6 +81,33 @@ def _classify_extensions(counts: dict[str, int]) -> dict[str, int]:
     }
 
 
+def _directory_asset_candidates(report: dict[str, Any]) -> list[dict[str, Any]]:
+    """Keep exact TOC ranges for model/skeleton/binary/animation follow-up candidates."""
+    entries = report.get("directory_entries", [])
+    selected_extensions = {
+        ".model", ".fmdl", ".skl", ".bin",
+        ".mot", ".anim", ".anm", ".motion",
+    }
+    candidates = []
+    if not isinstance(entries, list):
+        return candidates
+    for row in entries:
+        path = str(row.get("path", ""))
+        extension = PurePosixPath(path).suffix.casefold()
+        if extension not in selected_extensions:
+            continue
+        candidates.append({
+            "path": path,
+            "extension": extension,
+            "file_size_stored": row.get("file_size"),
+            "extract_size_cpk": row.get("extract_size"),
+            "file_offset_relative": row.get("file_offset"),
+            "entry_id": row.get("id"),
+            "toc_crc": row.get("crc"),
+        })
+    return candidates
+
+
 def _directory_path_candidates(report: dict[str, Any]) -> dict[str, list[str]]:
     entries = report.get("directory_entries", [])
     result = {"animation_named": [], "bin": [], "model": [], "skl": []}
@@ -354,6 +381,7 @@ def inventory_nested_cpk_entries(
                     "directory_table_validation": nested.get("directory_table_validation"),
                     "directory_packets": nested.get("packets", []),
                     "path_candidates": _directory_path_candidates(nested),
+                    "asset_candidates": _directory_asset_candidates(nested),
                     "limitations": nested.get("limitations", []),
                     "metadata_bytes_read": accounting["bytes_read"],
                     "max_single_metadata_read": accounting["max_read_request"],
@@ -377,7 +405,12 @@ def inventory_nested_cpk_entries(
         "source": {
             "file": outer_cpk_path.name,
             "size_bytes": outer_size,
-            "sha256": outer_inventory.get("sha256"),
+            "sha256": outer_inventory.get("verified_source_sha256") or outer_inventory.get("sha256"),
+            "sha256_verification": (
+                "verified_by_workflow_source_pin"
+                if outer_inventory.get("verified_source_sha256")
+                else "not_present_in_outer_inventory"
+            ),
             "nested_cpk_candidate_count": len(candidates),
         },
         "limits": {
