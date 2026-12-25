@@ -113,7 +113,16 @@ def verify_inner_cpk_file_crc(
         return {"enabled": False, "status": "disabled_not_required"}
     if not isinstance(toc_crc, int):
         return {"enabled": True, "status": "missing_toc_crc"}
-    from tools.pes_model.pes18_x360_database_extract import cri_cpk_file_crc32
+    try:
+        from tools.pes_model.pes18_x360_database_extract import cri_cpk_file_crc32
+    except ModuleNotFoundError as exc:
+        if exc.name not in ("tools", "tools.pes_model"):
+            raise
+        # Direct script execution sets sys.path to tools/pes_model, not the repo root.
+        module_dir = str(Path(__file__).resolve().parent)
+        if module_dir not in sys.path:
+            sys.path.insert(0, module_dir)
+        from pes18_x360_database_extract import cri_cpk_file_crc32
     actual_crc = cri_cpk_file_crc32(stored_payload)
     return {
         "enabled": True,
