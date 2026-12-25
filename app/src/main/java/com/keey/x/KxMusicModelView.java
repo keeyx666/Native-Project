@@ -93,20 +93,20 @@ final class KxMusicModelView extends View {
         RectF body=new RectF(w*.035f,h*.055f,w*.965f,h*.945f);
         p.setStyle(Paint.Style.FILL);
         p.setShader(new android.graphics.LinearGradient(body.left,body.top,body.right,body.bottom,
-                new int[]{0xFF69788D,0xFF202B3B,0xFF0A111D,0xFF46566C},null,android.graphics.Shader.TileMode.CLAMP));
+                new int[]{0xFF27639B,0xFF132B4B,0xFF061326,0xFF17416D},null,android.graphics.Shader.TileMode.CLAMP));
         c.drawRoundRect(body,14*d,14*d,p); p.setShader(null);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.2f*d);
-        p.setColor(0xFF9EADC1); c.drawRoundRect(body,14*d,14*d,p);
+        p.setColor(0xFF4D80B2); c.drawRoundRect(body,14*d,14*d,p);
         RectF inset=new RectF(body.left+4*d,body.top+4*d,body.right-4*d,body.bottom-4*d);
-        p.setStyle(Paint.Style.FILL); p.setColor(0xFF111A29); c.drawRoundRect(inset,11*d,11*d,p);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(.8f*d); p.setColor(0xFF3C4D64);
+        p.setStyle(Paint.Style.FILL); p.setColor(0xFF081A33); c.drawRoundRect(inset,11*d,11*d,p);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(.8f*d); p.setColor(0xFF285487);
         c.drawRoundRect(inset,11*d,11*d,p); p.setStyle(Paint.Style.FILL);
 
         // Platter and record: subtle metallic rim with fine concentric grooves.
         p.setShader(new android.graphics.RadialGradient(cx-r*.10f,cy-r*.16f,r*1.18f,
-                new int[]{0xFF59677A,0xFF151D2A,0xFF03070D},null,android.graphics.Shader.TileMode.CLAMP));
+                new int[]{0xFF1B4776,0xFF0A1A32,0xFF020711},null,android.graphics.Shader.TileMode.CLAMP));
         c.drawCircle(cx,cy,r*1.08f,p); p.setShader(null);
-        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f*d); p.setColor(0xFF8292A8);
+        p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(1.1f*d); p.setColor(KxUi.mix(accent,0xFFB8E5FF,.34f));
         c.drawCircle(cx,cy,r*1.04f,p);
         p.setStyle(Paint.Style.FILL); p.setColor(0xFF070B12); c.drawCircle(cx,cy,r,p);
         // Rotate only the vinyl grooves and reflected highlights, never the album artwork.
@@ -114,7 +114,7 @@ final class KxMusicModelView extends View {
         p.setStyle(Paint.Style.STROKE);
         for(int i=0;i<13;i++){
             p.setStrokeWidth((i%3==0?1.05f:.55f)*d);
-            p.setColor(i%2==0?0x557F9BBE:0x333A4A61);
+            p.setColor(i%2==0?0x557CCBFF:0x33466F9C);
             c.drawCircle(cx,cy,r*(.43f+i*.043f),p);
         }
         c.restore();
@@ -160,7 +160,7 @@ final class KxMusicModelView extends View {
         RectF body=new RectF(w*.10f,h*.20f,w*.90f,h*.80f);
         boolean hasArt = art != null && !art.isRecycled();
         int trim = hasArt ? KxUi.mix(artTone, 0xFF090D18, 0.34f) : accent;
-        int shell = hasArt ? KxUi.mix(0xFF171D29, artTone, 0.42f) : 0xFF171D29;
+        int shell = hasArt ? KxUi.mix(0xFF102744, artTone, 0.32f) : 0xFF102744;
         p.setStyle(Paint.Style.FILL); p.setColor(shell); c.drawRoundRect(body,13*d,13*d,p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(2*d); p.setColor(trim); c.drawRoundRect(body,13*d,13*d,p);
         p.setStyle(Paint.Style.FILL);
@@ -182,14 +182,14 @@ final class KxMusicModelView extends View {
 
     private void drawDeck(Canvas c,float w,float h,float d) {
         RectF r=new RectF(w*.09f,h*.12f,w*.91f,h*.88f);
-        p.setColor(0xFF242A38);c.drawRoundRect(r,9*d,9*d,p);
+        p.setColor(0xFF102744);c.drawRoundRect(r,9*d,9*d,p);
         p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*d);p.setColor(accent);c.drawRoundRect(r,9*d,9*d,p);p.setStyle(Paint.Style.FILL);
         RectF label=new RectF(w*.17f,h*.2f,w*.83f,h*.42f);drawArtwork(c,label);
         float y=h*.66f,rr=Math.min(w,h)*.13f;
         for(float x:new float[]{w*.34f,w*.66f}){p.setColor(0xFF080B12);c.drawCircle(x,y,rr,p);p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2*d);c.drawCircle(x,y,rr,p);p.setStyle(Paint.Style.FILL);c.save();c.rotate(VipStatus.active(getContext()) ? KxMusicAnimationClock.angleDegrees() : 0f,x,y);p.setColor(0xFFDDE6F5);for(int i=0;i<6;i++){double a=i*Math.PI/3;c.drawCircle(x+(float)Math.cos(a)*rr*.65f,y+(float)Math.sin(a)*rr*.65f,1.5f*d,p);}c.restore();}
     }
     private void drawReel(Canvas c,float w,float h,float d) {
-        p.setColor(0xFF101725);c.drawRoundRect(box,12*d,12*d,p);
+        p.setColor(0xFF0A1D35);c.drawRoundRect(box,12*d,12*d,p);
         float y=h*.48f,rr=Math.min(w,h)*.27f;
         for(float x:new float[]{w*.31f,w*.69f}){p.setColor(0xFF080B11);c.drawCircle(x,y,rr,p);p.setColor(accent);p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(3*d);c.drawCircle(x,y,rr,p);p.setStyle(Paint.Style.FILL);c.save();c.rotate(KxMusicAnimationClock.angleDegrees(),x,y);p.setColor(0xFFE6EAF4);for(int i=0;i<8;i++){double a=i*Math.PI/4;c.drawLine(x,y,x+(float)Math.cos(a)*rr*.8f,y+(float)Math.sin(a)*rr*.8f,p);}c.restore();}
         p.setColor(accent);c.drawRect(w*.43f,y-2*d,w*.57f,y+2*d,p);
@@ -209,12 +209,12 @@ final class KxMusicModelView extends View {
     private void drawMinimal(Canvas c,float w,float h,float d) {
         float r=Math.min(w,h)*0.34f,cx=w/2,cy=h/2;
         p.setStyle(Paint.Style.FILL);p.setColor(0xFF080B10);c.drawCircle(cx,cy,r*1.22f,p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.2f*d);p.setColor(0xFFC5C9CE);c.drawCircle(cx,cy,r*1.22f,p);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(2.2f*d);p.setColor(KxUi.mix(accent,0xFFD8F1FF,.58f));c.drawCircle(cx,cy,r*1.22f,p);
         p.setStyle(Paint.Style.FILL);p.setColor(accent);c.drawCircle(cx,cy,r,p);
         c.save();c.rotate(KxMusicAnimationClock.angleDegrees(),cx,cy);
         drawArtwork(c,new RectF(cx-r*.88f,cy-r*.88f,cx+r*.88f,cy+r*.88f));c.restore();
         p.setColor(0xFF080B10);c.drawCircle(cx,cy,2.2f*d,p);
-        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.2f*d);p.setColor(0xFFD6AD58);
+        p.setStyle(Paint.Style.STROKE);p.setStrokeWidth(1.2f*d);p.setColor(accent);
         c.drawCircle(cx,cy,r*1.34f,p);p.setStyle(Paint.Style.FILL);
     }
     private void drawSpectrum(Canvas c,float w,float h,float d) {
