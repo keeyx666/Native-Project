@@ -162,54 +162,27 @@ public final class KxMasterLeague {
 
     /** Surface kartu mengikuti .card pada index.html: --card, --line, radius 14dp. */
     static GradientDrawable cardSurface(KxUi ui) {
-        GradientDrawable surface = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{KxUi.mix(PANEL, BLUE_HI, 0.07f), PANEL, KxUi.mix(PANEL, BG_BOT, 0.04f)});
-        surface.setCornerRadius(ui.dp(14));
-        surface.setStroke(Math.max(1, ui.dp(1)), KxUi.mix(LINE, BLUE_HI, 0.20f));
-        return surface;
+        return ui.rect(ui.PANEL, KxDesignSystem.CARD_RADIUS, ui.LINE);
     }
 
     static TextView blueButton(Activity a, KxUi ui, String s, boolean strong) {
-        TextView b = label(a, s, 14, ON_BTN, true);
-        b.setGravity(Gravity.CENTER);
-        // Match index.html button.pri: solid --ac2, 10dp radius, clean rounded treatment.
-        GradientDrawable g = strong
-                ? new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                        new int[]{KxUi.mix(BLUE, BLUE_HI, 0.28f), BLUE_HI, KxUi.mix(BLUE_HI, 0xFFFFFFFF, 0.10f)})
-                : rect(ui, PANEL, 10, KxUi.mix(LINE, BLUE_HI, 0.18f));
-        g.setCornerRadius(ui.dp(10));
-        if (strong) g.setStroke(Math.max(1, ui.dp(1)), KxUi.mix(BLUE_HI, 0xFFFFFFFF, 0.20f));
-        b.setTextColor(strong ? ON_BTN : TXT);
-        b.setBackground(ui.ripple(g, 10));
-        return b;
+        return ui.button(s, strong);
     }
 
     static TextView whiteButton(Activity a, KxUi ui, String s) {
-        TextView b = label(a, s, 14, TXT, true);
-        b.setGravity(Gravity.CENTER);
-        // Secondary button follows index.html: --card surface, --line border, 10dp radius.
-        b.setBackground(ui.ripple(rect(ui, PANEL, 10, LINE), 10));
-        return b;
+        return ui.button(s, false);
     }
 
     static TextView label(Activity a, String s, float sp, int color, boolean bold) {
-        TextView t = new TextView(a);
-        t.setText(Lang.t(s));
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        t.setIncludeFontPadding(false);
-        if (bold) t.setTypeface(heavy());
-        return t;
+        KxUi ui = KxUi.current();
+        TextView label = ui != null && ui.a == a
+                ? ui.text(s, sp, color, bold)
+                : new KxDesignSystem(new KxUi(a, KxUi.lastColors(a))).text(s, sp, color, bold);
+        return KxUi.oneLine(label);
     }
 
     static GradientDrawable rect(KxUi ui, int fill, float r, int stroke) {
-        GradientDrawable g = new GradientDrawable();
-        g.setColor(fill);
-        g.setCornerRadius(ui.dp(r));
-        if (stroke != 0) g.setStroke(Math.max(1, ui.dp(1)), stroke);
-        return g;
+        return ui.rect(fill, r, stroke);
     }
 
     /** Pekan pertama (pramusim, Juli–Agustus) dan pertengahan musim (Januari) = jendela transfer. */
@@ -345,24 +318,15 @@ public final class KxMasterLeague {
     }
 
     LinearLayout pageBox() {
-        LinearLayout p = new LinearLayout(a);
-        p.setOrientation(LinearLayout.VERTICAL);
-        p.setPadding(ui.dp(14), ui.dp(10), ui.dp(18), ui.dp(16));
-        return p;
+        return ui.design().page(true);
     }
 
     View scroll(View v) {
-        ScrollView s = new ScrollView(a);
-        s.setFillViewport(true);
-        s.addView(v);
-        return s;
+        return ui.design().scroll(v, true);
     }
 
     TextView title(String s) {
-        TextView t = label(a, s,24, TXT, true);
-        t.setShadowLayer(0, 0, 0, 0);
-        t.setPadding(0, 0, 0, ui.dp(10));
-        return t;
+        return ui.design().title(s);
     }
 
     CrestView crest(long id, int sizeDp) {
@@ -1940,24 +1904,11 @@ public final class KxMasterLeague {
     }
 
     private View panelHead(String title, String right) {
-        LinearLayout hd = new LinearLayout(a);
-        hd.setGravity(Gravity.CENTER_VERTICAL);
-        hd.setPadding(ui.dp(12), ui.dp(12), ui.dp(12), ui.dp(8));
-        View bar = new View(a);
-        bar.setBackgroundColor(RED);
-        hd.addView(bar, new LinearLayout.LayoutParams(ui.dp(3), ui.dp(14)));
-        TextView h = label(a, title, 13, TXT, true);
-        h.setPadding(ui.dp(8), 0, 0, 0);
-        hd.addView(h, new LinearLayout.LayoutParams(0, -2, 1f));
-        if (right != null) hd.addView(label(a, right, 12, MUT, false));
-        return hd;
+        return ui.header(title, right);
     }
 
     private LinearLayout panelBox() {
-        LinearLayout panel = new LinearLayout(a);
-        panel.setOrientation(LinearLayout.VERTICAL);
-        panel.setBackground(rect(ui, panelA(0.92f), 4, LINE));
-        return panel;
+        return ui.panel();
     }
 
     private View ligaStandings(List<SeasonData.Row> rows, long comp, long me) {
