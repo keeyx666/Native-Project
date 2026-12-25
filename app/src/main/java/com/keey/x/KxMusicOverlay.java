@@ -959,7 +959,7 @@ public final class KxMusicOverlay {
         hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
         hero.addView(nowRow(), new LinearLayout.LayoutParams(0, -2, 1f));
         top.addView(hero, lp(-1, -2, 0, 1, 0, 3));
-        top.addView(seekRow(), lp(-1, dp(22), 0, 0, 0, 1));
+        top.addView(seekRow(), lp(-1, dp(26), 0, 0, 0, 1));
         top.addView(controls(), lp(-1, dp(30), 0, 0, 0, 1));
         top.addView(volumeRow(), lp(-1, dp(24), 0, 0, 0, 1));
         main.addView(top);
