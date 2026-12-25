@@ -7,6 +7,12 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.view.View;
+import android.view.Window;
+import android.view.WindowInsets;
+import android.view.WindowInsetsController;
+import android.view.WindowManager;
+import android.content.res.Configuration;
 import android.widget.Toast;
 
 import java.io.IOException;
@@ -39,6 +45,7 @@ public final class KxMusicPanelActivity extends Activity {
 
     @Override protected void onCreate(Bundle state) {
         super.onCreate(state);
+        applySystemBars();
         if (!VipStatus.active(this)) { finish(); return; }
         shown = true;
         KxMusicBubble.setPanelVisible(this, true);
@@ -63,11 +70,64 @@ public final class KxMusicPanelActivity extends Activity {
 
     @Override protected void onResume() {
         super.onResume();
+        applySystemBars();
+        getWindow().getDecorView().post(this::applySystemBars);
         if (!VipStatus.active(this)) { finish(); return; }
         KxMusicBubble.setPanelVisible(this, true); // piringan luar disembunyikan selama panel terbuka
         if (overlay != null) overlay.setActive(true);
         vipGuard.removeCallbacks(vipGuardCheck);
         vipGuard.post(vipGuardCheck);
+    }
+
+    /**
+     * Portrait keeps familiar Android status/navigation bars. Landscape hides both system bars
+     * so the dedicated player can use the complete viewport, matching GameShell's immersive mode.
+     */
+    private void applySystemBars() {
+        Window window = getWindow();
+        if (window == null) return;
+        boolean landscape = getResources().getConfiguration().orientation
+                == Configuration.ORIENTATION_LANDSCAPE;
+        window.setStatusBarColor(0xFF050914);
+        window.setNavigationBarColor(0xFF050914);
+        if (android.os.Build.VERSION.SDK_INT >= 28) {
+            try {
+                WindowManager.LayoutParams attrs = window.getAttributes();
+                int cutoutMode = landscape
+                        ? (android.os.Build.VERSION.SDK_INT >= 30
+                            ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+                            : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES)
+                        : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_DEFAULT;
+                if (attrs.layoutInDisplayCutoutMode != cutoutMode) {
+                    attrs.layoutInDisplayCutoutMode = cutoutMode;
+                    window.setAttributes(attrs);
+                }
+            } catch (RuntimeException ignored) { }
+        }
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            WindowInsetsController controller = window.getInsetsController();
+            if (controller != null) {
+                if (landscape) {
+                    controller.hide(WindowInsets.Type.systemBars());
+                    controller.setSystemBarsBehavior(
+                            WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                } else {
+                    controller.show(WindowInsets.Type.systemBars());
+                }
+            }
+        } else {
+            int flags = landscape
+                    ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
+                        | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                        | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION)
+                    : 0;
+            window.getDecorView().setSystemUiVisibility(flags);
+        }
+    }
+
+    @Override public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) getWindow().getDecorView().post(this::applySystemBars);
     }
 
     @Override protected void onPause() {
