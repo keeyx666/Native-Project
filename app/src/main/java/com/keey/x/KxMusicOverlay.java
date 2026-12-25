@@ -874,7 +874,7 @@ public final class KxMusicOverlay {
         scrim = new FrameLayout(a);
         // A compact portrait overlay leaves the game visible outside its opaque card.
         // Expanded landscape / dedicated music pages are opaque destinations, never glass windows.
-        scrim.setBackgroundColor(fullScreenPlayer ? (ui.BG | 0xFF000000) : 0x00000000);
+        scrim.setBackgroundColor(fullScreenPlayer ? 0xFF050914 : 0x00000000);
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> close());
 
@@ -1029,9 +1029,15 @@ public final class KxMusicOverlay {
         boolean right = a.getSharedPreferences(POS, 0).getBoolean("right", false);
         FrameLayout.LayoutParams cl;
         if (fullScreenPlayer) {
-            // The expanded player owns the entire available Activity viewport.
+            // Portrait Activity keeps Android bars visible: reserve their safe insets.
             cl = new FrameLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT);
+            if (!land) {
+                cl.leftMargin = in[0];
+                cl.topMargin = in[1];
+                cl.rightMargin = in[2];
+                cl.bottomMargin = in[3];
+            }
         } else {
             int panelGravity = (right ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
             cl = new FrameLayout.LayoutParams(cw, maxH, panelGravity);
@@ -2687,13 +2693,13 @@ public final class KxMusicOverlay {
         @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
     }
 
-    /** Solid navy theme surface with a restrained tint from the active artwork. */
+    /** Surface player memakai navy KeeyX; artwork hanya memberi bias aksen yang halus. */
     private android.graphics.drawable.GradientDrawable panelSurfaceDrawable(float radiusDp, boolean outline) {
-        int base = ui == null ? 0xFF071326 : (ui.PANEL | 0xFF000000);
-        int deep = ui == null ? 0xFF030711 : (ui.BG | 0xFF000000);
-        int top = KxUi.mix(artworkAccent, base, 0.16f);
-        int middle = KxUi.mix(artworkAccent, base, 0.09f);
-        int bottom = KxUi.mix(artworkAccent, deep, 0.07f);
+        int base = 0xFF0B1C35;
+        int deep = 0xFF050914;
+        int top = KxUi.mix(artworkAccent, base, 0.055f);
+        int middle = KxUi.mix(artworkAccent, base, 0.028f);
+        int bottom = KxUi.mix(artworkAccent, deep, 0.018f);
         android.graphics.drawable.GradientDrawable surface =
                 new android.graphics.drawable.GradientDrawable(
                         android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,

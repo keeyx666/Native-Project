@@ -119,18 +119,19 @@ public final class KxSplash extends View {
         subTag.setTextAlign(Paint.Align.CENTER);
         small.setColor(0xFF8794A8);
         small.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
-        // Prioritas: palet yang baru dihitung saat startup, lalu warna aksen terakhir tersimpan.
-        // Jangan bergantung pada WeakReference KxUi yang bisa belum dibuat saat splash dirender.
-        // Splash always opens with the KeeyX signature palette, never a stale club hue.
-        // Cinematic splash uses violet by default, matching the supplied reference.
-        // A VIP user's explicit accent override still takes precedence.
-        int splashAccent = 0xFFB52BFF;
-        int splashAccent2 = 0xFF5520C8;
+        // Splash memakai palet yang sudah dihitung MainActivity, bukan aksen dekoratif terpisah.
+        // Fallback selalu identitas KeeyX: navy + electric-blue.
+        android.content.SharedPreferences themePrefs =
+                c.getSharedPreferences("keeyx_prefs", Context.MODE_PRIVATE);
+        ThemeManager.Palette defaultPalette = ThemeManager.defaultPalette();
+        int splashAccent = themePrefs.getInt("kx_last_splash_accent", defaultPalette.ac);
+        int splashAccent2 = themePrefs.getInt("kx_last_splash_accent2", defaultPalette.ac2);
+        // Override aksen VIP eksplisit tetap berlaku; permukaan dasarnya tetap navy.
         if (VipStatus.active(c)) {
             int customAccent = KxTheme.get(c, "ac");
             if (customAccent != 0) {
                 splashAccent = customAccent;
-                splashAccent2 = KxUi.mix(customAccent, 0xFF070B14, 0.42f);
+                splashAccent2 = KxUi.mix(customAccent, defaultPalette.bg, 0.42f);
             }
         }
         acc = splashAccent;
@@ -138,7 +139,7 @@ public final class KxSplash extends View {
         try {
             boolean initialLandscape = c.getResources().getConfiguration().orientation
                     == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
-            stadiumBitmap = decodeStadium(c, initialLandscape);
+            stadiumBitmap = decodeStadium(c, initialLandscape, splashAccent);
             stadiumAssetName = initialLandscape ? "landscape" : "portrait";
         } catch (RuntimeException ignored) {
             stadiumBitmap = null;
@@ -157,7 +158,7 @@ public final class KxSplash extends View {
 
     /** Decode the bundled reference stadium once, at a device-appropriate sample size. */
     /** Decode the bundled portrait or widescreen stadium frame once, at a device-appropriate sample size. */
-    private static Bitmap decodeStadium(Context context, boolean landscape) {
+    private static Bitmap decodeStadium(Context context, boolean landscape, int brandAccent) {
         try {
             BitmapFactory.Options bounds = new BitmapFactory.Options();
             bounds.inJustDecodeBounds = true;
@@ -180,8 +181,7 @@ public final class KxSplash extends View {
             }
             if (bitmap == null) return null;
 
-            // Preserve the source artwork's violet stadium ribbons; the in-app product
-            // interface uses electric blue/cyan, while the cinematic splash uses purple.
+            // Samakan pita stadion dengan aksen aktif KeeyX; jangan sisakan palet ungu terpisah.
             if (landscape) {
                 // Ambil pita 16:9 dari bagian stadion bawah, bukan memotong logo atau rumput
                 // dengan fit tengah dari gambar portrait.
@@ -193,24 +193,28 @@ public final class KxSplash extends View {
                 if (wide != bitmap) bitmap.recycle();
                 bitmap = wide;
             }
+            recolorPurpleAccents(bitmap, brandAccent);
             return bitmap;
         } catch (Exception unavailable) {
             return null;
         }
     }
 
-    private static void recolorPurpleAccentsToBlue(Bitmap bitmap) {
+    private static void recolorPurpleAccents(Bitmap bitmap, int brandAccent) {
         int width = bitmap.getWidth(), height = bitmap.getHeight();
         int[] pixels = new int[width * height];
         bitmap.getPixels(pixels, 0, width, 0, 0, width, height);
         float[] hsv = new float[3];
+        float[] target = new float[3];
+        android.graphics.Color.colorToHSV(brandAccent, target);
+        float targetStart = (target[0] - 22f + 360f) % 360f;
         for (int i = 0; i < pixels.length; i++) {
             int color = pixels[i];
             android.graphics.Color.colorToHSV(color, hsv);
             if (hsv[1] > 0.20f && hsv[2] > 0.10f && hsv[0] >= 258f && hsv[0] <= 335f) {
-                float violetPosition = (hsv[0] - 258f) / 77f;
-                hsv[0] = 190f + violetPosition * 27f;
-                hsv[1] = Math.min(1f, hsv[1] * 1.04f);
+                float position = (hsv[0] - 258f) / 77f;
+                hsv[0] = (targetStart + position * 44f) % 360f;
+                hsv[1] = Math.min(1f, Math.max(hsv[1], target[1] * 0.45f));
                 pixels[i] = android.graphics.Color.HSVToColor(android.graphics.Color.alpha(color), hsv);
             }
         }
