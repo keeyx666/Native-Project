@@ -217,11 +217,22 @@ public class NewCareerTest {
         assertEquals(11, preserved.length());
         assertEquals(11, selected.getInt("source_player_count"));
         assertFalse(selected.getBoolean("complete_30"));
+        int[] expectedGroups = {0, 1, 1, 1, 1, 2, 2, 2, 3, 3, 3};
         for (int i = 0; i < preserved.length(); i++) {
             JSONObject player = preserved.getJSONObject(i);
             assertTrue(player.getString("name").startsWith("Release Source Player "));
             assertTrue(player.has("position"));
             assertTrue(player.getInt("overall") >= 70);
+            if (i < expectedGroups.length) {
+                int sourcePosition = -1;
+                for (int pos = 0; pos < GameData.POS.length; pos++) {
+                    if (GameData.POS[pos].equals(player.getString("position"))) {
+                        sourcePosition = pos;
+                        break;
+                    }
+                }
+                assertEquals(expectedGroups[i], KxPesdbSync.group(sourcePosition));
+            }
         }
         long opponent = NewCareer.clubId(o.league, (o.club + 1) % NewCareer.LEAGUES[o.league].clubs.length);
         assertFalse("Missing source clubs must not be populated with generated players",
