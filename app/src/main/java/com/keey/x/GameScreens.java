@@ -4356,6 +4356,16 @@ public final class GameScreens implements GameShell.Renderer {
     private java.util.List<AudiusApi.Track> audiusTracks = new java.util.ArrayList<>();
     private boolean audiusBusy;
 
+    private void openOnlineLegal(String url) {
+        try {
+            android.content.Intent intent = new android.content.Intent(
+                    android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url));
+            a.startActivity(intent);
+        } catch (RuntimeException unavailable) {
+            toast("Halaman ketentuan tidak dapat dibuka saat ini.");
+        }
+    }
+
     private void audiusLoad(final String url, final String label) {
         if (audiusBusy) return;
         audiusBusy = true;
@@ -4364,7 +4374,7 @@ public final class GameScreens implements GameShell.Renderer {
         new Thread(() -> {
             java.util.List<AudiusApi.Track> r = null;
             String err = null;
-            try { r = AudiusApi.fetch(url); } catch (Exception e) { err = "Gagal terhubung ke Audius. Periksa internet."; }
+            try { r = AudiusApi.fetch(url); } catch (Exception e) { err = "KeeyX Online tidak dapat terhubung. Periksa koneksi internet."; }
             final java.util.List<AudiusApi.Track> fr = r;
             final String fe = err;
             a.runOnUiThread(() -> {
@@ -4387,10 +4397,10 @@ public final class GameScreens implements GameShell.Renderer {
         KxToast.make(a, "Memutar dari KeeyX Online…", Toast.LENGTH_SHORT).show();
     }
 
-    /** Panel Audius: cari lagu / tren, ketuk untuk memutar semua hasil mulai dari lagu itu. */
+    /** Panel KeeyX Online: cari lagu / tren, ketuk untuk memutar daftar hasil. */
     private LinearLayout audiusCard() {
         LinearLayout c = ui.section("KEEYX ONLINE", "KATALOG PUBLIK");
-        c.addView(ui.text("KeeyX Online · katalog streaming publik Audius · butuh internet", 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
+        c.addView(ui.text("KeeyX Online · katalog musik online · butuh internet", 12, ui.MUTED, false), ui.margins(0, 0, 0, 8));
         final EditText q = new EditText(a);
         ui.styleInput(q);
         q.setHint(Lang.t("Cari lagu atau artis"));
@@ -4462,7 +4472,7 @@ public final class GameScreens implements GameShell.Renderer {
     }
 
     
-    /** Modul streaming KeeyX Online: UI milik KeeyX, katalog publik melalui Audius API. */
+    /** Modul streaming KeeyX Online: discovery, antrean, dan playback memakai mesin native KeeyX. */
     private View keeyxOnlineScreen() {
         if (!VipStatus.active(a)) {
             return vipBenefitLocked("KEEYX ONLINE",
@@ -4475,8 +4485,8 @@ public final class GameScreens implements GameShell.Renderer {
                 "ONLINE STREAMING");
 
         LinearLayout intro = ui.section("MUSIC DISCOVERY", "LIVE CATALOG");
-        intro.addView(ui.text("KeeyX Online adalah modul streaming milik KeeyX. Katalog publik disediakan oleh Audius; "
-                + "pemutaran, antrean, kontrol audio, dan tampilan player tetap menggunakan mesin musik KeeyX.",
+        intro.addView(ui.text("KeeyX Online adalah modul musik online milik KeeyX. Pemutaran, antrean, kontrol audio, "
+                + "dan tampilan player menggunakan mesin musik native KeeyX.",
                 12.5f, ui.MUTED, false));
         LinearLayout actions = ui.hbox();
         android.widget.Button trending = ui.accentButton("Muat Trending");
@@ -4501,6 +4511,16 @@ public final class GameScreens implements GameShell.Renderer {
         ownership.addView(ui.text("Streaming online tidak mengganti playlist lokal. KeeyX menjaga antrean online dan lokal secara terpisah; "
                 + "kamu dapat menambahkan lagu online tanpa menghapus antrean yang sedang diputar.",
                 11.5f, ui.MUTED, false));
+        LinearLayout legal = ui.hbox();
+        android.widget.Button terms = ui.button("Ketentuan Layanan", false);
+        terms.setOnClickListener(v -> openOnlineLegal(
+                "https://artist-coins.audius.co/documents/ApiTerms.pdf"));
+        android.widget.Button privacy = ui.button("Kebijakan Privasi", false);
+        privacy.setOnClickListener(v -> openOnlineLegal(
+                "https://audius.co/documents/PrivacyPolicy.pdf"));
+        legal.addView(terms, ui.weight(1f, 0));
+        legal.addView(privacy, ui.weight(1f, 8));
+        ownership.addView(legal, ui.margins(0, 10, 0, 0));
         page.addView(ownership);
         if (audiusTracks.isEmpty() && !audiusBusy && audiusStatus.isEmpty()) {
             // Defer the first request until the page is attached; audiusLoad() refreshes
