@@ -157,6 +157,8 @@ public final class KxMusicOverlay {
         registeredVolumePrefs.registerOnSharedPreferenceChangeListener(volumeModeListener);
     }
     private boolean installed;
+    // Prevent queued decor callbacks from attaching views after the owning Activity is destroyed.
+    private boolean disposed;
     private boolean active = true;
     private final android.view.ViewTreeObserver.OnGlobalLayoutListener imeWatch = this::checkIme;
     private final Runnable tick = new Runnable() {
@@ -759,16 +761,21 @@ public final class KxMusicOverlay {
 
     /** Panel yang sama tanpa piringan, untuk KxMusicPanelActivity. */
     void openStandalone(Runnable closed) {
+        if (disposed || a.isFinishing() || a.isDestroyed()) return;
         standalone = true;
         decor().post(() -> {
-            if (a.isFinishing() || open) return;
+            // post() is asynchronous: the Activity may have been recreated or finished
+            // before this callback reaches the main queue.
+            if (disposed || a.isFinishing() || a.isDestroyed() || open) return;
             onClose = closed;
             openPanel();
-            if (!open) closed.run();
+            if (!open && !disposed) closed.run();
         });
     }
 
     void dispose() {
+        if (disposed) return;
+        disposed = true;
         onClose = null;
         if (open) close();
         h.removeCallbacksAndMessages(null);
