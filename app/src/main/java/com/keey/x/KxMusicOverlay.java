@@ -2769,8 +2769,7 @@ public final class KxMusicOverlay {
         else if (s.lrc == null) lyr("", s.lyricsLoading ? "Mencari lirik…" : "Lirik tidak ditemukan", "", null);
         else if (!s.lrc.synced) {
             StringBuilder b = new StringBuilder();
-            for (String l : s.lrc.lines) { if (b.length() > 0) b.append('
-'); b.append(l); }
+            for (String l : s.lrc.lines) { if (b.length() > 0) b.append('\n'); b.append(l); }
             lyr(null, null, null, b.toString());
         } else {
             int i = s.lrc.indexAt(pos);
