@@ -119,6 +119,45 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         self.assertEqual(summary["skeleton_clip_count"], 1)
         self.assertEqual(summary["skeleton_clip_candidates"][0]["path"], "common/anime/demo.gani")
 
+    def test_summarize_cpk_report_retains_model_and_skeleton_candidates(self):
+        report = {
+            "header_values": {"CpkMode": 3},
+            "directory_entries": [
+                {
+                    "path": "face_high_x360.model",
+                    "file_size": 100,
+                    "extract_size": 100,
+                    "file_offset": 300,
+                    "id": 10,
+                },
+                {
+                    "path": "face_skel.ask",
+                    "file_size": 200,
+                    "extract_size": 200,
+                    "file_offset": 500,
+                    "id": 11,
+                },
+                {
+                    "path": "face_anim.gani",
+                    "file_size": 300,
+                    "extract_size": 300,
+                    "file_offset": 700,
+                    "id": 12,
+                },
+            ],
+        }
+        summary = summarize_cpk_report(report)
+        self.assertEqual(summary["model_asset_count"], 2)
+        self.assertEqual(
+            [row["path"] for row in summary["model_asset_candidates"]],
+            ["face_high_x360.model", "face_skel.ask"],
+        )
+        self.assertEqual(summary["skeleton_clip_count"], 2)
+        self.assertEqual(
+            [row["path"] for row in summary["skeleton_clip_candidates"]],
+            ["face_skel.ask", "face_anim.gani"],
+        )
+
     def test_non_wesys_payload_is_not_assumed_to_be_encrypted(self):
         result = probe_payload_signature(bytes.fromhex("05d39cb93466009d4be7ceec81032a48"))
         self.assertEqual(result["classification"], "unrecognized_header")
