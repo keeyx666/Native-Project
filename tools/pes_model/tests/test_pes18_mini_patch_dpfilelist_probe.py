@@ -20,7 +20,7 @@ def make_zip(member: bytes) -> bytes:
 
 class MiniPatchDpFileListProbeTests(unittest.TestCase):
     def test_extracts_exact_member_with_zip_crc_verification(self):
-        payload = b"PATCH\\x00dt80_100U_x36\\x00face\\x00kit\\x00"
+        payload = b"PATCH\x00dt80_100U_x36\x00face\x00kit\x00"
         data, metadata = extract_dpfilelist_bytes(io.BytesIO(make_zip(payload)))
         self.assertEqual(data, payload)
         self.assertTrue(metadata["zip_crc32_verified"])
@@ -38,7 +38,7 @@ class MiniPatchDpFileListProbeTests(unittest.TestCase):
             (b"CON " + bytes(16), "xbox_stfs_container"),
             (b"LIVE" + bytes(16), "xbox_stfs_container"),
             (b"CPK " + bytes(16), "cri_cpk"),
-            (b"\\x01\\x10\\x00WESYS" + bytes(16), "wesys_wrapper"),
+            (b"\x01\x10\x00WESYS" + bytes(16), "wesys_wrapper"),
             (b"CRILAYLA" + bytes(16), "crilayla_payload"),
             (b"MODEL" + bytes(16), "fox_engine_model"),
             (b"FMDL" + bytes(16), "fox_engine_fmdl"),
