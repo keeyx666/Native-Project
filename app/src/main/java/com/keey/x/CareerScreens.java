@@ -162,11 +162,24 @@ public final class CareerScreens {
 
             LinearLayout quick = card();
             quick.addView(header("TINDAKAN CEPAT"));
+            int viewportWidth = a.getResources().getDisplayMetrics().widthPixels;
+            float viewportDensity = a.getResources().getDisplayMetrics().density;
+            boolean moneyColumns = UiLayoutPolicy.useColumns(viewportWidth, viewportDensity, 2);
             LinearLayout moneyRow = new LinearLayout(a);
-            moneyRow.addView(moneyStat("Dana klub", "€" + nf(r.budget()), new String[]{"+€1 M", "+€10 M"},
-                    new Runnable[]{() -> addBudget(1e9), () -> addBudget(1e10)}), weight(0));
-            moneyRow.addView(moneyStat("Saldo pelatih", "€" + nf(r.walletBalance()), new String[]{"+€1 M"},
-                    new Runnable[]{() -> addWallet(1e9)}), weight(8));
+            moneyRow.setOrientation(moneyColumns ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+            View budgetStat = moneyStat("Dana klub", "€" + nf(r.budget()), new String[]{"+€1 M", "+€10 M"},
+                    new Runnable[]{() -> addBudget(1e9), () -> addBudget(1e10)});
+            View walletStat = moneyStat("Saldo pelatih", "€" + nf(r.walletBalance()), new String[]{"+€1 M"},
+                    new Runnable[]{() -> addWallet(1e9)});
+            if (moneyColumns) {
+                moneyRow.addView(budgetStat, weight(0));
+                moneyRow.addView(walletStat, weight(8));
+            } else {
+                moneyRow.addView(budgetStat, new LinearLayout.LayoutParams(-1, -2));
+                LinearLayout.LayoutParams walletLp = new LinearLayout.LayoutParams(-1, -2);
+                walletLp.topMargin = dp(8);
+                moneyRow.addView(walletStat, walletLp);
+            }
             quick.addView(moneyRow, lp(0, 8, 0, 10));
             quick.addView(wideButton("Pulihkan semua pemain", false, this::healAll));
             quick.addView(wideButton("Naikkan kemampuan semua…", false, this::boostAll), lp(0, 8, 0, 0));
@@ -1928,7 +1941,9 @@ public final class CareerScreens {
                 try { repo().setWalletBalance(Double.parseDouble(wNew.getText().toString().trim())); toast("Saldo pelatih diubah"); showMoney(); }
                 catch (Exception e) { toast("Gagal: " + msg(e)); }
             }), lp(0, 8, 0, 0));
-            if (isLandscape()) {
+            int viewportWidth = a.getResources().getDisplayMetrics().widthPixels;
+            float viewportDensity = a.getResources().getDisplayMetrics().density;
+            if (UiLayoutPolicy.useColumns(viewportWidth, viewportDensity, 2)) {
                 LinearLayout columns = new LinearLayout(a);
                 columns.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -2, 1f);
@@ -2004,7 +2019,9 @@ public final class CareerScreens {
                 w.addView(stat("Bekerja sejak", emp.optString("hired_on", "-")));
                 w.addView(stat("Dibayar sampai", emp.optString("paid_through", "-")));
             }
-            if (isLandscape()) {
+            int viewportWidth = a.getResources().getDisplayMetrics().widthPixels;
+            float viewportDensity = a.getResources().getDisplayMetrics().density;
+            if (UiLayoutPolicy.useColumns(viewportWidth, viewportDensity, 2)) {
                 LinearLayout columns = new LinearLayout(a);
                 columns.setOrientation(LinearLayout.HORIZONTAL);
                 LinearLayout.LayoutParams left = new LinearLayout.LayoutParams(0, -2, 1f);
