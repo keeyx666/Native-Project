@@ -6,6 +6,8 @@ on:
     branches: [KeeyX-Update, KeeyX-PES-New]
     paths:
       - tools/pes_model/pes18-cpk-toc-database-recovery.trigger
+      - tools/pes_model/pes18_content_rar_nested_face_cpk_audit.py
+      - tools/pes_model/tests/test_pes18_content_rar_nested_face_cpk_audit.py
       - .github/workflows/pes18-cpk-toc-database-recovery.yml
 
 permissions:
