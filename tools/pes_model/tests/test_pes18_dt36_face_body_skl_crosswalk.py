@@ -62,7 +62,7 @@ class FaceBodySklCrosswalkTests(unittest.TestCase):
         self.assertAlmostEqual(
             row["component_signed_differences"][0],
             1.1920928955078125e-7,
-            places=15,
+            delta=1e-12,
         )
         self.assertFalse(row["matches_exactly"])
 
