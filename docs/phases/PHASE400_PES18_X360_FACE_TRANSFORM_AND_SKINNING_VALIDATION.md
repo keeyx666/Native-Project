@@ -184,3 +184,11 @@ The shifted interpretation is rejected. The correlation's cause remains unresolv
 ### Decision
 
 The accepted X360 28-byte record boundary and the rejected 44-byte / byte-shift alternatives are retained as parser-boundary evidence. The 32×4 block's mathematical meaning and row-to-FRIG binding remain unresolved; quaternion/vector/time semantics remain unaccepted; no source GANI deformation is certified. PHASE400 remains **PARTIAL**, the application playback gate remains closed, and no production asset or `main` branch is changed.
+
+## Word16-BE GANI quaternion candidate and FRIG boundary recheck (2026-12-26)
+
+A separate candidate reader consumes quaternion bits LSB-first within consecutive big-endian 16-bit words. Across the 181 pinned clips it decodes 4,871 dynamic channels and 921 static channels (134,437 keys); every dynamic quaternion track ends exactly at its declared frame count. base_normal.gani contains non-identity reference rotations and the NMdriverB channel is exactly 120 degrees. The jaw-opening and blink samples produce maximum rotation angles of 7.473 degrees and 25.011 degrees respectively. This strongly supports the bitstream candidate but does not prove the full engine transform convention.
+
+The earlier large CPU displacement figures generated with LSB-per-byte decoding are withdrawn as invalid. The new decoder is evidence-only and leaves translations and playback disabled.
+
+The FRIG unit region is corrected to 32 records x 32 bytes [176,1200), followed by a separate 748-byte Face constraint block [1200,1948) and the 31-entry bone table [1948,2200). ASK point-field interpretation and its signed-axis correspondence to FACE v19 remain diagnostic candidates; the lower-lip trio and several eye/brow anchors do not yet meet the residual threshold. PHASE400 remains PARTIAL.
