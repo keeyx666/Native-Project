@@ -241,6 +241,70 @@ def summarize_cpk_report(report: dict) -> dict:
     }
 
 
+MAX_CPK_MARKERS_PER_CHILD = 256
+
+
+def _embedded_cpk_candidates(payload: bytes, *, display_name: str) -> dict:
+    """Find CPK signatures inside one exact child-entry boundary and validate each TOC."""
+    offsets = []
+    cursor = 0
+    while len(offsets) < MAX_CPK_MARKERS_PER_CHILD:
+        marker = payload.find(b"CPK ", cursor)
+        if marker < 0:
+            break
+        offsets.append(marker)
+        cursor = marker + 4
+
+    candidates = []
+    for marker_offset in offsets:
+        candidate_payload = payload[marker_offset:]
+        candidate_size = len(candidate_payload)
+
+        def read_at(offset: int, length: int, data=candidate_payload) -> bytes:
+            if offset < 0 or length < 0 or offset + length > len(data):
+                raise ProbeError(
+                    f"embedded CPK read out of bounds: offset={offset}, length={length}, size={len(data)}"
+                )
+            return data[offset:offset + length]
+
+        item = {
+            "marker_offset": marker_offset,
+            "candidate_size": candidate_size,
+            "candidate_sha256": sha256_bytes(candidate_payload),
+        }
+        try:
+            report = inventory_cpk_reader(
+                read_at,
+                candidate_size,
+                f"{display_name}+0x{marker_offset:x}",
+            )
+            summary = summarize_cpk_report(report)
+            item.update({
+                "status": "parsed" if summary["usable_directory"] else "partial",
+                "header_values": summary.get("header_values"),
+                "directory_entry_count": summary["directory_entry_count"],
+                "extension_counts": summary["extension_counts"],
+                "nested_cpk_count": summary["nested_cpk_count"],
+                "skeleton_clip_count": summary["skeleton_clip_count"],
+                "directory_table_validation": summary.get("directory_table_validation"),
+                "packets": summary.get("packets"),
+                "limitations": summary.get("limitations"),
+            })
+        except (OSError, ValueError, RuntimeError, ProbeError) as exc:
+            item.update({"status": "rejected", "error": str(exc)[:700]})
+        candidates.append(item)
+
+    return {
+        "marker_count": len(offsets),
+        "marker_scan_truncated": len(offsets) == MAX_CPK_MARKERS_PER_CHILD,
+        "marker_offsets": offsets,
+        "embedded_cpk_parsed_count": sum(row["status"] == "parsed" for row in candidates),
+        "embedded_cpk_partial_count": sum(row["status"] == "partial" for row in candidates),
+        "embedded_cpk_rejected_count": sum(row["status"] == "rejected" for row in candidates),
+        "candidates": candidates,
+    }
+
+
 def inspect_nested_cpks(
     parent_read_at,
     parent_rows: list[dict],
@@ -248,7 +312,7 @@ def inspect_nested_cpks(
     display_name: str,
     total_budget: int = MAX_TOTAL_NESTED_CPK_BYTES,
 ) -> dict:
-    """Inspect bounded CPK children embedded as entries in a parent CPK."""
+    """Inspect bounded .cpk entries, including CPK headers embedded after a prefix."""
     result = []
     budget_used = 0
     for row in parent_rows:
@@ -279,38 +343,36 @@ def inspect_nested_cpks(
             payload, codec = decode_cpk_entry(
                 stored, extract_size, max_output_bytes=MAX_SINGLE_NESTED_CPK_BYTES
             )
-            if payload[:4] != b"CPK ":
-                result.append({
-                    **base,
-                    "status": "opaque_non_cpk_magic",
-                    "codec": codec,
-                    "prefix_hex": payload[:8].hex(),
-                    "note": "The entry has a .cpk filename but does not begin with a CPK header; its encoding is not inferred.",
-                })
-                continue
-            child_report = inventory_cpk_reader(
-                lambda child_offset, length, data=payload: data[child_offset:child_offset + length],
-                len(payload),
-                f"{display_name}!/{path}",
+            embedded = _embedded_cpk_candidates(
+                payload, display_name=f"{display_name}!/{path}"
             )
-            child_summary = summarize_cpk_report(child_report)
+            if embedded["embedded_cpk_parsed_count"]:
+                status = "embedded_cpk_parsed"
+            elif embedded["marker_count"]:
+                status = "partial"
+            else:
+                status = "opaque_no_cpk_marker"
             result.append({
                 **base,
-                "status": "parsed" if child_summary["usable_directory"] else "partial",
+                "status": status,
                 "codec": codec,
                 "payload_sha256": sha256_bytes(payload),
-                "cpk_mode": (child_report.get("header_values") or {}).get("CpkMode"),
-                **child_summary,
+                "payload_prefix_hex": payload[:32].hex(),
+                **embedded,
             })
         except (OSError, ValueError, RuntimeError, ProbeError) as exc:
-            result.append({**base, "status": "failed", "error": str(exc)})
+            result.append({**base, "status": "failed", "error": str(exc)[:700]})
     return {
         "nested_cpk_count": len(result),
-        "nested_cpk_parsed_count": sum(row["status"] == "parsed" for row in result),
+        "nested_cpk_parsed_count": sum(row["status"] == "embedded_cpk_parsed" for row in result),
         "nested_cpk_partial_count": sum(row["status"] == "partial" for row in result),
-        "nested_cpk_failed_count": sum(row["status"] == "failed" for row in result),
+        "nested_cpk_failed_count": sum(row["status"] in {"failed", "invalid_size"} for row in result),
         "nested_cpk_skipped_count": sum(str(row["status"]).startswith("skipped_") for row in result),
-        "nested_cpk_opaque_non_magic_count": sum(row["status"] == "opaque_non_cpk_magic" for row in result),
+        "nested_cpk_opaque_no_marker_count": sum(row["status"] == "opaque_no_cpk_marker" for row in result),
+        "embedded_cpk_marker_total": sum(row.get("marker_count", 0) for row in result),
+        "embedded_cpk_parsed_total": sum(row.get("embedded_cpk_parsed_count", 0) for row in result),
+        "embedded_cpk_partial_total": sum(row.get("embedded_cpk_partial_count", 0) for row in result),
+        "embedded_cpk_rejected_total": sum(row.get("embedded_cpk_rejected_count", 0) for row in result),
         "stored_bytes_read": budget_used,
         "children": result,
     }
