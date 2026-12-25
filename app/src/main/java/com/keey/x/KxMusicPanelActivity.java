@@ -105,8 +105,13 @@ public final class KxMusicPanelActivity extends Activity {
             } catch (RuntimeException ignored) { }
         }
         if (android.os.Build.VERSION.SDK_INT >= 30) {
-            WindowInsetsController controller = window.getInsetsController();
-            if (controller != null) {
+            // Window.getInsetsController() can dereference a null DecorView during onCreate
+            // on Android 12 devices. Create the decor now and apply insets only after attach.
+            final View decor = window.getDecorView();
+            Runnable applyInsets = () -> {
+                if (isFinishing() || isDestroyed()) return;
+                WindowInsetsController controller = decor.getWindowInsetsController();
+                if (controller == null) return; // onResume / window-focus callback retries
                 if (landscape) {
                     controller.hide(WindowInsets.Type.systemBars());
                     controller.setSystemBarsBehavior(
@@ -114,7 +119,9 @@ public final class KxMusicPanelActivity extends Activity {
                 } else {
                     controller.show(WindowInsets.Type.systemBars());
                 }
-            }
+            };
+            if (decor.isAttachedToWindow()) applyInsets.run();
+            else decor.post(applyInsets);
         } else {
             int flags = landscape
                     ? (View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | View.SYSTEM_UI_FLAG_FULLSCREEN
@@ -127,7 +134,8 @@ public final class KxMusicPanelActivity extends Activity {
 
     @Override public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
-        if (hasFocus) getWindow().getDecorView().post(this::applySystemBars);
+        Window window = getWindow();
+        if (hasFocus && window != null) window.getDecorView().post(this::applySystemBars);
     }
 
     @Override protected void onPause() {
