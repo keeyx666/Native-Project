@@ -124,7 +124,7 @@ def _validate_key_components(key: dict[str, Any], channel: dict[str, Any],
                 )
         elif status == "non_finite_preserved":
             if (value is not None or width != 2 or expected_bits != 0xFD36
-                    or source_bytes != b"\\x36\\xfd" or source_hex.casefold() != "36fd"):
+                    or source_bytes != bytes.fromhex("36fd") or source_hex.casefold() != "36fd"):
                 raise GaniBatchAuditError(
                     f"{path}: channel {channel['channel_index']} component {index} "
                     "has an unproven non-finite marker"
