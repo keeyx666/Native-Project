@@ -58,3 +58,16 @@ regression test locks the Music route to `com.keey.x.KxMusicPanelActivity`, not
 Validation still pending after this source change: branch CI and signed Release artifact
 verification. Device interaction must still be tested on the target Android phone; code/CI
 cannot prove the on-device launch transition.
+
+
+## Database custom-league enumeration — 26 December 2026
+
+The Database / Liga and Database / Tim views now retain the fixed built-in league catalogue
+and append additional positive numeric competition IDs found as object entries in
+`iml_news_leagues_v1.leagues` from the active save. Invalid keys, non-object entries,
+non-canonical numeric forms and duplicate IDs are ignored; custom IDs are sorted so their
+display order does not depend on JSON object iteration order. The regression suite verifies
+catalogue preservation, custom IDs, deduplication and invalid-entry filtering.
+
+This does not claim that every PES competition is present in every save: the UI can only
+show state that the imported save actually contains.
