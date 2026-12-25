@@ -13,11 +13,13 @@ public class LangLegacyBrandLabelTest {
                 Lang.cleanLegacyBrandLabel("Kelola Skuad & Formasi Native"));
         assertEquals("Musik & Audio",
                 Lang.cleanLegacyBrandLabel("Musik & Audio Native"));
+        assertEquals("Playlist kosong atau izin file lagu sudah tidak tersedia.",
+                Lang.cleanLegacyBrandLabel("Playlist Native kosong atau izin file lagu sudah tidak tersedia."));
     }
 
     @Test public void normalizesObsoleteEditionAndOfflineBranding() {
         assertEquals("EDISI KEEYX", Lang.cleanLegacyBrandLabel("EDISI NATIVE"));
-        assertEquals("KEEYX  /  OFFLINE",
+        assertEquals("KEEYX / OFFLINE",
                 Lang.cleanLegacyBrandLabel("KEEYX NATIVE  /  OFFLINE"));
     }
 
