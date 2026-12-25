@@ -81,3 +81,8 @@ On commit `9764c677a34f6f6453978767657be6765da89714`, workflow run `51797260442`
 - Zero non-monotonic key timelines; maximum quaternion candidate unit-norm error (3.3306690738754696 	imes 10^{-16}).
 
 The source and batch structural gates pass. Track-hash-to-bone-name, quaternion convention, full 3D rest/bind transforms, player 100117 production deformation, runtime timing and production approval remain false. See PHASE403 for the separate actual-player candidate-only mesh/weight probe.
+
+
+## Latest-HEAD replay — run #22
+
+After the PHASE403 integration and checkpoint update, the complete source workflow was rerun on `a864c275f8b9aad5b0a09c41b984330770909a0e`: run `51799670408` (**SUCCESS**). Restore, pinned hashes, Phase401 ASK XYZ, Phase402 GANI parsing, JSON/CSV artifact upload and source cleanup all passed. Artifact `17853764397` (SHA-256 `35187c7f99595a2f8e28744ddf711a8b67b7b2fadf0ec2548d4089335ef6db6d`) was downloaded; it contains189 files. The PHASE402 JSON confirms status `all_181_face_gani_clips_structurally_decoded`, 181/181 hash and summary matches, 10,679 streams, 204,080 keys, 9,893 raw-provenanced null half-float components over760 distinct markers, and reconciliation status `reconciled_with_explicit_raw_half_float_deltas`.

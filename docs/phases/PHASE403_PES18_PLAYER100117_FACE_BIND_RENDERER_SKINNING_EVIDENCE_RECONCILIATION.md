@@ -99,3 +99,8 @@ PHASE402's verified run #21 (`51797260442`) checked all 181 Face GANI files and 
 | Production GLB/APK face rig approval | **NO** |
 
 The next valid evidence target is an independent 100117 render-parent / helper-bone source and a reference pose or runtime capture that permits the MODEL 3x4 matrices to be interpreted in the engine's actual coordinate and transform spaces. Until that is available, do not promote the candidate hierarchy or call production skinning complete.
+
+
+## Latest-HEAD replay
+
+The same player100117 candidate audit was rerun as workflow #35 / `51799670678` on `a864c275f8b9aad5b0a09c41b984330770909a0e`: **SUCCESS**. Artifact `17853854008` (SHA-256 `4a6bc37f7e0c657395704ae0d59ea9ee5c4493c7157f71f1d2bb1cf3cfb083f8`). The CPU report repeats one audited model, zero rejects, 38 palette matrices, 43 candidate hierarchy nodes, 2,178 vertices and maximum actual weighted rest-pose drift (2.036350689849087 \times 10^{-6}). Production renderer/bind/orientation/runtime gates remain false.
