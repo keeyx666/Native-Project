@@ -1,0 +1,63 @@
+# PHASE384 — PES18 DT36 Nested CPK Directory Inventory
+
+Date: 2026-12-25  
+Repository: keeyx666/Native-Project  
+Working branch: KeeyX-PES-New  
+Source release: leeyx-body-v11
+
+## Purpose
+
+Continue the open PES18 binary/animation evidence investigation from PHASE383. The completed outer dt36 inventory found 1,670 directory members whose extension is .cpk. These nested player/face archives were not inspected by the outer .bin payload inventory. This phase scans their CPK headers and directory tables without repeating the targeted face/hair 100117 export or extracting child assets.
+
+## Existing-work comparison
+
+- PHASE381 already extracts and audits the exact 100117 face/high-hair/alternate-hair assets against the PES18 body.skl. That targeted work is retained and is not repeated here.
+- tools/pes18_cpk_mapper.py inspects only representative face CPKs and selected face/hair companions. It is not a complete directory census of all dt36 child CPKs.
+- tools/pes_model/cpk_nested_sample_inventory.py is a bounded sample probe, not an exhaustive scan; its older direct offset assumptions are not reused.
+- tools/pes_model/pes18_release_nested_cpk_inventory.py scans CPKs nested in Release ZIP/APK members, not CPK members nested inside dt36_x36.cpk.
+- The new scanner reuses the current sparse CRI UTF reader and the established CPK entry range helper instead of introducing a second CRI UTF parser.
+
+## Implementation
+
+New scanner: tools/pes_model/pes18_nested_cpk_directory_inventory.py  
+Focused tests: tools/pes_model/tests/test_pes18_nested_cpk_directory_inventory.py  
+Workflow: .github/workflows/pes18-dt36-nested-cpk-inventory.yml
+
+For each .cpk member in the validated dt36 outer TOC, the scanner:
+
+1. Normalizes and validates the TOC path; rejects absolute paths, drive-qualified paths, traversal components and duplicate entries.
+2. Resolves the exact byte range using the existing CPK rule: min(ContentOffset, TocOffset) + FileOffset.
+3. Validates the stored/extract sizes and checks the child CPK signature.
+4. Reuses the verified raw/CRILAYLA entry decoder only when stored and extracted sizes differ.
+5. Reads the child CPK header and referenced CRI UTF directory packets through a bounded range reader.
+6. Records directory row counts, extension counts, .bin/.model/.skl paths, and names with animation-like extensions. The name/extension results are discovery clues only.
+7. Enforces per-child size, per-packet read, total metadata-read and candidate-count limits. Oversized, malformed, unsupported and partial children remain visible in the report.
+
+The scanner does not export nested player meshes, materials, skeletons, textures, database records or animation payloads. Original dt36 is read-only and is removed from the CI runner after the metadata artifact is uploaded.
+
+## Source pin
+
+| Source | Size (bytes) | SHA-256 |
+|---|---:|---|
+| dt36_x36.cpk | 1,720,875,070 | 182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347 |
+
+The workflow verifies this exact size and SHA-256 before parsing the outer directory.
+
+## Tests and CI
+
+Focused tests cover:
+- Correct nested CPK range resolution when ContentOffset is larger than TocOffset.
+- Parsed child-directory extension and path summaries.
+- Unsupported nested signatures.
+- Per-child size-limit behavior.
+- POSIX and Windows-style path traversal/drive-qualified paths.
+
+Workflow artifact: pes18-dt36-nested-cpk-directory-inventory.
+
+The workflow must complete all three stages—focused tests, pinned source verification, and nested-directory inventory—before the artifact is treated as a completed scan. A failed or partial child CPK does not establish that its contents are absent.
+
+## Evidence boundary
+
+No nested child CPK is called an animation archive based only on its filename, CPK signature, .bin extension, string token, or directory structure. A plausible animation candidate still requires payload extraction under verified bounds, a format-specific container/track parser, mapping of every track to the exact PES18 body.skl bone namespace, interpolation and transform convention checks, and at least one independently validated non-bind-pose skinning result.
+
+No production GLB, Android renderer, player assignment, roster, PESDB mapping, .Xsave, or main branch is changed by this phase.
