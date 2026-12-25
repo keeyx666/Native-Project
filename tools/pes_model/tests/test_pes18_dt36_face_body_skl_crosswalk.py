@@ -107,9 +107,12 @@ class FaceBodySklCrosswalkTests(unittest.TestCase):
         result = build_crosswalk(census, skl, output)
         models = result["models"]
         face = next(x for x in models if x["path"].endswith("face_high_x360.model"))
-        self.assertEqual(face["status"], "crosswalk_complete")
+        self.assertEqual(face["status"], "all_model_bone_names_present_in_body_skl")
         self.assertTrue(face["all_palette_bones_present_in_body_skl"])
         self.assertFalse(face["all_palette_parent_ancestors_in_model_palette"])
+        self.assertEqual(
+            result["summary"]["models_with_all_palette_parent_ancestors_in_palette_count"], 0
+        )
         self.assertEqual(
             face["missing_palette_parent_ancestors"],
             [
@@ -119,10 +122,10 @@ class FaceBodySklCrosswalkTests(unittest.TestCase):
             ],
         )
         hair = next(x for x in models if x["path"].endswith("hair_high_x360.model"))
-        self.assertEqual(hair["status"], "crosswalk_complete")
+        self.assertEqual(hair["status"], "all_model_bone_names_present_in_body_skl")
         self.assertEqual(hair["model_validation_status"], "model_v19_geometry_validated_skinning_incomplete")
         self.assertEqual(
-            result["summary"]["crosswalk_complete_model_count"], 2
+            result["summary"]["all_model_bone_names_present_in_body_skl_count"], 2
         )
         self.assertEqual(
             result["summary"]["no_validated_model_palette_count"], 1
@@ -135,7 +138,7 @@ class FaceBodySklCrosswalkTests(unittest.TestCase):
         census, skl, output = self._fixture()
         result = build_crosswalk(census, skl, output)
         missing = next(x for x in result["models"] if x["path"].endswith("hair_d_x360.model"))
-        self.assertEqual(missing["status"], "crosswalk_has_missing_body_skl_names")
+        self.assertEqual(missing["status"], "missing_model_bone_names_in_body_skl")
         self.assertEqual(missing["missing_palette_bones"], ["bone_not_in_body_skl"])
         self.assertEqual(missing["missing_active_weight_bones"], ["bone_not_in_body_skl"])
         self.assertEqual(missing["missing_mesh_bone_group_names"], ["bone_not_in_body_skl"])
