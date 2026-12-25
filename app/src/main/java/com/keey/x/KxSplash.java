@@ -19,7 +19,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 /**
- * Intro KeeyX sinematik: foto stadion dan ikon launcher lokal dipadukan dengan wordmark, pencahayaan, dan animasi native.
+ * Intro KeeyX sinematik: cakrawala planet bercahaya biru, ikon launcher, wordmark, dan animasi native.
  *
  * 0,0–1,0 s  stadion muncul dengan dorongan kamera dan lampu sorot sinematik
  * 0,4–1,6 s  wordmark "KeeyX" tersapu muncul (perak metalik, X aksen) di atas panel kaca
@@ -82,6 +82,13 @@ public final class KxSplash extends View {
     private final int acc, acc2;
     private final Paint pitch = new Paint(Paint.ANTI_ALIAS_FLAG), band = new Paint(Paint.ANTI_ALIAS_FLAG),
             glow = new Paint(Paint.ANTI_ALIAS_FLAG), dust = new Paint(Paint.ANTI_ALIAS_FLAG), hint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint earthSurface = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint earthGrid = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint earthRim = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint earthLights = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Path earthShape = new Path();
+    private final Path earthHorizon = new Path();
+    private final RectF earthArc = new RectF();
     private final Path bandPath = new Path();
     private final RectF arc = new RectF();
     private float glowX;
@@ -215,12 +222,6 @@ public final class KxSplash extends View {
         // Recompute the entire lockup when the device rotates. Portrait gets a vertical
         // crest/wordmark stack; landscape uses a compact horizontal lockup with safe margins.
         landscapeLayout = w > h;
-        String wantedAsset = landscapeLayout ? "landscape" : "portrait";
-        if (!wantedAsset.equals(stadiumAssetName) || stadiumBitmap == null || stadiumBitmap.isRecycled()) {
-            if (stadiumBitmap != null && !stadiumBitmap.isRecycled()) stadiumBitmap.recycle();
-            stadiumBitmap = decodeStadium(getContext(), landscapeLayout);
-            stadiumAssetName = wantedAsset;
-        }
         float density = getResources().getDisplayMetrics().density;
         float shortSide = Math.min(w, h);
         cx = w / 2f;
@@ -571,56 +572,91 @@ public final class KxSplash extends View {
         path.close();
     }
 
-    /** Latar: pita miring bertema, lingkaran tengah + garis tengah lapangan tergambar, kilau X, debu cahaya. */
+    /** Planet horizon, electric-blue atmosphere, subtle orbital lines, and stars. */
     private void drawBackdrop(Canvas c, float t, int w, int h, float fade) {
-        drawStadiumBackdrop(c, t, w, h, fade);
+        drawEarthHorizon(c, t, w, h, fade);
 
-        // pita miring meluncur dari kanan (seperti Master League)
-        float slide = 1f - ease(span(t, 0.0f, 1.1f));
-        for (float[] b : BANDS) {
-            band.setColor(acc);
-            band.setAlpha((int) (255 * b[2] * fade * (1f - slide)));
-            float x0 = w * b[0] + slide * w * 0.25f, bw = w * b[1], sk = h * 0.30f;
-            bandPath.reset();
-            bandPath.moveTo(x0 + sk, 0);
-            bandPath.lineTo(x0 + sk + bw, 0);
-            bandPath.lineTo(x0 + bw, h);
-            bandPath.lineTo(x0, h);
-            bandPath.close();
-            c.drawPath(bandPath, band);
+        if (!lite) {
+            float pulse = 0.76f + 0.24f * (float) Math.sin(t * 1.9f);
+            glow.setAlpha((int) (210 * fade * pulse * ease(span(t, 0.35f, 1.1f))));
+            c.drawCircle(glowX, cy - wordSize * 0.3f, wordSize * 1.28f, glow);
+            dust.setShader(null);
+            dust.setColor(0xFFEAF5FF);
+            for (int i = 0; i < DUST; i++) {
+                float y = ((dy[i] - t * dv[i] * 0.34f) % 1f + 1f) % 1f;
+                float twinkle = 0.35f + 0.65f * (float) Math.sin(t * 1.6f + dp[i]) * 0.5f + 0.3f;
+                dust.setAlpha((int) (105 * twinkle * fade));
+                float radius = dr[i] * Math.max(0.75f, Math.min(1.5f, w / 420f));
+                c.drawCircle(dx[i] * w, y * h * 0.57f, radius, dust);
+            }
         }
+        // Portrait: ball sits on the lower planetary horizon; landscape stays clear.
+        drawSoccerBall(c, t, w, h, fade);
+    }
 
-        // lapangan: garis tengah + lingkaran tengah digambar bertahap
-        float pr = Math.min(w, h) * 0.30f;
-        float pdraw = ease(span(t, 0.1f, 1.5f));
-        pitch.setStrokeWidth(Math.max(1.5f, wordSize * 0.018f));
-        pitch.setColor(acc);
-        pitch.setAlpha((int) (70 * fade));
-        float lineHalf = h * 0.5f * pdraw;
-        c.drawLine(cx, cy - lineHalf, cx, cy + lineHalf, pitch);
-        arc.set(cx - pr, cy - pr, cx + pr, cy + pr);
-        c.drawArc(arc, -90, 360f * pdraw, false, pitch);
-        pitch.setAlpha((int) (110 * fade * pdraw));
-        pitch.setStyle(Paint.Style.FILL);
-        c.drawCircle(cx, cy, Math.max(2.5f, wordSize * 0.03f), pitch);
-        pitch.setStyle(Paint.Style.STROKE);
+    /** Opaque midnight-blue planet with a crisp electric-blue atmospheric rim. */
+    private void drawEarthHorizon(Canvas c, float t, int w, int h, float fade) {
+        float horizonY = h * (landscapeLayout ? 0.68f : 0.64f);
+        float crown = h * (landscapeLayout ? 0.105f : 0.125f);
+        earthShape.reset();
+        earthShape.moveTo(0, horizonY);
+        earthShape.quadTo(cx, horizonY - crown, w, horizonY);
+        earthShape.lineTo(w, h);
+        earthShape.lineTo(0, h);
+        earthShape.close();
+        earthHorizon.reset();
+        earthHorizon.moveTo(0, horizonY);
+        earthHorizon.quadTo(cx, horizonY - crown, w, horizonY);
 
-        if (lite) return;
+        int save = c.save();
+        c.clipPath(earthShape);
+        earthSurface.setShader(new LinearGradient(0, horizonY - crown, 0, h,
+                new int[]{0xFF164879, 0xFF0B2A50, 0xFF071A35, 0xFF020711},
+                new float[]{0f, 0.20f, 0.58f, 1f}, Shader.TileMode.CLAMP));
+        earthSurface.setAlpha((int) (255 * fade));
+        c.drawRect(0, horizonY - crown, w, h, earthSurface);
 
-        // kilau berdenyut di belakang X
-        float pulse = 0.75f + 0.25f * (float) Math.sin(t * 2.6f);
-        glow.setAlpha((int) (255 * fade * pulse * ease(span(t, 0.5f, 1.4f))));
-        c.drawCircle(glowX, cy - wordSize * 0.3f, wordSize * 1.3f, glow);
+        earthGrid.setShader(null);
+        earthGrid.setStyle(Paint.Style.STROKE);
+        earthGrid.setStrokeWidth(Math.max(1f, wordSize * 0.009f));
+        earthGrid.setColor(KxUi.alpha(0xFF66BFFF, 0.12f * fade));
+        for (int i = 0; i < 4; i++) {
+            float inset = h * (0.015f + i * 0.075f);
+            earthArc.set(-w * 0.22f, horizonY - crown * 0.22f + inset,
+                    w * 1.22f, h * 1.55f - inset);
+            c.drawArc(earthArc, 185, 170, false, earthGrid);
+        }
+        earthGrid.setStyle(Paint.Style.FILL);
 
-        // debu cahaya naik pelan
-        dust.setShader(null);
-        dust.setColor(0xFFFFFFFF);
+        earthLights.setShader(null);
+        earthLights.setColor(0xFFB9E7FF);
         for (int i = 0; i < DUST; i++) {
-            float y = ((dy[i] - t * dv[i]) % 1f + 1f) % 1f;
-            float tw = 0.5f + 0.5f * (float) Math.sin(t * 1.7f + dp[i]);
-            dust.setAlpha((int) (90 * tw * fade * span(t, 0.2f, 0.9f)));
-            c.drawCircle(dx[i] * w, y * h, dr[i] * (w / 360f > 1.6f ? 1.6f : Math.max(1f, w / 360f)), dust);
+            float px = dx[i] * w;
+            float py = horizonY + (0.16f + dy[i] * 0.78f) * (h - horizonY);
+            float twinkle = 0.35f + 0.65f * (float) Math.sin(t * 1.25f + dp[i]) * 0.5f + 0.3f;
+            earthLights.setAlpha((int) (95 * twinkle * fade));
+            c.drawCircle(px, py, Math.max(0.6f, dr[i] * 0.48f), earthLights);
         }
+        c.restoreToCount(save);
+
+        earthRim.setShader(new LinearGradient(0, horizonY, w, horizonY,
+                new int[]{KxUi.mix(acc, 0xFF8ED8FF, 0.68f), 0xFFEAF7FF,
+                        KxUi.mix(acc, 0xFF8ED8FF, 0.72f)},
+                null, Shader.TileMode.CLAMP));
+        earthRim.setStyle(Paint.Style.STROKE);
+        earthRim.setStrokeWidth(Math.max(1.5f, wordSize * 0.022f));
+        earthRim.setAlpha((int) (235 * fade));
+        if (!lite) earthRim.setShadowLayer(wordSize * 0.26f, 0, 0, KxUi.alpha(acc, 0.62f));
+        c.drawPath(earthHorizon, earthRim);
+        earthRim.clearShadowLayer();
+        earthRim.setShader(null);
+
+        earthGrid.setStyle(Paint.Style.STROKE);
+        earthGrid.setStrokeWidth(Math.max(1f, wordSize * 0.008f));
+        earthGrid.setColor(KxUi.alpha(acc, 0.15f * fade));
+        earthArc.set(-w * 0.16f, horizonY - crown * 1.35f, w * 1.16f, h * 1.55f);
+        c.drawArc(earthArc, 197, 146, false, earthGrid);
+        earthGrid.setStyle(Paint.Style.FILL);
     }
 
     /** Slow camera push over the stadium photograph; all motion is GPU-friendly bitmap scaling. */
@@ -662,12 +698,6 @@ public final class KxSplash extends View {
 
     @Override protected void onAttachedToWindow() {
         super.onAttachedToWindow();
-        // Android may detach/re-attach the decor during a live orientation change.
-        // Re-acquire the bundled stadium frame instead of leaving a blank backdrop.
-        if (stadiumBitmap == null || stadiumBitmap.isRecycled()) {
-            stadiumAssetName = landscapeLayout ? "landscape" : "portrait";
-            stadiumBitmap = decodeStadium(getContext(), landscapeLayout);
-        }
     }
 
     @Override protected void onDetachedFromWindow() {
