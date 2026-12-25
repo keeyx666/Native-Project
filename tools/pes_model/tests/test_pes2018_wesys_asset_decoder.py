@@ -69,7 +69,9 @@ class WesysAssetDecoderTests(unittest.TestCase):
             self.assertEqual(report["files_seen"], 2)
             self.assertEqual(report["decoded"], 1)
             self.assertTrue((output / "face.gani").is_file())
-            self.assertEqual(report["entries"][1]["status"], "not_wesys")
+            by_name = {Path(row["source"]).name: row for row in report["entries"]}
+            self.assertEqual(by_name["body.mtar"]["status"], "not_wesys")
+            self.assertEqual(by_name["face.gani"]["status"], "decoded")
 
 
 if __name__ == "__main__":
