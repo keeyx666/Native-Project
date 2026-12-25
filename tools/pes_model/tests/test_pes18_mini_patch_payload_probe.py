@@ -89,9 +89,9 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
             display_name="face.cpk",
             total_budget=1024,
         )
-        self.assertEqual(result["nested_cpk_opaque_non_magic_count"], 1)
-        self.assertEqual(result["children"][0]["status"], "opaque_non_cpk_magic")
-        self.assertIn("not inferred", result["children"][0]["note"])
+        self.assertEqual(result["nested_cpk_opaque_no_marker_count"], 1)
+        self.assertEqual(result["children"][0]["status"], "opaque_no_cpk_marker")
+        self.assertEqual(result["embedded_cpk_marker_total"], 0)
 
     def test_evidence_summary_marks_unresolved_payload_and_nested_children_partial(self):
         evidence = summarize_evidence([
@@ -132,7 +132,7 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         self.assertEqual(evidence["unresolved_nested_cpk_count"], 0)
 
     def test_inspects_a_bounded_nested_cpk_and_reports_child_clip(self):
-        payload = b"CPK " + bytes(range(1, 80))
+        payload = b"0123456789abcdefg" + b"CPK " + bytes(range(1, 80))
         stored = zlib.compress(payload)
         row = {
             "path": "common/face/face_assets.cpk",
@@ -167,13 +167,16 @@ class MiniPatchPayloadProbeTests(unittest.TestCase):
         self.assertEqual(result["nested_cpk_count"], 1)
         self.assertEqual(result["nested_cpk_parsed_count"], 1)
         child = result["children"][0]
-        self.assertEqual(child["status"], "parsed")
+        self.assertEqual(child["status"], "embedded_cpk_parsed")
         self.assertEqual(child["codec"], "zlib")
-        self.assertEqual(child["skeleton_clip_count"], 1)
-        self.assertEqual(
-            child["skeleton_clip_candidates"][0]["path"],
-            "common/anime/face/sample.gani",
-        )
+        self.assertEqual(child["marker_count"], 1)
+        self.assertEqual(child["marker_offsets"], [17])
+        self.assertEqual(child["embedded_cpk_parsed_count"], 1)
+        candidate = child["candidates"][0]
+        self.assertEqual(candidate["status"], "parsed")
+        self.assertEqual(candidate["directory_entry_count"], 1)
+        self.assertEqual(candidate["skeleton_clip_count"], 1)
+        self.assertEqual(candidate["extension_counts"], {".gani": 1})
         usable.assert_called_once_with(fake_child_report)
 
 
