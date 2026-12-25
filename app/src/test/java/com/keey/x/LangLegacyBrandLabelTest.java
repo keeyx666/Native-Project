@@ -1,0 +1,33 @@
+package com.keey.x;
+
+import org.junit.Test;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+
+public class LangLegacyBrandLabelTest {
+    @Test public void stripsObsoleteNativeSuffixFromMenuLabels() {
+        assertEquals("Lihat Daftar Pemain",
+                Lang.cleanLegacyBrandLabel("Lihat Daftar Pemain Native"));
+        assertEquals("Kelola Skuad & Formasi",
+                Lang.cleanLegacyBrandLabel("Kelola Skuad & Formasi Native"));
+        assertEquals("Musik & Audio",
+                Lang.cleanLegacyBrandLabel("Musik & Audio Native"));
+    }
+
+    @Test public void normalizesObsoleteEditionAndOfflineBranding() {
+        assertEquals("EDISI KEEYX", Lang.cleanLegacyBrandLabel("EDISI NATIVE"));
+        assertEquals("KEEYX  /  OFFLINE",
+                Lang.cleanLegacyBrandLabel("KEEYX NATIVE  /  OFFLINE"));
+    }
+
+    @Test public void leavesCurrentBrandingAndOrdinaryLabelsUntouched() {
+        assertEquals("KEEYX  /  OFFLINE",
+                Lang.cleanLegacyBrandLabel("KEEYX  /  OFFLINE"));
+        assertEquals("Pemain", Lang.cleanLegacyBrandLabel("Pemain"));
+    }
+
+    @Test public void handlesNullSafely() {
+        assertNull(Lang.cleanLegacyBrandLabel(null));
+    }
+}
