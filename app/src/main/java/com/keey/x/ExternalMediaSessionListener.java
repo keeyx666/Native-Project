@@ -104,6 +104,7 @@ public final class ExternalMediaSessionListener extends NotificationListenerServ
             } catch (RuntimeException ignored) { }
         }
         KxMusicAnimationClock.setExternalAudioActive(active);
+        MusicPlaybackService.onExternalMediaPlaybackChanged(active);
     }
 
     @Override public void onListenerDisconnected() {
