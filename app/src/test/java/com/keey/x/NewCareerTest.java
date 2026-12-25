@@ -193,6 +193,41 @@ public class NewCareerTest {
         }
     }
 
+    @Test public void newCareerPreservesOnlyOfficialSourceRosterRecordsForLineupPreview() throws Exception {
+        NewCareer.Options o = opts(0, 0);
+        long selectedClub = NewCareer.clubId(o.league, o.club);
+        int[] positions = {0, 2, 1, 3, 1, 5, 4, 5, 9, 10, 12};
+        JSONObject players = new JSONObject();
+        for (int i = 0; i < positions.length; i++) {
+            String id = "release-source-" + i;
+            players.put(id, new JSONObject().put("id", id).put("card", "release-card-" + i)
+                    .put("club", selectedClub).put("name", "Release Source Player " + i)
+                    .put("pos", positions[i]).put("ovr", 70 + i).put("age", 20 + i)
+                    .put("status", "active"));
+        }
+        o.sourceWorld = new JSONObject().put("players", players);
+
+        JSONObject root = NewCareer.build(o);
+        JSONObject meta = root.getJSONObject("meta");
+        JSONObject source = new JSONObject(meta.getString("iml_source_rosters_v1"));
+        JSONObject clubs = source.getJSONObject("clubs");
+        JSONObject selected = clubs.getJSONObject(String.valueOf(selectedClub));
+        JSONArray preserved = selected.getJSONArray("players");
+
+        assertEquals(11, preserved.length());
+        assertEquals(11, selected.getInt("source_player_count"));
+        assertFalse(selected.getBoolean("complete_30"));
+        for (int i = 0; i < preserved.length(); i++) {
+            JSONObject player = preserved.getJSONObject(i);
+            assertTrue(player.getString("name").startsWith("Release Source Player "));
+            assertTrue(player.has("position"));
+            assertTrue(player.getInt("overall") >= 70);
+        }
+        long opponent = NewCareer.clubId(o.league, (o.club + 1) % NewCareer.LEAGUES[o.league].clubs.length);
+        assertFalse("Missing source clubs must not be populated with generated players",
+                clubs.has(String.valueOf(opponent)));
+    }
+
     @Test public void onlineUsesOriginalValuesNotEdits() throws Exception {
         NativeCareerRepository r = new NativeCareerRepository(doc(NewCareer.build(opts(0, 0))));
         int i = MatchDay.xiIndexes(r).get(3);
