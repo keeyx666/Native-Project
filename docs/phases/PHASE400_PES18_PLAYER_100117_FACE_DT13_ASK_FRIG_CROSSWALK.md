@@ -95,9 +95,9 @@ The eyelid and jaw records carry only their observed QUAT channel; the other exa
 
 The committed row-level result is `docs/phases/data/PHASE400_PLAYER_100117_FACE_DT13_ASK_FRIG_CROSSWALK.csv`.
 
-## Implementation and CI
+## Bounded source restoration
 
-The integration branch also restores the 184 selected raw DT13 Face sources from the release CPK. The Phase400 source restore checks the pinned archive size/SHA-256, the exact CPK TOC entries and non-overlapping byte ranges, every stored payload hash, and every decoded payload hash against the independent Phase399 GANI summary plus the three pinned CharacterAssets hashes. The selected output is bounded to 4 MiB; the real source restore produced 184 files (181 GANI, 2 ASK, 1 FRIG; 2,464,014 decoded bytes). This verifies exact source payload bytes; it does not independently repeat the Phase399 semantic GANI/ASK/FRIG parser or close bind/deformation gates.
+The integration branch restores only the 184 Phase399-pinned raw DT13 Face sources from the release CPK. The source workflow verifies the archive size/SHA-256, exact CPK TOC metadata, non-overlapping payload ranges, every stored payload hash, and every decoded payload hash against the independent Phase399 GANI summary plus the three pinned CharacterAssets hashes. Output is bounded to 4 MiB. The successful target-branch run restored 181 GANI, 2 ASK and 1 FRIG (2,464,014 decoded bytes). This proves selected source-byte fidelity, not production rig binding.
 
 ## Implementation and CI
 
