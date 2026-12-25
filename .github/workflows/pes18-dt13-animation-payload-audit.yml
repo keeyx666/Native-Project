@@ -8,6 +8,8 @@ on:
       - .github/workflows/pes18-dt13-animation-payload-audit.yml
       - tools/pes_model/pes18_x360_gani_probe.py
       - tools/pes_model/pes18_dt13_animation_extract.py
+      - tools/pes_model/pes18_dt13_ask_rest_offset_probe.py
+      - tools/pes_model/tests/test_pes18_dt13_ask_rest_offset_probe.py
       - tools/pes_model/tests/test_pes18_x360_gani_probe.py
       - tools/pes_model/tests/test_pes18_dt13_animation_extract.py
       - tools/pes_model/tests/test_pes18_x360_dt13_face_audit.py
@@ -43,10 +45,12 @@ jobs:
             tools/pes_model/crilayla.py \
             tools/pes_model/pes18_x360_gani_probe.py \
             tools/pes_model/pes18_dt13_animation_extract.py \
+            tools/pes_model/pes18_dt13_ask_rest_offset_probe.py \
             tools/pes_model/pes18_dt10_database_extract.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_x360_gani_probe \
             tools.pes_model.tests.test_pes18_dt13_animation_extract \
+            tools.pes_model.tests.test_pes18_dt13_ask_rest_offset_probe \
             tools.pes_model.tests.test_pes18_dt10_database_extract \
             tools.pes_model.tests.test_pes18_x360_dt13_face_audit
 
@@ -70,12 +74,24 @@ jobs:
             --output reports/dt13-animation-payload-audit.json \
             --extract-face-rig-dir work/face-rig-source
 
+      - name: Audit full XYZ rest offsets across Face animation and render ASK
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_dt13_ask_rest_offset_probe.py \
+            --face-anim-ask work/face-rig-source/face_anim_skel.ask \
+            --face-render-ask work/face-rig-source/face_render_skel.ask \
+            --output-json reports/dt13-face-ask-rest-offset-audit.json \
+            --output-csv reports/dt13-face-ask-rest-offset-audit.csv
+
       - name: Upload metadata report only
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: pes18-dt13-animation-payload-audit
-          path: reports/dt13-animation-payload-audit.json
+          path: |
+            reports/dt13-animation-payload-audit.json
+            reports/dt13-face-ask-rest-offset-audit.json
+            reports/dt13-face-ask-rest-offset-audit.csv
           if-no-files-found: warn
           retention-days: 14
 
