@@ -1,5 +1,5 @@
 name: PES18 Direct DT CPK Release Inventory
-run-name: PES18 direct DT CPK inventory (\${{ inputs.asset_scope || 'new' }})
+run-name: PES18 direct DT CPK inventory (${{ inputs.asset_scope || 'new' }})
 
 on:
   workflow_dispatch:
@@ -24,7 +24,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: pes18-direct-dt-release-inventory-\${{ github.ref }}
+  group: pes18-direct-dt-release-inventory-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
@@ -51,7 +51,7 @@ jobs:
 
       - name: Pin direct DT assets from the live Release metadata
         env:
-          ASSET_SCOPE: \${{ github.event_name == 'workflow_dispatch' && inputs.asset_scope || 'new' }}
+          ASSET_SCOPE: ${{ github.event_name == 'workflow_dispatch' && inputs.asset_scope || 'new' }}
         run: |
           set -euo pipefail
           mkdir -p work reports
@@ -129,7 +129,11 @@ jobs:
               if x["name"] == asset
           )
           p = pathlib.Path(path)
-          digest = hashlib.sha256(p.read_bytes()).hexdigest()
+          h = hashlib.sha256()
+          with p.open("rb") as stream:
+              for block in iter(lambda: stream.read(8 * 1024 * 1024), b""):
+                  h.update(block)
+          digest = h.hexdigest()
           if p.stat().st_size != row["size"] or digest != row["sha256"]:
               raise SystemExit(f"{asset}: Release size/SHA-256 mismatch")
           print("DIRECT_DT_SOURCE_VERIFIED", asset, p.stat().st_size, digest)
