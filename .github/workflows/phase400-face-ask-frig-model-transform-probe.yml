@@ -5,7 +5,7 @@ on:
   push:
     branches: [KeeyX-PES-New]
     paths:
-      - .github/workflows/phase400-face-ask-frig-model-transform-probe.yml
+      - .github/workflows/phase400-face-ask-frig-model-transform-probe.yml\n      - tools/pes_model/pes18_face_multi_pose_diagnostic.py
   workflow_dispatch:
 
 permissions:
@@ -265,6 +265,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: phase400-face-ask-frig-model-transform-probe
-          path: reports/phase400-transform/ask-frig-model-transform-probe.json
+          path: reports/phase400-transform/**
           if-no-files-found: error
           retention-days: 14
