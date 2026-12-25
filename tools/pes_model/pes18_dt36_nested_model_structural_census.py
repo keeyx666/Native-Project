@@ -152,7 +152,7 @@ def _model_structure_summary(report: dict[str, Any]) -> dict[str, Any]:
 
 
 def _decode_one_model(
-    outer_cpk_path: Path,
+    source,
     outer_size: int,
     parent: dict[str, Any],
     candidate: dict[str, Any],
@@ -187,8 +187,15 @@ def _decode_one_model(
         })
         return row, 0, 0
     valid_offsets = prefix_row.get("validated_wesys_length_offsets", [])
-    if 0 not in valid_offsets:
-        row.update({"status": "skipped_no_valid_offset_zero_wesys"})
+    candidates = prefix_row.get("wesys_candidates", [])
+    offset_zero = [
+        item for item in candidates
+        if item.get("wrapper_offset") == 0
+        and item.get("compressed_size_matches_file_tail") is True
+        and item.get("zlib_header_looks_valid") is True
+    ]
+    if 0 not in valid_offsets or len(offset_zero) != 1:
+        row.update({"status": "skipped_no_strict_offset_zero_wesys_evidence"})
         return row, 0, 0
     if parent.get("status") != "parsed" or parent.get("cpk_codec") != "raw":
         row.update({"status": "skipped_parent_cpk_not_raw_parsed"})
@@ -246,9 +253,8 @@ def _decode_one_model(
         row.update({"status": "invalid_model_source_range", "error": str(exc)[:500]})
         return row, 0, 0
 
-    with outer_cpk_path.open("rb") as source:
-        source.seek(absolute)
-        stored = source.read(stored_size)
+    source.seek(absolute)
+    stored = source.read(stored_size)
     if len(stored) != stored_size:
         row.update({"status": "short_model_source_read"})
         return row, len(stored), 0
@@ -420,7 +426,10 @@ def build_census(
     total_skin_complete_geometries = 0
     total_skin_unresolved_geometries = 0
 
-    with tempfile.TemporaryDirectory(prefix="keeyx-dt36-model-census-") as temp:
+    with outer_cpk_path.open("rb") as source_handle, tempfile.TemporaryDirectory(
+        prefix="keeyx-dt36-model-census-"
+    ) as temp:
+        source = source_handle
         temp_directory = Path(temp)
         for sequence, (parent, candidate) in enumerate(candidates):
             try:
@@ -437,7 +446,7 @@ def build_census(
                 continue
             prefix_row = prefix_rows.get(key)
             row, stored_used, cpk_payload_used = _decode_one_model(
-                outer_cpk_path,
+                source,
                 outer_size,
                 parent,
                 candidate,
