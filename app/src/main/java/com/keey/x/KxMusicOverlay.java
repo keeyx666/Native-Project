@@ -146,6 +146,8 @@ public final class KxMusicOverlay {
     private String lastRenderedQueueSource = "";
     private boolean seeking;
     private int artworkAccent = 0xFF5AA2FF;
+    private int overlaySurfaceAlpha = 255;
+    private boolean overlayGlass;
     // keyboard (cari lagu): panel naik ke atas keyboard, bagian atas dilipat supaya playlist tetap terlihat
     private FrameLayout cardView;
     private View lyricsSurface;
@@ -857,19 +859,22 @@ public final class KxMusicOverlay {
         panelWindowWidthPx = w;
         panelWindowHeightPx = hgt;
         boolean land = w > hgt;
-        boolean musicColumns = MusicPanelLayoutPolicy.useMusicSideColumns(w, hgt, den);
-        // Keep the full KeeyX player design inside a floating overlay, as in the reference video.
-        // The underlying game/app remains visible and usable around the panel.
+        // This is always a floating card; two-column desktop layout is intentionally
+        // not selected from the full-screen viewport, only from the card's own bounds.
+        boolean musicColumns = false;
         boolean fullScreenPlayer = false;
+        compactPanel = true;
         int[] in = insets();
-        float safeWidthDp = Math.max(1, w - in[0] - in[2]) / Math.max(0.1f, den);
-        // At 360-599dp the phone still uses a horizontal player hero, but playlist
-        // remains below it. A true two-pane layout starts only when both panes fit.
-        boolean compactLandscape = land && (!musicColumns || safeWidthDp < 720f);
+        int safeWidth = Math.max(1, w - in[0] - in[2]);
+        int safeHeight = Math.max(1, hgt - in[1] - in[3]);
+        float safeWidthDp = safeWidth / Math.max(0.1f, den);
+        boolean compactLandscape = land;
 
         scrim = new FrameLayout(a);
         // Dim, but do not replace, the underlying game/app. This is an overlay, not a destination page.
-        scrim.setBackgroundColor(0x99000000);
+        // Keep the host app visible around the floating player, as in the reference video.
+        // The card itself carries the theme/glass tint; do not apply a full-screen dim layer.
+        scrim.setBackgroundColor(0x00000000);
         scrim.setClickable(true);
         scrim.setOnClickListener(v -> close());
 
@@ -880,27 +885,43 @@ public final class KxMusicOverlay {
         card.setClickable(true);
         card.setOnClickListener(v -> { /* consume tap inside music panel */ });
         card.setFocusable(false);
-        // Struktur panel mengikuti index.html, tetapi visual Native tetap memakai palet
-        // KeeyX yang solid. Jangan biarkan wallpaper/home screen menembus permukaan panel.
-        // Music panel selalu solid, termasuk saat tema aplikasi memakai glass.
-        // Pertahankan warna tema aktif, tetapi paksa alpha penuh agar home screen tidak tembus.
-        final int panelSolid = 0xFF000000 | (ui.PANEL & 0x00FFFFFF);
-        final int panelDeep = 0xFF000000 | (ui.BG & 0x00FFFFFF);
-        // A full-page player must reach the safe viewport edges. Rounded inset cards
-        // leave strips of the previous application visible on wide landscape screens.
-        card.setBackground(ui.rect(panelSolid, fullScreenPlayer ? 0 : 14, ui.LINE));
+        // VIP glass uses the same saved transparency/darkness controls as the app theme.
+        // Non-VIP stays on the opaque KeeyX navy/electric-blue surface.
+        android.content.SharedPreferences glassPrefs =
+                a.getSharedPreferences(GameShell.PREFS, Context.MODE_PRIVATE);
+        overlayGlass = KxUi.glass(a);
+        int glassTransparency = glassPrefs.getInt("glass_t", 45);
+        int glassDarkness = Math.max(0, Math.min(90, glassPrefs.getInt("glass_d", 0)));
+        overlaySurfaceAlpha = MusicOverlayLayoutPolicy.panelOpacityAlpha(overlayGlass, glassTransparency);
+        int panelTone = overlayGlass
+                ? KxUi.mix(0xFF000000, ui.PANEL, glassDarkness / 100f)
+                : (ui.PANEL | 0xFF000000);
+        float panelOpacity = overlaySurfaceAlpha / 255f;
+        android.graphics.drawable.GradientDrawable panelBackground =
+                new android.graphics.drawable.GradientDrawable(
+                        android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
+                        new int[]{
+                                KxUi.alpha(KxUi.mix(ui.ACCENT, panelTone, 0.14f), panelOpacity),
+                                KxUi.alpha(panelTone, panelOpacity),
+                                KxUi.alpha(KxUi.mix(0xFF000000, panelTone, 0.18f), panelOpacity)
+                        });
+        panelBackground.setCornerRadius(dp(15));
+        panelBackground.setStroke(Math.max(1, dp(1)),
+                KxUi.alpha(ui.ACCENT, overlayGlass ? 0.86f : 0.72f));
+        card.setBackground(panelBackground);
         cardView = card;
         // Artwork menjadi wallpaper lembut; lapisan warna mengikuti tema aktif (termasuk tema VIP).
         panelWallpaper = new ImageView(a);
         panelWallpaper.setScaleType(ImageView.ScaleType.CENTER_CROP);
         // Artwork hanya menjadi tekstur atmosfer yang sangat halus; bukan lapisan transparan
         // yang membuat ikon/home screen di belakang panel terlihat mengganggu.
-        panelWallpaper.setAlpha(0.48f);
+        panelWallpaper.setAlpha(overlayGlass ? 0f : 0.12f);
         if (android.os.Build.VERSION.SDK_INT >= 31) {
             panelWallpaper.setRenderEffect(android.graphics.RenderEffect.createBlurEffect(
                     dp(24), dp(24), android.graphics.Shader.TileMode.CLAMP));
         }
         card.addView(panelWallpaper, new FrameLayout.LayoutParams(-1, -1));
+        if (overlayGlass) panelWallpaper.setVisibility(View.GONE);
         panelWallpaperShade = new View(a);
         android.graphics.drawable.GradientDrawable wallpaperShade =
                 new android.graphics.drawable.GradientDrawable(
@@ -915,29 +936,28 @@ public final class KxMusicOverlay {
         wallpaperShade.setTintList(null);
         panelWallpaperShade.setBackground(wallpaperShade);
         card.addView(panelWallpaperShade, new FrameLayout.LayoutParams(-1, -1));
+        if (overlayGlass) panelWallpaperShade.setVisibility(View.GONE);
         // Glow tepi artwork tetap tipis; isi panel kini memakai wallpaper blur.
-        card.setForeground(new ArtworkCornerGlowDrawable(dp(14), 0x00000000, artworkAccent));
+        card.setForeground(new ArtworkCornerGlowDrawable(dp(15), 0x00000000, artworkAccent));
         // Paksa sinkronisasi awal: panel baru harus ikut warna artwork meski lagunya belum berganti.
         lastPanelArtworkAccent = ~artworkAccent;
         card.setElevation(dp(5));
         card.setClipToOutline(true);
 
         // Preserve the reference screenshot's full player composition inside a bounded floating card.
-        compactPanel = false;
+        compactPanel = true;
         LinearLayout main = col();
-        main.setPadding(dp(compactPanel ? 10 : 14), dp(compactPanel ? 10 : 14),
-                dp(compactPanel ? 10 : 14), dp(compactPanel ? 9 : 12));
-        main.addView(headerRow());
+        main.setPadding(dp(7), dp(6), dp(7), dp(7));
+        main.addView(headerRow(true));
         // Urutan panel mengikuti index.html: judul, seekbar, kontrol, volume, playlist.
         // Online, timer, lirik, EQ, dan model tetap tersedia melalui tombol dan Pengaturan.
         LinearLayout top = col();
         // The artwork and transport controls sit side-by-side only when the viewport
         // can give each a real minimum width. Compact screens keep the readable stack.
-        if (land) {
+        if (musicColumns) {
             LinearLayout hero = row();
             hero.setGravity(Gravity.CENTER_VERTICAL);
-            int artworkSize = dp(!musicColumns ? 120
-                    : safeWidthDp < 540f ? 112 : compactLandscape ? 146 : 196);
+            int artworkSize = dp(146);
             hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
 
             View separator = new View(a);
@@ -958,41 +978,37 @@ public final class KxMusicOverlay {
             top.addView(outputStatusRow(), lp(-1, -2, 0, 6, 0, 2));
             top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
         } else {
-            top.addView(playerArtwork(), lp(-1, dp(192), 0, 2, 0, 5));
-            top.addView(nowRow(), lp(-1, -2, 0, 3, 0, 2));
-            top.addView(seekRow(), lp(-1, -2, 0, 1, 0, 0));
-            top.addView(controls(), lp(-1, dp(44), 0, 1, 0, 0));
-            top.addView(volumeRow(), lp(-1, -2, 0, 2, 0, 0));
-            top.addView(playerModelPicker(), lp(-1, -2, 0, 5, 0, 4));
-            top.addView(outputStatusRow(), lp(-1, -2, 0, 8, 0, 2));
-            top.addView(lyricsBox(), lp(-1, -2, 0, 2, 0, 0));
+            // Compact vertical floating player: model artwork + track, seek, transport,
+            // volume/EQ and output information, matching the video panel proportions.
+            LinearLayout hero = row();
+            hero.setGravity(Gravity.CENTER_VERTICAL);
+            int artworkSize = dp(Math.max(46f, Math.min(68f, safeWidthDp * 0.15f)));
+            hero.addView(playerArtwork(), new LinearLayout.LayoutParams(artworkSize, artworkSize));
+            hero.addView(nowRow(), new LinearLayout.LayoutParams(0, -2, 1f));
+            top.addView(hero, lp(-1, -2, 0, 1, 0, 3));
+            top.addView(seekRow(), lp(-1, dp(22), 0, 0, 0, 1));
+            top.addView(controls(), lp(-1, dp(30), 0, 0, 0, 1));
+            top.addView(volumeRow(), lp(-1, dp(26), 0, 0, 0, 2));
+            top.addView(outputStatusRow(true), lp(-1, -2, 0, 0, 0, 2));
+            top.addView(playerModelPicker(true), lp(-1, -2, 0, 0, 0, 3));
         }
         main.addView(top);
         // The playback controls are the collapsible section in both orientations.
         // In landscape the playlist/search column remains visible while the keyboard is open.
         topPart = top;
 
-        LinearLayout pl = playlist(musicColumns);
+        LinearLayout pl = playlist(musicColumns, compactPanel);
         if (!compactPanel) pl.addView(navigationTabs(), 0, lp(-1, dp(42), 0, 0, 0, 8));
         // Fit the card to the actual safe viewport. A hard minimum size can exceed a
         // split-screen / compact window and push the player outside the screen.
-        int safeHeight = Math.max(1, hgt - in[1] - in[3]);
-        int requestedTopGap = dp(12);
-        int requestedBottomGap = dp(12);
-        int minimumPanelHeight = Math.min(dp(180), safeHeight);
-        int marginBudget = Math.max(0, safeHeight - minimumPanelHeight);
-        int panelTopGap = Math.min(requestedTopGap, marginBudget);
-        int panelBottomGap = Math.min(requestedBottomGap, Math.max(0, marginBudget - panelTopGap));
-        int preferredPanelHeight = Math.min(Math.max(minimumPanelHeight, safeHeight - dp(24)),
-                dp(land ? 340 : 560));
-        int maxH = OverlayLayoutBoundsPolicy.fitDimensionPx(safeHeight,
-                panelTopGap + panelBottomGap, preferredPanelHeight, 1);
-
-        int safeWidth = Math.max(1, w - in[0] - in[2]);
-        int centeredSideGap = Math.min(dp(12), Math.max(0, (safeWidth - 1) / 2));
-        int cw;
+        int maxH = OverlayLayoutBoundsPolicy.fitDimensionPx(
+                safeHeight, dp(16),
+                MusicOverlayLayoutPolicy.panelHeightPx(safeHeight, land, den), 1);
+        int cw = OverlayLayoutBoundsPolicy.fitDimensionPx(
+                safeWidth, dp(16),
+                MusicOverlayLayoutPolicy.panelWidthPx(safeWidth, land, den), 1);
+        int centeredSideGap = dp(8);
         if (musicColumns) {
-            cw = OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, dp(24), dp(land ? 760 : 360), 1);
             LinearLayout row = new LinearLayout(a);
             row.setOrientation(LinearLayout.HORIZONTAL);
             ScrollView ls = new ScrollView(a);
@@ -1011,7 +1027,8 @@ public final class KxMusicOverlay {
         } else if (land) {
             // Phone landscape: use the whole width for the turntable/controls row,
             // then put the playlist underneath in the same scrollable page.
-            cw = OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2, dp(land ? 760 : 360), 1);
+            cw = OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2,
+                    MusicOverlayLayoutPolicy.panelWidthPx(safeWidth, land, den), 1);
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -1026,7 +1043,8 @@ public final class KxMusicOverlay {
             panelBody = sv;
         } else {
             // Panel floating dibuat lebih ramping agar tidak menutupi seluruh layar.
-            cw = OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2, dp(360), 1);
+            cw = OverlayLayoutBoundsPolicy.fitDimensionPx(safeWidth, centeredSideGap * 2,
+                    MusicOverlayLayoutPolicy.panelWidthPx(safeWidth, land, den), 1);
             View sep = new View(a);
             sep.setBackgroundColor(ui.LINE);
             main.addView(sep, lp(-1, Math.max(1, dp(1)), 0, 12, 0, 10));
@@ -1054,20 +1072,12 @@ public final class KxMusicOverlay {
             // previous screen, and no artificial 1180dp cap on wide landscape displays.
             cl = new FrameLayout.LayoutParams(cw, maxH, Gravity.CENTER);
         } else {
-            int panelGravity = land
-                    ? ((right ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL)
-                    : (Gravity.START | Gravity.BOTTOM);
+            int panelGravity = (right ? Gravity.END : Gravity.START) | Gravity.CENTER_VERTICAL;
             cl = new FrameLayout.LayoutParams(cw, maxH, panelGravity);
-            int side = land && musicColumns ? dp(104) : dp(12);
-            if (land) {
-                if (right) cl.rightMargin = in[2] + dp(16);
-                else cl.leftMargin = in[0] + side;
-            } else {
-                cl.leftMargin = in[0] + dp(12);
-                cl.rightMargin = in[2] + dp(12);
-            }
-            cl.topMargin = in[1] + panelTopGap;
-            cl.bottomMargin = in[3] + panelBottomGap;
+            if (right) cl.rightMargin = in[2] + centeredSideGap;
+            else cl.leftMargin = in[0] + centeredSideGap;
+            cl.topMargin = in[1] + dp(8);
+            cl.bottomMargin = in[3] + dp(8);
         }
         scrim.addView(card, cl);
         panelBaseLayout = new FrameLayout.LayoutParams(cl);
@@ -2651,6 +2661,12 @@ public final class KxMusicOverlay {
             ((ArtworkCornerGlowDrawable) cardView.getForeground()).setColors(0x00000000, artworkAccent);
         }
         if (panelWallpaperShade != null && ui != null) {
+            if (overlayGlass) {
+                panelWallpaperShade.setVisibility(View.GONE);
+            } else {
+                panelWallpaperShade.setVisibility(View.VISIBLE);
+            }
+            if (!overlayGlass) {
             android.graphics.drawable.GradientDrawable shade =
                     new android.graphics.drawable.GradientDrawable(
                             android.graphics.drawable.GradientDrawable.Orientation.TOP_BOTTOM,
@@ -2662,6 +2678,7 @@ public final class KxMusicOverlay {
             // latar blur yang lembut, sementara panel gelap menjaga kontras teks.
             shade.setAlpha(184);
             panelWallpaperShade.setBackground(shade);
+            }
         }
         if (lyricsSurface != null) {
             // Index menampilkan lirik sebagai teks di atas panel, bukan kartu/tombol
@@ -2685,8 +2702,8 @@ public final class KxMusicOverlay {
             if (wallpaperArt != panelWallpaperArt) {
                 panelWallpaperArt = wallpaperArt;
                 panelWallpaper.setImageBitmap(wallpaperArt);
-                panelWallpaper.setVisibility(wallpaperArt == null ? View.GONE : View.VISIBLE);
             }
+            panelWallpaper.setVisibility(overlayGlass || wallpaperArt == null ? View.GONE : View.VISIBLE);
         }
         syncArtworkPanelColors();
         tintMusicSeekBar(seek);
