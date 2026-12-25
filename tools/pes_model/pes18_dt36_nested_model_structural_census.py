@@ -34,6 +34,15 @@ except ImportError:
     from pes2018_model_structarray_probe import inspect as inspect_model
 
 FORMAT = "keeyx-pes18-dt36-nested-model-structural-census-v1"
+BODY_ANCHOR_MATRIX_BONES = frozenset({
+    "sk_chest",
+    "sk_head",
+    "sk_neck",
+    "dsk_clavicle_l",
+    "dsk_clavicle_r",
+    "dsk_neckback",
+    "dsk_scm",
+})
 EXPECTED_SOURCE_SHA256 = "182b30bb61f809f7ba70878afb45dbde122b8b177bf4d92b4ccee172bceac347"
 DEFAULT_MAX_ENTRY_STORED_BYTES = 16 * 1024 * 1024
 DEFAULT_MAX_ENTRY_DECODED_BYTES = 32 * 1024 * 1024
@@ -133,9 +142,17 @@ def _model_structure_summary(report: dict[str, Any]) -> dict[str, Any]:
         geometry.get("skinning_descriptor_status") not in ("complete", "not_present")
         for geometry in geometries
     )
+    matrix_records = [
+        {"bone_name": str(row.get("bone_name")), "values": row.get("values")}
+        for row in report.get("bone_matrices_in_file_order", [])
+        if str(row.get("bone_name")) in BODY_ANCHOR_MATRIX_BONES
+        and isinstance(row.get("values"), list)
+        and len(row.get("values")) == 12
+    ]
     return {
         "model_version": report.get("model_version"),
         "validated": bool(report.get("validated")),
+        "body_anchor_matrix_records": matrix_records,
         "bone_name_count": report.get("bone_name_count"),
         "bone_names": report.get("bone_names", []),
         "bone_matrix_count": report.get("bone_matrix_count"),
