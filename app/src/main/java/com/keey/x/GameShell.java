@@ -966,11 +966,7 @@ public final class GameShell {
         top.addView(roundIcon("power", "Keluar dari aplikasi", v -> confirmExit()),
                 headerActionLp(5));
 
-        GradientDrawable topSurface = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{KxUi.mix(ui.PANEL, ui.ACCENT, 0.10f), ui.BG2, ui.BG});
-        topSurface.setCornerRadius(ui.dp(16));
-        topSurface.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.42f));
-        bar.setBackground(topSurface);
+        bar.setBackground(ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS, ui.LINE));
         bar.addView(top, new LinearLayout.LayoutParams(-1, -2));
 
         LinearLayout context = ui.hbox();
@@ -1232,14 +1228,12 @@ public final class GameShell {
         scroll.addView(items, new HorizontalScrollView.LayoutParams(-2, -1));
 
         FrameLayout nav = new FrameLayout(a);
-        GradientDrawable navBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                new int[]{KxUi.mix(ui.PANEL, ui.ACCENT, 0.08f), ui.BG2, 0xFF030711});
+        GradientDrawable navBg = ui.design().surface(ui.PANEL, 17, ui.LINE);
         navBg.setCornerRadii(new float[]{
                 ui.dp(17), ui.dp(17), ui.dp(17), ui.dp(17), 0, 0, 0, 0
         });
-        navBg.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.46f));
         nav.setBackground(navBg);
-        nav.setElevation(ui.dp(8));
+        nav.setElevation(ui.dp(2));
         nav.addView(scroll, new FrameLayout.LayoutParams(-1, -1));
         nav.addOnLayoutChangeListener((v, left, top, right, bottom, oldLeft, oldTop, oldRight, oldBottom) -> {
             int available = right - left;
@@ -1278,12 +1272,9 @@ public final class GameShell {
         item.setPadding(ui.dp(4), ui.dp(5), ui.dp(4), ui.dp(4));
         item.setMinimumWidth(ui.dp(60));
         if (on) {
-            GradientDrawable selected = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{KxUi.alpha(ui.ACCENT, 0.28f), KxUi.alpha(ui.ACCENT2, 0.20f)});
-            selected.setCornerRadius(ui.dp(12));
-            selected.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.78f));
+            GradientDrawable selected = ui.design().surface(
+                    KxUi.alpha(ui.ACCENT, 0.12f), 12, KxUi.alpha(ui.ACCENT, 0.34f));
             item.setBackground(ui.ripple(selected, 12));
-            item.setElevation(ui.dp(3));
         }
         KxIconView ic = new KxIconView(a, icon, on ? ui.ACCENT : ui.MUTED);
         item.addView(ic, new LinearLayout.LayoutParams(ui.dp(vertical ? 22 : 20), ui.dp(vertical ? 22 : 20)));
@@ -1327,10 +1318,8 @@ public final class GameShell {
             label.setPadding(ui.dp(15), 0, ui.dp(15), 0);
             cell.addView(label, new LinearLayout.LayoutParams(-2, 0, 1f));
             if (on) {
-                GradientDrawable active = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                        new int[]{KxUi.alpha(ui.ACCENT, 0.22f), KxUi.alpha(ui.ACCENT2, 0.16f)});
-                active.setCornerRadius(ui.dp(11));
-                active.setStroke(Math.max(1, ui.dp(1)), KxUi.alpha(ui.ACCENT, 0.56f));
+                GradientDrawable active = ui.design().surface(
+                        KxUi.alpha(ui.ACCENT, 0.11f), 11, KxUi.alpha(ui.ACCENT, 0.30f));
                 cell.setBackground(ui.ripple(active, 11));
             }
             cell.setSelected(on);
