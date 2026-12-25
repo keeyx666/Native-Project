@@ -46,8 +46,9 @@ public final class KxAudioOut {
                 // Fallback when there is no MediaPlayer route (for example while paused).
                 // AudioManager's route flags identify active classic BT/wired paths; do not
                 // choose an arbitrary connected device from GET_DEVICES_OUTPUTS.
-                boolean a2dp = am.isBluetoothA2dpOn();
-                boolean sco = am.isBluetoothScoOn();
+                boolean canReadBluetoothRoute = Build.VERSION.SDK_INT < 31 || !btPermissionMissing(c);
+                boolean a2dp = canReadBluetoothRoute && am.isBluetoothA2dpOn();
+                boolean sco = canReadBluetoothRoute && am.isBluetoothScoOn();
                 boolean cable = am.isWiredHeadsetOn();
                 for (AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) {
                     int t = d.getType();
@@ -59,7 +60,8 @@ public final class KxAudioOut {
             if (bt != null) {
                 String reportedName = deviceName(c, bt);
                 in.type = classifyBluetooth(c, bt, reportedName);
-                in.name = reportedName.isEmpty() ? bluetoothFallbackName(in.type) : reportedName;
+                in.name = isGenericDeviceName(reportedName)
+                        ? bluetoothFallbackName(in.type) : reportedName;
                 in.battery = btBattery(c, bt);
             } else if (wired != null) {
                 in.type = "headset";
