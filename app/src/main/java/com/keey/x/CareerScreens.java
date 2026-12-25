@@ -158,11 +158,7 @@ public final class CareerScreens {
             NativeCareerRepository r = repo();
             JSONObject s = r.summary();
             LinearLayout hero = card();
-            GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{mix(ACCENT, PANEL, 0.28f), PANEL});
-            g.setCornerRadius(dp(14));
-            g.setStroke(dp(1), LINE);
-            hero.setBackground(g);
+            hero.setBackground(kx.rect(mix(ACCENT, PANEL, 0.28f), 14, LINE));
             TextView league = text(s.optString("league_name", "Liga").toUpperCase(Locale.ROOT), 11, ACCENT, true);
             league.setLetterSpacing(0.18f);
             hero.addView(league);
@@ -658,10 +654,7 @@ public final class CareerScreens {
             sheet.setBackground(surface);
 
             View handle = new View(a);
-            GradientDrawable handleBg = new GradientDrawable();
-            handleBg.setColor(KxUi.alpha(MUTED, 0.55f));
-            handleBg.setCornerRadius(dp(3));
-            handle.setBackground(handleBg);
+            handle.setBackground(kx.rect(KxUi.alpha(MUTED, 0.55f), 3, 0));
             LinearLayout.LayoutParams handleLp = new LinearLayout.LayoutParams(dp(38), dp(5));
             handleLp.gravity = Gravity.CENTER_HORIZONTAL;
             handleLp.bottomMargin = dp(14);
@@ -680,11 +673,9 @@ public final class CareerScreens {
                 LinearLayout row = new LinearLayout(a);
                 row.setGravity(Gravity.CENTER_VERTICAL);
                 row.setPadding(dp(14), dp(13), dp(14), dp(13));
-                GradientDrawable rowBg = new GradientDrawable();
-                rowBg.setColor(k == sel ? KxUi.alpha(ACCENT, 0.16f) : KxUi.alpha(PANEL, 0.01f));
-                rowBg.setCornerRadius(dp(11));
-                if (k == sel) rowBg.setStroke(Math.max(1, dp(1)), KxUi.alpha(ACCENT, 0.65f));
-                row.setBackground(rowBg);
+                row.setBackground(kx.rect(
+                        k == sel ? KxUi.alpha(ACCENT, 0.16f) : KxUi.alpha(PANEL, 0.01f),
+                        11, k == sel ? KxUi.alpha(ACCENT, 0.65f) : 0));
                 TextView name = text(Lang.t(labels[k]), 14, k == sel ? TEXT : MUTED, k == sel);
                 row.addView(name, new LinearLayout.LayoutParams(0, -2, 1f));
                 if (k == sel) {
@@ -739,11 +730,7 @@ public final class CareerScreens {
         l.setOrientation(LinearLayout.VERTICAL);
         l.addView(fieldLabel(label), lp(2, 0, 0, 6));
         FrameLayout box = new FrameLayout(a);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(mix(BG, PANEL, 0.55f));
-        bg.setStroke(dp(1), LINE);
-        bg.setCornerRadius(dp(10));
-        box.setBackground(bg);
+        box.setBackground(kx.rect(mix(BG, PANEL, 0.55f), 10, LINE));
         box.addView(pk.view, new FrameLayout.LayoutParams(-1, dp(48)));
         TextView chev = text("▾", 16, MUTED, true);
         FrameLayout.LayoutParams cl = new FrameLayout.LayoutParams(-2, -2);
@@ -779,11 +766,7 @@ public final class CareerScreens {
             // ---------- Kartu pemain
             String pos0 = GameData.positionName(NativeCareerRepository.param(p, 0));
             LinearLayout hero = card();
-            GradientDrawable heroBg = new GradientDrawable(GradientDrawable.Orientation.TL_BR,
-                    new int[]{mix(ACCENT, PANEL, 0.16f), PANEL});
-            heroBg.setCornerRadius(dp(14));
-            heroBg.setStroke(dp(1), LINE);
-            hero.setBackground(heroBg);
+            hero.setBackground(kx.rect(mix(ACCENT, PANEL, 0.16f), 14, LINE));
             LinearLayout heroTop = new LinearLayout(a);
             heroTop.setGravity(Gravity.CENTER_VERTICAL);
             PlayerPhotoView photo = new PlayerPhotoView(a);
@@ -918,11 +901,7 @@ public final class CareerScreens {
                     new int[][]{new int[]{android.R.attr.state_checked}, new int[]{}},
                     new int[]{ACCENT, MUTED}));
             lock.setPadding(dp(10), dp(6), dp(6), dp(6));
-            GradientDrawable lockBg = new GradientDrawable();
-            lockBg.setColor(mix(BG, PANEL, 0.55f));
-            lockBg.setStroke(dp(1), LINE);
-            lockBg.setCornerRadius(dp(10));
-            lock.setBackground(lockBg);
+            lock.setBackground(kx.rect(mix(BG, PANEL, 0.55f), 10, LINE));
             id.addView(lock, lp(0, 14, 0, 0));
 
             LinearLayout prof = section(tProf, "PROFIL");
@@ -987,11 +966,8 @@ public final class CareerScreens {
                     b.setGravity(Gravity.CENTER);
                     b.setPadding(dp(4), dp(8), dp(4), dp(8));
                     int col = lv == 2 ? 0xFF1E9E63 : lv == 1 ? 0xFF1F5E3E : kx.PANEL2;
-                    GradientDrawable gd = new GradientDrawable();
-                    gd.setColor(col);
-                    gd.setCornerRadius(dp(10));
-                    gd.setStroke(dp(isMain ? 2 : 1), isMain ? ACCENT : lv > 0 ? col : LINE);
-                    b.setBackground(gd);
+                    b.setBackground(kx.rect(col, 10,
+                            isMain ? ACCENT : lv > 0 ? col : LINE));
                     b.setOnClickListener(v -> {
                         if (GameData.positionName(NativeCareerRepository.param(p, 0)).equals(ps)) { toast(Lang.t("Posisi utama selalu Alami")); return; }
                         try { NativeCareerRepository.applyPositionFit(p, ps, (NativeCareerRepository.positionFit(p, ps) + 1) % 3); paintFits[0].run(); }
@@ -1026,21 +1002,14 @@ public final class CareerScreens {
             LinearLayout attackTile = new LinearLayout(a);
             attackTile.setOrientation(LinearLayout.VERTICAL);
             attackTile.setPadding(dp(10), dp(10), dp(10), dp(10));
-            GradientDrawable attackBg = new GradientDrawable();
-            attackBg.setColor(mix(PANEL, ACCENT, 0.10f));
-            attackBg.setCornerRadius(dp(12));
-            attackBg.setStroke(dp(1), mix(LINE, ACCENT, 0.45f));
-            attackTile.setBackground(attackBg);
+            attackTile.setBackground(kx.rect(mix(PANEL, ACCENT, 0.10f), 12,
+                    mix(LINE, ACCENT, 0.45f)));
             attackTile.addView(pickField("⚔ Gaya menyerang", style1));
             attackTile.addView(text("Pola pergerakan saat menyerang", 10, MUTED, false), lp(0, 6, 0, 0));
             LinearLayout defenceTile = new LinearLayout(a);
             defenceTile.setOrientation(LinearLayout.VERTICAL);
             defenceTile.setPadding(dp(10), dp(10), dp(10), dp(10));
-            GradientDrawable defenceBg = new GradientDrawable();
-            defenceBg.setColor(mix(PANEL, ACCENT, 0.06f));
-            defenceBg.setCornerRadius(dp(12));
-            defenceBg.setStroke(dp(1), LINE);
-            defenceTile.setBackground(defenceBg);
+            defenceTile.setBackground(kx.rect(mix(PANEL, ACCENT, 0.06f), 12, LINE));
             defenceTile.addView(pickField("🛡 Gaya bertahan", style2));
             defenceTile.addView(text("Peran saat tim bertahan", 10, MUTED, false), lp(0, 6, 0, 0));
             styleGrid.addView(attackTile, weight(0));
@@ -1067,11 +1036,8 @@ public final class CareerScreens {
                     chip.setOrientation(LinearLayout.HORIZONTAL);
                     chip.setGravity(Gravity.CENTER_VERTICAL);
                     chip.setPadding(dp(10), dp(9), dp(6), dp(9));
-                    GradientDrawable chipBg = new GradientDrawable();
-                    chipBg.setColor(mix(PANEL, ACCENT, 0.10f));
-                    chipBg.setStroke(dp(1), mix(LINE, ACCENT, 0.32f));
-                    chipBg.setCornerRadius(dp(11));
-                    chip.setBackground(chipBg);
+                    chip.setBackground(kx.rect(mix(PANEL, ACCENT, 0.10f), 11,
+                            mix(LINE, ACCENT, 0.32f)));
                     TextView sn = text(GameData.skillName(sk), 12.5f, TEXT, true);
                     sn.setMaxLines(2);
                     sn.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -1312,11 +1278,8 @@ public final class CareerScreens {
         tile.setOrientation(LinearLayout.VERTICAL);
         tile.setGravity(Gravity.CENTER_VERTICAL);
         tile.setPadding(dp(7), dp(7), dp(7), dp(5));
-        GradientDrawable tileBg = new GradientDrawable();
-        tileBg.setColor(mix(mix(PANEL, BG, 0.43f), BG, 0.22f));
-        tileBg.setCornerRadius(dp(10));
-        tileBg.setStroke(dp(1), mix(TEXT, BG, 0.84f));
-        tile.setBackground(tileBg);
+        tile.setBackground(kx.rect(mix(mix(PANEL, BG, 0.43f), BG, 0.22f),
+                10, mix(TEXT, BG, 0.84f)));
 
         LinearLayout head = new LinearLayout(a);
         head.setGravity(Gravity.CENTER_VERTICAL);
@@ -1335,11 +1298,8 @@ public final class CareerScreens {
         in.setGravity(Gravity.CENTER);
         in.setTextSize(14);
         in.setTypeface(Typeface.DEFAULT, Typeface.BOLD);
-        GradientDrawable valueBg = new GradientDrawable();
-        valueBg.setColor(mix(ACCENT, BG, 0.82f));
-        valueBg.setCornerRadius(dp(7));
-        valueBg.setStroke(dp(1), mix(ACCENT, BG, 0.35f));
-        in.setBackground(valueBg);
+        in.setBackground(kx.rect(mix(ACCENT, BG, 0.82f), 7,
+                mix(ACCENT, BG, 0.35f)));
         head.addView(in, new LinearLayout.LayoutParams(dp(48), dp(36)));
         tile.addView(head, new LinearLayout.LayoutParams(-1, -2));
 
@@ -1765,11 +1725,7 @@ public final class CareerScreens {
             modeBar.setOrientation(LinearLayout.HORIZONTAL);
             modeBar.setGravity(Gravity.CENTER_VERTICAL);
             modeBar.setPadding(dp(4), dp(4), dp(4), dp(4));
-            GradientDrawable modeBg = new GradientDrawable();
-            modeBg.setColor(PANEL);
-            modeBg.setCornerRadius(dp(10));
-            modeBg.setStroke(dp(1), LINE);
-            modeBar.setBackground(modeBg);
+            modeBar.setBackground(kx.rect(PANEL, 10, LINE));
             TextView swapMode = pitchModeButton("GANTI", pitchEditMode == 0);
             TextView positionMode = pitchModeButton("ATUR POSISI", pitchEditMode == 1);
             swapMode.setOnClickListener(v -> { pitchEditMode = 0; showPitch(); });
@@ -1859,10 +1815,7 @@ public final class CareerScreens {
                 LinearLayout meta = new LinearLayout(a);
                 meta.setGravity(Gravity.CENTER_VERTICAL);
                 TextView chip = text(pos, 10.5f, 0xFF0B1320, true);
-                GradientDrawable g = new GradientDrawable();
-                g.setColor(GameData.roleColor(pos));
-                g.setCornerRadius(dp(8));
-                chip.setBackground(g);
+                chip.setBackground(kx.rect(GameData.roleColor(pos), 8, 0));
                 chip.setPadding(dp(6), dp(2), dp(6), dp(2));
                 meta.addView(chip);
                 meta.addView(text("  " + where + "  ·  OVR " + p.optInt("_overall", 0), 11, MUTED, false));
@@ -1873,11 +1826,9 @@ public final class CareerScreens {
                 action.setGravity(Gravity.CENTER);
                 action.setPadding(dp(8), dp(8), dp(4), dp(8));
                 row.addView(action);
-                GradientDrawable sel = new GradientDrawable();
-                sel.setColor(c.equals(pitchSelected) ? mix(ACCENT, PANEL, 0.16f) : PANEL);
-                sel.setStroke(dp(1), c.equals(pitchSelected) ? ACCENT : LINE);
-                sel.setCornerRadius(dp(12));
-                row.setBackground(sel);
+                row.setBackground(kx.rect(
+                        c.equals(pitchSelected) ? mix(ACCENT, PANEL, 0.16f) : PANEL,
+                        12, c.equals(pitchSelected) ? ACCENT : LINE));
                 row.setOnClickListener(v -> {
                     if (pitchEditMode != 0) { toast("Pilih mode GANTI untuk memilih pemain cadangan."); return; }
                     pitchSelected = c.equals(pitchSelected) ? null : c;
@@ -1895,11 +1846,8 @@ public final class CareerScreens {
         TextView button = text(label, 10.5f, active ? ThemeManager.onColor(ACCENT) : TEXT, true);
         button.setGravity(Gravity.CENTER);
         button.setPadding(dp(10), 0, dp(10), 0);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(active ? ACCENT : PANEL);
-        bg.setCornerRadius(dp(7));
-        if (!active) bg.setStroke(dp(1), LINE);
-        button.setBackground(bg);
+        button.setBackground(kx.rect(active ? ACCENT : PANEL, 7,
+                active ? 0 : LINE));
         return button;
     }
 
@@ -2088,11 +2036,8 @@ public final class CareerScreens {
                     boolean on = r.hasTrophy(x, kind);
                     if (on) totals[t]++;
                     TextView chip = text((on ? "🏆 " : "") + NativeCareerRepository.TROPHY_TYPES[t][1], 12, on ? 0xFF0B1320 : MUTED, true);
-                    GradientDrawable g = new GradientDrawable();
-                    g.setColor(on ? trophyColor(kind) : PANEL);
-                    g.setStroke(dp(1), on ? trophyColor(kind) : LINE);
-                    g.setCornerRadius(dp(12));
-                    chip.setBackground(g);
+                    int color = on ? trophyColor(kind) : PANEL;
+                    chip.setBackground(kx.rect(color, 12, on ? color : LINE));
                     chip.setPadding(dp(10), dp(6), dp(10), dp(6));
                     chip.setOnClickListener(v -> {
                         try {
