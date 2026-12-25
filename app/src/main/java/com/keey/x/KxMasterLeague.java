@@ -162,7 +162,7 @@ public final class KxMasterLeague {
 
     /** Surface kartu mengikuti .card pada index.html: --card, --line, radius 14dp. */
     static GradientDrawable cardSurface(KxUi ui) {
-        return ui.rect(ui.PANEL, KxDesignSystem.CARD_RADIUS, ui.LINE);
+        return ui.design().surface(ui.PANEL, KxDesignSystem.CARD_RADIUS, ui.LINE);
     }
 
     static TextView blueButton(Activity a, KxUi ui, String s, boolean strong) {
