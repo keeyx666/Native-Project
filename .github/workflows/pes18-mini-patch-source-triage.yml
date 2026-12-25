@@ -12,8 +12,8 @@ on:
       - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
       - tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
       - tools/pes_model/tests/test_pes18_mini_patch_dpfilelist_probe.py
-      - tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
-      - tools/pes_model/tests/test_pes18_mini_patch_dpfilelist_probe.py
+      - tools/pes_model/pes18_mini_patch_payload_probe.py
+      - tools/pes_model/tests/test_pes18_mini_patch_payload_probe.py
       - tools/pes_model/tests/test_pes18_release_zip_metadata_inventory.py
       - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
 
@@ -44,12 +44,12 @@ jobs:
             tools/pes_model/pes18_release_zip_metadata_inventory.py \
             tools/pes_model/pes18_release_nested_cpk_inventory.py \
             tools/pes_model/pes18_mini_patch_dpfilelist_probe.py \
-            tools/pes_model/pes18_mini_patch_dpfilelist_probe.py
+            tools/pes_model/pes18_mini_patch_payload_probe.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_release_zip_metadata_inventory \
             tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
             tools.pes_model.tests.test_pes18_mini_patch_dpfilelist_probe \
-            tools.pes_model.tests.test_pes18_mini_patch_dpfilelist_probe
+            tools.pes_model.tests.test_pes18_mini_patch_payload_probe
 
       - name: Inventory MINI patch central directory by HTTP range
         env:
@@ -91,6 +91,15 @@ jobs:
             --hash-inner-cpk \
             --output reports/mini-patch-nested-cpk-inventory.json
 
+      - name: Extract verified body/face samples and inspect nested face CPKs
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_mini_patch_payload_probe.py \
+            --output-dir reports/pes18-mini-patch-payloads \
+            --output-report reports/pes18-mini-patch-payload-probe.json
+
       - name: Upload targeted source triage
         uses: actions/upload-artifact@v4
         with:
@@ -99,5 +108,7 @@ jobs:
             reports/mini-patch-central-directory.json
             reports/mini-patch-dpfilelist.json
             reports/mini-patch-nested-cpk-inventory.json
+            reports/pes18-mini-patch-payload-probe.json
+            reports/pes18-mini-patch-payloads/**
           if-no-files-found: error
           retention-days: 14
