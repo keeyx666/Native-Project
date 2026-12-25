@@ -65,7 +65,7 @@ def read_name_table(data: bytes, name_start: int) -> list[str]:
     names = []
     pos = name_start
     for _ in range(RECORD_COUNT):
-        end = data.find(b"\\0", pos)
+        end = data.find(b"\0", pos)
         if end < 0:
             raise AskProbeError("truncated X360 ASK bone-name string table")
         try:
