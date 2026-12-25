@@ -8,7 +8,7 @@ package com.keey.x;
  * The same rule is used for phone speakers, BT speakers, battery speakers, TWS and headsets.
  */
 public final class AudioOutputDevicePolicy {
-    private static final int MAX_EQ_MAKEUP_GAIN_MB = 600;
+    private static final int MAX_EQ_MAKEUP_GAIN_MB = 300; // +3 dB safety ceiling.
     private AudioOutputDevicePolicy() { }
 
     public static String classifyBluetooth(String name, boolean bleSpeaker, boolean bleHeadset,
@@ -40,7 +40,7 @@ public final class AudioOutputDevicePolicy {
         if (!equalizerEnabled || gainsDb == null || gainsDb.length == 0) return 0;
         int peakPositiveDb = 0;
         for (int gain : gainsDb) peakPositiveDb = Math.max(peakPositiveDb, Math.max(0, gain));
-        return Math.min(MAX_EQ_MAKEUP_GAIN_MB, peakPositiveDb * 100);
+        return Math.min(MAX_EQ_MAKEUP_GAIN_MB, peakPositiveDb * 50);
     }
 
     /** Legacy route-only helper intentionally returns no fixed boost without an EQ curve. */
