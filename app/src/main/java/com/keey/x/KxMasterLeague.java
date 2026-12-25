@@ -469,7 +469,7 @@ public final class KxMasterLeague {
 
         TextView mode = label(a, "OFFLINE", 9.5f, ON_BTN, true);
         mode.setPadding(ui.dp(9), ui.dp(5), ui.dp(9), ui.dp(5));
-        mode.setBackground(rect(ui, BLUE_DK, 12, BLUE_HI));
+        mode.setBackground(rect(ui, BLUE_DK, 4, BLUE_HI));
         card.addView(mode);
         return card;
     }
@@ -505,7 +505,7 @@ public final class KxMasterLeague {
         mid.addView(ven);
         TextView left = label(a, "Pekan " + m.round + " dari " + sd.rounds(), 11, TXT, true);
         left.setPadding(ui.dp(10), ui.dp(3), ui.dp(10), ui.dp(3));
-        left.setBackground(rect(ui, KxUi.alpha(TXT, 0.08f), 12, LINE));
+        left.setBackground(rect(ui, KxUi.alpha(TXT, 0.08f), 4, LINE));
         mid.addView(left);
         stage.addView(mid, new LinearLayout.LayoutParams(0, -2,0.9f));
         stage.addView(heroTeam(m.away, me), new LinearLayout.LayoutParams(0, -2, 1f));
