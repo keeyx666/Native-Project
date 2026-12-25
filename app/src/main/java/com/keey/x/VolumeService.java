@@ -56,9 +56,9 @@ public class VolumeService extends Service {
     private WindowManager wm;
     private AudioManager audio;
     private SharedPreferences prefs;
-    private LinearLayout root;
+    private LinearLayout root, controlRow;
     private View ball;
-    private TextView up, down;
+    private TextView up, down, volumeLevel, musicButton;
     private WindowManager.LayoutParams lp;
     private final Handler h = new Handler(Looper.getMainLooper());
     private final Runnable collapse = new Runnable() { public void run() { setOpen(false); } };
@@ -255,20 +255,31 @@ public class VolumeService extends Service {
 
         ball = new View(this);
         ball.setClickable(true);
-        ball.setContentDescription("Ketuk untuk menampilkan HUD volume KeeyX, tahan untuk membuka overlay musik, geser untuk memindahkan");
-        ball.setOnClickListener(v -> showKeeyXVolumeBar());
-        up = label("+");
-        down = label("−");
+        ball.setContentDescription("Ketuk untuk membuka kontrol volume, geser untuk memindahkan tombol");
+        ball.setOnClickListener(v -> setOpen(!open));
         ball.setOnTouchListener(new CombinedTouch());
-        up.setOnTouchListener(new Touch(true, new Runnable() {
-            public void run() { adjust(AudioManager.ADJUST_RAISE); } }));
+
+        down = label("−");
+        volumeLevel = label("1/15");
+        up = label("+");
+        musicButton = label("♫  PANEL MUSIK");
+        musicButton.setContentDescription("Buka Panel Musik KeeyX");
+
         down.setOnTouchListener(new Touch(true, new Runnable() {
             public void run() { adjust(AudioManager.ADJUST_LOWER); } }));
+        up.setOnTouchListener(new Touch(true, new Runnable() {
+            public void run() { adjust(AudioManager.ADJUST_RAISE); } }));
+        musicButton.setOnTouchListener(new Touch(false, new Runnable() {
+            public void run() { openMusicOverlay(); } }));
+
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
+        controlRow = new LinearLayout(this);
+        controlRow.setOrientation(LinearLayout.HORIZONTAL);
+        controlRow.setGravity(Gravity.CENTER_VERTICAL);
         root.addView(ball);
-        root.addView(up);
-        root.addView(down);
+        root.addView(controlRow);
+        root.addView(musicButton);
 
         lp = new WindowManager.LayoutParams(
                 WindowManager.LayoutParams.WRAP_CONTENT,
@@ -446,78 +457,22 @@ public class VolumeService extends Service {
         return v;
     }
 
-    /** Ketuk tombol gabungan menampilkan indikator volume milik KeeyX, bukan HUD Android. */
-    private void showKeeyXVolumeBar() {
-        showBar();
+    /** Perbarui angka volume pada skala tetap 1–15 (0 hanya saat audio benar-benar mute). */
+    private void updateVolumeLevel() {
+        if (volumeLevel == null) return;
+        int max = audio == null ? 0 : audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
+        int current = audio == null ? 0 : audio.getStreamVolume(AudioManager.STREAM_MUSIC);
+        int level = max > 0 && current > 0
+                ? Math.max(1, Math.min(15, Math.round(current * 15f / max))) : 0;
+        volumeLevel.setText(level + "/15");
+        volumeLevel.setContentDescription("Volume " + level + " dari 15");
     }
 
     private void adjust(int dir) {
         // Floating +/- controls Android's shared media stream, just like hardware keys.
         if (audio != null) audio.adjustStreamVolume(AudioManager.STREAM_MUSIC, dir, 0);
-        showBar();
-    }
-
-    // ---------- bar volume sendiri (tidak bisa disentuh, jadi tidak menghalangi layar di bawahnya) ----------
-    private VolumeBar bar;
-    private WindowManager.LayoutParams barLp;
-    private final Runnable hideBar = new Runnable() { public void run() { removeBar(); } };
-
-    private void showBar() {
-        try {
-            int s = sizePx(), w = dp(34), height = dp(170), space = dp(10);
-            int shown = s;
-            if (bar == null) {
-                bar = new VolumeBar(this);
-                barLp = new WindowManager.LayoutParams(w, height,
-                        WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
-                        WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                                | WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                                | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
-                                | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                        PixelFormat.TRANSLUCENT);
-                barLp.gravity = Gravity.TOP | Gravity.START;
-                barLp.alpha = 0.8f; // Android 12+: di atas 0.8, sentuhan di bawah jendela ini diblokir
-            }
-            barLp.x = rightSide() ? screenWidth() - shown - space - w : shown + space;
-            barLp.y = Math.min(Math.max(0, lp.y + (stackHeight() - height) / 2), Math.max(0, screenHeight() - height));
-            int streamMax = audio == null ? 0 : audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC);
-            int streamNow = audio == null ? 0 : audio.getStreamVolume(AudioManager.STREAM_MUSIC);
-            bar.level = streamMax > 0 ? Math.max(0f, Math.min(1f, streamNow / (float) streamMax)) : 0f;
-            bar.color = colorA();
-            bar.invalidate();
-            if (bar.getParent() == null) wm.addView(bar, barLp);
-            else wm.updateViewLayout(bar, barLp);
-            h.removeCallbacks(hideBar);
-            h.postDelayed(hideBar, 2000);
-        } catch (Throwable t) {}
-    }
-
-    private void removeBar() {
-        h.removeCallbacks(hideBar);
-        try { if (bar != null && bar.getParent() != null) wm.removeViewImmediate(bar); } catch (Throwable t) {}
-    }
-
-    private static class VolumeBar extends View {
-        float level;
-        int color;
-        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-        VolumeBar(Context c) { super(c); }
-        @Override protected void onDraw(Canvas c) {
-            float w = getWidth(), h = getHeight(), r = w / 2f;
-            Path clip = new Path();
-            clip.addRoundRect(new RectF(0, 0, w, h), r, r, Path.Direction.CW);
-            c.clipPath(clip);
-            p.setColor(0xF0202024);
-            c.drawRect(0, 0, w, h, p);
-            p.setColor(color);
-            c.drawRect(0, h * (1f - level), w, h, p);
-            p.setColor(Color.WHITE);
-            p.setTextAlign(Paint.Align.CENTER);
-            p.setTextSize(w * 0.34f);
-            p.setShadowLayer(4f, 0f, 1f, 0xCC000000);
-            c.drawText(Math.round(level * 100) + "%", w / 2f, w * 0.8f, p);
-            p.clearShadowLayer();
-        }
+        updateVolumeLevel();
+        armCollapse();
     }
 
     // ---------- ukuran & posisi ----------
@@ -551,7 +506,12 @@ public class VolumeService extends Service {
     }
 
     private int stackHeight() {
-        return sizePx() * 3 + dp(prefs.getInt("gap", 12));
+        return sizePx() * 2 + dp(prefs.getInt("gap", 12));
+    }
+
+    private int expandedWidth() {
+        int s = sizePx(), gap = dp(prefs.getInt("gap", 12));
+        return s * 3 + gap * 2;
     }
 
     private int initialY() {
@@ -586,29 +546,54 @@ public class VolumeService extends Service {
         int hidden = Math.round(s * (1f - show()));
         root.setAlpha((100 - prefs.getInt("transp", 0)) / 100f);
         ball.setBackground(withLogo(skin(0), s, hidden, 0.95f));
-        up.setBackground(skin(1));   // + dan − tanpa gambar supaya tetap jelas terbaca
         down.setBackground(skin(2));
+        volumeLevel.setBackground(skin(0));
+        up.setBackground(skin(1));
+        musicButton.setBackground(skin(1));
+
         int fg = textColor();
-        up.setTextColor(fg);
         down.setTextColor(fg);
+        volumeLevel.setTextColor(fg);
+        up.setTextColor(fg);
+        musicButton.setTextColor(fg);
+        updateVolumeLevel();
 
         ball.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-        up.setLayoutParams(new LinearLayout.LayoutParams(s, s));
-        LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(s, s);
-        dl.topMargin = gap;
-        down.setLayoutParams(dl);
+        LinearLayout.LayoutParams cell = new LinearLayout.LayoutParams(s, s);
+        controlRow.setLayoutParams(new LinearLayout.LayoutParams(expandedWidth(), s));
+        down.setLayoutParams(new LinearLayout.LayoutParams(s, s));
+        LinearLayout.LayoutParams levelLp = new LinearLayout.LayoutParams(s, s);
+        levelLp.leftMargin = gap;
+        volumeLevel.setLayoutParams(levelLp);
+        LinearLayout.LayoutParams upLp = new LinearLayout.LayoutParams(s, s);
+        upLp.leftMargin = gap;
+        up.setLayoutParams(upLp);
+        LinearLayout.LayoutParams musicLp = new LinearLayout.LayoutParams(expandedWidth(), s);
+        musicLp.topMargin = gap;
+        musicButton.setLayoutParams(musicLp);
 
         for (TextView t : new TextView[]{up, down}) {
             t.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.5f);
             t.setGravity(Gravity.CENTER);
             t.setPadding(0, 0, 0, 0);
         }
+        volumeLevel.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.25f);
+        volumeLevel.setGravity(Gravity.CENTER);
+        volumeLevel.setPadding(0, 0, 0, 0);
+        musicButton.setTextSize(TypedValue.COMPLEX_UNIT_PX, s * 0.22f);
+        musicButton.setGravity(Gravity.CENTER);
+        musicButton.setPadding(dp(4), 0, dp(4), 0);
 
         ball.setVisibility(bubble && !open ? View.VISIBLE : View.GONE);
         boolean controlsVisible = !bubble || open;
-        up.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
-        down.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
-        lp.x = rightSide() ? targetX() + hidden : targetX() - hidden;
+        controlRow.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
+        musicButton.setVisibility(controlsVisible ? View.VISIBLE : View.GONE);
+
+        if (open || !bubble) {
+            lp.x = rightSide() ? Math.max(0, screenWidth() - expandedWidth()) : 0;
+        } else {
+            lp.x = rightSide() ? targetX() + hidden : targetX() - hidden;
+        }
         lp.y = Math.min(Math.max(0, lp.y), Math.max(0, screenHeight() - stackHeight()));
         if (root.isAttachedToWindow()) wm.updateViewLayout(root, lp);
     }
@@ -617,15 +602,15 @@ public class VolumeService extends Service {
         open = o;
         applyStyle();
         if (o) {
-            TextView[] ts = {up, down};
-            for (int i = 0; i < ts.length; i++) {
-                TextView t = ts[i];
-                t.setAlpha(0f);
-                t.setScaleX(0.6f);
-                t.setScaleY(0.6f);
-                t.animate().alpha(1f).scaleX(1f).scaleY(1f)
-                        .setStartDelay((long) (i * 50L * animScale())).setDuration(animMs(240))
-                        .setInterpolator(new OvershootInterpolator(1.5f)).start();
+            View[] items = {controlRow, musicButton};
+            for (int i = 0; i < items.length; i++) {
+                View item = items[i];
+                item.setAlpha(0f);
+                item.setScaleX(0.92f);
+                item.setScaleY(0.92f);
+                item.animate().alpha(1f).scaleX(1f).scaleY(1f)
+                        .setStartDelay((long) (i * 55L * animScale())).setDuration(animMs(220))
+                        .setInterpolator(new OvershootInterpolator(1.25f)).start();
             }
         }
         armCollapse();
@@ -644,7 +629,7 @@ public class VolumeService extends Service {
         if (open) h.postDelayed(collapse, 3000);
     }
 
-    /** Tekan-tahan membuka panel musik standalone, tanpa membawa pengguna ke beranda KeeyX. */
+    /** Tombol khusus membuka panel musik standalone tanpa membawa pengguna ke beranda KeeyX. */
     private void openMusicOverlay() {
         setOpen(false);
         try {
@@ -664,18 +649,11 @@ public class VolumeService extends Service {
         }, 1500L);
     }
 
+    /** Ketuk membuka kontrol volume; geser tetap memindahkan tombol. Panel musik punya tombol sendiri. */
     private final class CombinedTouch implements View.OnTouchListener {
         private float sx, sy;
         private int px, py;
-        private boolean moved, held;
-        private final Runnable longPress = new Runnable() {
-            @Override public void run() {
-                if (moved || held || !ready) return;
-                held = true;
-                KxHaptics.tick(ball);
-                openMusicOverlay();
-            }
-        };
+        private boolean moved;
 
         @Override public boolean onTouch(View v, MotionEvent e) {
             switch (e.getActionMasked()) {
@@ -685,21 +663,15 @@ public class VolumeService extends Service {
                     px = lp.x;
                     py = lp.y;
                     moved = false;
-                    held = false;
                     v.animate().cancel();
                     v.animate().scaleX(0.86f).scaleY(0.86f).alpha(0.85f)
                             .setStartDelay(0).setDuration(animMs(90)).start();
                     h.removeCallbacks(collapse);
-                    h.removeCallbacks(longPress);
-                    h.postDelayed(longPress, Math.max(450L, android.view.ViewConfiguration.getLongPressTimeout()));
                     return true;
                 case MotionEvent.ACTION_MOVE: {
                     float dx = e.getRawX() - sx;
                     float dy = e.getRawY() - sy;
-                    if (!moved && !held && Math.abs(dx) + Math.abs(dy) > dp(10)) {
-                        moved = true;
-                        h.removeCallbacks(longPress);
-                    }
+                    if (!moved && Math.abs(dx) + Math.abs(dy) > dp(10)) moved = true;
                     if (moved) {
                         lp.x = px + (int) dx;
                         lp.y = Math.min(Math.max(0, py + (int) dy),
@@ -710,13 +682,12 @@ public class VolumeService extends Service {
                 }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    h.removeCallbacks(longPress);
                     v.animate().cancel();
                     v.animate().scaleX(1f).scaleY(1f).alpha(1f).setStartDelay(0)
                             .setDuration(animMs(180))
                             .setInterpolator(new OvershootInterpolator(2.5f)).start();
                     if (moved) snap();
-                    else if (!held && e.getActionMasked() == MotionEvent.ACTION_UP) {
+                    else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
                         KxHaptics.tick(v);
                         v.performClick();
                     }
@@ -804,14 +775,14 @@ public class VolumeService extends Service {
 
     private void snap() {
         int w = screenWidth();
-        String side = (lp.x + sizePx() / 2 < w / 2) ? "left" : "right";
+        String side = (lp.x + (open ? expandedWidth() : sizePx()) / 2 < w / 2) ? "left" : "right";
         prefs.edit().putString("side", side).putFloat("y_ratio", currentYRatio()).putInt("y", lp.y).apply();
         // Pertahankan persentase tombol yang terlihat setelah drag.
-        // Sebelumnya snap() selalu menuju targetX() penuh sehingga tombol yang semula
-        // setengah tersembunyi di tepi layar kembali terlihat 100%.
         int hidden = Math.round(sizePx() * (1f - show()));
         int from = lp.x;
-        int to = "right".equals(side) ? targetX() + hidden : targetX() - hidden;
+        int to = (open || !prefs.getBoolean("bubble", true))
+                ? ("right".equals(side) ? Math.max(0, w - expandedWidth()) : 0)
+                : ("right".equals(side) ? targetX() + hidden : targetX() - hidden);
         lp.x = from;
         ValueAnimator a = ValueAnimator.ofInt(from, to);
         a.setDuration(animMs(200));
@@ -842,7 +813,6 @@ public class VolumeService extends Service {
         try { stopForeground(true); } catch (Throwable ignored) {}
         try { ((NotificationManager) getSystemService(NOTIFICATION_SERVICE)).cancel(74); } catch (Throwable ignored) {}
         instance = null;
-        removeBar();
         h.removeCallbacksAndMessages(null);
         if (ready) {
             prefs.unregisterOnSharedPreferenceChangeListener(listener);
