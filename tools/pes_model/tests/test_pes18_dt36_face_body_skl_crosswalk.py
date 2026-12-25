@@ -21,12 +21,13 @@ def model_row(path, status, structural=None):
     return row
 
 
-def structural_summary(bones, active, groups):
+def structural_summary(bones, active, groups, matrix_records=None):
     return {
         "validated": True,
         "model_version": 19,
         "bone_names": bones,
         "active_weight_bone_names": active,
+        "body_anchor_matrix_records": matrix_records or [],
         "meshes": [{"bone_group_names": groups}],
         "skin_complete_geometry_count": 1,
         "skin_unresolved_geometry_count": 0,
@@ -54,6 +55,16 @@ class FaceBodySklCrosswalkTests(unittest.TestCase):
                         ["sk_chest", "sk_neck", "sk_head"],
                         ["sk_head", "sk_neck"],
                         ["sk_chest", "sk_neck", "sk_head"],
+                        [
+                            {
+                                "bone_name": "sk_head",
+                                "values": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+                            },
+                            {
+                                "bone_name": "sk_neck",
+                                "values": [1.00005, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0],
+                            },
+                        ],
                     ),
                 ),
                 model_row(
@@ -89,10 +100,10 @@ class FaceBodySklCrosswalkTests(unittest.TestCase):
             },
             "records": [
                 {"index": 0, "name": "root", "parent_index": -1},
-                {"index": 1, "name": "sk_chest", "parent_index": 0},
-                {"index": 2, "name": "sk_neck", "parent_index": 1},
-                {"index": 3, "name": "sk_head", "parent_index": 1},
-                {"index": 4, "name": "dsk_hair", "parent_index": 3},
+                {"index": 1, "name": "sk_chest", "parent_index": 0, "raw_float_payload_12": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]},
+                {"index": 2, "name": "sk_neck", "parent_index": 1, "raw_float_payload_12": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]},
+                {"index": 3, "name": "sk_head", "parent_index": 1, "raw_float_payload_12": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]},
+                {"index": 4, "name": "dsk_hair", "parent_index": 3, "raw_float_payload_12": [1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0, 0.0, 0.0, 0.0, 1.0, 0.0]},
             ],
         }
         census_path = root / "census.json"
@@ -109,6 +120,14 @@ class FaceBodySklCrosswalkTests(unittest.TestCase):
         face = next(x for x in models if x["path"].endswith("face_high_x360.model"))
         self.assertEqual(face["status"], "all_model_bone_names_present_in_body_skl")
         self.assertTrue(face["all_palette_bones_present_in_body_skl"])
+        matrix = face["body_anchor_matrix_comparison"]
+        self.assertEqual(matrix["compared_bone_count"], 2)
+        self.assertEqual(matrix["exact_numeric_match_count"], 1)
+        self.assertEqual(matrix["tolerance_match_counts"], {"1e-05": 1, "1e-04": 2, "1e-03": 2})
+        self.assertEqual(
+            result["summary"]["body_anchor_matrix_comparison_bone_frequency"],
+            {"sk_head": 1, "sk_neck": 1},
+        )
         self.assertFalse(face["all_palette_parent_ancestors_in_model_palette"])
         self.assertEqual(
             result["summary"]["models_with_all_palette_parent_ancestors_in_palette_count"], 0
