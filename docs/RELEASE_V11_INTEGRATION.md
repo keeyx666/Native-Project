@@ -15,3 +15,9 @@
 - A metadata-only CPK TOC workflow verifies the 13 newly uploaded DT assets. A separate DT10 workflow downloads only dt10_x36.cpk, extracts the ten exact PESDB entries to ephemeral job storage, and publishes only payload hashes and record-alignment metadata.
 - No direct DT CPK is bundled into the APK or automatically extracted/activated. No content.rar volume is part of either workflow.
 - DT10's Player/Team/PlayerAssignment identity tables are validated as X360 big-endian at zero-prefix alignment; the remaining seven DT10 tables and full player attribute semantics are still gated.
+## DT13 face-animation source audit — 25 December 2026
+
+- Direct Release asset `dt13_x36.cpk` is pinned at 25,397,832 bytes and SHA-256 `83b1d65d8d36508f925846d25a0f696b8354e63b0f86b8de55e77a00b07eb766`. Its 376-entry TOC inventory, stored bounds, and payload hashes are preserved under `docs/phases/data/PHASE399_DT13_X36_*`.
+- Phase399 evidence identifies 181 player-face GANI clips (166 Base + 15 Add), separate from 125 Hand clips; the Face rig uses 31 ASK bones, 32 FRIG units, and 59 explicit channel descriptors. Explicit FRIG arrays provide the crosswalk; channel-index-equals-bone-index is not assumed.
+- Source-level animation evidence only. Full 3D ASK bind transforms/axis convention, timing semantics, the render/animation lip-offset discrepancy, same-version face mesh/weights, real vertex deformation, and production GLB/APK approval remain open or blocked. No career save, roster, or APK assets changed.
+- CI workflow `.github/workflows/pes18-dt13-animation-payload-audit.yml` verifies the direct Release asset and payload hashes and runs the Phase399 snapshot regression test. Its payload pass does not itself reproduce semantic ASK/FRIG/GANI decoding.
