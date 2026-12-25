@@ -83,3 +83,12 @@ No production GLB, Android renderer, player assignment, roster, PESDB mapping, .
 ## Integration note — KeeyX-Claude, 25 December 2026
 
 This phase record is selectively integrated from `KeeyX-PES-New` into `KeeyX-Claude`; it is not a branch merge. The executable audit is configured to run against the direct Release assets `dt36_x36.cpk` and `dt32_x36.cpk` only. No `content.rar`, split archive, MINI.PATCH, STFS package, or external patch source is consumed. Source-branch workflow evidence recorded above is retained as provenance; the `KeeyX-Claude` workflow run is tracked separately and must pass before its result is treated as reproduced on this branch.
+
+## KeeyX-Claude verification — 25 December 2026
+
+- Target-branch workflow: [run 51783049871](https://github.com/keeyx666/Native-Project/actions/runs/51783049871) — **SUCCESS** on code commit `4be7868f6317df3a9382a8353e20f5efe207d62d`.
+- Artifact `pes18-dt36-nested-cpk-directory-inventory`, ID `17847727643`, contains the actual target-branch reports: 1,670/1,670 nested CPKs parsed; 19,727 child directory entries; 5,019/5,019 model prefixes probed with WESYS at offset 0.
+- Strict/diagnostic MODEL v19 result: 3,339 strict-valid; 1,670 geometry-valid but incomplete skinning; 10 rejected. Total 5,009 geometry-validated models, 13,239 geometries, 8,174,383 vertices, 11,402,718 triangles; 11,144 complete-skinning geometries and 2,095 unresolved `bone_indices_without_weights` geometries.
+- DT32 `body.skl` extraction/parser: 76 unique bone records, parent chains acyclic and all float payloads finite. Crosswalk: 2,306 models have all model palette/active-weight/group names present by name; 2,703 have missing body.skl names; 10 have no validated palette.
+- Family detail: `face_high_x360.model` 0/1,670 name-complete; `hair_d_x360.model` 1,660/1,670; `hair_high_x360.model` 646/1,670; `oral_x360.model` 0/9. Name overlap is not rig equivalence or runtime approval.
+- Final gates remain false: full runtime render hierarchy, transform-space equivalence, animation track mapping, posed deformation, and production asset approval. No GLB/APK/player assignment/roster/career save was changed.

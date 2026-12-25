@@ -315,3 +315,12 @@ For a new ChatGPT session/account, continue from this repository and branch, ver
 - Phase386 source evidence: 2,306 models match all model palette/active-weight/group bone names by name to body.skl; 2,703 have missing names, including 31 face-specific `skf_*` plus `dsk_hair`. This is name overlap only—not an equivalent hierarchy, bind matrix, face rig, animation, or player-ready asset.
 - `KeeyX-Claude` Actions must pass before treating source-branch results as freshly reproduced here. No RAR, split archives, MINI.PATCH, STFS, or third-party patch source included; no GLB/APK/player assignment/roster/career save changed.
 - Current branch head before this handoff-only update was `4be7868f6317df3a9382a8353e20f5efe207d62d`; `main` remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+
+## 14. KeeyX-Claude DT36 verification result — 2026-12-25
+
+- Run `51783049871` SUCCESS, artifact `17847727643`, on code commit `4be7868f6317df3a9382a8353e20f5efe207d62d`. The final docs/handoff update is docs-only.
+- 1,670/1,670 nested CPKs parsed; 5,019/5,019 nested model WESYS prefixes probed; 3,339 strict MODEL v19 valid; 1,670 diagnostic geometry-valid with incomplete skinning; 10 rejected.
+- The direct DT32 body.skl parsed to 76 unique bones; name-only crosswalk gives 2,306 complete name-overlap models and 2,703 with missing body.skl bone names. It is not a runtime skeleton/animation proof.
+- CI artifact contains 7 metadata JSON files; no direct CPK source payload, exported player mesh, APK, GLB or save file was placed in the artifact.
+- Native unit tests passed on code commit `4be7868f6317df3a9382a8353e20f5efe207d62d` (run `51783049859`). A later docs-only push may create another Native CI run; track its final result separately.
+- `KeeyX-Claude` was at `680e0fa56605a947251c4d79b46a5bc943d4aaaa` before this documentation update; `main` remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
