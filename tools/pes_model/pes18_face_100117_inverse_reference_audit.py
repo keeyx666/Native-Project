@@ -398,6 +398,9 @@ def compare_shared_body_matrices(
             if supported_rows else None
         ),
         "max_two_sided_identity_product_residual": max(product_errors, default=None),
+        "two_sided_product_residual_below_5e_5": (
+            bool(product_errors) and max(product_errors) <= 5e-5
+        ),
         "all_compared_supported_bones_match_candidate": bool(supported_rows)
             and len(within) == len(supported_rows),
         "per_bone": rows,
@@ -570,6 +573,7 @@ def main() -> int:
                 "max_absolute_difference",
                 "aggregate_rms_element_error",
                 "max_two_sided_identity_product_residual",
+                "two_sided_product_residual_below_5e_5",
             )
         },
         "body_skl_core_skl_parent_edges": report["body_skl_core_skl_parent_edges"],
