@@ -303,11 +303,14 @@ bluetooth_eq_ok = (
     and "setTargetGain(outputBoostMb)" in eq_source
     and "AudioOutputDevicePolicy.equalizerMakeupGainMb(on, gains(c), bluetoothSpeakerOutput)" in eq_source
     and "EQ_MAKEUP_GAIN_MB = 600" in output_policy
-    and "Math.min(EQ_MAKEUP_GAIN_MB, averageAdjustmentDb * 100)" in output_policy
+    and "cutSumDb" in output_policy
+    and "Math.max(0, -bounded)" in output_policy
+    and "Math.min(EQ_MAKEUP_GAIN_MB, averageCutDb * 100)" in output_policy
+    and "eqMakeupCompensatesCutsButNeverMistakesBoostsForLostLoudness" in output_test_path.read_text(errors="ignore")
     and "addOnRoutingChangedListener" in playback_source
     and "applyEqualizerOutputRoute(player, player.getRoutedDevice())" in playback_source
 )
-check("Uniform +6 dB EQ make-up gain and output-route updates are wired", bluetooth_eq_ok)
+check("EQ attenuation-only make-up gain and output-route updates are wired", bluetooth_eq_ok)
 
 # Do not bundle signing stores or private-key PEM files.
 secret_suffixes = {".jks", ".keystore", ".p12", ".pfx"}
