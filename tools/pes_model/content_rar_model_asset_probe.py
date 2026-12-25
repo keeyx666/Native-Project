@@ -140,17 +140,22 @@ def extract_candidate_cpk_payload(
     max_output_size: int,
 ) -> tuple[bytes, str]:
     """Extract raw or CRILAYLA CPK candidate bytes with a strict output cap."""
-    from crilayla import CrilaylaError, extract_cpk_payload
-
     try:
-        return extract_cpk_payload(
-            stored_payload,
-            stored_size=stored_size,
-            extract_size=extract_size,
-            max_output_size=max_output_size,
-        )
-    except (CrilaylaError, ValueError):
-        raise
+        from tools.pes_model.crilayla import CrilaylaError, extract_cpk_payload
+    except ModuleNotFoundError as exc:
+        if exc.name not in ("tools", "tools.pes_model"):
+            raise
+        module_dir = str(Path(__file__).resolve().parent)
+        if module_dir not in sys.path:
+            sys.path.insert(0, module_dir)
+        from crilayla import CrilaylaError, extract_cpk_payload
+
+    return extract_cpk_payload(
+        stored_payload,
+        stored_size=stored_size,
+        extract_size=extract_size,
+        max_output_size=max_output_size,
+    )
 
 
 def is_cpk_directory_table(table: dict) -> bool:
