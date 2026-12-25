@@ -1,0 +1,42 @@
+mapping_class,ask_bone_index,ask_bone_name,ask_parent_index,ask_parent_name,model_palette_index,model_palette_name,active_weighted_in_face_model,frig_unit_indices,channel_indices,channel_types,mapping_status
+ask_only_no_exact_face_palette_name,0,skf_head,,,,,False,1;1,2;3,QUAT;VECTOR3,no exact face palette name; no alias inferred
+exact_name_match,1,skf_jaw,0,skf_head,7,skf_jaw,True,2,4,QUAT,exact name only; transform and runtime binding remain unverified
+exact_name_match,2,skf_brow_o_l,0,skf_head,8,skf_brow_o_l,True,3;3,5;6,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,3,skf_brow_o_r,0,skf_head,11,skf_brow_o_r,True,4;4,7;8,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,4,skf_brow_i_l,0,skf_head,9,skf_brow_i_l,True,5;5,9;10,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,5,skf_brow_i_r,0,skf_head,10,skf_brow_i_r,True,6;6,11;12,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,6,skf_nasolabialfold_t_l,0,skf_head,26,skf_nasolabialfold_t_l,True,7;7,13;14,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,7,skf_nasolabialfold_t_r,0,skf_head,27,skf_nasolabialfold_t_r,True,8;8,15;16,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,8,skf_orbicularisoculi_b_r,0,skf_head,22,skf_orbicularisoculi_b_r,True,9;9,17;18,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,9,skf_orbicularisoculi_b_l,0,skf_head,23,skf_orbicularisoculi_b_l,True,10;10,19;20,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,10,skf_lip_b_l,1,skf_jaw,34,skf_lip_b_l,True,11;11,21;22,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,11,skf_lip_b_r,1,skf_jaw,35,skf_lip_b_r,True,12;12,23;24,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,12,skf_lip_b_c,1,skf_jaw,37,skf_lip_b_c,True,13;13,25;26,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,13,skf_glabella,0,skf_head,12,skf_glabella,True,14;14,27;28,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,14,skf_eyelid_t_r,0,skf_head,16,skf_eyelid_t_r,True,15,29,QUAT,exact name only; transform and runtime binding remain unverified
+exact_name_match,15,skf_eyelid_t_l,0,skf_head,13,skf_eyelid_t_l,True,16,30,QUAT,exact name only; transform and runtime binding remain unverified
+exact_name_match,16,skf_eyelid_b_r,0,skf_head,15,skf_eyelid_b_r,True,17,31,QUAT,exact name only; transform and runtime binding remain unverified
+exact_name_match,17,skf_eyelid_b_l,0,skf_head,14,skf_eyelid_b_l,True,18,32,QUAT,exact name only; transform and runtime binding remain unverified
+exact_name_match,18,skf_nose,0,skf_head,17,skf_nose,True,19;19,33;34,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,19,skf_nosewing_l,0,skf_head,18,skf_nosewing_l,True,20;20,35;36,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,20,skf_nosewing_r,0,skf_head,19,skf_nosewing_r,True,21;21,37;38,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,21,skf_cheek_l,0,skf_head,20,skf_cheek_l,True,22;22,39;40,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,22,skf_cheek_r,0,skf_head,21,skf_cheek_r,True,23;23,41;42,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,23,skf_cheek_s_l,0,skf_head,24,skf_cheek_s_l,True,24;24,43;44,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,24,skf_cheek_s_r,0,skf_head,25,skf_cheek_s_r,True,25;25,45;46,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,25,skf_lip_t_l,0,skf_head,28,skf_lip_t_l,True,26;26,47;48,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,26,skf_lip_t_c,0,skf_head,29,skf_lip_t_c,True,27;27,49;50,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,27,skf_lip_t_r,0,skf_head,30,skf_lip_t_r,True,28;28,51;52,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,28,skf_lip_s_l,0,skf_head,32,skf_lip_s_l,True,29;29,53;54,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+exact_name_match,29,skf_lip_s_r,0,skf_head,33,skf_lip_s_r,True,30;30,55;56,QUAT;VECTOR3,exact name only; transform and runtime binding remain unverified
+ask_only_no_exact_face_palette_name,30,NMdriverB,0,skf_head,,,False,31;31,57;58,QUAT;VECTOR3,no exact face palette name; no alias inferred
+body_skeleton_anchor,,,,,0,sk_chest,True,,,,body-skeleton anchor; not a Phase399 facial ASK track
+body_skeleton_anchor,,,,,1,sk_neck,True,,,,body-skeleton anchor; not a Phase399 facial ASK track
+body_skeleton_anchor,,,,,2,sk_head,True,,,,body-skeleton anchor; not a Phase399 facial ASK track
+body_skeleton_anchor,,,,,3,dsk_clavicle_l,False,,,,body-skeleton anchor; not a Phase399 facial ASK track
+body_skeleton_anchor,,,,,4,dsk_clavicle_r,False,,,,body-skeleton anchor; not a Phase399 facial ASK track
+body_skeleton_anchor,,,,,5,dsk_neckback,True,,,,body-skeleton anchor; not a Phase399 facial ASK track
+body_skeleton_anchor,,,,,6,dsk_scm,True,,,,body-skeleton anchor; not a Phase399 facial ASK track
+face_model_only_no_ask_track,,,,,31,skf_lip_volume,True,,,,no exact Phase399 Face ASK bone; no animation track assigned
+face_model_only_no_ask_track,,,,,36,skf_doublechin,True,,,,no exact Phase399 Face ASK bone; no animation track assigned
+root_motion_not_skin_bone,,RIG_ROOT,,,,,,,0;1,QUAT_DIFF;VECTOR_DIFF,root motion; intentionally separate from facial bone palette
