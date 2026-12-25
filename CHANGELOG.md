@@ -1,3 +1,11 @@
+## 2026-12-25 — Phase401 DT13 Face ASK XYZ rest-offset audit
+
+- Integrated the hash-pinned Face animation/render ASK v2 parser into `KeeyX-Update`; parser bounds file reads, checks the 31-bone order/parents/root sentinel, validates auxiliary pointer ranges, and hashes auxiliary blocks without treating them as quaternion or bind data.
+- Phase401 is executed after the bounded Phase399 source restore. Run `51790886620`: **SUCCESS**, 52 tests; all 184 selected payload decoded size/hash pairs matched Phase399 evidence.
+- Full XYZ comparison: 31 vectors per variant, 28 equal; only `skf_lip_b_l`, `skf_lip_b_r`, and `skf_lip_b_c` differ in X/Y; each Z delta is zero. Distances remain source units.
+- Artifact `17849967957`, ZIP SHA-256 `736f7700c21d78d6af90326e36533cb0fbd0b970115513b73624d0d8145e94e4`.
+- Auxiliary rotation decoding, bind matrices, coordinate basis, actual face mesh deformation, runtime animation and production approval remain open.
+
 ## 2026-12-25 — PES18 Phase400 dual-branch hardening
 
 - Integrated Phase399 DT13 Face source evidence and Phase400 player 100117 Face ASK/FRIG crosswalk selectively into `KeeyX-Update`; no wholesale merge of `KeeyX-Claude` or `KeeyX-PES-New`.
