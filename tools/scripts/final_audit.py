@@ -197,11 +197,13 @@ music_ok = (
     and "vol.setOnSeekBarChangeListener" in music_source
     and "MusicPlaybackService.setVolume(a, v)" in music_source
 )
+dock_settings_path = ROOT / "app/src/main/java/com/keey/x/GameScreens.java"
+dock_settings_source = dock_settings_path.read_text(errors="ignore") if dock_settings_path.exists() else ""
 dock_settings_ok = (
-    "Pilihan Compact Dock" in game_screens_source
-    and "Vinyl (Artwork)" in game_screens_source
-    and 'putString("dock_style"' in game_screens_source
-    and "tone arm menyentuh alur" in game_screens_source
+    "Pilihan Compact Dock" in dock_settings_source
+    and "Vinyl (Artwork)" in dock_settings_source
+    and 'putString("dock_style"' in dock_settings_source
+    and "tone arm menyentuh alur" in dock_settings_source
 )
 check("splash, KeeyX floating Dock/Vinyl, separate volume/music actions and music controls are wired",
       splash_ok and volume_ok and dock_settings_ok and music_ok)
