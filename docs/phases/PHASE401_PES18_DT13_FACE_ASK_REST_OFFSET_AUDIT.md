@@ -69,18 +69,18 @@ The source-unit scale and coordinate basis are not proven here. The numeric delt
 - Direct DT13 workflow: `.github/workflows/pes18-dt13-animation-payload-audit.yml`
 - Row-level snapshot: `docs/phases/data/PHASE401_DT13_FACE_ASK_REST_OFFSET_AUDIT.csv`
 
-Workflow run `51787603364` completed **SUCCESS** on `KeeyX-Claude`. It compiled the parser, ran the bounded DT13 and Phase399 evidence tests, verified the direct CPK and three pinned rig payloads, generated the full XYZ JSON/CSV, uploaded artifacts, and removed the source CPK from the runner.
+Final workflow run `51787939016` completed **SUCCESS** on `KeeyX-Claude` and ran **25 tests**, including the committed Phase401 CSV snapshot regression. It compiled the parser, ran bounded DT13 and Phase399 evidence tests, verified the direct CPK and three pinned rig payloads, generated the full XYZ JSON/CSV, uploaded artifacts, and removed the source CPK from the runner.
 
-Run artifact: `pes18-dt13-animation-payload-audit`, ID `17849640414`, ZIP SHA-256 `e11b66f66093239d8649f649c3f8f82c2ce6e7b5697b43f474a69fbad086fdb1`.
+Final run artifact: `pes18-dt13-animation-payload-audit`, ID `17849526722`, ZIP SHA-256 `c2cd7b6ccb18535f2e839d891659b4fcfa5874bb38f224773ed0bdeb02537ae9`.
 
 That artifact contains:
 - `dt13-animation-payload-audit.json` — all selected DT13 payload hashes and bounded-read evidence.
 - `dt13-face-ask-rest-offset-audit.json` — 31-bone XYZ comparison and explicit closed gates.
 - `dt13-face-ask-rest-offset-audit.csv` — one row per bone; 31 rows total.
 
-The committed CSV snapshot SHA-256 is `a185404ed88c0f4936062849006a75d4791ee28e66c54a1be73aaf41b5e25a6b`. The JSON audit from the same run has SHA-256 `b45aa4ce17adae92cb9a57c8b06f34830304488c78bcd0a153e2f85e338a41e3`.
+The committed CSV snapshot SHA-256 is `a185404ed88c0f4936062849006a75d4791ee28e66c54a1be73aaf41b5e25a6b`. The JSON audit from the final run has SHA-256 `8e9417bac050973df0db5897b00e1ff6df1da64a1b388d342ada52db1276729d`; the accompanying DT13 payload inventory JSON has SHA-256 `f306c411e3d637e08784d52f7e451c3c85624e589c005c68463642751aae4b2f`.
 
-The separate raw rig source artifact is `pes18-dt13-face-ask-frig-source-evidence`, ID `17849480966`, ZIP SHA-256 `b16810d0a1b02a5e7b809fea2a86170861d54b44d516d175fb6816ac5b696991`. It contains only the two ASK files and one FRIG file, not the CPK.
+The separate raw rig source artifact from the final run is `pes18-dt13-face-ask-frig-source-evidence`, ID `17849048251`, ZIP SHA-256 `d12d450757bbf1aa7eb9ca67db8adfb6b4f1209cd29c3f6a6340ae5f0c2a878e`. It contains only the two ASK files and one FRIG file, not the CPK.
 
 ## Gate status
 
