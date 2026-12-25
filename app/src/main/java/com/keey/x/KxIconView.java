@@ -313,15 +313,6 @@ public final class KxIconView extends View {
                 path.lineTo(16.5f, 7.5f); path.lineTo(7f, 16.5f);
                 c.drawPath(path, stroke);
                 break;
-            case "bt":
-                // Generic Bluetooth audio route.
-                path.moveTo(12f, 2.5f); path.lineTo(12f, 21.5f);
-                path.moveTo(7f, 7f); path.lineTo(17f, 17f);
-                path.moveTo(7f, 17f); path.lineTo(17f, 7f);
-                path.moveTo(12f, 2.5f); path.lineTo(18f, 7.5f); path.lineTo(8f, 16.5f);
-                path.lineTo(12f, 21.5f); path.lineTo(18f, 16.5f); path.lineTo(8f, 7.5f);
-                c.drawPath(path, stroke);
-                break;
             case "bt_salon":
                 // Bluetooth mark beside a large PA/salon speaker cabinet.
                 path.moveTo(2f, 7f); path.lineTo(6.5f, 11f); path.lineTo(2f, 15f);
