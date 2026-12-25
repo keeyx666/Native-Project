@@ -1,4 +1,3 @@
-name: PES18 MINI Patch Face/Animation Source Triage
 run-name: PES18 MINI.PATCH release metadata and nested CPK audit
 
 on:
@@ -14,6 +13,8 @@ on:
       - tools/pes_model/tests/test_pes18_mini_patch_dpfilelist_probe.py
       - tools/pes_model/pes18_mini_patch_payload_probe.py
       - tools/pes_model/tests/test_pes18_mini_patch_payload_probe.py
+      - tools/pes_model/pes18_x360_gani_probe.py
+      - tools/pes_model/tests/test_pes18_x360_gani_probe.py
       - tools/pes_model/tests/test_pes18_release_zip_metadata_inventory.py
       - tools/pes_model/tests/test_pes18_release_nested_cpk_inventory.py
 
@@ -37,19 +38,22 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Test bounded release ZIP and CPK inventory
+      - name: Test bounded release ZIP, CPK inventory, and X360 GANI probe
         run: |
           set -euo pipefail
           python -m py_compile \
             tools/pes_model/pes18_release_zip_metadata_inventory.py \
             tools/pes_model/pes18_release_nested_cpk_inventory.py \
             tools/pes_model/pes18_mini_patch_dpfilelist_probe.py \
-            tools/pes_model/pes18_mini_patch_payload_probe.py
+            tools/pes_model/pes18_mini_patch_payload_probe.py \
+            tools/pes_model/pes18_x360_gani_probe.py \
+            tools/pes_model/tests/test_pes18_x360_gani_probe.py
           python -m unittest -v \
             tools.pes_model.tests.test_pes18_release_zip_metadata_inventory \
             tools.pes_model.tests.test_pes18_release_nested_cpk_inventory \
             tools.pes_model.tests.test_pes18_mini_patch_dpfilelist_probe \
-            tools.pes_model.tests.test_pes18_mini_patch_payload_probe
+            tools.pes_model.tests.test_pes18_mini_patch_payload_probe \
+            tools.pes_model.tests.test_pes18_x360_gani_probe
 
       - name: Inventory MINI patch central directory by HTTP range
         env:
@@ -100,6 +104,16 @@ jobs:
             --output-dir reports/pes18-mini-patch-payloads \
             --output-report reports/pes18-mini-patch-payload-probe.json
 
+      - name: Decode and validate extracted X360 GANI demo samples
+        run: |
+          set -euo pipefail
+          python tools/pes_model/pes18_x360_gani_probe.py \
+            reports/pes18-mini-patch-payloads/demo-dml_mobH_audi_yell_fence_03.gani \
+            reports/pes18-mini-patch-payloads/demo-dml_mobH_audi_yell_southAmerica_08.gani \
+            reports/pes18-mini-patch-payloads/demo-dml_mobH_audi_yell_southAmerica_09.gani \
+            --provenance-report reports/pes18-mini-patch-payload-probe.json \
+            --output reports/pes18-x360-gani-structural-probe.json
+
       - name: Upload targeted source triage
         uses: actions/upload-artifact@v4
         with:
@@ -109,6 +123,7 @@ jobs:
             reports/mini-patch-dpfilelist.json
             reports/mini-patch-nested-cpk-inventory.json
             reports/pes18-mini-patch-payload-probe.json
+            reports/pes18-x360-gani-structural-probe.json
             reports/pes18-mini-patch-payloads/**
           if-no-files-found: error
           retention-days: 14

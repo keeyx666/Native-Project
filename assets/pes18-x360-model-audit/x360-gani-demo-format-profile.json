@@ -1,0 +1,102 @@
+  "format": "keeyx-pes18-x360-gani-demo-format-profile-v1",
+  "status": "x360_demo_samples_structurally_validated",
+  "platform": "Xbox 360",
+  "game": "PES 2018",
+  "source": {
+    "release_tag": "leeyx-body-v11",
+    "release_asset": "MINI.PATCH.PES18.V1.zip",
+    "release_asset_size_bytes": 2074976814,
+    "release_asset_sha256": "992fad397b15a97729b64dc69d4ae2413da05d164caa45aba91ff6e122644f2d",
+    "source_role": "community_patch_overlay_not_proven_original_retail_base_game",
+    "stfs_member": "PATCH/dt80_100U_x36",
+    "inner_cpk": "dt80_100U_x36.cpk",
+    "inner_cpk_size_bytes": 517570912,
+    "inner_cpk_sha256": "151c7a6cb132442e6dfd38f9e378927dc567d4f64deefc509ec62f5fbe59b80f",
+    "prior_corrected_extraction_run": 51730427714,
+    "prior_corrected_extraction_artifact_id": 17826668470,
+    "prior_extraction_artifact_sha256": "ec1ed1f37ab604ca0698583e2c990b98b14f4dc3487f3e7e173aed7389807ffa"
+  },
+  "format_observations": {
+    "magic_big_endian": "0x0bfca2d2",
+    "outer_header_byte_order": "big_endian",
+    "motion_node_marker": "MOTION",
+    "motion_header_offset_relative_to_node": 112,
+    "track_metadata_byte_order": "big_endian",
+    "packed_quaternion_bit_order": "least_significant_bit_first",
+    "vector_scalar_encoding": "little_endian_half_or_float",
+    "fps_candidate_from_ticks_per_frame_10": 30.0,
+    "channel_type_counts_per_sample": {
+      "QUAT": 17,
+      "QUAT_DIFF": 1,
+      "VECTOR3": 1,
+      "VECTOR_DIFF": 1
+    },
+    "track_names_resolved": false,
+    "bone_names_mapped": false,
+    "face_rig_mapped": false,
+    "real_face_pose_validated": false,
+    "terminal_key_frame_anomaly": "18 of 20 channels per sample end beyond declared frame count; interpretation unresolved"
+  },
+  "samples": [
+    {
+      "cpk_entry": "common/demo/anime/FoxAnim/FixDemo/Animations/dml_mobH_audi_yell_fence_03.gani",
+      "file": "demo-dml_mobH_audi_yell_fence_03.gani",
+      "size_bytes": 13088,
+      "sha256": "4dfeb922b3aa427bd480e1325b91e4e07fc64cde1bda761071dfe87020df57c1",
+      "frames": 123,
+      "track_groups": 18,
+      "channels": 20,
+      "decoded_keys": 47,
+      "channels_last_key_beyond_declared_frames": 18,
+      "source_hash_crosschecked": true,
+      "asset_family": "demo_audi_yell"
+    },
+    {
+      "cpk_entry": "common/demo/anime/FoxAnim/FixDemo/Animations/dml_mobH_audi_yell_southAmerica_08.gani",
+      "file": "demo-dml_mobH_audi_yell_southAmerica_08.gani",
+      "size_bytes": 13952,
+      "sha256": "84a15b2cef249f501cafba349fb7ad47b1ecd589368fce66da573032b37767ea",
+      "frames": 120,
+      "track_groups": 18,
+      "channels": 20,
+      "decoded_keys": 51,
+      "channels_last_key_beyond_declared_frames": 18,
+      "source_hash_crosschecked": true,
+      "asset_family": "demo_audi_yell"
+    },
+    {
+      "cpk_entry": "common/demo/anime/FoxAnim/FixDemo/Animations/dml_mobH_audi_yell_southAmerica_09.gani",
+      "file": "demo-dml_mobH_audi_yell_southAmerica_09.gani",
+      "size_bytes": 8960,
+      "sha256": "756d501025dfae6c6ef444e2b1c02944b1bff27c63ba0fb8ee34818bc5dc4ac8",
+      "frames": 77,
+      "track_groups": 18,
+      "channels": 20,
+      "decoded_keys": 44,
+      "channels_last_key_beyond_declared_frames": 18,
+      "source_hash_crosschecked": true,
+      "asset_family": "demo_audi_yell"
+    }
+  ],
+  "validation": {
+    "source_file_count": 3,
+    "decoded_file_count": 3,
+    "rejected_file_count": 0,
+    "provenance_crosschecks_passed": 3,
+    "unit_tests": 8,
+    "status": "structural_probe_passed",
+    "face_animation_clip_verified": false,
+    "face_ask_or_frig_decoded": false,
+    "tracks_mapped_to_40_bone_face_rig": false,
+    "real_face_pose_validated": false,
+    "production_glb_approved": false
+  },
+  "limitations": [
+    "The source samples are community-patch demo clips, not player facial animations.",
+    "The MINI patch is not established as the original retail dt13_x36.cpk source.",
+    "Track hashes and channel indices are not bone names.",
+    "The quaternion decode and timing are format-family candidates, not proven X360 FACE runtime semantics.",
+    "Terminal key-frame overshoot remains unresolved.",
+    "No ASK/FRIG face skeleton or real face clip is available in this sample set."
+  ]
+}
