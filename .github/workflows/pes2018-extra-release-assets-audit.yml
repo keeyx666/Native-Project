@@ -235,9 +235,10 @@ jobs:
             --asset-output reports/content-rar-model-assets/raw \
             --output reports/content-rar-model-assets/probe.json \
             --expected-count 36 \
-            --max-file-mb 32 \
-            --max-package-mb 64 \
-            --max-total-mb 512
+            --max-file-mb 128 \
+            --max-package-mb 256 \
+            --max-total-mb 1024 \
+            --max-total-decoded-mb 1024
           python tools/pes_model/pes2018_wesys_asset_decoder.py \
             reports/content-rar-model-assets/raw \
             --output reports/content-rar-model-assets/decoded \
