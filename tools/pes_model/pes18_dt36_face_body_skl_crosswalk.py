@@ -101,6 +101,7 @@ def build_crosswalk(
     matrix_exact_match_total = 0
     matrix_comparison_model_count = 0
     matrix_maximum_difference = 0.0
+    matrix_component_profiles: dict[str, dict[str, Any]] = {}
 
     for row in models:
         path = str(row.get("path", ""))
@@ -161,11 +162,33 @@ def build_crosswalk(
                 matrix_comparison.get("tolerance_match_counts", {})
             )
             for item in matrix_comparison.get("per_bone", []):
-                matrix_compared_bone_frequency[str(item.get("bone_name"))] += 1
+                bone_name = str(item.get("bone_name"))
+                matrix_compared_bone_frequency[bone_name] += 1
                 matrix_maximum_difference = max(
                     matrix_maximum_difference,
                     float(item.get("max_absolute_difference", 0.0)),
                 )
+                component_differences = item.get("component_signed_differences")
+                if isinstance(component_differences, list) and len(component_differences) == 12:
+                    profile = matrix_component_profiles.setdefault(bone_name, {
+                        "comparison_count": 0,
+                        "max_absolute_difference_by_component": [0.0] * 12,
+                        "comparison_count_over_1e-5_by_component": [0] * 12,
+                        "sample_signed_difference_by_component": None,
+                    })
+                    profile["comparison_count"] += 1
+                    if profile["sample_signed_difference_by_component"] is None:
+                        profile["sample_signed_difference_by_component"] = [
+                            round(float(value), 12) for value in component_differences
+                        ]
+                    for component_index, value in enumerate(component_differences):
+                        absolute = abs(float(value))
+                        profile["max_absolute_difference_by_component"][component_index] = max(
+                            profile["max_absolute_difference_by_component"][component_index],
+                            absolute,
+                        )
+                        if absolute > 1e-5:
+                            profile["comparison_count_over_1e-5_by_component"][component_index] += 1
 
         palette_frequency.update(palette)
         active_frequency.update(active)
@@ -228,6 +251,28 @@ def build_crosswalk(
             "crosswalk_status_counts": dict(row["crosswalk_status_counts"]),
         }
 
+    component_labels = [
+        f"row_{index // 4 + 1}_col_{index % 4 + 1}" for index in range(12)
+    ]
+    matrix_component_profile_report = {
+        bone_name: {
+            "comparison_count": profile["comparison_count"],
+            "component_layout": "row-major 3x4; component labels use one-based row/column numbers",
+            "component_labels": component_labels,
+            "max_absolute_difference_by_component": [
+                round(value, 12)
+                for value in profile["max_absolute_difference_by_component"]
+            ],
+            "comparison_count_over_1e-5_by_component": profile[
+                "comparison_count_over_1e-5_by_component"
+            ],
+            "sample_signed_difference_by_component": profile[
+                "sample_signed_difference_by_component"
+            ],
+        }
+        for bone_name, profile in sorted(matrix_component_profiles.items())
+    }
+
     complete = sum(status_counts.get("all_model_bone_names_present_in_body_skl", 0) for _ in [0])
     report = {
         "format": FORMAT,
@@ -276,7 +321,8 @@ def build_crosswalk(
             "body_anchor_matrix_comparison_bone_frequency": dict(matrix_compared_bone_frequency),
             "body_anchor_matrix_exact_numeric_match_count": matrix_exact_match_total,
             "body_anchor_matrix_tolerance_match_totals": dict(matrix_tolerance_match_totals),
-            "body_anchor_matrix_max_absolute_difference": round(matrix_maximum_difference, 9),
+            "body_anchor_matrix_max_absolute_difference": round(matrix_maximum_difference, 12),
+            "body_anchor_matrix_component_profiles": matrix_component_profile_report,
             "body_anchor_matrix_hypothesis": (
                 "MODEL 3x4 payload compared with inverse same-name body.skl 3x4 payload; "
                 "numeric correspondence only, not transform-space/runtime/animation proof"
