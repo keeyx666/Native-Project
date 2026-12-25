@@ -151,6 +151,7 @@ public final class GameScreens implements GameShell.Renderer {
                 v -> host.languagePicker());
         if (d == null && !"settings".equals(section) && !"database".equals(section)
                 && !"mods".equals(section) && !"ml".equals(section)
+                && !"chat".equals(section)
                 && !"home/Online".equals(section + "/" + tab)
                 && !"league".equals(section) && !"majesty".equals(section)) return welcome();
         try {
@@ -164,6 +165,7 @@ public final class GameScreens implements GameShell.Renderer {
             switch (section + "/" + tab) {
                 case "home/Ikhtisar": return home();
                 case "home/Online": return onlineScreen();
+                case "chat/Dunia": return KxWorldChatScreen.build(a, ui);
                 case "players/Pemain": return playersTable();
                 case "database/Data Pack": return dataPack();
                 case "mods/Mod PES": return modPes();

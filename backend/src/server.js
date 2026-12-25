@@ -19,6 +19,7 @@ import { REGULAR_LEAGUE_ENTRY_FEE_GM, LEAGUE_PRIZE_GM, MATCH_ENTRY_FEE_GM, MATCH
 import { simulateScheduledFixture } from './online-league-simulation.mjs';
 import { makeLeagueCode, buildRoundRobinFixtures, classifyLeagueMovement, nextDivisionForMovement, seasonRewardPoints, scheduleLeagueRound, initialDivisionForNewEntrant, LEAGUE_KICKOFF_HOURS_WIB } from './online-league-management.mjs';
 import { sanitizeTeam, newNonce, normalizeGoals, normalizeMatchReport, sameReport, statRows, RANK_SORTS, liveMinute, validateLiveAction, LIVE_DELAY_MINUTES } from './online-match.mjs';
+import { normalizeChatRoom, normalizeChatBody, normalizeChatReport, isChatAccountId } from './global-chat.mjs';
 const env = process.env;
 const liveSecPerMin = Math.max(0.5, Math.min(5, Number(env.LIVE_SECONDS_PER_MINUTE) || 1.5)), liveCountdownSec = 10;
 
@@ -133,6 +134,10 @@ async function route(req, res) {
     if (req.method === 'POST' && req.url === '/v1/competitive/save/validate') return await validateCompetitiveSave(req, res);
     if (req.method === 'POST' && req.url === '/v1/notifications/push/register') return await registerPushDevice(req,res);
     if (req.method === 'DELETE' && req.url === '/v1/notifications/push/register') return await unregisterPushDevice(req,res);
+    if (req.method === 'GET' && req.url.startsWith('/v1/chat/messages')) return await chatMessages(req,res);
+    if (req.method === 'POST' && req.url === '/v1/chat/messages') return await chatSend(req,res);
+    if (req.method === 'POST' && req.url === '/v1/chat/reports') return await chatReport(req,res);
+    if (req.method === 'POST' && req.url === '/v1/chat/blocks') return await chatBlock(req,res);
     if (req.method === 'GET' && req.url === '/v1/online/catalog/clubs') return await onlineCatalogClubs(req,res);
     if (req.method === 'GET' && req.url.startsWith('/v1/online/catalog/players')) return await onlineCatalogPlayers(req,res);
     if (req.method === 'GET' && req.url === '/v1/online/all-rank/profile') return await getAllRankProfile(req,res);
@@ -1963,6 +1968,78 @@ async function unregisterPushDevice(req,res) {
   if(!isString(token,4096)) return send(res,400,{error:'invalid_push_token'});
   await pool.query(`UPDATE push_device_tokens SET active=false,updated_at=now() WHERE account_id=$1 AND token_hash=$2`,[account.id,sha(token)]);
   return send(res,200,{unregistered:true});
+}
+
+async function chatMessages(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const url=new URL(req.url,'http://localhost');
+  const room=normalizeChatRoom(url.searchParams.get('room') || 'global');
+  if(!room) return send(res,400,{error:'invalid_chat_room'});
+  const afterRaw=url.searchParams.get('after_id') || '0';
+  if(!/^\\d{1,15}$/.test(afterRaw)) return send(res,400,{error:'invalid_chat_cursor'});
+  const afterId=Number(afterRaw);
+  const limit=clampInt(url.searchParams.get('limit'),50,1,100);
+  const fields=`m.id,m.account_id AS author_account_id,m.room_key,m.body,m.created_at,
+    'Player-'||upper(substr(replace(m.account_id::text,'-',''),1,6)) AS author_name`;
+  const visibility=`m.room_key=$1 AND m.deleted_at IS NULL
+    AND NOT EXISTS(SELECT 1 FROM global_chat_blocks b WHERE b.account_id=$2 AND b.blocked_account_id=m.account_id)`;
+  const q=afterId>0
+    ? await pool.query(`SELECT ${fields} FROM global_chat_messages m WHERE ${visibility} AND m.id>$3 ORDER BY m.id ASC LIMIT $4`,[room,account.id,afterId,limit])
+    : await pool.query(`SELECT * FROM (SELECT ${fields} FROM global_chat_messages m WHERE ${visibility} ORDER BY m.id DESC LIMIT $3) latest ORDER BY id ASC`,[room,account.id,limit]);
+  return send(res,200,{room,messages:q.rows,server_time:new Date().toISOString()});
+}
+
+async function chatSend(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const input=await body(req), room=normalizeChatRoom(input.room || 'global'), message=normalizeChatBody(input.body);
+  if(!room) return send(res,400,{error:'invalid_chat_room'});
+  if(!message) return send(res,400,{error:'invalid_chat_message'});
+  const client=await pool.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('SELECT pg_advisory_xact_lock(hashtextextended($1,0))',[account.id]);
+    const muted=await client.query('SELECT muted_until FROM global_chat_mutes WHERE account_id=$1 AND muted_until>now()',[account.id]);
+    if(muted.rowCount) { await client.query('ROLLBACK'); return send(res,403,{error:'chat_muted',muted_until:muted.rows[0].muted_until}); }
+    const recent=await client.query(`SELECT count(*)::int AS count FROM global_chat_messages
+      WHERE account_id=$1 AND created_at>now()-interval '10 seconds'`,[account.id]);
+    if(Number(recent.rows[0]?.count||0)>=4) {
+      await client.query('ROLLBACK');
+      return send(res,429,{error:'chat_rate_limited',retry_after_seconds:10});
+    }
+    const inserted=await client.query(`INSERT INTO global_chat_messages(account_id,room_key,body)
+      VALUES($1,$2,$3) RETURNING id,account_id AS author_account_id,room_key,body,created_at,
+      'Player-'||upper(substr(replace(account_id::text,'-',''),1,6)) AS author_name`,[account.id,room,message]);
+    await client.query('COMMIT');
+    return send(res,201,{message:inserted.rows[0]});
+  } catch(error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally { client.release(); }
+}
+
+async function chatReport(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const input=await body(req), messageId=Number(input.message_id), reason=normalizeChatReport(input.reason);
+  const details=typeof input.details==='string'?input.details.trim():'';
+  if(!Number.isSafeInteger(messageId)||messageId<1||!reason||details.length>300)
+    return send(res,400,{error:'invalid_chat_report'});
+  const message=await pool.query('SELECT account_id FROM global_chat_messages WHERE id=$1 AND deleted_at IS NULL',[messageId]);
+  if(!message.rowCount) return send(res,404,{error:'message_not_found'});
+  if(message.rows[0].account_id===account.id) return send(res,400,{error:'cannot_report_own_message'});
+  const reported=await pool.query(`INSERT INTO global_chat_reports(reporter_account_id,message_id,reason,details)
+    VALUES($1,$2,$3,$4) ON CONFLICT(reporter_account_id,message_id) DO NOTHING RETURNING id`,
+    [account.id,messageId,reason,details]);
+  if(!reported.rowCount) return send(res,409,{error:'already_reported'});
+  return send(res,201,{reported:true,report_id:reported.rows[0].id});
+}
+
+async function chatBlock(req,res) {
+  const account=await authenticatedAccount(req); if(!account) return send(res,401,{error:'unauthorized'});
+  const input=await body(req), target=input.blocked_account_id;
+  if(!isChatAccountId(target)||target===account.id) return send(res,400,{error:'invalid_chat_block'});
+  await pool.query(`INSERT INTO global_chat_blocks(account_id,blocked_account_id)
+    VALUES($1,$2) ON CONFLICT(account_id,blocked_account_id) DO NOTHING`,[account.id,target]);
+  return send(res,200,{blocked:true});
 }
 
 async function authenticatedAccount(req) {

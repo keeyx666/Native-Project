@@ -56,6 +56,7 @@ public final class GameShell {
             {"ml", "X Legacy", "trophy"},
             {"league", "X League", "trophy"},
             {"majesty", "X Majesty", "starf"},
+            {"chat", "World Chat", "home"},
             {"players", "Pemain", "person"},
             {"database", "Database", "open"},
             {"mods", "Mod & Aset", "editor"},
@@ -75,6 +76,7 @@ public final class GameShell {
             {"ml", "X Legacy", "trophy"},
             {"league", "X League", "trophy"},
             {"majesty", "X Majesty", "starf"},
+            {"chat", "World Chat", "home"},
             {"players", "Pemain", "person"},
             {"database", "Database", "open"},
             {"mods", "Mod & Aset", "editor"},
@@ -434,6 +436,7 @@ public final class GameShell {
             case "tactics": return new String[]{"Taktik"};
             case "home": return new String[]{"Ikhtisar", "Online"};
             case "mode-select": return new String[]{"Pilih Dunia"};
+            case "chat": return new String[]{"Dunia"};
             case "players": return new String[]{"Pemain"};
             case "hist": return new String[]{"Riwayat", "Penghargaan"};
             case "ml": return KxMasterLeague.tabs();
