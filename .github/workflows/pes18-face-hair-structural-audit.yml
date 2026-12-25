@@ -233,6 +233,7 @@ jobs:
             --facebonepoint work/facebonepoint.bin \
             --manifest reports/dt32-common-face-models/facebonepoint-source.json \
             --face-model reports/dt36-cpk-map/sample-face-assets/100117/face_high_x360.model \
+            --common-face-model work/common-face-models/faceHi.model \
             --output-json reports/dt36-cpk-map/player-100117-facebonepoint-crosscheck.json
 
       - name: Candidate-only CPU rest-pose skinning audit on original player 100117 Face MODEL
