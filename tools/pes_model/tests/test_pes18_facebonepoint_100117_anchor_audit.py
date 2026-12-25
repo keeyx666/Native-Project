@@ -4,7 +4,9 @@ import unittest
 
 from tools.pes_model.pes18_facebonepoint_100117_anchor_audit import (
     FaceBonePointAuditError,
+    crosscheck_head_stream_pairing,
     crosscheck_named_points,
+    decode_common_facehi_wesys,
     decode_facebonepoint_wesys,
     parse_facebonepoint_payload,
 )
@@ -59,6 +61,43 @@ class FaceBonePoint100117AnchorAuditTests(unittest.TestCase):
     def test_decodes_strict_wesys_wrapper(self):
         payload = make_payload()
         self.assertEqual(decode_facebonepoint_wesys(wrap_wesys(payload)), payload)
+
+    def test_decodes_strict_common_facehi_wesys_wrapper(self):
+        payload = make_payload()
+        self.assertEqual(decode_common_facehi_wesys(wrap_wesys(payload)), payload)
+
+    def test_head_stream_candidate_pairing_beats_random_control_without_claiming_semantics(self):
+        source_positions = [
+            (float(index), float(index * index), float(index % 3))
+            for index in range(20)
+        ]
+        target_positions = [
+            (x + 0.01, y - 0.02, z + 0.03)
+            for x, y, z in source_positions
+        ]
+        indices = list(range(20))
+        report = crosscheck_head_stream_pairing(
+            indices, indices, source_positions, target_positions,
+            seed=2026, iterations=1000,
+        )
+        self.assertTrue(report["candidate_stream_a_source_domain"]["all_indices_in_range"])
+        self.assertTrue(report["candidate_stream_c_target_domain"]["all_indices_in_range"])
+        self.assertEqual(report["candidate_stream_a_source_domain"]["unique_index_count"], 20)
+        self.assertEqual(report["candidate_stream_c_target_domain"]["unique_index_count"], 20)
+        self.assertLess(
+            report["paired_position_distance_in_raw_model_space"]["rms"],
+            report["random_permutation_control"]["median_rms"],
+        )
+        self.assertTrue(report["candidate_pairing_beats_all_random_controls"])
+        self.assertFalse(report["semantics_verified"])
+
+    def test_head_stream_candidate_pairing_rejects_out_of_range_indices(self):
+        with self.assertRaisesRegex(FaceBonePointAuditError, "common FACE mesh-0 range"):
+            crosscheck_head_stream_pairing(
+                [2], [0],
+                [(0.0, 0.0, 0.0), (1.0, 0.0, 0.0)],
+                [(0.0, 0.0, 0.0)],
+            )
 
     def test_rejects_wesys_declared_length_mismatch(self):
         raw = bytearray(wrap_wesys(make_payload()))
