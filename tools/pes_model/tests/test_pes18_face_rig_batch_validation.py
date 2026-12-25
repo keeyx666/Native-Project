@@ -1,10 +1,11 @@
+import json
 import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT))
+PROJECT_ROOT = Path(__file__).resolve().parents[3]
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pes18_face_rig_batch_validation import (
     REFERENCE_COMMIT, REFERENCE_BLOB, parse_reference_source, validate_candidate
 )
@@ -39,33 +40,34 @@ for (name, renderParent, directionVector) in [
         self.assertEqual(parsed["render_parents"]["sk_head"], "sk_neck")
         self.assertEqual(parsed["render_parents"]["skf_eye_l"], "skf_glabella")
 
-    def test_candidate_parent_mismatches_are_not_promoted(self):
-        candidate = {
-            "face_bone_count": 40,
-            "nodes": [
-                {"name":"skf_jaw","render_parent":"sk_neck","render_parent_source":"PES2018 PesSkeletonData.py"},
-                {"name":"sk_neck","render_parent":None,"render_parent_source":"PES2018 PesSkeletonData.py"},
-                {"name":"skf_eye_l","render_parent":"sk_neck","render_parent_source":"PES2018 PesSkeletonData.py","reference_position":[0,0,0]},
-                {"name":"skf_eye_r","render_parent":"sk_neck","render_parent_source":"PES2018 PesSkeletonData.py","reference_position":[0,0,0]},
-                {"name":"sk_belly","render_parent":None,"render_parent_source":"Body Global body.skl","body_global_record":{"body_skl_index":0}},
-                {"name":"sk_shoulder_l","render_parent":"sk_neck","render_parent_source":"Body Global body.skl","body_global_record":{"body_skl_index":1}},
-                {"name":"sk_shoulder_r","render_parent":"sk_neck","render_parent_source":"Body Global body.skl","body_global_record":{"body_skl_index":2}},
-            ]
-        }
+    def test_candidate_parent_mismatch_is_not_promoted(self):
+        candidate_path = PROJECT_ROOT / "assets/pes18-x360-model-audit/face-hybrid-render-hierarchy-candidate.json"
+        candidate = json.loads(candidate_path.read_text(encoding="utf-8"))
+        by_name = {row["name"]: row for row in candidate["nodes"]}
         reference = {
-            "render_parents":{"skf_jaw":"sk_head","sk_neck":None,"skf_eye_l":"skf_glabella","skf_eye_r":"skf_glabella"},
-            "positions":{"skf_eye_l":[0,0,0],"skf_eye_r":[0,0,0]},
-            "source_bone_rows":2,"source_face_rows":3
+            "render_parents": {
+                row["name"]: row["render_parent"]
+                for row in candidate["nodes"]
+                if row["render_parent_source"] == "PES2018 PesSkeletonData.py"
+            },
+            "positions": {
+                name: by_name[name]["reference_position"]
+                for name in ("skf_eye_l", "skf_eye_r")
+            },
+            "source_bone_rows": 20,
+            "source_face_rows": 20,
         }
-        body = {
-            "sk_belly":{"index":0,"parent_index":-1},
-            "sk_shoulder_l":{"index":1,"parent_index":-1},
-            "sk_shoulder_r":{"index":2,"parent_index":-1},
+        body_by_name = {
+            "sk_belly": {"name":"sk_belly","index":0,"parent_index":-1},
+            "sk_chest": {"name":"sk_chest","index":3,"parent_index":0},
+            "sk_shoulder_l": {"name":"sk_shoulder_l","index":7,"parent_index":3},
+            "sk_shoulder_r": {"name":"sk_shoulder_r","index":8,"parent_index":3},
         }
-        body_index = {row["index"]:row for row in body.values()}
-        result = validate_candidate(candidate, reference, body, body_index)
+        body_by_index = {row["index"]:row for row in body_by_name.values()}
+        by_name["skf_jaw"]["render_parent"] = "sk_neck"
+        result = validate_candidate(candidate, reference, body_by_name, body_by_index)
         self.assertFalse(result["all_candidate_edges_match_pinned_references"])
-        self.assertGreater(result["render_parent_mismatch_count"],0)
+        self.assertGreater(result["render_parent_mismatch_count"], 0)
 
     def test_controlled_jaw_pose_changes_driver_and_descendant_world(self):
         nodes = {
