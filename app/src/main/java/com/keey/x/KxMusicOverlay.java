@@ -1894,8 +1894,8 @@ public final class KxMusicOverlay {
     private View seekRow() {
         LinearLayout r = row();
         r.setGravity(Gravity.CENTER_VERTICAL);
-        tCur = ui.single("0:00", 11.5f, ui.MUTED, false);
-        tDur = ui.single("0:00", 11.5f, ui.MUTED, false);
+        tCur = ui.single("0:00", compactPanel ? 8.5f : 11.5f, ui.MUTED, false);
+        tDur = ui.single("0:00", compactPanel ? 8.5f : 11.5f, ui.MUTED, false);
         seek = new SeekBar(a);
         seek.setMax(1000);
         tintMusicSeekBar(seek);
@@ -1911,7 +1911,7 @@ public final class KxMusicOverlay {
             }
         });
         r.addView(tCur);
-        r.addView(seek, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        r.addView(seek, new LinearLayout.LayoutParams(0, dp(compactPanel ? 24 : 32), 1f));
         r.addView(tDur);
         return r;
     }
@@ -1952,7 +1952,8 @@ public final class KxMusicOverlay {
         FrameLayout b = new FrameLayout(a);
         b.setBackground(musicSurface(primary ? ui.ACCENT : ui.PANEL2, 10, primary ? ui.ACCENT : ui.LINE));
         KxIconView v = new KxIconView(a, icon, 0xFFFFFFFF);
-        b.addView(v, new FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        int iconSize = dp(compactPanel ? 15 : 22);
+        b.addView(v, new FrameLayout.LayoutParams(iconSize, iconSize, Gravity.CENTER));
         b.setTag(v);
         return b;
     }
@@ -1973,8 +1974,10 @@ public final class KxMusicOverlay {
             MusicPlaybackService.setMuted(a, on);
             syncMute();
         });
-        muteButton.addView(muteIcon, new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.CENTER));
-        r.addView(muteButton, new LinearLayout.LayoutParams(dp(34), dp(34)));
+        int muteSize = dp(compactPanel ? 22 : 34);
+        muteButton.addView(muteIcon, new FrameLayout.LayoutParams(
+                dp(compactPanel ? 13 : 20), dp(compactPanel ? 13 : 20), Gravity.CENTER));
+        r.addView(muteButton, new LinearLayout.LayoutParams(muteSize, muteSize));
         syncMute();
         vol = new SeekBar(a);
         vol.setMax(100);
@@ -1985,13 +1988,17 @@ public final class KxMusicOverlay {
             @Override public void onStartTrackingTouch(SeekBar s) { }
             @Override public void onStopTrackingTouch(SeekBar s) { }
         });
-        r.addView(vol, new LinearLayout.LayoutParams(0, dp(32), 1f));
+        r.addView(vol, new LinearLayout.LayoutParams(0, dp(compactPanel ? 22 : 32), 1f));
         TextView eqButton = ui.design().textButton("EQ", false);
-        eqButton.setTextSize(12);
-        eqButton.setPadding(dp(9), dp(5), dp(9), dp(5));
+        eqButton.setTextSize(compactPanel ? 8.5f : 12f);
+        eqButton.setPadding(dp(compactPanel ? 4 : 9), dp(compactPanel ? 1 : 5),
+                dp(compactPanel ? 4 : 9), dp(compactPanel ? 1 : 5));
+        eqButton.setMinHeight(dp(compactPanel ? 22 : 32));
+        eqButton.setMinimumHeight(dp(compactPanel ? 22 : 32));
         eqButton.setBackground(musicSurface(ui.PANEL2, 9, ui.LINE));
         eqButton.setOnClickListener(v -> showEqualizerDialog());
-        r.addView(eqButton, new LinearLayout.LayoutParams(dp(44), dp(32)));
+        r.addView(eqButton, new LinearLayout.LayoutParams(dp(compactPanel ? 30 : 44),
+                dp(compactPanel ? 22 : 32)));
         return r;
     }
 
@@ -2205,6 +2212,11 @@ public final class KxMusicOverlay {
         search.setSingleLine(true);
         search.setHint(Lang.t("Cari lagu…"));
         search.setTextSize(compact ? 9.5f : 13);
+        if (compact) {
+            search.setMinHeight(dp(24));
+            search.setMinimumHeight(dp(24));
+            search.setPadding(dp(7), 0, dp(7), 0);
+        }
         search.setImeOptions(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH | android.view.inputmethod.EditorInfo.IME_FLAG_NO_EXTRACT_UI);
         search.setOnEditorActionListener((v, act, ev) -> {
             android.view.inputmethod.InputMethodManager im = (android.view.inputmethod.InputMethodManager) a.getSystemService(Context.INPUT_METHOD_SERVICE);
@@ -2460,8 +2472,10 @@ public final class KxMusicOverlay {
 
     private TextView smallBtn(String s) {
         TextView button = ui.design().textButton(s, false);
-        button.setTextSize(12);
-        button.setPadding(dp(8), 0, dp(8), 0);
+        button.setTextSize(compactPanel ? 8.5f : 12f);
+        button.setPadding(dp(compactPanel ? 5 : 8), 0, dp(compactPanel ? 5 : 8), 0);
+        button.setMinHeight(dp(compactPanel ? 22 : 36));
+        button.setMinimumHeight(dp(compactPanel ? 22 : 36));
         button.setBackground(musicSurface(ui.PANEL2, 10, ui.LINE));
         return button;
     }
