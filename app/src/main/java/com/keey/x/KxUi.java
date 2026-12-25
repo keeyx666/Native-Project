@@ -25,9 +25,9 @@ import android.widget.TextView;
 import java.util.Locale;
 
 /**
- * Kit tampilan KeeyX "Matchday": suasana stadion malam (biru gelap + cahaya lampu stadion berwarna klub),
- * kartu bergaya program pertandingan, tag siaran berbentuk pil, papan skor LED, lencana rating bulat.
- * Desain sendiri, tidak meniru menu game mana pun. Di mode ringan (HP kentang) semua efek dimatikan.
+ * Kit tampilan KeeyX bergaya broadcast football: panel informasi rapat, daftar seleksi tegas,
+ * papan skor dan hierarki menu ala konsol sepak bola. Palet tetap milik tema aktif KeeyX/klub.
+ * Di mode ringan semua efek visual berat dimatikan.
  */
 public final class KxUi {
     public final Activity a;
@@ -211,8 +211,8 @@ public final class KxUi {
     public GradientDrawable rect(int fill, float radiusDp, int stroke) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
-        // Sudut terukur: kontrol, chip, dan panel tidak berubah menjadi pil yang berlebihan.
-        g.setCornerRadius(dp(Math.max(4f, Math.min(radiusDp, 12f))));
+        // PES-style surfaces are disciplined and rectangular; preserve a small radius for touch affordance.
+        g.setCornerRadius(dp(Math.max(2f, Math.min(radiusDp, 8f))));
         if (stroke != 0) g.setStroke(Math.max(1, dp(1)), stroke);
         return g;
     }
@@ -228,10 +228,10 @@ public final class KxUi {
 
     /** Kartu solid navy: tanpa kaca/transparansi/gradasi dekoratif, dengan garis pemisah halus. */
     public Drawable card(int fill, float radiusDp) {
-        // Restrained surface geometry keeps the interface closer to a finished native product.
+        // Flat broadcast-console surface: dark, opaque, square-edged, with a quiet KeeyX border.
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
-        g.setCornerRadius(dp(Math.max(6f, Math.min(radiusDp, 12f))));
+        g.setCornerRadius(dp(Math.max(3f, Math.min(radiusDp, 6f))));
         g.setStroke(Math.max(1, dp(1)), KxUi.mix(LINE, BG, 0.18f));
         return g;
     }
@@ -276,8 +276,8 @@ public final class KxUi {
 
     public LinearLayout panel() {
         LinearLayout p = vbox();
-        p.setBackground(card(PANEL, 10));
-        p.setPadding(dp(14), dp(14), dp(14), dp(14));
+        p.setBackground(card(PANEL, 4));
+        p.setPadding(dp(12), dp(12), dp(12), dp(12));
         return p;
     }
 
@@ -293,7 +293,7 @@ public final class KxUi {
         mark.setBackground(rail);
         h.addView(mark, new LinearLayout.LayoutParams(dp(3), dp(13)));
 
-        TextView t = caps(title, 12.5f, BRAND ? LG_RT : MUTED);
+        TextView t = caps(title, 12.5f, BRAND ? LG_RT : ACCENT);
         t.setLetterSpacing(0.09f);
         t.setSingleLine(true);
         t.setEllipsize(TextUtils.TruncateAt.END);
@@ -407,8 +407,8 @@ public final class KxUi {
     /** Kotak statistik: label kecil, angka besar. */
     public LinearLayout stat(String label, String value, int valueColor) {
         LinearLayout s = vbox();
-        s.setBackground(card(PANEL2, 9));
-        s.setPadding(dp(12), dp(10), dp(12), dp(10));
+        s.setBackground(card(PANEL2, 4));
+        s.setPadding(dp(10), dp(8), dp(10), dp(8));
         s.addView(caps(label, 9.5f, MUTED));
         TextView v = num(value, 20, valueColor);
         v.setPadding(0, dp(6), 0, 0);
@@ -433,15 +433,15 @@ public final class KxUi {
             // A steady club accent reads more like a polished native action than a loud gradient.
             android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
             g.setColor(ACCENT);
-            g.setCornerRadius(dp(10));
+            g.setCornerRadius(dp(4));
             g.setStroke(Math.max(1, dp(1)), KxUi.mix(ACCENT, 0xFF000000, 0.18f));
             b.setBackground(g);
             b.setTextColor(0xFFFFFFFF);
         } else {
-            b.setBackground(card(BG2, 10));
+            b.setBackground(card(BG2, 4));
             b.setTextColor(TEXT);
         }
-        b.setBackground(ripple(b.getBackground(), 10));
+        b.setBackground(ripple(b.getBackground(), 4));
         return b;
     }
 
