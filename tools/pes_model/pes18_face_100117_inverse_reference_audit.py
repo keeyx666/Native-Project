@@ -521,6 +521,12 @@ def audit(face_path: Path, body_skl_path: Path, candidate_path: Path | None) -> 
             "all_shared_face_body_skl_matrices_match_inverse_candidate": (
                 body_crosswalk["all_compared_supported_bones_match_candidate"]
             ),
+            "all_seven_shared_matrix_pairs_within_5e_5": (
+                body_crosswalk["compared_bones"] == 7
+                and body_crosswalk["supported_bones"] == 7
+                and body_crosswalk["inverse_candidate_matches_within_5e_5"] == 7
+                and body_crosswalk["two_sided_product_residual_below_5e_5"]
+            ),
             "body_skl_core_skl_parent_edges_recovered": all(
                 core_parent_edges[name] is not None for name in core_names
             ),
