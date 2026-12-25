@@ -96,8 +96,10 @@ final class KxMlLineupCompare {
         LinearLayout.LayoutParams p = horizontal
                 ? new LinearLayout.LayoutParams(0, -2, weight)
                 : new LinearLayout.LayoutParams(-1, -2);
-        if (gap) p.leftMargin = ui.dp(10);
-        else if (!horizontal && gap) p.topMargin = ui.dp(10);
+        if (gap) {
+            if (horizontal) p.leftMargin = ui.dp(10);
+            else p.topMargin = ui.dp(10);
+        }
         return p;
     }
 
