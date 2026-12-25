@@ -159,3 +159,28 @@ A further read-only probe tested the seven priority bones against the candidate 
 - This rejects the simple explanation that the seven mismatches are caused only by using ASK parents instead of the known candidate render parents, or by a signed axis permutation. The render-parent hypothesis is not accepted as the answer; the 32×4 block semantics and row-to-FRIG binding remain unproven.
 
 The evidence summary is updated in `docs/phases/data/PHASE400_FACE_TRANSFORM_AND_CONTROLLED_POSE_PROBE_20261226.json`. The successful signed-axis diagnostic is still evidence-only and does not change the PHASE400 gate decision: **PARTIAL**.
+
+
+## PHASE400 continuation — X360 ASK record-stride and vector-marker hypothesis rejection (2026-12-26)
+
+This read-only cross-check used the exact pinned animation/render ASK files and all 181 restored Face GANI clips. It does not change the parser's accepted runtime semantics.
+
+### X360 ASK version-2 record boundary
+
+Both pinned X360 ASK files have version 2, 31 bone records, and 1,827 bytes. The 28-byte record interpretation is independently confirmed by all 31 relative name pointers resolving to unique, terminated ASCII bone names and by the complete parent graph remaining in range and acyclic. The computed record end is byte 876; the 32-row × 16-byte block occupies bytes 876–1387; the four-byte trailer occupies 1388–1391; and the name buffer begins at byte 1392.
+
+The 44-byte per-bone layout described in PES19/PES21 format discussions is **not compatible with these X360 files**: applying that stride/field layout produces invalid name pointers, invalid parent values, and non-finite or nonsensical position fields. Do not transplant that later-version layout into the X360 parser. This confirms the X360 28-byte record boundary; it does not assign semantics to the separate 32×4 block.
+
+### 14-byte VECTOR3 byte-7 correlation
+
+Across the 181 source clips, 1,672 dynamic 16-bit VECTOR3 channel payloads have exactly 14 bytes, and byte 7 equals the clip frame-count low byte in all 1,672 cases across 139 clips. This is retained as a byte-pattern correlation only. Byte 7 is also part of the tight-decoded second key's first half-float; it is not safe to classify it as padding or a marker.
+
+A conditional one-byte shift of only these matching records was tested against the tight decode:
+- Tight interpretation: 5,016 float components, zero non-finite values, 379 absolute values above 100.
+- Shifted interpretation: 5,016 float components, 66 non-finite values, 517 absolute values above 100.
+
+The shifted interpretation is rejected. The correlation's cause remains unresolved, so no timestamp, pad, scalar sentinel, or translation meaning is inferred from it.
+
+### Decision
+
+The accepted X360 28-byte record boundary and the rejected 44-byte / byte-shift alternatives are retained as parser-boundary evidence. The 32×4 block's mathematical meaning and row-to-FRIG binding remain unresolved; quaternion/vector/time semantics remain unaccepted; no source GANI deformation is certified. PHASE400 remains **PARTIAL**, the application playback gate remains closed, and no production asset or `main` branch is changed.

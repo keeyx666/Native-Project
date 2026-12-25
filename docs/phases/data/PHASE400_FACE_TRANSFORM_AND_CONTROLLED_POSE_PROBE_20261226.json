@@ -177,6 +177,50 @@
     "main_modified": false,
     "phase400_complete": false,
     "render_parent_hierarchy_hypothesis_resolves_ask_block": false,
-    "signed_axis_basis_resolves_ask_block": false
+    "signed_axis_basis_resolves_ask_block": false,
+    "x360_28_byte_ask_record_boundary_confirmed": true,
+    "pes19_21_44_byte_ask_layout_rejected_for_x360": true,
+    "vector_byte7_shift_hypothesis_rejected": true
+  },
+  "ask_record_layout_crosscheck": {
+    "format_version": 2,
+    "bone_count": 31,
+    "file_size_bytes": 1827,
+    "accepted_record_stride_bytes": 28,
+    "record_end_offset": 876,
+    "opaque_block": {
+      "offset": 876,
+      "row_count": 32,
+      "row_size_bytes": 16,
+      "end_offset_exclusive": 1388
+    },
+    "trailer": {
+      "offset": 1388,
+      "raw_hex": "3f800000"
+    },
+    "name_buffer_start": 1392,
+    "accepted_layout_evidence": "All 31 relative name pointers resolve to unique terminated ASCII names; parent indices remain in range and acyclic.",
+    "rejected_later_layout": {
+      "record_stride_bytes": 44,
+      "source_family": "PES19/PES21",
+      "reason": "invalid relative name pointers, invalid parent values, and nonsensical/non-finite position fields on both pinned X360 files."
+    }
+  },
+  "vector_byte7_correlation_crosscheck": {
+    "dynamic_vector3_16bit_payloads_14_bytes": 1672,
+    "clips_with_matching_records": 139,
+    "byte7_equals_frame_count_low_byte": 1672,
+    "interpretation": "unresolved byte-pattern correlation; byte 7 remains part of the tight-decoded second key's first half-float",
+    "tight_decode": {
+      "component_count": 5016,
+      "nonfinite_count": 0,
+      "absolute_values_gt_100": 379
+    },
+    "conditional_byte_shift": {
+      "component_count": 5016,
+      "nonfinite_count": 66,
+      "absolute_values_gt_100": 517
+    },
+    "decision": "one-byte shift rejected; no timestamp/padding/sentinel/translation semantics inferred"
   }
 }
