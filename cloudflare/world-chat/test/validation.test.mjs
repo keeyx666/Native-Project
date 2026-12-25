@@ -37,6 +37,7 @@ test("integer configuration is clamped and invalid input falls back", () => {
   assert.equal(clampInt("500", 50, 1, 100), 100);
   assert.equal(clampInt("-3", 50, 1, 100), 1);
   assert.equal(clampInt("invalid", 50, 1, 100), 50);
+  assert.equal(clampInt(null, 50, 1, 100), 50);
 });
 
 test("email input is normalized and validated", () => {
