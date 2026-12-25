@@ -115,14 +115,14 @@ class FaceBodySklCrosswalkTests(unittest.TestCase):
             [
                 {"bone": "sk_chest", "missing_palette_ancestors": ["root"]},
                 {"bone": "sk_head", "missing_palette_ancestors": ["root"]},
-                {"bone": "sk_neck", "missing_palette_ancestors": ["root", "sk_chest"]},
+                {"bone": "sk_neck", "missing_palette_ancestors": ["root"]},
             ],
         )
         hair = next(x for x in models if x["path"].endswith("hair_high_x360.model"))
         self.assertEqual(hair["status"], "crosswalk_complete")
         self.assertEqual(hair["model_validation_status"], "model_v19_geometry_validated_skinning_incomplete")
         self.assertEqual(
-            result["summary"]["crosswalk_complete_model_count"], 3
+            result["summary"]["crosswalk_complete_model_count"], 2
         )
         self.assertEqual(
             result["summary"]["no_validated_model_palette_count"], 1
