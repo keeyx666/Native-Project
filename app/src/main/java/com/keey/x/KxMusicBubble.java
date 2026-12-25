@@ -364,38 +364,62 @@ public final class KxMusicBubble {
         panel = null;
     }
 
+    private KxUi sharedUi() {
+        KxUi current = KxUi.current();
+        return current;
+    }
+
     private TextView line(float sp, int color) {
-        TextView t = new TextView(c);
-        t.setTextSize(sp);
-        t.setTextColor(color);
-        t.setSingleLine(true);
-        t.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        return t;
+        KxUi ui = sharedUi();
+        if (ui != null) return ui.text("", sp, color, false);
+        TextView text = new TextView(c);
+        text.setTextSize(sp);
+        text.setTextColor(color);
+        text.setSingleLine(true);
+        text.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        return text;
     }
 
     private View ibtn(String icon, Runnable r) {
-        android.widget.FrameLayout f = new android.widget.FrameLayout(c);
-        KxIconView v = new KxIconView(c, icon, accent());
-        f.addView(v, new android.widget.FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
-        f.setTag(v);
-        f.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
-        f.setOnClickListener(x -> { r.run(); h.postDelayed(this::refresh, 300); });
-        return f;
+        android.widget.FrameLayout frame = new android.widget.FrameLayout(c);
+        KxUi ui = sharedUi();
+        if (ui != null) {
+            frame.setBackground(ui.rect(ui.PANEL2, KxDesignSystem.CONTROL_RADIUS, ui.LINE));
+        } else {
+            GradientDrawable bg = new GradientDrawable();
+            bg.setColor(0xFF18233B);
+            bg.setCornerRadius(dp(11));
+            bg.setStroke(Math.max(1, dp(1)), 0xFF2A3A5C);
+            frame.setBackground(bg);
+        }
+        KxIconView iconView = new KxIconView(c, icon, accent());
+        frame.addView(iconView, new android.widget.FrameLayout.LayoutParams(dp(22), dp(22), Gravity.CENTER));
+        frame.setTag(iconView);
+        frame.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        frame.setOnClickListener(v -> { r.run(); h.postDelayed(this::refresh, 300); });
+        return frame;
     }
 
-    private TextView btn(String t, Runnable r) {
-        TextView v = new TextView(c);
-        v.setText(t);
-        v.setTextColor(accent());
-        v.setTextSize(18);
-        v.setTypeface(Typeface.DEFAULT_BOLD);
-        v.setGravity(Gravity.CENTER);
-        v.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
-        v.setOnClickListener(x -> {
+    private TextView btn(String label, Runnable r) {
+        KxUi ui = sharedUi();
+        TextView button;
+        if (ui != null) {
+            button = ui.design().textButton(label, true);
+            button.setTextColor(accent());
+        } else {
+            button = new TextView(c);
+            button.setText(label);
+            button.setTextColor(accent());
+            button.setTextSize(18);
+            button.setTypeface(Typeface.DEFAULT_BOLD);
+            button.setGravity(Gravity.CENTER);
+        }
+        button.setLayoutParams(new LinearLayout.LayoutParams(dp(44), dp(44)));
+        button.setOnClickListener(v -> {
             r.run();
             h.postDelayed(this::refresh, 300);
         });
-        return v;
+        return button;
     }
 
     private void openApp() {
