@@ -58,14 +58,13 @@ public final class MusicPlaybackService extends Service {
     /** Posisi lagu 0..1000 untuk panel piringan di luar aplikasi. */
     static int progressPermille(){return MusicOverlayProgressPolicy.toPermille(positionMs(),durationMs());}
     public static boolean isPlaying(){MusicPlaybackService s=INSTANCE;boolean playing=false;if(s!=null){try{playing=s.player!=null&&s.prepared&&s.player.isPlaying();}catch(Exception ignored){playing=false;}}KxMusicAnimationClock.setPlaying(playing);return playing;}
-    /** Actual output selected by the active MediaPlayer (API 28+); null when not playing. */
+    /** Best available output selected by the prepared MediaPlayer (API 28+); may be null while paused. */
     public static AudioDeviceInfo routedOutputDevice() {
         MusicPlaybackService service = INSTANCE;
         if (service == null || Build.VERSION.SDK_INT < 28) return null;
         try {
             MediaPlayer active = service.player;
-            return active != null && service.prepared && active.isPlaying()
-                    ? active.getRoutedDevice() : null;
+            return active != null && service.prepared ? active.getRoutedDevice() : null;
         } catch (RuntimeException ignored) { return null; }
     }
     /** Durasi lagu sekarang (ms), -1 bila belum siap. */
