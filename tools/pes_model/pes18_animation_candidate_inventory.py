@@ -29,6 +29,7 @@ except ImportError:
     from pes18_x360_database_extract import (
         DatabaseExtractError,
         cpk_entry_absolute_range,
+        cri_cpk_file_crc32,
         decode_wesys_payload,
     )
 
