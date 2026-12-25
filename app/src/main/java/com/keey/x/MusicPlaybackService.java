@@ -477,6 +477,12 @@ public final class MusicPlaybackService extends Service {
                         android.util.Log.e("KeeyXMusic","Unable to attach Equalizer to active session "+session,e);
                     }
                 }else musicEqualizer.apply(this);
+                // Effect re-creation resets its route profile; re-read the active route
+                // so changing EQ sliders/presets while BT is connected keeps the gain.
+                try {
+                    if (Build.VERSION.SDK_INT >= 28 && player.isPlaying())
+                        applyEqualizerOutputRoute(player, player.getRoutedDevice());
+                } catch (RuntimeException ignored) { }
             }
         }
         return START_NOT_STICKY;}
