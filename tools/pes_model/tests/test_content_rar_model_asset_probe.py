@@ -56,6 +56,26 @@ class ModelAssetPathTests(unittest.TestCase):
             [110, 4, 3, 1, 0, 2],
         )
 
+    def test_inner_cpk_crc_helper_supports_direct_script_import_context(self):
+        import builtins
+        import sys
+        from unittest.mock import patch
+        from tools.pes_model.pes18_x360_database_extract import cri_cpk_file_crc32
+
+        payload = b"direct script import context"
+        expected = cri_cpk_file_crc32(payload)
+        original_import = builtins.__import__
+
+        def import_without_repo_package(name, *args, **kwargs):
+            if name == "tools.pes_model.pes18_x360_database_extract":
+                raise ModuleNotFoundError("No module named 'tools'", name="tools")
+            return original_import(name, *args, **kwargs)
+
+        sys.modules.pop("pes18_x360_database_extract", None)
+        with patch("builtins.__import__", side_effect=import_without_repo_package):
+            result = MODULE.verify_inner_cpk_file_crc(payload, expected, True)
+        self.assertEqual(result["status"], "matched")
+
     def test_inner_cpk_crc_is_fail_closed_when_enabled(self):
         from tools.pes_model.pes18_x360_database_extract import cri_cpk_file_crc32
         payload = b"face animation source bytes"
