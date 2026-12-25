@@ -2,6 +2,7 @@ package com.keey.x;
 
 import android.app.Activity;
 import android.app.Dialog;
+import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
@@ -35,38 +36,47 @@ public final class MatchReplayDialog {
     public static void show(Activity activity, MatchReplay.Recording replay) {
         if (activity == null || replay == null || replay.frames.size() < 2) return;
         Dialog dialog = new Dialog(activity, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
+        KxUi ui = new KxUi(activity, KxUi.lastColors(activity));
+        KxDesignSystem design = ui.design();
         FrameLayout root = new FrameLayout(activity);
-        root.setBackgroundColor(0xFF07111D);
+        root.setBackground(ui.pageBackground());
         FilamentMatchSceneView scene = new FilamentMatchSceneView(activity);
         root.addView(scene, new FrameLayout.LayoutParams(-1, -1));
 
         LinearLayout controls = new LinearLayout(activity);
         controls.setOrientation(LinearLayout.VERTICAL);
         controls.setPadding(dp(activity, 12), dp(activity, 10), dp(activity, 12), dp(activity, 12));
-        controls.setBackgroundColor(0xE8111D2B);
+        controls.setBackground(design.topSurface(KxUi.alpha(ui.PANEL, 0.96f),
+                KxDesignSystem.CARD_RADIUS, ui.LINE));
 
         SeekBar timeline = new SeekBar(activity);
+        if (android.os.Build.VERSION.SDK_INT >= 21) {
+            timeline.setProgressTintList(ColorStateList.valueOf(ui.ACCENT));
+            timeline.setThumbTintList(ColorStateList.valueOf(ui.ACCENT));
+            timeline.setProgressBackgroundTintList(ColorStateList.valueOf(KxUi.alpha(ui.LINE, 0.9f)));
+        }
         timeline.setMax(Math.max(1, replay.frames.size() - 1));
         timeline.setProgress(0);
         controls.addView(timeline, new LinearLayout.LayoutParams(-1, dp(activity, 34)));
 
         LinearLayout buttons = new LinearLayout(activity);
         buttons.setGravity(Gravity.CENTER_VERTICAL);
-        Button play = button(activity, "Jeda");
-        Button speed = button(activity, "1×");
-        Button camera = button(activity, "Kamera");
-        Button close = button(activity, "Tutup");
+        Button play = button(ui, "Jeda", true);
+        Button speed = button(ui, "1×", false);
+        Button camera = button(ui, "Kamera", false);
+        Button close = button(ui, "Tutup", false);
         buttons.setGravity(Gravity.CENTER);
-        int buttonWidth = dp(activity, 80);
-        buttons.addView(play, new LinearLayout.LayoutParams(buttonWidth, dp(activity, 44)));
-        buttons.addView(speed, new LinearLayout.LayoutParams(buttonWidth, dp(activity, 44)));
-        buttons.addView(camera, new LinearLayout.LayoutParams(buttonWidth, dp(activity, 44)));
-        buttons.addView(close, new LinearLayout.LayoutParams(buttonWidth, dp(activity, 44)));
+        int buttonWidth = dp(activity, 84);
+        int buttonHeight = dp(activity, KxDesignSystem.CONTROL_HEIGHT);
+        buttons.addView(play, new LinearLayout.LayoutParams(buttonWidth, buttonHeight));
+        buttons.addView(speed, new LinearLayout.LayoutParams(buttonWidth, buttonHeight));
+        buttons.addView(camera, new LinearLayout.LayoutParams(buttonWidth, buttonHeight));
+        buttons.addView(close, new LinearLayout.LayoutParams(buttonWidth, buttonHeight));
         HorizontalScrollView buttonScroll = new HorizontalScrollView(activity);
         buttonScroll.setHorizontalScrollBarEnabled(false);
         buttonScroll.setFillViewport(true);
         buttonScroll.addView(buttons, new HorizontalScrollView.LayoutParams(-2, -2));
-        controls.addView(buttonScroll, new LinearLayout.LayoutParams(-1, dp(activity, 44)));
+        controls.addView(buttonScroll, new LinearLayout.LayoutParams(-1, buttonHeight));
 
         ReplaySurface surface = new ReplaySurface(activity, replay, scene, timeline,
                 () -> play.setText("Putar"));
@@ -115,10 +125,8 @@ public final class MatchReplayDialog {
         dialog.show();
     }
 
-    private static Button button(Activity activity, String label) {
-        Button b = KxUi.overlayButton(new Button(activity));
-        b.setText(Lang.t(label));
-        return b;
+    private static Button button(KxUi ui, String label, boolean primary) {
+        return ui.design().button(label, primary);
     }
 
     private static int dp(Activity a, float value) {
