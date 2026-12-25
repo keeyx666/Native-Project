@@ -41,6 +41,8 @@ The next input must be the exact `dt13_x36.cpk` extracted from a legally obtaine
 
 The existing GitHub Release tag `leeyx-body-v11` was also checked. Its loose CPK assets include dt32–dt36 and selected dt40–dt90 files, but no standalone `dt13_x36.cpk`. The same release contains a seven-part `content.rar.part1`–`content.rar.part7` set and `content.rar.split_metadata.json`; that archive has not yet been inspected to establish whether it contains an original dt13 source. It is a possible existing-source lead, not proof that the needed CPK is present.
 
+A separate Release tag, `pes2018-reference-sources`, was also found. Its `PES2018_EXTERNAL_REFERENCE_SOURCES.md` file lists two owner-supplied shortened links labelled `PES 2018 V22` and `Game PES 2018` for base-game/version research. The document explicitly says their destinations, versions, filenames, archive formats, sizes, and hashes have not been independently verified. These are **base-game source leads, not direct CPK files**; neither link is currently evidence that an Xbox 360 `dt13_x36.cpk` is present. The short-link destinations could not be resolved by the current web retrieval path and must be verified before any download or import. Reference: https://github.com/keeyx666/Native-Project/blob/pes2018-reference-sources/docs/references/PES2018_EXTERNAL_REFERENCE_SOURCES.md.
+
 Before any parsing, record:
 
 1. The exact source filename and extraction provenance.
