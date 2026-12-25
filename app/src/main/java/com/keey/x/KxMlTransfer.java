@@ -56,9 +56,11 @@ final class KxMlTransfer {
         if (sel == null) { p.addView(table); return; }
         DisplayMetrics dm = a.getResources().getDisplayMetrics();
         boolean landscape = dm.widthPixels >= dm.heightPixels;
+        int usableWidthDp = Math.round(ml.availableContentWidthPx() / ui.density);
+        // Keep the detail panel beside the list only on genuinely wide workspaces.
+        // Phones in landscape stack it below the horizontally scrollable player list.
+        boolean sideDetail = landscape && usableWidthDp >= 880;
 
-        // Tabel tetap memiliki lebar kolom yang terbaca; portrait menggeser tabel,
-        // lalu menempatkan detail di bawahnya. Landscape mempertahankan dua panel.
         table.setMinimumWidth(ui.dp(landscape ? 620 : 760));
         HorizontalScrollView tableScroll = new HorizontalScrollView(a);
         tableScroll.setHorizontalScrollBarEnabled(true);
@@ -66,8 +68,8 @@ final class KxMlTransfer {
         tableScroll.addView(table, new FrameLayout.LayoutParams(-2, -2));
 
         LinearLayout both = new LinearLayout(a);
-        both.setOrientation(landscape ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        if (landscape) {
+        both.setOrientation(sideDetail ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        if (sideDetail) {
             both.addView(tableScroll, new LinearLayout.LayoutParams(0, -2, 1.7f));
             LinearLayout.LayoutParams dl = new LinearLayout.LayoutParams(0, -2, 1f);
             dl.leftMargin = ui.dp(10);
