@@ -75,18 +75,18 @@ The source-unit scale and coordinate basis are not proven here. The numeric delt
 - Direct DT13 workflow: `.github/workflows/pes18-dt13-animation-payload-audit.yml`
 - Row-level snapshot: `docs/phases/data/PHASE401_DT13_FACE_ASK_REST_OFFSET_AUDIT.csv`
 
-Final corrected workflow run `51791319420` completed **SUCCESS** on `KeeyX-Claude` and ran **27 tests**, including X360 v2 header/layout checks, rejection of the incompatible little-endian 44-byte PC layout, pointer-bound checks, and the committed Phase401 CSV snapshot regression. It compiled the parser, verified the direct CPK and three pinned rig payloads, parsed both raw ASK variants, generated the XYZ/pointer-span JSON/CSV, uploaded artifacts, and removed the source CPK from the runner.
+Final Phase401 workflow run `51792404990` completed **SUCCESS** on `KeeyX-Claude` and ran **27 tests**, including X360 v2 header/layout checks, rejection of the incompatible little-endian 44-byte PC layout, pointer-bound checks, raw record-tail preservation, and the committed Phase401 CSV snapshot regression. It compiled the parser, verified the direct CPK and three pinned rig payloads, parsed both raw ASK variants, generated the XYZ/raw-record/pointer-span JSON/CSV, uploaded artifacts, and removed the source CPK from the runner.
 
-Final corrected run artifact: `pes18-dt13-animation-payload-audit`, ID `17850398185`, ZIP SHA-256 `334c4249fbe5f16314441df903d71613a430a58abecd527a59bc0d1d3642a412`.
+Final run artifact: `pes18-dt13-animation-payload-audit`, ID `17851456151`, ZIP SHA-256 `0acb353943eb75fdf8e745ba28bf34553f97f31c8a281bc718a15431a35ee201`.
 
 That artifact contains:
 - `dt13-animation-payload-audit.json` — all selected DT13 payload hashes and bounded-read evidence.
 - `dt13-face-ask-rest-offset-audit.json` — 31-bone XYZ comparison and explicit closed gates.
 - `dt13-face-ask-rest-offset-audit.csv` — one row per bone; 31 rows total.
 
-The corrected committed CSV snapshot SHA-256 is `4a86206f0aa22e0a1197c2abc777818837470a5a229010d6555e3edbadf552b8`. The JSON audit from the corrected run has SHA-256 `8aa37512b5e740ecbfc05cce88fa53f78157cf444a80fa8e1304f4ebe1e2925e`; the accompanying DT13 payload inventory JSON has SHA-256 `f306c411e3d637e08784d52f7e451c3c85624e589c005c68463642751aae4b2f`.
+The committed CSV snapshot SHA-256 (LF-normalized) is `4a86206f0aa22e0a1197c2abc777818837470a5a229010d6555e3edbadf552b8`. The JSON audit from the final run has SHA-256 `01854442b60b2b05a11618280dcbb83f1dca62f7e3c703c327b07b020a3f8595`; the accompanying DT13 payload inventory JSON has SHA-256 `f306c411e3d637e08784d52f7e451c3c85624e589c005c68463642751aae4b2f`. The artifact CSV (CRLF) has SHA-256 `5dc6a4fa954be5034b9fcde6ae4748ee10816542a06aeedfbab9d2dd88017f84`.
 
-The separate raw rig source artifact from the corrected run is `pes18-dt13-face-ask-frig-source-evidence`, ID `17851310370`, ZIP SHA-256 `c769ceb8815eff01da21789c0678b9e111dbf205e911ca72ab3021d51bef2437`. It contains only the two ASK files and one FRIG file, not the CPK.
+The separate raw rig source artifact from the final run is `pes18-dt13-face-ask-frig-source-evidence`, ID `17851576566`, ZIP SHA-256 `c7eeefc5118f4aa7ae51d25a1b3164d4c74d8aa0ac40483e3b100f95174ad453`. It contains only the two ASK files and one FRIG file, not the CPK.
 
 ## Gate status
 
