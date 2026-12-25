@@ -15,7 +15,7 @@ import struct
 from pathlib import Path
 from typing import Any
 
-FORMAT = "keeyx-pes18-dt13-face-ask-rest-offset-crosswalk-v1"
+FORMAT = "keeyx-pes18-x360-ask-v2-inline-position-crosswalk-v2"
 EXPECTED_SOURCES = {
     "face_anim_skel.ask": {
         "size_bytes": 1827,
@@ -42,13 +42,15 @@ PARENT_INDEX = {name: 0 for name in BONE_NAMES[1:]}
 PARENT_INDEX.update({"skf_lip_b_l": 1, "skf_lip_b_r": 1, "skf_lip_b_c": 1})
 PARENT_NAME = {0: "skf_head", 1: "skf_jaw"}
 
+HEADER_SIZE = 0x30
 RECORD_START = 0x30
 RECORD_STRIDE = 28
 RECORD_COUNT = 31
 DATA_END_OFFSET = 0x14
 ROOT_PARENT_OFFSET = 0x18
+NAME_OFFSET_GAP = 0x14
 EXPECTED_DATA_END = 0x55C
-NAME_START = 0x570
+EXPECTED_NAME_START = 0x570
 
 
 class AskProbeError(ValueError):
@@ -59,114 +61,137 @@ def sha256(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def read_name_table(data: bytes) -> list[str]:
+def read_name_table(data: bytes, name_start: int) -> list[str]:
     names = []
-    pos = NAME_START
+    pos = name_start
     for _ in range(RECORD_COUNT):
-        end = data.find(b"\0", pos)
+        end = data.find(b"\\0", pos)
         if end < 0:
-            raise AskProbeError("truncated ASK bone-name string table")
+            raise AskProbeError("truncated X360 ASK bone-name string table")
         try:
             name = data[pos:end].decode("ascii")
         except UnicodeDecodeError as exc:
-            raise AskProbeError("non-ASCII ASK bone name") from exc
+            raise AskProbeError("non-ASCII X360 ASK bone name") from exc
         if not name:
-            raise AskProbeError("empty ASK bone name")
+            raise AskProbeError("empty X360 ASK bone name")
         names.append(name)
         pos = end + 1
     if pos != len(data) or tuple(names) != BONE_NAMES:
-        raise AskProbeError("ASK bone-name table differs from the pinned 31-name Phase399 contract")
+        raise AskProbeError("X360 ASK name table differs from the pinned 31-name Phase399 contract")
     return names
 
 
 def parse_ask_payload(data: bytes, variant: str) -> dict[str, Any]:
+    """Parse the hash-pinned PES2018 X360 ASK v2 layout, not the LE 44-byte PC layout."""
     if len(data) != 1827:
-        raise AskProbeError(f"{variant}: unexpected ASK size {len(data)}")
-    version, count = struct.unpack_from(">II", data, 0)
-    data_end = struct.unpack_from(">I", data, DATA_END_OFFSET)[0]
-    root_parent = struct.unpack_from(">I", data, ROOT_PARENT_OFFSET)[0]
-    if version != 2 or count != RECORD_COUNT:
-        raise AskProbeError(f"{variant}: expected ASK v2 with 31 bones")
-    if data_end != EXPECTED_DATA_END or data_end + 20 != NAME_START:
-        raise AskProbeError(f"{variant}: unsupported auxiliary/name-table boundary")
-    if root_parent != 0xFFFFFFFF:
-        raise AskProbeError(f"{variant}: root parent sentinel is not -1")
+        raise AskProbeError(f"{variant}: unexpected X360 ASK size {len(data)}")
 
-    names = read_name_table(data)
+    header = struct.unpack_from(">12I", data, 0)
+    version, count = header[0], header[1]
+    data_end = header[5]
+    root_parent = header[6]
+    if version != 2 or count != RECORD_COUNT:
+        raise AskProbeError(f"{variant}: expected big-endian X360 ASK v2 with 31 bones")
+    if header[2:5] != (0, 0, 0) or header[7:] != (0, 0, 0, 0, 0):
+        raise AskProbeError(f"{variant}: X360 ASK reserved header fields changed")
+    if data_end != EXPECTED_DATA_END or root_parent != 0xFFFFFFFF:
+        raise AskProbeError(f"{variant}: X360 ASK data-end/root-parent header mismatch")
+
+    name_start = data_end + NAME_OFFSET_GAP
+    if name_start != EXPECTED_NAME_START or name_start >= len(data):
+        raise AskProbeError(f"{variant}: X360 ASK name-table boundary changed")
+    names = read_name_table(data, name_start)
+
     table_end = RECORD_START + RECORD_COUNT * RECORD_STRIDE
     if table_end > data_end:
-        raise AskProbeError(f"{variant}: ASK record table overlaps auxiliary data")
+        raise AskProbeError(f"{variant}: X360 ASK 28-byte record table overlaps pointer data")
+    if table_end != 0x394:
+        raise AskProbeError(f"{variant}: unexpected X360 ASK record-table end")
 
     rows = []
     child_pointers = []
     for row_index in range(RECORD_COUNT):
         offset = RECORD_START + row_index * RECORD_STRIDE
-        pointer, parent, x, y, z, tail_a, tail_b = struct.unpack_from(">II3fII", data, offset)
+        pointer, record_parent, x, y, z, tail_a, tail_b = struct.unpack_from(">II3fII", data, offset)
         vector = [float(x), float(y), float(z)]
         if not all(math.isfinite(value) for value in vector):
-            raise AskProbeError(f"{variant}: non-finite XYZ rest offset in record {row_index}")
+            raise AskProbeError(f"{variant}: non-finite inline position XYZ in record {row_index}")
 
-        if row_index < 30:
+        if row_index < RECORD_COUNT - 1:
             bone_index = row_index + 1
             name = names[bone_index]
             expected_parent = PARENT_INDEX[name]
-            if parent != expected_parent:
+            if record_parent != expected_parent:
                 raise AskProbeError(
-                    f"{variant}: {name} parent {parent} does not match Phase399 parent {expected_parent}"
+                    f"{variant}: {name} parent field {record_parent} does not match Phase399 parent {expected_parent}"
                 )
-            if pointer <= 0 or pointer >= data_end:
-                raise AskProbeError(f"{variant}: invalid auxiliary data pointer for {name}")
+            if not table_end <= pointer < data_end:
+                raise AskProbeError(f"{variant}: invalid pointer target for {name}")
             child_pointers.append(pointer)
+            parent_index = record_parent
         else:
             bone_index, name = 0, names[0]
-            if pointer != 0 or vector != [0.0, 0.0, 0.0]:
-                raise AskProbeError(f"{variant}: unexpected root record pointer/XYZ")
-            # The root parent is stored in the header sentinel, not the record parent word.
-            parent = -1
+            if pointer != 0 or record_parent != 0 or vector != [0.0, 0.0, 0.0]:
+                raise AskProbeError(f"{variant}: X360 ASK root record pointer/parent/position changed")
+            # Root parent is stored in the big-endian header sentinel, not the root record.
+            parent_index = -1
 
         rows.append({
             "bone_index": bone_index,
             "bone_name": name,
-            "parent_index": parent,
-            "parent_name": None if parent < 0 else PARENT_NAME[parent],
+            "record_parent_field": record_parent,
+            "parent_index": parent_index,
+            "parent_name": None if parent_index < 0 else PARENT_NAME[parent_index],
             "rest_offset_xyz": vector,
             "rest_offset_raw_hex": data[offset + 8:offset + 20].hex(),
+            "record_tail_u32_be": [tail_a, tail_b],
             "record_tail_hex": data[offset + 20:offset + 28].hex(),
-            "auxiliary_data_offset": pointer or None,
+            "pointer_target_offset": pointer or None,
         })
 
     if any(left <= right for left, right in zip(child_pointers, child_pointers[1:])):
-        raise AskProbeError(f"{variant}: child auxiliary offsets are not strictly descending")
-    if child_pointers[-1] < table_end:
-        raise AskProbeError(f"{variant}: auxiliary region overlaps ASK records")
+        raise AskProbeError(f"{variant}: X360 ASK pointer targets are not strictly descending")
+    if not child_pointers or child_pointers[-1] <= table_end or child_pointers[0] >= data_end:
+        raise AskProbeError(f"{variant}: X360 ASK pointer-target region is outside its bounds")
 
-    for index, row in enumerate(rows[:30]):
-        start = child_pointers[index]
-        end = data_end if index == 0 else child_pointers[index - 1]
-        if end <= start:
-            raise AskProbeError(f"{variant}: invalid auxiliary block for {row['bone_name']}")
-        block = data[start:end]
-        row["auxiliary_data_range"] = [start, end]
-        row["auxiliary_data_size"] = len(block)
-        row["auxiliary_data_sha256"] = sha256(block)
+    # Pointer-delimited byte spans are retained as opaque data. The pointer field's
+    # precise runtime semantics are not inferred from the offset pattern alone.
+    for index, row in enumerate(rows[:RECORD_COUNT - 1]):
+        span_start = child_pointers[index]
+        span_end = data_end if index == 0 else child_pointers[index - 1]
+        if span_end <= span_start or span_end > data_end:
+            raise AskProbeError(f"{variant}: invalid pointer-delimited span for {row['bone_name']}")
+        span = data[span_start:span_end]
+        row["pointer_span_range"] = [span_start, span_end]
+        row["pointer_span_size_bytes"] = len(span)
+        row["pointer_span_sha256"] = sha256(span)
     rows[-1].update({
-        "auxiliary_data_range": None,
-        "auxiliary_data_size": 0,
-        "auxiliary_data_sha256": None,
+        "pointer_span_range": None,
+        "pointer_span_size_bytes": 0,
+        "pointer_span_sha256": None,
     })
 
     return {
         "variant": variant,
+        "format_variant": "PES2018_X360_big_endian_v2",
         "source_size_bytes": len(data),
         "source_sha256": sha256(data),
         "version": version,
         "bone_count": count,
-        "record_table": {"offset": RECORD_START, "stride": RECORD_STRIDE, "count": RECORD_COUNT, "end": table_end},
-        "auxiliary_data_end_offset": data_end,
+        "header_size_bytes": HEADER_SIZE,
+        "header_byte_order": "big_endian",
+        "record_table": {
+            "offset": RECORD_START, "stride": RECORD_STRIDE,
+            "count": RECORD_COUNT, "end": table_end,
+        },
+        "pointer_data_end_offset": data_end,
+        "pointer_target_count": len(child_pointers),
+        "pointer_targets_strictly_descending": True,
         "root_parent_sentinel": -1,
-        "bone_names_offset": NAME_START,
-        "record_order": "ASK bone indices 1..30 followed by root index 0",
-        "record_to_name_parent_crosscheck": True,
+        "bone_names_offset": name_start,
+        "bone_name_table_end": len(data),
+        "record_order": "child bone indices 1..30 followed by the root record for bone index 0",
+        "record_name_parent_crosscheck": True,
         "bones": rows,
     }
 
@@ -204,10 +229,10 @@ def audit_face_ask_paths(anim_path: Path, render_path: Path) -> dict[str, Any]:
             "render_rest_offset_xyz": r["rest_offset_xyz"],
             "render_minus_anim_delta_xyz": delta,
             "delta_length_source_units": distance,
-            "anim_auxiliary_data_size": a["auxiliary_data_size"],
-            "render_auxiliary_data_size": r["auxiliary_data_size"],
-            "anim_auxiliary_data_sha256": a["auxiliary_data_sha256"],
-            "render_auxiliary_data_sha256": r["auxiliary_data_sha256"],
+            "anim_pointer_span_size_bytes": a["pointer_span_size_bytes"],
+            "render_pointer_span_size_bytes": r["pointer_span_size_bytes"],
+            "anim_pointer_span_sha256": a["pointer_span_sha256"],
+            "render_pointer_span_sha256": r["pointer_span_sha256"],
         }
         comparisons.append(row)
         if distance > 1e-9:
@@ -234,11 +259,11 @@ def audit_face_ask_paths(anim_path: Path, render_path: Path) -> dict[str, Any]:
         "bones": comparisons,
         "gates": {
             "pinned_ask_payloads_verified": True,
-            "ask_v2_record_layout_validated_for_pinned_sources": True,
+            "x360_big_endian_v2_header_and_record_layout_validated": True,
             "ask_name_order_and_parent_relationships_crosschecked": True,
             "full_xyz_rest_offset_vectors_extracted": True,
             "animation_render_ask_offset_differences_identified": True,
-            "auxiliary_rotation_payloads_semantically_decoded": False,
+            "pointer_delimited_data_semantics_decoded": False,
             "full_3d_rest_orientation_verified": False,
             "bind_matrices_verified": False,
             "coordinate_basis_and_engine_units_verified": False,
@@ -249,8 +274,9 @@ def audit_face_ask_paths(anim_path: Path, render_path: Path) -> dict[str, Any]:
             "production_asset_approved": False,
         },
         "limitations": [
-            "The three inline float32 fields are preserved as an ASK rest-offset XYZ vector; coordinate basis and engine-unit interpretation remain unverified.",
-            "Variable-sized per-bone auxiliary payload blocks are bounded and SHA-256 hashed only; they are not decoded as quaternions, matrices, or bind transforms.",
+            "The three inline big-endian float32 fields are preserved as the X360 ASK local-position/rest-offset XYZ vector; coordinate basis and engine-unit interpretation remain unverified.",
+            "The X360 v2 file layout is a 0x30-byte big-endian header followed by 31 28-byte records and a trailing ordered name table; this is not the little-endian 44-byte PES19/21 PC reader layout.",
+            "The 30 record pointers define bounded pointer-delimited byte spans; these spans are SHA-256 hashed only and are not asserted to be standalone bones, quaternions, matrices, or bind transforms.",
             "The root parent sentinel is stored in the ASK header; its per-record auxiliary pointer is zero.",
             "No vector is treated as an X360 face-mesh bind matrix.",
             "No real face-mesh skinning, renderer hierarchy, runtime timing, or production asset approval is established.",
@@ -262,8 +288,8 @@ def write_csv(path: Path, report: dict[str, Any]) -> None:
     fields = [
         "bone_index", "bone_name", "parent_index", "anim_x", "anim_y", "anim_z",
         "render_x", "render_y", "render_z", "delta_x", "delta_y", "delta_z",
-        "delta_length_source_units", "anim_auxiliary_data_size", "render_auxiliary_data_size",
-        "anim_auxiliary_data_sha256", "render_auxiliary_data_sha256",
+        "delta_length_source_units", "anim_pointer_span_size_bytes", "render_pointer_span_size_bytes",
+        "anim_pointer_span_sha256", "render_pointer_span_sha256",
     ]
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("w", encoding="utf-8", newline="") as stream:
