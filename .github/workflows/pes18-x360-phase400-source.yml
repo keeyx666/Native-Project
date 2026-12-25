@@ -1,3 +1,4 @@
+# Re-run PHASE400/401/402 against the PHASE403 checkpoint HEAD; parser/source paths are unchanged.
 name: PES18 X360 PHASE400 DT13 source restore
 
 on:

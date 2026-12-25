@@ -1,3 +1,21 @@
+# KeeyX Native — Latest checkpoint 25 December 2026: PHASE402 complete, PHASE403 candidate-only 100117 audit
+
+- Repository: `keeyx666/Native-Project`; work branch only: `KeeyX-Update`. Never modify, merge, or checkout `main`; last confirmed main SHA remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+- Latest implementation commit at this checkpoint: `a2c4bdce1c16bbee601ef07ea0d9bacdca20ff35`.
+- PHASE400/401/402 source workflow run #21 / `51797260442`: **SUCCESS** at source-equivalent commit `9764c677a34f6f6453978767657be6765da89714`. It verified all 181 GANI source hashes, 181/181 per-clip summary reconciliation, 10,679 channels and 204,080 keys; details and raw-marker accounting are in PHASE402.
+- PHASE401: 31 XYZ rest-offset vectors compared; 28 exact; three lower-lip X/Y differences retained (`skf_lip_b_l`, `skf_lip_b_r`, `skf_lip_b_c`); Z equal. These are not full bind matrices.
+- PHASE403 workflow run #33 / `51799006094`: **SUCCESS** on `a2c4bdce...`; candidate CPU report artifact `17854191224`, ZIP SHA-256 `dfb8848f029698b20aa3e9d5bde4bbbaba0d02d5d0d643bbfb03f5851799d67b`. Original player100117 FACE model wrapper SHA `c33bfb9ba6da6796343df14ae53f6cc4b177b7ec06bcea1b10ddd37f322afa29`; decoded MODEL SHA `a529184c1d0b1c6952424307c2476e8a752db57cc3261f8b84f5855a363917f7`. 38 names/38 matrices, 4 skinned meshes, 2,178 vertices, groups 33/9/9/8. Actual source weights and indices resolved; candidate-only CPU rest-pose maximum vertex drift (2.036350689849087 \times 10^{-6}). The result is algebraic/candidate-only; it is not independent bind or runtime proof.
+- PHASE403 important blocker: the seven same-name MODEL/body.skl matrix comparisons have zero numeric matches at tolerance (10^{-5}), max absolute difference 3.24069805; `sk_belly` is missing from the actual Face palette ancestor set. The candidate hierarchy is sourced from other player samples and public render-parent reference, not proven for100117. See `docs/phases/PHASE403_PES18_PLAYER100117_FACE_BIND_RENDERER_SKINNING_EVIDENCE_RECONCILIATION.md`.
+- Native unit tests #3457 / run `51799006069`: **SUCCESS** on `a2c4bdce...` — JVM tests, PESDB tooling tests, Debug APK compile, cloud .Xsave validation, backend syntax and All Rank contracts pass.
+- Production gates remain **CLOSED**: independent full bind transform space, engine basis/orientation, 100117 renderer parenting, animation/weight deformation in the actual runtime, interpolation/timing and production approval are not yet validated. Never label skinning production-complete.
+- The PHASE400/401/402 source workflow has already passed at `9764c677...`; this checkpoint also touches its workflow YAML to trigger a fresh replay at the new documentation HEAD. Record that fresh run ID/result below once complete.
+- All work remains on `KeeyX-Update`; `main` has not been checked out or modified.
+
+## Resume instructions
+
+Continue from the latest `KeeyX-Update` HEAD. First verify the Phase400 source workflow replay triggered by the checkpoint commit and Native CI. Then continue only with independent 100117 bind/renderer-parent/coordinate-basis evidence and a true runtime deformation comparison. Do not repeat PHASE396–402 extraction or the already completed Phase403 candidate-only probe.
+
+
 # KeeyX Native — Checkpoint 25 December 2026: Phase401 ASK XYZ audit integrated
 
 - Repository: `keeyx666/Native-Project`; work branch: `KeeyX-Update`. Do not modify `main`; main baseline remains `bdd0a09a88b1a693df15076ee48631c45f6a3367`.

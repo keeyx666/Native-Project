@@ -66,3 +66,18 @@ The batch's `static_channels` count is now based on that terminal classification
 ## Seven source-static vector-tail cases
 
 A row-level PHASE399 reconciliation isolated the remaining seven terminal deltas to FRIG unit 31 / channel 58. In each of these seven clips, the channel contains one decoded vector key, a zero delta byte, and a following vector-sized block whose raw bytes are all zero. The bounded stream has no additional non-zero sample there. This exact repeated source pattern is classified as `static_single_key`; the raw tail bytes remain part of the hashed source and the key value is not changed. A regression test covers the pattern. All other zero-delta terminals remain explicit zero terminals, and a non-zero tail is not discarded.
+
+
+## Final verified batch result — PHASE402 run #21
+
+On commit `9764c677a34f6f6453978767657be6765da89714`, workflow run `51797260442` completed successfully. The JSON and CSV artifacts reconcile all 181 clip rows with PHASE399:
+
+- 181/181 pinned source hashes; 181/181 clips decoded; zero per-clip metric differences.
+- 10,679 channel streams and 204,080 decoded keys.
+- Channel type totals: 5,611 type-0, 4,706 type-3, 181 type-5 and 181 type-6.
+- Terminal classifications: 1,766 static-single-key, 5,888 payload-boundary and 3,025 zero-delta-terminal channels.
+- Terminal bracket after the candidate clip end: 167 channels in 68 clips; maximum overshoot 203 ticks; maximum key tick 87,987.
+- 9,893 non-finite half-float components are retained as JSON null with explicit status and byte/bit/offset provenance, across 760 distinct raw patterns. The observed occurrences include `0xFD36` (31) and `0xFF0F` (12). The historical PHASE399 zero count is not rewritten; the delta is explicitly explained by the newly retained raw markers.
+- Zero non-monotonic key timelines; maximum quaternion candidate unit-norm error (3.3306690738754696 	imes 10^{-16}).
+
+The source and batch structural gates pass. Track-hash-to-bone-name, quaternion convention, full 3D rest/bind transforms, player 100117 production deformation, runtime timing and production approval remain false. See PHASE403 for the separate actual-player candidate-only mesh/weight probe.

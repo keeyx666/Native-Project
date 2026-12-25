@@ -300,3 +300,17 @@ For a new ChatGPT session/account, continue from this repository and branch, ver
 - Career Dana and Coach pages use paired cards in landscape and stacked cards in portrait. Transfer and Finance use two-column landscape groupings with the original portrait order retained. Section views are detached before reparenting to avoid Android's existing-parent exception.
 - External media support is now present via the opt-in `ExternalMediaSessionListener`: external playback-state callbacks drive cassette clock coast-down/resume. It requires Notification Access, explains the permission, ignores KeeyX's own MediaSession, and cannot detect apps that do not publish Android MediaSessions.
 - Not verified on a physical Android device yet. CI confirms compilation/tests/package/signature, not actual visual fidelity, device-specific cutout behavior, all third-party MediaSession implementations, or battery use.
+
+
+
+## 12. Latest PES2018 face animation and player 100117 evidence checkpoint — 2026-12-25
+
+- Repository `keeyx666/Native-Project`; work only on `KeeyX-Update`; never modify or merge `main`. Latest tested implementation HEAD before this checkpoint documentation replay: `a2c4bdce1c16bbee601ef07ea0d9bacdca20ff35`. Main SHA confirmed unchanged: `bdd0a09a88b1a693df15076ee48631c45f6a3367`.
+- PHASE400/401/402 source run #21 / `51797260442`: **SUCCESS**; 181/181 GANI hashes and clips verified; all 181 Phase399 summary rows reconciled; 10,679 streams; 204,080 keys; 9,893 raw-provenanced non-finite half-float components across760 patterns retained as null. See PHASE402 doc for exact terminal and marker counts.
+- PHASE403 player100117 audit run #33 / `51799006094`: **SUCCESS**; artifact `17854191224`. Original FACE MODEL wrapper SHA `c33bfb9ba6da6796343df14ae53f6cc4b177b7ec06bcea1b10ddd37f322afa29`; decoded SHA `a529184c1d0b1c6952424307c2476e8a752db57cc3261f8b84f5855a363917f7`. 38 palette/matrix records, 4 skinned meshes, 2,178 vertices and 3,998 triangles. Groups 33/9/9/8; all positive indices and weights parse; all weight totals within (10^{-4}) of one.
+- Candidate-only CPU evaluation on the real100117 model: one model accepted, zero rejected; 43 nodes (38 actual palette +5 candidate helpers); maximum weighted rest-pose vertex drift (2.036350689849087 \times 10^{-6}). This remains algebraic because global candidates are built from inverses of the same MODEL matrices and parents come from other player samples / reference data.
+- Critical unresolved matrix result: the existing same-name comparison of seven BODY anchors has zero exact numeric matches and zero within (10^{-5}), max absolute difference 3.24069805. Missing `sk_belly` ancestor, unresolved `skf_head/sk_head`, `NMdriverB`, two Face-only bones without ASK tracks, renderer parent semantics, full 3D bind space/orientation and independent runtime animation deformation remain open. Production approval remains NO.
+- Native unit tests #3457 / run `51799006069`: **SUCCESS** on `a2c4bdce...`.
+- Read `docs/phases/PHASE402_PES18_DT13_FACE_GANI_BATCH_STRUCTURAL_AUDIT.md` and `docs/phases/PHASE403_PES18_PLAYER100117_FACE_BIND_RENDERER_SKINNING_EVIDENCE_RECONCILIATION.md` before continuing.
+- Resume: validate the fresh PHASE400 source workflow replay after the checkpoint doc commit; then pursue independent player100117 render-parent and bind-space evidence. Do not repeat PHASE396–403 completed work and do not claim production skinning complete.
+
