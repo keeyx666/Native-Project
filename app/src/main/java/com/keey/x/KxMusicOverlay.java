@@ -2169,7 +2169,7 @@ public final class KxMusicOverlay {
     }
 
     private void styleEqualizerPresetChip(TextView chip, boolean selected) {
-        chip.setBackground(ui.design().surface(
+        chip.setBackground(musicSurface(
                 selected ? KxUi.alpha(ui.ACCENT, 0.12f) : ui.PANEL2,
                 KxDesignSystem.CONTROL_RADIUS,
                 selected ? ui.ACCENT : ui.LINE));
