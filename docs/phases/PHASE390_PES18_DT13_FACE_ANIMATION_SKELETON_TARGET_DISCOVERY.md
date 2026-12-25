@@ -51,7 +51,7 @@ The verified RAR contains 36 Xbox STFS packages. The first root CPK TOC recovery
 - The 145 entries using skeleton/animation extensions are in staff/cameraman/steward/coach stadium-background paths in package index 1, plus one `common/character1/model/character/body/body.skl` in package index 5. No face player `.gani`, `.ask`, `.frig`, or `.skl` path was found in those 35 root TOCs.
 - Those 35 TOCs also declare 4,890 nested `.cpk` entries. Package index 16 (`16-ELITTEE_SOOCCER.cpk`, 1,439,908,184 bytes, SHA-256 `526136a125954f63d6e122ad506158cb0ba63e9fd936fb609ac54c781d797571`) contains 983 per-player face CPK paths under `common/character0/model/character/face/real/`.
 
-This is a **partial root-TOC negative**, not proof that `content.rar` has no dt13 or face-animation data: one root CPK is unresolved, and the 983 per-player face child CPK TOCs still need inspection. A bounded nested-face CPK scanner was added to the existing recovery workflow. It uses the parent CPK ContentOffset + FileOffset calculation with bounds checks, and reads through the STFS block hash-verifying range reader. It only reads child CPK headers/TOCs; no child payload is extracted. The corrected run is being validated before its child inventory is treated as evidence.
+This is a **partial root-TOC negative**, not proof that `content.rar` has no dt13 or face-animation data: one root CPK remains unresolved. The 983 per-player face child CPK TOCs were subsequently parsed successfully in PHASE392; none contained a separately named face skeleton or player animation clip. Their model payloads have not yet been decoded far enough to rule out rig/skin data embedded inside the model format.
 
 A separate Release tag, `pes2018-reference-sources`, was also found. Its `PES2018_EXTERNAL_REFERENCE_SOURCES.md` file lists two owner-supplied shortened links labelled `PES 2018 V22` and `Game PES 2018` for base-game/version research. The document explicitly says their destinations, versions, filenames, archive formats, sizes, and hashes have not been independently verified. These are **base-game source leads, not direct CPK files**; neither link is currently evidence that an Xbox 360 `dt13_x36.cpk` is present. The short-link destinations could not be resolved by the current web retrieval path and must be verified before any download or import. Reference: https://github.com/keeyx666/Native-Project/blob/pes2018-reference-sources/docs/references/PES2018_EXTERNAL_REFERENCE_SOURCES.md.
 
@@ -78,7 +78,7 @@ If the X360 dt13 TOC differs from PC, follow the X360 inventory and its source e
 
 ## Outcome and guardrails
 
-The dedicated animation package family has now been identified as the highest-priority next source to obtain and inspect. No X360 dt13 file has yet been source-verified or parsed; no face skeleton or `.gani` clip has been decoded in this phase.
+The dedicated animation package family has now been identified as the highest-priority next source to obtain and inspect. The Release content.rar root/face-child TOC evidence is recorded in PHASE392 (PHASE392_PES18_CONTENT_RAR_PER_PLAYER_FACE_CPK_TOCAUDIT.md). No X360 dt13 file has yet been source-verified or parsed; no face skeleton or `.gani` clip has been decoded in this phase.
 
 The PC file list is a discovery reference only. It cannot fill the 31 missing `skf_*` names or `dsk_hair` from PHASE386, and it cannot authorize reuse of legacy face.skl records.
 
