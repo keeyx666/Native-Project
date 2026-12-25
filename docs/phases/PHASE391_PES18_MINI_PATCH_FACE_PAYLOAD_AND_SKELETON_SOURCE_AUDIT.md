@@ -63,8 +63,17 @@ The TOC identifies a `body.skl` entry in each package. The stored/extract sizes 
 
 Confirmed:
 - A PES18-title-ID MINI patch release overlay contains a dedicated face CPK with per-player face paths and model/material/texture entries in its TOC.
+- Corrected workflow run `51730427714` completed successfully at source commit `d5739913f4195a263410b462becc67ef4d9c3bba`; artifact `17826668470` is pinned by SHA-256 `ec1ed1f37ab604ca0698583e2c990b98b14f4dc3487f3e7e173aed7389807ffa`.
+- The corrected report has `execution_status=complete` and `evidence status=partial`; all 10 selected payload samples extracted successfully, with 0 unresolved selected payloads.
+- The corrected nested scan parsed 282 of 283 child CPKs; one `dt80_100U_x36` child was skipped by the configured byte budget. All 110 face CPK children parsed their directory TOCs, with zero opaque, partial, or failed children.
+- Across the 110 face CPK children, observed directory extensions are `.dds` (1,260), `.model` (441), `.mtl` (339), `.xml` (139), `.txt` (31), and `.db` (1). No child TOC contains a separately named `.skl`, `.ask`, `.frig`, `.gani`, or `.mtar` asset.
+- The selected `dt80_100U_x36.cpk` exposes three `.gani` paths, all under `common/demo/anime/FoxAnim/FixDemo/Animations/` with demo Audi yell names. They are not player face animation clips, and their internal channel/keyframe semantics remain undecoded.
+- The selected face sample `face.xml` was correctly read from its content-base-adjusted offset and decoded via CRILAYLA: 1,424 stored bytes to 2,438 decoded bytes, payload SHA-256 `d5827642db6f7be907aa865bbda03590281dfd9cd8623b661a7ff194ce3d333c`.
+- The selected `face_high_x360.model` for player ID 105029 decodes from WESYS to 199,856 bytes with a `MODEL` header; this confirms a model payload, not a face skeleton or animation clip.
+- `PATCH/etc` `body.skl` (3,246-byte wrapper) has SHA-256 `114e3d397e5c381047888627c0ec1fa643059c2f172753c37ae09215933b3e6e`, exactly matching the pinned dt32 wrapper; its decoded 5,240-byte skeleton SHA-256 is `e9ed0332585e3f150ef7c3282bdb899d1227a89173de6888854374f7ab5cd81a`.
+- `PATCH/kit` `body.skl` is a distinct 3,046-byte WESYS wrapper with SHA-256 `536c69e7843fefeb9ebc64ca38006695b01359e7119925cdda2ed52b85f28f52`; it decodes to 4,816 bytes with SHA-256 `6b0b37140c3fcf893589845734407e8b07a63dc8b40450bd2e217954203f9a10`. It remains an unpromoted 70-record variant, not a replacement for the dt32 body skeleton.
 - The selected ZIP/STFS/inner-CPK container layers and directory inventories passed their recorded checks.
-- The face TOC contains 110 entries whose paths end in `.cpk`; their actual payload formats have not yet been re-established with the corrected content-base reader.
+- The face TOC contains 110 entries whose paths end in `.cpk`; the corrected content-base reader subsequently parsed all 110 child CPK directories.
 
 Not established:
 - A matching original retail PES18 X360 \`dt13_x36.cpk\`.
@@ -82,4 +91,4 @@ The first successful probe run recorded \`status=complete\` even though selected
 - execution may be \`complete\` when the bounded probe ran and uploaded its report successfully
 - evidence status must be \`partial\` while unresolved samples, opaque nested entries, failed child directories, or skipped budget entries remain
 
-The subsequent workflow rerun is the authoritative report for the corrected status fields. This phase intentionally retains unresolved items as explicit blockers rather than converting them to false positives.
+The corrected workflow artifact is authoritative for the bounded MINI.PATCH payload and nested-face-CPK findings. The one byte-budget-skipped dt80 child remains explicitly unresolved. The separate `content.rar` 36-package TOC search is being run by the `PES18 CPK TOC Database Recovery` workflow with an additional compact source-path index; no conclusion about `dt13_x36.cpk` inside that archive is made until that index is produced.
